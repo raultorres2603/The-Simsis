@@ -119,9 +119,10 @@ a rebuild for every source change.
 ### Container quality and smoke jobs
 
 - `check` runs `pnpm check` inside the application image: formatting, lint, typecheck, tests, build,
-  and the documentation check. It uses read-only metadata mounts for `docs`, `AGENTS.md`, `.github`,
-  `.opencode`, `supabase`, and the container/config files because the runtime image intentionally
-  excludes them; this is a test-profile exception, not a runtime bind mount.
+  and the documentation check. It read-only mounts `docs`, `AGENTS.md`, `.github`, `.opencode`,
+  `supabase`, and the container/config files so the gate validates the checkout. `.containerignore`
+  keeps most of those paths out of the runtime image, but `AGENTS.md` and `README.md` are baked in by
+  `COPY . .`; this is a test-profile exception, not a runtime bind mount.
 - `smoke` runs `scripts/container-smoke.mjs` against the Compose network: web root, API health,
   game-server health, and a room join. It exits non-zero on failure.
 

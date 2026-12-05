@@ -4,6 +4,9 @@ node_modules/
 dist/
 coverage/
 
+# User-provided raw source assets kept local only; optimized GLBs are shipped.
+assets-src/
+
 # Cloudflare / Wrangler
 .wrangler/
 .dev.vars

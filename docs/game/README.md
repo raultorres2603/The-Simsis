@@ -87,8 +87,9 @@ approval. Later seasons cover accounts, persistence, homes, economy, more public
 deployment. None of it is promised on a date. See [09 — Roadmap](roadmap.md).
 
 > **Future season:** TASK-003 is paused after Phase 3.1 by user instruction; Phases 3.2–3.5 are not
-> implemented. The café, park, and home are visual landmarks today. Playable interiors, instance travel, furniture, missions
-> with rewards, and a real economy are not implemented.
+> implemented. The café, residence, house, and playground are visual landmarks today. Playable
+> interiors, instance travel, furniture, missions with rewards, and a real economy are not
+> implemented.
 
 ## Glossary
 

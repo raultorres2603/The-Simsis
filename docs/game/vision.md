@@ -87,8 +87,9 @@ traffic yet. It is a foundation for learning what the neighborhood should become
 
 - **Accounts and persistence:** a Supabase-backed profile and character that survive a reload and a
   different device.
-- **More places:** parks, cafés, and homes as real instances rather than scenery, with travel between
-  them.
+- **More places:** enterable café and home interiors plus a park scene, with travel between them.
+  Today only the plaza is playable: the café, residence, house, and playground are visual landmarks,
+  and the park is only a routable room ID and map fixture, not a scene.
 - **A social home:** placeable furniture, visits, and permissions that the server enforces.
 - **A fair progression loop:** missions, jobs, activities, and a currency ledger validated on the
   server, with no purchase path that bypasses it.

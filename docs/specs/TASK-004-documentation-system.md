@@ -1213,25 +1213,26 @@ Do not implement an optional improvement unless the user approves it separately.
 | `.opencode/agents/reviewer.md`          | Add documentation verification and reporting.                                                                     |
 | `package.json`                          | Add `docs:check`; include it in `check`.                                                                          |
 | `.github/workflows/ci.yml`              | Add the documentation check step.                                                                                 |
+| `compose.yaml`                          | Authorized exception: add read-only metadata/docs mounts to the test-only `check` service (no runtime service).   |
 | `docs/tasks/TASK-004.md`                | Orchestrator updates status, spec path, documentation impact, evidence, and review.                               |
 | `docs/tasks/TASK-003.md`                | Formatting-only normalization; preserve existing TASK-003 content.                                                |
 | `docs/specs/TASK-003-visual-upgrade.md` | Formatting-only normalization; preserve existing TASK-003 content.                                                |
 
 ### Explicitly untouched
 
-| Path / area                                                                               | Reason                                                    |
-| ----------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `apps/**`                                                                                 | No application behavior or runtime changes.               |
-| `packages/**`                                                                             | No shared contract, validation, palette, or i18n changes. |
-| `supabase/**`                                                                             | No schema, migration, shim, or RLS changes.               |
-| `compose.yaml`, `Containerfile`, `supabase/Containerfile`, `turbo.json`, `pnpm-lock.yaml` | No container, build, or dependency changes.               |
-| `docs/LIFE_SIMULATOR_AI_ARCHITECTURE.md`                                                  | Canonical handbook; do not rewrite.                       |
-| `docs/art-direction.md`                                                                   | Canonical visual direction; do not edit.                  |
-| `docs/reference/**`                                                                       | Reference image; do not edit.                             |
-| `docs/specs/TASK-001-completion.md`                                                       | Historical evidence; do not edit.                         |
-| `docs/tasks/TASK-001.md`                                                                  | Historical evidence; do not edit.                         |
-| `docs/reviews/**`                                                                         | Historical evidence; do not edit.                         |
-| `THIRD_PARTY_NOTICES.md`                                                                  | No asset changes; the asset doc links to it.              |
+| Path / area                                                               | Reason                                                    |
+| ------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `apps/**`                                                                 | No application behavior or runtime changes.               |
+| `packages/**`                                                             | No shared contract, validation, palette, or i18n changes. |
+| `supabase/**`                                                             | No schema, migration, shim, or RLS changes.               |
+| `Containerfile`, `supabase/Containerfile`, `turbo.json`, `pnpm-lock.yaml` | No container, build, or dependency changes.               |
+| `docs/LIFE_SIMULATOR_AI_ARCHITECTURE.md`                                  | Canonical handbook; do not rewrite.                       |
+| `docs/art-direction.md`                                                   | Canonical visual direction; do not edit.                  |
+| `docs/reference/**`                                                       | Reference image; do not edit.                             |
+| `docs/specs/TASK-001-completion.md`                                       | Historical evidence; do not edit.                         |
+| `docs/tasks/TASK-001.md`                                                  | Historical evidence; do not edit.                         |
+| `docs/reviews/**`                                                         | Historical evidence; do not edit.                         |
+| `THIRD_PARTY_NOTICES.md`                                                  | No asset changes; the asset doc links to it.              |
 
 ## 8. Data and API contracts
 
@@ -1694,6 +1695,24 @@ Orchestrator rather than inventing a workaround.
 | The docs system adds process overhead.                     | Editorial-only path for typos/links; templates and validator automate structure.                               |
 | TASK-003 status is misrepresented while it is in progress. | Explicit Phase 3.1 vs 3.2–3.5 boundary; Reviewer checks.                                                       |
 
+### Post-approval implementation amendment (2026-12-05)
+
+This amendment records authorized changes discovered during the TASK-004 review. It does not rewrite
+the approved scope or the decision list above.
+
+- **Authorized TASK-003 semantic edits.** The user explicitly authorized the semantic TASK-003
+  task/spec/Mixamo-review updates present in user-authored commits `62a3a86` and `626df0c`. Those
+  changes are outside TASK-004's formatting-only normalization claim and are not attributable to
+  TASK-004. TASK-004 did not alter TASK-001 history, the canonical handbook, art direction, or
+  reference image.
+- **Test-only `compose.yaml` mounts.** The read-only mounts on the `check` service (documentation and
+  repository metadata for `pnpm check`/`docs:check`) are an authorized deviation from the original
+  "`compose.yaml` untouched" row in section 7. They add no runtime service, secret, write access, or
+  paid resource; runtime services remain source-baked.
+- **Raw `assets-src/**`.** Raw `assets-src/**` is local source material and must be excluded from Git
+  and the container build context; optimized GLBs only are shipped. This is TASK-003 work, and the
+  `.gitignore`/`.containerignore` correction is applied alongside this fix.
+
 ## 14. Documentation impact
 
 - **Documentation required:** yes.
@@ -1724,13 +1743,16 @@ Orchestrator rather than inventing a workaround.
 - **Tooling/CI:** create `scripts/check-docs.mjs`; update `package.json` with `docs:check` and the
   `check` integration; update `.github/workflows/ci.yml` with the documentation step.
 - **Historical records:** the Orchestrator updates `docs/tasks/TASK-004.md` with the spec path,
-  status, documentation impact, evidence, and review outcome. `docs/tasks/TASK-003.md` and
-  `docs/specs/TASK-003-visual-upgrade.md` receive formatting-only normalization while preserving
-  their current content.
+  status, documentation impact, evidence, and review outcome. TASK-004's own edits to
+  `docs/tasks/TASK-003.md` and `docs/specs/TASK-003-visual-upgrade.md` are formatting-only
+  normalization. The semantic TASK-003 task/spec/Mixamo-review updates in user-authored commits
+  `62a3a86` and `626df0c` are an authorized exception outside TASK-004's claim and are not
+  attributable to TASK-004 (see the section 13 amendment).
   `docs/LIFE_SIMULATOR_AI_ARCHITECTURE.md`, `docs/art-direction.md`, `docs/reference/**`,
-  `docs/specs/TASK-001-completion.md`, `docs/tasks/TASK-001.md`, and `docs/reviews/**` are
-  unchanged.
+  `docs/specs/TASK-001-completion.md`, and `docs/tasks/TASK-001.md` are unchanged by TASK-004.
 - **Validation:** run `npx pnpm docs:check`, `npx pnpm format:check`, and `npx pnpm check`. Where the
-  Compose stack is available, run `podman compose --profile test run --rm check`. Manually verify
-  the canonical handbook/reference files are unchanged and the historical formatting diff is
-  content-preserving.
+  Compose stack is available, run `podman compose --profile test run --rm check` against the
+  authorized test-only `check` mounts recorded in the section 13 amendment. Manually verify the
+  canonical handbook/reference files are unchanged and that TASK-004's historical edits are
+  formatting-only; the authorized semantic TASK-003 exception is recorded in the section 13
+  amendment.

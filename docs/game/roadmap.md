@@ -24,7 +24,7 @@
 | Accounts and persistence | Not implemented. The migration exists; the app does not use Supabase Auth.                 | [Persistence reference](../technical/persistence.md)                                               |
 | Economy and homes        | Not implemented. Missions, shop, home, map, and currency are fixtures.                     | [04 — Systems](systems.md)                                                                         |
 | Deployment               | Not deployed. Local containers only; no production credentials or workflow.                | [Deployment reference](../technical/deployment.md)                                                 |
-| Documentation system     | In progress. TASK-004 creates the codex, manual, ADRs, templates, and validator.           | [TASK-004 spec](../specs/TASK-004-documentation-system.md)                                         |
+| Documentation system     | Approved. TASK-004 delivered the codex, manual, ADRs, templates, and validator.            | [TASK-004 record](../tasks/TASK-004.md)                                                            |
 
 TASK-004 is process work, not a gameplay season. It is listed here because it gates the next feature
 phases: new specs must name their documentation impact and keep the codex and manual current.

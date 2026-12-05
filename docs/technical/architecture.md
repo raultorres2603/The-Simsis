@@ -15,20 +15,20 @@ does not restate every architectural decision; the handbook is canonical.
 
 ## Monorepo map
 
-| Path                   | Responsibility                                                                                     |
-| ---------------------- | -------------------------------------------------------------------------------------------------- |
-| `apps/web`             | React + Vite client: R3F scene, HUD, Zustand stores, room client, procedural textures, loaders.    |
-| `apps/api`             | Cloudflare Worker HTTP API: health, prototype instance list, prototype matchmaking, CORS.          |
-| `apps/game-server`     | Cloudflare Worker plus the `PlazaRoom` Durable Object: room admission, movement, chat, presence.   |
-| `packages/game-config` | Shared constants, world rules, gameplay limits, palettes, i18n dictionary, translation helper.     |
-| `packages/game-types`  | Shared protocol and entity interfaces. No runtime validation.                                      |
-| `packages/validation`  | Zod schemas and safe parsers for client and server messages.                                       |
-| `supabase/migrations`  | Production Supabase-native schema and RLS. Never references the local shim.                        |
-| `supabase/local`       | Local-only plain-Postgres auth shim and bootstrap scripts. Never deployable.                       |
-| `scripts`              | Zero-dependency Node automation: container smoke and asset verification.                           |
-| `docs`                 | Portal, Game Codex, Engineering Manual, ADRs, templates, and historical task/spec/review evidence. |
-| `.github/workflows`    | Quality and container-build validation. No deployment workflow.                                    |
-| `compose.yaml`         | Podman Compose stack: database, one-shot migration, web, API, game-server, test jobs.              |
+| Path                   | Responsibility                                                                                      |
+| ---------------------- | --------------------------------------------------------------------------------------------------- |
+| `apps/web`             | React + Vite client: R3F scene, HUD, Zustand stores, room client, procedural textures, loaders.     |
+| `apps/api`             | Cloudflare Worker HTTP API: health, prototype instance list, prototype matchmaking, CORS.           |
+| `apps/game-server`     | Cloudflare Worker plus the `PlazaRoom` Durable Object: room admission, movement, chat, presence.    |
+| `packages/game-config` | Shared constants, world rules, gameplay limits, palettes, i18n dictionary, translation helper.      |
+| `packages/game-types`  | Shared protocol and entity interfaces. No runtime validation.                                       |
+| `packages/validation`  | Zod schemas and safe parsers for client and server messages.                                        |
+| `supabase/migrations`  | Production Supabase-native schema and RLS. Never references the local shim.                         |
+| `supabase/local`       | Local-only plain-Postgres auth shim and bootstrap scripts. Never deployable.                        |
+| `scripts`              | Zero-dependency Node automation: container smoke, documentation validation, and asset verification. |
+| `docs`                 | Portal, Game Codex, Engineering Manual, ADRs, templates, and historical task/spec/review evidence.  |
+| `.github/workflows`    | Quality and container-build validation. No deployment workflow.                                     |
+| `compose.yaml`         | Podman Compose stack: database, one-shot migration, web, API, game-server, test jobs.               |
 
 The workspace is managed by pnpm and Turborepo. `turbo.json` passes `VITE_*` through to tasks and
 declares `dev`, `build`, `typecheck`, and `test` pipelines.

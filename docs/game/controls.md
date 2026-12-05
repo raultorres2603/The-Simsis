@@ -97,9 +97,9 @@ The control labels are player-facing strings, so they live in
 | `hud.zoomIn`             | `Acercar`                                       | `Zoom in`                                 |
 | `hud.zoomOut`            | `Alejar`                                        | `Zoom out`                                |
 | `hud.resetView`          | `Centrar cámara`                                | `Reset camera`                            |
-| `settings.controls.move` | `WASD o flechas: mover`                         | `WASD or arrows: move`                    |
+| `settings.controls.move` | `WASD o flechas: moverte`                       | `WASD or arrows: move`                    |
 | `settings.controls.zoom` | `Rueda del ratón: zoom`                         | `Mouse wheel: zoom`                       |
-| `settings.controls.chat` | `Intro: enviar mensaje`                         | `Enter: send message`                     |
+| `settings.controls.chat` | `Enter: enviar mensaje`                         | `Enter: send message`                     |
 | `chat.placeholder`       | `Escribe un mensaje…`                           | `Write a message…`                        |
 | `chat.send`              | `Enviar`                                        | `Send`                                    |
 | `panel.close`            | `Cerrar`                                        | `Close`                                   |
