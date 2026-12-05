@@ -1,0 +1,10 @@
+packages:
+  - apps/*
+  - packages/*
+
+# pnpm >= 11 blocks lifecycle scripts by default. esbuild powers Vite and
+# Wrangler's bundler, and workerd ships the Wrangler runtime binary, so their
+# install scripts must stay enabled.
+allowBuilds:
+  esbuild: true
+  workerd: true

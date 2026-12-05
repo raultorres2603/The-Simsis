@@ -1,0 +1,39 @@
+# Keep dependency, build, tool, secret, and documentation content out of the
+# application build context. Manifests, configs, source, and scripts remain in.
+node_modules
+**/node_modules
+
+dist
+**/dist
+coverage
+.turbo
+.wrangler
+
+.git
+.github
+.agents
+.opencode
+docs
+supabase
+skills-lock.json
+opencode.json
+compose.yaml
+Containerfile
+.containerignore
+
+.env
+.env.*
+.dev.vars*
+supabase/.temp
+
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+.DS_Store
+.idea
+.vscode
+*.swp
+
+# Keep the runtime smoke script in the image.
+!scripts/container-smoke.mjs

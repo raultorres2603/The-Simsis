@@ -1,0 +1,164 @@
+import {
+  CAMERA_LIMITS,
+  DEFAULT_APPEARANCE,
+  DEFAULT_LOCALE,
+  DEFAULT_PLAYER_NAME,
+  type Locale,
+  type MessageKey,
+  type TranslationParams,
+  isLocale,
+  normalizeAppearance,
+  translate,
+} from '@the-simsis/game-config';
+import type { AvatarAppearance } from '@the-simsis/game-types';
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+
+export type PanelId =
+  'missions' | 'friends' | 'shop' | 'map' | 'home' | 'avatar' | 'settings' | 'notifications';
+
+export interface ChatEntry {
+  id: string;
+  author: string;
+  text: string;
+  sentAt: number;
+  self: boolean;
+  system: boolean;
+}
+
+export interface LocalPosition {
+  x: number;
+  z: number;
+}
+
+interface GameState {
+  panel: PanelId | null;
+  chatOpen: boolean;
+  locale: Locale;
+  playerName: string;
+  appearance: AvatarAppearance;
+  chatMessages: ChatEntry[];
+  toast: string | null;
+  zoomMultiplier: number;
+  cameraResetToken: number;
+  localPosition: LocalPosition;
+
+  openPanel: (panel: PanelId) => void;
+  closePanel: () => void;
+  toggleChat: () => void;
+  setLocale: (locale: Locale) => void;
+  setPlayerName: (name: string) => void;
+  updateAppearance: (patch: Partial<AvatarAppearance>) => void;
+  resetAppearance: () => void;
+  appendChat: (entry: Omit<ChatEntry, 'id' | 'sentAt'>) => void;
+  appendSystemChat: (text: string) => void;
+  showToast: (message: string) => void;
+  dismissToast: () => void;
+  setZoomMultiplier: (value: number) => void;
+  nudgeZoom: (delta: number) => void;
+  resetCamera: () => void;
+  setLocalPosition: (position: LocalPosition) => void;
+}
+
+const clampZoom = (value: number) =>
+  Math.min(Math.max(value, CAMERA_LIMITS.minZoomMultiplier), CAMERA_LIMITS.maxZoomMultiplier);
+
+const MAX_CHAT_ENTRIES = 80;
+
+function makeId(): string {
+  return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
+}
+
+export const useGameStore = create<GameState>()(
+  persist(
+    (set, get) => ({
+      panel: null,
+      chatOpen: true,
+      locale: DEFAULT_LOCALE,
+      playerName: DEFAULT_PLAYER_NAME,
+      appearance: DEFAULT_APPEARANCE,
+      chatMessages: [],
+      toast: null,
+      zoomMultiplier: CAMERA_LIMITS.defaultZoomMultiplier,
+      cameraResetToken: 0,
+      localPosition: { x: 0.8, z: 5.4 },
+
+      openPanel: (panel) => set({ panel }),
+      closePanel: () => set({ panel: null }),
+      toggleChat: () => set((state) => ({ chatOpen: !state.chatOpen })),
+      setLocale: (locale) => set({ locale }),
+      setPlayerName: (name) => set({ playerName: name.slice(0, 20) }),
+      updateAppearance: (patch) =>
+        set((state) => ({
+          appearance: normalizeAppearance({ ...state.appearance, ...patch }),
+        })),
+      resetAppearance: () => set({ appearance: DEFAULT_APPEARANCE }),
+      appendChat: (entry) =>
+        set((state) => ({
+          chatMessages: [
+            ...state.chatMessages,
+            { ...entry, id: makeId(), sentAt: Date.now() },
+          ].slice(-MAX_CHAT_ENTRIES),
+        })),
+      appendSystemChat: (text) =>
+        set((state) => ({
+          chatMessages: [
+            ...state.chatMessages,
+            {
+              id: makeId(),
+              author: '',
+              text,
+              sentAt: Date.now(),
+              self: false,
+              system: true,
+            },
+          ].slice(-MAX_CHAT_ENTRIES),
+        })),
+      showToast: (message) => {
+        set({ toast: message });
+        window.setTimeout(() => {
+          if (get().toast === message) set({ toast: null });
+        }, 2600);
+      },
+      dismissToast: () => set({ toast: null }),
+      setZoomMultiplier: (value) => set({ zoomMultiplier: clampZoom(value) }),
+      nudgeZoom: (delta) =>
+        set((state) => ({ zoomMultiplier: clampZoom(state.zoomMultiplier + delta) })),
+      resetCamera: () =>
+        set((state) => ({
+          zoomMultiplier: CAMERA_LIMITS.defaultZoomMultiplier,
+          cameraResetToken: state.cameraResetToken + 1,
+        })),
+      setLocalPosition: (position) => set({ localPosition: position }),
+    }),
+    {
+      name: 'the-simsis-preferences',
+      version: 1,
+      partialize: (state) => ({
+        locale: state.locale,
+        playerName: state.playerName,
+        appearance: state.appearance,
+      }),
+      merge: (persisted, current) => {
+        const saved = persisted as Partial<GameState> | undefined;
+        return {
+          ...current,
+          locale: isLocale(saved?.locale) ? saved.locale : current.locale,
+          playerName:
+            typeof saved?.playerName === 'string'
+              ? saved.playerName.slice(0, 20)
+              : current.playerName,
+          appearance: normalizeAppearance(saved?.appearance ?? current.appearance),
+        };
+      },
+    },
+  ),
+);
+
+export function useTranslation() {
+  const locale = useGameStore((state) => state.locale);
+  return {
+    locale,
+    t: (key: MessageKey, params?: TranslationParams) => translate(locale, key, params),
+  };
+}

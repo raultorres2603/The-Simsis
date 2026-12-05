@@ -1,0 +1,195 @@
+# AGENTS.md
+
+The primary instruction file for agents and developers working on The Simsis. Read it before
+editing. The canonical technical context is
+[`docs/LIFE_SIMULATOR_AI_ARCHITECTURE.md`](docs/LIFE_SIMULATOR_AI_ARCHITECTURE.md); do not rewrite
+that handbook.
+
+## Project purpose and non-negotiables
+
+The Simsis is a browser-based, isometric social life-simulator prototype: a procedural plaza, a
+local avatar, guest WebSocket rooms, chat, and a Spanish-first HUD shell. It is a development
+foundation, not a production game.
+
+- **Stack is fixed:** React, TypeScript, Vite, Three.js, React Three Fiber, Cloudflare Workers,
+  Durable Objects, and Supabase. Do not add Redis, Colyseus, Oracle Cloud, a Node game server, or a
+  paid service without explicit user approval.
+- **Zero cost, no card.** Do not add a paid service, paid runner, paid dependency, or card-required
+  trial. Free tiers are quotas, not guarantees.
+- **Server authority.** Never trust positions, currency, inventory, ownership, rewards, or user IDs
+  supplied by the browser. The Durable Object validates movement, admission, chat rate limits, and
+  wire size; the database enforces ownership with RLS.
+- **No secrets.** Never commit `.env`, `.dev.vars`, JWTs, passwords, service-role keys, or provider
+  credentials. The browser may receive only `VITE_*` values and the publishable/anon Supabase key.
+  `SUPABASE_SERVICE_ROLE_KEY` is server-side only.
+- **No per-frame React world state.** Keep high-frequency positions in refs, mutable runtime maps, or
+  `useFrame`. React state is for UI events and throttled samples.
+- **i18n is mandatory for user-facing copy.** Use `useTranslation()` and keys from
+  `@the-simsis/game-config`. Spanish is the default; English must stay complete. Proper nouns, emoji,
+  numeric values, locale codes, and café signage are the only copy exceptions.
+- **English artifacts.** Code identifiers, comments, tests, docs, reports, commit messages, and
+  agent-to-agent messages are English. In-game copy is localized through the shared dictionary.
+- **No architecture changes.** If a task needs a stack, cost, security, or visual-direction change,
+  stop and escalate to the Orchestrator/user.
+
+## Four-role workflow
+
+The project uses a controlled pipeline:
+
+1. **Orchestrator** — coordinates work, maintains task records, assigns scopes, and owns the user
+   relationship. [`opencode/agents/orchestrator.md`](.opencode/agents/orchestrator.md)
+2. **Specifier** — turns a task into a testable specification under `docs/specs/`. Does not write
+   production code. [`opencode/agents/specifier.md`](.opencode/agents/specifier.md)
+3. **Implementer** — implements one approved specification, adds tests, and returns evidence.
+   [`opencode/agents/implementer.md`](.opencode/agents/implementer.md)
+4. **Reviewer** — independently reviews the actual diff against the spec. Does not fix code.
+   [`opencode/agents/reviewer.md`](.opencode/agents/reviewer.md)
+
+Handoff sequence: Orchestrator → Specifier → Orchestrator → Implementer → Orchestrator → Reviewer.
+`CHANGES_REQUESTED` findings return to the Implementer through the Orchestrator; work is complete only
+after review approval, passing checks, and updated documentation.
+
+## Commands
+
+Host path (optional, requires Node 24+ and pnpm 12):
+
+```sh
+npx pnpm install
+npx pnpm dev
+npx pnpm format
+npx pnpm format:check
+npx pnpm lint
+npx pnpm typecheck
+npx pnpm test
+npx pnpm build
+npx pnpm --filter @the-simsis/game-config exec vitest run src/world.test.ts
+```
+
+Container path (canonical from a clean checkout; Podman plus a Compose provider):
+
+```sh
+podman compose up --build -d
+podman compose ps
+podman compose logs -f
+podman compose --profile test run --rm check
+podman compose --profile test run --rm smoke
+podman compose down
+podman compose down -v
+```
+
+`down` keeps the named database volume; `down -v` removes it and forces a clean bootstrap. Source is
+baked into the images, so host edits require `podman compose up --build -d`.
+
+## Ports and environment boundaries
+
+| Service     | Host URL / port                                                  | Notes                               |
+| ----------- | ---------------------------------------------------------------- | ----------------------------------- |
+| Web         | `http://localhost:5173/`                                         | Vite dev server in the container    |
+| API         | `http://localhost:8787/health`                                   | Cloudflare Worker via Wrangler      |
+| Game server | `http://localhost:8788/health`                                   | Worker + `PlazaRoom` Durable Object |
+| Room        | `ws://localhost:8788/rooms/plaza:001`                            | Guest WebSocket path                |
+| Database    | `postgresql://simsis:simsis_local_dev@localhost:5432/the_simsis` | Local-only, bound to `127.0.0.1`    |
+
+Inside Compose, use `http://api:8787`, `http://game-server:8788`,
+`ws://game-server:8788/rooms/plaza:001`, and `postgresql://simsis:simsis_local_dev@db:5432/the_simsis`.
+
+The browser must use `http://localhost:5173` or `http://127.0.0.1:5173`; both are in the local Worker
+origin allowlist. The authoritative `ALLOWED_ORIGINS` values live in each `wrangler.jsonc`.
+
+## Module ownership map
+
+| Path                  | Responsibility                                                             |
+| --------------------- | -------------------------------------------------------------------------- |
+| `apps/web/src/game`   | 3D scene, procedural world, camera, input, avatar rendering, textures      |
+| `apps/web/src/ui`     | HUD shell, panels, illustrations, presentation only                        |
+| `apps/web/src/state`  | Zustand game/room stores; preserve the existing store contract             |
+| `apps/web/src/net`    | Room client, runtime connection, reconnection, protocol handling           |
+| `apps/web/src/styles` | HUD tokens, layout, panel styling, responsive and reduced-motion rules     |
+| `apps/api`            | Worker HTTP API: health, instances, prototype matchmaking, CORS            |
+| `apps/game-server`    | Worker + Durable Object room: validation, movement, chat, presence         |
+| `packages/*`          | Shared contracts, validation schemas, gameplay constants, palettes, i18n   |
+| `supabase/migrations` | Production Supabase-native schema and RLS; never references the local shim |
+| `supabase/local`      | LOCAL-ONLY plain-Postgres auth shim and bootstrap scripts; never deploy    |
+| `scripts`             | Container-network smoke and local automation                               |
+| `docs`                | Handbook, art direction, task records, specifications                      |
+
+Do not edit `docs/LIFE_SIMULATOR_AI_ARCHITECTURE.md`, `docs/reference/**`, or the reference image
+without explicit approval. Do not create deployment workflows or provider configuration without
+approval.
+
+## Coding rules
+
+- Strict TypeScript. No `any` unless unavoidable and justified. No unused code.
+- Keep network contracts in `@the-simsis/game-types` and schemas in `@the-simsis/validation`. Do not
+  duplicate message shapes or validation logic.
+- Validate all untrusted input at the boundary (HTTP, WebSocket, database row ownership) with the
+  shared validation package or equivalent server-side checks.
+- Do not let browser-only imports leak into Workers; keep shared packages platform-neutral.
+- Use the existing store contract: `useGameStore` for UI/preferences and `useRoomStore` for room
+  status/roster. Do not add a second UI store or new socket message types for UI-only state.
+- Do not add dependencies without approval. Prefer existing packages and built-in APIs.
+- Keep changes inside the approved file scope. Do not refactor unrelated files or weaken lint/test
+  rules to make a gate pass.
+
+## Performance, accessibility, and i18n
+
+- Maintain the isometric scene at a readable 60 fps target on a mid-range integrated GPU. DPR is
+  capped at 1.75; no post-processing or environment maps are added for TASK-001.
+- No React state writes inside `useFrame` except the existing throttled minimap sample.
+- Movement snapshots stay at the existing 10 Hz cadence; chat only on submit; the server keeps its
+  8 KiB (UTF-8 bytes) message cap, 750 ms chat cooldown, and movement clamp.
+- HUD targets WCAG 2.2 AA: native modal dialogs, visible focus, 44 px touch targets, textual
+  status, live regions, contrast, and reduced-motion support.
+- No hardcoded user-facing prose. Use `MessageKey`-checked i18n keys. Keep both `es` and `en`
+  complete, and synchronize `document.lang` and the document title with the active locale.
+
+## Security and migrations
+
+- The production migration is Supabase-native: it uses the real `auth.users` and `auth.uid()`.
+- `supabase/local/**` is a local-only shim. It is not Supabase Auth, does not issue JWTs, must never
+  be deployed, and must never be copied into `supabase/migrations/`.
+- Both user-owned tables (`profiles`, `characters`) enable RLS, revoke `anon`, grant only
+  `authenticated`, and derive ownership from `auth.uid()`. Do not add public read policies or a
+  `profiles` delete policy.
+- Local database credentials (`simsis` / `simsis_local_dev` / `the_simsis`) are local-only and must
+  never be reused for a hosted database.
+- Version every schema change. Do not edit a migration that has already been applied locally; reset
+  the volume or add a new migration.
+
+## Container rules
+
+- Pinned public base images only: `node:24.23.0-bookworm-slim` and
+  `postgres:17.6-alpine`. Debian slim is required because Cloudflare's `workerd`
+  binary is glibc-only; do not switch the app base back to Alpine without a
+  supported musl `workerd`.
+- Application and migration images run as non-root users (`node`, `postgres`).
+- No secrets, `.env`, `.dev.vars`, or production credentials in image layers.
+- Source and dependencies are baked in; no bind mounts, no host toolchain, no anonymous
+  `node_modules` volumes.
+- Health checks and dependency ordering: `db` healthy → `migrate` exits 0 → web/API/game-server
+  healthy → smoke. `migrate` is one-shot with `restart: "no"`.
+- No Docker/Podman socket mount, privileged containers, host networking, `deploy:` sections, or paid
+  registry. Local ports bind to `127.0.0.1`.
+
+## Definition of done and evidence
+
+A task is done only when:
+
+- The approved scope is implemented and unrelated files are untouched.
+- Required tests pass, and the full quality gate was actually run (or the precise blocker is
+  reported).
+- Container changes were verified with a real Podman cold start: `podman compose ps`, health
+  endpoints, web root, room join, migration/RLS logs, and teardown.
+- Manual UI checks (desktop and mobile viewports) are recorded where relevant.
+- Documentation and task records are updated in English.
+- The implementation report lists commands actually run, exact results, known limitations, and any
+  deviations.
+
+Never claim a command, test, build, deployment, or review passed without reading its result.
+
+## Tool assets
+
+`.agents/skills/**` contains third-party skill assets. It is not application code and is excluded
+from ESLint and Prettier. `.opencode/agents/**` contains the project's role definitions. Do not edit
+tool assets to make a quality gate pass; fix the application code or the ignore configuration
+instead.

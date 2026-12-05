@@ -1,0 +1,311 @@
+import { DEFAULT_PLAYER_NAME, ROOM_LIMITS, translate } from '@the-simsis/game-config';
+import type {
+  AvatarAppearance,
+  ClientMessage,
+  PlayerState,
+  ServerMessage,
+  Vec2,
+} from '@the-simsis/game-types';
+import { PROTOCOL_VERSION } from '@the-simsis/game-types';
+import { parseServerMessage } from '@the-simsis/validation';
+import { useGameStore } from '../state/useGameStore';
+import { useRoomStore } from '../state/useRoomStore';
+import {
+  clearRemoteRuntime,
+  removeRemoteRuntime,
+  setRemoteRuntime,
+  updateRemoteRuntime,
+} from './runtime';
+
+const configuredUrl = import.meta.env.VITE_GAME_SERVER_URL?.trim() ?? '';
+const fallbackUrl = import.meta.env.DEV ? 'ws://localhost:8788' : '';
+const GAME_SERVER_URL = (configuredUrl || fallbackUrl).trim().replace(/\/+$/, '');
+const MULTIPLAYER_ENABLED =
+  import.meta.env.VITE_MULTIPLAYER !== 'off' && GAME_SERVER_URL.length > 0;
+
+const ROOM_ID = 'plaza:001';
+const PING_INTERVAL_MS = 5000;
+
+interface Identity {
+  name: string;
+  appearance: AvatarAppearance;
+}
+
+export function safeDisplayName(name: string): string {
+  const cleaned = name
+    .trim()
+    .slice(0, ROOM_LIMITS.maxNameLength)
+    .replace(/[^\p{L}\p{N} ._-]/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  return cleaned.length >= ROOM_LIMITS.minNameLength ? cleaned : DEFAULT_PLAYER_NAME;
+}
+
+function t(key: Parameters<typeof translate>[1], params?: Record<string, string | number>): string {
+  return translate(useGameStore.getState().locale, key, params);
+}
+
+class RoomClient {
+  private socket: WebSocket | null = null;
+  private identity: Identity | null = null;
+  private reconnectTimer: number | null = null;
+  private pingTimer: number | null = null;
+  private reconnectAttempts = 0;
+  private joined = false;
+  private manualClose = false;
+
+  get enabled(): boolean {
+    return MULTIPLAYER_ENABLED;
+  }
+
+  connect(identity: Identity): void {
+    this.identity = identity;
+    this.manualClose = false;
+
+    if (!MULTIPLAYER_ENABLED) {
+      useRoomStore.getState().setStatus('offline');
+      return;
+    }
+
+    this.openSocket();
+  }
+
+  disconnect(): void {
+    this.manualClose = true;
+    this.joined = false;
+    this.clearTimers();
+
+    const socket = this.socket;
+    this.socket = null;
+    if (socket && socket.readyState < WebSocket.CLOSING) {
+      socket.close(1000, 'Client closing');
+    }
+
+    useRoomStore.getState().setStatus('offline');
+    useRoomStore.getState().clearRoster();
+    clearRemoteRuntime();
+  }
+
+  updateProfile(identity: Identity): void {
+    this.identity = identity;
+    if (!this.joined) return;
+
+    this.send({
+      type: 'profile',
+      name: safeDisplayName(identity.name),
+      appearance: identity.appearance,
+    });
+  }
+
+  sendPosition(position: Vec2, rotation: number, moving: boolean): void {
+    if (!this.joined || !this.socket || this.socket.readyState !== WebSocket.OPEN) return;
+    if (this.socket.bufferedAmount > 64 * 1024) return;
+
+    this.send({ type: 'move', position, rotation, moving });
+  }
+
+  sendChat(text: string): boolean {
+    if (!this.joined || !this.socket || this.socket.readyState !== WebSocket.OPEN) return false;
+    this.send({ type: 'chat', text });
+    return true;
+  }
+
+  private openSocket(): void {
+    if (!MULTIPLAYER_ENABLED || !this.identity) return;
+
+    this.clearTimers();
+    if (this.socket) {
+      this.socket.close();
+      this.socket = null;
+    }
+
+    const roomStore = useRoomStore.getState();
+    roomStore.setStatus(this.reconnectAttempts > 0 ? 'reconnecting' : 'connecting');
+
+    const socket = new WebSocket(`${GAME_SERVER_URL}/rooms/${ROOM_ID}`);
+    this.socket = socket;
+
+    socket.addEventListener('open', () => {
+      if (socket !== this.socket || !this.identity) return;
+      this.joined = false;
+      this.send({
+        type: 'join',
+        protocolVersion: PROTOCOL_VERSION,
+        name: safeDisplayName(this.identity.name),
+        appearance: this.identity.appearance,
+      });
+      this.startPing();
+    });
+
+    socket.addEventListener('message', (event) => {
+      if (socket !== this.socket) return;
+      if (typeof event.data !== 'string') return;
+
+      let raw: unknown;
+      try {
+        raw = JSON.parse(event.data);
+      } catch {
+        return;
+      }
+
+      const message = parseServerMessage(raw);
+      if (message) this.handleMessage(message);
+    });
+
+    socket.addEventListener('close', (event) => {
+      if (socket !== this.socket) return;
+      this.socket = null;
+      this.joined = false;
+      this.stopPing();
+
+      useRoomStore.getState().clearRoster();
+      clearRemoteRuntime();
+
+      if (this.manualClose) {
+        useRoomStore.getState().setStatus('offline');
+        return;
+      }
+
+      if (event.code === 4004 || event.code === 4001) {
+        useRoomStore.getState().setStatus('error');
+        useRoomStore.getState().setError(event.code === 4004 ? 'room-full' : 'protocol-mismatch');
+        return;
+      }
+
+      this.scheduleReconnect();
+    });
+
+    socket.addEventListener('error', () => {
+      // The close event that follows is the single source of reconnect logic.
+    });
+  }
+
+  private handleMessage(message: ServerMessage): void {
+    const roomStore = useRoomStore.getState();
+
+    switch (message.type) {
+      case 'welcome': {
+        this.joined = true;
+        this.reconnectAttempts = 0;
+        roomStore.setWelcome(message.selfId, message.roomId, message.players);
+        clearRemoteRuntime();
+        for (const player of message.players) {
+          if (player.id === message.selfId) continue;
+          setRemoteRuntime(player.id, {
+            position: player.position,
+            rotation: player.rotation,
+            moving: player.moving,
+          });
+        }
+        return;
+      }
+
+      case 'player-joined': {
+        roomStore.addPlayer(message.player);
+        setRemoteRuntime(message.player.id, {
+          position: message.player.position,
+          rotation: message.player.rotation,
+          moving: message.player.moving,
+        });
+        useGameStore
+          .getState()
+          .appendSystemChat(t('chat.notice.joined', { name: message.player.name }));
+        return;
+      }
+
+      case 'player-left': {
+        const name = roomStore.players.find((player) => player.id === message.playerId)?.name;
+        roomStore.removePlayer(message.playerId);
+        removeRemoteRuntime(message.playerId);
+        if (name) {
+          useGameStore.getState().appendSystemChat(t('chat.notice.left', { name }));
+        }
+        return;
+      }
+
+      case 'player-moved': {
+        updateRemoteRuntime(message.playerId, message.position, message.rotation, message.moving);
+        return;
+      }
+
+      case 'player-profile': {
+        roomStore.updatePlayerProfile(message.playerId, message.name, message.appearance);
+        return;
+      }
+
+      case 'chat': {
+        useGameStore.getState().appendChat({
+          author: message.message.author,
+          text: message.message.text,
+          self: message.message.playerId === roomStore.selfId,
+          system: false,
+        });
+        return;
+      }
+
+      case 'pong': {
+        const latency = Math.max(0, Math.min(Date.now() - message.timestamp, 9999));
+        roomStore.setLatency(latency);
+        return;
+      }
+
+      case 'error': {
+        if (message.code === 'room-full') {
+          roomStore.setStatus('error');
+          roomStore.setError('room-full');
+          useGameStore.getState().appendSystemChat(t('chat.notice.full'));
+          return;
+        }
+        if (message.code === 'rate-limited') {
+          useGameStore.getState().showToast(t('chat.rateLimited'));
+        }
+        return;
+      }
+    }
+  }
+
+  private scheduleReconnect(): void {
+    this.stopPing();
+    this.reconnectAttempts += 1;
+    useRoomStore.getState().setStatus('reconnecting');
+
+    const delay = Math.min(1000 * 2 ** (this.reconnectAttempts - 1), 8000);
+    this.reconnectTimer = window.setTimeout(() => {
+      this.openSocket();
+    }, delay);
+  }
+
+  private startPing(): void {
+    this.stopPing();
+    this.pingTimer = window.setInterval(() => {
+      if (this.joined) this.send({ type: 'ping', timestamp: Date.now() });
+    }, PING_INTERVAL_MS);
+  }
+
+  private stopPing(): void {
+    if (this.pingTimer !== null) {
+      window.clearInterval(this.pingTimer);
+      this.pingTimer = null;
+    }
+  }
+
+  private clearTimers(): void {
+    this.stopPing();
+    if (this.reconnectTimer !== null) {
+      window.clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+  }
+
+  private send(message: ClientMessage): void {
+    if (!this.socket || this.socket.readyState !== WebSocket.OPEN) return;
+    this.socket.send(JSON.stringify(message));
+  }
+}
+
+export const roomClient = new RoomClient();
+
+export function playersForRender(players: PlayerState[], selfId: string | null): PlayerState[] {
+  return players.filter((player) => player.id !== selfId);
+}

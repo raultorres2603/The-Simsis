@@ -1,0 +1,118 @@
+import { PROFILE_COINS, PROFILE_GEMS, PROFILE_XP } from '@the-simsis/game-config';
+import { Bell, Coins, Gem, Mail, Settings } from 'lucide-react';
+import { useMemo } from 'react';
+import { useGameStore, useTranslation } from '../../state/useGameStore';
+import { useRoomStore } from '../../state/useRoomStore';
+import { AvatarPortrait } from '../components/AvatarPortrait';
+import { IconButton } from '../components/IconButton';
+import { ProgressBar } from '../components/ProgressBar';
+import { NOTIFICATION_COUNT, connectionLabelKey } from '../data';
+
+export function TopBar() {
+  const { t, locale } = useTranslation();
+  const playerName = useGameStore((state) => state.playerName);
+  const appearance = useGameStore((state) => state.appearance);
+  const panel = useGameStore((state) => state.panel);
+  const chatOpen = useGameStore((state) => state.chatOpen);
+  const openPanel = useGameStore((state) => state.openPanel);
+  const toggleChat = useGameStore((state) => state.toggleChat);
+
+  const status = useRoomStore((state) => state.status);
+  const players = useRoomStore((state) => state.players);
+  const latencyMs = useRoomStore((state) => state.latencyMs);
+  const lastError = useRoomStore((state) => state.lastError);
+
+  const numberFormatter = useMemo(() => new Intl.NumberFormat(locale), [locale]);
+  const xpText = t('profile.xp', {
+    current: PROFILE_XP.current,
+    total: PROFILE_XP.total,
+  });
+  const statusLabel =
+    status === 'online'
+      ? t('top.online', { count: players.length })
+      : t(connectionLabelKey(status, lastError));
+
+  return (
+    <header className="hud-topbar">
+      <button
+        type="button"
+        className="profile-chip"
+        aria-pressed={panel === 'avatar'}
+        onClick={() => openPanel('avatar')}
+      >
+        <AvatarPortrait appearance={appearance} className="profile-chip__portrait" />
+        <span className="profile-chip__body">
+          <span className="profile-chip__line">
+            <span className="profile-chip__name">{playerName}</span>
+            <span className="profile-chip__badge">{t('brand.demo')}</span>
+          </span>
+          <span className="profile-chip__meta">
+            {t('profile.level', { level: PROFILE_XP.level })}
+          </span>
+          <span className="profile-chip__xp">
+            <span className="profile-chip__xpbar">
+              <ProgressBar value={PROFILE_XP.current} max={PROFILE_XP.total} label={xpText} />
+            </span>
+            <span className="profile-chip__xpvalue">{xpText}</span>
+          </span>
+        </span>
+      </button>
+
+      <div className="hud-currencies">
+        <div className="currency-chip currency-chip--coins">
+          <Coins size={20} aria-hidden="true" />
+          <span className="currency-chip__label">{t('top.coins')}</span>
+          <span className="currency-chip__value">{numberFormatter.format(PROFILE_COINS)}</span>
+        </div>
+        <div className="currency-chip currency-chip--gems">
+          <Gem size={20} aria-hidden="true" />
+          <span className="currency-chip__label">{t('top.gems')}</span>
+          <span className="currency-chip__value">{numberFormatter.format(PROFILE_GEMS)}</span>
+        </div>
+      </div>
+
+      <div className="hud-utility">
+        <span className="status-chip" data-status={status}>
+          <span className="status-chip__dot" aria-hidden="true" />
+          <span className="status-chip__text">{statusLabel}</span>
+        </span>
+
+        {status === 'online' && latencyMs !== null ? (
+          <span className="latency-chip">{t('top.latency', { ms: Math.round(latencyMs) })}</span>
+        ) : null}
+
+        <div className="hud-utility__buttons">
+          <IconButton
+            label={`${t('top.notifications')} ${NOTIFICATION_COUNT}`}
+            className="utility-button"
+            pressed={panel === 'notifications'}
+            onClick={() => openPanel('notifications')}
+          >
+            <Bell size={20} aria-hidden="true" />
+            <span className="utility-button__badge" aria-hidden="true">
+              {NOTIFICATION_COUNT}
+            </span>
+          </IconButton>
+
+          <IconButton
+            label={t('top.messages')}
+            className="utility-button"
+            pressed={chatOpen}
+            onClick={toggleChat}
+          >
+            <Mail size={20} aria-hidden="true" />
+          </IconButton>
+
+          <IconButton
+            label={t('top.settings')}
+            className="utility-button"
+            pressed={panel === 'settings'}
+            onClick={() => openPanel('settings')}
+          >
+            <Settings size={20} aria-hidden="true" />
+          </IconButton>
+        </div>
+      </div>
+    </header>
+  );
+}

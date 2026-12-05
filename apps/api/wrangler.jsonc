@@ -1,0 +1,13 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "the-simsis-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "dev": {
+    "port": 8787,
+    "ip": "0.0.0.0",
+  },
+  "vars": {
+    "ALLOWED_ORIGINS": "http://localhost:5173,http://127.0.0.1:5173",
+  },
+}

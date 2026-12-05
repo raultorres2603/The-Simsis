@@ -1,0 +1,27 @@
+node_modules/
+.pnpm-store/
+.turbo/
+dist/
+coverage/
+
+# Cloudflare / Wrangler
+.wrangler/
+.dev.vars
+apps/*/dist/
+
+# Environment files (never commit real values)
+.env
+.env.*
+!.env.example
+.dev.vars*
+
+# Supabase local state
+supabase/.temp/
+supabase/.branches/
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.log

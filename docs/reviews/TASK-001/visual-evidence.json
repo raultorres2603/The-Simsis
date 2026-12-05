@@ -1,0 +1,1428 @@
+{
+  "appUrl": "http://127.0.0.1:5173/",
+  "generatedAt": "2026-12-04T22:51:13.803Z",
+  "browser": "Google Chrome 158.0.8127.107 (flatpak, headless via CDP)",
+  "viewports": {
+    "1440x900": {
+      "screenshot": "docs/reviews/TASK-001/desktop-1440x900-hud.png",
+      "overflow": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "bodyScrollWidth": 1440,
+        "hudScrollWidth": 1440,
+        "hudClientWidth": 1440,
+        "dialog": null,
+        "panelContent": null,
+        "horizontalOverflow": false
+      },
+      "textAudit": {
+        "checkedElements": 27,
+        "minFontSize": 12,
+        "below12": []
+      },
+      "documentTitle": "The Simsis — Plaza central",
+      "language": "es"
+    },
+    "1280x900": {
+      "screenshot": "docs/reviews/TASK-001/desktop-1280x900-hud.png",
+      "overflow": {
+        "innerWidth": 1280,
+        "innerHeight": 900,
+        "docScrollWidth": 1280,
+        "docClientWidth": 1280,
+        "bodyScrollWidth": 1280,
+        "hudScrollWidth": 1280,
+        "hudClientWidth": 1280,
+        "dialog": null,
+        "panelContent": null,
+        "horizontalOverflow": false
+      },
+      "textAudit": {
+        "checkedElements": 27,
+        "minFontSize": 12,
+        "below12": []
+      }
+    },
+    "820x900": {
+      "screenshot": "docs/reviews/TASK-001/tablet-820x900-hud.png",
+      "overflow": {
+        "innerWidth": 820,
+        "innerHeight": 900,
+        "docScrollWidth": 820,
+        "docClientWidth": 820,
+        "bodyScrollWidth": 820,
+        "hudScrollWidth": 820,
+        "hudClientWidth": 820,
+        "dialog": null,
+        "panelContent": null,
+        "horizontalOverflow": false
+      },
+      "textAudit": {
+        "checkedElements": 27,
+        "minFontSize": 12,
+        "below12": []
+      },
+      "panelMissions": {
+        "screenshot": "docs/reviews/TASK-001/tablet-820x900-panel-missions.png",
+        "overflow": {
+          "innerWidth": 820,
+          "innerHeight": 900,
+          "docScrollWidth": 820,
+          "docClientWidth": 820,
+          "bodyScrollWidth": 820,
+          "hudScrollWidth": 820,
+          "hudClientWidth": 820,
+          "dialog": {
+            "left": 0,
+            "right": 820,
+            "top": 530.484375,
+            "bottom": 900,
+            "scrollWidth": 820,
+            "clientWidth": 820
+          },
+          "panelContent": {
+            "scrollWidth": 820,
+            "clientWidth": 820
+          },
+          "horizontalOverflow": false
+        },
+        "state": {
+          "open": true,
+          "title": "Misiones del día",
+          "size": "default",
+          "surface": {
+            "left": 0,
+            "right": 820,
+            "top": 530.484375,
+            "bottom": 900
+          },
+          "activeElement": {
+            "tag": "BUTTON",
+            "className": "icon-button panel-close",
+            "insideDialog": true
+          }
+        }
+      }
+    },
+    "600x900": {
+      "screenshot": "docs/reviews/TASK-001/mobile-600x900-hud.png",
+      "overflow": {
+        "innerWidth": 600,
+        "innerHeight": 900,
+        "docScrollWidth": 600,
+        "docClientWidth": 600,
+        "bodyScrollWidth": 600,
+        "hudScrollWidth": 600,
+        "hudClientWidth": 600,
+        "dialog": null,
+        "panelContent": null,
+        "horizontalOverflow": false
+      },
+      "textAudit": {
+        "checkedElements": 18,
+        "minFontSize": 12,
+        "below12": []
+      }
+    },
+    "390x844": {
+      "screenshot": "docs/reviews/TASK-001/mobile-390x844-hud.png",
+      "overflow": {
+        "innerWidth": 390,
+        "innerHeight": 844,
+        "docScrollWidth": 390,
+        "docClientWidth": 390,
+        "bodyScrollWidth": 390,
+        "hudScrollWidth": 390,
+        "hudClientWidth": 390,
+        "dialog": null,
+        "panelContent": null,
+        "horizontalOverflow": false
+      },
+      "textAudit": {
+        "checkedElements": 18,
+        "minFontSize": 12,
+        "below12": []
+      }
+    }
+  },
+  "panels": {
+    "desktop1440": [
+      {
+        "panel": "missions",
+        "opener": {
+          "ok": true,
+          "label": "Misiones3"
+        },
+        "open": true,
+        "title": "Misiones del día",
+        "size": "default",
+        "focusInsideDialog": true,
+        "overflow": {
+          "innerWidth": 1440,
+          "innerHeight": 900,
+          "docScrollWidth": 1440,
+          "docClientWidth": 1440,
+          "bodyScrollWidth": 1440,
+          "hudScrollWidth": 1440,
+          "hudClientWidth": 1440,
+          "dialog": {
+            "left": 260,
+            "right": 1180,
+            "top": 264.734375,
+            "bottom": 635.25,
+            "scrollWidth": 920,
+            "clientWidth": 920
+          },
+          "panelContent": {
+            "scrollWidth": 918,
+            "clientWidth": 918
+          },
+          "horizontalOverflow": false
+        },
+        "textAudit": {
+          "checkedElements": 50,
+          "minFontSize": 12,
+          "below12": []
+        },
+        "screenshot": "docs/reviews/TASK-001/desktop-1440x900-panel-missions.png",
+        "closed": {
+          "ok": true
+        },
+        "focusAfterClose": {
+          "dialogPresent": false,
+          "openerFocused": true,
+          "activeElement": {
+            "tag": "BUTTON",
+            "className": "nav-button"
+          }
+        }
+      },
+      {
+        "panel": "friends",
+        "opener": {
+          "ok": true,
+          "label": "Amigos"
+        },
+        "open": true,
+        "title": "Amigos",
+        "size": "default",
+        "focusInsideDialog": true,
+        "overflow": {
+          "innerWidth": 1440,
+          "innerHeight": 900,
+          "docScrollWidth": 1440,
+          "docClientWidth": 1440,
+          "bodyScrollWidth": 1440,
+          "hudScrollWidth": 1440,
+          "hudClientWidth": 1440,
+          "dialog": {
+            "left": 260,
+            "right": 1180,
+            "top": 146.234375,
+            "bottom": 753.765625,
+            "scrollWidth": 920,
+            "clientWidth": 920
+          },
+          "panelContent": {
+            "scrollWidth": 918,
+            "clientWidth": 918
+          },
+          "horizontalOverflow": false
+        },
+        "textAudit": {
+          "checkedElements": 54,
+          "minFontSize": 12,
+          "below12": []
+        },
+        "screenshot": "docs/reviews/TASK-001/desktop-1440x900-panel-friends.png",
+        "closed": {
+          "ok": true
+        },
+        "focusAfterClose": {
+          "dialogPresent": false,
+          "openerFocused": true,
+          "activeElement": {
+            "tag": "BUTTON",
+            "className": "nav-button"
+          }
+        }
+      },
+      {
+        "panel": "shop",
+        "opener": {
+          "ok": true,
+          "label": "Tienda"
+        },
+        "open": true,
+        "title": "Tienda",
+        "size": "wide",
+        "focusInsideDialog": true,
+        "overflow": {
+          "innerWidth": 1440,
+          "innerHeight": 900,
+          "docScrollWidth": 1440,
+          "docClientWidth": 1440,
+          "bodyScrollWidth": 1440,
+          "hudScrollWidth": 1440,
+          "hudClientWidth": 1440,
+          "dialog": {
+            "left": 200,
+            "right": 1240,
+            "top": 250.78125,
+            "bottom": 649.21875,
+            "scrollWidth": 1040,
+            "clientWidth": 1040
+          },
+          "panelContent": {
+            "scrollWidth": 1038,
+            "clientWidth": 1038
+          },
+          "horizontalOverflow": false
+        },
+        "textAudit": {
+          "checkedElements": 36,
+          "minFontSize": 12,
+          "below12": []
+        },
+        "screenshot": "docs/reviews/TASK-001/desktop-1440x900-panel-shop.png",
+        "closed": {
+          "ok": true
+        },
+        "focusAfterClose": {
+          "dialogPresent": false,
+          "openerFocused": true,
+          "activeElement": {
+            "tag": "BUTTON",
+            "className": "nav-button"
+          }
+        }
+      },
+      {
+        "panel": "map",
+        "opener": {
+          "ok": true,
+          "label": "Mapa"
+        },
+        "open": true,
+        "title": "Barrio",
+        "size": "wide",
+        "focusInsideDialog": true,
+        "overflow": {
+          "innerWidth": 1440,
+          "innerHeight": 900,
+          "docScrollWidth": 1440,
+          "docClientWidth": 1440,
+          "bodyScrollWidth": 1440,
+          "hudScrollWidth": 1440,
+          "hudClientWidth": 1440,
+          "dialog": {
+            "left": 200,
+            "right": 1240,
+            "top": 176.40625,
+            "bottom": 723.59375,
+            "scrollWidth": 1040,
+            "clientWidth": 1040
+          },
+          "panelContent": {
+            "scrollWidth": 1038,
+            "clientWidth": 1038
+          },
+          "horizontalOverflow": false
+        },
+        "textAudit": {
+          "checkedElements": 44,
+          "minFontSize": 12,
+          "below12": []
+        },
+        "screenshot": "docs/reviews/TASK-001/desktop-1440x900-panel-map.png",
+        "closed": {
+          "ok": true
+        },
+        "focusAfterClose": {
+          "dialogPresent": false,
+          "openerFocused": true,
+          "activeElement": {
+            "tag": "BUTTON",
+            "className": "nav-button"
+          }
+        }
+      },
+      {
+        "panel": "home",
+        "opener": {
+          "ok": true,
+          "label": "Tu casaAcojedor y luminosoAbrir"
+        },
+        "open": true,
+        "title": "Tu casa",
+        "size": "wide",
+        "focusInsideDialog": true,
+        "overflow": {
+          "innerWidth": 1440,
+          "innerHeight": 900,
+          "docScrollWidth": 1440,
+          "docClientWidth": 1440,
+          "bodyScrollWidth": 1440,
+          "hudScrollWidth": 1440,
+          "hudClientWidth": 1440,
+          "dialog": {
+            "left": 200,
+            "right": 1240,
+            "top": 180.328125,
+            "bottom": 719.65625,
+            "scrollWidth": 1040,
+            "clientWidth": 1040
+          },
+          "panelContent": {
+            "scrollWidth": 1038,
+            "clientWidth": 1038
+          },
+          "horizontalOverflow": false
+        },
+        "textAudit": {
+          "checkedElements": 36,
+          "minFontSize": 12,
+          "below12": []
+        },
+        "screenshot": "docs/reviews/TASK-001/desktop-1440x900-panel-home.png",
+        "closed": {
+          "ok": true
+        },
+        "focusAfterClose": {
+          "dialogPresent": false,
+          "openerFocused": true,
+          "activeElement": {
+            "tag": "BUTTON",
+            "className": "dock-card dock-card--home"
+          }
+        }
+      },
+      {
+        "panel": "avatar",
+        "opener": {
+          "ok": true,
+          "label": "Personaliza tu avatar36 estilos desbloqueadosAbrir"
+        },
+        "open": true,
+        "title": "Personaliza tu avatar",
+        "size": "wide",
+        "focusInsideDialog": true,
+        "overflow": {
+          "innerWidth": 1440,
+          "innerHeight": 900,
+          "docScrollWidth": 1440,
+          "docClientWidth": 1440,
+          "bodyScrollWidth": 1440,
+          "hudScrollWidth": 1440,
+          "hudClientWidth": 1440,
+          "dialog": {
+            "left": 200,
+            "right": 1240,
+            "top": 99,
+            "bottom": 801,
+            "scrollWidth": 1040,
+            "clientWidth": 1040
+          },
+          "panelContent": {
+            "scrollWidth": 1028,
+            "clientWidth": 1028
+          },
+          "horizontalOverflow": false
+        },
+        "textAudit": {
+          "checkedElements": 45,
+          "minFontSize": 12,
+          "below12": []
+        },
+        "screenshot": "docs/reviews/TASK-001/desktop-1440x900-panel-avatar.png",
+        "closed": {
+          "ok": true
+        },
+        "focusAfterClose": {
+          "dialogPresent": false,
+          "openerFocused": true,
+          "activeElement": {
+            "tag": "BUTTON",
+            "className": "dock-card dock-card--avatar"
+          }
+        }
+      },
+      {
+        "panel": "settings",
+        "opener": {
+          "ok": true,
+          "label": ""
+        },
+        "open": true,
+        "title": "Ajustes",
+        "size": "default",
+        "focusInsideDialog": true,
+        "overflow": {
+          "innerWidth": 1440,
+          "innerHeight": 900,
+          "docScrollWidth": 1440,
+          "docClientWidth": 1440,
+          "bodyScrollWidth": 1440,
+          "hudScrollWidth": 1440,
+          "hudClientWidth": 1440,
+          "dialog": {
+            "left": 260,
+            "right": 1180,
+            "top": 222.078125,
+            "bottom": 677.921875,
+            "scrollWidth": 920,
+            "clientWidth": 920
+          },
+          "panelContent": {
+            "scrollWidth": 918,
+            "clientWidth": 918
+          },
+          "horizontalOverflow": false
+        },
+        "textAudit": {
+          "checkedElements": 43,
+          "minFontSize": 12,
+          "below12": []
+        },
+        "screenshot": "docs/reviews/TASK-001/desktop-1440x900-panel-settings.png",
+        "closed": {
+          "ok": true
+        },
+        "focusAfterClose": {
+          "dialogPresent": false,
+          "openerFocused": true,
+          "activeElement": {
+            "tag": "BUTTON",
+            "className": "icon-button utility-button"
+          }
+        }
+      },
+      {
+        "panel": "notifications",
+        "opener": {
+          "ok": true,
+          "label": "3"
+        },
+        "open": true,
+        "title": "Novedades",
+        "size": "default",
+        "focusInsideDialog": true,
+        "overflow": {
+          "innerWidth": 1440,
+          "innerHeight": 900,
+          "docScrollWidth": 1440,
+          "docClientWidth": 1440,
+          "bodyScrollWidth": 1440,
+          "hudScrollWidth": 1440,
+          "hudClientWidth": 1440,
+          "dialog": {
+            "left": 260,
+            "right": 1180,
+            "top": 263.921875,
+            "bottom": 636.0625,
+            "scrollWidth": 920,
+            "clientWidth": 920
+          },
+          "panelContent": {
+            "scrollWidth": 918,
+            "clientWidth": 918
+          },
+          "horizontalOverflow": false
+        },
+        "textAudit": {
+          "checkedElements": 36,
+          "minFontSize": 12,
+          "below12": []
+        },
+        "screenshot": "docs/reviews/TASK-001/desktop-1440x900-panel-notifications.png",
+        "closed": {
+          "ok": true
+        },
+        "focusAfterClose": {
+          "dialogPresent": false,
+          "openerFocused": true,
+          "activeElement": {
+            "tag": "BUTTON",
+            "className": "icon-button utility-button"
+          }
+        }
+      }
+    ],
+    "desktop1280": [
+      {
+        "panel": "missions",
+        "opener": {
+          "ok": true,
+          "label": "Misiones3"
+        },
+        "open": true,
+        "title": "Misiones del día",
+        "size": "default",
+        "focusInsideDialog": true,
+        "overflow": {
+          "innerWidth": 1280,
+          "innerHeight": 900,
+          "docScrollWidth": 1280,
+          "docClientWidth": 1280,
+          "bodyScrollWidth": 1280,
+          "hudScrollWidth": 1280,
+          "hudClientWidth": 1280,
+          "dialog": {
+            "left": 180,
+            "right": 1100,
+            "top": 264.734375,
+            "bottom": 635.25,
+            "scrollWidth": 920,
+            "clientWidth": 920
+          },
+          "panelContent": {
+            "scrollWidth": 918,
+            "clientWidth": 918
+          },
+          "horizontalOverflow": false
+        },
+        "textAudit": {
+          "checkedElements": 50,
+          "minFontSize": 12,
+          "below12": []
+        },
+        "closed": {
+          "ok": true
+        },
+        "focusAfterClose": {
+          "dialogPresent": false,
+          "openerFocused": true,
+          "activeElement": {
+            "tag": "BUTTON",
+            "className": "nav-button"
+          }
+        }
+      },
+      {
+        "panel": "friends",
+        "opener": {
+          "ok": true,
+          "label": "Amigos"
+        },
+        "open": true,
+        "title": "Amigos",
+        "size": "default",
+        "focusInsideDialog": true,
+        "overflow": {
+          "innerWidth": 1280,
+          "innerHeight": 900,
+          "docScrollWidth": 1280,
+          "docClientWidth": 1280,
+          "bodyScrollWidth": 1280,
+          "hudScrollWidth": 1280,
+          "hudClientWidth": 1280,
+          "dialog": {
+            "left": 180,
+            "right": 1100,
+            "top": 146.234375,
+            "bottom": 753.765625,
+            "scrollWidth": 920,
+            "clientWidth": 920
+          },
+          "panelContent": {
+            "scrollWidth": 918,
+            "clientWidth": 918
+          },
+          "horizontalOverflow": false
+        },
+        "textAudit": {
+          "checkedElements": 54,
+          "minFontSize": 12,
+          "below12": []
+        },
+        "closed": {
+          "ok": true
+        },
+        "focusAfterClose": {
+          "dialogPresent": false,
+          "openerFocused": true,
+          "activeElement": {
+            "tag": "BUTTON",
+            "className": "nav-button"
+          }
+        }
+      },
+      {
+        "panel": "shop",
+        "opener": {
+          "ok": true,
+          "label": "Tienda"
+        },
+        "open": true,
+        "title": "Tienda",
+        "size": "wide",
+        "focusInsideDialog": true,
+        "overflow": {
+          "innerWidth": 1280,
+          "innerHeight": 900,
+          "docScrollWidth": 1280,
+          "docClientWidth": 1280,
+          "bodyScrollWidth": 1280,
+          "hudScrollWidth": 1280,
+          "hudClientWidth": 1280,
+          "dialog": {
+            "left": 120,
+            "right": 1160,
+            "top": 250.78125,
+            "bottom": 649.21875,
+            "scrollWidth": 1040,
+            "clientWidth": 1040
+          },
+          "panelContent": {
+            "scrollWidth": 1038,
+            "clientWidth": 1038
+          },
+          "horizontalOverflow": false
+        },
+        "textAudit": {
+          "checkedElements": 36,
+          "minFontSize": 12,
+          "below12": []
+        },
+        "closed": {
+          "ok": true
+        },
+        "focusAfterClose": {
+          "dialogPresent": false,
+          "openerFocused": true,
+          "activeElement": {
+            "tag": "BUTTON",
+            "className": "nav-button"
+          }
+        }
+      },
+      {
+        "panel": "map",
+        "opener": {
+          "ok": true,
+          "label": "Mapa"
+        },
+        "open": true,
+        "title": "Barrio",
+        "size": "wide",
+        "focusInsideDialog": true,
+        "overflow": {
+          "innerWidth": 1280,
+          "innerHeight": 900,
+          "docScrollWidth": 1280,
+          "docClientWidth": 1280,
+          "bodyScrollWidth": 1280,
+          "hudScrollWidth": 1280,
+          "hudClientWidth": 1280,
+          "dialog": {
+            "left": 120,
+            "right": 1160,
+            "top": 176.40625,
+            "bottom": 723.59375,
+            "scrollWidth": 1040,
+            "clientWidth": 1040
+          },
+          "panelContent": {
+            "scrollWidth": 1038,
+            "clientWidth": 1038
+          },
+          "horizontalOverflow": false
+        },
+        "textAudit": {
+          "checkedElements": 44,
+          "minFontSize": 12,
+          "below12": []
+        },
+        "closed": {
+          "ok": true
+        },
+        "focusAfterClose": {
+          "dialogPresent": false,
+          "openerFocused": true,
+          "activeElement": {
+            "tag": "BUTTON",
+            "className": "nav-button"
+          }
+        }
+      },
+      {
+        "panel": "home",
+        "opener": {
+          "ok": true,
+          "label": "Tu casaAcojedor y luminosoAbrir"
+        },
+        "open": true,
+        "title": "Tu casa",
+        "size": "wide",
+        "focusInsideDialog": true,
+        "overflow": {
+          "innerWidth": 1280,
+          "innerHeight": 900,
+          "docScrollWidth": 1280,
+          "docClientWidth": 1280,
+          "bodyScrollWidth": 1280,
+          "hudScrollWidth": 1280,
+          "hudClientWidth": 1280,
+          "dialog": {
+            "left": 120,
+            "right": 1160,
+            "top": 180.328125,
+            "bottom": 719.65625,
+            "scrollWidth": 1040,
+            "clientWidth": 1040
+          },
+          "panelContent": {
+            "scrollWidth": 1038,
+            "clientWidth": 1038
+          },
+          "horizontalOverflow": false
+        },
+        "textAudit": {
+          "checkedElements": 35,
+          "minFontSize": 12,
+          "below12": []
+        },
+        "closed": {
+          "ok": true
+        },
+        "focusAfterClose": {
+          "dialogPresent": false,
+          "openerFocused": true,
+          "activeElement": {
+            "tag": "BUTTON",
+            "className": "dock-card dock-card--home"
+          }
+        }
+      },
+      {
+        "panel": "avatar",
+        "opener": {
+          "ok": true,
+          "label": "Personaliza tu avatar36 estilos desbloqueadosAbrir"
+        },
+        "open": true,
+        "title": "Personaliza tu avatar",
+        "size": "wide",
+        "focusInsideDialog": true,
+        "overflow": {
+          "innerWidth": 1280,
+          "innerHeight": 900,
+          "docScrollWidth": 1280,
+          "docClientWidth": 1280,
+          "bodyScrollWidth": 1280,
+          "hudScrollWidth": 1280,
+          "hudClientWidth": 1280,
+          "dialog": {
+            "left": 120,
+            "right": 1160,
+            "top": 99,
+            "bottom": 801,
+            "scrollWidth": 1040,
+            "clientWidth": 1040
+          },
+          "panelContent": {
+            "scrollWidth": 1028,
+            "clientWidth": 1028
+          },
+          "horizontalOverflow": false
+        },
+        "textAudit": {
+          "checkedElements": 44,
+          "minFontSize": 12,
+          "below12": []
+        },
+        "closed": {
+          "ok": true
+        },
+        "focusAfterClose": {
+          "dialogPresent": false,
+          "openerFocused": true,
+          "activeElement": {
+            "tag": "BUTTON",
+            "className": "dock-card dock-card--avatar"
+          }
+        }
+      },
+      {
+        "panel": "settings",
+        "opener": {
+          "ok": true,
+          "label": ""
+        },
+        "open": true,
+        "title": "Ajustes",
+        "size": "default",
+        "focusInsideDialog": true,
+        "overflow": {
+          "innerWidth": 1280,
+          "innerHeight": 900,
+          "docScrollWidth": 1280,
+          "docClientWidth": 1280,
+          "bodyScrollWidth": 1280,
+          "hudScrollWidth": 1280,
+          "hudClientWidth": 1280,
+          "dialog": {
+            "left": 180,
+            "right": 1100,
+            "top": 222.078125,
+            "bottom": 677.921875,
+            "scrollWidth": 920,
+            "clientWidth": 920
+          },
+          "panelContent": {
+            "scrollWidth": 918,
+            "clientWidth": 918
+          },
+          "horizontalOverflow": false
+        },
+        "textAudit": {
+          "checkedElements": 41,
+          "minFontSize": 12,
+          "below12": []
+        },
+        "closed": {
+          "ok": true
+        },
+        "focusAfterClose": {
+          "dialogPresent": false,
+          "openerFocused": true,
+          "activeElement": {
+            "tag": "BUTTON",
+            "className": "icon-button utility-button"
+          }
+        }
+      },
+      {
+        "panel": "notifications",
+        "opener": {
+          "ok": true,
+          "label": "3"
+        },
+        "open": true,
+        "title": "Novedades",
+        "size": "default",
+        "focusInsideDialog": true,
+        "overflow": {
+          "innerWidth": 1280,
+          "innerHeight": 900,
+          "docScrollWidth": 1280,
+          "docClientWidth": 1280,
+          "bodyScrollWidth": 1280,
+          "hudScrollWidth": 1280,
+          "hudClientWidth": 1280,
+          "dialog": {
+            "left": 180,
+            "right": 1100,
+            "top": 263.921875,
+            "bottom": 636.0625,
+            "scrollWidth": 920,
+            "clientWidth": 920
+          },
+          "panelContent": {
+            "scrollWidth": 918,
+            "clientWidth": 918
+          },
+          "horizontalOverflow": false
+        },
+        "textAudit": {
+          "checkedElements": 36,
+          "minFontSize": 12,
+          "below12": []
+        },
+        "closed": {
+          "ok": true
+        },
+        "focusAfterClose": {
+          "dialogPresent": false,
+          "openerFocused": true,
+          "activeElement": {
+            "tag": "BUTTON",
+            "className": "icon-button utility-button"
+          }
+        }
+      }
+    ],
+    "mobile390": [
+      {
+        "panel": "missions",
+        "opener": {
+          "ok": true,
+          "label": "Misiones3"
+        },
+        "open": true,
+        "title": "Misiones del día",
+        "size": "default",
+        "focusInsideDialog": true,
+        "overflow": {
+          "innerWidth": 390,
+          "innerHeight": 844,
+          "docScrollWidth": 390,
+          "docClientWidth": 390,
+          "bodyScrollWidth": 390,
+          "hudScrollWidth": 390,
+          "hudClientWidth": 390,
+          "dialog": {
+            "left": 0,
+            "right": 390,
+            "top": 101.28125,
+            "bottom": 844,
+            "scrollWidth": 390,
+            "clientWidth": 390
+          },
+          "panelContent": {
+            "scrollWidth": 380,
+            "clientWidth": 380
+          },
+          "horizontalOverflow": false
+        },
+        "screenshot": null,
+        "closed": {
+          "ok": true
+        },
+        "focusAfterClose": {
+          "dialogPresent": false,
+          "openerFocused": true,
+          "activeElement": {
+            "tag": "BUTTON",
+            "className": "nav-button"
+          }
+        }
+      },
+      {
+        "panel": "friends",
+        "opener": {
+          "ok": true,
+          "label": "Amigos"
+        },
+        "open": true,
+        "title": "Amigos",
+        "size": "default",
+        "focusInsideDialog": true,
+        "overflow": {
+          "innerWidth": 390,
+          "innerHeight": 844,
+          "docScrollWidth": 390,
+          "docClientWidth": 390,
+          "bodyScrollWidth": 390,
+          "hudScrollWidth": 390,
+          "hudClientWidth": 390,
+          "dialog": {
+            "left": 0,
+            "right": 390,
+            "top": 101.28125,
+            "bottom": 844,
+            "scrollWidth": 390,
+            "clientWidth": 390
+          },
+          "panelContent": {
+            "scrollWidth": 380,
+            "clientWidth": 380
+          },
+          "horizontalOverflow": false
+        },
+        "screenshot": null,
+        "closed": {
+          "ok": true
+        },
+        "focusAfterClose": {
+          "dialogPresent": false,
+          "openerFocused": true,
+          "activeElement": {
+            "tag": "BUTTON",
+            "className": "nav-button"
+          }
+        }
+      },
+      {
+        "panel": "shop",
+        "opener": {
+          "ok": true,
+          "label": "Tienda"
+        },
+        "open": true,
+        "title": "Tienda",
+        "size": "wide",
+        "focusInsideDialog": true,
+        "overflow": {
+          "innerWidth": 390,
+          "innerHeight": 844,
+          "docScrollWidth": 390,
+          "docClientWidth": 390,
+          "bodyScrollWidth": 390,
+          "hudScrollWidth": 390,
+          "hudClientWidth": 390,
+          "dialog": {
+            "left": 0,
+            "right": 390,
+            "top": 318.859375,
+            "bottom": 844,
+            "scrollWidth": 390,
+            "clientWidth": 390
+          },
+          "panelContent": {
+            "scrollWidth": 390,
+            "clientWidth": 390
+          },
+          "horizontalOverflow": false
+        },
+        "screenshot": null,
+        "closed": {
+          "ok": true
+        },
+        "focusAfterClose": {
+          "dialogPresent": false,
+          "openerFocused": true,
+          "activeElement": {
+            "tag": "BUTTON",
+            "className": "nav-button"
+          }
+        }
+      },
+      {
+        "panel": "map",
+        "opener": {
+          "ok": true,
+          "label": "Mapa"
+        },
+        "open": true,
+        "title": "Barrio",
+        "size": "wide",
+        "focusInsideDialog": true,
+        "overflow": {
+          "innerWidth": 390,
+          "innerHeight": 844,
+          "docScrollWidth": 390,
+          "docClientWidth": 390,
+          "bodyScrollWidth": 390,
+          "hudScrollWidth": 390,
+          "hudClientWidth": 390,
+          "dialog": {
+            "left": 0,
+            "right": 390,
+            "top": 165.390625,
+            "bottom": 844,
+            "scrollWidth": 390,
+            "clientWidth": 390
+          },
+          "panelContent": {
+            "scrollWidth": 390,
+            "clientWidth": 390
+          },
+          "horizontalOverflow": false
+        },
+        "screenshot": null,
+        "closed": {
+          "ok": true
+        },
+        "focusAfterClose": {
+          "dialogPresent": false,
+          "openerFocused": true,
+          "activeElement": {
+            "tag": "BUTTON",
+            "className": "nav-button"
+          }
+        }
+      },
+      {
+        "panel": "home",
+        "opener": {
+          "ok": true,
+          "label": "Tu casaAcojedor y luminosoAbrir"
+        },
+        "open": true,
+        "title": "Tu casa",
+        "size": "wide",
+        "focusInsideDialog": true,
+        "overflow": {
+          "innerWidth": 390,
+          "innerHeight": 844,
+          "docScrollWidth": 390,
+          "docClientWidth": 390,
+          "bodyScrollWidth": 390,
+          "hudScrollWidth": 390,
+          "hudClientWidth": 390,
+          "dialog": {
+            "left": 0,
+            "right": 390,
+            "top": 253.25,
+            "bottom": 844,
+            "scrollWidth": 390,
+            "clientWidth": 390
+          },
+          "panelContent": {
+            "scrollWidth": 390,
+            "clientWidth": 390
+          },
+          "horizontalOverflow": false
+        },
+        "screenshot": "docs/reviews/TASK-001/mobile-390x844-panel-home.png",
+        "closed": {
+          "ok": true
+        },
+        "focusAfterClose": {
+          "dialogPresent": false,
+          "openerFocused": true,
+          "activeElement": {
+            "tag": "BUTTON",
+            "className": "dock-card dock-card--home"
+          }
+        }
+      },
+      {
+        "panel": "avatar",
+        "opener": {
+          "ok": true,
+          "label": "Personaliza tu avatar36 estilos desbloqueadosAbrir"
+        },
+        "open": true,
+        "title": "Personaliza tu avatar",
+        "size": "wide",
+        "focusInsideDialog": true,
+        "overflow": {
+          "innerWidth": 390,
+          "innerHeight": 844,
+          "docScrollWidth": 390,
+          "docClientWidth": 390,
+          "bodyScrollWidth": 390,
+          "hudScrollWidth": 390,
+          "hudClientWidth": 390,
+          "dialog": {
+            "left": 0,
+            "right": 390,
+            "top": 101.28125,
+            "bottom": 844,
+            "scrollWidth": 390,
+            "clientWidth": 390
+          },
+          "panelContent": {
+            "scrollWidth": 380,
+            "clientWidth": 380
+          },
+          "horizontalOverflow": false
+        },
+        "screenshot": null,
+        "closed": {
+          "ok": true
+        },
+        "focusAfterClose": {
+          "dialogPresent": false,
+          "openerFocused": true,
+          "activeElement": {
+            "tag": "BUTTON",
+            "className": "dock-card dock-card--avatar"
+          }
+        }
+      },
+      {
+        "panel": "settings",
+        "opener": {
+          "ok": true,
+          "label": ""
+        },
+        "open": true,
+        "title": "Ajustes",
+        "size": "default",
+        "focusInsideDialog": true,
+        "overflow": {
+          "innerWidth": 390,
+          "innerHeight": 844,
+          "docScrollWidth": 390,
+          "docClientWidth": 390,
+          "bodyScrollWidth": 390,
+          "hudScrollWidth": 390,
+          "hudClientWidth": 390,
+          "dialog": {
+            "left": 0,
+            "right": 390,
+            "top": 162.3125,
+            "bottom": 844,
+            "scrollWidth": 390,
+            "clientWidth": 390
+          },
+          "panelContent": {
+            "scrollWidth": 390,
+            "clientWidth": 390
+          },
+          "horizontalOverflow": false
+        },
+        "screenshot": "docs/reviews/TASK-001/mobile-390x844-panel-settings.png",
+        "closed": {
+          "ok": true
+        },
+        "focusAfterClose": {
+          "dialogPresent": false,
+          "openerFocused": true,
+          "activeElement": {
+            "tag": "BUTTON",
+            "className": "icon-button utility-button"
+          }
+        }
+      },
+      {
+        "panel": "notifications",
+        "opener": {
+          "ok": true,
+          "label": "3"
+        },
+        "open": true,
+        "title": "Novedades",
+        "size": "default",
+        "focusInsideDialog": true,
+        "overflow": {
+          "innerWidth": 390,
+          "innerHeight": 844,
+          "docScrollWidth": 390,
+          "docClientWidth": 390,
+          "bodyScrollWidth": 390,
+          "hudScrollWidth": 390,
+          "hudClientWidth": 390,
+          "dialog": {
+            "left": 0,
+            "right": 390,
+            "top": 455.078125,
+            "bottom": 844,
+            "scrollWidth": 390,
+            "clientWidth": 390
+          },
+          "panelContent": {
+            "scrollWidth": 390,
+            "clientWidth": 390
+          },
+          "horizontalOverflow": false
+        },
+        "screenshot": null,
+        "closed": {
+          "ok": true
+        },
+        "focusAfterClose": {
+          "dialogPresent": false,
+          "openerFocused": true,
+          "activeElement": {
+            "tag": "BUTTON",
+            "className": "icon-button utility-button"
+          }
+        }
+      }
+    ]
+  },
+  "checks": {
+    "escape": {
+      "dialogPresent": false,
+      "openerFocused": true,
+      "activeElement": {
+        "tag": "BUTTON",
+        "className": "nav-button"
+      }
+    },
+    "backdrop": {
+      "dialogPresent": false,
+      "openerFocused": true,
+      "activeElement": {
+        "tag": "BUTTON",
+        "className": "nav-button"
+      }
+    },
+    "selectedSegmented": {
+      "text": "ES",
+      "background": "rgb(191, 74, 66)",
+      "color": "rgb(255, 250, 243)",
+      "fontSize": "14px"
+    },
+    "accentControls": {
+      "chatSend": {
+        "background": "rgb(191, 74, 66)",
+        "color": "rgb(255, 250, 243)",
+        "fontSize": "13px"
+      },
+      "primaryButton": {
+        "text": "Guardar estilo",
+        "background": "rgb(191, 74, 66)",
+        "color": "rgb(255, 250, 243)",
+        "fontSize": "14px",
+        "disabled": false,
+        "rect": {
+          "left": 1075.859375,
+          "top": 732.09375,
+          "width": 129.140625,
+          "height": 44
+        }
+      },
+      "utilityBadge": {
+        "background": "rgb(191, 74, 66)",
+        "color": "rgb(255, 250, 243)",
+        "fontSize": "12px"
+      },
+      "mailPressed": {
+        "background": "rgb(191, 74, 66)",
+        "color": "rgb(255, 250, 243)",
+        "fontSize": "14px"
+      },
+      "navDefault": {
+        "background": "rgba(24, 33, 51, 0.78)",
+        "color": "rgb(248, 242, 231)"
+      },
+      "chatSendVisible": true,
+      "chatSendHover": {
+        "hovered": true,
+        "background": "rgb(173, 63, 56)",
+        "color": "rgb(255, 250, 243)",
+        "fontSize": "13px"
+      },
+      "pressedNav": {
+        "background": "rgb(191, 74, 66)",
+        "color": "rgb(255, 250, 243)",
+        "fontSize": "14px",
+        "text": "Misiones3"
+      }
+    },
+    "mobileEscape": {
+      "dialogPresent": false,
+      "openerFocused": true,
+      "activeElement": {
+        "tag": "BUTTON",
+        "className": "nav-button"
+      }
+    },
+    "mobileBackdrop": {
+      "dialogPresent": false,
+      "openerFocused": true,
+      "activeElement": {
+        "tag": "BUTTON",
+        "className": "nav-button"
+      }
+    },
+    "avatarActionsScreenshot": "docs/reviews/TASK-001/desktop-1440x900-panel-avatar-actions.png",
+    "sceneStyles": {
+      "selfAvatarTag": {
+        "background": "rgb(191, 74, 66)",
+        "color": "rgb(255, 250, 243)",
+        "fontSize": "12px",
+        "fontWeight": "700",
+        "text": "RaulPlay"
+      },
+      "otherAvatarTag": {
+        "background": "rgba(32, 41, 60, 0.82)",
+        "color": "rgb(255, 250, 243)",
+        "fontSize": "12px",
+        "fontWeight": "700",
+        "text": "RaulPlay"
+      },
+      "mailPressed": {
+        "background": "rgb(191, 74, 66)",
+        "color": "rgb(255, 250, 243)",
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "text": ""
+      },
+      "notificationBadge": {
+        "background": "rgb(191, 74, 66)",
+        "color": "rgb(255, 250, 243)",
+        "fontSize": "12px",
+        "fontWeight": "800",
+        "text": "3"
+      }
+    }
+  }
+}

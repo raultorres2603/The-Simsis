@@ -1,0 +1,156 @@
+import { AVATAR_OPTION_COUNTS, ROOM_LIMITS } from '@the-simsis/game-config';
+import type {
+  ChatMessage,
+  ClientMessage,
+  PlayerState,
+  ServerMessage,
+  Vec2,
+} from '@the-simsis/game-types';
+import { z } from 'zod';
+
+const optionIndex = (count: number) =>
+  z
+    .number()
+    .int()
+    .min(0)
+    .max(count - 1);
+
+export const avatarAppearanceSchema = z.strictObject({
+  skinTone: optionIndex(AVATAR_OPTION_COUNTS.skinTone),
+  hairStyle: optionIndex(AVATAR_OPTION_COUNTS.hairStyle),
+  hairColor: optionIndex(AVATAR_OPTION_COUNTS.hairColor),
+  topColor: optionIndex(AVATAR_OPTION_COUNTS.topColor),
+  bottomColor: optionIndex(AVATAR_OPTION_COUNTS.bottomColor),
+  shoeColor: optionIndex(AVATAR_OPTION_COUNTS.shoeColor),
+});
+
+export const displayNameSchema = z
+  .string()
+  .trim()
+  .min(ROOM_LIMITS.minNameLength)
+  .max(ROOM_LIMITS.maxNameLength)
+  .regex(/^[\p{L}\p{N} ._-]+$/u, 'Display name contains unsupported characters');
+
+export const chatTextSchema = z.string().trim().min(1).max(ROOM_LIMITS.maxChatLength);
+
+export const positionSchema = z.strictObject({
+  x: z.number().finite().min(-1000).max(1000),
+  z: z.number().finite().min(-1000).max(1000),
+});
+
+export const joinMessageSchema = z.strictObject({
+  type: z.literal('join'),
+  protocolVersion: z.number().int().positive(),
+  name: displayNameSchema,
+  appearance: avatarAppearanceSchema,
+});
+
+export const moveMessageSchema = z.strictObject({
+  type: z.literal('move'),
+  position: positionSchema,
+  rotation: z.number().finite(),
+  moving: z.boolean(),
+});
+
+export const profileMessageSchema = z.strictObject({
+  type: z.literal('profile'),
+  name: displayNameSchema,
+  appearance: avatarAppearanceSchema,
+});
+
+export const chatMessageSchema = z.strictObject({
+  type: z.literal('chat'),
+  text: chatTextSchema,
+});
+
+export const pingMessageSchema = z.strictObject({
+  type: z.literal('ping'),
+  timestamp: z.number().finite(),
+});
+
+export const clientMessageSchema = z.discriminatedUnion('type', [
+  joinMessageSchema,
+  moveMessageSchema,
+  profileMessageSchema,
+  chatMessageSchema,
+  pingMessageSchema,
+]);
+
+export const playerStateSchema = z.strictObject({
+  id: z.string().min(1).max(64),
+  name: displayNameSchema,
+  appearance: avatarAppearanceSchema,
+  position: positionSchema,
+  rotation: z.number().finite(),
+  moving: z.boolean(),
+});
+
+export const chatEntrySchema = z.strictObject({
+  id: z.string().min(1).max(64),
+  playerId: z.string().min(1).max(64),
+  author: displayNameSchema,
+  text: chatTextSchema,
+  sentAt: z.number().finite(),
+});
+
+export const serverMessageSchema = z.discriminatedUnion('type', [
+  z.strictObject({
+    type: z.literal('welcome'),
+    selfId: z.string().min(1).max(64),
+    roomId: z.string().min(1).max(80),
+    players: z.array(playerStateSchema).max(ROOM_LIMITS.maxPlayers),
+  }),
+  z.strictObject({
+    type: z.literal('player-joined'),
+    player: playerStateSchema,
+  }),
+  z.strictObject({
+    type: z.literal('player-left'),
+    playerId: z.string().min(1).max(64),
+  }),
+  z.strictObject({
+    type: z.literal('player-moved'),
+    playerId: z.string().min(1).max(64),
+    position: positionSchema,
+    rotation: z.number().finite(),
+    moving: z.boolean(),
+  }),
+  z.strictObject({
+    type: z.literal('player-profile'),
+    playerId: z.string().min(1).max(64),
+    name: displayNameSchema,
+    appearance: avatarAppearanceSchema,
+  }),
+  z.strictObject({
+    type: z.literal('chat'),
+    message: chatEntrySchema,
+  }),
+  z.strictObject({
+    type: z.literal('pong'),
+    timestamp: z.number().finite(),
+  }),
+  z.strictObject({
+    type: z.literal('error'),
+    code: z.string().min(1).max(64),
+    message: z.string().min(1).max(300),
+  }),
+]);
+
+/** Safely parses untrusted WebSocket input. Returns null instead of throwing. */
+export function parseClientMessage(input: unknown): ClientMessage | null {
+  const result = clientMessageSchema.safeParse(input);
+  return result.success ? result.data : null;
+}
+
+/** Safely parses untrusted server output on the client. */
+export function parseServerMessage(input: unknown): ServerMessage | null {
+  const result = serverMessageSchema.safeParse(input);
+  return result.success ? result.data : null;
+}
+
+export function isVec2(value: unknown): value is Vec2 {
+  return positionSchema.safeParse(value).success;
+}
+
+export type ValidatedChatMessage = ChatMessage;
+export type ValidatedPlayerState = PlayerState;

@@ -1,0 +1,31 @@
+{
+  "method": "WCAG 2.x relative luminance: channel c/255; linear = c <= 0.04045 ? c/12.92 : ((c+0.055)/1.055)^2.4; L = 0.2126R + 0.7152G + 0.0722B; contrast = (Llight+0.05)/(Ldark+0.05).",
+  "threshold": 4.5,
+  "note": "All filled accent controls use the solid --accent-control background; no translucent coral layer participates in text contrast.",
+  "checks": [
+    {
+      "control": "Baseline coral (flagged by review)",
+      "foreground": "#fffaf3",
+      "background": "#d95f56",
+      "expected": "fail",
+      "ratio": 3.53,
+      "passes": false
+    },
+    {
+      "control": "Primary button, chat send, pressed nav, pressed icon button, utility badge, self avatar tag, selected segmented control",
+      "foreground": "#fffaf3",
+      "background": "#bf4a42",
+      "expected": "pass",
+      "ratio": 4.73,
+      "passes": true
+    },
+    {
+      "control": "Chat send hover",
+      "foreground": "#fffaf3",
+      "background": "#ad3f38",
+      "expected": "pass",
+      "ratio": 5.7,
+      "passes": true
+    }
+  ]
+}

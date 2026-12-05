@@ -1,0 +1,21 @@
+import { BottomDock } from './hud/BottomDock';
+import { ChatDock } from './hud/ChatDock';
+import { LeftNav } from './hud/LeftNav';
+import { Toast } from './hud/Toast';
+import { TopBar } from './hud/TopBar';
+import { ZoomControls } from './hud/ZoomControls';
+import { PanelHost } from './panels/PanelHost';
+
+export function Hud() {
+  return (
+    <div className="hud-layer" data-ui-layer="true">
+      <TopBar />
+      <LeftNav />
+      <ChatDock />
+      <BottomDock />
+      <ZoomControls />
+      <Toast />
+      <PanelHost />
+    </div>
+  );
+}

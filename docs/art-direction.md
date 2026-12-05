@@ -1,0 +1,50 @@
+# Art Direction
+
+The reference image is [docs/reference/plaza-style.webp](./reference/plaza-style.webp). It is an
+art-direction target, not a source of protected assets. Do not copy characters, logos, buildings, or
+unique compositions from The Sims, Electronic Arts, or any other game.
+
+## The look
+
+- Isometric 3D neighborhood seen from a high three-quarter angle.
+- Stylized realism: readable proportions, expressive faces, detailed clothes and props, but no
+  photoreal skin or gritty materials. More grounded than Brawl Stars, less childish than a toy game.
+- Warm late-afternoon sun, soft long shadows, cool sky bounce, controlled saturation.
+- Dense but tidy environment: central fountain, café terrace, apartment building, small homes,
+  cherry trees, flower beds, benches, lamps, playground, sidewalks, distant houses.
+- Characters are roughly 2 units tall against 4–10 unit buildings. Faces must remain readable at
+  the default orthographic zoom.
+- The 3D world carries the detail. The interface stays modern, quiet, and legible.
+
+## Palette
+
+| Role             | Value     |
+| ---------------- | --------- |
+| Sky / cool light | `#cfe6f3` |
+| Grass            | `#8cb873` |
+| Pavement         | `#d8c5aa` |
+| Warm cream       | `#f1e2cc` |
+| Coral accent     | `#d95f56` |
+| Gold             | `#f0c75e` |
+| Water            | `#66c4e6` |
+| HUD navy         | `#20293c` |
+| Violet           | `#9b7bd4` |
+| Sage             | `#7a9e7e` |
+
+## Interface
+
+- Dark translucent glass panels over the 3D scene, with 1px light borders and soft depth.
+- Large radii (18–24px), pill buttons, chunky but restrained shadows.
+- Fredoka for display, names, and buttons; Nunito for body copy and labels.
+- Spanish is the default game language; every player-facing string goes through
+  `@the-simsis/game-config` i18n and English must remain available.
+- HUD anatomy: profile + XP top-left, currencies top-center, utility icons top-right, navigation
+  left, chat lower-left, three-panel dock along the bottom (home, avatar, neighborhood).
+- Panels open as a modal sheet over the scene without hiding the fact that the world is alive.
+
+## Avoid
+
+- Photoreal or horror-adjacent characters.
+- Neon cyberpunk, flat minimalism, glassmorphism without contrast, or generic SaaS card grids.
+- Unlicensed textures, logos, fonts, models, or copied UI from another game.
+- HUD text smaller than 12px at a 1280px viewport, or low-contrast white-on-light panels.

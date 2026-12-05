@@ -1,0 +1,13 @@
+# Local-only migration/bootstrap image for the pinned Postgres container.
+# It contains the auth shim, the production Supabase migrations, and the
+# apply/verify scripts. No credentials or environment files are baked in.
+FROM postgres:17.6-alpine
+
+WORKDIR /app
+
+COPY local /app/local
+COPY migrations /app/migrations
+
+USER postgres
+
+CMD ["/bin/sh", "/app/local/apply.sh"]

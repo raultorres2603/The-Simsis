@@ -1,0 +1,9 @@
+node_modules
+dist
+coverage
+.turbo
+.wrangler
+.agents
+pnpm-lock.yaml
+docs/reference
+docs/LIFE_SIMULATOR_AI_ARCHITECTURE.md
