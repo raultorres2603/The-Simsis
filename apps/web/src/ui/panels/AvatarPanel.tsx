@@ -1,8 +1,9 @@
 import {
   BOTTOM_COLORS,
+  CHARACTER_MODELS,
+  CHARACTER_MODEL_LABELS,
   DEFAULT_APPEARANCE,
   HAIR_COLORS,
-  HAIR_STYLE_LABELS,
   SHOE_COLORS,
   SKIN_TONES,
   TOP_COLORS,
@@ -102,6 +103,23 @@ export function AvatarPanel() {
           />
         </div>
 
+        <fieldset className="option-group option-group--wide">
+          <legend className="option-group__label">{t('avatar.character')}</legend>
+          <div className="hair-options">
+            {CHARACTER_MODELS.map((model) => (
+              <button
+                key={model}
+                type="button"
+                className="option-button"
+                aria-pressed={draft.characterModel === model}
+                onClick={() => updateDraft({ characterModel: model })}
+              >
+                {t(CHARACTER_MODEL_LABELS[model])}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+
         <ColorSwatches
           label={t('avatar.skin')}
           palette={SKIN_TONES}
@@ -111,19 +129,9 @@ export function AvatarPanel() {
 
         <fieldset className="option-group option-group--wide">
           <legend className="option-group__label">{t('avatar.hair')}</legend>
-          <div className="hair-options">
-            {HAIR_STYLE_LABELS.map((labelKey, index) => (
-              <button
-                key={labelKey}
-                type="button"
-                className="option-button"
-                aria-pressed={draft.hairStyle === index}
-                onClick={() => updateDraft({ hairStyle: index })}
-              >
-                {t(labelKey)}
-              </button>
-            ))}
-          </div>
+          <p className="panel-notice" role="note">
+            {t('avatar.hair.note')}
+          </p>
         </fieldset>
 
         <ColorSwatches

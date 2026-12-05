@@ -28,12 +28,12 @@ interface.
 
 ## The four pillars
 
-| Pillar                       | What it means                                                                                                    | Where it shows up today                                                  |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Walk in and belong           | The first screen is the world, not a form. A guest can move, look around, and chat without creating an account.  | The app shell, the plaza, the guest room, and local/demo mode.           |
-| A readable, stylized world   | The neighborhood should look warm and specific at a glance: an isometric plaza with a fountain, café, and trees. | The procedural scene and the approved art direction.                     |
-| A character that is yours    | Six appearance fields and a display name are enough to make the avatar feel chosen rather than assigned.         | The avatar panel, the 3D avatar, name tags, and room profile broadcasts. |
-| Social play without pressure | Seeing other people and chatting is the core loop. There is no score, timer, purchase, or failure state.         | The room roster, chat, presence messages, and friendly fixture panels.   |
+| Pillar                       | What it means                                                                                                                     | Where it shows up today                                                  |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Walk in and belong           | The first screen is the world, not a form. A guest can move, look around, and chat without creating an account.                   | The app shell, the plaza, the guest room, and local/demo mode.           |
+| A readable, stylized world   | The neighborhood should look warm and specific at a glance: an isometric plaza with a fountain, café, and trees.                  | The procedural scene and the approved art direction.                     |
+| A character that is yours    | A Remy/Kate preset plus six appearance indexes and a display name are enough to make the avatar feel chosen rather than assigned. | The avatar panel, the 3D avatar, name tags, and room profile broadcasts. |
+| Social play without pressure | Seeing other people and chatting is the core loop. There is no score, timer, purchase, or failure state.                          | The room roster, chat, presence messages, and friendly fixture panels.   |
 
 These pillars summarize the approved vision in the handbook. They are not a new product decision,
 and they do not add features beyond the current build or the approved specs.
@@ -66,22 +66,22 @@ traffic yet. It is a foundation for learning what the neighborhood should become
 
 ## The current prototype boundary
 
-| In this build                                                              | Not in this build                                                                         |
-| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| A procedural isometric plaza with five NPCs and a local avatar.            | Rigged GLB characters, Mixamo clips, post-processing, and graphics settings.              |
-| Guest WebSocket movement, chat, presence, and reconnection in `plaza:001`. | Accounts, Supabase Auth, persisted positions, persisted characters, and home instances.   |
-| A Spanish-first HUD with eight panels, most of them labeled fixtures.      | A real shop, inventory, currency ledger, mission rewards, furniture placement, or travel. |
-| A CC0 asset pipeline with a dev-only probe (TASK-003 Phase 3.1).           | A PBR scene rebuild, HDRI lighting in the plaza, LOD, or the full visual target.          |
-| Local containers, host commands, tests, CI quality gates, and docs.        | A deployment, production URLs, load-tested capacity, or a public beta.                    |
+| In this build                                                                                                            | Not in this build                                                                           |
+| ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| A stylized isometric plaza with PBR materials, HDRI lighting, five NPCs, and Remy/Kate rigged player avatars.            | Accounts, Supabase Auth, persisted positions, persisted characters, and home instances.     |
+| Guest WebSocket movement, chat, presence, and reconnection in `plaza:001`, plus Low/Medium/High/Ultra graphics settings. | Additional animations (sit/wave), more presets, outfits, faces, and accessories.            |
+| A Spanish-first HUD with eight panels, most of them labeled fixtures, plus post-processing on the higher tiers.          | A real shop, inventory, currency ledger, mission rewards, furniture placement, or travel.   |
+| Eight optimized character/animation GLBs with attribution and verification.                                              | A deployment, production URLs, load-tested capacity, or a public beta.                      |
+| Local containers, host commands, tests, CI quality gates, and docs.                                                      | A finished live-service product with guaranteed uptime or performance on specific hardware. |
 
 > **In this build:** The prototype is deliberately small. Its most important property is that the
 > local loop is real: you can move, see other guests, and chat through the Durable Object.
 
-> **Future season:** TASK-003 is paused after Phase 3.1 by user instruction. Phase 3.1 is approved;
-> Phases 3.2–3.5 are not implemented and must not start without explicit approval. The approved
-> long-term direction also includes avatar creation, public neighborhoods,
-> private homes, decoration, clothing, collectibles, currency, shops, missions, jobs, activities,
-> progression, and deployment. Those are goals, not current features.
+> **Future season:** TASK-003 Phases 3.1–3.5 and the Remy/Kate character-selection extension are
+> implemented and approved by independent review (2026-12-05). The approved long-term direction also includes avatar
+> creation, additional animations, public neighborhoods, private homes, decoration, clothing,
+> collectibles, currency, shops, missions, jobs, activities, progression, and deployment. Those are
+> goals, not current features.
 
 ## Long-term goals, without dates
 
@@ -105,8 +105,9 @@ The handbook's roadmap describes these as implementation phases, not calendar co
   stack, and roadmap phases.
 - [TASK-001 completion spec](../specs/TASK-001-completion.md) — the approved scope of the playable
   foundation.
-- [TASK-003 visual upgrade spec](../specs/TASK-003-visual-upgrade.md) — the paused visual upgrade and
-  its phase boundaries.
+- [TASK-003 visual upgrade spec](../specs/TASK-003-visual-upgrade.md) and
+  [character-selection spec](../specs/TASK-003-character-selection.md) — the implemented visual
+  upgrade and its phase boundaries.
 - [TASK-001 task record](../tasks/TASK-001.md) and
   [round-2 approval](../reviews/TASK-001-review-round-2.md).
 - [Art direction](../art-direction.md) — the canonical visual mood and interface tone.

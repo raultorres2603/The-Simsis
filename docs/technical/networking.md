@@ -4,8 +4,8 @@
 > **Owner:** engineering
 > **Last reviewed:** 2026-12-05
 > **Source of truth:** `packages/game-types/src/index.ts`, `packages/validation/src/index.ts`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-004-documentation-system.md`
-> **Related code:** `apps/game-server/src/rooms/PlazaRoom.ts`, `apps/web/src/net/roomClient.ts`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`
+> **Related code:** `apps/game-server/src/rooms/PlazaRoom.ts`, `apps/web/src/net/roomClient.ts`, `apps/web/src/game/scene/Characters.tsx`
 
 ## Purpose
 
@@ -66,17 +66,36 @@ travel UI, or ownership flow.
 
 ### Client messages
 
-| Type      | Fields                                  | Validation notes                                                 |
-| --------- | --------------------------------------- | ---------------------------------------------------------------- |
-| `join`    | `protocolVersion`, `name`, `appearance` | Positive integer version; name 2–20; appearance indexes valid.   |
-| `move`    | `position {x,z}`, `rotation`, `moving`  | Finite coordinates in `[-1000, 1000]`; finite rotation; boolean. |
-| `profile` | `name`, `appearance`                    | Same name and appearance schemas as join.                        |
-| `chat`    | `text`                                  | Trimmed, 1–200 characters.                                       |
-| `ping`    | `timestamp`                             | Finite number.                                                   |
+| Type      | Fields                                  | Validation notes                                                   |
+| --------- | --------------------------------------- | ------------------------------------------------------------------ |
+| `join`    | `protocolVersion`, `name`, `appearance` | Positive integer version; name 2–20; appearance valid (see below). |
+| `move`    | `position {x,z}`, `rotation`, `moving`  | Finite coordinates in `[-1000, 1000]`; finite rotation; boolean.   |
+| `profile` | `name`, `appearance`                    | Same name and appearance schemas as join.                          |
+| `chat`    | `text`                                  | Trimmed, 1–200 characters.                                         |
+| `ping`    | `timestamp`                             | Finite number.                                                     |
 
 The schemas are strict objects: unknown keys fail validation. The full definitions are in
 [`packages/game-types/src/index.ts`](../../packages/game-types/src/index.ts), and the runtime schemas
 are in [`packages/validation/src/index.ts`](../../packages/validation/src/index.ts).
+
+### Appearance extension
+
+`AvatarAppearance` now has seven fields: the closed `characterModel: 'remy' | 'kate'` union plus the
+six existing palette indexes (`skinTone`, `hairStyle`, `hairColor`, `topColor`, `bottomColor`,
+`shoeColor`). The shared `avatarAppearanceSchema` is still a strict object:
+
+| Input                                    | Result                                                      |
+| ---------------------------------------- | ----------------------------------------------------------- |
+| Valid `'remy'` or `'kate'`               | Accepted unchanged.                                         |
+| Missing `characterModel`                 | Accepted and normalized to `'remy'` (legacy v1 preference). |
+| Any other string, number, `null`, object | Rejected before room state changes.                         |
+| Unknown appearance key                   | Rejected by `strictObject`.                                 |
+
+`characterModel` travels inside the existing appearance object on `join`, `profile`, `welcome`,
+`player-joined`, and `player-profile`. `player-moved` stays unchanged and carries no appearance. No
+message variant is added, `PROTOCOL_VERSION` remains `1`, and `apps/game-server/src/**` has no
+change: `PlazaRoom` stores and broadcasts the parsed appearance. The renderer maps the closed union
+through `CHARACTER_MODEL_ASSETS`; it never builds an asset URL from the browser-supplied value.
 
 ### Server messages
 
@@ -113,6 +132,10 @@ malformed payloads are ignored.
 
 The room stores per-socket state in a serialized WebSocket attachment, so the counts and cooldown
 survive Durable Object hibernation. It does not use Durable Object storage for player state.
+
+A previously built client whose strict appearance schema predates `characterModel` may reject new
+server payloads that contain it. There is no deployed old client in this prototype; client and server
+ship together, and protocol v1 is kept because the message types and semantics do not change.
 
 ## Movement authority
 
@@ -196,6 +219,10 @@ npx pnpm --filter @the-simsis/validation test
 npx pnpm --filter @the-simsis/game-server typecheck
 npx pnpm --filter @the-simsis/game-server build
 ```
+
+The validation suite covers valid `'remy'`/`'kate'` joins and profiles, the missing-field default to
+`'remy'`, invalid values (`'other'`, `null`, `0`, objects), strict unknown-key rejection, and the
+server messages that carry appearance.
 
 Then inspect:
 

@@ -3,15 +3,16 @@
 > **Status:** living
 > **Owner:** game-design
 > **Last reviewed:** 2026-12-05
-> **Source of truth:** `apps/web/src/ui/Hud.tsx`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-004-documentation-system.md`
-> **Related code:** `apps/web/src/ui/data.ts`, `apps/web/src/ui/panels/PanelHost.tsx`
+> **Source of truth:** `apps/web/src/ui/Hud.tsx`, `apps/web/src/ui/panels/AvatarPanel.tsx`, `apps/web/src/ui/panels/SettingsPanel.tsx`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`
+> **Related code:** `apps/web/src/ui/data.ts`, `apps/web/src/ui/panels/PanelHost.tsx`, `apps/web/src/game/settings/GraphicsConfig.ts`
 
 > **Player question:** What does every screen element mean, and when is it live?
 
 > **In this build:** The HUD is a Spanish-first shell over the 3D plaza: a profile and currency bar,
 > four navigation buttons, a chat dock, three dock cards, zoom controls, a toast, and eight modal
-> panels. Some elements are live; several are clearly labeled fixtures.
+> panels. The Avatar panel has a Remy/Kate selector and five color groups; the Settings panel has the
+> four graphics tiers. Several other elements are clearly labeled fixtures.
 
 ## HUD regions
 
@@ -61,16 +62,16 @@ by the top bar, the chat header, and the settings panel through
 
 ## The eight panels
 
-| Panel         | What it shows                                                          | Status           | What is live                                        |
-| ------------- | ---------------------------------------------------------------------- | ---------------- | --------------------------------------------------- |
-| Missions      | Three mission cards with progress bars and reward chips.               | `PROTOTYPE ONLY` | Nothing; claim is disabled.                         |
-| Friends       | Demo neighbors merged with connected guests, with location and status. | Hybrid           | Guest rows and the online count; invites are local. |
-| Shop          | Six items across clothing, furniture, and accessories.                 | `PROTOTYPE ONLY` | Nothing; no prices or purchase action.              |
-| Map           | Schematic map with a player dot and disabled destinations.             | `PROTOTYPE ONLY` | The player dot follows the local position.          |
-| Home          | Three illustrated rooms with a warm-light badge.                       | `PROTOTYPE ONLY` | Room tabs only; edit is disabled.                   |
-| Avatar        | Six appearance groups, a name field, preview, reset, and save.         | In this build    | Draft editing, saved look, name, and room profile.  |
-| Settings      | Language, controls help, camera reset, connection, and about.          | In this build    | Language and camera; connection is read-only.       |
-| Notifications | Three read-only update cards.                                          | `PROTOTYPE ONLY` | Nothing; no read state or actions.                  |
+| Panel         | What it shows                                                                 | Status           | What is live                                               |
+| ------------- | ----------------------------------------------------------------------------- | ---------------- | ---------------------------------------------------------- |
+| Missions      | Three mission cards with progress bars and reward chips.                      | `PROTOTYPE ONLY` | Nothing; claim is disabled.                                |
+| Friends       | Demo neighbors merged with connected guests, with location and status.        | Hybrid           | Guest rows and the online count; invites are local.        |
+| Shop          | Six items across clothing, furniture, and accessories.                        | `PROTOTYPE ONLY` | Nothing; no prices or purchase action.                     |
+| Map           | Schematic map with a player dot and disabled destinations.                    | `PROTOTYPE ONLY` | The player dot follows the local position.                 |
+| Home          | Three illustrated rooms with a warm-light badge.                              | `PROTOTYPE ONLY` | Room tabs only; edit is disabled.                          |
+| Avatar        | Remy/Kate selector, five color groups, hairstyle note, name, and preview.     | In this build    | Draft editing, SVG preview, saved look, name, and profile. |
+| Settings      | Language, graphics tiers, controls help, camera reset, connection, and about. | In this build    | Language, graphics, camera reset; connection is read-only. |
+| Notifications | Three read-only update cards.                                                 | `PROTOTYPE ONLY` | Nothing; no read state or actions.                         |
 
 The friends panel is the only hybrid: it always shows five demo neighbors, and it adds real connected
 guests (excluding you). The online count reflects the merged rows. Inviting a row toggles a local
@@ -81,22 +82,46 @@ label and shows a toast; it sends nothing over the network and stores nothing.
 > economy, an inventory, or a persistence layer. The copy may mention later phases; those mentions
 > are not launch promises.
 
-## What the settings panel does today
+## Avatar panel
 
-The current settings panel contains:
+The Avatar panel is a native dialog with a live inline SVG preview and a draft/save workflow:
+
+- **Character:** two buttons, Remy and Kate, in a labeled fieldset. The selected button uses
+  `aria-pressed`; keyboard focus and 44 × 44 px targets are preserved. The SVG silhouette changes with
+  the preset: Remy has short hair, Kate has long hair.
+- **Colors:** skin tone, hair color, top, bottom, and shoes keep their palette swatches, labels,
+  selection check, and `aria-pressed` state. Selecting a swatch updates only the draft.
+- **Hairstyle limitation:** the five hairstyle buttons are replaced by the localized note
+  `avatar.hair.note` (“The hairstyle is included with the character.”). The saved `hairStyle` index is
+  retained for compatibility but does not change the GLB mesh.
+- **Name:** trimmed to 2–20 characters; Save is disabled outside that range.
+- **Save and reset:** Save commits the name and appearance to the scene, local storage, and the room
+  profile; Reset restores the default Remy look in the draft. Closing without saving discards the
+  draft.
+
+The panel uses the existing option-group and panel styles; no second WebGL canvas is created.
+
+## Settings panel
+
+The Settings panel contains:
 
 - a language selector (`ES` / `EN`) that changes the locale immediately;
+- a **Graphics** block with Low, Medium, High, and Ultra buttons in a labeled group, each using
+  `aria-pressed`, plus the localized description;
 - a read-only controls list for movement, zoom, and chat;
 - a camera reset button;
 - a read-only connection block with status and latency;
 - an about block with the prototype version and the independence notice.
 
-It does **not** contain the TASK-003 graphics settings block. TASK-003 is **paused after Phase 3.1 by
-user instruction**. Phase 3.1 is approved; Phase 3.4 would add a Low/Medium/High/Ultra selector with persisted settings and
-i18n labels, but it is not implemented and must not start without explicit approval.
+Changing the graphics tier takes effect without a page reload or a room disconnect. It is persisted
+in `the-simsis-preferences`; the first-load default is Low when
+`navigator.hardwareConcurrency <= 4`, otherwise Medium. The tiers drive DPR, shadow-map size, fog,
+anisotropy, character distance LOD and count, point lights, and post-processing. High/Ultra request
+the higher effects profile but still use the only shipped 1K HDRI.
 
-> **Next season:** TASK-003 is paused after Phase 3.1 by user instruction. Graphics settings are not
-> live; the current Settings panel has no quality selector, no post-processing toggle, and no HDRI/point-light controls.
+> **In this build:** Graphics quality and the avatar look are local preferences, not account data.
+> Clearing site data resets them. A dev-only `?debugFps=1` overlay exists for development and is
+> compiled out of production.
 
 ## Responsive behavior
 
@@ -119,11 +144,13 @@ control scheme; see [05 — Controls](controls.md).
   restoration come from the browser.
 - The chat log is a polite live region; the toast is a polite status region.
 - Icon-only controls have i18n-backed accessible names.
-- Panel and dock toggles use `aria-pressed`.
+- Panel and dock toggles use `aria-pressed`; the character selector, color swatches, and graphics
+  tiers are native buttons with visible selected state, not color-only state.
 - Online/away status is textual; color is supplementary.
 - Progress bars expose `role="progressbar"` with min/max/now and a label.
 - Touch targets are at least 44 × 44 CSS pixels.
-- Reduced-motion rules disable HUD motion and mobile backdrop blur.
+- Reduced-motion rules disable HUD motion and mobile backdrop blur; the post-processing values are
+  static, so no effect animation needs a separate reduced-motion branch.
 - Body and meta text target 4.5:1 contrast on the dark glass; accent controls use a deeper coral
   token that meets the threshold.
 
@@ -134,6 +161,12 @@ control scheme; see [05 — Controls](controls.md).
 - [`PanelHost.tsx`](../../apps/web/src/ui/panels/PanelHost.tsx) and
   [`PanelShell.tsx`](../../apps/web/src/ui/components/PanelShell.tsx) — panel metadata, sizing, and
   dialog behavior.
+- [`AvatarPanel.tsx`](../../apps/web/src/ui/panels/AvatarPanel.tsx) and
+  [`AvatarStage.tsx`](../../apps/web/src/ui/illustrations/AvatarStage.tsx) — character selector,
+  swatches, hairstyle note, and preview.
+- [`SettingsPanel.tsx`](../../apps/web/src/ui/panels/SettingsPanel.tsx) and
+  [`GraphicsConfig.ts`](../../apps/web/src/game/settings/GraphicsConfig.ts) — graphics block and tier
+  values.
 - [`data.ts`](../../apps/web/src/ui/data.ts) — status mapping, missions, shop items, friends, and
   fixture counts.
 - [`TopBar.tsx`](../../apps/web/src/ui/hud/TopBar.tsx) — profile, currency, status, latency, and
@@ -142,4 +175,6 @@ control scheme; see [05 — Controls](controls.md).
   — layout, breakpoints, touch targets, contrast tokens, and reduced motion.
 - [`i18n.ts`](../../packages/game-config/src/i18n.ts) — every HUD label and fixture string.
 - [TASK-001 completion spec](../specs/TASK-001-completion.md) — approved HUD anatomy and accessibility.
-- [TASK-003 visual upgrade spec](../specs/TASK-003-visual-upgrade.md) — paused graphics settings plan.
+- [TASK-003 visual upgrade spec](../specs/TASK-003-visual-upgrade.md) — graphics settings scope.
+- [TASK-003 character-selection spec](../specs/TASK-003-character-selection.md) — Avatar panel and
+  hairstyle-note requirements.

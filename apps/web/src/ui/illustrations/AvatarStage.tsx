@@ -13,76 +13,52 @@ export interface AvatarStageProps {
   appearance: AvatarAppearance;
 }
 
-function StageHairBack({ style, color }: { style: number; color: string }) {
-  switch (Math.abs(Math.trunc(style)) % 5) {
-    case 2:
-      return <ellipse cx="168" cy="118" rx="14" ry="32" fill={color} />;
-    case 4:
-      return (
-        <path
-          d="M82 98c-8 28-8 64 2 92l18-8c-8-24-8-52-2-74ZM158 98c8 28 8 64-2 92l-18-8c8-24 8-52 2-74Z"
-          fill={color}
-        />
-      );
-    default:
-      return null;
+function StageHairBack({
+  characterModel,
+  color,
+}: {
+  characterModel: AvatarAppearance['characterModel'];
+  color: string;
+}) {
+  if (characterModel !== 'kate') {
+    return null;
   }
+
+  return (
+    <path
+      d="M82 98c-8 28-8 64 2 92l18-8c-8-24-8-52-2-74ZM158 98c8 28 8 64-2 92l-18-8c8-24 8-52 2-74Z"
+      fill={color}
+    />
+  );
 }
 
-function StageHairFront({ style, color }: { style: number; color: string }) {
+function StageHairFront({
+  characterModel,
+  color,
+}: {
+  characterModel: AvatarAppearance['characterModel'];
+  color: string;
+}) {
   const cap = (
     <path d="M82 108C82 76 98 62 120 62s38 14 38 46c-10-8-16-16-20-26-12 12-34 14-48 6-2 8-5 15-8 20Z" />
   );
 
-  switch (Math.abs(Math.trunc(style)) % 5) {
-    case 1:
-      return (
-        <g fill={color}>
-          {cap}
-          {[
-            [88, 88],
-            [100, 72],
-            [116, 64],
-            [134, 64],
-            [150, 74],
-            [160, 90],
-            [84, 104],
-          ].map(([cx, cy]) => (
-            <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={12} />
-          ))}
-        </g>
-      );
-    case 2:
-      return (
-        <g fill={color}>
-          {cap}
-          <circle cx="160" cy="100" r="6" fill="#f0c75e" />
-        </g>
-      );
-    case 3:
-      return (
-        <g fill={color}>
-          {cap}
-          <circle cx="120" cy="52" r="16" />
-          <circle cx="120" cy="74" r="5" fill="#f0c75e" />
-        </g>
-      );
-    case 4:
-      return (
-        <g fill={color}>
-          {cap}
-          <path d="M84 102c-3 16-2 30 2 42l10-3c-3-10-4-22-2-32Z" />
-          <path d="M156 102c3 16 2 30-2 42l-10-3c3-10 4-22 2-32Z" />
-        </g>
-      );
-    default:
-      return (
-        <g fill={color}>
-          {cap}
-          <path d="M88 88c4 6 10 10 18 12l-6-17Z" />
-        </g>
-      );
+  if (characterModel === 'kate') {
+    return (
+      <g fill={color}>
+        {cap}
+        <path d="M84 102c-3 16-2 30 2 42l10-3c-3-10-4-22-2-32Z" />
+        <path d="M156 102c3 16 2 30-2 42l-10-3c3-10 4-22 2-32Z" />
+      </g>
+    );
   }
+
+  return (
+    <g fill={color}>
+      {cap}
+      <path d="M88 88c4 6 10 10 18 12l-6-17Z" />
+    </g>
+  );
 }
 
 export function AvatarStage({ appearance }: AvatarStageProps) {
@@ -123,7 +99,7 @@ export function AvatarStage({ appearance }: AvatarStageProps) {
         <ellipse cx="120" cy="322" rx="98" ry="42" fill={`url(#${floorId})`} />
         <rect x="36" y="296" width="168" height="10" rx="5" fill="#d8c5aa" opacity="0.4" />
 
-        <StageHairBack style={appearance.hairStyle} color={hair} />
+        <StageHairBack characterModel={appearance.characterModel} color={hair} />
 
         <rect x="92" y="246" width="24" height="66" rx="12" fill={bottom} />
         <rect x="124" y="246" width="24" height="66" rx="12" fill={bottom} />
@@ -174,7 +150,7 @@ export function AvatarStage({ appearance }: AvatarStageProps) {
         <circle cx="158" cy="116" r="9" fill={skin} />
         <ellipse cx="120" cy="110" rx="38" ry="41" fill={skin} />
 
-        <StageHairFront style={appearance.hairStyle} color={hair} />
+        <StageHairFront characterModel={appearance.characterModel} color={hair} />
 
         <g>
           <ellipse cx="106" cy="112" rx="4.2" ry="5.1" fill="#2c211d" />

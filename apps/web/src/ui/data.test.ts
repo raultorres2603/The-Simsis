@@ -1,4 +1,9 @@
-import { AVATAR_OPTION_COUNTS, SUPPORTED_LOCALES, translations } from '@the-simsis/game-config';
+import {
+  AVATAR_OPTION_COUNTS,
+  CHARACTER_MODELS,
+  SUPPORTED_LOCALES,
+  translations,
+} from '@the-simsis/game-config';
 import type { MessageKey } from '@the-simsis/game-config';
 import { describe, expect, it } from 'vitest';
 import {
@@ -48,13 +53,31 @@ describe('HUD data', () => {
     );
   });
 
-  it('has five friend fixtures and the expected HUD counts', () => {
+  it('has five friend fixtures with the approved character presets', () => {
     expect(FRIEND_FIXTURES).toHaveLength(5);
+    const models = Object.fromEntries(
+      FRIEND_FIXTURES.map((friend) => [friend.name, friend.appearance.characterModel]),
+    );
+    expect(models).toEqual({
+      Laura: 'kate',
+      Carlos: 'remy',
+      Marta: 'kate',
+      Sofía: 'kate',
+      Diego: 'remy',
+    });
     expect(MISSION_BADGE_COUNT).toBe(3);
     expect(NOTIFICATION_COUNT).toBe(3);
-    expect(UNLOCKED_STYLE_COUNT).toBeGreaterThan(0);
-    expect(UNLOCKED_STYLE_COUNT).toBe(
-      Object.values(AVATAR_OPTION_COUNTS).reduce((total, count) => total + count, 0),
-    );
+  });
+
+  it('counts the two presets plus the five selectable color controls', () => {
+    const selectableColors =
+      AVATAR_OPTION_COUNTS.skinTone +
+      AVATAR_OPTION_COUNTS.hairColor +
+      AVATAR_OPTION_COUNTS.topColor +
+      AVATAR_OPTION_COUNTS.bottomColor +
+      AVATAR_OPTION_COUNTS.shoeColor;
+
+    expect(UNLOCKED_STYLE_COUNT).toBe(CHARACTER_MODELS.length + selectableColors);
+    expect(UNLOCKED_STYLE_COUNT).toBe(33);
   });
 });

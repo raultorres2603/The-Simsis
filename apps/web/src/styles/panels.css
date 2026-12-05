@@ -740,6 +740,10 @@
   background: rgba(9, 14, 25, 0.3);
 }
 
+.segmented--wrap {
+  flex-wrap: wrap;
+}
+
 .segmented__button {
   min-width: 58px;
   min-height: 44px;
@@ -786,6 +790,13 @@
 }
 
 .settings-legal {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.settings-hint {
+  margin-top: 10px;
   color: var(--muted);
   font-size: 13px;
   line-height: 1.45;

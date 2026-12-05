@@ -4,29 +4,31 @@
 > **Owner:** game-design
 > **Last reviewed:** 2026-12-05
 > **Source of truth:** `packages/game-config/src/world.ts`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-004-documentation-system.md`
-> **Related code:** `apps/web/src/game/scene/PlazaScene.tsx`, `apps/web/src/game/scene/Characters.tsx`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`
+> **Related code:** `apps/web/src/game/scene/PlazaScene.tsx`, `apps/web/src/game/scene/Ground.tsx`, `apps/web/src/game/scene/Characters.tsx`
 
 > **Player question:** Where can I go, what is around me, and what is walkable?
 
 > **In this build:** The plaza is one bounded outdoor space with a central fountain, a café to the
 > northwest, an apartment residence to the northeast, a small house to the southwest, a playground
-> to the southeast, trees, flower beds, benches, lamps, and a decorative neighborhood beyond the
-> walkable edge.
+> to the southeast, trees, flower beds, benches, lamps, paved paths, and a decorative neighborhood
+> beyond the walkable edge. The visuals use PBR materials and a 1K HDRI; the walkable rules are
+> unchanged.
 
 ## The plaza at a glance
 
-| Landmark             | Where it sits                               | What it is for                                               | Current state                  |
-| -------------------- | ------------------------------------------- | ------------------------------------------------------------ | ------------------------------ |
-| Fountain             | Center at `(0, 0)`, radius `3.5`            | The visual anchor of the walkable space                      | Walk-around scenery            |
-| Café                 | Northwest, around `(-9.4, -7.05)`           | A social landmark with terrace tables and an awning          | Visual landmark, not enterable |
-| Residence            | Northeast, around `(10.2, -8.0)`            | A multi-story apartment building                             | Visual landmark, not enterable |
-| House                | Southwest, around `(-10.2, 8.1)`            | A small home with a porch and garden fence                   | Visual landmark, not enterable |
-| Playground           | Southeast, around `(10.1, 7.5)`             | Swings and a seesaw on a sand circle                         | Scenery that blocks movement   |
-| Flower beds          | Four beds around the central ring           | Color and texture in the plaza                               | Scenery                        |
-| Trees and bushes     | Nine trees and seven bushes around the edge | Shade, cherry-blossom accents, and skyline framing           | Scenery; they do not block     |
-| Benches and lamps    | Three benches and four lamp posts           | Rest points and street detail                                | Scenery; they do not block     |
-| Distant neighborhood | Beyond the plaza, around ±25 units          | Roads, houses, and moving cars that make the edge feel alive | Decorative only                |
+| Landmark             | Where it sits                                | What it is for                                               | Current state                                         |
+| -------------------- | -------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------- |
+| Fountain             | Center at `(0, 0)`, radius `3.5`             | The visual anchor of the walkable space                      | Walk-around scenery with PBR stone and animated water |
+| Café                 | Northwest, around `(-9.4, -7.05)`            | A social landmark with terrace tables and an awning          | PBR-enhanced visual landmark, not enterable           |
+| Residence            | Northeast, around `(10.2, -8.0)`             | A multi-story apartment building                             | PBR-enhanced visual landmark, not enterable           |
+| House                | Southwest, around `(-10.2, 8.1)`             | A small home with a porch and garden fence                   | PBR-enhanced visual landmark, not enterable           |
+| Playground           | Southeast, around `(10.1, 7.5)`              | Swings and a seesaw on a sand circle                         | Enhanced scenery that blocks movement                 |
+| Flower beds          | Four beds around the central ring            | Color and texture in the plaza                               | Instanced flowers; scenery                            |
+| Trees and bushes     | Nine trees and seven bushes around the edge  | Shade, cherry-blossom accents, and skyline framing           | Enhanced procedural canopies; they do not block       |
+| Benches and lamps    | Three benches and four lamp posts            | Rest points and street detail                                | `bench.glb` benches; tiered lamp point lights         |
+| Paved paths          | Café, house, playground, and plaza entrances | Connect the landmarks and read as walkable routes            | Procedural pavement albedo/normal/roughness           |
+| Distant neighborhood | Beyond the plaza, around ±25 units           | Roads, houses, and moving cars that make the edge feel alive | Decorative only                                       |
 
 The exact positions, scales, and materials live in the scene components under
 [`apps/web/src/game/scene`](../../apps/web/src/game/scene). If this table and the scene disagree, the
@@ -65,6 +67,32 @@ are colliders. Walking through a bench is a known prototype limitation, not a hi
 These rectangles are the code contract in
 [`world.ts`](../../packages/game-config/src/world.ts). They are also used by the Durable Object, so
 a client cannot walk through a wall by editing the browser code.
+
+## Visual upgrade in the current build
+
+The scene rebuild changes how the plaza looks, not where you can go:
+
+- **Ground:** a 96 × 96 grass plane uses the 1K Poly Haven grass PBR set with a `#b4f0c4` tint and a
+  `32 × 32` repeat; the pavement circle, rings, and five path segments use procedural
+  albedo/normal/roughness maps. The procedural grass texture remains the fallback.
+- **Lighting:** a 1K late-afternoon HDRI provides ambient light on Medium/High/Ultra. Low disables the
+  HDRI and keeps ambient `0.16` + hemisphere `0.32`; the `0.85` hemisphere fallback only appears while
+  an enabled HDRI is loading or fails. The warm sun, cool fill, ambient, and shadow map follow the
+  graphics tier.
+- **Buildings and props:** the café, residence, house, and playground use procedural plaster, stone,
+  and shingle material sets; three benches use `bench.glb` with a procedural fallback.
+- **Vegetation:** nine trees and seven bushes use layered procedural canopies; four flower beds add
+  60 instanced flowers, three wild patches add 52 more, and 160 grass tufts use one instanced draw.
+- **Fountain:** PBR stone rings and an animated water normal map replace the flat water look.
+- **Atmosphere:** fog far distance follows the tier (`80`/`100`/`115`/`130`); post-processing adds
+  bloom, SSAO, vignette, and ACES tone mapping on the higher tiers.
+
+Only the 1K HDRI ships. The 2K variant is not part of the current build. No building or tree GLB was
+added beyond the bench and the character models; the environment remains a hybrid of procedural
+geometry and PBR materials.
+
+> **Prototype note:** The visual upgrade does not add interiors, travel, or new colliders. The café,
+> residence, house, and playground remain visual landmarks you walk around, not through.
 
 ## Rooms, instances, and the map
 
@@ -106,12 +134,15 @@ full city.
   [`Cafe.tsx`](../../apps/web/src/game/scene/Cafe.tsx),
   [`Residence.tsx`](../../apps/web/src/game/scene/Residence.tsx),
   [`House.tsx`](../../apps/web/src/game/scene/House.tsx), and
-  [`Playground.tsx`](../../apps/web/src/game/scene/Playground.tsx) — landmark geometry.
+  [`Playground.tsx`](../../apps/web/src/game/scene/Playground.tsx) — landmark geometry and materials.
+- [`Lighting.tsx`](../../apps/web/src/game/scene/Lighting.tsx) — HDRI, sun, fill, and shadow setup.
 - [`Nature.tsx`](../../apps/web/src/game/scene/Nature.tsx) and
-  [`DistantScene.tsx`](../../apps/web/src/game/scene/DistantScene.tsx) — vegetation and the distant
-  neighborhood.
+  [`StreetFurniture.tsx`](../../apps/web/src/game/scene/StreetFurniture.tsx) — vegetation, benches,
+  lamps, and flower beds.
+- [`DistantScene.tsx`](../../apps/web/src/game/scene/DistantScene.tsx) — the distant neighborhood.
 - [`game-server` room routing](../../apps/game-server/src/index.ts) and
   [`api` instances endpoint](../../apps/api/src/index.ts) — room ID grammar and the prototype
   instance list.
 - [`MapPanel.tsx`](../../apps/web/src/ui/panels/MapPanel.tsx) — the current map fixture.
 - [TASK-001 completion spec](../specs/TASK-001-completion.md) — approved world scope.
+- [TASK-003 visual upgrade spec](../specs/TASK-003-visual-upgrade.md) — scene-rebuild scope.

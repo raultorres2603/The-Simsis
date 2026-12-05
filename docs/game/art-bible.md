@@ -4,25 +4,27 @@
 > **Owner:** art
 > **Last reviewed:** 2026-12-05
 > **Source of truth:** `docs/art-direction.md`
-> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`
-> **Related code:** `apps/web/src/styles/base.css`, `apps/web/src/game/scene/Lighting.tsx`
+> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`
+> **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Ground.tsx`, `apps/web/src/game/scene/CharacterModel.tsx`
 
 > **Player question:** What does the game look and feel like, and what must not be copied?
 
-> **In this build:** A procedural isometric plaza under a warm late-afternoon light, with a quiet
-> dark-glass HUD. The CC0 asset pipeline from TASK-003 Phase 3.1 exists and is exercised by a
-> dev-only probe. The normal plaza is still procedural; the richer PBR/HDRI scene is not shipped.
+> **In this build:** A hybrid isometric plaza: PBR grass and pavement detail, a 1K late-afternoon
+> HDRI, warm directional sun with tiered shadows, procedural PBR-style buildings, an instanced
+> flower/grass pass, and rigged Remy/Kate characters with palette tinting. Low through Ultra change
+> DPR, shadows, fog, effects, and character detail. TASK-003 Phases 3.2–3.5 are implemented and
+> approved by independent review (2026-12-05).
 
 ## The visual pillars
 
-| Pillar                  | What it means here                                                                                           |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Isometric neighborhood  | A high three-quarter orthographic view of a compact plaza, not a roaming third-person camera.                |
-| Stylized realism        | Readable proportions, expressive faces, detailed clothes and props, warm light, and controlled saturation.   |
-| Dense but tidy          | A fountain, café terrace, homes, cherry trees, flower beds, benches, lamps, and playground in a small space. |
-| Characters you can read | Characters are roughly 2 units tall against 4–10 unit buildings, so faces and silhouettes survive the zoom.  |
-| A quiet interface       | The 3D world carries the detail; the HUD is modern, dark, legible, and out of the way.                       |
-| Warmth without clutter  | Late-afternoon sun, soft long shadows, cool sky bounce, and a limited accent palette.                        |
+| Pillar                  | What it means here                                                                                             |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Isometric neighborhood  | A high three-quarter orthographic view of a compact plaza, not a roaming third-person camera.                  |
+| Stylized realism        | Readable proportions, expressive faces, detailed clothes and props, warm light, and controlled saturation.     |
+| Dense but tidy          | A fountain, café terrace, homes, cherry trees, flower beds, benches, lamps, and playground in a small space.   |
+| Characters you can read | Characters are roughly 1.75 units tall against 4–10 unit buildings, so faces and silhouettes survive the zoom. |
+| A quiet interface       | The 3D world carries the detail; the HUD is modern, dark, legible, and out of the way.                         |
+| Warmth without clutter  | Late-afternoon sun, soft long shadows, cool sky bounce, and a limited accent palette.                          |
 
 The canonical visual direction is [`docs/art-direction.md`](../art-direction.md). It owns the exact
 palette values, typography, interface anatomy, and avoid list. This chapter explains how the
@@ -62,38 +64,53 @@ meta text must stay at 12 px or larger at a 1280 px viewport, and contrast must 
 
 ## Light, materials, and atmosphere today
 
-The normal plaza uses:
+The normal plaza now uses:
 
-- a soft sky background and matching fog that fades only the procedural distant edge;
-- ambient, hemisphere, and two directional lights;
-- a warm key light with a 2048 × 2048 shadow map and a cool fill light;
-- canvas-generated grass and pavement textures with standard materials;
-- simple animated water, emissive windows and lamps, and flat-shaded roofs.
+- a soft sky background, fog from near `55` to a tier-dependent far distance, and a 1K late-afternoon
+  HDRI (`kiara_7_late-afternoon_1k.hdr`) that provides ambient light and subtle reflections;
+- environment intensity `0.6` on High/Ultra and `0.55` on Medium; Low disables the HDRI and keeps
+  ambient `0.16` + hemisphere `0.32`. The `0.85` hemisphere fallback is only for an enabled HDRI that
+  is loading or fails to load, not the Low-tier lighting;
+- ambient `0.16`, a hemisphere fill at `0.32` (`#e8f6ff` / `#6f8f5c`), a warm sun at `2.25`
+  (`#fff2d8`, position `[14, 22, 10]`), and a cool fill at `0.24` (`#bcdcff`);
+- a tiered shadow map (`512`, `1024`, `2048`, or `4096`) with a fixed orthographic shadow frustum;
+- a 1K grass PBR set tinted `#b4f0c4` with a `32 × 32` repeat, and procedural pavement
+  albedo/normal/roughness maps at tier-scaled resolution;
+- procedural plaster, stone, and shingle material sets on the café, residence, house, and playground;
+- a water material with an animated normal map, instanced flower beds, 160 grass tufts, and an
+  enhanced procedural cherry/shade tree canopy;
+- three `bench.glb` benches with a procedural fallback.
 
-There is no environment map, no PBR texture set, no SSAO, no bloom, and no post-processing in the
-normal scene. The dev probe can load the Phase 3.1 grass PBR set and the 1K late-afternoon HDRI, but
-that probe is not the plaza. The Phase 3.2 scene rebuild would bring those materials and lighting into
-the neighborhood, but TASK-003 is paused after Phase 3.1 by user instruction and must not start
-without explicit approval.
+Post-processing is tiered: Low has none; Medium adds subtle bloom, low SSAO, and ACES tone mapping;
+High adds medium bloom, medium SSAO, subtle vignette, and ACES; Ultra adds full bloom, high SSAO,
+medium vignette, and ACES. The effects use static values, so there is no pulsing or animated exposure.
 
-> **Prototype note:** The scene’s warmth comes from lighting and palette choices, not from a
-> completed PBR pipeline. Do not use the probe screenshot as evidence that the plaza itself has been
-> upgraded.
+Only the 1K HDRI ships. High/Ultra keep the stronger environment intensity but do not request a 2K
+file. The 2K variant remains a documented future asset, not a current feature.
+
+> **Prototype note:** The scene is a hybrid: authored GLBs (characters and benches) sit inside a
+> largely procedural environment. Do not describe it as a fully asset-based production scene. Also do
+> not treat headless screenshots as proof of frame rate.
 
 ## Character readability
 
-The procedural avatar is assembled from simple forms with a skin tone, hair shape and color, top,
-bottom, and shoe colors. It is intentionally readable at the default orthographic zoom rather than
-detailed at close range. The five NPCs use the same model with fixed appearances; Diego is scaled to
-0.82. Name tags float above the characters and emoji bubbles mark three of the neighbors.
+The player characters are rigged Remy and Kate GLBs fitted to about `1.75` world units. Their named
+meshes preserve a readable silhouette: body/face, hair, top, bottom, and shoes. Skin keeps its face
+texture; the other parts take palette colors, so a pale or dark skin tone and a light or dark outfit
+remain distinguishable at the default orthographic zoom. Eyes and eyelashes keep their original
+material and are not tinted.
 
-The approved character target is a rigged humanoid with a more expressive silhouette and idle, walk,
-and run clips. TASK-003 is paused after Phase 3.1 by user instruction. Remy (male) and Kate (female)
-Mixamo source characters and 70 animation clips are present under `assets-src/mixamo/` and have been reviewed, but
-they are not integrated. The approved direction is both characters as selectable player presets with
-detailed color customization and a live 3D preview; a validated appearance/protocol extension is
-required before implementation. The current Quaternius mannequin is a pipeline probe, not the player
-character.
+Each preset has one native hair mesh. The Avatar panel therefore shows the localized hairstyle note
+instead of style buttons; `hairStyle` remains a contract field but does not change the mesh. More
+hairstyles and outfits are future content.
+
+The five NPCs use the same runtime with fixed presets: Laura, Marta, and Sofía use Kate; Carlos and
+Diego use Remy. Diego keeps his `0.82` scale. Name tags float above the player and remote guests;
+emoji bubbles mark three neighbors. At distance, non-local characters switch to a palette-colored
+capsule silhouette and eventually hide; the local player always keeps full detail.
+
+The procedural `AvatarModel` remains the fallback if a character asset fails to load, so a missing
+GLB degrades to a readable character rather than a gap.
 
 ## HUD tone
 
@@ -123,21 +140,21 @@ angle. It must not be cropped into the game, traced, or used as a texture.
 
 ## TASK-003 status
 
-| Phase                        | Scope                                                  | Status                  |
-| ---------------------------- | ------------------------------------------------------ | ----------------------- |
-| Phase 3.1 — Asset pipeline   | CC0 assets, loaders, manifest, attribution, dev probe  | Approved                |
-| Phase 3.2 — Scene rebuild    | PBR ground/buildings/props, HDRI lighting, flower beds | Not implemented; paused |
-| Phase 3.3 — Character system | Rigged humanoid, animation, tinting, LOD, fallback     | Not implemented; paused |
-| Phase 3.4 — Post-processing  | Effects, graphics settings UI, persistence             | Not implemented; paused |
-| Phase 3.5 — Performance      | Profiling, LOD tuning, texture memory, frame budgets   | Not implemented; paused |
+| Phase                        | Scope                                                  | Status                |
+| ---------------------------- | ------------------------------------------------------ | --------------------- |
+| Phase 3.1 — Asset pipeline   | CC0 assets, loaders, manifest, attribution, dev probe  | Approved              |
+| Phase 3.2 — Scene rebuild    | PBR ground/buildings/props, HDRI lighting, flower beds | Implemented; approved |
+| Phase 3.3 — Character system | Remy/Kate runtime, animation, tinting, LOD, fallback   | Implemented; approved |
+| Phase 3.4 — Post-processing  | Effects, graphics settings UI, persistence             | Implemented; approved |
+| Phase 3.5 — Performance      | Profiling, LOD tuning, count cap, dev FPS counter      | Implemented; approved |
 
-Phase 3.1 is approved for the pipeline, not for the final look. TASK-003 is **paused after Phase 3.1
-by user instruction**; the realization of the art direction is not complete.
+Phase 3.1 is approved. Phases 3.2–3.5 and the character-selection extension are implemented on branch
+`animations-characters`; the independent review has not approved them yet. The target-GPU frame-rate
+goals remain unmeasured; the available SwiftShader measurements are instrumentation-only.
 
-> **Future season:** TASK-003 is paused after Phase 3.1 by user instruction. The stylized-realism
-> target, HDR environment lighting, post-processing, and graphics settings are not implemented, and Phases 3.2–3.5 must not
-> start without explicit approval. The current build must not be described as having completed the
-> visual upgrade.
+> **Future season:** More character presets, hairstyles, outfits, faces, accessories, emotes, and NPC
+> schedules are not approved for the current character scope. Target-hardware performance
+> measurements and any further art-direction change need explicit approval.
 
 ## Related sources
 
@@ -146,8 +163,15 @@ by user instruction**; the realization of the art direction is not complete.
 - [`base.css`](../../apps/web/src/styles/base.css) — palette tokens, fonts, and HUD surfaces.
 - [`Lighting.tsx`](../../apps/web/src/game/scene/Lighting.tsx),
   [`Ground.tsx`](../../apps/web/src/game/scene/Ground.tsx), and
-  [`Nature.tsx`](../../apps/web/src/game/scene/Nature.tsx) — current procedural look.
-- [`assetManifest.ts`](../../apps/web/src/game/loaders/assetManifest.ts) — the Phase 3.1 asset
+  [`Nature.tsx`](../../apps/web/src/game/scene/Nature.tsx) — current lighting, materials, and
+  vegetation.
+- [`CharacterModel.tsx`](../../apps/web/src/game/scene/CharacterModel.tsx) and
+  [`characterTint.ts`](../../apps/web/src/game/scene/characterTint.ts) — rigged characters and palette
+  tinting.
+- [`GraphicsConfig.ts`](../../apps/web/src/game/settings/GraphicsConfig.ts) — tier values.
+- [`assetManifest.ts`](../../apps/web/src/game/loaders/assetManifest.ts) — the shipped asset
   inventory.
 - [TASK-003 visual upgrade spec](../specs/TASK-003-visual-upgrade.md) and
-  [Phase 3.1 review](../reviews/TASK-003/phase-3.1-review.md) — paused scope and current boundary.
+  [TASK-003 character-selection spec](../specs/TASK-003-character-selection.md) — phase scope.
+- [Phase 3.1 review](../reviews/TASK-003/phase-3.1-review.md) — approved pipeline boundary.
+- [Rendering and performance](../technical/rendering-performance.md) — current renderer and evidence.

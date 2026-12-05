@@ -14,6 +14,8 @@ import * as THREE from 'three';
 
 export interface MotionState {
   moving: boolean;
+  /** Horizontal speed in world units per second; absent means the player speed. */
+  speed?: number;
 }
 
 interface AvatarMaterials {

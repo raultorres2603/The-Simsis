@@ -172,6 +172,19 @@ export function disposeObject3D(root: THREE.Object3D): void {
 }
 
 /**
+ * Clears one suspense-cache entry per path. The cache is keyed by a single
+ * string, so passing an array as one key would leave every entry in place.
+ */
+export function clearAssetCachePaths(
+  paths: readonly string[],
+  clear: (path: string) => void,
+): void {
+  for (const path of paths) {
+    clear(path);
+  }
+}
+
+/**
  * Releases cached GLBs and clears the suspense cache. Call only after every
  * rendered instance has unmounted; otherwise the next render will reload the
  * file and allocate new GPU resources.
@@ -190,5 +203,5 @@ export function disposeAssetCache(paths?: readonly string[]): void {
     }
   }
 
-  useGLTF.clear(targets);
+  clearAssetCachePaths(targets, (path) => useGLTF.clear(path));
 }

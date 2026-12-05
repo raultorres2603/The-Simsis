@@ -1,9 +1,12 @@
 /**
  * Central inventory for every third-party asset shipped with the web app.
  *
- * Keep this file dependency-free: `scripts/verify-assets.mjs` imports it with
- * Node's TypeScript stripping to validate file signatures and attribution.
+ * Keep this file dependency-free apart from erased type imports:
+ * `scripts/verify-assets.mjs` imports it with Node's TypeScript stripping to
+ * validate file signatures and attribution.
  */
+
+import type { CharacterModel } from '@the-simsis/game-types';
 
 export type AssetKind = 'model' | 'texture' | 'hdri';
 
@@ -21,11 +24,14 @@ export interface AssetAttribution {
   readonly modifications: string;
 }
 
+export type CharacterClipRole = 'Idle' | 'Walk' | 'Run';
+
 export interface ModelAsset extends AssetAttribution {
   readonly kind: 'model';
   readonly path: string;
   readonly clips?: readonly string[];
   readonly requiredClips?: readonly string[];
+  readonly clipRole?: CharacterClipRole;
 }
 
 export interface PBRTextureVariant {
@@ -61,6 +67,132 @@ const HUMANOID: ModelAsset = {
   path: '/assets/models/characters/humanoid.glb',
   clips: ['ArmatureAction.002', 'Death', 'Idle', 'Jump', 'Punch', 'Run', 'Walk', 'Working'],
   requiredClips: ['Idle', 'Walk'],
+};
+
+const MIXAMO_SOURCE = 'https://www.mixamo.com/';
+const MIXAMO_LICENSE = 'Mixamo License';
+const MIXAMO_LICENSE_URL = 'https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html';
+
+const REMY: ModelAsset = {
+  id: 'mixamo-remy',
+  kind: 'model',
+  title: 'Remy',
+  author: 'Mixamo (Adobe)',
+  sourceUrl: MIXAMO_SOURCE,
+  license: MIXAMO_LICENSE,
+  licenseUrl: MIXAMO_LICENSE_URL,
+  modifications:
+    'Converted from the user-provided Remy.fbx to glTF 2.0 with assimp, then optimized with glTF Transform using float positions (no quantization), WebP textures at 1024 px, and untouched named meshes/materials. The embedded mixamo.com clip is a seated pose and is not used for playback; idle comes from remy-idle.glb. Root translation and scale are removed at runtime; only quaternion tracks play.',
+  path: '/assets/models/characters/remy.glb',
+};
+
+const KATE: ModelAsset = {
+  id: 'mixamo-kate',
+  kind: 'model',
+  title: 'Kate',
+  author: 'Mixamo (Adobe)',
+  sourceUrl: MIXAMO_SOURCE,
+  license: MIXAMO_LICENSE,
+  licenseUrl: MIXAMO_LICENSE_URL,
+  modifications:
+    'Converted from the user-provided Kate.fbx to glTF 2.0 with assimp, then optimized with glTF Transform using float positions (no quantization), WebP textures at 1024 px, and untouched named meshes/materials. The embedded mixamo.com clip is a seated pose and is not used for playback; idle comes from kate-idle.glb. Root translation and scale are removed at runtime; only quaternion tracks play.',
+  path: '/assets/models/characters/kate.glb',
+};
+
+const REMY_IDLE: ModelAsset = {
+  id: 'mixamo-remy-idle',
+  kind: 'model',
+  title: 'Remy Idle',
+  author: 'Mixamo (Adobe)',
+  sourceUrl: MIXAMO_SOURCE,
+  license: MIXAMO_LICENSE,
+  licenseUrl: MIXAMO_LICENSE_URL,
+  modifications:
+    'Converted from the user-provided male-locomotion idle.fbx to glTF 2.0 with assimp, recompressed with glTF Transform without geometry or texture compression to preserve keyframes, and renamed Idle. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones.',
+  path: '/assets/models/animations/remy-idle.glb',
+  clips: ['Idle'],
+  requiredClips: ['Idle'],
+  clipRole: 'Idle',
+};
+
+const KATE_IDLE: ModelAsset = {
+  id: 'mixamo-kate-idle',
+  kind: 'model',
+  title: 'Kate Idle',
+  author: 'Mixamo (Adobe)',
+  sourceUrl: MIXAMO_SOURCE,
+  license: MIXAMO_LICENSE,
+  licenseUrl: MIXAMO_LICENSE_URL,
+  modifications:
+    'Converted from the user-provided female-locomotion idle.fbx to glTF 2.0 with assimp, recompressed with glTF Transform without geometry or texture compression to preserve keyframes, and renamed Idle. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones.',
+  path: '/assets/models/animations/kate-idle.glb',
+  clips: ['Idle'],
+  requiredClips: ['Idle'],
+  clipRole: 'Idle',
+};
+
+const REMY_WALK: ModelAsset = {
+  id: 'mixamo-remy-walk',
+  kind: 'model',
+  title: 'Remy Walk',
+  author: 'Mixamo (Adobe)',
+  sourceUrl: MIXAMO_SOURCE,
+  license: MIXAMO_LICENSE,
+  licenseUrl: MIXAMO_LICENSE_URL,
+  modifications:
+    'Converted from the user-provided male-locomotion walking.fbx to glTF 2.0 with assimp, recompressed with glTF Transform without geometry or texture compression to preserve keyframes, and renamed Walk. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones.',
+  path: '/assets/models/animations/remy-walk.glb',
+  clips: ['Walk'],
+  requiredClips: ['Walk'],
+  clipRole: 'Walk',
+};
+
+const REMY_RUN: ModelAsset = {
+  id: 'mixamo-remy-run',
+  kind: 'model',
+  title: 'Remy Run',
+  author: 'Mixamo (Adobe)',
+  sourceUrl: MIXAMO_SOURCE,
+  license: MIXAMO_LICENSE,
+  licenseUrl: MIXAMO_LICENSE_URL,
+  modifications:
+    'Converted from the user-provided male-locomotion running.fbx to glTF 2.0 with assimp, recompressed with glTF Transform without geometry or texture compression to preserve keyframes, and renamed Run. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones.',
+  path: '/assets/models/animations/remy-run.glb',
+  clips: ['Run'],
+  requiredClips: ['Run'],
+  clipRole: 'Run',
+};
+
+const KATE_WALK: ModelAsset = {
+  id: 'mixamo-kate-walk',
+  kind: 'model',
+  title: 'Kate Walk',
+  author: 'Mixamo (Adobe)',
+  sourceUrl: MIXAMO_SOURCE,
+  license: MIXAMO_LICENSE,
+  licenseUrl: MIXAMO_LICENSE_URL,
+  modifications:
+    'Converted from the user-provided female-locomotion walking.fbx to glTF 2.0 with assimp, recompressed with glTF Transform without geometry or texture compression to preserve keyframes, and renamed Walk. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones.',
+  path: '/assets/models/animations/kate-walk.glb',
+  clips: ['Walk'],
+  requiredClips: ['Walk'],
+  clipRole: 'Walk',
+};
+
+const KATE_RUN: ModelAsset = {
+  id: 'mixamo-kate-run',
+  kind: 'model',
+  title: 'Kate Run',
+  author: 'Mixamo (Adobe)',
+  sourceUrl: MIXAMO_SOURCE,
+  license: MIXAMO_LICENSE,
+  licenseUrl: MIXAMO_LICENSE_URL,
+  modifications:
+    'Converted from the user-provided female-locomotion running.fbx to glTF 2.0 with assimp, recompressed with glTF Transform without geometry or texture compression to preserve keyframes, and renamed Run. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones.',
+  path: '/assets/models/animations/kate-run.glb',
+  clips: ['Run'],
+  requiredClips: ['Run'],
+  clipRole: 'Run',
 };
 
 const BENCH: ModelAsset = {
@@ -111,6 +243,14 @@ const LATE_AFTERNOON_HDRI: HdriAsset = {
 /** Flat, typed inventory used by loaders, tests, and the verification script. */
 export const ASSET_ENTRIES = {
   humanoid: HUMANOID,
+  remy: REMY,
+  kate: KATE,
+  remyIdle: REMY_IDLE,
+  kateIdle: KATE_IDLE,
+  remyWalk: REMY_WALK,
+  remyRun: REMY_RUN,
+  kateWalk: KATE_WALK,
+  kateRun: KATE_RUN,
   bench: BENCH,
   grass: GRASS,
   environment: LATE_AFTERNOON_HDRI,
@@ -119,6 +259,14 @@ export const ASSET_ENTRIES = {
 /** Iterable form for verification and attribution checks. */
 export const ALL_ASSET_ENTRIES: readonly AssetEntry[] = [
   HUMANOID,
+  REMY,
+  KATE,
+  REMY_IDLE,
+  KATE_IDLE,
+  REMY_WALK,
+  REMY_RUN,
+  KATE_WALK,
+  KATE_RUN,
   BENCH,
   GRASS,
   LATE_AFTERNOON_HDRI,
@@ -129,7 +277,15 @@ export const ALL_ASSET_ENTRIES: readonly AssetEntry[] = [
  * travels with every asset and cannot drift away from its runtime URL.
  */
 export const ASSET_MANIFEST = {
-  characters: { base: HUMANOID },
+  characters: { base: HUMANOID, remy: REMY, kate: KATE },
+  animations: {
+    remyIdle: REMY_IDLE,
+    kateIdle: KATE_IDLE,
+    remyWalk: REMY_WALK,
+    remyRun: REMY_RUN,
+    kateWalk: KATE_WALK,
+    kateRun: KATE_RUN,
+  },
   props: { bench: BENCH },
   textures: { grass: GRASS },
   hdri: { '1k': LATE_AFTERNOON_HDRI },
@@ -138,10 +294,46 @@ export const ASSET_MANIFEST = {
 /** Convenience paths for components that only need a URL. */
 export const ASSET_PATHS = {
   humanoid: HUMANOID.path,
+  remy: REMY.path,
+  kate: KATE.path,
+  remyIdle: REMY_IDLE.path,
+  kateIdle: KATE_IDLE.path,
+  remyWalk: REMY_WALK.path,
+  remyRun: REMY_RUN.path,
+  kateWalk: KATE_WALK.path,
+  kateRun: KATE_RUN.path,
   bench: BENCH.path,
   grass: GRASS_1K,
   environment1k: LATE_AFTERNOON_HDRI.path,
 } as const;
+
+export interface CharacterModelAssets {
+  readonly character: string;
+  readonly idle: string;
+  readonly walk: string;
+  readonly run: string;
+}
+
+/**
+ * Maps the closed appearance preset to its fixed ship paths. Runtime code
+ * indexes this object; it never interpolates the user-supplied value into a URL.
+ * The character GLB's embedded clip is a seated pose, so idle always comes from
+ * the separate animation file.
+ */
+export const CHARACTER_MODEL_ASSETS: Record<CharacterModel, CharacterModelAssets> = {
+  remy: {
+    character: REMY.path,
+    idle: REMY_IDLE.path,
+    walk: REMY_WALK.path,
+    run: REMY_RUN.path,
+  },
+  kate: {
+    character: KATE.path,
+    idle: KATE_IDLE.path,
+    walk: KATE_WALK.path,
+    run: KATE_RUN.path,
+  },
+};
 
 export function getTextureFilePaths(asset: TextureAsset): readonly string[] {
   return Object.values(asset.variants).flatMap((variant) =>

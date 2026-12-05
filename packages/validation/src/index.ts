@@ -1,4 +1,4 @@
-import { AVATAR_OPTION_COUNTS, ROOM_LIMITS } from '@the-simsis/game-config';
+import { AVATAR_OPTION_COUNTS, CHARACTER_MODELS, ROOM_LIMITS } from '@the-simsis/game-config';
 import type {
   ChatMessage,
   ClientMessage,
@@ -15,7 +15,10 @@ const optionIndex = (count: number) =>
     .min(0)
     .max(count - 1);
 
+export const characterModelSchema = z.enum(CHARACTER_MODELS);
+
 export const avatarAppearanceSchema = z.strictObject({
+  characterModel: characterModelSchema.default('remy'),
   skinTone: optionIndex(AVATAR_OPTION_COUNTS.skinTone),
   hairStyle: optionIndex(AVATAR_OPTION_COUNTS.hairStyle),
   hairColor: optionIndex(AVATAR_OPTION_COUNTS.hairColor),

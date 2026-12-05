@@ -4,14 +4,15 @@
 > **Owner:** game-design
 > **Last reviewed:** 2026-12-05
 > **Source of truth:** `apps/web/src/game/systems/useKeyboard.ts`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-004-documentation-system.md`
-> **Related code:** `apps/web/src/game/systems/CameraRig.tsx`, `apps/web/src/ui/components/PanelShell.tsx`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`
+> **Related code:** `apps/web/src/game/systems/CameraRig.tsx`, `apps/web/src/ui/components/PanelShell.tsx`, `apps/web/src/ui/panels/AvatarPanel.tsx`, `apps/web/src/ui/panels/SettingsPanel.tsx`
 
 > **Player question:** How do I move, zoom, chat, and close panels?
 
 > **In this build:** Movement and zoom are keyboard and mouse driven. Chat is Enter-to-send. Panels
 > close with the close button, Escape, or a backdrop click. Movement is disabled while a panel is
-> open. Mobile touch movement is not implemented yet.
+> open. The Avatar panel selects Remy/Kate and color swatches; the Settings panel selects a graphics
+> tier. Mobile touch movement is not implemented yet.
 
 ## Controls at a glance
 
@@ -25,7 +26,9 @@
 | Toggle chat             | Top-bar messages button                                    | Shows or hides the chat dock.                                    |
 | Open a panel            | Top-bar profile/utilities, left navigation, or bottom dock | Opens one native modal dialog.                                   |
 | Close a panel           | Close button, `Escape`, or click the backdrop              | Closes the dialog and restores focus to the opener.              |
-| Choose an avatar option | Click or tap a swatch, hairstyle, or tab                   | Updates the local draft; save commits the look and name.         |
+| Choose a character      | Avatar panel: Remy or Kate                                 | Updates the draft and SVG preview; Save commits the preset.      |
+| Choose an avatar color  | Avatar panel: click or tap a color swatch                  | Updates the local draft; Save commits the look and name.         |
+| Change graphics quality | Settings panel: Low, Medium, High, or Ultra                | Applies the tier immediately and persists it on the device.      |
 
 The movement keys are tracked as held or not held, not as discrete presses. There is no click-to-move,
 gamepad support, or touch joystick.
@@ -82,6 +85,8 @@ does not trap focus when no panel is open.
 - Toggles use `aria-pressed` for the current panel, chat state, language, tabs, and swatches, so the
   state is not communicated by color alone.
 - The chat log uses `role="log"` with polite live updates; toasts use `role="status"`.
+- The Avatar panel's character buttons and the Settings panel's graphics buttons use `aria-pressed`
+  and visible focus; the five color groups use the existing swatch selection check.
 - Focus-visible outlines are at least 2 px with strong contrast.
 - Disabled controls remain visible and explain the prototype state through nearby copy.
 - The avatar name input uses a visible label and the 2–20 character limit.
@@ -114,6 +119,10 @@ This table quotes the current dictionary to explain the controls; it is not a tr
   clamping, and camera reset.
 - [`PanelShell.tsx`](../../apps/web/src/ui/components/PanelShell.tsx) — native dialog open/close,
   backdrop, Escape, focus restoration, and the shared close context.
+- [`AvatarPanel.tsx`](../../apps/web/src/ui/panels/AvatarPanel.tsx) — character selector, color
+  swatches, hairstyle note, and save/reset.
+- [`SettingsPanel.tsx`](../../apps/web/src/ui/panels/SettingsPanel.tsx) — graphics tier buttons and
+  the persisted setting.
 - [`ChatDock.tsx`](../../apps/web/src/ui/hud/ChatDock.tsx) — composer, Enter submission, and input
   limits.
 - [`styles/hud.css`](../../apps/web/src/styles/hud.css) and

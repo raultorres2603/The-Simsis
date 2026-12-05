@@ -3,6 +3,17 @@
 The Simsis is a browser-based, isometric social life-simulator prototype with a procedural plaza,
 guest WebSocket rooms, chat, and a Spanish-first HUD.
 
+## Current prototype
+
+- Walk a bounded plaza with a PBR/HDRI visual pass, a fountain, café, residence, house, playground,
+  vegetation, benches, and paths.
+- Play as Remy or Kate, choose five color groups, and edit your display name.
+- Meet five NPCs and other guests in the `plaza:001` room; chat in Spanish or English.
+- Choose Low, Medium, High, or Ultra graphics in Settings; the tier persists on the device.
+
+TASK-003 Phase 3.1 is approved. The character-selection extension and Phases 3.2–3.5 are
+implemented and approved by independent review.
+
 ## Documentation
 
 - [Documentation portal](docs/README.md) — entry point, source-of-truth precedence, and status labels.
@@ -12,3 +23,8 @@ guest WebSocket rooms, chat, and a Spanish-first HUD.
   stack, and policy.
 
 Validate the documentation with `npx pnpm docs:check`; the full quality gate is `npx pnpm check`.
+
+## Development
+
+Host and container setup, run, test, and troubleshooting commands live in
+[Development](docs/technical/development.md).

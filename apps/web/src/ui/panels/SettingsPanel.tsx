@@ -1,13 +1,23 @@
 import { MessageCircle, Move, ZoomIn } from 'lucide-react';
-import { SUPPORTED_LOCALES } from '@the-simsis/game-config';
+import { SUPPORTED_LOCALES, type MessageKey } from '@the-simsis/game-config';
+import { GRAPHICS_SETTINGS, type GraphicsSetting } from '../../game/settings/GraphicsConfig';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
 import { useRoomStore } from '../../state/useRoomStore';
 import { connectionLabelKey } from '../data';
+
+const GRAPHICS_LABEL_KEYS: Record<GraphicsSetting, MessageKey> = {
+  low: 'settings.graphics.low',
+  medium: 'settings.graphics.medium',
+  high: 'settings.graphics.high',
+  ultra: 'settings.graphics.ultra',
+};
 
 export function SettingsPanel() {
   const { t } = useTranslation();
   const locale = useGameStore((state) => state.locale);
   const setLocale = useGameStore((state) => state.setLocale);
+  const graphics = useGameStore((state) => state.graphics);
+  const setGraphics = useGameStore((state) => state.setGraphics);
   const resetCamera = useGameStore((state) => state.resetCamera);
   const status = useRoomStore((state) => state.status);
   const latencyMs = useRoomStore((state) => state.latencyMs);
@@ -40,6 +50,24 @@ export function SettingsPanel() {
             </button>
           ))}
         </div>
+      </section>
+
+      <section className="settings-section settings-section--wide">
+        <h3 className="panel-section-title">{t('settings.graphics')}</h3>
+        <div className="segmented segmented--wrap" role="group" aria-label={t('settings.graphics')}>
+          {GRAPHICS_SETTINGS.map((setting) => (
+            <button
+              key={setting}
+              type="button"
+              className="segmented__button"
+              aria-pressed={graphics === setting}
+              onClick={() => setGraphics(setting)}
+            >
+              {t(GRAPHICS_LABEL_KEYS[setting])}
+            </button>
+          ))}
+        </div>
+        <p className="settings-hint">{t('settings.graphics.description')}</p>
       </section>
 
       <section className="settings-section">

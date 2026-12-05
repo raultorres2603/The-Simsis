@@ -126,18 +126,29 @@ a rebuild for every source change.
 - `smoke` runs `scripts/container-smoke.mjs` against the Compose network: web root, API health,
   game-server health, and a room join. It exits non-zero on failure.
 
-## Asset probe
+## Dev-only overlays
 
-The TASK-003 Phase 3.1 probe is development-only and is not part of the normal plaza:
+The TASK-003 Phase 3.1 asset probe is development-only and is not part of the normal plaza:
 
 ```text
 http://localhost:5173/?assetProbe=1
 ```
 
-It renders the CC0 humanoid in Idle and Walk, the bench, the 1K grass PBR set, and the 1K HDRI. The
-probe and asset paths are compiled out of the production bundle. It is a pipeline check, not the
-shipped scene. TASK-003 is paused after Phase 3.1 by user instruction; the probe does not indicate
-active scene or character integration.
+It renders the CC0 humanoid in Idle and Walk, the bench, the 1K grass PBR set, and the 1K HDRI. Only
+the probe component and the dev FPS module are excluded from the production bundle. Asset manifest
+paths remain because the live scene loads the characters, bench, grass, and HDRI; the probe itself is
+not rendered in production. It is a pipeline check, not a statement that the plaza is fully
+asset-based.
+
+A second development-only flag shows a frame-rate and draw-call overlay:
+
+```text
+http://localhost:5173/?debugFps=1
+```
+
+The overlay is behind `import.meta.env.DEV` and is compiled out of production. TASK-003 Phases
+3.2–3.5 and the character extension are implemented and approved by independent review (2026-12-05). Neither dev
+flag is part of the production experience.
 
 ## Documentation commands
 

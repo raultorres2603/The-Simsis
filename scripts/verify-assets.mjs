@@ -4,12 +4,14 @@
  *
  * Checks:
  * - every manifest path exists under apps/web/public and has a valid signature;
- * - GLB files are glTF 2.0, carry no required extensions, and expose required clips;
+ * - GLB files are glTF 2.0 and require only KHR_mesh_quantization or
+ *   EXT_texture_webp (no Draco/Meshopt decoder), and expose required clips;
  * - textures are JPEGs with plausible dimensions;
  * - the HDR is a Radiance file;
  * - total size stays under the 15 MiB phase budget;
  * - THIRD_PARTY_NOTICES.md references every file, title, author, and source;
- * - .gitignore and .containerignore do not exclude the public asset directory.
+ * - .gitignore and .containerignore do not exclude the public asset directory
+ *   and do exclude the raw assets-src source tree.
  */
 
 import { createHash } from 'node:crypto';
@@ -26,6 +28,9 @@ const PUBLIC_ROOT = path.join(ROOT, 'apps', 'web', 'public');
 const NOTICE_PATH = path.join(ROOT, 'THIRD_PARTY_NOTICES.md');
 const MAX_TOTAL_BYTES = 15 * 1024 * 1024;
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
+// These extensions are decoded by Three.js itself. Anything else (notably
+// Draco or Meshopt) would require fetching a third-party decoder.
+const ALLOWED_REQUIRED_EXTENSIONS = new Set(['KHR_mesh_quantization', 'EXT_texture_webp']);
 
 const failures = [];
 const warnings = [];
@@ -90,8 +95,10 @@ function parseGlb(buffer, label) {
   const animations = (json.animations ?? []).map((animation) => animation.name ?? '(unnamed)');
   const extensionsRequired = json.extensionsRequired ?? [];
   const extensionsUsed = json.extensionsUsed ?? [];
-  if (extensionsRequired.length > 0) {
-    fail(`${label}: requires extensions ${extensionsRequired.join(', ')}`);
+  for (const extension of extensionsRequired) {
+    if (!ALLOWED_REQUIRED_EXTENSIONS.has(extension)) {
+      fail(`${label}: requires unsupported extension ${extension}`);
+    }
   }
 
   return {
@@ -195,6 +202,20 @@ function checkIgnoreFiles() {
   }
 }
 
+function checkRawSourceIgnore() {
+  for (const name of ['.gitignore', '.containerignore']) {
+    const filePath = path.join(ROOT, name);
+    if (!existsSync(filePath)) {
+      fail(`${name} is missing; cannot verify the assets-src exclusion`);
+      continue;
+    }
+    const content = readFileSync(filePath, 'utf8');
+    if (!/(^|\n)\s*assets-src\/?(\s|$)/.test(content)) {
+      fail(`${name} does not exclude the raw assets-src tree`);
+    }
+  }
+}
+
 function main() {
   const notice = readRequired(NOTICE_PATH, 'notices')?.toString('utf8') ?? '';
   if (!notice.includes('Mixamo')) {
@@ -267,6 +288,7 @@ function main() {
   }
 
   checkIgnoreFiles();
+  checkRawSourceIgnore();
 
   console.log('Asset manifest verification');
   console.log('===========================');

@@ -3,6 +3,7 @@ import { useThree } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { selectTextureVariant, type TextureAsset, type TextureResolution } from './assetManifest';
+import { clearAssetCachePaths } from './useAssetGLTF';
 
 export interface UsePBRMaterialOptions {
   resolution?: TextureResolution;
@@ -112,5 +113,5 @@ export function disposePBRTextureAsset(asset: TextureAsset): void {
     loadedTextures.get(path)?.dispose();
     loadedTextures.delete(path);
   }
-  useTexture.clear(paths);
+  clearAssetCachePaths(paths, (path) => useTexture.clear(path));
 }

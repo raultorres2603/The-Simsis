@@ -13,6 +13,7 @@ import {
 import type { AvatarAppearance } from '@the-simsis/game-types';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { isGraphicsSetting, type GraphicsSetting } from '../game/settings/GraphicsConfig';
 
 export type PanelId =
   'missions' | 'friends' | 'shop' | 'map' | 'home' | 'avatar' | 'settings' | 'notifications';
@@ -42,11 +43,13 @@ interface GameState {
   zoomMultiplier: number;
   cameraResetToken: number;
   localPosition: LocalPosition;
+  graphics: GraphicsSetting;
 
   openPanel: (panel: PanelId) => void;
   closePanel: () => void;
   toggleChat: () => void;
   setLocale: (locale: Locale) => void;
+  setGraphics: (setting: GraphicsSetting) => void;
   setPlayerName: (name: string) => void;
   updateAppearance: (patch: Partial<AvatarAppearance>) => void;
   resetAppearance: () => void;
@@ -69,6 +72,13 @@ function makeId(): string {
   return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
 }
 
+/** Rough first-load heuristic; the user can override it in Settings. */
+function detectGraphicsSetting(): GraphicsSetting {
+  if (typeof navigator === 'undefined') return 'medium';
+  const cores = navigator.hardwareConcurrency;
+  return typeof cores === 'number' && cores <= 4 ? 'low' : 'medium';
+}
+
 export const useGameStore = create<GameState>()(
   persist(
     (set, get) => ({
@@ -82,11 +92,13 @@ export const useGameStore = create<GameState>()(
       zoomMultiplier: CAMERA_LIMITS.defaultZoomMultiplier,
       cameraResetToken: 0,
       localPosition: { x: 0.8, z: 5.4 },
+      graphics: detectGraphicsSetting(),
 
       openPanel: (panel) => set({ panel }),
       closePanel: () => set({ panel: null }),
       toggleChat: () => set((state) => ({ chatOpen: !state.chatOpen })),
       setLocale: (locale) => set({ locale }),
+      setGraphics: (graphics) => set({ graphics }),
       setPlayerName: (name) => set({ playerName: name.slice(0, 20) }),
       updateAppearance: (patch) =>
         set((state) => ({
@@ -138,6 +150,7 @@ export const useGameStore = create<GameState>()(
         locale: state.locale,
         playerName: state.playerName,
         appearance: state.appearance,
+        graphics: state.graphics,
       }),
       merge: (persisted, current) => {
         const saved = persisted as Partial<GameState> | undefined;
@@ -149,6 +162,7 @@ export const useGameStore = create<GameState>()(
               ? saved.playerName.slice(0, 20)
               : current.playerName,
           appearance: normalizeAppearance(saved?.appearance ?? current.appearance),
+          graphics: isGraphicsSetting(saved?.graphics) ? saved.graphics : current.graphics,
         };
       },
     },

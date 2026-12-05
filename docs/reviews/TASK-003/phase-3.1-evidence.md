@@ -2,7 +2,7 @@
 
 Date: 2026-12-05
 Scope: asset intake, manifest, license-safe loaders, dev-only probe, attribution, verification.
-Status: ready for independent review.
+Status: approved by independent review (2026-12-05).
 
 ## Asset inventory
 

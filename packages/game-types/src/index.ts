@@ -3,12 +3,16 @@ export interface Vec2 {
   z: number;
 }
 
+export type CharacterModel = 'remy' | 'kate';
+
 /**
  * Indexes into the shared palettes exported by `@the-simsis/game-config`.
  * Keeping appearance as numbers makes the network payload small and lets the
- * server validate ranges without accepting arbitrary strings.
+ * server validate ranges without accepting arbitrary strings. The preset union
+ * is a closed enum so the renderer never builds an asset path from user input.
  */
 export interface AvatarAppearance {
+  characterModel: CharacterModel;
   skinTone: number;
   hairStyle: number;
   hairColor: number;

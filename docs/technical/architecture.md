@@ -4,8 +4,8 @@
 > **Owner:** engineering
 > **Last reviewed:** 2026-12-05
 > **Source of truth:** `docs/LIFE_SIMULATOR_AI_ARCHITECTURE.md`, `compose.yaml`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-004-documentation-system.md`
-> **Related code:** `apps/web/src/App.tsx`, `apps/game-server/src/rooms/PlazaRoom.ts`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`
+> **Related code:** `apps/web/src/App.tsx`, `apps/web/src/game/GameCanvas.tsx`, `apps/game-server/src/rooms/PlazaRoom.ts`
 
 ## Purpose
 
@@ -15,20 +15,20 @@ does not restate every architectural decision; the handbook is canonical.
 
 ## Monorepo map
 
-| Path                   | Responsibility                                                                                      |
-| ---------------------- | --------------------------------------------------------------------------------------------------- |
-| `apps/web`             | React + Vite client: R3F scene, HUD, Zustand stores, room client, procedural textures, loaders.     |
-| `apps/api`             | Cloudflare Worker HTTP API: health, prototype instance list, prototype matchmaking, CORS.           |
-| `apps/game-server`     | Cloudflare Worker plus the `PlazaRoom` Durable Object: room admission, movement, chat, presence.    |
-| `packages/game-config` | Shared constants, world rules, gameplay limits, palettes, i18n dictionary, translation helper.      |
-| `packages/game-types`  | Shared protocol and entity interfaces. No runtime validation.                                       |
-| `packages/validation`  | Zod schemas and safe parsers for client and server messages.                                        |
-| `supabase/migrations`  | Production Supabase-native schema and RLS. Never references the local shim.                         |
-| `supabase/local`       | Local-only plain-Postgres auth shim and bootstrap scripts. Never deployable.                        |
-| `scripts`              | Zero-dependency Node automation: container smoke, documentation validation, and asset verification. |
-| `docs`                 | Portal, Game Codex, Engineering Manual, ADRs, templates, and historical task/spec/review evidence.  |
-| `.github/workflows`    | Quality and container-build validation. No deployment workflow.                                     |
-| `compose.yaml`         | Podman Compose stack: database, one-shot migration, web, API, game-server, test jobs.               |
+| Path                   | Responsibility                                                                                                                 |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `apps/web`             | React + Vite client: R3F scene, rigged character runtime, HUD, Zustand stores, room client, textures, loaders, graphics tiers. |
+| `apps/api`             | Cloudflare Worker HTTP API: health, prototype instance list, prototype matchmaking, CORS.                                      |
+| `apps/game-server`     | Cloudflare Worker plus the `PlazaRoom` Durable Object: room admission, movement, chat, presence.                               |
+| `packages/game-config` | Shared constants, world rules, gameplay limits, palettes, i18n dictionary, translation helper.                                 |
+| `packages/game-types`  | Shared protocol and entity interfaces. No runtime validation.                                                                  |
+| `packages/validation`  | Zod schemas and safe parsers for client and server messages.                                                                   |
+| `supabase/migrations`  | Production Supabase-native schema and RLS. Never references the local shim.                                                    |
+| `supabase/local`       | Local-only plain-Postgres auth shim and bootstrap scripts. Never deployable.                                                   |
+| `scripts`              | Zero-dependency Node automation: container smoke, documentation validation, and asset verification.                            |
+| `docs`                 | Portal, Game Codex, Engineering Manual, ADRs, templates, and historical task/spec/review evidence.                             |
+| `.github/workflows`    | Quality and container-build validation. No deployment workflow.                                                                |
+| `compose.yaml`         | Podman Compose stack: database, one-shot migration, web, API, game-server, test jobs.                                          |
 
 The workspace is managed by pnpm and Turborepo. `turbo.json` passes `VITE_*` through to tasks and
 declares `dev`, `build`, `typecheck`, and `test` pipelines.
@@ -83,7 +83,8 @@ treats the name and appearance as untrusted input.
    request to the `PlazaRoom` Durable Object by room name.
 3. The Durable Object accepts the socket with the WebSocket hibernation API and stores an attachment
    with a random player ID and per-socket rate-limit state.
-4. The client sends `join` with protocol version 1, a validated name, and appearance indexes.
+4. The client sends `join` with protocol version 1, a validated name, and appearance: the Remy/Kate
+   preset plus six palette indexes.
 5. The room rejects a wrong protocol, a second join, or a full room; otherwise it creates the player
    state, sends `welcome` with the roster, and broadcasts `player-joined` to the others.
 
@@ -106,10 +107,39 @@ treats the name and appearance as untrusted input.
 
 ### Persistence gap
 
-No runtime path reads or writes Supabase. The client persists locale, name, and appearance in local
-storage for convenience. The room keeps positions and roster in Durable Object socket attachments and
-loses them when the room empties. The database schema and RLS are ready for a future accounts phase,
-but they are not the current source of player state.
+No runtime path reads or writes Supabase. The client persists locale, name, appearance, and the
+graphics tier in local storage for convenience. The room keeps positions and roster in Durable Object
+socket attachments and loses them when the room empties. The database schema and RLS are ready for a
+future accounts phase, but they are not the current source of player state.
+
+## Visual pipeline
+
+The client renderer is split into a scene shell, a settings layer, and a character runtime:
+
+| Module                         | Responsibility                                                                                         |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `GameCanvas.tsx`               | Canvas, orthographic camera, DPR, shadows, fog, effect composer, and the dev-only FPS overlay.         |
+| `settings/GraphicsConfig.ts`   | Frozen Low/Medium/High/Ultra table; no React or Three imports, so it is safe to consume at a boundary. |
+| `settings/GraphicsEffects.tsx` | Bloom, SSAO, Vignette, and ACES tone mapping driven by the tier.                                       |
+| `scene/Lighting.tsx`           | 1K HDRI, ambient/hemisphere fill, warm sun, cool fill, and tiered shadow map.                          |
+| `scene/Ground.tsx`             | 1K grass PBR set with a palette tint, procedural pavement maps, paths, and fallback.                   |
+| `scene/Characters.tsx`         | Local, NPC, and remote character integration; distance LOD; nearest-first tier cap; network cadence.   |
+| `scene/CharacterModel.tsx`     | GLB loading, fit, mixer, tinting, LOD rendering, and procedural fallback.                              |
+| `scene/characterAnimation.ts`  | Pure clip selection, rotation-only retargeting, clip role lookup, and preset cache.                    |
+| `scene/characterTint.ts`       | Deterministic mesh classification, material cloning, palette tinting, and shadow/culling setup.        |
+| `loaders/assetManifest.ts`     | Asset paths, attribution, clip roles, and the closed `characterModel` → fixed-path map.                |
+
+The environment remains procedural: the café, residence, house, playground, fountain, vegetation,
+and distant scene are built from Three.js geometry with procedural PBR-style materials. Authored
+GLBs are limited to the Remy/Kate characters, their idle/walk/run clips, the bench, and the
+Phase 3.1 humanoid probe. The 1K HDRI is the only environment map.
+
+The appearance contract lives in `@the-simsis/game-types`; the Zod enum and legacy default live in
+`@the-simsis/validation`; the palette, preset labels, and default live in `@the-simsis/game-config`.
+The browser and the Durable Object share those schemas. The renderer maps the closed preset union to
+`CHARACTER_MODEL_ASSETS`; it never interpolates the browser-supplied value into a URL or file path.
+The server source does not change, and no animation, LOD, tint, or graphics value enters the room
+protocol.
 
 ## Shared-package rules
 
@@ -118,7 +148,8 @@ but they are not the current source of player state.
 - **Validation belongs in `@the-simsis/validation`.** The browser and Worker use the same Zod
   schemas. Do not duplicate a message shape or a limit in a component.
 - **Gameplay constants and world rules belong in `@the-simsis/game-config`.** This includes movement,
-  room limits, palettes, world bounds, and the i18n dictionary.
+  room limits, palettes, character presets, world bounds, and the i18n dictionary. Graphics tier
+  values live in the browser app because they are renderer-only and never cross the Worker boundary.
 - **Keep shared packages platform-neutral.** Do not import React, browser globals, `window`, or
   Worker-only APIs into a shared package. Workers must not pull in browser-only code.
 - **The store contract is stable.** `useGameStore` owns UI/preferences; `useRoomStore` owns room
@@ -126,17 +157,17 @@ but they are not the current source of player state.
 
 ## Current prototype boundaries
 
-| Boundary                  | Current reality                                                                    |
-| ------------------------- | ---------------------------------------------------------------------------------- |
-| Authentication            | None. Guest-only room; the server generates a random socket player ID.             |
-| Authorization / ownership | RLS exists in the migration, but no runtime user or Supabase query path exists.    |
-| Persistence               | No positions, characters, inventory, or economy are persisted.                     |
-| Multiplayer capacity      | 10 players per room by configuration; not load-tested or guaranteed.               |
-| Instance travel           | No client travel; the client hardcodes `plaza:001`.                                |
-| API matchmaking           | Static prototype data; capacity is not checked.                                    |
-| Visual pipeline           | Phase 3.1 loaders/probe exist; TASK-003 is paused; the normal plaza is procedural. |
-| Deployment                | Local containers only; no production environment or secret is configured.          |
-| Observability             | Console errors and local health endpoints; no production logs, metrics, or alerts. |
+| Boundary                  | Current reality                                                                                                                                                                 |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Authentication            | None. Guest-only room; the server generates a random socket player ID.                                                                                                          |
+| Authorization / ownership | RLS exists in the migration, but no runtime user or Supabase query path exists.                                                                                                 |
+| Persistence               | No positions, characters, inventory, or economy are persisted.                                                                                                                  |
+| Multiplayer capacity      | 10 players per room by configuration; not load-tested or guaranteed.                                                                                                            |
+| Instance travel           | No client travel; the client hardcodes `plaza:001`.                                                                                                                             |
+| API matchmaking           | Static prototype data; capacity is not checked.                                                                                                                                 |
+| Visual pipeline           | Rigged Remy/Kate GLBs, tiered PBR/HDRI scene, and graphics settings are implemented and approved by independent review (2026-12-05). The environment remains partly procedural. |
+| Deployment                | Local containers only; no production environment or secret is configured.                                                                                                       |
+| Observability             | Console errors and local health endpoints; no production logs, metrics, or alerts.                                                                                              |
 
 ## Verification
 
@@ -170,6 +201,9 @@ practical signal that a browser-only import leaked into shared code.
 - [`game-types`](../../packages/game-types/src/index.ts),
   [`validation`](../../packages/validation/src/index.ts), and
   [`game-config`](../../packages/game-config/src/index.ts) — shared contracts and rules.
+- [`Characters.tsx`](../../apps/web/src/game/scene/Characters.tsx) and
+  [`GraphicsConfig.ts`](../../apps/web/src/game/settings/GraphicsConfig.ts) — character runtime and
+  graphics-tier boundary.
 - [Networking](networking.md), [Persistence](persistence.md),
   [Rendering and performance](rendering-performance.md), and [Deployment](deployment.md) — detailed
   boundaries.

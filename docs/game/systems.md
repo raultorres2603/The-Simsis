@@ -3,26 +3,30 @@
 > **Status:** living
 > **Owner:** game-design
 > **Last reviewed:** 2026-12-05
-> **Source of truth:** `packages/game-config/src/gameplay.ts`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-004-documentation-system.md`
-> **Related code:** `apps/game-server/src/rooms/PlazaRoom.ts`, `apps/web/src/net/roomClient.ts`
+> **Source of truth:** `packages/game-config/src/gameplay.ts`, `packages/game-config/src/palette.ts`, `apps/web/src/game/settings/GraphicsConfig.ts`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`
+> **Related code:** `apps/game-server/src/rooms/PlazaRoom.ts`, `apps/web/src/net/roomClient.ts`, `apps/web/src/game/scene/Characters.tsx`
 
 > **Player question:** What can I actually do today, and what is only a mock?
 
 > **In this build:** You can walk, zoom, see the room roster, chat with guests in the same room, and
-> reconnect after a dropped socket. Missions, shop purchases, home editing, map travel, currency, and
-> mission rewards are fixtures.
+> reconnect after a dropped socket. You can choose Remy or Kate, tint five color groups, and select
+> Low, Medium, High, or Ultra graphics. Missions, shop purchases, home editing, map travel, currency,
+> and mission rewards are fixtures.
 
 ## The loop you can actually play
 
 1. Open the web app. The plaza renders immediately, even if the room server is offline.
 2. Move with WASD or the arrow keys. The camera follows; the wheel and the zoom stack change zoom.
-3. Open the avatar panel, change your look and name, and save. The 3D avatar and name tag update.
-4. When the room server is available, join `plaza:001`. Other guests appear with their own names and
-   looks.
-5. Send a chat message. The room broadcasts it to every joined guest; the sender does not append a
+3. Open the avatar panel, choose Remy or Kate, adjust the five color controls, change your name, and
+   save. The 3D character, name tag, and room profile update.
+4. Open the settings panel and choose a graphics tier. The renderer reconfigure without a page
+   reload; the choice persists in local storage.
+5. When the room server is available, join `plaza:001`. Other guests appear with their own names,
+   presets, colors, and movement.
+6. Send a chat message. The room broadcasts it to every joined guest; the sender does not append a
    local copy when the server accepts it.
-6. Open the fixture panels to inspect the intended UI. They do not spend, unlock, travel, or persist.
+7. Open the fixture panels to inspect the intended UI. They do not spend, unlock, travel, or persist.
 
 ## Limits and cadence
 
@@ -44,6 +48,8 @@ code win if this table drifts.
 | Display name                     | `2–20` characters               | Validation schema and avatar panel         |
 | Ping interval                    | `5` seconds                     | Browser room client                        |
 | Reconnect backoff                | `1`, `2`, `4`, then `8` seconds | Browser room client                        |
+| Remote avatars rendered          | At most `9`                     | Client (`ROOM_LIMITS.maxPlayers - 1`)      |
+| Selectable avatar options        | `33`                            | Palette/character config and Avatar panel  |
 
 The room is event-driven. It does not run a continuous simulation loop; it validates a message when
 it arrives. Movement is therefore “time-authoritative”: rapid messages cannot spend more distance
@@ -54,20 +60,27 @@ than the time that actually elapsed, and a client returning after a long pause c
 The server is the authority for the parts that matter to other players and to fairness. The client
 may predict and interpolate visually, but it cannot decide the accepted state.
 
-| Decision                        | Browser role                             | Server role                                                            |
-| ------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------- |
-| Spawn position                  | Displays the welcome state               | Chooses a point near `PLAYER_START`, spaced around a small circle.     |
-| Movement                        | Predicts locally for responsiveness      | Clamps to the elapsed-time budget, then applies world collision.       |
-| World bounds and blockers       | Shares the same functions for prediction | Re-applies `moveWithCollision` before broadcasting.                    |
-| Name and appearance             | Sends the draft on join/profile          | Validates length, character set, and palette indexes.                  |
-| Room admission                  | Requests to join                         | Enforces protocol version, one join per socket, and the 10-player cap. |
-| Chat                            | Shows the composer and received messages | Enforces the 750 ms cooldown and sets the author from server state.    |
-| Presence                        | Renders the roster and name tags         | Emits welcome, joined, left, profile, and movement broadcasts.         |
-| Economy, inventory, and rewards | None today                               | Not implemented. Fixtures never reach the server.                      |
+| Decision                        | Browser role                                      | Server role                                                            |
+| ------------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------- |
+| Spawn position                  | Displays the welcome state                        | Chooses a point near `PLAYER_START`, spaced around a small circle.     |
+| Movement                        | Predicts locally for responsiveness               | Clamps to the elapsed-time budget, then applies world collision.       |
+| World bounds and blockers       | Shares the same functions for prediction          | Re-applies `moveWithCollision` before broadcasting.                    |
+| Name and appearance             | Sends the draft on join/profile                   | Validates name, the Remy/Kate enum, and the six palette indexes.       |
+| Character animation             | Derives Idle/Walk/Run from motion and speed       | No animation message; derives nothing on the server.                   |
+| Graphics quality                | Persists a local tier and configures the renderer | No server involvement; the setting never enters a room payload.        |
+| Room admission                  | Requests to join                                  | Enforces protocol version, one join per socket, and the 10-player cap. |
+| Chat                            | Shows the composer and received messages          | Enforces the 750 ms cooldown and sets the author from server state.    |
+| Presence                        | Renders the roster and name tags                  | Emits welcome, joined, left, profile, and movement broadcasts.         |
+| Economy, inventory, and rewards | None today                                        | Not implemented. Fixtures never reach the server.                      |
 
 The server stamps the chat author from the joined player state, so a client cannot spoof another
 player's name in a message. It drops movement messages above the token-bucket rate without closing
 the socket.
+
+`characterModel` is a closed enum. It travels inside the existing appearance object on join,
+profile, welcome, player-joined, and player-profile. Legacy payloads that omit it default to Remy in
+the shared schema. There is no new message type, no protocol version bump, and no server source
+change; the existing Durable Object stores and broadcasts the parsed appearance.
 
 ## Local / demo mode
 
@@ -118,24 +131,54 @@ When an economy is introduced, the handbook requires server-side validation, dat
 where appropriate, and RLS. The browser must never be authoritative for currency, inventory,
 ownership, rewards, or purchases.
 
-## Character animation roadmap
+## Character animation, LOD, and graphics
 
-The current characters use procedural idle and walk motion. TASK-003 is **paused after Phase 3.1 by
-user instruction**; no Mixamo animation is integrated. Remy (male) and Kate (female) source characters
-and 70 animation clips are present under `assets-src/mixamo/` and have been reviewed, but they remain
-source-only.
+The live characters use the rigged Remy/Kate runtime. Animation is derived on the client from the
+existing `MotionState` and speed:
 
-The [Mixamo asset review](../reviews/TASK-003/mixamo-assets-review.md) lists the additional clips that
-would be needed before character integration. These are planning needs, not delivered features:
+| Condition                                                  | Clip              |
+| ---------------------------------------------------------- | ----------------- |
+| Not moving                                                 | Idle              |
+| Moving, speed below `4.2` units/s                          | Walk              |
+| Moving, speed at or above `4.2` units/s for `0.25` seconds | Run               |
+| Requested clip unavailable                                 | Run → Walk → Idle |
+
+Crossfades last `0.2` seconds. Current movement speed is `3.4`, so normal play plays Walk; Run is
+wired and tested at the pure-function level but has no sprint input. No animation or emote message is
+sent, and the movement cadence stays near 10 Hz.
+
+Non-local characters use distance LOD and a tier cap:
+
+| Tier   | Full GLB up to | Capsule silhouette up to | Cap including local |
+| ------ | -------------- | ------------------------ | ------------------- |
+| Low    | Never          | Always                   | 5                   |
+| Medium | 20 units       | 35 units                 | 10                  |
+| High   | 20 units       | 35 units                 | 15                  |
+| Ultra  | 25 units       | 45 units                 | 20                  |
+
+The tier cap is applied nearest-first: the local player occupies one slot, and only the nearest
+`cap - 1` NPC/remote candidates are drawn. Cap-excluded and distance-hidden characters do not render
+guest name tags or neighbor speech bubbles. A missing character, idle, walk, or run GLB falls back to
+the procedural avatar.
+
+The Settings panel exposes Low/Medium/High/Ultra. The tier is persisted in
+`the-simsis-preferences` and drives DPR, shadow-map size, fog, anisotropy, point lights, character
+LOD/cap, and post-processing. The first-load default is Low when
+`navigator.hardwareConcurrency <= 4`, otherwise Medium; you can override it. The 1K HDRI is the only
+environment map shipped, including on High/Ultra.
+
+The planned extra animations from the Mixamo review are not delivered:
 
 | Priority  | Animation need                                                                  | Status                                  |
 | --------- | ------------------------------------------------------------------------------- | --------------------------------------- |
+| Delivered | Idle, Walk, Run                                                                 | Live on the player, NPCs, and remotes   |
 | Essential | Sitting Down, Standing Up, Waving                                               | Planned, not delivered                  |
 | Optional  | Talking and idle variants; social emotes such as dancing, clapping, or laughing | Planned, not delivered                  |
 | Deferred  | Swimming                                                                        | Deferred until water interaction exists |
 
-No Phase 3.2–3.5 work is active. Character integration also needs conversion/retargeting, optimized
-GLBs, and a validated appearance/protocol extension before implementation.
+> **In this build:** The graphics tier is a client-side quality choice. It does not change server
+> authority, room capacity, movement, or the protocol. A dev-only `?debugFps=1` overlay shows frame
+> rate and draw calls in development; it is not part of the production bundle.
 
 ## Presence, latency, and reconnection
 
@@ -158,12 +201,24 @@ GLBs, and a validated appearance/protocol extension before implementation.
 
 - [`gameplay.ts`](../../packages/game-config/src/gameplay.ts) — speeds, room limits, name limits,
   chat limits, and movement budgets. Code wins.
+- [`palette.ts`](../../packages/game-config/src/palette.ts) and
+  [`characters.ts`](../../packages/game-config/src/characters.ts) — appearance fields, palettes, and
+  the Remy/Kate preset union.
+- [`GraphicsConfig.ts`](../../apps/web/src/game/settings/GraphicsConfig.ts) — the four tier table.
 - [`world.ts`](../../packages/game-config/src/world.ts) — bounds and collision rules.
 - [`PlazaRoom.ts`](../../apps/game-server/src/rooms/PlazaRoom.ts) — admission, rate limits, movement
   authority, chat, presence, and socket lifecycle.
 - [`roomClient.ts`](../../apps/web/src/net/roomClient.ts) — join, profile, movement, chat, ping, and
   reconnect behavior.
+- [`Characters.tsx`](../../apps/web/src/game/scene/Characters.tsx) and
+  [`CharacterModel.tsx`](../../apps/web/src/game/scene/CharacterModel.tsx) — character animation, LOD,
+  count cap, and fallback.
+- [`useGameStore.ts`](../../apps/web/src/state/useGameStore.ts) — persisted appearance and graphics.
 - [`data.ts`](../../apps/web/src/ui/data.ts) — mission, shop, friend, and count fixtures.
 - [`ChatDock.tsx`](../../apps/web/src/ui/hud/ChatDock.tsx) — local/demo transcript and send fallback.
 - [Networking reference](../technical/networking.md) — endpoint, protocol, and close-code detail.
+- [Rendering and performance](../technical/rendering-performance.md) — current renderer and tier
+  evidence.
+- [TASK-003 character-selection spec](../specs/TASK-003-character-selection.md) — appearance and
+  runtime contract.
 - [TASK-001 completion spec](../specs/TASK-001-completion.md) — approved systems scope.
