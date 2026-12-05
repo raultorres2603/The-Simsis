@@ -1,4 +1,18 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "default_agent": "orchestrator"
+  "default_agent": "orchestrator",
+  "mcp": {
+    "servers": {
+      "mixamo": {
+        "type": "local",
+        "command": [
+          "/home/raultorraco/.local/share/opencode/mixamo-mcp/.venv/bin/python",
+          "/home/raultorraco/.local/share/opencode/mixamo-mcp/mcp_server.py"
+        ],
+        "environment": {
+          "MIXAMO_CDP_URL": "http://127.0.0.1:9224"
+        }
+      }
+    }
+  }
 }

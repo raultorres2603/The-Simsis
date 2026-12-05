@@ -77,9 +77,11 @@ traffic yet. It is a foundation for learning what the neighborhood should become
 > **In this build:** The prototype is deliberately small. Its most important property is that the
 > local loop is real: you can move, see other guests, and chat through the Durable Object.
 
-> **Future season:** The approved long-term direction includes avatar creation, public
-> neighborhoods, private homes, decoration, clothing, collectibles, currency, shops, missions, jobs,
-> activities, progression, and deployment. Those are goals, not current features.
+> **Future season:** TASK-003 is paused after Phase 3.1 by user instruction. Phase 3.1 is approved;
+> Phases 3.2–3.5 are not implemented and must not start without explicit approval. The approved
+> long-term direction also includes avatar creation, public neighborhoods,
+> private homes, decoration, clothing, collectibles, currency, shops, missions, jobs, activities,
+> progression, and deployment. Those are goals, not current features.
 
 ## Long-term goals, without dates
 
@@ -102,8 +104,8 @@ The handbook's roadmap describes these as implementation phases, not calendar co
   stack, and roadmap phases.
 - [TASK-001 completion spec](../specs/TASK-001-completion.md) — the approved scope of the playable
   foundation.
-- [TASK-003 visual upgrade spec](../specs/TASK-003-visual-upgrade.md) — the approved visual direction
-  and its phase boundaries.
+- [TASK-003 visual upgrade spec](../specs/TASK-003-visual-upgrade.md) — the paused visual upgrade and
+  its phase boundaries.
 - [TASK-001 task record](../tasks/TASK-001.md) and
   [round-2 approval](../reviews/TASK-001-review-round-2.md).
 - [Art direction](../art-direction.md) — the canonical visual mood and interface tone.

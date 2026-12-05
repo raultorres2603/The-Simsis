@@ -86,20 +86,25 @@ so a returning guest starts a new session with the name and appearance their bro
 
 ## The character pipeline
 
-TASK-003 Phase 3.1 added the CC0 asset pipeline, loaders, attribution, and a dev-only probe. The
-probe can render a Quaternius humanoid with Idle and Walk clips and a PBR/HDRI test scene at
-`?assetProbe=1` in development. That mannequin is a pipeline validation asset, not the final player
-avatar, and it is not shown in the normal plaza.
+TASK-003 is **paused after Phase 3.1 by user instruction**. Phase 3.1 is approved; it added the CC0 asset pipeline,
+loaders, attribution, and a dev-only probe. The probe can render a Quaternius humanoid with Idle and
+Walk clips and a PBR/HDRI test scene at `?assetProbe=1` in development. That mannequin is a pipeline
+validation asset, not the final player avatar, and it is not shown in the normal plaza. Phases
+3.2–3.5 are not implemented and must not start without explicit approval.
 
-The approved plan for Phase 3.3 is a rigged humanoid with idle, walk, and run clips, material tinting
-for the existing six fields, character LOD, and the procedural avatar as a fallback. The user has
-provided Mixamo FBX sources under `assets-src/mixamo/` (Remy and Kate plus locomotion and gesture
-clips), but integration is not implemented: no Mixamo GLB is converted, optimized, or shown in the
-live scene. The character-selection decision is still pending, and the review recommends Sitting
-Down, Standing Up, and Waving clips before Phase 3.3.
+Remy (male) and Kate (female) Mixamo source characters and 70 animation clips are present under
+`assets-src/mixamo/`. They have been reviewed, but they are not integrated: no Mixamo GLB is
+converted, optimized, or shown in the live scene.
 
-> **Next season:** The live scene keeps the procedural avatar until the user-provided Mixamo source set
-> is converted and Phase 3.3 is implemented. Do not describe the mannequin as the final look.
+The approved direction is that both Remy and Kate will be selectable player presets. Detailed color
+customization and a live 3D preview are planned. A validated appearance/protocol extension is
+required before implementation; none of this direction is shipped. The Mixamo review records the
+source inventory and selection considerations; the approved product direction is both presets, but
+the protocol and integration do not exist yet.
+
+> **Next season:** TASK-003 is paused after Phase 3.1 by user instruction. The live scene keeps the
+> procedural avatar; the Mixamo sources are not integrated, and Phase 3.3 must not start without explicit approval. Do not
+> describe the mannequin as the final look.
 
 > **Future season:** Body types, faces, accessories, clothing items, homes, and NPC schedules are not
 > approved for the current character scope.
@@ -114,7 +119,7 @@ Down, Standing Up, and Waving clips before Phase 3.3.
 - [`data.ts`](../../apps/web/src/ui/data.ts) — friend fixtures and the unlocked-style count.
 - [`i18n.ts`](../../packages/game-config/src/i18n.ts) — player-facing labels for every field.
 - [TASK-003 visual upgrade spec](../specs/TASK-003-visual-upgrade.md) and
-  [Phase 3.1 review](../reviews/TASK-003/phase-3.1-review.md) — pipeline status and character decision.
-- [TASK-003 task record](../tasks/TASK-003.md) — the current Mixamo decision and blockers.
-- [Mixamo asset review](../reviews/TASK-003/mixamo-assets-review.md) — source inventory, missing clips,
-  and conversion recommendations.
+  [Phase 3.1 review](../reviews/TASK-003/phase-3.1-review.md) — pipeline status and paused phase boundary.
+- [TASK-003 task record](../tasks/TASK-003.md) — the paused task status and Mixamo blockers.
+- [Mixamo asset review](../reviews/TASK-003/mixamo-assets-review.md) — reviewed character sources,
+  animation inventory, and conversion recommendations.

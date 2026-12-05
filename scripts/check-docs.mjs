@@ -884,6 +884,41 @@ function checkTemplates() {
   }
 }
 
+function validateFutureSpecContent(content) {
+  const messages = [];
+  const unfenced = unfencedLines(content);
+
+  const headingIndex = unfenced.findIndex(
+    (line) => line.text.trim() === '## 14. Documentation impact',
+  );
+
+  if (headingIndex === -1) {
+    messages.push('future spec is missing "## 14. Documentation impact"');
+    return messages;
+  }
+
+  const sectionLines = [];
+  for (let index = headingIndex + 1; index < unfenced.length; index += 1) {
+    if (/^##\s+/.test(unfenced[index].text)) {
+      break;
+    }
+    sectionLines.push(unfenced[index].text);
+  }
+  const sectionContent = sectionLines.join('\n');
+
+  if (!/Documentation required\s*:/i.test(sectionContent)) {
+    messages.push('future spec section 14 is missing the "Documentation required:" field');
+  }
+  if (!/Game Codex\s*:/i.test(sectionContent)) {
+    messages.push('future spec section 14 is missing the "Game Codex:" field');
+  }
+  if (!/Engineering Manual\s*:/i.test(sectionContent)) {
+    messages.push('future spec section 14 is missing the "Engineering Manual:" field');
+  }
+
+  return messages;
+}
+
 function checkFutureSpecs() {
   const directory = join(DOCS_ROOT, 'specs');
   if (!existsSync(directory)) {
@@ -898,14 +933,8 @@ function checkFutureSpecs() {
     if (Number(match[1]) < 4) {
       continue;
     }
-    const content = unfencedLines(readText(relativePath))
-      .map((line) => line.text)
-      .join('\n');
-    if (!content.includes('## 14. Documentation impact')) {
-      addError(relativePath, undefined, 'future spec is missing "## 14. Documentation impact"');
-    }
-    if (!/Documentation required\s*:/i.test(content)) {
-      addError(relativePath, undefined, 'future spec is missing the Documentation required field');
+    for (const message of validateFutureSpecContent(readText(relativePath))) {
+      addError(relativePath, undefined, message);
     }
   }
 }
@@ -991,13 +1020,160 @@ function checkSecrets(relativePath) {
   }
 }
 
+function runSelfTests() {
+  let failures = 0;
+  const cases = [];
+
+  function assert(label, content, expectedMessages) {
+    const actual = validateFutureSpecContent(content);
+    const ok =
+      actual.length === expectedMessages.length &&
+      expectedMessages.every((pattern) => actual.some((message) => message.includes(pattern)));
+    cases.push({ label, ok, actual, expectedMessages });
+    if (!ok) {
+      failures += 1;
+    }
+  }
+
+  // Case 1: Valid spec with proper section 14 heading and all fields
+  assert(
+    'valid spec with proper section 14 should pass',
+    [
+      '# TASK-005 — Test',
+      '',
+      '## 1. Title',
+      '',
+      'Some context.',
+      '',
+      '## 14. Documentation impact',
+      '',
+      '- **Documentation required:** yes',
+      '- **Game Codex:** `docs/game/vision.md` — update',
+      '- **Engineering Manual:** `docs/technical/testing.md` — update',
+      '',
+    ].join('\n'),
+    [],
+  );
+
+  // Case 2: Prose mention of "## 14. Documentation impact" is not a real heading
+  assert(
+    'prose mention of ## 14. should fail (not an actual heading)',
+    [
+      '# TASK-005 — Test',
+      '',
+      '## 1. Title',
+      '',
+      'Every spec must include ## 14. Documentation impact in its body.',
+      '',
+      '- **Documentation required:** yes',
+      '- **Game Codex:** `docs/game/vision.md` — update',
+      '- **Engineering Manual:** `docs/technical/testing.md` — update',
+      '',
+    ].join('\n'),
+    ['missing "## 14. Documentation impact"'],
+  );
+
+  // Case 3: Using ### (h3) instead of ## (h2) should fail
+  assert(
+    '### 14. (h3 instead of h2) should fail',
+    [
+      '# TASK-005 — Test',
+      '',
+      '## 1. Title',
+      '',
+      '### 14. Documentation impact',
+      '',
+      '- **Documentation required:** yes',
+      '- **Game Codex:** `docs/game/vision.md` — update',
+      '- **Engineering Manual:** `docs/technical/testing.md` — update',
+      '',
+    ].join('\n'),
+    ['missing "## 14. Documentation impact"'],
+  );
+
+  // Case 4: Fields present but outside section 14 should fail
+  assert(
+    'fields outside section 14 should fail',
+    [
+      '# TASK-005 — Test',
+      '',
+      '## 1. Title',
+      '',
+      '- **Documentation required:** yes',
+      '- **Game Codex:** `docs/game/vision.md` — update',
+      '- **Engineering Manual:** `docs/technical/testing.md` — update',
+      '',
+      '## 14. Documentation impact',
+      '',
+      'No fields here.',
+      '',
+    ].join('\n'),
+    [
+      'section 14 is missing the "Documentation required:" field',
+      'section 14 is missing the "Game Codex:" field',
+      'section 14 is missing the "Engineering Manual:" field',
+    ],
+  );
+
+  // Case 5: Section 14 heading inside a fenced code block should not count
+  assert(
+    '## 14. inside a fenced code block should fail',
+    [
+      '# TASK-005 — Test',
+      '',
+      '## 1. Title',
+      '',
+      '```',
+      '## 14. Documentation impact',
+      '',
+      '- **Documentation required:** yes',
+      '- **Game Codex:** `docs/game/vision.md` — update',
+      '- **Engineering Manual:** `docs/technical/testing.md` — update',
+      '```',
+      '',
+    ].join('\n'),
+    ['missing "## 14. Documentation impact"'],
+  );
+
+  // Case 6: Section 14 with only some fields should report the missing ones
+  assert(
+    'partial fields in section 14 should report only missing ones',
+    [
+      '# TASK-005 — Test',
+      '',
+      '## 14. Documentation impact',
+      '',
+      '- **Documentation required:** yes',
+      '- **Game Codex:** `docs/game/vision.md` — update',
+      '',
+    ].join('\n'),
+    ['section 14 is missing the "Engineering Manual:" field'],
+  );
+
+  console.log(`docs:check self-test: ${cases.length} case(s), ${failures} failure(s)`);
+  for (const testCase of cases) {
+    const status = testCase.ok ? 'PASS' : 'FAIL';
+    console.log(`  [${status}] ${testCase.label}`);
+    if (!testCase.ok) {
+      console.log(`    expected: ${JSON.stringify(testCase.expectedMessages)}`);
+      console.log(`    actual:   ${JSON.stringify(testCase.actual)}`);
+    }
+  }
+  if (failures > 0) {
+    process.exitCode = 1;
+  }
+}
+
 function printHelp() {
-  console.log(`Usage: node scripts/check-docs.mjs [--help]
+  console.log(`Usage: node scripts/check-docs.mjs [--help] [--self-test]
 
 Validates documentation files, metadata, indexes, templates, internal links,
 heading fragments, future-spec section 14, and forbidden secret patterns.
 The check uses only Node built-ins, does not use the network, and does not
 write files.
+
+Options:
+  --self-test  Run the validator's built-in negative/positive test suite and exit.
 
 Exit codes:
   0  no errors (warnings may still be printed)
@@ -1028,8 +1204,12 @@ function main() {
     printHelp();
     return;
   }
+  if (argumentsList.includes('--self-test')) {
+    runSelfTests();
+    return;
+  }
   const unknownArguments = argumentsList.filter(
-    (argument) => argument !== '--help' && argument !== '-h',
+    (argument) => argument !== '--help' && argument !== '-h' && argument !== '--self-test',
   );
   if (unknownArguments.length > 0) {
     console.error(`docs:check: unknown argument(s): ${unknownArguments.join(', ')}`);

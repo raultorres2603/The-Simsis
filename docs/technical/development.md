@@ -135,7 +135,8 @@ http://localhost:5173/?assetProbe=1
 
 It renders the CC0 humanoid in Idle and Walk, the bench, the 1K grass PBR set, and the 1K HDRI. The
 probe and asset paths are compiled out of the production bundle. It is a pipeline check, not the
-shipped scene.
+shipped scene. TASK-003 is paused after Phase 3.1 by user instruction; the probe does not indicate
+active scene or character integration.
 
 ## Documentation commands
 

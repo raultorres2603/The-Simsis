@@ -118,6 +118,25 @@ When an economy is introduced, the handbook requires server-side validation, dat
 where appropriate, and RLS. The browser must never be authoritative for currency, inventory,
 ownership, rewards, or purchases.
 
+## Character animation roadmap
+
+The current characters use procedural idle and walk motion. TASK-003 is **paused after Phase 3.1 by
+user instruction**; no Mixamo animation is integrated. Remy (male) and Kate (female) source characters
+and 70 animation clips are present under `assets-src/mixamo/` and have been reviewed, but they remain
+source-only.
+
+The [Mixamo asset review](../reviews/TASK-003/mixamo-assets-review.md) lists the additional clips that
+would be needed before character integration. These are planning needs, not delivered features:
+
+| Priority  | Animation need                                                                  | Status                                  |
+| --------- | ------------------------------------------------------------------------------- | --------------------------------------- |
+| Essential | Sitting Down, Standing Up, Waving                                               | Planned, not delivered                  |
+| Optional  | Talking and idle variants; social emotes such as dancing, clapping, or laughing | Planned, not delivered                  |
+| Deferred  | Swimming                                                                        | Deferred until water interaction exists |
+
+No Phase 3.2–3.5 work is active. Character integration also needs conversion/retargeting, optimized
+GLBs, and a validated appearance/protocol extension before implementation.
+
 ## Presence, latency, and reconnection
 
 - Joining produces a `welcome` with the current roster; joining also broadcasts `player-joined` to

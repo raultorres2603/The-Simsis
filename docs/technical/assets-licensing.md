@@ -11,7 +11,8 @@
 
 Define the asset policy, the current CC0 inventory, the attribution flow, the verification script,
 and the intake checklist. Every shipped asset must be traceable to an author, source, and license.
-The current asset pipeline is TASK-003 Phase 3.1; the visual upgrade itself is not complete.
+TASK-003 is **paused after Phase 3.1 by user instruction**. Phase 3.1 is approved; Phases 3.2–3.5 are
+not implemented and must not start without explicit approval.
 
 ## Policy
 
@@ -46,12 +47,14 @@ The GLB files are glTF 2.0 binary containers with no `extensionsUsed` or `extens
 ArmatureAction.002. The Phase 3.1 evidence recorded byte-identical Poly Pizza GLBs and matching Poly
 Haven MD5 values.
 
-No Mixamo files are shipped to the browser. A user-provided Mixamo FBX source set exists locally under
-`assets-src/mixamo/` for Phase 3.3; it is not part of `apps/web/public/assets/`, the production bundle,
-or the attribution table above. The [asset review](../reviews/TASK-003/mixamo-assets-review.md) records
-the inventory and recommends conversion/retargeting to optimized GLBs before integration. The
-character-selection decision is still pending. The shipped Quaternius humanoid remains a pipeline
-probe, not the final character.
+No Mixamo files are shipped to the browser. Remy (male) and Kate (female) Mixamo source characters and
+70 animation clips are present under `assets-src/mixamo/` and have been reviewed, but they are not
+integrated. They are not part of `apps/web/public/assets/`, the production bundle, or the attribution
+table above. The [asset review](../reviews/TASK-003/mixamo-assets-review.md) records the inventory and
+recommends conversion/retargeting to optimized GLBs before integration. The approved direction is that
+both characters become selectable player presets with detailed color customization and a live 3D
+preview; a validated appearance/protocol extension is required before implementation. The shipped
+Quaternius humanoid remains a pipeline probe, not the final character.
 
 ## Asset sources and provenance
 
@@ -131,9 +134,9 @@ Phase 3.1 evidence:
 - [Asset pipeline evidence](../reviews/TASK-003/phase-3.1-evidence.md)
 - [Phase 3.1 review](../reviews/TASK-003/phase-3.1-review.md)
 
-The review approved the pipeline and recorded follow-ups before Phase 3.2, including cache disposal,
-phase-aware budgets, and provenance notes. Those follow-ups are tracked in the task record; they do
-not change the fact that the pipeline is approved for Phase 3.1.
+The review approved the pipeline and recorded follow-ups for the paused Phase 3.2 work, including
+cache disposal, phase-aware budgets, and provenance notes. Those follow-ups are tracked in the task
+record; they do not change the fact that the pipeline is approved for Phase 3.1.
 
 ## Related sources
 
@@ -143,7 +146,7 @@ not change the fact that the pipeline is approved for Phase 3.1.
 - [`useAssetGLTF.ts`](../../apps/web/src/game/loaders/useAssetGLTF.ts),
   [`usePBRMaterial.ts`](../../apps/web/src/game/loaders/usePBRMaterial.ts), and
   [`AssetProbe.tsx`](../../apps/web/src/game/dev/AssetProbe.tsx) — loaders and probe.
-- [TASK-003 visual upgrade spec](../specs/TASK-003-visual-upgrade.md) — asset policy and phases.
+- [TASK-003 visual upgrade spec](../specs/TASK-003-visual-upgrade.md) — paused asset policy and phases.
 - [Mixamo asset review](../reviews/TASK-003/mixamo-assets-review.md) — user-provided source inventory and
   conversion recommendations.
 - [Architecture handbook](../LIFE_SIMULATOR_AI_ARCHITECTURE.md) — asset hosting and zero-cost rules.

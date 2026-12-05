@@ -2,7 +2,7 @@
 
 Date: 2026-12-05
 Source: `assets-src/mixamo/` (user-provided, local source only)
-Total: 43 FBX files, 99 MB.
+Total: 72 FBX files (70 animation clips + 2 character FBXs), 124 MB.
 
 ## Characters
 
@@ -24,40 +24,51 @@ independently. Kate is high-poly and needs LOD/decimation and texture compressio
 
 ## Animations
 
-- 41 FBX motion-only files (no mesh, Mixamo skeleton, 52 animated channels each):
+- 70 FBX motion-only files (no mesh, Mixamo skeleton, 52 animated channels each):
   - `male-locomotion/`: idle, walking, running, jump, left/right strafe, left/right strafe walking,
-    left/right turn, sitting idle, plus duplicate turn variants.
+    left/right turn, sitting idle, plus duplicate turn variants (13 files).
   - `female-locomotion/`: idle, walking, running, jump, left/right strafe, left/right strafe walk,
-    left/right turn, sitting, plus duplicate turn variants.
-  - `common-gestures/`: acknowledging, angry, annoyed head shake, being cocky, dismissing, happy hand
-    gesture, head nod variants, look away, relieved sigh, sarcastic nod, shaking head no, thoughtful
-    head shake, weight shift.
+    left/right turn, sitting, plus duplicate turn variants (13 files).
+  - `locomotion-in-place/`: walk in place, run in place (2 files; walk did not expose an in-place
+    checkbox, so root motion still needs validation).
+  - `common-gestures/`: 42 files, including acknowledging, angry, annoyed head shake, being cocky,
+    dismissing, happy hand gesture, head nod variants, look away, relieved sigh, sarcastic nod,
+    shaking head no, thoughtful head shake, weight shift, waving, sitting, stand up, talking, phone,
+    laughing, dancing, swimming, pointing, standing clap, clapping, standing thumbs up, shrugging, quick
+    informal bow, blow a kiss, salute, cheering, sitting talking, YMCA dance, and crouch idle.
 - Clips are unique by content hash; same-size files can differ in skeleton metadata.
 - All animation files use the Mixamo skeleton and can be retargeted to Remy/Kate by bone name. Use the
   male set for Remy and the female set for Kate where they differ; common gestures can be shared.
 - Need to validate in-place behaviour and strip root motion where necessary. Strafes/turns may not be
   needed because the current movement model rotates the body to face the movement direction.
 
+## New MCP-assisted additions (2026-12-05)
+
+Added through the Mixamo MCP after the initial review:
+
+- Social/gesture: pointing, standing clap, clapping, standing thumbs up, shrugging, quick informal bow,
+  blow a kiss, salute, cheering, sitting talking, YMCA dance, crouch idle.
+- Locomotion: walk in place and run in place.
+- Existing essential set now includes waving, sitting, and stand up; verify the sit-down/stand-up
+  transition clips during Phase 3.3.
+- The MCP exposes animation search/select/download but not character browsing/download. Remy and Kate
+  remain the two source characters.
+
 ## Missing clips recommended before Phase 3.3
 
-Essential for the stated feature set:
-
-- **Sitting Down** and **Standing Up** transitions. The current `sitting`/`sitting idle` clips only
-  hold a pose; without transitions, sitting will snap.
-- **Waving** (or "Waving Gesture") for a social greeting. The current "happy hand gesture" is not a
-  clear wave.
+The essential set is now present: waving, sitting, stand up, and in-place run. Verify during
+Phase 3.3 that the sitting/stand-up pair are true transitions rather than static poses.
 
 Useful, optional:
 
-- Talking / Talking On Phone / Listening for NPC ambience.
-- Dancing, Clapping, Laughing, Pointing, Thumbs Up for social missions and emotes.
 - Jump Start / Jump Landing if the current jump clip does not already contain both.
 - Breathing Idle / Look Around variants for NPCs.
+- Additional dance/social variants beyond the current set.
 
 Not needed now:
 
-- Swimming. The current design has no swimmable water or water interaction; add only when that
-  feature is planned.
+- Swimming. The source clips exist, but the current design has no swimmable water or water
+  interaction; add only when that feature is planned.
 
 ## Transition quality plan
 
@@ -76,17 +87,16 @@ Realistic transitions need more than clips:
 
 ## Character selection decision
 
-Using both Remy and Kate as selectable player avatars requires a new appearance field such as
-`characterModel: 'remy' | 'kate'` and:
+Both Remy and Kate are approved as selectable player avatars. This requires a new appearance field
+such as `characterModel: 'remy' | 'kate'` and:
 
 - `@the-simsis/game-types` appearance contract
 - `@the-simsis/validation` schema
 - character rendering and avatar customization UI
 - server-side validation and appearance broadcast
 
-That is a compatible but real protocol/appearance extension and needs explicit approval/spec
-amendment. The alternative is one player character (Remy) and Kate as an NPC, which avoids the
-protocol change.
+That is a compatible but real protocol/appearance extension and needs explicit specification and
+approval before Phase 3.3. No implementation has started.
 
 ## License and repository handling
 

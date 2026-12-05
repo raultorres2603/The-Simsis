@@ -2,7 +2,7 @@
 
 ## Status
 
-implementing (Phase 3.1 approved; Phase 3.2 pending documentation-system rollout)
+blocked — explicit user hold after Phase 3.1. Do not start Phase 3.2 or 3.3 without approval.
 
 ## Goal
 
@@ -47,34 +47,38 @@ TASK-001 approved. Spec: `docs/specs/TASK-003-visual-upgrade.md`.
 
 ## Implementation
 
-Phase 3.1 (asset pipeline) is implemented and awaiting independent review:
+Phase 3.1 (asset pipeline) is implemented and approved. **Phase 3.2 and Phase 3.3 are on hold by
+user instruction; do not implement them without explicit approval.**
 
-- 6 CC0 assets, 4.53 MiB: Quaternius humanoid (idle/walk clips), Quaternius bench, Poly Haven
-  grass PBR set, Poly Haven 1K late-afternoon HDRI.
-- `apps/web/src/game/loaders/**`, dev-only `?assetProbe=1` probe, asset manifest, attribution,
-  verification script, tests, build/container inclusion evidence.
-- Mixamo was not used because it requires an Adobe login. The shipped CC0 humanoid is a plain
-  low-poly mannequin; it passes the pipeline test but is not the final realistic character target.
-  A better character source or user-provided Mixamo GLB is required before Phase 3.3.
+The user provided Remy/Kate Mixamo source assets and a large animation library under
+`assets-src/mixamo/`. They are reviewed but not integrated. Both characters are approved as
+selectable player avatars, which requires a future appearance/protocol extension and a detailed
+customization specification.
 
-Phases 3.2–3.5 follow in order after review.
+Phases 3.2–3.5 remain unimplemented:
+
+- 3.2 scene rebuild
+- 3.3 character integration and animation state machine
+- 3.4 graphics settings/post-processing
+- 3.5 performance optimization
 
 ## Review
 
 Phase 3.1 independent review: **APPROVED** — see `docs/reviews/TASK-003/phase-3.1-review.md`.
-No Critical/High findings. Medium follow-ups must be closed before Phase 3.2: suspense cache
+No Critical/High findings. Medium follow-ups remain for if and when TASK-003 resumes: suspense cache
 disposal (M1), task-record formatting/evidence (M4), phase-aware asset budgets and manifest tests
-(M5), and CC0/QAL provenance notes or replacement (M2). The current humanoid is not acceptable as
-the final avatar (M3).
+(M5), and CC0/QAL provenance notes or replacement (M2). The current procedural avatar remains in the
+live scene; no Mixamo asset is integrated.
 
 ## Verification
 
-Per phase: web typecheck/test/build, asset probe visual check, no 404s, attribution check, and
-performance checks. Container build check after asset intake to confirm assets are baked into the
-image.
+Per phase (when resumed): web typecheck/test/build, asset probe visual check, no 404s, attribution
+check, and performance checks. Container build check after asset intake to confirm assets are baked
+into the image.
 
 Phase 3.1 evidence: `docs/reviews/TASK-003/phase-3.1-evidence.md`. Probe and no-regression screenshots
-are in `docs/reviews/TASK-003/`.
+are in `docs/reviews/TASK-003/`. Mixamo source review:
+`docs/reviews/TASK-003/mixamo-assets-review.md`.
 
 ## Open questions / blockers
 

@@ -91,12 +91,12 @@ The current settings panel contains:
 - a read-only connection block with status and latency;
 - an about block with the prototype version and the independence notice.
 
-It does **not** contain the TASK-003 graphics settings block. The visual upgrade spec plans a
-Low/Medium/High/Ultra selector for Phase 3.4, with persisted settings and i18n labels. That work is
-not shipped.
+It does **not** contain the TASK-003 graphics settings block. TASK-003 is **paused after Phase 3.1 by
+user instruction**. Phase 3.1 is approved; Phase 3.4 would add a Low/Medium/High/Ultra selector with persisted settings and
+i18n labels, but it is not implemented and must not start without explicit approval.
 
-> **Next season:** Graphics settings are planned, not live. The current Settings panel has no quality
-> selector, no post-processing toggle, and no HDRI/point-light controls.
+> **Next season:** TASK-003 is paused after Phase 3.1 by user instruction. Graphics settings are not
+> live; the current Settings panel has no quality selector, no post-processing toggle, and no HDRI/point-light controls.
 
 ## Responsive behavior
 
@@ -142,4 +142,4 @@ control scheme; see [05 — Controls](controls.md).
   — layout, breakpoints, touch targets, contrast tokens, and reduced motion.
 - [`i18n.ts`](../../packages/game-config/src/i18n.ts) — every HUD label and fixture string.
 - [TASK-001 completion spec](../specs/TASK-001-completion.md) — approved HUD anatomy and accessibility.
-- [TASK-003 visual upgrade spec](../specs/TASK-003-visual-upgrade.md) — planned graphics settings.
+- [TASK-003 visual upgrade spec](../specs/TASK-003-visual-upgrade.md) — paused graphics settings plan.

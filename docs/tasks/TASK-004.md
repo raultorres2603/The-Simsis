@@ -2,7 +2,7 @@
 
 ## Status
 
-implementing
+in-review
 
 ## Goal
 
@@ -39,8 +39,8 @@ validated alongside code.
 
 ## Dependencies
 
-TASK-001 approved; TASK-003 in progress. The docs system should land before further feature phases so
-new work follows the new rules.
+TASK-001 approved; TASK-003 paused after Phase 3.1 by user instruction. The docs system lands before
+further feature phases so new work follows the new rules.
 
 ## Spec
 
@@ -56,8 +56,10 @@ new work follows the new rules.
   `docs/technical/README.md`, `docs/adr/README.md`, `docs/templates/`, `AGENTS.md`,
   `.opencode/agents/`, `README.md`, `scripts/check-docs.mjs`, `package.json`, and
   `.github/workflows/ci.yml`.
-- Evidence: `npx pnpm docs:check` → `docs:check: OK (51 docs, 423 internal links, 7 external links
-skipped, 0 warnings)`; full host gate and Compose check results: pending final run.
+- Evidence: `npx pnpm check` → exit 0 (all host gates passed); `npx pnpm docs:check` →
+  `docs:check: OK (51 docs, 428 internal links, 7 external links skipped, 0 warnings)`;
+  `podman compose build check` → exit 0; `podman compose --profile test run --rm check` → exit 0 with
+  the same docs:check result.
 - Reviewer result: pending
 
 ## Implementation
@@ -83,5 +85,7 @@ Pending. Independent review after both tracks and the docs validator are green.
 
 ## Open questions / blockers
 
-- Whether “game lookalike” includes a themed HTML docs site or only a game-manual/codex structure in
-  Markdown. Default: Markdown codex + technical manual, no new docs framework.
+None blocking. Decision: “game lookalike” is implemented as a Markdown Game Codex/technical manual
+with a game-manual voice, not a separate hosted docs site or docs framework. The test-only Compose
+`check` service reads docs and repository metadata via read-only mounts; runtime services remain
+source-baked with no bind mounts.

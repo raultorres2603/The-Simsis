@@ -134,7 +134,7 @@ but they are not the current source of player state.
 | Multiplayer capacity      | 10 players per room by configuration; not load-tested or guaranteed.               |
 | Instance travel           | No client travel; the client hardcodes `plaza:001`.                                |
 | API matchmaking           | Static prototype data; capacity is not checked.                                    |
-| Visual pipeline           | Phase 3.1 loaders and probe exist; the normal plaza is procedural.                 |
+| Visual pipeline           | Phase 3.1 loaders/probe exist; TASK-003 is paused; the normal plaza is procedural. |
 | Deployment                | Local containers only; no production environment or secret is configured.          |
 | Observability             | Console errors and local health endpoints; no production logs, metrics, or alerts. |
 

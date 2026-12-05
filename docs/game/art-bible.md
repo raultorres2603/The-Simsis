@@ -72,8 +72,9 @@ The normal plaza uses:
 
 There is no environment map, no PBR texture set, no SSAO, no bloom, and no post-processing in the
 normal scene. The dev probe can load the Phase 3.1 grass PBR set and the 1K late-afternoon HDRI, but
-that probe is not the plaza. The approved Phase 3.2 work is the scene rebuild that would bring those
-materials and lighting into the neighborhood.
+that probe is not the plaza. The Phase 3.2 scene rebuild would bring those materials and lighting into
+the neighborhood, but TASK-003 is paused after Phase 3.1 by user instruction and must not start
+without explicit approval.
 
 > **Prototype note:** The scene’s warmth comes from lighting and palette choices, not from a
 > completed PBR pipeline. Do not use the probe screenshot as evidence that the plaza itself has been
@@ -87,9 +88,12 @@ detailed at close range. The five NPCs use the same model with fixed appearances
 0.82. Name tags float above the characters and emoji bubbles mark three of the neighbors.
 
 The approved character target is a rigged humanoid with a more expressive silhouette and idle, walk,
-and run clips. That work belongs to TASK-003 Phase 3.3. A user-provided Mixamo source set exists under
-`assets-src/mixamo/`, but it is not converted or integrated. The current Quaternius mannequin is a
-pipeline probe, not the player character.
+and run clips. TASK-003 is paused after Phase 3.1 by user instruction. Remy (male) and Kate (female)
+Mixamo source characters and 70 animation clips are present under `assets-src/mixamo/` and have been reviewed, but
+they are not integrated. The approved direction is both characters as selectable player presets with
+detailed color customization and a live 3D preview; a validated appearance/protocol extension is
+required before implementation. The current Quaternius mannequin is a pipeline probe, not the player
+character.
 
 ## HUD tone
 
@@ -119,19 +123,20 @@ angle. It must not be cropped into the game, traced, or used as a texture.
 
 ## TASK-003 status
 
-| Phase                        | Scope                                                  | Status          |
-| ---------------------------- | ------------------------------------------------------ | --------------- |
-| Phase 3.1 — Asset pipeline   | CC0 assets, loaders, manifest, attribution, dev probe  | Approved        |
-| Phase 3.2 — Scene rebuild    | PBR ground/buildings/props, HDRI lighting, flower beds | Not implemented |
-| Phase 3.3 — Character system | Rigged humanoid, animation, tinting, LOD, fallback     | Not implemented |
-| Phase 3.4 — Post-processing  | Effects, graphics settings UI, persistence             | Not implemented |
-| Phase 3.5 — Performance      | Profiling, LOD tuning, texture memory, frame budgets   | Not implemented |
+| Phase                        | Scope                                                  | Status                  |
+| ---------------------------- | ------------------------------------------------------ | ----------------------- |
+| Phase 3.1 — Asset pipeline   | CC0 assets, loaders, manifest, attribution, dev probe  | Approved                |
+| Phase 3.2 — Scene rebuild    | PBR ground/buildings/props, HDRI lighting, flower beds | Not implemented; paused |
+| Phase 3.3 — Character system | Rigged humanoid, animation, tinting, LOD, fallback     | Not implemented; paused |
+| Phase 3.4 — Post-processing  | Effects, graphics settings UI, persistence             | Not implemented; paused |
+| Phase 3.5 — Performance      | Profiling, LOD tuning, texture memory, frame budgets   | Not implemented; paused |
 
-Phase 3.1 is approved for the pipeline, not for the final look. The realization of the art direction
-is still in progress.
+Phase 3.1 is approved for the pipeline, not for the final look. TASK-003 is **paused after Phase 3.1
+by user instruction**; the realization of the art direction is not complete.
 
-> **Future season:** The stylized-realism target, HDR environment lighting, post-processing, and
-> graphics settings are planned. The current build must not be described as having completed the
+> **Future season:** TASK-003 is paused after Phase 3.1 by user instruction. The stylized-realism
+> target, HDR environment lighting, post-processing, and graphics settings are not implemented, and Phases 3.2–3.5 must not
+> start without explicit approval. The current build must not be described as having completed the
 > visual upgrade.
 
 ## Related sources
@@ -145,4 +150,4 @@ is still in progress.
 - [`assetManifest.ts`](../../apps/web/src/game/loaders/assetManifest.ts) — the Phase 3.1 asset
   inventory.
 - [TASK-003 visual upgrade spec](../specs/TASK-003-visual-upgrade.md) and
-  [Phase 3.1 review](../reviews/TASK-003/phase-3.1-review.md) — approved scope and current boundary.
+  [Phase 3.1 review](../reviews/TASK-003/phase-3.1-review.md) — paused scope and current boundary.

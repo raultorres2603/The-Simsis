@@ -10,8 +10,9 @@
 ## Purpose
 
 Record what the browser actually renders today, how high-frequency state stays out of React, what
-the current performance targets are, and which visual-performance work is still planned. The TASK-003
-visual upgrade is in progress; this document must not describe unshipped effects as current.
+the current performance targets are, and which visual-performance work remains paused. TASK-003 is
+paused after Phase 3.1 by user instruction. Phase 3.1 is approved; this document must not describe
+unshipped effects as current.
 
 ## Current renderer
 
@@ -99,17 +100,17 @@ Current constraints:
 
 ## Planned graphics tiers
 
-TASK-003 Phase 3.4 plans a `GraphicsSetting` type with `low`, `medium`, `high`, and `ultra`, a
-persisted store field, a `GraphicsConfig` table for shadows/textures/HDR/effects/LOD/DPR, and a
-graphics block in the Settings panel. The spec defines per-tier shadow sizes, fog distance, LOD
-distances, character caps, DPR caps, anisotropy, point lights, and target frame budgets. None of
-that is implemented today.
+When TASK-003 resumes, Phase 3.4 would add a `GraphicsSetting` type with `low`, `medium`, `high`, and
+`ultra`, a persisted store field, a `GraphicsConfig` table for shadows/textures/HDR/effects/LOD/DPR,
+and a graphics block in the Settings panel. The spec defines per-tier shadow sizes, fog distance, LOD
+distances, character caps, DPR caps, anisotropy, point lights, and target frame budgets. None of that
+is implemented today, and no phase may start without explicit approval.
 
 The approved plan also allows `@react-three/postprocessing` for Phase 3.4, with a documented fallback
 to tone mapping only if the dependency or WebGL2 support is a problem. It is not installed yet.
 
-> **Next season:** Graphics settings, post-processing, HDR environment lighting, and LOD are planned,
-> not shipped. The current Settings panel has no quality control.
+> **Next season:** TASK-003 is paused after Phase 3.1 by user instruction. Graphics settings,
+> post-processing, HDR environment lighting, and LOD are not implemented; the current Settings panel has no quality control.
 
 ## Profiling guidance
 
@@ -156,6 +157,6 @@ DPR, and data-flow claims above.
   high-frequency movement.
 - [`assetManifest.ts`](../../apps/web/src/game/loaders/assetManifest.ts) and
   [`AssetProbe.tsx`](../../apps/web/src/game/dev/AssetProbe.tsx) — Phase 3.1 loaders and dev probe.
-- [TASK-003 visual upgrade spec](../specs/TASK-003-visual-upgrade.md) — approved tiers and phases.
+- [TASK-003 visual upgrade spec](../specs/TASK-003-visual-upgrade.md) — paused tiers and phases.
 - [TASK-001 completion spec](../specs/TASK-001-completion.md) — the original performance constraints.
 - [Assets and licensing](assets-licensing.md) — asset budget and verification.

@@ -64,30 +64,31 @@ and the [zero-cost ADR](../adr/ADR-0001-zero-cost-stack.md).
 
 ## In this build
 
-| Area         | What you can actually do                                                                                     |
-| ------------ | ------------------------------------------------------------------------------------------------------------ |
-| Neighborhood | Walk a bounded plaza with a fountain, café, residence, house, playground, vegetation, and a distant skyline. |
-| Avatar       | Choose among 36 options across six appearance fields, change your display name, and see the look in 3D.      |
-| Neighbors    | Meet five standing NPCs with name tags; three have emoji bubbles. See other guests in the same room.         |
-| Movement     | Move with WASD or the arrow keys; the camera follows and zooms with the wheel or the on-screen controls.     |
-| Rooms        | Join the guest WebSocket room `plaza:001`; up to ten players can share it; chat broadcasts to the room.      |
-| Chat         | Send up to 200 characters with a 750 ms cooldown; a local demo transcript appears when the room is offline.  |
-| HUD          | Use the top bar, left navigation, chat dock, three-card bottom dock, zoom stack, toast, and eight panels.    |
-| Visuals      | The live plaza is procedural. A CC0 asset pipeline and a dev-only probe exist; the visual upgrade continues. |
+| Area         | What you can actually do                                                                                                                              |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Neighborhood | Walk a bounded plaza with a fountain, café, residence, house, playground, vegetation, and a distant skyline.                                          |
+| Avatar       | Choose among 36 options across six appearance fields, change your display name, and see the look in 3D.                                               |
+| Neighbors    | Meet five standing NPCs with name tags; three have emoji bubbles. See other guests in the same room.                                                  |
+| Movement     | Move with WASD or the arrow keys; the camera follows and zooms with the wheel or the on-screen controls.                                              |
+| Rooms        | Join the guest WebSocket room `plaza:001`; up to ten players can share it; chat broadcasts to the room.                                               |
+| Chat         | Send up to 200 characters with a 750 ms cooldown; a local demo transcript appears when the room is offline.                                           |
+| HUD          | Use the top bar, left navigation, chat dock, three-card bottom dock, zoom stack, toast, and eight panels.                                             |
+| Visuals      | The live plaza is procedural. The TASK-003 Phase 3.1 asset pipeline and dev-only probe exist; TASK-003 is paused after Phase 3.1 by user instruction. |
 
 > **In this build:** The prototype is a local, guest-only foundation. There is no account, no
 > purchased item, no persisted position, and no deployment. Free-tier services are not active.
 
 ## Future season
 
-The next planned work is TASK-003 Phases 3.2–3.5: a PBR scene rebuild, a rigged character system built
-from the user-provided Mixamo sources (conversion and character selection are still pending),
-post-processing with Low/Medium/High/Ultra graphics settings, and performance profiling. Later seasons
-cover accounts, persistence, homes, economy, more public spaces, and deployment. None of it is
-promised on a date. See [09 — Roadmap](roadmap.md).
+TASK-003 is **paused after Phase 3.1 by user instruction**. Phase 3.1 (the CC0 asset pipeline and
+dev-only probe) is approved. Phases 3.2–3.5 — the PBR scene rebuild, Mixamo character integration,
+graphics settings, and performance work — are not implemented and must not start without explicit
+approval. Later seasons cover accounts, persistence, homes, economy, more public spaces, and
+deployment. None of it is promised on a date. See [09 — Roadmap](roadmap.md).
 
-> **Future season:** The café, park, and home are visual landmarks today. Playable interiors,
-> instance travel, furniture, missions with rewards, and a real economy are not implemented.
+> **Future season:** TASK-003 is paused after Phase 3.1 by user instruction; Phases 3.2–3.5 are not
+> implemented. The café, park, and home are visual landmarks today. Playable interiors, instance travel, furniture, missions
+> with rewards, and a real economy are not implemented.
 
 ## Glossary
 
@@ -113,7 +114,8 @@ promised on a date. See [09 — Roadmap](roadmap.md).
 - [Art reference image](../reference/plaza-style.webp) — the target mood, not a source of protected assets.
 - [TASK-001 completion spec](../specs/TASK-001-completion.md) and
   [review](../reviews/TASK-001/final-verification.md).
-- [TASK-003 visual upgrade spec](../specs/TASK-003-visual-upgrade.md) and
-  [Phase 3.1 review](../reviews/TASK-003/phase-3.1-review.md).
+- [TASK-003 visual upgrade spec](../specs/TASK-003-visual-upgrade.md),
+  [Phase 3.1 review](../reviews/TASK-003/phase-3.1-review.md), and
+  [Mixamo asset review](../reviews/TASK-003/mixamo-assets-review.md).
 - [Engineering Manual](../technical/README.md) — the current technical companion to this codex.
 - [Player copy dictionary](../../packages/game-config/src/i18n.ts) — the only source of player-facing strings.
