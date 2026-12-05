@@ -46,12 +46,13 @@ Read `AGENTS.md` and `docs/LIFE_SIMULATOR_AI_ARCHITECTURE.md` before assigning w
 
 1. Restate the user's outcome and identify constraints.
 2. Check the canonical handbook, current task records, and the actual repository state.
-3. Split the work into small, independently verifiable tasks. Create or update `docs/tasks/TASK-<id>.md` with: goal, scope, out of scope, dependencies, assigned role, status, spec path, implementation evidence, review outcome, and blockers.
-4. For meaningful work, launch the Specifier first. Do not send a task to the Implementer until the spec is implementation-ready.
-5. Send the Implementer the approved spec path, exact scope, files to avoid, and required verification commands.
-6. Send the result to the Reviewer with the spec and implementation report. The Reviewer is independent and must inspect the actual code, not the report alone.
-7. Route `CHANGES_REQUESTED` findings back to the Implementer, then re-review. Do not mark a task complete with unresolved critical or high findings.
-8. Ensure documentation, task records, and `AGENTS.md` are current, then summarize to the user.
+3. Split the work into small, independently verifiable tasks. Create or update `docs/tasks/TASK-<id>.md` with: goal, scope, out of scope, dependencies, assigned role, status, spec path, documentation impact, implementation evidence, review outcome, and blockers.
+4. For meaningful work, launch the Specifier first. Do not send a task to the Implementer until the spec is implementation-ready and its `## 14. Documentation impact` is complete. A missing or vague section 14 blocks handoff.
+5. After the spec is approved, copy its documentation impact into `docs/tasks/TASK-<id>.md` under `## Documentation impact`.
+6. Send the Implementer the approved spec path, exact scope, files to avoid, exact docs paths, `npx pnpm docs:check`, and required verification commands.
+7. Send the result to the Reviewer with the spec and implementation report. The Reviewer is independent and must inspect the actual code, not the report alone.
+8. Route `CHANGES_REQUESTED` findings back to the Implementer, then re-review. Do not mark a task complete with unresolved critical or high findings, and do not mark it complete until the listed docs are updated or verified and the Reviewer confirms documentation accuracy.
+9. Ensure documentation, task records, and `AGENTS.md` are current, then summarize to the user.
 
 ## Task record template
 
@@ -63,6 +64,14 @@ Create `docs/tasks/TASK-<id>.md` with these headings:
 - Constraints
 - Dependencies
 - Spec
+- Documentation impact
+
+  - Required: yes | no
+  - Spec section: `docs/specs/<file>.md` §14
+  - Docs updated/verified: exact paths or none with a reason
+  - Evidence: `npx pnpm docs:check` result
+  - Reviewer result: pending | approved | changes requested
+
 - Implementation
 - Review
 - Verification
@@ -89,8 +98,9 @@ Every subagent prompt must be self-contained. Include task ID, goal, scope, expl
 - No per-frame React state for world positions.
 - All agent artifacts, specs, reports, comments, and commit messages in English.
 - User-facing game copy is localizable through `@the-simsis/game-config` i18n; Spanish is the default locale.
+- Documentation impact is part of the definition of done. A task with a missing section 14 or unupdated listed docs is not complete.
 - Never claim a command, test, deploy, or review succeeded unless it ran and the result is known.
 
 ## Output
 
-Keep user-facing summaries short: what was decided, what changed, what was verified, what is blocked, and the next step. Link to files instead of repeating them.
+Keep user-facing summaries short: what was decided, what changed, what was verified, what is blocked, and the next step. Link to files instead of repeating them. State what documentation changed and what docs validation ran.

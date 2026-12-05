@@ -1,0 +1,223 @@
+# Networking
+
+> **Status:** living
+> **Owner:** engineering
+> **Last reviewed:** 2026-12-05
+> **Source of truth:** `packages/game-types/src/index.ts`, `packages/validation/src/index.ts`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-004-documentation-system.md`
+> **Related code:** `apps/game-server/src/rooms/PlazaRoom.ts`, `apps/web/src/net/roomClient.ts`
+
+## Purpose
+
+Describe the HTTP and WebSocket boundary between the browser, the API Worker, the game-server Worker,
+and the `PlazaRoom` Durable Object. Record the protocol version, room grammar, admission rules,
+limits, close codes, and the current client room so a change can be reviewed against the contract.
+
+## HTTP endpoints
+
+### API Worker
+
+| Endpoint                 | Method    | Response                                                                |
+| ------------------------ | --------- | ----------------------------------------------------------------------- |
+| `/health`                | `GET`     | `{ ok, service, version }` liveness payload.                            |
+| `/api/instances`         | `GET`     | Static public instance list: `plaza:001`, `plaza:002`, max 10, WS path. |
+| `/api/matchmaking/plaza` | `GET`     | Random `plaza:001` or `plaza:002` suggestion with a prototype note.     |
+| Any other path           | `GET`     | `404` with a JSON error.                                                |
+| Any path                 | `OPTIONS` | `204` with CORS headers if the origin is allowed.                       |
+| Any path                 | Non-`GET` | `405` with a JSON error.                                                |
+
+The API sets `cache-control: no-store`, `x-content-type-options: nosniff`, and JSON content type. If
+the request `Origin` is in the allowlist, it returns `access-control-allow-origin`, allowed methods,
+allowed headers, and `vary: origin`. The endpoint list is prototype data; it does not check room
+capacity and is not called by the current web client.
+
+### Game-server Worker
+
+| Endpoint                    | Method     | Response                                             |
+| --------------------------- | ---------- | ---------------------------------------------------- |
+| `/health`                   | `GET`      | `{ ok: true, service: 'the-simsis-game-server' }`.   |
+| `/rooms/:roomId`            | WS upgrade | Forwards to the matching `PlazaRoom` Durable Object. |
+| Invalid room path           | Any        | `404`.                                               |
+| Disallowed `Origin`         | Room path  | `403`; checked after the room path matches.          |
+| Valid room path, no upgrade | Room path  | `426`.                                               |
+
+The origin check applies when an `Origin` header is present. Browsers always send one; a non-browser
+client without the header is not blocked by this check. The Worker does not authenticate users.
+
+## Room ID grammar
+
+```text
+/rooms/(plaza|cafe|park):[0-9]{3}
+/rooms/house:<uuid>
+```
+
+Examples: `plaza:001`, `plaza:002`, `cafe:001`, `park:001`,
+`house:11111111-2222-3333-4444-555555555555`.
+
+The grammar rejects unknown names, missing numeric suffixes, and malformed UUIDs with `404`. The same
+`PlazaRoom` class handles every valid ID; the room name is the Durable Object name. The shipped web
+client connects to `plaza:001` only. Café, park, and house rooms are routable but have no scene,
+travel UI, or ownership flow.
+
+## Protocol v1
+
+`PROTOCOL_VERSION` is `1`. A join with any other version receives an `error` with code
+`protocol-mismatch` and the socket closes with code `4001`.
+
+### Client messages
+
+| Type      | Fields                                  | Validation notes                                                 |
+| --------- | --------------------------------------- | ---------------------------------------------------------------- |
+| `join`    | `protocolVersion`, `name`, `appearance` | Positive integer version; name 2–20; appearance indexes valid.   |
+| `move`    | `position {x,z}`, `rotation`, `moving`  | Finite coordinates in `[-1000, 1000]`; finite rotation; boolean. |
+| `profile` | `name`, `appearance`                    | Same name and appearance schemas as join.                        |
+| `chat`    | `text`                                  | Trimmed, 1–200 characters.                                       |
+| `ping`    | `timestamp`                             | Finite number.                                                   |
+
+The schemas are strict objects: unknown keys fail validation. The full definitions are in
+[`packages/game-types/src/index.ts`](../../packages/game-types/src/index.ts), and the runtime schemas
+are in [`packages/validation/src/index.ts`](../../packages/validation/src/index.ts).
+
+### Server messages
+
+| Type             | Fields                                                                  |
+| ---------------- | ----------------------------------------------------------------------- |
+| `welcome`        | `selfId`, `roomId`, `players[]`                                         |
+| `player-joined`  | `player` (`id`, `name`, `appearance`, `position`, `rotation`, `moving`) |
+| `player-left`    | `playerId`                                                              |
+| `player-moved`   | `playerId`, `position`, `rotation`, `moving`                            |
+| `player-profile` | `playerId`, `name`, `appearance`                                        |
+| `chat`           | `message` (`id`, `playerId`, `author`, `text`, `sentAt`)                |
+| `pong`           | `timestamp`                                                             |
+| `error`          | `code`, `message`                                                       |
+
+The client parses each server message with the shared schema before trusting it. Unknown types and
+malformed payloads are ignored.
+
+## Admission and limits
+
+| Rule                       | Value                                                          | Behaviour                                                          |
+| -------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Joined players per room    | 10                                                             | The 11th join receives `room-full`, then close `4004`.             |
+| Pending (unjoined) sockets | 5                                                              | A new connection is rejected at the HTTP boundary with `429`.      |
+| Total sockets per room     | 20                                                             | A new connection is rejected with `503`.                           |
+| Wire message size          | 8 KiB UTF-8 bytes                                              | Larger messages receive `invalid-message`; the socket stays open.  |
+| Binary frames              | Not accepted                                                   | Text JSON only; a binary frame receives `invalid-message`.         |
+| Join requirement           | Required before move/profile/chat                              | Other message types receive `join-required`.                       |
+| One join per socket        | Yes                                                            | A second join receives `already-joined`.                           |
+| Move rate                  | 25 messages/s token bucket                                     | Excess movement is dropped without broadcast or disconnect.        |
+| Movement time budget       | At most 0.5 s per accepted message                             | Rapid messages cannot teleport; a long pause is capped.            |
+| Chat cooldown              | 750 ms                                                         | A too-fast message receives `rate-limited`; the socket stays open. |
+| Chat length                | 200 characters                                                 | Longer text fails validation before any room state changes.        |
+| Display name               | 2–20 characters, Unicode letters/numbers, space, `.`, `_`, `-` | Invalid names fail validation.                                     |
+
+The room stores per-socket state in a serialized WebSocket attachment, so the counts and cooldown
+survive Durable Object hibernation. It does not use Durable Object storage for player state.
+
+## Movement authority
+
+1. The client predicts movement locally with the shared world rules and sends absolute positions at
+   about 10 Hz while moving.
+2. The room consumes one move token. If the bucket is empty, it drops the message silently.
+3. The room computes `moveBudgetSeconds(lastAcceptedAt, now)`, capped at 0.5 s.
+4. It clamps the requested position to a circular distance budget around the current position at
+   3.4 units/s, then applies `moveWithCollision` for bounds, the fountain, and the four building
+   rectangles.
+5. It normalizes rotation, stores the accepted player state, and broadcasts `player-moved` to every
+   joined socket except the sender.
+
+The client never sends a trusted economy, ownership, or reward value. The server's accepted position
+is the one other players see.
+
+## Chat
+
+The client sends text only. The room validates length, enforces the cooldown, stamps a UUID and
+`sentAt`, and uses the server-side player name as `author`. It broadcasts the `chat` message to every
+joined socket, including the sender. The client does not append a second local copy when `sendChat`
+returns `true`; the broadcast is the source of truth.
+
+## Presence and ping
+
+- On join, the room sends `welcome` with the existing players and the new player, then broadcasts
+  `player-joined` to the others.
+- `profile` updates the socket attachment and broadcasts `player-profile` to all joined sockets,
+  including the sender.
+- On close, a joined socket broadcasts `player-left`; unjoined sockets receive no broadcasts.
+- The client pings every 5 seconds after the socket opens and a join succeeds. The server replies with
+  `pong`; the client clamps the computed latency to `0–9999` ms.
+
+## Reconnection
+
+The client reconnects after unexpected closes with a delay of 1, 2, 4, then 8 seconds (capped at 8).
+It sets status `reconnecting`, clears the roster, and retries. These closes stop the loop and set an
+error status:
+
+| Close code | Meaning           | Client behavior                                      |
+| ---------- | ----------------- | ---------------------------------------------------- |
+| `4001`     | Protocol mismatch | Set `error` / `protocol-mismatch`; do not reconnect. |
+| `4004`     | Room full         | Set `error` / `room-full`; do not reconnect.         |
+
+A manual client close sets status `offline`, clears the roster, and clears reconnect timers. An
+unexpected close stops the ping timer before the reconnect attempt is scheduled.
+
+## Error and close codes
+
+| Code                | Channel | Meaning                                                             |
+| ------------------- | ------- | ------------------------------------------------------------------- |
+| `invalid-session`   | Error   | The socket attachment is missing or malformed; close `4000`.        |
+| `invalid-json`      | Error   | The text frame is not valid JSON.                                   |
+| `invalid-message`   | Error   | Schema validation failed, the frame is binary, or it exceeds 8 KiB. |
+| `join-required`     | Error   | A non-join message arrived before a successful join.                |
+| `already-joined`    | Error   | A second join arrived on the same socket.                           |
+| `protocol-mismatch` | Error   | Join version does not equal `PROTOCOL_VERSION`; close `4001`.       |
+| `room-full`         | Error   | The room reached 10 joined players; close `4004`.                   |
+| `rate-limited`      | Error   | Chat arrived inside the 750 ms cooldown.                            |
+| `1011`              | Close   | Unexpected socket error; the room closes with “Socket error”.       |
+| `1000`              | Close   | Normal client close.                                                |
+
+The room does not send a stack trace or internal detail in a protocol error.
+
+## Current client behavior
+
+- WebSocket base URL: `VITE_GAME_SERVER_URL`, trimmed; in Vite dev, falls back to
+  `ws://localhost:8788`. In production there is no fallback, so an unset URL disables multiplayer.
+- `VITE_MULTIPLAYER=off` also disables the client even when a URL exists.
+- Room ID: `plaza:001` only.
+- Profile edits are debounced by 350 ms; a rejected name is sanitized client-side, then validated
+  again by the server.
+- The client parses every server payload with `parseServerMessage`; malformed messages are dropped.
+- The client sends movement only while joined and skips a send if `bufferedAmount` exceeds 64 KiB.
+- The prototype API endpoints are not used by the web client.
+
+## Verification
+
+```sh
+npx pnpm --filter @the-simsis/validation test
+npx pnpm --filter @the-simsis/game-server typecheck
+npx pnpm --filter @the-simsis/game-server build
+```
+
+Then inspect:
+
+- [`packages/game-types/src/index.ts`](../../packages/game-types/src/index.ts) for the contract.
+- [`packages/validation/src/index.ts`](../../packages/validation/src/index.ts) for the schemas.
+- [`apps/game-server/src/index.ts`](../../apps/game-server/src/index.ts) for routing and origin policy.
+- [`apps/game-server/src/rooms/PlazaRoom.ts`](../../apps/game-server/src/rooms/PlazaRoom.ts) for
+  admission, limits, movement, chat, and close codes.
+- [`apps/web/src/net/roomClient.ts`](../../apps/web/src/net/roomClient.ts) for the current client.
+
+For an end-to-end check, use the container smoke job:
+
+```sh
+podman compose --profile test run --rm smoke
+```
+
+## Related sources
+
+- [Architecture handbook](../LIFE_SIMULATOR_AI_ARCHITECTURE.md) — server authority, Durable Objects,
+  and the instance model.
+- [Architecture](architecture.md) — trust boundaries and data flow.
+- [Persistence](persistence.md) — why no room state is persisted.
+- [Testing](testing.md) — protocol tests, smoke, and manual checks.
+- [`game-types`](../../packages/game-types/src/index.ts) and
+  [`validation`](../../packages/validation/src/index.ts) — the canonical contract and schemas.

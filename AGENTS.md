@@ -1,9 +1,9 @@
 # AGENTS.md
 
 The primary instruction file for agents and developers working on The Simsis. Read it before
-editing. The canonical technical context is
-[`docs/LIFE_SIMULATOR_AI_ARCHITECTURE.md`](docs/LIFE_SIMULATOR_AI_ARCHITECTURE.md); do not rewrite
-that handbook.
+editing. The documentation portal is [`docs/README.md`](docs/README.md). The canonical technical
+context is [`docs/LIFE_SIMULATOR_AI_ARCHITECTURE.md`](docs/LIFE_SIMULATOR_AI_ARCHITECTURE.md); do
+not rewrite that handbook.
 
 ## Project purpose and non-negotiables
 
@@ -49,6 +49,19 @@ Handoff sequence: Orchestrator → Specifier → Orchestrator → Implementer �
 `CHANGES_REQUESTED` findings return to the Implementer through the Orchestrator; work is complete only
 after review approval, passing checks, and updated documentation.
 
+## Documentation
+
+- `docs/README.md` is the documentation portal and the canonical source-of-truth precedence table.
+- `docs/game/**` is the Game Codex: player-facing design and content explanation.
+- `docs/technical/**` is the Engineering Manual: current technical and operational reference.
+- `docs/adr/**` records durable decisions; `docs/templates/**` holds the document templates.
+- `docs/LIFE_SIMULATOR_AI_ARCHITECTURE.md` remains canonical: link to it, never rewrite it.
+- `docs/art-direction.md` remains canonical visual direction; the game art bible applies it.
+- Every spec includes `## 14. Documentation impact`. Update the listed docs in the same change and
+  run `npx pnpm docs:check`.
+- Do not duplicate the handbook, API/type definitions, or the i18n dictionary. Link instead.
+- Full detail: [`docs/technical/documentation.md`](docs/technical/documentation.md).
+
 ## Commands
 
 Host path (optional, requires Node 24+ and pnpm 12):
@@ -58,10 +71,12 @@ npx pnpm install
 npx pnpm dev
 npx pnpm format
 npx pnpm format:check
+npx pnpm docs:check
 npx pnpm lint
 npx pnpm typecheck
 npx pnpm test
 npx pnpm build
+npx pnpm check
 npx pnpm --filter @the-simsis/game-config exec vitest run src/world.test.ts
 ```
 
@@ -98,24 +113,24 @@ origin allowlist. The authoritative `ALLOWED_ORIGINS` values live in each `wrang
 
 ## Module ownership map
 
-| Path                  | Responsibility                                                             |
-| --------------------- | -------------------------------------------------------------------------- |
-| `apps/web/src/game`   | 3D scene, procedural world, camera, input, avatar rendering, textures      |
-| `apps/web/src/ui`     | HUD shell, panels, illustrations, presentation only                        |
-| `apps/web/src/state`  | Zustand game/room stores; preserve the existing store contract             |
-| `apps/web/src/net`    | Room client, runtime connection, reconnection, protocol handling           |
-| `apps/web/src/styles` | HUD tokens, layout, panel styling, responsive and reduced-motion rules     |
-| `apps/api`            | Worker HTTP API: health, instances, prototype matchmaking, CORS            |
-| `apps/game-server`    | Worker + Durable Object room: validation, movement, chat, presence         |
-| `packages/*`          | Shared contracts, validation schemas, gameplay constants, palettes, i18n   |
-| `supabase/migrations` | Production Supabase-native schema and RLS; never references the local shim |
-| `supabase/local`      | LOCAL-ONLY plain-Postgres auth shim and bootstrap scripts; never deploy    |
-| `scripts`             | Container-network smoke and local automation                               |
-| `docs`                | Handbook, art direction, task records, specifications                      |
+| Path                  | Responsibility                                                              |
+| --------------------- | --------------------------------------------------------------------------- |
+| `apps/web/src/game`   | 3D scene, procedural world, camera, input, avatar rendering, textures       |
+| `apps/web/src/ui`     | HUD shell, panels, illustrations, presentation only                         |
+| `apps/web/src/state`  | Zustand game/room stores; preserve the existing store contract              |
+| `apps/web/src/net`    | Room client, runtime connection, reconnection, protocol handling            |
+| `apps/web/src/styles` | HUD tokens, layout, panel styling, responsive and reduced-motion rules      |
+| `apps/api`            | Worker HTTP API: health, instances, prototype matchmaking, CORS             |
+| `apps/game-server`    | Worker + Durable Object room: validation, movement, chat, presence          |
+| `packages/*`          | Shared contracts, validation schemas, gameplay constants, palettes, i18n    |
+| `supabase/migrations` | Production Supabase-native schema and RLS; never references the local shim  |
+| `supabase/local`      | LOCAL-ONLY plain-Postgres auth shim and bootstrap scripts; never deploy     |
+| `scripts`             | Container-network smoke and local automation                                |
+| `docs`                | Portal, Game Codex, Engineering Manual, ADRs, templates, historical records |
 
-Do not edit `docs/LIFE_SIMULATOR_AI_ARCHITECTURE.md`, `docs/reference/**`, or the reference image
-without explicit approval. Do not create deployment workflows or provider configuration without
-approval.
+Do not edit `docs/LIFE_SIMULATOR_AI_ARCHITECTURE.md`, `docs/art-direction.md`, `docs/reference/**`, or
+the reference image without explicit approval. Do not create deployment workflows or provider
+configuration without approval.
 
 ## Coding rules
 
@@ -164,8 +179,11 @@ approval.
   supported musl `workerd`.
 - Application and migration images run as non-root users (`node`, `postgres`).
 - No secrets, `.env`, `.dev.vars`, or production credentials in image layers.
-- Source and dependencies are baked in; no bind mounts, no host toolchain, no anonymous
-  `node_modules` volumes.
+- Source and dependencies are baked in; runtime services have no bind mounts, no host toolchain, and
+  no anonymous `node_modules` volumes. The test-only `check` service is the narrow exception: it
+  read-only mounts documentation and repository metadata solely so `pnpm check`/`docs:check` can
+  validate files intentionally excluded from the runtime image. This is not a runtime or hot-reload
+  mechanism and does not apply to `web`, `api`, `game-server`, `db`, or `migrate`.
 - Health checks and dependency ordering: `db` healthy → `migrate` exits 0 → web/API/game-server
   healthy → smoke. `migrate` is one-shot with `restart: "no"`.
 - No Docker/Podman socket mount, privileged containers, host networking, `deploy:` sections, or paid
@@ -181,6 +199,8 @@ A task is done only when:
 - Container changes were verified with a real Podman cold start: `podman compose ps`, health
   endpoints, web root, room join, migration/RLS logs, and teardown.
 - Manual UI checks (desktop and mobile viewports) are recorded where relevant.
+- The spec's Documentation impact is satisfied, the listed docs are updated in the same change, and
+  `npx pnpm docs:check` passed.
 - Documentation and task records are updated in English.
 - The implementation report lists commands actually run, exact results, known limitations, and any
   deviations.

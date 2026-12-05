@@ -1,0 +1,263 @@
+import { Environment, OrbitControls, useAnimations, useProgress } from '@react-three/drei';
+import { Canvas } from '@react-three/fiber';
+import { Suspense, useEffect, useMemo, type CSSProperties } from 'react';
+import { AssetBoundary, AssetErrorPlaceholder } from '../loaders/AssetErrorBoundary';
+import {
+  ALL_ASSET_ENTRIES,
+  ASSET_ENTRIES,
+  ASSET_PATHS,
+  getAssetFilePaths,
+} from '../loaders/assetManifest';
+import { computeModelFit, findAnimationClip, useGLTFInstance } from '../loaders/useAssetGLTF';
+import { usePBRMaterial } from '../loaders/usePBRMaterial';
+
+const CHARACTER_HEIGHT = 1.75;
+
+const overlayStyle: CSSProperties = {
+  position: 'fixed',
+  top: 16,
+  left: 16,
+  zIndex: 10,
+  width: 'min(560px, calc(100vw - 32px))',
+  padding: '14px 16px',
+  borderRadius: 12,
+  background: 'rgba(12, 18, 26, 0.82)',
+  color: '#f4f7fa',
+  font: '12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace',
+  pointerEvents: 'none',
+  backdropFilter: 'blur(8px)',
+  boxShadow: '0 10px 30px rgba(0, 0, 0, 0.35)',
+};
+
+const errorStyle: CSSProperties = {
+  marginTop: 6,
+  padding: '6px 8px',
+  borderRadius: 6,
+  background: 'rgba(255, 45, 149, 0.18)',
+  color: '#ff8bc4',
+};
+
+const listStyle: CSSProperties = {
+  margin: '8px 0 0',
+  padding: 0,
+  listStyle: 'none',
+  display: 'grid',
+  gap: 2,
+};
+
+const linkStyle: CSSProperties = {
+  display: 'inline-block',
+  marginTop: 8,
+  color: '#9fd8ff',
+  pointerEvents: 'auto',
+};
+
+function ProbeGroundFallback() {
+  return (
+    <mesh receiveShadow rotation-x={-Math.PI / 2}>
+      <planeGeometry args={[12, 12]} />
+      <meshStandardMaterial color="#5f6f55" roughness={0.95} />
+    </mesh>
+  );
+}
+
+function ProbeGround() {
+  const material = usePBRMaterial(ASSET_ENTRIES.grass, {
+    resolution: '1k',
+    repeat: [5, 5],
+    anisotropy: 8,
+  });
+
+  return (
+    <mesh receiveShadow rotation-x={-Math.PI / 2}>
+      <planeGeometry args={[12, 12]} />
+      <primitive object={material} attach="material" />
+    </mesh>
+  );
+}
+
+interface ProbeCharacterProps {
+  clip: string;
+  position: [number, number, number];
+  rotation: [number, number, number];
+}
+
+function ProbeCharacter({ clip, position, rotation }: ProbeCharacterProps) {
+  const { scene, animations } = useGLTFInstance(ASSET_PATHS.humanoid);
+  const { mixer, clips } = useAnimations(animations, scene);
+  const fit = useMemo(() => computeModelFit(scene, CHARACTER_HEIGHT), [scene]);
+
+  useEffect(() => {
+    const target = findAnimationClip(clips, clip);
+    if (!target) {
+      return;
+    }
+
+    const action = mixer.clipAction(target);
+    action.reset().play();
+    return () => {
+      action.stop();
+    };
+  }, [clip, clips, mixer]);
+
+  return (
+    <group
+      position={[position[0], position[1] + fit.offsetY, position[2]]}
+      rotation={rotation}
+      scale={fit.scale}
+    >
+      <primitive object={scene} />
+    </group>
+  );
+}
+
+function ProbeBench() {
+  const { scene } = useGLTFInstance(ASSET_PATHS.bench);
+  return (
+    <group position={[1.55, 0, 0.35]} rotation-y={-0.55} scale={2.1}>
+      <primitive object={scene} />
+    </group>
+  );
+}
+
+function ProbeLighting() {
+  return (
+    <>
+      <AssetBoundary
+        resetKey={ASSET_PATHS.environment1k}
+        errorFallback={<hemisphereLight args={['#dbefff', '#5c7350', 1.1]} />}
+      >
+        <Environment
+          files={ASSET_PATHS.environment1k}
+          background
+          backgroundBlurriness={0.45}
+          environmentIntensity={0.85}
+        />
+      </AssetBoundary>
+      <ambientLight intensity={0.08} />
+      <hemisphereLight args={['#e8f6ff', '#6f8f5c', 0.35]} />
+      <directionalLight
+        castShadow
+        color="#ffe7c2"
+        intensity={2.4}
+        position={[4, 6.5, 3]}
+        shadow-mapSize-width={1024}
+        shadow-mapSize-height={1024}
+        shadow-bias={-0.0003}
+        shadow-normalBias={0.02}
+      >
+        <orthographicCamera attach="shadow-camera" args={[-5, 5, 5, -5, 0.5, 20]} />
+      </directionalLight>
+    </>
+  );
+}
+
+function ProbeScene() {
+  return (
+    <>
+      <color attach="background" args={['#101820']} />
+      <ProbeLighting />
+
+      <AssetBoundary
+        resetKey={ASSET_PATHS.grass.albedo}
+        errorFallback={<ProbeGroundFallback />}
+        loadingFallback={<ProbeGroundFallback />}
+      >
+        <ProbeGround />
+      </AssetBoundary>
+
+      <AssetBoundary
+        resetKey={ASSET_PATHS.humanoid}
+        errorFallback={
+          <group position={[-1.05, 0, 0.25]}>
+            <AssetErrorPlaceholder height={CHARACTER_HEIGHT} />
+          </group>
+        }
+      >
+        <ProbeCharacter clip="Idle" position={[-1.05, 0, 0.25]} rotation={[0, 0.5, 0]} />
+      </AssetBoundary>
+
+      <AssetBoundary
+        resetKey={`${ASSET_PATHS.humanoid}:walk`}
+        errorFallback={
+          <group position={[0.1, 0, 0.25]}>
+            <AssetErrorPlaceholder height={CHARACTER_HEIGHT} />
+          </group>
+        }
+      >
+        <ProbeCharacter clip="Walk" position={[0.1, 0, 0.25]} rotation={[0, -0.25, 0]} />
+      </AssetBoundary>
+
+      <AssetBoundary
+        resetKey={ASSET_PATHS.bench}
+        errorFallback={
+          <group position={[1.55, 0, 0.35]}>
+            <AssetErrorPlaceholder height={0.6} />
+          </group>
+        }
+      >
+        <ProbeBench />
+      </AssetBoundary>
+    </>
+  );
+}
+
+function AssetProbeOverlay() {
+  const { active, errors, loaded, progress, total } = useProgress();
+  const clipList = ASSET_ENTRIES.humanoid.clips?.join(', ') ?? 'none';
+
+  return (
+    <div style={overlayStyle}>
+      <div>
+        <strong>ASSET PROBE</strong> — dev only — <code>?assetProbe=1</code>
+      </div>
+      <div>
+        {active ? 'loading' : 'loaded'} {loaded}/{total} resources · {Math.round(progress)}%
+      </div>
+      {errors.length > 0 && <div style={errorStyle}>{errors.join(' · ')}</div>}
+      <ul style={listStyle}>
+        {ALL_ASSET_ENTRIES.map((entry) => (
+          <li key={entry.id}>
+            {entry.title} — {entry.author} — {entry.license} — {getAssetFilePaths(entry).length}{' '}
+            file(s)
+          </li>
+        ))}
+      </ul>
+      <div style={{ marginTop: 8 }}>humanoid clips: {clipList}</div>
+      <div>grass: 1K albedo + normal + roughness · HDRI: 1K environment lighting</div>
+      <a href="/" style={linkStyle}>
+        plaza
+      </a>
+    </div>
+  );
+}
+
+/**
+ * Developer-only scene that proves the loader pipeline without touching the
+ * plaza. It is lazy-loaded only when `import.meta.env.DEV` is true in App.tsx.
+ */
+export default function AssetProbe() {
+  return (
+    <div style={{ position: 'fixed', inset: 0, background: '#101820' }}>
+      <Canvas
+        shadows
+        dpr={[1, 2]}
+        camera={{ position: [4.4, 3.1, 5.6], fov: 38, near: 0.1, far: 100 }}
+        gl={{ antialias: true, powerPreference: 'high-performance' }}
+      >
+        <Suspense fallback={null}>
+          <ProbeScene />
+        </Suspense>
+        <OrbitControls
+          makeDefault
+          target={[0, 0.9, 0]}
+          enablePan={false}
+          minDistance={3.5}
+          maxDistance={11}
+          maxPolarAngle={Math.PI / 2 - 0.08}
+        />
+      </Canvas>
+      <AssetProbeOverlay />
+    </div>
+  );
+}

@@ -13,6 +13,9 @@ permissions:
     resource: 'docs/reference/**'
     effect: deny
   - action: edit
+    resource: 'docs/art-direction.md'
+    effect: deny
+  - action: edit
     resource: '.env'
     effect: deny
   - action: edit
@@ -50,7 +53,11 @@ Read the spec, `AGENTS.md`, the canonical handbook, and the surrounding code bef
 - Use versioned Supabase migrations and RLS for user-owned tables. Never expose the service-role key.
 - All artifacts, comments, tests, and reports in English. User-facing copy must use i18n keys from `@the-simsis/game-config`; do not hardcode a second language path.
 - Follow the approved art direction. Do not copy protected assets from other games.
-- Do not commit or push. Do not deploy. Do not rewrite `docs/LIFE_SIMULATOR_AI_ARCHITECTURE.md`.
+- Read the spec's `## 14. Documentation impact` before editing and update every listed document in the same change. Do not defer docs to a follow-up task.
+- Run `npx pnpm docs:check` and report the exact result.
+- Do not rewrite the canonical handbook, art direction, or historical task/spec/review records. Formatting-only changes are allowed only when the spec requires them.
+- If required docs conflict with the code, spec, or security rules, stop and return `BLOCKED` with the decision needed.
+- Do not commit or push. Do not deploy.
 
 ## Verification
 
@@ -58,10 +65,12 @@ Run the narrowest useful check while iterating, then the full gate before report
 
 ```sh
 npx pnpm format
+npx pnpm docs:check
 npx pnpm lint
 npx pnpm typecheck
 npx pnpm test
 npx pnpm build
+npx pnpm check
 ```
 
 A single test file can be run with:
@@ -80,6 +89,7 @@ Report:
 - Files/modules changed
 - Important decisions
 - Tests added or changed
+- Documentation paths changed, docs not required (with reason), and the `docs:check` result
 - Commands executed and exact results
 - Migrations or configuration steps
 - Known limitations

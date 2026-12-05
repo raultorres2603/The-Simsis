@@ -96,6 +96,21 @@ services:
     <<: *app-image
     profiles: ['test']
     command: ['pnpm', 'check']
+    volumes:
+      # Test-only, read-only metadata mounts. The runtime image deliberately
+      # excludes docs and repository metadata; the check service mounts them
+      # solely so pnpm check/docs:check can validate the documentation. This
+      # is not a development hot-reload or runtime bind-mount mechanism.
+      - ./docs:/app/docs:ro
+      - ./README.md:/app/README.md:ro
+      - ./AGENTS.md:/app/AGENTS.md:ro
+      - ./.github:/app/.github:ro
+      - ./.opencode:/app/.opencode:ro
+      - ./supabase:/app/supabase:ro
+      - ./compose.yaml:/app/compose.yaml:ro
+      - ./Containerfile:/app/Containerfile:ro
+      - ./.containerignore:/app/.containerignore:ro
+      - ./.env.example:/app/.env.example:ro
 
   smoke:
     <<: *app-image
