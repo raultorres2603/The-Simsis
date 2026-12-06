@@ -1088,19 +1088,43 @@ Currently, interactable objects like benches can be walked through by characters
 
 The single collision predicate today is `isWalkable(position, radius)` in
 `packages/game-config/src/world.ts`. It reads `COLLIDERS` (axis-aligned rectangles) and is used by
-`moveWithCollision` on both the client and the server, and by the pathfinding grid builder. Add the
-bench footprints to `COLLIDERS` in `world.ts` (rotated benches become their axis-aligned bounding
-box) so movement, click-to-move, and A* all respect them with no new collision path:
+`moveWithCollision` on both the client and the server, and by the pathfinding grid builder. Add a
+collider for **every solid prop in the plaza** to `COLLIDERS` in `world.ts` (rotated props become
+their axis-aligned bounding box) so movement, click-to-move, and A* all respect them with no new
+collision path.
+
+Props and their scene positions (from `StreetFurniture.tsx`, `Nature.tsx`, and the café):
+
+| Prop group       | Positions                                                                                           | Footprint (approx.)                                |
+| ---------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Benches (3)      | `(0.2, 7.7) rot π`, `(7.6, 1.9) rot -π/2`, `(-4.9, 6.5) rot 2.5`                                    | 2.0 × 0.5, rotated → AABB                          |
+| Street lamps (4) | `(±8.8, ±8.8)`                                                                                      | 0.6 × 0.6 (base)                                   |
+| Flower beds (4)  | `(±4.8, ±4.8)`                                                                                      | radius 1.24 → AABB 2.48 × 2.48                     |
+| Café tables (2)  | `(-7.4, -1.6)`, `(-10.7, -0.9)`                                                                     | table radius 0.72; three chairs at ±0.92 around it |
+| Menu board       | `(-5.9, -2.6) rot 0.35`                                                                             | ~0.9 × 0.5                                         |
+| Bushes (7)       | `(-5.2,-3.7)`, `(-12.6,3.2)`, `(6.2,4.1)`, `(13.9,4.6)`, `(-7.4,11.6)`, `(4.8,12.9)`, `(12.4,-2.6)` | radius 0.45–0.65                                   |
+
+Buildings (`cafe`, `residence`, `house`, `playground`) and the fountain already have colliders.
+Trees are outside the walkable bounds, so no trunk collider is required. Decorative grass tufts are
+not colliders. If a future prop is added, its collider must be added with it.
+
+The café chairs are solid; the seat itself is reached by the sit action (the character is placed on
+the seat, then stands on the chair's approach point), so the collider never traps a seated player.
+The same applies to benches.
 
 ```typescript
-// packages/game-config/src/world.ts — COLLIDERS additions
+// packages/game-config/src/world.ts — COLLIDERS additions (example shape)
 { minX: -0.9, maxX: 1.3, minZ: 7.35, maxZ: 8.05, label: 'bench-0' },
 { minX: 7.25, maxX: 7.95, minZ: 0.9, maxZ: 2.9, label: 'bench-1' },
 { minX: -5.85, maxX: -3.95, minZ: 5.55, maxZ: 7.45, label: 'bench-2' },
+{ minX: 8.5, maxX: 9.1, minZ: 8.5, maxZ: 9.1, label: 'lamp-ne' },
+// ... lamps, flower beds, tables, chairs, menu board, bushes
 ```
 
 `isWalkable` already tests `PLAYER_RADIUS` around each collider, so a character cannot stand inside
-or brush through a bench.
+or brush through any prop. Update `world.test.ts` to assert the new colliders block movement, and
+update the pathfinding fixture expectations if a collider changes an existing test path. Confirm
+`PLAYER_START` and existing spawn points remain walkable.
 
 ### 13.3 Player-vs-player collision (sitting characters)
 

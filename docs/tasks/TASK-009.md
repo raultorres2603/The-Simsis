@@ -35,7 +35,7 @@ Implement a complete action system where environment objects advertise available
 - **Radial menu UI**: Modern glassmorphic menu with icons and tooltips
 - **Sit action**: Sit-down → sitting idle → stand-up transitions, seat occupation
 - **Talk action**: Triggered by chat, 3-second duration, upper-body overlay
-- **Collision system**: Interactable objects have physical collision boxes, characters can't walk through them
+- **Collision system**: All solid props (benches, lamps, flower beds, café tables/chairs, menu board, bushes) have physical collision so characters can't walk through them
 - **Speech bubbles**: Chat messages display as speech bubbles above character heads (The Sims style)
 - **Networking**: `player-action` protocol, server validation, broadcast to all players
 - **Seat capacity**: Multiple players can sit on the same bench (different seats)
@@ -163,9 +163,9 @@ Implement a complete action system where environment objects advertise available
 
 ### Collision System
 
-- [ ] Bench footprints are added to `COLLIDERS` in `world.ts` (AABB for rotated benches)
-- [ ] Characters cannot walk through interactable objects (client and server)
-- [ ] Pathfinding avoids interactable objects
+- [ ] Every solid prop has a collider in `COLLIDERS` (benches, lamps, flower beds, café tables/chairs, menu board, bushes; AABB for rotated props)
+- [ ] Characters cannot walk through any solid prop (client and server)
+- [ ] Pathfinding avoids all solid props
 - [ ] A walking player cannot pass through a seated player (server-authoritative)
 - [ ] A seated player cannot be pushed by other players
 - [ ] Standing up places the player on a walkable approach point, not inside the bench box
