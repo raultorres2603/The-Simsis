@@ -121,3 +121,22 @@ npx pnpm docs:check
 - `docs/technical/testing.md` — Test row and counts
 - `docs/technical/rendering-performance.md` — Pathfinding performance section
 - `docs/technical/architecture.md` — Shared-packages note
+
+## Post-review follow-ups (2026-12-06)
+
+The independent review approved the implementation with two Medium findings; both are now resolved:
+
+- **M1 — server-rejected step warning:** `Characters.tsx` now logs
+  `[pathfinding] server rejected step (pushback|deviation)` when the re-path trigger fires, matching
+  FR-24. The client has no per-step acknowledgement, so pushback/deviation detection is the
+  available signal.
+- **M2 — active path visualization:** `localPlayerRuntime.activePath` is populated whenever the
+  follower computes or re-computes a path and cleared on arrival/cancel. `DebugPathOverlay.tsx`
+  exports `DebugPathLine`, which renders up to 200 active waypoints as yellow boxes; `GameCanvas`
+  mounts it next to the grid overlay under `?debugPath=1` in development. Production bundles still
+  contain no debug-path strings.
+
+Browser verification via the in-app browser confirmed click-to-move and double-click run end to end:
+after a canvas click the room received a stream of `move` messages with changing positions and the
+player stopped on arrival; a double-click produced `running: true` and larger per-tick deltas. The
+full gate passes with 150 tests.

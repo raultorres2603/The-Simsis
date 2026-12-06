@@ -12,6 +12,7 @@ import {
   availableCharacterClips,
   collectCharacterBoneNames,
   getPreparedCharacterClips,
+  prepareCharacterClip,
   resolveAvailableClip,
   selectCharacterClip,
   type CharacterClipDecision,
@@ -239,19 +240,16 @@ function WaveOverlay({
   active,
 }: WaveOverlayProps) {
   const waveGltf = useAssetGLTF(paths.wave);
-  const waveClipCacheKey = `${paths.character}|${paths.wave}`;
 
+  // Prepare the Wave clip directly. The full clip set requires a usable Idle
+  // source, which an animation-only wave GLB cannot provide.
   const waveClip = useMemo(() => {
     const source = waveGltf.animations.find(
       (c) => c.name.toLowerCase() === 'wave' || c.name.toLowerCase() === 'mixamo.com',
     );
     if (!source) return null;
-    return getPreparedCharacterClips(
-      waveClipCacheKey,
-      { idle: [source], wave: [source] },
-      boneNames,
-    ).Wave;
-  }, [waveGltf.animations, waveClipCacheKey, boneNames]);
+    return prepareCharacterClip(source, 'Wave', boneNames);
+  }, [waveGltf.animations, boneNames]);
 
   // Create the Wave action once when the clip is ready, fully configured.
   // Set in useLayoutEffect (after render) so the action ref is populated

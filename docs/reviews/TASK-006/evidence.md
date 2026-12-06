@@ -82,3 +82,71 @@ build         OK
   implemented but not exercised in this environment.
 - Browser two-tab manual verification not captured (no display available in this environment).
 - `podman compose` cold start not verified in this environment.
+
+## Post-review runtime verification (2026-12-06)
+
+Manual browser and container verification after the independent review found three runtime defects in
+the first implementation. All are fixed and verified.
+
+### 1. Wave clip preparation threw at runtime
+
+`WaveOverlay` prepared the Wave clip through `getPreparedCharacterClips` with
+`{ idle: [source], wave: [source] }`. That helper requires a usable Idle clip and threw
+`Idle asset has no usable Idle clip` for the animation-only wave GLB, so the Wave action never
+existed and the asset boundary rendered its null error fallback.
+
+- Fix: `CharacterModel.tsx` now calls `prepareCharacterClip(source, 'Wave', boneNames)` directly.
+- Verified: all 52 Wave rotation tracks map for both presets (Remy via 32 `$AssimpFbx$_Rotation`
+  helper remaps, Kate exact). The page loads with zero console errors.
+
+### 2. `webSocketClose` threw an uncaught error on every disconnect
+
+`PlazaRoom.webSocketClose` called `ws.close(code, reason)` on a socket that was already closing,
+which workerd reports as an uncaught error and which destabilized the room's other connections.
+
+- Fix: `webSocketClose` only releases the player record and broadcasts `player-left`; it no longer
+  calls `ws.close()`. Parameters renamed `_code`/`_reason`.
+- Verified: game-server logs no longer show uncaught errors on disconnect.
+
+### 3. Container smoke probe closed its own socket
+
+`joinRoomRaw` in `scripts/container-smoke.mjs` kept its welcome listener attached after resolving.
+The later `emote-rate-limited` error was therefore treated as a join failure and closed socket A,
+so the invalid-emote probe timed out.
+
+- Fix: the helper uses a `settled` guard, removes its listeners on settle, and only closes the
+  socket on failure.
+- Verified: `podman compose --profile test run --rm smoke` passes.
+
+```
+Checking web root, API health, game-server health
+Joining room: ws://game-server:8788/rooms/plaza:001
+Probing emote broadcast, rate limit, unjoined, and invalid emote...
+  broadcast OK
+  rate limit OK
+  unjoined rejection OK
+  invalid emote rejection OK
+  late join OK
+Container smoke passed.
+```
+
+### Browser verification
+
+- Emote button present in the right action stack, 44 x 44 px target, enabled while online.
+- Clicking the button sends `{ "type": "emote", "emote": "wave" }` on the room socket.
+- Settings panel renders the graphics adapter block (Auto / Dedicated / Integrated) with the
+  detected renderer line and the control-mode block.
+- No application console errors; the only console noise is the dev-only React StrictMode/R3F
+  "synchronously unmount a root" warning, which does not occur in production builds.
+
+### Updated gate
+
+```
+$ npx pnpm check
+format:check  OK
+docs:check    OK (67 docs, 527 internal links, 0 warnings)
+lint          OK
+typecheck     OK (6 packages)
+test          OK (game-config 41, validation 17, web 92 = 150)
+build         OK
+```

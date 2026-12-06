@@ -193,12 +193,32 @@ async function main() {
 function joinRoomRaw(name) {
   return new Promise((resolve, reject) => {
     const socket = new WebSocket(ROOM_URL);
+    let settled = false;
+
+    const cleanup = () => {
+      clearTimeout(timeout);
+      socket.removeEventListener('open', onOpen);
+      socket.removeEventListener('message', onMessage);
+      socket.removeEventListener('error', onError);
+    };
+
+    const settle = (error, value) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      if (error) {
+        void closeSocket(socket);
+        reject(error);
+      } else {
+        resolve(value);
+      }
+    };
+
     const timeout = setTimeout(() => {
-      void closeSocket(socket);
-      reject(new Error(`Timed out waiting for welcome for ${name}`));
+      settle(new Error(`Timed out waiting for welcome for ${name}`));
     }, WELCOME_TIMEOUT_MS);
 
-    socket.addEventListener('open', () => {
+    function onOpen() {
       socket.send(
         JSON.stringify({
           type: 'join',
@@ -214,9 +234,9 @@ function joinRoomRaw(name) {
           },
         }),
       );
-    });
+    }
 
-    socket.addEventListener('message', (event) => {
+    function onMessage(event) {
       let message;
       try {
         message = JSON.parse(typeof event.data === 'string' ? event.data : '');
@@ -224,20 +244,20 @@ function joinRoomRaw(name) {
         return;
       }
       if (message?.type === 'error') {
-        clearTimeout(timeout);
-        void closeSocket(socket);
-        reject(new Error(`Room error for ${name}: ${message.code}`));
+        settle(new Error(`Room error for ${name}: ${message.code}`));
         return;
       }
       if (message?.type !== 'welcome') return;
-      clearTimeout(timeout);
-      resolve({ socket, welcome: message });
-    });
+      settle(null, { socket, welcome: message });
+    }
 
-    socket.addEventListener('error', () => {
-      clearTimeout(timeout);
-      reject(new Error(`WebSocket error for ${name}`));
-    });
+    function onError() {
+      settle(new Error(`WebSocket error for ${name}`));
+    }
+
+    socket.addEventListener('open', onOpen);
+    socket.addEventListener('message', onMessage);
+    socket.addEventListener('error', onError);
   });
 }
 

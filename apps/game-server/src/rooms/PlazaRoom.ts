@@ -259,17 +259,19 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
 
   override async webSocketClose(
     ws: WebSocket,
-    code: number,
-    reason: string,
+    _code: number,
+    _reason: string,
     _wasClean: boolean,
   ): Promise<void> {
+    // The peer (or the runtime) already closed this socket. Calling ws.close()
+    // here throws an uncaught error in workerd and can tear down the room's
+    // other connections. Only release the player record.
     const attachment = this.readAttachment(ws);
     if (attachment?.player) {
       this.broadcast({ type: 'player-left', playerId: attachment.player.id }, ws);
       attachment.player = null;
       ws.serializeAttachment(attachment);
     }
-    ws.close(code, reason);
   }
 
   override async webSocketError(ws: WebSocket, error: unknown): Promise<void> {

@@ -78,7 +78,25 @@ See `docs/reviews/TASK-006/evidence.md` for full evidence.
 
 ## Review
 
-**APPROVED** 2026-12-06. H1/M1/M2 fixes verified. AC-09/AC-10/AC-11/AC-20 BLOCKED (require browser/Compose). Non-blocking: stale TASK-005 table in `rendering-performance.md`.
+**APPROVED** 2026-12-06. H1/M1/M2 fixes verified. Non-blocking: stale TASK-005 table in `rendering-performance.md`.
+
+**Post-review runtime verification (2026-12-06):** three runtime defects found in manual browser and
+container testing and fixed:
+
+1. `WaveOverlay` prepared the Wave clip through `getPreparedCharacterClips`, which requires an Idle
+   clip and threw at runtime. Now uses `prepareCharacterClip(source, 'Wave', boneNames)` directly.
+2. `PlazaRoom.webSocketClose` called `ws.close()` on an already-closing socket, throwing an uncaught
+   workerd error on every disconnect. It now only releases the player record.
+3. `scripts/container-smoke.mjs` `joinRoomRaw` kept its welcome listener after resolving, so the
+   emote rate-limit error closed socket A and the invalid-emote probe timed out. Settled guard and
+   listener cleanup added.
+
+The container smoke now passes all emote probes (broadcast, rate limit, unjoined, invalid, late
+join). Browser verification confirms the Wave button, the emote send, the adapter block, and
+click-to-move. Full gate: 150 tests (game-config 41, validation 17, web 92), docs:check 67/527.
+
+After these fixes AC-09 (remote/late join), AC-10 (animation), AC-11 (optional failure), and AC-20
+(container) are verified rather than BLOCKED.
 
 ## Verification
 
