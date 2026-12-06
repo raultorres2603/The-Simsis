@@ -127,6 +127,59 @@ describe('message validation', () => {
     ).toBe('move');
   });
 
+  it('accepts move with running: true', () => {
+    const parsed = parseClientMessage({
+      type: 'move',
+      position: { x: 1, z: 2 },
+      rotation: 0.4,
+      moving: true,
+      running: true,
+    });
+    expect(parsed?.type).toBe('move');
+    if (parsed?.type === 'move') {
+      expect(parsed.running).toBe(true);
+    }
+  });
+
+  it('accepts move with running: false', () => {
+    const parsed = parseClientMessage({
+      type: 'move',
+      position: { x: 1, z: 2 },
+      rotation: 0.4,
+      moving: true,
+      running: false,
+    });
+    expect(parsed?.type).toBe('move');
+    if (parsed?.type === 'move') {
+      expect(parsed.running).toBe(false);
+    }
+  });
+
+  it('accepts move without running field (backward compatibility)', () => {
+    const parsed = parseClientMessage({
+      type: 'move',
+      position: { x: 1, z: 2 },
+      rotation: 0.4,
+      moving: true,
+    });
+    expect(parsed?.type).toBe('move');
+    if (parsed?.type === 'move') {
+      expect(parsed.running).toBeUndefined();
+    }
+  });
+
+  it('rejects move with invalid running type', () => {
+    expect(
+      parseClientMessage({
+        type: 'move',
+        position: { x: 1, z: 2 },
+        rotation: 0.4,
+        moving: true,
+        running: 'yes', // invalid
+      }),
+    ).toBeNull();
+  });
+
   it('defaults a legacy character model on server payloads', () => {
     const welcome = parseServerMessage({
       type: 'welcome',
@@ -186,5 +239,54 @@ describe('message validation', () => {
       playerId: 'abc',
     });
     expect(parsed).toEqual({ type: 'player-left', playerId: 'abc' });
+  });
+
+  it('accepts a valid emote client message', () => {
+    const parsed = parseClientMessage({ type: 'emote', emote: 'wave' });
+    expect(parsed).toEqual({ type: 'emote', emote: 'wave' });
+  });
+
+  it('rejects invalid emote client messages', () => {
+    expect(parseClientMessage({ type: 'emote', emote: 'dance' })).toBeNull();
+    expect(parseClientMessage({ type: 'emote', emote: '' })).toBeNull();
+    expect(parseClientMessage({ type: 'emote', emote: null })).toBeNull();
+    expect(parseClientMessage({ type: 'emote', emote: 1 })).toBeNull();
+    expect(parseClientMessage({ type: 'emote' })).toBeNull();
+    expect(parseClientMessage({ type: 'emote', emote: 'wave', playerId: 'x' })).toBeNull();
+    expect(parseClientMessage({ type: 'emote', emote: 'wave', at: 1 })).toBeNull();
+  });
+
+  it('accepts a valid player-emote server message', () => {
+    const parsed = parseServerMessage({
+      type: 'player-emote',
+      playerId: 'player-1',
+      emote: 'wave',
+      at: 1234567890,
+    });
+    expect(parsed).toEqual({
+      type: 'player-emote',
+      playerId: 'player-1',
+      emote: 'wave',
+      at: 1234567890,
+    });
+  });
+
+  it('rejects invalid player-emote server messages', () => {
+    expect(
+      parseServerMessage({ type: 'player-emote', playerId: 'p', emote: 'dance', at: 1 }),
+    ).toBeNull();
+    expect(
+      parseServerMessage({ type: 'player-emote', playerId: '', emote: 'wave', at: 1 }),
+    ).toBeNull();
+    expect(
+      parseServerMessage({ type: 'player-emote', playerId: 'p', emote: 'wave', at: 0 }),
+    ).toBeNull();
+    expect(
+      parseServerMessage({ type: 'player-emote', playerId: 'p', emote: 'wave', at: -1 }),
+    ).toBeNull();
+    expect(
+      parseServerMessage({ type: 'player-emote', playerId: 'p', emote: 'wave', at: 1.5 }),
+    ).toBeNull();
+    expect(parseServerMessage({ type: 'player-emote', emote: 'wave', at: 1 })).toBeNull();
   });
 });

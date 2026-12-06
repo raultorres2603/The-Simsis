@@ -19,8 +19,8 @@ const BLOOM_PRESETS = {
 
 const SSAO_PRESETS = {
   low: { samples: 8, radius: 0.3, intensity: 0.5 },
-  medium: { samples: 16, radius: 0.5, intensity: 0.7 },
-  high: { samples: 32, radius: 0.5, intensity: 0.8 },
+  medium: { samples: 8, radius: 0.5, intensity: 0.7 },
+  high: { samples: 16, radius: 0.5, intensity: 0.8 },
 } as const;
 
 const VIGNETTE_PRESETS = {
@@ -66,7 +66,7 @@ export function GraphicsEffects() {
   const vignette = config.vignette === 'off' ? null : VIGNETTE_PRESETS[config.vignette];
 
   return (
-    <EffectComposer enableNormalPass={ssao !== null} multisampling={4}>
+    <EffectComposer enableNormalPass={ssao !== null} multisampling={config.composerMultisampling}>
       {bloom ? (
         <Bloom
           luminanceThreshold={bloom.luminanceThreshold}

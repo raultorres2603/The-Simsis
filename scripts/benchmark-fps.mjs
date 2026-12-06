@@ -1,0 +1,664 @@
+#!/usr/bin/env node
+
+/**
+ * Zero-dependency Chromium/CDP FPS and frame-time benchmark harness.
+ *
+ * Usage:
+ *   node scripts/benchmark-fps.mjs \
+ *     --url http://127.0.0.1:4173/ \
+ *     --tier medium --tier high \
+ *     --dpr 1 --dpr 2 \
+ *     --adapter integrated \
+ *     [--out docs/reviews/TASK-005/bench-intel.json] \
+ *     [--idle] \
+ *     [--require-hardware] \
+ *     [--chrome-arg=--no-sandbox]
+ *
+ * Environment variables:
+ *   CHROMIUM_BIN   Override the Chromium/Chrome binary path.
+ *   CHROME_FLAGS   Extra space-separated Chrome flags.
+ *   process.env is inherited so PRIME offload variables work.
+ *
+ * The harness launches Chromium headless, connects via CDP over WebSocket,
+ * drives the page through a 30 s walk/chat/zoom scenario, and records FPS,
+ * p50/p95/max frame times, the actual renderer, and console errors.
+ */
+
+import { execFileSync, spawn } from 'node:child_process';
+import { existsSync, readdirSync } from 'node:fs';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
+import { tmpdir, homedir } from 'node:os';
+
+// ---------------------------------------------------------------------------
+// CLI parsing
+// ---------------------------------------------------------------------------
+
+const VALID_TIERS = ['low', 'medium', 'high', 'ultra'];
+const VALID_ADAPTERS = ['auto', 'discrete', 'integrated'];
+
+function parseArgs(argv) {
+  const args = {
+    url: null,
+    tiers: [],
+    dprs: [],
+    adapter: 'auto',
+    out: null,
+    idle: false,
+    requireHardware: false,
+    extraChromeArgs: [],
+  };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--url') args.url = argv[++i];
+    else if (a.startsWith('--url=')) args.url = a.slice('--url='.length);
+    else if (a === '--tier') args.tiers.push(argv[++i]);
+    else if (a.startsWith('--tier=')) args.tiers.push(a.slice('--tier='.length));
+    else if (a === '--dpr') args.dprs.push(Number(argv[++i]));
+    else if (a.startsWith('--dpr=')) args.dprs.push(Number(a.slice('--dpr='.length)));
+    else if (a === '--adapter') args.adapter = argv[++i];
+    else if (a.startsWith('--adapter=')) args.adapter = a.slice('--adapter='.length);
+    else if (a === '--out') args.out = argv[++i];
+    else if (a.startsWith('--out=')) args.out = a.slice('--out='.length);
+    else if (a === '--idle') args.idle = true;
+    else if (a === '--require-hardware') args.requireHardware = true;
+    else if (a.startsWith('--chrome-arg='))
+      args.extraChromeArgs.push(a.slice('--chrome-arg='.length));
+  }
+  return args;
+}
+
+function validateArgs(args) {
+  if (!args.url) {
+    console.error('Error: --url is required.');
+    process.exit(2);
+  }
+  if (args.tiers.length === 0) args.tiers = ['medium'];
+  for (const t of args.tiers) {
+    if (!VALID_TIERS.includes(t)) {
+      console.error(`Error: --tier must be one of ${VALID_TIERS.join(', ')}; got "${t}".`);
+      process.exit(2);
+    }
+  }
+  if (args.dprs.length === 0) args.dprs = [2];
+  for (const d of args.dprs) {
+    if (!Number.isFinite(d) || d <= 0) {
+      console.error(`Error: --dpr must be a positive number; got "${d}".`);
+      process.exit(2);
+    }
+  }
+  if (!VALID_ADAPTERS.includes(args.adapter)) {
+    console.error(
+      `Error: --adapter must be one of ${VALID_ADAPTERS.join(', ')}; got "${args.adapter}".`,
+    );
+    process.exit(2);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Chromium discovery
+// ---------------------------------------------------------------------------
+
+const CHROMIUM_CANDIDATES = [
+  'chromium',
+  'chromium-browser',
+  'google-chrome',
+  'google-chrome-stable',
+];
+
+function whichSync(name) {
+  try {
+    return execFileSync('which', [name], { stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString()
+      .trim();
+  } catch {
+    return null;
+  }
+}
+
+async function findChromiumBin() {
+  if (process.env.CHROMIUM_BIN && existsSync(process.env.CHROMIUM_BIN)) {
+    return process.env.CHROMIUM_BIN;
+  }
+  for (const name of CHROMIUM_CANDIDATES) {
+    const found = whichSync(name);
+    if (found) return found;
+  }
+  // Playwright Chromium cache
+  const home = homedir();
+  if (home) {
+    const pwBase = resolve(home, '.cache', 'ms-playwright');
+    if (existsSync(pwBase)) {
+      try {
+        for (const entry of readdirSync(pwBase)) {
+          if (entry.startsWith('chromium')) {
+            const candidates = [
+              resolve(pwBase, entry, 'chrome-headless-shell-linux', 'chrome-headless-shell'),
+              resolve(pwBase, entry, 'chrome-linux', 'chrome'),
+            ];
+            for (const c of candidates) {
+              if (existsSync(c)) return c;
+            }
+          }
+        }
+      } catch {
+        // ignore
+      }
+    }
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// CDP client (minimal, zero-dependency)
+// ---------------------------------------------------------------------------
+
+class CdpClient {
+  constructor(ws, onEvent) {
+    this.ws = ws;
+    this.onEvent = onEvent;
+    this.id = 1;
+    this.pending = new Map();
+    ws.on('message', (data) => this.handleMessage(data));
+    ws.on('close', () => {
+      for (const [, rej] of this.pending) rej(new Error('WebSocket closed'));
+      this.pending.clear();
+    });
+    ws.on('error', (err) => {
+      for (const [, rej] of this.pending) rej(err);
+      this.pending.clear();
+    });
+  }
+
+  handleMessage(data) {
+    let msg;
+    try {
+      msg = JSON.parse(data.toString());
+    } catch {
+      return;
+    }
+    if (msg.id && this.pending.has(msg.id)) {
+      const { resolve: res, reject: rej } = this.pending.get(msg.id);
+      this.pending.delete(msg.id);
+      if (msg.error) rej(new Error(msg.error.message));
+      else res(msg.result);
+    } else if (msg.method && this.onEvent) {
+      this.onEvent(msg.method, msg.params);
+    }
+  }
+
+  send(method, params) {
+    const id = this.id++;
+    return new Promise((resolvePromise, rejectPromise) => {
+      this.pending.set(id, { resolve: resolvePromise, reject: rejectPromise });
+      this.ws.send(JSON.stringify({ id, method, params: params ?? {} }));
+    });
+  }
+
+  close() {
+    try {
+      this.ws.close();
+    } catch {
+      // ignore
+    }
+  }
+}
+
+function sleep(ms) {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+// ---------------------------------------------------------------------------
+// Main
+// ---------------------------------------------------------------------------
+
+async function main() {
+  const rawArgs = parseArgs(process.argv.slice(2));
+  validateArgs(rawArgs);
+
+  const chromiumBin = await findChromiumBin();
+  if (!chromiumBin) {
+    console.error('Error: No Chromium/Chrome binary found. Set CHROMIUM_BIN or install chromium.');
+    process.exit(2);
+  }
+
+  console.log(`Using Chromium: ${chromiumBin}`);
+
+  const results = [];
+
+  for (const tier of rawArgs.tiers) {
+    for (const dpr of rawArgs.dprs) {
+      console.log(`\n--- Running tier=${tier} dpr=${dpr} adapter=${rawArgs.adapter} ---`);
+      const result = await runScenario({
+        url: rawArgs.url,
+        tier,
+        dpr,
+        adapter: rawArgs.adapter,
+        idle: rawArgs.idle,
+        requireHardware: rawArgs.requireHardware,
+        chromiumBin,
+        extraChromeArgs: rawArgs.extraChromeArgs,
+      });
+      results.push(result);
+      if (result.exitCode !== 0) {
+        console.error(`Scenario failed for tier=${tier} dpr=${dpr}: ${result.errorMessage}`);
+        if (rawArgs.out) await writeOutput(rawArgs.out, results);
+        process.exit(result.exitCode);
+      }
+      console.log(
+        `  avgFps=${result.avgFps} p50Ms=${result.p50Ms} p95Ms=${result.p95Ms} maxMs=${result.maxMs}`,
+      );
+      console.log(`  renderer=${result.renderer?.slice(0, 80) ?? 'unknown'}`);
+    }
+  }
+
+  if (rawArgs.out) {
+    await writeOutput(rawArgs.out, results);
+  }
+
+  // Print compact summary
+  console.log('\n=== Summary ===');
+  for (const r of results) {
+    console.log(
+      `tier=${r.tier} dpr=${r.deviceScaleFactor} adapter=${r.adapter} ` +
+        `avgFps=${r.avgFps} p50Ms=${r.p50Ms} p95Ms=${r.p95Ms} maxMs=${r.maxMs} ` +
+        `frames=${r.frames} durationMs=${r.durationMs}`,
+    );
+  }
+}
+
+async function writeOutput(outPath, results) {
+  const absPath = resolve(outPath);
+  await mkdir(dirname(absPath), { recursive: true });
+  const payload = results.length === 1 ? results[0] : results;
+  await writeFile(absPath, JSON.stringify(payload, null, 2), 'utf8');
+  console.log(`\nWrote ${absPath}`);
+}
+
+async function runScenario(opts) {
+  const { url, tier, dpr, adapter, idle, requireHardware, chromiumBin, extraChromeArgs } = opts;
+
+  const powerPreference = adapter === 'integrated' ? 'low-power' : 'high-performance';
+
+  const profileDir = resolve(
+    tmpdir(),
+    `simsis-bench-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+  );
+
+  const chromeFlags = [
+    '--headless=new',
+    '--window-size=1440,900',
+    '--hide-scrollbars',
+    '--use-angle=gl',
+    '--enable-gpu',
+    '--ignore-gpu-blocklist',
+    '--disable-background-timer-throttling',
+    '--disable-renderer-backgrounding',
+    '--disable-backgrounding-occluded-windows',
+    '--disable-dev-shm-usage',
+    `--user-data-dir=${profileDir}`,
+    '--remote-debugging-port=0',
+  ];
+
+  const envFlags = process.env.CHROME_FLAGS
+    ? process.env.CHROME_FLAGS.split(/\s+/).filter(Boolean)
+    : [];
+  chromeFlags.push(...envFlags, ...extraChromeArgs);
+
+  const envLabels = [];
+  if (process.env.__NV_PRIME_RENDER_OFFLOAD) envLabels.push('__NV_PRIME_RENDER_OFFLOAD=1');
+  if (process.env.__GLX_VENDOR_LIBRARY_NAME)
+    envLabels.push(`__GLX_VENDOR_LIBRARY_NAME=${process.env.__GLX_VENDOR_LIBRARY_NAME}`);
+
+  const chromeProcess = spawn(chromiumBin, [...chromeFlags, url], {
+    env: process.env,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+
+  let debuggerUrl = null;
+
+  await new Promise((resolveWait) => {
+    const timer = setTimeout(() => resolveWait(), 10000);
+
+    chromeProcess.stderr.on('data', (chunk) => {
+      const text = chunk.toString();
+      const match = text.match(/DevTools listening on (ws:\/\/[^\s]+)/);
+      if (match) {
+        debuggerUrl = match[1];
+        clearTimeout(timer);
+        resolveWait();
+      }
+    });
+
+    chromeProcess.on('exit', () => {
+      clearTimeout(timer);
+      resolveWait();
+    });
+  });
+
+  if (!debuggerUrl) {
+    chromeProcess.kill();
+    return {
+      exitCode: 3,
+      errorMessage: 'Failed to obtain DevTools WebSocket URL from Chromium.',
+    };
+  }
+
+  // Connect via WebSocket
+  let ws;
+  try {
+    ws = new WebSocket(debuggerUrl);
+    await new Promise((resolveConnect, rejectConnect) => {
+      ws.on('open', () => resolveConnect());
+      ws.on('error', (err) => rejectConnect(err));
+    });
+  } catch (err) {
+    chromeProcess.kill();
+    return {
+      exitCode: 3,
+      errorMessage: `WebSocket connection failed: ${err.message}`,
+    };
+  }
+
+  const consoleErrors = [];
+  const cdp = new CdpClient(ws, (method, params) => {
+    if (method === 'Runtime.consoleAPICalled' && params.type === 'error') {
+      const text = params.args?.map((a) => a.value ?? a.description ?? '').join(' ');
+      if (text) consoleErrors.push(text);
+    }
+  });
+
+  await cdp.send('Page.enable');
+  await cdp.send('Runtime.enable');
+  await cdp.send('Network.enable');
+  await cdp.send('Page.bringToFront');
+  await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+
+  // Set device metrics
+  await cdp.send('Emulation.setDeviceMetricsOverride', {
+    width: 1440,
+    height: 900,
+    deviceScaleFactor: dpr,
+    mobile: false,
+  });
+
+  // Write tier/adapter to localStorage before reload
+  const prefsKey = 'the-simsis-preferences';
+  const existingJson = await cdp.send('Runtime.evaluate', {
+    expression: `localStorage.getItem(${JSON.stringify(prefsKey)})`,
+    returnByValue: true,
+  });
+  let existing = {};
+  if (existingJson?.result?.value) {
+    try {
+      const parsed = JSON.parse(existingJson.result.value);
+      if (
+        parsed &&
+        typeof parsed === 'object' &&
+        parsed.state &&
+        typeof parsed.state === 'object'
+      ) {
+        existing = parsed;
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  if (!existing.state) existing.state = {};
+  existing.state.graphics = tier;
+  existing.state.graphicsAdapter = adapter;
+  existing.version = existing.version ?? 1;
+
+  await cdp.send('Runtime.evaluate', {
+    expression: `localStorage.setItem(${JSON.stringify(prefsKey)}, ${JSON.stringify(JSON.stringify(existing))})`,
+  });
+
+  // Reload
+  await cdp.send('Page.reload');
+
+  // Wait for canvas
+  const startWait = Date.now();
+  let canvasInfo = null;
+  while (Date.now() - startWait < 15000) {
+    const result = await cdp.send('Runtime.evaluate', {
+      expression: `(() => {
+        const c = document.querySelector('canvas');
+        if (!c || c.width <= 0) return null;
+        return { width: c.width, height: c.height, dpr: window.devicePixelRatio };
+      })()`,
+      returnByValue: true,
+    });
+    if (result?.result?.value) {
+      canvasInfo = result.result.value;
+      break;
+    }
+    await sleep(500);
+  }
+
+  if (!canvasInfo) {
+    cdp.close();
+    chromeProcess.kill();
+    return {
+      exitCode: 4,
+      errorMessage: 'Canvas did not appear within 15 s.',
+      consoleErrors,
+    };
+  }
+
+  // Read renderer info
+  const rendererInfo = await cdp.send('Runtime.evaluate', {
+    expression: `(() => {
+      const c = document.querySelector('canvas');
+      if (!c) return { renderer: null, vendor: null };
+      const gl = c.getContext('webgl2') || c.getContext('webgl');
+      if (!gl) return { renderer: null, vendor: null };
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      if (!ext) return { renderer: null, vendor: null };
+      return {
+        renderer: gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || null,
+        vendor: gl.getParameter(ext.UNMASKED_VENDOR_WEBGL) || null,
+      };
+    })()`,
+    returnByValue: true,
+  });
+  const renderer = rendererInfo?.result?.value?.renderer ?? null;
+  const vendor = rendererInfo?.result?.value?.vendor ?? null;
+  const hardware = !!(renderer && !/swiftshader|llvmpipe|software|mesa.*soft/i.test(renderer));
+
+  if (requireHardware && !hardware) {
+    cdp.close();
+    chromeProcess.kill();
+    return {
+      exitCode: 5,
+      errorMessage: `--require-hardware set but renderer is software: ${renderer}`,
+      renderer,
+      vendor,
+      hardware,
+      consoleErrors,
+    };
+  }
+
+  // Chrome version
+  let chromeVersion = 'unknown';
+  try {
+    const versionInfo = await cdp.send('Browser.getVersion');
+    chromeVersion = versionInfo?.product ?? 'unknown';
+  } catch {
+    // ignore
+  }
+
+  // Warm up 3 s
+  await sleep(3000);
+
+  // Inject sampler
+  await cdp.send('Runtime.evaluate', {
+    expression: `(() => {
+      window.__simsis_bench = { frames: 0, times: [], last: performance.now(), running: true };
+      const b = window.__simsis_bench;
+      function loop() {
+        if (!b.running) return;
+        const now = performance.now();
+        b.times.push(now - b.last);
+        b.last = now;
+        b.frames++;
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })()`,
+  });
+
+  const benchStart = Date.now();
+
+  if (!idle) {
+    // 0–10 s: hold KeyW
+    await cdp.send('Input.dispatchKeyEvent', {
+      type: 'keyDown',
+      code: 'KeyW',
+      key: 'w',
+      windowsVirtualKeyCode: 87,
+      nativeVirtualKeyCode: 87,
+    });
+
+    await sleep(10000);
+
+    await cdp.send('Input.dispatchKeyEvent', {
+      type: 'keyUp',
+      code: 'KeyW',
+      key: 'w',
+      windowsVirtualKeyCode: 87,
+      nativeVirtualKeyCode: 87,
+    });
+
+    // 10–20 s: chat
+    await cdp.send('Runtime.evaluate', {
+      expression: `(() => {
+        const el = document.querySelector('.chat-input');
+        if (el) el.focus();
+      })()`,
+    });
+    await cdp.send('Input.insertText', { text: 'hi neighbors' });
+    await cdp.send('Input.dispatchKeyEvent', {
+      type: 'keyDown',
+      code: 'Enter',
+      key: 'Enter',
+      windowsVirtualKeyCode: 13,
+      nativeVirtualKeyCode: 13,
+    });
+    await cdp.send('Input.dispatchKeyEvent', {
+      type: 'keyUp',
+      code: 'Enter',
+      key: 'Enter',
+      windowsVirtualKeyCode: 13,
+      nativeVirtualKeyCode: 13,
+    });
+    await cdp.send('Runtime.evaluate', {
+      expression: `(() => {
+        const el = document.querySelector('.chat-input');
+        if (el) el.blur();
+      })()`,
+    });
+
+    await sleep(10000);
+
+    // 20–30 s: zoom
+    await cdp.send('Input.dispatchMouseEvent', {
+      type: 'mouseWheel',
+      x: 720,
+      y: 450,
+      deltaX: 0,
+      deltaY: -120,
+    });
+
+    await sleep(5000);
+
+    await cdp.send('Input.dispatchMouseEvent', {
+      type: 'mouseWheel',
+      x: 720,
+      y: 450,
+      deltaX: 0,
+      deltaY: 120,
+    });
+
+    // Wait until 30 s total
+    const elapsed = Date.now() - benchStart;
+    if (elapsed < 30000) await sleep(30000 - elapsed);
+  } else {
+    await sleep(30000);
+  }
+
+  // Stop sampler and collect results
+  const sampleResult = await cdp.send('Runtime.evaluate', {
+    expression: `(() => {
+      const b = window.__simsis_bench;
+      if (!b) return null;
+      b.running = false;
+      const times = b.times.slice();
+      times.sort((a, c) => a - c);
+      const n = times.length;
+      if (n === 0) return { frames: 0, durationMs: 0, avgFps: 0, p50Ms: 0, p95Ms: 0, maxMs: 0 };
+      const sum = times.reduce((a, c) => a + c, 0);
+      const avgMs = sum / n;
+      const p50 = times[Math.floor(n * 0.5)];
+      const p95 = times[Math.floor(n * 0.95)];
+      const max = times[n - 1];
+      return {
+        frames: b.frames,
+        durationMs: sum,
+        avgFps: 1000 / avgMs,
+        p50Ms: p50,
+        p95Ms: p95,
+        maxMs: max,
+      };
+    })()`,
+    returnByValue: true,
+  });
+
+  const sample = sampleResult?.result?.value;
+
+  cdp.close();
+  chromeProcess.kill();
+
+  if (!sample || sample.frames === 0) {
+    return {
+      exitCode: 6,
+      errorMessage: 'No frames produced during the sampling window.',
+      renderer,
+      vendor,
+      hardware,
+      consoleErrors,
+    };
+  }
+
+  return {
+    exitCode: 0,
+    date: new Date().toISOString(),
+    url,
+    chromeVersion,
+    flags: chromeFlags,
+    env: envLabels,
+    renderer,
+    vendor,
+    hardware,
+    adapter,
+    requestedPowerPreference: powerPreference,
+    tier,
+    css: [1440, 900],
+    deviceScaleFactor: dpr,
+    canvas: [canvasInfo.width, canvasInfo.height],
+    devicePixelRatio: canvasInfo.dpr,
+    scenario: idle ? ['idle'] : ['walk', 'chat', 'zoom'],
+    frames: sample.frames,
+    durationMs: Math.round(sample.durationMs),
+    avgFps: Number(sample.avgFps.toFixed(1)),
+    p50Ms: Number(sample.p50Ms.toFixed(1)),
+    p95Ms: Number(sample.p95Ms.toFixed(1)),
+    maxMs: Number(sample.maxMs.toFixed(1)),
+    consoleErrors,
+  };
+}
+
+main().catch((err) => {
+  console.error('Unhandled error:', err);
+  process.exit(1);
+});

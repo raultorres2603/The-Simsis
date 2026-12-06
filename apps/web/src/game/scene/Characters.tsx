@@ -3,11 +3,14 @@ import {
   PLAYER_RADIUS,
   PLAYER_SPEED,
   ROOM_LIMITS,
+  RUN_SPEED,
+  findPath,
   moveWithCollision,
+  snapToNearestReachable,
 } from '@the-simsis/game-config';
 import type { AvatarAppearance, PlayerState } from '@the-simsis/game-types';
 import { useFrame } from '@react-three/fiber';
-import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import * as THREE from 'three';
 import { useGameStore } from '../../state/useGameStore';
 import { useRoomStore } from '../../state/useRoomStore';
@@ -15,9 +18,22 @@ import { remoteRuntime } from '../../net/runtime';
 import { roomClient } from '../../net/roomClient';
 import { getGraphicsConfig, type GraphicsConfig } from '../settings/GraphicsConfig';
 import { localPlayerRuntime } from '../systems/localPlayer';
-import { useKeyboard } from '../systems/useKeyboard';
+import { resetKeyboardState, useKeyboard } from '../systems/useKeyboard';
 import { NameTag, SpeechBubble, type MotionState } from './Avatar';
 import { CharacterModel, type CharacterLod } from './CharacterModel';
+
+const WAYPOINT_REACH_THRESHOLD = 0.15;
+const PUSHBACK_THRESHOLD = 0.1;
+const REPATH_COOLDOWN_MS = 250;
+const PATH_DEVIATION_THRESHOLD = 0.5;
+
+interface PathFollowerState {
+  waypoints: { x: number; z: number }[];
+  index: number;
+  target: { x: number; z: number };
+  running: boolean;
+  lastRepathAt: number;
+}
 
 const DEFAULT_LOD_NEAR = 18;
 const DEFAULT_LOD_FAR = 30;
@@ -345,41 +361,240 @@ export function PlayerAvatar() {
   const group = useRef<THREE.Group>(null);
   const name = useGameStore((state) => state.playerName);
   const appearance = useGameStore((state) => state.appearance);
+  const controlMode = useGameStore((state) => state.controlMode);
   const keys = useKeyboard();
   const motion = useRef<MotionState>({ moving: false, speed: 0 });
   const networkClock = useRef(0);
   const minimapClock = useRef(0);
   const wasMoving = useRef(false);
+  const selfId = useRoomStore((state) => state.selfId);
+  const latestEmotes = useRoomStore((state) => state.latestEmotes);
+  const emote = selfId ? (latestEmotes[selfId] ?? null) : null;
+  const lastRunningSent = useRef<boolean | undefined>(undefined);
+  const pathFollowerRef = useRef<PathFollowerState | null>(null);
+  const prevClickTargetRef = useRef<{ x: number; z: number } | null>(null);
+
+  // Mode switching: reset runtime state so the newly active mode starts clean.
+  useEffect(() => {
+    if (controlMode === 'keyboard') {
+      localPlayerRuntime.clickTarget = null;
+      localPlayerRuntime.running = false;
+      pathFollowerRef.current = null;
+      prevClickTargetRef.current = null;
+    } else {
+      resetKeyboardState(keys.current);
+    }
+  }, [controlMode, keys]);
 
   useFrame((_, delta) => {
     const safeDelta = Math.min(delta, 0.05);
-    const forward = (keys.current.forward ? 1 : 0) - (keys.current.backward ? 1 : 0);
-    const strafe = (keys.current.right ? 1 : 0) - (keys.current.left ? 1 : 0);
-    let directionX = -forward + strafe;
-    let directionZ = -forward - strafe;
-    const length = Math.hypot(directionX, directionZ);
-    const moving = length > 0.01;
+    let moving = false;
+    let speed = 0;
+    let directionX = 0;
+    let directionZ = 0;
 
-    if (moving) {
-      directionX /= length;
-      directionZ /= length;
+    if (controlMode === 'click' && localPlayerRuntime.clickTarget) {
+      // Click-to-move with A* pathfinding.
+      const target = localPlayerRuntime.clickTarget;
+      const follower = pathFollowerRef.current;
+      const now = Date.now();
+
+      // Cancel path if WASD is active (keyboard input interrupts click mode).
+      const anyKey =
+        keys.current.forward || keys.current.backward || keys.current.left || keys.current.right;
+      if (anyKey) {
+        localPlayerRuntime.clickTarget = null;
+        localPlayerRuntime.running = false;
+        pathFollowerRef.current = null;
+        prevClickTargetRef.current = null;
+      } else {
+        // Compute or refresh the path if needed.
+        const targetChanged =
+          !prevClickTargetRef.current ||
+          prevClickTargetRef.current.x !== target.x ||
+          prevClickTargetRef.current.z !== target.z;
+
+        if (!follower || targetChanged) {
+          let startPos = { x: localPlayerRuntime.position.x, z: localPlayerRuntime.position.z };
+          let endPos = { x: target.x, z: target.z };
+
+          // Snap unwalkable endpoints to nearest reachable cell.
+          const snappedStart = snapToNearestReachable(startPos);
+          if (snappedStart) startPos = snappedStart;
+
+          let path = findPath(startPos, endPos);
+          if (!path) {
+            const snappedEnd = snapToNearestReachable(endPos);
+            if (snappedEnd) {
+              endPos = snappedEnd;
+              path = findPath(startPos, endPos);
+            }
+          }
+
+          if (path && path.length >= 2) {
+            pathFollowerRef.current = {
+              waypoints: path,
+              index: 1, // Skip the start waypoint (we're already there).
+              target: { x: target.x, z: target.z },
+              running: localPlayerRuntime.running,
+              lastRepathAt: now,
+            };
+            prevClickTargetRef.current = { x: target.x, z: target.z };
+          } else {
+            // No reachable path: stop.
+            localPlayerRuntime.clickTarget = null;
+            localPlayerRuntime.running = false;
+            pathFollowerRef.current = null;
+            prevClickTargetRef.current = null;
+          }
+        }
+
+        // Advance along the path.
+        const currentFollower = pathFollowerRef.current;
+        if (currentFollower) {
+          const waypoints = currentFollower.waypoints;
+          let idx = currentFollower.index;
+
+          // Advance past reached waypoints.
+          while (idx < waypoints.length) {
+            const wp = waypoints[idx]!;
+            const dxWp = wp.x - localPlayerRuntime.position.x;
+            const dzWp = wp.z - localPlayerRuntime.position.z;
+            if (dxWp * dxWp + dzWp * dzWp < WAYPOINT_REACH_THRESHOLD * WAYPOINT_REACH_THRESHOLD) {
+              idx++;
+            } else {
+              break;
+            }
+          }
+          currentFollower.index = idx;
+
+          if (idx >= waypoints.length) {
+            // Arrived at final waypoint.
+            localPlayerRuntime.clickTarget = null;
+            localPlayerRuntime.running = false;
+            pathFollowerRef.current = null;
+            prevClickTargetRef.current = null;
+          } else {
+            const nextWp = waypoints[idx]!;
+            const dx = nextWp.x - localPlayerRuntime.position.x;
+            const dz = nextWp.z - localPlayerRuntime.position.z;
+            const dist = Math.sqrt(dx * dx + dz * dz);
+            const currentSpeed = currentFollower.running ? RUN_SPEED : PLAYER_SPEED;
+            const step = currentSpeed * safeDelta;
+
+            if (dist > 0.001) {
+              directionX = dx / dist;
+              directionZ = dz / dist;
+            }
+
+            const intendedX = localPlayerRuntime.position.x + directionX * step;
+            const intendedZ = localPlayerRuntime.position.z + directionZ * step;
+
+            if (step >= dist) {
+              // Snap to waypoint.
+              const next = moveWithCollision(
+                localPlayerRuntime.position,
+                nextWp.x - localPlayerRuntime.position.x,
+                nextWp.z - localPlayerRuntime.position.z,
+                PLAYER_RADIUS,
+              );
+              localPlayerRuntime.position = next;
+              moving = true;
+              speed = currentSpeed;
+            } else {
+              const next = moveWithCollision(
+                localPlayerRuntime.position,
+                directionX * step,
+                directionZ * step,
+                PLAYER_RADIUS,
+              );
+              localPlayerRuntime.position = next;
+              moving = true;
+              speed = currentSpeed;
+            }
+
+            // Pushback re-path: if collision displaced us significantly from intended.
+            const pushDx = localPlayerRuntime.position.x - intendedX;
+            const pushDz = localPlayerRuntime.position.z - intendedZ;
+            const pushDist = Math.sqrt(pushDx * pushDx + pushDz * pushDz);
+
+            // Also check deviation from the path line.
+            let pathDeviation = 0;
+            if (idx > 0) {
+              const prevWp = waypoints[idx - 1]!;
+              const segDx = nextWp.x - prevWp.x;
+              const segDz = nextWp.z - prevWp.z;
+              const segLen = Math.sqrt(segDx * segDx + segDz * segDz);
+              if (segLen > 0.001) {
+                const toDist =
+                  ((localPlayerRuntime.position.x - prevWp.x) * segDx +
+                    (localPlayerRuntime.position.z - prevWp.z) * segDz) /
+                  (segLen * segLen);
+                const projX = prevWp.x + toDist * segDx;
+                const projZ = prevWp.z + toDist * segDz;
+                const offX = localPlayerRuntime.position.x - projX;
+                const offZ = localPlayerRuntime.position.z - projZ;
+                pathDeviation = Math.sqrt(offX * offX + offZ * offZ);
+              }
+            }
+
+            const needsRepath =
+              (pushDist > PUSHBACK_THRESHOLD || pathDeviation > PATH_DEVIATION_THRESHOLD) &&
+              now - currentFollower.lastRepathAt > REPATH_COOLDOWN_MS;
+
+            if (needsRepath) {
+              if (pushDist > PUSHBACK_THRESHOLD) {
+                console.warn('[pathfinding] server rejected step (pushback)', { pushDist });
+              } else if (pathDeviation > PATH_DEVIATION_THRESHOLD) {
+                console.warn('[pathfinding] server rejected step (deviation)', { pathDeviation });
+              }
+              let startPos = { x: localPlayerRuntime.position.x, z: localPlayerRuntime.position.z };
+              const snappedStart = snapToNearestReachable(startPos);
+              if (snappedStart) startPos = snappedStart;
+
+              const newPath = findPath(startPos, currentFollower.target);
+              if (newPath && newPath.length >= 2) {
+                currentFollower.waypoints = newPath;
+                currentFollower.index = 1;
+                localPlayerRuntime.activePath = newPath;
+                currentFollower.lastRepathAt = now;
+              }
+            }
+          }
+        }
+      }
     } else {
-      directionX = 0;
-      directionZ = 0;
+      // Keyboard mode (or click mode without a target): WASD drives the avatar.
+      const forward = (keys.current.forward ? 1 : 0) - (keys.current.backward ? 1 : 0);
+      const strafe = (keys.current.right ? 1 : 0) - (keys.current.left ? 1 : 0);
+      directionX = -forward + strafe;
+      directionZ = -forward - strafe;
+      const length = Math.hypot(directionX, directionZ);
+      moving = length > 0.01;
+
+      if (moving) {
+        directionX /= length;
+        directionZ /= length;
+      } else {
+        directionX = 0;
+        directionZ = 0;
+      }
+
+      const next = moveWithCollision(
+        localPlayerRuntime.position,
+        directionX * PLAYER_SPEED * safeDelta,
+        directionZ * PLAYER_SPEED * safeDelta,
+        PLAYER_RADIUS,
+      );
+      localPlayerRuntime.position = next;
+      speed = moving ? PLAYER_SPEED : 0;
     }
 
-    const next = moveWithCollision(
-      localPlayerRuntime.position,
-      directionX * PLAYER_SPEED * safeDelta,
-      directionZ * PLAYER_SPEED * safeDelta,
-      PLAYER_RADIUS,
-    );
-    localPlayerRuntime.position = next;
     motion.current.moving = moving;
-    motion.current.speed = moving ? PLAYER_SPEED : 0;
+    motion.current.speed = speed;
 
     if (group.current) {
-      group.current.position.set(next.x, 0, next.z);
+      group.current.position.set(localPlayerRuntime.position.x, 0, localPlayerRuntime.position.z);
       if (moving) {
         const desiredRotation = Math.atan2(directionX, directionZ);
         const difference = Math.atan2(
@@ -394,14 +609,26 @@ export function PlayerAvatar() {
     minimapClock.current += safeDelta;
     if (minimapClock.current > 0.14) {
       minimapClock.current = 0;
-      useGameStore.getState().setLocalPosition({ x: next.x, z: next.z });
+      useGameStore.getState().setLocalPosition({
+        x: localPlayerRuntime.position.x,
+        z: localPlayerRuntime.position.z,
+      });
     }
 
     networkClock.current += safeDelta;
     if (networkClock.current > 0.1) {
       networkClock.current = 0;
       if (moving || wasMoving.current) {
-        roomClient.sendPosition(next, localPlayerRuntime.rotation, moving);
+        const runningFlag = moving && localPlayerRuntime.running ? true : undefined;
+        if (runningFlag !== lastRunningSent.current) {
+          lastRunningSent.current = runningFlag;
+        }
+        roomClient.sendPosition(
+          localPlayerRuntime.position,
+          localPlayerRuntime.rotation,
+          moving,
+          runningFlag,
+        );
       }
       wasMoving.current = moving;
     }
@@ -409,7 +636,7 @@ export function PlayerAvatar() {
 
   return (
     <group ref={group} position={[localPlayerRuntime.position.x, 0, localPlayerRuntime.position.z]}>
-      <CharacterModel appearance={appearance} motion={motion} lod="full" />
+      <CharacterModel appearance={appearance} motion={motion} lod="full" emote={emote} />
       <NameTag name={name || DEFAULT_PLAYER_NAME} isSelf />
     </group>
   );
@@ -425,6 +652,8 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
   const group = useRef<THREE.Group>(null);
   const motion = useRef<MotionState>({ moving: false, speed: 0 });
   const target = useRef(new THREE.Vector3(player.position.x, 0, player.position.z));
+  const latestEmotes = useRoomStore((state) => state.latestEmotes);
+  const emote = latestEmotes[player.id] ?? null;
   const distanceLod = useCharacterLod(
     () =>
       group.current
@@ -453,7 +682,7 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
 
   return (
     <group ref={group} position={[player.position.x, 0, player.position.z]}>
-      <CharacterModel appearance={player.appearance} motion={motion} lod={lod} />
+      <CharacterModel appearance={player.appearance} motion={motion} lod={lod} emote={emote} />
       {lod !== 'hidden' && <NameTag name={player.name} />}
     </group>
   );

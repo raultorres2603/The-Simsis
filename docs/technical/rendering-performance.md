@@ -4,15 +4,16 @@
 > **Owner:** engineering
 > **Last reviewed:** 2026-12-05
 > **Source of truth:** `apps/web/src/game/GameCanvas.tsx`, `apps/web/src/game/settings/GraphicsConfig.ts`
-> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`
-> **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/settings/GraphicsEffects.tsx`
+> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`
+> **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/settings/GraphicsEffects.tsx`, `apps/web/src/game/settings/rendererInfo.ts`
 
 ## Purpose
 
 Record what the browser actually renders today, how high-frequency state stays out of React, what
 the graphics tiers change, and which performance claims are measured versus inferred. TASK-003
 Phases 3.2–3.5 and the Remy/Kate character extension are implemented and approved by independent
-review (2026-12-05). Target-GPU frame rates are not measured yet.
+review (2026-12-05). TASK-005 retunes the tier table for real hardware, adds a graphics-adapter
+preference, a renderer-detection probe, and a zero-dependency Chromium/CDP benchmark harness.
 
 ## Current renderer
 
@@ -24,13 +25,14 @@ the persisted graphics tier and derives the canvas and effect settings from it.
 | Camera           | Orthographic; initial position `[23, 27, 23]`, zoom `48`, near `0.1`, far `200`                                  |
 | Camera follow    | `CameraRig` follows 32% of the local player position and smooths toward it.                                      |
 | Zoom             | Multiplier clamped to `0.72–1.9`; base zoom depends on viewport size.                                            |
-| Shadows          | Tiered: basic/hard at Low, percentage/PCF above Low; shadow-map size `512`/`1024`/`2048`/`4096`.                 |
+| Shadows          | Tiered: basic/hard at Low, percentage/PCF above Low; shadow-map size `512`/`1024`/`2048`/`2048`.                 |
 | Shadow camera    | Orthographic `[-24, 24, 24, -24, 1, 80]`; bias `-0.0004`, normal bias `0.025`.                                   |
-| DPR              | `[1, dprCap]` with `1.0`/`1.5`/`1.75`/`1.75` per tier.                                                           |
+| DPR              | `[1, dprCap]` with `1.0`/`1.25`/`1.5`/`1.5` per tier.                                                            |
 | Background       | Sky color `#cfe6f3`; matching fog from near `55` to far `80`/`100`/`115`/`130`.                                  |
 | Antialiasing     | Enabled.                                                                                                         |
-| Power preference | `high-performance`.                                                                                              |
+| Power preference | Mapped from the adapter preference: `auto`/`discrete` → `high-performance`; `integrated` → `low-power`.          |
 | Post-processing  | Low none; Medium/High/Ultra use `EffectComposer` with ACES tone mapping plus tiered Bloom/SSAO/Vignette.         |
+| Composer MSAA    | `4` on Low (unused — no composer); `0` on Medium/High/Ultra. Canvas `antialias` covers Low.                      |
 | Environment map  | 1K Kiara late-afternoon HDRI on Medium/High/Ultra; Low disables it and keeps ambient `0.16` + hemisphere `0.32`. |
 | Physics          | None; movement uses the shared world functions.                                                                  |
 
@@ -43,37 +45,39 @@ The scene composition is `Lighting`, `Ground`, `DistantScene`, `Fountain`, `Cafe
 The frozen table in [`GraphicsConfig.ts`](../../apps/web/src/game/settings/GraphicsConfig.ts) is the
 source of truth. The values below summarize it; code wins if they drift.
 
-| Parameter                | Low     | Medium  | High        | Ultra     |
-| ------------------------ | ------- | ------- | ----------- | --------- |
-| Shadow map               | 512     | 1024    | 2048        | 4096      |
-| Shadow type              | `hard`  | `pcf`   | `pcf`       | `pcss`    |
-| Texture scale            | 0.5     | 1.0     | 1.0         | 1.0       |
-| HDRI enabled             | No      | Yes     | Yes         | Yes       |
-| HDRI resolution config   | 1K      | 1K      | 2K*         | 2K*       |
-| SSAO                     | Off     | Low (8) | Medium (16) | High (32) |
-| Bloom                    | Off     | Subtle  | Medium      | Full      |
-| Vignette                 | Off     | Off     | Subtle      | Medium    |
-| Point lights             | 0       | 0       | 4           | 6         |
-| Shadow point lights      | 0       | 0       | 0           | 2         |
-| Fog far                  | 80      | 100     | 115         | 130       |
-| Character LOD (full/low) | 0 / 0** | 20 / 35 | 20 / 35     | 25 / 45   |
-| Character cap            | 5       | 10      | 15          | 20        |
-| DPR cap                  | 1.0     | 1.5     | 1.75        | 1.75      |
-| Anisotropy               | 1       | 4       | 8           | 16        |
-| Post-processing          | Off     | On      | On          | On        |
-| Target FPS               | 30      | 30      | 60          | 60        |
+| Parameter                | Low     | Medium  | High       | Ultra     |
+| ------------------------ | ------- | ------- | ---------- | --------- |
+| Shadow map               | 512     | 1024    | 2048       | 2048      |
+| Shadow type              | `hard`  | `pcf`   | `pcf`      | `pcf`     |
+| Texture scale            | 0.5     | 1.0     | 1.0        | 1.0       |
+| HDRI enabled             | No      | Yes     | Yes        | Yes       |
+| HDRI resolution config   | 1K      | 1K      | 2K*        | 2K*       |
+| Composer MSAA            | 4**     | 0       | 0          | 0         |
+| SSAO                     | Off     | Low (8) | Medium (8) | High (16) |
+| Bloom                    | Off     | Subtle  | Medium     | Full      |
+| Vignette                 | Off     | Off     | Subtle     | Medium    |
+| Point lights             | 0       | 0       | 4          | 4         |
+| Shadow point lights      | 0       | 0       | 0          | 0         |
+| Fog far                  | 80      | 100     | 115        | 130       |
+| Character LOD (full/low) | 0 / 0** | 16 / 30 | 18 / 32    | 22 / 40   |
+| Character cap            | 5       | 10      | 15         | 20        |
+| DPR cap                  | 1.0     | 1.25    | 1.5        | 1.5       |
+| Anisotropy               | 1       | 2       | 4          | 8         |
+| Post-processing          | Off     | On      | On         | On        |
+| Target FPS               | 30      | 30      | 60         | 60        |
 
 \* The 2K HDRI is not shipped. High/Ultra keep the 2K config label and the stronger environment
 intensity (`0.6`) but load the 1K file; Medium uses `0.55`. Low disables the HDRI.
 
 \** `[0, 0]` is the capsule-only mode: every character allowed by the Low cap keeps a palette
-silhouette and is never hidden by distance.
+silhouette and is never hidden by distance. The Low `composerMultisampling: 4` is unused because Low
+mounts no composer; the value is a placeholder for symmetry.
 
 Two configuration details matter when reviewing the renderer:
 
 - Three r186+ removed `PCFSoftShadowMap`. `GameCanvas` maps the `hard` tier to `shadows="basic"` and
-  every other tier to `"percentage"` (PCF). The Ultra `pcss` value therefore falls back to the PCF
-  path; it is not a separate PCSS implementation.
+  every other tier to `"percentage"` (PCF). Ultra now states `pcf` directly; the prior `pcss` label
+  was already falling back to PCF at runtime.
 - The config also carries `lodDistances` for environment LOD, but the current scene does not run a
   separate environment LOD system beyond fog and the existing distant scene. Character LOD is the
   implemented distance system.
@@ -85,12 +89,92 @@ Two configuration details matter when reviewing the renderer:
 | Tier   | Effects                                                        |
 | ------ | -------------------------------------------------------------- |
 | Medium | Bloom subtle (`0.15`), SSAO low (8 samples), ACES tone mapping |
-| High   | Bloom medium (`0.2`), SSAO medium (16), Vignette subtle, ACES  |
-| Ultra  | Bloom full (`0.25`), SSAO high (32), Vignette medium, ACES     |
+| High   | Bloom medium (`0.2`), SSAO medium (8), Vignette subtle, ACES   |
+| Ultra  | Bloom full (`0.25`), SSAO high (16), Vignette medium, ACES     |
+
+Composer MSAA is `0` for Medium/High/Ultra; the canvas `antialias` covers Low. The prior `4×`
+composer MSAA was the largest single per-pixel cost at high DPR and has been removed.
 
 The values are static: there is no bloom pulse, exposure adaptation, or animated vignette. That is
 why the pipeline needs no separate `prefers-reduced-motion` branch; reduced-motion still applies to
 HUD motion.
+
+### Pathfinding
+
+The client-side A\* pathfinder runs on a static 2D nav-grid with these characteristics:
+
+| Parameter         | Value                                    |
+| ----------------- | ---------------------------------------- |
+| Grid dimensions   | 54 × 54 (2,916 cells)                    |
+| Cell size         | 0.5 world units                          |
+| Grid memory       | ~3 KiB (`Uint8Array` of 2,916 bytes)     |
+| A\* workspace     | ~70 KiB worst-case (heap + score arrays) |
+| Neighbor topology | 8-directional, corner cutting disabled   |
+| Heuristic         | Octile distance (admissible, consistent) |
+| Worst-case budget | < 5 ms per call                          |
+| Measured p95      | ~0.4 ms (development host, 2026-12-06)   |
+| Post-processing   | Single-pass line-of-sight simplification |
+| Re-path cooldown  | 250 ms                                   |
+
+The grid is built once at module load from the canonical collider list and `PLAYER_RADIUS`.
+Pathfinding is a pure CPU computation with no GPU cost. The follower issues movement at the existing
+10 Hz cadence; no new network messages are added. The benchmark test fails if p95 exceeds 5 ms.
+
+## Graphics adapter preference
+
+WebGL2 has no adapter enumeration API. The only relevant context attribute is `powerPreference`:
+`'default'`, `'high-performance'`, or `'low-power'`. The browser, OS, and driver choose the physical
+GPU. The app maps a user preference to a `powerPreference` hint and displays the actual detected
+renderer string as information.
+
+| User preference | Mapped `powerPreference` | Notes                                                         |
+| --------------- | ------------------------ | ------------------------------------------------------------- |
+| `auto`          | `high-performance`       | Default. Requests the high-performance GPU.                   |
+| `discrete`      | `high-performance`       | Explicit dedicated-GPU request; currently equivalent to auto. |
+| `integrated`    | `low-power`              | Requests the integrated/low-power GPU.                        |
+
+Changing the adapter adds a `key` to the R3F `<Canvas>`, which unmounts and recreates the WebGL
+context. The room WebSocket, HUD, chat, tier, appearance, locale, and local/remote positions survive
+the remount. This is a request, not a guarantee — the browser and OS may ignore it.
+
+### Renderer detection
+
+`rendererInfo.ts` reads `WEBGL_debug_renderer_info` from the live R3F WebGL2 context via a
+`RendererInfoProbe` component inside the Canvas. The result is stored in a module-level external
+store and consumed by `useRendererLabel` (via `useSyncExternalStore`). The label is informational, is
+not persisted, and is never sent over the network.
+
+The Settings panel shows `Detectado: {renderer}` when the extension is available, or
+`Renderizador no disponible` when it is masked or absent. The `WEBGL_debug_renderer_info` extension
+can be absent, masked, or lost; every path returns `null` rather than throwing.
+
+## Benchmark harness
+
+`scripts/benchmark-fps.mjs` is a zero-dependency Node 24+ script that launches a local Chromium/Chrome
+through the DevTools Protocol, measures 1440 × 900 at DPR 1 and DPR 2, runs the 30 s walk/chat/zoom
+scenario after warmup, and records the actual renderer, adapter, tier, canvas backing, average FPS,
+p50/p95/max frame times, and console errors.
+
+```sh
+# Discovery order: CHROMIUM_BIN env, then chromium, chromium-browser, google-chrome,
+# google-chrome-stable, then the Playwright Chromium cache.
+npx pnpm --filter @the-simsis/web build
+npx pnpm --filter @the-simsis/web exec vite preview --host 127.0.0.1 --port 4173
+npx pnpm bench:fps --url http://127.0.0.1:4173/ --tier all --dpr 1 --dpr 2 \
+  --adapter integrated --out docs/reviews/TASK-005/bench-intel.json
+```
+
+For the discrete GPU (Linux PRIME offload):
+
+```sh
+__NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia \
+  npx pnpm bench:fps --url http://127.0.0.1:4173/ --tier high --tier ultra --dpr 2 \
+  --adapter discrete --out docs/reviews/TASK-005/bench-nvidia.json
+```
+
+The script exits non-zero if WebGL2 is unavailable, no frames are produced, or `--require-hardware`
+is set and the renderer is software. It writes JSON and prints a compact summary. It remains a
+standalone script — it is not imported by the app and does not appear in the production bundle.
 
 ## Scene materials and lighting
 
@@ -138,6 +222,9 @@ is a seated pose and is not played; idle comes from `remy-idle.glb` / `kate-idle
   and duplicates keep the exact target.
 - **Mixer:** Idle/Walk/Run with a `0.2` s crossfade. Run requires `4.2` units/s for `0.25` s; current
   movement is `3.4`, so normal play uses Walk. Missing clips degrade Run → Walk → Idle.
+- **Wave emote:** Optional one-shot override from `/assets/models/animations/wave.glb`. `LoopOnce`,
+  `clampWhenFinished = true`, 0.2 s crossfade in/out. Movement cancels immediately. Remount/LOD
+  return does not replay. NPCs skip the Wave load. The store write is event-driven, not per-frame.
 - **Tinting:** body/skin keeps its face map; hair, top, bottom, and shoes clone materials, remove the
   albedo map, and set the palette color. Eyes and eyelashes keep the original material. Skin
   roughness is `0.75`, hair `0.65`, clothing/shoes `0.85`; metalness is `0`.
@@ -177,27 +264,24 @@ instead.
 
 ## Performance evidence and current limits
 
-The project still targets a readable 60 fps on a mid-range integrated GPU, with the tier table
-defining 30 fps targets for Low/Medium and 60 fps for High/Ultra. Those target-device numbers are
-goals, not measured results.
+The project targets at least 30 fps on the Intel Raptor Lake-S UHD iGPU at 1440 × 900 CSS,
+`deviceScaleFactor: 2`, default Medium, and 60 fps-class on the RTX 5070 Laptop GPU at High/Ultra.
+TASK-005 provides the measured evidence and the benchmark harness for reproducible results.
 
-Measured evidence on 2026-12-05:
+Measured evidence on 2026-12-05 (TASK-005 implementation):
 
 | Check                                     | Result                                                         |
 | ----------------------------------------- | -------------------------------------------------------------- |
-| `npx pnpm test`                           | Web 42, game-config 17, validation 9; all passed               |
-| `npx pnpm --filter @the-simsis/web build` | `dist/assets/index-*.js` 1,694.76 kB / 473.60 kB gzip          |
+| `npx pnpm test`                           | Web 63, game-config 17, validation 9; all passed               |
+| `npx pnpm --filter @the-simsis/web build` | `dist/assets/index-*.js` 1,698.24 kB / 474.56 kB gzip          |
 | `node scripts/verify-assets.mjs`          | 14 files, 10.35 MiB total, all checks passed                   |
 | `npx pnpm check`                          | Exit 0 (format, docs, lint, typecheck, tests, build)           |
 | Container smoke                           | Passed; web/API/game-server health 200 and room join succeeded |
 | Production bundle search for `debugFps`   | 0 matches; the dev FPS overlay is excluded                     |
 | Production bundle search for `assetProbe` | 0 matches; the dev probe is excluded                           |
 
-The available FPS measurements come from headless Chrome using SwiftShader, not from the reference
-GPUs. Low measured roughly `7.8` fps and Medium roughly `4.3` fps in that software renderer. Those
-numbers are instrumentation-only and must not be presented as Intel UHD 620, Iris Xe, GTX 1650, or
-RTX 3060 results. The reference-GPU acceptance targets remain unmeasured until suitable hardware is
-available.
+The detailed baseline, final, and ablation matrices are in
+[`docs/reviews/TASK-005/evidence.md`](../reviews/TASK-005/evidence.md).
 
 Other current limits:
 
@@ -250,24 +334,28 @@ signals are sufficient for this prototype.
 npx pnpm --filter @the-simsis/web typecheck
 npx pnpm --filter @the-simsis/web build
 node scripts/verify-assets.mjs
+npx pnpm bench:fps --url http://127.0.0.1:4173/ --tier medium --dpr 2 --adapter integrated
 ```
 
 Inspect [`GameCanvas.tsx`](../../apps/web/src/game/GameCanvas.tsx),
 [`GraphicsConfig.ts`](../../apps/web/src/game/settings/GraphicsConfig.ts),
 [`GraphicsEffects.tsx`](../../apps/web/src/game/settings/GraphicsEffects.tsx),
+[`rendererInfo.ts`](../../apps/web/src/game/settings/rendererInfo.ts),
 [`Lighting.tsx`](../../apps/web/src/game/scene/Lighting.tsx),
 [`Characters.tsx`](../../apps/web/src/game/scene/Characters.tsx), and
 [`CameraRig.tsx`](../../apps/web/src/game/systems/CameraRig.tsx) to confirm the renderer, shadow,
-DPR, LOD, and data-flow claims above.
+DPR, LOD, adapter, and data-flow claims above.
 
 ## Related sources
 
 - [`GameCanvas.tsx`](../../apps/web/src/game/GameCanvas.tsx) — canvas, camera, DPR, shadows, fog,
   effects, and suspense.
 - [`GraphicsConfig.ts`](../../apps/web/src/game/settings/GraphicsConfig.ts) — the authoritative tier
-  table.
+  table, adapter types, and power-preference mapping.
 - [`GraphicsEffects.tsx`](../../apps/web/src/game/settings/GraphicsEffects.tsx) — Bloom, SSAO,
   Vignette, and ACES presets.
+- [`rendererInfo.ts`](../../apps/web/src/game/settings/rendererInfo.ts) — renderer detection,
+  external store, and `useRendererLabel` hook.
 - [`CameraRig.tsx`](../../apps/web/src/game/systems/CameraRig.tsx) — follow, zoom, reset, and
   imperative camera updates.
 - [`Lighting.tsx`](../../apps/web/src/game/scene/Lighting.tsx) — HDRI, sun, fill, and shadow setup.
@@ -282,6 +370,9 @@ DPR, LOD, and data-flow claims above.
   counter.
 - [TASK-003 visual upgrade spec](../specs/TASK-003-visual-upgrade.md) and
   [character-selection spec](../specs/TASK-003-character-selection.md) — tier and character scope.
+- [TASK-005 performance optimization spec](../specs/TASK-005-performance-optimization.md) — tier
+  retune, adapter preference, benchmark harness, and measured evidence.
+- [TASK-005 evidence](../reviews/TASK-005/evidence.md) — baseline, final matrix, and ablations.
 - [Phase 3.4 evidence](../reviews/TASK-003/phase-3.4-evidence.md) and
   [Phase 3.5 evidence](../reviews/TASK-003/phase-3.5-evidence.md) — tier and LOD evidence.
 - [TASK-001 completion spec](../specs/TASK-001-completion.md) — the original performance constraints.

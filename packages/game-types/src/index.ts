@@ -50,6 +50,12 @@ export type ClientMessage =
       position: Vec2;
       rotation: number;
       moving: boolean;
+      /**
+       * Optional flag indicating the client is running (double-click or sprint input).
+       * When true, the server clamps step length to RUN_SPEED instead of PLAYER_SPEED.
+       * Old clients omit this field; the server treats it as false.
+       */
+      running?: boolean;
     }
   | {
       type: 'profile';
@@ -63,6 +69,10 @@ export type ClientMessage =
   | {
       type: 'ping';
       timestamp: number;
+    }
+  | {
+      type: 'emote';
+      emote: EmoteKind;
     };
 
 export type ServerMessage =
@@ -94,6 +104,12 @@ export type ServerMessage =
       appearance: AvatarAppearance;
     }
   | {
+      type: 'player-emote';
+      playerId: string;
+      emote: EmoteKind;
+      at: number;
+    }
+  | {
       type: 'chat';
       message: ChatMessage;
     }
@@ -116,3 +132,11 @@ export interface RoomSnapshot {
 }
 
 export const PROTOCOL_VERSION = 1;
+
+export const EMOTE_KINDS = ['wave'] as const;
+export type EmoteKind = (typeof EMOTE_KINDS)[number];
+
+export interface CharacterEmoteTrigger {
+  readonly emote: EmoteKind;
+  readonly revision: number;
+}

@@ -2,6 +2,7 @@ import { DEFAULT_PLAYER_NAME, ROOM_LIMITS, translate } from '@the-simsis/game-co
 import type {
   AvatarAppearance,
   ClientMessage,
+  EmoteKind,
   PlayerState,
   ServerMessage,
   Vec2,
@@ -98,16 +99,27 @@ class RoomClient {
     });
   }
 
-  sendPosition(position: Vec2, rotation: number, moving: boolean): void {
+  sendPosition(position: Vec2, rotation: number, moving: boolean, running?: boolean): void {
     if (!this.joined || !this.socket || this.socket.readyState !== WebSocket.OPEN) return;
     if (this.socket.bufferedAmount > 64 * 1024) return;
 
-    this.send({ type: 'move', position, rotation, moving });
+    const message: ClientMessage =
+      running !== undefined
+        ? { type: 'move', position, rotation, moving, running }
+        : { type: 'move', position, rotation, moving };
+    this.send(message);
   }
 
   sendChat(text: string): boolean {
     if (!this.joined || !this.socket || this.socket.readyState !== WebSocket.OPEN) return false;
     this.send({ type: 'chat', text });
+    return true;
+  }
+
+  sendEmote(emote: EmoteKind): boolean {
+    if (!this.joined || !this.socket || this.socket.readyState !== WebSocket.OPEN) return false;
+    if (this.socket.bufferedAmount > 64 * 1024) return false;
+    this.send({ type: 'emote', emote });
     return true;
   }
 
@@ -234,6 +246,15 @@ class RoomClient {
         return;
       }
 
+      case 'player-emote': {
+        const authorId = message.playerId;
+        if (authorId !== roomStore.selfId && !roomStore.players.some((p) => p.id === authorId)) {
+          return;
+        }
+        roomStore.setPlayerEmote(authorId, message.emote, message.at);
+        return;
+      }
+
       case 'chat': {
         useGameStore.getState().appendChat({
           author: message.message.author,
@@ -259,6 +280,11 @@ class RoomClient {
         }
         if (message.code === 'rate-limited') {
           useGameStore.getState().showToast(t('chat.rateLimited'));
+          return;
+        }
+        if (message.code === 'emote-rate-limited') {
+          useGameStore.getState().showToast(t('emote.wave.cooldown'));
+          return;
         }
         return;
       }

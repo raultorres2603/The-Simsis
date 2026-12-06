@@ -35,7 +35,8 @@ code win if this table drifts.
 
 | Limit or cadence                 | Value                           | Where it is enforced                       |
 | -------------------------------- | ------------------------------- | ------------------------------------------ |
-| Player speed                     | `3.4` world units per second    | Client prediction and server clamp         |
+| Player speed (walk)              | `3.4` world units per second    | Client prediction and server clamp         |
+| Player speed (run)               | `5.8` world units per second    | Client click-to-move and server clamp      |
 | Client movement snapshots        | About 10 per second             | `Characters.tsx` network clock             |
 | Move-message rate                | `25` per second (token bucket)  | Durable Object                             |
 | Movement time budget per message | At most `0.5` seconds           | Durable Object `moveBudgetSeconds`         |
@@ -60,18 +61,21 @@ than the time that actually elapsed, and a client returning after a long pause c
 The server is the authority for the parts that matter to other players and to fairness. The client
 may predict and interpolate visually, but it cannot decide the accepted state.
 
-| Decision                        | Browser role                                      | Server role                                                            |
-| ------------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------- |
-| Spawn position                  | Displays the welcome state                        | Chooses a point near `PLAYER_START`, spaced around a small circle.     |
-| Movement                        | Predicts locally for responsiveness               | Clamps to the elapsed-time budget, then applies world collision.       |
-| World bounds and blockers       | Shares the same functions for prediction          | Re-applies `moveWithCollision` before broadcasting.                    |
-| Name and appearance             | Sends the draft on join/profile                   | Validates name, the Remy/Kate enum, and the six palette indexes.       |
-| Character animation             | Derives Idle/Walk/Run from motion and speed       | No animation message; derives nothing on the server.                   |
-| Graphics quality                | Persists a local tier and configures the renderer | No server involvement; the setting never enters a room payload.        |
-| Room admission                  | Requests to join                                  | Enforces protocol version, one join per socket, and the 10-player cap. |
-| Chat                            | Shows the composer and received messages          | Enforces the 750 ms cooldown and sets the author from server state.    |
-| Presence                        | Renders the roster and name tags                  | Emits welcome, joined, left, profile, and movement broadcasts.         |
-| Economy, inventory, and rewards | None today                                        | Not implemented. Fixtures never reach the server.                      |
+| Decision                        | Browser role                                               | Server role                                                                                 |
+| ------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Spawn position                  | Displays the welcome state                                 | Chooses a point near `PLAYER_START`, spaced around a small circle.                          |
+| Movement                        | Predicts locally for responsiveness                        | Clamps to the elapsed-time budget at `PLAYER_SPEED` or `RUN_SPEED`, then applies collision. |
+| Pathfinding (click-to-move)     | Computes an A* path around static colliders                | Does not compute or store paths; validates each step with collision and speed checks.       |
+| World bounds and blockers       | Shares the same functions for prediction                   | Re-applies `moveWithCollision` before broadcasting.                                         |
+| Name and appearance             | Sends the draft on join/profile                            | Validates name, the Remy/Kate enum, and the six palette indexes.                            |
+| Character animation             | Derives Idle/Walk/Run from motion and speed                | No locomotion message; derives nothing on the server.                                       |
+| Wave emote                      | Sends `emote` on button press; plays the server echo       | Validates enum, enforces 2 s cooldown, stamps author/time, broadcasts.                      |
+| Graphics quality                | Persists a local tier and adapter; configures the renderer | No server involvement; neither setting enters a room payload.                               |
+| Control mode                    | Persists click vs. keyboard; drives canvas click handling  | No server involvement; the `running` flag is validated only as a speed hint.                |
+| Room admission                  | Requests to join                                           | Enforces protocol version, one join per socket, and the 10-player cap.                      |
+| Chat                            | Shows the composer and received messages                   | Enforces the 750 ms cooldown and sets the author from server state.                         |
+| Presence                        | Renders the roster and name tags                           | Emits welcome, joined, left, profile, and movement broadcasts.                              |
+| Economy, inventory, and rewards | None today                                                 | Not implemented. Fixtures never reach the server.                                           |
 
 The server stamps the chat author from the joined player state, so a client cannot spoof another
 player's name in a message. It drops movement messages above the token-bucket rate without closing
@@ -81,6 +85,35 @@ the socket.
 profile, welcome, player-joined, and player-profile. Legacy payloads that omit it default to Remy in
 the shared schema. There is no new message type, no protocol version bump, and no server source
 change; the existing Durable Object stores and broadcasts the parsed appearance.
+
+## Pathfinding
+
+When click-to-move is active, the client computes a path around static colliders using a static 2D
+nav-grid and A\* search. The grid is built once at module load from the canonical collider list and
+`PLAYER_RADIUS` at 0.5 m resolution (54 × 54 = 2,916 cells covering the 27 × 27 unit plaza).
+
+The pathfinder is a pure module in
+[`pathfinding.ts`](../../packages/game-config/src/pathfinding.ts) with no React, Three.js, or DOM
+imports. It is unit-testable in Node and runs in well under 5 ms worst-case (p95 ≈ 0.4 ms on the
+development host).
+
+**How it works:**
+
+1. The click target is converted to a grid cell. If the target is inside a collider,
+   `snapToNearestReachable` finds the nearest walkable cell within a 5-unit radius.
+2. A\* search with an octile heuristic and 8-directional neighbors (corner cutting disabled) finds
+   the optimal grid path. A single-pass line-of-sight simplification reduces waypoints to corners.
+3. The follower advances along waypoints each frame, using `moveWithCollision` as a safety net.
+4. Re-pathing is triggered when the target changes, when the avatar is pushed off course
+   (displacement > 0.1 units or path deviation > 0.5 units), or when a new click arrives. Re-pathing
+   is capped at once per 250 ms to prevent thrashing.
+
+The server does not compute or store paths. It validates each movement step with `clampMoveStep` and
+`moveWithCollision` exactly as before. If the server rejects a step, the client logs a warning and
+stops the follower.
+
+> **In this build:** The pathfinder handles static colliders only. Dynamic obstacles, player-versus-player
+> blocking, and multi-level pathfinding are out of scope.
 
 ## Local / demo mode
 
@@ -143,42 +176,52 @@ existing `MotionState` and speed:
 | Moving, speed at or above `4.2` units/s for `0.25` seconds | Run               |
 | Requested clip unavailable                                 | Run → Walk → Idle |
 
-Crossfades last `0.2` seconds. Current movement speed is `3.4`, so normal play plays Walk; Run is
-wired and tested at the pure-function level but has no sprint input. No animation or emote message is
-sent, and the movement cadence stays near 10 Hz.
+Crossfades last `0.2` seconds. Normal walk speed is `3.4`; double-click runs at `5.8`, which triggers
+Run automatically because `5.8 >= 4.2`. The Wave emote is a separate networked one-shot override;
+locomotion messages are unchanged, and the movement cadence stays near 10 Hz.
 
 Non-local characters use distance LOD and a tier cap:
 
 | Tier   | Full GLB up to | Capsule silhouette up to | Cap including local |
 | ------ | -------------- | ------------------------ | ------------------- |
 | Low    | Never          | Always                   | 5                   |
-| Medium | 20 units       | 35 units                 | 10                  |
-| High   | 20 units       | 35 units                 | 15                  |
-| Ultra  | 25 units       | 45 units                 | 20                  |
+| Medium | 16 units       | 30 units                 | 10                  |
+| High   | 18 units       | 32 units                 | 15                  |
+| Ultra  | 22 units       | 40 units                 | 20                  |
 
 The tier cap is applied nearest-first: the local player occupies one slot, and only the nearest
 `cap - 1` NPC/remote candidates are drawn. Cap-excluded and distance-hidden characters do not render
 guest name tags or neighbor speech bubbles. A missing character, idle, walk, or run GLB falls back to
 the procedural avatar.
 
-The Settings panel exposes Low/Medium/High/Ultra. The tier is persisted in
-`the-simsis-preferences` and drives DPR, shadow-map size, fog, anisotropy, point lights, character
-LOD/cap, and post-processing. The first-load default is Low when
+The Settings panel exposes Low/Medium/High/Ultra and an adapter preference (Auto, Dedicated GPU,
+Integrated GPU). The tier and adapter are persisted in `the-simsis-preferences` and drive DPR,
+shadow-map size, fog, anisotropy, point lights, character LOD/cap, and post-processing. Changing the
+adapter recreates the WebGL context with the new `powerPreference` hint; the room, chat, and
+appearance survive the remount. The first-load default is Low when
 `navigator.hardwareConcurrency <= 4`, otherwise Medium; you can override it. The 1K HDRI is the only
 environment map shipped, including on High/Ultra.
 
+The adapter preference maps to `powerPreference`: `auto`/`discrete` → `high-performance`;
+`integrated` → `low-power`. WebGL2 cannot enumerate or force a physical GPU; the preference is a
+hint, and the browser or OS may ignore it. The Settings panel shows the actual detected renderer
+string from `WEBGL_debug_renderer_info` when available, or a localized fallback when the extension
+is masked or absent. The renderer string is informational, is not persisted, and is never sent to the
+server.
+
 The planned extra animations from the Mixamo review are not delivered:
 
-| Priority  | Animation need                                                                  | Status                                  |
-| --------- | ------------------------------------------------------------------------------- | --------------------------------------- |
-| Delivered | Idle, Walk, Run                                                                 | Live on the player, NPCs, and remotes   |
-| Essential | Sitting Down, Standing Up, Waving                                               | Planned, not delivered                  |
-| Optional  | Talking and idle variants; social emotes such as dancing, clapping, or laughing | Planned, not delivered                  |
-| Deferred  | Swimming                                                                        | Deferred until water interaction exists |
+| Priority  | Animation need                                | Status                                  |
+| --------- | --------------------------------------------- | --------------------------------------- |
+| Delivered | Idle, Walk, Run                               | Live on the player, NPCs, and remotes   |
+| Delivered | Waving (networked Wave emote)                 | Player and remote guests; 2 s cooldown  |
+| Essential | Sitting Down, Standing Up                     | Planned, not delivered                  |
+| Optional  | Talking and idle variants; more social emotes | Planned, not delivered                  |
+| Deferred  | Swimming                                      | Deferred until water interaction exists |
 
-> **In this build:** The graphics tier is a client-side quality choice. It does not change server
-> authority, room capacity, movement, or the protocol. A dev-only `?debugFps=1` overlay shows frame
-> rate and draw calls in development; it is not part of the production bundle.
+> **In this build:** The graphics tier and adapter are client-side quality choices. They do not
+> change server authority, room capacity, movement, or the protocol. A dev-only `?debugFps=1` overlay
+> shows frame rate and draw calls in development; it is not part of the production bundle.
 
 ## Presence, latency, and reconnection
 
@@ -206,6 +249,8 @@ The planned extra animations from the Mixamo review are not delivered:
   the Remy/Kate preset union.
 - [`GraphicsConfig.ts`](../../apps/web/src/game/settings/GraphicsConfig.ts) — the four tier table.
 - [`world.ts`](../../packages/game-config/src/world.ts) — bounds and collision rules.
+- [`pathfinding.ts`](../../packages/game-config/src/pathfinding.ts) — static nav-grid and A*
+  pathfinding for click-to-move.
 - [`PlazaRoom.ts`](../../apps/game-server/src/rooms/PlazaRoom.ts) — admission, rate limits, movement
   authority, chat, presence, and socket lifecycle.
 - [`roomClient.ts`](../../apps/web/src/net/roomClient.ts) — join, profile, movement, chat, ping, and

@@ -68,6 +68,20 @@ These rectangles are the code contract in
 [`world.ts`](../../packages/game-config/src/world.ts). They are also used by the Durable Object, so
 a client cannot walk through a wall by editing the browser code.
 
+### Walkability grid and pathfinding
+
+The client builds a static walkability grid at 0.5 m resolution (54 × 54 = 2,916 cells) from the
+same collider list. Each cell center is tested with `isWalkable` to determine if it is blocked or
+open. The grid is used by the A\* pathfinder to compute paths around buildings and the fountain when
+click-to-move is active.
+
+Paths go around (not through) buildings and the fountain. If a click target is inside a collider,
+the avatar walks to the nearest reachable cell on the perimeter instead. The grid rebuilds
+automatically at module load if the collider list changes; no manual cache invalidation is needed.
+
+> **Prototype note:** The walkability grid is a client-only UX aid. The server validates every
+> movement step independently and does not use the grid.
+
 ## Visual upgrade in the current build
 
 The scene rebuild changes how the plaza looks, not where you can go:

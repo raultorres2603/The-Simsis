@@ -133,18 +133,30 @@ TASK-003 Phase 3.1 is approved: it added the manifest, loaders, attribution, ver
 probe. The character-selection extension and Phases 3.2–3.5 are implemented on branch
 `animations-characters` and approved by independent review on 2026-12-05.
 
-The shipped character set is eight optimized GLBs: Remy and Kate plus separate idle, walk, and run
-clips for each. The raw Mixamo FBX sources remain in the ignored `assets-src/` tree and are not
-tracked or shipped. The asset verifier reports 14 total files and 10.35 MiB, within its 5 MiB
-per-file and 15 MiB phase budgets. Raw source history still contains about 124 MB from earlier
-commits; removing it would require a destructive rewrite that is not authorized.
+The shipped character set is nine optimized GLBs: Remy and Kate plus separate idle, walk, and run
+clips for each, plus the shared `wave.glb` animation. The raw Mixamo FBX sources remain in the
+ignored `assets-src/` tree and are not tracked or shipped. The asset verifier reports 15 total files
+and 10.46 MiB, within its 5 MiB per-file and 15 MiB budgets. Raw source history still contains
+about 124 MB from earlier commits; removing it would require a destructive rewrite that is not
+authorized.
+
+### Wave animation
+
+The local and remote avatars can play a one-shot Wave emote. The Wave clip is loaded from the
+shared `/assets/models/animations/wave.glb` file (shared by Remy and Kate), played once with
+`LoopOnce` and a 0.2 s crossfade, then returns to Idle/Walk/Run. Movement cancels the Wave
+immediately and crossfades to the resolved locomotion clip. A new accepted wave restarts the clip.
+Late joiners and reconnects do not replay a previous wave. The Wave asset loads inside a nested
+error boundary; if `wave.glb` is missing or corrupt, the character still renders Idle/Walk/Run and
+only the Wave action is disabled.
 
 > **Prototype note:** Local storage is a convenience, not a character save. Clearing site data or
 > opening another browser returns you to the default Remy look and name. There is no login to recover
 > it.
 
-> **Next season:** More hairstyles, outfits, faces, body types, accessories, emotes, and NPC schedules
-> are later work. The current build ships two presets and five color controls, not a full wardrobe.
+> **Next season:** More hairstyles, outfits, faces, body types, accessories, more emotes, and NPC
+> schedules are later work. The current build ships two presets, five color controls, and the Wave
+> emote, not a full wardrobe or emote library.
 
 > **Future season:** Accounts, cross-device characters, server-owned appearance, and RLS-backed
 > character storage are not implemented. Do not describe the local draft as a saved online character.

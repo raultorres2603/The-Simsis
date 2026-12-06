@@ -180,7 +180,167 @@ async function main() {
   const welcome = await joinRoom();
   console.log(`Received welcome for room ${welcome.roomId} as ${welcome.selfId}`);
 
+  console.log('Probing emote broadcast, rate limit, unjoined, and invalid emote...');
+  await probeEmotes();
+
   console.log('Container smoke passed.');
+}
+
+/**
+ * Opens a WebSocket and joins the room, returning the socket and welcome.
+ * The socket stays open for further message exchange.
+ */
+function joinRoomRaw(name) {
+  return new Promise((resolve, reject) => {
+    const socket = new WebSocket(ROOM_URL);
+    const timeout = setTimeout(() => {
+      void closeSocket(socket);
+      reject(new Error(`Timed out waiting for welcome for ${name}`));
+    }, WELCOME_TIMEOUT_MS);
+
+    socket.addEventListener('open', () => {
+      socket.send(
+        JSON.stringify({
+          type: 'join',
+          protocolVersion: 1,
+          name,
+          appearance: {
+            skinTone: 2,
+            hairStyle: 1,
+            hairColor: 1,
+            topColor: 1,
+            bottomColor: 0,
+            shoeColor: 0,
+          },
+        }),
+      );
+    });
+
+    socket.addEventListener('message', (event) => {
+      let message;
+      try {
+        message = JSON.parse(typeof event.data === 'string' ? event.data : '');
+      } catch {
+        return;
+      }
+      if (message?.type === 'error') {
+        clearTimeout(timeout);
+        void closeSocket(socket);
+        reject(new Error(`Room error for ${name}: ${message.code}`));
+        return;
+      }
+      if (message?.type !== 'welcome') return;
+      clearTimeout(timeout);
+      resolve({ socket, welcome: message });
+    });
+
+    socket.addEventListener('error', () => {
+      clearTimeout(timeout);
+      reject(new Error(`WebSocket error for ${name}`));
+    });
+  });
+}
+
+function waitForMessage(socket, predicate, timeoutMs = 5000) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      socket.removeEventListener('message', handler);
+      reject(new Error('Timed out waiting for message'));
+    }, timeoutMs);
+
+    function handler(event) {
+      let message;
+      try {
+        message = JSON.parse(typeof event.data === 'string' ? event.data : '');
+      } catch {
+        return;
+      }
+      if (predicate(message)) {
+        clearTimeout(timer);
+        socket.removeEventListener('message', handler);
+        resolve(message);
+      }
+    }
+
+    socket.addEventListener('message', handler);
+  });
+}
+
+async function probeEmotes() {
+  // Join two clients
+  const { socket: socketA, welcome: welcomeA } = await joinRoomRaw('SmokeA');
+  const { socket: socketB } = await joinRoomRaw('SmokeB');
+
+  try {
+    // Test 1: A sends emote, both A and B receive player-emote
+    const bPromise = waitForMessage(socketB, (m) => m.type === 'player-emote');
+    socketA.send(JSON.stringify({ type: 'emote', emote: 'wave' }));
+    const bEmote = await bPromise;
+    if (bEmote.playerId !== welcomeA.selfId) {
+      throw new Error(
+        `Emote playerId mismatch: expected ${welcomeA.selfId}, got ${bEmote.playerId}`,
+      );
+    }
+    if (bEmote.emote !== 'wave') {
+      throw new Error(`Emote kind mismatch: expected wave, got ${bEmote.emote}`);
+    }
+    if (!Number.isFinite(bEmote.at) || bEmote.at <= 0) {
+      throw new Error(`Emote at is not a positive number: ${bEmote.at}`);
+    }
+    console.log('  broadcast OK');
+
+    // Test 2: A's immediate second emote is rate-limited
+    const rateLimitPromise = waitForMessage(
+      socketA,
+      (m) => m.type === 'error' && m.code === 'emote-rate-limited',
+    );
+    socketA.send(JSON.stringify({ type: 'emote', emote: 'wave' }));
+    const rateLimitError = await rateLimitPromise;
+    if (rateLimitError.code !== 'emote-rate-limited') {
+      throw new Error(`Expected emote-rate-limited, got ${rateLimitError.code}`);
+    }
+    console.log('  rate limit OK');
+
+    // Test 3: Unjoined socket cannot send emote
+    const unjoinedSocket = new WebSocket(ROOM_URL);
+    await new Promise((resolve) =>
+      unjoinedSocket.addEventListener('open', resolve, { once: true }),
+    );
+    const unjoinedErrorPromise = waitForMessage(unjoinedSocket, (m) => m.type === 'error');
+    unjoinedSocket.send(JSON.stringify({ type: 'emote', emote: 'wave' }));
+    const unjoinedError = await unjoinedErrorPromise;
+    if (unjoinedError.code !== 'join-required') {
+      throw new Error(`Expected join-required, got ${unjoinedError.code}`);
+    }
+    void closeSocket(unjoinedSocket);
+    console.log('  unjoined rejection OK');
+
+    // Test 4: Invalid emote kind
+    const invalidPromise = waitForMessage(
+      socketA,
+      (m) => m.type === 'error' && m.code === 'invalid-message',
+      6000,
+    );
+    // Wait for cooldown to pass first
+    await sleep(2100);
+    socketA.send(JSON.stringify({ type: 'emote', emote: 'dance' }));
+    const invalidError = await invalidPromise;
+    if (invalidError.code !== 'invalid-message') {
+      throw new Error(`Expected invalid-message, got ${invalidError.code}`);
+    }
+    console.log('  invalid emote rejection OK');
+
+    // Test 5: Late join — welcome has no emote history
+    const { socket: socketC, welcome: welcomeC } = await joinRoomRaw('SmokeC');
+    if (welcomeC.players.some((p) => p.emote)) {
+      throw new Error('Late joiner welcome should not contain emote data');
+    }
+    void closeSocket(socketC);
+    console.log('  late join OK');
+  } finally {
+    await closeSocket(socketA);
+    await closeSocket(socketB);
+  }
 }
 
 function scheduleExit(code) {

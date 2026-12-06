@@ -22,7 +22,7 @@
 | Left navigation | Under the profile, left edge | Missions, friends, shop, and map buttons with icons, labels, and badges.                      |
 | Chat dock       | Lower-left, above the dock   | Title, status, live or demo transcript, composer, send button, close button.                  |
 | Bottom dock     | Across the bottom            | Home, avatar, and neighborhood cards with illustrations and meta lines.                       |
-| Zoom stack      | Right edge above the dock    | Zoom in, zoom out, reset camera, and the keyboard hint.                                       |
+| Zoom stack      | Right edge above the dock    | Wave button, zoom in, zoom out, reset camera, and the keyboard hint.                          |
 | Toast           | Near the lower edge          | Short status messages such as a rate-limit warning or a saved style.                          |
 | Panel host      | Top layer over the scene     | One native dialog at a time, rendered from the active panel ID.                               |
 
@@ -62,16 +62,16 @@ by the top bar, the chat header, and the settings panel through
 
 ## The eight panels
 
-| Panel         | What it shows                                                                 | Status           | What is live                                               |
-| ------------- | ----------------------------------------------------------------------------- | ---------------- | ---------------------------------------------------------- |
-| Missions      | Three mission cards with progress bars and reward chips.                      | `PROTOTYPE ONLY` | Nothing; claim is disabled.                                |
-| Friends       | Demo neighbors merged with connected guests, with location and status.        | Hybrid           | Guest rows and the online count; invites are local.        |
-| Shop          | Six items across clothing, furniture, and accessories.                        | `PROTOTYPE ONLY` | Nothing; no prices or purchase action.                     |
-| Map           | Schematic map with a player dot and disabled destinations.                    | `PROTOTYPE ONLY` | The player dot follows the local position.                 |
-| Home          | Three illustrated rooms with a warm-light badge.                              | `PROTOTYPE ONLY` | Room tabs only; edit is disabled.                          |
-| Avatar        | Remy/Kate selector, five color groups, hairstyle note, name, and preview.     | In this build    | Draft editing, SVG preview, saved look, name, and profile. |
-| Settings      | Language, graphics tiers, controls help, camera reset, connection, and about. | In this build    | Language, graphics, camera reset; connection is read-only. |
-| Notifications | Three read-only update cards.                                                 | `PROTOTYPE ONLY` | Nothing; no read state or actions.                         |
+| Panel         | What it shows                                                                                                            | Status           | What is live                                                        |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------- | ------------------------------------------------------------------- |
+| Missions      | Three mission cards with progress bars and reward chips.                                                                 | `PROTOTYPE ONLY` | Nothing; claim is disabled.                                         |
+| Friends       | Demo neighbors merged with connected guests, with location and status.                                                   | Hybrid           | Guest rows and the online count; invites are local.                 |
+| Shop          | Six items across clothing, furniture, and accessories.                                                                   | `PROTOTYPE ONLY` | Nothing; no prices or purchase action.                              |
+| Map           | Schematic map with a player dot and disabled destinations.                                                               | `PROTOTYPE ONLY` | The player dot follows the local position.                          |
+| Home          | Three illustrated rooms with a warm-light badge.                                                                         | `PROTOTYPE ONLY` | Room tabs only; edit is disabled.                                   |
+| Avatar        | Remy/Kate selector, five color groups, hairstyle note, name, and preview.                                                | In this build    | Draft editing, SVG preview, saved look, name, and profile.          |
+| Settings      | Language, graphics tiers, adapter preference with detected renderer, controls help, camera reset, connection, and about. | In this build    | Language, graphics, adapter, camera reset; connection is read-only. |
+| Notifications | Three read-only update cards.                                                                                            | `PROTOTYPE ONLY` | Nothing; no read state or actions.                                  |
 
 The friends panel is the only hybrid: it always shows five demo neighbors, and it adds real connected
 guests (excluding you). The online count reflects the merged rows. Inviting a row toggles a local
@@ -108,16 +108,23 @@ The Settings panel contains:
 - a language selector (`ES` / `EN`) that changes the locale immediately;
 - a **Graphics** block with Low, Medium, High, and Ultra buttons in a labeled group, each using
   `aria-pressed`, plus the localized description;
+- a **Graphics adapter** block with Auto, Dedicated GPU, and Integrated GPU buttons in a labeled
+  group, each using `aria-pressed`; a detected-renderer line (or a localized fallback when the
+  extension is unavailable); a note that the browser or OS may ignore the request; and a note that
+  changing the adapter restarts the 3D view but not the room or chat;
 - a read-only controls list for movement, zoom, and chat;
 - a camera reset button;
 - a read-only connection block with status and latency;
 - an about block with the prototype version and the independence notice.
 
-Changing the graphics tier takes effect without a page reload or a room disconnect. It is persisted
-in `the-simsis-preferences`; the first-load default is Low when
-`navigator.hardwareConcurrency <= 4`, otherwise Medium. The tiers drive DPR, shadow-map size, fog,
-anisotropy, character distance LOD and count, point lights, and post-processing. High/Ultra request
-the higher effects profile but still use the only shipped 1K HDRI.
+Changing the graphics tier takes effect without a page reload or a room disconnect. Changing the
+adapter recreates the WebGL context with a new `powerPreference` hint; the 3D view restarts briefly
+but the room WebSocket, HUD, chat, tier, appearance, locale, and local/remote positions survive the
+remount. Both are persisted in `the-simsis-preferences`; the first-load default is Low when
+`navigator.hardwareConcurrency <= 4`, otherwise Medium. The adapter default is `auto`. The tiers
+drive DPR, shadow-map size, fog, anisotropy, character distance LOD and count, point lights, and
+post-processing. High/Ultra request the higher effects profile but still use the only shipped 1K
+HDRI.
 
 > **In this build:** Graphics quality and the avatar look are local preferences, not account data.
 > Clearing site data resets them. A dev-only `?debugFps=1` overlay exists for development and is

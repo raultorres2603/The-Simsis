@@ -4,7 +4,7 @@
 > **Owner:** art
 > **Last reviewed:** 2026-12-05
 > **Source of truth:** `docs/art-direction.md`
-> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`
+> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`
 > **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Ground.tsx`, `apps/web/src/game/scene/CharacterModel.tsx`
 
 > **Player question:** What does the game look and feel like, and what must not be copied?
@@ -12,8 +12,8 @@
 > **In this build:** A hybrid isometric plaza: PBR grass and pavement detail, a 1K late-afternoon
 > HDRI, warm directional sun with tiered shadows, procedural PBR-style buildings, an instanced
 > flower/grass pass, and rigged Remy/Kate characters with palette tinting. Low through Ultra change
-> DPR, shadows, fog, effects, and character detail. TASK-003 Phases 3.2–3.5 are implemented and
-> approved by independent review (2026-12-05).
+> DPR, shadows, fog, effects, and character detail. TASK-003 Phases 3.2–3.5 and TASK-005 performance
+> optimization are implemented and approved by independent review (2026-12-05).
 
 ## The visual pillars
 
@@ -73,7 +73,7 @@ The normal plaza now uses:
   is loading or fails to load, not the Low-tier lighting;
 - ambient `0.16`, a hemisphere fill at `0.32` (`#e8f6ff` / `#6f8f5c`), a warm sun at `2.25`
   (`#fff2d8`, position `[14, 22, 10]`), and a cool fill at `0.24` (`#bcdcff`);
-- a tiered shadow map (`512`, `1024`, `2048`, or `4096`) with a fixed orthographic shadow frustum;
+- a tiered shadow map (`512`, `1024`, `2048`, or `2048`) with a fixed orthographic shadow frustum;
 - a 1K grass PBR set tinted `#b4f0c4` with a `32 × 32` repeat, and procedural pavement
   albedo/normal/roughness maps at tier-scaled resolution;
 - procedural plaster, stone, and shingle material sets on the café, residence, house, and playground;
@@ -81,9 +81,10 @@ The normal plaza now uses:
   enhanced procedural cherry/shade tree canopy;
 - three `bench.glb` benches with a procedural fallback.
 
-Post-processing is tiered: Low has none; Medium adds subtle bloom, low SSAO, and ACES tone mapping;
-High adds medium bloom, medium SSAO, subtle vignette, and ACES; Ultra adds full bloom, high SSAO,
-medium vignette, and ACES. The effects use static values, so there is no pulsing or animated exposure.
+Post-processing is tiered: Low has none; Medium adds subtle bloom, low SSAO (8 samples), and ACES tone
+mapping; High adds medium bloom, medium SSAO (8), subtle vignette, and ACES; Ultra adds full bloom,
+high SSAO (16), medium vignette, and ACES. Composer MSAA is removed on Medium/High/Ultra; the canvas
+`antialias` covers the Low default framebuffer. The effects use static values, so there is no pulsing or animated exposure.
 
 Only the 1K HDRI ships. High/Ultra keep the stronger environment intensity but do not request a 2K
 file. The 2K variant remains a documented future asset, not a current feature.
@@ -149,12 +150,12 @@ angle. It must not be cropped into the game, traced, or used as a texture.
 | Phase 3.5 — Performance      | Profiling, LOD tuning, count cap, dev FPS counter      | Implemented; approved |
 
 Phase 3.1 is approved. Phases 3.2–3.5 and the character-selection extension are implemented on branch
-`animations-characters`; the independent review has not approved them yet. The target-GPU frame-rate
-goals remain unmeasured; the available SwiftShader measurements are instrumentation-only.
+`animations-characters` and approved by independent review. TASK-005 retunes the tier table for real
+hardware, adds a graphics-adapter preference, and provides a zero-dependency benchmark harness.
 
 > **Future season:** More character presets, hairstyles, outfits, faces, accessories, emotes, and NPC
-> schedules are not approved for the current character scope. Target-hardware performance
-> measurements and any further art-direction change need explicit approval.
+> schedules are not approved for the current character scope. Further art-direction changes need
+> explicit approval.
 
 ## Related sources
 

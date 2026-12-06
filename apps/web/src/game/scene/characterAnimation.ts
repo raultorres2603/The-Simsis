@@ -1,8 +1,8 @@
 import { PLAYER_SPEED } from '@the-simsis/game-config';
 import * as THREE from 'three';
 
-/** Roles shipped by the three character sources (idle, walk, run). */
-export type CharacterClipRole = 'Idle' | 'Walk' | 'Run';
+/** Roles shipped by the character and animation sources (idle, walk, run, wave). */
+export type CharacterClipRole = 'Idle' | 'Walk' | 'Run' | 'Wave';
 
 export const RUN_ANIMATION_SPEED = 4.2;
 export const RUN_HOLD_SECONDS = 0.25;
@@ -22,12 +22,14 @@ export interface CharacterAnimationSources {
   readonly idle: readonly THREE.AnimationClip[];
   readonly walk?: readonly THREE.AnimationClip[];
   readonly run?: readonly THREE.AnimationClip[];
+  readonly wave?: readonly THREE.AnimationClip[];
 }
 
 export interface PreparedCharacterClips {
   readonly Idle: THREE.AnimationClip;
   readonly Walk?: THREE.AnimationClip;
   readonly Run?: THREE.AnimationClip;
+  readonly Wave?: THREE.AnimationClip;
 }
 
 const IDLE_DECISION: CharacterClipDecision = { clip: 'Idle', runHold: 0 };
@@ -177,13 +179,16 @@ export function prepareCharacterClips(
 
   const walkSource = sources.walk ? findRoleClip(sources.walk, 'Walk') : undefined;
   const runSource = sources.run ? findRoleClip(sources.run, 'Run') : undefined;
+  const waveSource = sources.wave ? findRoleClip(sources.wave, 'Wave') : undefined;
   const walk = walkSource ? prepareCharacterClip(walkSource, 'Walk', boneNames) : null;
   const run = runSource ? prepareCharacterClip(runSource, 'Run', boneNames) : null;
+  const wave = waveSource ? prepareCharacterClip(waveSource, 'Wave', boneNames) : null;
 
   return {
     Idle: idle,
     ...(walk ? { Walk: walk } : {}),
     ...(run ? { Run: run } : {}),
+    ...(wave ? { Wave: wave } : {}),
   };
 }
 
@@ -212,4 +217,31 @@ export function getPreparedCharacterClips(
 
 export function clearPreparedCharacterClipCache(): void {
   preparedClipCache.clear();
+}
+
+export interface WavePlaybackState {
+  readonly active: boolean;
+  readonly elapsed: number;
+}
+
+/**
+ * Advances one-shot Wave playback by a clamped delta. Cancels on movement,
+ * clamps frame delta to [0, 0.05], treats non-finite/non-positive durations
+ * as finished, and becomes inactive when elapsed >= duration.
+ */
+export function advanceWavePlayback(
+  state: WavePlaybackState,
+  moving: boolean,
+  delta: number,
+  duration: number,
+): WavePlaybackState {
+  if (!state.active) return state;
+  if (moving) return { active: false, elapsed: 0 };
+  if (!Number.isFinite(duration) || duration <= 0) return { active: false, elapsed: 0 };
+
+  const clampedDelta = Math.max(0, Math.min(delta, 0.05));
+  const nextElapsed = state.elapsed + clampedDelta;
+
+  if (nextElapsed >= duration) return { active: false, elapsed: 0 };
+  return { active: true, elapsed: nextElapsed };
 }

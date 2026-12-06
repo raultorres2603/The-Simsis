@@ -1,4 +1,5 @@
 import { AVATAR_OPTION_COUNTS, CHARACTER_MODELS, ROOM_LIMITS } from '@the-simsis/game-config';
+import { EMOTE_KINDS } from '@the-simsis/game-types';
 import type {
   ChatMessage,
   ClientMessage,
@@ -53,6 +54,8 @@ export const moveMessageSchema = z.strictObject({
   position: positionSchema,
   rotation: z.number().finite(),
   moving: z.boolean(),
+  /** Additive, optional: old clients omit it, server treats it as false. */
+  running: z.boolean().optional(),
 });
 
 export const profileMessageSchema = z.strictObject({
@@ -71,12 +74,20 @@ export const pingMessageSchema = z.strictObject({
   timestamp: z.number().finite(),
 });
 
+export const emoteKindSchema = z.enum(EMOTE_KINDS);
+
+export const emoteMessageSchema = z.strictObject({
+  type: z.literal('emote'),
+  emote: emoteKindSchema,
+});
+
 export const clientMessageSchema = z.discriminatedUnion('type', [
   joinMessageSchema,
   moveMessageSchema,
   profileMessageSchema,
   chatMessageSchema,
   pingMessageSchema,
+  emoteMessageSchema,
 ]);
 
 export const playerStateSchema = z.strictObject({
@@ -123,6 +134,12 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
     playerId: z.string().min(1).max(64),
     name: displayNameSchema,
     appearance: avatarAppearanceSchema,
+  }),
+  z.strictObject({
+    type: z.literal('player-emote'),
+    playerId: z.string().min(1).max(64),
+    emote: emoteKindSchema,
+    at: z.number().int().positive(),
   }),
   z.strictObject({
     type: z.literal('chat'),

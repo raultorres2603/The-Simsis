@@ -61,14 +61,14 @@ call the API. Multiplayer is a direct WebSocket connection from the browser to t
 
 ## Trust boundaries
 
-| Boundary                 | Trust level          | What crosses it                                                      | Enforcement                                                                          |
-| ------------------------ | -------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Browser → game-server    | Untrusted            | Join identity, profile edits, claimed positions, chat text, pings.   | Zod validation, origin allowlist, 8 KiB UTF-8 cap, rate limits, collision, room cap. |
-| Browser → API            | Untrusted            | Read-only health and prototype instance requests.                    | Method check, CORS origin allowlist, no user data, no mutation.                      |
-| Worker → Durable Object  | Trusted              | Room path and upgrade request.                                       | Route grammar, origin check, socket-count guards.                                    |
-| Durable Object → browser | Server-authoritative | Authoritative roster, accepted positions, chat, errors.              | Server-generated IDs, server-stamped author, validated payloads.                     |
-| App → Supabase           | Not connected        | No runtime query path exists yet.                                    | Migration applies RLS; no client or Worker uses it today.                            |
-| Local shim → migration   | Local only           | A minimal `auth` schema so the production migration can run locally. | Shim is outside migrations and never deployed.                                       |
+| Boundary                 | Trust level          | What crosses it                                                           | Enforcement                                                                          |
+| ------------------------ | -------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Browser → game-server    | Untrusted            | Join identity, profile edits, claimed positions, chat text, emote, pings. | Zod validation, origin allowlist, 8 KiB UTF-8 cap, rate limits, collision, room cap. |
+| Browser → API            | Untrusted            | Read-only health and prototype instance requests.                         | Method check, CORS origin allowlist, no user data, no mutation.                      |
+| Worker → Durable Object  | Trusted              | Room path and upgrade request.                                            | Route grammar, origin check, socket-count guards.                                    |
+| Durable Object → browser | Server-authoritative | Authoritative roster, accepted positions, chat, errors.                   | Server-generated IDs, server-stamped author, validated payloads.                     |
+| App → Supabase           | Not connected        | No runtime query path exists yet.                                         | Migration applies RLS; no client or Worker uses it today.                            |
+| Local shim → migration   | Local only           | A minimal `auth` schema so the production migration can run locally.      | Shim is outside migrations and never deployed.                                       |
 
 The browser is never authoritative for positions, currency, inventory, ownership, rewards, or user
 IDs. The current room has no authenticated user; the server assigns a random player ID per socket and
@@ -116,18 +116,18 @@ future accounts phase, but they are not the current source of player state.
 
 The client renderer is split into a scene shell, a settings layer, and a character runtime:
 
-| Module                         | Responsibility                                                                                         |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| `GameCanvas.tsx`               | Canvas, orthographic camera, DPR, shadows, fog, effect composer, and the dev-only FPS overlay.         |
-| `settings/GraphicsConfig.ts`   | Frozen Low/Medium/High/Ultra table; no React or Three imports, so it is safe to consume at a boundary. |
-| `settings/GraphicsEffects.tsx` | Bloom, SSAO, Vignette, and ACES tone mapping driven by the tier.                                       |
-| `scene/Lighting.tsx`           | 1K HDRI, ambient/hemisphere fill, warm sun, cool fill, and tiered shadow map.                          |
-| `scene/Ground.tsx`             | 1K grass PBR set with a palette tint, procedural pavement maps, paths, and fallback.                   |
-| `scene/Characters.tsx`         | Local, NPC, and remote character integration; distance LOD; nearest-first tier cap; network cadence.   |
-| `scene/CharacterModel.tsx`     | GLB loading, fit, mixer, tinting, LOD rendering, and procedural fallback.                              |
-| `scene/characterAnimation.ts`  | Pure clip selection, rotation-only retargeting, clip role lookup, and preset cache.                    |
-| `scene/characterTint.ts`       | Deterministic mesh classification, material cloning, palette tinting, and shadow/culling setup.        |
-| `loaders/assetManifest.ts`     | Asset paths, attribution, clip roles, and the closed `characterModel` → fixed-path map.                |
+| Module                         | Responsibility                                                                                                                           |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `GameCanvas.tsx`               | Canvas, orthographic camera, DPR, shadows, fog, effect composer, and the dev-only FPS overlay.                                           |
+| `settings/GraphicsConfig.ts`   | Frozen Low/Medium/High/Ultra table; no React or Three imports, so it is safe to consume at a boundary.                                   |
+| `settings/GraphicsEffects.tsx` | Bloom, SSAO, Vignette, and ACES tone mapping driven by the tier.                                                                         |
+| `scene/Lighting.tsx`           | 1K HDRI, ambient/hemisphere fill, warm sun, cool fill, and tiered shadow map.                                                            |
+| `scene/Ground.tsx`             | 1K grass PBR set with a palette tint, procedural pavement maps, paths, and fallback.                                                     |
+| `scene/Characters.tsx`         | Local, NPC, and remote character integration; distance LOD; nearest-first tier cap; network cadence; A* path follower for click-to-move. |
+| `scene/CharacterModel.tsx`     | GLB loading, fit, mixer, tinting, LOD rendering, Wave emote one-shot, and procedural fallback.                                           |
+| `scene/characterAnimation.ts`  | Pure clip selection, rotation-only retargeting, clip role lookup, and preset cache.                                                      |
+| `scene/characterTint.ts`       | Deterministic mesh classification, material cloning, palette tinting, and shadow/culling setup.                                          |
+| `loaders/assetManifest.ts`     | Asset paths, attribution, clip roles, and the closed `characterModel` → fixed-path map.                                                  |
 
 The environment remains procedural: the café, residence, house, playground, fountain, vegetation,
 and distant scene are built from Three.js geometry with procedural PBR-style materials. Authored
@@ -138,8 +138,9 @@ The appearance contract lives in `@the-simsis/game-types`; the Zod enum and lega
 `@the-simsis/validation`; the palette, preset labels, and default live in `@the-simsis/game-config`.
 The browser and the Durable Object share those schemas. The renderer maps the closed preset union to
 `CHARACTER_MODEL_ASSETS`; it never interpolates the browser-supplied value into a URL or file path.
-The server source does not change, and no animation, LOD, tint, or graphics value enters the room
-protocol.
+The server source does not change through the emote message; the Wave emote is cosmetic and does not
+alter movement authority, LOD, tint, or graphics values. The emote is a closed enum that does not
+enter the room protocol as a URL or path.
 
 ## Shared-package rules
 
@@ -148,8 +149,9 @@ protocol.
 - **Validation belongs in `@the-simsis/validation`.** The browser and Worker use the same Zod
   schemas. Do not duplicate a message shape or a limit in a component.
 - **Gameplay constants and world rules belong in `@the-simsis/game-config`.** This includes movement,
-  room limits, palettes, character presets, world bounds, and the i18n dictionary. Graphics tier
-  values live in the browser app because they are renderer-only and never cross the Worker boundary.
+  room limits, palettes, character presets, world bounds, the i18n dictionary, and the pure
+  pathfinding module (static nav-grid + A\*, no R3F imports). Graphics tier values live in the
+  browser app because they are renderer-only and never cross the Worker boundary.
 - **Keep shared packages platform-neutral.** Do not import React, browser globals, `window`, or
   Worker-only APIs into a shared package. Workers must not pull in browser-only code.
 - **The store contract is stable.** `useGameStore` owns UI/preferences; `useRoomStore` owns room

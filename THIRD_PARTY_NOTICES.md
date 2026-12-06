@@ -6,7 +6,7 @@ modifications. The canonical machine-readable inventory is
 `apps/web/src/game/loaders/assetManifest.ts`; `scripts/verify-assets.mjs` checks that every manifest
 file exists, has the expected signature, and is referenced in this document.
 
-Last updated: 2026-12-05 for TASK-003 Phase 3.3.
+Last updated: 2026-12-06 for TASK-006.
 
 ## 3D Models
 
@@ -27,6 +27,7 @@ Last updated: 2026-12-05 for TASK-003 Phase 3.3.
 | Remy Run  | Mixamo (Adobe)            | <https://www.mixamo.com/> | Mixamo License — <https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html> | `remy-run.glb`  | User-provided `running.fbx` (male locomotion) converted to glTF 2.0 with assimp and recompressed with glTF Transform v4.5.1 without geometry or texture compression to preserve keyframes. The clip was renamed `Run`. At runtime only quaternion tracks play; root translation and scale are removed and assimp helper-node rotations are remapped to their base bones.                                                                                                                                    |
 | Kate Walk | Mixamo (Adobe)            | <https://www.mixamo.com/> | Mixamo License — <https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html> | `kate-walk.glb` | User-provided `walking.fbx` (female locomotion) converted to glTF 2.0 with assimp and recompressed with glTF Transform v4.5.1 without geometry or texture compression to preserve keyframes. The clip was renamed `Walk`. At runtime only quaternion tracks play; root translation and scale are removed and assimp helper-node rotations are remapped to their base bones.                                                                                                                                 |
 | Kate Run  | Mixamo (Adobe)            | <https://www.mixamo.com/> | Mixamo License — <https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html> | `kate-run.glb`  | User-provided `running.fbx` (female locomotion) converted to glTF 2.0 with assimp and recompressed with glTF Transform v4.5.1 without geometry or texture compression to preserve keyframes. The clip was renamed `Run`. At runtime only quaternion tracks play; root translation and scale are removed and assimp helper-node rotations are remapped to their base bones.                                                                                                                                  |
+| Wave      | Mixamo (Adobe)            | <https://www.mixamo.com/> | Mixamo License — <https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html> | `wave.glb`      | User-provided `waving.fbx` (common gesture) converted to glTF 2.0 with assimp, recompressed with glTF Transform v4.5.1 without geometry or texture compression to preserve keyframes. The clip was renamed `Wave`. Animation-only: no meshes, skins, textures, or cameras. At runtime only quaternion tracks play; root translation and scale are removed and assimp helper-node rotations are remapped to their base bones. Shared by both Remy and Kate presets.                                          |
 
 The character GLBs use `EXT_texture_webp` as a required extension and also list
 `KHR_materials_specular`/`KHR_materials_volume` as used extensions; `KHR_mesh_quantization` is allowed
@@ -56,7 +57,7 @@ files were added by TASK-003 Phase 3.1.
 Remy and Kate are user-provided Mixamo characters, and their locomotion clips come from Mixamo's
 free animation library. Mixamo (<https://www.mixamo.com>) content is used under the
 [Mixamo License](https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html) with no payment card.
-The eight shipped derivative GLBs — two characters plus idle, walk, and run for each — are listed above with their source filenames and modifications.
+The eight shipped derivative GLBs — two characters plus idle, walk, and run for each — plus the shared Wave animation are listed above with their source filenames and modifications.
 
 The CC0 **Animated Human** by Quaternius remains shipped as the `?assetProbe=1` validation asset. It
 includes Idle and Walk clips (plus Run, Jump, Punch, Death, and Working). It is not the player

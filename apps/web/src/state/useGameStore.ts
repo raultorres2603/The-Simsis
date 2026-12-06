@@ -13,10 +13,21 @@ import {
 import type { AvatarAppearance } from '@the-simsis/game-types';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { isGraphicsSetting, type GraphicsSetting } from '../game/settings/GraphicsConfig';
+import {
+  isGraphicsAdapterPreference,
+  isGraphicsSetting,
+  type GraphicsAdapterPreference,
+  type GraphicsSetting,
+} from '../game/settings/GraphicsConfig';
 
 export type PanelId =
   'missions' | 'friends' | 'shop' | 'map' | 'home' | 'avatar' | 'settings' | 'notifications';
+
+export type ControlMode = 'click' | 'keyboard';
+
+function isControlMode(value: unknown): value is ControlMode {
+  return value === 'click' || value === 'keyboard';
+}
 
 export interface ChatEntry {
   id: string;
@@ -44,12 +55,16 @@ interface GameState {
   cameraResetToken: number;
   localPosition: LocalPosition;
   graphics: GraphicsSetting;
+  graphicsAdapter: GraphicsAdapterPreference;
+  controlMode: ControlMode;
 
   openPanel: (panel: PanelId) => void;
   closePanel: () => void;
   toggleChat: () => void;
   setLocale: (locale: Locale) => void;
   setGraphics: (setting: GraphicsSetting) => void;
+  setGraphicsAdapter: (preference: GraphicsAdapterPreference) => void;
+  setControlMode: (mode: ControlMode) => void;
   setPlayerName: (name: string) => void;
   updateAppearance: (patch: Partial<AvatarAppearance>) => void;
   resetAppearance: () => void;
@@ -93,12 +108,16 @@ export const useGameStore = create<GameState>()(
       cameraResetToken: 0,
       localPosition: { x: 0.8, z: 5.4 },
       graphics: detectGraphicsSetting(),
+      graphicsAdapter: 'auto',
+      controlMode: 'click',
 
       openPanel: (panel) => set({ panel }),
       closePanel: () => set({ panel: null }),
       toggleChat: () => set((state) => ({ chatOpen: !state.chatOpen })),
       setLocale: (locale) => set({ locale }),
       setGraphics: (graphics) => set({ graphics }),
+      setGraphicsAdapter: (graphicsAdapter) => set({ graphicsAdapter }),
+      setControlMode: (controlMode) => set({ controlMode }),
       setPlayerName: (name) => set({ playerName: name.slice(0, 20) }),
       updateAppearance: (patch) =>
         set((state) => ({
@@ -151,6 +170,8 @@ export const useGameStore = create<GameState>()(
         playerName: state.playerName,
         appearance: state.appearance,
         graphics: state.graphics,
+        graphicsAdapter: state.graphicsAdapter,
+        controlMode: state.controlMode,
       }),
       merge: (persisted, current) => {
         const saved = persisted as Partial<GameState> | undefined;
@@ -163,6 +184,10 @@ export const useGameStore = create<GameState>()(
               : current.playerName,
           appearance: normalizeAppearance(saved?.appearance ?? current.appearance),
           graphics: isGraphicsSetting(saved?.graphics) ? saved.graphics : current.graphics,
+          graphicsAdapter: isGraphicsAdapterPreference(saved?.graphicsAdapter)
+            ? saved.graphicsAdapter
+            : current.graphicsAdapter,
+          controlMode: isControlMode(saved?.controlMode) ? saved.controlMode : current.controlMode,
         };
       },
     },

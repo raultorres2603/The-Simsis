@@ -4,8 +4,8 @@
 > **Owner:** qa
 > **Last reviewed:** 2026-12-05
 > **Source of truth:** `package.json`, `turbo.json`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`
-> **Related code:** `packages/game-config/src/world.test.ts`, `apps/web/src/game/scene/characterAnimation.test.ts`, `apps/web/src/game/settings/GraphicsConfig.test.ts`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`
+> **Related code:** `packages/game-config/src/world.test.ts`, `apps/web/src/game/scene/characterAnimation.test.ts`, `apps/web/src/game/settings/GraphicsConfig.test.ts`, `apps/web/src/game/settings/rendererInfo.test.ts`
 
 ## Purpose
 
@@ -22,7 +22,9 @@ passing command is evidence; a claim without a command is not.
 | Web data tests          | HUD fixtures, locale parity, 33 selectable avatar options, category coverage.                        | Vitest in `apps/web`                  |
 | Asset manifest tests    | Path uniqueness, attribution, required clips, texture fallback, character model paths.               | Vitest in `apps/web`                  |
 | Character runtime tests | Clip thresholds/hold/fallback, retarget/remap, mesh classification, material tinting, disposal.      | Vitest in `apps/web`                  |
-| Graphics config tests   | Four-tier table, frozen configs, persisted-value guard.                                              | Vitest in `apps/web`                  |
+| Graphics config tests   | Four-tier table, frozen configs, persisted-value guard, adapter mapping/guard.                       | Vitest in `apps/web`                  |
+| Renderer info tests     | Parser fallback, external store notification.                                                        | Vitest in `apps/web`                  |
+| Click-to-move tests     | Screen-to-world orthographic unprojection and distance helpers.                                      | Vitest in `apps/web`                  |
 | Type checks             | Strict TypeScript across six workspace packages.                                                     | `tsc --noEmit` per package            |
 | Production build        | Vite bundle plus `wrangler deploy --dry-run` for both Workers.                                       | Turborepo                             |
 | Formatting and lint     | Prettier and ESLint across project-owned files.                                                      | Root scripts                          |
@@ -35,22 +37,26 @@ passing command is evidence; a claim without a command is not.
 
 The 2026-12-05 run is the dated source for these counts; do not treat them as a permanent contract.
 
-| File                                                                                     | Focus                                                                           | Tests |
-| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ----- |
-| [`world.test.ts`](../../packages/game-config/src/world.test.ts)                          | Bounds, fountain/building blockers, café wall slide.                            | 3     |
-| [`gameplay.test.ts`](../../packages/game-config/src/gameplay.test.ts)                    | Time-authoritative movement, 10 Hz snapshots, catch-up cap, budget.             | 4     |
-| [`characters.test.ts`](../../packages/game-config/src/characters.test.ts)                | Preset union, default, guard, and label keys.                                   | 4     |
-| [`palette.test.ts`](../../packages/game-config/src/palette.test.ts)                      | Legacy/missing/invalid `characterModel` normalization and index clamping.       | 6     |
-| [`index.test.ts`](../../packages/validation/src/index.test.ts)                           | Valid/invalid joins, enum default, strict keys, server message validation.      | 9     |
-| [`data.test.ts`](../../apps/web/src/ui/data.test.ts)                                     | Locale parity, fixtures, friend presets, 33-option count.                       | 5     |
-| [`assetManifest.test.ts`](../../apps/web/src/game/loaders/assetManifest.test.ts)         | File list, attribution, clips, grass maps, character model paths/roles.         | 9     |
-| [`assetCache.test.ts`](../../apps/web/src/game/loaders/assetCache.test.ts)               | Per-path suspense-cache clearing, not one combined array key.                   | 2     |
-| [`characterAnimation.test.ts`](../../apps/web/src/game/scene/characterAnimation.test.ts) | Idle/Walk/Run thresholds, hold, missing-clip fallback, retarget/remap, cache.   | 14    |
-| [`characterTint.test.ts`](../../apps/web/src/game/scene/characterTint.test.ts)           | Remy/Kate mesh mapping, shared-material clones, eyes, unknown meshes, disposal. | 8     |
-| [`GraphicsConfig.test.ts`](../../apps/web/src/game/settings/GraphicsConfig.test.ts)      | Tier table, frozen configs, persisted-value guard.                              | 4     |
+| File                                                                                     | Focus                                                                                                                  | Tests |
+| ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ----- |
+| [`world.test.ts`](../../packages/game-config/src/world.test.ts)                          | Bounds, fountain/building blockers, café wall slide.                                                                   | 3     |
+| [`gameplay.test.ts`](../../packages/game-config/src/gameplay.test.ts)                    | Time-authoritative movement, 10 Hz snapshots, catch-up cap, budget, emote cooldown.                                    | 11    |
+| [`characters.test.ts`](../../packages/game-config/src/characters.test.ts)                | Preset union, default, guard, and label keys.                                                                          | 4     |
+| [`palette.test.ts`](../../packages/game-config/src/palette.test.ts)                      | Legacy/missing/invalid `characterModel` normalization and index clamping.                                              | 6     |
+| [`pathfinding.test.ts`](../../packages/game-config/src/pathfinding.test.ts)              | Grid invariants, open/collider/L-shape paths, corner cutting, unreachable targets, snap, benchmark (p95 < 5 ms).       | 15    |
+| [`index.test.ts`](../../packages/validation/src/index.test.ts)                           | Valid/invalid joins, enum default, strict keys, server message validation, emotes.                                     | 13    |
+| [`data.test.ts`](../../apps/web/src/ui/data.test.ts)                                     | Locale parity, fixtures, friend presets, 33-option count.                                                              | 5     |
+| [`assetManifest.test.ts`](../../apps/web/src/game/loaders/assetManifest.test.ts)         | File list (15), attribution, clips, grass maps, character model paths/roles, Wave entry.                               | 11    |
+| [`assetCache.test.ts`](../../apps/web/src/game/loaders/assetCache.test.ts)               | Per-path suspense-cache clearing, not one combined array key.                                                          | 2     |
+| [`clickToMove.test.ts`](../../apps/web/src/game/systems/clickToMove.test.ts)             | Screen-to-world orthographic unprojection, corner cases, and XZ squared-distance helper.                               | 9     |
+| [`characterAnimation.test.ts`](../../apps/web/src/game/scene/characterAnimation.test.ts) | Idle/Walk/Run thresholds, hold, missing-clip fallback, retarget/remap, cache, Wave preparation, `advanceWavePlayback`. | 24    |
+| [`characterTint.test.ts`](../../apps/web/src/game/scene/characterTint.test.ts)           | Remy/Kate mesh mapping, shared-material clones, eyes, unknown meshes, disposal.                                        | 8     |
+| [`useRoomStore.test.ts`](../../apps/web/src/state/useRoomStore.test.ts)                  | Latest-emote map, revision counter, stale/invalid/cleanup behavior.                                                    | 8     |
+| [`GraphicsConfig.test.ts`](../../apps/web/src/game/settings/GraphicsConfig.test.ts)      | Tier table, frozen configs, persisted-value guard, adapter mapping/guard.                                              | 14    |
+| [`rendererInfo.test.ts`](../../apps/web/src/game/settings/rendererInfo.test.ts)          | Parser fallback, external store notification.                                                                          | 11    |
 
-The totals from that run are web 42, game-config 17, and validation 9. The command output remains the
-source of truth.
+The totals from the latest run are web 92, game-config 41, and validation 13. The command output
+remains the source of truth.
 
 ## Commands
 
@@ -78,13 +84,27 @@ npx pnpm docs:check
 npx pnpm --filter @the-simsis/game-config exec vitest run src/world.test.ts
 npx pnpm --filter @the-simsis/game-config exec vitest run src/gameplay.test.ts
 npx pnpm --filter @the-simsis/game-config exec vitest run src/characters.test.ts src/palette.test.ts
+npx pnpm --filter @the-simsis/game-config exec vitest run src/pathfinding.test.ts
 npx pnpm --filter @the-simsis/validation exec vitest run src/index.test.ts
 npx pnpm --filter @the-simsis/web exec vitest run src/ui/data.test.ts
+npx pnpm --filter @the-simsis/web exec vitest run src/game/systems/clickToMove.test.ts
 npx pnpm --filter @the-simsis/web exec vitest run src/game/loaders/assetManifest.test.ts
 npx pnpm --filter @the-simsis/web exec vitest run src/game/scene/characterAnimation.test.ts
 npx pnpm --filter @the-simsis/web exec vitest run src/game/scene/characterTint.test.ts
 npx pnpm --filter @the-simsis/web exec vitest run src/game/settings/GraphicsConfig.test.ts
+npx pnpm --filter @the-simsis/web exec vitest run src/game/settings/rendererInfo.test.ts
 ```
+
+### Benchmark (TASK-005)
+
+```sh
+npx pnpm bench:fps --url http://127.0.0.1:4173/ --tier medium --dpr 2 --adapter integrated
+```
+
+The benchmark harness is local evidence, not a CI gate. It requires a browser binary and GPU access.
+Screenshots are not FPS evidence. See
+[`scripts/benchmark-fps.mjs`](../../scripts/benchmark-fps.mjs) and
+[Development](development.md).
 
 ### Assets and containers
 
@@ -135,9 +155,9 @@ Also check:
   the container smoke and by focused protocol probes recorded in review evidence.
 - No automated database/RLS test in `pnpm test`. The local migration container runs `verify.sql`;
   hosted Supabase verification is a future deployment step.
-- No automated performance benchmark or frame-rate assertion. Headless screenshots prove layout and
-  composition, not GPU performance. SwiftShader FPS values are instrumentation-only; the reference
-  GPU classes remain unmeasured.
+- No automated performance benchmark in `pnpm test` or CI. The benchmark harness
+  (`scripts/benchmark-fps.mjs`) is a local-only tool; it requires a Chromium binary and GPU access.
+  Headless screenshots prove layout and composition, not GPU performance.
 - No automated accessibility audit. Contrast, focus, live regions, and reduced motion are manual.
 - No external-link check in CI. The docs validator never uses the network; external links are audited
   manually.
@@ -145,19 +165,22 @@ Also check:
 
 ## What to add for a change
 
-| Change                       | Minimum evidence                                                                                                     |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| World rules or movement      | Update `world.test.ts` or `gameplay.test.ts`; run the shared suite.                                                  |
-| Protocol or validation       | Update `validation` tests and the message schemas; run the game-server typecheck/build and smoke.                    |
-| Room admission, chat, limits | Add or update the relevant server tests if a harness exists; otherwise run the protocol probe and record it.         |
-| HUD data, fixtures, or copy  | Update `data.test.ts`; check both locales manually; run the web test and build.                                      |
-| Avatar preset or palette     | Update `characters.test.ts`, `palette.test.ts`, and `data.test.ts`; check the selector and preview manually.         |
-| Character runtime            | Update `characterAnimation.test.ts` / `characterTint.test.ts`; check the fallback, tint, and animation in a browser. |
-| Graphics tier                | Update `GraphicsConfig.test.ts`; check each tier, persistence, and reduced motion in a browser.                      |
-| Assets or loaders            | Update `assetManifest.test.ts`; run `node scripts/verify-assets.mjs` and the web build.                              |
-| Database or RLS              | Update `verify.sql` / migration tests; reset the volume and run the migration container.                             |
-| Rendering or performance     | Record a browser profile at the target viewports; run the web typecheck/build and asset verifier.                    |
-| Documentation                | Run `npx pnpm docs:check` and `npx pnpm format:check`; verify every changed link.                                    |
+| Change                       | Minimum evidence                                                                                                       |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| World rules or movement      | Update `world.test.ts` or `gameplay.test.ts`; run the shared suite.                                                    |
+| Protocol or validation       | Update `validation` tests and the message schemas; run the game-server typecheck/build and smoke.                      |
+| Room admission, chat, limits | Add or update the relevant server tests if a harness exists; otherwise run the protocol probe and record it.           |
+| HUD data, fixtures, or copy  | Update `data.test.ts`; check both locales manually; run the web test and build.                                        |
+| Avatar preset or palette     | Update `characters.test.ts`, `palette.test.ts`, and `data.test.ts`; check the selector and preview manually.           |
+| Character runtime            | Update `characterAnimation.test.ts` / `characterTint.test.ts`; check the fallback, tint, and animation in a browser.   |
+| Graphics tier                | Update `GraphicsConfig.test.ts`; check each tier, persistence, and reduced motion in a browser.                        |
+| Adapter or renderer          | Update `GraphicsConfig.test.ts` and `rendererInfo.test.ts`; check the adapter buttons, detected renderer, and remount. |
+| Click-to-move                | Update `clickToMove.test.ts`; verify canvas click, double-click run, and WASD cancel in a browser.                     |
+| Pathfinding                  | Update `pathfinding.test.ts`; run the shared suite; verify path routing around colliders in a browser.                 |
+| Assets or loaders            | Update `assetManifest.test.ts`; run `node scripts/verify-assets.mjs` and the web build.                                |
+| Database or RLS              | Update `verify.sql` / migration tests; reset the volume and run the migration container.                               |
+| Rendering or performance     | Record a browser profile at the target viewports; run the web typecheck/build and asset verifier.                      |
+| Documentation                | Run `npx pnpm docs:check` and `npx pnpm format:check`; verify every changed link.                                      |
 
 Do not weaken a test, remove a test, or add `--passWithNoTests` to make a gate pass. If a test is
 genuinely obsolete, explain why in the task record and replace its coverage.
@@ -195,9 +218,12 @@ If a suite or script is unavailable, record the exact blocker instead of claimin
 - [`index.test.ts`](../../packages/validation/src/index.test.ts) — validation suite.
 - [`data.test.ts`](../../apps/web/src/ui/data.test.ts),
   [`assetManifest.test.ts`](../../apps/web/src/game/loaders/assetManifest.test.ts),
+  [`clickToMove.test.ts`](../../apps/web/src/game/systems/clickToMove.test.ts),
   [`characterAnimation.test.ts`](../../apps/web/src/game/scene/characterAnimation.test.ts),
-  [`characterTint.test.ts`](../../apps/web/src/game/scene/characterTint.test.ts), and
-  [`GraphicsConfig.test.ts`](../../apps/web/src/game/settings/GraphicsConfig.test.ts) — web suites.
+  [`characterTint.test.ts`](../../apps/web/src/game/scene/characterTint.test.ts),
+  [`GraphicsConfig.test.ts`](../../apps/web/src/game/settings/GraphicsConfig.test.ts), and
+  [`rendererInfo.test.ts`](../../apps/web/src/game/settings/rendererInfo.test.ts) — web suites.
+- [`benchmark-fps.mjs`](../../scripts/benchmark-fps.mjs) — zero-dependency FPS benchmark harness.
 - [`container-smoke.mjs`](../../scripts/container-smoke.mjs) and
   [`verify-assets.mjs`](../../scripts/verify-assets.mjs) — container and asset checks.
 - [TASK-001 final verification](../reviews/TASK-001/final-verification.md) — host, container, smoke,

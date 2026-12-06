@@ -66,17 +66,35 @@ travel UI, or ownership flow.
 
 ### Client messages
 
-| Type      | Fields                                  | Validation notes                                                   |
-| --------- | --------------------------------------- | ------------------------------------------------------------------ |
-| `join`    | `protocolVersion`, `name`, `appearance` | Positive integer version; name 2–20; appearance valid (see below). |
-| `move`    | `position {x,z}`, `rotation`, `moving`  | Finite coordinates in `[-1000, 1000]`; finite rotation; boolean.   |
-| `profile` | `name`, `appearance`                    | Same name and appearance schemas as join.                          |
-| `chat`    | `text`                                  | Trimmed, 1–200 characters.                                         |
-| `ping`    | `timestamp`                             | Finite number.                                                     |
+| Type      | Fields                                             | Validation notes                                                                      |
+| --------- | -------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `join`    | `protocolVersion`, `name`, `appearance`            | Positive integer version; name 2–20; appearance valid (see below).                    |
+| `move`    | `position {x,z}`, `rotation`, `moving`, `running?` | Finite coordinates in `[-1000, 1000]`; finite rotation; booleans; `running` optional. |
+| `profile` | `name`, `appearance`                               | Same name and appearance schemas as join.                                             |
+| `chat`    | `text`                                             | Trimmed, 1–200 characters.                                                            |
+| `ping`    | `timestamp`                                        | Finite number.                                                                        |
+| `emote`   | `emote`                                            | Closed enum: `'wave'`. Strict object, no extra keys.                                  |
 
 The schemas are strict objects: unknown keys fail validation. The full definitions are in
 [`packages/game-types/src/index.ts`](../../packages/game-types/src/index.ts), and the runtime schemas
 are in [`packages/validation/src/index.ts`](../../packages/validation/src/index.ts).
+
+### Move extension: optional `running` flag
+
+The `move` client message now carries an optional `running: boolean` field. The change is additive:
+old clients omit the field, and the server treats it as `false`. New clients send `running: true`
+when the player is running (double-click in click-to-move mode) or omit it for normal walks. The
+server selects the clamp speed accordingly:
+
+```
+maxSpeed = running ? RUN_SPEED : PLAYER_SPEED  // 5.8 or 3.4 units/s
+target   = clampMoveStep(current, desired, elapsed, maxSpeed)
+```
+
+`PROTOCOL_VERSION` stays at `1` because the change adds an optional field without altering message
+semantics. The `running` flag does not unlock new actions; it only relaxes the per-message distance
+budget. A malicious client that always sends `running: true` is still clamped to `5.8` units/s, which
+is the fastest speed the server will accept.
 
 ### Appearance extension
 
@@ -106,6 +124,7 @@ through `CHARACTER_MODEL_ASSETS`; it never builds an asset URL from the browser-
 | `player-left`    | `playerId`                                                              |
 | `player-moved`   | `playerId`, `position`, `rotation`, `moving`                            |
 | `player-profile` | `playerId`, `name`, `appearance`                                        |
+| `player-emote`   | `playerId`, `emote` (`'wave'`), `at` (server `Date.now()`)              |
 | `chat`           | `message` (`id`, `playerId`, `author`, `text`, `sentAt`)                |
 | `pong`           | `timestamp`                                                             |
 | `error`          | `code`, `message`                                                       |
@@ -143,10 +162,12 @@ ship together, and protocol v1 is kept because the message types and semantics d
    about 10 Hz while moving.
 2. The room consumes one move token. If the bucket is empty, it drops the message silently.
 3. The room computes `moveBudgetSeconds(lastAcceptedAt, now)`, capped at 0.5 s.
-4. It clamps the requested position to a circular distance budget around the current position at
-   3.4 units/s, then applies `moveWithCollision` for bounds, the fountain, and the four building
+4. It selects the clamp speed: `RUN_SPEED` (5.8 units/s) when the client reports `running: true`,
+   otherwise `PLAYER_SPEED` (3.4 units/s).
+5. It clamps the requested position to a circular distance budget around the current position at the
+   selected speed, then applies `moveWithCollision` for bounds, the fountain, and the four building
    rectangles.
-5. It normalizes rotation, stores the accepted player state, and broadcasts `player-moved` to every
+6. It normalizes rotation, stores the accepted player state, and broadcasts `player-moved` to every
    joined socket except the sender.
 
 The client never sends a trusted economy, ownership, or reward value. The server's accepted position
@@ -168,6 +189,17 @@ returns `true`; the broadcast is the source of truth.
 - On close, a joined socket broadcasts `player-left`; unjoined sockets receive no broadcasts.
 - The client pings every 5 seconds after the socket opens and a join succeeds. The server replies with
   `pong`; the client clamps the computed latency to `0–9999` ms.
+
+## Emote messages
+
+An `emote` client message carries the closed enum `emote: 'wave'`. The server validates the enum,
+enforces a per-socket 2000 ms cooldown (`ROOM_LIMITS.emoteCooldownMs`), stamps the author from the
+socket attachment and the timestamp from `Date.now()`, and broadcasts `player-emote` to all joined
+sockets including the sender. An emote inside the cooldown returns `{ type: 'error', code:
+'emote-rate-limited' }` without broadcasting; the socket stays open. An unjoined socket receives
+the existing `join-required` error; an invalid emote or extra key receives `invalid-message`. The
+protocol version stays at `1` — old clients ignore unknown `player-emote` types. Deploy the server
+first, then the web client.
 
 ## Reconnection
 

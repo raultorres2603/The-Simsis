@@ -1,4 +1,4 @@
-import type { AvatarAppearance } from '@the-simsis/game-types';
+import type { AvatarAppearance, CharacterEmoteTrigger } from '@the-simsis/game-types';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef, type MutableRefObject } from 'react';
 import * as THREE from 'three';
@@ -8,6 +8,7 @@ import { cloneAssetScene, computeModelFit, useAssetGLTF } from '../loaders/useAs
 import { AvatarModel, type MotionState } from './Avatar';
 import {
   CHARACTER_CROSSFADE_SECONDS,
+  advanceWavePlayback,
   availableCharacterClips,
   collectCharacterBoneNames,
   getPreparedCharacterClips,
@@ -15,6 +16,7 @@ import {
   selectCharacterClip,
   type CharacterClipDecision,
   type CharacterClipRole,
+  type WavePlaybackState,
 } from './characterAnimation';
 import {
   applyCharacterTint,
@@ -32,6 +34,7 @@ export interface CharacterModelProps {
   motion?: MutableRefObject<MotionState>;
   scale?: number;
   lod?: CharacterLod;
+  emote?: CharacterEmoteTrigger | null;
 }
 
 /** Every preset is fitted to the same world height regardless of source units. */
@@ -43,6 +46,7 @@ interface CharacterModelContentProps {
   scale: number;
   active: boolean;
   paths: CharacterModelAssets;
+  emote?: CharacterEmoteTrigger | null;
 }
 
 function CharacterModelContent({
@@ -51,6 +55,7 @@ function CharacterModelContent({
   scale,
   active,
   paths,
+  emote,
 }: CharacterModelContentProps) {
   const characterGltf = useAssetGLTF(paths.character);
   const idleGltf = useAssetGLTF(paths.idle);
@@ -93,6 +98,10 @@ function CharacterModelContent({
   const activeMotion = motion ?? idleMotion;
   const decision = useRef<CharacterClipDecision>({ clip: 'Idle', runHold: 0 });
   const currentClip = useRef<CharacterClipRole>('Idle');
+  const wavePlayback = useRef<WavePlaybackState>({ active: false, elapsed: 0 });
+  const waveActionRef = useRef<THREE.AnimationAction | null>(null);
+  const lastEmoteRevision = useRef<number>(emote?.revision ?? 0);
+  const emoteCapable = emote !== undefined;
 
   useLayoutEffect(() => {
     disposeCharacterMaterials(ownedMaterials.current);
@@ -112,11 +121,6 @@ function CharacterModelContent({
     decision.current = { clip: 'Idle', runHold: 0 };
 
     return () => {
-      // Do not uncache the root here. React StrictMode runs this cleanup and
-      // re-runs the effect with the same memoized actions; uncaching removes
-      // their bindings while the action objects survive, so the second
-      // `idle.play()` trips AnimationMixer._lendBinding. Stopping is enough,
-      // and the mixer is garbage-collected with the unmounted component.
       mixer.stopAllAction();
     };
   }, [actions, mixer]);
@@ -125,17 +129,49 @@ function CharacterModelContent({
     if (!active) return;
 
     const safeDelta = Math.min(delta, 0.05);
+    const moving = activeMotion.current.moving;
     decision.current = selectCharacterClip(activeMotion.current, decision.current, safeDelta);
-    const requested = resolveAvailableClip(decision.current.clip, available);
-    const nextAction = actions[requested];
-    const currentAction = actions[currentClip.current];
 
-    if (nextAction && nextAction !== currentAction) {
-      nextAction.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
-      if (currentAction) {
-        nextAction.crossFadeFrom(currentAction, CHARACTER_CROSSFADE_SECONDS, false);
+    // Handle Wave playback advancement
+    if (wavePlayback.current.active) {
+      const waveAction = waveActionRef.current;
+      const waveClip = waveAction?.getClip();
+      const duration = waveClip?.duration ?? 0;
+      const previous = wavePlayback.current;
+      wavePlayback.current = advanceWavePlayback(previous, moving, safeDelta, duration);
+
+      if (!wavePlayback.current.active) {
+        // Wave finished or canceled — crossfade back to locomotion
+        const locomotion = resolveAvailableClip(decision.current.clip, available);
+        const locomotionAction = actions[locomotion];
+        if (locomotionAction && waveAction) {
+          locomotionAction.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+          locomotionAction.crossFadeFrom(waveAction, CHARACTER_CROSSFADE_SECONDS, false);
+        }
+        currentClip.current = locomotion;
+        waveAction?.stop();
+        waveActionRef.current = null;
       }
-      currentClip.current = requested;
+    }
+
+    // Locomotion transitions (only when not waving)
+    if (!wavePlayback.current.active) {
+      const requested = resolveAvailableClip(decision.current.clip, available);
+      const nextAction = actions[requested];
+      const currentAction = actions[currentClip.current];
+
+      if (nextAction && nextAction !== currentAction) {
+        nextAction.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+        if (currentAction) {
+          nextAction.crossFadeFrom(currentAction, CHARACTER_CROSSFADE_SECONDS, false);
+        }
+        currentClip.current = requested;
+      }
+    }
+
+    // Movement cancels an active wave immediately
+    if (moving && wavePlayback.current.active) {
+      wavePlayback.current = { active: false, elapsed: 0 };
     }
 
     mixer.update(safeDelta);
@@ -148,8 +184,119 @@ function CharacterModelContent({
           <primitive object={scene} />
         </group>
       </group>
+      {emoteCapable ? (
+        <AssetBoundary
+          resetKey={`${paths.character}|${paths.wave}`}
+          loadingFallback={null}
+          errorFallback={null}
+        >
+          <WaveOverlay
+            paths={paths}
+            boneNames={boneNames}
+            mixer={mixer}
+            emote={emote}
+            lastRevisionRef={lastEmoteRevision}
+            waveActionRef={waveActionRef}
+            wavePlaybackRef={wavePlayback}
+            actions={actions}
+            currentClip={currentClip}
+            active={active}
+          />
+        </AssetBoundary>
+      ) : null}
     </group>
   );
+}
+
+interface WaveOverlayProps {
+  paths: CharacterModelAssets;
+  boneNames: ReadonlySet<string>;
+  mixer: THREE.AnimationMixer;
+  emote: CharacterEmoteTrigger | null;
+  lastRevisionRef: React.MutableRefObject<number>;
+  waveActionRef: React.MutableRefObject<THREE.AnimationAction | null>;
+  wavePlaybackRef: React.MutableRefObject<WavePlaybackState>;
+  actions: Partial<Record<CharacterClipRole, THREE.AnimationAction>>;
+  currentClip: React.MutableRefObject<CharacterClipRole>;
+  active: boolean;
+}
+
+/**
+ * Loads wave.glb in a nested boundary and prepares the Wave clip. Only mounts
+ * for emote-capable characters (local/remote, not NPCs). A missing or corrupt
+ * wave.glb disables only the Wave action without affecting base rendering.
+ */
+function WaveOverlay({
+  paths,
+  boneNames,
+  mixer,
+  emote,
+  lastRevisionRef,
+  waveActionRef,
+  wavePlaybackRef,
+  actions,
+  currentClip,
+  active,
+}: WaveOverlayProps) {
+  const waveGltf = useAssetGLTF(paths.wave);
+  const waveClipCacheKey = `${paths.character}|${paths.wave}`;
+
+  const waveClip = useMemo(() => {
+    const source = waveGltf.animations.find(
+      (c) => c.name.toLowerCase() === 'wave' || c.name.toLowerCase() === 'mixamo.com',
+    );
+    if (!source) return null;
+    return getPreparedCharacterClips(
+      waveClipCacheKey,
+      { idle: [source], wave: [source] },
+      boneNames,
+    ).Wave;
+  }, [waveGltf.animations, waveClipCacheKey, boneNames]);
+
+  // Create the Wave action once when the clip is ready, fully configured.
+  // Set in useLayoutEffect (after render) so the action ref is populated
+  // before the frame loop runs, without triggering setState-in-effect rules.
+  const waveActionLocal = useMemo(() => {
+    if (!waveClip) return null;
+    const action = mixer.clipAction(waveClip);
+    action.setLoop(THREE.LoopOnce, 1);
+    action.clampWhenFinished = true;
+    return action;
+  }, [waveClip, mixer]);
+
+  useLayoutEffect(() => {
+    waveActionRef.current = waveActionLocal;
+    return () => {
+      waveActionRef.current = null;
+    };
+  }, [waveActionLocal, waveActionRef]);
+
+  // Trigger wave on new revision
+  useEffect(() => {
+    if (!active || !emote) return;
+    const action = waveActionRef.current;
+    if (!action) return;
+    if (emote.revision <= lastRevisionRef.current) return;
+    lastRevisionRef.current = emote.revision;
+
+    // Start the wave one-shot
+    action.reset();
+    action.setEffectiveTimeScale(1);
+    action.setEffectiveWeight(1);
+    action.play();
+
+    // Crossfade from the current locomotion action
+    const currentAction = actions[currentClip.current];
+    if (currentAction) {
+      action.crossFadeFrom(currentAction, CHARACTER_CROSSFADE_SECONDS, false);
+    }
+
+    wavePlaybackRef.current = { active: true, elapsed: 0 };
+    // waveActionRef is a stable ref — read for the action, not a dep trigger
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [emote, active, actions, currentClip, lastRevisionRef, wavePlaybackRef, waveActionLocal]);
+
+  return null;
 }
 
 function CharacterSilhouette({
@@ -196,6 +343,7 @@ export function CharacterModel({
   motion,
   scale = 1,
   lod = 'full',
+  emote,
 }: CharacterModelProps) {
   const paths = CHARACTER_MODEL_ASSETS[appearance.characterModel];
   const resetKey = `${paths.character}|${paths.idle}|${paths.walk}|${paths.run}`;
@@ -214,6 +362,7 @@ export function CharacterModel({
             scale={scale}
             active={lod === 'full'}
             paths={paths}
+            emote={emote}
           />
         </AssetBoundary>
       </group>

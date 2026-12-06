@@ -9,10 +9,14 @@ guest WebSocket rooms, chat, and a Spanish-first HUD.
   vegetation, benches, and paths.
 - Play as Remy or Kate, choose five color groups, and edit your display name.
 - Meet five NPCs and other guests in the `plaza:001` room; chat in Spanish or English.
-- Choose Low, Medium, High, or Ultra graphics in Settings; the tier persists on the device.
+- Choose Low, Medium, High, or Ultra graphics in Settings; the tier persists on the device. Choose
+  an adapter preference (Auto, Dedicated GPU, Integrated GPU); the 3D view restarts with the new
+  `powerPreference` hint.
 
 TASK-003 Phase 3.1 is approved. The character-selection extension and Phases 3.2–3.5 are
-implemented and approved by independent review.
+implemented and approved by independent review. TASK-005 performance optimization is implemented:
+the tier table is retuned for real hardware, and a graphics-adapter preference, renderer detection,
+and benchmark harness are added.
 
 ## Documentation
 

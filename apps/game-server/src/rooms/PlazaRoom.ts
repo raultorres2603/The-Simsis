@@ -1,6 +1,9 @@
 import {
   PLAYER_START,
+  PLAYER_SPEED,
   ROOM_LIMITS,
+  RUN_SPEED,
+  canSendEmote,
   clampMoveStep,
   moveBudgetSeconds,
   moveWithCollision,
@@ -17,6 +20,7 @@ interface SocketAttachment {
   player: PlayerState | null;
   lastMoveAt: number;
   lastChatAt: number;
+  lastEmoteAt: number;
   moveTokens: number;
   moveTokensUpdatedAt: number;
 }
@@ -52,6 +56,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
       player: null,
       lastMoveAt: 0,
       lastChatAt: 0,
+      lastEmoteAt: 0,
       moveTokens: ROOM_LIMITS.maxMoveMessagesPerSecond,
       moveTokensUpdatedAt: 0,
     };
@@ -128,6 +133,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
 
         attachment.player = player;
         attachment.lastMoveAt = Date.now();
+        attachment.lastEmoteAt = 0;
         attachment.moveTokens = ROOM_LIMITS.maxMoveMessagesPerSecond;
         attachment.moveTokensUpdatedAt = attachment.lastMoveAt;
         ws.serializeAttachment(attachment);
@@ -154,9 +160,11 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
           return;
         }
 
+        const running = parsed.running === true;
+        const maxSpeed = running ? RUN_SPEED : PLAYER_SPEED;
         const current = attachment.player.position;
         const elapsed = moveBudgetSeconds(attachment.lastMoveAt, now);
-        const target = clampMoveStep(current, parsed.position, elapsed);
+        const target = clampMoveStep(current, parsed.position, elapsed, maxSpeed);
         const next = moveWithCollision(current, target.x - current.x, target.z - current.z);
 
         attachment.player = {
@@ -222,6 +230,26 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
         return;
       }
 
+      case 'emote': {
+        if (!attachment.player) return;
+        const now = Date.now();
+
+        if (!canSendEmote(attachment.lastEmoteAt, now)) {
+          this.sendError(ws, 'emote-rate-limited', 'Please wait before waving again');
+          return;
+        }
+
+        attachment.lastEmoteAt = now;
+        ws.serializeAttachment(attachment);
+        this.broadcast({
+          type: 'player-emote',
+          playerId: attachment.player.id,
+          emote: parsed.emote,
+          at: now,
+        });
+        return;
+      }
+
       case 'ping': {
         this.send(ws, { type: 'pong', timestamp: parsed.timestamp });
         return;
@@ -252,7 +280,13 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
   private readAttachment(ws: WebSocket): SocketAttachment | null {
     const value = ws.deserializeAttachment();
     if (!value || typeof value !== 'object') return null;
-    return value as SocketAttachment;
+    const attachment = value as SocketAttachment;
+    // Normalize fields that may be missing from attachments created before
+    // this deploy (e.g. lastEmoteAt added by TASK-006).
+    if (!Number.isFinite(attachment.lastEmoteAt)) {
+      attachment.lastEmoteAt = 0;
+    }
+    return attachment;
   }
 
   private players(): PlayerState[] {

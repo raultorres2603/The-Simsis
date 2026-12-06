@@ -19,7 +19,8 @@
     "docs:check": "node scripts/check-docs.mjs",
     "check": "pnpm format:check && pnpm docs:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "deploy:api": "pnpm --filter @the-simsis/api deploy",
-    "deploy:game-server": "pnpm --filter @the-simsis/game-server deploy"
+    "deploy:game-server": "pnpm --filter @the-simsis/game-server deploy",
+    "bench:fps": "node scripts/benchmark-fps.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

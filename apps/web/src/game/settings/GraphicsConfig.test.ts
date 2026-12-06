@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
+  GRAPHICS_ADAPTER_PREFERENCES,
   GRAPHICS_SETTINGS,
+  getAdapterPowerPreference,
   getGraphicsConfig,
+  isGraphicsAdapterPreference,
   isGraphicsSetting,
+  type GraphicsAdapterPreference,
   type GraphicsConfig,
   type GraphicsSetting,
 } from './GraphicsConfig';
 
-/** Expected table copied from spec §4.4.1; keep it independent of production code. */
+/** Expected table from TASK-005 §4.1; keep it independent of production code. */
 const EXPECTED: Record<GraphicsSetting, GraphicsConfig> = {
   low: {
     shadowMapSize: 512,
@@ -27,6 +31,7 @@ const EXPECTED: Record<GraphicsSetting, GraphicsConfig> = {
     characterCountCap: 5,
     dprCap: 1.0,
     anisotropy: 1,
+    composerMultisampling: 4,
     postProcessing: false,
     targetFps: 30,
   },
@@ -44,10 +49,11 @@ const EXPECTED: Record<GraphicsSetting, GraphicsConfig> = {
     shadowCastingPointLights: 0,
     fogFar: 100,
     lodDistances: [15, 30],
-    characterLodDistances: [20, 35],
+    characterLodDistances: [16, 30],
     characterCountCap: 10,
-    dprCap: 1.5,
-    anisotropy: 4,
+    dprCap: 1.25,
+    anisotropy: 2,
+    composerMultisampling: 0,
     postProcessing: true,
     targetFps: 30,
   },
@@ -65,16 +71,17 @@ const EXPECTED: Record<GraphicsSetting, GraphicsConfig> = {
     shadowCastingPointLights: 0,
     fogFar: 115,
     lodDistances: [20, 40],
-    characterLodDistances: [20, 35],
+    characterLodDistances: [18, 32],
     characterCountCap: 15,
-    dprCap: 1.75,
-    anisotropy: 8,
+    dprCap: 1.5,
+    anisotropy: 4,
+    composerMultisampling: 0,
     postProcessing: true,
     targetFps: 60,
   },
   ultra: {
-    shadowMapSize: 4096,
-    shadowType: 'pcss',
+    shadowMapSize: 2048,
+    shadowType: 'pcf',
     textureScale: 1.0,
     hdrEnabled: true,
     hdrResolution: '2k',
@@ -82,14 +89,15 @@ const EXPECTED: Record<GraphicsSetting, GraphicsConfig> = {
     bloom: 'full',
     vignette: 'medium',
     pointLights: true,
-    maxPointLights: 6,
-    shadowCastingPointLights: 2,
+    maxPointLights: 4,
+    shadowCastingPointLights: 0,
     fogFar: 130,
     lodDistances: [25, 50],
-    characterLodDistances: [25, 45],
+    characterLodDistances: [22, 40],
     characterCountCap: 20,
-    dprCap: 1.75,
-    anisotropy: 16,
+    dprCap: 1.5,
+    anisotropy: 8,
+    composerMultisampling: 0,
     postProcessing: true,
     targetFps: 60,
   },
@@ -100,7 +108,7 @@ describe('graphics config', () => {
     expect(GRAPHICS_SETTINGS).toEqual(['low', 'medium', 'high', 'ultra']);
   });
 
-  it('matches the spec table for every tier', () => {
+  it('matches the TASK-005 spec table for every tier', () => {
     for (const setting of GRAPHICS_SETTINGS) {
       expect(getGraphicsConfig(setting)).toEqual(EXPECTED[setting]);
     }
@@ -123,5 +131,65 @@ describe('graphics config', () => {
     expect(isGraphicsSetting(undefined)).toBe(false);
     expect(isGraphicsSetting(null)).toBe(false);
     expect(isGraphicsSetting(2)).toBe(false);
+  });
+
+  it('uses the TASK-005 DPR caps 1.0 / 1.25 / 1.5 / 1.5', () => {
+    expect(getGraphicsConfig('low').dprCap).toBe(1.0);
+    expect(getGraphicsConfig('medium').dprCap).toBe(1.25);
+    expect(getGraphicsConfig('high').dprCap).toBe(1.5);
+    expect(getGraphicsConfig('ultra').dprCap).toBe(1.5);
+  });
+
+  it('removes composer MSAA on Medium/High/Ultra (canvas antialias covers Low)', () => {
+    expect(getGraphicsConfig('low').composerMultisampling).toBe(4);
+    expect(getGraphicsConfig('medium').composerMultisampling).toBe(0);
+    expect(getGraphicsConfig('high').composerMultisampling).toBe(0);
+    expect(getGraphicsConfig('ultra').composerMultisampling).toBe(0);
+  });
+
+  it('disables point-light shadow casters on every tier', () => {
+    for (const setting of GRAPHICS_SETTINGS) {
+      expect(getGraphicsConfig(setting).shadowCastingPointLights).toBe(0);
+    }
+  });
+
+  it('uses pcf shadows on Ultra (pcss removed)', () => {
+    expect(getGraphicsConfig('ultra').shadowType).toBe('pcf');
+    expect(getGraphicsConfig('ultra').shadowMapSize).toBe(2048);
+  });
+});
+
+describe('graphics adapter preference', () => {
+  it('exposes the three adapter values in order', () => {
+    expect(GRAPHICS_ADAPTER_PREFERENCES).toEqual(['auto', 'discrete', 'integrated']);
+  });
+
+  it('validates accepted adapter values', () => {
+    for (const pref of GRAPHICS_ADAPTER_PREFERENCES) {
+      expect(isGraphicsAdapterPreference(pref)).toBe(true);
+    }
+  });
+
+  it('rejects invalid adapter values', () => {
+    expect(isGraphicsAdapterPreference('turbo')).toBe(false);
+    expect(isGraphicsAdapterPreference('')).toBe(false);
+    expect(isGraphicsAdapterPreference(undefined)).toBe(false);
+    expect(isGraphicsAdapterPreference(null)).toBe(false);
+    expect(isGraphicsAdapterPreference(42)).toBe(false);
+    expect(isGraphicsAdapterPreference({})).toBe(false);
+  });
+
+  it('maps auto and discrete to high-performance', () => {
+    expect(getAdapterPowerPreference('auto')).toBe('high-performance');
+    expect(getAdapterPowerPreference('discrete')).toBe('high-performance');
+  });
+
+  it('maps integrated to low-power', () => {
+    expect(getAdapterPowerPreference('integrated')).toBe('low-power');
+  });
+
+  it('accepts only the declared adapter types', () => {
+    const typed: GraphicsAdapterPreference = 'auto';
+    expect(getAdapterPowerPreference(typed)).toBe('high-performance');
   });
 });

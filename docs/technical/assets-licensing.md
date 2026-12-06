@@ -33,7 +33,7 @@ and approved by independent review (2026-12-05).
 
 ## Current inventory
 
-The shipped set is 14 files totalling 10.35 MiB under `apps/web/public/assets/`. The verifier's
+The shipped set is 15 files totalling 10.46 MiB under `apps/web/public/assets/`. The verifier's
 2026-12-05 run is the source for the sizes and hashes below.
 
 ### CC0 assets
@@ -67,7 +67,7 @@ optimized GLBs below ship.
 | Kate Walk | `animations/female-locomotion/walking.fbx` | `models/animations/kate-walk.glb` | 69,608 B    | `ebd7e43554530733bd94d8779dee03781b499782a86b4b4ceee62fa4cc4b3616` |
 | Kate Run  | `animations/female-locomotion/running.fbx` | `models/animations/kate-run.glb`  | 61,680 B    | `26b58e772078811afa22ca3420a1d0deee1822dad31e009fc514afa0b66d7e01` |
 
-All eight character/animation GLBs are glTF 2.0. The character files require `EXT_texture_webp` and use
+All nine character/animation GLBs are glTF 2.0. The character files require `EXT_texture_webp` and use
 `KHR_materials_specular` / `KHR_materials_volume`; they do not require Draco or Meshopt. The gait and
 idle files contain one named clip each (`Idle`, `Walk`, or `Run`).
 
@@ -203,7 +203,7 @@ asset change. Wiring it into the gate is a known follow-up, not a current guaran
   ceiling is not the current enforced limit.
 - Only the 1K HDRI and the 1K grass PBR set ship. The 2K HDRI would consume most of the remaining
   budget; it is not included, so High/Ultra use the 1K map with a higher environment intensity.
-- The eight character/animation GLBs total about 5.83 MiB (6.11 MB); the CC0 bench, humanoid, grass,
+- The nine character/animation GLBs total about 5.94 MiB; the CC0 bench, humanoid, grass,
   and HDRI account for the rest.
 - Prefer compressed GLB, 1K textures for the working set, and lazy loading. Do not ship an asset just
   because it is free.
@@ -244,7 +244,7 @@ Evidence:
 - [Phase 3.2 evidence](../reviews/TASK-003/phase-3.2-evidence.md)
 - [Phase 3.1 review](../reviews/TASK-003/phase-3.1-review.md)
 
-The 2026-12-05 verifier run reported 14 files and 10.35 MiB total, with all checks passing. The
+The latest verifier run reported 15 files and 10.46 MiB total, with all checks passing. The
 Phase 3.1 review approved the pipeline and recorded follow-ups for cache disposal, phase-aware
 budgets, and provenance notes; the later phases addressed the character intake and left the
 verifier-not-in-`pnpm check` follow-up open.

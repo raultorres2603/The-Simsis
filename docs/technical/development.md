@@ -147,8 +147,41 @@ http://localhost:5173/?debugFps=1
 ```
 
 The overlay is behind `import.meta.env.DEV` and is compiled out of production. TASK-003 Phases
-3.2–3.5 and the character extension are implemented and approved by independent review (2026-12-05). Neither dev
-flag is part of the production experience.
+3.2–3.5 and the character extension are implemented and approved by independent review (2026-12-05).
+TASK-005 performance optimization is implemented and adds a benchmark harness. Neither dev flag is
+part of the production experience.
+
+### Benchmark harness (TASK-005)
+
+`scripts/benchmark-fps.mjs` is a zero-dependency Node 24+ script that launches a local Chromium/Chrome
+through the DevTools Protocol and records FPS, frame-time percentiles, the actual renderer, and the
+canvas backing for a given tier/adapter/DPR combination.
+
+```sh
+# Build and serve the production app
+npx pnpm --filter @the-simsis/web build
+npx pnpm --filter @the-simsis/web exec vite preview --host 127.0.0.1 --port 4173
+
+# Run the benchmark
+npx pnpm bench:fps --url http://127.0.0.1:4173/ --tier medium --dpr 2 --adapter integrated \
+  --out docs/reviews/TASK-005/bench-intel.json
+```
+
+Chromium discovery order: `CHROMIUM_BIN` environment variable, then `chromium`, `chromium-browser`,
+`google-chrome`, `google-chrome-stable` on PATH, then the Playwright Chromium cache. The script
+exits with a clear message if no browser is found.
+
+For the discrete GPU on Linux with PRIME offload:
+
+```sh
+__NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia \
+  npx pnpm bench:fps --url http://127.0.0.1:4173/ --tier high --dpr 2 --adapter discrete \
+  --out docs/reviews/TASK-005/bench-nvidia.json
+```
+
+The benchmark is local evidence, not a CI gate. It requires a browser binary and GPU access that the
+container image does not provide. Extra Chrome flags can be passed through `CHROME_FLAGS` or
+`--chrome-arg=`. The script inherits `process.env` so PRIME offload variables work.
 
 ## Documentation commands
 

@@ -1,9 +1,14 @@
+import { useThree } from '@react-three/fiber';
 import { Canvas } from '@react-three/fiber';
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef } from 'react';
+import * as THREE from 'three';
 import { useGameStore } from '../state/useGameStore';
 import { PlazaScene } from './scene/PlazaScene';
-import { getGraphicsConfig } from './settings/GraphicsConfig';
+import { getAdapterPowerPreference, getGraphicsConfig } from './settings/GraphicsConfig';
 import { GraphicsEffects } from './settings/GraphicsEffects';
+import { parseRendererLabel, publishRendererLabel } from './settings/rendererInfo';
+import { localPlayerRuntime } from './systems/localPlayer';
+import { screenToWorld } from './systems/clickToMove';
 
 const SKY_COLOR = '#cfe6f3';
 const FOG_NEAR = 55;
@@ -17,27 +22,147 @@ const DebugFpsCounter = import.meta.env.DEV
 const DebugFpsOverlay = import.meta.env.DEV
   ? lazy(() => import('./dev/FpsCounter').then((module) => ({ default: module.FpsOverlay })))
   : null;
+const DebugPathOverlayComponent = import.meta.env.DEV
+  ? lazy(() =>
+      import('./scene/DebugPathOverlay').then((module) => ({
+        default: module.DebugPathOverlay,
+      })),
+    )
+  : null;
 
 function isDebugFpsRequested(): boolean {
   return import.meta.env.DEV && new URLSearchParams(window.location.search).get('debugFps') === '1';
 }
 
+function isDebugPathRequested(): boolean {
+  return (
+    import.meta.env.DEV && new URLSearchParams(window.location.search).get('debugPath') === '1'
+  );
+}
+
+/**
+ * Reads the live WebGL context once per Canvas mount and publishes the
+ * renderer label to the external store. Runs inside the R3F Canvas subtree.
+ * Returns null — no DOM, no React state, no per-frame work.
+ */
+function RendererInfoProbe() {
+  const gl = useThree((state) => state.gl);
+
+  useEffect(() => {
+    try {
+      const label = parseRendererLabel(gl.getContext());
+      publishRendererLabel(label);
+    } catch {
+      publishRendererLabel(null);
+    }
+  }, [gl]);
+
+  return null;
+}
+
+const DOUBLE_CLICK_WINDOW_MS = 300;
+
+/**
+ * Click-to-move handler. Subscribes to the store, reads the live camera from
+ * the R3F subtree, and writes the target/running flag directly to the mutable
+ * `localPlayerRuntime` (no React re-renders per frame).
+ */
+function ClickToMoveInput() {
+  const camera = useThree((state) => state.camera);
+  const gl = useThree((state) => state.gl);
+  const lastClickAt = useRef<number>(0);
+
+  const resolveWorldTarget = useCallback(
+    (event: MouseEvent): { x: number; z: number } | null => {
+      if (!(camera instanceof THREE.OrthographicCamera)) return null;
+      const canvas = gl.domElement;
+      const rect = canvas.getBoundingClientRect();
+      const screenX = event.clientX - rect.left;
+      const screenY = event.clientY - rect.top;
+      return screenToWorld(screenX, screenY, camera, canvas);
+    },
+    [camera, gl],
+  );
+
+  const handleClick = useCallback(
+    (event: MouseEvent) => {
+      if (useGameStore.getState().controlMode !== 'click') return;
+      if (useGameStore.getState().panel !== null) return;
+
+      const world = resolveWorldTarget(event);
+      if (!world) return;
+
+      const now = event.timeStamp;
+      const previousClick = lastClickAt.current;
+      lastClickAt.current = now;
+
+      if (localPlayerRuntime.running) {
+        // A single click while already running cancels the run.
+        localPlayerRuntime.running = false;
+      } else if (previousClick > 0 && now - previousClick <= DOUBLE_CLICK_WINDOW_MS) {
+        // Double-click detected: run to the new target.
+        localPlayerRuntime.running = true;
+        lastClickAt.current = 0;
+      } else {
+        localPlayerRuntime.running = false;
+      }
+
+      localPlayerRuntime.clickTarget = world;
+    },
+    [resolveWorldTarget],
+  );
+
+  const handleDoubleClick = useCallback(
+    (event: MouseEvent) => {
+      if (useGameStore.getState().controlMode !== 'click') return;
+      if (useGameStore.getState().panel !== null) return;
+
+      const world = resolveWorldTarget(event);
+      if (!world) return;
+
+      // Browsers fire two `click` events followed by `dblclick`. Reset the
+      // timer so the next single click does not get misclassified.
+      lastClickAt.current = 0;
+      localPlayerRuntime.running = true;
+      localPlayerRuntime.clickTarget = world;
+    },
+    [resolveWorldTarget],
+  );
+
+  useEffect(() => {
+    const canvas = gl.domElement;
+    canvas.addEventListener('click', handleClick);
+    canvas.addEventListener('dblclick', handleDoubleClick);
+    return () => {
+      canvas.removeEventListener('click', handleClick);
+      canvas.removeEventListener('dblclick', handleDoubleClick);
+    };
+  }, [gl, handleClick, handleDoubleClick]);
+
+  return null;
+}
+
 export function GameCanvas() {
   const graphics = useGameStore((state) => state.graphics);
+  const graphicsAdapter = useGameStore((state) => state.graphicsAdapter);
+  const controlMode = useGameStore((state) => state.controlMode);
   const config = getGraphicsConfig(graphics);
   const debugFps = isDebugFpsRequested();
+  const debugPath = isDebugPathRequested();
+  const powerPreference = getAdapterPowerPreference(graphicsAdapter);
 
   return (
     <>
       <Canvas
-        className="scene-canvas"
+        key={`scene-${graphicsAdapter}`}
+        className={`scene-canvas${controlMode === 'click' ? ' scene-canvas--click' : ''}`}
         orthographic
         camera={{ position: [23, 27, 23], zoom: 48, near: 0.1, far: 200 }}
         // Three r186+ removed PCFSoftShadowMap. "percentage" maps to the
         // supported PCFShadowMap while "basic" keeps the hard tier distinct.
         shadows={config.shadowType === 'hard' ? 'basic' : 'percentage'}
         dpr={[1, config.dprCap]}
-        gl={{ antialias: true, powerPreference: 'high-performance' }}
+        gl={{ antialias: true, powerPreference }}
       >
         <color attach="background" args={[SKY_COLOR]} />
         <fog attach="fog" args={[SKY_COLOR, FOG_NEAR, config.fogFar]} />
@@ -45,6 +170,13 @@ export function GameCanvas() {
           <PlazaScene />
         </Suspense>
         <GraphicsEffects />
+        <RendererInfoProbe />
+        <ClickToMoveInput />
+        {debugPath && DebugPathOverlayComponent ? (
+          <Suspense fallback={null}>
+            <DebugPathOverlayComponent />
+          </Suspense>
+        ) : null}
         {debugFps && DebugFpsCounter ? (
           <Suspense fallback={null}>
             <DebugFpsCounter />

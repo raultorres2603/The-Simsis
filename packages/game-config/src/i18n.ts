@@ -136,6 +136,10 @@ const es = {
   'settings.title': 'Ajustes',
   'settings.language': 'Idioma',
   'settings.controls': 'Controles',
+  'settings.controls.mode': 'Modo de control',
+  'settings.controls.click': 'Clic',
+  'settings.controls.keyboard': 'Teclado',
+  'settings.controls.hint': 'Clic para moverte · Doble clic para correr',
   'settings.controls.move': 'WASD o flechas: moverte',
   'settings.controls.zoom': 'Rueda del ratón: zoom',
   'settings.controls.chat': 'Enter: enviar mensaje',
@@ -148,6 +152,16 @@ const es = {
   'settings.graphics.ultra': 'Ultra',
   'settings.graphics.description': 'Ajusta la calidad visual según tu dispositivo',
   'settings.graphics.applied': 'Configuración aplicada',
+  'settings.graphics.adapter': 'Adaptador gráfico',
+  'settings.graphics.adapter.auto': 'Automático',
+  'settings.graphics.adapter.discrete': 'GPU dedicada',
+  'settings.graphics.adapter.integrated': 'GPU integrada',
+  'settings.graphics.adapter.description':
+    'Solicita la GPU de alto rendimiento. El navegador o el sistema operativo pueden ignorar esta preferencia.',
+  'settings.graphics.adapter.detected': 'Detectado: {renderer}',
+  'settings.graphics.adapter.unknown': 'Renderizador no disponible',
+  'settings.graphics.adapter.note':
+    'Cambiar el adaptador reinicia la vista 3D, no la sala ni el chat.',
   'settings.connection': 'Conexión',
   'settings.about': 'The Simsis · prototipo 0.1',
   'settings.legal': 'Proyecto independiente. No afiliado a Electronic Arts ni a The Sims.',
@@ -161,6 +175,9 @@ const es = {
   'notifications.mission.body': 'Hay tres retos esperándote en el panel de misiones.',
   'toast.saved': 'Cambios guardados',
   'toast.invite': 'Invitación enviada a {name}',
+  'emote.wave': 'Saludar',
+  'emote.wave.cooldown': 'Espera un momento para volver a saludar.',
+  'emote.wave.unavailable': 'Conéctate a la plaza para saludar.',
 } as const;
 
 export type MessageKey = keyof typeof es;
@@ -303,6 +320,10 @@ const en: Record<MessageKey, string> = {
   'settings.title': 'Settings',
   'settings.language': 'Language',
   'settings.controls': 'Controls',
+  'settings.controls.mode': 'Control mode',
+  'settings.controls.click': 'Click',
+  'settings.controls.keyboard': 'Keyboard',
+  'settings.controls.hint': 'Click to move · Double-click to run',
   'settings.controls.move': 'WASD or arrows: move',
   'settings.controls.zoom': 'Mouse wheel: zoom',
   'settings.controls.chat': 'Enter: send message',
@@ -315,6 +336,16 @@ const en: Record<MessageKey, string> = {
   'settings.graphics.ultra': 'Ultra',
   'settings.graphics.description': 'Adjust visual quality for your device',
   'settings.graphics.applied': 'Settings applied',
+  'settings.graphics.adapter': 'Graphics adapter',
+  'settings.graphics.adapter.auto': 'Auto',
+  'settings.graphics.adapter.discrete': 'Dedicated GPU',
+  'settings.graphics.adapter.integrated': 'Integrated GPU',
+  'settings.graphics.adapter.description':
+    'Requests the high-performance GPU. The browser or operating system may ignore this preference.',
+  'settings.graphics.adapter.detected': 'Detected: {renderer}',
+  'settings.graphics.adapter.unknown': 'Renderer unavailable',
+  'settings.graphics.adapter.note':
+    'Changing the adapter restarts the 3D view, not the room or chat.',
   'settings.connection': 'Connection',
   'settings.about': 'The Simsis · prototype 0.1',
   'settings.legal': 'Independent project. Not affiliated with Electronic Arts or The Sims.',
@@ -328,6 +359,9 @@ const en: Record<MessageKey, string> = {
   'notifications.mission.body': 'Three challenges are waiting in the missions panel.',
   'toast.saved': 'Changes saved',
   'toast.invite': 'Invite sent to {name}',
+  'emote.wave': 'Wave',
+  'emote.wave.cooldown': 'Wait a moment before waving again.',
+  'emote.wave.unavailable': 'Join the plaza to wave.',
 };
 
 export type Locale = 'es' | 'en';

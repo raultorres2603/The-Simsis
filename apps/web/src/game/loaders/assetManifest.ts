@@ -24,7 +24,7 @@ export interface AssetAttribution {
   readonly modifications: string;
 }
 
-export type CharacterClipRole = 'Idle' | 'Walk' | 'Run';
+export type CharacterClipRole = 'Idle' | 'Walk' | 'Run' | 'Wave';
 
 export interface ModelAsset extends AssetAttribution {
   readonly kind: 'model';
@@ -195,6 +195,22 @@ const KATE_RUN: ModelAsset = {
   clipRole: 'Run',
 };
 
+const WAVE: ModelAsset = {
+  id: 'mixamo-wave',
+  kind: 'model',
+  title: 'Wave',
+  author: 'Mixamo (Adobe)',
+  sourceUrl: MIXAMO_SOURCE,
+  license: MIXAMO_LICENSE,
+  licenseUrl: MIXAMO_LICENSE_URL,
+  modifications:
+    'Converted from the user-provided waving.fbx to glTF 2.0 with assimp, recompressed with glTF Transform without geometry or texture compression to preserve keyframes, and renamed Wave. Animation-only: no meshes, skins, textures, or cameras. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones. Shared by both Remy and Kate presets.',
+  path: '/assets/models/animations/wave.glb',
+  clips: ['Wave'],
+  requiredClips: ['Wave'],
+  clipRole: 'Wave',
+};
+
 const BENCH: ModelAsset = {
   id: 'quaternius-bench',
   kind: 'model',
@@ -251,6 +267,7 @@ export const ASSET_ENTRIES = {
   remyRun: REMY_RUN,
   kateWalk: KATE_WALK,
   kateRun: KATE_RUN,
+  wave: WAVE,
   bench: BENCH,
   grass: GRASS,
   environment: LATE_AFTERNOON_HDRI,
@@ -267,6 +284,7 @@ export const ALL_ASSET_ENTRIES: readonly AssetEntry[] = [
   REMY_RUN,
   KATE_WALK,
   KATE_RUN,
+  WAVE,
   BENCH,
   GRASS,
   LATE_AFTERNOON_HDRI,
@@ -285,6 +303,7 @@ export const ASSET_MANIFEST = {
     remyRun: REMY_RUN,
     kateWalk: KATE_WALK,
     kateRun: KATE_RUN,
+    wave: WAVE,
   },
   props: { bench: BENCH },
   textures: { grass: GRASS },
@@ -302,6 +321,7 @@ export const ASSET_PATHS = {
   remyRun: REMY_RUN.path,
   kateWalk: KATE_WALK.path,
   kateRun: KATE_RUN.path,
+  wave: WAVE.path,
   bench: BENCH.path,
   grass: GRASS_1K,
   environment1k: LATE_AFTERNOON_HDRI.path,
@@ -312,13 +332,14 @@ export interface CharacterModelAssets {
   readonly idle: string;
   readonly walk: string;
   readonly run: string;
+  readonly wave: string;
 }
 
 /**
  * Maps the closed appearance preset to its fixed ship paths. Runtime code
  * indexes this object; it never interpolates the user-supplied value into a URL.
  * The character GLB's embedded clip is a seated pose, so idle always comes from
- * the separate animation file.
+ * the separate animation file. Both presets share the same wave.glb.
  */
 export const CHARACTER_MODEL_ASSETS: Record<CharacterModel, CharacterModelAssets> = {
   remy: {
@@ -326,12 +347,14 @@ export const CHARACTER_MODEL_ASSETS: Record<CharacterModel, CharacterModelAssets
     idle: REMY_IDLE.path,
     walk: REMY_WALK.path,
     run: REMY_RUN.path,
+    wave: WAVE.path,
   },
   kate: {
     character: KATE.path,
     idle: KATE_IDLE.path,
     walk: KATE_WALK.path,
     run: KATE_RUN.path,
+    wave: WAVE.path,
   },
 };
 

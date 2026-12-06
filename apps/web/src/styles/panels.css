@@ -802,6 +802,10 @@
   line-height: 1.45;
 }
 
+.settings-hint--renderer {
+  overflow-wrap: anywhere;
+}
+
 /* Notifications */
 .notification-list {
   display: flex;

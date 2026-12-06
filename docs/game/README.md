@@ -64,17 +64,17 @@ and the [zero-cost ADR](../adr/ADR-0001-zero-cost-stack.md).
 
 ## In this build
 
-| Area         | What you can actually do                                                                                                                                                     |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Neighborhood | Walk a bounded plaza with a PBR-dressed fountain, café, residence, house, playground, vegetation, paths, benches, and a distant skyline.                                     |
-| Avatar       | Choose Remy or Kate and five color groups (33 selectable options), change your display name, and see the rigged 3D character.                                                |
-| Neighbors    | Meet five standing NPCs; three have emoji bubbles. Laura, Marta, and Sofía use Kate; Carlos and Diego use Remy. See other guests in the same room.                           |
-| Movement     | Move with WASD or the arrow keys; the camera follows and zooms with the wheel or the on-screen controls.                                                                     |
-| Rooms        | Join the guest WebSocket room `plaza:001`; up to ten players can share it; chat broadcasts to the room.                                                                      |
-| Chat         | Send up to 200 characters with a 750 ms cooldown; a local demo transcript appears when the room is offline.                                                                  |
-| HUD          | Use the top bar, left navigation, chat dock, three-card bottom dock, zoom stack, toast, and eight panels.                                                                    |
-| Graphics     | Choose Low, Medium, High, or Ultra in Settings; the tier changes DPR, shadows, fog, effects, and character detail, and persists on the device.                               |
-| Visuals      | The plaza is a hybrid of PBR materials, a 1K HDRI, procedural geometry, and authored GLB characters and benches. TASK-003 Phases 3.2–3.5 are approved by independent review. |
+| Area         | What you can actually do                                                                                                                                                                                                                                                     |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Neighborhood | Walk a bounded plaza with a PBR-dressed fountain, café, residence, house, playground, vegetation, paths, benches, and a distant skyline.                                                                                                                                     |
+| Avatar       | Choose Remy or Kate and five color groups (33 selectable options), change your display name, and see the rigged 3D character.                                                                                                                                                |
+| Neighbors    | Meet five standing NPCs; three have emoji bubbles. Laura, Marta, and Sofía use Kate; Carlos and Diego use Remy. See other guests in the same room.                                                                                                                           |
+| Movement     | Move with WASD or the arrow keys; the camera follows and zooms with the wheel or the on-screen controls.                                                                                                                                                                     |
+| Rooms        | Join the guest WebSocket room `plaza:001`; up to ten players can share it; chat broadcasts to the room.                                                                                                                                                                      |
+| Chat         | Send up to 200 characters with a 750 ms cooldown; a local demo transcript appears when the room is offline.                                                                                                                                                                  |
+| HUD          | Use the top bar, left navigation, chat dock, three-card bottom dock, zoom stack with Wave button, toast, and eight panels.                                                                                                                                                   |
+| Graphics     | Choose Low, Medium, High, or Ultra in Settings; the tier changes DPR, shadows, fog, effects, and character detail, and persists on the device. Choose an adapter preference (Auto, Dedicated GPU, Integrated GPU); the 3D view restarts with the new `powerPreference` hint. |
+| Visuals      | The plaza is a hybrid of PBR materials, a 1K HDRI, procedural geometry, and authored GLB characters and benches. TASK-003 Phases 3.2–3.5 and TASK-005 performance optimization are approved by independent review.                                                           |
 
 > **In this build:** The prototype is a local, guest-only foundation. There is no account, no
 > purchased item, no persisted position, and no deployment. Free-tier services are not active.
@@ -82,10 +82,12 @@ and the [zero-cost ADR](../adr/ADR-0001-zero-cost-stack.md).
 ## Future season
 
 TASK-003 Phase 3.1 is approved; Phases 3.2–3.5 and the Remy/Kate character extension are implemented
-on branch `animations-characters` and are approved by independent review. The remaining work is
-optional target-hardware performance measurement, not a new feature phase. Later seasons cover accounts,
-persistence, homes, economy, more public spaces, extra character customization, emotes, and
-deployment. None of it is promised on a date. See [09 — Roadmap](roadmap.md).
+on branch `animations-characters` and are approved by independent review. TASK-005 performance
+optimization is implemented: the tier table is retuned for real hardware, a graphics-adapter
+preference and renderer-detection probe are added, and a zero-dependency benchmark harness records
+measured results. The remaining work is optional follow-up, not a new feature phase. Later seasons
+cover accounts, persistence, homes, economy, more public spaces, extra character customization,
+more emotes, and deployment. None of it is promised on a date. See [09 — Roadmap](roadmap.md).
 
 > **Future season:** The café, residence, house, and playground are visual landmarks today. Playable
 > interiors, instance travel, furniture, missions with rewards, a real economy, additional

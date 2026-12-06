@@ -1,16 +1,32 @@
 /**
- * Per-quality-tier renderer configuration for TASK-003 Phase 3.4.
+ * Per-quality-tier renderer configuration.
  *
- * Values follow the graphics settings table in
- * `docs/specs/TASK-003-visual-upgrade.md` §4.4.1. The returned objects are
- * frozen so a consumer cannot accidentally alter a shared tier at runtime.
+ * Values follow the TASK-005 performance retune table in
+ * `docs/specs/TASK-005-performance-optimization.md` §4.1. The returned objects
+ * are frozen so a consumer cannot accidentally alter a shared tier at runtime.
+ *
+ * Key changes from TASK-003:
+ * - DPR caps reduced to 1.0/1.25/1.5/1.5.
+ * - Composer MSAA removed (0) on Medium/High/Ultra; canvas `antialias` covers Low.
+ * - SSAO sample counts halved: medium 8, high 16.
+ * - Ultra shadow map 4096 → 2048, shadow type pcss → pcf.
+ * - Point-light shadow casters 2 → 0; maxPointLights 6 → 4 on Ultra.
+ * - Character LOD distances tightened: 16/30, 18/32, 22/40.
+ * - Anisotropy reduced: 2/4/8.
  */
 
 export type GraphicsSetting = 'low' | 'medium' | 'high' | 'ultra';
 
+/**
+ * Graphics adapter preference. WebGL2 cannot enumerate or force a physical GPU;
+ * `powerPreference` is a hint. The detected renderer string (see
+ * `rendererInfo.ts`) is the only evidence of what the browser chose.
+ */
+export type GraphicsAdapterPreference = 'auto' | 'discrete' | 'integrated';
+
 export interface GraphicsConfig {
   shadowMapSize: number;
-  shadowType: 'hard' | 'pcf' | 'pcss';
+  shadowType: 'hard' | 'pcf';
   textureScale: number;
   hdrEnabled: boolean;
   hdrResolution: '1k' | '2k';
@@ -26,11 +42,18 @@ export interface GraphicsConfig {
   characterCountCap: number;
   dprCap: number;
   anisotropy: number;
+  composerMultisampling: number;
   postProcessing: boolean;
   targetFps: number;
 }
 
 export const GRAPHICS_SETTINGS: readonly GraphicsSetting[] = ['low', 'medium', 'high', 'ultra'];
+
+export const GRAPHICS_ADAPTER_PREFERENCES: readonly GraphicsAdapterPreference[] = [
+  'auto',
+  'discrete',
+  'integrated',
+];
 
 /** Frozen tuple so the shared config cannot be mutated through a consumer. */
 function lodPair(near: number, far: number): [number, number] {
@@ -56,6 +79,7 @@ const LOW: GraphicsConfig = Object.freeze({
   characterCountCap: 5,
   dprCap: 1.0,
   anisotropy: 1,
+  composerMultisampling: 4,
   postProcessing: false,
   targetFps: 30,
 });
@@ -74,10 +98,11 @@ const MEDIUM: GraphicsConfig = Object.freeze({
   shadowCastingPointLights: 0,
   fogFar: 100,
   lodDistances: lodPair(15, 30),
-  characterLodDistances: lodPair(20, 35),
+  characterLodDistances: lodPair(16, 30),
   characterCountCap: 10,
-  dprCap: 1.5,
-  anisotropy: 4,
+  dprCap: 1.25,
+  anisotropy: 2,
+  composerMultisampling: 0,
   postProcessing: true,
   targetFps: 30,
 });
@@ -96,17 +121,18 @@ const HIGH: GraphicsConfig = Object.freeze({
   shadowCastingPointLights: 0,
   fogFar: 115,
   lodDistances: lodPair(20, 40),
-  characterLodDistances: lodPair(20, 35),
+  characterLodDistances: lodPair(18, 32),
   characterCountCap: 15,
-  dprCap: 1.75,
-  anisotropy: 8,
+  dprCap: 1.5,
+  anisotropy: 4,
+  composerMultisampling: 0,
   postProcessing: true,
   targetFps: 60,
 });
 
 const ULTRA: GraphicsConfig = Object.freeze({
-  shadowMapSize: 4096,
-  shadowType: 'pcss',
+  shadowMapSize: 2048,
+  shadowType: 'pcf',
   textureScale: 1.0,
   hdrEnabled: true,
   hdrResolution: '2k',
@@ -114,14 +140,15 @@ const ULTRA: GraphicsConfig = Object.freeze({
   bloom: 'full',
   vignette: 'medium',
   pointLights: true,
-  maxPointLights: 6,
-  shadowCastingPointLights: 2,
+  maxPointLights: 4,
+  shadowCastingPointLights: 0,
   fogFar: 130,
   lodDistances: lodPair(25, 50),
-  characterLodDistances: lodPair(25, 45),
+  characterLodDistances: lodPair(22, 40),
   characterCountCap: 20,
-  dprCap: 1.75,
-  anisotropy: 16,
+  dprCap: 1.5,
+  anisotropy: 8,
+  composerMultisampling: 0,
   postProcessing: true,
   targetFps: 60,
 });
@@ -139,4 +166,26 @@ export function getGraphicsConfig(setting: GraphicsSetting): GraphicsConfig {
 
 export function isGraphicsSetting(value: unknown): value is GraphicsSetting {
   return typeof value === 'string' && (GRAPHICS_SETTINGS as readonly string[]).includes(value);
+}
+
+/**
+ * Validates a persisted adapter preference value. Only the three declared
+ * strings are accepted; any other input falls back to `'auto'`.
+ */
+export function isGraphicsAdapterPreference(value: unknown): value is GraphicsAdapterPreference {
+  return (
+    typeof value === 'string' && (GRAPHICS_ADAPTER_PREFERENCES as readonly string[]).includes(value)
+  );
+}
+
+/**
+ * Maps a user adapter preference to a WebGL `powerPreference` hint.
+ * `auto` and `discrete` both request `high-performance`; `integrated` requests
+ * `low-power`. This is a hint only — the browser and OS may ignore it.
+ */
+export function getAdapterPowerPreference(
+  preference: GraphicsAdapterPreference,
+): 'high-performance' | 'low-power' {
+  if (preference === 'integrated') return 'low-power';
+  return 'high-performance';
 }

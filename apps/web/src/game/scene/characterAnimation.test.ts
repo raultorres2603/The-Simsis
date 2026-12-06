@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import {
   RUN_ANIMATION_SPEED,
   RUN_HOLD_SECONDS,
+  advanceWavePlayback,
   availableCharacterClips,
   clearPreparedCharacterClipCache,
   findRoleClip,
@@ -163,5 +164,81 @@ describe('character clip set', () => {
     expect(first.Walk?.name).toBe('Walk');
     expect(first.Run?.name).toBe('Run');
     clearPreparedCharacterClipCache();
+  });
+
+  it('prepares an optional Wave clip when a wave source is provided', () => {
+    clearPreparedCharacterClipCache();
+    const wave = clip('Wave', [quaternionTrack('mixamorigHips')]);
+    const sources = { idle: [idle], walk: [walk], run: [run], wave: [wave] };
+    const prepared = prepareCharacterClips(sources, bones);
+    expect(prepared.Wave).toBeDefined();
+    expect(prepared.Wave?.name).toBe('Wave');
+    clearPreparedCharacterClipCache();
+  });
+
+  it('finds a Wave clip from a sole mixamo.com clip', () => {
+    const mixamo = clip('mixamo.com', [quaternionTrack('mixamorigHips')]);
+    expect(findRoleClip([mixamo], 'Wave')).toBe(mixamo);
+  });
+
+  it('returns no Wave clip when the wave source is missing', () => {
+    clearPreparedCharacterClipCache();
+    const sources = { idle: [idle], walk: [walk] };
+    const prepared = prepareCharacterClips(sources, bones);
+    expect(prepared.Wave).toBeUndefined();
+    clearPreparedCharacterClipCache();
+  });
+
+  it('excludes Wave from locomotion available clips even when present', () => {
+    const wave = clip('Wave', [quaternionTrack('mixamorigHips')]);
+    const prepared = { Idle: idle, Walk: walk, Wave: wave };
+    const available = availableCharacterClips(prepared);
+    // Wave is NOT in the available set used for locomotion resolution
+    expect(available.has('Idle')).toBe(true);
+    expect(available.has('Walk')).toBe(true);
+    // availableCharacterClips only includes Idle/Walk/Run for locomotion
+    expect(resolveAvailableClip('Walk', available)).toBe('Walk');
+  });
+});
+
+describe('wave playback state', () => {
+  it('returns the same state when inactive', () => {
+    const state = { active: false, elapsed: 0 } as const;
+    expect(advanceWavePlayback(state, false, 0.016, 4.73)).toBe(state);
+  });
+
+  it('cancels on movement', () => {
+    const state = { active: true, elapsed: 1.0 };
+    const result = advanceWavePlayback(state, true, 0.016, 4.73);
+    expect(result).toEqual({ active: false, elapsed: 0 });
+  });
+
+  it('advances elapsed time while stationary', () => {
+    const state = { active: true, elapsed: 1.0 };
+    const result = advanceWavePlayback(state, false, 0.04, 4.73);
+    expect(result.active).toBe(true);
+    expect(result.elapsed).toBeCloseTo(1.04, 6);
+  });
+
+  it('finishes when elapsed reaches duration', () => {
+    const state = { active: true, elapsed: 4.7 };
+    const result = advanceWavePlayback(state, false, 0.1, 4.73);
+    expect(result).toEqual({ active: false, elapsed: 0 });
+  });
+
+  it('clamps delta to [0, 0.05]', () => {
+    const state = { active: true, elapsed: 0 };
+    // Negative delta
+    expect(advanceWavePlayback(state, false, -1, 4.73).elapsed).toBe(0);
+    // Large delta (tab-stall catch-up)
+    const clamped = advanceWavePlayback(state, false, 1.0, 4.73);
+    expect(clamped.elapsed).toBeCloseTo(0.05, 6);
+  });
+
+  it('treats non-finite and non-positive durations as finished', () => {
+    const state = { active: true, elapsed: 1.0 };
+    expect(advanceWavePlayback(state, false, 0.016, NaN)).toEqual({ active: false, elapsed: 0 });
+    expect(advanceWavePlayback(state, false, 0.016, 0)).toEqual({ active: false, elapsed: 0 });
+    expect(advanceWavePlayback(state, false, 0.016, -1)).toEqual({ active: false, elapsed: 0 });
   });
 });
