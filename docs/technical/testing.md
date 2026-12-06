@@ -37,25 +37,25 @@ passing command is evidence; a claim without a command is not.
 
 The 2026-12-05 run is the dated source for these counts; do not treat them as a permanent contract.
 
-| File                                                                                     | Focus                                                                                                                  | Tests |
-| ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ----- |
-| [`world.test.ts`](../../packages/game-config/src/world.test.ts)                          | Bounds, fountain/building blockers, café wall slide.                                                                   | 3     |
-| [`gameplay.test.ts`](../../packages/game-config/src/gameplay.test.ts)                    | Time-authoritative movement, 10 Hz snapshots, catch-up cap, budget, emote cooldown.                                    | 11    |
-| [`characters.test.ts`](../../packages/game-config/src/characters.test.ts)                | Preset union, default, guard, and label keys.                                                                          | 4     |
-| [`palette.test.ts`](../../packages/game-config/src/palette.test.ts)                      | Legacy/missing/invalid `characterModel` normalization and index clamping.                                              | 6     |
-| [`pathfinding.test.ts`](../../packages/game-config/src/pathfinding.test.ts)              | Grid invariants, open/collider/L-shape paths, corner cutting, unreachable targets, snap, benchmark (p95 < 5 ms).       | 15    |
-| [`index.test.ts`](../../packages/validation/src/index.test.ts)                           | Valid/invalid joins, enum default, strict keys, server message validation, emotes.                                     | 13    |
-| [`data.test.ts`](../../apps/web/src/ui/data.test.ts)                                     | Locale parity, fixtures, friend presets, 33-option count.                                                              | 5     |
-| [`assetManifest.test.ts`](../../apps/web/src/game/loaders/assetManifest.test.ts)         | File list (15), attribution, clips, grass maps, character model paths/roles, Wave entry.                               | 11    |
-| [`assetCache.test.ts`](../../apps/web/src/game/loaders/assetCache.test.ts)               | Per-path suspense-cache clearing, not one combined array key.                                                          | 2     |
-| [`clickToMove.test.ts`](../../apps/web/src/game/systems/clickToMove.test.ts)             | Screen-to-world orthographic unprojection, corner cases, and XZ squared-distance helper.                               | 9     |
-| [`characterAnimation.test.ts`](../../apps/web/src/game/scene/characterAnimation.test.ts) | Idle/Walk/Run thresholds, hold, missing-clip fallback, retarget/remap, cache, Wave preparation, `advanceWavePlayback`. | 24    |
-| [`characterTint.test.ts`](../../apps/web/src/game/scene/characterTint.test.ts)           | Remy/Kate mesh mapping, shared-material clones, eyes, unknown meshes, disposal.                                        | 8     |
-| [`useRoomStore.test.ts`](../../apps/web/src/state/useRoomStore.test.ts)                  | Latest-emote map, revision counter, stale/invalid/cleanup behavior.                                                    | 8     |
-| [`GraphicsConfig.test.ts`](../../apps/web/src/game/settings/GraphicsConfig.test.ts)      | Tier table, frozen configs, persisted-value guard, adapter mapping/guard.                                              | 14    |
-| [`rendererInfo.test.ts`](../../apps/web/src/game/settings/rendererInfo.test.ts)          | Parser fallback, external store notification.                                                                          | 11    |
+| File                                                                                     | Focus                                                                                                                                             | Tests |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| [`world.test.ts`](../../packages/game-config/src/world.test.ts)                          | Bounds, fountain/building blockers, café wall slide.                                                                                              | 3     |
+| [`gameplay.test.ts`](../../packages/game-config/src/gameplay.test.ts)                    | Time-authoritative movement, 10 Hz snapshots, catch-up cap, budget, emote cooldown.                                                               | 11    |
+| [`characters.test.ts`](../../packages/game-config/src/characters.test.ts)                | Preset union, default, guard, and label keys.                                                                                                     | 4     |
+| [`palette.test.ts`](../../packages/game-config/src/palette.test.ts)                      | Legacy/missing/invalid `characterModel` normalization and index clamping.                                                                         | 6     |
+| [`pathfinding.test.ts`](../../packages/game-config/src/pathfinding.test.ts)              | Grid invariants, open/collider/L-shape paths, corner cutting, unreachable targets, snap, benchmark (p95 < 5 ms).                                  | 15    |
+| [`index.test.ts`](../../packages/validation/src/index.test.ts)                           | Valid/invalid joins, enum default, strict keys, server message validation, emotes.                                                                | 13    |
+| [`data.test.ts`](../../apps/web/src/ui/data.test.ts)                                     | Locale parity, fixtures, friend presets, 33-option count.                                                                                         | 5     |
+| [`assetManifest.test.ts`](../../apps/web/src/game/loaders/assetManifest.test.ts)         | File list (15), attribution, clips, grass maps, character model paths/roles, Wave entry.                                                          | 11    |
+| [`assetCache.test.ts`](../../apps/web/src/game/loaders/assetCache.test.ts)               | Per-path suspense-cache clearing, not one combined array key.                                                                                     | 2     |
+| [`clickToMove.test.ts`](../../apps/web/src/game/systems/clickToMove.test.ts)             | Screen-to-world orthographic unprojection, pixel round-trip, corner cases, CSS-pixel/DPR regression, page offset, and XZ squared-distance helper. | 12    |
+| [`characterAnimation.test.ts`](../../apps/web/src/game/scene/characterAnimation.test.ts) | Idle/Walk/Run thresholds, hold, missing-clip fallback, retarget/remap, cache, Wave preparation, `advanceWavePlayback`.                            | 24    |
+| [`characterTint.test.ts`](../../apps/web/src/game/scene/characterTint.test.ts)           | Remy/Kate mesh mapping, shared-material clones, eyes, unknown meshes, disposal.                                                                   | 8     |
+| [`useRoomStore.test.ts`](../../apps/web/src/state/useRoomStore.test.ts)                  | Latest-emote map, revision counter, stale/invalid/cleanup behavior.                                                                               | 8     |
+| [`GraphicsConfig.test.ts`](../../apps/web/src/game/settings/GraphicsConfig.test.ts)      | Tier table, frozen configs, persisted-value guard, adapter mapping/guard.                                                                         | 14    |
+| [`rendererInfo.test.ts`](../../apps/web/src/game/settings/rendererInfo.test.ts)          | Parser fallback, external store notification.                                                                                                     | 11    |
 
-The totals from the latest run are web 92, game-config 41, and validation 13. The command output
+The totals from the latest run are web 95, game-config 41, and validation 17 (153 total). The command output
 remains the source of truth.
 
 ## Commands

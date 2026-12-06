@@ -378,6 +378,7 @@ export function PlayerAvatar() {
   useEffect(() => {
     if (controlMode === 'keyboard') {
       localPlayerRuntime.clickTarget = null;
+      localPlayerRuntime.activePath = null;
       localPlayerRuntime.running = false;
       pathFollowerRef.current = null;
       prevClickTargetRef.current = null;
@@ -404,6 +405,7 @@ export function PlayerAvatar() {
         keys.current.forward || keys.current.backward || keys.current.left || keys.current.right;
       if (anyKey) {
         localPlayerRuntime.clickTarget = null;
+        localPlayerRuntime.activePath = null;
         localPlayerRuntime.running = false;
         pathFollowerRef.current = null;
         prevClickTargetRef.current = null;
@@ -440,9 +442,11 @@ export function PlayerAvatar() {
               lastRepathAt: now,
             };
             prevClickTargetRef.current = { x: target.x, z: target.z };
+            localPlayerRuntime.activePath = path;
           } else {
             // No reachable path: stop.
             localPlayerRuntime.clickTarget = null;
+            localPlayerRuntime.activePath = null;
             localPlayerRuntime.running = false;
             pathFollowerRef.current = null;
             prevClickTargetRef.current = null;
@@ -471,7 +475,9 @@ export function PlayerAvatar() {
           if (idx >= waypoints.length) {
             // Arrived at final waypoint.
             localPlayerRuntime.clickTarget = null;
+            localPlayerRuntime.activePath = null;
             localPlayerRuntime.running = false;
+            localPlayerRuntime.activePath = null;
             pathFollowerRef.current = null;
             prevClickTargetRef.current = null;
           } else {

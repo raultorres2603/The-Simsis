@@ -75,11 +75,9 @@ function ClickToMoveInput() {
   const resolveWorldTarget = useCallback(
     (event: MouseEvent): { x: number; z: number } | null => {
       if (!(camera instanceof THREE.OrthographicCamera)) return null;
-      const canvas = gl.domElement;
-      const rect = canvas.getBoundingClientRect();
-      const screenX = event.clientX - rect.left;
-      const screenY = event.clientY - rect.top;
-      return screenToWorld(screenX, screenY, camera, canvas);
+      // screenToWorld measures the canvas itself, so the click is mapped with
+      // CSS pixels and stays under the cursor on high-DPR displays.
+      return screenToWorld(event.clientX, event.clientY, camera, gl.domElement);
     },
     [camera, gl],
   );

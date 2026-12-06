@@ -56,7 +56,28 @@ Pending spec approval.
 
 ## Review
 
-**APPROVED** 2026-12-06. All 33 AC pass. Medium finding (missing RUN_SPEED/running tests) resolved with 6 new tests (135 total). Low findings: HUD hint not dynamically updated per mode (cosmetic, spec allows), `lastRunningSent` ref vestigial (dead code, no functional impact).
+**APPROVED** 2026-12-06. All 33 AC pass. Medium finding (missing RUN_SPEED/running tests) resolved with 6 new tests. Low findings: HUD hint not dynamically updated per mode (cosmetic, spec allows), `lastRunningSent` ref vestigial (dead code, no functional impact).
+
+**Post-review fix (2026-12-06, reported by the user "not going where I click"):** two defects in
+`screenToWorld`:
+
+1. **Orthographic ray construction (primary).** The function traced the pixel ray from
+   `camera.position` through the near-plane point, which is perspective-camera math. Orthographic
+   rays are parallel, so every off-center click landed compressed toward the screen center. It now
+   unprojects the near (-1) and far (+1) clip points and intersects that parallel ray with y = 0.
+2. **Wrong normalization size.** It divided by `canvas.width/height`, the drawing-buffer size scaled
+   by `devicePixelRatio`, while clicks are CSS pixels. It now takes client coordinates and the
+   canvas element, and measures the CSS rect through `getBoundingClientRect()` itself so callers
+   cannot pass the buffer size.
+
+Tests were extended with an off-center pixel round-trip (the case that fails with the perspective
+ray), a DPR-2 regression (stub exposing a 2x buffer and a 1x CSS rect), and a page-offset case;
+`clickToMove.test.ts` now has 12 tests. Headless Chromium at `deviceScaleFactor: 2` verified a
+right-quarter click round-trips to the clicked pixel exactly (dx = 0.000) and the avatar walked to
+within 0.26 world units of the clicked point with `clickTarget` cleared on arrival.
+`localPlayerRuntime.activePath` is now populated on the initial path and cleared at every cancel
+site so the `?debugPath=1` overlay shows the active route. Full gate: 153 tests (web 95,
+game-config 41, validation 17).
 
 ## Verification
 

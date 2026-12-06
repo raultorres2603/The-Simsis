@@ -140,3 +140,18 @@ Browser verification via the in-app browser confirmed click-to-move and double-c
 after a canvas click the room received a stream of `move` messages with changing positions and the
 player stopped on arrival; a double-click produced `running: true` and larger per-tick deltas. The
 full gate passes with 150 tests.
+
+## Post-review fix — click target accuracy (2026-12-06)
+
+The user reported that the avatar did not walk to the clicked point. The root cause was in TASK-007's
+`screenToWorld`: it traced an orthographic pixel ray from `camera.position` (perspective math), so
+off-center clicks collapsed toward the screen center, and it normalized by the DPR-scaled drawing
+buffer instead of the CSS rect. Both are fixed in `clickToMove.ts` (near/far unprojection and
+`getBoundingClientRect()`), and the follower now sets `localPlayerRuntime.activePath` on the initial
+path in addition to re-paths, clearing it at every cancel/arrival site so the debug overlay shows the
+active route.
+
+Headless Chromium with `deviceScaleFactor: 2` verified: a click at 75% width round-trips to the
+clicked pixel exactly (dx = 0.000), and a click at 25% width walked the avatar from (0.8, 5.4) to
+(-6.13, 7.71) against a target of (-6.40, 7.70) — 0.26 units — with the click target cleared on
+arrival. The full gate passes with 153 tests.
