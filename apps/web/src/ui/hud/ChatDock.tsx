@@ -1,6 +1,7 @@
 import { ROOM_LIMITS } from '@the-simsis/game-config';
 import { Send, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { LOCAL_SPEECH_BUBBLE_ID, receiveChatMessage } from '../../game/interactions/chatReactions';
 import { roomClient } from '../../net/roomClient';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
 import { useRoomStore } from '../../state/useRoomStore';
@@ -53,6 +54,7 @@ export function ChatDock() {
 
     if (localMode) {
       appendChat({ author: playerName, text, self: true, system: false });
+      receiveChatMessage(LOCAL_SPEECH_BUBBLE_ID, text);
     } else {
       showToast(t('chat.sendFailed'));
     }

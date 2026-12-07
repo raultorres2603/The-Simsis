@@ -38,14 +38,15 @@ describe('time-authoritative movement', () => {
 
     for (let snapshot = 0; snapshot < 10; snapshot += 1) {
       const now = lastMoveAt + 100;
-      const desired = { x: position.x + PLAYER_SPEED * 0.1, z: position.z };
+      // West along the plaza is clear of the fountain, benches, and beds.
+      const desired = { x: position.x - PLAYER_SPEED * 0.1, z: position.z };
       const elapsed = moveBudgetSeconds(lastMoveAt, now);
       const target = clampMoveStep(position, desired, elapsed);
       position = moveWithCollision(position, target.x - position.x, target.z - position.z);
       lastMoveAt = now;
     }
 
-    expect(position.x).toBeCloseTo(START.x + PLAYER_SPEED, 6);
+    expect(position.x).toBeCloseTo(START.x - PLAYER_SPEED, 6);
     expect(position.z).toBeCloseTo(START.z, 6);
   });
 

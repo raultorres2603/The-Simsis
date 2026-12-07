@@ -1,3 +1,4 @@
+import { ActionMenu } from './hud/ActionMenu';
 import { BottomDock } from './hud/BottomDock';
 import { ChatDock } from './hud/ChatDock';
 import { LeftNav } from './hud/LeftNav';
@@ -14,6 +15,7 @@ export function Hud() {
       <ChatDock />
       <BottomDock />
       <ZoomControls />
+      <ActionMenu />
       <Toast />
       <PanelHost />
     </div>

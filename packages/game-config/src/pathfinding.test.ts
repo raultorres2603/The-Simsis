@@ -241,8 +241,10 @@ describe('benchmark', () => {
 
 describe('determinism', () => {
   it('returns the same path for the same inputs', () => {
-    const from = { x: -5, z: -5 };
-    const to = { x: 5, z: 5 };
+    const from = { x: -5, z: -1.2 };
+    const to = { x: 5, z: 1.2 };
+    expect(isWalkable(from, PLAYER_RADIUS)).toBe(true);
+    expect(isWalkable(to, PLAYER_RADIUS)).toBe(true);
     const path1 = findPath(from, to);
     const path2 = findPath(from, to);
     expect(path1).not.toBeNull();

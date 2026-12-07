@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useGameStore } from '../../state/useGameStore';
+import { requestStandUp } from '../interactions/actionExecutor';
+import { cancelPendingSit } from '../interactions/localActions';
 import { localPlayerRuntime } from './localPlayer';
 
 export interface KeyboardState {
@@ -53,10 +55,11 @@ export function useKeyboard(): React.MutableRefObject<KeyboardState> {
     right: false,
   });
   const panelOpen = useGameStore((state) => state.panel !== null);
+  const actionMenuOpen = useGameStore((state) => state.actionMenu !== null);
 
   useEffect(() => {
-    if (panelOpen) resetKeys(keys.current);
-  }, [panelOpen]);
+    if (panelOpen || actionMenuOpen) resetKeys(keys.current);
+  }, [panelOpen, actionMenuOpen]);
 
   useEffect(() => {
     const update = (code: string, pressed: boolean) => {
@@ -82,18 +85,31 @@ export function useKeyboard(): React.MutableRefObject<KeyboardState> {
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (isTypingTarget(event.target)) return;
-      if (useGameStore.getState().panel !== null) return;
+      const state = useGameStore.getState();
+      if (state.panel !== null || state.actionMenu !== null) return;
       if (!MOVEMENT_KEYS.has(event.code)) return;
+      event.preventDefault();
+
+      // A seated character stands before any movement input is accepted.
+      if (localPlayerRuntime.seated) {
+        requestStandUp();
+        return;
+      }
+
+      // A walk-to-seat request is cancelled by direct movement input.
+      if (localPlayerRuntime.pendingSit) {
+        cancelPendingSit();
+        localPlayerRuntime.clickTarget = null;
+        localPlayerRuntime.activePath = null;
+      }
 
       // In click-to-move mode, WASD/arrows do not drive the avatar but cancel
       // the current click target so the player can stop a walk immediately.
       if (useGameStore.getState().controlMode === 'click') {
-        event.preventDefault();
         localPlayerRuntime.clickTarget = null;
         return;
       }
 
-      event.preventDefault();
       update(event.code, true);
     };
 

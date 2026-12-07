@@ -19,6 +19,11 @@ import {
   type GraphicsAdapterPreference,
   type GraphicsSetting,
 } from '../game/settings/GraphicsConfig';
+import {
+  appendSpeechBubble,
+  type SpeechBubbleData,
+  type SpeechBubblePosition,
+} from './speechBubbles';
 
 export type PanelId =
   'missions' | 'friends' | 'shop' | 'map' | 'home' | 'avatar' | 'settings' | 'notifications';
@@ -43,6 +48,14 @@ export interface LocalPosition {
   z: number;
 }
 
+export interface ActionMenuState {
+  objectId: string;
+  screenX: number;
+  screenY: number;
+  /** Timestamp used to absorb the second click of a double-click. */
+  openedAt: number;
+}
+
 interface GameState {
   panel: PanelId | null;
   chatOpen: boolean;
@@ -57,6 +70,8 @@ interface GameState {
   graphics: GraphicsSetting;
   graphicsAdapter: GraphicsAdapterPreference;
   controlMode: ControlMode;
+  actionMenu: ActionMenuState | null;
+  speechBubbles: SpeechBubbleData[];
 
   openPanel: (panel: PanelId) => void;
   closePanel: () => void;
@@ -76,6 +91,14 @@ interface GameState {
   nudgeZoom: (delta: number) => void;
   resetCamera: () => void;
   setLocalPosition: (position: LocalPosition) => void;
+  openActionMenu: (menu: Omit<ActionMenuState, 'openedAt'>) => void;
+  closeActionMenu: () => void;
+  addSpeechBubble: (bubble: {
+    playerId: string;
+    message: string;
+    position: SpeechBubblePosition;
+  }) => void;
+  removeSpeechBubble: (id: string) => void;
 }
 
 const clampZoom = (value: number) =>
@@ -110,6 +133,8 @@ export const useGameStore = create<GameState>()(
       graphics: detectGraphicsSetting(),
       graphicsAdapter: 'auto',
       controlMode: 'click',
+      actionMenu: null,
+      speechBubbles: [],
 
       openPanel: (panel) => set({ panel }),
       closePanel: () => set({ panel: null }),
@@ -161,6 +186,25 @@ export const useGameStore = create<GameState>()(
           cameraResetToken: state.cameraResetToken + 1,
         })),
       setLocalPosition: (position) => set({ localPosition: position }),
+      openActionMenu: (menu) => set({ actionMenu: { ...menu, openedAt: Date.now() } }),
+      closeActionMenu: () => set({ actionMenu: null }),
+      addSpeechBubble: ({ playerId, message, position }) =>
+        set((state) => {
+          const createdAt = Date.now();
+          return {
+            speechBubbles: appendSpeechBubble(state.speechBubbles, {
+              id: makeId(),
+              playerId,
+              message,
+              position,
+              createdAt,
+            }),
+          };
+        }),
+      removeSpeechBubble: (id) =>
+        set((state) => ({
+          speechBubbles: state.speechBubbles.filter((bubble) => bubble.id !== id),
+        })),
     }),
     {
       name: 'the-simsis-preferences',

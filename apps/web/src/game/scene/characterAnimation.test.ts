@@ -6,8 +6,10 @@ import {
   advanceWavePlayback,
   availableCharacterClips,
   clearPreparedCharacterClipCache,
+  decideWaveRevision,
   findRoleClip,
   getPreparedCharacterClips,
+  isOneShotActionClip,
   prepareCharacterClip,
   prepareCharacterClips,
   resolveAvailableClip,
@@ -198,6 +200,45 @@ describe('character clip set', () => {
     expect(available.has('Walk')).toBe(true);
     // availableCharacterClips only includes Idle/Walk/Run for locomotion
     expect(resolveAvailableClip('Walk', available)).toBe('Walk');
+  });
+});
+
+describe('action overlay mapping', () => {
+  it('marks the transition and wave clips as one-shot', () => {
+    expect(isOneShotActionClip('Wave')).toBe(true);
+    expect(isOneShotActionClip('SitDown')).toBe(true);
+    expect(isOneShotActionClip('StandUp')).toBe(true);
+    expect(isOneShotActionClip('Sitting')).toBe(false);
+    expect(isOneShotActionClip('Talking')).toBe(false);
+    expect(isOneShotActionClip('SittingTalking')).toBe(false);
+    expect(isOneShotActionClip('Idle')).toBe(false);
+  });
+
+  it('prepares every action role from a synthetic mixamo clip', () => {
+    const bones = new Set(['mixamorigHips']);
+    for (const role of ['SitDown', 'Sitting', 'StandUp', 'Talking', 'SittingTalking'] as const) {
+      const source = clip('mixamo.com', [quaternionTrack('mixamorigHips')]);
+      const prepared = prepareCharacterClip(source, role, bones);
+      expect(prepared?.name).toBe(role);
+      expect(prepared?.tracks).toHaveLength(1);
+    }
+  });
+});
+
+describe('wave revision coordination', () => {
+  it('ignores a stale revision', () => {
+    expect(decideWaveRevision(5, 5, false)).toEqual({ lastRevision: 5, start: false });
+    expect(decideWaveRevision(5, 4, false)).toEqual({ lastRevision: 5, start: false });
+  });
+
+  it('starts a new revision when the action overlay is idle', () => {
+    expect(decideWaveRevision(5, 6, false)).toEqual({ lastRevision: 6, start: true });
+  });
+
+  it('consumes a new revision without starting while an action owns the body', () => {
+    expect(decideWaveRevision(5, 6, true)).toEqual({ lastRevision: 6, start: false });
+    // The consumed revision cannot replay after the overlay is released.
+    expect(decideWaveRevision(6, 6, false)).toEqual({ lastRevision: 6, start: false });
   });
 });
 

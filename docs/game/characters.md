@@ -2,10 +2,10 @@
 
 > **Status:** living
 > **Owner:** game-design
-> **Last reviewed:** 2026-12-05
+> **Last reviewed:** 2026-12-07
 > **Source of truth:** `packages/game-config/src/palette.ts`, `packages/game-config/src/characters.ts`, `packages/game-types/src/index.ts`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`
-> **Related code:** `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/CharacterModel.tsx`, `apps/web/src/game/scene/characterAnimation.ts`, `apps/web/src/game/scene/characterTint.ts`, `apps/web/src/ui/panels/AvatarPanel.tsx`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`
+> **Related code:** `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/CharacterModel.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/scene/characterAnimation.ts`, `apps/web/src/game/scene/characterTint.ts`, `apps/web/src/game/scene/SpeechBubbles.tsx`, `apps/web/src/ui/panels/AvatarPanel.tsx`
 
 > **Player question:** Who lives here, what can I customize, and what do the neighbors do?
 
@@ -13,7 +13,9 @@
 > character preset plus six indexes. You can pick 33 options in the Avatar panel: two character
 > presets and five color groups. The hairstyle index is retained in the saved look but has no
 > selector. Five named neighbors use the same runtime, and other guests appear with the preset and
-> colors they sent. TASK-003 Phases 3.2–3.5 are implemented and approved by independent review (2026-12-05).
+> colors they sent. Remy, Kate, and remote guests can sit, stand, and talk; each chat message also
+> shows a speech bubble over the author. TASK-003 Phases 3.2–3.5 are implemented and approved by
+> independent review (2026-12-05).
 
 ## Your avatar
 
@@ -58,7 +60,8 @@ writes the look to local storage, and sends the updated profile to the room.
 
 - **Sources:** each character loads a character GLB plus separate idle, walk, and run GLBs. The
   character GLB's embedded character clip (source name `mixamo.com`, renamed `Idle`) is a seated
-  pose, so the runtime ignores it and plays `remy-idle.glb` or `kate-idle.glb` instead.
+  pose, so the runtime ignores it and plays `remy-idle.glb` or `kate-idle.glb` instead. Five shared
+  animation-only GLBs add SitDown, Sitting, StandUp, Talking, and SittingTalking.
 - **Retargeting:** only quaternion tracks are kept. Root translation and scale are dropped, assimp
   helper-node rotations are remapped to the base bone, and unresolved tracks are ignored. This keeps
   the avatar in place and works around Kate's missing helper nodes without Blender.
@@ -66,6 +69,43 @@ writes the look to local storage, and sends the updated profile to the room.
   above `4.2` units/s for `0.25` seconds plays Run. Crossfades last `0.2` seconds. Current movement
   speed is `3.4`, so normal play uses Walk; Run is wired and unit-tested for a future sprint.
   A missing clip degrades Run → Walk → Idle.
+- **Interaction overlays:** SitDown (one-shot) crossfades to a Sitting loop; StandUp (one-shot)
+  returns to locomotion. Talking loops for three seconds when standing; SittingTalking loops for
+  three seconds while seated, then returns to Sitting. Sit is upper-body-compatible through the
+  dedicated seated clip rather than a bone mask. Movement cancels talk and stand-up; a seated
+  character stands before moving.
+
+## Sit and talk animations
+
+The sit flow is driven by the shared bench catalog and the room's action validation:
+
+| Moment                            | Animation      | What the player sees                                             |
+| --------------------------------- | -------------- | ---------------------------------------------------------------- |
+| Sit selected, walking to the seat | Idle/Walk      | The avatar uses the existing A\* follower to the approach point. |
+| Approach reached                  | SitDown        | One-shot transition from standing to the seated pose.            |
+| SitDown finished                  | Sitting        | Looping seated idle, locked to the seat and rotation.            |
+| Movement or click while seated    | StandUp        | One-shot stand, then Idle at the walkable approach point.        |
+| Chat sent while standing          | Talking        | Three-second loop, then back to locomotion.                      |
+| Chat sent while seated            | SittingTalking | Three-second loop, then back to Sitting.                         |
+
+The server owns seat occupancy: two players cannot share a seat, a seated player cannot be pushed,
+and the seat is freed when the player stands or disconnects. Remote guests replay the same clips
+from `player-action` broadcasts; a late joiner whose position matches a seat starts directly in the
+Sitting loop instead of replaying SitDown. A small armchair badge in the name tag marks a seated
+character without adding a second floating overlay.
+
+## Speech bubbles
+
+Every chat message creates a bubble over its author for all clients:
+
+- The bubble uses the exact user text, a glass background, a downward tail, and a maximum width of
+  300 px.
+- It fades in over 200 ms, stays for five seconds, and fades out over 200 ms.
+- Each player has at most two bubbles; the newest is closest to the head, and the displaced oldest
+  fades out rather than disappearing in one frame.
+- Local bubbles follow the local avatar; remote bubbles follow the interpolated remote position and
+  disappear with the character at LOD distance.
+- The bubble is decorative (`aria-hidden`); the chat log is the accessible source of the message.
 - **Tinting:** body/skin keeps its face map; hair, top, bottom, and shoes clone their material,
   remove the baked albedo, and use the palette color. Eyes and eyelashes keep their original look.
   Skin uses `0.75` roughness, hair `0.65`, and clothing/shoes `0.85`.
@@ -133,10 +173,11 @@ TASK-003 Phase 3.1 is approved: it added the manifest, loaders, attribution, ver
 probe. The character-selection extension and Phases 3.2–3.5 are implemented on branch
 `animations-characters` and approved by independent review on 2026-12-05.
 
-The shipped character set is nine optimized GLBs: Remy and Kate plus separate idle, walk, and run
-clips for each, plus the shared `wave.glb` animation. The raw Mixamo FBX sources remain in the
-ignored `assets-src/` tree and are not tracked or shipped. The asset verifier reports 15 total files
-and 10.46 MiB, within its 5 MiB per-file and 15 MiB budgets. Raw source history still contains
+The shipped character and animation set is fourteen optimized GLBs: Remy and Kate, separate idle,
+walk, and run clips for each, and the shared `wave.glb`, `sit-down.glb`, `sitting.glb`,
+`stand-up.glb`, `talking.glb`, and `sitting-talking.glb` animations. The raw Mixamo FBX sources remain
+in the ignored `assets-src/` tree and are not tracked or shipped. The asset verifier reports 20 total
+files and 11.57 MiB, within its 5 MiB per-file and 15 MiB budgets. Raw source history still contains
 about 124 MB from earlier commits; removing it would require a destructive rewrite that is not
 authorized.
 
@@ -148,7 +189,10 @@ shared `/assets/models/animations/wave.glb` file (shared by Remy and Kate), play
 immediately and crossfades to the resolved locomotion clip. A new accepted wave restarts the clip.
 Late joiners and reconnects do not replay a previous wave. The Wave asset loads inside a nested
 error boundary; if `wave.glb` is missing or corrupt, the character still renders Idle/Walk/Run and
-only the Wave action is disabled.
+only the Wave action is disabled. A new wave revision is consumed but not started while the
+sit/stand/talk overlay owns the body, and an already-playing Wave is stopped when that overlay
+starts. This prevents a full-body Wave from blending with Sitting or Talking; the HUD Wave button
+is also `aria-disabled` while seated or during those overlays.
 
 > **Prototype note:** Local storage is a convenience, not a character save. Clearing site data or
 > opening another browser returns you to the default Remy look and name. There is no login to recover
@@ -172,8 +216,12 @@ only the Wave action is disabled.
   integration, LOD, and the nearest-first cap.
 - [`CharacterModel.tsx`](../../apps/web/src/game/scene/CharacterModel.tsx) — GLB rendering, mixer,
   tinting, fallback, and the low-detail silhouette.
-- [`characterAnimation.ts`](../../apps/web/src/game/scene/characterAnimation.ts) — clip selection and
-  rotation-only retargeting.
+- [`CharacterActionOverlay.tsx`](../../apps/web/src/game/scene/CharacterActionOverlay.tsx) — sit,
+  stand, and talk clip loading, looping, and transitions.
+- [`SpeechBubbles.tsx`](../../apps/web/src/game/scene/SpeechBubbles.tsx) — bubble fade, stack, and
+  per-player cap.
+- [`characterAnimation.ts`](../../apps/web/src/game/scene/characterAnimation.ts) — clip selection,
+  action mapping, and rotation-only retargeting.
 - [`characterTint.ts`](../../apps/web/src/game/scene/characterTint.ts) — mesh classification and
   per-mesh tinting.
 - [`Avatar.tsx`](../../apps/web/src/game/scene/Avatar.tsx) — procedural fallback, name tag, and

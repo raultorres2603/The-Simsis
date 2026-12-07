@@ -2,29 +2,33 @@
 
 > **Status:** living
 > **Owner:** game-design
-> **Last reviewed:** 2026-12-05
+> **Last reviewed:** 2026-12-07
 > **Source of truth:** `apps/web/src/ui/Hud.tsx`, `apps/web/src/ui/panels/AvatarPanel.tsx`, `apps/web/src/ui/panels/SettingsPanel.tsx`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`
-> **Related code:** `apps/web/src/ui/data.ts`, `apps/web/src/ui/panels/PanelHost.tsx`, `apps/web/src/game/settings/GraphicsConfig.ts`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`
+> **Related code:** `apps/web/src/ui/data.ts`, `apps/web/src/ui/hud/ActionMenu.tsx`, `apps/web/src/ui/panels/PanelHost.tsx`, `apps/web/src/game/scene/SpeechBubbles.tsx`, `apps/web/src/game/settings/GraphicsConfig.ts`
 
 > **Player question:** What does every screen element mean, and when is it live?
 
 > **In this build:** The HUD is a Spanish-first shell over the 3D plaza: a profile and currency bar,
 > four navigation buttons, a chat dock, three dock cards, zoom controls, a toast, and eight modal
-> panels. The Avatar panel has a Remy/Kate selector and five color groups; the Settings panel has the
-> four graphics tiers. Several other elements are clearly labeled fixtures.
+> panels. Clicking a bench adds a radial action menu. Chat messages also appear as glass speech
+> bubbles above the author in the 3D scene. The Avatar panel has a Remy/Kate selector and five color
+> groups; the Settings panel has the four graphics tiers. Several other elements are clearly labeled
+> fixtures.
 
 ## HUD regions
 
-| Region          | Where it is                  | What it contains                                                                              |
-| --------------- | ---------------------------- | --------------------------------------------------------------------------------------------- |
-| Top bar         | Across the top               | Profile chip, XP, coins, gems, connection status, latency, notifications, messages, settings. |
-| Left navigation | Under the profile, left edge | Missions, friends, shop, and map buttons with icons, labels, and badges.                      |
-| Chat dock       | Lower-left, above the dock   | Title, status, live or demo transcript, composer, send button, close button.                  |
-| Bottom dock     | Across the bottom            | Home, avatar, and neighborhood cards with illustrations and meta lines.                       |
-| Zoom stack      | Right edge above the dock    | Wave button, zoom in, zoom out, reset camera, and the keyboard hint.                          |
-| Toast           | Near the lower edge          | Short status messages such as a rate-limit warning or a saved style.                          |
-| Panel host      | Top layer over the scene     | One native dialog at a time, rendered from the active panel ID.                               |
+| Region          | Where it is                  | What it contains                                                                                     |
+| --------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Top bar         | Across the top               | Profile chip, XP, coins, gems, connection status, latency, notifications, messages, settings.        |
+| Left navigation | Under the profile, left edge | Missions, friends, shop, and map buttons with icons, labels, and badges.                             |
+| Chat dock       | Lower-left, above the dock   | Title, status, live or demo transcript, composer, send button, close button.                         |
+| Bottom dock     | Across the bottom            | Home, avatar, and neighborhood cards with illustrations and meta lines.                              |
+| Zoom stack      | Right edge above the dock    | Wave button, zoom in, zoom out, reset camera, and the keyboard hint.                                 |
+| Action menu     | Screen position of the click | Radial glass menu with one button per advertised object action, a centre close button, and tooltips. |
+| Speech bubbles  | Above character heads        | Chat text for local and remote characters, up to two per player.                                     |
+| Toast           | Near the lower edge          | Short status messages such as a rate-limit warning or a saved style.                                 |
+| Panel host      | Top layer over the scene     | One native dialog at a time, rendered from the active panel ID.                                      |
 
 The HUD layer is pointer-transparent by default and restores pointer events on its controls. The
 scene layer is presentational and hidden from assistive technology; the HUD is the control surface.
@@ -59,6 +63,39 @@ a progression record. The bell badge is the same story: it is a static count, no
 Latency is shown only when the room is online and a value is available. The same mapping is shared
 by the top bar, the chat header, and the settings panel through
 [`data.ts`](../../apps/web/src/ui/data.ts).
+
+## Action menu
+
+Clicking a bench opens a radial popover at the click position:
+
+- The overlay is full-screen so a backdrop click closes it; the radial cluster is clamped at least
+  112 px from the viewport edges so it stays visible on small screens.
+- Actions are laid out on a 78 px radius starting at the top. Each button is a 56 px glass circle
+  with a lucide icon. The centre is a 44 px close button.
+- Hovering or focusing a button shows its localized tooltip (`actions.sit`, `actions.stand`, and so
+  on). Buttons use `aria-label`, visible focus rings, and a short fade-in; reduced motion removes the
+  fade and scale transitions.
+- Choosing Sit closes the menu, walks the character to the seat approach, and starts the sit
+  transition. Choosing anything that fails server validation shows the action toast.
+- While a character is seated, a small armchair badge appears in its name tag; it is decorative and
+  `aria-hidden`, because the seat state is already visible in the pose and the menu.
+- The Wave button uses `aria-disabled` while seated or inside a sit/stand/talk window and shows the
+  localized blocked toast instead of sending; the scene overlay also suppresses new waves and stops
+  an in-flight Wave as soon as the action overlay takes over.
+- `Escape` closes the menu. The menu is not a modal dialog; the world keeps rendering behind it.
+
+## Speech bubbles
+
+Chat messages appear above the author's head for five seconds:
+
+- The bubble is a rounded glass panel with a downward tail, a maximum width of 300 px, 14 px body
+  text, and a 200 ms fade in and fade out.
+- Each player keeps at most two bubbles. The newest sits closest to the head; the older one stacks
+  above it, and when a third arrives the oldest fades out over 200 ms instead of vanishing.
+- Bubbles are rendered through drei `Html` inside the character group, so they follow local movement
+  and remote interpolation and are hidden with the character at LOD distance.
+- The bubble is `aria-hidden`; the chat log remains the accessible transcript. Chat text is user
+  content and is not translated.
 
 ## The eight panels
 
@@ -151,6 +188,10 @@ control scheme; see [05 — Controls](controls.md).
   restoration come from the browser.
 - The chat log is a polite live region; the toast is a polite status region.
 - Icon-only controls have i18n-backed accessible names.
+- The action menu uses `role="menu"`/`role="menuitem"`, focuses its first action, labels every
+  button, and dismisses with Escape or the centre close button. Its tooltips also appear on focus.
+- Action and bubble animations respect `prefers-reduced-motion`; bubbles are hidden from assistive
+  technology because the chat log announces the same text.
 - Panel and dock toggles use `aria-pressed`; the character selector, color swatches, and graphics
   tiers are native buttons with visible selected state, not color-only state.
 - Online/away status is textual; color is supplementary.
@@ -178,8 +219,15 @@ control scheme; see [05 — Controls](controls.md).
   fixture counts.
 - [`TopBar.tsx`](../../apps/web/src/ui/hud/TopBar.tsx) — profile, currency, status, latency, and
   utility controls.
+- [`ActionMenu.tsx`](../../apps/web/src/ui/hud/ActionMenu.tsx) — radial menu, icons, tooltips, focus,
+  and dismissal.
+- [`ActionIndicator.tsx`](../../apps/web/src/ui/hud/ActionIndicator.tsx) — the seated armchair badge
+  inside the name tag.
+- [`SpeechBubbles.tsx`](../../apps/web/src/game/scene/SpeechBubbles.tsx) — chat bubble fade, cap, and
+  per-player stacking.
 - [`hud.css`](../../apps/web/src/styles/hud.css) and [`panels.css`](../../apps/web/src/styles/panels.css)
-  — layout, breakpoints, touch targets, contrast tokens, and reduced motion.
+  — layout, breakpoints, touch targets, contrast tokens, action-menu/bubble styling, and reduced
+  motion.
 - [`i18n.ts`](../../packages/game-config/src/i18n.ts) — every HUD label and fixture string.
 - [TASK-001 completion spec](../specs/TASK-001-completion.md) — approved HUD anatomy and accessibility.
 - [TASK-003 visual upgrade spec](../specs/TASK-003-visual-upgrade.md) — graphics settings scope.

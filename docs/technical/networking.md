@@ -2,10 +2,10 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-05
+> **Last reviewed:** 2026-12-07
 > **Source of truth:** `packages/game-types/src/index.ts`, `packages/validation/src/index.ts`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`
-> **Related code:** `apps/game-server/src/rooms/PlazaRoom.ts`, `apps/web/src/net/roomClient.ts`, `apps/web/src/game/scene/Characters.tsx`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`
+> **Related code:** `apps/game-server/src/rooms/PlazaRoom.ts`, `apps/web/src/net/roomClient.ts`, `packages/game-config/src/interactables.ts`, `apps/web/src/game/scene/Characters.tsx`
 
 ## Purpose
 
@@ -74,6 +74,7 @@ travel UI, or ownership flow.
 | `chat`    | `text`                                             | Trimmed, 1–200 characters.                                                            |
 | `ping`    | `timestamp`                                        | Finite number.                                                                        |
 | `emote`   | `emote`                                            | Closed enum: `'wave'`. Strict object, no extra keys.                                  |
+| `action`  | `actionId`, `objectId?`, `seatIndex?`              | Action id enum; object id 1–64 chars; seat index integer 0–15.                        |
 
 The schemas are strict objects: unknown keys fail validation. The full definitions are in
 [`packages/game-types/src/index.ts`](../../packages/game-types/src/index.ts), and the runtime schemas
@@ -125,6 +126,7 @@ through `CHARACTER_MODEL_ASSETS`; it never builds an asset URL from the browser-
 | `player-moved`   | `playerId`, `position`, `rotation`, `moving`                            |
 | `player-profile` | `playerId`, `name`, `appearance`                                        |
 | `player-emote`   | `playerId`, `emote` (`'wave'`), `at` (server `Date.now()`)              |
+| `player-action`  | `playerId`, `actionId`, `objectId?`, `seatIndex?`, `at` (server time)   |
 | `chat`           | `message` (`id`, `playerId`, `author`, `text`, `sentAt`)                |
 | `pong`           | `timestamp`                                                             |
 | `error`          | `code`, `message`                                                       |
@@ -165,10 +167,14 @@ ship together, and protocol v1 is kept because the message types and semantics d
 4. It selects the clamp speed: `RUN_SPEED` (5.8 units/s) when the client reports `running: true`,
    otherwise `PLAYER_SPEED` (3.4 units/s).
 5. It clamps the requested position to a circular distance budget around the current position at the
-   selected speed, then applies `moveWithCollision` for bounds, the fountain, and the four building
-   rectangles.
-6. It normalizes rotation, stores the accepted player state, and broadcasts `player-moved` to every
+   selected speed, then applies `moveWithCollision` for bounds, the fountain, every solid prop, and
+   the four buildings.
+6. It rejects a step whose segment enters a seated player's `0.68`-unit circle: the previous position
+   is kept, the movement time budget advances, and no `player-moved` is broadcast.
+7. It normalizes rotation, stores the accepted player state, and broadcasts `player-moved` to every
    joined socket except the sender.
+
+A seated socket ignores `move` entirely until it sends `stand`.
 
 The client never sends a trusted economy, ownership, or reward value. The server's accepted position
 is the one other players see.
@@ -201,6 +207,54 @@ the existing `join-required` error; an invalid emote or extra key receives `inva
 protocol version stays at `1` — old clients ignore unknown `player-emote` types. Deploy the server
 first, then the web client.
 
+## Action messages
+
+An `action` client message requests an interaction. The only object action shipped today is `sit`;
+`stand` leaves a seat. The message is additive and `PROTOCOL_VERSION` stays at `1`:
+
+```json
+{ "type": "action", "actionId": "sit", "objectId": "bench-0", "seatIndex": 1 }
+{ "type": "action", "actionId": "stand" }
+```
+
+The strict schema validates the action id against the shared `ACTION_IDS` enum; an unknown id fails
+as `invalid-message` before the room sees it. The room then checks `ACTIONS` defensively
+(`invalid-action`), the object and seat against `packages/game-config/src/interactables.ts`, seat
+occupancy against every live socket attachment, and the distance from the server position to the seat
+or approach (2.5 units). On success it stores
+`seat: { objectId, seatIndex, position, rotation }` on the socket attachment, updates the authoritative
+player position to the seat, and broadcasts:
+
+```json
+{
+  "type": "player-action",
+  "playerId": "…",
+  "actionId": "sit",
+  "objectId": "bench-0",
+  "seatIndex": 1,
+  "at": 1765000000000
+}
+```
+
+`stand` clears the attachment seat, moves the player to the catalog's walkable approach point, and
+broadcasts `player-action` with actionId `stand`. A missing seat returns `not-seated`; a second sit
+returns `already-seated`; an occupied seat returns `seat-occupied`; an unknown object/seat returns
+`invalid-object`; a distant request returns `too-far`. Occupancy is derived from attachments on every
+move, so hibernation does not lose seats and a disconnect frees the seat. Movement while seated is
+ignored. Seat occupancy is not included in `welcome`; a joining client recognises a seated position
+against the shared catalog and resumes the Sitting loop.
+
+Actions are throttled per socket. `talk`, `wave`, `cheer`, and `clap` must wait at least 250 ms after
+the previous accepted action; `sit` uses the longer 500 ms interval. `stand` is exempt because it is
+self-limiting (a stand without a seat is rejected as `not-seated`) and must be able to release a
+seat immediately after a sit. `lastActionAt` lives in the socket attachment, so the interval
+survives hibernation. A too-fast action receives a non-fatal `action-rate-limited` error and is not
+broadcast or applied.
+
+Cosmetic `talk` is not sent by the shipped client. Chat already reaches every client, so each client
+starts the author's three-second talk overlay and speech bubble from the `chat` broadcast. The Wave
+emote keeps its separate `emote`/`player-emote` messages and 2 s cooldown.
+
 ## Reconnection
 
 The client reconnects after unexpected closes with a delay of 1, 2, 4, then 8 seconds (capped at 8).
@@ -217,18 +271,25 @@ unexpected close stops the ping timer before the reconnect attempt is scheduled.
 
 ## Error and close codes
 
-| Code                | Channel | Meaning                                                             |
-| ------------------- | ------- | ------------------------------------------------------------------- |
-| `invalid-session`   | Error   | The socket attachment is missing or malformed; close `4000`.        |
-| `invalid-json`      | Error   | The text frame is not valid JSON.                                   |
-| `invalid-message`   | Error   | Schema validation failed, the frame is binary, or it exceeds 8 KiB. |
-| `join-required`     | Error   | A non-join message arrived before a successful join.                |
-| `already-joined`    | Error   | A second join arrived on the same socket.                           |
-| `protocol-mismatch` | Error   | Join version does not equal `PROTOCOL_VERSION`; close `4001`.       |
-| `room-full`         | Error   | The room reached 10 joined players; close `4004`.                   |
-| `rate-limited`      | Error   | Chat arrived inside the 750 ms cooldown.                            |
-| `1011`              | Close   | Unexpected socket error; the room closes with “Socket error”.       |
-| `1000`              | Close   | Normal client close.                                                |
+| Code                  | Channel | Meaning                                                                                                                            |
+| --------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `invalid-session`     | Error   | The socket attachment is missing or malformed; close `4000`.                                                                       |
+| `invalid-json`        | Error   | The text frame is not valid JSON.                                                                                                  |
+| `invalid-message`     | Error   | Schema validation failed, the frame is binary, or it exceeds 8 KiB.                                                                |
+| `join-required`       | Error   | A non-join message arrived before a successful join.                                                                               |
+| `already-joined`      | Error   | A second join arrived on the same socket.                                                                                          |
+| `protocol-mismatch`   | Error   | Join version does not equal `PROTOCOL_VERSION`; close `4001`.                                                                      |
+| `room-full`           | Error   | The room reached 10 joined players; close `4004`.                                                                                  |
+| `rate-limited`        | Error   | Chat arrived inside the 750 ms cooldown.                                                                                           |
+| `invalid-action`      | Error   | The action id passed the schema but is missing from the action catalog (defensive). Unknown enum values fail as `invalid-message`. |
+| `action-rate-limited` | Error   | A sit or non-stand action arrived inside its 500 ms/250 ms interval; `stand` is exempt.                                            |
+| `invalid-object`      | Error   | The object or seat does not exist in the catalog.                                                                                  |
+| `seat-occupied`       | Error   | Another seated player already holds that seat.                                                                                     |
+| `already-seated`      | Error   | A sit request arrived while the player already holds a seat.                                                                       |
+| `not-seated`          | Error   | A stand request arrived without a held seat.                                                                                       |
+| `too-far`             | Error   | The player is more than 2.5 units from the seat or approach.                                                                       |
+| `1011`                | Close   | Unexpected socket error; the room closes with “Socket error”.                                                                      |
+| `1000`                | Close   | Normal client close.                                                                                                               |
 
 The room does not send a stack trace or internal detail in a protocol error.
 
@@ -254,7 +315,10 @@ npx pnpm --filter @the-simsis/game-server build
 
 The validation suite covers valid `'remy'`/`'kate'` joins and profiles, the missing-field default to
 `'remy'`, invalid values (`'other'`, `null`, `0`, objects), strict unknown-key rejection, and the
-server messages that carry appearance.
+server messages that carry appearance. It also covers action/player-action acceptance, action enum and
+seat-index bounds, unknown keys, and `at` positivity. The container smoke covers sit/stand
+broadcasts, occupied seats, two seats on one bench, disconnect-free seats, seated collision, and the
+action rate limit.
 
 Then inspect:
 
@@ -270,6 +334,9 @@ For an end-to-end check, use the container smoke job:
 ```sh
 podman compose --profile test run --rm smoke
 ```
+
+The smoke probes emote broadcast/cooldown, sit broadcast, seat-occupied rejection, stand broadcast,
+and the seated-player collision rejection, in addition to web/API/game-server health and room join.
 
 ## Related sources
 

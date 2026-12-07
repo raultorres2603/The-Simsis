@@ -24,7 +24,16 @@ export interface AssetAttribution {
   readonly modifications: string;
 }
 
-export type CharacterClipRole = 'Idle' | 'Walk' | 'Run' | 'Wave';
+export type CharacterClipRole =
+  | 'Idle'
+  | 'Walk'
+  | 'Run'
+  | 'Wave'
+  | 'SitDown'
+  | 'Sitting'
+  | 'StandUp'
+  | 'Talking'
+  | 'SittingTalking';
 
 export interface ModelAsset extends AssetAttribution {
   readonly kind: 'model';
@@ -211,6 +220,86 @@ const WAVE: ModelAsset = {
   clipRole: 'Wave',
 };
 
+const SIT_DOWN: ModelAsset = {
+  id: 'mixamo-sit-down',
+  kind: 'model',
+  title: 'Sit Down',
+  author: 'Mixamo (Adobe)',
+  sourceUrl: MIXAMO_SOURCE,
+  license: MIXAMO_LICENSE,
+  licenseUrl: MIXAMO_LICENSE_URL,
+  modifications:
+    'Converted from the user-provided common-gestures sitting.fbx to glTF 2.0 with assimp, recompressed with glTF Transform without geometry or texture compression to preserve keyframes, and renamed SitDown. Animation-only: no meshes, skins, textures, or cameras. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones. Shared by both Remy and Kate presets.',
+  path: '/assets/models/animations/sit-down.glb',
+  clips: ['SitDown'],
+  requiredClips: ['SitDown'],
+  clipRole: 'SitDown',
+};
+
+const SITTING: ModelAsset = {
+  id: 'mixamo-sitting',
+  kind: 'model',
+  title: 'Sitting',
+  author: 'Mixamo (Adobe)',
+  sourceUrl: MIXAMO_SOURCE,
+  license: MIXAMO_LICENSE,
+  licenseUrl: MIXAMO_LICENSE_URL,
+  modifications:
+    'Converted from the user-provided male-locomotion sitting idle.fbx to glTF 2.0 with assimp, recompressed with glTF Transform without geometry or texture compression to preserve keyframes, and renamed Sitting. Animation-only: no meshes, skins, textures, or cameras. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones. Shared by both Remy and Kate presets.',
+  path: '/assets/models/animations/sitting.glb',
+  clips: ['Sitting'],
+  requiredClips: ['Sitting'],
+  clipRole: 'Sitting',
+};
+
+const STAND_UP: ModelAsset = {
+  id: 'mixamo-stand-up',
+  kind: 'model',
+  title: 'Stand Up',
+  author: 'Mixamo (Adobe)',
+  sourceUrl: MIXAMO_SOURCE,
+  license: MIXAMO_LICENSE,
+  licenseUrl: MIXAMO_LICENSE_URL,
+  modifications:
+    'Converted from the user-provided common-gestures stand up.fbx to glTF 2.0 with assimp, recompressed with glTF Transform without geometry or texture compression to preserve keyframes, and renamed StandUp. Animation-only: no meshes, skins, textures, or cameras. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones. Shared by both Remy and Kate presets.',
+  path: '/assets/models/animations/stand-up.glb',
+  clips: ['StandUp'],
+  requiredClips: ['StandUp'],
+  clipRole: 'StandUp',
+};
+
+const TALKING: ModelAsset = {
+  id: 'mixamo-talking',
+  kind: 'model',
+  title: 'Talking',
+  author: 'Mixamo (Adobe)',
+  sourceUrl: MIXAMO_SOURCE,
+  license: MIXAMO_LICENSE,
+  licenseUrl: MIXAMO_LICENSE_URL,
+  modifications:
+    'Converted from the user-provided common-gestures talking-1.fbx to glTF 2.0 with assimp, recompressed with glTF Transform without geometry or texture compression to preserve keyframes, and renamed Talking. Animation-only: no meshes, skins, textures, or cameras. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones. Shared by both Remy and Kate presets.',
+  path: '/assets/models/animations/talking.glb',
+  clips: ['Talking'],
+  requiredClips: ['Talking'],
+  clipRole: 'Talking',
+};
+
+const SITTING_TALKING: ModelAsset = {
+  id: 'mixamo-sitting-talking',
+  kind: 'model',
+  title: 'Sitting Talking',
+  author: 'Mixamo (Adobe)',
+  sourceUrl: MIXAMO_SOURCE,
+  license: MIXAMO_LICENSE,
+  licenseUrl: MIXAMO_LICENSE_URL,
+  modifications:
+    'Converted from the user-provided common-gestures sitting talking.fbx to glTF 2.0 with assimp, recompressed with glTF Transform without geometry or texture compression to preserve keyframes, and renamed SittingTalking. Animation-only: no meshes, skins, textures, or cameras. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones. Shared by both Remy and Kate presets.',
+  path: '/assets/models/animations/sitting-talking.glb',
+  clips: ['SittingTalking'],
+  requiredClips: ['SittingTalking'],
+  clipRole: 'SittingTalking',
+};
+
 const BENCH: ModelAsset = {
   id: 'quaternius-bench',
   kind: 'model',
@@ -268,6 +357,11 @@ export const ASSET_ENTRIES = {
   kateWalk: KATE_WALK,
   kateRun: KATE_RUN,
   wave: WAVE,
+  sitDown: SIT_DOWN,
+  sitting: SITTING,
+  standUp: STAND_UP,
+  talking: TALKING,
+  sittingTalking: SITTING_TALKING,
   bench: BENCH,
   grass: GRASS,
   environment: LATE_AFTERNOON_HDRI,
@@ -285,6 +379,11 @@ export const ALL_ASSET_ENTRIES: readonly AssetEntry[] = [
   KATE_WALK,
   KATE_RUN,
   WAVE,
+  SIT_DOWN,
+  SITTING,
+  STAND_UP,
+  TALKING,
+  SITTING_TALKING,
   BENCH,
   GRASS,
   LATE_AFTERNOON_HDRI,
@@ -304,6 +403,11 @@ export const ASSET_MANIFEST = {
     kateWalk: KATE_WALK,
     kateRun: KATE_RUN,
     wave: WAVE,
+    sitDown: SIT_DOWN,
+    sitting: SITTING,
+    standUp: STAND_UP,
+    talking: TALKING,
+    sittingTalking: SITTING_TALKING,
   },
   props: { bench: BENCH },
   textures: { grass: GRASS },
@@ -322,6 +426,11 @@ export const ASSET_PATHS = {
   kateWalk: KATE_WALK.path,
   kateRun: KATE_RUN.path,
   wave: WAVE.path,
+  sitDown: SIT_DOWN.path,
+  sitting: SITTING.path,
+  standUp: STAND_UP.path,
+  talking: TALKING.path,
+  sittingTalking: SITTING_TALKING.path,
   bench: BENCH.path,
   grass: GRASS_1K,
   environment1k: LATE_AFTERNOON_HDRI.path,
@@ -333,6 +442,11 @@ export interface CharacterModelAssets {
   readonly walk: string;
   readonly run: string;
   readonly wave: string;
+  readonly sitDown: string;
+  readonly sitting: string;
+  readonly standUp: string;
+  readonly talking: string;
+  readonly sittingTalking: string;
 }
 
 /**
@@ -348,6 +462,11 @@ export const CHARACTER_MODEL_ASSETS: Record<CharacterModel, CharacterModelAssets
     walk: REMY_WALK.path,
     run: REMY_RUN.path,
     wave: WAVE.path,
+    sitDown: SIT_DOWN.path,
+    sitting: SITTING.path,
+    standUp: STAND_UP.path,
+    talking: TALKING.path,
+    sittingTalking: SITTING_TALKING.path,
   },
   kate: {
     character: KATE.path,
@@ -355,6 +474,11 @@ export const CHARACTER_MODEL_ASSETS: Record<CharacterModel, CharacterModelAssets
     walk: KATE_WALK.path,
     run: KATE_RUN.path,
     wave: WAVE.path,
+    sitDown: SIT_DOWN.path,
+    sitting: SITTING.path,
+    standUp: STAND_UP.path,
+    talking: TALKING.path,
+    sittingTalking: SITTING_TALKING.path,
   },
 };
 

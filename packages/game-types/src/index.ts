@@ -73,7 +73,8 @@ export type ClientMessage =
   | {
       type: 'emote';
       emote: EmoteKind;
-    };
+    }
+  | ActionClientMessage;
 
 export type ServerMessage =
   | {
@@ -109,6 +110,7 @@ export type ServerMessage =
       emote: EmoteKind;
       at: number;
     }
+  | PlayerActionMessage
   | {
       type: 'chat';
       message: ChatMessage;
@@ -139,4 +141,30 @@ export type EmoteKind = (typeof EMOTE_KINDS)[number];
 export interface CharacterEmoteTrigger {
   readonly emote: EmoteKind;
   readonly revision: number;
+}
+
+/**
+ * Interactions advertised by world objects and executed by the action system.
+ * Shared by the browser, the validation schemas, and the Durable Object so an
+ * unknown id is rejected before it reaches the room.
+ */
+export const ACTION_IDS = ['sit', 'stand', 'talk', 'wave', 'cheer', 'clap'] as const;
+export type ActionId = (typeof ACTION_IDS)[number];
+
+/** Additive v1 client message: request an interaction or leave a seat. */
+export interface ActionClientMessage {
+  type: 'action';
+  actionId: ActionId;
+  objectId?: string;
+  seatIndex?: number;
+}
+
+/** Additive v1 server broadcast of an accepted interaction. */
+export interface PlayerActionMessage {
+  type: 'player-action';
+  playerId: string;
+  actionId: ActionId;
+  objectId?: string;
+  seatIndex?: number;
+  at: number;
 }

@@ -289,4 +289,74 @@ describe('message validation', () => {
     ).toBeNull();
     expect(parseServerMessage({ type: 'player-emote', emote: 'wave', at: 1 })).toBeNull();
   });
+
+  it('accepts sit and stand action client messages', () => {
+    expect(
+      parseClientMessage({
+        type: 'action',
+        actionId: 'sit',
+        objectId: 'bench-0',
+        seatIndex: 1,
+      }),
+    ).toEqual({ type: 'action', actionId: 'sit', objectId: 'bench-0', seatIndex: 1 });
+    expect(parseClientMessage({ type: 'action', actionId: 'stand' })).toEqual({
+      type: 'action',
+      actionId: 'stand',
+    });
+  });
+
+  it('rejects malformed action client messages', () => {
+    expect(parseClientMessage({ type: 'action', actionId: 'dance' })).toBeNull();
+    expect(parseClientMessage({ type: 'action' })).toBeNull();
+    expect(parseClientMessage({ type: 'action', actionId: 'sit', objectId: '' })).toBeNull();
+    expect(
+      parseClientMessage({ type: 'action', actionId: 'sit', objectId: 'bench-0', seatIndex: -1 }),
+    ).toBeNull();
+    expect(
+      parseClientMessage({ type: 'action', actionId: 'sit', objectId: 'bench-0', seatIndex: 1.5 }),
+    ).toBeNull();
+    expect(
+      parseClientMessage({ type: 'action', actionId: 'sit', objectId: 'bench-0', extra: true }),
+    ).toBeNull();
+  });
+
+  it('accepts a valid player-action server message', () => {
+    const parsed = parseServerMessage({
+      type: 'player-action',
+      playerId: 'player-1',
+      actionId: 'sit',
+      objectId: 'bench-0',
+      seatIndex: 2,
+      at: 1234567890,
+    });
+    expect(parsed).toEqual({
+      type: 'player-action',
+      playerId: 'player-1',
+      actionId: 'sit',
+      objectId: 'bench-0',
+      seatIndex: 2,
+      at: 1234567890,
+    });
+  });
+
+  it('rejects malformed player-action server messages', () => {
+    expect(
+      parseServerMessage({ type: 'player-action', playerId: 'p', actionId: 'sit', at: 0 }),
+    ).toBeNull();
+    expect(
+      parseServerMessage({ type: 'player-action', playerId: '', actionId: 'sit', at: 1 }),
+    ).toBeNull();
+    expect(
+      parseServerMessage({ type: 'player-action', playerId: 'p', actionId: 'fly', at: 1 }),
+    ).toBeNull();
+    expect(
+      parseServerMessage({
+        type: 'player-action',
+        playerId: 'p',
+        actionId: 'sit',
+        seatIndex: 99,
+        at: 1,
+      }),
+    ).toBeNull();
+  });
 });

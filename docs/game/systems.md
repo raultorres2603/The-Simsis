@@ -2,17 +2,19 @@
 
 > **Status:** living
 > **Owner:** game-design
-> **Last reviewed:** 2026-12-05
-> **Source of truth:** `packages/game-config/src/gameplay.ts`, `packages/game-config/src/palette.ts`, `apps/web/src/game/settings/GraphicsConfig.ts`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`
-> **Related code:** `apps/game-server/src/rooms/PlazaRoom.ts`, `apps/web/src/net/roomClient.ts`, `apps/web/src/game/scene/Characters.tsx`
+> **Last reviewed:** 2026-12-07
+> **Source of truth:** `packages/game-config/src/gameplay.ts`, `packages/game-config/src/palette.ts`, `packages/game-config/src/interactables.ts`, `apps/web/src/game/settings/GraphicsConfig.ts`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`
+> **Related code:** `apps/game-server/src/rooms/PlazaRoom.ts`, `apps/web/src/net/roomClient.ts`, `apps/web/src/game/interactions/actionExecutor.ts`, `apps/web/src/game/scene/Characters.tsx`
 
 > **Player question:** What can I actually do today, and what is only a mock?
 
 > **In this build:** You can walk, zoom, see the room roster, chat with guests in the same room, and
 > reconnect after a dropped socket. You can choose Remy or Kate, tint five color groups, and select
-> Low, Medium, High, or Ultra graphics. Missions, shop purchases, home editing, map travel, currency,
-> and mission rewards are fixtures.
+> Low, Medium, High, or Ultra graphics. Clicking a bench opens an action menu; you can sit on any of
+> its three seats, stand up, and talk while sitting. All solid props block movement, and chat messages
+> appear as speech bubbles over their authors. Missions, shop purchases, home editing, map travel,
+> currency, and mission rewards are fixtures.
 
 ## The loop you can actually play
 
@@ -33,24 +35,31 @@
 These values are shared by the browser, the validation package, and the Durable Object. The values in
 code win if this table drifts.
 
-| Limit or cadence                 | Value                           | Where it is enforced                       |
-| -------------------------------- | ------------------------------- | ------------------------------------------ |
-| Player speed (walk)              | `3.4` world units per second    | Client prediction and server clamp         |
-| Player speed (run)               | `5.8` world units per second    | Client click-to-move and server clamp      |
-| Client movement snapshots        | About 10 per second             | `Characters.tsx` network clock             |
-| Move-message rate                | `25` per second (token bucket)  | Durable Object                             |
-| Movement time budget per message | At most `0.5` seconds           | Durable Object `moveBudgetSeconds`         |
-| Room player capacity             | `10` players                    | Durable Object admission                   |
-| Pending sockets per room         | `5`                             | Durable Object connection guard            |
-| Total sockets per room           | `20`                            | Durable Object connection guard            |
-| Wire message cap                 | `8 KiB` of UTF-8 bytes          | Durable Object before JSON parsing         |
-| Chat length                      | `200` characters                | Validation schema and composer `maxLength` |
-| Chat cooldown                    | `750` milliseconds              | Durable Object                             |
-| Display name                     | `2–20` characters               | Validation schema and avatar panel         |
-| Ping interval                    | `5` seconds                     | Browser room client                        |
-| Reconnect backoff                | `1`, `2`, `4`, then `8` seconds | Browser room client                        |
-| Remote avatars rendered          | At most `9`                     | Client (`ROOM_LIMITS.maxPlayers - 1`)      |
-| Selectable avatar options        | `33`                            | Palette/character config and Avatar panel  |
+| Limit or cadence                 | Value                                        | Where it is enforced                       |
+| -------------------------------- | -------------------------------------------- | ------------------------------------------ |
+| Player speed (walk)              | `3.4` world units per second                 | Client prediction and server clamp         |
+| Player speed (run)               | `5.8` world units per second                 | Client click-to-move and server clamp      |
+| Client movement snapshots        | About 10 per second                          | `Characters.tsx` network clock             |
+| Move-message rate                | `25` per second (token bucket)               | Durable Object                             |
+| Movement time budget per message | At most `0.5` seconds                        | Durable Object `moveBudgetSeconds`         |
+| Room player capacity             | `10` players                                 | Durable Object admission                   |
+| Pending sockets per room         | `5`                                          | Durable Object connection guard            |
+| Total sockets per room           | `20`                                         | Durable Object connection guard            |
+| Wire message cap                 | `8 KiB` of UTF-8 bytes                       | Durable Object before JSON parsing         |
+| Chat length                      | `200` characters                             | Validation schema and composer `maxLength` |
+| Chat cooldown                    | `750` milliseconds                           | Durable Object                             |
+| Display name                     | `2–20` characters                            | Validation schema and avatar panel         |
+| Ping interval                    | `5` seconds                                  | Browser room client                        |
+| Reconnect backoff                | `1`, `2`, `4`, then `8` seconds              | Browser room client                        |
+| Remote avatars rendered          | At most `9`                                  | Client (`ROOM_LIMITS.maxPlayers - 1`)      |
+| Selectable avatar options        | `33`                                         | Palette/character config and Avatar panel  |
+| Bench seats                      | `3` per bench                                | Shared interactable catalog                |
+| Seat approach distance           | `0.8` search (`1.8` on bench-2)              | Catalog; snapped to a walkable nav cell    |
+| Sit action range (server)        | `2.5` units to seat or approach              | Durable Object action validation           |
+| Talk overlay                     | `3` seconds                                  | Client character overlay                   |
+| Action interval                  | `250` ms general, `500` ms sit; stand exempt | Durable Object `lastActionAt`              |
+| Speech bubble                    | `5` s visible + `0.2` s fade                 | Client store and bubble component          |
+| Seated separation                | `0.68` units (`2 × radius`)                  | Server move check and client prediction    |
 
 The room is event-driven. It does not run a continuous simulation loop; it validates a message when
 it arrives. Movement is therefore “time-authoritative”: rapid messages cannot spend more distance
@@ -61,21 +70,22 @@ than the time that actually elapsed, and a client returning after a long pause c
 The server is the authority for the parts that matter to other players and to fairness. The client
 may predict and interpolate visually, but it cannot decide the accepted state.
 
-| Decision                        | Browser role                                               | Server role                                                                                 |
-| ------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Spawn position                  | Displays the welcome state                                 | Chooses a point near `PLAYER_START`, spaced around a small circle.                          |
-| Movement                        | Predicts locally for responsiveness                        | Clamps to the elapsed-time budget at `PLAYER_SPEED` or `RUN_SPEED`, then applies collision. |
-| Pathfinding (click-to-move)     | Computes an A* path around static colliders                | Does not compute or store paths; validates each step with collision and speed checks.       |
-| World bounds and blockers       | Shares the same functions for prediction                   | Re-applies `moveWithCollision` before broadcasting.                                         |
-| Name and appearance             | Sends the draft on join/profile                            | Validates name, the Remy/Kate enum, and the six palette indexes.                            |
-| Character animation             | Derives Idle/Walk/Run from motion and speed                | No locomotion message; derives nothing on the server.                                       |
-| Wave emote                      | Sends `emote` on button press; plays the server echo       | Validates enum, enforces 2 s cooldown, stamps author/time, broadcasts.                      |
-| Graphics quality                | Persists a local tier and adapter; configures the renderer | No server involvement; neither setting enters a room payload.                               |
-| Control mode                    | Persists click vs. keyboard; drives canvas click handling  | No server involvement; the `running` flag is validated only as a speed hint.                |
-| Room admission                  | Requests to join                                           | Enforces protocol version, one join per socket, and the 10-player cap.                      |
-| Chat                            | Shows the composer and received messages                   | Enforces the 750 ms cooldown and sets the author from server state.                         |
-| Presence                        | Renders the roster and name tags                           | Emits welcome, joined, left, profile, and movement broadcasts.                              |
-| Economy, inventory, and rewards | None today                                                 | Not implemented. Fixtures never reach the server.                                           |
+| Decision                        | Browser role                                               | Server role                                                                                     |
+| ------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Spawn position                  | Displays the welcome state                                 | Chooses a point near `PLAYER_START`, spaced around a small circle.                              |
+| Movement                        | Predicts locally for responsiveness                        | Clamps to the elapsed-time budget at `PLAYER_SPEED` or `RUN_SPEED`, then applies collision.     |
+| Pathfinding (click-to-move)     | Computes an A* path around static colliders                | Does not compute or store paths; validates each step with collision and speed checks.           |
+| World bounds and blockers       | Shares the same functions for prediction                   | Re-applies `moveWithCollision` before broadcasting.                                             |
+| Name and appearance             | Sends the draft on join/profile                            | Validates name, the Remy/Kate enum, and the six palette indexes.                                |
+| Character animation             | Derives Idle/Walk/Run from motion and speed                | No locomotion message; derives nothing on the server.                                           |
+| Wave emote                      | Sends `emote` on button press; plays the server echo       | Validates enum, enforces 2 s cooldown, stamps author/time, broadcasts.                          |
+| Object actions                  | Sends `action` after the approach walk; predicts the pose  | Validates action, object, seat, occupancy, and distance; owns seat occupancy and movement lock. |
+| Graphics quality                | Persists a local tier and adapter; configures the renderer | No server involvement; neither setting enters a room payload.                                   |
+| Control mode                    | Persists click vs. keyboard; drives canvas click handling  | No server involvement; the `running` flag is validated only as a speed hint.                    |
+| Room admission                  | Requests to join                                           | Enforces protocol version, one join per socket, and the 10-player cap.                          |
+| Chat                            | Shows the composer and received messages                   | Enforces the 750 ms cooldown and sets the author from server state.                             |
+| Presence                        | Renders the roster and name tags                           | Emits welcome, joined, left, profile, and movement broadcasts.                                  |
+| Economy, inventory, and rewards | None today                                                 | Not implemented. Fixtures never reach the server.                                               |
 
 The server stamps the chat author from the joined player state, so a client cannot spoof another
 player's name in a message. It drops movement messages above the token-bucket rate without closing
@@ -112,8 +122,79 @@ The server does not compute or store paths. It validates each movement step with
 `moveWithCollision` exactly as before. If the server rejects a step, the client logs a warning and
 stops the follower.
 
-> **In this build:** The pathfinder handles static colliders only. Dynamic obstacles, player-versus-player
-> blocking, and multi-level pathfinding are out of scope.
+> **In this build:** The pathfinder handles static colliders only. A seated player is a dynamic
+> obstacle handled outside A\*, so the follower can stall behind a seated character instead of routing
+> around one. Walking players still pass through each other.
+
+## Interaction system
+
+The interaction system has four layers:
+
+| Layer            | Implementation                                                                                                                                                                                                                   |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Object catalog   | [`interactables.ts`](../../packages/game-config/src/interactables.ts) declares object ids, positions, rotations, actions, seats, click radius, and approach points. It is pure and shared by the browser and the Durable Object. |
+| Click detection  | `ClickToMoveInput` converts the click to a ground point, hit-tests the catalog first, and opens the menu instead of moving.                                                                                                      |
+| Action menu      | [`ActionMenu.tsx`](../../apps/web/src/ui/hud/ActionMenu.tsx) renders a radial glass popover with lucide icons, hover/focus tooltips, backdrop/Escape dismissal, and focus on the first action.                                   |
+| Action execution | [`actionExecutor.ts`](../../apps/web/src/game/interactions/actionExecutor.ts) picks a free seat, walks to the approach, locks the character, sends `action`, and recovers from server rejections.                                |
+
+The three benches at `(0.2, 7.7)`, `(7.6, 1.9)`, and `(-4.9, 6.5)` each have three seats with local
+offsets `[-0.4, 0, 0]`, `[0, 0, 0]`, and `[0.4, 0, 0]`. A seated character faces the bench's local
+`+Z`. The catalog resolves each seat into a world seat point, character rotation, and walkable
+approach point. Bench-2 sits beside a flower bed, so its approach point is searched outward in
+deterministic steps until a walkable point is found, then snapped to a walkable nav-grid cell so the
+A\* follower can end exactly on it. The client and server use the same result.
+
+**Seat lifecycle:**
+
+1. The client picks the nearest free seat using the latest `player-action` broadcasts. The server
+   revalidates occupancy from the socket attachments.
+2. The avatar walks to the approach point with the existing A\* follower. When it arrives, the client
+   sets the character on the seat, plays SitDown, and sends `{ type: 'action', actionId: 'sit' }`.
+3. The server checks the action id, object, seat index, occupancy, distance (`2.5` units to the
+   seat or approach), and the per-socket action interval (250 ms general, 500 ms sit; stand is
+   exempt), stores the seat on the socket attachment, moves the authoritative player state to the
+   seat, and broadcasts `player-action`. Too-fast non-stand actions get `action-rate-limited` and
+   are not applied.
+4. While seated, movement messages are ignored. Any movement input or click sends `stand`; the server
+   clears the seat, moves the player to the catalog approach point, and broadcasts the stand action.
+5. Disconnecting while seated removes the attachment, which frees the seat and the dynamic obstacle.
+
+**Animation state:** Idle/Walk/Run remain locomotion. SitDown is a one-shot transition, Sitting is a
+loop, StandUp is a one-shot exit, and Talking/SittingTalking are three-second chat overlays. The
+seated talk variant implements the upper-body talk-plus-sit requirement without a bone mask. Wave is
+a separate one-shot; a new wave is suppressed while the sit/stand/talk overlay owns the body, an
+in-flight Wave is stopped when that overlay starts, and the HUD Wave button is disabled while seated
+or inside those overlays.
+
+**Speech bubbles:** Chat is already networked, so every client derives both the talk overlay and the
+speech bubble from the same `chat` broadcast. Bubbles are stored per player, capped at two, fade in
+over 200 ms, hold for five seconds, fade out over 200 ms, and render through drei `Html` above the
+character. The bubble is `aria-hidden` because the chat log is the accessible transcript.
+
+## Collision system for solid props
+
+`isWalkable` is still the single collision predicate. The shared `COLLIDERS` list now covers every
+solid plaza prop:
+
+| Prop group       | Representation                                                                          |
+| ---------------- | --------------------------------------------------------------------------------------- |
+| Buildings        | Existing axis-aligned rectangles (café, residence, house, playground) and the fountain. |
+| Benches (3)      | 2.0 × 0.5 footprints rotated into axis-aligned boxes.                                   |
+| Street lamps (4) | 0.6 × 0.6 bases.                                                                        |
+| Flower beds (4)  | 2.48 × 2.48 boxes from the 1.24 radius.                                                 |
+| Café furniture   | One box per table plus its three solid chairs.                                          |
+| Menu board       | Rotated 0.35 rad and expanded to its axis-aligned box.                                  |
+| Bushes (7)       | 0.45–0.65 radius boxes.                                                                 |
+
+Movement, click-to-move, and the A\* grid all read the same list, so a new prop needs its collider in
+the same change. Trees are outside the walkable bounds and grass tufts are decorative. A seated
+player does not run `moveWithCollision`; standing up uses the catalog's walkable approach point.
+
+**Seated players as dynamic obstacles:** the room derives every seated position from socket
+attachments on each move. A walking player's step is rejected when its segment would enter a seated
+player's `0.68`-unit separation circle; the previous position is kept and the overlapping step is not
+broadcast. The client applies the same check in its prediction. Walking players may still pass
+through each other.
 
 ## Local / demo mode
 
@@ -166,7 +247,7 @@ ownership, rewards, or purchases.
 
 ## Character animation, LOD, and graphics
 
-The live characters use the rigged Remy/Kate runtime. Animation is derived on the client from the
+The live characters use the rigged Remy/Kate runtime. Locomotion is derived on the client from the
 existing `MotionState` and speed:
 
 | Condition                                                  | Clip              |
@@ -179,6 +260,20 @@ existing `MotionState` and speed:
 Crossfades last `0.2` seconds. Normal walk speed is `3.4`; double-click runs at `5.8`, which triggers
 Run automatically because `5.8 >= 4.2`. The Wave emote is a separate networked one-shot override;
 locomotion messages are unchanged, and the movement cadence stays near 10 Hz.
+
+The sit and talk overlays extend the same mixer:
+
+| Trigger                           | Clip           | Loop   | Exit                                       |
+| --------------------------------- | -------------- | ------ | ------------------------------------------ |
+| Sit selected and approach reached | SitDown        | Once   | Sitting loop                               |
+| Seated idle                       | Sitting        | Repeat | StandUp when movement or click requests it |
+| Stand requested                   | StandUp        | Once   | Idle/Walk/Run                              |
+| Chat while standing               | Talking        | Repeat | After 3 seconds back to locomotion         |
+| Chat while seated                 | SittingTalking | Repeat | After 3 seconds back to Sitting            |
+
+SitDown, Sitting, StandUp, Talking, and SittingTalking come from five animation-only GLBs shared by
+Remy and Kate. A missing clip disables only that phase; the character still moves and the seat
+occupancy logic still runs.
 
 Non-local characters use distance LOD and a tier cap:
 
@@ -209,15 +304,16 @@ string from `WEBGL_debug_renderer_info` when available, or a localized fallback 
 is masked or absent. The renderer string is informational, is not persisted, and is never sent to the
 server.
 
-The planned extra animations from the Mixamo review are not delivered:
+The Mixamo animation status is now:
 
-| Priority  | Animation need                                | Status                                  |
-| --------- | --------------------------------------------- | --------------------------------------- |
-| Delivered | Idle, Walk, Run                               | Live on the player, NPCs, and remotes   |
-| Delivered | Waving (networked Wave emote)                 | Player and remote guests; 2 s cooldown  |
-| Essential | Sitting Down, Standing Up                     | Planned, not delivered                  |
-| Optional  | Talking and idle variants; more social emotes | Planned, not delivered                  |
-| Deferred  | Swimming                                      | Deferred until water interaction exists |
+| Priority  | Animation need                     | Status                                  |
+| --------- | ---------------------------------- | --------------------------------------- |
+| Delivered | Idle, Walk, Run                    | Live on the player, NPCs, and remotes   |
+| Delivered | Waving (networked Wave emote)      | Player and remote guests; 2 s cooldown  |
+| Delivered | Sitting Down, Sitting, Standing Up | Bench action and stand-up flow          |
+| Delivered | Talking; seated talking            | Chat-triggered three-second overlays    |
+| Deferred  | Idle variants; cheer, clap, dance  | Catalog placeholders, no clips yet      |
+| Deferred  | Swimming                           | Deferred until water interaction exists |
 
 > **In this build:** The graphics tier and adapter are client-side quality choices. They do not
 > change server authority, room capacity, movement, or the protocol. A dev-only `?debugFps=1` overlay
@@ -248,9 +344,19 @@ The planned extra animations from the Mixamo review are not delivered:
   [`characters.ts`](../../packages/game-config/src/characters.ts) — appearance fields, palettes, and
   the Remy/Kate preset union.
 - [`GraphicsConfig.ts`](../../apps/web/src/game/settings/GraphicsConfig.ts) — the four tier table.
-- [`world.ts`](../../packages/game-config/src/world.ts) — bounds and collision rules.
+- [`world.ts`](../../packages/game-config/src/world.ts) — bounds, collider list, seated separation,
+  and segment checks.
 - [`pathfinding.ts`](../../packages/game-config/src/pathfinding.ts) — static nav-grid and A*
   pathfinding for click-to-move.
+- [`interactables.ts`](../../packages/game-config/src/interactables.ts) — object catalog, seat poses,
+  click hit testing, and walkable approach search.
+- [`actions.ts`](../../packages/game-config/src/actions.ts) — action definitions, clip roles, and
+  labels.
+- [`actionExecutor.ts`](../../apps/web/src/game/interactions/actionExecutor.ts) and
+  [`localActions.ts`](../../apps/web/src/game/interactions/localActions.ts) — request flow, seat lock,
+  stand-up, and error recovery.
+- [`SpeechBubbles.tsx`](../../apps/web/src/game/scene/SpeechBubbles.tsx) — chat bubbles above
+  characters.
 - [`PlazaRoom.ts`](../../apps/game-server/src/rooms/PlazaRoom.ts) — admission, rate limits, movement
   authority, chat, presence, and socket lifecycle.
 - [`roomClient.ts`](../../apps/web/src/net/roomClient.ts) — join, profile, movement, chat, ping, and

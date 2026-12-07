@@ -1,8 +1,11 @@
+import { getInteractableAt } from '@the-simsis/game-config';
 import { useThree } from '@react-three/fiber';
 import { Canvas } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { useGameStore } from '../state/useGameStore';
+import { requestStandUp } from './interactions/actionExecutor';
+import { cancelPendingSit } from './interactions/localActions';
 import { PlazaScene } from './scene/PlazaScene';
 import { getAdapterPowerPreference, getGraphicsConfig } from './settings/GraphicsConfig';
 import { GraphicsEffects } from './settings/GraphicsEffects';
@@ -84,11 +87,35 @@ function ClickToMoveInput() {
 
   const handleClick = useCallback(
     (event: MouseEvent) => {
-      if (useGameStore.getState().controlMode !== 'click') return;
-      if (useGameStore.getState().panel !== null) return;
+      const state = useGameStore.getState();
+      if (state.panel !== null || state.actionMenu !== null) return;
 
       const world = resolveWorldTarget(event);
       if (!world) return;
+
+      // Seated characters cannot walk; any click asks them to stand first.
+      if (localPlayerRuntime.seated) {
+        requestStandUp();
+        return;
+      }
+      if (Date.now() < localPlayerRuntime.standLockUntil) return;
+
+      const object = getInteractableAt(world.x, world.z);
+      if (object) {
+        cancelPendingSit();
+        localPlayerRuntime.clickTarget = null;
+        localPlayerRuntime.activePath = null;
+        localPlayerRuntime.running = false;
+        state.openActionMenu({
+          objectId: object.id,
+          screenX: event.clientX,
+          screenY: event.clientY,
+        });
+        return;
+      }
+
+      cancelPendingSit();
+      if (state.controlMode !== 'click') return;
 
       const now = event.timeStamp;
       const previousClick = lastClickAt.current;
@@ -112,11 +139,19 @@ function ClickToMoveInput() {
 
   const handleDoubleClick = useCallback(
     (event: MouseEvent) => {
-      if (useGameStore.getState().controlMode !== 'click') return;
-      if (useGameStore.getState().panel !== null) return;
+      const state = useGameStore.getState();
+      if (state.panel !== null || state.actionMenu !== null) return;
 
       const world = resolveWorldTarget(event);
       if (!world) return;
+
+      if (localPlayerRuntime.seated) {
+        requestStandUp();
+        return;
+      }
+      if (Date.now() < localPlayerRuntime.standLockUntil) return;
+      if (getInteractableAt(world.x, world.z)) return;
+      if (state.controlMode !== 'click') return;
 
       // Browsers fire two `click` events followed by `dblclick`. Reset the
       // timer so the next single click does not get misclassified.

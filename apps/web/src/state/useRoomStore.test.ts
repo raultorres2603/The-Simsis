@@ -11,6 +11,8 @@ function resetStore() {
     lastError: null,
     latestEmotes: {},
     emoteRevision: 0,
+    latestActions: {},
+    actionRevision: 0,
   });
 }
 
@@ -99,5 +101,87 @@ describe('useRoomStore emote map', () => {
     useRoomStore.getState().removePlayer('p1');
     expect(useRoomStore.getState().latestEmotes['p1']).toBeUndefined();
     expect(useRoomStore.getState().latestEmotes['p2']).toBeDefined();
+  });
+});
+
+describe('useRoomStore action map', () => {
+  it('records a seat and preserves seat index zero', () => {
+    resetStore();
+    useRoomStore.getState().setPlayerAction('p1', 'sit', 1000, {
+      objectId: 'bench-0',
+      seatIndex: 0,
+    });
+
+    const action = useRoomStore.getState().latestActions['p1'];
+    expect(action?.seated).toEqual({ objectId: 'bench-0', seatIndex: 0 });
+    expect(action?.seatIndex).toBe(0);
+    expect(action?.revision).toBeGreaterThan(0);
+  });
+
+  it('keeps the seat when a talk action arrives', () => {
+    resetStore();
+    useRoomStore.getState().setPlayerAction('p1', 'sit', 1000, {
+      objectId: 'bench-1',
+      seatIndex: 2,
+    });
+    useRoomStore.getState().setPlayerAction('p1', 'talk', 1001);
+
+    expect(useRoomStore.getState().latestActions['p1']?.seated).toEqual({
+      objectId: 'bench-1',
+      seatIndex: 2,
+    });
+  });
+
+  it('clears the seat on stand and duplicates are not treated as stale', () => {
+    resetStore();
+    useRoomStore.getState().setPlayerAction('p1', 'sit', 2000, {
+      objectId: 'bench-0',
+      seatIndex: 1,
+    });
+    useRoomStore.getState().setPlayerAction('p1', 'stand', 2000);
+    expect(useRoomStore.getState().latestActions['p1']?.seated).toBeNull();
+  });
+
+  it('ignores stale timestamps and invalid times', () => {
+    resetStore();
+    useRoomStore.getState().setPlayerAction('p1', 'sit', 5000, {
+      objectId: 'bench-0',
+      seatIndex: 1,
+    });
+    const revision = useRoomStore.getState().actionRevision;
+
+    useRoomStore.getState().setPlayerAction('p1', 'stand', 4999);
+    expect(useRoomStore.getState().latestActions['p1']?.seated).not.toBeNull();
+    expect(useRoomStore.getState().actionRevision).toBe(revision);
+
+    useRoomStore.getState().setPlayerAction('p2', 'sit', 0, {
+      objectId: 'bench-0',
+      seatIndex: 2,
+    });
+    expect(useRoomStore.getState().latestActions['p2']).toBeUndefined();
+  });
+
+  it('clears actions on welcome, roster clear, and player removal', () => {
+    resetStore();
+    useRoomStore.getState().setPlayerAction('p1', 'sit', 1000, {
+      objectId: 'bench-0',
+      seatIndex: 1,
+    });
+    useRoomStore.getState().setWelcome('self', 'room', []);
+    expect(useRoomStore.getState().latestActions).toEqual({});
+
+    useRoomStore.getState().setPlayerAction('p1', 'sit', 1000, {
+      objectId: 'bench-0',
+      seatIndex: 1,
+    });
+    useRoomStore.getState().clearRoster();
+    expect(useRoomStore.getState().latestActions).toEqual({});
+
+    useRoomStore.getState().setPlayerAction('p1', 'sit', 1000, {
+      objectId: 'bench-0',
+      seatIndex: 1,
+    });
+    useRoomStore.getState().removePlayer('p1');
+    expect(useRoomStore.getState().latestActions['p1']).toBeUndefined();
   });
 });

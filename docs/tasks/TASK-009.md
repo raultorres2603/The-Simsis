@@ -1,6 +1,6 @@
 # Task: TASK-009 — Interaction System and Action Menu
 
-**Status:** specified  
+**Status:** approved  
 **Priority:** P1  
 **Spec:** [TASK-009-interaction-system.md](../specs/TASK-009-interaction-system.md)  
 **Dependencies:** TASK-007 (click-to-move), TASK-008 (pathfinding), TASK-006 (networked emotes)
@@ -342,6 +342,108 @@ Implement a complete action system where environment objects advertise available
 - **Emote wheel**: Quick-access menu for common actions (wave, cheer, clap)
 
 ---
+
+## Implementation
+
+Implemented on 2026-12-06. Summary:
+
+- **Shared catalog** (`packages/game-config/src/actions.ts`, `interactables.ts`): pure action
+  definitions and the bench/seat/approach catalog shared by client hit-testing, seat math, server
+  validation, and stand-up placement.
+- **Click + menu**: `ClickToMoveInput` hit-tests the click against the catalog before movement;
+  a DOM `ActionMenu` renders at the click position with lucide icons and tooltips.
+- **Sit/talk state machine**: walk to the seat approach point with the existing A* follower, then
+  SitDown → Sitting; stand-up on movement; chat-driven Talking / SittingTalking overlays.
+- **Collision**: colliders for every solid prop (3 benches, 4 lamps, 4 flower beds, 2 café tables
+  with 6 chairs, menu board, 7 bushes); server-authoritative dynamic blocking against seated
+  players using socket attachments; stand-up places the player on a walkable approach point.
+- **Speech bubbles**: chat messages render as glassmorphic bubbles above the author's head
+  (200 ms fade in, 5 s hold, 200 ms fade out, max 2 per player), local and remote.
+- **Assets**: five animation-only GLBs (sit-down, sitting, stand-up, talking, sitting-talking) with
+  verified rotation-track mapping for Remy and Kate. Verifier: 20 files, 11.57 MiB.
+- **Networking**: additive `action` / `player-action` messages; `PROTOCOL_VERSION` stays 1; seat
+  occupancy derived from socket attachments; errors for occupied seats, invalid objects, distance.
+
+## Verification
+
+Round 1 (initial implementation):
+
+- `npx pnpm --filter @the-simsis/game-config test` — 6 files, 59 passed
+- `npx pnpm --filter @the-simsis/validation test` — 1 file, 21 passed
+- `npx pnpm --filter @the-simsis/web test` — 11 files, 112 passed
+- `npx pnpm docs:check` — OK (70 docs, 561 internal links, 0 warnings)
+- `npx pnpm check` — exit 0
+- `node scripts/verify-assets.mjs` — 20 files, 11.57 MiB, all checks passed
+- `podman compose --profile test run --rm smoke` — exit 0
+- CDP browser check — action menu, sit, seated state, speech bubble, stand; 0 console errors
+
+Round 2 (fix round):
+
+- `npx pnpm --filter @the-simsis/game-config test` — 6 files, 62 passed
+- `npx pnpm --filter @the-simsis/validation test` — 1 file, 21 passed
+- `npx pnpm --filter @the-simsis/web test` — 14 files, 128 passed (211 total)
+- `npx pnpm typecheck` — 6 packages successful
+- `npx pnpm lint` — exit 0
+- `npx pnpm format:check` — all files formatted
+- `npx pnpm docs:check` — OK (70 docs, 575 internal links, 0 warnings)
+- `npx pnpm check` — exit 0
+- `node scripts/verify-assets.mjs` — 20 files, 11.57 MiB, all checks passed
+- `podman compose --profile test run --rm smoke` — exit 0 with action rate-limit, two-seat and disconnect probes
+- `npx pnpm check:browser --out docs/reviews/TASK-009` — desktop/mobile/two-tab interaction check passed
+
+Round 3 (final fix round):
+
+- `npx pnpm check` — exit 0; **212 tests** (game-config 63, validation 21, web 128)
+- `npx pnpm docs:check` — OK (70 docs, 576 internal links, 0 warnings)
+- `node scripts/verify-assets.mjs` — 20 files, 11.57 MiB, all checks passed
+- `podman compose --profile test run --rm smoke` — exit 0, including immediate stand, post-stand move,
+  re-sit, two-seat and action rate-limit probes
+- `npx pnpm check:browser` — Talking, SitDown (observed), Sitting, StandUp, mobile Sitting, two-tab badge
+
+## Review
+
+**Round 1 — CHANGES_REQUESTED (2026-12-06).** Core system working (menu, sit, talk, bubbles,
+networking, smoke) but blocking findings: café table colliders missed the west half (H1);
+`docs/game/world.md` still claimed only buildings/fountain were colliders (H2);
+`docs/technical/assets-licensing.md` stale at 15 files / 10.46 MiB and missing wave + five clips
+(H3). Medium: unthrottled action broadcasts (M1), wave stacking on sit/talk (M2), missing required
+state-machine/integration tests (M3), seated-circle escape exception (M4), rendering-performance
+docs not updated (M5), duplicated bench transforms (M6).
+
+**Fix round (2026-12-07).** All H/M findings addressed:
+
+- Café table AABBs cover the full tabletop + chairs; rim/chair/west probes added.
+- `world.md` and `assets-licensing.md` rewritten/updated to 20 files / 11.57 MiB.
+- Action rate limit (250 ms general, 500 ms sit; `stand` exempt) with `action-rate-limited` and smoke probe.
+- Wave suppressed while the action overlay owns the body; button disabled with a localized toast.
+- Action state-machine reducer (8 tests), action-executor integration (2), local action blocking
+  (4), committed `scripts/browser-interaction-check.mjs` + `pnpm check:browser`, smoke two-seat,
+  disconnect-free-seat and rate-limit probes.
+- Seated-circle rule blocks steps that move closer; outward/tangential escape allowed.
+- Rendering-performance and codex cover updated; bench transforms consumed from the shared catalog.
+- Low findings (bubble fade, invalid-action docs, unused exports, "no teleport" wording, overlap
+  test) addressed.
+
+**Round 2 findings fixed (2026-12-07):**
+
+- N1: `stand` exempted from the action throttle; `sit` stays 500 ms and talk/wave/cheer/clap
+  250 ms; accepted stand still updates `lastActionAt` so re-sit is throttled. Committed smoke
+  covers sit → immediate stand → move → re-sit; browser probe stands 8 ms after sit with no error.
+- N2: `cancelWaveForAction` stops an in-flight Wave when the action overlay takes over; browser
+  assertions cover Wave → chat and Wave → sit.
+- N3: `BENCH_TRANSFORMS`, `BENCH_FOOTPRINT`, `benchColliderFor`, `BENCH_COLLIDERS` live in
+  `world.ts`; `COLLIDERS`, the interactable catalog, and `StreetFurniture` all derive from them;
+  parity tests assert the derived boxes.
+- N5: dev-only clip hooks; browser probe asserts `Talking`, `SitDown`, `Sitting`, `StandUp` and
+  mobile `Sitting`.
+- N4: verification block updated by the Orchestrator.
+
+**Round 3 review — APPROVED (2026-12-07).** No Critical, High, or Medium findings remain. Reviewer
+independently reproduced 212 tests, docs:check 70/576, verifier 20 files/11.57 MiB, smoke with the
+immediate-stand/re-sit/rate-limit probes, and `check:browser` with clip assertions and no console
+errors. Non-blocking Low notes: (1) the browser probe logs `SitDown` but does not assert it
+explicitly; (2) task-record wording/counts were updated after the review; (3) the "8 ms" evidence
+wording measures from the local seated badge, not the network broadcast.
 
 ## Review Checklist
 

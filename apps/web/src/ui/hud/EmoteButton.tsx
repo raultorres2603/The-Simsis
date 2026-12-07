@@ -1,6 +1,7 @@
 import { ROOM_LIMITS } from '@the-simsis/game-config';
 import { Hand } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { getLocalActionSnapshot, subscribeLocalAction } from '../../game/interactions/localActions';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
 import { useRoomStore } from '../../state/useRoomStore';
 import { roomClient } from '../../net/roomClient';
@@ -18,9 +19,15 @@ export function EmoteButton() {
   const showToast = useGameStore((state) => state.showToast);
   const [coolingDown, setCoolingDown] = useState(false);
   const timerRef = useRef<number | null>(null);
+  const localAction = useSyncExternalStore(
+    subscribeLocalAction,
+    getLocalActionSnapshot,
+    getLocalActionSnapshot,
+  );
 
   const isOnline = status === 'online';
-  const disabled = !isOnline || coolingDown;
+  const actionBlocked = localAction.blocked;
+  const disabled = !isOnline || coolingDown || actionBlocked;
 
   useEffect(() => {
     return () => {
@@ -42,6 +49,11 @@ export function EmoteButton() {
       return;
     }
 
+    if (actionBlocked) {
+      showToast(t('emote.wave.blocked'));
+      return;
+    }
+
     const sent = roomClient.sendEmote('wave');
     if (sent) {
       setCoolingDown(true);
@@ -50,7 +62,7 @@ export function EmoteButton() {
         timerRef.current = null;
       }, ROOM_LIMITS.emoteCooldownMs);
     }
-  }, [isOnline, coolingDown, showToast, t]);
+  }, [isOnline, coolingDown, actionBlocked, showToast, t]);
 
   return (
     <button

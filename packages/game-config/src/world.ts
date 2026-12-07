@@ -6,6 +6,8 @@ export const WORLD_BOUNDS = {
 } as const;
 
 export const PLAYER_RADIUS = 0.34;
+/** Separation used when a walking player meets a seated player. */
+export const PLAYER_COLLISION_RADIUS = PLAYER_RADIUS * 2;
 export const FOUNTAIN = { x: 0, z: 0, radius: 3.5 } as const;
 
 export interface RectCollider {
@@ -16,16 +18,84 @@ export interface RectCollider {
   readonly label: string;
 }
 
+export interface BenchTransform {
+  readonly id: string;
+  readonly position: { readonly x: number; readonly z: number };
+  readonly rotation: number;
+}
+
+/** Physical bench footprint used for both rendering-adjacent collision and AABB. */
+export const BENCH_FOOTPRINT = { halfWidth: 1.0, halfDepth: 0.25 } as const;
+
+/**
+ * The three bench transforms. This is the single source of truth for the
+ * rendered benches, their colliders, and the interaction catalog seats.
+ */
+export const BENCH_TRANSFORMS: readonly BenchTransform[] = [
+  { id: 'bench-0', position: { x: 0.2, z: 7.7 }, rotation: Math.PI },
+  { id: 'bench-1', position: { x: 7.6, z: 1.9 }, rotation: -Math.PI / 2 },
+  { id: 'bench-2', position: { x: -4.9, z: 6.5 }, rotation: 2.5 },
+] as const;
+
+/** Converts a rotated bench footprint into its axis-aligned collision box. */
+export function benchColliderFor(transform: BenchTransform): RectCollider {
+  const cos = Math.abs(Math.cos(transform.rotation));
+  const sin = Math.abs(Math.sin(transform.rotation));
+  const halfX = BENCH_FOOTPRINT.halfWidth * cos + BENCH_FOOTPRINT.halfDepth * sin;
+  const halfZ = BENCH_FOOTPRINT.halfWidth * sin + BENCH_FOOTPRINT.halfDepth * cos;
+
+  return {
+    minX: transform.position.x - halfX,
+    maxX: transform.position.x + halfX,
+    minZ: transform.position.z - halfZ,
+    maxZ: transform.position.z + halfZ,
+    label: transform.id,
+  };
+}
+
+export const BENCH_COLLIDERS: readonly RectCollider[] = BENCH_TRANSFORMS.map(benchColliderFor);
+
 /**
  * Axis-aligned blockers. Buildings are intentionally axis-aligned in the scene
- * so these boxes stay easy to reason about on the client and the server.
- * Keep this list in sync with the geometry in `apps/web/src/game/scene`.
+ * so these boxes stay easy to reason about on the client and the server. The
+ * bench rows are derived from `BENCH_TRANSFORMS`; do not hand-copy them.
  */
 export const COLLIDERS: readonly RectCollider[] = [
   { minX: -13.2, maxX: -5.6, minZ: -11.2, maxZ: -3.1, label: 'cafe' },
   { minX: 7.0, maxX: 13.2, minZ: -12.2, maxZ: -3.6, label: 'residence' },
   { minX: -13.2, maxX: -7.2, minZ: 4.6, maxZ: 10.8, label: 'house' },
   { minX: 7.3, maxX: 12.9, minZ: 5.2, maxZ: 9.8, label: 'playground' },
+
+  ...BENCH_COLLIDERS,
+
+  // Street lamps: 0.6 x 0.6 base.
+  { minX: -9.1, maxX: -8.5, minZ: -9.1, maxZ: -8.5, label: 'lamp-sw' },
+  { minX: 8.5, maxX: 9.1, minZ: -9.1, maxZ: -8.5, label: 'lamp-se' },
+  { minX: -9.1, maxX: -8.5, minZ: 8.5, maxZ: 9.1, label: 'lamp-nw' },
+  { minX: 8.5, maxX: 9.1, minZ: 8.5, maxZ: 9.1, label: 'lamp-ne' },
+
+  // Flower beds: radius 1.24 around each corner of the plaza.
+  { minX: -6.04, maxX: -3.56, minZ: -6.04, maxZ: -3.56, label: 'flower-bed-sw' },
+  { minX: 3.56, maxX: 6.04, minZ: -6.04, maxZ: -3.56, label: 'flower-bed-se' },
+  { minX: -6.04, maxX: -3.56, minZ: 3.56, maxZ: 6.04, label: 'flower-bed-nw' },
+  { minX: 3.56, maxX: 6.04, minZ: 3.56, maxZ: 6.04, label: 'flower-bed-ne' },
+
+  // Cafe tables with their three solid chairs. The box covers the full tabletop
+  // radius (0.72) and the chair footprint (0.92 + 0.23) on every side.
+  { minX: -8.15, maxX: -6.2, minZ: -2.8, maxZ: -0.4, label: 'cafe-table-0' },
+  { minX: -11.45, maxX: -9.5, minZ: -2.1, maxZ: 0.3, label: 'cafe-table-1' },
+
+  // Menu board at (-5.9, -2.6) rotated 0.35 rad.
+  { minX: -6.502, maxX: -5.298, minZ: -3.026, maxZ: -2.174, label: 'menu-board' },
+
+  // Bushes: radius 0.45-0.65 from the scene definitions.
+  { minX: -5.8, maxX: -4.6, minZ: -4.3, maxZ: -3.1, label: 'bush-0' },
+  { minX: -13.25, maxX: -11.95, minZ: 2.55, maxZ: 3.85, label: 'bush-1' },
+  { minX: 5.7, maxX: 6.7, minZ: 3.6, maxZ: 4.6, label: 'bush-2' },
+  { minX: 13.3, maxX: 14.5, minZ: 4.0, maxZ: 5.2, label: 'bush-3' },
+  { minX: -7.95, maxX: -6.85, minZ: 11.05, maxZ: 12.15, label: 'bush-4' },
+  { minX: 4.3, maxX: 5.3, minZ: 12.4, maxZ: 13.4, label: 'bush-5' },
+  { minX: 11.95, maxX: 12.85, minZ: -3.05, maxZ: -2.15, label: 'bush-6' },
 ] as const;
 
 export function isInsideBounds(position: { x: number; z: number }, radius = 0): boolean {
@@ -64,6 +134,54 @@ export function clampToWorld(
     x: Math.min(Math.max(position.x, WORLD_BOUNDS.minX + radius), WORLD_BOUNDS.maxX - radius),
     z: Math.min(Math.max(position.z, WORLD_BOUNDS.minZ + radius), WORLD_BOUNDS.maxZ - radius),
   };
+}
+
+/**
+ * Squared distance from `point` to the segment `a`→`b`. Used by the room to
+ * reject a movement step whose straight path would cross a seated player even
+ * if the step endpoint lands on the far side.
+ */
+export function segmentDistanceSq(
+  point: { x: number; z: number },
+  a: { x: number; z: number },
+  b: { x: number; z: number },
+): number {
+  const abX = b.x - a.x;
+  const abZ = b.z - a.z;
+  const lengthSq = abX * abX + abZ * abZ;
+  if (lengthSq < 1e-9) {
+    const dx = point.x - a.x;
+    const dz = point.z - a.z;
+    return dx * dx + dz * dz;
+  }
+
+  const t = Math.max(0, Math.min(1, ((point.x - a.x) * abX + (point.z - a.z) * abZ) / lengthSq));
+  const closestX = a.x + abX * t;
+  const closestZ = a.z + abZ * t;
+  const dx = point.x - closestX;
+  const dz = point.z - closestZ;
+  return dx * dx + dz * dz;
+}
+
+/**
+ * True when a movement segment would enter or deepen a seated player's
+ * separation circle. A player who already overlaps may leave (the segment must
+ * not pass closer to the seated player than the current point) but cannot step
+ * through the circle to the other side.
+ */
+export function stepEntersSeatedCircle(
+  current: { x: number; z: number },
+  next: { x: number; z: number },
+  seated: { x: number; z: number },
+  radius = PLAYER_COLLISION_RADIUS,
+): boolean {
+  const startDx = current.x - seated.x;
+  const startDz = current.z - seated.z;
+  const startDistanceSq = startDx * startDx + startDz * startDz;
+  if (startDistanceSq < radius * radius) {
+    return segmentDistanceSq(seated, current, next) < startDistanceSq - 1e-9;
+  }
+  return segmentDistanceSq(seated, current, next) < radius * radius;
 }
 
 /**

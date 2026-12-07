@@ -14,7 +14,7 @@ describe('asset manifest', () => {
   it('lists every published file under /assets with no duplicates', () => {
     const paths = getAllAssetPaths();
 
-    expect(paths).toHaveLength(15);
+    expect(paths).toHaveLength(20);
     expect(new Set(paths).size).toBe(paths.length);
     for (const path of paths) {
       expect(path.startsWith('/assets/')).toBe(true);
@@ -70,21 +70,29 @@ describe('asset manifest', () => {
     expect(ASSET_MANIFEST.animations.kateRun.requiredClips).toEqual(['Run']);
   });
 
-  it('maps each preset to fixed character, idle, walk, run, and wave paths', () => {
+  it('maps each preset to fixed character and animation paths', () => {
+    const sharedActionPaths = {
+      wave: '/assets/models/animations/wave.glb',
+      sitDown: '/assets/models/animations/sit-down.glb',
+      sitting: '/assets/models/animations/sitting.glb',
+      standUp: '/assets/models/animations/stand-up.glb',
+      talking: '/assets/models/animations/talking.glb',
+      sittingTalking: '/assets/models/animations/sitting-talking.glb',
+    };
     expect(CHARACTER_MODEL_ASSETS).toEqual({
       remy: {
         character: '/assets/models/characters/remy.glb',
         idle: '/assets/models/animations/remy-idle.glb',
         walk: '/assets/models/animations/remy-walk.glb',
         run: '/assets/models/animations/remy-run.glb',
-        wave: '/assets/models/animations/wave.glb',
+        ...sharedActionPaths,
       },
       kate: {
         character: '/assets/models/characters/kate.glb',
         idle: '/assets/models/animations/kate-idle.glb',
         walk: '/assets/models/animations/kate-walk.glb',
         run: '/assets/models/animations/kate-run.glb',
-        wave: '/assets/models/animations/wave.glb',
+        ...sharedActionPaths,
       },
     });
     expect(ASSET_PATHS.remy).toBe(CHARACTER_MODEL_ASSETS.remy.character);
@@ -107,6 +115,25 @@ describe('asset manifest', () => {
     expect(ASSET_MANIFEST.animations.wave.clipRole).toBe('Wave');
     expect(ASSET_MANIFEST.animations.wave.requiredClips).toEqual(['Wave']);
     expect(ASSET_ENTRIES.wave.path).toBe('/assets/models/animations/wave.glb');
+  });
+
+  it('registers the five interaction clips with their manifest roles', () => {
+    const expected = [
+      ['sitDown', 'SitDown'],
+      ['sitting', 'Sitting'],
+      ['standUp', 'StandUp'],
+      ['talking', 'Talking'],
+      ['sittingTalking', 'SittingTalking'],
+    ] as const;
+
+    for (const [key, role] of expected) {
+      const entry = ASSET_MANIFEST.animations[key];
+      expect(entry.clipRole).toBe(role);
+      expect(entry.requiredClips).toEqual([role]);
+      expect(
+        entry.path.endsWith(`/${role.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase()}.glb`),
+      ).toBe(true);
+    }
   });
 
   it('counts the three maps of the grass texture set', () => {

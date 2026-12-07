@@ -1,18 +1,29 @@
 import {
+  ACTIONS,
   PLAYER_START,
   PLAYER_SPEED,
   ROOM_LIMITS,
   RUN_SPEED,
   canSendEmote,
   clampMoveStep,
+  getInteractableById,
+  getSeatPose,
   moveBudgetSeconds,
   moveWithCollision,
+  stepEntersSeatedCircle,
 } from '@the-simsis/game-config';
-import type { PlayerState, ServerMessage } from '@the-simsis/game-types';
+import type { PlayerState, ServerMessage, Vec2 } from '@the-simsis/game-types';
 import { PROTOCOL_VERSION } from '@the-simsis/game-types';
 import { parseClientMessage } from '@the-simsis/validation';
 import { DurableObject } from 'cloudflare:workers';
 import type { GameServerEnv } from '../env';
+
+interface SeatedState {
+  objectId: string;
+  seatIndex: number;
+  position: Vec2;
+  rotation: number;
+}
 
 interface SocketAttachment {
   playerId: string;
@@ -21,11 +32,16 @@ interface SocketAttachment {
   lastMoveAt: number;
   lastChatAt: number;
   lastEmoteAt: number;
+  lastActionAt: number;
   moveTokens: number;
   moveTokensUpdatedAt: number;
+  seat: SeatedState | null;
 }
 
 const MAX_WIRE_MESSAGE_BYTES = 8 * 1024;
+const ACTION_MAX_DISTANCE = 2.5;
+const ACTION_RATE_LIMIT_MS = 250;
+const SEAT_ACTION_RATE_LIMIT_MS = 500;
 const textEncoder = new TextEncoder();
 
 export class PlazaRoom extends DurableObject<GameServerEnv> {
@@ -57,8 +73,10 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
       lastMoveAt: 0,
       lastChatAt: 0,
       lastEmoteAt: 0,
+      lastActionAt: 0,
       moveTokens: ROOM_LIMITS.maxMoveMessagesPerSecond,
       moveTokensUpdatedAt: 0,
+      seat: null,
     };
     server.serializeAttachment(attachment);
 
@@ -134,8 +152,10 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
         attachment.player = player;
         attachment.lastMoveAt = Date.now();
         attachment.lastEmoteAt = 0;
+        attachment.lastActionAt = 0;
         attachment.moveTokens = ROOM_LIMITS.maxMoveMessagesPerSecond;
         attachment.moveTokensUpdatedAt = attachment.lastMoveAt;
+        attachment.seat = null;
         ws.serializeAttachment(attachment);
 
         const others = this.players().filter((entry) => entry.id !== player.id);
@@ -151,6 +171,10 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
 
       case 'move': {
         if (!attachment.player) return;
+
+        // Seated players are locked to their seat until they send `stand`.
+        if (attachment.seat) return;
+
         const now = Date.now();
 
         if (!consumeMoveRateLimit(attachment, now)) {
@@ -166,6 +190,18 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
         const elapsed = moveBudgetSeconds(attachment.lastMoveAt, now);
         const target = clampMoveStep(current, parsed.position, elapsed, maxSpeed);
         const next = moveWithCollision(current, target.x - current.x, target.z - current.z);
+
+        const blockedBySeatedPlayer = this.seatedObstacles(attachment.player.id).some((seat) =>
+          stepEntersSeatedCircle(current, next, seat.position),
+        );
+        if (blockedBySeatedPlayer) {
+          // Keep the previous position and do not broadcast the overlapping
+          // step. Advancing the time budget prevents a later large catch-up
+          // step from tunnelling through the seated player.
+          attachment.lastMoveAt = now;
+          ws.serializeAttachment(attachment);
+          return;
+        }
 
         attachment.player = {
           ...attachment.player,
@@ -250,6 +286,146 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
         return;
       }
 
+      case 'action': {
+        if (!attachment.player) return;
+        const now = Date.now();
+        const action = ACTIONS[parsed.actionId];
+        if (!action) {
+          this.sendError(ws, 'invalid-action', 'Unknown action');
+          return;
+        }
+
+        // `stand` is exempt: it is self-limiting (a stand without a seat is
+        // rejected with `not-seated`) and must be able to release a seat in the
+        // same frame as a sit. Sit keeps the longer interval; all other actions
+        // keep the general interval.
+        const actionInterval =
+          parsed.actionId === 'sit' ? SEAT_ACTION_RATE_LIMIT_MS : ACTION_RATE_LIMIT_MS;
+        if (
+          parsed.actionId !== 'stand' &&
+          attachment.lastActionAt > 0 &&
+          now - attachment.lastActionAt < actionInterval
+        ) {
+          this.sendError(ws, 'action-rate-limited', 'Please wait before interacting again');
+          return;
+        }
+
+        if (parsed.actionId === 'sit') {
+          if (attachment.seat) {
+            this.sendError(ws, 'already-seated', 'You are already seated');
+            return;
+          }
+
+          const objectId = parsed.objectId;
+          const seatIndex = parsed.seatIndex;
+          if (objectId === undefined || seatIndex === undefined) {
+            this.sendError(ws, 'invalid-object', 'A seat is required to sit');
+            return;
+          }
+
+          const object = getInteractableById(objectId);
+          const pose = object ? getSeatPose(object, seatIndex) : null;
+          if (!object || !pose || !object.actions.includes('sit')) {
+            this.sendError(ws, 'invalid-object', 'Object or seat not found');
+            return;
+          }
+
+          const occupant = this.seatedObstacles(attachment.player.id).find(
+            (seat) => seat.objectId === objectId && seat.seatIndex === seatIndex,
+          );
+          if (occupant) {
+            this.sendError(ws, 'seat-occupied', 'Seat is already occupied');
+            return;
+          }
+
+          const distanceToSeat = Math.hypot(
+            attachment.player.position.x - pose.position.x,
+            attachment.player.position.z - pose.position.z,
+          );
+          const distanceToApproach = Math.hypot(
+            attachment.player.position.x - pose.approach.x,
+            attachment.player.position.z - pose.approach.z,
+          );
+          if (Math.min(distanceToSeat, distanceToApproach) > ACTION_MAX_DISTANCE) {
+            this.sendError(ws, 'too-far', 'Move closer to the seat');
+            return;
+          }
+
+          attachment.seat = {
+            objectId,
+            seatIndex,
+            position: pose.position,
+            rotation: pose.rotation,
+          };
+          attachment.player = {
+            ...attachment.player,
+            position: pose.position,
+            rotation: pose.rotation,
+            moving: false,
+          };
+          attachment.lastActionAt = now;
+          attachment.lastMoveAt = now;
+          ws.serializeAttachment(attachment);
+
+          this.broadcast({
+            type: 'player-action',
+            playerId: attachment.player.id,
+            actionId: 'sit',
+            objectId,
+            seatIndex,
+            at: now,
+          });
+          return;
+        }
+
+        if (parsed.actionId === 'stand') {
+          if (!attachment.seat) {
+            this.sendError(ws, 'not-seated', 'You are not seated');
+            return;
+          }
+
+          const seat = attachment.seat;
+          const object = getInteractableById(seat.objectId);
+          const pose = object ? getSeatPose(object, seat.seatIndex) : null;
+          if (pose) {
+            attachment.player = {
+              ...attachment.player,
+              position: pose.approach,
+              rotation: pose.approachRotation,
+              moving: false,
+            };
+          }
+          attachment.seat = null;
+          attachment.lastActionAt = now;
+          attachment.lastMoveAt = now;
+          ws.serializeAttachment(attachment);
+
+          this.broadcast({
+            type: 'player-action',
+            playerId: attachment.player.id,
+            actionId: 'stand',
+            objectId: seat.objectId,
+            seatIndex: seat.seatIndex,
+            at: now,
+          });
+          return;
+        }
+
+        // Cosmetic actions are accepted and broadcast; seat rules only apply
+        // to sit and stand. Chat-triggered talk never travels through here.
+        attachment.lastActionAt = now;
+        ws.serializeAttachment(attachment);
+        this.broadcast({
+          type: 'player-action',
+          playerId: attachment.player.id,
+          actionId: parsed.actionId,
+          ...(parsed.objectId !== undefined ? { objectId: parsed.objectId } : {}),
+          ...(parsed.seatIndex !== undefined ? { seatIndex: parsed.seatIndex } : {}),
+          at: now,
+        });
+        return;
+      }
+
       case 'ping': {
         this.send(ws, { type: 'pong', timestamp: parsed.timestamp });
         return;
@@ -270,6 +446,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     if (attachment?.player) {
       this.broadcast({ type: 'player-left', playerId: attachment.player.id }, ws);
       attachment.player = null;
+      attachment.seat = null;
       ws.serializeAttachment(attachment);
     }
   }
@@ -288,6 +465,12 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     if (!Number.isFinite(attachment.lastEmoteAt)) {
       attachment.lastEmoteAt = 0;
     }
+    if (!Number.isFinite(attachment.lastActionAt)) {
+      attachment.lastActionAt = 0;
+    }
+    if (!attachment.seat) {
+      attachment.seat = null;
+    }
     return attachment;
   }
 
@@ -298,6 +481,21 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
       if (attachment?.player) players.push(attachment.player);
     }
     return players;
+  }
+
+  /**
+   * Derives seat occupancy and seated positions from the socket attachments,
+   * so no in-memory map can drift or vanish when the Durable Object hibernates.
+   */
+  private seatedObstacles(excludePlayerId?: string): (SeatedState & { playerId: string })[] {
+    const seats: (SeatedState & { playerId: string })[] = [];
+    for (const socket of this.ctx.getWebSockets()) {
+      const attachment = this.readAttachment(socket);
+      if (!attachment?.player || !attachment.seat) continue;
+      if (attachment.player.id === excludePlayerId) continue;
+      seats.push({ ...attachment.seat, playerId: attachment.player.id });
+    }
+    return seats;
   }
 
   private spawnPoint(): { x: number; z: number } {

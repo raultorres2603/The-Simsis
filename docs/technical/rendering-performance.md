@@ -2,10 +2,10 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-05
+> **Last reviewed:** 2026-12-07
 > **Source of truth:** `apps/web/src/game/GameCanvas.tsx`, `apps/web/src/game/settings/GraphicsConfig.ts`
-> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`
-> **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/settings/GraphicsEffects.tsx`, `apps/web/src/game/settings/rendererInfo.ts`
+> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`
+> **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/settings/GraphicsEffects.tsx`, `apps/web/src/game/settings/rendererInfo.ts`
 
 ## Purpose
 
@@ -213,7 +213,9 @@ The 1K HDRI is the only environment map shipped. A 2K map would push the asset b
 
 `CharacterModel` loads a character GLB plus separate idle, walk, and run GLBs through the Phase 3.1
 loader cache. The character GLB's embedded character clip (source name `mixamo.com`, renamed `Idle`)
-is a seated pose and is not played; idle comes from `remy-idle.glb` / `kate-idle.glb`.
+is a seated pose and is not played; idle comes from `remy-idle.glb` / `kate-idle.glb`. Five shared
+animation-only GLBs add SitDown, Sitting, StandUp, Talking, and SittingTalking; the full shipped
+inventory is 20 files / 11.57 MiB, including 14 character/animation GLBs.
 
 - **Fit:** every preset is fitted to `1.75` world units with `computeModelFit`; Diego's `0.82` scale
   is applied outside the fit group.
@@ -225,6 +227,15 @@ is a seated pose and is not played; idle comes from `remy-idle.glb` / `kate-idle
 - **Wave emote:** Optional one-shot override from `/assets/models/animations/wave.glb`. `LoopOnce`,
   `clampWhenFinished = true`, 0.2 s crossfade in/out. Movement cancels immediately. Remount/LOD
   return does not replay. NPCs skip the Wave load. The store write is event-driven, not per-frame.
+- **Sit/stand/talk overlay:** `CharacterActionOverlay` loads five animation-only clips, each in its
+  own error boundary. A pure reducer owns Idle → SitDown → Sitting → StandUp → Idle and the
+  three-second Talking/SittingTalking overlays; the component maps transitions to mixer actions and
+  reads its clip registry inside `useFrame`, with no React state per frame. `Talking` is used while
+  standing and `SittingTalking` while seated.
+- **Wave/action coordination:** `WaveOverlay` drops a new emote revision while the action overlay
+  owns the body, and the overlay stops an in-flight Wave when it takes over, so a full-body Wave
+  cannot blend with Sitting or Talking. The HUD Wave button is `aria-disabled` while seated or
+  inside a sit/stand/talk window and does not send.
 - **Tinting:** body/skin keeps its face map; hair, top, bottom, and shoes clone materials, remove the
   albedo map, and set the palette color. Eyes and eyelashes keep the original material. Skin
   roughness is `0.75`, hair `0.65`, clothing/shoes `0.85`; metalness is `0`.
@@ -249,6 +260,7 @@ The renderer keeps world state out of React:
 | ----------------------------- | --------------------------------------------- | -------------------------------------------------------- |
 | Local position and rotation   | `localPlayerRuntime` mutable object           | A throttled minimap sample writes `localPosition`.       |
 | Local movement keys           | `useKeyboard` ref                             | Only the panel-open boolean is subscribed.               |
+| Local action snapshot         | `localActions` external store                 | `useSyncExternalStore`; publishes only on action/timer.  |
 | Remote positions and motion   | `remoteRuntime` map                           | Roster changes come from the room store.                 |
 | Character animation phase     | `useFrame`, mixer, and refs                   | None per frame.                                          |
 | Character LOD level           | Throttled local state                         | One write at most every `0.25` s when a threshold moves. |
@@ -268,7 +280,8 @@ The project targets at least 30 fps on the Intel Raptor Lake-S UHD iGPU at 1440 
 `deviceScaleFactor: 2`, default Medium, and 60 fps-class on the RTX 5070 Laptop GPU at High/Ultra.
 TASK-005 provides the measured evidence and the benchmark harness for reproducible results.
 
-Measured evidence on 2026-12-05 (TASK-005 implementation):
+**Historical TASK-005 measurement (2026-12-05).** These numbers are kept for the performance record
+and are not the current inventory or test totals:
 
 | Check                                     | Result                                                         |
 | ----------------------------------------- | -------------------------------------------------------------- |
@@ -280,8 +293,9 @@ Measured evidence on 2026-12-05 (TASK-005 implementation):
 | Production bundle search for `debugFps`   | 0 matches; the dev FPS overlay is excluded                     |
 | Production bundle search for `assetProbe` | 0 matches; the dev probe is excluded                           |
 
-The detailed baseline, final, and ablation matrices are in
-[`docs/reviews/TASK-005/evidence.md`](../reviews/TASK-005/evidence.md).
+The current verifier (2026-12-07) reports **20 files, 11.57 MiB** and all checks passing; the current
+TASK-009 interaction check adds sit/stand/talk/speech coverage. The detailed baseline, final, and
+ablation matrices are in [`docs/reviews/TASK-005/evidence.md`](../reviews/TASK-005/evidence.md).
 
 Other current limits:
 

@@ -2,10 +2,10 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-05
+> **Last reviewed:** 2026-12-07
 > **Source of truth:** `docs/LIFE_SIMULATOR_AI_ARCHITECTURE.md`, `compose.yaml`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`
-> **Related code:** `apps/web/src/App.tsx`, `apps/web/src/game/GameCanvas.tsx`, `apps/game-server/src/rooms/PlazaRoom.ts`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`
+> **Related code:** `apps/web/src/App.tsx`, `apps/web/src/game/GameCanvas.tsx`, `apps/web/src/game/interactions/actionExecutor.ts`, `apps/game-server/src/rooms/PlazaRoom.ts`
 
 ## Purpose
 
@@ -104,6 +104,27 @@ treats the name and appearance as untrusted input.
 2. The room validates the 200-character limit and the 750 ms cooldown, then stamps the author from
    the server-side player state and broadcasts the message to all joined sockets.
 3. The client renders the broadcast; it does not append a second local copy for an accepted send.
+4. Every client also derives a three-second talk overlay and a speech bubble from the same broadcast.
+   Nothing extra is sent for cosmetic talk.
+
+### Interaction and seating
+
+1. The canvas click is converted to a ground point. The shared interactable catalog is checked first;
+   a hit opens the action menu and stops movement instead of setting a walk target.
+2. Choosing Sit selects the nearest free seat, sets a temporary click target to the catalog's
+   walkable approach point, and lets the existing A\* follower run. The character walks to the
+   approach point, then snaps to the seat centre when SitDown starts.
+3. On arrival, the client locks the character to the seat pose, starts the SitDown overlay, and sends
+   `{ type: 'action', actionId: 'sit', objectId, seatIndex }`.
+4. The room validates the action id, object, seat index, occupancy (derived from socket attachments),
+   and distance to the seat or approach (2.5 units). It stores the seat on the attachment, updates the
+   authoritative player position to the seat, and broadcasts `player-action` to every joined socket.
+5. `stand` clears the seat, moves the player to the catalog approach point, and broadcasts the stand
+   action. Moving while seated is ignored; a disconnected seated player frees the seat because the
+   occupancy list is rebuilt from live attachments.
+6. On every accepted move, the room checks the step segment against every other seated player's
+   `0.68`-unit circle. An entering step keeps the previous position and is not broadcast. The client
+   applies the same check so prediction does not slide through a seated character.
 
 ### Persistence gap
 
@@ -116,23 +137,27 @@ future accounts phase, but they are not the current source of player state.
 
 The client renderer is split into a scene shell, a settings layer, and a character runtime:
 
-| Module                         | Responsibility                                                                                                                           |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `GameCanvas.tsx`               | Canvas, orthographic camera, DPR, shadows, fog, effect composer, and the dev-only FPS overlay.                                           |
-| `settings/GraphicsConfig.ts`   | Frozen Low/Medium/High/Ultra table; no React or Three imports, so it is safe to consume at a boundary.                                   |
-| `settings/GraphicsEffects.tsx` | Bloom, SSAO, Vignette, and ACES tone mapping driven by the tier.                                                                         |
-| `scene/Lighting.tsx`           | 1K HDRI, ambient/hemisphere fill, warm sun, cool fill, and tiered shadow map.                                                            |
-| `scene/Ground.tsx`             | 1K grass PBR set with a palette tint, procedural pavement maps, paths, and fallback.                                                     |
-| `scene/Characters.tsx`         | Local, NPC, and remote character integration; distance LOD; nearest-first tier cap; network cadence; A* path follower for click-to-move. |
-| `scene/CharacterModel.tsx`     | GLB loading, fit, mixer, tinting, LOD rendering, Wave emote one-shot, and procedural fallback.                                           |
-| `scene/characterAnimation.ts`  | Pure clip selection, rotation-only retargeting, clip role lookup, and preset cache.                                                      |
-| `scene/characterTint.ts`       | Deterministic mesh classification, material cloning, palette tinting, and shadow/culling setup.                                          |
-| `loaders/assetManifest.ts`     | Asset paths, attribution, clip roles, and the closed `characterModel` → fixed-path map.                                                  |
+| Module                             | Responsibility                                                                                                                                 |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GameCanvas.tsx`                   | Canvas, orthographic camera, DPR, shadows, fog, effect composer, and the dev-only FPS overlay.                                                 |
+| `settings/GraphicsConfig.ts`       | Frozen Low/Medium/High/Ultra table; no React or Three imports, so it is safe to consume at a boundary.                                         |
+| `settings/GraphicsEffects.tsx`     | Bloom, SSAO, Vignette, and ACES tone mapping driven by the tier.                                                                               |
+| `scene/Lighting.tsx`               | 1K HDRI, ambient/hemisphere fill, warm sun, cool fill, and tiered shadow map.                                                                  |
+| `scene/Ground.tsx`                 | 1K grass PBR set with a palette tint, procedural pavement maps, paths, and fallback.                                                           |
+| `scene/Characters.tsx`             | Local, NPC, and remote character integration; distance LOD; nearest-first tier cap; network cadence; A* follower; seated collision prediction. |
+| `scene/CharacterModel.tsx`         | GLB loading, fit, mixer, tinting, LOD rendering, Wave emote one-shot, and procedural fallback.                                                 |
+| `scene/CharacterActionOverlay.tsx` | Per-clip sit/stand/talk loading, one-shot/loop setup, overlay transitions, and talk timer.                                                     |
+| `scene/SpeechBubbles.tsx`          | Per-player chat bubble rendering, fade timing, and stack cap.                                                                                  |
+| `scene/characterAnimation.ts`      | Pure clip selection, action mapping, rotation-only retargeting, clip role lookup, and preset cache.                                            |
+| `scene/characterTint.ts`           | Deterministic mesh classification, material cloning, palette tinting, and shadow/culling setup.                                                |
+| `game/interactions/*`              | Click-to-action executor, local seat/overlay state, chat reactions, server-error recovery, and the shared catalog consumer.                    |
+| `ui/hud/ActionMenu.tsx`            | Radial DOM menu, icons, tooltips, focus, and dismissal.                                                                                        |
+| `loaders/assetManifest.ts`         | Asset paths, attribution, clip roles, and the closed `characterModel` → fixed-path map.                                                        |
 
 The environment remains procedural: the café, residence, house, playground, fountain, vegetation,
 and distant scene are built from Three.js geometry with procedural PBR-style materials. Authored
-GLBs are limited to the Remy/Kate characters, their idle/walk/run clips, the bench, and the
-Phase 3.1 humanoid probe. The 1K HDRI is the only environment map.
+GLBs are limited to the Remy/Kate characters, their locomotion and interaction clips, the bench, and
+the Phase 3.1 humanoid probe. The 1K HDRI is the only environment map.
 
 The appearance contract lives in `@the-simsis/game-types`; the Zod enum and legacy default live in
 `@the-simsis/validation`; the palette, preset labels, and default live in `@the-simsis/game-config`.
@@ -141,6 +166,39 @@ The browser and the Durable Object share those schemas. The renderer maps the cl
 The server source does not change through the emote message; the Wave emote is cosmetic and does not
 alter movement authority, LOD, tint, or graphics values. The emote is a closed enum that does not
 enter the room protocol as a URL or path.
+
+### Interaction system
+
+The shared catalog in `packages/game-config/src/interactables.ts` is the single source for object
+hit testing, seat points, approach points, and the server's seat validation. It is pure: no React,
+Three, or DOM imports. `ACTIONS` in `packages/game-config/src/actions.ts` maps each action id to its
+i18n label, icon, clip roles, duration, and networking flag. `ACTION_IDS` lives in
+`@the-simsis/game-types` so the Zod schema and the Worker share the closed union.
+
+The browser flow is click → catalog hit test → DOM radial menu → `actionExecutor` → approach walk →
+local seat lock and `action` message. The Durable Object flow is schema → action/object/seat checks →
+per-socket action interval (`stand` exempt) → attachment-derived occupancy → distance check →
+attachment `seat` update → `player-action` broadcast. Local action state (seat, pending walk, trigger revision, Wave-blocked
+window) is a low-frequency external snapshot read with `useSyncExternalStore`; the per-frame position
+stays in `localPlayerRuntime` and out of React. A pure reducer in `actionStateMachine.ts` owns the
+sit/stand/talk transitions, and the Wave overlay consumes but does not start a revision while that
+overlay owns the body and stops an already-playing Wave when the overlay starts.
+
+### Collision system for interactable objects
+
+All solid props are added to the existing `COLLIDERS` list, so `isWalkable`, `moveWithCollision`, and
+the A\* grid builder share one predicate. Rotated props use their axis-aligned bounding box. The
+catalog's approach search only runs when the ideal point in front of a seat is blocked (bench-2 beside
+the flower bed); the result is deterministic and identical on both sides. Seated players are
+dynamic circles checked separately from static collision so the shared grid stays static.
+
+### Speech bubble system
+
+`useGameStore` holds `speechBubbles`, capped at two per player with a 5.2 s lifetime; the pure helpers
+live in `state/speechBubbles.ts`. `SpeechBubbles.tsx` renders each player's bubbles through drei
+`Html` at head height, with a 200 ms fade, a five-second hold, and a 200 ms fade-out. Chat is the only
+transport: `roomClient` and the local/demo chat fallback call `receiveChatMessage`, which also starts
+the author's talk overlay. No bubble position or talk message travels on the wire.
 
 ## Shared-package rules
 
@@ -159,17 +217,17 @@ enter the room protocol as a URL or path.
 
 ## Current prototype boundaries
 
-| Boundary                  | Current reality                                                                                                                                                                 |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Authentication            | None. Guest-only room; the server generates a random socket player ID.                                                                                                          |
-| Authorization / ownership | RLS exists in the migration, but no runtime user or Supabase query path exists.                                                                                                 |
-| Persistence               | No positions, characters, inventory, or economy are persisted.                                                                                                                  |
-| Multiplayer capacity      | 10 players per room by configuration; not load-tested or guaranteed.                                                                                                            |
-| Instance travel           | No client travel; the client hardcodes `plaza:001`.                                                                                                                             |
-| API matchmaking           | Static prototype data; capacity is not checked.                                                                                                                                 |
-| Visual pipeline           | Rigged Remy/Kate GLBs, tiered PBR/HDRI scene, and graphics settings are implemented and approved by independent review (2026-12-05). The environment remains partly procedural. |
-| Deployment                | Local containers only; no production environment or secret is configured.                                                                                                       |
-| Observability             | Console errors and local health endpoints; no production logs, metrics, or alerts.                                                                                              |
+| Boundary                  | Current reality                                                                                                                                                                                                      |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Authentication            | None. Guest-only room; the server generates a random socket player ID.                                                                                                                                               |
+| Authorization / ownership | RLS exists in the migration, but no runtime user or Supabase query path exists.                                                                                                                                      |
+| Persistence               | No positions, characters, inventory, or economy are persisted.                                                                                                                                                       |
+| Multiplayer capacity      | 10 players per room by configuration; not load-tested or guaranteed.                                                                                                                                                 |
+| Instance travel           | No client travel; the client hardcodes `plaza:001`.                                                                                                                                                                  |
+| API matchmaking           | Static prototype data; capacity is not checked.                                                                                                                                                                      |
+| Visual pipeline           | Rigged Remy/Kate GLBs, tiered PBR/HDRI scene, graphics settings, and the TASK-009 interaction overlays are implemented on the branch; TASK-003 and TASK-005 are approved. The environment remains partly procedural. |
+| Deployment                | Local containers only; no production environment or secret is configured.                                                                                                                                            |
+| Observability             | Console errors and local health endpoints; no production logs, metrics, or alerts.                                                                                                                                   |
 
 ## Verification
 
@@ -206,6 +264,12 @@ practical signal that a browser-only import leaked into shared code.
 - [`Characters.tsx`](../../apps/web/src/game/scene/Characters.tsx) and
   [`GraphicsConfig.ts`](../../apps/web/src/game/settings/GraphicsConfig.ts) — character runtime and
   graphics-tier boundary.
+- [`interactables.ts`](../../packages/game-config/src/interactables.ts) and
+  [`actionExecutor.ts`](../../apps/web/src/game/interactions/actionExecutor.ts) — shared catalog and
+  interaction execution.
+- [`CharacterActionOverlay.tsx`](../../apps/web/src/game/scene/CharacterActionOverlay.tsx) and
+  [`SpeechBubbles.tsx`](../../apps/web/src/game/scene/SpeechBubbles.tsx) — animation overlays and
+  bubble rendering.
 - [Networking](networking.md), [Persistence](persistence.md),
   [Rendering and performance](rendering-performance.md), and [Deployment](deployment.md) — detailed
   boundaries.

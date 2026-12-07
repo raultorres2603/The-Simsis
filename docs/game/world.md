@@ -2,18 +2,19 @@
 
 > **Status:** living
 > **Owner:** game-design
-> **Last reviewed:** 2026-12-05
+> **Last reviewed:** 2026-12-07
 > **Source of truth:** `packages/game-config/src/world.ts`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`
-> **Related code:** `apps/web/src/game/scene/PlazaScene.tsx`, `apps/web/src/game/scene/Ground.tsx`, `apps/web/src/game/scene/Characters.tsx`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`
+> **Related code:** `apps/web/src/game/scene/PlazaScene.tsx`, `apps/web/src/game/scene/Ground.tsx`, `apps/web/src/game/scene/StreetFurniture.tsx`, `apps/web/src/game/scene/Characters.tsx`
 
 > **Player question:** Where can I go, what is around me, and what is walkable?
 
 > **In this build:** The plaza is one bounded outdoor space with a central fountain, a café to the
 > northwest, an apartment residence to the northeast, a small house to the southwest, a playground
 > to the southeast, trees, flower beds, benches, lamps, paved paths, and a decorative neighborhood
-> beyond the walkable edge. The visuals use PBR materials and a 1K HDRI; the walkable rules are
-> unchanged.
+> beyond the walkable edge. The visuals use PBR materials and a 1K HDRI. Benches, lamps, flower
+> beds, café tables and chairs, the menu board, and bushes are solid; walking players cannot pass
+> through them, and a seated player blocks other walkers.
 
 ## The plaza at a glance
 
@@ -24,9 +25,9 @@
 | Residence            | Northeast, around `(10.2, -8.0)`             | A multi-story apartment building                             | PBR-enhanced visual landmark, not enterable           |
 | House                | Southwest, around `(-10.2, 8.1)`             | A small home with a porch and garden fence                   | PBR-enhanced visual landmark, not enterable           |
 | Playground           | Southeast, around `(10.1, 7.5)`              | Swings and a seesaw on a sand circle                         | Enhanced scenery that blocks movement                 |
-| Flower beds          | Four beds around the central ring            | Color and texture in the plaza                               | Instanced flowers; scenery                            |
-| Trees and bushes     | Nine trees and seven bushes around the edge  | Shade, cherry-blossom accents, and skyline framing           | Enhanced procedural canopies; they do not block       |
-| Benches and lamps    | Three benches and four lamp posts            | Rest points and street detail                                | `bench.glb` benches; tiered lamp point lights         |
+| Flower beds          | Four beds around the central ring            | Color and texture in the plaza                               | Instanced flowers; solid 2.48 × 2.48 colliders        |
+| Trees and bushes     | Nine trees and seven bushes around the edge  | Shade, cherry-blossom accents, and skyline framing           | Trees sit beyond the bounds; the seven bushes collide |
+| Benches and lamps    | Three benches and four lamp posts            | Rest points and street detail                                | Solid benches and lamps; benches are interactable     |
 | Paved paths          | Café, house, playground, and plaza entrances | Connect the landmarks and read as walkable routes            | Procedural pavement albedo/normal/roughness           |
 | Distant neighborhood | Beyond the plaza, around ±25 units           | Roads, houses, and moving cars that make the edge feel alive | Decorative only                                       |
 
@@ -42,18 +43,22 @@ extend far beyond it, which is why the horizon looks larger than the play area. 
 
 The server and the client share the same rules:
 
-| Rule                       | Value or behavior                                                                  |
-| -------------------------- | ---------------------------------------------------------------------------------- |
-| World bounds               | `minX: -13.5`, `maxX: 13.5`, `minZ: -13.5`, `maxZ: 13.5`                           |
-| Player radius              | `0.34`                                                                             |
-| Fountain blocker           | Circle at `(0, 0)` with radius `3.5`, plus the player radius                       |
-| Building blockers          | Four axis-aligned rectangles, listed below                                         |
-| Diagonal movement          | Moves one axis at a time, so a blocked diagonal slides along a wall                |
-| Server position validation | Clamped to bounds, then checked with the same collision and fountain rules         |
-| Visually solid props       | Benches, lamps, trees, bushes, tables, NPCs, and flower beds do not block movement |
+| Rule                       | Value or behavior                                                               |
+| -------------------------- | ------------------------------------------------------------------------------- |
+| World bounds               | `minX: -13.5`, `maxX: 13.5`, `minZ: -13.5`, `maxZ: 13.5`                        |
+| Player radius              | `0.34`                                                                          |
+| Fountain blocker           | Circle at `(0, 0)` with radius `3.5`, plus the player radius                    |
+| Building blockers          | Four axis-aligned rectangles, listed below                                      |
+| Diagonal movement          | Moves one axis at a time, so a blocked diagonal slides along a wall             |
+| Server position validation | Clamped to bounds, then checked with the same collision and fountain rules      |
+| Solid prop blockers        | Benches, lamps, flower beds, café tables/chairs, the menu board, and bushes     |
+| Seated players             | A dynamic circle of `0.68` units around each seated player; only seated players |
+| Non-blocking decoration    | NPCs, grass tufts, and the tree canopies beyond the play bounds                 |
 
-The “visually solid props” row is intentional: only the four building footprints and the fountain
-are colliders. Walking through a bench is a known prototype limitation, not a hidden path.
+Every solid prop has an axis-aligned collider in `COLLIDERS`. Rotated props (the third bench and
+the menu board) use their axis-aligned bounding box, and café table boxes cover the tabletop and all
+three chairs. The same predicate is used by client prediction, server validation, and the A\* grid;
+there is no visual-only collision.
 
 ### Building blockers
 
@@ -68,19 +73,51 @@ These rectangles are the code contract in
 [`world.ts`](../../packages/game-config/src/world.ts). They are also used by the Durable Object, so
 a client cannot walk through a wall by editing the browser code.
 
+### Solid prop blockers
+
+The prop colliders are intentionally simple axis-aligned boxes:
+
+| Prop group       | Placement / footprint                                                                                |
+| ---------------- | ---------------------------------------------------------------------------------------------------- |
+| Benches (3)      | `(0.2, 7.7)` facing π, `(7.6, 1.9)` facing −π/2, `(-4.9, 6.5)` facing 2.5; 2.0 × 0.5 boxes.          |
+| Street lamps (4) | `(±8.8, ±8.8)`; 0.6 × 0.6 bases.                                                                     |
+| Flower beds (4)  | `(±4.8, ±4.8)`; 2.48 × 2.48 boxes.                                                                   |
+| Café furniture   | Tables at `(-7.4, -1.6)` and `(-10.7, -0.9)`, each with its three solid chairs.                      |
+| Menu board       | `(-5.9, -2.6)` rotated 0.35 rad, expanded to its axis-aligned box.                                   |
+| Bushes (7)       | `(-5.2,-3.7)`, `(-12.6,3.2)`, `(6.2,4.1)`, `(13.9,4.6)`, `(-7.4,11.6)`, `(4.8,12.9)`, `(12.4,-2.6)`. |
+
+The benches are the only interactable props today. Their transforms live in
+[`world.ts`](../../packages/game-config/src/world.ts); `COLLIDERS` derives each bench AABB from the
+same transform and `BENCH_FOOTPRINT`, while
+[`interactables.ts`](../../packages/game-config/src/interactables.ts) derives the seat points,
+actions, and approach points from that list and the scene renders the same transforms. Moving a
+bench therefore cannot desynchronise the visual, collider, seats, or hit testing.
+
+### Seated players
+
+A seated player is a dynamic obstacle rather than a static collider. The room keeps each seat on the
+socket attachment and checks every walking step against the other seated players with a `0.68`-unit
+separation (`2 × PLAYER_RADIUS`). A step that would enter or deepen that circle keeps the previous
+position and is not broadcast. The client applies the same check to its prediction. A seated player
+cannot be pushed, ignores movement until standing, and is removed from the obstacle list when the
+seat is released or the socket closes. Walking players can still pass through each other.
+
 ### Walkability grid and pathfinding
 
 The client builds a static walkability grid at 0.5 m resolution (54 × 54 = 2,916 cells) from the
 same collider list. Each cell center is tested with `isWalkable` to determine if it is blocked or
-open. The grid is used by the A\* pathfinder to compute paths around buildings and the fountain when
-click-to-move is active.
+open. The grid is used by the A\* pathfinder to compute paths around buildings, the fountain, and
+every solid prop when click-to-move is active.
 
-Paths go around (not through) buildings and the fountain. If a click target is inside a collider,
-the avatar walks to the nearest reachable cell on the perimeter instead. The grid rebuilds
-automatically at module load if the collider list changes; no manual cache invalidation is needed.
+Paths go around (not through) every static collider. If a click target is inside a collider, the
+avatar walks to the nearest reachable cell on the perimeter instead. The grid rebuilds automatically
+at module load if the collider list changes; no manual cache invalidation is needed. Seat approach
+points are snapped to walkable grid cells so a sit request can finish exactly on the approach.
 
 > **Prototype note:** The walkability grid is a client-only UX aid. The server validates every
-> movement step independently and does not use the grid.
+> movement step independently with the same static collider list and its dynamic seated-player
+> check; it does not run A\*. A seated player is not in the static grid, so the follower can stall
+> behind one instead of finding a detour.
 
 ## Visual upgrade in the current build
 
@@ -105,8 +142,9 @@ Only the 1K HDRI ships. The 2K variant is not part of the current build. No buil
 added beyond the bench and the character models; the environment remains a hybrid of procedural
 geometry and PBR materials.
 
-> **Prototype note:** The visual upgrade does not add interiors, travel, or new colliders. The café,
-> residence, house, and playground remain visual landmarks you walk around, not through.
+> **Prototype note:** The visual upgrade did not add interiors or travel. The solid plaza props now
+> have matching colliders, and the buildings and fountain remain landmarks you walk around, not
+> through.
 
 ## Rooms, instances, and the map
 

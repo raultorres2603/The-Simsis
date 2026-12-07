@@ -2,10 +2,10 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-05
+> **Last reviewed:** 2026-12-07
 > **Source of truth:** `apps/web/src/game/loaders/assetManifest.ts`, `THIRD_PARTY_NOTICES.md`
-> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`
-> **Related code:** `scripts/verify-assets.mjs`, `apps/web/src/game/loaders/useAssetGLTF.ts`, `apps/web/src/game/scene/CharacterModel.tsx`
+> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`
+> **Related code:** `scripts/verify-assets.mjs`, `apps/web/src/game/loaders/useAssetGLTF.ts`, `apps/web/src/game/scene/CharacterModel.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`
 
 ## Purpose
 
@@ -33,8 +33,8 @@ and approved by independent review (2026-12-05).
 
 ## Current inventory
 
-The shipped set is 15 files totalling 10.46 MiB under `apps/web/public/assets/`. The verifier's
-2026-12-05 run is the source for the sizes and hashes below.
+The shipped set is 20 files totalling 11.57 MiB under `apps/web/public/assets/`. The verifier's
+2026-12-06 run is the source for the sizes and hashes below.
 
 ### CC0 assets
 
@@ -67,9 +67,22 @@ optimized GLBs below ship.
 | Kate Walk | `animations/female-locomotion/walking.fbx` | `models/animations/kate-walk.glb` | 69,608 B    | `ebd7e43554530733bd94d8779dee03781b499782a86b4b4ceee62fa4cc4b3616` |
 | Kate Run  | `animations/female-locomotion/running.fbx` | `models/animations/kate-run.glb`  | 61,680 B    | `26b58e772078811afa22ca3420a1d0deee1822dad31e009fc514afa0b66d7e01` |
 
-All nine character/animation GLBs are glTF 2.0. The character files require `EXT_texture_webp` and use
-`KHR_materials_specular` / `KHR_materials_volume`; they do not require Draco or Meshopt. The gait and
-idle files contain one named clip each (`Idle`, `Walk`, or `Run`).
+Shared animation-only GLBs (Mixamo License, `https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html`):
+
+| Asset           | Source file (under `assets-src/mixamo/`)         | Shipped file                            | License        | Clip             | Size      | SHA-256                                                            |
+| --------------- | ------------------------------------------------ | --------------------------------------- | -------------- | ---------------- | --------- | ------------------------------------------------------------------ |
+| Wave            | `animations/common-gestures/waving.fbx`          | `models/animations/wave.glb`            | Mixamo License | `Wave`           | 116,476 B | `74eddd3f939aa6b604a75e229139766debc37bf32ff3a3d6438021617eebb271` |
+| Sit Down        | `animations/common-gestures/sitting.fbx`         | `models/animations/sit-down.glb`        | Mixamo License | `SitDown`        | 141,164 B | `80735949b9bf6fdf1a713c0e87c65d4b4401778e14ff8aa2001874f37f6a0636` |
+| Sitting         | `animations/male-locomotion/sitting idle.fbx`    | `models/animations/sitting.glb`         | Mixamo License | `Sitting`        | 56,336 B  | `b3e6a3cc612ccdead1ecb4bf8649199951510551f12ced173a11db8960e47897` |
+| Stand Up        | `animations/common-gestures/stand up.fbx`        | `models/animations/stand-up.glb`        | Mixamo License | `StandUp`        | 141,776 B | `53b9e9ceeca8e057ee292271a62065542a4c98978ea53f52a4c34c741f735da1` |
+| Talking         | `animations/common-gestures/talking-1.fbx`       | `models/animations/talking.glb`         | Mixamo License | `Talking`        | 157,636 B | `d031794d5e573d90eb9b8242f336de5a6dfa88250280d9b7cf4b99b8b5a85b61` |
+| Sitting Talking | `animations/common-gestures/sitting talking.fbx` | `models/animations/sitting-talking.glb` | Mixamo License | `SittingTalking` | 665,500 B | `b8405a3240847cf49cd6c7168f117c44050296e837de7ce9d75a72b4487b7df1` |
+
+All fourteen character/animation GLBs are glTF 2.0. The character files require `EXT_texture_webp` and
+use `KHR_materials_specular` / `KHR_materials_volume`; they do not require Draco or Meshopt. The
+locomotion and interaction files contain one named clip each (`Idle`, `Walk`, `Run`, `Wave`,
+`SitDown`, `Sitting`, `StandUp`, `Talking`, or `SittingTalking`). The animation-only files contain no
+meshes, skins, textures, or cameras.
 
 ### Idle correction and clip preparation
 
@@ -91,11 +104,19 @@ The preparation pipeline:
    not a runtime or build dependency.
 
 Tool versions and provenance: Assimp 6.0.6 (`assimp-6.0.6-1.fc45.x86_64`), `gltf-transform` CLI
-`4.5.1`, and user-provided source assets on 2026-12-05. The source filenames are `Remy.fbx`,
-`Kate.fbx`, `male-locomotion/idle.fbx`, `male-locomotion/walking.fbx`,
-`male-locomotion/running.fbx`, `female-locomotion/idle.fbx`, `female-locomotion/walking.fbx`, and
-`female-locomotion/running.fbx` under `assets-src/mixamo/`. Intermediate GLBs were staged in
-`/tmp/opencode/task003-probe/`; only the optimized files under `apps/web/public/assets/` ship.
+`4.5.1`, and user-provided source assets on 2026-12-05 and 2026-12-06. The source filenames are
+`Remy.fbx`, `Kate.fbx`, `male-locomotion/idle.fbx`, `male-locomotion/walking.fbx`,
+`male-locomotion/running.fbx`, `female-locomotion/idle.fbx`, `female-locomotion/walking.fbx`,
+`female-locomotion/running.fbx`, `common-gestures/waving.fbx`, `common-gestures/sitting.fbx`,
+`male-locomotion/sitting idle.fbx`, `common-gestures/stand up.fbx`,
+`common-gestures/talking-1.fbx`, and `common-gestures/sitting talking.fbx` under
+`assets-src/mixamo/`. Intermediate GLBs were staged in `/tmp/opencode/task003-probe/` and
+`/tmp/opencode/task009-assets/`; only the optimized files under `apps/web/public/assets/` ship.
+
+The TASK-009 interaction clips use the same pipeline: Assimp export, glTF Transform optimize with
+geometry and texture compression disabled to preserve keyframes, then a one-off clip rename
+(`SitDown`, `Sitting`, `StandUp`, `Talking`, `SittingTalking`). The wave clip follows the same
+animation-only process with the `Wave` name.
 
 Conversion commands. These are the actual Assimp 6.0.6 invocations, using its default GLB export:
 
@@ -203,7 +224,7 @@ asset change. Wiring it into the gate is a known follow-up, not a current guaran
   ceiling is not the current enforced limit.
 - Only the 1K HDRI and the 1K grass PBR set ship. The 2K HDRI would consume most of the remaining
   budget; it is not included, so High/Ultra use the 1K map with a higher environment intensity.
-- The nine character/animation GLBs total about 5.94 MiB; the CC0 bench, humanoid, grass,
+- The fourteen character/animation GLBs total about 7.05 MiB; the CC0 bench, humanoid, grass,
   and HDRI account for the rest.
 - Prefer compressed GLB, 1K textures for the working set, and lazy loading. Do not ship an asset just
   because it is free.
@@ -243,9 +264,10 @@ Evidence:
 - [Character-selection evidence](../reviews/TASK-003/character-selection-evidence.md)
 - [Phase 3.2 evidence](../reviews/TASK-003/phase-3.2-evidence.md)
 - [Phase 3.1 review](../reviews/TASK-003/phase-3.1-review.md)
+- [TASK-009 interaction evidence](../reviews/TASK-009/evidence.md)
 
-The latest verifier run reported 15 files and 10.46 MiB total, with all checks passing. The
-Phase 3.1 review approved the pipeline and recorded follow-ups for cache disposal, phase-aware
+The latest verifier run (2026-12-07) reported 20 files and 11.57 MiB total, with all checks passing.
+The Phase 3.1 review approved the pipeline and recorded follow-ups for cache disposal, phase-aware
 budgets, and provenance notes; the later phases addressed the character intake and left the
 verifier-not-in-`pnpm check` follow-up open.
 

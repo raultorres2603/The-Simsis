@@ -1,5 +1,13 @@
-import { DEFAULT_PLAYER_NAME, ROOM_LIMITS, translate } from '@the-simsis/game-config';
+import {
+  DEFAULT_PLAYER_NAME,
+  ROOM_LIMITS,
+  findSeatAtPosition,
+  getInteractableById,
+  getSeatPose,
+  translate,
+} from '@the-simsis/game-config';
 import type {
+  ActionClientMessage,
   AvatarAppearance,
   ClientMessage,
   EmoteKind,
@@ -9,12 +17,16 @@ import type {
 } from '@the-simsis/game-types';
 import { PROTOCOL_VERSION } from '@the-simsis/game-types';
 import { parseServerMessage } from '@the-simsis/validation';
+import { handleActionError } from '../game/interactions/actionErrors';
+import { receiveChatMessage } from '../game/interactions/chatReactions';
+import { resetLocalActionState } from '../game/interactions/localActions';
 import { useGameStore } from '../state/useGameStore';
 import { useRoomStore } from '../state/useRoomStore';
 import {
   clearRemoteRuntime,
   removeRemoteRuntime,
   setRemoteRuntime,
+  setRemoteSeated,
   updateRemoteRuntime,
 } from './runtime';
 
@@ -83,6 +95,7 @@ class RoomClient {
       socket.close(1000, 'Client closing');
     }
 
+    resetLocalActionState();
     useRoomStore.getState().setStatus('offline');
     useRoomStore.getState().clearRoster();
     clearRemoteRuntime();
@@ -120,6 +133,13 @@ class RoomClient {
     if (!this.joined || !this.socket || this.socket.readyState !== WebSocket.OPEN) return false;
     if (this.socket.bufferedAmount > 64 * 1024) return false;
     this.send({ type: 'emote', emote });
+    return true;
+  }
+
+  sendAction(action: Omit<ActionClientMessage, 'type'>): boolean {
+    if (!this.joined || !this.socket || this.socket.readyState !== WebSocket.OPEN) return false;
+    if (this.socket.bufferedAmount > 64 * 1024) return false;
+    this.send({ type: 'action', ...action });
     return true;
   }
 
@@ -171,6 +191,7 @@ class RoomClient {
       this.joined = false;
       this.stopPing();
 
+      resetLocalActionState();
       useRoomStore.getState().clearRoster();
       clearRemoteRuntime();
 
@@ -204,10 +225,15 @@ class RoomClient {
         clearRemoteRuntime();
         for (const player of message.players) {
           if (player.id === message.selfId) continue;
+          const seat = findSeatAtPosition(player.position);
+          if (seat) {
+            roomStore.setPlayerAction(player.id, 'sit', Date.now(), seat);
+          }
           setRemoteRuntime(player.id, {
             position: player.position,
             rotation: player.rotation,
             moving: player.moving,
+            seated: seat !== null,
           });
         }
         return;
@@ -255,6 +281,44 @@ class RoomClient {
         return;
       }
 
+      case 'player-action': {
+        const playerId = message.playerId;
+        if (
+          playerId !== roomStore.selfId &&
+          !roomStore.players.some((player) => player.id === playerId)
+        ) {
+          return;
+        }
+
+        const seat =
+          message.objectId !== undefined && message.seatIndex !== undefined
+            ? { objectId: message.objectId, seatIndex: message.seatIndex }
+            : null;
+
+        if (message.actionId === 'sit' && seat) {
+          const object = getInteractableById(seat.objectId);
+          const pose = object ? getSeatPose(object, seat.seatIndex) : null;
+          if (playerId !== roomStore.selfId && pose) {
+            setRemoteSeated(playerId, true, pose.position, pose.rotation);
+          }
+          roomStore.setPlayerAction(playerId, 'sit', message.at, seat);
+          return;
+        }
+
+        if (message.actionId === 'stand' && seat) {
+          const object = getInteractableById(seat.objectId);
+          const pose = object ? getSeatPose(object, seat.seatIndex) : null;
+          if (playerId !== roomStore.selfId && pose) {
+            setRemoteSeated(playerId, false, pose.approach, pose.approachRotation);
+          }
+          roomStore.setPlayerAction(playerId, 'stand', message.at);
+          return;
+        }
+
+        roomStore.setPlayerAction(playerId, message.actionId, message.at, seat);
+        return;
+      }
+
       case 'chat': {
         useGameStore.getState().appendChat({
           author: message.message.author,
@@ -262,6 +326,7 @@ class RoomClient {
           self: message.message.playerId === roomStore.selfId,
           system: false,
         });
+        receiveChatMessage(message.message.playerId, message.message.text);
         return;
       }
 
@@ -284,6 +349,23 @@ class RoomClient {
         }
         if (message.code === 'emote-rate-limited') {
           useGameStore.getState().showToast(t('emote.wave.cooldown'));
+          return;
+        }
+        if (message.code === 'action-rate-limited') {
+          useGameStore.getState().showToast(t('action.rateLimited'));
+          return;
+        }
+        if (
+          message.code === 'invalid-action' ||
+          message.code === 'invalid-object' ||
+          message.code === 'seat-occupied' ||
+          message.code === 'already-seated' ||
+          message.code === 'not-seated' ||
+          message.code === 'too-far'
+        ) {
+          handleActionError(message.code, () => {
+            this.send({ type: 'action', actionId: 'stand' });
+          });
           return;
         }
         return;

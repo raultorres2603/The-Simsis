@@ -1,20 +1,31 @@
 import type { AvatarAppearance, CharacterEmoteTrigger } from '@the-simsis/game-types';
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useLayoutEffect, useMemo, useRef, type MutableRefObject } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type MutableRefObject,
+} from 'react';
 import * as THREE from 'three';
 import { AssetBoundary } from '../loaders/AssetErrorBoundary';
 import { CHARACTER_MODEL_ASSETS, type CharacterModelAssets } from '../loaders/assetManifest';
 import { cloneAssetScene, computeModelFit, useAssetGLTF } from '../loaders/useAssetGLTF';
 import { AvatarModel, type MotionState } from './Avatar';
+import { CharacterActionOverlay } from './CharacterActionOverlay';
 import {
   CHARACTER_CROSSFADE_SECONDS,
   advanceWavePlayback,
   availableCharacterClips,
   collectCharacterBoneNames,
+  decideWaveRevision,
   getPreparedCharacterClips,
   prepareCharacterClip,
   resolveAvailableClip,
   selectCharacterClip,
+  type ActionOverlayPlayback,
+  type CharacterActionTrigger,
   type CharacterClipDecision,
   type CharacterClipRole,
   type WavePlaybackState,
@@ -36,6 +47,10 @@ export interface CharacterModelProps {
   scale?: number;
   lod?: CharacterLod;
   emote?: CharacterEmoteTrigger | null;
+  action?: CharacterActionTrigger | null;
+  seated?: boolean;
+  /** Exposes dev-only wave/action hooks for the committed browser probe. */
+  debugLocal?: boolean;
 }
 
 /** Every preset is fitted to the same world height regardless of source units. */
@@ -48,6 +63,9 @@ interface CharacterModelContentProps {
   active: boolean;
   paths: CharacterModelAssets;
   emote?: CharacterEmoteTrigger | null;
+  action?: CharacterActionTrigger | null;
+  seated: boolean;
+  debugLocal: boolean;
 }
 
 function CharacterModelContent({
@@ -57,6 +75,9 @@ function CharacterModelContent({
   active,
   paths,
   emote,
+  action,
+  seated,
+  debugLocal,
 }: CharacterModelContentProps) {
   const characterGltf = useAssetGLTF(paths.character);
   const idleGltf = useAssetGLTF(paths.idle);
@@ -101,8 +122,41 @@ function CharacterModelContent({
   const currentClip = useRef<CharacterClipRole>('Idle');
   const wavePlayback = useRef<WavePlaybackState>({ active: false, elapsed: 0 });
   const waveActionRef = useRef<THREE.AnimationAction | null>(null);
+  const actionPlayback = useRef<ActionOverlayPlayback>({ active: false });
   const lastEmoteRevision = useRef<number>(emote?.revision ?? 0);
   const emoteCapable = emote !== undefined;
+  const actionCapable = action !== undefined;
+
+  /**
+   * Stops an in-flight Wave when the sit/stand/talk overlay takes over. The
+   * locomotion action is reset so the action overlay has a clean base to
+   * crossfade from; the already-consumed emote revision is not replayed.
+   */
+  const cancelWaveForAction = useCallback(() => {
+    if (!wavePlayback.current.active) return;
+
+    const role = resolveAvailableClip(decision.current.clip, available);
+    const base = actions[role] ?? actions.Idle;
+    if (base) {
+      base.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+      currentClip.current = role;
+    }
+
+    waveActionRef.current?.stop();
+    wavePlayback.current = { active: false, elapsed: 0 };
+  }, [actions, available]);
+
+  useEffect(() => {
+    if (!import.meta.env.DEV || !debugLocal) return;
+    const debug = {
+      isActive: () => wavePlayback.current.active,
+      actionRunning: () => waveActionRef.current?.isRunning() ?? false,
+    };
+    (window as unknown as { __simsisWaveDebug?: typeof debug }).__simsisWaveDebug = debug;
+    return () => {
+      delete (window as unknown as { __simsisWaveDebug?: typeof debug }).__simsisWaveDebug;
+    };
+  }, [debugLocal]);
 
   useLayoutEffect(() => {
     disposeCharacterMaterials(ownedMaterials.current);
@@ -150,13 +204,14 @@ function CharacterModelContent({
           locomotionAction.crossFadeFrom(waveAction, CHARACTER_CROSSFADE_SECONDS, false);
         }
         currentClip.current = locomotion;
+        // Keep the action ref so a later wave revision can reset and replay
+        // it; only the WaveOverlay lifecycle owns clearing the ref.
         waveAction?.stop();
-        waveActionRef.current = null;
       }
     }
 
-    // Locomotion transitions (only when not waving)
-    if (!wavePlayback.current.active) {
+    // Locomotion transitions (only when no overlay owns the body)
+    if (!wavePlayback.current.active && !actionPlayback.current.active) {
       const requested = resolveAvailableClip(decision.current.clip, available);
       const nextAction = actions[requested];
       const currentAction = actions[currentClip.current];
@@ -199,11 +254,30 @@ function CharacterModelContent({
             lastRevisionRef={lastEmoteRevision}
             waveActionRef={waveActionRef}
             wavePlaybackRef={wavePlayback}
+            overlayActiveRef={actionPlayback}
             actions={actions}
             currentClip={currentClip}
             active={active}
           />
         </AssetBoundary>
+      ) : null}
+      {actionCapable ? (
+        <CharacterActionOverlay
+          paths={paths}
+          boneNames={boneNames}
+          mixer={mixer}
+          action={action ?? null}
+          seated={seated}
+          active={active}
+          onActionStart={cancelWaveForAction}
+          motionRef={activeMotion}
+          decisionRef={decision}
+          available={available}
+          actions={actions}
+          currentClipRef={currentClip}
+          playbackRef={actionPlayback}
+          debugLocal={debugLocal}
+        />
       ) : null}
     </group>
   );
@@ -217,6 +291,7 @@ interface WaveOverlayProps {
   lastRevisionRef: React.MutableRefObject<number>;
   waveActionRef: React.MutableRefObject<THREE.AnimationAction | null>;
   wavePlaybackRef: React.MutableRefObject<WavePlaybackState>;
+  overlayActiveRef: React.MutableRefObject<ActionOverlayPlayback>;
   actions: Partial<Record<CharacterClipRole, THREE.AnimationAction>>;
   currentClip: React.MutableRefObject<CharacterClipRole>;
   active: boolean;
@@ -235,6 +310,7 @@ function WaveOverlay({
   lastRevisionRef,
   waveActionRef,
   wavePlaybackRef,
+  overlayActiveRef,
   actions,
   currentClip,
   active,
@@ -269,13 +345,21 @@ function WaveOverlay({
     };
   }, [waveActionLocal, waveActionRef]);
 
-  // Trigger wave on new revision
+  // Trigger wave on new revision. A revision is consumed even when the action
+  // overlay owns the body, so it cannot replay after a sit/talk transition.
   useEffect(() => {
     if (!active || !emote) return;
     const action = waveActionRef.current;
     if (!action) return;
-    if (emote.revision <= lastRevisionRef.current) return;
-    lastRevisionRef.current = emote.revision;
+
+    const decision = decideWaveRevision(
+      lastRevisionRef.current,
+      emote.revision,
+      overlayActiveRef.current.active,
+    );
+    if (decision.lastRevision === lastRevisionRef.current) return;
+    lastRevisionRef.current = decision.lastRevision;
+    if (!decision.start) return;
 
     // Start the wave one-shot
     action.reset();
@@ -292,7 +376,16 @@ function WaveOverlay({
     wavePlaybackRef.current = { active: true, elapsed: 0 };
     // waveActionRef is a stable ref — read for the action, not a dep trigger
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [emote, active, actions, currentClip, lastRevisionRef, wavePlaybackRef, waveActionLocal]);
+  }, [
+    emote,
+    active,
+    actions,
+    currentClip,
+    lastRevisionRef,
+    wavePlaybackRef,
+    overlayActiveRef,
+    waveActionLocal,
+  ]);
 
   return null;
 }
@@ -342,6 +435,9 @@ export function CharacterModel({
   scale = 1,
   lod = 'full',
   emote,
+  action,
+  seated = false,
+  debugLocal = false,
 }: CharacterModelProps) {
   const paths = CHARACTER_MODEL_ASSETS[appearance.characterModel];
   const resetKey = `${paths.character}|${paths.idle}|${paths.walk}|${paths.run}`;
@@ -361,6 +457,9 @@ export function CharacterModel({
             active={lod === 'full'}
             paths={paths}
             emote={emote}
+            action={action}
+            seated={seated}
+            debugLocal={debugLocal}
           />
         </AssetBoundary>
       </group>

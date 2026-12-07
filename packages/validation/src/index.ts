@@ -1,5 +1,5 @@
 import { AVATAR_OPTION_COUNTS, CHARACTER_MODELS, ROOM_LIMITS } from '@the-simsis/game-config';
-import { EMOTE_KINDS } from '@the-simsis/game-types';
+import { ACTION_IDS, EMOTE_KINDS } from '@the-simsis/game-types';
 import type {
   ChatMessage,
   ClientMessage,
@@ -81,6 +81,15 @@ export const emoteMessageSchema = z.strictObject({
   emote: emoteKindSchema,
 });
 
+export const actionIdSchema = z.enum(ACTION_IDS);
+
+export const actionMessageSchema = z.strictObject({
+  type: z.literal('action'),
+  actionId: actionIdSchema,
+  objectId: z.string().min(1).max(64).optional(),
+  seatIndex: z.number().int().min(0).max(15).optional(),
+});
+
 export const clientMessageSchema = z.discriminatedUnion('type', [
   joinMessageSchema,
   moveMessageSchema,
@@ -88,6 +97,7 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
   chatMessageSchema,
   pingMessageSchema,
   emoteMessageSchema,
+  actionMessageSchema,
 ]);
 
 export const playerStateSchema = z.strictObject({
@@ -139,6 +149,14 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
     type: z.literal('player-emote'),
     playerId: z.string().min(1).max(64),
     emote: emoteKindSchema,
+    at: z.number().int().positive(),
+  }),
+  z.strictObject({
+    type: z.literal('player-action'),
+    playerId: z.string().min(1).max(64),
+    actionId: actionIdSchema,
+    objectId: z.string().min(1).max(64).optional(),
+    seatIndex: z.number().int().min(0).max(15).optional(),
     at: z.number().int().positive(),
   }),
   z.strictObject({

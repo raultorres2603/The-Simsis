@@ -1,3 +1,4 @@
+import { BENCH_TRANSFORMS } from '@the-simsis/game-config';
 import { useLayoutEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { useGameStore } from '../../state/useGameStore';
@@ -12,11 +13,19 @@ interface BenchProps {
   rotation: number;
 }
 
-const BENCHES: readonly BenchProps[] = [
-  { position: [0.2, 7.7], rotation: Math.PI },
-  { position: [7.6, 1.9], rotation: -Math.PI / 2 },
-  { position: [-4.9, 6.5], rotation: 2.5 },
-];
+interface BenchDefinition extends BenchProps {
+  id: string;
+}
+
+/**
+ * The scene consumes the shared catalog transforms so a bench cannot be moved
+ * in rendering without also moving its collider, seats, and hit radius.
+ */
+const BENCHES: readonly BenchDefinition[] = BENCH_TRANSFORMS.map(({ id, position, rotation }) => ({
+  id,
+  position: [position.x, position.z],
+  rotation,
+}));
 
 function ProceduralBench({ position, rotation }: BenchProps) {
   return (
@@ -53,7 +62,7 @@ function ProceduralBenches() {
   return (
     <>
       {BENCHES.map((bench) => (
-        <ProceduralBench key={`${bench.position[0]}-${bench.position[1]}`} {...bench} />
+        <ProceduralBench key={bench.id} position={bench.position} rotation={bench.rotation} />
       ))}
     </>
   );
@@ -97,11 +106,7 @@ function Benches() {
       loadingFallback={<ProceduralBenches />}
     >
       {BENCHES.map((bench) => (
-        <BenchInstance
-          key={`${bench.position[0]}-${bench.position[1]}`}
-          position={bench.position}
-          rotation={bench.rotation}
-        />
+        <BenchInstance key={bench.id} position={bench.position} rotation={bench.rotation} />
       ))}
     </AssetBoundary>
   );

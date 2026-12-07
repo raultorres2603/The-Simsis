@@ -2,10 +2,10 @@
 
 > **Status:** living
 > **Owner:** game-design
-> **Last reviewed:** 2026-12-05
+> **Last reviewed:** 2026-12-07
 > **Source of truth:** `packages/game-config/src/i18n.ts`, `apps/web/src/ui/Hud.tsx`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`
-> **Related code:** `apps/web/src/game/scene/PlazaScene.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/ui/data.ts`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`
+> **Related code:** `apps/web/src/game/scene/PlazaScene.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/interactions/actionExecutor.ts`, `apps/web/src/ui/data.ts`
 
 > **THE SIMSIS · NEIGHBORHOOD CODEX · BUILD 0.1 · PROTOTYPE**
 
@@ -69,10 +69,14 @@ and the [zero-cost ADR](../adr/ADR-0001-zero-cost-stack.md).
 | Neighborhood | Walk a bounded plaza with a PBR-dressed fountain, café, residence, house, playground, vegetation, paths, benches, and a distant skyline.                                                                                                                                     |
 | Avatar       | Choose Remy or Kate and five color groups (33 selectable options), change your display name, and see the rigged 3D character.                                                                                                                                                |
 | Neighbors    | Meet five standing NPCs; three have emoji bubbles. Laura, Marta, and Sofía use Kate; Carlos and Diego use Remy. See other guests in the same room.                                                                                                                           |
-| Movement     | Move with WASD or the arrow keys; the camera follows and zooms with the wheel or the on-screen controls.                                                                                                                                                                     |
+| Movement     | Click to walk (double-click to run), or switch to WASD/arrows in Settings; the camera follows and zooms with the wheel or the on-screen controls.                                                                                                                            |
 | Rooms        | Join the guest WebSocket room `plaza:001`; up to ten players can share it; chat broadcasts to the room.                                                                                                                                                                      |
 | Chat         | Send up to 200 characters with a 750 ms cooldown; a local demo transcript appears when the room is offline.                                                                                                                                                                  |
-| HUD          | Use the top bar, left navigation, chat dock, three-card bottom dock, zoom stack with Wave button, toast, and eight panels.                                                                                                                                                   |
+| Interactions | Click a bench to open the radial action menu; hover or focus for tooltips, choose Sit, and walk to the seat approach. Stand with any click or movement key. Up to three players can share one bench on different seats.                                                      |
+| Sit and talk | SitDown, Sitting, StandUp, Talking, and SittingTalking are live; a chat message plays a three-second talk overlay and a seated author uses the seated talk clip.                                                                                                             |
+| Collision    | Benches, lamps, flower beds, café tables and chairs, the menu board, and bushes block movement; seated players block other walkers server-authoritatively.                                                                                                                   |
+| Speech       | Chat messages appear as glass speech bubbles above the author for five seconds, up to two per player, with a 200 ms fade. The chat log remains the accessible transcript.                                                                                                    |
+| HUD          | Use the top bar, left navigation, chat dock, three-card bottom dock, zoom stack with Wave button, toast, action menu, and eight panels.                                                                                                                                      |
 | Graphics     | Choose Low, Medium, High, or Ultra in Settings; the tier changes DPR, shadows, fog, effects, and character detail, and persists on the device. Choose an adapter preference (Auto, Dedicated GPU, Integrated GPU); the 3D view restarts with the new `powerPreference` hint. |
 | Visuals      | The plaza is a hybrid of PBR materials, a 1K HDRI, procedural geometry, and authored GLB characters and benches. TASK-003 Phases 3.2–3.5 and TASK-005 performance optimization are approved by independent review.                                                           |
 

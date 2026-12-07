@@ -1,21 +1,43 @@
 import type { Vec2 } from '@the-simsis/game-types';
 import { PLAYER_START } from '@the-simsis/game-config';
+import type { LocalActionTrigger } from '../interactions/localActions';
+
+export interface LocalSeat {
+  objectId: string;
+  seatIndex: number;
+}
+
+export interface PendingSit {
+  objectId: string;
+  seatIndex: number;
+  approach: { x: number; z: number };
+}
 
 /**
  * Mutable runtime state for the local avatar. Kept outside React because it
  * changes every frame: the camera reads it, the minimap samples it slowly, and
- * the network layer sends throttled snapshots.
+ * the network layer sends throttled snapshots. Action changes are low
+ * frequency and are mirrored through `interactions/localActions.ts` so the
+ * character model can react without reading this object during render.
  */
 export const localPlayerRuntime: {
   position: Vec2;
   rotation: number;
   moving: boolean;
-  /** When non-null in click mode, the avatar moves toward this target each frame. */
+  /** When non-null, the avatar moves toward this target each frame. */
   clickTarget: { x: number; z: number } | null;
-  /** True while the avatar is running (set by double-click; cleared on arrival or cancel). */
+  /** True while the avatar is running (set by double-click; cleared on arrival). */
   running: boolean;
   /** Active pathfinding waypoints (debug overlay reads this). Null when not pathfinding. */
   activePath: { x: number; z: number }[] | null;
+  /** Seat currently occupied by the local player, if any. */
+  seated: LocalSeat | null;
+  /** Walk-to-seat request that completes when the follower arrives. */
+  pendingSit: PendingSit | null;
+  /** Latest animation action trigger for the character overlay. */
+  actionTrigger: LocalActionTrigger | null;
+  /** Movement stays suppressed for a moment after standing up. */
+  standLockUntil: number;
 } = {
   position: { x: PLAYER_START.x, z: PLAYER_START.z },
   rotation: 0.35,
@@ -23,4 +45,8 @@ export const localPlayerRuntime: {
   clickTarget: null,
   running: false,
   activePath: null,
+  seated: null,
+  pendingSit: null,
+  actionTrigger: null,
+  standLockUntil: 0,
 };

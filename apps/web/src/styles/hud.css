@@ -949,6 +949,18 @@
   background: var(--gold);
 }
 
+.action-indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--glass-border);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--gold);
+}
+
 .avatar-bubble {
   padding: 5px 10px;
   border: 1px solid rgba(255, 255, 255, 0.65);
@@ -961,6 +973,174 @@
   line-height: 1.2;
   white-space: nowrap;
   box-shadow: 0 6px 14px rgba(12, 19, 32, 0.24);
+}
+
+/* Chat speech bubbles above character heads */
+.speech-bubble-anchor {
+  /* Clears the fixed-size name tag at every zoom level. */
+  transform: translateY(-34px);
+  pointer-events: none;
+}
+
+.speech-bubble {
+  position: relative;
+  width: max-content;
+  max-width: min(300px, 62vw);
+  padding: 10px 14px;
+  border: 1px solid var(--glass-border-strong);
+  border-radius: 14px;
+  background: var(--glass-strong);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.35;
+  box-shadow: var(--shadow-soft);
+  backdrop-filter: blur(10px);
+  overflow-wrap: anywhere;
+}
+
+.speech-bubble__content {
+  white-space: normal;
+}
+
+.speech-bubble__tail {
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  width: 0;
+  height: 0;
+  margin-left: -7px;
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-top: 8px solid var(--glass-strong);
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.18));
+}
+
+/* Radial object-action menu */
+.action-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  pointer-events: auto;
+}
+
+.action-menu__radial {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.action-menu__center {
+  position: absolute;
+  top: -11px;
+  left: -11px;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--glass-border-strong);
+  border-radius: 50%;
+  background: var(--glass-strong);
+  box-shadow: var(--shadow-soft);
+}
+
+.action-menu__close {
+  position: absolute;
+  top: -22px;
+  left: -22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--glass-border);
+  border-radius: 50%;
+  background: var(--glass);
+  color: var(--text);
+  box-shadow: var(--shadow-soft);
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
+}
+
+.action-menu__close:hover {
+  border-color: var(--glass-border-strong);
+  background: var(--glass-hover);
+  transform: scale(1.06);
+}
+
+.action-menu__item {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  min-width: 56px;
+  min-height: 56px;
+  padding: 0;
+  border: 2px solid var(--glass-border);
+  border-radius: 50%;
+  background: var(--glass);
+  color: var(--text);
+  box-shadow: var(--shadow-soft);
+  backdrop-filter: blur(12px);
+  cursor: pointer;
+  pointer-events: auto;
+  transform: translate(-50%, -50%) translate(var(--action-x), var(--action-y));
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
+  animation: action-menu-fade 160ms ease-out;
+}
+
+.action-menu__item:hover,
+.action-menu__item:focus-visible {
+  border-color: var(--gold);
+  background: var(--glass-hover);
+  transform: translate(-50%, -50%) translate(var(--action-x), var(--action-y)) scale(1.08);
+}
+
+.action-menu__item:focus-visible,
+.action-menu__close:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.action-menu__tooltip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  padding: 4px 10px;
+  border: 1px solid var(--glass-border);
+  border-radius: 8px;
+  background: var(--glass-strong);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  box-shadow: var(--shadow-soft);
+  pointer-events: none;
+}
+
+@keyframes action-menu-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .cafe-sign {
@@ -1320,5 +1500,15 @@
   .nav-button,
   .dock-card {
     backdrop-filter: none;
+  }
+
+  .action-menu__item,
+  .action-menu__close {
+    animation: none;
+    transition: none;
+  }
+
+  .speech-bubble {
+    transition: none !important;
   }
 }

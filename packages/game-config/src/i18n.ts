@@ -178,6 +178,19 @@ const es = {
   'emote.wave': 'Saludar',
   'emote.wave.cooldown': 'Espera un momento para volver a saludar.',
   'emote.wave.unavailable': 'Conéctate a la plaza para saludar.',
+  'emote.wave.blocked': 'Termina la acción actual antes de saludar.',
+  'actions.sit': 'Sentarse',
+  'actions.stand': 'Levantarse',
+  'actions.talk': 'Hablar',
+  'actions.wave': 'Saludar',
+  'actions.cheer': 'Animar',
+  'actions.clap': 'Aplaudir',
+  'action.menuLabel': 'Acciones',
+  'action.close': 'Cerrar menú de acciones',
+  'action.seatOccupied': 'Ese asiento ya está ocupado.',
+  'action.tooFar': 'Acércate al objeto para interactuar.',
+  'action.failed': 'No se pudo completar la acción.',
+  'action.rateLimited': 'Espera un momento antes de volver a interactuar.',
 } as const;
 
 export type MessageKey = keyof typeof es;
@@ -362,6 +375,19 @@ const en: Record<MessageKey, string> = {
   'emote.wave': 'Wave',
   'emote.wave.cooldown': 'Wait a moment before waving again.',
   'emote.wave.unavailable': 'Join the plaza to wave.',
+  'emote.wave.blocked': 'Finish the current action before waving.',
+  'actions.sit': 'Sit',
+  'actions.stand': 'Stand up',
+  'actions.talk': 'Talk',
+  'actions.wave': 'Wave',
+  'actions.cheer': 'Cheer',
+  'actions.clap': 'Clap',
+  'action.menuLabel': 'Actions',
+  'action.close': 'Close action menu',
+  'action.seatOccupied': 'That seat is already taken.',
+  'action.tooFar': 'Move closer to the object to interact.',
+  'action.failed': 'The action could not be completed.',
+  'action.rateLimited': 'Wait a moment before interacting again.',
 };
 
 export type Locale = 'es' | 'en';

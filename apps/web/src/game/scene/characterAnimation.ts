@@ -1,8 +1,34 @@
 import { PLAYER_SPEED } from '@the-simsis/game-config';
 import * as THREE from 'three';
 
-/** Roles shipped by the character and animation sources (idle, walk, run, wave). */
-export type CharacterClipRole = 'Idle' | 'Walk' | 'Run' | 'Wave';
+/**
+ * Roles shipped by the character and animation sources. Idle/Walk/Run are
+ * locomotion; Wave is the emote overlay; SitDown/Sitting/StandUp form the sit
+ * state machine; Talking and SittingTalking are timed chat overlays.
+ */
+export type CharacterClipRole =
+  | 'Idle'
+  | 'Walk'
+  | 'Run'
+  | 'Wave'
+  | 'SitDown'
+  | 'Sitting'
+  | 'StandUp'
+  | 'Talking'
+  | 'SittingTalking';
+
+/** A low-frequency action event consumed by the character overlay. */
+export type CharacterActionKind = 'sit' | 'stand' | 'talk' | 'sitting';
+
+export interface CharacterActionTrigger {
+  readonly kind: CharacterActionKind;
+  readonly revision: number;
+}
+
+/** Shared flag that suppresses locomotion transitions while an overlay runs. */
+export interface ActionOverlayPlayback {
+  active: boolean;
+}
 
 export const RUN_ANIMATION_SPEED = 4.2;
 export const RUN_HOLD_SECONDS = 0.25;
@@ -199,6 +225,11 @@ export function availableCharacterClips(clips: PreparedCharacterClips): Set<Char
   return available;
 }
 
+/** True for clips that end the overlay rather than loop until cancelled. */
+export function isOneShotActionClip(role: CharacterClipRole): boolean {
+  return role === 'SitDown' || role === 'StandUp' || role === 'Wave';
+}
+
 const preparedClipCache = new Map<string, PreparedCharacterClips>();
 
 /** Reuses the prepared clips for a fixed preset path across remounts. */
@@ -217,6 +248,28 @@ export function getPreparedCharacterClips(
 
 export function clearPreparedCharacterClipCache(): void {
   preparedClipCache.clear();
+}
+
+export interface WaveRevisionDecision {
+  readonly lastRevision: number;
+  /** False when the wave is stale or an action overlay owns the body. */
+  readonly start: boolean;
+}
+
+/**
+ * Accept or drop a Wave revision. A new revision is always consumed so it
+ * cannot replay later, but it only starts when the sit/stand/talk overlay is
+ * idle. This prevents a full-body Wave from blending with Sitting.
+ */
+export function decideWaveRevision(
+  currentRevision: number,
+  incomingRevision: number,
+  overlayActive: boolean,
+): WaveRevisionDecision {
+  if (incomingRevision <= currentRevision) {
+    return { lastRevision: currentRevision, start: false };
+  }
+  return { lastRevision: incomingRevision, start: !overlayActive };
 }
 
 export interface WavePlaybackState {

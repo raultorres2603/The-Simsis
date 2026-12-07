@@ -183,6 +183,9 @@ async function main() {
   console.log('Probing emote broadcast, rate limit, unjoined, and invalid emote...');
   await probeEmotes();
 
+  console.log('Probing sit broadcast, seat occupancy, stand, and seated collision...');
+  await probeActions();
+
   console.log('Container smoke passed.');
 }
 
@@ -357,6 +360,327 @@ async function probeEmotes() {
     }
     void closeSocket(socketC);
     console.log('  late join OK');
+  } finally {
+    await closeSocket(socketA);
+    await closeSocket(socketB);
+  }
+}
+
+function expectNoMessage(socket, predicate, windowMs) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      socket.removeEventListener('message', handler);
+      resolve();
+    }, windowMs);
+
+    function handler(event) {
+      let message;
+      try {
+        message = JSON.parse(typeof event.data === 'string' ? event.data : '');
+      } catch {
+        return;
+      }
+      if (!predicate(message)) return;
+      clearTimeout(timer);
+      socket.removeEventListener('message', handler);
+      reject(new Error(`Unexpected message ${message.type}`));
+    }
+
+    socket.addEventListener('message', handler);
+  });
+}
+
+async function walkTo(sender, observer, playerId, target, steps = 5) {
+  let position = null;
+  for (let step = 0; step < steps; step += 1) {
+    const moved = waitForMessage(
+      observer,
+      (message) => message.type === 'player-moved' && message.playerId === playerId,
+      5000,
+    );
+    sender.send(
+      JSON.stringify({
+        type: 'move',
+        position: target,
+        rotation: 0,
+        moving: true,
+      }),
+    );
+    const message = await moved;
+    position = message.position;
+    await sleep(180);
+  }
+  return position;
+}
+
+async function probeActions() {
+  const benchSeat0 = { x: 0.6, z: 7.7 };
+  const benchApproach0 = { x: 0.6, z: 6.9 };
+  const benchApproach1 = { x: 0.2, z: 6.9 };
+
+  const { socket: socketA, welcome: welcomeA } = await joinRoomRaw('ActionA');
+  const { socket: socketB, welcome: welcomeB } = await joinRoomRaw('ActionB');
+
+  try {
+    await walkTo(socketA, socketB, welcomeA.selfId, benchApproach0);
+    await walkTo(socketB, socketA, welcomeB.selfId, benchApproach1);
+    const startB = await walkTo(socketB, socketA, welcomeB.selfId, benchApproach1, 2);
+    if (startB && Math.hypot(startB.x - benchApproach1.x, startB.z - benchApproach1.z) > 0.25) {
+      throw new Error('SmokeB did not reach the bench approach');
+    }
+    console.log('  movement to bench OK');
+
+    const sitForB = waitForMessage(
+      socketB,
+      (message) => message.type === 'player-action' && message.actionId === 'sit',
+    );
+    const sitForA = waitForMessage(
+      socketA,
+      (message) => message.type === 'player-action' && message.actionId === 'sit',
+    );
+    socketA.send(
+      JSON.stringify({
+        type: 'action',
+        actionId: 'sit',
+        objectId: 'bench-0',
+        seatIndex: 0,
+      }),
+    );
+
+    for (const message of await Promise.all([sitForB, sitForA])) {
+      if (message.playerId !== welcomeA.selfId) {
+        throw new Error(`Sit playerId mismatch: ${message.playerId}`);
+      }
+      if (message.objectId !== 'bench-0' || message.seatIndex !== 0) {
+        throw new Error(`Sit seat mismatch: ${message.objectId}/${message.seatIndex}`);
+      }
+      if (!Number.isFinite(message.at) || message.at <= 0) {
+        throw new Error(`Sit at is invalid: ${message.at}`);
+      }
+    }
+    console.log('  sit broadcast OK');
+
+    // N1 regression: a stand immediately after the accepted sit must bypass
+    // the sit throttle, release the seat, and allow movement again.
+    const immediateStandForA = waitForMessage(
+      socketA,
+      (message) =>
+        message.type === 'player-action' &&
+        message.actionId === 'stand' &&
+        message.playerId === welcomeA.selfId,
+    );
+    const immediateStandForB = waitForMessage(
+      socketB,
+      (message) =>
+        message.type === 'player-action' &&
+        message.actionId === 'stand' &&
+        message.playerId === welcomeA.selfId,
+    );
+    socketA.send(JSON.stringify({ type: 'action', actionId: 'stand' }));
+    await Promise.all([immediateStandForA, immediateStandForB]);
+    console.log('  immediate stand after sit OK');
+
+    await sleep(150);
+    const postStandMoveForB = waitForMessage(
+      socketB,
+      (message) => message.type === 'player-moved' && message.playerId === welcomeA.selfId,
+    );
+    socketA.send(
+      JSON.stringify({
+        type: 'move',
+        position: { x: 0.5, z: 6.5 },
+        rotation: 0,
+        moving: true,
+      }),
+    );
+    await postStandMoveForB;
+    console.log('  post-stand move OK');
+
+    // Re-seat A for the occupancy and collision probes below. The sit interval
+    // starts from the accepted stand, so wait beyond 500 ms.
+    await sleep(550);
+    const reseatForA = waitForMessage(
+      socketA,
+      (message) =>
+        message.type === 'player-action' &&
+        message.actionId === 'sit' &&
+        message.playerId === welcomeA.selfId,
+    );
+    const reseatForB = waitForMessage(
+      socketB,
+      (message) =>
+        message.type === 'player-action' &&
+        message.actionId === 'sit' &&
+        message.playerId === welcomeA.selfId,
+    );
+    socketA.send(
+      JSON.stringify({
+        type: 'action',
+        actionId: 'sit',
+        objectId: 'bench-0',
+        seatIndex: 0,
+      }),
+    );
+    await Promise.all([reseatForA, reseatForB]);
+    console.log('  re-sit after stand OK');
+
+    const occupiedError = waitForMessage(
+      socketB,
+      (message) => message.type === 'error' && message.code === 'seat-occupied',
+    );
+    socketB.send(
+      JSON.stringify({
+        type: 'action',
+        actionId: 'sit',
+        objectId: 'bench-0',
+        seatIndex: 0,
+      }),
+    );
+    await occupiedError;
+    console.log('  seat-occupied rejection OK');
+
+    await sleep(200);
+    const blocked = expectNoMessage(
+      socketA,
+      (message) => message.type === 'player-moved' && message.playerId === welcomeB.selfId,
+      500,
+    );
+    // Aim just past the bench collider edge but inside the seated player's
+    // separation circle, so object collision cannot mask the dynamic check.
+    socketB.send(
+      JSON.stringify({
+        type: 'move',
+        position: { x: benchSeat0.x, z: 7.08 },
+        rotation: 0,
+        moving: true,
+      }),
+    );
+    await blocked;
+    console.log('  seated-player collision rejection OK');
+
+    await sleep(550);
+    const secondSeatForA = waitForMessage(
+      socketA,
+      (message) =>
+        message.type === 'player-action' &&
+        message.actionId === 'sit' &&
+        message.playerId === welcomeB.selfId,
+    );
+    const secondSeatForB = waitForMessage(
+      socketB,
+      (message) =>
+        message.type === 'player-action' &&
+        message.actionId === 'sit' &&
+        message.playerId === welcomeB.selfId,
+    );
+    socketB.send(
+      JSON.stringify({
+        type: 'action',
+        actionId: 'sit',
+        objectId: 'bench-0',
+        seatIndex: 1,
+      }),
+    );
+    for (const message of await Promise.all([secondSeatForA, secondSeatForB])) {
+      if (message.objectId !== 'bench-0' || message.seatIndex !== 1) {
+        throw new Error(`Second seat mismatch: ${message.objectId}/${message.seatIndex}`);
+      }
+    }
+    console.log('  two-seat occupancy OK');
+
+    const standForA = waitForMessage(
+      socketA,
+      (message) =>
+        message.type === 'player-action' &&
+        message.actionId === 'stand' &&
+        message.playerId === welcomeA.selfId,
+    );
+    socketA.send(JSON.stringify({ type: 'action', actionId: 'stand' }));
+    await standForA;
+    console.log('  stand broadcast OK');
+
+    await sleep(550);
+    const standForB = waitForMessage(
+      socketB,
+      (message) =>
+        message.type === 'player-action' &&
+        message.actionId === 'stand' &&
+        message.playerId === welcomeB.selfId,
+    );
+    socketB.send(JSON.stringify({ type: 'action', actionId: 'stand' }));
+    await standForB;
+    console.log('  second stand OK');
+
+    // A sits again so disconnecting while seated can be observed.
+    await sleep(550);
+    const reSitForA = waitForMessage(
+      socketA,
+      (message) =>
+        message.type === 'player-action' &&
+        message.actionId === 'sit' &&
+        message.playerId === welcomeA.selfId,
+    );
+    socketA.send(
+      JSON.stringify({
+        type: 'action',
+        actionId: 'sit',
+        objectId: 'bench-0',
+        seatIndex: 0,
+      }),
+    );
+    await reSitForA;
+
+    const leftForB = waitForMessage(
+      socketB,
+      (message) => message.type === 'player-left' && message.playerId === welcomeA.selfId,
+    );
+    await closeSocket(socketA);
+    await leftForB;
+
+    await sleep(550);
+    const freedSeatForB = waitForMessage(
+      socketB,
+      (message) =>
+        message.type === 'player-action' &&
+        message.actionId === 'sit' &&
+        message.playerId === welcomeB.selfId,
+    );
+    socketB.send(
+      JSON.stringify({
+        type: 'action',
+        actionId: 'sit',
+        objectId: 'bench-0',
+        seatIndex: 0,
+      }),
+    );
+    const freedSeat = await freedSeatForB;
+    if (freedSeat.objectId !== 'bench-0' || freedSeat.seatIndex !== 0) {
+      throw new Error(`Freed seat mismatch: ${freedSeat.objectId}/${freedSeat.seatIndex}`);
+    }
+    console.log('  disconnect frees the seat OK');
+
+    await sleep(550);
+    const talkForB = waitForMessage(
+      socketB,
+      (message) =>
+        message.type === 'player-action' &&
+        message.actionId === 'talk' &&
+        message.playerId === welcomeB.selfId,
+    );
+    socketB.send(JSON.stringify({ type: 'action', actionId: 'talk' }));
+    await talkForB;
+
+    // `stand` is exempt from the interval, but every other action id must
+    // still be rate-limited while the accepted talk is inside its 250 ms slot.
+    for (const actionId of ['talk', 'wave', 'cheer', 'clap']) {
+      const rateLimitForB = waitForMessage(
+        socketB,
+        (message) => message.type === 'error' && message.code === 'action-rate-limited',
+      );
+      socketB.send(JSON.stringify({ type: 'action', actionId }));
+      await rateLimitForB;
+    }
+    console.log('  action rate limit OK (talk, wave, cheer, clap)');
   } finally {
     await closeSocket(socketA);
     await closeSocket(socketB);
