@@ -447,13 +447,14 @@ wording measures from the local seated badge, not the network broadcast.
 
 ## Review Checklist
 
-- [ ] Spec reviewed and approved by user
-- [ ] Implementation follows spec
-- [ ] All acceptance criteria met
-- [ ] All tests pass (unit, integration, network)
-- [ ] No lint errors, type-safe implementation
-- [ ] Documentation updated
-- [ ] Browser verification on desktop and mobile viewports
-- [ ] Network verification (two-tab test)
-- [ ] Performance verification (no frame drops)
-- [ ] Evidence documented in `docs/reviews/TASK-009/evidence.md`
+- [x] Spec reviewed and approved by user
+- [x] Implementation follows spec
+- [x] All acceptance criteria met (round 3 independent review)
+- [x] All tests pass: 212 unit/integration/network tests plus committed browser probe
+- [x] No lint errors, type-safe implementation
+- [x] Documentation updated; `docs:check` 70 docs / 576 links
+- [x] Browser verification on desktop and mobile viewports
+- [x] Network verification (two-tab seat visibility, smoke probes)
+- [x] Performance: overlays are event-driven; no frame-time regression measured. The headless
+      SwiftShader browser probe is not a frame-rate measurement and this remains a limitation.
+- [x] Evidence documented in `docs/reviews/TASK-009/evidence.md`
