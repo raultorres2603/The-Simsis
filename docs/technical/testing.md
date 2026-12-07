@@ -195,7 +195,8 @@ Use a browser at these viewports and record screenshots or notes under `docs/rev
 
 | Viewport   | What to check                                                                       |
 | ---------- | ----------------------------------------------------------------------------------- |
-| 1440 × 900 | Full HUD, all eight panels, chat, dock, zoom, focus-visible, no console errors.     |     | 1280 px | Visible HUD text is at least 12 px; labels do not clip. |
+| 1440 × 900 | Full HUD, all eight panels, chat, dock, zoom, focus-visible, no console errors.     |
+| 1280 px    | Visible HUD text is at least 12 px; labels do not clip.                             |
 | 820 px     | Navigation rail, bottom-sheet panels, chat strip, no overflow.                      |
 | 600 px     | Compact profile/currencies/utilities, dock meta hidden, hint hidden, 44 px targets. |
 | 390 × 844  | No horizontal scroll, safe areas, readable chat, usable zoom and panels.            |
