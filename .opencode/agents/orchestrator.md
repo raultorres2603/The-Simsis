@@ -104,7 +104,16 @@ When the final review returns **APPROVED**:
    explicit **Added / Changed / Removed** sections, the verification actually run with results, the
    documentation changed, known limitations, and the review outcome. State what was not done when a
    criterion stayed blocked.
-6. Report the PR URL to the user and stop. Do not merge, close, or request changes on your own PRs.
+6. **Wait for the CI checks and make them pass.** After opening the PR, poll the checks
+   (`gh pr checks <n>` or the GitHub MCP check reads) until every required check is passing or the
+   failure is proven unrelated to this branch. A failing check is part of "definition of done":
+   reproduce it locally against the same workflow steps, route the fix to the Implementer (or fix
+   tooling/docs yourself when it is purely operational), commit, push, and re-check. Do not report a
+   PR as ready while a check fails, and never weaken, skip, or delete a check to make it green.
+   If a check is genuinely environment-dependent, document it in the PR and ask the user before
+   changing the gate.
+7. Report the PR URL **and the CI status** to the user and stop. Do not merge, close, or request
+   changes on your own PRs.
 
 If the review ends with unresolved Critical or High findings, there is no PR: keep routing fixes.
 

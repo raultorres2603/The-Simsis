@@ -78,6 +78,11 @@ documentation updated, known limitations, and the review outcome. The user perfo
 and merge; agents do not merge. Pushing to `main`, deploying, and anything cost-bearing still require
 explicit user approval.
 
+**All CI checks on the pull request must pass before it is reported as ready.** After opening or
+pushing, monitor the checks; when one fails, reproduce it against the same workflow steps, fix the
+code, tests or docs, commit and push, and re-check. Never silence, skip or delete a check to get a
+green result — and never declare a PR done with a failing check.
+
 ## Documentation
 
 - `docs/README.md` is the documentation portal and the canonical source-of-truth precedence table.

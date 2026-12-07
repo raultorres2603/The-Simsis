@@ -57,6 +57,14 @@ Manual / browser verification:
 - Task record:
 - Evidence:
 
+## CI status
+
+<!-- Required checks must be green before this PR is reported as ready. List the check names and the
+final status, plus the run link for any failure that was investigated. -->
+
+- `Quality gates`:
+- `Container build validation`:
+
 ## Review outcome
 
 - Independent review: **APPROVED** against `docs/specs/<file>.md`
