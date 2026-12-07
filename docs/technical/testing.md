@@ -4,8 +4,8 @@
 > **Owner:** qa
 > **Last reviewed:** 2026-12-07
 > **Source of truth:** `package.json`, `turbo.json`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`
-> **Related code:** `packages/game-config/src/world.test.ts`, `packages/game-config/src/interactables.test.ts`, `apps/web/src/game/scene/actionStateMachine.test.ts`, `apps/web/src/game/interactions/actionExecutor.test.ts`, `apps/web/src/game/scene/characterAnimation.test.ts`, `apps/web/src/state/speechBubbles.test.ts`, `apps/web/src/game/settings/GraphicsConfig.test.ts`, `apps/web/src/game/settings/rendererInfo.test.ts`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`
+> **Related code:** `packages/game-config/src/world.test.ts`, `packages/game-config/src/interactables.test.ts`, `apps/web/src/game/scene/actionStateMachine.test.ts`, `apps/web/src/game/interactions/actionExecutor.test.ts`, `apps/web/src/game/scene/characterAnimation.test.ts`, `apps/web/src/state/speechBubbles.test.ts`, `apps/web/src/game/settings/GraphicsConfig.test.ts`, `apps/web/src/game/settings/rendererInfo.test.ts`, `apps/web/src/game/settings/contextLoss.test.ts`, `scripts/render-stability-check.mjs`
 
 ## Purpose
 
@@ -25,8 +25,10 @@ passing command is evidence; a claim without a command is not.
 | Character runtime tests | Clip thresholds/hold/fallback, action mapping, retarget/remap, mesh classification, tinting.                                                       | Vitest in `apps/web`                    |
 | Graphics config tests   | Four-tier table, frozen configs, persisted-value guard, adapter mapping/guard.                                                                     | Vitest in `apps/web`                    |
 | Renderer info tests     | Parser fallback, external store notification.                                                                                                      | Vitest in `apps/web`                    |
+| Render lifecycle tests  | Duplicate loss/restore, loss-during-restore, two-frame reveal, stale-frame cancellation, unmount cleanup, inherited hidden state.                  | Vitest in `apps/web`                    |
 | Click-to-move tests     | Screen-to-world orthographic unprojection and distance helpers.                                                                                    | Vitest in `apps/web`                    |
 | Interaction state tests | Room action map, observation time, generic occupancy, stale timestamps, speech bubble cap/expiry, seated prediction, source-window transitions.    | Vitest in `apps/web`                    |
+| Render stability probe  | Forced context loss/restoration, composer cold cycles, asset re-suspension, projection/minimap counters, screenshot/black analysis.                | `scripts/render-stability-check.mjs`    |
 | Type checks             | Strict TypeScript across six workspace packages.                                                                                                   | `tsc --noEmit` per package              |
 | Production build        | Vite bundle plus `wrangler deploy --dry-run` for both Workers.                                                                                     | Turborepo                               |
 | Formatting and lint     | Prettier and ESLint across project-owned files.                                                                                                    | Root scripts                            |
@@ -65,9 +67,10 @@ The 2026-12-07 run is the dated source for these counts; do not treat them as a 
 | [`actionExecutor.test.ts`](../../apps/web/src/game/interactions/actionExecutor.test.ts)             | Hit-test → contact → settle, stand/cancel, in-footprint recovery, queued Walk/Run, occupied-seat fallback.                                  | 6     |
 | [`GraphicsConfig.test.ts`](../../apps/web/src/game/settings/GraphicsConfig.test.ts)                 | Tier table, frozen configs, persisted-value guard, adapter mapping/guard.                                                                   | 14    |
 | [`rendererInfo.test.ts`](../../apps/web/src/game/settings/rendererInfo.test.ts)                     | Parser fallback, external store notification.                                                                                               | 11    |
+| [`contextLoss.test.ts`](../../apps/web/src/game/settings/contextLoss.test.ts)                       | Duplicate events, loss-during-restore, two-frame reveal, stale callbacks, unmount cleanup, inherited hidden state, revision count.          | 7     |
 
-The totals from the latest run are web 163, game-config 77, and validation 21 (261 total). The
-command output remains the source of truth.
+The totals from the 2026-12-07 TASK-014 run are web 170, game-config 77, and validation 21 (268
+total). The command output remains the source of truth.
 
 ## Commands
 
@@ -110,6 +113,7 @@ npx pnpm --filter @the-simsis/web exec vitest run src/state/speechBubbles.test.t
 npx pnpm --filter @the-simsis/web exec vitest run src/state/useRoomStore.test.ts
 npx pnpm --filter @the-simsis/web exec vitest run src/game/settings/GraphicsConfig.test.ts
 npx pnpm --filter @the-simsis/web exec vitest run src/game/settings/rendererInfo.test.ts
+npx pnpm --filter @the-simsis/web exec vitest run src/game/settings/contextLoss.test.ts src/game/settings/GraphicsConfig.test.ts src/game/settings/rendererInfo.test.ts src/game/loaders/assetCache.test.ts
 ```
 
 ### Committed browser interaction check (TASK-009/TASK-010/TASK-011)
@@ -145,6 +149,44 @@ integration probe, not part of `pnpm check` or a performance measurement.
 ```sh
 npx pnpm bench:fps --url http://127.0.0.1:4173/ --tier medium --dpr 2 --adapter integrated
 ```
+
+### Render-stability check (TASK-014)
+
+```sh
+# Dev build (adds ?renderStability=1&debugFps=1 automatically)
+node scripts/render-stability-check.mjs --url http://localhost:5173/ \
+  --out docs/reviews/TASK-014/render-dev-after.json
+
+# Production preview (direct WEBGL_lose_context; no app debug global)
+node scripts/render-stability-check.mjs --url http://127.0.0.1:4173/ \
+  --out docs/reviews/TASK-014/render-production-after.json
+```
+
+The developer script (`pnpm check:render` / `node scripts/render-stability-check.mjs`) runs a
+ten-minute active soak at the detected default tier, then forces loss/restoration on Low, Medium,
+High, and Ultra, a no-restore hold, composer cycles, local GLTF/texture/HDRI re-suspension, control
+mode and panel interaction, a resize, dev projection/minimap counters, and a 390 × 844 mobile
+recovery. It records lifecycle events, canvas identity, cold-start frames, screenshots, and corrected
+draw-call samples, and exits non-zero on an uncaught browser exception, a lost canvas identity, a
+failed restoration, a confirmed black interval, or a creation error. `--soak-minutes 0` shortens the
+iteration run; `--adapter-cycle` is an opt-in deliberate-remount test that reproduces a pre-existing
+React 19/R3F `removeChild` console exception and therefore exits non-zero while its adapter checks
+pass.
+
+Dated results (2026-12-07, Chromium 159.0.8154.6, Intel RPL-S UHD, 1440 × 900 at DPR 2, the room
+online for dev and offline for production):
+
+| Run                              | Checks   | Result                                                                    |
+| -------------------------------- | -------- | ------------------------------------------------------------------------- |
+| Dev before                       | 91/100   | Expected guard/optimization failures; 2 raw black captures (unconfirmed)  |
+| Dev after                        | 104/104  | All checks pass; soak 0 raw black captures                                |
+| Production before                | 78/84    | Only the six expected context-presentation/optimization checks fail       |
+| Production after                 | 84/84    | All checks pass; canonical soak 0 raw black captures                      |
+| Adapter cycle (opt-in, dev/prod) | 3/3 each | Each deliberate remount recovers; 3 pre-existing `removeChild` exceptions |
+
+The raw JSON, PNGs, and the honest organic-blink correlation are in
+[`docs/reviews/TASK-014/evidence.md`](../reviews/TASK-014/evidence.md). Screenshots are layout and
+presentation evidence, not FPS evidence.
 
 ### Pathfinding benchmark and CI jitter
 
@@ -199,6 +241,27 @@ The committed `check:browser` probe covers the desktop menu/sit/bubble/Wave-bloc
 mobile menu/sit flow, and the two-tab seated badge. The manual pass below is still required for the
 full HUD, panels, and accessibility.
 
+TASK-014's render-stability pass adds these manual/browser checks on the same day:
+
+- 1440 × 900, each tier: cold start, forced loss (sky, no black, HUD/room live), restoration (same
+  canvas, tier, roster), and a composer Low/Medium cycle. Screenshots:
+  [`desktop-low.png`](../reviews/TASK-014/desktop-low.png),
+  [`desktop-medium.png`](../reviews/TASK-014/desktop-medium.png),
+  [`desktop-high.png`](../reviews/TASK-014/desktop-high.png),
+  [`desktop-ultra.png`](../reviews/TASK-014/desktop-ultra.png),
+  [`context-lost.png`](../reviews/TASK-014/context-lost.png),
+  [`context-restored.png`](../reviews/TASK-014/context-restored.png), and
+  [`composer-rebuild.png`](../reviews/TASK-014/composer-rebuild.png).
+- Every panel opens/closes at 1440 × 900; control-mode switching changes only the cursor/input mode,
+  never the canvas identity, visibility, or background.
+- 390 × 844, Medium: context loss/restoration, composer cycle, zoom, movement, menu/panel use, and
+  control-mode switching. Screenshots:
+  [`mobile-medium.png`](../reviews/TASK-014/mobile-medium.png) and
+  [`mobile-context-restored.png`](../reviews/TASK-014/mobile-context-restored.png).
+
+The exact browser, viewport/DPR, tier, adapter, lifecycle log, and all numeric checks are in
+[`docs/reviews/TASK-014/evidence.md`](../reviews/TASK-014/evidence.md).
+
 Also check:
 
 - both `ES` and `EN` locales, including long Spanish labels;
@@ -237,6 +300,9 @@ Also check:
 - No automated performance benchmark in `pnpm test` or CI. The benchmark harness
   (`scripts/benchmark-fps.mjs`) is a local-only tool; it requires a Chromium binary and GPU access.
   Headless screenshots prove layout and composition, not GPU performance.
+- No render-stability check in `pnpm test` or CI. `scripts/render-stability-check.mjs` is a local
+  browser/CDP tool (`pnpm check:render`) and is not part of the quality gate; it requires a local
+  Chromium and, for a performance verdict, hardware WebGL.
 - No automated accessibility audit. Contrast, focus, live regions, and reduced motion are manual.
 - No external-link check in CI. The docs validator never uses the network; external links are audited
   manually.
@@ -260,7 +326,7 @@ Also check:
 | Speech bubbles or talk       | Update `speechBubbles.test.ts` and `actionStateMachine.test.ts`; check fade, cap, talk-while-seated, and Wave blocking in `check:browser`.                                                  |
 | Assets or loaders            | Update `assetManifest.test.ts`; run `node scripts/verify-assets.mjs` and the web build.                                                                                                     |
 | Database or RLS              | Update `verify.sql` / migration tests; reset the volume and run the migration container.                                                                                                    |
-| Rendering or performance     | Record a browser profile at the target viewports; run the web typecheck/build and asset verifier.                                                                                           |
+| Rendering or performance     | Record a browser profile at the target viewports; run the web typecheck/build, the asset verifier, `contextLoss.test.ts`, and `pnpm check:render` for the affected build.                   |
 | Documentation                | Run `npx pnpm docs:check` and `npx pnpm format:check`; verify every changed link.                                                                                                           |
 
 Do not weaken a test, remove a test, or add `--passWithNoTests` to make a gate pass. If a test is
@@ -311,6 +377,12 @@ If a suite or script is unavailable, record the exact blocker instead of claimin
   [`characterTint.test.ts`](../../apps/web/src/game/scene/characterTint.test.ts),
   [`GraphicsConfig.test.ts`](../../apps/web/src/game/settings/GraphicsConfig.test.ts), and
   [`rendererInfo.test.ts`](../../apps/web/src/game/settings/rendererInfo.test.ts) — web suites.
+- [`contextLoss.test.ts`](../../apps/web/src/game/settings/contextLoss.test.ts) — context lifecycle
+  race, reveal, and cleanup suite.
+- [`render-stability-check.mjs`](../../scripts/render-stability-check.mjs) — zero-dependency forced
+  render-stability, lifecycle, screenshot, and counter harness.
+- [TASK-014 evidence](../reviews/TASK-014/evidence.md) — matched soaks, forced tests, draw-call
+  samples, performance table, and limitations.
 - [`benchmark-fps.mjs`](../../scripts/benchmark-fps.mjs) — zero-dependency FPS benchmark harness.
 - [`browser-interaction-check.mjs`](../../scripts/browser-interaction-check.mjs) — committed
   desktop/mobile/two-tab CDP interaction probe.

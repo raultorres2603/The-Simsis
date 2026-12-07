@@ -6,8 +6,9 @@ import {
   ToneMapping,
   Vignette,
 } from '@react-three/postprocessing';
+import { useFrame } from '@react-three/fiber';
 import { ToneMappingMode } from 'postprocessing';
-import { useContext } from 'react';
+import { useCallback, useContext, useLayoutEffect, useRef } from 'react';
 import { useGameStore } from '../../state/useGameStore';
 import { getGraphicsConfig } from './GraphicsConfig';
 
@@ -46,7 +47,27 @@ function SsaoEffect({ preset }: { preset: SsaoPreset }) {
 }
 
 /**
+ * Marks the composer ready in layout-effect setup and not-ready in cleanup.
+ * It lives inside EffectComposer, whose children mount only after the composer
+ * has been constructed for the first time or rebuilt.
+ */
+function ComposerReadySignal({ onReady }: { onReady: (ready: boolean) => void }) {
+  useLayoutEffect(() => {
+    onReady(true);
+    return () => onReady(false);
+  }, [onReady]);
+
+  return null;
+}
+
+/**
  * Post-processing pipeline for Medium and above.
+ *
+ * Rendering ownership is explicit and total: the priority-1 base render draws
+ * exactly one frame while the composer is absent or not ready, and the
+ * priority-2 composer draws exactly one frame once it is ready. This closes the
+ * cold-mount/rebuild window in `@react-three/postprocessing` where its positive
+ * render priority disables R3F's automatic render before a composer exists.
  *
  * Every value is static: no bloom pulse, exposure adaptation, or vignette
  * animation, so `prefers-reduced-motion` needs no extra branch. The composer
@@ -58,6 +79,17 @@ function SsaoEffect({ preset }: { preset: SsaoPreset }) {
 export function GraphicsEffects() {
   const graphics = useGameStore((state) => state.graphics);
   const config = getGraphicsConfig(graphics);
+  const composerReady = useRef(false);
+  const setComposerReady = useCallback((ready: boolean) => {
+    composerReady.current = ready;
+  }, []);
+
+  // Registered before the Low-tier return so hook order never changes with the
+  // tier. Priority 1 owns the frame until the composer's readiness signal runs.
+  useFrame(({ gl, scene, camera }) => {
+    if (composerReady.current) return;
+    gl.render(scene, camera);
+  }, 1);
 
   if (!config.postProcessing) return null;
 
@@ -66,7 +98,12 @@ export function GraphicsEffects() {
   const vignette = config.vignette === 'off' ? null : VIGNETTE_PRESETS[config.vignette];
 
   return (
-    <EffectComposer enableNormalPass={ssao !== null} multisampling={config.composerMultisampling}>
+    <EffectComposer
+      enableNormalPass={ssao !== null}
+      multisampling={config.composerMultisampling}
+      renderPriority={2}
+    >
+      <ComposerReadySignal onReady={setComposerReady} />
       {bloom ? (
         <Bloom
           luminanceThreshold={bloom.luminanceThreshold}

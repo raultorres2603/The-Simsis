@@ -2,10 +2,10 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-05
+> **Last reviewed:** 2026-12-07
 > **Source of truth:** `package.json`, `compose.yaml`, `Containerfile`, `.env.example`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-004-documentation-system.md`
-> **Related code:** `package.json`, `compose.yaml`, `Containerfile`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-014-render-stability.md`
+> **Related code:** `package.json`, `compose.yaml`, `Containerfile`, `scripts/render-stability-check.mjs`
 
 ## Purpose
 
@@ -151,6 +151,60 @@ The overlay is behind `import.meta.env.DEV` and is compiled out of production. T
 TASK-005 performance optimization is implemented and adds a benchmark harness. Neither dev flag is
 part of the production experience.
 
+### Render-stability probe and check (TASK-014)
+
+A render-stability probe is available only in development with both the DEV build and the query
+flag:
+
+```text
+http://localhost:5173/?renderStability=1
+http://localhost:5173/?debugFps=1&renderStability=1
+```
+
+It exposes `window.__simsisRenderStability` with `loseContext()`, `restoreContext()`,
+`cyclePostProcessing()`, `resuspendAssets()`, `resetMetrics()`, and `getSnapshot()`. It creates no
+visible UI and no user-facing copy. The probe and the query activation are compiled out of
+production; a production build must not contain `__simsisRenderStability`, `renderStability`, or
+`RenderStabilityProbe`. Without the flag, the global is absent.
+
+The zero-dependency harness drives the same contract and the standard `WEBGL_lose_context`
+extension through Chromium/CDP:
+
+```sh
+# Development build, online room
+node scripts/render-stability-check.mjs \
+  --url http://localhost:5173/ \
+  --out docs/reviews/TASK-014/render-dev-after.json
+
+# Production build served by vite preview (offline; scene/render results only)
+PATH="$HOME/.local/share/pnpm/bin:$PATH" pnpm --filter @the-simsis/web build
+PATH="$HOME/.local/share/pnpm/bin:$PATH" pnpm --filter @the-simsis/web exec \
+  vite preview --host 127.0.0.1 --port 4173
+node scripts/render-stability-check.mjs \
+  --url http://127.0.0.1:4173/ \
+  --out docs/reviews/TASK-014/render-production-after.json
+
+# Short iteration without the ten-minute soak
+node scripts/render-stability-check.mjs --url http://localhost:5173/ --soak-minutes 0
+```
+
+The harness adds `?renderStability=1&debugFps=1` to a detected Vite development URL, waits for the
+app, and records lifecycle events, canvas identity, cold-start frames, forced loss/restoration on
+all four tiers, composer cycles, local asset re-suspension, projection/minimap counters, and the
+corrected draw-call overlay. It writes JSON plus timestamped screenshots beside `--out`, and exits
+non-zero on an uncaught browser exception, a lost canvas identity, a failed restoration, a confirmed
+black interval, or a creation error. Production runs use the direct-canvas extension and assert that
+the app debug global is absent.
+
+`--adapter-cycle` is opt-in and additionally selects each adapter preference, forcing the deliberate
+Canvas remount. That path reproduces a pre-existing React 19/R3F `removeChild` console exception in
+this Chromium; the adapter checks themselves pass (new canvas, visible, non-black, HUD/room intact),
+and the harness exits non-zero because the exception is real. Do not include `--adapter-cycle` in the
+standard evidence command.
+
+`npx pnpm` may fail or hang on some hosts; the repository was verified with the pinned direct pnpm
+12.26.0 binary (`PATH="$HOME/.local/share/pnpm/bin:$PATH" pnpm ...`).
+
 ### Benchmark harness (TASK-005)
 
 `scripts/benchmark-fps.mjs` is a zero-dependency Node 24+ script that launches a local Chromium/Chrome
@@ -245,6 +299,9 @@ npx pnpm test
 npx pnpm build
 ```
 
+The render-stability check is a separate local browser probe, not part of the host gate; run it with
+a dev server or a production preview as shown under “Dev-only overlays”.
+
 A healthy container checkout should pass:
 
 ```sh
@@ -258,6 +315,9 @@ The exact current gate output belongs in the task record or review evidence, not
 ## Related sources
 
 - [`package.json`](../../package.json) — scripts and engines.
+- [`scripts/render-stability-check.mjs`](../../scripts/render-stability-check.mjs) — forced
+  render-stability and screenshot harness (`check:render`).
+- [`scripts/benchmark-fps.mjs`](../../scripts/benchmark-fps.mjs) — FPS/frame-time harness.
 - [`compose.yaml`](../../compose.yaml) — services, ports, health checks, and readiness order.
 - [`Containerfile`](../../Containerfile) and [`supabase/Containerfile`](../../supabase/Containerfile) —
   pinned images, non-root users, and build steps.

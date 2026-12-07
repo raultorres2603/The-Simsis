@@ -1,7 +1,7 @@
 import { getInteractableAt } from '@the-simsis/game-config';
 import { useThree } from '@react-three/fiber';
 import { Canvas } from '@react-three/fiber';
-import { Suspense, lazy, useCallback, useEffect, useRef } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useGameStore } from '../state/useGameStore';
 import { requestStandUp } from './interactions/actionExecutor';
@@ -9,6 +9,7 @@ import { cancelPendingSit } from './interactions/localActions';
 import { PlazaScene } from './scene/PlazaScene';
 import { getAdapterPowerPreference, getGraphicsConfig } from './settings/GraphicsConfig';
 import { GraphicsEffects } from './settings/GraphicsEffects';
+import { WebGLContextGuard } from './settings/WebGLContextGuard';
 import { parseRendererLabel, publishRendererLabel } from './settings/rendererInfo';
 import { localPlayerRuntime } from './systems/localPlayer';
 import { screenToWorld } from './systems/clickToMove';
@@ -62,7 +63,7 @@ function isDebugPathRequested(): boolean {
  * renderer label to the external store. Runs inside the R3F Canvas subtree.
  * Returns null — no DOM, no React state, no per-frame work.
  */
-function RendererInfoProbe() {
+function RendererInfoProbe({ revision }: { revision: number }) {
   const gl = useThree((state) => state.gl);
 
   useEffect(() => {
@@ -72,7 +73,7 @@ function RendererInfoProbe() {
     } catch {
       publishRendererLabel(null);
     }
-  }, [gl]);
+  }, [gl, revision]);
 
   return null;
 }
@@ -217,6 +218,7 @@ export function GameCanvas() {
   const graphics = useGameStore((state) => state.graphics);
   const graphicsAdapter = useGameStore((state) => state.graphicsAdapter);
   const controlMode = useGameStore((state) => state.controlMode);
+  const [contextRestoreRevision, setContextRestoreRevision] = useState(0);
   const config = getGraphicsConfig(graphics);
   const debugFps = isDebugFpsRequested();
   const debugPath = isDebugPathRequested();
@@ -238,11 +240,10 @@ export function GameCanvas() {
       >
         <color attach="background" args={[SKY_COLOR]} />
         <fog attach="fog" args={[SKY_COLOR, FOG_NEAR, config.fogFar]} />
-        <Suspense fallback={null}>
-          <PlazaScene />
-        </Suspense>
-        <GraphicsEffects />
-        <RendererInfoProbe />
+        <WebGLContextGuard onRestored={setContextRestoreRevision} />
+        <PlazaScene />
+        <GraphicsEffects key={`effects-${contextRestoreRevision}`} />
+        <RendererInfoProbe revision={contextRestoreRevision} />
         <ClickToMoveInput />
         {debugPath && DebugPathOverlayComponent ? (
           <Suspense fallback={null}>

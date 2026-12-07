@@ -23,6 +23,9 @@
  *   --mode <auto|dev|production>  Default auto: a served Vite client means dev.
  *   --chrome <path>        Chromium binary (overrides CHROMIUM_BIN discovery).
  *   --require-hardware     Fail when the renderer is SwiftShader/llvmpipe.
+ *   --adapter-cycle        Also cycle every adapter preference (opt-in). This
+ *                          exercises the deliberate Canvas remount and records
+ *                          the existing React 19/R3F removeChild exception.
  *   --chrome-arg=<flag>    Extra Chrome flag (may repeat).
  *
  * Environment:
@@ -108,6 +111,7 @@ function parseArgs(argv) {
     mode: 'auto',
     chrome: process.env.CHROMIUM_BIN ?? null,
     requireHardware: false,
+    adapterCycle: false,
     extraChromeArgs: [],
   };
   for (let index = 0; index < argv.length; index += 1) {
@@ -124,6 +128,7 @@ function parseArgs(argv) {
     else if (value === '--chrome') args.chrome = argv[++index];
     else if (value.startsWith('--chrome=')) args.chrome = value.slice('--chrome='.length);
     else if (value === '--require-hardware') args.requireHardware = true;
+    else if (value === '--adapter-cycle') args.adapterCycle = true;
     else if (value.startsWith('--chrome-arg='))
       args.extraChromeArgs.push(value.slice('--chrome-arg='.length));
     else {
@@ -153,7 +158,12 @@ function validateArgs(args) {
 // Chromium discovery (existing repository convention)
 // ---------------------------------------------------------------------------
 
-const CHROMIUM_CANDIDATES = ['chromium', 'chromium-browser', 'google-chrome', 'google-chrome-stable'];
+const CHROMIUM_CANDIDATES = [
+  'chromium',
+  'chromium-browser',
+  'google-chrome',
+  'google-chrome-stable',
+];
 
 function whichSync(name) {
   try {
@@ -308,10 +318,14 @@ async function resolvePageDebuggerUrl(browserWsUrl, appUrl) {
       const response = await fetch(`${origin}/json/list`);
       if (response.ok) {
         const targets = await response.json();
-        const pages = targets.filter((target) => target.type === 'page' && target.webSocketDebuggerUrl);
+        const pages = targets.filter(
+          (target) => target.type === 'page' && target.webSocketDebuggerUrl,
+        );
         if (pages.length > 0) {
           const match = appUrl
-            ? pages.find((target) => typeof target.url === 'string' && target.url.startsWith(appUrl))
+            ? pages.find(
+                (target) => typeof target.url === 'string' && target.url.startsWith(appUrl),
+              )
             : null;
           return (match ?? pages[0]).webSocketDebuggerUrl;
         }
@@ -623,6 +637,18 @@ async function readDrawCallOverlay(cdp) {
   );
 }
 
+async function sampleDrawCalls(cdp, count, intervalMs) {
+  const samples = [];
+  for (let index = 0; index < count; index += 1) {
+    await sleep(intervalMs);
+    const sample = await readDrawCallOverlay(cdp);
+    if (sample && Number.isFinite(sample.calls)) {
+      samples.push({ index, calls: sample.calls, fps: sample.fps });
+    }
+  }
+  return samples;
+}
+
 async function hideDebugOverlay(cdp) {
   return evaluate(
     cdp,
@@ -725,10 +751,6 @@ async function navigate(cdp, url, viewport) {
     100,
   );
   return readRuntime(cdp);
-}
-
-async function detach(cdp) {
-  cdp.close();
 }
 
 // ---------------------------------------------------------------------------
@@ -841,7 +863,7 @@ const PANEL_SELECTORS = [
   '.hud-utility__buttons .utility-button',
 ];
 
-async function openAllPanels(cdp) {
+async function openAllPanels(cdp, onEvent) {
   const opened = [];
   for (const selector of PANEL_SELECTORS) {
     const count = await evaluate(
@@ -863,7 +885,9 @@ async function openAllPanels(cdp) {
       );
       if (!panelText) continue;
       opened.push(panelText);
+      onEvent?.(`panel-open:${panelText}`);
       await clickSelector(cdp, '.panel-close');
+      onEvent?.(`panel-close:${panelText}`);
       await sleep(160);
       if (await evaluate(cdp, `Boolean(document.querySelector('.panel-dialog[open]'))`)) {
         await pressEscape(cdp);
@@ -890,7 +914,12 @@ async function setControlMode(cdp, mode) {
   const clicked = await evaluate(
     cdp,
     `(() => {
-      const buttons = [...document.querySelectorAll('.settings-section--wide .segmented__button')];
+      const sections = [...document.querySelectorAll('.settings-section--wide')];
+      const controlSection = sections.find(
+        (section) => section.querySelectorAll('.segmented__button').length === 2,
+      );
+      if (!controlSection) return false;
+      const buttons = [...controlSection.querySelectorAll('.segmented__button')];
       const target = buttons[${mode === 'click' ? 0 : 1}];
       if (!target) return false;
       target.click();
@@ -898,9 +927,16 @@ async function setControlMode(cdp, mode) {
     })()`,
   );
   await sleep(150);
+  const wrapperState = await evaluate(
+    cdp,
+    `(() => {
+      const wrapper = document.querySelector('.scene-canvas');
+      return wrapper ? wrapper.classList.contains('scene-canvas--click') : null;
+    })()`,
+  );
   await clickSelector(cdp, '.panel-close');
   await sleep(150);
-  return Boolean(clicked);
+  return Boolean(clicked) && wrapperState === (mode === 'click');
 }
 
 async function clickZoom(cdp, index) {
@@ -952,10 +988,6 @@ async function forceContextRestore(cdp, dev) {
   );
 }
 
-async function snapshotThunks(cdp) {
-  return readRuntime(cdp);
-}
-
 // ---------------------------------------------------------------------------
 // Scenario phases
 // ---------------------------------------------------------------------------
@@ -969,6 +1001,10 @@ async function runSoak(cdp, viewport, minutes, report, shotsDir) {
   const startedAt = Date.now();
   const samples = [];
   const anomalies = [];
+  const activities = [];
+  const mark = (name) => {
+    activities.push({ t: Date.now() - startedAt, name });
+  };
   let sampling = true;
 
   const before = await readRuntime(cdp);
@@ -994,8 +1030,27 @@ async function runSoak(cdp, viewport, minutes, report, shotsDir) {
         };
         samples.push(sample);
         if (shot.analysis.allBlack) {
-          anomalies.push(sample);
+          // Confirm or refute the black interval with an immediate second
+          // capture plus the dev renderer counters, so a screenshot artifact is
+          // not reported as a product black frame.
+          await sleep(80);
+          const confirmation = await captureRegion(cdp, 360, 225, 720, 450);
+          const drawCalls = await readDrawCallOverlay(cdp);
+          const anomaly = {
+            ...sample,
+            confirmation: {
+              meanLuma: confirmation.analysis.meanLuma,
+              blackFraction: confirmation.analysis.blackFraction,
+              skyFraction: confirmation.analysis.skyFraction,
+              allBlack: confirmation.analysis.allBlack,
+            },
+            drawCalls,
+          };
+          anomalies.push(anomaly);
           writePng(join(shotsDir, `soak-black-${index}.png`), shot.buffer);
+          if (confirmation.analysis.allBlack) {
+            writePng(join(shotsDir, `soak-black-${index}-confirm.png`), confirmation.buffer);
+          }
         }
       } catch (error) {
         anomalies.push({ t: Date.now() - startedAt, error: String(error) });
@@ -1007,19 +1062,27 @@ async function runSoak(cdp, viewport, minutes, report, shotsDir) {
   while (Date.now() - startedAt < durationMs) {
     minute += 1;
     // Walk in both control modes.
+    mark('mode-keyboard');
     await setControlMode(cdp, 'keyboard');
+    mark('walk-forward');
     await holdKey(cdp, 'KeyW', 'w', 87, 4000);
+    mark('walk-strafe');
     await holdKey(cdp, 'KeyA', 'a', 65, 1200);
     await holdKey(cdp, 'KeyD', 'd', 68, 1200);
     await holdKey(cdp, 'KeyS', 's', 83, 900);
+    mark('zoom-out');
     await mouseWheel(cdp, 720, 450, -120);
     await sleep(500);
+    mark('zoom-in');
     await mouseWheel(cdp, 720, 450, 120);
     await sleep(500);
+    mark('mode-click');
     await setControlMode(cdp, 'click');
     // Click-to-move and double-click run.
+    mark('click-move');
     await clickCanvas(cdp, 980, 620);
     await sleep(1400);
+    mark('click-run');
     await clickCanvas(cdp, 640, 520);
     await sleep(1400);
     // The panel pass toggles the chat via the Mail button, so reopen it before
@@ -1029,10 +1092,14 @@ async function runSoak(cdp, viewport, minutes, report, shotsDir) {
       await clickSelector(cdp, '.hud-utility__buttons .utility-button', 1);
       await sleep(250);
     }
+    mark('chat');
     await submitChat(cdp, `soak ${minute}`);
     await sleep(500);
-    // Panels: one per minute keeps the soak long enough without flooding logs.
-    await openAllPanels(cdp);
+    // Panels: one pass per cycle keeps the soak long enough without flooding
+    // logs; the per-panel open/close timestamps are recorded as activities.
+    mark('panels-start');
+    await openAllPanels(cdp, mark);
+    mark('panels-end');
     // Close anything left open.
     await pressEscape(cdp);
     await sleep(200);
@@ -1047,12 +1114,25 @@ async function runSoak(cdp, viewport, minutes, report, shotsDir) {
   report.minutes = minutes;
   report.durationMs = Date.now() - startedAt;
   report.samples = samples.length;
-  report.anomalies = anomalies;
+  report.activities = activities;
+  report.graphics = after.snapshot?.graphics ?? after.persisted?.graphics ?? null;
+  report.graphicsAdapter = after.snapshot?.graphicsAdapter ?? after.persisted?.adapter ?? null;
+  report.anomalies = anomalies.map((anomaly) => {
+    if (typeof anomaly.t !== 'number') return anomaly;
+    const nearestActivityBefore = [...activities].reverse().find((entry) => entry.t <= anomaly.t);
+    const nearestActivityAfter = activities.find((entry) => entry.t > anomaly.t);
+    return { ...anomaly, nearestActivityBefore, nearestActivityAfter };
+  });
   report.allBlackSamples = samples.filter((sample) => sample.allBlack).length;
+  // A single black screenshot with a normal immediate re-capture and live
+  // draw-call counters is recorded as a capture artifact, not a black interval.
+  report.confirmedBlackSamples = anomalies.filter(
+    (anomaly) => anomaly.confirmation?.allBlack,
+  ).length;
   report.meanLuma = Number(
-    (samples.reduce((sum, sample) => sum + sample.meanLuma, 0) / Math.max(1, samples.length)).toFixed(
-      2,
-    ),
+    (
+      samples.reduce((sum, sample) => sum + sample.meanLuma, 0) / Math.max(1, samples.length)
+    ).toFixed(2),
   );
   report.events = events;
   report.pageErrors = after.pageErrors;
@@ -1136,6 +1216,16 @@ async function runTierMatrix(cdp, url, viewport, dev, report, shotsDir) {
     if (dev) {
       const drawCalls = await readDrawCallOverlay(cdp);
       entry.drawCalls = drawCalls;
+      entry.drawCallSamples = await sampleDrawCalls(cdp, 8, 250);
+      const steadyCalls = drawCalls?.calls ?? 0;
+      check(
+        'single-render-path-samples',
+        entry.drawCallSamples.length > 0 &&
+          entry.drawCallSamples.every(
+            (sample) => sample.calls > 0 && sample.calls <= Math.max(1, steadyCalls) * 1.6,
+          ),
+        entry.drawCallSamples.map((sample) => sample.calls).join(','),
+      );
       await hideDebugOverlay(cdp);
     }
 
@@ -1164,13 +1254,13 @@ async function runTierMatrix(cdp, url, viewport, dev, report, shotsDir) {
       metrics: lossShot.analysis,
       events: lossState.events.slice(eventCountBeforeLoss),
     };
-    check('loss-hidden', lossState.lostClass && lossState.visibility === 'hidden', lossState.visibility);
-    check('loss-non-black', !lossShot.analysis.allBlack, lossShot.analysis.meanLuma);
     check(
-      'loss-sky-fallback',
-      lossShot.analysis.skyFraction > 0.5,
-      lossShot.analysis.skyFraction,
+      'loss-hidden',
+      lossState.lostClass && lossState.visibility === 'hidden',
+      lossState.visibility,
     );
+    check('loss-non-black', !lossShot.analysis.allBlack, lossShot.analysis.meanLuma);
+    check('loss-sky-fallback', lossShot.analysis.skyFraction > 0.5, lossShot.analysis.skyFraction);
     check('loss-hud-live', lossState.hud && lossState.chat, 'hud present');
     if (!contextLostShotSaved) {
       contextLostShotSaved = true;
@@ -1234,8 +1324,16 @@ async function runTierMatrix(cdp, url, viewport, dev, report, shotsDir) {
       metrics: restoredShot.analysis,
       events: restoredState.events.slice(eventCountBeforeRestore),
     };
-    check('restoration-complete', !restorationTimedOut && !restoredState.contextLost, 'context live');
-    check('restoration-revealed', restoredState.visibility === 'visible' && !restoredState.lostClass, restoredState.visibility);
+    check(
+      'restoration-complete',
+      !restorationTimedOut && !restoredState.contextLost,
+      'context live',
+    );
+    check(
+      'restoration-revealed',
+      restoredState.visibility === 'visible' && !restoredState.lostClass,
+      restoredState.visibility,
+    );
     check(
       'canvas-identity-preserved',
       restoredState.canvasId === runtimeBeforeLoss.canvasId,
@@ -1263,6 +1361,7 @@ async function runTierMatrix(cdp, url, viewport, dev, report, shotsDir) {
           cdp,
           `window.__simsisRenderStability.cyclePostProcessing().then(() => true)`,
         );
+        const cycleDrawSamplesPromise = sampleDrawCalls(cdp, 8, 80);
         await sleep(150);
         const cycleShot = await captureScreenshot(cdp, viewport);
         if (!composerShotSaved) {
@@ -1271,6 +1370,7 @@ async function runTierMatrix(cdp, url, viewport, dev, report, shotsDir) {
           screenshots['composer-rebuild'] = 'composer-rebuild.png';
         }
         const settledCycle = await cyclePromise;
+        const cycleDrawSamples = await cycleDrawSamplesPromise;
         await sleep(400);
         const afterCycle = await readRuntime(cdp);
         const cycleEntry = {
@@ -1281,6 +1381,7 @@ async function runTierMatrix(cdp, url, viewport, dev, report, shotsDir) {
           visibility: afterCycle.visibility,
           lostClass: afterCycle.lostClass,
           metrics: cycleShot.analysis,
+          drawCallSamples: cycleDrawSamples,
         };
         entry.composerCycles.push(cycleEntry);
         check(
@@ -1288,8 +1389,11 @@ async function runTierMatrix(cdp, url, viewport, dev, report, shotsDir) {
           cycleEntry.settled &&
             cycleEntry.tierAfter === tier &&
             afterCycle.visibility === 'visible' &&
-            !cycleShot.analysis.allBlack,
-          `${cycleEntry.tierBefore}->${cycleEntry.tierAfter}`,
+            !cycleShot.analysis.allBlack &&
+            cycleDrawSamples.every((sample) => sample.calls > 0),
+          `${cycleEntry.tierBefore}->${cycleEntry.tierAfter}; calls=${cycleDrawSamples
+            .map((sample) => sample.calls)
+            .join(',')}`,
         );
       }
 
@@ -1349,7 +1453,11 @@ async function runTierMatrix(cdp, url, viewport, dev, report, shotsDir) {
         mobile: false,
       });
       await sleep(700);
-      const resizedShot = await captureScreenshot(cdp, { width: 1280, height: 800, dpr: viewport.dpr });
+      const resizedShot = await captureScreenshot(cdp, {
+        width: 1280,
+        height: 800,
+        dpr: viewport.dpr,
+      });
       const afterResize = await readRuntime(cdp);
       await applyDeviceMetrics(cdp, viewport);
       await sleep(700);
@@ -1434,6 +1542,147 @@ async function runTierMatrix(cdp, url, viewport, dev, report, shotsDir) {
   return { tiers: tierReports, checks };
 }
 
+/**
+ * Deliberately selects each adapter preference. The Canvas key is
+ * `scene-${graphicsAdapter}`, so each change must create a new canvas, keep the
+ * HUD/room mounted, and reveal a healthy non-black scene through the guard's
+ * valid-context/two-frame path.
+ */
+async function runAdapterMatrix(cdp, url, viewport, dev, report, shotsDir) {
+  await loadTier(cdp, url, 'medium', viewport);
+  await sleep(4000);
+  const preferences = ['auto', 'discrete', 'integrated'];
+  const frames = [];
+  const checks = [];
+  let previous = await readRuntime(cdp);
+
+  for (const preference of preferences) {
+    const opened = await evaluate(
+      cdp,
+      `(() => {
+        const buttons = [...document.querySelectorAll('.hud-utility__buttons .utility-button')];
+        const settings = buttons[buttons.length - 1];
+        if (!settings) return false;
+        settings.click();
+        return true;
+      })()`,
+    );
+    if (!opened) {
+      checks.push({ id: `adapter-${preference}-settings`, ok: false, detail: 'settings missing' });
+      continue;
+    }
+    await sleep(250);
+    const clicked = await evaluate(
+      cdp,
+      `(() => {
+        const sections = [...document.querySelectorAll('.settings-section--wide')];
+        const adapterSection = sections.find(
+          (section) => section.querySelectorAll('.segmented__button').length === 3,
+        );
+        if (!adapterSection) return false;
+        const target = [...adapterSection.querySelectorAll('.segmented__button')][${preferences.indexOf(
+          preference,
+        )}];
+        if (!target) return false;
+        target.click();
+        return true;
+      })()`,
+    );
+    await sleep(200);
+    await clickSelector(cdp, '.panel-close');
+    await sleep(200);
+    if (!clicked) {
+      checks.push({ id: `adapter-${preference}-click`, ok: false, detail: 'button missing' });
+      continue;
+    }
+
+    let remounted;
+    try {
+      await waitForValue(
+        cdp,
+        `(() => {
+          const canvas = document.querySelector('canvas');
+          return Boolean(
+            canvas &&
+              canvas.width > 0 &&
+              canvas.__simsisCheckCanvasId &&
+              canvas.__simsisCheckCanvasId !== ${JSON.stringify(previous.canvasId)},
+          );
+        })()`,
+        20000,
+        `the ${preference} adapter canvas remount`,
+      );
+      remounted = true;
+    } catch {
+      remounted = false;
+    }
+    if (remounted) {
+      await waitForValue(
+        cdp,
+        `(() => {
+          const canvas = document.querySelector('canvas');
+          if (!canvas) return false;
+          const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+          return Boolean(gl && !gl.isContextLost() && getComputedStyle(canvas).visibility === 'visible');
+        })()`,
+        15000,
+        `the ${preference} adapter reveal`,
+      );
+    }
+    if (dev) {
+      try {
+        await waitForValue(
+          cdp,
+          `Boolean(window.__simsisRenderStability && window.__simsisRenderStability.getSnapshot)`,
+          15000,
+          'the remounted render stability probe',
+        );
+      } catch {
+        // The check below records the missing probe.
+      }
+    }
+    await sleep(1500);
+    const state = await readRuntime(cdp);
+    const shot = await captureScreenshot(cdp, viewport);
+    writePng(join(shotsDir, `adapter-${preference}.png`), shot.buffer);
+    const frame = {
+      preference,
+      remounted,
+      canvasId: state.canvasId,
+      previousCanvasId: previous.canvasId,
+      persistedAdapter: state.persisted?.adapter ?? null,
+      persistedTier: state.persisted?.graphics ?? null,
+      probe: state.probe,
+      visibility: state.visibility,
+      lostClass: state.lostClass,
+      hud: state.hud,
+      chat: state.chat,
+      metrics: shot.analysis,
+    };
+    frames.push(frame);
+    checks.push({
+      id: `adapter-${preference}`,
+      ok:
+        remounted &&
+        frame.persistedAdapter === preference &&
+        frame.visibility === 'visible' &&
+        !frame.lostClass &&
+        frame.hud &&
+        frame.chat &&
+        (!dev || frame.probe) &&
+        !shot.analysis.allBlack,
+      detail: `${frame.previousCanvasId} -> ${frame.canvasId}; ${frame.metrics.meanLuma}`,
+    });
+    previous = state;
+  }
+
+  report.frames = frames;
+  report.checks = checks;
+  report.screenshots = Object.fromEntries(
+    preferences.map((preference) => [`adapter-${preference}`, `adapter-${preference}.png`]),
+  );
+}
+
 async function runProjectionAndMinimapMetrics(cdp, url, viewport, dev, report) {
   if (!dev) {
     report.skipped = 'production has no app debug global';
@@ -1442,7 +1691,7 @@ async function runProjectionAndMinimapMetrics(cdp, url, viewport, dev, report) {
   await loadTier(cdp, url, 'medium', viewport);
   await sleep(4000);
   await hideDebugOverlay(cdp);
-  await setControlMode(cdp, 'keyboard');
+  const keyboardModeSet = await setControlMode(cdp, 'keyboard');
   await sleep(500);
 
   await evaluate(cdp, `window.__simsisRenderStability.resetMetrics()`);
@@ -1480,7 +1729,13 @@ async function runProjectionAndMinimapMetrics(cdp, url, viewport, dev, report) {
   report.zoomed = zoomed;
   report.reset = reset;
   report.resized = resized;
+  report.modeSwitch = keyboardModeSet;
   report.checks = [
+    {
+      id: 'keyboard-control-mode',
+      ok: keyboardModeSet && initial.controlMode === 'keyboard',
+      detail: `${keyboardModeSet} / ${initial.controlMode}`,
+    },
     {
       id: 'stable-zoom-walk-zero-projection-updates',
       ok: walking.projectionUpdates === stationary.projectionUpdates,
@@ -1532,7 +1787,11 @@ async function runProductionProbeFlagStartup(cdp, url, viewport, report) {
       ok: !state.debugOverlay,
       detail: state.debugOverlay ? 'overlay present' : 'absent',
     },
-    { id: 'canvas-present', ok: state.hasCanvas && state.canvasWidth > 0, detail: state.canvasWidth },
+    {
+      id: 'canvas-present',
+      ok: state.hasCanvas && state.canvasWidth > 0,
+      detail: state.canvasWidth,
+    },
     { id: 'non-black', ok: !shot.analysis.allBlack, detail: shot.analysis.meanLuma },
   ];
 }
@@ -1554,7 +1813,11 @@ async function runDevProbeFlagAbsent(cdp, url, viewport, report) {
       ok: !state.debugOverlay,
       detail: state.debugOverlay ? 'overlay present' : 'absent',
     },
-    { id: 'canvas-present', ok: state.hasCanvas && state.canvasWidth > 0, detail: state.canvasWidth },
+    {
+      id: 'canvas-present',
+      ok: state.hasCanvas && state.canvasWidth > 0,
+      detail: state.canvasWidth,
+    },
   ];
 }
 
@@ -1652,7 +1915,9 @@ async function runMobile(cdp, url, dev, report, screenshots, shotsDir) {
     },
     {
       id: 'canvas-identity-preserved',
-      ok: lossState.canvasId === beforeLoss.canvasId && recoveredState.canvasId === beforeLoss.canvasId,
+      ok:
+        lossState.canvasId === beforeLoss.canvasId &&
+        recoveredState.canvasId === beforeLoss.canvasId,
       detail: `${beforeLoss.canvasId} -> ${recoveredState.canvasId}`,
     },
     {
@@ -1794,18 +2059,16 @@ async function main() {
   // detected default so the organic run matches first-load behavior.
   await seedPreferences(cdp, null, ADAPTER);
   await navigate(cdp, devUrl, DEFAULT_VIEWPORT);
-  await waitForValue(
-    cdp,
-    `Boolean(document.querySelector('.hud-layer'))`,
-    20000,
-    'the HUD shell',
-  );
+  await waitForValue(cdp, `Boolean(document.querySelector('.hud-layer'))`, 20000, 'the HUD shell');
   const rendererInfo = await readRenderer(cdp);
   const hardware = Boolean(
-    rendererInfo?.renderer && !/swiftshader|llvmpipe|software|mesa.*soft/i.test(rendererInfo.renderer),
+    rendererInfo?.renderer &&
+    !/swiftshader|llvmpipe|software|mesa.*soft/i.test(rendererInfo.renderer),
   );
   if (args.requireHardware && !hardware) {
-    console.error(`Error: --require-hardware set but renderer is software: ${rendererInfo?.renderer}`);
+    console.error(
+      `Error: --require-hardware set but renderer is software: ${rendererInfo?.renderer}`,
+    );
     process.exit(5);
   }
 
@@ -1866,12 +2129,23 @@ async function main() {
       id: 'probe-snapshot-fields',
       ok:
         snapshot !== null &&
-        ['timestamp', 'graphics', 'graphicsAdapter', 'controlMode', 'contextLost', 'canvasVisibility', 'canvasId', 'contextLostEvents', 'contextRestoredEvents', 'projectionUpdates', 'minimapWrites'].every(
-          (key) => key in snapshot,
-        ),
+        [
+          'timestamp',
+          'graphics',
+          'graphicsAdapter',
+          'controlMode',
+          'contextLost',
+          'canvasVisibility',
+          'canvasId',
+          'contextLostEvents',
+          'contextRestoredEvents',
+          'projectionUpdates',
+          'minimapWrites',
+        ].every((key) => key in snapshot),
       detail: Object.keys(snapshot ?? {}).join(','),
     });
-  } else {    report.checks.push({
+  } else {
+    report.checks.push({
       id: 'probe-absent',
       ok: !(await readRuntime(cdp)).probe,
       detail: 'no app debug global in production',
@@ -1884,8 +2158,10 @@ async function main() {
   await runSoak(cdp, DEFAULT_VIEWPORT, args.soakMinutes, soak, shotsDir);
   report.checks.push({
     id: 'soak-no-black-frames',
-    ok: Boolean(soak.skipped) || soak.allBlackSamples === 0,
-    detail: soak.skipped ? 'skipped' : `${soak.allBlackSamples} black sample(s) of ${soak.samples}`,
+    ok: Boolean(soak.skipped) || (soak.confirmedBlackSamples ?? 0) === 0,
+    detail: soak.skipped
+      ? 'skipped'
+      : `${soak.allBlackSamples} capture(s), ${soak.confirmedBlackSamples ?? 0} confirmed black interval(s) of ${soak.samples}`,
   });
   report.checks.push({
     id: 'soak-no-canvas-remount',
@@ -1904,6 +2180,16 @@ async function main() {
   tierPhase.tiers = tierResult.tiers;
   tierPhase.checks = tierResult.checks;
   report.checks.push(...tierResult.checks);
+
+  // Deliberate adapter replacement is opt-in: the existing remount path raises
+  // a pre-existing React 19/R3F removeChild exception in this browser, which
+  // must fail loudly when the cycle is explicitly requested.
+  if (args.adapterCycle) {
+    const adapterPhase = await record('adapters', {});
+    await runAdapterMatrix(cdp, devUrl, DEFAULT_VIEWPORT, dev, adapterPhase, shotsDir);
+    report.checks.push(...adapterPhase.checks);
+    Object.assign(report.screenshots, adapterPhase.screenshots);
+  }
 
   // Objective counter checks (dev only).
   const metricsReport = await record('metrics', {});

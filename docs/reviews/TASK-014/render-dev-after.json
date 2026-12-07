@@ -1,0 +1,7134 @@
+{
+  "task": "TASK-014",
+  "mode": "dev",
+  "url": "http://localhost:5173/?renderStability=1&debugFps=1",
+  "generatedAt": "2026-12-07T22:25:33.388Z",
+  "chrome": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/159.0.8154.6",
+    "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "jsVersion": "15.9.128.1"
+  },
+  "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "vendor": "Google Inc. (Intel)",
+  "hardware": true,
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "dpr": 2,
+    "mobile": false
+  },
+  "adapterPreference": "integrated",
+  "screenshots": {
+    "desktop-low": "desktop-low.png",
+    "context-lost": "context-lost.png",
+    "context-restored": "context-restored.png",
+    "composer-rebuild": "composer-rebuild.png",
+    "desktop-medium": "desktop-medium.png",
+    "asset-resuspended": "asset-resuspended.png",
+    "desktop-high": "desktop-high.png",
+    "context-lost-hold": "context-lost-hold.png",
+    "desktop-ultra": "desktop-ultra.png",
+    "mobile-medium": "mobile-medium.png",
+    "mobile-context-restored": "mobile-context-restored.png"
+  },
+  "checks": [
+    {
+      "id": "probe-contract",
+      "ok": true,
+      "detail": "all §8 operations present"
+    },
+    {
+      "id": "probe-snapshot-fields",
+      "ok": true,
+      "detail": "timestamp,graphics,graphicsAdapter,controlMode,contextLost,canvasVisibility,canvasId,contextLostEvents,contextRestoredEvents,projectionUpdates,minimapWrites,renderer"
+    },
+    {
+      "id": "soak-no-black-frames",
+      "ok": true,
+      "detail": "0 capture(s), 0 confirmed black interval(s) of 497"
+    },
+    {
+      "id": "soak-no-canvas-remount",
+      "ok": true,
+      "detail": "0 remount(s)"
+    },
+    {
+      "id": "soak-duration",
+      "ok": true,
+      "detail": "618 s"
+    },
+    {
+      "id": "low:cold-start-non-black",
+      "ok": true,
+      "detail": "198.94,127.49,110.46,110.53"
+    },
+    {
+      "id": "low:canvas-present",
+      "ok": true,
+      "detail": 1440
+    },
+    {
+      "id": "low:tier-restored-from-prefs",
+      "ok": true,
+      "detail": "low / adapter=integrated"
+    },
+    {
+      "id": "low:single-render-path-samples",
+      "ok": true,
+      "detail": "1185,1185,1181,1181,1178,1178,1174,1174"
+    },
+    {
+      "id": "low:visual-non-black",
+      "ok": true,
+      "detail": 110.69
+    },
+    {
+      "id": "low:context-loss-available",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "id": "low:loss-hidden",
+      "ok": true,
+      "detail": "hidden"
+    },
+    {
+      "id": "low:loss-non-black",
+      "ok": true,
+      "detail": 198.64
+    },
+    {
+      "id": "low:loss-sky-fallback",
+      "ok": true,
+      "detail": 0.8022
+    },
+    {
+      "id": "low:loss-hud-live",
+      "ok": true,
+      "detail": "hud present"
+    },
+    {
+      "id": "low:context-restore-available",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "id": "low:restoration-complete",
+      "ok": true,
+      "detail": "context live"
+    },
+    {
+      "id": "low:restoration-revealed",
+      "ok": true,
+      "detail": "visible"
+    },
+    {
+      "id": "low:canvas-identity-preserved",
+      "ok": true,
+      "detail": "check-canvas-1 -> check-canvas-1"
+    },
+    {
+      "id": "low:restoration-tier-preserved",
+      "ok": true,
+      "detail": "low"
+    },
+    {
+      "id": "low:restoration-non-black",
+      "ok": true,
+      "detail": 110.71
+    },
+    {
+      "id": "low:restoration-hud-live",
+      "ok": true,
+      "detail": "hud present"
+    },
+    {
+      "id": "low:composer-cycle-0",
+      "ok": true,
+      "detail": "low->low; calls=1171,1184,1184,1184,1172,1172,1172,1172"
+    },
+    {
+      "id": "low:resize-keeps-canvas",
+      "ok": true,
+      "detail": "check-canvas-1 -> check-canvas-1"
+    },
+    {
+      "id": "low:control-mode-isolation",
+      "ok": true,
+      "detail": "canvas identity and visibility stable"
+    },
+    {
+      "id": "low:panels-non-black",
+      "ok": true,
+      "detail": "9 panels"
+    },
+    {
+      "id": "medium:cold-start-non-black",
+      "ok": true,
+      "detail": "145.17,145.16,145.18,145.13"
+    },
+    {
+      "id": "medium:canvas-present",
+      "ok": true,
+      "detail": 1800
+    },
+    {
+      "id": "medium:tier-restored-from-prefs",
+      "ok": true,
+      "detail": "medium / adapter=integrated"
+    },
+    {
+      "id": "medium:single-render-path-samples",
+      "ok": true,
+      "detail": "1999,1990,1990,1989,1989,1989,1989,1989"
+    },
+    {
+      "id": "medium:visual-non-black",
+      "ok": true,
+      "detail": 145.31
+    },
+    {
+      "id": "medium:context-loss-available",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "id": "medium:loss-hidden",
+      "ok": true,
+      "detail": "hidden"
+    },
+    {
+      "id": "medium:loss-non-black",
+      "ok": true,
+      "detail": 198.64
+    },
+    {
+      "id": "medium:loss-sky-fallback",
+      "ok": true,
+      "detail": 0.8014
+    },
+    {
+      "id": "medium:loss-hud-live",
+      "ok": true,
+      "detail": "hud present"
+    },
+    {
+      "id": "medium:context-restore-available",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "id": "medium:restoration-complete",
+      "ok": true,
+      "detail": "context live"
+    },
+    {
+      "id": "medium:restoration-revealed",
+      "ok": true,
+      "detail": "visible"
+    },
+    {
+      "id": "medium:canvas-identity-preserved",
+      "ok": true,
+      "detail": "check-canvas-1 -> check-canvas-1"
+    },
+    {
+      "id": "medium:restoration-tier-preserved",
+      "ok": true,
+      "detail": "medium"
+    },
+    {
+      "id": "medium:restoration-non-black",
+      "ok": true,
+      "detail": 145.32
+    },
+    {
+      "id": "medium:restoration-hud-live",
+      "ok": true,
+      "detail": "hud present"
+    },
+    {
+      "id": "medium:composer-cycle-0",
+      "ok": true,
+      "detail": "medium->medium; calls=1987,1987,1987,1945,1945,1945,1987,1987"
+    },
+    {
+      "id": "medium:composer-cycle-1",
+      "ok": true,
+      "detail": "medium->medium; calls=1987,1987,1172,1172,1987,1987,1987,1987"
+    },
+    {
+      "id": "medium:asset-resuspension-settled",
+      "ok": true,
+      "detail": "medium->medium"
+    },
+    {
+      "id": "medium:asset-resuspension-no-whole-scene-blank",
+      "ok": true,
+      "detail": "fallback=126.58 recovered=145.46"
+    },
+    {
+      "id": "high:cold-start-non-black",
+      "ok": true,
+      "detail": "145.38,145.42,145.29,145.42"
+    },
+    {
+      "id": "high:canvas-present",
+      "ok": true,
+      "detail": 2160
+    },
+    {
+      "id": "high:tier-restored-from-prefs",
+      "ok": true,
+      "detail": "high / adapter=integrated"
+    },
+    {
+      "id": "high:single-render-path-samples",
+      "ok": true,
+      "detail": "1989,1989,1989,1989,1989,1989,1985,1985"
+    },
+    {
+      "id": "high:visual-non-black",
+      "ok": true,
+      "detail": 145.52
+    },
+    {
+      "id": "high:context-loss-available",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "id": "high:loss-hidden",
+      "ok": true,
+      "detail": "hidden"
+    },
+    {
+      "id": "high:loss-non-black",
+      "ok": true,
+      "detail": 198.64
+    },
+    {
+      "id": "high:loss-sky-fallback",
+      "ok": true,
+      "detail": 0.8014
+    },
+    {
+      "id": "high:loss-hud-live",
+      "ok": true,
+      "detail": "hud present"
+    },
+    {
+      "id": "high:no-restore-sky-stable",
+      "ok": true,
+      "detail": 198.64
+    },
+    {
+      "id": "high:no-restore-hud-usable",
+      "ok": true,
+      "detail": "hud/chat present"
+    },
+    {
+      "id": "high:context-restore-available",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "id": "high:restoration-complete",
+      "ok": true,
+      "detail": "context live"
+    },
+    {
+      "id": "high:restoration-revealed",
+      "ok": true,
+      "detail": "visible"
+    },
+    {
+      "id": "high:canvas-identity-preserved",
+      "ok": true,
+      "detail": "check-canvas-1 -> check-canvas-1"
+    },
+    {
+      "id": "high:restoration-tier-preserved",
+      "ok": true,
+      "detail": "high"
+    },
+    {
+      "id": "high:restoration-non-black",
+      "ok": true,
+      "detail": 145.52
+    },
+    {
+      "id": "high:restoration-hud-live",
+      "ok": true,
+      "detail": "hud present"
+    },
+    {
+      "id": "high:composer-cycle-0",
+      "ok": true,
+      "detail": "high->high; calls=1993,1993,1993,2003,2003,2003,2005,2005"
+    },
+    {
+      "id": "high:composer-cycle-1",
+      "ok": true,
+      "detail": "high->high; calls=2006,2006,1979,1979,1979,1979,1979,2025"
+    },
+    {
+      "id": "ultra:cold-start-non-black",
+      "ok": true,
+      "detail": "144.03,143.99,144.02,143.95"
+    },
+    {
+      "id": "ultra:canvas-present",
+      "ok": true,
+      "detail": 2160
+    },
+    {
+      "id": "ultra:tier-restored-from-prefs",
+      "ok": true,
+      "detail": "ultra / adapter=integrated"
+    },
+    {
+      "id": "ultra:single-render-path-samples",
+      "ok": true,
+      "detail": "1989,1989,1989,1989,1989,1989,1989,1989"
+    },
+    {
+      "id": "ultra:visual-non-black",
+      "ok": true,
+      "detail": 144.12
+    },
+    {
+      "id": "ultra:context-loss-available",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "id": "ultra:loss-hidden",
+      "ok": true,
+      "detail": "hidden"
+    },
+    {
+      "id": "ultra:loss-non-black",
+      "ok": true,
+      "detail": 198.64
+    },
+    {
+      "id": "ultra:loss-sky-fallback",
+      "ok": true,
+      "detail": 0.8014
+    },
+    {
+      "id": "ultra:loss-hud-live",
+      "ok": true,
+      "detail": "hud present"
+    },
+    {
+      "id": "ultra:context-restore-available",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "id": "ultra:restoration-complete",
+      "ok": true,
+      "detail": "context live"
+    },
+    {
+      "id": "ultra:restoration-revealed",
+      "ok": true,
+      "detail": "visible"
+    },
+    {
+      "id": "ultra:canvas-identity-preserved",
+      "ok": true,
+      "detail": "check-canvas-1 -> check-canvas-1"
+    },
+    {
+      "id": "ultra:restoration-tier-preserved",
+      "ok": true,
+      "detail": "ultra"
+    },
+    {
+      "id": "ultra:restoration-non-black",
+      "ok": true,
+      "detail": 144.12
+    },
+    {
+      "id": "ultra:restoration-hud-live",
+      "ok": true,
+      "detail": "hud present"
+    },
+    {
+      "id": "ultra:composer-cycle-0",
+      "ok": true,
+      "detail": "ultra->ultra; calls=1987,1987,1172,1172,1172,1987,1987,1987"
+    },
+    {
+      "id": "ultra:composer-cycle-1",
+      "ok": true,
+      "detail": "ultra->ultra; calls=1987,1987,1172,1172,1988,1988,1988,1988"
+    },
+    {
+      "id": "keyboard-control-mode",
+      "ok": true,
+      "detail": "true / keyboard"
+    },
+    {
+      "id": "stable-zoom-walk-zero-projection-updates",
+      "ok": true,
+      "detail": "0 -> 0"
+    },
+    {
+      "id": "stationary-minimap-writes-stop",
+      "ok": true,
+      "detail": "0 -> 0"
+    },
+    {
+      "id": "moving-minimap-samples",
+      "ok": true,
+      "detail": "0 -> 24"
+    },
+    {
+      "id": "zoom-updates-projection",
+      "ok": true,
+      "detail": "0 -> 33"
+    },
+    {
+      "id": "reset-updates-projection",
+      "ok": true,
+      "detail": "33 -> 34"
+    },
+    {
+      "id": "resize-updates-projection",
+      "ok": true,
+      "detail": "34 -> 61"
+    },
+    {
+      "id": "probe-absent-without-flag",
+      "ok": true,
+      "detail": "absent"
+    },
+    {
+      "id": "debug-overlay-absent-without-flag",
+      "ok": true,
+      "detail": "absent"
+    },
+    {
+      "id": "canvas-present",
+      "ok": true,
+      "detail": 1800
+    },
+    {
+      "id": "initial-non-black",
+      "ok": true,
+      "detail": 118.19
+    },
+    {
+      "id": "loss-hidden",
+      "ok": true,
+      "detail": "hidden"
+    },
+    {
+      "id": "loss-non-black",
+      "ok": true,
+      "detail": 154.21
+    },
+    {
+      "id": "canvas-identity-preserved",
+      "ok": true,
+      "detail": "check-canvas-1 -> check-canvas-1"
+    },
+    {
+      "id": "restoration-complete",
+      "ok": true,
+      "detail": "visible"
+    },
+    {
+      "id": "restoration-non-black",
+      "ok": true,
+      "detail": 118.2
+    },
+    {
+      "id": "hud-usable",
+      "ok": true,
+      "detail": "hud present; chat may be toggled by the panel pass"
+    }
+  ],
+  "browserErrors": [],
+  "phases": {
+    "soak": {
+      "minutes": 10,
+      "durationMs": 617799,
+      "samples": 497,
+      "activities": [
+        {
+          "t": 2,
+          "name": "mode-keyboard"
+        },
+        {
+          "t": 683,
+          "name": "walk-forward"
+        },
+        {
+          "t": 4691,
+          "name": "walk-strafe"
+        },
+        {
+          "t": 8011,
+          "name": "zoom-out"
+        },
+        {
+          "t": 8577,
+          "name": "zoom-in"
+        },
+        {
+          "t": 9113,
+          "name": "mode-click"
+        },
+        {
+          "t": 9765,
+          "name": "click-move"
+        },
+        {
+          "t": 11170,
+          "name": "click-run"
+        },
+        {
+          "t": 12579,
+          "name": "chat"
+        },
+        {
+          "t": 13092,
+          "name": "panels-start"
+        },
+        {
+          "t": 13340,
+          "name": "panel-open:Misiones del día"
+        },
+        {
+          "t": 13344,
+          "name": "panel-close:Misiones del día"
+        },
+        {
+          "t": 13785,
+          "name": "panel-open:Amigos"
+        },
+        {
+          "t": 13801,
+          "name": "panel-close:Amigos"
+        },
+        {
+          "t": 14212,
+          "name": "panel-open:Tienda"
+        },
+        {
+          "t": 14216,
+          "name": "panel-close:Tienda"
+        },
+        {
+          "t": 14642,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 14645,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 15052,
+          "name": "panel-open:Tu casa"
+        },
+        {
+          "t": 15055,
+          "name": "panel-close:Tu casa"
+        },
+        {
+          "t": 15461,
+          "name": "panel-open:Personaliza tu avatar"
+        },
+        {
+          "t": 15464,
+          "name": "panel-close:Personaliza tu avatar"
+        },
+        {
+          "t": 15884,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 15888,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 16300,
+          "name": "panel-open:Novedades"
+        },
+        {
+          "t": 16320,
+          "name": "panel-close:Novedades"
+        },
+        {
+          "t": 16948,
+          "name": "panel-open:Ajustes"
+        },
+        {
+          "t": 16952,
+          "name": "panel-close:Ajustes"
+        },
+        {
+          "t": 17124,
+          "name": "panels-end"
+        },
+        {
+          "t": 17327,
+          "name": "mode-keyboard"
+        },
+        {
+          "t": 17973,
+          "name": "walk-forward"
+        },
+        {
+          "t": 21987,
+          "name": "walk-strafe"
+        },
+        {
+          "t": 25317,
+          "name": "zoom-out"
+        },
+        {
+          "t": 25886,
+          "name": "zoom-in"
+        },
+        {
+          "t": 26463,
+          "name": "mode-click"
+        },
+        {
+          "t": 27117,
+          "name": "click-move"
+        },
+        {
+          "t": 28523,
+          "name": "click-run"
+        },
+        {
+          "t": 30262,
+          "name": "chat"
+        },
+        {
+          "t": 30773,
+          "name": "panels-start"
+        },
+        {
+          "t": 31035,
+          "name": "panel-open:Misiones del día"
+        },
+        {
+          "t": 31037,
+          "name": "panel-close:Misiones del día"
+        },
+        {
+          "t": 31537,
+          "name": "panel-open:Amigos"
+        },
+        {
+          "t": 31552,
+          "name": "panel-close:Amigos"
+        },
+        {
+          "t": 31970,
+          "name": "panel-open:Tienda"
+        },
+        {
+          "t": 31973,
+          "name": "panel-close:Tienda"
+        },
+        {
+          "t": 32377,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 32383,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 32803,
+          "name": "panel-open:Tu casa"
+        },
+        {
+          "t": 32806,
+          "name": "panel-close:Tu casa"
+        },
+        {
+          "t": 33211,
+          "name": "panel-open:Personaliza tu avatar"
+        },
+        {
+          "t": 33216,
+          "name": "panel-close:Personaliza tu avatar"
+        },
+        {
+          "t": 33666,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 33672,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 34083,
+          "name": "panel-open:Novedades"
+        },
+        {
+          "t": 34086,
+          "name": "panel-close:Novedades"
+        },
+        {
+          "t": 34726,
+          "name": "panel-open:Ajustes"
+        },
+        {
+          "t": 34734,
+          "name": "panel-close:Ajustes"
+        },
+        {
+          "t": 34895,
+          "name": "panels-end"
+        },
+        {
+          "t": 35098,
+          "name": "mode-keyboard"
+        },
+        {
+          "t": 35768,
+          "name": "walk-forward"
+        },
+        {
+          "t": 39873,
+          "name": "walk-strafe"
+        },
+        {
+          "t": 43287,
+          "name": "zoom-out"
+        },
+        {
+          "t": 43859,
+          "name": "zoom-in"
+        },
+        {
+          "t": 44429,
+          "name": "mode-click"
+        },
+        {
+          "t": 45085,
+          "name": "click-move"
+        },
+        {
+          "t": 46489,
+          "name": "click-run"
+        },
+        {
+          "t": 48162,
+          "name": "chat"
+        },
+        {
+          "t": 48671,
+          "name": "panels-start"
+        },
+        {
+          "t": 48927,
+          "name": "panel-open:Misiones del día"
+        },
+        {
+          "t": 48930,
+          "name": "panel-close:Misiones del día"
+        },
+        {
+          "t": 49340,
+          "name": "panel-open:Amigos"
+        },
+        {
+          "t": 49343,
+          "name": "panel-close:Amigos"
+        },
+        {
+          "t": 49778,
+          "name": "panel-open:Tienda"
+        },
+        {
+          "t": 49789,
+          "name": "panel-close:Tienda"
+        },
+        {
+          "t": 50217,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 50220,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 50619,
+          "name": "panel-open:Tu casa"
+        },
+        {
+          "t": 50623,
+          "name": "panel-close:Tu casa"
+        },
+        {
+          "t": 51034,
+          "name": "panel-open:Personaliza tu avatar"
+        },
+        {
+          "t": 51055,
+          "name": "panel-close:Personaliza tu avatar"
+        },
+        {
+          "t": 51464,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 51467,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 51866,
+          "name": "panel-open:Novedades"
+        },
+        {
+          "t": 51870,
+          "name": "panel-close:Novedades"
+        },
+        {
+          "t": 52521,
+          "name": "panel-open:Ajustes"
+        },
+        {
+          "t": 52524,
+          "name": "panel-close:Ajustes"
+        },
+        {
+          "t": 52686,
+          "name": "panels-end"
+        },
+        {
+          "t": 52888,
+          "name": "mode-keyboard"
+        },
+        {
+          "t": 53552,
+          "name": "walk-forward"
+        },
+        {
+          "t": 57555,
+          "name": "walk-strafe"
+        },
+        {
+          "t": 60907,
+          "name": "zoom-out"
+        },
+        {
+          "t": 61498,
+          "name": "zoom-in"
+        },
+        {
+          "t": 62085,
+          "name": "mode-click"
+        },
+        {
+          "t": 62788,
+          "name": "click-move"
+        },
+        {
+          "t": 64193,
+          "name": "click-run"
+        },
+        {
+          "t": 65865,
+          "name": "chat"
+        },
+        {
+          "t": 66424,
+          "name": "panels-start"
+        },
+        {
+          "t": 66671,
+          "name": "panel-open:Misiones del día"
+        },
+        {
+          "t": 66674,
+          "name": "panel-close:Misiones del día"
+        },
+        {
+          "t": 67136,
+          "name": "panel-open:Amigos"
+        },
+        {
+          "t": 67141,
+          "name": "panel-close:Amigos"
+        },
+        {
+          "t": 67542,
+          "name": "panel-open:Tienda"
+        },
+        {
+          "t": 67545,
+          "name": "panel-close:Tienda"
+        },
+        {
+          "t": 67958,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 67960,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 68382,
+          "name": "panel-open:Tu casa"
+        },
+        {
+          "t": 68384,
+          "name": "panel-close:Tu casa"
+        },
+        {
+          "t": 68788,
+          "name": "panel-open:Personaliza tu avatar"
+        },
+        {
+          "t": 68791,
+          "name": "panel-close:Personaliza tu avatar"
+        },
+        {
+          "t": 69194,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 69198,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 69604,
+          "name": "panel-open:Novedades"
+        },
+        {
+          "t": 69607,
+          "name": "panel-close:Novedades"
+        },
+        {
+          "t": 70245,
+          "name": "panel-open:Ajustes"
+        },
+        {
+          "t": 70248,
+          "name": "panel-close:Ajustes"
+        },
+        {
+          "t": 70410,
+          "name": "panels-end"
+        },
+        {
+          "t": 70613,
+          "name": "mode-keyboard"
+        },
+        {
+          "t": 71256,
+          "name": "walk-forward"
+        },
+        {
+          "t": 75266,
+          "name": "walk-strafe"
+        },
+        {
+          "t": 78578,
+          "name": "zoom-out"
+        },
+        {
+          "t": 79148,
+          "name": "zoom-in"
+        },
+        {
+          "t": 79715,
+          "name": "mode-click"
+        },
+        {
+          "t": 80360,
+          "name": "click-move"
+        },
+        {
+          "t": 81766,
+          "name": "click-run"
+        },
+        {
+          "t": 83497,
+          "name": "chat"
+        },
+        {
+          "t": 84010,
+          "name": "panels-start"
+        },
+        {
+          "t": 84247,
+          "name": "panel-open:Misiones del día"
+        },
+        {
+          "t": 84250,
+          "name": "panel-close:Misiones del día"
+        },
+        {
+          "t": 84732,
+          "name": "panel-open:Amigos"
+        },
+        {
+          "t": 84737,
+          "name": "panel-close:Amigos"
+        },
+        {
+          "t": 85142,
+          "name": "panel-open:Tienda"
+        },
+        {
+          "t": 85145,
+          "name": "panel-close:Tienda"
+        },
+        {
+          "t": 85550,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 85566,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 85979,
+          "name": "panel-open:Tu casa"
+        },
+        {
+          "t": 85982,
+          "name": "panel-close:Tu casa"
+        },
+        {
+          "t": 86385,
+          "name": "panel-open:Personaliza tu avatar"
+        },
+        {
+          "t": 86388,
+          "name": "panel-close:Personaliza tu avatar"
+        },
+        {
+          "t": 86789,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 86792,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 87196,
+          "name": "panel-open:Novedades"
+        },
+        {
+          "t": 87198,
+          "name": "panel-close:Novedades"
+        },
+        {
+          "t": 87830,
+          "name": "panel-open:Ajustes"
+        },
+        {
+          "t": 87833,
+          "name": "panel-close:Ajustes"
+        },
+        {
+          "t": 88000,
+          "name": "panels-end"
+        },
+        {
+          "t": 88202,
+          "name": "mode-keyboard"
+        },
+        {
+          "t": 88854,
+          "name": "walk-forward"
+        },
+        {
+          "t": 92870,
+          "name": "walk-strafe"
+        },
+        {
+          "t": 96200,
+          "name": "zoom-out"
+        },
+        {
+          "t": 96766,
+          "name": "zoom-in"
+        },
+        {
+          "t": 97416,
+          "name": "mode-click"
+        },
+        {
+          "t": 98072,
+          "name": "click-move"
+        },
+        {
+          "t": 99476,
+          "name": "click-run"
+        },
+        {
+          "t": 101162,
+          "name": "chat"
+        },
+        {
+          "t": 101677,
+          "name": "panels-start"
+        },
+        {
+          "t": 102013,
+          "name": "panel-open:Misiones del día"
+        },
+        {
+          "t": 102015,
+          "name": "panel-close:Misiones del día"
+        },
+        {
+          "t": 102429,
+          "name": "panel-open:Amigos"
+        },
+        {
+          "t": 102432,
+          "name": "panel-close:Amigos"
+        },
+        {
+          "t": 102829,
+          "name": "panel-open:Tienda"
+        },
+        {
+          "t": 102840,
+          "name": "panel-close:Tienda"
+        },
+        {
+          "t": 103286,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 103290,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 103688,
+          "name": "panel-open:Tu casa"
+        },
+        {
+          "t": 103691,
+          "name": "panel-close:Tu casa"
+        },
+        {
+          "t": 104099,
+          "name": "panel-open:Personaliza tu avatar"
+        },
+        {
+          "t": 104113,
+          "name": "panel-close:Personaliza tu avatar"
+        },
+        {
+          "t": 104568,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 104577,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 104980,
+          "name": "panel-open:Novedades"
+        },
+        {
+          "t": 104985,
+          "name": "panel-close:Novedades"
+        },
+        {
+          "t": 105637,
+          "name": "panel-open:Ajustes"
+        },
+        {
+          "t": 105640,
+          "name": "panel-close:Ajustes"
+        },
+        {
+          "t": 105802,
+          "name": "panels-end"
+        },
+        {
+          "t": 106007,
+          "name": "mode-keyboard"
+        },
+        {
+          "t": 106655,
+          "name": "walk-forward"
+        },
+        {
+          "t": 110667,
+          "name": "walk-strafe"
+        },
+        {
+          "t": 113995,
+          "name": "zoom-out"
+        },
+        {
+          "t": 114588,
+          "name": "zoom-in"
+        },
+        {
+          "t": 115176,
+          "name": "mode-click"
+        },
+        {
+          "t": 115826,
+          "name": "click-move"
+        },
+        {
+          "t": 117228,
+          "name": "click-run"
+        },
+        {
+          "t": 118892,
+          "name": "chat"
+        },
+        {
+          "t": 119411,
+          "name": "panels-start"
+        },
+        {
+          "t": 119665,
+          "name": "panel-open:Misiones del día"
+        },
+        {
+          "t": 119667,
+          "name": "panel-close:Misiones del día"
+        },
+        {
+          "t": 120086,
+          "name": "panel-open:Amigos"
+        },
+        {
+          "t": 120089,
+          "name": "panel-close:Amigos"
+        },
+        {
+          "t": 120498,
+          "name": "panel-open:Tienda"
+        },
+        {
+          "t": 120503,
+          "name": "panel-close:Tienda"
+        },
+        {
+          "t": 120903,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 120906,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 121305,
+          "name": "panel-open:Tu casa"
+        },
+        {
+          "t": 121307,
+          "name": "panel-close:Tu casa"
+        },
+        {
+          "t": 121715,
+          "name": "panel-open:Personaliza tu avatar"
+        },
+        {
+          "t": 121766,
+          "name": "panel-close:Personaliza tu avatar"
+        },
+        {
+          "t": 122175,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 122178,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 122589,
+          "name": "panel-open:Novedades"
+        },
+        {
+          "t": 122592,
+          "name": "panel-close:Novedades"
+        },
+        {
+          "t": 123246,
+          "name": "panel-open:Ajustes"
+        },
+        {
+          "t": 123249,
+          "name": "panel-close:Ajustes"
+        },
+        {
+          "t": 123411,
+          "name": "panels-end"
+        },
+        {
+          "t": 123614,
+          "name": "mode-keyboard"
+        },
+        {
+          "t": 124265,
+          "name": "walk-forward"
+        },
+        {
+          "t": 128270,
+          "name": "walk-strafe"
+        },
+        {
+          "t": 131647,
+          "name": "zoom-out"
+        },
+        {
+          "t": 132206,
+          "name": "zoom-in"
+        },
+        {
+          "t": 132788,
+          "name": "mode-click"
+        },
+        {
+          "t": 133512,
+          "name": "click-move"
+        },
+        {
+          "t": 134927,
+          "name": "click-run"
+        },
+        {
+          "t": 136597,
+          "name": "chat"
+        },
+        {
+          "t": 137162,
+          "name": "panels-start"
+        },
+        {
+          "t": 137400,
+          "name": "panel-open:Misiones del día"
+        },
+        {
+          "t": 137404,
+          "name": "panel-close:Misiones del día"
+        },
+        {
+          "t": 137828,
+          "name": "panel-open:Amigos"
+        },
+        {
+          "t": 137831,
+          "name": "panel-close:Amigos"
+        },
+        {
+          "t": 138232,
+          "name": "panel-open:Tienda"
+        },
+        {
+          "t": 138235,
+          "name": "panel-close:Tienda"
+        },
+        {
+          "t": 138633,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 138636,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 139045,
+          "name": "panel-open:Tu casa"
+        },
+        {
+          "t": 139048,
+          "name": "panel-close:Tu casa"
+        },
+        {
+          "t": 139447,
+          "name": "panel-open:Personaliza tu avatar"
+        },
+        {
+          "t": 139450,
+          "name": "panel-close:Personaliza tu avatar"
+        },
+        {
+          "t": 139848,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 139851,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 140297,
+          "name": "panel-open:Novedades"
+        },
+        {
+          "t": 140302,
+          "name": "panel-close:Novedades"
+        },
+        {
+          "t": 140942,
+          "name": "panel-open:Ajustes"
+        },
+        {
+          "t": 140945,
+          "name": "panel-close:Ajustes"
+        },
+        {
+          "t": 141106,
+          "name": "panels-end"
+        },
+        {
+          "t": 141309,
+          "name": "mode-keyboard"
+        },
+        {
+          "t": 141956,
+          "name": "walk-forward"
+        },
+        {
+          "t": 145959,
+          "name": "walk-strafe"
+        },
+        {
+          "t": 149283,
+          "name": "zoom-out"
+        },
+        {
+          "t": 149843,
+          "name": "zoom-in"
+        },
+        {
+          "t": 150409,
+          "name": "mode-click"
+        },
+        {
+          "t": 151055,
+          "name": "click-move"
+        },
+        {
+          "t": 152464,
+          "name": "click-run"
+        },
+        {
+          "t": 154130,
+          "name": "chat"
+        },
+        {
+          "t": 154641,
+          "name": "panels-start"
+        },
+        {
+          "t": 154877,
+          "name": "panel-open:Misiones del día"
+        },
+        {
+          "t": 154881,
+          "name": "panel-close:Misiones del día"
+        },
+        {
+          "t": 155316,
+          "name": "panel-open:Amigos"
+        },
+        {
+          "t": 155323,
+          "name": "panel-close:Amigos"
+        },
+        {
+          "t": 155722,
+          "name": "panel-open:Tienda"
+        },
+        {
+          "t": 155725,
+          "name": "panel-close:Tienda"
+        },
+        {
+          "t": 156152,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 156155,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 156562,
+          "name": "panel-open:Tu casa"
+        },
+        {
+          "t": 156565,
+          "name": "panel-close:Tu casa"
+        },
+        {
+          "t": 156968,
+          "name": "panel-open:Personaliza tu avatar"
+        },
+        {
+          "t": 156973,
+          "name": "panel-close:Personaliza tu avatar"
+        },
+        {
+          "t": 157381,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 157387,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 157799,
+          "name": "panel-open:Novedades"
+        },
+        {
+          "t": 157804,
+          "name": "panel-close:Novedades"
+        },
+        {
+          "t": 158451,
+          "name": "panel-open:Ajustes"
+        },
+        {
+          "t": 158455,
+          "name": "panel-close:Ajustes"
+        },
+        {
+          "t": 158617,
+          "name": "panels-end"
+        },
+        {
+          "t": 158821,
+          "name": "mode-keyboard"
+        },
+        {
+          "t": 159475,
+          "name": "walk-forward"
+        },
+        {
+          "t": 163478,
+          "name": "walk-strafe"
+        },
+        {
+          "t": 166789,
+          "name": "zoom-out"
+        },
+        {
+          "t": 167354,
+          "name": "zoom-in"
+        },
+        {
+          "t": 167917,
+          "name": "mode-click"
+        },
+        {
+          "t": 168559,
+          "name": "click-move"
+        },
+        {
+          "t": 169967,
+          "name": "click-run"
+        },
+        {
+          "t": 171642,
+          "name": "chat"
+        },
+        {
+          "t": 172151,
+          "name": "panels-start"
+        },
+        {
+          "t": 172401,
+          "name": "panel-open:Misiones del día"
+        },
+        {
+          "t": 172404,
+          "name": "panel-close:Misiones del día"
+        },
+        {
+          "t": 172805,
+          "name": "panel-open:Amigos"
+        },
+        {
+          "t": 172808,
+          "name": "panel-close:Amigos"
+        },
+        {
+          "t": 173208,
+          "name": "panel-open:Tienda"
+        },
+        {
+          "t": 173211,
+          "name": "panel-close:Tienda"
+        },
+        {
+          "t": 173610,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 173613,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 174024,
+          "name": "panel-open:Tu casa"
+        },
+        {
+          "t": 174027,
+          "name": "panel-close:Tu casa"
+        },
+        {
+          "t": 174440,
+          "name": "panel-open:Personaliza tu avatar"
+        },
+        {
+          "t": 174445,
+          "name": "panel-close:Personaliza tu avatar"
+        },
+        {
+          "t": 174852,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 174857,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 175286,
+          "name": "panel-open:Novedades"
+        },
+        {
+          "t": 175288,
+          "name": "panel-close:Novedades"
+        },
+        {
+          "t": 175944,
+          "name": "panel-open:Ajustes"
+        },
+        {
+          "t": 175947,
+          "name": "panel-close:Ajustes"
+        },
+        {
+          "t": 176109,
+          "name": "panels-end"
+        },
+        {
+          "t": 176312,
+          "name": "mode-keyboard"
+        },
+        {
+          "t": 176950,
+          "name": "walk-forward"
+        },
+        {
+          "t": 180955,
+          "name": "walk-strafe"
+        },
+        {
+          "t": 184269,
+          "name": "zoom-out"
+        },
+        {
+          "t": 184830,
+          "name": "zoom-in"
+        },
+        {
+          "t": 185419,
+          "name": "mode-click"
+        },
+        {
+          "t": 186060,
+          "name": "click-move"
+        },
+        {
+          "t": 187473,
+          "name": "click-run"
+        },
+        {
+          "t": 189198,
+          "name": "chat"
+        },
+        {
+          "t": 189705,
+          "name": "panels-start"
+        },
+        {
+          "t": 189953,
+          "name": "panel-open:Misiones del día"
+        },
+        {
+          "t": 189956,
+          "name": "panel-close:Misiones del día"
+        },
+        {
+          "t": 190451,
+          "name": "panel-open:Amigos"
+        },
+        {
+          "t": 190466,
+          "name": "panel-close:Amigos"
+        },
+        {
+          "t": 190872,
+          "name": "panel-open:Tienda"
+        },
+        {
+          "t": 190876,
+          "name": "panel-close:Tienda"
+        },
+        {
+          "t": 191276,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 191279,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 191689,
+          "name": "panel-open:Tu casa"
+        },
+        {
+          "t": 191692,
+          "name": "panel-close:Tu casa"
+        },
+        {
+          "t": 192109,
+          "name": "panel-open:Personaliza tu avatar"
+        },
+        {
+          "t": 192112,
+          "name": "panel-close:Personaliza tu avatar"
+        },
+        {
+          "t": 192563,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 192568,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 192976,
+          "name": "panel-open:Novedades"
+        },
+        {
+          "t": 192979,
+          "name": "panel-close:Novedades"
+        },
+        {
+          "t": 193622,
+          "name": "panel-open:Ajustes"
+        },
+        {
+          "t": 193625,
+          "name": "panel-close:Ajustes"
+        },
+        {
+          "t": 193816,
+          "name": "panels-end"
+        },
+        {
+          "t": 194018,
+          "name": "mode-keyboard"
+        },
+        {
+          "t": 194664,
+          "name": "walk-forward"
+        },
+        {
+          "t": 198681,
+          "name": "walk-strafe"
+        },
+        {
+          "t": 201999,
+          "name": "zoom-out"
+        },
+        {
+          "t": 202569,
+          "name": "zoom-in"
+        },
+        {
+          "t": 203151,
+          "name": "mode-click"
+        },
+        {
+          "t": 203812,
+          "name": "click-move"
+        },
+        {
+          "t": 205280,
+          "name": "click-run"
+        },
+        {
+          "t": 206944,
+          "name": "chat"
+        },
+        {
+          "t": 207452,
+          "name": "panels-start"
+        },
+        {
+          "t": 207687,
+          "name": "panel-open:Misiones del día"
+        },
+        {
+          "t": 207692,
+          "name": "panel-close:Misiones del día"
+        },
+        {
+          "t": 208101,
+          "name": "panel-open:Amigos"
+        },
+        {
+          "t": 208105,
+          "name": "panel-close:Amigos"
+        },
+        {
+          "t": 208504,
+          "name": "panel-open:Tienda"
+        },
+        {
+          "t": 208507,
+          "name": "panel-close:Tienda"
+        },
+        {
+          "t": 208908,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 208911,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 209309,
+          "name": "panel-open:Tu casa"
+        },
+        {
+          "t": 209311,
+          "name": "panel-close:Tu casa"
+        },
+        {
+          "t": 209718,
+          "name": "panel-open:Personaliza tu avatar"
+        },
+        {
+          "t": 209721,
+          "name": "panel-close:Personaliza tu avatar"
+        },
+        {
+          "t": 210126,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 210129,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 210527,
+          "name": "panel-open:Novedades"
+        },
+        {
+          "t": 210531,
+          "name": "panel-close:Novedades"
+        },
+        {
+          "t": 211179,
+          "name": "panel-open:Ajustes"
+        },
+        {
+          "t": 211188,
+          "name": "panel-close:Ajustes"
+        },
+        {
+          "t": 211350,
+          "name": "panels-end"
+        },
+        {
+          "t": 211553,
+          "name": "mode-keyboard"
+        },
+        {
+          "t": 212203,
+          "name": "walk-forward"
+        },
+        {
+          "t": 216206,
+          "name": "walk-strafe"
+        },
+        {
+          "t": 219529,
+          "name": "zoom-out"
+        },
+        {
+          "t": 220104,
+          "name": "zoom-in"
+        },
+        {
+          "t": 220679,
+          "name": "mode-click"
+        },
+        {
+          "t": 221322,
+          "name": "click-move"
+        },
+        {
+          "t": 222726,
+          "name": "click-run"
+        },
+        {
+          "t": 224401,
+          "name": "chat"
+        },
+        {
+          "t": 224911,
+          "name": "panels-start"
+        },
+        {
+          "t": 225153,
+          "name": "panel-open:Misiones del día"
+        },
+        {
+          "t": 225156,
+          "name": "panel-close:Misiones del día"
+        },
+        {
+          "t": 225568,
+          "name": "panel-open:Amigos"
+        },
+        {
+          "t": 225571,
+          "name": "panel-close:Amigos"
+        },
+        {
+          "t": 225967,
+          "name": "panel-open:Tienda"
+        },
+        {
+          "t": 225982,
+          "name": "panel-close:Tienda"
+        },
+        {
+          "t": 226382,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 226388,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 226789,
+          "name": "panel-open:Tu casa"
+        },
+        {
+          "t": 226792,
+          "name": "panel-close:Tu casa"
+        },
+        {
+          "t": 227191,
+          "name": "panel-open:Personaliza tu avatar"
+        },
+        {
+          "t": 227194,
+          "name": "panel-close:Personaliza tu avatar"
+        },
+        {
+          "t": 227602,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 227608,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 228013,
+          "name": "panel-open:Novedades"
+        },
+        {
+          "t": 228015,
+          "name": "panel-close:Novedades"
+        },
+        {
+          "t": 228650,
+          "name": "panel-open:Ajustes"
+        },
+        {
+          "t": 228654,
+          "name": "panel-close:Ajustes"
+        },
+        {
+          "t": 228824,
+          "name": "panels-end"
+        },
+        {
+          "t": 229026,
+          "name": "mode-keyboard"
+        },
+        {
+          "t": 229667,
+          "name": "walk-forward"
+        },
+        {
+          "t": 233729,
+          "name": "walk-strafe"
+        },
+        {
+          "t": 237143,
+          "name": "zoom-out"
+        },
+        {
+          "t": 237703,
+          "name": "zoom-in"
+        },
+        {
+          "t": 238270,
+          "name": "mode-click"
+        },
+        {
+          "t": 238916,
+          "name": "click-move"
+        },
+        {
+          "t": 240326,
+          "name": "click-run"
+        },
+        {
+          "t": 241993,
+          "name": "chat"
+        },
+        {
+          "t": 242506,
+          "name": "panels-start"
+        },
+        {
+          "t": 242754,
+          "name": "panel-open:Misiones del día"
+        },
+        {
+          "t": 242758,
+          "name": "panel-close:Misiones del día"
+        },
+        {
+          "t": 243159,
+          "name": "panel-open:Amigos"
+        },
+        {
+          "t": 243165,
+          "name": "panel-close:Amigos"
+        },
+        {
+          "t": 243614,
+          "name": "panel-open:Tienda"
+        },
+        {
+          "t": 243626,
+          "name": "panel-close:Tienda"
+        },
+        {
+          "t": 244028,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 244032,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 244442,
+          "name": "panel-open:Tu casa"
+        },
+        {
+          "t": 244445,
+          "name": "panel-close:Tu casa"
+        },
+        {
+          "t": 244882,
+          "name": "panel-open:Personaliza tu avatar"
+        },
+        {
+          "t": 244892,
+          "name": "panel-close:Personaliza tu avatar"
+        },
+        {
+          "t": 245290,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 245294,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 245703,
+          "name": "panel-open:Novedades"
+        },
+        {
+          "t": 245706,
+          "name": "panel-close:Novedades"
+        },
+        {
+          "t": 246377,
+          "name": "panel-open:Ajustes"
+        },
+        {
+          "t": 246380,
+          "name": "panel-close:Ajustes"
+        },
+        {
+          "t": 246541,
+          "name": "panels-end"
+        },
+        {
+          "t": 246743,
+          "name": "mode-keyboard"
+        },
+        {
+          "t": 247379,
+          "name": "walk-forward"
+        },
+        {
+          "t": 251393,
+          "name": "walk-strafe"
+        },
+        {
+          "t": 254805,
+          "name": "zoom-out"
+        },
+        {
+          "t": 255375,
+          "name": "zoom-in"
+        },
+        {
+          "t": 255944,
+          "name": "mode-click"
+        },
+        {
+          "t": 256668,
+          "name": "click-move"
+        },
+        {
+          "t": 258071,
+          "name": "click-run"
+        },
+        {
+          "t": 259743,
+          "name": "chat"
+        },
+        {
+          "t": 260312,
+          "name": "panels-start"
+        },
+        {
+          "t": 260571,
+          "name": "panel-open:Misiones del día"
+        },
+        {
+          "t": 260574,
+          "name": "panel-close:Misiones del día"
+        },
+        {
+          "t": 261010,
+          "name": "panel-open:Amigos"
+        },
+        {
+          "t": 261025,
+          "name": "panel-close:Amigos"
+        },
+        {
+          "t": 261442,
+          "name": "panel-open:Tienda"
+        },
+        {
+          "t": 261445,
+          "name": "panel-close:Tienda"
+        },
+        {
+          "t": 261857,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 261859,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 262257,
+          "name": "panel-open:Tu casa"
+        },
+        {
+          "t": 262261,
+          "name": "panel-close:Tu casa"
+        },
+        {
+          "t": 262667,
+          "name": "panel-open:Personaliza tu avatar"
+        },
+        {
+          "t": 262670,
+          "name": "panel-close:Personaliza tu avatar"
+        },
+        {
+          "t": 263078,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 263081,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 263477,
+          "name": "panel-open:Novedades"
+        },
+        {
+          "t": 263481,
+          "name": "panel-close:Novedades"
+        },
+        {
+          "t": 264107,
+          "name": "panel-open:Ajustes"
+        },
+        {
+          "t": 264112,
+          "name": "panel-close:Ajustes"
+        },
+        {
+          "t": 264285,
+          "name": "panels-end"
+        },
+        {
+          "t": 264487,
+          "name": "mode-keyboard"
+        },
+        {
+          "t": 265129,
+          "name": "walk-forward"
+        },
+        {
+          "t": 269139,
+          "name": "walk-strafe"
+        },
+        {
+          "t": 272462,
+          "name": "zoom-out"
+        },
+        {
+          "t": 273033,
+          "name": "zoom-in"
+        },
+        {
+          "t": 273619,
+          "name": "mode-click"
+        },
+        {
+          "t": 274248,
+          "name": "click-move"
+        },
+        {
+          "t": 275655,
+          "name": "click-run"
+        },
+        {
+          "t": 277321,
+          "name": "chat"
+        },
+        {
+          "t": 277830,
+          "name": "panels-start"
+        },
+        {
+          "t": 278079,
+          "name": "panel-open:Misiones del día"
+        },
+        {
+          "t": 278082,
+          "name": "panel-close:Misiones del día"
+        },
+        {
+          "t": 278494,
+          "name": "panel-open:Amigos"
+        },
+        {
+          "t": 278497,
+          "name": "panel-close:Amigos"
+        },
+        {
+          "t": 278906,
+          "name": "panel-open:Tienda"
+        },
+        {
+          "t": 278908,
+          "name": "panel-close:Tienda"
+        },
+        {
+          "t": 279314,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 279318,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 279715,
+          "name": "panel-open:Tu casa"
+        },
+        {
+          "t": 279718,
+          "name": "panel-close:Tu casa"
+        },
+        {
+          "t": 280117,
+          "name": "panel-open:Personaliza tu avatar"
+        },
+        {
+          "t": 280120,
+          "name": "panel-close:Personaliza tu avatar"
+        },
+        {
+          "t": 280525,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 280530,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 280928,
+          "name": "panel-open:Novedades"
+        },
+        {
+          "t": 280932,
+          "name": "panel-close:Novedades"
+        },
+        {
+          "t": 281570,
+          "name": "panel-open:Ajustes"
+        },
+        {
+          "t": 281573,
+          "name": "panel-close:Ajustes"
+        },
+        {
+          "t": 281735,
+          "name": "panels-end"
+        },
+        {
+          "t": 281938,
+          "name": "mode-keyboard"
+        },
+        {
+          "t": 282594,
+          "name": "walk-forward"
+        },
+        {
+          "t": 286603,
+          "name": "walk-strafe"
+        },
+        {
+          "t": 289927,
+          "name": "zoom-out"
+        },
+        {
+          "t": 290494,
+          "name": "zoom-in"
+        },
+        {
+          "t": 291059,
+          "name": "mode-click"
+        },
+        {
+          "t": 291703,
+          "name": "click-move"
+        },
+        {
+          "t": 293112,
+          "name": "click-run"
+        },
+        {
+          "t": 294847,
+          "name": "chat"
+        },
+        {
+          "t": 295356,
+          "name": "panels-start"
+        },
+        {
+          "t": 295604,
+          "name": "panel-open:Misiones del día"
+        },
+        {
+          "t": 295607,
+          "name": "panel-close:Misiones del día"
+        },
+        {
+          "t": 296079,
+          "name": "panel-open:Amigos"
+        },
+        {
+          "t": 296098,
+          "name": "panel-close:Amigos"
+        },
+        {
+          "t": 296505,
+          "name": "panel-open:Tienda"
+        },
+        {
+          "t": 296507,
+          "name": "panel-close:Tienda"
+        },
+        {
+          "t": 296906,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 296909,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 297323,
+          "name": "panel-open:Tu casa"
+        },
+        {
+          "t": 297327,
+          "name": "panel-close:Tu casa"
+        },
+        {
+          "t": 297726,
+          "name": "panel-open:Personaliza tu avatar"
+        },
+        {
+          "t": 297729,
+          "name": "panel-close:Personaliza tu avatar"
+        },
+        {
+          "t": 298138,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 298142,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 298566,
+          "name": "panel-open:Novedades"
+        },
+        {
+          "t": 298569,
+          "name": "panel-close:Novedades"
+        },
+        {
+          "t": 299217,
+          "name": "panel-open:Ajustes"
+        },
+        {
+          "t": 299219,
+          "name": "panel-close:Ajustes"
+        },
+        {
+          "t": 299478,
+          "name": "panels-end"
+        },
+        {
+          "t": 299681,
+          "name": "mode-keyboard"
+        },
+        {
+          "t": 300321,
+          "name": "walk-forward"
+        },
+        {
+          "t": 304328,
+          "name": "walk-strafe"
+        },
+        {
+          "t": 307648,
+          "name": "zoom-out"
+        },
+        {
+          "t": 308215,
+          "name": "zoom-in"
+        },
+        {
+          "t": 308788,
+          "name": "mode-click"
+        },
+        {
+          "t": 309428,
+          "name": "click-move"
+        },
+        {
+          "t": 310831,
+          "name": "click-run"
+        },
+        {
+          "t": 312505,
+          "name": "chat"
+        },
+        {
+          "t": 313018,
+          "name": "panels-start"
+        },
+        {
+          "t": 313349,
+          "name": "panel-open:Misiones del día"
+        },
+        {
+          "t": 313352,
+          "name": "panel-close:Misiones del día"
+        },
+        {
+          "t": 313774,
+          "name": "panel-open:Amigos"
+        },
+        {
+          "t": 313778,
+          "name": "panel-close:Amigos"
+        },
+        {
+          "t": 314176,
+          "name": "panel-open:Tienda"
+        },
+        {
+          "t": 314179,
+          "name": "panel-close:Tienda"
+        },
+        {
+          "t": 314598,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 314600,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 315006,
+          "name": "panel-open:Tu casa"
+        },
+        {
+          "t": 315012,
+          "name": "panel-close:Tu casa"
+        },
+        {
+          "t": 315424,
+          "name": "panel-open:Personaliza tu avatar"
+        },
+        {
+          "t": 315428,
+          "name": "panel-close:Personaliza tu avatar"
+        },
+        {
+          "t": 315864,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 315866,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 316267,
+          "name": "panel-open:Novedades"
+        },
+        {
+          "t": 316271,
+          "name": "panel-close:Novedades"
+        },
+        {
+          "t": 316893,
+          "name": "panel-open:Ajustes"
+        },
+        {
+          "t": 316912,
+          "name": "panel-close:Ajustes"
+        },
+        {
+          "t": 317074,
+          "name": "panels-end"
+        },
+        {
+          "t": 317276,
+          "name": "mode-keyboard"
+        },
+        {
+          "t": 317934,
+          "name": "walk-forward"
+        },
+        {
+          "t": 321947,
+          "name": "walk-strafe"
+        },
+        {
+          "t": 325296,
+          "name": "zoom-out"
+        },
+        {
+          "t": 325866,
+          "name": "zoom-in"
+        },
+        {
+          "t": 326445,
+          "name": "mode-click"
+        },
+        {
+          "t": 327083,
+          "name": "click-move"
+        },
+        {
+          "t": 328485,
+          "name": "click-run"
+        },
+        {
+          "t": 330152,
+          "name": "chat"
+        },
+        {
+          "t": 330666,
+          "name": "panels-start"
+        },
+        {
+          "t": 330935,
+          "name": "panel-open:Misiones del día"
+        },
+        {
+          "t": 330937,
+          "name": "panel-close:Misiones del día"
+        },
+        {
+          "t": 331339,
+          "name": "panel-open:Amigos"
+        },
+        {
+          "t": 331355,
+          "name": "panel-close:Amigos"
+        },
+        {
+          "t": 331753,
+          "name": "panel-open:Tienda"
+        },
+        {
+          "t": 331804,
+          "name": "panel-close:Tienda"
+        },
+        {
+          "t": 332205,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 332209,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 332607,
+          "name": "panel-open:Tu casa"
+        },
+        {
+          "t": 332612,
+          "name": "panel-close:Tu casa"
+        },
+        {
+          "t": 333073,
+          "name": "panel-open:Personaliza tu avatar"
+        },
+        {
+          "t": 333076,
+          "name": "panel-close:Personaliza tu avatar"
+        },
+        {
+          "t": 333482,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 333484,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 333885,
+          "name": "panel-open:Novedades"
+        },
+        {
+          "t": 333889,
+          "name": "panel-close:Novedades"
+        },
+        {
+          "t": 334561,
+          "name": "panel-open:Ajustes"
+        },
+        {
+          "t": 334563,
+          "name": "panel-close:Ajustes"
+        },
+        {
+          "t": 334732,
+          "name": "panels-end"
+        },
+        {
+          "t": 334934,
+          "name": "mode-keyboard"
+        },
+        {
+          "t": 335578,
+          "name": "walk-forward"
+        },
+        {
+          "t": 339582,
+          "name": "walk-strafe"
+        },
+        {
+          "t": 342986,
+          "name": "zoom-out"
+        },
+        {
+          "t": 343548,
+          "name": "zoom-in"
+        },
+        {
+          "t": 344114,
+          "name": "mode-click"
+        },
+        {
+          "t": 344750,
+          "name": "click-move"
+        },
+        {
+          "t": 346159,
+          "name": "click-run"
+        },
+        {
+          "t": 347835,
+          "name": "chat"
+        },
+        {
+          "t": 348342,
+          "name": "panels-start"
+        },
+        {
+          "t": 348603,
+          "name": "panel-open:Misiones del día"
+        },
+        {
+          "t": 348606,
+          "name": "panel-close:Misiones del día"
+        },
+        {
+          "t": 349028,
+          "name": "panel-open:Amigos"
+        },
+        {
+          "t": 349030,
+          "name": "panel-close:Amigos"
+        },
+        {
+          "t": 349468,
+          "name": "panel-open:Tienda"
+        },
+        {
+          "t": 349471,
+          "name": "panel-close:Tienda"
+        },
+        {
+          "t": 349876,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 349879,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 350288,
+          "name": "panel-open:Tu casa"
+        },
+        {
+          "t": 350299,
+          "name": "panel-close:Tu casa"
+        },
+        {
+          "t": 350746,
+          "name": "panel-open:Personaliza tu avatar"
+        },
+        {
+          "t": 350750,
+          "name": "panel-close:Personaliza tu avatar"
+        },
+        {
+          "t": 351168,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 351171,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 351576,
+          "name": "panel-open:Novedades"
+        },
+        {
+          "t": 351581,
+          "name": "panel-close:Novedades"
+        },
+        {
+          "t": 352259,
+          "name": "panel-open:Ajustes"
+        },
+        {
+          "t": 352277,
+          "name": "panel-close:Ajustes"
+        },
+        {
+          "t": 352438,
+          "name": "panels-end"
+        },
+        {
+          "t": 352641,
+          "name": "mode-keyboard"
+        },
+        {
+          "t": 353288,
+          "name": "walk-forward"
+        },
+        {
+          "t": 357301,
+          "name": "walk-strafe"
+        },
+        {
+          "t": 360625,
+          "name": "zoom-out"
+        },
+        {
+          "t": 361198,
+          "name": "zoom-in"
+        },
+        {
+          "t": 361770,
+          "name": "mode-click"
+        },
+        {
+          "t": 362403,
+          "name": "click-move"
+        },
+        {
+          "t": 363809,
+          "name": "click-run"
+        },
+        {
+          "t": 365481,
+          "name": "chat"
+        },
+        {
+          "t": 365995,
+          "name": "panels-start"
+        },
+        {
+          "t": 366243,
+          "name": "panel-open:Misiones del día"
+        },
+        {
+          "t": 366250,
+          "name": "panel-close:Misiones del día"
+        },
+        {
+          "t": 366706,
+          "name": "panel-open:Amigos"
+        },
+        {
+          "t": 366710,
+          "name": "panel-close:Amigos"
+        },
+        {
+          "t": 367112,
+          "name": "panel-open:Tienda"
+        },
+        {
+          "t": 367116,
+          "name": "panel-close:Tienda"
+        },
+        {
+          "t": 367521,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 367525,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 367967,
+          "name": "panel-open:Tu casa"
+        },
+        {
+          "t": 367969,
+          "name": "panel-close:Tu casa"
+        },
+        {
+          "t": 368380,
+          "name": "panel-open:Personaliza tu avatar"
+        },
+        {
+          "t": 368383,
+          "name": "panel-close:Personaliza tu avatar"
+        },
+        {
+          "t": 368795,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 368798,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 369195,
+          "name": "panel-open:Novedades"
+        },
+        {
+          "t": 369198,
+          "name": "panel-close:Novedades"
+        },
+        {
+          "t": 369823,
+          "name": "panel-open:Ajustes"
+        },
+        {
+          "t": 369826,
+          "name": "panel-close:Ajustes"
+        },
+        {
+          "t": 369988,
+          "name": "panels-end"
+        },
+        {
+          "t": 370206,
+          "name": "mode-keyboard"
+        },
+        {
+          "t": 370844,
+          "name": "walk-forward"
+        },
+        {
+          "t": 374848,
+          "name": "walk-strafe"
+        },
+        {
+          "t": 378170,
+          "name": "zoom-out"
+        },
+        {
+          "t": 378750,
+          "name": "zoom-in"
+        },
+        {
+          "t": 379314,
+          "name": "mode-click"
+        },
+        {
+          "t": 379944,
+          "name": "click-move"
+        },
+        {
+          "t": 381350,
+          "name": "click-run"
+        },
+        {
+          "t": 383025,
+          "name": "chat"
+        },
+        {
+          "t": 383547,
+          "name": "panels-start"
+        },
+        {
+          "t": 383797,
+          "name": "panel-open:Misiones del día"
+        },
+        {
+          "t": 383801,
+          "name": "panel-close:Misiones del día"
+        },
+        {
+          "t": 384225,
+          "name": "panel-open:Amigos"
+        },
+        {
+          "t": 384228,
+          "name": "panel-close:Amigos"
+        },
+        {
+          "t": 384635,
+          "name": "panel-open:Tienda"
+        },
+        {
+          "t": 384638,
+          "name": "panel-close:Tienda"
+        },
+        {
+          "t": 385044,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 385048,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 385445,
+          "name": "panel-open:Tu casa"
+        },
+        {
+          "t": 385453,
+          "name": "panel-close:Tu casa"
+        },
+        {
+          "t": 385868,
+          "name": "panel-open:Personaliza tu avatar"
+        },
+        {
+          "t": 385871,
+          "name": "panel-close:Personaliza tu avatar"
+        },
+        {
+          "t": 386271,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 386276,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 386691,
+          "name": "panel-open:Novedades"
+        },
+        {
+          "t": 386694,
+          "name": "panel-close:Novedades"
+        },
+        {
+          "t": 387347,
+          "name": "panel-open:Ajustes"
+        },
+        {
+          "t": 387350,
+          "name": "panel-close:Ajustes"
+        },
+        {
+          "t": 387515,
+          "name": "panels-end"
+        },
+        {
+          "t": 387717,
+          "name": "mode-keyboard"
+        },
+        {
+          "t": 388370,
+          "name": "walk-forward"
+        },
+        {
+          "t": 392384,
+          "name": "walk-strafe"
+        },
+        {
+          "t": 395697,
+          "name": "zoom-out"
+        },
+        {
+          "t": 396270,
+          "name": "zoom-in"
+        },
+        {
+          "t": 396847,
+          "name": "mode-click"
+        },
+        {
+          "t": 397504,
+          "name": "click-move"
+        },
+        {
+          "t": 398908,
+          "name": "click-run"
+        },
+        {
+          "t": 400690,
+          "name": "chat"
+        },
+        {
+          "t": 401198,
+          "name": "panels-start"
+        },
+        {
+          "t": 401439,
+          "name": "panel-open:Misiones del día"
+        },
+        {
+          "t": 401444,
+          "name": "panel-close:Misiones del día"
+        },
+        {
+          "t": 401928,
+          "name": "panel-open:Amigos"
+        },
+        {
+          "t": 401930,
+          "name": "panel-close:Amigos"
+        },
+        {
+          "t": 402327,
+          "name": "panel-open:Tienda"
+        },
+        {
+          "t": 402330,
+          "name": "panel-close:Tienda"
+        },
+        {
+          "t": 402736,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 402739,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 403136,
+          "name": "panel-open:Tu casa"
+        },
+        {
+          "t": 403138,
+          "name": "panel-close:Tu casa"
+        },
+        {
+          "t": 403551,
+          "name": "panel-open:Personaliza tu avatar"
+        },
+        {
+          "t": 403554,
+          "name": "panel-close:Personaliza tu avatar"
+        },
+        {
+          "t": 403956,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 403959,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 404374,
+          "name": "panel-open:Novedades"
+        },
+        {
+          "t": 404377,
+          "name": "panel-close:Novedades"
+        },
+        {
+          "t": 405008,
+          "name": "panel-open:Ajustes"
+        },
+        {
+          "t": 405011,
+          "name": "panel-close:Ajustes"
+        },
+        {
+          "t": 405176,
+          "name": "panels-end"
+        },
+        {
+          "t": 405379,
+          "name": "mode-keyboard"
+        },
+        {
+          "t": 406031,
+          "name": "walk-forward"
+        },
+        {
+          "t": 410046,
+          "name": "walk-strafe"
+        },
+        {
+          "t": 413367,
+          "name": "zoom-out"
+        },
+        {
+          "t": 413938,
+          "name": "zoom-in"
+        },
+        {
+          "t": 414488,
+          "name": "mode-click"
+        },
+        {
+          "t": 415132,
+          "name": "click-move"
+        },
+        {
+          "t": 416540,
+          "name": "click-run"
+        },
+        {
+          "t": 418296,
+          "name": "chat"
+        },
+        {
+          "t": 418805,
+          "name": "panels-start"
+        },
+        {
+          "t": 419084,
+          "name": "panel-open:Misiones del día"
+        },
+        {
+          "t": 419093,
+          "name": "panel-close:Misiones del día"
+        },
+        {
+          "t": 419513,
+          "name": "panel-open:Amigos"
+        },
+        {
+          "t": 419517,
+          "name": "panel-close:Amigos"
+        },
+        {
+          "t": 419924,
+          "name": "panel-open:Tienda"
+        },
+        {
+          "t": 419926,
+          "name": "panel-close:Tienda"
+        },
+        {
+          "t": 420326,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 420330,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 420744,
+          "name": "panel-open:Tu casa"
+        },
+        {
+          "t": 420748,
+          "name": "panel-close:Tu casa"
+        },
+        {
+          "t": 421165,
+          "name": "panel-open:Personaliza tu avatar"
+        },
+        {
+          "t": 421168,
+          "name": "panel-close:Personaliza tu avatar"
+        },
+        {
+          "t": 421578,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 421581,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 421985,
+          "name": "panel-open:Novedades"
+        },
+        {
+          "t": 421988,
+          "name": "panel-close:Novedades"
+        },
+        {
+          "t": 422624,
+          "name": "panel-open:Ajustes"
+        },
+        {
+          "t": 422630,
+          "name": "panel-close:Ajustes"
+        },
+        {
+          "t": 422805,
+          "name": "panels-end"
+        },
+        {
+          "t": 423007,
+          "name": "mode-keyboard"
+        },
+        {
+          "t": 423667,
+          "name": "walk-forward"
+        },
+        {
+          "t": 427678,
+          "name": "walk-strafe"
+        },
+        {
+          "t": 431000,
+          "name": "zoom-out"
+        },
+        {
+          "t": 431564,
+          "name": "zoom-in"
+        },
+        {
+          "t": 432147,
+          "name": "mode-click"
+        },
+        {
+          "t": 432792,
+          "name": "click-move"
+        },
+        {
+          "t": 434199,
+          "name": "click-run"
+        },
+        {
+          "t": 435872,
+          "name": "chat"
+        },
+        {
+          "t": 436382,
+          "name": "panels-start"
+        },
+        {
+          "t": 436708,
+          "name": "panel-open:Misiones del día"
+        },
+        {
+          "t": 436710,
+          "name": "panel-close:Misiones del día"
+        },
+        {
+          "t": 437114,
+          "name": "panel-open:Amigos"
+        },
+        {
+          "t": 437116,
+          "name": "panel-close:Amigos"
+        },
+        {
+          "t": 437515,
+          "name": "panel-open:Tienda"
+        },
+        {
+          "t": 437525,
+          "name": "panel-close:Tienda"
+        },
+        {
+          "t": 437926,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 437929,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 438343,
+          "name": "panel-open:Tu casa"
+        },
+        {
+          "t": 438347,
+          "name": "panel-close:Tu casa"
+        },
+        {
+          "t": 438755,
+          "name": "panel-open:Personaliza tu avatar"
+        },
+        {
+          "t": 438758,
+          "name": "panel-close:Personaliza tu avatar"
+        },
+        {
+          "t": 439164,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 439167,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 439568,
+          "name": "panel-open:Novedades"
+        },
+        {
+          "t": 439571,
+          "name": "panel-close:Novedades"
+        },
+        {
+          "t": 440290,
+          "name": "panel-open:Ajustes"
+        },
+        {
+          "t": 440293,
+          "name": "panel-close:Ajustes"
+        },
+        {
+          "t": 440455,
+          "name": "panels-end"
+        },
+        {
+          "t": 440658,
+          "name": "mode-keyboard"
+        },
+        {
+          "t": 441307,
+          "name": "walk-forward"
+        },
+        {
+          "t": 445322,
+          "name": "walk-strafe"
+        },
+        {
+          "t": 448663,
+          "name": "zoom-out"
+        },
+        {
+          "t": 449228,
+          "name": "zoom-in"
+        },
+        {
+          "t": 449816,
+          "name": "mode-click"
+        },
+        {
+          "t": 450524,
+          "name": "click-move"
+        },
+        {
+          "t": 451928,
+          "name": "click-run"
+        },
+        {
+          "t": 453592,
+          "name": "chat"
+        },
+        {
+          "t": 454135,
+          "name": "panels-start"
+        },
+        {
+          "t": 454386,
+          "name": "panel-open:Misiones del día"
+        },
+        {
+          "t": 454389,
+          "name": "panel-close:Misiones del día"
+        },
+        {
+          "t": 454801,
+          "name": "panel-open:Amigos"
+        },
+        {
+          "t": 454805,
+          "name": "panel-close:Amigos"
+        },
+        {
+          "t": 455206,
+          "name": "panel-open:Tienda"
+        },
+        {
+          "t": 455210,
+          "name": "panel-close:Tienda"
+        },
+        {
+          "t": 455614,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 455617,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 456044,
+          "name": "panel-open:Tu casa"
+        },
+        {
+          "t": 456050,
+          "name": "panel-close:Tu casa"
+        },
+        {
+          "t": 456470,
+          "name": "panel-open:Personaliza tu avatar"
+        },
+        {
+          "t": 456473,
+          "name": "panel-close:Personaliza tu avatar"
+        },
+        {
+          "t": 456889,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 456893,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 457296,
+          "name": "panel-open:Novedades"
+        },
+        {
+          "t": 457298,
+          "name": "panel-close:Novedades"
+        },
+        {
+          "t": 457937,
+          "name": "panel-open:Ajustes"
+        },
+        {
+          "t": 457951,
+          "name": "panel-close:Ajustes"
+        },
+        {
+          "t": 458113,
+          "name": "panels-end"
+        },
+        {
+          "t": 458315,
+          "name": "mode-keyboard"
+        },
+        {
+          "t": 458959,
+          "name": "walk-forward"
+        },
+        {
+          "t": 462966,
+          "name": "walk-strafe"
+        },
+        {
+          "t": 466283,
+          "name": "zoom-out"
+        },
+        {
+          "t": 466855,
+          "name": "zoom-in"
+        },
+        {
+          "t": 467424,
+          "name": "mode-click"
+        },
+        {
+          "t": 468067,
+          "name": "click-move"
+        },
+        {
+          "t": 469475,
+          "name": "click-run"
+        },
+        {
+          "t": 471148,
+          "name": "chat"
+        },
+        {
+          "t": 471660,
+          "name": "panels-start"
+        },
+        {
+          "t": 471916,
+          "name": "panel-open:Misiones del día"
+        },
+        {
+          "t": 471921,
+          "name": "panel-close:Misiones del día"
+        },
+        {
+          "t": 472328,
+          "name": "panel-open:Amigos"
+        },
+        {
+          "t": 472341,
+          "name": "panel-close:Amigos"
+        },
+        {
+          "t": 472737,
+          "name": "panel-open:Tienda"
+        },
+        {
+          "t": 472740,
+          "name": "panel-close:Tienda"
+        },
+        {
+          "t": 473148,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 473163,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 473575,
+          "name": "panel-open:Tu casa"
+        },
+        {
+          "t": 473581,
+          "name": "panel-close:Tu casa"
+        },
+        {
+          "t": 473996,
+          "name": "panel-open:Personaliza tu avatar"
+        },
+        {
+          "t": 474002,
+          "name": "panel-close:Personaliza tu avatar"
+        },
+        {
+          "t": 474411,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 474414,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 474816,
+          "name": "panel-open:Novedades"
+        },
+        {
+          "t": 474819,
+          "name": "panel-close:Novedades"
+        },
+        {
+          "t": 475458,
+          "name": "panel-open:Ajustes"
+        },
+        {
+          "t": 475460,
+          "name": "panel-close:Ajustes"
+        },
+        {
+          "t": 475623,
+          "name": "panels-end"
+        },
+        {
+          "t": 475839,
+          "name": "mode-keyboard"
+        },
+        {
+          "t": 476472,
+          "name": "walk-forward"
+        },
+        {
+          "t": 480490,
+          "name": "walk-strafe"
+        },
+        {
+          "t": 483811,
+          "name": "zoom-out"
+        },
+        {
+          "t": 484383,
+          "name": "zoom-in"
+        },
+        {
+          "t": 484943,
+          "name": "mode-click"
+        },
+        {
+          "t": 485589,
+          "name": "click-move"
+        },
+        {
+          "t": 486994,
+          "name": "click-run"
+        },
+        {
+          "t": 488704,
+          "name": "chat"
+        },
+        {
+          "t": 489212,
+          "name": "panels-start"
+        },
+        {
+          "t": 489448,
+          "name": "panel-open:Misiones del día"
+        },
+        {
+          "t": 489454,
+          "name": "panel-close:Misiones del día"
+        },
+        {
+          "t": 489921,
+          "name": "panel-open:Amigos"
+        },
+        {
+          "t": 489925,
+          "name": "panel-close:Amigos"
+        },
+        {
+          "t": 490326,
+          "name": "panel-open:Tienda"
+        },
+        {
+          "t": 490329,
+          "name": "panel-close:Tienda"
+        },
+        {
+          "t": 490732,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 490735,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 491180,
+          "name": "panel-open:Tu casa"
+        },
+        {
+          "t": 491182,
+          "name": "panel-close:Tu casa"
+        },
+        {
+          "t": 491580,
+          "name": "panel-open:Personaliza tu avatar"
+        },
+        {
+          "t": 491583,
+          "name": "panel-close:Personaliza tu avatar"
+        },
+        {
+          "t": 492003,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 492013,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 492412,
+          "name": "panel-open:Novedades"
+        },
+        {
+          "t": 492415,
+          "name": "panel-close:Novedades"
+        },
+        {
+          "t": 493044,
+          "name": "panel-open:Ajustes"
+        },
+        {
+          "t": 493048,
+          "name": "panel-close:Ajustes"
+        },
+        {
+          "t": 493210,
+          "name": "panels-end"
+        },
+        {
+          "t": 493414,
+          "name": "mode-keyboard"
+        },
+        {
+          "t": 494052,
+          "name": "walk-forward"
+        },
+        {
+          "t": 498063,
+          "name": "walk-strafe"
+        },
+        {
+          "t": 501372,
+          "name": "zoom-out"
+        },
+        {
+          "t": 501945,
+          "name": "zoom-in"
+        },
+        {
+          "t": 502488,
+          "name": "mode-click"
+        },
+        {
+          "t": 503133,
+          "name": "click-move"
+        },
+        {
+          "t": 504553,
+          "name": "click-run"
+        },
+        {
+          "t": 506288,
+          "name": "chat"
+        },
+        {
+          "t": 506812,
+          "name": "panels-start"
+        },
+        {
+          "t": 507056,
+          "name": "panel-open:Misiones del día"
+        },
+        {
+          "t": 507115,
+          "name": "panel-close:Misiones del día"
+        },
+        {
+          "t": 507525,
+          "name": "panel-open:Amigos"
+        },
+        {
+          "t": 507528,
+          "name": "panel-close:Amigos"
+        },
+        {
+          "t": 507929,
+          "name": "panel-open:Tienda"
+        },
+        {
+          "t": 507934,
+          "name": "panel-close:Tienda"
+        },
+        {
+          "t": 508338,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 508349,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 508747,
+          "name": "panel-open:Tu casa"
+        },
+        {
+          "t": 508751,
+          "name": "panel-close:Tu casa"
+        },
+        {
+          "t": 509163,
+          "name": "panel-open:Personaliza tu avatar"
+        },
+        {
+          "t": 509167,
+          "name": "panel-close:Personaliza tu avatar"
+        },
+        {
+          "t": 509570,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 509572,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 509968,
+          "name": "panel-open:Novedades"
+        },
+        {
+          "t": 509971,
+          "name": "panel-close:Novedades"
+        },
+        {
+          "t": 510609,
+          "name": "panel-open:Ajustes"
+        },
+        {
+          "t": 510630,
+          "name": "panel-close:Ajustes"
+        },
+        {
+          "t": 510827,
+          "name": "panels-end"
+        },
+        {
+          "t": 511030,
+          "name": "mode-keyboard"
+        },
+        {
+          "t": 511661,
+          "name": "walk-forward"
+        },
+        {
+          "t": 515665,
+          "name": "walk-strafe"
+        },
+        {
+          "t": 518983,
+          "name": "zoom-out"
+        },
+        {
+          "t": 519552,
+          "name": "zoom-in"
+        },
+        {
+          "t": 520179,
+          "name": "mode-click"
+        },
+        {
+          "t": 520812,
+          "name": "click-move"
+        },
+        {
+          "t": 522303,
+          "name": "click-run"
+        },
+        {
+          "t": 523964,
+          "name": "chat"
+        },
+        {
+          "t": 524475,
+          "name": "panels-start"
+        },
+        {
+          "t": 524718,
+          "name": "panel-open:Misiones del día"
+        },
+        {
+          "t": 524721,
+          "name": "panel-close:Misiones del día"
+        },
+        {
+          "t": 525131,
+          "name": "panel-open:Amigos"
+        },
+        {
+          "t": 525134,
+          "name": "panel-close:Amigos"
+        },
+        {
+          "t": 525535,
+          "name": "panel-open:Tienda"
+        },
+        {
+          "t": 525538,
+          "name": "panel-close:Tienda"
+        },
+        {
+          "t": 525955,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 525960,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 526355,
+          "name": "panel-open:Tu casa"
+        },
+        {
+          "t": 526358,
+          "name": "panel-close:Tu casa"
+        },
+        {
+          "t": 526765,
+          "name": "panel-open:Personaliza tu avatar"
+        },
+        {
+          "t": 526768,
+          "name": "panel-close:Personaliza tu avatar"
+        },
+        {
+          "t": 527178,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 527186,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 527590,
+          "name": "panel-open:Novedades"
+        },
+        {
+          "t": 527592,
+          "name": "panel-close:Novedades"
+        },
+        {
+          "t": 528228,
+          "name": "panel-open:Ajustes"
+        },
+        {
+          "t": 528244,
+          "name": "panel-close:Ajustes"
+        },
+        {
+          "t": 528449,
+          "name": "panels-end"
+        },
+        {
+          "t": 528652,
+          "name": "mode-keyboard"
+        },
+        {
+          "t": 529298,
+          "name": "walk-forward"
+        },
+        {
+          "t": 533308,
+          "name": "walk-strafe"
+        },
+        {
+          "t": 536638,
+          "name": "zoom-out"
+        },
+        {
+          "t": 537212,
+          "name": "zoom-in"
+        },
+        {
+          "t": 537772,
+          "name": "mode-click"
+        },
+        {
+          "t": 538417,
+          "name": "click-move"
+        },
+        {
+          "t": 539820,
+          "name": "click-run"
+        },
+        {
+          "t": 541491,
+          "name": "chat"
+        },
+        {
+          "t": 542003,
+          "name": "panels-start"
+        },
+        {
+          "t": 542251,
+          "name": "panel-open:Misiones del día"
+        },
+        {
+          "t": 542253,
+          "name": "panel-close:Misiones del día"
+        },
+        {
+          "t": 542663,
+          "name": "panel-open:Amigos"
+        },
+        {
+          "t": 542666,
+          "name": "panel-close:Amigos"
+        },
+        {
+          "t": 543070,
+          "name": "panel-open:Tienda"
+        },
+        {
+          "t": 543073,
+          "name": "panel-close:Tienda"
+        },
+        {
+          "t": 543479,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 543483,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 543883,
+          "name": "panel-open:Tu casa"
+        },
+        {
+          "t": 543888,
+          "name": "panel-close:Tu casa"
+        },
+        {
+          "t": 544299,
+          "name": "panel-open:Personaliza tu avatar"
+        },
+        {
+          "t": 544305,
+          "name": "panel-close:Personaliza tu avatar"
+        },
+        {
+          "t": 544704,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 544710,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 545110,
+          "name": "panel-open:Novedades"
+        },
+        {
+          "t": 545112,
+          "name": "panel-close:Novedades"
+        },
+        {
+          "t": 545753,
+          "name": "panel-open:Ajustes"
+        },
+        {
+          "t": 545756,
+          "name": "panel-close:Ajustes"
+        },
+        {
+          "t": 545923,
+          "name": "panels-end"
+        },
+        {
+          "t": 546126,
+          "name": "mode-keyboard"
+        },
+        {
+          "t": 546766,
+          "name": "walk-forward"
+        },
+        {
+          "t": 550848,
+          "name": "walk-strafe"
+        },
+        {
+          "t": 554270,
+          "name": "zoom-out"
+        },
+        {
+          "t": 554840,
+          "name": "zoom-in"
+        },
+        {
+          "t": 555410,
+          "name": "mode-click"
+        },
+        {
+          "t": 556060,
+          "name": "click-move"
+        },
+        {
+          "t": 557465,
+          "name": "click-run"
+        },
+        {
+          "t": 559130,
+          "name": "chat"
+        },
+        {
+          "t": 559645,
+          "name": "panels-start"
+        },
+        {
+          "t": 559892,
+          "name": "panel-open:Misiones del día"
+        },
+        {
+          "t": 559895,
+          "name": "panel-close:Misiones del día"
+        },
+        {
+          "t": 560303,
+          "name": "panel-open:Amigos"
+        },
+        {
+          "t": 560306,
+          "name": "panel-close:Amigos"
+        },
+        {
+          "t": 560704,
+          "name": "panel-open:Tienda"
+        },
+        {
+          "t": 560708,
+          "name": "panel-close:Tienda"
+        },
+        {
+          "t": 561112,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 561115,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 561523,
+          "name": "panel-open:Tu casa"
+        },
+        {
+          "t": 561526,
+          "name": "panel-close:Tu casa"
+        },
+        {
+          "t": 561981,
+          "name": "panel-open:Personaliza tu avatar"
+        },
+        {
+          "t": 561984,
+          "name": "panel-close:Personaliza tu avatar"
+        },
+        {
+          "t": 562386,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 562403,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 562805,
+          "name": "panel-open:Novedades"
+        },
+        {
+          "t": 562808,
+          "name": "panel-close:Novedades"
+        },
+        {
+          "t": 563503,
+          "name": "panel-open:Ajustes"
+        },
+        {
+          "t": 563506,
+          "name": "panel-close:Ajustes"
+        },
+        {
+          "t": 563668,
+          "name": "panels-end"
+        },
+        {
+          "t": 563871,
+          "name": "mode-keyboard"
+        },
+        {
+          "t": 564518,
+          "name": "walk-forward"
+        },
+        {
+          "t": 568521,
+          "name": "walk-strafe"
+        },
+        {
+          "t": 571830,
+          "name": "zoom-out"
+        },
+        {
+          "t": 572438,
+          "name": "zoom-in"
+        },
+        {
+          "t": 573005,
+          "name": "mode-click"
+        },
+        {
+          "t": 573664,
+          "name": "click-move"
+        },
+        {
+          "t": 575076,
+          "name": "click-run"
+        },
+        {
+          "t": 576768,
+          "name": "chat"
+        },
+        {
+          "t": 577288,
+          "name": "panels-start"
+        },
+        {
+          "t": 577534,
+          "name": "panel-open:Misiones del día"
+        },
+        {
+          "t": 577539,
+          "name": "panel-close:Misiones del día"
+        },
+        {
+          "t": 577945,
+          "name": "panel-open:Amigos"
+        },
+        {
+          "t": 577958,
+          "name": "panel-close:Amigos"
+        },
+        {
+          "t": 578352,
+          "name": "panel-open:Tienda"
+        },
+        {
+          "t": 578357,
+          "name": "panel-close:Tienda"
+        },
+        {
+          "t": 578776,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 578793,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 579197,
+          "name": "panel-open:Tu casa"
+        },
+        {
+          "t": 579199,
+          "name": "panel-close:Tu casa"
+        },
+        {
+          "t": 579601,
+          "name": "panel-open:Personaliza tu avatar"
+        },
+        {
+          "t": 579608,
+          "name": "panel-close:Personaliza tu avatar"
+        },
+        {
+          "t": 580010,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 580026,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 580465,
+          "name": "panel-open:Novedades"
+        },
+        {
+          "t": 580467,
+          "name": "panel-close:Novedades"
+        },
+        {
+          "t": 581106,
+          "name": "panel-open:Ajustes"
+        },
+        {
+          "t": 581109,
+          "name": "panel-close:Ajustes"
+        },
+        {
+          "t": 581271,
+          "name": "panels-end"
+        },
+        {
+          "t": 581475,
+          "name": "mode-keyboard"
+        },
+        {
+          "t": 582121,
+          "name": "walk-forward"
+        },
+        {
+          "t": 586125,
+          "name": "walk-strafe"
+        },
+        {
+          "t": 589433,
+          "name": "zoom-out"
+        },
+        {
+          "t": 590015,
+          "name": "zoom-in"
+        },
+        {
+          "t": 590597,
+          "name": "mode-click"
+        },
+        {
+          "t": 591225,
+          "name": "click-move"
+        },
+        {
+          "t": 592633,
+          "name": "click-run"
+        },
+        {
+          "t": 594307,
+          "name": "chat"
+        },
+        {
+          "t": 594821,
+          "name": "panels-start"
+        },
+        {
+          "t": 595070,
+          "name": "panel-open:Misiones del día"
+        },
+        {
+          "t": 595086,
+          "name": "panel-close:Misiones del día"
+        },
+        {
+          "t": 595496,
+          "name": "panel-open:Amigos"
+        },
+        {
+          "t": 595499,
+          "name": "panel-close:Amigos"
+        },
+        {
+          "t": 595902,
+          "name": "panel-open:Tienda"
+        },
+        {
+          "t": 595906,
+          "name": "panel-close:Tienda"
+        },
+        {
+          "t": 596304,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 596319,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 596718,
+          "name": "panel-open:Tu casa"
+        },
+        {
+          "t": 596723,
+          "name": "panel-close:Tu casa"
+        },
+        {
+          "t": 597123,
+          "name": "panel-open:Personaliza tu avatar"
+        },
+        {
+          "t": 597126,
+          "name": "panel-close:Personaliza tu avatar"
+        },
+        {
+          "t": 597536,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 597539,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 597943,
+          "name": "panel-open:Novedades"
+        },
+        {
+          "t": 597946,
+          "name": "panel-close:Novedades"
+        },
+        {
+          "t": 598570,
+          "name": "panel-open:Ajustes"
+        },
+        {
+          "t": 598574,
+          "name": "panel-close:Ajustes"
+        },
+        {
+          "t": 598737,
+          "name": "panels-end"
+        },
+        {
+          "t": 598939,
+          "name": "mode-keyboard"
+        },
+        {
+          "t": 599586,
+          "name": "walk-forward"
+        },
+        {
+          "t": 603599,
+          "name": "walk-strafe"
+        },
+        {
+          "t": 606912,
+          "name": "zoom-out"
+        },
+        {
+          "t": 607487,
+          "name": "zoom-in"
+        },
+        {
+          "t": 608071,
+          "name": "mode-click"
+        },
+        {
+          "t": 608712,
+          "name": "click-move"
+        },
+        {
+          "t": 610125,
+          "name": "click-run"
+        },
+        {
+          "t": 611854,
+          "name": "chat"
+        },
+        {
+          "t": 612364,
+          "name": "panels-start"
+        },
+        {
+          "t": 612616,
+          "name": "panel-open:Misiones del día"
+        },
+        {
+          "t": 612620,
+          "name": "panel-close:Misiones del día"
+        },
+        {
+          "t": 613106,
+          "name": "panel-open:Amigos"
+        },
+        {
+          "t": 613109,
+          "name": "panel-close:Amigos"
+        },
+        {
+          "t": 613515,
+          "name": "panel-open:Tienda"
+        },
+        {
+          "t": 613529,
+          "name": "panel-close:Tienda"
+        },
+        {
+          "t": 613937,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 613941,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 614371,
+          "name": "panel-open:Tu casa"
+        },
+        {
+          "t": 614376,
+          "name": "panel-close:Tu casa"
+        },
+        {
+          "t": 614792,
+          "name": "panel-open:Personaliza tu avatar"
+        },
+        {
+          "t": 614795,
+          "name": "panel-close:Personaliza tu avatar"
+        },
+        {
+          "t": 615192,
+          "name": "panel-open:Barrio"
+        },
+        {
+          "t": 615195,
+          "name": "panel-close:Barrio"
+        },
+        {
+          "t": 615612,
+          "name": "panel-open:Novedades"
+        },
+        {
+          "t": 615615,
+          "name": "panel-close:Novedades"
+        },
+        {
+          "t": 616250,
+          "name": "panel-open:Ajustes"
+        },
+        {
+          "t": 616254,
+          "name": "panel-close:Ajustes"
+        },
+        {
+          "t": 616417,
+          "name": "panels-end"
+        }
+      ],
+      "graphics": "medium",
+      "graphicsAdapter": "integrated",
+      "anomalies": [],
+      "allBlackSamples": 0,
+      "confirmedBlackSamples": 0,
+      "meanLuma": 157.99,
+      "events": [],
+      "pageErrors": [],
+      "canvasIdBefore": "check-canvas-1",
+      "canvasIdAfter": "check-canvas-1",
+      "canvasRemounts": 0,
+      "sampleWindow": 616533
+    },
+    "tierMatrix": {
+      "tiers": {
+        "low": {
+          "tier": "low",
+          "checks": [
+            {
+              "id": "cold-start-non-black",
+              "ok": true,
+              "detail": "198.94,127.49,110.46,110.53"
+            },
+            {
+              "id": "canvas-present",
+              "ok": true,
+              "detail": 1440
+            },
+            {
+              "id": "tier-restored-from-prefs",
+              "ok": true,
+              "detail": "low / adapter=integrated"
+            },
+            {
+              "id": "single-render-path-samples",
+              "ok": true,
+              "detail": "1185,1185,1181,1181,1178,1178,1174,1174"
+            },
+            {
+              "id": "visual-non-black",
+              "ok": true,
+              "detail": 110.69
+            },
+            {
+              "id": "context-loss-available",
+              "ok": true,
+              "detail": "ok"
+            },
+            {
+              "id": "loss-hidden",
+              "ok": true,
+              "detail": "hidden"
+            },
+            {
+              "id": "loss-non-black",
+              "ok": true,
+              "detail": 198.64
+            },
+            {
+              "id": "loss-sky-fallback",
+              "ok": true,
+              "detail": 0.8022
+            },
+            {
+              "id": "loss-hud-live",
+              "ok": true,
+              "detail": "hud present"
+            },
+            {
+              "id": "context-restore-available",
+              "ok": true,
+              "detail": "ok"
+            },
+            {
+              "id": "restoration-complete",
+              "ok": true,
+              "detail": "context live"
+            },
+            {
+              "id": "restoration-revealed",
+              "ok": true,
+              "detail": "visible"
+            },
+            {
+              "id": "canvas-identity-preserved",
+              "ok": true,
+              "detail": "check-canvas-1 -> check-canvas-1"
+            },
+            {
+              "id": "restoration-tier-preserved",
+              "ok": true,
+              "detail": "low"
+            },
+            {
+              "id": "restoration-non-black",
+              "ok": true,
+              "detail": 110.71
+            },
+            {
+              "id": "restoration-hud-live",
+              "ok": true,
+              "detail": "hud present"
+            },
+            {
+              "id": "composer-cycle-0",
+              "ok": true,
+              "detail": "low->low; calls=1171,1184,1184,1184,1172,1172,1172,1172"
+            },
+            {
+              "id": "resize-keeps-canvas",
+              "ok": true,
+              "detail": "check-canvas-1 -> check-canvas-1"
+            },
+            {
+              "id": "control-mode-isolation",
+              "ok": true,
+              "detail": "canvas identity and visibility stable"
+            },
+            {
+              "id": "panels-non-black",
+              "ok": true,
+              "detail": "9 panels"
+            }
+          ],
+          "coldFrames": [
+            {
+              "index": 0,
+              "delayMs": 0,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 198.94,
+                "blackFraction": 0,
+                "skyFraction": 0.8064,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 1,
+              "delayMs": 250,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 127.49,
+                "blackFraction": 0.0178,
+                "skyFraction": 0.0003,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 2,
+              "delayMs": 750,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 110.46,
+                "blackFraction": 0.0282,
+                "skyFraction": 0.0003,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 3,
+              "delayMs": 2000,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 110.53,
+                "blackFraction": 0.028,
+                "skyFraction": 0.0003,
+                "allBlack": false
+              }
+            }
+          ],
+          "forcedLoss": {
+            "state": {
+              "contextLost": true,
+              "visibility": "hidden",
+              "lostClass": true,
+              "canvasId": "check-canvas-1",
+              "hud": true,
+              "chat": true,
+              "snapshot": {
+                "timestamp": 1796682968762,
+                "graphics": "low",
+                "graphicsAdapter": "integrated",
+                "controlMode": "click",
+                "contextLost": true,
+                "canvasVisibility": "hidden",
+                "canvasId": "canvas-1",
+                "contextLostEvents": 1,
+                "contextRestoredEvents": 0,
+                "projectionUpdates": 0,
+                "minimapWrites": 0,
+                "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+              }
+            },
+            "metrics": {
+              "width": 1440,
+              "height": 900,
+              "meanLuma": 198.64,
+              "blackFraction": 0,
+              "skyFraction": 0.8022,
+              "allBlack": false
+            },
+            "events": [
+              {
+                "type": "lost",
+                "t": 13506,
+                "id": "check-canvas-1",
+                "defaultPrevented": false,
+                "hidden": false
+              }
+            ]
+          },
+          "restoration": {
+            "timedOut": false,
+            "contextLost": false,
+            "visibility": "visible",
+            "lostClass": false,
+            "canvasId": "check-canvas-1",
+            "hud": true,
+            "chat": true,
+            "snapshot": {
+              "timestamp": 1796682969447,
+              "graphics": "low",
+              "graphicsAdapter": "integrated",
+              "controlMode": "click",
+              "contextLost": false,
+              "canvasVisibility": "visible",
+              "canvasId": "canvas-1",
+              "contextLostEvents": 1,
+              "contextRestoredEvents": 1,
+              "projectionUpdates": 0,
+              "minimapWrites": 0,
+              "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+            },
+            "metrics": {
+              "width": 1440,
+              "height": 900,
+              "meanLuma": 110.71,
+              "blackFraction": 0.0263,
+              "skyFraction": 0.0004,
+              "allBlack": false
+            },
+            "events": [
+              {
+                "type": "restored",
+                "t": 13876,
+                "id": "check-canvas-1",
+                "defaultPrevented": false,
+                "hidden": true
+              }
+            ]
+          },
+          "composerCycles": [
+            {
+              "cycle": 0,
+              "settled": true,
+              "tierBefore": "low",
+              "tierAfter": "low",
+              "visibility": "visible",
+              "lostClass": false,
+              "metrics": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 110.72,
+                "blackFraction": 0.0263,
+                "skyFraction": 0.0004,
+                "allBlack": false
+              },
+              "drawCallSamples": [
+                {
+                  "index": 0,
+                  "calls": 1171,
+                  "fps": 55.6
+                },
+                {
+                  "index": 1,
+                  "calls": 1184,
+                  "fps": 46.3
+                },
+                {
+                  "index": 2,
+                  "calls": 1184,
+                  "fps": 46.3
+                },
+                {
+                  "index": 3,
+                  "calls": 1184,
+                  "fps": 46.3
+                },
+                {
+                  "index": 4,
+                  "calls": 1172,
+                  "fps": 44.1
+                },
+                {
+                  "index": 5,
+                  "calls": 1172,
+                  "fps": 44.1
+                },
+                {
+                  "index": 6,
+                  "calls": 1172,
+                  "fps": 44.1
+                },
+                {
+                  "index": 7,
+                  "calls": 1172,
+                  "fps": 44.1
+                }
+              ]
+            }
+          ],
+          "assetResuspension": null,
+          "drawCalls": {
+            "fps": 59.3,
+            "calls": 1187
+          },
+          "canvas": {
+            "width": 1440,
+            "height": 900,
+            "dpr": 2,
+            "visibility": "visible",
+            "lostClass": false,
+            "canvasId": "check-canvas-1",
+            "snapshot": {
+              "timestamp": 1796682966062,
+              "graphics": "low",
+              "graphicsAdapter": "integrated",
+              "controlMode": "click",
+              "contextLost": false,
+              "canvasVisibility": "visible",
+              "canvasId": "canvas-1",
+              "contextLostEvents": 0,
+              "contextRestoredEvents": 0,
+              "projectionUpdates": 0,
+              "minimapWrites": 0,
+              "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+            }
+          },
+          "drawCallSamples": [
+            {
+              "index": 0,
+              "calls": 1185,
+              "fps": 59.5
+            },
+            {
+              "index": 1,
+              "calls": 1185,
+              "fps": 59.5
+            },
+            {
+              "index": 2,
+              "calls": 1181,
+              "fps": 59.6
+            },
+            {
+              "index": 3,
+              "calls": 1181,
+              "fps": 59.6
+            },
+            {
+              "index": 4,
+              "calls": 1178,
+              "fps": 59.7
+            },
+            {
+              "index": 5,
+              "calls": 1178,
+              "fps": 59.7
+            },
+            {
+              "index": 6,
+              "calls": 1174,
+              "fps": 59.8
+            },
+            {
+              "index": 7,
+              "calls": 1174,
+              "fps": 59.8
+            }
+          ],
+          "resize": {
+            "canvasIdBefore": "check-canvas-1",
+            "canvasIdAfter": "check-canvas-1",
+            "visibility": "visible",
+            "metrics": {
+              "width": 1280,
+              "height": 800,
+              "meanLuma": 108.58,
+              "blackFraction": 0.0274,
+              "skyFraction": 0.0005,
+              "allBlack": false
+            }
+          },
+          "interactionIsolation": {
+            "setKeyboard": true,
+            "setClick": true,
+            "canvasId": {
+              "before": "check-canvas-1",
+              "keyboard": "check-canvas-1",
+              "click": "check-canvas-1"
+            },
+            "wrapperClass": {
+              "before": "scene-canvas scene-canvas--click",
+              "keyboard": "scene-canvas",
+              "click": "scene-canvas scene-canvas--click"
+            },
+            "canvasVisibility": {
+              "before": "visible",
+              "keyboard": "visible",
+              "click": "visible"
+            },
+            "sceneLayerBackground": {
+              "before": "rgba(0, 0, 0, 0)",
+              "keyboard": "rgba(0, 0, 0, 0)",
+              "click": "rgba(0, 0, 0, 0)"
+            },
+            "panels": [
+              "Misiones del día",
+              "Amigos",
+              "Tienda",
+              "Barrio",
+              "Tu casa",
+              "Personaliza tu avatar",
+              "Barrio",
+              "Novedades",
+              "Ajustes"
+            ],
+            "afterPanelsVisibility": "visible",
+            "metrics": {
+              "width": 1440,
+              "height": 900,
+              "meanLuma": 113.72,
+              "blackFraction": 0.0218,
+              "skyFraction": 0.0004,
+              "allBlack": false
+            }
+          },
+          "pageErrors": []
+        },
+        "medium": {
+          "tier": "medium",
+          "checks": [
+            {
+              "id": "cold-start-non-black",
+              "ok": true,
+              "detail": "145.17,145.16,145.18,145.13"
+            },
+            {
+              "id": "canvas-present",
+              "ok": true,
+              "detail": 1800
+            },
+            {
+              "id": "tier-restored-from-prefs",
+              "ok": true,
+              "detail": "medium / adapter=integrated"
+            },
+            {
+              "id": "single-render-path-samples",
+              "ok": true,
+              "detail": "1999,1990,1990,1989,1989,1989,1989,1989"
+            },
+            {
+              "id": "visual-non-black",
+              "ok": true,
+              "detail": 145.31
+            },
+            {
+              "id": "context-loss-available",
+              "ok": true,
+              "detail": "ok"
+            },
+            {
+              "id": "loss-hidden",
+              "ok": true,
+              "detail": "hidden"
+            },
+            {
+              "id": "loss-non-black",
+              "ok": true,
+              "detail": 198.64
+            },
+            {
+              "id": "loss-sky-fallback",
+              "ok": true,
+              "detail": 0.8014
+            },
+            {
+              "id": "loss-hud-live",
+              "ok": true,
+              "detail": "hud present"
+            },
+            {
+              "id": "context-restore-available",
+              "ok": true,
+              "detail": "ok"
+            },
+            {
+              "id": "restoration-complete",
+              "ok": true,
+              "detail": "context live"
+            },
+            {
+              "id": "restoration-revealed",
+              "ok": true,
+              "detail": "visible"
+            },
+            {
+              "id": "canvas-identity-preserved",
+              "ok": true,
+              "detail": "check-canvas-1 -> check-canvas-1"
+            },
+            {
+              "id": "restoration-tier-preserved",
+              "ok": true,
+              "detail": "medium"
+            },
+            {
+              "id": "restoration-non-black",
+              "ok": true,
+              "detail": 145.32
+            },
+            {
+              "id": "restoration-hud-live",
+              "ok": true,
+              "detail": "hud present"
+            },
+            {
+              "id": "composer-cycle-0",
+              "ok": true,
+              "detail": "medium->medium; calls=1987,1987,1987,1945,1945,1945,1987,1987"
+            },
+            {
+              "id": "composer-cycle-1",
+              "ok": true,
+              "detail": "medium->medium; calls=1987,1987,1172,1172,1987,1987,1987,1987"
+            },
+            {
+              "id": "asset-resuspension-settled",
+              "ok": true,
+              "detail": "medium->medium"
+            },
+            {
+              "id": "asset-resuspension-no-whole-scene-blank",
+              "ok": true,
+              "detail": "fallback=126.58 recovered=145.46"
+            }
+          ],
+          "coldFrames": [
+            {
+              "index": 0,
+              "delayMs": 0,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 145.17,
+                "blackFraction": 0.007,
+                "skyFraction": 0.0116,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 1,
+              "delayMs": 250,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 145.16,
+                "blackFraction": 0.007,
+                "skyFraction": 0.0117,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 2,
+              "delayMs": 750,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 145.18,
+                "blackFraction": 0.0071,
+                "skyFraction": 0.012,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 3,
+              "delayMs": 2000,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 145.13,
+                "blackFraction": 0.0071,
+                "skyFraction": 0.0112,
+                "allBlack": false
+              }
+            }
+          ],
+          "forcedLoss": {
+            "state": {
+              "contextLost": true,
+              "visibility": "hidden",
+              "lostClass": true,
+              "canvasId": "check-canvas-1",
+              "hud": true,
+              "chat": true,
+              "snapshot": {
+                "timestamp": 1796682996083,
+                "graphics": "medium",
+                "graphicsAdapter": "integrated",
+                "controlMode": "click",
+                "contextLost": true,
+                "canvasVisibility": "hidden",
+                "canvasId": "canvas-1",
+                "contextLostEvents": 1,
+                "contextRestoredEvents": 0,
+                "projectionUpdates": 0,
+                "minimapWrites": 0,
+                "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+              }
+            },
+            "metrics": {
+              "width": 1440,
+              "height": 900,
+              "meanLuma": 198.64,
+              "blackFraction": 0,
+              "skyFraction": 0.8014,
+              "allBlack": false
+            },
+            "events": [
+              {
+                "type": "lost",
+                "t": 14522,
+                "id": "check-canvas-1",
+                "defaultPrevented": false,
+                "hidden": false
+              }
+            ]
+          },
+          "restoration": {
+            "timedOut": false,
+            "contextLost": false,
+            "visibility": "visible",
+            "lostClass": false,
+            "canvasId": "check-canvas-1",
+            "hud": true,
+            "chat": true,
+            "snapshot": {
+              "timestamp": 1796682997636,
+              "graphics": "medium",
+              "graphicsAdapter": "integrated",
+              "controlMode": "click",
+              "contextLost": false,
+              "canvasVisibility": "visible",
+              "canvasId": "canvas-1",
+              "contextLostEvents": 1,
+              "contextRestoredEvents": 1,
+              "projectionUpdates": 0,
+              "minimapWrites": 0,
+              "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+            },
+            "metrics": {
+              "width": 1440,
+              "height": 900,
+              "meanLuma": 145.32,
+              "blackFraction": 0.0054,
+              "skyFraction": 0.0113,
+              "allBlack": false
+            },
+            "events": [
+              {
+                "type": "restored",
+                "t": 14877,
+                "id": "check-canvas-1",
+                "defaultPrevented": false,
+                "hidden": true
+              }
+            ]
+          },
+          "composerCycles": [
+            {
+              "cycle": 0,
+              "settled": true,
+              "tierBefore": "medium",
+              "tierAfter": "medium",
+              "visibility": "visible",
+              "lostClass": false,
+              "metrics": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 143.17,
+                "blackFraction": 0.0057,
+                "skyFraction": 0.002,
+                "allBlack": false
+              },
+              "drawCallSamples": [
+                {
+                  "index": 0,
+                  "calls": 1987,
+                  "fps": 31.9
+                },
+                {
+                  "index": 1,
+                  "calls": 1987,
+                  "fps": 31.9
+                },
+                {
+                  "index": 2,
+                  "calls": 1987,
+                  "fps": 31.9
+                },
+                {
+                  "index": 3,
+                  "calls": 1945,
+                  "fps": 28.6
+                },
+                {
+                  "index": 4,
+                  "calls": 1945,
+                  "fps": 28.6
+                },
+                {
+                  "index": 5,
+                  "calls": 1945,
+                  "fps": 28.6
+                },
+                {
+                  "index": 6,
+                  "calls": 1987,
+                  "fps": 31.9
+                },
+                {
+                  "index": 7,
+                  "calls": 1987,
+                  "fps": 31.9
+                }
+              ]
+            },
+            {
+              "cycle": 1,
+              "settled": true,
+              "tierBefore": "medium",
+              "tierAfter": "medium",
+              "visibility": "visible",
+              "lostClass": false,
+              "metrics": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 143.19,
+                "blackFraction": 0.0057,
+                "skyFraction": 0.0021,
+                "allBlack": false
+              },
+              "drawCallSamples": [
+                {
+                  "index": 0,
+                  "calls": 1987,
+                  "fps": 33.8
+                },
+                {
+                  "index": 1,
+                  "calls": 1987,
+                  "fps": 33.8
+                },
+                {
+                  "index": 2,
+                  "calls": 1172,
+                  "fps": 29
+                },
+                {
+                  "index": 3,
+                  "calls": 1172,
+                  "fps": 29
+                },
+                {
+                  "index": 4,
+                  "calls": 1987,
+                  "fps": 31.9
+                },
+                {
+                  "index": 5,
+                  "calls": 1987,
+                  "fps": 31.9
+                },
+                {
+                  "index": 6,
+                  "calls": 1987,
+                  "fps": 31.9
+                },
+                {
+                  "index": 7,
+                  "calls": 1987,
+                  "fps": 31.9
+                }
+              ]
+            }
+          ],
+          "assetResuspension": {
+            "settled": true,
+            "fallbackMetrics": {
+              "width": 1440,
+              "height": 900,
+              "meanLuma": 126.58,
+              "blackFraction": 0.0102,
+              "skyFraction": 0.0004,
+              "allBlack": false
+            },
+            "recoveredMetrics": {
+              "width": 1440,
+              "height": 900,
+              "meanLuma": 145.46,
+              "blackFraction": 0.0038,
+              "skyFraction": 0.012,
+              "allBlack": false
+            },
+            "graphicsBefore": "medium",
+            "graphicsAfter": "medium",
+            "controlModeAfter": "click",
+            "visibility": "visible",
+            "lostClass": false,
+            "hud": true
+          },
+          "drawCalls": {
+            "fps": 40.1,
+            "calls": 1999
+          },
+          "canvas": {
+            "width": 1800,
+            "height": 1125,
+            "dpr": 2,
+            "visibility": "visible",
+            "lostClass": false,
+            "canvasId": "check-canvas-1",
+            "snapshot": {
+              "timestamp": 1796682993243,
+              "graphics": "medium",
+              "graphicsAdapter": "integrated",
+              "controlMode": "click",
+              "contextLost": false,
+              "canvasVisibility": "visible",
+              "canvasId": "canvas-1",
+              "contextLostEvents": 0,
+              "contextRestoredEvents": 0,
+              "projectionUpdates": 0,
+              "minimapWrites": 0,
+              "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+            }
+          },
+          "drawCallSamples": [
+            {
+              "index": 0,
+              "calls": 1999,
+              "fps": 40.1
+            },
+            {
+              "index": 1,
+              "calls": 1990,
+              "fps": 40
+            },
+            {
+              "index": 2,
+              "calls": 1990,
+              "fps": 40
+            },
+            {
+              "index": 3,
+              "calls": 1989,
+              "fps": 40
+            },
+            {
+              "index": 4,
+              "calls": 1989,
+              "fps": 40
+            },
+            {
+              "index": 5,
+              "calls": 1989,
+              "fps": 40.1
+            },
+            {
+              "index": 6,
+              "calls": 1989,
+              "fps": 40.1
+            },
+            {
+              "index": 7,
+              "calls": 1989,
+              "fps": 40.1
+            }
+          ],
+          "pageErrors": []
+        },
+        "high": {
+          "tier": "high",
+          "checks": [
+            {
+              "id": "cold-start-non-black",
+              "ok": true,
+              "detail": "145.38,145.42,145.29,145.42"
+            },
+            {
+              "id": "canvas-present",
+              "ok": true,
+              "detail": 2160
+            },
+            {
+              "id": "tier-restored-from-prefs",
+              "ok": true,
+              "detail": "high / adapter=integrated"
+            },
+            {
+              "id": "single-render-path-samples",
+              "ok": true,
+              "detail": "1989,1989,1989,1989,1989,1989,1985,1985"
+            },
+            {
+              "id": "visual-non-black",
+              "ok": true,
+              "detail": 145.52
+            },
+            {
+              "id": "context-loss-available",
+              "ok": true,
+              "detail": "ok"
+            },
+            {
+              "id": "loss-hidden",
+              "ok": true,
+              "detail": "hidden"
+            },
+            {
+              "id": "loss-non-black",
+              "ok": true,
+              "detail": 198.64
+            },
+            {
+              "id": "loss-sky-fallback",
+              "ok": true,
+              "detail": 0.8014
+            },
+            {
+              "id": "loss-hud-live",
+              "ok": true,
+              "detail": "hud present"
+            },
+            {
+              "id": "no-restore-sky-stable",
+              "ok": true,
+              "detail": 198.64
+            },
+            {
+              "id": "no-restore-hud-usable",
+              "ok": true,
+              "detail": "hud/chat present"
+            },
+            {
+              "id": "context-restore-available",
+              "ok": true,
+              "detail": "ok"
+            },
+            {
+              "id": "restoration-complete",
+              "ok": true,
+              "detail": "context live"
+            },
+            {
+              "id": "restoration-revealed",
+              "ok": true,
+              "detail": "visible"
+            },
+            {
+              "id": "canvas-identity-preserved",
+              "ok": true,
+              "detail": "check-canvas-1 -> check-canvas-1"
+            },
+            {
+              "id": "restoration-tier-preserved",
+              "ok": true,
+              "detail": "high"
+            },
+            {
+              "id": "restoration-non-black",
+              "ok": true,
+              "detail": 145.52
+            },
+            {
+              "id": "restoration-hud-live",
+              "ok": true,
+              "detail": "hud present"
+            },
+            {
+              "id": "composer-cycle-0",
+              "ok": true,
+              "detail": "high->high; calls=1993,1993,1993,2003,2003,2003,2005,2005"
+            },
+            {
+              "id": "composer-cycle-1",
+              "ok": true,
+              "detail": "high->high; calls=2006,2006,1979,1979,1979,1979,1979,2025"
+            }
+          ],
+          "coldFrames": [
+            {
+              "index": 0,
+              "delayMs": 0,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 145.38,
+                "blackFraction": 0.0073,
+                "skyFraction": 0.0103,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 1,
+              "delayMs": 250,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 145.42,
+                "blackFraction": 0.0074,
+                "skyFraction": 0.0107,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 2,
+              "delayMs": 750,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 145.29,
+                "blackFraction": 0.0074,
+                "skyFraction": 0.01,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 3,
+              "delayMs": 2000,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 145.42,
+                "blackFraction": 0.0074,
+                "skyFraction": 0.0102,
+                "allBlack": false
+              }
+            }
+          ],
+          "forcedLoss": {
+            "state": {
+              "contextLost": true,
+              "visibility": "hidden",
+              "lostClass": true,
+              "canvasId": "check-canvas-1",
+              "hud": true,
+              "chat": true,
+              "snapshot": {
+                "timestamp": 1796683022079,
+                "graphics": "high",
+                "graphicsAdapter": "integrated",
+                "controlMode": "click",
+                "contextLost": true,
+                "canvasVisibility": "hidden",
+                "canvasId": "canvas-1",
+                "contextLostEvents": 1,
+                "contextRestoredEvents": 0,
+                "projectionUpdates": 0,
+                "minimapWrites": 0,
+                "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+              }
+            },
+            "metrics": {
+              "width": 1440,
+              "height": 900,
+              "meanLuma": 198.64,
+              "blackFraction": 0,
+              "skyFraction": 0.8014,
+              "allBlack": false
+            },
+            "events": [
+              {
+                "type": "lost",
+                "t": 15759,
+                "id": "check-canvas-1",
+                "defaultPrevented": false,
+                "hidden": false
+              }
+            ]
+          },
+          "restoration": {
+            "timedOut": false,
+            "contextLost": false,
+            "visibility": "visible",
+            "lostClass": false,
+            "canvasId": "check-canvas-1",
+            "hud": true,
+            "chat": true,
+            "snapshot": {
+              "timestamp": 1796683025913,
+              "graphics": "high",
+              "graphicsAdapter": "integrated",
+              "controlMode": "click",
+              "contextLost": false,
+              "canvasVisibility": "visible",
+              "canvasId": "canvas-1",
+              "contextLostEvents": 1,
+              "contextRestoredEvents": 1,
+              "projectionUpdates": 0,
+              "minimapWrites": 0,
+              "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+            },
+            "metrics": {
+              "width": 1440,
+              "height": 900,
+              "meanLuma": 145.52,
+              "blackFraction": 0.0057,
+              "skyFraction": 0.01,
+              "allBlack": false
+            },
+            "events": [
+              {
+                "type": "restored",
+                "t": 18237,
+                "id": "check-canvas-1",
+                "defaultPrevented": false,
+                "hidden": true
+              }
+            ]
+          },
+          "composerCycles": [
+            {
+              "cycle": 0,
+              "settled": true,
+              "tierBefore": "high",
+              "tierAfter": "high",
+              "visibility": "visible",
+              "lostClass": false,
+              "metrics": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 145.01,
+                "blackFraction": 0.0057,
+                "skyFraction": 0.0022,
+                "allBlack": false
+              },
+              "drawCallSamples": [
+                {
+                  "index": 0,
+                  "calls": 1993,
+                  "fps": 35
+                },
+                {
+                  "index": 1,
+                  "calls": 1993,
+                  "fps": 35
+                },
+                {
+                  "index": 2,
+                  "calls": 1993,
+                  "fps": 35
+                },
+                {
+                  "index": 3,
+                  "calls": 2003,
+                  "fps": 30.2
+                },
+                {
+                  "index": 4,
+                  "calls": 2003,
+                  "fps": 30.2
+                },
+                {
+                  "index": 5,
+                  "calls": 2003,
+                  "fps": 30.2
+                },
+                {
+                  "index": 6,
+                  "calls": 2005,
+                  "fps": 28.9
+                },
+                {
+                  "index": 7,
+                  "calls": 2005,
+                  "fps": 28.9
+                }
+              ]
+            },
+            {
+              "cycle": 1,
+              "settled": true,
+              "tierBefore": "high",
+              "tierAfter": "high",
+              "visibility": "visible",
+              "lostClass": false,
+              "metrics": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 145.04,
+                "blackFraction": 0.0057,
+                "skyFraction": 0.0025,
+                "allBlack": false
+              },
+              "drawCallSamples": [
+                {
+                  "index": 0,
+                  "calls": 2006,
+                  "fps": 25.9
+                },
+                {
+                  "index": 1,
+                  "calls": 2006,
+                  "fps": 25.9
+                },
+                {
+                  "index": 2,
+                  "calls": 1979,
+                  "fps": 24.3
+                },
+                {
+                  "index": 3,
+                  "calls": 1979,
+                  "fps": 24.3
+                },
+                {
+                  "index": 4,
+                  "calls": 1979,
+                  "fps": 24.3
+                },
+                {
+                  "index": 5,
+                  "calls": 1979,
+                  "fps": 24.3
+                },
+                {
+                  "index": 6,
+                  "calls": 1979,
+                  "fps": 24.3
+                },
+                {
+                  "index": 7,
+                  "calls": 2025,
+                  "fps": 23.5
+                }
+              ]
+            }
+          ],
+          "assetResuspension": null,
+          "drawCalls": {
+            "fps": 25,
+            "calls": 1989
+          },
+          "canvas": {
+            "width": 2160,
+            "height": 1350,
+            "dpr": 2,
+            "visibility": "visible",
+            "lostClass": false,
+            "canvasId": "check-canvas-1",
+            "snapshot": {
+              "timestamp": 1796683019108,
+              "graphics": "high",
+              "graphicsAdapter": "integrated",
+              "controlMode": "click",
+              "contextLost": false,
+              "canvasVisibility": "visible",
+              "canvasId": "canvas-1",
+              "contextLostEvents": 0,
+              "contextRestoredEvents": 0,
+              "projectionUpdates": 0,
+              "minimapWrites": 0,
+              "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+            }
+          },
+          "drawCallSamples": [
+            {
+              "index": 0,
+              "calls": 1989,
+              "fps": 25
+            },
+            {
+              "index": 1,
+              "calls": 1989,
+              "fps": 25
+            },
+            {
+              "index": 2,
+              "calls": 1989,
+              "fps": 25
+            },
+            {
+              "index": 3,
+              "calls": 1989,
+              "fps": 25
+            },
+            {
+              "index": 4,
+              "calls": 1989,
+              "fps": 25.2
+            },
+            {
+              "index": 5,
+              "calls": 1989,
+              "fps": 25.2
+            },
+            {
+              "index": 6,
+              "calls": 1985,
+              "fps": 25.1
+            },
+            {
+              "index": 7,
+              "calls": 1985,
+              "fps": 25.1
+            }
+          ],
+          "noRestoreHold": {
+            "state": {
+              "hasCanvas": true,
+              "canvasWidth": 2160,
+              "canvasHeight": 1350,
+              "canvasId": "check-canvas-1",
+              "visibility": "hidden",
+              "lostClass": true,
+              "wrapperClass": "scene-canvas scene-canvas--click",
+              "sceneLayerBackground": "rgba(0, 0, 0, 0)",
+              "contextLost": true,
+              "devicePixelRatio": 2,
+              "hud": true,
+              "chat": true,
+              "panelOpen": false,
+              "actionMenu": false,
+              "debugOverlay": true,
+              "probe": true,
+              "probeMethods": true,
+              "snapshot": {
+                "timestamp": 1796683024197,
+                "graphics": "high",
+                "graphicsAdapter": "integrated",
+                "controlMode": "click",
+                "contextLost": true,
+                "canvasVisibility": "hidden",
+                "canvasId": "canvas-1",
+                "contextLostEvents": 1,
+                "contextRestoredEvents": 0,
+                "projectionUpdates": 0,
+                "minimapWrites": 0,
+                "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+              },
+              "persisted": {
+                "graphics": "high",
+                "adapter": "integrated",
+                "controlMode": "click"
+              },
+              "events": [
+                {
+                  "type": "lost",
+                  "t": 15759,
+                  "id": "check-canvas-1",
+                  "defaultPrevented": false,
+                  "hidden": false
+                }
+              ],
+              "pageErrors": [],
+              "canvasIds": [
+                {
+                  "id": "check-canvas-1",
+                  "t": 232.5
+                }
+              ]
+            },
+            "metrics": {
+              "width": 1440,
+              "height": 900,
+              "meanLuma": 198.64,
+              "blackFraction": 0,
+              "skyFraction": 0.8014,
+              "allBlack": false
+            }
+          },
+          "pageErrors": []
+        },
+        "ultra": {
+          "tier": "ultra",
+          "checks": [
+            {
+              "id": "cold-start-non-black",
+              "ok": true,
+              "detail": "144.03,143.99,144.02,143.95"
+            },
+            {
+              "id": "canvas-present",
+              "ok": true,
+              "detail": 2160
+            },
+            {
+              "id": "tier-restored-from-prefs",
+              "ok": true,
+              "detail": "ultra / adapter=integrated"
+            },
+            {
+              "id": "single-render-path-samples",
+              "ok": true,
+              "detail": "1989,1989,1989,1989,1989,1989,1989,1989"
+            },
+            {
+              "id": "visual-non-black",
+              "ok": true,
+              "detail": 144.12
+            },
+            {
+              "id": "context-loss-available",
+              "ok": true,
+              "detail": "ok"
+            },
+            {
+              "id": "loss-hidden",
+              "ok": true,
+              "detail": "hidden"
+            },
+            {
+              "id": "loss-non-black",
+              "ok": true,
+              "detail": 198.64
+            },
+            {
+              "id": "loss-sky-fallback",
+              "ok": true,
+              "detail": 0.8014
+            },
+            {
+              "id": "loss-hud-live",
+              "ok": true,
+              "detail": "hud present"
+            },
+            {
+              "id": "context-restore-available",
+              "ok": true,
+              "detail": "ok"
+            },
+            {
+              "id": "restoration-complete",
+              "ok": true,
+              "detail": "context live"
+            },
+            {
+              "id": "restoration-revealed",
+              "ok": true,
+              "detail": "visible"
+            },
+            {
+              "id": "canvas-identity-preserved",
+              "ok": true,
+              "detail": "check-canvas-1 -> check-canvas-1"
+            },
+            {
+              "id": "restoration-tier-preserved",
+              "ok": true,
+              "detail": "ultra"
+            },
+            {
+              "id": "restoration-non-black",
+              "ok": true,
+              "detail": 144.12
+            },
+            {
+              "id": "restoration-hud-live",
+              "ok": true,
+              "detail": "hud present"
+            },
+            {
+              "id": "composer-cycle-0",
+              "ok": true,
+              "detail": "ultra->ultra; calls=1987,1987,1172,1172,1172,1987,1987,1987"
+            },
+            {
+              "id": "composer-cycle-1",
+              "ok": true,
+              "detail": "ultra->ultra; calls=1987,1987,1172,1172,1988,1988,1988,1988"
+            }
+          ],
+          "coldFrames": [
+            {
+              "index": 0,
+              "delayMs": 0,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 144.03,
+                "blackFraction": 0.0075,
+                "skyFraction": 0.0095,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 1,
+              "delayMs": 250,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 143.99,
+                "blackFraction": 0.0076,
+                "skyFraction": 0.0095,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 2,
+              "delayMs": 750,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 144.02,
+                "blackFraction": 0.0076,
+                "skyFraction": 0.0097,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 3,
+              "delayMs": 2000,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 143.95,
+                "blackFraction": 0.0076,
+                "skyFraction": 0.0091,
+                "allBlack": false
+              }
+            }
+          ],
+          "forcedLoss": {
+            "state": {
+              "contextLost": true,
+              "visibility": "hidden",
+              "lostClass": true,
+              "canvasId": "check-canvas-1",
+              "hud": true,
+              "chat": true,
+              "snapshot": {
+                "timestamp": 1796683045613,
+                "graphics": "ultra",
+                "graphicsAdapter": "integrated",
+                "controlMode": "click",
+                "contextLost": true,
+                "canvasVisibility": "hidden",
+                "canvasId": "canvas-1",
+                "contextLostEvents": 1,
+                "contextRestoredEvents": 0,
+                "projectionUpdates": 0,
+                "minimapWrites": 0,
+                "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+              }
+            },
+            "metrics": {
+              "width": 1440,
+              "height": 900,
+              "meanLuma": 198.64,
+              "blackFraction": 0,
+              "skyFraction": 0.8014,
+              "allBlack": false
+            },
+            "events": [
+              {
+                "type": "lost",
+                "t": 15230,
+                "id": "check-canvas-1",
+                "defaultPrevented": false,
+                "hidden": false
+              }
+            ]
+          },
+          "restoration": {
+            "timedOut": false,
+            "contextLost": false,
+            "visibility": "visible",
+            "lostClass": false,
+            "canvasId": "check-canvas-1",
+            "hud": true,
+            "chat": true,
+            "snapshot": {
+              "timestamp": 1796683046526,
+              "graphics": "ultra",
+              "graphicsAdapter": "integrated",
+              "controlMode": "click",
+              "contextLost": false,
+              "canvasVisibility": "visible",
+              "canvasId": "canvas-1",
+              "contextLostEvents": 1,
+              "contextRestoredEvents": 1,
+              "projectionUpdates": 0,
+              "minimapWrites": 0,
+              "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+            },
+            "metrics": {
+              "width": 1440,
+              "height": 900,
+              "meanLuma": 144.12,
+              "blackFraction": 0.0059,
+              "skyFraction": 0.0091,
+              "allBlack": false
+            },
+            "events": [
+              {
+                "type": "restored",
+                "t": 15593,
+                "id": "check-canvas-1",
+                "defaultPrevented": false,
+                "hidden": true
+              }
+            ]
+          },
+          "composerCycles": [
+            {
+              "cycle": 0,
+              "settled": true,
+              "tierBefore": "ultra",
+              "tierAfter": "ultra",
+              "visibility": "visible",
+              "lostClass": false,
+              "metrics": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 144.94,
+                "blackFraction": 0.0057,
+                "skyFraction": 0.0022,
+                "allBlack": false
+              },
+              "drawCallSamples": [
+                {
+                  "index": 0,
+                  "calls": 1987,
+                  "fps": 20.6
+                },
+                {
+                  "index": 1,
+                  "calls": 1987,
+                  "fps": 20.6
+                },
+                {
+                  "index": 2,
+                  "calls": 1172,
+                  "fps": 17.8
+                },
+                {
+                  "index": 3,
+                  "calls": 1172,
+                  "fps": 17.8
+                },
+                {
+                  "index": 4,
+                  "calls": 1172,
+                  "fps": 17.8
+                },
+                {
+                  "index": 5,
+                  "calls": 1987,
+                  "fps": 19.2
+                },
+                {
+                  "index": 6,
+                  "calls": 1987,
+                  "fps": 19.2
+                },
+                {
+                  "index": 7,
+                  "calls": 1987,
+                  "fps": 19.2
+                }
+              ]
+            },
+            {
+              "cycle": 1,
+              "settled": true,
+              "tierBefore": "ultra",
+              "tierAfter": "ultra",
+              "visibility": "visible",
+              "lostClass": false,
+              "metrics": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 144.95,
+                "blackFraction": 0.0057,
+                "skyFraction": 0.0022,
+                "allBlack": false
+              },
+              "drawCallSamples": [
+                {
+                  "index": 0,
+                  "calls": 1987,
+                  "fps": 19.5
+                },
+                {
+                  "index": 1,
+                  "calls": 1987,
+                  "fps": 19.5
+                },
+                {
+                  "index": 2,
+                  "calls": 1172,
+                  "fps": 17.2
+                },
+                {
+                  "index": 3,
+                  "calls": 1172,
+                  "fps": 17.2
+                },
+                {
+                  "index": 4,
+                  "calls": 1988,
+                  "fps": 18.9
+                },
+                {
+                  "index": 5,
+                  "calls": 1988,
+                  "fps": 18.9
+                },
+                {
+                  "index": 6,
+                  "calls": 1988,
+                  "fps": 18.9
+                },
+                {
+                  "index": 7,
+                  "calls": 1988,
+                  "fps": 18.9
+                }
+              ]
+            }
+          ],
+          "assetResuspension": null,
+          "drawCalls": {
+            "fps": 20.4,
+            "calls": 1995
+          },
+          "canvas": {
+            "width": 2160,
+            "height": 1350,
+            "dpr": 2,
+            "visibility": "visible",
+            "lostClass": false,
+            "canvasId": "check-canvas-1",
+            "snapshot": {
+              "timestamp": 1796683042538,
+              "graphics": "ultra",
+              "graphicsAdapter": "integrated",
+              "controlMode": "click",
+              "contextLost": false,
+              "canvasVisibility": "visible",
+              "canvasId": "canvas-1",
+              "contextLostEvents": 0,
+              "contextRestoredEvents": 0,
+              "projectionUpdates": 0,
+              "minimapWrites": 0,
+              "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+            }
+          },
+          "drawCallSamples": [
+            {
+              "index": 0,
+              "calls": 1989,
+              "fps": 20.5
+            },
+            {
+              "index": 1,
+              "calls": 1989,
+              "fps": 20.5
+            },
+            {
+              "index": 2,
+              "calls": 1989,
+              "fps": 20.5
+            },
+            {
+              "index": 3,
+              "calls": 1989,
+              "fps": 20.5
+            },
+            {
+              "index": 4,
+              "calls": 1989,
+              "fps": 20.5
+            },
+            {
+              "index": 5,
+              "calls": 1989,
+              "fps": 20.5
+            },
+            {
+              "index": 6,
+              "calls": 1989,
+              "fps": 20.6
+            },
+            {
+              "index": 7,
+              "calls": 1989,
+              "fps": 20.6
+            }
+          ],
+          "pageErrors": []
+        }
+      },
+      "checks": [
+        {
+          "id": "low:cold-start-non-black",
+          "ok": true,
+          "detail": "198.94,127.49,110.46,110.53"
+        },
+        {
+          "id": "low:canvas-present",
+          "ok": true,
+          "detail": 1440
+        },
+        {
+          "id": "low:tier-restored-from-prefs",
+          "ok": true,
+          "detail": "low / adapter=integrated"
+        },
+        {
+          "id": "low:single-render-path-samples",
+          "ok": true,
+          "detail": "1185,1185,1181,1181,1178,1178,1174,1174"
+        },
+        {
+          "id": "low:visual-non-black",
+          "ok": true,
+          "detail": 110.69
+        },
+        {
+          "id": "low:context-loss-available",
+          "ok": true,
+          "detail": "ok"
+        },
+        {
+          "id": "low:loss-hidden",
+          "ok": true,
+          "detail": "hidden"
+        },
+        {
+          "id": "low:loss-non-black",
+          "ok": true,
+          "detail": 198.64
+        },
+        {
+          "id": "low:loss-sky-fallback",
+          "ok": true,
+          "detail": 0.8022
+        },
+        {
+          "id": "low:loss-hud-live",
+          "ok": true,
+          "detail": "hud present"
+        },
+        {
+          "id": "low:context-restore-available",
+          "ok": true,
+          "detail": "ok"
+        },
+        {
+          "id": "low:restoration-complete",
+          "ok": true,
+          "detail": "context live"
+        },
+        {
+          "id": "low:restoration-revealed",
+          "ok": true,
+          "detail": "visible"
+        },
+        {
+          "id": "low:canvas-identity-preserved",
+          "ok": true,
+          "detail": "check-canvas-1 -> check-canvas-1"
+        },
+        {
+          "id": "low:restoration-tier-preserved",
+          "ok": true,
+          "detail": "low"
+        },
+        {
+          "id": "low:restoration-non-black",
+          "ok": true,
+          "detail": 110.71
+        },
+        {
+          "id": "low:restoration-hud-live",
+          "ok": true,
+          "detail": "hud present"
+        },
+        {
+          "id": "low:composer-cycle-0",
+          "ok": true,
+          "detail": "low->low; calls=1171,1184,1184,1184,1172,1172,1172,1172"
+        },
+        {
+          "id": "low:resize-keeps-canvas",
+          "ok": true,
+          "detail": "check-canvas-1 -> check-canvas-1"
+        },
+        {
+          "id": "low:control-mode-isolation",
+          "ok": true,
+          "detail": "canvas identity and visibility stable"
+        },
+        {
+          "id": "low:panels-non-black",
+          "ok": true,
+          "detail": "9 panels"
+        },
+        {
+          "id": "medium:cold-start-non-black",
+          "ok": true,
+          "detail": "145.17,145.16,145.18,145.13"
+        },
+        {
+          "id": "medium:canvas-present",
+          "ok": true,
+          "detail": 1800
+        },
+        {
+          "id": "medium:tier-restored-from-prefs",
+          "ok": true,
+          "detail": "medium / adapter=integrated"
+        },
+        {
+          "id": "medium:single-render-path-samples",
+          "ok": true,
+          "detail": "1999,1990,1990,1989,1989,1989,1989,1989"
+        },
+        {
+          "id": "medium:visual-non-black",
+          "ok": true,
+          "detail": 145.31
+        },
+        {
+          "id": "medium:context-loss-available",
+          "ok": true,
+          "detail": "ok"
+        },
+        {
+          "id": "medium:loss-hidden",
+          "ok": true,
+          "detail": "hidden"
+        },
+        {
+          "id": "medium:loss-non-black",
+          "ok": true,
+          "detail": 198.64
+        },
+        {
+          "id": "medium:loss-sky-fallback",
+          "ok": true,
+          "detail": 0.8014
+        },
+        {
+          "id": "medium:loss-hud-live",
+          "ok": true,
+          "detail": "hud present"
+        },
+        {
+          "id": "medium:context-restore-available",
+          "ok": true,
+          "detail": "ok"
+        },
+        {
+          "id": "medium:restoration-complete",
+          "ok": true,
+          "detail": "context live"
+        },
+        {
+          "id": "medium:restoration-revealed",
+          "ok": true,
+          "detail": "visible"
+        },
+        {
+          "id": "medium:canvas-identity-preserved",
+          "ok": true,
+          "detail": "check-canvas-1 -> check-canvas-1"
+        },
+        {
+          "id": "medium:restoration-tier-preserved",
+          "ok": true,
+          "detail": "medium"
+        },
+        {
+          "id": "medium:restoration-non-black",
+          "ok": true,
+          "detail": 145.32
+        },
+        {
+          "id": "medium:restoration-hud-live",
+          "ok": true,
+          "detail": "hud present"
+        },
+        {
+          "id": "medium:composer-cycle-0",
+          "ok": true,
+          "detail": "medium->medium; calls=1987,1987,1987,1945,1945,1945,1987,1987"
+        },
+        {
+          "id": "medium:composer-cycle-1",
+          "ok": true,
+          "detail": "medium->medium; calls=1987,1987,1172,1172,1987,1987,1987,1987"
+        },
+        {
+          "id": "medium:asset-resuspension-settled",
+          "ok": true,
+          "detail": "medium->medium"
+        },
+        {
+          "id": "medium:asset-resuspension-no-whole-scene-blank",
+          "ok": true,
+          "detail": "fallback=126.58 recovered=145.46"
+        },
+        {
+          "id": "high:cold-start-non-black",
+          "ok": true,
+          "detail": "145.38,145.42,145.29,145.42"
+        },
+        {
+          "id": "high:canvas-present",
+          "ok": true,
+          "detail": 2160
+        },
+        {
+          "id": "high:tier-restored-from-prefs",
+          "ok": true,
+          "detail": "high / adapter=integrated"
+        },
+        {
+          "id": "high:single-render-path-samples",
+          "ok": true,
+          "detail": "1989,1989,1989,1989,1989,1989,1985,1985"
+        },
+        {
+          "id": "high:visual-non-black",
+          "ok": true,
+          "detail": 145.52
+        },
+        {
+          "id": "high:context-loss-available",
+          "ok": true,
+          "detail": "ok"
+        },
+        {
+          "id": "high:loss-hidden",
+          "ok": true,
+          "detail": "hidden"
+        },
+        {
+          "id": "high:loss-non-black",
+          "ok": true,
+          "detail": 198.64
+        },
+        {
+          "id": "high:loss-sky-fallback",
+          "ok": true,
+          "detail": 0.8014
+        },
+        {
+          "id": "high:loss-hud-live",
+          "ok": true,
+          "detail": "hud present"
+        },
+        {
+          "id": "high:no-restore-sky-stable",
+          "ok": true,
+          "detail": 198.64
+        },
+        {
+          "id": "high:no-restore-hud-usable",
+          "ok": true,
+          "detail": "hud/chat present"
+        },
+        {
+          "id": "high:context-restore-available",
+          "ok": true,
+          "detail": "ok"
+        },
+        {
+          "id": "high:restoration-complete",
+          "ok": true,
+          "detail": "context live"
+        },
+        {
+          "id": "high:restoration-revealed",
+          "ok": true,
+          "detail": "visible"
+        },
+        {
+          "id": "high:canvas-identity-preserved",
+          "ok": true,
+          "detail": "check-canvas-1 -> check-canvas-1"
+        },
+        {
+          "id": "high:restoration-tier-preserved",
+          "ok": true,
+          "detail": "high"
+        },
+        {
+          "id": "high:restoration-non-black",
+          "ok": true,
+          "detail": 145.52
+        },
+        {
+          "id": "high:restoration-hud-live",
+          "ok": true,
+          "detail": "hud present"
+        },
+        {
+          "id": "high:composer-cycle-0",
+          "ok": true,
+          "detail": "high->high; calls=1993,1993,1993,2003,2003,2003,2005,2005"
+        },
+        {
+          "id": "high:composer-cycle-1",
+          "ok": true,
+          "detail": "high->high; calls=2006,2006,1979,1979,1979,1979,1979,2025"
+        },
+        {
+          "id": "ultra:cold-start-non-black",
+          "ok": true,
+          "detail": "144.03,143.99,144.02,143.95"
+        },
+        {
+          "id": "ultra:canvas-present",
+          "ok": true,
+          "detail": 2160
+        },
+        {
+          "id": "ultra:tier-restored-from-prefs",
+          "ok": true,
+          "detail": "ultra / adapter=integrated"
+        },
+        {
+          "id": "ultra:single-render-path-samples",
+          "ok": true,
+          "detail": "1989,1989,1989,1989,1989,1989,1989,1989"
+        },
+        {
+          "id": "ultra:visual-non-black",
+          "ok": true,
+          "detail": 144.12
+        },
+        {
+          "id": "ultra:context-loss-available",
+          "ok": true,
+          "detail": "ok"
+        },
+        {
+          "id": "ultra:loss-hidden",
+          "ok": true,
+          "detail": "hidden"
+        },
+        {
+          "id": "ultra:loss-non-black",
+          "ok": true,
+          "detail": 198.64
+        },
+        {
+          "id": "ultra:loss-sky-fallback",
+          "ok": true,
+          "detail": 0.8014
+        },
+        {
+          "id": "ultra:loss-hud-live",
+          "ok": true,
+          "detail": "hud present"
+        },
+        {
+          "id": "ultra:context-restore-available",
+          "ok": true,
+          "detail": "ok"
+        },
+        {
+          "id": "ultra:restoration-complete",
+          "ok": true,
+          "detail": "context live"
+        },
+        {
+          "id": "ultra:restoration-revealed",
+          "ok": true,
+          "detail": "visible"
+        },
+        {
+          "id": "ultra:canvas-identity-preserved",
+          "ok": true,
+          "detail": "check-canvas-1 -> check-canvas-1"
+        },
+        {
+          "id": "ultra:restoration-tier-preserved",
+          "ok": true,
+          "detail": "ultra"
+        },
+        {
+          "id": "ultra:restoration-non-black",
+          "ok": true,
+          "detail": 144.12
+        },
+        {
+          "id": "ultra:restoration-hud-live",
+          "ok": true,
+          "detail": "hud present"
+        },
+        {
+          "id": "ultra:composer-cycle-0",
+          "ok": true,
+          "detail": "ultra->ultra; calls=1987,1987,1172,1172,1172,1987,1987,1987"
+        },
+        {
+          "id": "ultra:composer-cycle-1",
+          "ok": true,
+          "detail": "ultra->ultra; calls=1987,1987,1172,1172,1988,1988,1988,1988"
+        }
+      ]
+    },
+    "metrics": {
+      "initial": {
+        "timestamp": 1796683058513,
+        "graphics": "medium",
+        "graphicsAdapter": "integrated",
+        "controlMode": "keyboard",
+        "contextLost": false,
+        "canvasVisibility": "visible",
+        "canvasId": "canvas-1",
+        "contextLostEvents": 0,
+        "contextRestoredEvents": 0,
+        "projectionUpdates": 0,
+        "minimapWrites": 0,
+        "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+      },
+      "stationary": {
+        "timestamp": 1796683063521,
+        "graphics": "medium",
+        "graphicsAdapter": "integrated",
+        "controlMode": "keyboard",
+        "contextLost": false,
+        "canvasVisibility": "visible",
+        "canvasId": "canvas-1",
+        "contextLostEvents": 0,
+        "contextRestoredEvents": 0,
+        "projectionUpdates": 0,
+        "minimapWrites": 0,
+        "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+      },
+      "walking": {
+        "timestamp": 1796683068940,
+        "graphics": "medium",
+        "graphicsAdapter": "integrated",
+        "controlMode": "keyboard",
+        "contextLost": false,
+        "canvasVisibility": "visible",
+        "canvasId": "canvas-1",
+        "contextLostEvents": 0,
+        "contextRestoredEvents": 0,
+        "projectionUpdates": 0,
+        "minimapWrites": 24,
+        "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+      },
+      "zoomed": {
+        "timestamp": 1796683069909,
+        "graphics": "medium",
+        "graphicsAdapter": "integrated",
+        "controlMode": "keyboard",
+        "contextLost": false,
+        "canvasVisibility": "visible",
+        "canvasId": "canvas-1",
+        "contextLostEvents": 0,
+        "contextRestoredEvents": 0,
+        "projectionUpdates": 33,
+        "minimapWrites": 24,
+        "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+      },
+      "reset": {
+        "timestamp": 1796683070312,
+        "graphics": "medium",
+        "graphicsAdapter": "integrated",
+        "controlMode": "keyboard",
+        "contextLost": false,
+        "canvasVisibility": "visible",
+        "canvasId": "canvas-1",
+        "contextLostEvents": 0,
+        "contextRestoredEvents": 0,
+        "projectionUpdates": 34,
+        "minimapWrites": 24,
+        "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+      },
+      "resized": {
+        "timestamp": 1796683071017,
+        "graphics": "medium",
+        "graphicsAdapter": "integrated",
+        "controlMode": "keyboard",
+        "contextLost": false,
+        "canvasVisibility": "visible",
+        "canvasId": "canvas-1",
+        "contextLostEvents": 0,
+        "contextRestoredEvents": 0,
+        "projectionUpdates": 61,
+        "minimapWrites": 24,
+        "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+      },
+      "modeSwitch": true,
+      "checks": [
+        {
+          "id": "keyboard-control-mode",
+          "ok": true,
+          "detail": "true / keyboard"
+        },
+        {
+          "id": "stable-zoom-walk-zero-projection-updates",
+          "ok": true,
+          "detail": "0 -> 0"
+        },
+        {
+          "id": "stationary-minimap-writes-stop",
+          "ok": true,
+          "detail": "0 -> 0"
+        },
+        {
+          "id": "moving-minimap-samples",
+          "ok": true,
+          "detail": "0 -> 24"
+        },
+        {
+          "id": "zoom-updates-projection",
+          "ok": true,
+          "detail": "0 -> 33"
+        },
+        {
+          "id": "reset-updates-projection",
+          "ok": true,
+          "detail": "33 -> 34"
+        },
+        {
+          "id": "resize-updates-projection",
+          "ok": true,
+          "detail": "34 -> 61"
+        }
+      ]
+    },
+    "devFlagAbsent": {
+      "probe": false,
+      "debugOverlay": false,
+      "checks": [
+        {
+          "id": "probe-absent-without-flag",
+          "ok": true,
+          "detail": "absent"
+        },
+        {
+          "id": "debug-overlay-absent-without-flag",
+          "ok": true,
+          "detail": "absent"
+        },
+        {
+          "id": "canvas-present",
+          "ok": true,
+          "detail": 1800
+        }
+      ]
+    },
+    "mobile": {
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "mobile": true
+      },
+      "initial": {
+        "canvas": [487, 1055],
+        "visibility": "visible",
+        "canvasId": "check-canvas-1",
+        "metrics": {
+          "width": 390,
+          "height": 844,
+          "meanLuma": 118.19,
+          "blackFraction": 0.0115,
+          "skyFraction": 0.0036,
+          "allBlack": false
+        }
+      },
+      "loss": {
+        "available": true,
+        "hidden": true,
+        "metrics": {
+          "width": 390,
+          "height": 844,
+          "meanLuma": 154.21,
+          "blackFraction": 0,
+          "skyFraction": 0.4687,
+          "allBlack": false
+        },
+        "canvasId": "check-canvas-1"
+      },
+      "restoration": {
+        "available": true,
+        "timedOut": false,
+        "visibility": "visible",
+        "lostClass": false,
+        "canvasId": "check-canvas-1",
+        "contextLost": false,
+        "metrics": {
+          "width": 390,
+          "height": 844,
+          "meanLuma": 118.2,
+          "blackFraction": 0.0115,
+          "skyFraction": 0.0036,
+          "allBlack": false
+        }
+      },
+      "interaction": {
+        "setKeyboard": true,
+        "setClick": true,
+        "panels": [
+          "Misiones del día",
+          "Amigos",
+          "Tienda",
+          "Barrio",
+          "Tu casa",
+          "Personaliza tu avatar",
+          "Barrio",
+          "Novedades",
+          "Ajustes"
+        ],
+        "visibility": "visible"
+      },
+      "checks": [
+        {
+          "id": "initial-non-black",
+          "ok": true,
+          "detail": 118.19
+        },
+        {
+          "id": "loss-hidden",
+          "ok": true,
+          "detail": "hidden"
+        },
+        {
+          "id": "loss-non-black",
+          "ok": true,
+          "detail": 154.21
+        },
+        {
+          "id": "canvas-identity-preserved",
+          "ok": true,
+          "detail": "check-canvas-1 -> check-canvas-1"
+        },
+        {
+          "id": "restoration-complete",
+          "ok": true,
+          "detail": "visible"
+        },
+        {
+          "id": "restoration-non-black",
+          "ok": true,
+          "detail": 118.2
+        },
+        {
+          "id": "hud-usable",
+          "ok": true,
+          "detail": "hud present; chat may be toggled by the panel pass"
+        }
+      ]
+    }
+  },
+  "probeContract": {
+    "ops": {
+      "loseContext": true,
+      "restoreContext": true,
+      "cyclePostProcessing": true,
+      "resuspendAssets": true,
+      "resetMetrics": true,
+      "getSnapshot": true
+    },
+    "snapshot": {
+      "timestamp": 1796682334192,
+      "graphics": "medium",
+      "graphicsAdapter": "integrated",
+      "controlMode": "click",
+      "contextLost": false,
+      "canvasVisibility": "visible",
+      "canvasId": "canvas-1",
+      "contextLostEvents": 0,
+      "contextRestoredEvents": 0,
+      "projectionUpdates": 0,
+      "minimapWrites": 0,
+      "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+    }
+  },
+  "pageErrors": [],
+  "creationErrors": [],
+  "summary": {
+    "checks": 104,
+    "passed": 104,
+    "failed": 0,
+    "failedChecks": [],
+    "browserExceptions": 0,
+    "pageErrors": 0,
+    "creationErrors": 0
+  },
+  "ok": true,
+  "exitCode": 0
+}

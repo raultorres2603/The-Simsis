@@ -4,8 +4,8 @@
 > **Owner:** engineering
 > **Last reviewed:** 2026-12-07
 > **Source of truth:** `apps/web/src/game/GameCanvas.tsx`, `apps/web/src/game/settings/GraphicsConfig.ts`
-> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`
-> **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/settings/GraphicsEffects.tsx`, `apps/web/src/game/settings/rendererInfo.ts`
+> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`
+> **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/settings/GraphicsEffects.tsx`, `apps/web/src/game/settings/WebGLContextGuard.tsx`, `apps/web/src/game/settings/contextLoss.ts`, `apps/web/src/game/settings/rendererInfo.ts`, `apps/web/src/game/dev/RenderStabilityProbe.tsx`, `scripts/render-stability-check.mjs`
 
 ## Purpose
 
@@ -98,6 +98,54 @@ composer MSAA was the largest single per-pixel cost at high DPR and has been rem
 The values are static: there is no bloom pulse, exposure adaptation, or animated vignette. That is
 why the pipeline needs no separate `prefers-reduced-motion` branch; reduced-motion still applies to
 HUD motion.
+
+### Render ownership and context recovery (TASK-014)
+
+`GameCanvas` mounts one R3F canvas and keeps the sky `<color>` and `<fog>` outside asset loading. The
+blanket `<Suspense fallback={null}>` around `PlazaScene` is gone; every suspending asset keeps its
+nearer local boundary:
+
+| Asset                       | Local boundary                         |
+| --------------------------- | -------------------------------------- |
+| 1K HDRI environment         | `Lighting.tsx` (`SkyFallback`)         |
+| Grass PBR ground            | `Ground.tsx` (`ProceduralGrassGround`) |
+| Bench GLBs                  | `StreetFurniture.tsx`                  |
+| Character base GLBs         | `CharacterModel.tsx`                   |
+| Wave clip                   | `CharacterModel.tsx`                   |
+| Sit/stand/talk action clips | `CharacterActionOverlay.tsx`           |
+
+A forced cache re-suspension therefore falls back per asset and never blanks the whole plaza.
+
+Two render paths are explicitly owned. `GraphicsEffects` has a mutable `composerReady` ref and a
+priority-1 `useFrame` that calls `gl.render(scene, camera)`; the composer subtree mounts a small
+readiness child that sets the ref in layout-effect setup and clears it in cleanup, and the
+`EffectComposer` renders at priority `2`. The base hook is registered before the Low-tier return, so
+hook order never changes with the tier. Consequences:
+
+- Low: the base path renders exactly once per frame.
+- Composer tier before the composer exists/rebuilds: the base path renders; the composer callback
+  returns early because its state is null.
+- Composer ready: the base path skips; the composer renders exactly once. No state has both paths or
+  neither.
+
+R3F disables its automatic render whenever a positive-priority subscription exists, so this gate
+closes the cold-mount/rebuild window in `@react-three/postprocessing` where a positive render
+priority previously suppressed the automatic render before a composer existed.
+
+`WebGLContextGuard` adds the application presentation policy on top of Three's own renderer
+restoration. On loss it calls `preventDefault()` idempotently with Three, adds
+`scene-canvas--context-lost` to the WebGL canvas (a non-animated `visibility: hidden` in `base.css`),
+and leaves the sky-colored app surface and the HUD/room mounted. On restoration it increments a
+recovery revision, refreshes the renderer label, rebuilds only `<GraphicsEffects key={revision}>`,
+and removes the hidden class only after the context reports not lost for two subsequent animation
+frames. A duplicate loss/restore, a loss during the reveal, or an unmount cancels the pending chain
+through the pure `contextLoss.ts` generation logic. The Canvas key remains
+`scene-${graphicsAdapter}`: a context restoration never remounts the Canvas, scene assets, HUD, or
+room connection.
+
+The development probe `?renderStability=1` forces loss/restoration, composer cycles, and real
+GLTF/texture/environment cache re-suspension without production instrumentation. See
+[Development](development.md#dev-only-overlays).
 
 ### Pathfinding
 
@@ -224,6 +272,30 @@ evidence; the loaded runs are retained as a concurrency-stress appendix in the e
 describe the p95 targets as met. The averages, p50, and max targets are met for Intel Medium and RTX
 High/Ultra.
 
+### TASK-014 matched production measurement (2026-12-07)
+
+TASK-014 re-ran the production benchmark twice before and twice after its render fixes under matched
+conditions: same host, Chromium 159.0.8154.6, 1440 × 900 CSS, `deviceScaleFactor: 2`, integrated
+adapter, `--require-hardware`, and no concurrent GPU workload. The production bundle changed from
+`index-ehGZyLMw.js` (1,753.50 kB, pre-fix) to `index-CkNxyciT.js` (1,755.35 kB, post-fix). The table
+uses the median of the two runs and the raw JSON is
+[`bench-before-intel-run1.json`](../reviews/TASK-014/bench-before-intel-run1.json),
+[`bench-before-intel-run2.json`](../reviews/TASK-014/bench-before-intel-run2.json),
+[`bench-after-intel-run1.json`](../reviews/TASK-014/bench-after-intel-run1.json), and
+[`bench-after-intel-run2.json`](../reviews/TASK-014/bench-after-intel-run2.json).
+
+| Tier   | Canvas    | Before avg FPS | After avg FPS | Δ avg | Before p95 | After p95 | Δ p95 |
+| ------ | --------- | -------------- | ------------- | ----- | ---------- | --------- | ----- |
+| Low    | 1440×900  | 60.0           | 60.0          | 0.0%  | 18.6 ms    | 18.6 ms   | 0.0%  |
+| Medium | 1800×1125 | 40.5           | 40.35         | −0.4% | 28.6 ms    | 28.95 ms  | +1.2% |
+| High   | 2160×1350 | 25.7           | 25.85         | +0.6% | 43.9 ms    | 43.55 ms  | −0.8% |
+| Ultra  | 2160×1350 | 21.0           | 21.05         | +0.2% | 53.6 ms    | 53.65 ms  | +0.1% |
+
+Every tier is inside the regression bounds (average ≤ 10%, p95 ≤ 15%), so no third run was required.
+These numbers are the current commit's matched evidence; they do not retroactively change the
+TASK-005 matrix above or claim that its p95 misses were fixed. The Medium average is higher than the
+TASK-005 table because the renderer/scene code has changed since that measurement.
+
 ## Scene materials and lighting
 
 - **Ground:** a 96 × 96 grass plane uses the 1K Poly Haven grass PBR set with a `#b4f0c4` tint and a
@@ -315,23 +387,31 @@ inventory is 20 files / 11.57 MiB, including 14 character/animation GLBs.
 
 The renderer keeps world state out of React:
 
-| State                         | Where it lives                                | React involvement                                        |
-| ----------------------------- | --------------------------------------------- | -------------------------------------------------------- |
-| Local position and rotation   | `localPlayerRuntime` mutable object           | A throttled minimap sample writes `localPosition`.       |
-| Local movement keys           | `useKeyboard` ref                             | Only the panel-open boolean is subscribed.               |
-| Local action snapshot         | `localActions` external store                 | `useSyncExternalStore`; publishes only on action/timer.  |
-| Remote positions and motion   | `remoteRuntime` map                           | Roster changes come from the room store.                 |
-| Character animation phase     | `useFrame`, mixer, and refs                   | None per frame.                                          |
-| Character LOD level           | Throttled local state                         | One write at most every `0.25` s when a threshold moves. |
-| Character nearest-first order | Mutable module store + `useSyncExternalStore` | Re-sorted at most every `0.25` s.                        |
-| Camera position and zoom      | `useFrame` mutating the R3F camera            | Store changes only for zoom/reset.                       |
-| Network snapshots             | About 10 Hz from `PlayerAvatar`               | None; the client sends imperatively.                     |
-| Minimap sample                | About every `0.14` s                          | One store write.                                         |
-| Debug FPS overlay             | Dev-only DOM refs and `useFrame` sampler      | No React state; compiled out of production.              |
+| State                         | Where it lives                                | React involvement                                                              |
+| ----------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------ |
+| Local position and rotation   | `localPlayerRuntime` mutable object           | A throttled minimap sample writes `localPosition`.                             |
+| Local movement keys           | `useKeyboard` ref                             | Only the panel-open boolean is subscribed.                                     |
+| Local action snapshot         | `localActions` external store                 | `useSyncExternalStore`; publishes only on action/timer.                        |
+| Remote positions and motion   | `remoteRuntime` map                           | Roster changes come from the room store.                                       |
+| Character animation phase     | `useFrame`, mixer, and refs                   | None per frame.                                                                |
+| Character LOD level           | Throttled local state                         | One write at most every `0.25` s when a threshold moves.                       |
+| Character nearest-first order | Mutable module store + `useSyncExternalStore` | Re-sorted at most every `0.25` s.                                              |
+| Camera position and zoom      | `useFrame` mutating the R3F camera            | Store changes only for zoom/reset. Projection rebuilds only when zoom changes. |
+| Network snapshots             | About 10 Hz from `PlayerAvatar`               | None; the client sends imperatively.                                           |
+| Minimap sample                | About every `0.14` s                          | One store write only when XZ changed.                                          |
+| Debug FPS overlay             | Dev-only DOM refs and `useFrame` sampler      | No React state; compiled out of production.                                    |
 
 The minimap sample is the only per-frame-adjacent React store write. Do not add another one for a
 position, animation, or camera value. Add a mutable runtime field and read it inside `useFrame`
-instead.
+instead. A stationary avatar publishes the first sample and then nothing until its XZ changes; a
+stable zoom produces no camera projection rebuild while walking.
+
+The TASK-014 counter evidence (dev probe, 5 s intervals) is: pre-fix stationary 5 s added 197
+projection updates and 33 minimap writes; post-fix stationary 5 s added 0 and 0, walking 5 s added
+0 projection updates and 24 minimap samples, and zoom/reset/resize still increased the projection
+counter. Full snapshots are in
+[`render-dev-before.json`](../reviews/TASK-014/render-dev-before.json) and
+[`render-dev-after.json`](../reviews/TASK-014/render-dev-after.json).
 
 ## Performance evidence and current limits
 
@@ -375,6 +455,15 @@ Other current limits:
   container context exclude them; removing history requires an unauthorized destructive rewrite.
 - A pre-existing drei `Html` StrictMode development warning remains. It is dev-only and independent
   of TASK-003.
+- TASK-014's ten-minute soaks did not reproduce a correlated organic black interval. Four single-frame
+  black screenshots were retained (two dev-before, one production-before, one earlier production-after
+  run); each had a normal capture 80 ms later, live renderer counters where available, and no
+  context/composer/asset event. The application-side code-confirmed paths are fixed, but the user's
+  original organic blink is not uniquely proven fixed. See
+  [`docs/reviews/TASK-014/evidence.md`](../reviews/TASK-014/evidence.md).
+- Deliberate adapter changes still remount the Canvas as designed. That path raises a pre-existing
+  React 19/R3F `removeChild` console exception in Chromium; it exists before and after TASK-014 and is
+  outside the remount contract.
 
 ## Debug FPS overlay
 
@@ -388,12 +477,23 @@ The overlay shows a smoothed frame rate and the renderer draw-call count. The sa
 content through DOM refs, not React state. The module is lazy-loaded behind `import.meta.env.DEV` and
 is absent from the production bundle.
 
+The draw-call number is the accumulated count of the last completed frame, not the final fullscreen
+pass and not a multi-frame accumulation. While mounted, the sampler saves `gl.info.autoReset`, sets
+it to `false`, reads the preceding frame's counts at the start of every priority-0 callback, and
+resets `gl.info` before that frame's scene/shadow/composer passes. Cleanup restores the prior
+`autoReset`. TASK-014 samples were Low `1,187`, Medium `2,007`, High `1,989`, Ultra `1,995` calls; a
+double base+composer render would be roughly the sum, and a missed render would be zero. The harness
+also samples the overlay during forced composer cycles and records either base-only (~1,172) or
+composer-only (~1,987–2,005) values, never zero or the sum. This is the development instrumentation
+for the priority-1/priority-2 ownership gate; production has no overlay.
+
 ## Profiling guidance
 
 1. Run `npx pnpm --filter @the-simsis/web build` and serve the production build; the dev server is not
    a performance measurement.
 2. Use `?debugFps=1` in a development build for a quick signal, then use the browser performance
-   panel for frame time, draw calls, triangles, texture memory, and garbage-collection pauses.
+   panel for frame time, draw calls, triangles, texture memory, and garbage-collection pauses. Add
+   `&renderStability=1` to force context/composer/asset recovery and read the counters.
 3. Record a walk, a zoom, a chat open/close, a panel open, and a graphics-tier switch. Note that a
    tier change reconfigures shadows, DPR, fog, materials, lights, and the effect composer without a
    page reload.
@@ -416,14 +516,25 @@ node scripts/verify-assets.mjs
 npx pnpm bench:fps --url http://127.0.0.1:4173/ --tier medium --dpr 2 --adapter integrated
 ```
 
+Forced render-stability and screenshot evidence:
+
+```sh
+node scripts/render-stability-check.mjs --url http://localhost:5173/ \
+  --out docs/reviews/TASK-014/render-dev-after.json
+node scripts/render-stability-check.mjs --url http://127.0.0.1:4173/ \
+  --out docs/reviews/TASK-014/render-production-after.json
+```
+
 Inspect [`GameCanvas.tsx`](../../apps/web/src/game/GameCanvas.tsx),
 [`GraphicsConfig.ts`](../../apps/web/src/game/settings/GraphicsConfig.ts),
 [`GraphicsEffects.tsx`](../../apps/web/src/game/settings/GraphicsEffects.tsx),
+[`WebGLContextGuard.tsx`](../../apps/web/src/game/settings/WebGLContextGuard.tsx),
+[`contextLoss.ts`](../../apps/web/src/game/settings/contextLoss.ts),
 [`rendererInfo.ts`](../../apps/web/src/game/settings/rendererInfo.ts),
 [`Lighting.tsx`](../../apps/web/src/game/scene/Lighting.tsx),
 [`Characters.tsx`](../../apps/web/src/game/scene/Characters.tsx), and
 [`CameraRig.tsx`](../../apps/web/src/game/systems/CameraRig.tsx) to confirm the renderer, shadow,
-DPR, LOD, adapter, and data-flow claims above.
+DPR, LOD, adapter, recovery, and data-flow claims above.
 
 ## Related sources
 
@@ -432,7 +543,16 @@ DPR, LOD, adapter, and data-flow claims above.
 - [`GraphicsConfig.ts`](../../apps/web/src/game/settings/GraphicsConfig.ts) — the authoritative tier
   table, adapter types, and power-preference mapping.
 - [`GraphicsEffects.tsx`](../../apps/web/src/game/settings/GraphicsEffects.tsx) — Bloom, SSAO,
-  Vignette, and ACES presets.
+  Vignette, ACES presets, and the priority-1/priority-2 render-ownership gate.
+- [`WebGLContextGuard.tsx`](../../apps/web/src/game/settings/WebGLContextGuard.tsx) and
+  [`contextLoss.ts`](../../apps/web/src/game/settings/contextLoss.ts) — context loss/restoration
+  presentation and race-safe recovery.
+- [`RenderStabilityProbe.tsx`](../../apps/web/src/game/dev/RenderStabilityProbe.tsx) — dev-only
+  forced reproduction and counters.
+- [`render-stability-check.mjs`](../../scripts/render-stability-check.mjs) — zero-dependency
+  Chromium/CDP stability, screenshot, and lifecycle harness.
+- [TASK-014 evidence](../reviews/TASK-014/evidence.md) — matched soaks, forced tests, counters, and
+  performance evidence.
 - [`rendererInfo.ts`](../../apps/web/src/game/settings/rendererInfo.ts) — renderer detection,
   external store, and `useRendererLabel` hook.
 - [`CameraRig.tsx`](../../apps/web/src/game/systems/CameraRig.tsx) — follow, zoom, reset, and

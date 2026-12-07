@@ -25,21 +25,11 @@
     "adapter": "integrated",
     "requestedPowerPreference": "low-power",
     "tier": "low",
-    "css": [
-      1440,
-      900
-    ],
+    "css": [1440, 900],
     "deviceScaleFactor": 2,
-    "canvas": [
-      1440,
-      900
-    ],
+    "canvas": [1440, 900],
     "devicePixelRatio": 2,
-    "scenario": [
-      "walk",
-      "chat",
-      "zoom"
-    ],
+    "scenario": ["walk", "chat", "zoom"],
     "frames": 1801,
     "durationMs": 30011,
     "avgFps": 60,
@@ -74,21 +64,11 @@
     "adapter": "integrated",
     "requestedPowerPreference": "low-power",
     "tier": "medium",
-    "css": [
-      1440,
-      900
-    ],
+    "css": [1440, 900],
     "deviceScaleFactor": 2,
-    "canvas": [
-      1800,
-      1125
-    ],
+    "canvas": [1800, 1125],
     "devicePixelRatio": 2,
-    "scenario": [
-      "walk",
-      "chat",
-      "zoom"
-    ],
+    "scenario": ["walk", "chat", "zoom"],
     "frames": 1213,
     "durationMs": 29996,
     "avgFps": 40.4,
@@ -123,21 +103,11 @@
     "adapter": "integrated",
     "requestedPowerPreference": "low-power",
     "tier": "high",
-    "css": [
-      1440,
-      900
-    ],
+    "css": [1440, 900],
     "deviceScaleFactor": 2,
-    "canvas": [
-      2160,
-      1350
-    ],
+    "canvas": [2160, 1350],
     "devicePixelRatio": 2,
-    "scenario": [
-      "walk",
-      "chat",
-      "zoom"
-    ],
+    "scenario": ["walk", "chat", "zoom"],
     "frames": 773,
     "durationMs": 30009,
     "avgFps": 25.8,
@@ -172,21 +142,11 @@
     "adapter": "integrated",
     "requestedPowerPreference": "low-power",
     "tier": "ultra",
-    "css": [
-      1440,
-      900
-    ],
+    "css": [1440, 900],
     "deviceScaleFactor": 2,
-    "canvas": [
-      2160,
-      1350
-    ],
+    "canvas": [2160, 1350],
     "devicePixelRatio": 2,
-    "scenario": [
-      "walk",
-      "chat",
-      "zoom"
-    ],
+    "scenario": ["walk", "chat", "zoom"],
     "frames": 631,
     "durationMs": 30003,
     "avgFps": 21,

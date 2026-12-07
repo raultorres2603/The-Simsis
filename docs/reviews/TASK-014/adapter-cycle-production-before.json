@@ -1,0 +1,2034 @@
+{
+  "task": "TASK-014",
+  "mode": "production",
+  "url": "http://127.0.0.1:4173/",
+  "generatedAt": "2026-12-07T22:42:22.737Z",
+  "chrome": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/159.0.8154.6",
+    "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "jsVersion": "15.9.128.1"
+  },
+  "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "vendor": "Google Inc. (Intel)",
+  "hardware": true,
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "dpr": 2,
+    "mobile": false
+  },
+  "adapterPreference": "integrated",
+  "screenshots": {
+    "desktop-low": "desktop-low.png",
+    "context-lost": "context-lost.png",
+    "context-restored": "context-restored.png",
+    "desktop-medium": "desktop-medium.png",
+    "desktop-high": "desktop-high.png",
+    "context-lost-hold": "context-lost-hold.png",
+    "desktop-ultra": "desktop-ultra.png",
+    "adapter-auto": "adapter-auto.png",
+    "adapter-discrete": "adapter-discrete.png",
+    "adapter-integrated": "adapter-integrated.png",
+    "mobile-medium": "mobile-medium.png",
+    "mobile-context-restored": "mobile-context-restored.png"
+  },
+  "checks": [
+    {
+      "id": "probe-absent",
+      "ok": true,
+      "detail": "no app debug global in production"
+    },
+    {
+      "id": "soak-no-black-frames",
+      "ok": true,
+      "detail": "skipped"
+    },
+    {
+      "id": "soak-no-canvas-remount",
+      "ok": true,
+      "detail": "skipped"
+    },
+    {
+      "id": "soak-duration",
+      "ok": true,
+      "detail": "skipped"
+    },
+    {
+      "id": "low:cold-start-non-black",
+      "ok": true,
+      "detail": "192.39,108.45,108.41,108.38"
+    },
+    {
+      "id": "low:canvas-present",
+      "ok": true,
+      "detail": 1440
+    },
+    {
+      "id": "low:tier-restored-from-prefs",
+      "ok": true,
+      "detail": "low / adapter=integrated"
+    },
+    {
+      "id": "low:visual-non-black",
+      "ok": true,
+      "detail": 108.49
+    },
+    {
+      "id": "low:context-loss-available",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "id": "low:loss-hidden",
+      "ok": false,
+      "detail": "visible"
+    },
+    {
+      "id": "low:loss-non-black",
+      "ok": true,
+      "detail": 192.22
+    },
+    {
+      "id": "low:loss-sky-fallback",
+      "ok": true,
+      "detail": 0.7624
+    },
+    {
+      "id": "low:loss-hud-live",
+      "ok": true,
+      "detail": "hud present"
+    },
+    {
+      "id": "low:context-restore-available",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "id": "low:restoration-complete",
+      "ok": true,
+      "detail": "context live"
+    },
+    {
+      "id": "low:restoration-revealed",
+      "ok": true,
+      "detail": "visible"
+    },
+    {
+      "id": "low:canvas-identity-preserved",
+      "ok": true,
+      "detail": "check-canvas-1 -> check-canvas-1"
+    },
+    {
+      "id": "low:restoration-tier-preserved",
+      "ok": true
+    },
+    {
+      "id": "low:restoration-non-black",
+      "ok": true,
+      "detail": 108.43
+    },
+    {
+      "id": "low:restoration-hud-live",
+      "ok": true,
+      "detail": "hud present"
+    },
+    {
+      "id": "low:resize-keeps-canvas",
+      "ok": true,
+      "detail": "check-canvas-1 -> check-canvas-1"
+    },
+    {
+      "id": "low:control-mode-isolation",
+      "ok": true,
+      "detail": "canvas identity and visibility stable"
+    },
+    {
+      "id": "low:panels-non-black",
+      "ok": true,
+      "detail": "9 panels"
+    },
+    {
+      "id": "medium:cold-start-non-black",
+      "ok": true,
+      "detail": "123.64,141.93,141.92,141.83"
+    },
+    {
+      "id": "medium:canvas-present",
+      "ok": true,
+      "detail": 1800
+    },
+    {
+      "id": "medium:tier-restored-from-prefs",
+      "ok": true,
+      "detail": "medium / adapter=integrated"
+    },
+    {
+      "id": "medium:visual-non-black",
+      "ok": true,
+      "detail": 141.89
+    },
+    {
+      "id": "medium:context-loss-available",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "id": "medium:loss-hidden",
+      "ok": false,
+      "detail": "visible"
+    },
+    {
+      "id": "medium:loss-non-black",
+      "ok": true,
+      "detail": 192.22
+    },
+    {
+      "id": "medium:loss-sky-fallback",
+      "ok": true,
+      "detail": 0.7616
+    },
+    {
+      "id": "medium:loss-hud-live",
+      "ok": true,
+      "detail": "hud present"
+    },
+    {
+      "id": "medium:context-restore-available",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "id": "medium:restoration-complete",
+      "ok": true,
+      "detail": "context live"
+    },
+    {
+      "id": "medium:restoration-revealed",
+      "ok": true,
+      "detail": "visible"
+    },
+    {
+      "id": "medium:canvas-identity-preserved",
+      "ok": true,
+      "detail": "check-canvas-1 -> check-canvas-1"
+    },
+    {
+      "id": "medium:restoration-tier-preserved",
+      "ok": true
+    },
+    {
+      "id": "medium:restoration-non-black",
+      "ok": true,
+      "detail": 141.81
+    },
+    {
+      "id": "medium:restoration-hud-live",
+      "ok": true,
+      "detail": "hud present"
+    },
+    {
+      "id": "high:cold-start-non-black",
+      "ok": true,
+      "detail": "120.74,142.07,142.06,141.98"
+    },
+    {
+      "id": "high:canvas-present",
+      "ok": true,
+      "detail": 2160
+    },
+    {
+      "id": "high:tier-restored-from-prefs",
+      "ok": true,
+      "detail": "high / adapter=integrated"
+    },
+    {
+      "id": "high:visual-non-black",
+      "ok": true,
+      "detail": 141.95
+    },
+    {
+      "id": "high:context-loss-available",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "id": "high:loss-hidden",
+      "ok": false,
+      "detail": "visible"
+    },
+    {
+      "id": "high:loss-non-black",
+      "ok": true,
+      "detail": 192.22
+    },
+    {
+      "id": "high:loss-sky-fallback",
+      "ok": true,
+      "detail": 0.7616
+    },
+    {
+      "id": "high:loss-hud-live",
+      "ok": true,
+      "detail": "hud present"
+    },
+    {
+      "id": "high:no-restore-sky-stable",
+      "ok": false,
+      "detail": 192.22
+    },
+    {
+      "id": "high:no-restore-hud-usable",
+      "ok": true,
+      "detail": "hud/chat present"
+    },
+    {
+      "id": "high:context-restore-available",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "id": "high:restoration-complete",
+      "ok": true,
+      "detail": "context live"
+    },
+    {
+      "id": "high:restoration-revealed",
+      "ok": true,
+      "detail": "visible"
+    },
+    {
+      "id": "high:canvas-identity-preserved",
+      "ok": true,
+      "detail": "check-canvas-1 -> check-canvas-1"
+    },
+    {
+      "id": "high:restoration-tier-preserved",
+      "ok": true
+    },
+    {
+      "id": "high:restoration-non-black",
+      "ok": true,
+      "detail": 141.96
+    },
+    {
+      "id": "high:restoration-hud-live",
+      "ok": true,
+      "detail": "hud present"
+    },
+    {
+      "id": "ultra:cold-start-non-black",
+      "ok": true,
+      "detail": "117.86,140.74,140.75,140.67"
+    },
+    {
+      "id": "ultra:canvas-present",
+      "ok": true,
+      "detail": 2160
+    },
+    {
+      "id": "ultra:tier-restored-from-prefs",
+      "ok": true,
+      "detail": "ultra / adapter=integrated"
+    },
+    {
+      "id": "ultra:visual-non-black",
+      "ok": true,
+      "detail": 140.65
+    },
+    {
+      "id": "ultra:context-loss-available",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "id": "ultra:loss-hidden",
+      "ok": false,
+      "detail": "visible"
+    },
+    {
+      "id": "ultra:loss-non-black",
+      "ok": true,
+      "detail": 192.22
+    },
+    {
+      "id": "ultra:loss-sky-fallback",
+      "ok": true,
+      "detail": 0.7616
+    },
+    {
+      "id": "ultra:loss-hud-live",
+      "ok": true,
+      "detail": "hud present"
+    },
+    {
+      "id": "ultra:context-restore-available",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "id": "ultra:restoration-complete",
+      "ok": true,
+      "detail": "context live"
+    },
+    {
+      "id": "ultra:restoration-revealed",
+      "ok": true,
+      "detail": "visible"
+    },
+    {
+      "id": "ultra:canvas-identity-preserved",
+      "ok": true,
+      "detail": "check-canvas-1 -> check-canvas-1"
+    },
+    {
+      "id": "ultra:restoration-tier-preserved",
+      "ok": true
+    },
+    {
+      "id": "ultra:restoration-non-black",
+      "ok": true,
+      "detail": 140.61
+    },
+    {
+      "id": "ultra:restoration-hud-live",
+      "ok": true,
+      "detail": "hud present"
+    },
+    {
+      "id": "adapter-auto",
+      "ok": true,
+      "detail": "check-canvas-1 -> check-canvas-2; 141.92"
+    },
+    {
+      "id": "adapter-discrete",
+      "ok": true,
+      "detail": "check-canvas-2 -> check-canvas-3; 141.92"
+    },
+    {
+      "id": "adapter-integrated",
+      "ok": true,
+      "detail": "check-canvas-3 -> check-canvas-4; 141.92"
+    },
+    {
+      "id": "probe-absent",
+      "ok": true,
+      "detail": "absent"
+    },
+    {
+      "id": "debug-overlay-absent",
+      "ok": true,
+      "detail": "absent"
+    },
+    {
+      "id": "canvas-present",
+      "ok": true,
+      "detail": 1800
+    },
+    {
+      "id": "non-black",
+      "ok": true,
+      "detail": 141.83
+    },
+    {
+      "id": "initial-non-black",
+      "ok": true,
+      "detail": 113.82
+    },
+    {
+      "id": "loss-hidden",
+      "ok": false,
+      "detail": "visible"
+    },
+    {
+      "id": "loss-non-black",
+      "ok": true,
+      "detail": 148.28
+    },
+    {
+      "id": "canvas-identity-preserved",
+      "ok": true,
+      "detail": "check-canvas-1 -> check-canvas-1"
+    },
+    {
+      "id": "restoration-complete",
+      "ok": true,
+      "detail": "visible"
+    },
+    {
+      "id": "restoration-non-black",
+      "ok": true,
+      "detail": 113.83
+    },
+    {
+      "id": "hud-usable",
+      "ok": true,
+      "detail": "hud present; chat may be toggled by the panel pass"
+    }
+  ],
+  "browserErrors": [
+    {
+      "source": "exception",
+      "t": 1796683414869,
+      "text": "Uncaught",
+      "description": "NotFoundError: Failed to execute 'removeChild' on 'Node': The node to be removed is not a child of this node.\n    at xu (http://127.0.0.1:4173/assets/index-ehGZyLMw.js:8:107283)\n    at Eu (http://127.0.0.1:4173/assets/index-ehGZyLMw.js:8:108957)\n    at Ou (http://127.0.0.1:4173/assets/index-ehGZyLMw.js:8:112034)\n    at uf (http://127.0.0.1:4173/assets/index-ehGZyLMw.js:8:130237)\n    at sf (http://127.0.0.1:4173/assets/index-ehGZyLMw.js:8:129947)\n    at of (http://127.0.0.1:4173/assets/index-ehGZyLMw.js:8:129425)\n    at zd (http://127.0.0.1:4173/assets/index-ehGZyLMw.js:8:124828)\n    at Rd (http://127.0.0.1:4173/assets/index-ehGZyLMw.js:8:124132)\n    at If (http://127.0.0.1:4173/assets/index-ehGZyLMw.js:8:136092)\n    at jf (http://127.0.0.1:4173/assets/index-ehGZyLMw.js:8:134646)"
+    },
+    {
+      "source": "exception",
+      "t": 1796683418294,
+      "text": "Uncaught",
+      "description": "NotFoundError: Failed to execute 'removeChild' on 'Node': The node to be removed is not a child of this node.\n    at xu (http://127.0.0.1:4173/assets/index-ehGZyLMw.js:8:107283)\n    at Eu (http://127.0.0.1:4173/assets/index-ehGZyLMw.js:8:108957)\n    at Ou (http://127.0.0.1:4173/assets/index-ehGZyLMw.js:8:112034)\n    at uf (http://127.0.0.1:4173/assets/index-ehGZyLMw.js:8:130237)\n    at sf (http://127.0.0.1:4173/assets/index-ehGZyLMw.js:8:129947)\n    at of (http://127.0.0.1:4173/assets/index-ehGZyLMw.js:8:129425)\n    at zd (http://127.0.0.1:4173/assets/index-ehGZyLMw.js:8:124828)\n    at Rd (http://127.0.0.1:4173/assets/index-ehGZyLMw.js:8:124132)\n    at If (http://127.0.0.1:4173/assets/index-ehGZyLMw.js:8:136092)\n    at jf (http://127.0.0.1:4173/assets/index-ehGZyLMw.js:8:134646)"
+    },
+    {
+      "source": "exception",
+      "t": 1796683421700,
+      "text": "Uncaught",
+      "description": "NotFoundError: Failed to execute 'removeChild' on 'Node': The node to be removed is not a child of this node.\n    at xu (http://127.0.0.1:4173/assets/index-ehGZyLMw.js:8:107283)\n    at Eu (http://127.0.0.1:4173/assets/index-ehGZyLMw.js:8:108957)\n    at Ou (http://127.0.0.1:4173/assets/index-ehGZyLMw.js:8:112034)\n    at uf (http://127.0.0.1:4173/assets/index-ehGZyLMw.js:8:130237)\n    at sf (http://127.0.0.1:4173/assets/index-ehGZyLMw.js:8:129947)\n    at of (http://127.0.0.1:4173/assets/index-ehGZyLMw.js:8:129425)\n    at zd (http://127.0.0.1:4173/assets/index-ehGZyLMw.js:8:124828)\n    at Rd (http://127.0.0.1:4173/assets/index-ehGZyLMw.js:8:124132)\n    at If (http://127.0.0.1:4173/assets/index-ehGZyLMw.js:8:136092)\n    at jf (http://127.0.0.1:4173/assets/index-ehGZyLMw.js:8:134646)"
+    }
+  ],
+  "phases": {
+    "soak": {
+      "skipped": true
+    },
+    "tierMatrix": {
+      "tiers": {
+        "low": {
+          "tier": "low",
+          "checks": [
+            {
+              "id": "cold-start-non-black",
+              "ok": true,
+              "detail": "192.39,108.45,108.41,108.38"
+            },
+            {
+              "id": "canvas-present",
+              "ok": true,
+              "detail": 1440
+            },
+            {
+              "id": "tier-restored-from-prefs",
+              "ok": true,
+              "detail": "low / adapter=integrated"
+            },
+            {
+              "id": "visual-non-black",
+              "ok": true,
+              "detail": 108.49
+            },
+            {
+              "id": "context-loss-available",
+              "ok": true,
+              "detail": "ok"
+            },
+            {
+              "id": "loss-hidden",
+              "ok": false,
+              "detail": "visible"
+            },
+            {
+              "id": "loss-non-black",
+              "ok": true,
+              "detail": 192.22
+            },
+            {
+              "id": "loss-sky-fallback",
+              "ok": true,
+              "detail": 0.7624
+            },
+            {
+              "id": "loss-hud-live",
+              "ok": true,
+              "detail": "hud present"
+            },
+            {
+              "id": "context-restore-available",
+              "ok": true,
+              "detail": "ok"
+            },
+            {
+              "id": "restoration-complete",
+              "ok": true,
+              "detail": "context live"
+            },
+            {
+              "id": "restoration-revealed",
+              "ok": true,
+              "detail": "visible"
+            },
+            {
+              "id": "canvas-identity-preserved",
+              "ok": true,
+              "detail": "check-canvas-1 -> check-canvas-1"
+            },
+            {
+              "id": "restoration-tier-preserved",
+              "ok": true
+            },
+            {
+              "id": "restoration-non-black",
+              "ok": true,
+              "detail": 108.43
+            },
+            {
+              "id": "restoration-hud-live",
+              "ok": true,
+              "detail": "hud present"
+            },
+            {
+              "id": "resize-keeps-canvas",
+              "ok": true,
+              "detail": "check-canvas-1 -> check-canvas-1"
+            },
+            {
+              "id": "control-mode-isolation",
+              "ok": true,
+              "detail": "canvas identity and visibility stable"
+            },
+            {
+              "id": "panels-non-black",
+              "ok": true,
+              "detail": "9 panels"
+            }
+          ],
+          "coldFrames": [
+            {
+              "index": 0,
+              "delayMs": 0,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 192.39,
+                "blackFraction": 0,
+                "skyFraction": 0.766,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 1,
+              "delayMs": 250,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 108.45,
+                "blackFraction": 0.0267,
+                "skyFraction": 0.0004,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 2,
+              "delayMs": 750,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 108.41,
+                "blackFraction": 0.0265,
+                "skyFraction": 0.0004,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 3,
+              "delayMs": 2000,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 108.38,
+                "blackFraction": 0.0263,
+                "skyFraction": 0.0004,
+                "allBlack": false
+              }
+            }
+          ],
+          "forcedLoss": {
+            "state": {
+              "contextLost": true,
+              "visibility": "visible",
+              "lostClass": false,
+              "canvasId": "check-canvas-1",
+              "hud": true,
+              "chat": true,
+              "snapshot": null
+            },
+            "metrics": {
+              "width": 1440,
+              "height": 900,
+              "meanLuma": 192.22,
+              "blackFraction": 0,
+              "skyFraction": 0.7624,
+              "allBlack": false
+            },
+            "events": [
+              {
+                "type": "lost",
+                "t": 10638,
+                "id": "check-canvas-1",
+                "defaultPrevented": false,
+                "hidden": false
+              }
+            ]
+          },
+          "restoration": {
+            "timedOut": false,
+            "contextLost": false,
+            "visibility": "visible",
+            "lostClass": false,
+            "canvasId": "check-canvas-1",
+            "hud": true,
+            "chat": true,
+            "snapshot": null,
+            "metrics": {
+              "width": 1440,
+              "height": 900,
+              "meanLuma": 108.43,
+              "blackFraction": 0.0264,
+              "skyFraction": 0.0004,
+              "allBlack": false
+            },
+            "events": [
+              {
+                "type": "restored",
+                "t": 11027,
+                "id": "check-canvas-1",
+                "defaultPrevented": false,
+                "hidden": false
+              }
+            ]
+          },
+          "composerCycles": [],
+          "assetResuspension": null,
+          "drawCalls": null,
+          "canvas": {
+            "width": 1440,
+            "height": 900,
+            "dpr": 2,
+            "visibility": "visible",
+            "lostClass": false,
+            "canvasId": "check-canvas-1",
+            "snapshot": null
+          },
+          "resize": {
+            "canvasIdBefore": "check-canvas-1",
+            "canvasIdAfter": "check-canvas-1",
+            "visibility": "visible",
+            "metrics": {
+              "width": 1280,
+              "height": 800,
+              "meanLuma": 105.54,
+              "blackFraction": 0.0264,
+              "skyFraction": 0.0005,
+              "allBlack": false
+            }
+          },
+          "interactionIsolation": {
+            "setKeyboard": true,
+            "setClick": true,
+            "canvasId": {
+              "before": "check-canvas-1",
+              "keyboard": "check-canvas-1",
+              "click": "check-canvas-1"
+            },
+            "wrapperClass": {
+              "before": "scene-canvas scene-canvas--click",
+              "keyboard": "scene-canvas",
+              "click": "scene-canvas scene-canvas--click"
+            },
+            "canvasVisibility": {
+              "before": "visible",
+              "keyboard": "visible",
+              "click": "visible"
+            },
+            "sceneLayerBackground": {
+              "before": "rgba(0, 0, 0, 0)",
+              "keyboard": "rgba(0, 0, 0, 0)",
+              "click": "rgba(0, 0, 0, 0)"
+            },
+            "panels": [
+              "Misiones del día",
+              "Amigos",
+              "Tienda",
+              "Barrio",
+              "Tu casa",
+              "Personaliza tu avatar",
+              "Barrio",
+              "Novedades",
+              "Ajustes"
+            ],
+            "afterPanelsVisibility": "visible",
+            "metrics": {
+              "width": 1440,
+              "height": 900,
+              "meanLuma": 113.8,
+              "blackFraction": 0.0225,
+              "skyFraction": 0.0004,
+              "allBlack": false
+            }
+          },
+          "pageErrors": []
+        },
+        "medium": {
+          "tier": "medium",
+          "checks": [
+            {
+              "id": "cold-start-non-black",
+              "ok": true,
+              "detail": "123.64,141.93,141.92,141.83"
+            },
+            {
+              "id": "canvas-present",
+              "ok": true,
+              "detail": 1800
+            },
+            {
+              "id": "tier-restored-from-prefs",
+              "ok": true,
+              "detail": "medium / adapter=integrated"
+            },
+            {
+              "id": "visual-non-black",
+              "ok": true,
+              "detail": 141.89
+            },
+            {
+              "id": "context-loss-available",
+              "ok": true,
+              "detail": "ok"
+            },
+            {
+              "id": "loss-hidden",
+              "ok": false,
+              "detail": "visible"
+            },
+            {
+              "id": "loss-non-black",
+              "ok": true,
+              "detail": 192.22
+            },
+            {
+              "id": "loss-sky-fallback",
+              "ok": true,
+              "detail": 0.7616
+            },
+            {
+              "id": "loss-hud-live",
+              "ok": true,
+              "detail": "hud present"
+            },
+            {
+              "id": "context-restore-available",
+              "ok": true,
+              "detail": "ok"
+            },
+            {
+              "id": "restoration-complete",
+              "ok": true,
+              "detail": "context live"
+            },
+            {
+              "id": "restoration-revealed",
+              "ok": true,
+              "detail": "visible"
+            },
+            {
+              "id": "canvas-identity-preserved",
+              "ok": true,
+              "detail": "check-canvas-1 -> check-canvas-1"
+            },
+            {
+              "id": "restoration-tier-preserved",
+              "ok": true
+            },
+            {
+              "id": "restoration-non-black",
+              "ok": true,
+              "detail": 141.81
+            },
+            {
+              "id": "restoration-hud-live",
+              "ok": true,
+              "detail": "hud present"
+            }
+          ],
+          "coldFrames": [
+            {
+              "index": 0,
+              "delayMs": 0,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 123.64,
+                "blackFraction": 0.0103,
+                "skyFraction": 0.0005,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 1,
+              "delayMs": 250,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 141.93,
+                "blackFraction": 0.0054,
+                "skyFraction": 0.0118,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 2,
+              "delayMs": 750,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 141.92,
+                "blackFraction": 0.0054,
+                "skyFraction": 0.0118,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 3,
+              "delayMs": 2000,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 141.83,
+                "blackFraction": 0.0054,
+                "skyFraction": 0.0113,
+                "allBlack": false
+              }
+            }
+          ],
+          "forcedLoss": {
+            "state": {
+              "contextLost": true,
+              "visibility": "visible",
+              "lostClass": false,
+              "canvasId": "check-canvas-1",
+              "hud": true,
+              "chat": true,
+              "snapshot": null
+            },
+            "metrics": {
+              "width": 1440,
+              "height": 900,
+              "meanLuma": 192.22,
+              "blackFraction": 0,
+              "skyFraction": 0.7616,
+              "allBlack": false
+            },
+            "events": [
+              {
+                "type": "lost",
+                "t": 11485,
+                "id": "check-canvas-1",
+                "defaultPrevented": false,
+                "hidden": false
+              }
+            ]
+          },
+          "restoration": {
+            "timedOut": false,
+            "contextLost": false,
+            "visibility": "visible",
+            "lostClass": false,
+            "canvasId": "check-canvas-1",
+            "hud": true,
+            "chat": true,
+            "snapshot": null,
+            "metrics": {
+              "width": 1440,
+              "height": 900,
+              "meanLuma": 141.81,
+              "blackFraction": 0.0054,
+              "skyFraction": 0.0114,
+              "allBlack": false
+            },
+            "events": [
+              {
+                "type": "restored",
+                "t": 11858,
+                "id": "check-canvas-1",
+                "defaultPrevented": false,
+                "hidden": false
+              }
+            ]
+          },
+          "composerCycles": [],
+          "assetResuspension": null,
+          "drawCalls": null,
+          "canvas": {
+            "width": 1800,
+            "height": 1125,
+            "dpr": 2,
+            "visibility": "visible",
+            "lostClass": false,
+            "canvasId": "check-canvas-1",
+            "snapshot": null
+          },
+          "pageErrors": []
+        },
+        "high": {
+          "tier": "high",
+          "checks": [
+            {
+              "id": "cold-start-non-black",
+              "ok": true,
+              "detail": "120.74,142.07,142.06,141.98"
+            },
+            {
+              "id": "canvas-present",
+              "ok": true,
+              "detail": 2160
+            },
+            {
+              "id": "tier-restored-from-prefs",
+              "ok": true,
+              "detail": "high / adapter=integrated"
+            },
+            {
+              "id": "visual-non-black",
+              "ok": true,
+              "detail": 141.95
+            },
+            {
+              "id": "context-loss-available",
+              "ok": true,
+              "detail": "ok"
+            },
+            {
+              "id": "loss-hidden",
+              "ok": false,
+              "detail": "visible"
+            },
+            {
+              "id": "loss-non-black",
+              "ok": true,
+              "detail": 192.22
+            },
+            {
+              "id": "loss-sky-fallback",
+              "ok": true,
+              "detail": 0.7616
+            },
+            {
+              "id": "loss-hud-live",
+              "ok": true,
+              "detail": "hud present"
+            },
+            {
+              "id": "no-restore-sky-stable",
+              "ok": false,
+              "detail": 192.22
+            },
+            {
+              "id": "no-restore-hud-usable",
+              "ok": true,
+              "detail": "hud/chat present"
+            },
+            {
+              "id": "context-restore-available",
+              "ok": true,
+              "detail": "ok"
+            },
+            {
+              "id": "restoration-complete",
+              "ok": true,
+              "detail": "context live"
+            },
+            {
+              "id": "restoration-revealed",
+              "ok": true,
+              "detail": "visible"
+            },
+            {
+              "id": "canvas-identity-preserved",
+              "ok": true,
+              "detail": "check-canvas-1 -> check-canvas-1"
+            },
+            {
+              "id": "restoration-tier-preserved",
+              "ok": true
+            },
+            {
+              "id": "restoration-non-black",
+              "ok": true,
+              "detail": 141.96
+            },
+            {
+              "id": "restoration-hud-live",
+              "ok": true,
+              "detail": "hud present"
+            }
+          ],
+          "coldFrames": [
+            {
+              "index": 0,
+              "delayMs": 0,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 120.74,
+                "blackFraction": 0.0114,
+                "skyFraction": 0.0005,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 1,
+              "delayMs": 250,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 142.07,
+                "blackFraction": 0.0057,
+                "skyFraction": 0.0105,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 2,
+              "delayMs": 750,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 142.06,
+                "blackFraction": 0.0057,
+                "skyFraction": 0.0105,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 3,
+              "delayMs": 2000,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 141.98,
+                "blackFraction": 0.0057,
+                "skyFraction": 0.0101,
+                "allBlack": false
+              }
+            }
+          ],
+          "forcedLoss": {
+            "state": {
+              "contextLost": true,
+              "visibility": "visible",
+              "lostClass": false,
+              "canvasId": "check-canvas-1",
+              "hud": true,
+              "chat": true,
+              "snapshot": null
+            },
+            "metrics": {
+              "width": 1440,
+              "height": 900,
+              "meanLuma": 192.22,
+              "blackFraction": 0,
+              "skyFraction": 0.7616,
+              "allBlack": false
+            },
+            "events": [
+              {
+                "type": "lost",
+                "t": 12797,
+                "id": "check-canvas-1",
+                "defaultPrevented": false,
+                "hidden": false
+              }
+            ]
+          },
+          "restoration": {
+            "timedOut": false,
+            "contextLost": false,
+            "visibility": "visible",
+            "lostClass": false,
+            "canvasId": "check-canvas-1",
+            "hud": true,
+            "chat": true,
+            "snapshot": null,
+            "metrics": {
+              "width": 1440,
+              "height": 900,
+              "meanLuma": 141.96,
+              "blackFraction": 0.0057,
+              "skyFraction": 0.0101,
+              "allBlack": false
+            },
+            "events": [
+              {
+                "type": "restored",
+                "t": 15291,
+                "id": "check-canvas-1",
+                "defaultPrevented": false,
+                "hidden": false
+              }
+            ]
+          },
+          "composerCycles": [],
+          "assetResuspension": null,
+          "drawCalls": null,
+          "canvas": {
+            "width": 2160,
+            "height": 1350,
+            "dpr": 2,
+            "visibility": "visible",
+            "lostClass": false,
+            "canvasId": "check-canvas-1",
+            "snapshot": null
+          },
+          "noRestoreHold": {
+            "state": {
+              "hasCanvas": true,
+              "canvasWidth": 2160,
+              "canvasHeight": 1350,
+              "canvasId": "check-canvas-1",
+              "visibility": "visible",
+              "lostClass": false,
+              "wrapperClass": "scene-canvas scene-canvas--click",
+              "sceneLayerBackground": "rgba(0, 0, 0, 0)",
+              "contextLost": true,
+              "devicePixelRatio": 2,
+              "hud": true,
+              "chat": true,
+              "panelOpen": false,
+              "actionMenu": false,
+              "debugOverlay": false,
+              "probe": false,
+              "probeMethods": false,
+              "snapshot": null,
+              "persisted": {
+                "graphics": "high",
+                "adapter": "integrated",
+                "controlMode": "click"
+              },
+              "events": [
+                {
+                  "type": "lost",
+                  "t": 12797,
+                  "id": "check-canvas-1",
+                  "defaultPrevented": false,
+                  "hidden": false
+                }
+              ],
+              "pageErrors": [],
+              "canvasIds": [
+                {
+                  "id": "check-canvas-1",
+                  "t": 118.39999997615814
+                }
+              ]
+            },
+            "metrics": {
+              "width": 1440,
+              "height": 900,
+              "meanLuma": 192.22,
+              "blackFraction": 0,
+              "skyFraction": 0.7616,
+              "allBlack": false
+            }
+          },
+          "pageErrors": []
+        },
+        "ultra": {
+          "tier": "ultra",
+          "checks": [
+            {
+              "id": "cold-start-non-black",
+              "ok": true,
+              "detail": "117.86,140.74,140.75,140.67"
+            },
+            {
+              "id": "canvas-present",
+              "ok": true,
+              "detail": 2160
+            },
+            {
+              "id": "tier-restored-from-prefs",
+              "ok": true,
+              "detail": "ultra / adapter=integrated"
+            },
+            {
+              "id": "visual-non-black",
+              "ok": true,
+              "detail": 140.65
+            },
+            {
+              "id": "context-loss-available",
+              "ok": true,
+              "detail": "ok"
+            },
+            {
+              "id": "loss-hidden",
+              "ok": false,
+              "detail": "visible"
+            },
+            {
+              "id": "loss-non-black",
+              "ok": true,
+              "detail": 192.22
+            },
+            {
+              "id": "loss-sky-fallback",
+              "ok": true,
+              "detail": 0.7616
+            },
+            {
+              "id": "loss-hud-live",
+              "ok": true,
+              "detail": "hud present"
+            },
+            {
+              "id": "context-restore-available",
+              "ok": true,
+              "detail": "ok"
+            },
+            {
+              "id": "restoration-complete",
+              "ok": true,
+              "detail": "context live"
+            },
+            {
+              "id": "restoration-revealed",
+              "ok": true,
+              "detail": "visible"
+            },
+            {
+              "id": "canvas-identity-preserved",
+              "ok": true,
+              "detail": "check-canvas-1 -> check-canvas-1"
+            },
+            {
+              "id": "restoration-tier-preserved",
+              "ok": true
+            },
+            {
+              "id": "restoration-non-black",
+              "ok": true,
+              "detail": 140.61
+            },
+            {
+              "id": "restoration-hud-live",
+              "ok": true,
+              "detail": "hud present"
+            }
+          ],
+          "coldFrames": [
+            {
+              "index": 0,
+              "delayMs": 0,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 117.86,
+                "blackFraction": 0.0126,
+                "skyFraction": 0.0005,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 1,
+              "delayMs": 250,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 140.74,
+                "blackFraction": 0.0059,
+                "skyFraction": 0.0096,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 2,
+              "delayMs": 750,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 140.75,
+                "blackFraction": 0.0059,
+                "skyFraction": 0.0096,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 3,
+              "delayMs": 2000,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 140.67,
+                "blackFraction": 0.0059,
+                "skyFraction": 0.0092,
+                "allBlack": false
+              }
+            }
+          ],
+          "forcedLoss": {
+            "state": {
+              "contextLost": true,
+              "visibility": "visible",
+              "lostClass": false,
+              "canvasId": "check-canvas-1",
+              "hud": true,
+              "chat": true,
+              "snapshot": null
+            },
+            "metrics": {
+              "width": 1440,
+              "height": 900,
+              "meanLuma": 192.22,
+              "blackFraction": 0,
+              "skyFraction": 0.7616,
+              "allBlack": false
+            },
+            "events": [
+              {
+                "type": "lost",
+                "t": 12255,
+                "id": "check-canvas-1",
+                "defaultPrevented": false,
+                "hidden": false
+              }
+            ]
+          },
+          "restoration": {
+            "timedOut": false,
+            "contextLost": false,
+            "visibility": "visible",
+            "lostClass": false,
+            "canvasId": "check-canvas-1",
+            "hud": true,
+            "chat": true,
+            "snapshot": null,
+            "metrics": {
+              "width": 1440,
+              "height": 900,
+              "meanLuma": 140.61,
+              "blackFraction": 0.0059,
+              "skyFraction": 0.0092,
+              "allBlack": false
+            },
+            "events": [
+              {
+                "type": "restored",
+                "t": 12640,
+                "id": "check-canvas-1",
+                "defaultPrevented": false,
+                "hidden": false
+              }
+            ]
+          },
+          "composerCycles": [],
+          "assetResuspension": null,
+          "drawCalls": null,
+          "canvas": {
+            "width": 2160,
+            "height": 1350,
+            "dpr": 2,
+            "visibility": "visible",
+            "lostClass": false,
+            "canvasId": "check-canvas-1",
+            "snapshot": null
+          },
+          "pageErrors": []
+        }
+      },
+      "checks": [
+        {
+          "id": "low:cold-start-non-black",
+          "ok": true,
+          "detail": "192.39,108.45,108.41,108.38"
+        },
+        {
+          "id": "low:canvas-present",
+          "ok": true,
+          "detail": 1440
+        },
+        {
+          "id": "low:tier-restored-from-prefs",
+          "ok": true,
+          "detail": "low / adapter=integrated"
+        },
+        {
+          "id": "low:visual-non-black",
+          "ok": true,
+          "detail": 108.49
+        },
+        {
+          "id": "low:context-loss-available",
+          "ok": true,
+          "detail": "ok"
+        },
+        {
+          "id": "low:loss-hidden",
+          "ok": false,
+          "detail": "visible"
+        },
+        {
+          "id": "low:loss-non-black",
+          "ok": true,
+          "detail": 192.22
+        },
+        {
+          "id": "low:loss-sky-fallback",
+          "ok": true,
+          "detail": 0.7624
+        },
+        {
+          "id": "low:loss-hud-live",
+          "ok": true,
+          "detail": "hud present"
+        },
+        {
+          "id": "low:context-restore-available",
+          "ok": true,
+          "detail": "ok"
+        },
+        {
+          "id": "low:restoration-complete",
+          "ok": true,
+          "detail": "context live"
+        },
+        {
+          "id": "low:restoration-revealed",
+          "ok": true,
+          "detail": "visible"
+        },
+        {
+          "id": "low:canvas-identity-preserved",
+          "ok": true,
+          "detail": "check-canvas-1 -> check-canvas-1"
+        },
+        {
+          "id": "low:restoration-tier-preserved",
+          "ok": true
+        },
+        {
+          "id": "low:restoration-non-black",
+          "ok": true,
+          "detail": 108.43
+        },
+        {
+          "id": "low:restoration-hud-live",
+          "ok": true,
+          "detail": "hud present"
+        },
+        {
+          "id": "low:resize-keeps-canvas",
+          "ok": true,
+          "detail": "check-canvas-1 -> check-canvas-1"
+        },
+        {
+          "id": "low:control-mode-isolation",
+          "ok": true,
+          "detail": "canvas identity and visibility stable"
+        },
+        {
+          "id": "low:panels-non-black",
+          "ok": true,
+          "detail": "9 panels"
+        },
+        {
+          "id": "medium:cold-start-non-black",
+          "ok": true,
+          "detail": "123.64,141.93,141.92,141.83"
+        },
+        {
+          "id": "medium:canvas-present",
+          "ok": true,
+          "detail": 1800
+        },
+        {
+          "id": "medium:tier-restored-from-prefs",
+          "ok": true,
+          "detail": "medium / adapter=integrated"
+        },
+        {
+          "id": "medium:visual-non-black",
+          "ok": true,
+          "detail": 141.89
+        },
+        {
+          "id": "medium:context-loss-available",
+          "ok": true,
+          "detail": "ok"
+        },
+        {
+          "id": "medium:loss-hidden",
+          "ok": false,
+          "detail": "visible"
+        },
+        {
+          "id": "medium:loss-non-black",
+          "ok": true,
+          "detail": 192.22
+        },
+        {
+          "id": "medium:loss-sky-fallback",
+          "ok": true,
+          "detail": 0.7616
+        },
+        {
+          "id": "medium:loss-hud-live",
+          "ok": true,
+          "detail": "hud present"
+        },
+        {
+          "id": "medium:context-restore-available",
+          "ok": true,
+          "detail": "ok"
+        },
+        {
+          "id": "medium:restoration-complete",
+          "ok": true,
+          "detail": "context live"
+        },
+        {
+          "id": "medium:restoration-revealed",
+          "ok": true,
+          "detail": "visible"
+        },
+        {
+          "id": "medium:canvas-identity-preserved",
+          "ok": true,
+          "detail": "check-canvas-1 -> check-canvas-1"
+        },
+        {
+          "id": "medium:restoration-tier-preserved",
+          "ok": true
+        },
+        {
+          "id": "medium:restoration-non-black",
+          "ok": true,
+          "detail": 141.81
+        },
+        {
+          "id": "medium:restoration-hud-live",
+          "ok": true,
+          "detail": "hud present"
+        },
+        {
+          "id": "high:cold-start-non-black",
+          "ok": true,
+          "detail": "120.74,142.07,142.06,141.98"
+        },
+        {
+          "id": "high:canvas-present",
+          "ok": true,
+          "detail": 2160
+        },
+        {
+          "id": "high:tier-restored-from-prefs",
+          "ok": true,
+          "detail": "high / adapter=integrated"
+        },
+        {
+          "id": "high:visual-non-black",
+          "ok": true,
+          "detail": 141.95
+        },
+        {
+          "id": "high:context-loss-available",
+          "ok": true,
+          "detail": "ok"
+        },
+        {
+          "id": "high:loss-hidden",
+          "ok": false,
+          "detail": "visible"
+        },
+        {
+          "id": "high:loss-non-black",
+          "ok": true,
+          "detail": 192.22
+        },
+        {
+          "id": "high:loss-sky-fallback",
+          "ok": true,
+          "detail": 0.7616
+        },
+        {
+          "id": "high:loss-hud-live",
+          "ok": true,
+          "detail": "hud present"
+        },
+        {
+          "id": "high:no-restore-sky-stable",
+          "ok": false,
+          "detail": 192.22
+        },
+        {
+          "id": "high:no-restore-hud-usable",
+          "ok": true,
+          "detail": "hud/chat present"
+        },
+        {
+          "id": "high:context-restore-available",
+          "ok": true,
+          "detail": "ok"
+        },
+        {
+          "id": "high:restoration-complete",
+          "ok": true,
+          "detail": "context live"
+        },
+        {
+          "id": "high:restoration-revealed",
+          "ok": true,
+          "detail": "visible"
+        },
+        {
+          "id": "high:canvas-identity-preserved",
+          "ok": true,
+          "detail": "check-canvas-1 -> check-canvas-1"
+        },
+        {
+          "id": "high:restoration-tier-preserved",
+          "ok": true
+        },
+        {
+          "id": "high:restoration-non-black",
+          "ok": true,
+          "detail": 141.96
+        },
+        {
+          "id": "high:restoration-hud-live",
+          "ok": true,
+          "detail": "hud present"
+        },
+        {
+          "id": "ultra:cold-start-non-black",
+          "ok": true,
+          "detail": "117.86,140.74,140.75,140.67"
+        },
+        {
+          "id": "ultra:canvas-present",
+          "ok": true,
+          "detail": 2160
+        },
+        {
+          "id": "ultra:tier-restored-from-prefs",
+          "ok": true,
+          "detail": "ultra / adapter=integrated"
+        },
+        {
+          "id": "ultra:visual-non-black",
+          "ok": true,
+          "detail": 140.65
+        },
+        {
+          "id": "ultra:context-loss-available",
+          "ok": true,
+          "detail": "ok"
+        },
+        {
+          "id": "ultra:loss-hidden",
+          "ok": false,
+          "detail": "visible"
+        },
+        {
+          "id": "ultra:loss-non-black",
+          "ok": true,
+          "detail": 192.22
+        },
+        {
+          "id": "ultra:loss-sky-fallback",
+          "ok": true,
+          "detail": 0.7616
+        },
+        {
+          "id": "ultra:loss-hud-live",
+          "ok": true,
+          "detail": "hud present"
+        },
+        {
+          "id": "ultra:context-restore-available",
+          "ok": true,
+          "detail": "ok"
+        },
+        {
+          "id": "ultra:restoration-complete",
+          "ok": true,
+          "detail": "context live"
+        },
+        {
+          "id": "ultra:restoration-revealed",
+          "ok": true,
+          "detail": "visible"
+        },
+        {
+          "id": "ultra:canvas-identity-preserved",
+          "ok": true,
+          "detail": "check-canvas-1 -> check-canvas-1"
+        },
+        {
+          "id": "ultra:restoration-tier-preserved",
+          "ok": true
+        },
+        {
+          "id": "ultra:restoration-non-black",
+          "ok": true,
+          "detail": 140.61
+        },
+        {
+          "id": "ultra:restoration-hud-live",
+          "ok": true,
+          "detail": "hud present"
+        }
+      ]
+    },
+    "adapters": {
+      "frames": [
+        {
+          "preference": "auto",
+          "remounted": true,
+          "canvasId": "check-canvas-2",
+          "previousCanvasId": "check-canvas-1",
+          "persistedAdapter": "auto",
+          "persistedTier": "medium",
+          "probe": false,
+          "visibility": "visible",
+          "lostClass": false,
+          "hud": true,
+          "chat": true,
+          "metrics": {
+            "width": 1440,
+            "height": 900,
+            "meanLuma": 141.92,
+            "blackFraction": 0.0054,
+            "skyFraction": 0.0118,
+            "allBlack": false
+          }
+        },
+        {
+          "preference": "discrete",
+          "remounted": true,
+          "canvasId": "check-canvas-3",
+          "previousCanvasId": "check-canvas-2",
+          "persistedAdapter": "discrete",
+          "persistedTier": "medium",
+          "probe": false,
+          "visibility": "visible",
+          "lostClass": false,
+          "hud": true,
+          "chat": true,
+          "metrics": {
+            "width": 1440,
+            "height": 900,
+            "meanLuma": 141.92,
+            "blackFraction": 0.0054,
+            "skyFraction": 0.0117,
+            "allBlack": false
+          }
+        },
+        {
+          "preference": "integrated",
+          "remounted": true,
+          "canvasId": "check-canvas-4",
+          "previousCanvasId": "check-canvas-3",
+          "persistedAdapter": "integrated",
+          "persistedTier": "medium",
+          "probe": false,
+          "visibility": "visible",
+          "lostClass": false,
+          "hud": true,
+          "chat": true,
+          "metrics": {
+            "width": 1440,
+            "height": 900,
+            "meanLuma": 141.92,
+            "blackFraction": 0.0054,
+            "skyFraction": 0.0117,
+            "allBlack": false
+          }
+        }
+      ],
+      "checks": [
+        {
+          "id": "adapter-auto",
+          "ok": true,
+          "detail": "check-canvas-1 -> check-canvas-2; 141.92"
+        },
+        {
+          "id": "adapter-discrete",
+          "ok": true,
+          "detail": "check-canvas-2 -> check-canvas-3; 141.92"
+        },
+        {
+          "id": "adapter-integrated",
+          "ok": true,
+          "detail": "check-canvas-3 -> check-canvas-4; 141.92"
+        }
+      ],
+      "screenshots": {
+        "adapter-auto": "adapter-auto.png",
+        "adapter-discrete": "adapter-discrete.png",
+        "adapter-integrated": "adapter-integrated.png"
+      }
+    },
+    "metrics": {
+      "skipped": "production has no app debug global"
+    },
+    "productionProbeFlagStartup": {
+      "probe": false,
+      "debugOverlay": false,
+      "probeMethods": false,
+      "metrics": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 141.83,
+        "blackFraction": 0.0054,
+        "skyFraction": 0.0114,
+        "allBlack": false
+      },
+      "canvasId": "check-canvas-1",
+      "checks": [
+        {
+          "id": "probe-absent",
+          "ok": true,
+          "detail": "absent"
+        },
+        {
+          "id": "debug-overlay-absent",
+          "ok": true,
+          "detail": "absent"
+        },
+        {
+          "id": "canvas-present",
+          "ok": true,
+          "detail": 1800
+        },
+        {
+          "id": "non-black",
+          "ok": true,
+          "detail": 141.83
+        }
+      ]
+    },
+    "mobile": {
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "mobile": true
+      },
+      "initial": {
+        "canvas": [487, 1055],
+        "visibility": "visible",
+        "canvasId": "check-canvas-1",
+        "metrics": {
+          "width": 390,
+          "height": 844,
+          "meanLuma": 113.82,
+          "blackFraction": 0.0116,
+          "skyFraction": 0.0041,
+          "allBlack": false
+        }
+      },
+      "loss": {
+        "available": true,
+        "hidden": false,
+        "metrics": {
+          "width": 390,
+          "height": 844,
+          "meanLuma": 148.28,
+          "blackFraction": 0,
+          "skyFraction": 0.4273,
+          "allBlack": false
+        },
+        "canvasId": "check-canvas-1"
+      },
+      "restoration": {
+        "available": true,
+        "timedOut": false,
+        "visibility": "visible",
+        "lostClass": false,
+        "canvasId": "check-canvas-1",
+        "contextLost": false,
+        "metrics": {
+          "width": 390,
+          "height": 844,
+          "meanLuma": 113.83,
+          "blackFraction": 0.0116,
+          "skyFraction": 0.004,
+          "allBlack": false
+        }
+      },
+      "interaction": {
+        "setKeyboard": true,
+        "setClick": true,
+        "panels": [
+          "Misiones del día",
+          "Amigos",
+          "Tienda",
+          "Barrio",
+          "Tu casa",
+          "Personaliza tu avatar",
+          "Barrio",
+          "Novedades",
+          "Ajustes"
+        ],
+        "visibility": "visible"
+      },
+      "checks": [
+        {
+          "id": "initial-non-black",
+          "ok": true,
+          "detail": 113.82
+        },
+        {
+          "id": "loss-hidden",
+          "ok": false,
+          "detail": "visible"
+        },
+        {
+          "id": "loss-non-black",
+          "ok": true,
+          "detail": 148.28
+        },
+        {
+          "id": "canvas-identity-preserved",
+          "ok": true,
+          "detail": "check-canvas-1 -> check-canvas-1"
+        },
+        {
+          "id": "restoration-complete",
+          "ok": true,
+          "detail": "visible"
+        },
+        {
+          "id": "restoration-non-black",
+          "ok": true,
+          "detail": 113.83
+        },
+        {
+          "id": "hud-usable",
+          "ok": true,
+          "detail": "hud present; chat may be toggled by the panel pass"
+        }
+      ]
+    }
+  },
+  "pageErrors": [],
+  "creationErrors": [],
+  "summary": {
+    "checks": 87,
+    "passed": 81,
+    "failed": 6,
+    "failedChecks": [
+      "low:loss-hidden",
+      "medium:loss-hidden",
+      "high:loss-hidden",
+      "high:no-restore-sky-stable",
+      "ultra:loss-hidden",
+      "loss-hidden"
+    ],
+    "browserExceptions": 3,
+    "pageErrors": 0,
+    "creationErrors": 0
+  },
+  "ok": false,
+  "exitCode": 1
+}
