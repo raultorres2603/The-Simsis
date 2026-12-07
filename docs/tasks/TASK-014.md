@@ -2,9 +2,9 @@
 
 ## Status
 
-in-review — implementation complete on `fix/render-stability` (`4057890` docs, `4b45d0b`
-instrumentation + baseline, `1420cf8` fixes + final evidence + docs); independent Reviewer
-dispatched 2026-12-07 (`qwen3.7-plus#max`, raised for render-lifecycle races + evidence scrutiny).
+approved — Reviewer APPROVED round 1 (2026-12-08, `qwen3.7-plus#max`, zero findings; all 24 ACs met,
+AC-08 recorded inconclusive per spec). Branch `fix/render-stability`; PR opened against `main`
+(merge by the user). Organic blink remains not-proven-fixed by design — see Review/Verification.
 
 ## Goal
 
@@ -88,7 +88,12 @@ regression bounds (avg ≤ 10%, p95 ≤ 15%) or explicit BLOCKED.
 - Docs updated/verified: pending implementation
 - Evidence: pending (`npx pnpm docs:check`, `npx pnpm format:check`, `npx pnpm check`, container
   check + smoke, bundle marker search)
-- Reviewer result: pending
+- Reviewer result: **approved** (round 1, 2026-12-08). All 14 code/evidence areas re-verified
+  independently: render-ownership states exhaustive (one path per frame), context-loss machine
+  race-tested (7 unit tests), Suspense inventory confirmed, optimizations exact, production bundle
+  0 debug markers / 3 real handler matches, bench + stability JSONs match evidence tables, docs
+  numbers spot-checked, scope invariants clean. `pnpm check` exit 0, `verify-assets` OK, `docs:check`
+  OK re-run by Reviewer.
 
 ## Implementation
 
@@ -108,7 +113,12 @@ deliberate adapter remounts recorded before AND after (not introduced here). Evi
 
 ## Review
 
-Pending — dispatched (round 1).
+Round 1 (2026-12-08): **APPROVED** — zero findings at all severities. Residual (documented, not
+defects): organic blink not proven eliminated (spec-sanctioned inconclusive; both code-confirmed
+black-frame paths closed and force-tested); pre-existing React 19/R3F `removeChild` console
+exceptions on deliberate adapter remounts (identical before/after, opt-in harness path only);
+four single-frame black captures classified unconfirmed (normal 80 ms re-capture, no lifecycle
+correlation, occurred before and after the fix).
 
 ## Verification
 
