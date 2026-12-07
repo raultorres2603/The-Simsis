@@ -2,8 +2,8 @@
 
 ## Status
 
-implementing — spec READY (approved by Orchestrator 2026-12-07); Implementer dispatched on
-`feature/fullscreen-and-contextmenu`
+approved — final review APPROVED 2026-12-07 (round 2). Branch `feature/fullscreen-and-contextmenu`
+(`381fd3c..3960922`); PR opened against `main` (merge by the user).
 
 ## Goal
 
@@ -76,20 +76,35 @@ without jsdom.
   (`evidence.md`, `desktop-windowed-focus.png`, `desktop-fullscreen.png`, `desktop-restored.png`,
   `desktop-english.png`, `contextmenu-hud.png`, `mobile-windowed.png`, plus
   `mobile-fullscreen.png`/`mobile-restored.png` or fallback `mobile-unavailable-toast.png`)
-- Docs updated/verified: pending implementation
-- Evidence: pending (`npx pnpm docs:check`, `npx pnpm format:check`, full `npx pnpm check`)
-- Reviewer result: pending
+- Docs updated/verified: done in-branch — `docs/game/controls.md`, `docs/game/hud.md`,
+  `docs/game/content-voice.md`, `docs/technical/rendering-performance.md`, `docs/technical/testing.md`
+  (table repair `3960922`); verify-only `docs/game/systems.md` and `docs/technical/architecture.md`
+  recorded unchanged in evidence
+- Evidence: `pnpm docs:check` OK (86 docs, 639 internal links, 0 warnings); `pnpm format:check` clean;
+  clean-worktree `pnpm check` exit 0; re-review re-confirmed both at branch tip
+- Reviewer result: **approved** (round 2)
 
 ## Implementation
 
-In progress by the Implementer on branch `feature/fullscreen-and-contextmenu` (cut from `main` at
-`93ef9da`). Expected new files: `apps/web/src/game/systems/sceneContextMenu.ts(.test.ts)`,
-`apps/web/src/ui/hud/useFullscreen.ts(.test.ts)`; modified: `App.tsx`, `ZoomControls.tsx`,
-`packages/game-config/src/i18n.ts`, plus the §14 docs. Evidence: `docs/reviews/TASK-015/`.
+Complete per spec (Implementer report, 2026-12-07): new `sceneContextMenu.ts(.test.ts)` and
+`useFullscreen.ts(.test.ts)`; modified `App.tsx`, `ZoomControls.tsx`, `i18n.ts` (exactly the three
+FR-14 keys); §14 docs updated. 14 + 15 focused tests pass; full suite 290 tests; lint/typecheck/build
+pass; clean-worktree `pnpm check` exit 0. Shared-checkout gate was blocked only by untracked
+`docs/tasks/TASK-016.md` formatting (since fixed repo-side). Browser evidence: 8 PNGs +
+`docs/reviews/TASK-015/evidence.md`; environmental limitations recorded honestly (software renderer,
+CDP-injected Esc, mobile emulation, native-menu capture). No store/network/dependency changes.
+Commits: `f5f3405` (feat), `a8719fb`, `eea4aa0`, `28a006f` (evidence records).
 
 ## Review
 
-Pending.
+Round 1 (2026-12-07): **CHANGES_REQUESTED** — single Medium finding, merged table rows at
+`docs/technical/testing.md:198`; all other ACs pass. Fixed operationally in commit `3960922`
+(+2/-1, docs only, prettier + docs:check verified).
+Round 2 (2026-12-07): **APPROVED** — Reviewer independently verified the fix (single file, rows match
+`main`), re-ran focused tests (29/29) and `docs:check`/`format:check`, and confirmed all 14 ACs pass
+with documentation accuracy complete. Residual (non-defect) evidence limits: SwiftShader software
+renderer (no FPS claims), 390×844 emulated rather than physical mobile, native-menu screenshot
+surface limitation, CDP-injected `Esc`, fullscreen re-entry needed fresh automation sessions.
 
 ## Verification
 
