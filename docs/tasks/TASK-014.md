@@ -2,9 +2,9 @@
 
 ## Status
 
-specified — spec READY, approved by Orchestrator 2026-12-07. Implementation queued: the shared
-checkout is occupied by TASK-015's Implementer; branch ref `fix/render-stability` is pre-created
-from `main`.
+in-review — implementation complete on `fix/render-stability` (`4057890` docs, `4b45d0b`
+instrumentation + baseline, `1420cf8` fixes + final evidence + docs); independent Reviewer
+dispatched 2026-12-07 (`qwen3.7-plus#max`, raised for render-lifecycle races + evidence scrutiny).
 
 ## Goal
 
@@ -92,14 +92,23 @@ regression bounds (avg ≤ 10%, p95 ≤ 15%) or explicit BLOCKED.
 
 ## Implementation
 
-Queued (checkout occupied by TASK-015). Branch ref `fix/render-stability` pre-created from `main`
-(`93ef9da`). Work order per spec: (1) instrumentation + baseline before/after evidence FIRST
-(FR-01…FR-04), (2) context guard/recovery, (3) Suspense removal + render-priority gate, (4) FR-14/15
-optimizations, (5) §14 docs, full gates. Evidence dir: `docs/reviews/TASK-014/`.
+Complete per spec (Implementer report, 2026-12-07). Diagnosis: organic blink NOT reproduced in four
+ten-minute soaks (zero lifecycle events, zero remounts); four single-frame black captures recorded
+as UNCONFIRMED (compositor/readback artifact vs one-frame gap undistinguishable). AC-08 honestly
+marked INCONCLUSIVE; the two code-confirmed black-frame paths (composer-unready ownership, missing
+context-loss presentation/recovery) are closed and verified by forced tests, plus defensive Suspense
+removal and the two approved optimizations (stationary projection writes 197→0; minimap writes 33→0;
+single render owner proven by all-pass draw-call samples: never 0, never the double-render sum).
+Gates: focused 34/34, full suite 268, `pnpm check` exit 0, `verify-assets` OK, `check:render`
+dev-after 104/104 and production-after 84/84 (before: 0-confirmed-black dev 91/100, prod 78/84),
+Podman cold start + check + smoke exit 0, production bundle marker search 0 hits, matched benchmarks
+within avg ≤10% / p95 ≤15% bounds (Δ ≤1.2%). Pre-existing React 19/R3F `removeChild` exceptions on
+deliberate adapter remounts recorded before AND after (not introduced here). Evidence:
+`docs/reviews/TASK-014/` (evidence.md + all named JSON/PNG).
 
 ## Review
 
-Pending.
+Pending — dispatched (round 1).
 
 ## Verification
 
