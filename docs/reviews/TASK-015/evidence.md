@@ -17,8 +17,9 @@ its icon and localized action label follow `document.fullscreenElement` through 
 Unsupported and rejected requests are inert and show one existing polite toast.
 
 The two focused suites pass, all individual quality gates pass, and the browser matrix below was
-observed in headed Chromium. The global `format:check` is blocked by an unrelated untracked file
-owned by another concurrent workstream; see §9.
+observed in headed Chromium. The committed branch gate was also run in a clean worktree that excludes
+the other concurrent workstream's untracked files: `pnpm check` exits 0 there. In the shared working
+checkout, the same gate stops only on the unrelated untracked `docs/tasks/TASK-016.md`; see §9.
 
 ## 2. Environment
 
@@ -86,14 +87,36 @@ Web 192 + game-config 77 + validation 21 = 290 tests.
 
 ### Individual gates
 
-| Command             | Result                                                                      |
-| ------------------- | --------------------------------------------------------------------------- |
-| `pnpm lint`         | Exit 0 (ESLint, no findings)                                                |
-| `pnpm typecheck`    | 6 successful, 6 total (including `@the-simsis/web` `tsc --noEmit`)          |
-| `pnpm build`        | 3 successful, 3 total; web `index-DMXw_Vf0.js` 1,756.22 kB / 492.10 kB gzip |
-| `pnpm docs:check`   | See §8 (passes after this file exists)                                      |
-| `pnpm format:check` | Blocked by unrelated `docs/tasks/TASK-016.md`; see §9                       |
-| `pnpm check`        | Stops at the same external `format:check` blocker; see §9                   |
+| Command             | Result                                                                                                                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm lint`         | Exit 0 (ESLint, no findings)                                                                                                                                             |
+| `pnpm typecheck`    | 6 successful, 6 total (including `@the-simsis/web` `tsc --noEmit`)                                                                                                       |
+| `pnpm build`        | 3 successful, 3 total; web `index-DMXw_Vf0.js` 1,756.22 kB / 492.10 kB gzip                                                                                              |
+| `pnpm docs:check`   | `docs:check: OK (86 docs, 639 internal links, 10 external links skipped, 0 warnings)` in the shared checkout; `82 docs, 638 internal links` in the clean branch worktree |
+| `pnpm format:check` | Blocked in the shared checkout by unrelated `docs/tasks/TASK-016.md`; passes in the clean branch worktree                                                                |
+| `pnpm check`        | Shared checkout stops at the same external `format:check` blocker; **exit 0** in the clean branch worktree                                                               |
+
+Clean branch gate, run in a detached worktree at commit `eea4aa0` with the other workstream's
+untracked files absent:
+
+```text
+$ git worktree add --detach /tmp/opencode/simsis-task015-clean eea4aa0
+$ pnpm check
+$ pnpm format:check && pnpm docs:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build
+...
+docs:check: OK (82 docs, 638 internal links, 10 external links skipped, 0 warnings)
+...
+@the-simsis/web:test:      Tests  192 passed (192)
+@the-simsis/game-config:test: Tests  77 passed (77)
+@the-simsis/validation:test:  Tests  21 passed (21)
+...
+ Tasks:    3 successful, 3 total
+clean_check_exit=0
+```
+
+The shared-checkout `pnpm check` failure is therefore an untracked-file artifact of concurrent
+workstreams, not a committed-branch failure. The committed branch does not include
+`docs/tasks/TASK-016.md`.
 
 `prettier --check` on every file changed by TASK-015 passes; the only warning in the repository run
 is the untracked `docs/tasks/TASK-016.md` file, which belongs to another workstream and was not
@@ -101,22 +124,22 @@ edited or staged.
 
 ## 4. Acceptance criteria
 
-| AC    | Outcome                        | Evidence                                                                                                                                             |
-| ----- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| AC-01 | Pass                           | `sceneContextMenu.test.ts` + browser: scene target `CANVAS`, `prevented: true`, `cancelable: true`.                                                  |
-| AC-02 | Pass                           | Browser: chat input, HUD button, and panel `prevented: false`; copy/paste round-trip; wheel, click, double-click, WASD, chat, reset all exercised.   |
-| AC-03 | Pass                           | New button follows camera reset, uses `Maximize2`/`Minimize2`; reset keeps `Maximize` and `hud.resetView`.                                           |
-| AC-04 | Pass                           | `useFullscreen.test.ts` external-event test + browser enter/exit; label/icon follow state; CDP `Escape` exited.                                      |
-| AC-05 | Pass                           | Fullscreen element `HTML`; canvas 1408×658 → 1920×967 CSS/backing; HUD visible; no overflow; ground click moved.                                     |
-| AC-06 | Pass                           | Unit coverage for disabled/missing/throw/reject, one typed failure, pending sharing; no new error path.                                              |
-| AC-07 | Pass                           | 44×44, 3 px focus ring, native button, Enter and Space, `aria-label` dynamic, no `aria-pressed`, icons hidden.                                       |
-| AC-08 | Pass                           | Exact FR-14 keys in both dictionaries; typecheck passes; no hardcoded label/toast.                                                                   |
-| AC-09 | Pass                           | Diff: no store/persistence/socket/HTTP/DB/dependency/`webkit*`/renderer changes; event-driven only.                                                  |
-| AC-10 | Pass                           | `sceneContextMenu.test.ts`: 14 tests, including nested scene, null/non-element, editable/HUD, no propagation.                                        |
-| AC-11 | Pass                           | `useFullscreen.test.ts`: 15 tests for initial, enter, exit, external Esc, unsupported, missing, reject, pending, cleanup, locale.                    |
-| AC-12 | Pass with recorded limitations | Eight captures and raw measurements in §5–§7; native-menu and physical-device limitations in §9.                                                     |
-| AC-13 | Blocked at final gate          | Both focused suites and lint/typecheck/test/build/docs pass; `format:check` and therefore `pnpm check` are blocked by `docs/tasks/TASK-016.md` (§9). |
-| AC-14 | Pass for TASK-015 scope        | All required docs updated; `docs:check` passes; TASK-015 files formatted; the global `format:check` shares the AC-13 external blocker.               |
+| AC    | Outcome                        | Evidence                                                                                                                                                                   |
+| ----- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AC-01 | Pass                           | `sceneContextMenu.test.ts` + browser: scene target `CANVAS`, `prevented: true`, `cancelable: true`.                                                                        |
+| AC-02 | Pass                           | Browser: chat input, HUD button, and panel `prevented: false`; copy/paste round-trip; wheel, click, double-click, WASD, chat, reset all exercised.                         |
+| AC-03 | Pass                           | New button follows camera reset, uses `Maximize2`/`Minimize2`; reset keeps `Maximize` and `hud.resetView`.                                                                 |
+| AC-04 | Pass                           | `useFullscreen.test.ts` external-event test + browser enter/exit; label/icon follow state; CDP `Escape` exited.                                                            |
+| AC-05 | Pass                           | Fullscreen element `HTML`; canvas 1408×658 → 1920×967 CSS/backing; HUD visible; no overflow; ground click moved.                                                           |
+| AC-06 | Pass                           | Unit coverage for disabled/missing/throw/reject, one typed failure, pending sharing; no new error path.                                                                    |
+| AC-07 | Pass                           | 44×44, 3 px focus ring, native button, Enter and Space, `aria-label` dynamic, no `aria-pressed`, icons hidden.                                                             |
+| AC-08 | Pass                           | Exact FR-14 keys in both dictionaries; typecheck passes; no hardcoded label/toast.                                                                                         |
+| AC-09 | Pass                           | Diff: no store/persistence/socket/HTTP/DB/dependency/`webkit*`/renderer changes; event-driven only.                                                                        |
+| AC-10 | Pass                           | `sceneContextMenu.test.ts`: 14 tests, including nested scene, null/non-element, editable/HUD, no propagation.                                                              |
+| AC-11 | Pass                           | `useFullscreen.test.ts`: 15 tests for initial, enter, exit, external Esc, unsupported, missing, reject, pending, cleanup, locale.                                          |
+| AC-12 | Pass with recorded limitations | Eight captures and raw measurements in §5–§7; native-menu and physical-device limitations in §9.                                                                           |
+| AC-13 | Pass on the committed branch   | Both focused suites and every individual gate pass; clean-worktree `pnpm check` exits 0. The shared checkout's gate stops only on untracked `docs/tasks/TASK-016.md` (§9). |
+| AC-14 | Pass                           | All required docs updated; `docs:check` passes (86/639 shared, 82/638 clean branch); TASK-015 files are Prettier-clean.                                                    |
 
 ## 5. TS-06 — desktop scene and input matrix (1440 × 900)
 
@@ -272,8 +295,9 @@ granted` once the OS window lost focus. Each browser phase was therefore run in 
 - **External `format:check` blocker.** `docs/tasks/TASK-016.md` is untracked and owned by another
   concurrent workstream. Prettier reports it as unformatted, so the global `format:check` and
   `pnpm check` exit 1. Per the task instruction it was not edited, staged, or committed. Every file
-  changed by TASK-015 passes `prettier --check`. Once that external file is formatted by its owner,
-  the full gate has no remaining TASK-015 failure.
+  changed by TASK-015 passes `prettier --check`. A clean detached worktree at `eea4aa0` without that
+  untracked file ran `pnpm check` exit 0 (§3), so the committed branch has no remaining TASK-015 gate
+  failure.
 
   ```text
   $ pnpm format:check
