@@ -2,8 +2,12 @@
 
 ## Status
 
-approved — final review APPROVED 2026-12-07 (round 2). Branch `feature/fullscreen-and-contextmenu`
-(`381fd3c..3960922`); PR opened against `main` (merge by the user).
+approved — final review APPROVED 2026-12-07 (round 2). PR open:
+https://github.com/raultorres2603/The-Simsis/pull/2 (base `main`). Branch
+`feature/fullscreen-and-contextmenu` (`381fd3c..0439d1a`) pushed. **CI blocked by a platform-wide
+GitHub Actions outage** (major_outage at PR creation; no runs queue even after close/reopen);
+GitGuardian passed; local gate green (`pnpm check` exit 0 clean worktree + shared checkout). A
+scheduled re-check will update the PR when Actions recovers. Merge is the user's call.
 
 ## Goal
 
