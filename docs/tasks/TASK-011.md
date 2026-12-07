@@ -2,7 +2,7 @@
 
 ## Status
 
-implementing
+in-review
 
 ## Release plan
 
@@ -87,20 +87,52 @@ checklist. No per-object code in `Characters.tsx`, the overlay, or `PlazaRoom.ts
 
 ## Implementation
 
-Pending.
+Implemented 2026-12-07, including the user's contact/collider amendment.
+
+- **Remote rendering freshness:** revision 0 on mount, ref-only pending/start/expiry arbitration with a
+  500 ms Wave window, Talk remaining-lifetime handling, deferred Talk during object transitions, stale
+  actions never replay, NPCs excluded.
+- **Contact-based motion:** approach replaced by a contact point = object front face + measured shin
+  depth (0.34 from the seat centre). `MAX_SETTLE_DISTANCE` 2.5 → 0.35. Measured travel 0.350 (sit) and
+  0.340 (stand); per-frame max step 0.024 / 0.021. Queued walk/run releases only after stand completes.
+- **Measured colliders:** runtime Box3 per preset; two-circle facing-aware standing collider (0.22 torso
+  half-width, 0.08 walking radius); seated blocking = 0.28 body circle + 0.56 forward leg reach with a
+  0.18 leg circle. Oriented (OBB) bench footprint replaces the over-blocking AABB.
+- **Declarative profiles:** `anchored` / `release` / `overlay` action kinds, per-object contact metadata,
+  resolved anchors, keyed clip maps, generic occupancy in store/room, and a synthetic-chair fixture
+  proving new furniture needs no per-object code.
+- **Product-visible:** bench-2 seat 2 is unsittable (the flower bed blocks every adjacent contact within
+  the bound) and fails with a typed error instead of gliding.
 
 ## Review
 
-Pending.
+Pending independent review (Reviewer at `max` effort: server authority and collider semantics changed).
+
+Review focus: bench-2 seat 2 becomes unsittable (product-visible seat-capacity change); the walking
+collider uses the measured shin/contact depth rather than the full Box3 depth; one cold browser run
+exceeded the 250 ms remote-Wave budget and failed rather than being relaxed.
 
 ## Verification
 
-Pending.
+- `npx pnpm --filter @the-simsis/game-config test` — 7 files, 77 passed
+- `npx pnpm --filter @the-simsis/validation test` — 1 file, 21 passed
+- `npx pnpm --filter @the-simsis/web test` — 15 files, 163 passed
+- `node scripts/verify-assets.mjs` — 20 files, 11.57 MiB, all checks passed
+- `npx pnpm docs:check` — OK (78 docs, 604 internal links, 0 warnings); `format:check` clean
+- `pnpm check` via corepack (`npx pnpm` hit an npm `ECOMPROMISED` cache error) — exit 0
+- Production bundle grep — 0 matches for every `__simsis*` debug hook
+- `podman compose --profile test run --rm smoke` — passed, including seated leg-area blocking and
+  late-join contact/seat-centre authority
+- `corepack pnpm check:browser --out docs/reviews/TASK-011` — passed: remote Wave 41 ms, remote Talk
+  185 ms, sit travel 0.350, stand travel 0.340, post-stand run, mobile seated, leg blocking
+- Evidence: `docs/reviews/TASK-011/evidence.md` + screenshots
 
 ## Open questions / blockers
 
-- Exact root cause of the remote Wave rendering failure (store receives the emote; the overlay does
-  not animate). The Specifier must inspect the code paths in
-  `apps/web/src/game/scene/CharacterModel.tsx`, `Characters.tsx`,
-  `apps/web/src/state/useRoomStore.ts` and `apps/web/src/net/roomClient.ts`.
-- Whether the same defect affects remote `talk` overlays and speech bubbles.
+- Resolved: the remote failure was mount-time revision consumption plus consume-instead-of-defer
+  suppression; the same defect affected remote Talk and is fixed by the shared freshness rule.
+- Needs a user decision: bench-2 seat 2 is now unsittable because the flower bed blocks every adjacent
+  contact. Options: accept (3 usable bench-1/0 seats + 2 on bench-2), move the flower bed, or move the
+  bench transform. Tracked for the batch PR notes.
+- Needs a user decision: whether the walking collider should keep the measured shin depth (0.09) or use
+  the full Box3 depth (≈0.19), which slightly increases torso overlap with low props.
