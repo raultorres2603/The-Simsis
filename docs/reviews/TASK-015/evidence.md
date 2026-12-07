@@ -90,7 +90,7 @@ Web 192 + game-config 77 + validation 21 = 290 tests.
 | ------------------- | --------------------------------------------------------------------------- |
 | `pnpm lint`         | Exit 0 (ESLint, no findings)                                                |
 | `pnpm typecheck`    | 6 successful, 6 total (including `@the-simsis/web` `tsc --noEmit`)          |
-| `pnpm build`        | 3 successful, 3 total; web `index-CRPF6ODi.js` 1,756.25 kB / 492.11 kB gzip |
+| `pnpm build`        | 3 successful, 3 total; web `index-DMXw_Vf0.js` 1,756.22 kB / 492.10 kB gzip |
 | `pnpm docs:check`   | See §8 (passes after this file exists)                                      |
 | `pnpm format:check` | Blocked by unrelated `docs/tasks/TASK-016.md`; see §9                       |
 | `pnpm check`        | Stops at the same external `format:check` blocker; see §9                   |
