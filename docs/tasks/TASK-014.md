@@ -1,0 +1,116 @@
+# TASK-014: Fix intermittent black screen blink and run a render stability pass
+
+## Status
+
+specified — spec READY, approved by Orchestrator 2026-12-07. Implementation queued: the shared
+checkout is occupied by TASK-015's Implementer; branch ref `fix/render-stability` is pre-created
+from `main`.
+
+## Goal
+
+While playing, the game view intermittently flashes to black. The user wants this fixed, plus any
+safe performance/stability improvements found along the way, following browser-game best practices.
+
+## Scope
+
+- Diagnose the root cause of intermittent black flashes during normal play (dev report from the user;
+  repository candidates below) and fix it.
+- Add defensive handling for WebGL context loss/restoration on the R3F canvas (`webglcontextlost`,
+  `webglcontextrestored`) so a lost context cannot leave the scene permanently or transiently black.
+- Audit the Medium+ post-processing pipeline (`GraphicsEffects` / `@react-three/postprocessing`
+  `EffectComposer`) and the top-level `<Suspense fallback={null}>` in `GameCanvas` for rebuild or
+  re-suspend behavior that can blank the scene for one or more frames.
+- Apply only low-risk, measured optimizations discovered during the diagnosis (no visual direction
+  change, no new dependencies).
+
+### Initial hypotheses (from Orchestrator code reading, to confirm or discard)
+
+1. `<Canvas>` children: the whole `PlazaScene` sits under a single `Suspense fallback={null}` in
+   `apps/web/src/game/GameCanvas.tsx`; any re-suspension (e.g. `usePBRMaterial`, `useAssetGLTF`)
+   unmounts the scene and can show a blank frame.
+2. `EffectComposer` async rebuild (normal pass flip, `multisampling: 0`, MSAA render-target issues on
+   ANGLE) can emit black frames on rebuild.
+3. WebGL context loss (`powerPreference: 'high-performance'` GPU switching, driver GC) with no
+   `webglcontextlost` handler — canvas stays black until remount.
+4. `<Canvas key={`scene-${graphicsAdapter}`}>` remount — should only happen on deliberate settings
+   change; verify it is not firing spontaneously (`publishRendererLabel` after context restore).
+
+## Out of scope
+
+- Asset fidelity changes (cars, foliage, textures) — TASK-016.
+- Fullscreen and context-menu behavior — TASK-015.
+- Any new dependency, post-processing feature, or stack change.
+- Replacing the post-processing pipeline wholesale without evidence that a smaller fix is impossible.
+
+## Constraints
+
+- Keep the fixed stack (React, TypeScript, Vite, Three.js, R3F, `@react-three/postprocessing`).
+- No per-frame React state; preserve the 60 fps / DPR-cap performance rules in `AGENTS.md`.
+- No changes to `docs/LIFE_SIMULATOR_AI_ARCHITECTURE.md` or `docs/art-direction.md`.
+- Zero cost; no new paid or unlicensed assets.
+- All artifacts in English; user-facing strings (if any) through `@the-simsis/game-config` i18n.
+- Branch `fix/render-stability` cut from `main`.
+
+## Dependencies
+
+- None (independent of TASK-015). Findings inform TASK-016's performance budget.
+
+## Spec
+
+`docs/specs/TASK-014-render-stability.md` — **READY**, 24 acceptance criteria, TS-01…TS-12 scenarios.
+
+Hypothesis dispositions (from installed-source evidence, not speculation): H2 composer unready
+window = confirmed black-frame path (null `composerState` + positive render priority suppresses R3F
+auto-render); H3 context-loss presentation/recovery gap = confirmed; H1 whole-scene Suspense =
+refuted as organic cause but redundant blanket boundary removed defensively; H4 spontaneous Canvas
+remount, H5 StrictMode recurrence, H6 CSS black exposure, H8 cache eviction = refuted; H7 = two
+confirmed inefficiencies (redundant per-frame projection updates; unchanged stationary minimap
+writes) — the only two approved optimizations.
+
+Approved fixes: dev-only `?renderStability=1` probe (`window.__simsisRenderStability`) + zero-dep
+`scripts/render-stability-check.mjs` (`check:render`); `WebGLContextGuard` + pure `contextLoss.ts`
+(sky shown instead of browser-black canvas, in-place restore without Canvas remount, two-frame
+reveal, race/cleanup rules); removal of the blanket `PlazaScene` Suspense; priority-1 base render /
+priority-2 composer readiness gate preserving every tier effect; corrected dev draw-call counter;
+`CameraRig` and minimap optimizations; matched before/after production benchmarks with
+regression bounds (avg ≤ 10%, p95 ≤ 15%) or explicit BLOCKED.
+
+## Documentation impact
+
+- Required: yes
+- Spec section: `docs/specs/TASK-014-render-stability.md` §14
+- Docs to update (exactly): `docs/technical/rendering-performance.md`, `docs/technical/testing.md`,
+  `docs/technical/development.md`, plus `docs/reviews/TASK-014/evidence.md` and the named
+  `*-before/after.json` and PNG artifacts in §7
+- Verified-no-change tracks (record in evidence): all Game Codex docs, ADRs, templates/governance,
+  root docs, `docs/README.md`, handbook, art direction, earlier historical records; `package.json`
+  diff limited to the `check:render` script
+- Docs updated/verified: pending implementation
+- Evidence: pending (`npx pnpm docs:check`, `npx pnpm format:check`, `npx pnpm check`, container
+  check + smoke, bundle marker search)
+- Reviewer result: pending
+
+## Implementation
+
+Queued (checkout occupied by TASK-015). Branch ref `fix/render-stability` pre-created from `main`
+(`93ef9da`). Work order per spec: (1) instrumentation + baseline before/after evidence FIRST
+(FR-01…FR-04), (2) context guard/recovery, (3) Suspense removal + render-priority gate, (4) FR-14/15
+optimizations, (5) §14 docs, full gates. Evidence dir: `docs/reviews/TASK-014/`.
+
+## Review
+
+Pending.
+
+## Verification
+
+Per spec §11/§12: focused `contextLoss.test.ts` + existing renderer/asset suites;
+`npx pnpm check`; `node scripts/verify-assets.mjs`; `check:render` on dev and production preview;
+matched `bench:fps` runs (all four tiers, two isolated runs each phase); Podman cold-start check +
+smoke; production bundle marker search; docs checks. `npx` wrapper may fail `ECOMPROMISED` on this
+host — repo-pinned `corepack pnpm` / direct binaries succeeded; record which form was run.
+
+## Open questions / blockers
+
+- User's original browser/GPU/tier/build remains unknown (spec §13, non-blocking: all tiers and both
+  builds are covered by forced repros).
+- Process serialization only: dispatch waits for TASK-015's Implementer to free the checkout.
