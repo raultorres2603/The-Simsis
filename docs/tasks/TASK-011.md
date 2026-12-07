@@ -2,7 +2,7 @@
 
 ## Status
 
-specified — READY for implementation (awaiting user go)
+implementing
 
 ## Goal
 
