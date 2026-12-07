@@ -32,6 +32,7 @@ owned by another concurrent workstream; see §9.
 | Desktop fullscreen | 1920 × 967 CSS (browser fullscreen viewport)                                                     |
 | Mobile viewport    | 390 × 844 CSS via CDP device emulation (`mobile: true`), DPR 1                                   |
 | App URL            | `http://127.0.0.1:5173/` (Vite dev server; no tokens or credentials in the URL)                  |
+| Commit             | `f5f3405` — implementation commit; this evidence file is part of it                              |
 | Locales            | Spanish default; English checked and then restored to Spanish                                    |
 
 The renderer is SwiftShader software rendering, so this run makes no GPU/FPS claim. The desktop
