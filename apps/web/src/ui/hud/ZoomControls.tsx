@@ -1,6 +1,7 @@
 import { Maximize, ZoomIn, ZoomOut } from 'lucide-react';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
 import { IconButton } from '../components/IconButton';
+import { EmoteButton } from './EmoteButton';
 
 export function ZoomControls() {
   const { t } = useTranslation();
@@ -9,6 +10,7 @@ export function ZoomControls() {
 
   return (
     <div className="hud-zoom">
+      <EmoteButton />
       <div className="zoom-actions">
         <IconButton label={t('hud.zoomIn')} className="zoom-button" onClick={() => nudgeZoom(0.12)}>
           <ZoomIn size={20} aria-hidden="true" />

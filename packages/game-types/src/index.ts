@@ -3,12 +3,16 @@ export interface Vec2 {
   z: number;
 }
 
+export type CharacterModel = 'remy' | 'kate';
+
 /**
  * Indexes into the shared palettes exported by `@the-simsis/game-config`.
  * Keeping appearance as numbers makes the network payload small and lets the
- * server validate ranges without accepting arbitrary strings.
+ * server validate ranges without accepting arbitrary strings. The preset union
+ * is a closed enum so the renderer never builds an asset path from user input.
  */
 export interface AvatarAppearance {
+  characterModel: CharacterModel;
   skinTone: number;
   hairStyle: number;
   hairColor: number;
@@ -46,6 +50,12 @@ export type ClientMessage =
       position: Vec2;
       rotation: number;
       moving: boolean;
+      /**
+       * Optional flag indicating the client is running (double-click or sprint input).
+       * When true, the server clamps step length to RUN_SPEED instead of PLAYER_SPEED.
+       * Old clients omit this field; the server treats it as false.
+       */
+      running?: boolean;
     }
   | {
       type: 'profile';
@@ -59,7 +69,12 @@ export type ClientMessage =
   | {
       type: 'ping';
       timestamp: number;
-    };
+    }
+  | {
+      type: 'emote';
+      emote: EmoteKind;
+    }
+  | ActionClientMessage;
 
 export type ServerMessage =
   | {
@@ -90,6 +105,13 @@ export type ServerMessage =
       appearance: AvatarAppearance;
     }
   | {
+      type: 'player-emote';
+      playerId: string;
+      emote: EmoteKind;
+      at: number;
+    }
+  | PlayerActionMessage
+  | {
       type: 'chat';
       message: ChatMessage;
     }
@@ -112,3 +134,39 @@ export interface RoomSnapshot {
 }
 
 export const PROTOCOL_VERSION = 1;
+
+export const EMOTE_KINDS = ['wave'] as const;
+export type EmoteKind = (typeof EMOTE_KINDS)[number];
+
+export interface CharacterEmoteTrigger {
+  readonly emote: EmoteKind;
+  readonly revision: number;
+  /** Client observation time; not serialized or used by the server. */
+  readonly receivedAt: number;
+}
+
+/**
+ * Interactions advertised by world objects and executed by the action system.
+ * Shared by the browser, the validation schemas, and the Durable Object so an
+ * unknown id is rejected before it reaches the room.
+ */
+export const ACTION_IDS = ['sit', 'stand', 'talk', 'wave', 'cheer', 'clap'] as const;
+export type ActionId = (typeof ACTION_IDS)[number];
+
+/** Additive v1 client message: request an interaction or leave a seat. */
+export interface ActionClientMessage {
+  type: 'action';
+  actionId: ActionId;
+  objectId?: string;
+  seatIndex?: number;
+}
+
+/** Additive v1 server broadcast of an accepted interaction. */
+export interface PlayerActionMessage {
+  type: 'player-action';
+  playerId: string;
+  actionId: ActionId;
+  objectId?: string;
+  seatIndex?: number;
+  at: number;
+}

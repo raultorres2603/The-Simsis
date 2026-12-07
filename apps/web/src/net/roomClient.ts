@@ -1,17 +1,34 @@
-import { DEFAULT_PLAYER_NAME, ROOM_LIMITS, translate } from '@the-simsis/game-config';
+import {
+  ACTIONS,
+  DEFAULT_PLAYER_NAME,
+  ROOM_LIMITS,
+  findSeatAtPosition,
+  getActionAnchor,
+  getAnchoredExecution,
+  getInteractableById,
+  getSeatPose,
+  translate,
+} from '@the-simsis/game-config';
 import type {
+  ActionClientMessage,
   AvatarAppearance,
   ClientMessage,
+  EmoteKind,
   PlayerState,
   ServerMessage,
   Vec2,
 } from '@the-simsis/game-types';
 import { PROTOCOL_VERSION } from '@the-simsis/game-types';
 import { parseServerMessage } from '@the-simsis/validation';
+import { handleActionError } from '../game/interactions/actionErrors';
+import { receiveChatMessage } from '../game/interactions/chatReactions';
+import { resetLocalActionState } from '../game/interactions/localActions';
 import { useGameStore } from '../state/useGameStore';
-import { useRoomStore } from '../state/useRoomStore';
+import { useRoomStore, type ActionSeatInput } from '../state/useRoomStore';
 import {
+  beginRemoteTransition,
   clearRemoteRuntime,
+  remoteRuntime,
   removeRemoteRuntime,
   setRemoteRuntime,
   updateRemoteRuntime,
@@ -82,6 +99,7 @@ class RoomClient {
       socket.close(1000, 'Client closing');
     }
 
+    resetLocalActionState();
     useRoomStore.getState().setStatus('offline');
     useRoomStore.getState().clearRoster();
     clearRemoteRuntime();
@@ -98,16 +116,34 @@ class RoomClient {
     });
   }
 
-  sendPosition(position: Vec2, rotation: number, moving: boolean): void {
+  sendPosition(position: Vec2, rotation: number, moving: boolean, running?: boolean): void {
     if (!this.joined || !this.socket || this.socket.readyState !== WebSocket.OPEN) return;
     if (this.socket.bufferedAmount > 64 * 1024) return;
 
-    this.send({ type: 'move', position, rotation, moving });
+    const message: ClientMessage =
+      running !== undefined
+        ? { type: 'move', position, rotation, moving, running }
+        : { type: 'move', position, rotation, moving };
+    this.send(message);
   }
 
   sendChat(text: string): boolean {
     if (!this.joined || !this.socket || this.socket.readyState !== WebSocket.OPEN) return false;
     this.send({ type: 'chat', text });
+    return true;
+  }
+
+  sendEmote(emote: EmoteKind): boolean {
+    if (!this.joined || !this.socket || this.socket.readyState !== WebSocket.OPEN) return false;
+    if (this.socket.bufferedAmount > 64 * 1024) return false;
+    this.send({ type: 'emote', emote });
+    return true;
+  }
+
+  sendAction(action: Omit<ActionClientMessage, 'type'>): boolean {
+    if (!this.joined || !this.socket || this.socket.readyState !== WebSocket.OPEN) return false;
+    if (this.socket.bufferedAmount > 64 * 1024) return false;
+    this.send({ type: 'action', ...action });
     return true;
   }
 
@@ -159,6 +195,7 @@ class RoomClient {
       this.joined = false;
       this.stopPing();
 
+      resetLocalActionState();
       useRoomStore.getState().clearRoster();
       clearRemoteRuntime();
 
@@ -192,11 +229,32 @@ class RoomClient {
         clearRemoteRuntime();
         for (const player of message.players) {
           if (player.id === message.selfId) continue;
-          setRemoteRuntime(player.id, {
-            position: player.position,
-            rotation: player.rotation,
-            moving: player.moving,
-          });
+          const seat = findSeatAtPosition(player.position);
+          if (seat) {
+            const object = getInteractableById(seat.objectId);
+            const actionId =
+              object?.actions.find((id) => getAnchoredExecution(id) !== null) ?? 'sit';
+            roomStore.setPlayerAction(
+              player.id,
+              actionId,
+              Date.now(),
+              { ...seat, actionId },
+              Date.now(),
+            );
+            setRemoteRuntime(player.id, {
+              position: player.position,
+              rotation: player.rotation,
+              moving: player.moving,
+              seated: true,
+              actionId,
+            });
+          } else {
+            setRemoteRuntime(player.id, {
+              position: player.position,
+              rotation: player.rotation,
+              moving: player.moving,
+            });
+          }
         }
         return;
       }
@@ -234,6 +292,102 @@ class RoomClient {
         return;
       }
 
+      case 'player-emote': {
+        const authorId = message.playerId;
+        if (authorId !== roomStore.selfId && !roomStore.players.some((p) => p.id === authorId)) {
+          return;
+        }
+        roomStore.setPlayerEmote(authorId, message.emote, message.at, Date.now());
+        return;
+      }
+
+      case 'player-action': {
+        const playerId = message.playerId;
+        if (
+          playerId !== roomStore.selfId &&
+          !roomStore.players.some((player) => player.id === playerId)
+        ) {
+          return;
+        }
+
+        const seat: ActionSeatInput | null =
+          message.objectId !== undefined && message.seatIndex !== undefined
+            ? { objectId: message.objectId, seatIndex: message.seatIndex }
+            : null;
+        const execution = ACTIONS[message.actionId]?.execution;
+
+        // Remote positional transitions derive their phase profile and anchor
+        // from the shared catalog. The server sends ids only; no timing or
+        // geometry crosses the wire.
+        if (playerId !== roomStore.selfId) {
+          const runtime = remoteRuntime.get(playerId);
+          const player = roomStore.players.find((entry) => entry.id === playerId);
+
+          if (execution?.mode === 'anchored' && seat) {
+            const object = getInteractableById(seat.objectId);
+            const pose = object ? getSeatPose(object, seat.seatIndex, message.actionId) : null;
+            const anchor = object
+              ? getActionAnchor(object, seat.seatIndex, message.actionId)
+              : null;
+            if (pose && anchor) {
+              beginRemoteTransition(
+                playerId,
+                {
+                  actionId: message.actionId,
+                  phase: 'enter',
+                  startPosition: runtime?.position ?? player?.position ?? pose.position,
+                  endPosition: pose.position,
+                  startRotation: runtime?.rotation ?? player?.rotation ?? pose.rotation,
+                  endRotation: pose.rotation,
+                  clipPhase: execution.enterPhase,
+                  anchor,
+                },
+                true,
+              );
+            }
+          } else if (execution?.mode === 'release') {
+            const previous = roomStore.latestActions[playerId];
+            const anchoredActionId =
+              runtime?.actionId ?? previous?.seated?.actionId ?? previous?.actionId ?? 'sit';
+            const anchoredExecution = getAnchoredExecution(anchoredActionId);
+            const objectId =
+              seat?.objectId ?? runtime?.anchor?.objectId ?? previous?.seated?.objectId;
+            const seatIndex =
+              seat?.seatIndex ?? runtime?.anchor?.seatIndex ?? previous?.seated?.seatIndex;
+            if (anchoredExecution && objectId !== undefined && seatIndex !== undefined) {
+              const object = getInteractableById(objectId);
+              const pose = object ? getSeatPose(object, seatIndex, anchoredActionId) : null;
+              const anchor = object ? getActionAnchor(object, seatIndex, anchoredActionId) : null;
+              if (pose && anchor) {
+                beginRemoteTransition(
+                  playerId,
+                  {
+                    actionId: anchoredActionId,
+                    phase: 'exit',
+                    startPosition: runtime?.position ?? pose.position,
+                    endPosition: pose.approach,
+                    startRotation: runtime?.rotation ?? pose.rotation,
+                    endRotation: pose.approachRotation,
+                    clipPhase: anchoredExecution.exitPhase,
+                    anchor,
+                  },
+                  false,
+                );
+              }
+            }
+          }
+        }
+
+        roomStore.setPlayerAction(
+          playerId,
+          message.actionId,
+          message.at,
+          seat ? { ...seat, actionId: message.actionId } : null,
+          Date.now(),
+        );
+        return;
+      }
+
       case 'chat': {
         useGameStore.getState().appendChat({
           author: message.message.author,
@@ -241,6 +395,7 @@ class RoomClient {
           self: message.message.playerId === roomStore.selfId,
           system: false,
         });
+        receiveChatMessage(message.message.playerId, message.message.text);
         return;
       }
 
@@ -259,6 +414,28 @@ class RoomClient {
         }
         if (message.code === 'rate-limited') {
           useGameStore.getState().showToast(t('chat.rateLimited'));
+          return;
+        }
+        if (message.code === 'emote-rate-limited') {
+          useGameStore.getState().showToast(t('emote.wave.cooldown'));
+          return;
+        }
+        if (message.code === 'action-rate-limited') {
+          useGameStore.getState().showToast(t('action.rateLimited'));
+          return;
+        }
+        if (
+          message.code === 'invalid-action' ||
+          message.code === 'invalid-object' ||
+          message.code === 'seat-occupied' ||
+          message.code === 'already-seated' ||
+          message.code === 'not-seated' ||
+          message.code === 'too-far'
+        ) {
+          handleActionError(message.code, () => {
+            this.send({ type: 'action', actionId: 'stand' });
+          });
+          return;
         }
         return;
       }

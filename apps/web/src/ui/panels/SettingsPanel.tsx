@@ -1,17 +1,52 @@
 import { MessageCircle, Move, ZoomIn } from 'lucide-react';
-import { SUPPORTED_LOCALES } from '@the-simsis/game-config';
+import { SUPPORTED_LOCALES, type MessageKey } from '@the-simsis/game-config';
+import {
+  GRAPHICS_ADAPTER_PREFERENCES,
+  GRAPHICS_SETTINGS,
+  type GraphicsAdapterPreference,
+  type GraphicsSetting,
+} from '../../game/settings/GraphicsConfig';
+import { useRendererLabel } from '../../game/settings/rendererInfo';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
 import { useRoomStore } from '../../state/useRoomStore';
 import { connectionLabelKey } from '../data';
+import type { ControlMode } from '../../state/useGameStore';
+
+const GRAPHICS_LABEL_KEYS: Record<GraphicsSetting, MessageKey> = {
+  low: 'settings.graphics.low',
+  medium: 'settings.graphics.medium',
+  high: 'settings.graphics.high',
+  ultra: 'settings.graphics.ultra',
+};
+
+const ADAPTER_LABEL_KEYS: Record<GraphicsAdapterPreference, MessageKey> = {
+  auto: 'settings.graphics.adapter.auto',
+  discrete: 'settings.graphics.adapter.discrete',
+  integrated: 'settings.graphics.adapter.integrated',
+};
+
+const CONTROL_MODE_OPTIONS: readonly ControlMode[] = ['click', 'keyboard'];
+
+const CONTROL_MODE_LABEL_KEYS: Record<ControlMode, MessageKey> = {
+  click: 'settings.controls.click',
+  keyboard: 'settings.controls.keyboard',
+};
 
 export function SettingsPanel() {
   const { t } = useTranslation();
   const locale = useGameStore((state) => state.locale);
   const setLocale = useGameStore((state) => state.setLocale);
+  const graphics = useGameStore((state) => state.graphics);
+  const setGraphics = useGameStore((state) => state.setGraphics);
+  const graphicsAdapter = useGameStore((state) => state.graphicsAdapter);
+  const setGraphicsAdapter = useGameStore((state) => state.setGraphicsAdapter);
+  const controlMode = useGameStore((state) => state.controlMode);
+  const setControlMode = useGameStore((state) => state.setControlMode);
   const resetCamera = useGameStore((state) => state.resetCamera);
   const status = useRoomStore((state) => state.status);
   const latencyMs = useRoomStore((state) => state.latencyMs);
   const lastError = useRoomStore((state) => state.lastError);
+  const rendererLabel = useRendererLabel();
 
   const controls = [
     { key: 'settings.controls.move' as const, icon: <Move size={18} aria-hidden="true" /> },
@@ -40,6 +75,74 @@ export function SettingsPanel() {
             </button>
           ))}
         </div>
+      </section>
+
+      <section className="settings-section settings-section--wide">
+        <h3 className="panel-section-title">{t('settings.graphics')}</h3>
+        <div className="segmented segmented--wrap" role="group" aria-label={t('settings.graphics')}>
+          {GRAPHICS_SETTINGS.map((setting) => (
+            <button
+              key={setting}
+              type="button"
+              className="segmented__button"
+              aria-pressed={graphics === setting}
+              onClick={() => setGraphics(setting)}
+            >
+              {t(GRAPHICS_LABEL_KEYS[setting])}
+            </button>
+          ))}
+        </div>
+        <p className="settings-hint">{t('settings.graphics.description')}</p>
+      </section>
+
+      <section className="settings-section settings-section--wide">
+        <h3 className="panel-section-title">{t('settings.graphics.adapter')}</h3>
+        <div
+          className="segmented segmented--wrap"
+          role="group"
+          aria-label={t('settings.graphics.adapter')}
+        >
+          {GRAPHICS_ADAPTER_PREFERENCES.map((preference) => (
+            <button
+              key={preference}
+              type="button"
+              className="segmented__button"
+              aria-pressed={graphicsAdapter === preference}
+              onClick={() => setGraphicsAdapter(preference)}
+            >
+              {t(ADAPTER_LABEL_KEYS[preference])}
+            </button>
+          ))}
+        </div>
+        <p className="settings-hint settings-hint--renderer" aria-live="polite">
+          {rendererLabel
+            ? t('settings.graphics.adapter.detected', { renderer: rendererLabel })
+            : t('settings.graphics.adapter.unknown')}
+        </p>
+        <p className="settings-hint">{t('settings.graphics.adapter.description')}</p>
+        <p className="settings-hint">{t('settings.graphics.adapter.note')}</p>
+      </section>
+
+      <section className="settings-section settings-section--wide">
+        <h3 className="panel-section-title">{t('settings.controls.mode')}</h3>
+        <div
+          className="segmented segmented--wrap"
+          role="group"
+          aria-label={t('settings.controls.mode')}
+        >
+          {CONTROL_MODE_OPTIONS.map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              className="segmented__button"
+              aria-pressed={controlMode === mode}
+              onClick={() => setControlMode(mode)}
+            >
+              {t(CONTROL_MODE_LABEL_KEYS[mode])}
+            </button>
+          ))}
+        </div>
+        <p className="settings-hint">{t('settings.controls.hint')}</p>
       </section>
 
       <section className="settings-section">

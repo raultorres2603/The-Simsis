@@ -6,14 +6,17 @@ import {
   TOP_COLORS,
   paletteColor,
 } from '@the-simsis/game-config';
-import type { AvatarAppearance } from '@the-simsis/game-types';
+import type { ActionId, AvatarAppearance } from '@the-simsis/game-types';
 import { Html, RoundedBox } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type MutableRefObject, type ReactNode } from 'react';
 import * as THREE from 'three';
+import { ActionIndicator } from '../../ui/hud/ActionIndicator';
 
 export interface MotionState {
   moving: boolean;
+  /** Horizontal speed in world units per second; absent means the player speed. */
+  speed?: number;
 }
 
 interface AvatarMaterials {
@@ -364,12 +367,21 @@ export function AvatarModel({ appearance, motion, scale = 1 }: AvatarModelProps)
   );
 }
 
-export function NameTag({ name, isSelf = false }: { name: string; isSelf?: boolean }): ReactNode {
+export function NameTag({
+  name,
+  isSelf = false,
+  action,
+}: {
+  name: string;
+  isSelf?: boolean;
+  action?: ActionId;
+}): ReactNode {
   return (
     <Html position={[0, 2.32, 0]} center zIndexRange={[60, 0]} style={{ pointerEvents: 'none' }}>
       <div className={`avatar-tag${isSelf ? ' is-self' : ''}`}>
         {isSelf && <span className="avatar-tag__you" aria-hidden="true" />}
         <span>{name}</span>
+        {action ? <ActionIndicator actionId={action} /> : null}
       </div>
     </Html>
   );

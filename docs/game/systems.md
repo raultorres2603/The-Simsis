@@ -1,0 +1,391 @@
+# 04 — Systems
+
+> **Status:** living
+> **Owner:** game-design
+> **Last reviewed:** 2026-12-07
+> **Source of truth:** `packages/game-config/src/gameplay.ts`, `packages/game-config/src/palette.ts`, `packages/game-config/src/interactables.ts`, `apps/web/src/game/settings/GraphicsConfig.ts`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`
+> **Related code:** `apps/game-server/src/rooms/PlazaRoom.ts`, `apps/web/src/net/roomClient.ts`, `apps/web/src/game/interactions/actionExecutor.ts`, `apps/web/src/game/scene/Characters.tsx`
+
+> **Player question:** What can I actually do today, and what is only a mock?
+
+> **In this build:** You can walk, zoom, see the room roster, chat with guests in the same room, and
+> reconnect after a dropped socket. You can choose Remy or Kate, tint five color groups, and select
+> Low, Medium, High, or Ultra graphics. Clicking a bench opens an action menu; you can sit on any of
+> its three seats, stand up, and talk while sitting. All solid props block movement, and chat messages
+> appear as speech bubbles over their authors. Missions, shop purchases, home editing, map travel,
+> currency, and mission rewards are fixtures.
+
+## The loop you can actually play
+
+1. Open the web app. The plaza renders immediately, even if the room server is offline.
+2. Move with WASD or the arrow keys. The camera follows; the wheel and the zoom stack change zoom.
+3. Open the avatar panel, choose Remy or Kate, adjust the five color controls, change your name, and
+   save. The 3D character, name tag, and room profile update.
+4. Open the settings panel and choose a graphics tier. The renderer reconfigure without a page
+   reload; the choice persists in local storage.
+5. When the room server is available, join `plaza:001`. Other guests appear with their own names,
+   presets, colors, and movement.
+6. Send a chat message. The room broadcasts it to every joined guest; the sender does not append a
+   local copy when the server accepts it.
+7. Open the fixture panels to inspect the intended UI. They do not spend, unlock, travel, or persist.
+
+## Limits and cadence
+
+These values are shared by the browser, the validation package, and the Durable Object. The values in
+code win if this table drifts.
+
+| Limit or cadence                 | Value                                           | Where it is enforced                       |
+| -------------------------------- | ----------------------------------------------- | ------------------------------------------ |
+| Player speed (walk)              | `3.4` world units per second                    | Client prediction and server clamp         |
+| Player speed (run)               | `5.8` world units per second                    | Client click-to-move and server clamp      |
+| Client movement snapshots        | About 10 per second                             | `Characters.tsx` network clock             |
+| Move-message rate                | `25` per second (token bucket)                  | Durable Object                             |
+| Movement time budget per message | At most `0.5` seconds                           | Durable Object `moveBudgetSeconds`         |
+| Room player capacity             | `10` players                                    | Durable Object admission                   |
+| Pending sockets per room         | `5`                                             | Durable Object connection guard            |
+| Total sockets per room           | `20`                                            | Durable Object connection guard            |
+| Wire message cap                 | `8 KiB` of UTF-8 bytes                          | Durable Object before JSON parsing         |
+| Chat length                      | `200` characters                                | Validation schema and composer `maxLength` |
+| Chat cooldown                    | `750` milliseconds                              | Durable Object                             |
+| Display name                     | `2–20` characters                               | Validation schema and avatar panel         |
+| Ping interval                    | `5` seconds                                     | Browser room client                        |
+| Reconnect backoff                | `1`, `2`, `4`, then `8` seconds                 | Browser room client                        |
+| Remote avatars rendered          | At most `9`                                     | Client (`ROOM_LIMITS.maxPlayers - 1`)      |
+| Selectable avatar options        | `33`                                            | Palette/character config and Avatar panel  |
+| Bench seats                      | `3` per bench                                   | Shared interactable catalog                |
+| Seat contact distance            | `0.34` (bench half-depth + measured shin)       | Catalog; small adjacent contact search     |
+| Sit action range (server)        | `2.5` units to seat or contact                  | Durable Object action validation           |
+| Talk overlay                     | `3` seconds                                     | Client character overlay                   |
+| Action interval                  | `250` ms general, `500` ms sit; stand exempt    | Durable Object `lastActionAt`              |
+| Speech bubble                    | `5` s visible + `0.2` s fade                    | Client store and bubble component          |
+| Seated blocking                  | body `0.28`; legs `0.56` forward, radius `0.18` | Server move check and client prediction    |
+
+The room is event-driven. It does not run a continuous simulation loop; it validates a message when
+it arrives. Movement is therefore “time-authoritative”: rapid messages cannot spend more distance
+than the time that actually elapsed, and a client returning after a long pause cannot teleport.
+
+## Server authority
+
+The server is the authority for the parts that matter to other players and to fairness. The client
+may predict and interpolate visually, but it cannot decide the accepted state.
+
+| Decision                        | Browser role                                               | Server role                                                                                     |
+| ------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Spawn position                  | Displays the welcome state                                 | Chooses a point near `PLAYER_START`, spaced around a small circle.                              |
+| Movement                        | Predicts locally for responsiveness                        | Clamps to the elapsed-time budget at `PLAYER_SPEED` or `RUN_SPEED`, then applies collision.     |
+| Pathfinding (click-to-move)     | Computes an A* path around static colliders                | Does not compute or store paths; validates each step with collision and speed checks.           |
+| World bounds and blockers       | Shares the same functions for prediction                   | Re-applies `moveWithCollision` before broadcasting.                                             |
+| Name and appearance             | Sends the draft on join/profile                            | Validates name, the Remy/Kate enum, and the six palette indexes.                                |
+| Character animation             | Derives Idle/Walk/Run from motion and speed                | No locomotion message; derives nothing on the server.                                           |
+| Wave emote                      | Sends `emote` on button press; plays the server echo       | Validates enum, enforces 2 s cooldown, stamps author/time, broadcasts.                          |
+| Object actions                  | Sends `action` after the approach walk; predicts the pose  | Validates action, object, seat, occupancy, and distance; owns seat occupancy and movement lock. |
+| Graphics quality                | Persists a local tier and adapter; configures the renderer | No server involvement; neither setting enters a room payload.                                   |
+| Control mode                    | Persists click vs. keyboard; drives canvas click handling  | No server involvement; the `running` flag is validated only as a speed hint.                    |
+| Room admission                  | Requests to join                                           | Enforces protocol version, one join per socket, and the 10-player cap.                          |
+| Chat                            | Shows the composer and received messages                   | Enforces the 750 ms cooldown and sets the author from server state.                             |
+| Presence                        | Renders the roster and name tags                           | Emits welcome, joined, left, profile, and movement broadcasts.                                  |
+| Economy, inventory, and rewards | None today                                                 | Not implemented. Fixtures never reach the server.                                               |
+
+The server stamps the chat author from the joined player state, so a client cannot spoof another
+player's name in a message. It drops movement messages above the token-bucket rate without closing
+the socket.
+
+`characterModel` is a closed enum. It travels inside the existing appearance object on join,
+profile, welcome, player-joined, and player-profile. Legacy payloads that omit it default to Remy in
+the shared schema. There is no new message type, no protocol version bump, and no server source
+change; the existing Durable Object stores and broadcasts the parsed appearance.
+
+## Pathfinding
+
+When click-to-move is active, the client computes a path around static colliders using a static 2D
+nav-grid and A\* search. The grid is built once at module load from the canonical collider list and
+`PLAYER_RADIUS` at 0.5 m resolution (54 × 54 = 2,916 cells covering the 27 × 27 unit plaza).
+
+The pathfinder is a pure module in
+[`pathfinding.ts`](../../packages/game-config/src/pathfinding.ts) with no React, Three.js, or DOM
+imports. It is unit-testable in Node and runs in well under 5 ms worst-case (p95 ≈ 0.4 ms on the
+development host).
+
+**How it works:**
+
+1. The click target is converted to a grid cell. If the target is inside a collider,
+   `snapToNearestReachable` finds the nearest walkable cell within a 5-unit radius.
+2. A\* search with an octile heuristic and 8-directional neighbors (corner cutting disabled) finds
+   the optimal grid path. A single-pass line-of-sight simplification reduces waypoints to corners.
+3. The follower advances along waypoints each frame, using `moveWithCollision` as a safety net.
+4. Re-pathing is triggered when the target changes, when the avatar is pushed off course
+   (displacement > 0.1 units or path deviation > 0.5 units), or when a new click arrives. Re-pathing
+   is capped at once per 250 ms to prevent thrashing.
+
+The server does not compute or store paths. It validates each movement step with `clampMoveStep` and
+`moveWithCollision` exactly as before. If the server rejects a step, the client logs a warning and
+stops the follower.
+
+> **In this build:** The pathfinder handles static colliders only. A seated player is a dynamic
+> obstacle handled outside A\*, so the follower can stall behind a seated character instead of routing
+> around one. Walking players still pass through each other.
+
+## Interaction system
+
+The interaction system has four layers:
+
+| Layer            | Implementation                                                                                                                                                                                                                  |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Object catalog   | [`interactables.ts`](../../packages/game-config/src/interactables.ts) declares object ids, positions, rotations, actions, seats, click radius, and contact points. It is pure and shared by the browser and the Durable Object. |
+| Click detection  | `ClickToMoveInput` converts the click to a ground point, hit-tests the catalog first, and opens the menu instead of moving.                                                                                                     |
+| Action menu      | [`ActionMenu.tsx`](../../apps/web/src/ui/hud/ActionMenu.tsx) renders a radial glass popover with lucide icons, hover/focus tooltips, backdrop/Escape dismissal, and focus on the first action.                                  |
+| Action execution | [`actionExecutor.ts`](../../apps/web/src/game/interactions/actionExecutor.ts) picks a free seat, walks to the approach, locks the character, sends `action`, and recovers from server rejections.                               |
+
+The three benches at `(0.2, 7.7)`, `(7.6, 1.9)`, and `(-4.9, 6.5)` each have three seats with local
+offsets `[-0.4, 0, 0]`, `[0, 0, 0]`, and `[0.4, 0, 0]`. A seated character faces the bench's local
+`+Z`. The catalog resolves each seat into a world seat point, character rotation, and walkable
+contact point. Each seat also declares its surface height and Hip clearance, and each
+object/action pair declares the approach rule, contact distance, and maximum settle distance. Bench-2
+sits beside a flower bed, so its contact search is a small adjacent set; a fully blocked front fails
+the action instead of searching outward. The client and server use the same result.
+
+**Declarative action profiles:** `packages/game-config/src/actions.ts` describes each action as data.
+`anchored` (sit) declares its release action, occupancy, movement lock, scripted-segment collision
+exemption, server distance, rate limit, Wave guard, clip roles, and measured enter/exit phase
+windows. `release` (stand) declares its self-limiting rate and guard. `overlay` (talk, Wave, reserved
+gestures) declares its idle/occupied clips, duration, rate, and guard. The renderer and the room read
+these modes instead of branching on a furniture id, so a new chair reuses the pattern through catalog
+and clip registration only.
+
+**Seat lifecycle:**
+
+1. The client picks the nearest free seat using the latest `player-action` broadcasts. The server
+   revalidates occupancy from the socket attachments.
+2. The avatar walks to the catalog contact point (object front face + measured shin depth, about
+   `0.34` from the seat centre) with the existing A\* follower. The clip starts only after the
+   follower has stopped within `0.05` of the contact; the client sets the local seat flag, plays
+   SitDown, and sends `{ type: 'action', actionId: 'sit' }`. XZ holds through source `1.8 s`, moves at
+   most the tiny contact-to-seat distance during `1.8–2.9 s`, and holds the seat afterwards.
+3. The server checks the action profile, object, seat index, occupancy, distance (`2.5` units to the
+   seat or contact), and the per-socket action interval (250 ms general, 500 ms sit; stand is
+   exempt), stores the seat and its anchored action id on the socket attachment, moves the
+   authoritative player state to the seat, and broadcasts `player-action`. Too-fast non-stand actions
+   get `action-rate-limited` and are not applied.
+4. While seated, movement messages are ignored. Any movement input or click sends `stand`; the server
+   clears the seat, moves the player to the catalog contact point, and broadcasts the stand action
+   immediately. The client finishes StandUp visually, taking the small contact step only during
+   source `1.2–2.4 s`, and applies queued walking or running after the visible end.
+5. Disconnecting while seated removes the attachment, which frees the seat and the dynamic obstacle.
+
+**Animation state:** Idle/Walk/Run remain locomotion. SitDown is a one-shot enter, Sitting is a loop,
+StandUp is a one-shot exit, and Talking/SittingTalking are three-second chat overlays. The seated talk
+variant implements the upper-body talk-plus-sit requirement without a bone mask. Wave is a separate
+one-shot: a trigger stays eligible for `500 ms` after the client observes it, waits through a brief
+overlay/clip/LOD block, expires rather than replaying on a later mount, and stops when an object or
+talk overlay takes the body. Chat received during a remote object transition shows its bubble and
+waits, then plays only the remaining fresh Talk time. Remote seated players resume their configured
+loop on remount instead of replaying an enter or exit clip.
+
+**Speech bubbles:** Chat is already networked, so every client derives both the talk overlay and the
+speech bubble from the same `chat` broadcast. Bubbles are stored per player, capped at two, fade in
+over 200 ms, hold for five seconds, fade out over 200 ms, and render through drei `Html` above the
+character. The bubble is `aria-hidden` because the chat log is the accessible transcript.
+
+## Collision system for solid props
+
+`isWalkable` is still the single collision predicate. The shared `COLLIDERS` list now covers every
+solid plaza prop:
+
+| Prop group       | Representation                                                                          |
+| ---------------- | --------------------------------------------------------------------------------------- |
+| Buildings        | Existing axis-aligned rectangles (café, residence, house, playground) and the fountain. |
+| Benches (3)      | 2.0 × 0.5 footprints rotated into axis-aligned boxes.                                   |
+| Street lamps (4) | 0.6 × 0.6 bases.                                                                        |
+| Flower beds (4)  | 2.48 × 2.48 boxes from the 1.24 radius.                                                 |
+| Café furniture   | One box per table plus its three solid chairs.                                          |
+| Menu board       | Rotated 0.35 rad and expanded to its axis-aligned box.                                  |
+| Bushes (7)       | 0.45–0.65 radius boxes.                                                                 |
+
+Movement, click-to-move, and the A\* grid all read the same list, so a new prop needs its collider in
+the same change. Trees are outside the walkable bounds and grass tufts are decorative. A seated
+player does not run `moveWithCollision`; standing up uses the catalog's contact point.
+
+**Seated players as dynamic obstacles:** the room derives every seated position from socket
+attachments on each move. A walking player's step is rejected when its segment would enter a seated
+player's body/leg circles; the previous position is kept and the overlapping step is not
+broadcast. The client applies the same check in its prediction. Walking players may still pass
+through each other.
+
+## Local / demo mode
+
+The client defines local/demo mode as room status `offline`, `connecting`, or `reconnecting`. This is
+not a separate game mode; it is what the HUD shows while there is no usable room connection.
+
+- With no stored messages, the chat dock shows a three-line demo transcript from Laura, Carlos, and
+  Marta, plus a banner explaining that starting the room server enables shared play.
+- If you submit chat while the socket is unavailable, the client appends a local self entry so the
+  composer still feels usable. That entry is not stored or broadcast.
+- When connected, the server broadcast is the only source of chat entries. A failed send while
+  online shows a toast instead of a fake local message.
+- The status chip, the chat header, and the settings panel all use the same status mapping.
+
+> **Prototype note:** Local/demo mode is a presentation fallback. It is not a single-player
+> simulation, an offline save, or a guaranteed gameplay path.
+
+## Prototype fixtures
+
+The following screens look like systems but are deliberately inert. They are built from
+[`data.ts`](../../apps/web/src/ui/data.ts) and the HUD copy dictionary.
+
+| Fixture            | What it shows                                                               | What it does not do                                         |
+| ------------------ | --------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Missions           | Three cards with progress, reward chips, and a disabled claim button.       | No progress tracking, no claim, no currency or XP change.   |
+| Shop               | Six items in three tabs, with owned badges.                                 | No prices, no purchase button, no inventory mutation.       |
+| Home               | Three illustrated rooms, a warm-light badge, and a disabled edit button.    | No furniture, no placement, no saved layout.                |
+| Map                | A schematic neighborhood map, a live player dot, and disabled destinations. | No instance travel, no matchmaking, no permissions.         |
+| Notifications      | Three read-only update cards.                                               | No read state, no reward, no real event schedule.           |
+| Friends            | Demo neighbors merged with connected guests.                                | Invite is local-only; no friendship is stored or sent.      |
+| Profile / currency | Level, XP bar, coins, gems, and a prototype badge.                          | Values are constants; there is no wallet, ledger, or spend. |
+
+The fixture copy may mention a later phase (for example, buying in phase 7 or travel in phase 5).
+That is explanatory UI text inside a prototype, not a launch date or a commitment.
+
+> **Future season:** Missions with rewards, a shop, an inventory, a currency ledger, home
+> decoration, home visits, and instance travel are later roadmap work. They require server-side
+> validation and persistence before they can become real systems.
+
+## Economy and progression status
+
+There is no economy in the current build. Coins, gems, XP, and level are hard-coded display values in
+[`gameplay.ts`](../../packages/game-config/src/gameplay.ts). Mission rewards are display-only. The
+shop has no prices. The database schema contains no economy tables yet. Nothing in the HUD can
+create, transfer, or spend value, and nothing in the room protocol carries economy data.
+
+When an economy is introduced, the handbook requires server-side validation, database transactions
+where appropriate, and RLS. The browser must never be authoritative for currency, inventory,
+ownership, rewards, or purchases.
+
+## Character animation, LOD, and graphics
+
+The live characters use the rigged Remy/Kate runtime. Locomotion is derived on the client from the
+existing `MotionState` and speed:
+
+| Condition                                                  | Clip              |
+| ---------------------------------------------------------- | ----------------- |
+| Not moving                                                 | Idle              |
+| Moving, speed below `4.2` units/s                          | Walk              |
+| Moving, speed at or above `4.2` units/s for `0.25` seconds | Run               |
+| Requested clip unavailable                                 | Run → Walk → Idle |
+
+Crossfades last `0.2` seconds. Normal walk speed is `3.4`; double-click runs at `5.8`, which triggers
+Run automatically because `5.8 >= 4.2`. The Wave emote is a separate networked one-shot override;
+locomotion messages are unchanged, and the movement cadence stays near 10 Hz.
+
+The sit and talk overlays extend the same mixer:
+
+| Trigger                           | Clip           | Loop   | Exit                                       |
+| --------------------------------- | -------------- | ------ | ------------------------------------------ |
+| Sit selected and approach reached | SitDown        | Once   | Sitting loop                               |
+| Seated idle                       | Sitting        | Repeat | StandUp when movement or click requests it |
+| Stand requested                   | StandUp        | Once   | Idle/Walk/Run                              |
+| Chat while standing               | Talking        | Repeat | After 3 seconds back to locomotion         |
+| Chat while seated                 | SittingTalking | Repeat | After 3 seconds back to Sitting            |
+
+SitDown, Sitting, StandUp, Talking, and SittingTalking come from five animation-only GLBs shared by
+Remy and Kate. A missing clip disables only that phase; the character still moves and the seat
+occupancy logic still runs.
+
+Non-local characters use distance LOD and a tier cap:
+
+| Tier   | Full GLB up to | Capsule silhouette up to | Cap including local |
+| ------ | -------------- | ------------------------ | ------------------- |
+| Low    | Never          | Always                   | 5                   |
+| Medium | 16 units       | 30 units                 | 10                  |
+| High   | 18 units       | 32 units                 | 15                  |
+| Ultra  | 22 units       | 40 units                 | 20                  |
+
+The tier cap is applied nearest-first: the local player occupies one slot, and only the nearest
+`cap - 1` NPC/remote candidates are drawn. Cap-excluded and distance-hidden characters do not render
+guest name tags or neighbor speech bubbles. A missing character, idle, walk, or run GLB falls back to
+the procedural avatar.
+
+The Settings panel exposes Low/Medium/High/Ultra and an adapter preference (Auto, Dedicated GPU,
+Integrated GPU). The tier and adapter are persisted in `the-simsis-preferences` and drive DPR,
+shadow-map size, fog, anisotropy, point lights, character LOD/cap, and post-processing. Changing the
+adapter recreates the WebGL context with the new `powerPreference` hint; the room, chat, and
+appearance survive the remount. The first-load default is Low when
+`navigator.hardwareConcurrency <= 4`, otherwise Medium; you can override it. The 1K HDRI is the only
+environment map shipped, including on High/Ultra.
+
+The adapter preference maps to `powerPreference`: `auto`/`discrete` → `high-performance`;
+`integrated` → `low-power`. WebGL2 cannot enumerate or force a physical GPU; the preference is a
+hint, and the browser or OS may ignore it. The Settings panel shows the actual detected renderer
+string from `WEBGL_debug_renderer_info` when available, or a localized fallback when the extension
+is masked or absent. The renderer string is informational, is not persisted, and is never sent to the
+server.
+
+The Mixamo animation status is now:
+
+| Priority  | Animation need                     | Status                                  |
+| --------- | ---------------------------------- | --------------------------------------- |
+| Delivered | Idle, Walk, Run                    | Live on the player, NPCs, and remotes   |
+| Delivered | Waving (networked Wave emote)      | Player and remote guests; 2 s cooldown  |
+| Delivered | Sitting Down, Sitting, Standing Up | Bench action and stand-up flow          |
+| Delivered | Talking; seated talking            | Chat-triggered three-second overlays    |
+| Deferred  | Idle variants; cheer, clap, dance  | Catalog placeholders, no clips yet      |
+| Deferred  | Swimming                           | Deferred until water interaction exists |
+
+> **In this build:** The graphics tier and adapter are client-side quality choices. They do not
+> change server authority, room capacity, movement, or the protocol. A dev-only `?debugFps=1` overlay
+> shows frame rate and draw calls in development; it is not part of the production bundle.
+
+## Presence, latency, and reconnection
+
+- Joining produces a `welcome` with the current roster; joining also broadcasts `player-joined` to
+  the other guests.
+- Leaving or closing the socket broadcasts `player-left` for joined players only.
+- Profile edits are debounced by 350 ms on the client and broadcast as `player-profile`.
+- The client pings every 5 seconds while joined; the server replies with `pong`, and the client
+  displays a rounded latency when online.
+- Unexpected closes trigger reconnect attempts with exponential backoff. Protocol-mismatch and
+  room-full closes stop the reconnect loop and surface a status instead.
+- The client sends movement only while joined, and skips the send if the socket's buffered amount is
+  already above 64 KiB.
+
+> **In this build:** Guest identity is a random server-generated ID per socket. There is no login,
+> account recovery, moderation, ban system, or persistent social graph. The room is intended for local
+> prototype use, not as a public service.
+
+## Related sources
+
+- [`gameplay.ts`](../../packages/game-config/src/gameplay.ts) — speeds, room limits, name limits,
+  chat limits, and movement budgets. Code wins.
+- [`palette.ts`](../../packages/game-config/src/palette.ts) and
+  [`characters.ts`](../../packages/game-config/src/characters.ts) — appearance fields, palettes, and
+  the Remy/Kate preset union.
+- [`GraphicsConfig.ts`](../../apps/web/src/game/settings/GraphicsConfig.ts) — the four tier table.
+- [`world.ts`](../../packages/game-config/src/world.ts) — bounds, collider list, seated separation,
+  and segment checks.
+- [`pathfinding.ts`](../../packages/game-config/src/pathfinding.ts) — static nav-grid and A*
+  pathfinding for click-to-move.
+- [`interactables.ts`](../../packages/game-config/src/interactables.ts) — object catalog, seat poses,
+  click hit testing, and the small contact search.
+- [`actions.ts`](../../packages/game-config/src/actions.ts) — action definitions, clip roles, and
+  labels.
+- [`actionExecutor.ts`](../../apps/web/src/game/interactions/actionExecutor.ts) and
+  [`localActions.ts`](../../apps/web/src/game/interactions/localActions.ts) — request flow, seat lock,
+  stand-up, and error recovery.
+- [`SpeechBubbles.tsx`](../../apps/web/src/game/scene/SpeechBubbles.tsx) — chat bubbles above
+  characters.
+- [`PlazaRoom.ts`](../../apps/game-server/src/rooms/PlazaRoom.ts) — admission, rate limits, movement
+  authority, chat, presence, and socket lifecycle.
+- [`roomClient.ts`](../../apps/web/src/net/roomClient.ts) — join, profile, movement, chat, ping, and
+  reconnect behavior.
+- [`Characters.tsx`](../../apps/web/src/game/scene/Characters.tsx) and
+  [`CharacterModel.tsx`](../../apps/web/src/game/scene/CharacterModel.tsx) — character animation, LOD,
+  count cap, and fallback.
+- [`useGameStore.ts`](../../apps/web/src/state/useGameStore.ts) — persisted appearance and graphics.
+- [`data.ts`](../../apps/web/src/ui/data.ts) — mission, shop, friend, and count fixtures.
+- [`ChatDock.tsx`](../../apps/web/src/ui/hud/ChatDock.tsx) — local/demo transcript and send fallback.
+- [Networking reference](../technical/networking.md) — endpoint, protocol, and close-code detail.
+- [Rendering and performance](../technical/rendering-performance.md) — current renderer and tier
+  evidence.
+- [TASK-003 character-selection spec](../specs/TASK-003-character-selection.md) — appearance and
+  runtime contract.
+- [TASK-001 completion spec](../specs/TASK-001-completion.md) — approved systems scope.

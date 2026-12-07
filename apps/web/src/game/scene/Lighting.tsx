@@ -1,21 +1,52 @@
+import { Environment } from '@react-three/drei';
+import { useGameStore } from '../../state/useGameStore';
+import { AssetBoundary } from '../loaders/AssetErrorBoundary';
+import { ASSET_PATHS } from '../loaders/assetManifest';
+import { getGraphicsConfig } from '../settings/GraphicsConfig';
+
+function SkyFallback() {
+  return <hemisphereLight args={['#e8f6ff', '#6f8f5c', 0.85]} />;
+}
+
 export function Lighting() {
+  const graphics = useGameStore((state) => state.graphics);
+  const config = getGraphicsConfig(graphics);
+  // Only the 1K HDRI ships. High/Ultra keep the stronger intensity without
+  // requesting a 2K file that does not exist.
+  const environmentIntensity = config.hdrResolution === '2k' ? 0.6 : 0.55;
+
   return (
     <>
-      <ambientLight intensity={0.55} />
-      <hemisphereLight args={['#e8f6ff', '#6f8f5c', 0.75]} />
+      {config.hdrEnabled ? (
+        <AssetBoundary
+          resetKey={ASSET_PATHS.environment1k}
+          errorFallback={<SkyFallback />}
+          loadingFallback={<SkyFallback />}
+        >
+          <Environment
+            files={ASSET_PATHS.environment1k}
+            background={false}
+            environmentIntensity={environmentIntensity}
+          />
+        </AssetBoundary>
+      ) : null}
+
+      <ambientLight intensity={0.16} />
+      <hemisphereLight args={['#e8f6ff', '#6f8f5c', 0.32]} />
       <directionalLight
         castShadow
         color="#fff2d8"
-        intensity={2.15}
+        intensity={2.25}
         position={[14, 22, 10]}
-        shadow-mapSize-width={2048}
-        shadow-mapSize-height={2048}
+        shadow-mapSize-width={config.shadowMapSize}
+        shadow-mapSize-height={config.shadowMapSize}
         shadow-bias={-0.0004}
         shadow-normalBias={0.025}
+        shadow-radius={config.shadowType === 'hard' ? 0 : 2}
       >
         <orthographicCamera attach="shadow-camera" args={[-24, 24, 24, -24, 1, 80]} />
       </directionalLight>
-      <directionalLight color="#bcdcff" intensity={0.42} position={[-12, 10, -10]} />
+      <directionalLight color="#bcdcff" intensity={0.24} position={[-12, 10, -10]} />
     </>
   );
 }

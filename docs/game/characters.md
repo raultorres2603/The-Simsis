@@ -1,0 +1,301 @@
+# 03 — Characters
+
+> **Status:** living
+> **Owner:** game-design
+> **Last reviewed:** 2026-12-07
+> **Source of truth:** `packages/game-config/src/palette.ts`, `packages/game-config/src/characters.ts`, `packages/game-types/src/index.ts`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-010-smooth-object-animations.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`
+> **Related code:** `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/CharacterModel.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/scene/characterAnimation.ts`, `apps/web/src/game/scene/characterTint.ts`, `apps/web/src/game/scene/SpeechBubbles.tsx`, `apps/web/src/ui/panels/AvatarPanel.tsx`
+
+> **Player question:** Who lives here, what can I customize, and what do the neighbors do?
+
+> **In this build:** Your avatar is a rigged Remy or Kate GLB with seven appearance fields: the
+> character preset plus six indexes. You can pick 33 options in the Avatar panel: two character
+> presets and five color groups. The hairstyle index is retained in the saved look but has no
+> selector. Five named neighbors use the same runtime, and other guests appear with the preset and
+> colors they sent. Remy, Kate, and remote guests can sit, stand, and talk; each chat message also
+> shows a speech bubble over the author. TASK-003 Phases 3.2–3.5 are implemented and approved by
+> independent review (2026-12-05).
+
+## Your avatar
+
+The live player avatar is a rigged GLB character: Remy (male) or Kate (female). The runtime fits each
+preset to about `1.75` world units, plays an Idle/Walk/Run mixer, and tints the named meshes from the
+shared palettes. `AvatarModel` still exists as the procedural fallback when an asset cannot load.
+
+| Field                | Player-facing label | Options                    | Notes                                                                                       |
+| -------------------- | ------------------- | -------------------------- | ------------------------------------------------------------------------------------------- |
+| `characterModel`     | Character           | 2                          | Remy or Kate. The closed union maps to fixed ship paths; it is never used as a URL.         |
+| `skinTone`           | Skin tone           | 6                          | Color swatches with a visible selection ring.                                               |
+| `hairStyle`          | Hairstyle           | 5 retained, not selectable | Kept in the contract, validation, persistence, and broadcast for old saves and future hair. |
+| `hairColor`          | Hair color          | 7                          | Color swatches.                                                                             |
+| `topColor`           | Hoodie / top        | 7                          | The field is a color index; the GLB supplies the garment mesh.                              |
+| `bottomColor`        | Pants               | 6                          | Color swatches.                                                                             |
+| `shoeColor`          | Sneakers            | 5                          | Color swatches.                                                                             |
+| **Selectable total** | —                   | **33**                     | `2 + 6 + 7 + 7 + 6 + 5`; the retained hairstyle options are excluded.                       |
+
+The seven fields are stored as a preset string plus integer indexes, not color strings. That keeps
+the room payload small and lets the server validate the preset enum and every index before accepting
+it. The palette, defaults, and selectable count live in
+[`palette.ts`](../../packages/game-config/src/palette.ts) and
+[`characters.ts`](../../packages/game-config/src/characters.ts); the count and defaults are code, not
+copy. The HUD dock count uses the same `SELECTABLE_AVATAR_OPTION_COUNT` value through
+`UNLOCKED_STYLE_COUNT`.
+
+### The hairstyle limitation
+
+Each shipped preset has one native hair mesh. The Avatar panel therefore removes the five hairstyle
+buttons and shows the localized note `avatar.hair.note` in their place. `hairStyle` remains in the
+contract so persisted v1 preferences keep loading and the strict schema keeps working; changing it
+does not change the GLB geometry. The hair color control still tints the native mesh.
+
+### Preview and saving
+
+The Avatar panel keeps a local draft. Selecting Remy or Kate updates the inline SVG silhouette
+immediately (short hair for Remy, long hair for Kate), and the five color controls update its colors.
+Nothing reaches the scene or the room until you choose Save. Saving also validates the display name,
+writes the look to local storage, and sends the updated profile to the room.
+
+## Animation and tinting
+
+- **Sources:** each character loads a character GLB plus separate idle, walk, and run GLBs. The
+  character GLB's embedded character clip (source name `mixamo.com`, renamed `Idle`) is a seated
+  pose, so the runtime ignores it and plays `remy-idle.glb` or `kate-idle.glb` instead. Five shared
+  animation-only GLBs add SitDown, Sitting, StandUp, Talking, and SittingTalking.
+- **Retargeting:** only quaternion tracks are kept. Root translation and scale are dropped, assimp
+  helper-node rotations are remapped to the base bone, and unresolved tracks are ignored. This keeps
+  the avatar in place and works around Kate's missing helper nodes without Blender.
+- **State machine:** standing still plays Idle; moving below `4.2` units/s plays Walk; moving at or
+  above `4.2` units/s for `0.25` seconds plays Run. Crossfades last `0.2` seconds. Current movement
+  speed is `3.4`, so normal play uses Walk; Run is wired and unit-tested for a future sprint.
+  A missing clip degrades Run → Walk → Idle.
+- **Interaction overlays:** SitDown (one-shot) crossfades to a Sitting loop; StandUp (one-shot)
+  returns to locomotion. Talking loops for three seconds when standing; SittingTalking loops for
+  three seconds while seated, then returns to Sitting. Sit is upper-body-compatible through the
+  dedicated seated clip rather than a bone mask. Movement cancels talk and a sit-down transition;
+  a stand-up transition completes before movement resumes.
+
+## Sit and talk animations
+
+The sit flow is driven by the shared bench catalog and the room's action validation:
+
+| Moment                            | Animation      | What the player sees                                               |
+| --------------------------------- | -------------- | ------------------------------------------------------------------ |
+| Sit selected, walking to the seat | Idle/Walk      | The avatar uses the existing A\* follower to the contact point.    |
+| Approach reached                  | SitDown        | Shins touch the bench; settles only during source `1.8–2.9 s`.     |
+| SitDown transition complete       | Sitting        | Looping seated idle at the catalog seat centre.                    |
+| Movement during sit-down          | Idle/Walk      | Sit-down cancels at the current XZ; `stand` frees the server seat. |
+| Movement or click while seated    | StandUp        | Rises in place, then the short contact step during `1.2–2.4 s`.    |
+| StandUp complete                  | Idle/Walk      | A queued click target starts; held movement keys resume.           |
+| Click another object while seated | StandUp        | The new object action is ignored until the player stands again.    |
+| Chat sent while standing          | Talking        | Three-second loop, then back to locomotion.                        |
+| Chat sent while seated            | SittingTalking | Three-second loop, then back to Sitting.                           |
+
+The server owns seat occupancy: two players cannot share a seat, a seated player cannot be pushed,
+and the seat is freed when the player stands or disconnects. Remote guests receive the same anchor
+and source phase from the shared catalog; a remote Talk that arrives during an object transition waits
+and then plays only its remaining fresh time. A late joiner whose position matches a seat starts
+directly in the Sitting loop instead of replaying SitDown, and a stale stand action with no active
+transition does not replay an exit clip. A small armchair badge in the name tag marks a seated
+character without adding a second floating overlay.
+
+### Contact-based sit and stand motion
+
+The walk ends at a **contact point** derived from the bench front face plus the character's measured
+shin depth (about `0.34` units from the seat centre), not a fixed 0.8–1.8-unit stand-off. The clip
+starts only when the follower is within `0.05` of that contact, so the shins touch the bench. The
+measured source Hip tracks in `sit-down.glb` and `stand-up.glb` set the timing windows; the runtime
+stores them in the action profile and scales them by `loadedClip.duration / sourceDuration`.
+
+- **SitDown (source 4.433333 s, visible end 2.9 s).** XZ equals the contact through source `1.8 s`,
+  moves the short contact-to-seat distance only during `1.8–2.9 s`, and equals the seat after
+  `2.9 s`. Total XZ travel is at most `0.35` units. The vertical offset follows the same window,
+  from standing to `surfaceHeight + hipClearance`; most of the visible motion is the vertical settle.
+- **StandUp (source 4.833333 s, visible end 2.4 s).** XZ equals the seat through source `1.2 s`,
+  takes the short contact step only during `1.2–2.4 s`, and finishes at the contact. Total XZ travel
+  is at most `0.35` units. The seated vertical offset lifts only during `0.8–1.9 s`.
+
+Rotation continues its shortest-arc interpolation across the visible transition. The settle easing
+is a smooth cubic whose peak velocity factor is `1.5`, so the measured `0.34`-unit contact travel
+stays far below the `0.17`-unit per-50 ms step budget.
+
+A click target or held movement key is queued during StandUp and starts only after its visible end.
+A ground click while seated records that destination as the queued target. Clicking another object
+while seated stands the character and ignores the new object action; click again after standing.
+
+Sitting down can be interrupted. If the player moves or clicks during the settle, the transition
+cancels at its current XZ, the client sends the anchor's release action (`stand`) to free the server
+seat, and the client never snaps back or forward. When the current point is inside the furniture
+footprint, it first follows the catalog's current-point → contact recovery segment at normal Walk
+speed, then applies the latest destination. The server remains authoritative: it holds the seat from
+the entry broadcast until the release broadcast, ignores movement while seated, and places the
+authoritative stand position on the contact point immediately.
+
+Remote guests run the same contact/window sampling from their `player-action` broadcast. The resolved
+transition carries the anchor, so an exit still has its geometry after the occupancy flag clears; the
+server-parity collision circle stays on the seat until the stand starts.
+
+### Measured body envelope and seated legs
+
+The character collider is no longer the guessed `0.34` disc. A runtime `THREE.Box3` measurement of
+both fitted presets reports a Box3 half-depth of `0.176` (Kate) / `0.187` (Remy), a front shin plane
+of about `0.09`, and a torso/shoulder half-width of about `0.22`. The shared game-config constants
+use a two-circle facing-aware standing shape (`0.22` half-width, `0.08` walking radius) and a
+`0.09` contact shin depth. The seated pose separately measures a hip → foot XZ reach of `0.557`
+(rounded to `0.56`); another player is blocked by the seat circle plus a forward leg circle of radius
+`0.18`, so walking through the seated shins is rejected. The nav grid, client prediction, and room
+clamp consume the same constants.
+
+## Speech bubbles
+
+Every chat message creates a bubble over its author for all clients:
+
+- The bubble uses the exact user text, a glass background, a downward tail, and a maximum width of
+  300 px.
+- It fades in over 200 ms, stays for five seconds, and fades out over 200 ms.
+- Each player has at most two bubbles; the newest is closest to the head, and the displaced oldest
+  fades out rather than disappearing in one frame.
+- Local bubbles follow the local avatar; remote bubbles follow the interpolated remote position and
+  disappear with the character at LOD distance.
+- The bubble is decorative (`aria-hidden`); the chat log is the accessible source of the message.
+- **Tinting:** body/skin keeps its face map; hair, top, bottom, and shoes clone their material,
+  remove the baked albedo, and use the palette color. Eyes and eyelashes keep their original look.
+  Skin uses `0.75` roughness, hair `0.65`, and clothing/shoes `0.85`.
+- **Live updates:** saving a color change re-tints the mounted GLB without reloading it. Changing
+  Remy to Kate loads the other preset and shows the procedural fallback while the new GLB resolves.
+
+## The neighbors
+
+Five named NPCs stand in fixed poses. They use the same rigged runtime as the player and stay on
+Idle; they are scenery with emoji bubbles, not quest givers or simulated residents. Their names appear
+in the Friends panel. Three have emoji bubbles; none has dialogue, pathfinding, schedules, or needs.
+
+| Neighbor | Preset | Where they stand               | Bubble | What they do today                                                         |
+| -------- | ------ | ------------------------------ | ------ | -------------------------------------------------------------------------- |
+| Laura    | Kate   | Southwest of the fountain      | 👋     | Stands with a fixed rotation and plays the idle animation.                 |
+| Carlos   | Remy   | Southeast of the fountain      | 😎     | Stands with a fixed rotation and plays the idle animation.                 |
+| Marta    | Kate   | East of the fountain           | —      | Stands with a fixed rotation and plays the idle animation.                 |
+| Sofía    | Kate   | West of the fountain           | ☕     | Stands with a fixed rotation and plays the idle animation.                 |
+| Diego    | Remy   | Southeast, near the playground | —      | Stands at `0.82` scale with a fixed rotation and plays the idle animation. |
+
+Their positions, rotations, appearance presets, bubbles, and Diego's scale are defined in
+[`Characters.tsx`](../../apps/web/src/game/scene/Characters.tsx). They are not colliders; you can walk
+through them.
+
+The Friends panel lists the same five demo neighbors with matching presets, plus any connected
+guests. Those rows are fixtures except for connected guests. An invite changes a local button label
+and shows a toast; it sends nothing and persists nothing.
+
+## Remote guests
+
+When another player joins, the server sends a `player-joined` message with their name, appearance,
+position, rotation, and moving flag. `characterModel` travels inside the existing appearance object;
+there is no new message type and the protocol stays at version 1. The client renders the selected
+preset, interpolates movement between network snapshots, and derives Idle/Walk from the moving flag.
+A profile update that changes Remy to Kate swaps the model without a reconnect.
+
+Remote avatars are removed when the player leaves or the connection drops. There is no persistence,
+so a returning guest starts a new session with the name and appearance their browser sends again.
+
+## Distance detail and the character cap
+
+The local player always renders at full detail. Non-local characters use the graphics tier's distance
+LOD and count cap:
+
+| Tier   | Full detail up to | Low silhouette up to  | Cap (including local player) |
+| ------ | ----------------- | --------------------- | ---------------------------- |
+| Low    | Never             | Always (capsule only) | 5                            |
+| Medium | 20 units          | 35 units              | 10                           |
+| High   | 20 units          | 35 units              | 15                           |
+| Ultra  | 25 units          | 45 units              | 20                           |
+
+Distance changes use a 2-unit hysteresis and are sampled four times per second. Beyond the low
+distance, the character is hidden. Hidden characters do not show their labels: guest name tags and
+neighbor speech bubbles. The tier cap is applied nearest-first: the local player occupies one slot,
+and only the nearest `cap - 1` NPC/remote candidates are drawn; cap-excluded characters are not
+rendered and their labels are hidden. Independently of the tier, the scene never renders more than
+nine remote guests because the room admits at most ten players.
+
+A missing or corrupt character, idle, walk, or run GLB falls back to the procedural avatar for that
+slot, so the scene never shows a gap. Restoring the file and reloading recovers the GLB.
+
+## The character pipeline
+
+TASK-003 Phase 3.1 is approved: it added the manifest, loaders, attribution, verifier, and dev-only
+probe. The character-selection extension and Phases 3.2–3.5 are implemented on branch
+`animations-characters` and approved by independent review on 2026-12-05.
+
+The shipped character and animation set is fourteen optimized GLBs: Remy and Kate, separate idle,
+walk, and run clips for each, and the shared `wave.glb`, `sit-down.glb`, `sitting.glb`,
+`stand-up.glb`, `talking.glb`, and `sitting-talking.glb` animations. The raw Mixamo FBX sources remain
+in the ignored `assets-src/` tree and are not tracked or shipped. The asset verifier reports 20 total
+files and 11.57 MiB, within its 5 MiB per-file and 15 MiB budgets. Raw source history still contains
+about 124 MB from earlier commits; removing it would require a destructive rewrite that is not
+authorized.
+
+### Wave animation
+
+The local and remote avatars can play a one-shot Wave emote. The Wave clip is loaded from the
+shared `/assets/models/animations/wave.glb` file (shared by Remy and Kate), played once with
+`LoopOnce` and a 0.2 s crossfade, then returns to Idle/Walk/Run. Movement cancels the Wave
+immediately and crossfades to the resolved locomotion clip. A new accepted wave restarts the clip.
+
+A Wave trigger carries the client observation time and is arbitrated every frame from refs:
+
+- It is eligible to start for `500 ms` after the client accepts the emote into the store.
+- A revision already present when the renderer first mounts starts when it is still fresh; the
+  consumed revision begins at zero, so the primary mount-time swallow cannot happen.
+- While fresh but temporarily blocked by an active object/talk overlay, an unloaded clip, or low
+  LOD, the revision stays pending. It may start when the block clears inside the window; otherwise it
+  expires and is consumed without playback.
+- A Wave received while moving is dropped, not deferred. A newer Wave replaces an older pending one.
+- A stale revision never replays on a later LOD return or remount.
+
+Late joiners and reconnects do not replay a previous wave. The Wave asset loads inside a nested error
+boundary; if `wave.glb` is missing or corrupt, the character still renders Idle/Walk/Run and only the
+Wave action is disabled. An already-playing Wave is stopped when the sit/stand/talk overlay starts,
+so a full-body Wave never blends with Sitting or Talking. NPCs never load the Wave overlay or run a
+Wave action. The HUD Wave button is `aria-disabled` while seated or during those overlays.
+
+> **Prototype note:** Local storage is a convenience, not a character save. Clearing site data or
+> opening another browser returns you to the default Remy look and name. There is no login to recover
+> it.
+
+> **Next season:** More hairstyles, outfits, faces, body types, accessories, more emotes, and NPC
+> schedules are later work. The current build ships two presets, five color controls, and the Wave
+> emote, not a full wardrobe or emote library.
+
+> **Future season:** Accounts, cross-device characters, server-owned appearance, and RLS-backed
+> character storage are not implemented. Do not describe the local draft as a saved online character.
+
+## Related sources
+
+- [`palette.ts`](../../packages/game-config/src/palette.ts) — appearance fields, palettes, defaults,
+  and the selectable option count. Code wins.
+- [`characters.ts`](../../packages/game-config/src/characters.ts) — the closed Remy/Kate union, label
+  keys, default, and guard.
+- [`game-types`](../../packages/game-types/src/index.ts) — the required `AvatarAppearance` contract.
+- [`Characters.tsx`](../../apps/web/src/game/scene/Characters.tsx) — local, NPC, and remote character
+  integration, LOD, and the nearest-first cap.
+- [`CharacterModel.tsx`](../../apps/web/src/game/scene/CharacterModel.tsx) — GLB rendering, mixer,
+  tinting, fallback, and the low-detail silhouette.
+- [`CharacterActionOverlay.tsx`](../../apps/web/src/game/scene/CharacterActionOverlay.tsx) — sit,
+  stand, and talk clip loading, looping, and transitions.
+- [`SpeechBubbles.tsx`](../../apps/web/src/game/scene/SpeechBubbles.tsx) — bubble fade, stack, and
+  per-player cap.
+- [`characterAnimation.ts`](../../apps/web/src/game/scene/characterAnimation.ts) — clip selection,
+  action mapping, and rotation-only retargeting.
+- [`characterTint.ts`](../../apps/web/src/game/scene/characterTint.ts) — mesh classification and
+  per-mesh tinting.
+- [`Avatar.tsx`](../../apps/web/src/game/scene/Avatar.tsx) — procedural fallback, name tag, and
+  speech bubble.
+- [`AvatarPanel.tsx`](../../apps/web/src/ui/panels/AvatarPanel.tsx) — character selector, color
+  controls, hairstyle note, preview, and save.
+- [`i18n.ts`](../../packages/game-config/src/i18n.ts) — player-facing labels for every field.
+- [TASK-003 character-selection spec](../specs/TASK-003-character-selection.md) — approved appearance
+  contract and runtime.
+- [TASK-003 visual upgrade spec](../specs/TASK-003-visual-upgrade.md) and
+  [Phase 3.1 review](../reviews/TASK-003/phase-3.1-review.md) — phase boundary and pipeline approval.
+- [TASK-003 task record](../tasks/TASK-003.md) — current implementation and review status.
+- [Character-selection evidence](../reviews/TASK-003/character-selection-evidence.md) — commands,
+  hashes, and screenshots.

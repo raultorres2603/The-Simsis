@@ -1,0 +1,236 @@
+# 06 — HUD
+
+> **Status:** living
+> **Owner:** game-design
+> **Last reviewed:** 2026-12-07
+> **Source of truth:** `apps/web/src/ui/Hud.tsx`, `apps/web/src/ui/panels/AvatarPanel.tsx`, `apps/web/src/ui/panels/SettingsPanel.tsx`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`
+> **Related code:** `apps/web/src/ui/data.ts`, `apps/web/src/ui/hud/ActionMenu.tsx`, `apps/web/src/ui/panels/PanelHost.tsx`, `apps/web/src/game/scene/SpeechBubbles.tsx`, `apps/web/src/game/settings/GraphicsConfig.ts`
+
+> **Player question:** What does every screen element mean, and when is it live?
+
+> **In this build:** The HUD is a Spanish-first shell over the 3D plaza: a profile and currency bar,
+> four navigation buttons, a chat dock, three dock cards, zoom controls, a toast, and eight modal
+> panels. Clicking a bench adds a radial action menu. Chat messages also appear as glass speech
+> bubbles above the author in the 3D scene. The Avatar panel has a Remy/Kate selector and five color
+> groups; the Settings panel has the four graphics tiers. Several other elements are clearly labeled
+> fixtures.
+
+## HUD regions
+
+| Region          | Where it is                  | What it contains                                                                                     |
+| --------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Top bar         | Across the top               | Profile chip, XP, coins, gems, connection status, latency, notifications, messages, settings.        |
+| Left navigation | Under the profile, left edge | Missions, friends, shop, and map buttons with icons, labels, and badges.                             |
+| Chat dock       | Lower-left, above the dock   | Title, status, live or demo transcript, composer, send button, close button.                         |
+| Bottom dock     | Across the bottom            | Home, avatar, and neighborhood cards with illustrations and meta lines.                              |
+| Zoom stack      | Right edge above the dock    | Wave button, zoom in, zoom out, reset camera, and the keyboard hint.                                 |
+| Action menu     | Screen position of the click | Radial glass menu with one button per advertised object action, a centre close button, and tooltips. |
+| Speech bubbles  | Above character heads        | Chat text for local and remote characters, up to two per player.                                     |
+| Toast           | Near the lower edge          | Short status messages such as a rate-limit warning or a saved style.                                 |
+| Panel host      | Top layer over the scene     | One native dialog at a time, rendered from the active panel ID.                                      |
+
+The HUD layer is pointer-transparent by default and restores pointer events on its controls. The
+scene layer is presentational and hidden from assistive technology; the HUD is the control surface.
+
+## Top bar details
+
+| Element            | Meaning                                                                | State                                              |
+| ------------------ | ---------------------------------------------------------------------- | -------------------------------------------------- |
+| Profile chip       | Your name, prototype badge, level, and XP bar. Opens the avatar panel. | Live for the local profile; level/XP are fixtures. |
+| Coins              | A formatted coin count.                                                | `PROTOTYPE ONLY`; a display constant.              |
+| Gems               | A formatted gem count.                                                 | `PROTOTYPE ONLY`; a display constant.              |
+| Status chip        | Room connection state and player count.                                | Live.                                              |
+| Latency            | Round-trip time when online and available.                             | Live when the room reports it.                     |
+| Notifications bell | Opens the notifications panel; shows a static `3` badge.               | Fixture panel; badge is a constant.                |
+| Messages button    | Shows or hides the chat dock.                                          | Live.                                              |
+| Settings gear      | Opens the settings panel.                                              | Live.                                              |
+
+The profile chip's level, XP, coin, and gem values come from shared constants in
+[`gameplay.ts`](../../packages/game-config/src/gameplay.ts). They are not a wallet, a level system, or
+a progression record. The bell badge is the same story: it is a static count, not unread state.
+
+### Status mapping
+
+| Room state     | Top bar and chat label                            | Notes                                                              |
+| -------------- | ------------------------------------------------- | ------------------------------------------------------------------ |
+| `offline`      | `chat.connection.offline` (“Local demo”)          | Multiplayer is disabled or the client closed the socket.           |
+| `connecting`   | `chat.connection.connecting`                      | First connection attempt.                                          |
+| `online`       | `top.online` with the roster count                | The count includes you because the roster includes self.           |
+| `reconnecting` | `chat.connection.reconnecting`                    | An unexpected close triggered the backoff loop.                    |
+| `error`        | `chat.connection.full` or `chat.connection.error` | `full` when `lastError` is `room-full`; otherwise a generic error. |
+
+Latency is shown only when the room is online and a value is available. The same mapping is shared
+by the top bar, the chat header, and the settings panel through
+[`data.ts`](../../apps/web/src/ui/data.ts).
+
+## Action menu
+
+Clicking a bench opens a radial popover at the click position:
+
+- The overlay is full-screen so a backdrop click closes it; the radial cluster is clamped at least
+  112 px from the viewport edges so it stays visible on small screens.
+- Actions are laid out on a 78 px radius starting at the top. Each button is a 56 px glass circle
+  with a lucide icon. The centre is a 44 px close button.
+- Hovering or focusing a button shows its localized tooltip (`actions.sit`, `actions.stand`, and so
+  on). Buttons use `aria-label`, visible focus rings, and a short fade-in; reduced motion removes the
+  fade and scale transitions.
+- Choosing Sit closes the menu, walks the character to the seat approach, and starts the sit
+  transition. Choosing anything that fails server validation shows the action toast.
+- While a character is seated, a small armchair badge appears in its name tag; it is decorative and
+  `aria-hidden`, because the seat state is already visible in the pose and the menu.
+- The Wave button uses `aria-disabled` while seated or inside a sit/stand/talk window and shows the
+  localized blocked toast instead of sending. A Wave that arrived while an incompatible overlay or
+  LOD briefly blocked it may render once the body is released inside the `500 ms` freshness window;
+  a stale one expires. No HUD region, style, or accessibility contract changes for this behavior.
+- `Escape` closes the menu. The menu is not a modal dialog; the world keeps rendering behind it.
+
+## Speech bubbles
+
+Chat messages appear above the author's head for five seconds:
+
+- The bubble is a rounded glass panel with a downward tail, a maximum width of 300 px, 14 px body
+  text, and a 200 ms fade in and fade out.
+- Each player keeps at most two bubbles. The newest sits closest to the head; the older one stacks
+  above it, and when a third arrives the oldest fades out over 200 ms instead of vanishing.
+- Bubbles are rendered through drei `Html` inside the character group, so they follow local movement
+  and remote interpolation and are hidden with the character at LOD distance.
+- The bubble is `aria-hidden`; the chat log remains the accessible transcript. Chat text is user
+  content and is not translated.
+
+## The eight panels
+
+| Panel         | What it shows                                                                                                            | Status           | What is live                                                        |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------- | ------------------------------------------------------------------- |
+| Missions      | Three mission cards with progress bars and reward chips.                                                                 | `PROTOTYPE ONLY` | Nothing; claim is disabled.                                         |
+| Friends       | Demo neighbors merged with connected guests, with location and status.                                                   | Hybrid           | Guest rows and the online count; invites are local.                 |
+| Shop          | Six items across clothing, furniture, and accessories.                                                                   | `PROTOTYPE ONLY` | Nothing; no prices or purchase action.                              |
+| Map           | Schematic map with a player dot and disabled destinations.                                                               | `PROTOTYPE ONLY` | The player dot follows the local position.                          |
+| Home          | Three illustrated rooms with a warm-light badge.                                                                         | `PROTOTYPE ONLY` | Room tabs only; edit is disabled.                                   |
+| Avatar        | Remy/Kate selector, five color groups, hairstyle note, name, and preview.                                                | In this build    | Draft editing, SVG preview, saved look, name, and profile.          |
+| Settings      | Language, graphics tiers, adapter preference with detected renderer, controls help, camera reset, connection, and about. | In this build    | Language, graphics, adapter, camera reset; connection is read-only. |
+| Notifications | Three read-only update cards.                                                                                            | `PROTOTYPE ONLY` | Nothing; no read state or actions.                                  |
+
+The friends panel is the only hybrid: it always shows five demo neighbors, and it adds real connected
+guests (excluding you). The online count reflects the merged rows. Inviting a row toggles a local
+label and shows a toast; it sends nothing over the network and stores nothing.
+
+> **Prototype note:** Mission progress, reward amounts, shop ownership, home rooms, map destinations,
+> notifications, and the currency values are fixtures. They are not connected to a backend, an
+> economy, an inventory, or a persistence layer. The copy may mention later phases; those mentions
+> are not launch promises.
+
+## Avatar panel
+
+The Avatar panel is a native dialog with a live inline SVG preview and a draft/save workflow:
+
+- **Character:** two buttons, Remy and Kate, in a labeled fieldset. The selected button uses
+  `aria-pressed`; keyboard focus and 44 × 44 px targets are preserved. The SVG silhouette changes with
+  the preset: Remy has short hair, Kate has long hair.
+- **Colors:** skin tone, hair color, top, bottom, and shoes keep their palette swatches, labels,
+  selection check, and `aria-pressed` state. Selecting a swatch updates only the draft.
+- **Hairstyle limitation:** the five hairstyle buttons are replaced by the localized note
+  `avatar.hair.note` (“The hairstyle is included with the character.”). The saved `hairStyle` index is
+  retained for compatibility but does not change the GLB mesh.
+- **Name:** trimmed to 2–20 characters; Save is disabled outside that range.
+- **Save and reset:** Save commits the name and appearance to the scene, local storage, and the room
+  profile; Reset restores the default Remy look in the draft. Closing without saving discards the
+  draft.
+
+The panel uses the existing option-group and panel styles; no second WebGL canvas is created.
+
+## Settings panel
+
+The Settings panel contains:
+
+- a language selector (`ES` / `EN`) that changes the locale immediately;
+- a **Graphics** block with Low, Medium, High, and Ultra buttons in a labeled group, each using
+  `aria-pressed`, plus the localized description;
+- a **Graphics adapter** block with Auto, Dedicated GPU, and Integrated GPU buttons in a labeled
+  group, each using `aria-pressed`; a detected-renderer line (or a localized fallback when the
+  extension is unavailable); a note that the browser or OS may ignore the request; and a note that
+  changing the adapter restarts the 3D view but not the room or chat;
+- a read-only controls list for movement, zoom, and chat;
+- a camera reset button;
+- a read-only connection block with status and latency;
+- an about block with the prototype version and the independence notice.
+
+Changing the graphics tier takes effect without a page reload or a room disconnect. Changing the
+adapter recreates the WebGL context with a new `powerPreference` hint; the 3D view restarts briefly
+but the room WebSocket, HUD, chat, tier, appearance, locale, and local/remote positions survive the
+remount. Both are persisted in `the-simsis-preferences`; the first-load default is Low when
+`navigator.hardwareConcurrency <= 4`, otherwise Medium. The adapter default is `auto`. The tiers
+drive DPR, shadow-map size, fog, anisotropy, character distance LOD and count, point lights, and
+post-processing. High/Ultra request the higher effects profile but still use the only shipped 1K
+HDRI.
+
+> **In this build:** Graphics quality and the avatar look are local preferences, not account data.
+> Clearing site data resets them. A dev-only `?debugFps=1` overlay exists for development and is
+> compiled out of production.
+
+## Responsive behavior
+
+| Width            | What changes                                                                                                                        |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| 1440 × 900       | Full top bar, vertical left navigation, chat above the dock, three dock cards, zoom on the right.                                   |
+| 1280 px          | Same hierarchy; visible HUD text remains at least 12 px.                                                                            |
+| 1024 px          | Fixed widths shrink; chat narrows; dock stays three across.                                                                         |
+| 960 px           | Top bar compresses into two columns; the status chip moves to its own row, latency hides, and navigation becomes a horizontal rail. |
+| 820 px           | Top bar and chat tighten; panels become bottom sheets; dock cards shrink.                                                           |
+| 600 px and below | Profile compresses, currency labels hide but values remain, utilities become icons, dock meta hides, the hint hides.                |
+
+The stylesheet has breakpoints at 1024, 960, 820, and 600 px. The build targets no horizontal
+overflow at 390 × 844 and respects safe-area insets. It is a responsive desktop HUD, not a mobile
+control scheme; see [05 — Controls](controls.md).
+
+## Accessibility
+
+- Native modal dialogs with `aria-labelledby` and `aria-describedby`; focus containment and
+  restoration come from the browser.
+- The chat log is a polite live region; the toast is a polite status region.
+- Icon-only controls have i18n-backed accessible names.
+- The action menu uses `role="menu"`/`role="menuitem"`, focuses its first action, labels every
+  button, and dismisses with Escape or the centre close button. Its tooltips also appear on focus.
+- Action and bubble animations respect `prefers-reduced-motion`; bubbles are hidden from assistive
+  technology because the chat log announces the same text.
+- Panel and dock toggles use `aria-pressed`; the character selector, color swatches, and graphics
+  tiers are native buttons with visible selected state, not color-only state.
+- Online/away status is textual; color is supplementary.
+- Progress bars expose `role="progressbar"` with min/max/now and a label.
+- Touch targets are at least 44 × 44 CSS pixels.
+- Reduced-motion rules disable HUD motion and mobile backdrop blur; the post-processing values are
+  static, so no effect animation needs a separate reduced-motion branch.
+- Body and meta text target 4.5:1 contrast on the dark glass; accent controls use a deeper coral
+  token that meets the threshold.
+
+## Related sources
+
+- [`Hud.tsx`](../../apps/web/src/ui/Hud.tsx) and the [`hud`](../../apps/web/src/ui/hud) components —
+  region composition and controls.
+- [`PanelHost.tsx`](../../apps/web/src/ui/panels/PanelHost.tsx) and
+  [`PanelShell.tsx`](../../apps/web/src/ui/components/PanelShell.tsx) — panel metadata, sizing, and
+  dialog behavior.
+- [`AvatarPanel.tsx`](../../apps/web/src/ui/panels/AvatarPanel.tsx) and
+  [`AvatarStage.tsx`](../../apps/web/src/ui/illustrations/AvatarStage.tsx) — character selector,
+  swatches, hairstyle note, and preview.
+- [`SettingsPanel.tsx`](../../apps/web/src/ui/panels/SettingsPanel.tsx) and
+  [`GraphicsConfig.ts`](../../apps/web/src/game/settings/GraphicsConfig.ts) — graphics block and tier
+  values.
+- [`data.ts`](../../apps/web/src/ui/data.ts) — status mapping, missions, shop items, friends, and
+  fixture counts.
+- [`TopBar.tsx`](../../apps/web/src/ui/hud/TopBar.tsx) — profile, currency, status, latency, and
+  utility controls.
+- [`ActionMenu.tsx`](../../apps/web/src/ui/hud/ActionMenu.tsx) — radial menu, icons, tooltips, focus,
+  and dismissal.
+- [`ActionIndicator.tsx`](../../apps/web/src/ui/hud/ActionIndicator.tsx) — the seated armchair badge
+  inside the name tag.
+- [`SpeechBubbles.tsx`](../../apps/web/src/game/scene/SpeechBubbles.tsx) — chat bubble fade, cap, and
+  per-player stacking.
+- [`hud.css`](../../apps/web/src/styles/hud.css) and [`panels.css`](../../apps/web/src/styles/panels.css)
+  — layout, breakpoints, touch targets, contrast tokens, action-menu/bubble styling, and reduced
+  motion.
+- [`i18n.ts`](../../packages/game-config/src/i18n.ts) — every HUD label and fixture string.
+- [TASK-001 completion spec](../specs/TASK-001-completion.md) — approved HUD anatomy and accessibility.
+- [TASK-003 visual upgrade spec](../specs/TASK-003-visual-upgrade.md) — graphics settings scope.
+- [TASK-003 character-selection spec](../specs/TASK-003-character-selection.md) — Avatar panel and
+  hairstyle-note requirements.

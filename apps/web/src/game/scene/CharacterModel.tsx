@@ -1,0 +1,669 @@
+import type { AvatarAppearance, CharacterEmoteTrigger, Vec2 } from '@the-simsis/game-types';
+import { useFrame } from '@react-three/fiber';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type MutableRefObject,
+} from 'react';
+import * as THREE from 'three';
+import { AssetBoundary } from '../loaders/AssetErrorBoundary';
+import { CHARACTER_MODEL_ASSETS, type CharacterModelAssets } from '../loaders/assetManifest';
+import {
+  cloneAssetScene,
+  computeModelFit,
+  useAssetGLTF,
+  type ModelFit,
+} from '../loaders/useAssetGLTF';
+import { AvatarModel, type MotionState } from './Avatar';
+import {
+  CharacterActionOverlay,
+  type ActionOverlayDebug,
+  type CharacterActionFrame,
+} from './CharacterActionOverlay';
+import {
+  CHARACTER_CROSSFADE_SECONDS,
+  IDLE_WAVE_ARBITRATION,
+  advanceWavePlayback,
+  arbitrateWave,
+  availableCharacterClips,
+  collectCharacterBoneNames,
+  getPreparedCharacterClips,
+  prepareCharacterClip,
+  resolveAvailableClip,
+  selectCharacterClip,
+  type ActionOverlayPlayback,
+  type CharacterActionTrigger,
+  type CharacterClipDecision,
+  type CharacterClipRole,
+  type WaveArbitrationState,
+  type WavePlaybackState,
+} from './characterAnimation';
+import {
+  applyCharacterTint,
+  captureOriginalMaterials,
+  configureCharacterMeshes,
+  disposeCharacterMaterials,
+  resolveCharacterTint,
+  type OriginalMaterials,
+} from './characterTint';
+
+export type CharacterLod = 'full' | 'low' | 'hidden';
+
+export interface CharacterModelProps {
+  appearance: AvatarAppearance;
+  motion?: MutableRefObject<MotionState>;
+  scale?: number;
+  lod?: CharacterLod;
+  emote?: CharacterEmoteTrigger | null;
+  action?: CharacterActionTrigger | null;
+  seated?: boolean;
+  /** Anchored action that owns the current seat, when the trigger omits it. */
+  seatedActionId?: CharacterActionTrigger['actionId'] | null;
+  /** Receives eased transition positions/rotation and the seated visual offset. */
+  onActionFrame?: (frame: CharacterActionFrame) => void;
+  /** Exposes dev-only wave/action hooks for the committed browser probe. */
+  debugLocal?: boolean;
+  /** Keyed DEV registry entry (`local`, `remote:<id>`, `npc:<name>`). */
+  debugKey?: string;
+  /** Reads the live world position on demand for the DEV registry. */
+  getPosition?: () => Vec2;
+}
+
+/** Every preset is fitted to the same world height regardless of source units. */
+const CHARACTER_TARGET_HEIGHT = 1.75;
+
+/** DEV-only keyed snapshot exposed to the committed browser probe. */
+export interface CharacterDebugSnapshot {
+  readonly key: string;
+  readonly lod: CharacterLod;
+  readonly emoteCapable: boolean;
+  readonly state: string;
+  readonly clip: string | null;
+  readonly actionRunning: boolean;
+  readonly actionWeight: number;
+  readonly actionRevision: number;
+  readonly waveRunning: boolean;
+  readonly waveWeight: number;
+  readonly waveReady: boolean;
+  readonly wavePlaybackActive: boolean;
+  readonly waveElapsed: number;
+  readonly visibility: string;
+  readonly waveRevision: number;
+  readonly pendingWaveRevision: number;
+  /** Store-observation age when the Wave actually started, in milliseconds. */
+  readonly waveStartAgeMs: number | null;
+  readonly transition: ActionOverlayDebug['transition'];
+  readonly position: Vec2 | null;
+  readonly moving: boolean;
+  readonly visualOffsetY: number;
+  readonly maxTransitionStep: number;
+}
+
+type CharacterDebugGetter = () => CharacterDebugSnapshot;
+const characterDebugRegistry = new Map<string, CharacterDebugGetter>();
+
+function registerCharacterDebug(key: string, getter: CharacterDebugGetter): () => void {
+  characterDebugRegistry.set(key, getter);
+  return () => {
+    if (characterDebugRegistry.get(key) === getter) characterDebugRegistry.delete(key);
+  };
+}
+
+if (import.meta.env.DEV && typeof window !== 'undefined') {
+  (
+    window as unknown as {
+      __simsisCharacterDebug?: {
+        get: (key: string) => CharacterDebugSnapshot | null;
+        keys: () => string[];
+        list: () => CharacterDebugSnapshot[];
+      };
+    }
+  ).__simsisCharacterDebug = {
+    get: (key) => characterDebugRegistry.get(key)?.() ?? null,
+    keys: () => [...characterDebugRegistry.keys()],
+    list: () => [...characterDebugRegistry.values()].map((getter) => getter()),
+  };
+}
+
+/**
+ * The animation clips are rotation-only, so the source Hip translation never
+ * lowers the pelvis. Resolve the standing hip world height once; the overlay
+ * then computes the target offset from the occupied seat profile.
+ */
+function computeHipWorldY(scene: THREE.Object3D, fit: ModelFit, scale: number): number | null {
+  const hips: THREE.Object3D[] = [];
+  scene.traverse((object) => {
+    if (/hips/i.test(object.name)) hips.push(object);
+  });
+  const hip = hips[0];
+  if (!hip) return null;
+
+  scene.updateMatrixWorld(true);
+  const position = new THREE.Vector3();
+  hip.getWorldPosition(position);
+  return scale * (fit.offsetY + position.y * fit.scale);
+}
+
+interface CharacterModelContentProps {
+  appearance: AvatarAppearance;
+  motion?: MutableRefObject<MotionState>;
+  scale: number;
+  active: boolean;
+  lod: CharacterLod;
+  paths: CharacterModelAssets;
+  emote?: CharacterEmoteTrigger | null;
+  action?: CharacterActionTrigger | null;
+  seated: boolean;
+  seatedActionId?: CharacterActionTrigger['actionId'] | null;
+  onActionFrame?: (frame: CharacterActionFrame) => void;
+  debugLocal: boolean;
+  debugKey?: string;
+  getPosition?: () => Vec2;
+}
+
+function CharacterModelContent({
+  appearance,
+  motion,
+  scale,
+  active,
+  lod,
+  paths,
+  emote,
+  action,
+  seated,
+  seatedActionId,
+  onActionFrame,
+  debugLocal,
+  debugKey,
+  getPosition,
+}: CharacterModelContentProps) {
+  const characterGltf = useAssetGLTF(paths.character);
+  const idleGltf = useAssetGLTF(paths.idle);
+  const walkGltf = useAssetGLTF(paths.walk);
+  const runGltf = useAssetGLTF(paths.run);
+  const clipCacheKey = [paths.character, paths.idle, paths.walk, paths.run].join('|');
+
+  const scene = useMemo(() => cloneAssetScene(characterGltf.scene), [characterGltf.scene]);
+  const originals = useMemo<OriginalMaterials>(() => captureOriginalMaterials(scene), [scene]);
+  const fit = useMemo(() => computeModelFit(scene, CHARACTER_TARGET_HEIGHT), [scene]);
+  const boneNames = useMemo(() => collectCharacterBoneNames(scene), [scene]);
+  const hipWorldY = useMemo(() => computeHipWorldY(scene, fit, scale), [fit, scale, scene]);
+  const bodyMetrics = useMemo(() => {
+    const bounds = fit.bounds;
+    const size = bounds.getSize(new THREE.Vector3());
+    const s = fit.scale;
+    const metrics = {
+      model: appearance.characterModel,
+      height: size.y * s,
+      halfWidth: Math.max(Math.abs(bounds.min.x), Math.abs(bounds.max.x)) * s,
+      halfDepth: Math.max(Math.abs(bounds.min.z), Math.abs(bounds.max.z)) * s,
+      front: bounds.max.z * s,
+      back: -bounds.min.z * s,
+      bones: [] as { name: string; x: number; y: number; z: number }[],
+    };
+    scene.updateMatrixWorld(true);
+    const point = new THREE.Vector3();
+    scene.traverse((object) => {
+      if (!/foot|toe|ankle|leg|shin|shoulder|clavicle|spine|neck|hips|head/i.test(object.name)) {
+        return;
+      }
+      object.getWorldPosition(point);
+      scene.worldToLocal(point);
+      metrics.bones.push({
+        name: object.name,
+        x: point.x * s,
+        y: point.y * s,
+        z: point.z * s,
+      });
+    });
+    return metrics;
+  }, [appearance.characterModel, fit, scene]);
+  const seatedOffsetFor = useCallback(
+    (targetHipY: number) => (hipWorldY === null ? 0 : Math.min(0, targetHipY - hipWorldY)),
+    [hipWorldY],
+  );
+
+  const clips = useMemo(
+    () =>
+      getPreparedCharacterClips(
+        clipCacheKey,
+        {
+          idle: idleGltf.animations,
+          walk: walkGltf.animations,
+          run: runGltf.animations,
+        },
+        boneNames,
+      ),
+    [boneNames, clipCacheKey, idleGltf.animations, runGltf.animations, walkGltf.animations],
+  );
+
+  const mixer = useMemo(() => new THREE.AnimationMixer(scene), [scene]);
+  const actions = useMemo(() => {
+    const map: Partial<Record<CharacterClipRole, THREE.AnimationAction>> = {};
+    for (const role of ['Idle', 'Walk', 'Run'] as const) {
+      const clip = clips[role];
+      if (clip) map[role] = mixer.clipAction(clip);
+    }
+    return map;
+  }, [clips, mixer]);
+  const available = useMemo(() => availableCharacterClips(clips), [clips]);
+
+  const ownedMaterials = useRef<THREE.Material[]>([]);
+  const idleMotion = useRef<MotionState>({ moving: false, speed: 0 });
+  const activeMotion = motion ?? idleMotion;
+  const decision = useRef<CharacterClipDecision>({ clip: 'Idle', runHold: 0 });
+  const currentClip = useRef<CharacterClipRole>('Idle');
+  const wavePlayback = useRef<WavePlaybackState>({ active: false, elapsed: 0 });
+  const waveActionRef = useRef<THREE.AnimationAction | null>(null);
+  const waveArbitration = useRef<WaveArbitrationState>(IDLE_WAVE_ARBITRATION);
+  const waveStartAgeMs = useRef<number | null>(null);
+  const seatedMeasureClock = useRef(0);
+  const actionPlayback = useRef<ActionOverlayPlayback>({ active: false });
+  const overlayDebug = useRef<ActionOverlayDebug | null>(null);
+  const emoteCapable = emote !== undefined;
+  const actionCapable = action !== undefined;
+
+  const startWave = useCallback(() => {
+    const action = waveActionRef.current;
+    if (!action) return;
+
+    const role = resolveAvailableClip(decision.current.clip, available);
+    const base = actions[role] ?? actions.Idle;
+    action.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+    if (base) action.crossFadeFrom(base, CHARACTER_CROSSFADE_SECONDS, false);
+    wavePlayback.current = { active: true, elapsed: 0 };
+  }, [actions, available]);
+
+  /**
+   * Stops an in-flight Wave when the sit/stand/talk overlay takes over. The
+   * locomotion action is reset so the action overlay has a clean base to
+   * crossfade from; the already-consumed emote revision is not replayed.
+   */
+  const cancelWaveForAction = useCallback(() => {
+    if (!wavePlayback.current.active) return;
+
+    const role = resolveAvailableClip(decision.current.clip, available);
+    const base = actions[role] ?? actions.Idle;
+    if (base) {
+      base.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+      currentClip.current = role;
+    }
+
+    waveActionRef.current?.stop();
+    wavePlayback.current = { active: false, elapsed: 0 };
+  }, [actions, available]);
+
+  useEffect(() => {
+    if (!import.meta.env.DEV || !debugLocal) return;
+    const debug = {
+      isActive: () => wavePlayback.current.active,
+      actionRunning: () => waveActionRef.current?.isRunning() ?? false,
+    };
+    (window as unknown as { __simsisWaveDebug?: typeof debug }).__simsisWaveDebug = debug;
+    return () => {
+      delete (window as unknown as { __simsisWaveDebug?: typeof debug }).__simsisWaveDebug;
+    };
+  }, [debugLocal]);
+
+  useLayoutEffect(() => {
+    disposeCharacterMaterials(ownedMaterials.current);
+    ownedMaterials.current = applyCharacterTint(scene, appearance, originals);
+    configureCharacterMeshes(scene);
+
+    return () => {
+      disposeCharacterMaterials(ownedMaterials.current);
+      ownedMaterials.current = [];
+    };
+  }, [appearance, originals, scene]);
+
+  useEffect(() => {
+    const idle = actions.Idle;
+    idle?.reset().play();
+    currentClip.current = 'Idle';
+    decision.current = { clip: 'Idle', runHold: 0 };
+
+    return () => {
+      mixer.stopAllAction();
+    };
+  }, [actions, mixer]);
+
+  useFrame((_, delta) => {
+    const safeDelta = Math.min(delta, 0.05);
+    const moving = activeMotion.current.moving;
+
+    // Wave arbitration runs every frame, including while the full subtree is
+    // inactive, so a stale revision is consumed and cannot replay on LOD return.
+    if (emoteCapable) {
+      const arbitrated = arbitrateWave(waveArbitration.current, {
+        incoming: emote ? { revision: emote.revision, receivedAt: emote.receivedAt } : null,
+        now: Date.now(),
+        overlayActive: actionPlayback.current.active,
+        actionReady: waveActionRef.current !== null,
+        activeLod: active,
+        moving,
+      });
+      waveArbitration.current = arbitrated.state;
+      if (arbitrated.start) {
+        waveStartAgeMs.current = emote ? Date.now() - emote.receivedAt : null;
+        startWave();
+      }
+    }
+
+    if (!active) return;
+
+    decision.current = selectCharacterClip(activeMotion.current, decision.current, safeDelta);
+
+    // The object/talk overlay always owns the body; stop any in-flight Wave.
+    if (actionPlayback.current.active) cancelWaveForAction();
+
+    // Handle Wave playback advancement
+    if (wavePlayback.current.active) {
+      const waveAction = waveActionRef.current;
+      const waveClip = waveAction?.getClip();
+      const duration = waveClip?.duration ?? 0;
+      const previous = wavePlayback.current;
+      wavePlayback.current = advanceWavePlayback(previous, moving, safeDelta, duration);
+
+      if (!wavePlayback.current.active) {
+        // Wave finished or canceled — crossfade back to locomotion
+        const locomotion = resolveAvailableClip(decision.current.clip, available);
+        const locomotionAction = actions[locomotion];
+        if (locomotionAction && waveAction) {
+          locomotionAction.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+          locomotionAction.crossFadeFrom(waveAction, CHARACTER_CROSSFADE_SECONDS, false);
+        }
+        currentClip.current = locomotion;
+        // Keep the action ref so a later wave revision can reset and replay
+        // it; only the WaveOverlay lifecycle owns clearing the ref.
+        waveAction?.stop();
+      }
+    }
+
+    // Locomotion transitions (only when no overlay owns the body)
+    if (!wavePlayback.current.active && !actionPlayback.current.active) {
+      const requested = resolveAvailableClip(decision.current.clip, available);
+      const nextAction = actions[requested];
+      const currentAction = actions[currentClip.current];
+
+      if (nextAction && nextAction !== currentAction) {
+        nextAction.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+        if (currentAction) {
+          nextAction.crossFadeFrom(currentAction, CHARACTER_CROSSFADE_SECONDS, false);
+        }
+        currentClip.current = requested;
+      }
+    }
+
+    // Movement cancels an active wave immediately
+    if (moving && wavePlayback.current.active) {
+      wavePlayback.current = { active: false, elapsed: 0 };
+    }
+
+    mixer.update(safeDelta);
+  });
+
+  // DEV-only seated leg-reach measurement. It samples the live sitting pose so
+  // the evidence reports the actual hip → foot XZ reach used by the blocker.
+  useFrame((_, delta) => {
+    if (!import.meta.env.DEV || !seated || typeof window === 'undefined') return;
+    seatedMeasureClock.current += Math.min(delta, 0.05);
+    if (seatedMeasureClock.current < 0.5) return;
+    seatedMeasureClock.current = 0;
+    scene.updateMatrixWorld(true);
+    const hips: THREE.Object3D[] = [];
+    const feet: THREE.Object3D[] = [];
+    scene.traverse((object) => {
+      if (/Hips$/i.test(object.name)) hips.push(object);
+      if (/Foot$|Toe_End$/.test(object.name)) feet.push(object);
+    });
+    const hip = hips[0];
+    if (!hip) return;
+    const hipPoint = new THREE.Vector3();
+    hip.getWorldPosition(hipPoint);
+    const reaches = feet.map((foot) => {
+      const footPoint = new THREE.Vector3();
+      foot.getWorldPosition(footPoint);
+      return Math.hypot(footPoint.x - hipPoint.x, footPoint.z - hipPoint.z);
+    });
+    (
+      window as unknown as {
+        __simsisSeatedMetrics?: { reach: number; feet: number[] };
+      }
+    ).__simsisSeatedMetrics = {
+      reach: Math.max(0, ...reaches),
+      feet: reaches,
+    };
+  });
+
+  // Register a keyed DEV snapshot on demand. The getter reads refs/mixers; it
+  // never publishes state to React.
+  useEffect(() => {
+    if (!import.meta.env.DEV || !debugKey) return;
+    const getter: CharacterDebugGetter = () => {
+      const actionDebug = overlayDebug.current;
+      return {
+        key: debugKey,
+        lod,
+        emoteCapable,
+        state: actionDebug?.state ?? 'none',
+        clip: actionDebug?.clip ?? null,
+        actionRunning: actionDebug?.running ?? false,
+        actionWeight: actionDebug?.weight ?? 0,
+        actionRevision: actionDebug?.actionRevision ?? 0,
+        waveRunning: waveActionRef.current?.isRunning() ?? false,
+        waveWeight: waveActionRef.current?.getEffectiveWeight() ?? 0,
+        waveReady: waveActionRef.current !== null,
+        wavePlaybackActive: wavePlayback.current.active,
+        waveElapsed: wavePlayback.current.elapsed,
+        visibility: typeof document !== 'undefined' ? document.visibilityState : 'unknown',
+        waveRevision: waveArbitration.current.lastRevision,
+        pendingWaveRevision: waveArbitration.current.pendingRevision,
+        waveStartAgeMs: waveStartAgeMs.current,
+        transition: actionDebug?.transition ?? null,
+        position: getPosition?.() ?? null,
+        moving: activeMotion.current.moving,
+        visualOffsetY: actionDebug?.visualOffsetY ?? 0,
+        maxTransitionStep: actionDebug?.maxTransitionStep ?? 0,
+      };
+    };
+    return registerCharacterDebug(debugKey, getter);
+  }, [activeMotion, debugKey, emoteCapable, getPosition, lod]);
+
+  // DEV-only body measurement. The collider constants in `game-config` are
+  // derived from these Box3 extents; the probe records them for both presets.
+  useEffect(() => {
+    if (!import.meta.env.DEV || typeof window === 'undefined') return;
+    const registry =
+      (
+        window as unknown as {
+          __simsisBodyMetrics?: Record<string, typeof bodyMetrics>;
+        }
+      ).__simsisBodyMetrics ?? {};
+    registry[appearance.characterModel] = bodyMetrics;
+    (
+      window as unknown as {
+        __simsisBodyMetrics?: Record<string, typeof bodyMetrics>;
+      }
+    ).__simsisBodyMetrics = registry;
+  }, [appearance.characterModel, bodyMetrics]);
+
+  return (
+    <group scale={scale}>
+      <group position={[0, fit.offsetY, 0]}>
+        <group scale={fit.scale}>
+          <primitive object={scene} />
+        </group>
+      </group>
+      {emoteCapable ? (
+        <AssetBoundary
+          resetKey={`${paths.character}|${paths.wave}`}
+          loadingFallback={null}
+          errorFallback={null}
+        >
+          <WaveOverlay
+            paths={paths}
+            boneNames={boneNames}
+            mixer={mixer}
+            waveActionRef={waveActionRef}
+          />
+        </AssetBoundary>
+      ) : null}
+      {actionCapable ? (
+        <CharacterActionOverlay
+          paths={paths}
+          boneNames={boneNames}
+          mixer={mixer}
+          action={action ?? null}
+          seated={seated}
+          seatedActionId={seatedActionId}
+          active={active}
+          onActionStart={cancelWaveForAction}
+          motionRef={activeMotion}
+          decisionRef={decision}
+          available={available}
+          actions={actions}
+          currentClipRef={currentClip}
+          playbackRef={actionPlayback}
+          onActionFrame={onActionFrame}
+          seatedOffsetFor={seatedOffsetFor}
+          debugLocal={debugLocal}
+          debugRef={overlayDebug}
+        />
+      ) : null}
+    </group>
+  );
+}
+
+interface WaveOverlayProps {
+  paths: CharacterModelAssets;
+  boneNames: ReadonlySet<string>;
+  mixer: THREE.AnimationMixer;
+  waveActionRef: React.MutableRefObject<THREE.AnimationAction | null>;
+}
+
+/**
+ * Loads wave.glb in a nested boundary and prepares the Wave clip. Only mounts
+ * for emote-capable characters (local/remote, not NPCs). A missing or corrupt
+ * wave.glb disables only the Wave action without affecting base rendering.
+ */
+function WaveOverlay({ paths, boneNames, mixer, waveActionRef }: WaveOverlayProps) {
+  const waveGltf = useAssetGLTF(paths.wave);
+
+  // Prepare the Wave clip directly. The full clip set requires a usable Idle
+  // source, which an animation-only wave GLB cannot provide.
+  const waveClip = useMemo(() => {
+    const source = waveGltf.animations.find(
+      (c) => c.name.toLowerCase() === 'wave' || c.name.toLowerCase() === 'mixamo.com',
+    );
+    if (!source) return null;
+    return prepareCharacterClip(source, 'Wave', boneNames);
+  }, [waveGltf.animations, boneNames]);
+
+  // Create the Wave action once when the clip is ready, fully configured.
+  const waveActionLocal = useMemo(() => {
+    if (!waveClip) return null;
+    const action = mixer.clipAction(waveClip);
+    action.setLoop(THREE.LoopOnce, 1);
+    action.clampWhenFinished = true;
+    return action;
+  }, [waveClip, mixer]);
+
+  useLayoutEffect(() => {
+    waveActionRef.current = waveActionLocal;
+    return () => {
+      waveActionRef.current = null;
+    };
+  }, [waveActionLocal, waveActionRef]);
+
+  return null;
+}
+
+function CharacterSilhouette({
+  appearance,
+  scale = 1,
+}: {
+  appearance: AvatarAppearance;
+  scale?: number;
+}) {
+  const colors = useMemo(() => resolveCharacterTint(appearance), [appearance]);
+
+  return (
+    <group scale={scale}>
+      <mesh castShadow position={[0, 0.45, 0]}>
+        <capsuleGeometry args={[0.22, 0.46, 3, 8]} />
+        <meshStandardMaterial color={colors.bottom} roughness={0.9} metalness={0} />
+      </mesh>
+      <mesh castShadow position={[0, 1.08, 0]}>
+        <capsuleGeometry args={[0.26, 0.5, 3, 8]} />
+        <meshStandardMaterial color={colors.top} roughness={0.9} metalness={0} />
+      </mesh>
+      <mesh castShadow position={[0, 1.55, 0]}>
+        <sphereGeometry args={[0.2, 10, 8]} />
+        <meshStandardMaterial color={colors.skin} roughness={0.9} metalness={0} />
+      </mesh>
+      <mesh position={[0, 1.56, -0.015]}>
+        <sphereGeometry args={[0.2, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2]} />
+        <meshStandardMaterial color={colors.hair} roughness={0.9} metalness={0} />
+      </mesh>
+    </group>
+  );
+}
+
+/**
+ * Rigged Remy/Kate runtime with a procedural fallback at every level.
+ *
+ * The full GLB subtree stays mounted while the character is low or hidden so
+ * returning does not reload it. At low LOD it is invisible in favor of a cheap
+ * palette silhouette; at hidden LOD both are invisible (the caller also hides
+ * tags and bubbles). The local player always passes `lod="full"`.
+ */
+export function CharacterModel({
+  appearance,
+  motion,
+  scale = 1,
+  lod = 'full',
+  emote,
+  action,
+  seated = false,
+  seatedActionId,
+  onActionFrame,
+  debugLocal = false,
+  debugKey,
+  getPosition,
+}: CharacterModelProps) {
+  const paths = CHARACTER_MODEL_ASSETS[appearance.characterModel];
+  const resetKey = `${paths.character}|${paths.idle}|${paths.walk}|${paths.run}`;
+
+  return (
+    <>
+      <group visible={lod === 'full'}>
+        <AssetBoundary
+          resetKey={resetKey}
+          loadingFallback={<AvatarModel appearance={appearance} motion={motion} scale={scale} />}
+          errorFallback={<AvatarModel appearance={appearance} motion={motion} scale={scale} />}
+        >
+          <CharacterModelContent
+            appearance={appearance}
+            motion={motion}
+            scale={scale}
+            active={lod === 'full'}
+            lod={lod}
+            paths={paths}
+            emote={emote}
+            action={action}
+            seated={seated}
+            seatedActionId={seatedActionId}
+            onActionFrame={onActionFrame}
+            debugLocal={debugLocal}
+            debugKey={debugKey}
+            getPosition={getPosition}
+          />
+        </AssetBoundary>
+      </group>
+      {lod === 'low' ? <CharacterSilhouette appearance={appearance} scale={scale} /> : null}
+    </>
+  );
+}

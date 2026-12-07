@@ -13,9 +13,26 @@ import {
 import type { AvatarAppearance } from '@the-simsis/game-types';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import {
+  isGraphicsAdapterPreference,
+  isGraphicsSetting,
+  type GraphicsAdapterPreference,
+  type GraphicsSetting,
+} from '../game/settings/GraphicsConfig';
+import {
+  appendSpeechBubble,
+  type SpeechBubbleData,
+  type SpeechBubblePosition,
+} from './speechBubbles';
 
 export type PanelId =
   'missions' | 'friends' | 'shop' | 'map' | 'home' | 'avatar' | 'settings' | 'notifications';
+
+export type ControlMode = 'click' | 'keyboard';
+
+function isControlMode(value: unknown): value is ControlMode {
+  return value === 'click' || value === 'keyboard';
+}
 
 export interface ChatEntry {
   id: string;
@@ -31,6 +48,14 @@ export interface LocalPosition {
   z: number;
 }
 
+export interface ActionMenuState {
+  objectId: string;
+  screenX: number;
+  screenY: number;
+  /** Timestamp used to absorb the second click of a double-click. */
+  openedAt: number;
+}
+
 interface GameState {
   panel: PanelId | null;
   chatOpen: boolean;
@@ -42,11 +67,19 @@ interface GameState {
   zoomMultiplier: number;
   cameraResetToken: number;
   localPosition: LocalPosition;
+  graphics: GraphicsSetting;
+  graphicsAdapter: GraphicsAdapterPreference;
+  controlMode: ControlMode;
+  actionMenu: ActionMenuState | null;
+  speechBubbles: SpeechBubbleData[];
 
   openPanel: (panel: PanelId) => void;
   closePanel: () => void;
   toggleChat: () => void;
   setLocale: (locale: Locale) => void;
+  setGraphics: (setting: GraphicsSetting) => void;
+  setGraphicsAdapter: (preference: GraphicsAdapterPreference) => void;
+  setControlMode: (mode: ControlMode) => void;
   setPlayerName: (name: string) => void;
   updateAppearance: (patch: Partial<AvatarAppearance>) => void;
   resetAppearance: () => void;
@@ -58,6 +91,14 @@ interface GameState {
   nudgeZoom: (delta: number) => void;
   resetCamera: () => void;
   setLocalPosition: (position: LocalPosition) => void;
+  openActionMenu: (menu: Omit<ActionMenuState, 'openedAt'>) => void;
+  closeActionMenu: () => void;
+  addSpeechBubble: (bubble: {
+    playerId: string;
+    message: string;
+    position: SpeechBubblePosition;
+  }) => void;
+  removeSpeechBubble: (id: string) => void;
 }
 
 const clampZoom = (value: number) =>
@@ -67,6 +108,13 @@ const MAX_CHAT_ENTRIES = 80;
 
 function makeId(): string {
   return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
+}
+
+/** Rough first-load heuristic; the user can override it in Settings. */
+function detectGraphicsSetting(): GraphicsSetting {
+  if (typeof navigator === 'undefined') return 'medium';
+  const cores = navigator.hardwareConcurrency;
+  return typeof cores === 'number' && cores <= 4 ? 'low' : 'medium';
 }
 
 export const useGameStore = create<GameState>()(
@@ -82,11 +130,19 @@ export const useGameStore = create<GameState>()(
       zoomMultiplier: CAMERA_LIMITS.defaultZoomMultiplier,
       cameraResetToken: 0,
       localPosition: { x: 0.8, z: 5.4 },
+      graphics: detectGraphicsSetting(),
+      graphicsAdapter: 'auto',
+      controlMode: 'click',
+      actionMenu: null,
+      speechBubbles: [],
 
       openPanel: (panel) => set({ panel }),
       closePanel: () => set({ panel: null }),
       toggleChat: () => set((state) => ({ chatOpen: !state.chatOpen })),
       setLocale: (locale) => set({ locale }),
+      setGraphics: (graphics) => set({ graphics }),
+      setGraphicsAdapter: (graphicsAdapter) => set({ graphicsAdapter }),
+      setControlMode: (controlMode) => set({ controlMode }),
       setPlayerName: (name) => set({ playerName: name.slice(0, 20) }),
       updateAppearance: (patch) =>
         set((state) => ({
@@ -130,6 +186,25 @@ export const useGameStore = create<GameState>()(
           cameraResetToken: state.cameraResetToken + 1,
         })),
       setLocalPosition: (position) => set({ localPosition: position }),
+      openActionMenu: (menu) => set({ actionMenu: { ...menu, openedAt: Date.now() } }),
+      closeActionMenu: () => set({ actionMenu: null }),
+      addSpeechBubble: ({ playerId, message, position }) =>
+        set((state) => {
+          const createdAt = Date.now();
+          return {
+            speechBubbles: appendSpeechBubble(state.speechBubbles, {
+              id: makeId(),
+              playerId,
+              message,
+              position,
+              createdAt,
+            }),
+          };
+        }),
+      removeSpeechBubble: (id) =>
+        set((state) => ({
+          speechBubbles: state.speechBubbles.filter((bubble) => bubble.id !== id),
+        })),
     }),
     {
       name: 'the-simsis-preferences',
@@ -138,6 +213,9 @@ export const useGameStore = create<GameState>()(
         locale: state.locale,
         playerName: state.playerName,
         appearance: state.appearance,
+        graphics: state.graphics,
+        graphicsAdapter: state.graphicsAdapter,
+        controlMode: state.controlMode,
       }),
       merge: (persisted, current) => {
         const saved = persisted as Partial<GameState> | undefined;
@@ -149,6 +227,11 @@ export const useGameStore = create<GameState>()(
               ? saved.playerName.slice(0, 20)
               : current.playerName,
           appearance: normalizeAppearance(saved?.appearance ?? current.appearance),
+          graphics: isGraphicsSetting(saved?.graphics) ? saved.graphics : current.graphics,
+          graphicsAdapter: isGraphicsAdapterPreference(saved?.graphicsAdapter)
+            ? saved.graphicsAdapter
+            : current.graphicsAdapter,
+          controlMode: isControlMode(saved?.controlMode) ? saved.controlMode : current.controlMode,
         };
       },
     },

@@ -1,0 +1,528 @@
+import type { Vec2 } from '@the-simsis/game-types';
+import { ACTIONS, MAX_SETTLE_DISTANCE, type ActionId, type ClipPhaseProfile } from './actions';
+import { PLAYER_SPEED } from './gameplay';
+import {
+  BENCH_FOOTPRINT,
+  BENCH_TRANSFORMS,
+  CHARACTER_SHIN_DEPTH,
+  COLLIDERS,
+  isWalkable,
+} from './world';
+
+/** Local contact distance in front of a seat where the shins touch the object. */
+export const SEAT_APPROACH_DISTANCE = BENCH_FOOTPRINT.halfDepth + CHARACTER_SHIN_DEPTH;
+
+/** Tolerance used to recognise a server position that is exactly on a seat. */
+export const SEAT_POSITION_TOLERANCE = 0.1;
+
+/** The clip may start only when the follower is this close to the contact. */
+export const APPROACH_ARRIVAL_TOLERANCE = 0.05;
+
+/** Longest scripted final contact step after the nav-grid follower stops. */
+export const CONTACT_STEP_MAX = 0.6;
+
+/** Default per-action approach/search profile when an object omits one. */
+export const DEFAULT_ACTION_PROFILE: InteractableActionProfile = {
+  approachRule: 'seat-front-walkable',
+  approachDistance: SEAT_APPROACH_DISTANCE,
+  maxSettleDistance: MAX_SETTLE_DISTANCE,
+};
+
+export const INTERACTABLE_TYPES = ['bench'] as const;
+export type InteractableType = (typeof INTERACTABLE_TYPES)[number];
+
+export type ApproachRule = 'seat-front-walkable';
+
+export interface InteractableSeat {
+  readonly index: number;
+  /** Local XZ offset from the object origin. */
+  readonly offset: readonly [number, number];
+  /** Local facing rotation relative to the object; 0 faces object-local +Z. */
+  readonly rotation: number;
+  /** World-space height of the rendered seat surface. */
+  readonly surfaceHeight: number;
+  /** Hip-joint clearance above the seat surface while seated. */
+  readonly hipClearance: number;
+  /**
+   * False when no adjacent contact point is walkable (bench-2 seat 2 is fully
+   * blocked by the flower bed). The action fails with the existing typed error
+   * instead of gliding from far away.
+   */
+  readonly sittable?: boolean;
+}
+
+/** Per-object, per-action approach and settle limits. */
+export interface InteractableActionProfile {
+  readonly approachRule: ApproachRule;
+  /** Local distance in front of a seat where the approach point is searched. */
+  readonly approachDistance: number;
+  /** Maximum XZ distance the anchored settle may travel. */
+  readonly maxSettleDistance: number;
+}
+
+export interface InteractableObject {
+  readonly id: string;
+  readonly type: InteractableType;
+  readonly position: Vec2;
+  readonly rotation: number;
+  readonly actions: readonly ActionId[];
+  readonly seats: readonly InteractableSeat[];
+  /** Click radius around the object origin. */
+  readonly interactionRadius: number;
+  /** Approach/settle metadata keyed by advertised action id. */
+  readonly actionProfiles: Partial<Record<ActionId, InteractableActionProfile>>;
+}
+
+const BENCH_SEATS: readonly InteractableSeat[] = [
+  { index: 0, offset: [-0.4, 0], rotation: 0, surfaceHeight: 0.56, hipClearance: 0.06 },
+  { index: 1, offset: [0, 0], rotation: 0, surfaceHeight: 0.56, hipClearance: 0.06 },
+  { index: 2, offset: [0.4, 0], rotation: 0, surfaceHeight: 0.56, hipClearance: 0.06 },
+];
+
+const BENCH_ACTIONS: readonly ActionId[] = ['sit'];
+const BENCH_INTERACTION_RADIUS = 1.7;
+
+/**
+ * The three plaza benches, derived from the shared `BENCH_TRANSFORMS` that
+ * also drive `COLLIDERS` and the rendered scene. The catalog is the single
+ * source for hit testing, seat poses, server validation, and stand-up.
+ */
+export const INTERACTABLES: readonly InteractableObject[] = BENCH_TRANSFORMS.map((bench) => ({
+  id: bench.id,
+  type: 'bench',
+  position: bench.position,
+  rotation: bench.rotation,
+  actions: BENCH_ACTIONS,
+  seats:
+    bench.id === 'bench-2'
+      ? BENCH_SEATS.map((seat) => (seat.index === 2 ? { ...seat, sittable: false } : seat))
+      : BENCH_SEATS,
+  interactionRadius: BENCH_INTERACTION_RADIUS,
+  actionProfiles: {
+    // Contact point: the bench front face plus the measured shin depth. New
+    // objects supply their own footprint-derived contact distance.
+    sit: {
+      approachRule: 'seat-front-walkable',
+      approachDistance: SEAT_APPROACH_DISTANCE,
+      maxSettleDistance: MAX_SETTLE_DISTANCE,
+    },
+  },
+}));
+
+const INTERACTABLE_BY_ID: ReadonlyMap<string, InteractableObject> = new Map(
+  INTERACTABLES.map((object) => [object.id, object]),
+);
+
+/**
+ * Geometry and catalog metadata for one seat/action pair. It carries enough
+ * information for a local or remote transition to finish after the occupancy
+ * flag clears.
+ */
+export interface SeatPose {
+  readonly position: Vec2;
+  readonly rotation: number;
+  /** Walkable point where a seated player is placed after standing up. */
+  readonly approach: Vec2;
+  /** Character rotation at the approach point, facing away from the seat. */
+  readonly approachRotation: number;
+  readonly actionId: ActionId;
+  readonly objectId: string;
+  readonly seatIndex: number;
+  readonly surfaceHeight: number;
+  readonly hipClearance: number;
+  readonly collisionExemption: 'scripted-anchor-segment' | 'none';
+}
+
+/** Resolved anchor copied onto local and remote action transitions. */
+export interface ResolvedActionAnchor {
+  readonly actionId: ActionId;
+  readonly objectId: string;
+  readonly seatIndex: number;
+  readonly surfaceHeight: number;
+  readonly hipClearance: number;
+  readonly collisionExemption: 'scripted-anchor-segment' | 'none';
+}
+
+export function seatKey(objectId: string, seatIndex: number): string {
+  return `${objectId}:${seatIndex}`;
+}
+
+export function getInteractableById(id: string): InteractableObject | null {
+  return INTERACTABLE_BY_ID.get(id) ?? null;
+}
+
+export function getSeat(object: InteractableObject, seatIndex: number): InteractableSeat | null {
+  return object.seats.find((seat) => seat.index === seatIndex) ?? null;
+}
+
+export function getInteractableActionProfile(
+  object: InteractableObject,
+  actionId: ActionId,
+): InteractableActionProfile {
+  return object.actionProfiles[actionId] ?? DEFAULT_ACTION_PROFILE;
+}
+
+/** Rotates an object-local XZ offset into world space. */
+export function localToWorld(object: InteractableObject, localX: number, localZ: number): Vec2 {
+  const cos = Math.cos(object.rotation);
+  const sin = Math.sin(object.rotation);
+  return {
+    x: object.position.x + localX * cos + localZ * sin,
+    z: object.position.z - localX * sin + localZ * cos,
+  };
+}
+
+/**
+ * Resolves the seat point, character rotation, and stand-up approach point of
+ * one seat. The approach is in front of the bench (`+Z` locally), so a player
+ * never stands inside the bench collider. When `actionId` is omitted the first
+ * advertised action is used, which is the only live case today.
+ */
+export function getSeatPose(
+  object: InteractableObject,
+  seatIndex: number,
+  actionId?: ActionId,
+): SeatPose | null {
+  const seat = getSeat(object, seatIndex);
+  if (!seat || seat.sittable === false) return null;
+
+  const resolvedActionId = actionId ?? object.actions[0];
+  if (!resolvedActionId) return null;
+  const profile = getInteractableActionProfile(object, resolvedActionId);
+  const position = localToWorld(object, seat.offset[0], seat.offset[1]);
+  const contact = findWalkableContact(object, seat, profile.approachDistance);
+  if (!contact) return null;
+  // The approach IS the contact point; the clip starts only when the shins
+  // actually touch the furniture. There is no 0.8–1.8-unit fallback.
+  const approach = contact;
+  const approachRotation = Math.atan2(approach.x - position.x, approach.z - position.z);
+
+  return {
+    position,
+    rotation: normalizeAngle(object.rotation + seat.rotation),
+    approach,
+    approachRotation,
+    actionId: resolvedActionId,
+    objectId: object.id,
+    seatIndex: seat.index,
+    surfaceHeight: seat.surfaceHeight,
+    hipClearance: seat.hipClearance,
+    collisionExemption: isAnchoredWithExemption(resolvedActionId)
+      ? 'scripted-anchor-segment'
+      : 'none',
+  };
+}
+
+/** Resolved anchor for one seat/action pair. */
+export function getActionAnchor(
+  object: InteractableObject,
+  seatIndex: number,
+  actionId: ActionId,
+): ResolvedActionAnchor | null {
+  const pose = getSeatPose(object, seatIndex, actionId);
+  if (!pose) return null;
+  return {
+    actionId,
+    objectId: object.id,
+    seatIndex: pose.seatIndex,
+    surfaceHeight: pose.surfaceHeight,
+    hipClearance: pose.hipClearance,
+    collisionExemption: pose.collisionExemption,
+  };
+}
+
+function isAnchoredWithExemption(actionId: ActionId): boolean {
+  const execution = ACTIONS[actionId]?.execution;
+  return (
+    execution?.mode === 'anchored' && execution.collisionExemption === 'scripted-anchor-segment'
+  );
+}
+
+/**
+ * Finds the nearest walkable contact point around the catalog contact. The
+ * search is deliberately small: direct, a small lateral set, and a tiny depth
+ * jitter. It never falls back to a distant ring, so a fully blocked front fails
+ * the action instead of sliding the character in from far away.
+ */
+function findWalkableContact(
+  object: InteractableObject,
+  seat: InteractableSeat,
+  approachDistance: number,
+): Vec2 | null {
+  const lateralOffsets = [0, 0.05, -0.05, 0.1, -0.1];
+  const depthOffsets = [0, 0.04, -0.04];
+
+  for (const lateral of lateralOffsets) {
+    for (const depth of depthOffsets) {
+      const localX = seat.offset[0] + lateral;
+      const localZ = seat.offset[1] + approachDistance + depth;
+      const distanceToSeat = Math.hypot(localX - seat.offset[0], localZ - seat.offset[1]);
+      if (distanceToSeat > MAX_SETTLE_DISTANCE + 1e-9) continue;
+      const candidate = localToWorld(object, localX, localZ);
+      if (isWalkable(candidate)) return candidate;
+    }
+  }
+  return null;
+}
+
+/**
+ * True when a world point lies inside the object's registered solid footprint.
+ * Used by sit cancellation to decide whether the catalog recovery segment is
+ * required before normal walking resumes.
+ */
+export function isInsideInteractableFootprint(objectId: string, position: Vec2): boolean {
+  const box = COLLIDERS.find((collider) => collider.label === objectId);
+  if (!box) return false;
+  return (
+    position.x > box.minX && position.x < box.maxX && position.z > box.minZ && position.z < box.maxZ
+  );
+}
+
+/**
+ * Nearest object whose click radius contains the world point. Exported so the
+ * overlap rule can be tested with synthetic radii; the live catalog happens to
+ * have no overlapping click regions today.
+ */
+export function findNearestInteractable(
+  objects: readonly InteractableObject[],
+  x: number,
+  z: number,
+): InteractableObject | null {
+  let nearest: InteractableObject | null = null;
+  let nearestDistance = Infinity;
+
+  for (const object of objects) {
+    const dx = x - object.position.x;
+    const dz = z - object.position.z;
+    const distance = Math.hypot(dx, dz);
+    if (distance <= object.interactionRadius && distance < nearestDistance) {
+      nearest = object;
+      nearestDistance = distance;
+    }
+  }
+
+  return nearest;
+}
+
+/** Nearest interactable whose click radius contains the world point. */
+export function getInteractableAt(x: number, z: number): InteractableObject | null {
+  return findNearestInteractable(INTERACTABLES, x, z);
+}
+
+/**
+ * Finds the seat whose world point matches a server-authoritative position.
+ * Used to resume a seated pose for a late joiner without a transition replay.
+ */
+export function findSeatAtPosition(
+  position: Vec2,
+  tolerance = SEAT_POSITION_TOLERANCE,
+): { objectId: string; seatIndex: number } | null {
+  for (const object of INTERACTABLES) {
+    for (const seat of object.seats) {
+      const pose = getSeatPose(object, seat.index);
+      if (!pose) continue;
+      if (
+        Math.abs(pose.position.x - position.x) <= tolerance &&
+        Math.abs(pose.position.z - position.z) <= tolerance
+      ) {
+        return { objectId: object.id, seatIndex: seat.index };
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Picks the free seat closest to the player. The server revalidates the choice,
+ * so a race with another client surfaces as a seat-occupied error rather than
+ * an inconsistent local state.
+ */
+export function chooseFreeSeat(
+  object: InteractableObject,
+  from: Vec2,
+  occupiedSeatKeys: ReadonlySet<string>,
+): InteractableSeat | null {
+  let best: InteractableSeat | null = null;
+  let bestDistance = Infinity;
+
+  for (const seat of object.seats) {
+    if (occupiedSeatKeys.has(seatKey(object.id, seat.index))) continue;
+    const pose = getSeatPose(object, seat.index);
+    if (!pose) continue;
+    const distance = (pose.position.x - from.x) ** 2 + (pose.position.z - from.z) ** 2;
+    if (distance < bestDistance) {
+      best = seat;
+      bestDistance = distance;
+    }
+  }
+
+  return best;
+}
+
+/**
+ * Pure catalog/profile validation. It returns human-readable errors instead of
+ * throwing so tests and the synthetic checklist can assert each rule.
+ */
+export function validateInteractableCatalog(
+  objects: readonly InteractableObject[],
+  actions: typeof ACTIONS = ACTIONS,
+): string[] {
+  const errors: string[] = [];
+  const seenIds = new Set<string>();
+
+  for (const object of objects) {
+    if (seenIds.has(object.id)) errors.push(`duplicate interactable id "${object.id}"`);
+    seenIds.add(object.id);
+
+    if (!Number.isFinite(object.position.x) || !Number.isFinite(object.position.z)) {
+      errors.push(`${object.id}: non-finite position`);
+    }
+    if (!(object.interactionRadius > 0)) {
+      errors.push(`${object.id}: interaction radius must be positive`);
+    }
+
+    const seenSeats = new Set<number>();
+    for (const seat of object.seats) {
+      if (seenSeats.has(seat.index))
+        errors.push(`${object.id}: duplicate seat index ${seat.index}`);
+      seenSeats.add(seat.index);
+      if (seat.surfaceHeight < 0)
+        errors.push(`${object.id} seat ${seat.index}: negative surface height`);
+      if (seat.hipClearance < 0)
+        errors.push(`${object.id} seat ${seat.index}: negative hip clearance`);
+      if (!Number.isFinite(seat.offset[0]) || !Number.isFinite(seat.offset[1])) {
+        errors.push(`${object.id} seat ${seat.index}: non-finite offset`);
+      }
+    }
+
+    if (object.actions.length === 0) errors.push(`${object.id}: advertises no actions`);
+
+    for (const actionId of object.actions) {
+      const definition = actions[actionId];
+      if (!definition) {
+        errors.push(`${object.id}: unknown action "${actionId}"`);
+        continue;
+      }
+      if (definition.execution.mode !== 'anchored') {
+        errors.push(`${object.id}: action "${actionId}" is not anchored`);
+        continue;
+      }
+
+      const profile = object.actionProfiles[actionId];
+      if (!profile) {
+        errors.push(`${object.id}: missing action profile for "${actionId}"`);
+        continue;
+      }
+      if (profile.approachRule !== 'seat-front-walkable') {
+        errors.push(`${object.id}: unsupported approach rule "${profile.approachRule}"`);
+      }
+      if (!(profile.approachDistance > 0)) {
+        errors.push(`${object.id}: approach distance must be positive`);
+      }
+      if (!(profile.maxSettleDistance > 0) || profile.maxSettleDistance > MAX_SETTLE_DISTANCE) {
+        errors.push(
+          `${object.id}: max settle distance ${profile.maxSettleDistance} exceeds ${MAX_SETTLE_DISTANCE}`,
+        );
+      }
+
+      const releaseId = definition.execution.releaseActionId;
+      const release = actions[releaseId];
+      if (!release || release.execution.mode !== 'release') {
+        errors.push(`${object.id}: action "${actionId}" has no release definition "${releaseId}"`);
+      }
+
+      validatePhase(errors, `${object.id}/${actionId}`, 'enter', definition.execution.enterPhase);
+      validatePhase(errors, `${object.id}/${actionId}`, 'exit', definition.execution.exitPhase);
+
+      for (const seat of object.seats) {
+        if (seat.sittable === false) continue;
+        const pose = getSeatPose(object, seat.index, actionId);
+        if (!pose) {
+          errors.push(`${object.id} seat ${seat.index}: could not resolve pose`);
+          continue;
+        }
+        if (!isWalkable(pose.approach)) {
+          errors.push(
+            `${object.id} seat ${seat.index}: approach ${formatVec(pose.approach)} is not walkable`,
+          );
+        }
+        const settleDistance = Math.hypot(
+          pose.position.x - pose.approach.x,
+          pose.position.z - pose.approach.z,
+        );
+        if (settleDistance > profile.maxSettleDistance + 1e-9) {
+          errors.push(
+            `${object.id} seat ${seat.index}: settle distance ${settleDistance.toFixed(4)} exceeds ${profile.maxSettleDistance}`,
+          );
+        }
+        validateSettleSpeed(
+          errors,
+          `${object.id} seat ${seat.index} enter`,
+          settleDistance,
+          definition.execution.enterPhase,
+        );
+        validateSettleSpeed(
+          errors,
+          `${object.id} seat ${seat.index} exit`,
+          settleDistance,
+          definition.execution.exitPhase,
+        );
+      }
+    }
+  }
+
+  return errors;
+}
+
+function validatePhase(
+  errors: string[],
+  path: string,
+  label: 'enter' | 'exit',
+  phase: ClipPhaseProfile,
+): void {
+  const [settleStart, settleEnd] = phase.settleWindowSourceSeconds;
+  const [verticalStart, verticalEnd] = phase.verticalWindowSourceSeconds;
+  const duration = phase.sourceDurationSeconds;
+  if (!(duration > 0)) errors.push(`${path} ${label}: source duration must be positive`);
+  if (!(settleStart >= 0 && settleStart < settleEnd)) {
+    errors.push(`${path} ${label}: invalid settle window [${settleStart}, ${settleEnd}]`);
+  }
+  if (!(verticalStart >= 0 && verticalStart < verticalEnd)) {
+    errors.push(`${path} ${label}: invalid vertical window [${verticalStart}, ${verticalEnd}]`);
+  }
+  if (settleEnd > phase.visibleEndSourceSeconds + 1e-9) {
+    errors.push(`${path} ${label}: settle window ends after the visible end`);
+  }
+  if (verticalEnd > phase.visibleEndSourceSeconds + 1e-9) {
+    errors.push(`${path} ${label}: vertical window ends after the visible end`);
+  }
+  if (phase.visibleEndSourceSeconds > duration + 1e-9) {
+    errors.push(`${path} ${label}: visible end exceeds the source duration`);
+  }
+}
+
+function validateSettleSpeed(
+  errors: string[],
+  path: string,
+  settleDistance: number,
+  phase: ClipPhaseProfile,
+): void {
+  const duration = phase.settleWindowSourceSeconds[1] - phase.settleWindowSourceSeconds[0];
+  if (!(duration > 0)) return;
+  // Smooth cubic ease peak velocity factor: 1.5. Keep settle speed under the
+  // normal walk speed so the scripted segment can never outrun a walker.
+  const peakSpeed = (settleDistance * 1.5) / duration;
+  if (peakSpeed > PLAYER_SPEED + 1e-9) {
+    errors.push(
+      `${path}: peak settle speed ${peakSpeed.toFixed(3)} exceeds walk speed ${PLAYER_SPEED}`,
+    );
+  }
+}
+
+function formatVec(position: Vec2): string {
+  return `(${position.x.toFixed(3)}, ${position.z.toFixed(3)})`;
+}
+
+function normalizeAngle(angle: number): number {
+  return Math.atan2(Math.sin(angle), Math.cos(angle));
+}

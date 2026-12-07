@@ -1,4 +1,4 @@
-import { AVATAR_OPTION_COUNTS } from '@the-simsis/game-config';
+import { SELECTABLE_AVATAR_OPTION_COUNT } from '@the-simsis/game-config';
 import type { MessageKey } from '@the-simsis/game-config';
 import type { AvatarAppearance, ConnectionStatus } from '@the-simsis/game-types';
 
@@ -117,6 +117,7 @@ export const FRIEND_FIXTURES: readonly FriendFixture[] = [
     id: 'laura',
     name: 'Laura',
     appearance: {
+      characterModel: 'kate',
       skinTone: 1,
       hairStyle: 2,
       hairColor: 1,
@@ -131,6 +132,7 @@ export const FRIEND_FIXTURES: readonly FriendFixture[] = [
     id: 'carlos',
     name: 'Carlos',
     appearance: {
+      characterModel: 'remy',
       skinTone: 3,
       hairStyle: 1,
       hairColor: 0,
@@ -145,6 +147,7 @@ export const FRIEND_FIXTURES: readonly FriendFixture[] = [
     id: 'marta',
     name: 'Marta',
     appearance: {
+      characterModel: 'kate',
       skinTone: 2,
       hairStyle: 4,
       hairColor: 2,
@@ -159,6 +162,7 @@ export const FRIEND_FIXTURES: readonly FriendFixture[] = [
     id: 'sofia',
     name: 'Sofía',
     appearance: {
+      characterModel: 'kate',
       skinTone: 4,
       hairStyle: 0,
       hairColor: 5,
@@ -173,6 +177,7 @@ export const FRIEND_FIXTURES: readonly FriendFixture[] = [
     id: 'diego',
     name: 'Diego',
     appearance: {
+      characterModel: 'remy',
       skinTone: 5,
       hairStyle: 0,
       hairColor: 0,
@@ -188,10 +193,8 @@ export const FRIEND_FIXTURES: readonly FriendFixture[] = [
 export const MISSION_BADGE_COUNT = 3;
 export const NOTIFICATION_COUNT = 3;
 
-export const UNLOCKED_STYLE_COUNT = Object.values(AVATAR_OPTION_COUNTS).reduce(
-  (total, count) => total + count,
-  0,
-);
+/** Two character presets plus the five selectable color controls (33 total). */
+export const UNLOCKED_STYLE_COUNT = SELECTABLE_AVATAR_OPTION_COUNT;
 
 /**
  * Shared textual status mapping for the HUD. `online` intentionally resolves to

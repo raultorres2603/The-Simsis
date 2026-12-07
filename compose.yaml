@@ -96,6 +96,22 @@ services:
     <<: *app-image
     profiles: ['test']
     command: ['pnpm', 'check']
+    volumes:
+      # Test-only, read-only metadata mounts (shared SELinux label for rootless
+      # Podman). The runtime image deliberately excludes docs and repository
+      # metadata; the check service mounts them solely so pnpm check/docs:check
+      # can validate the documentation. This is not a development hot-reload or
+      # runtime bind-mount mechanism.
+      - ./docs:/app/docs:ro,z
+      - ./README.md:/app/README.md:ro,z
+      - ./AGENTS.md:/app/AGENTS.md:ro,z
+      - ./.github:/app/.github:ro,z
+      - ./.opencode:/app/.opencode:ro,z
+      - ./supabase:/app/supabase:ro,z
+      - ./compose.yaml:/app/compose.yaml:ro,z
+      - ./Containerfile:/app/Containerfile:ro,z
+      - ./.containerignore:/app/.containerignore:ro,z
+      - ./.env.example:/app/.env.example:ro,z
 
   smoke:
     <<: *app-image

@@ -1,22 +1,250 @@
+import { getInteractableAt } from '@the-simsis/game-config';
+import { useThree } from '@react-three/fiber';
 import { Canvas } from '@react-three/fiber';
-import { Suspense } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef } from 'react';
+import * as THREE from 'three';
+import { useGameStore } from '../state/useGameStore';
+import { requestStandUp } from './interactions/actionExecutor';
+import { cancelPendingSit } from './interactions/localActions';
 import { PlazaScene } from './scene/PlazaScene';
+import { getAdapterPowerPreference, getGraphicsConfig } from './settings/GraphicsConfig';
+import { GraphicsEffects } from './settings/GraphicsEffects';
+import { parseRendererLabel, publishRendererLabel } from './settings/rendererInfo';
+import { localPlayerRuntime } from './systems/localPlayer';
+import { screenToWorld } from './systems/clickToMove';
+
+const SKY_COLOR = '#cfe6f3';
+const FOG_NEAR = 55;
+
+// The debug counter is compiled out of production builds and only requested
+// with ?debugFps=1. The DOM half lives outside the Canvas because the R3F
+// renderer cannot create DOM nodes; the sampler half runs inside it.
+const DebugFpsCounter = import.meta.env.DEV
+  ? lazy(() => import('./dev/FpsCounter').then((module) => ({ default: module.FpsCounter })))
+  : null;
+const DebugFpsOverlay = import.meta.env.DEV
+  ? lazy(() => import('./dev/FpsCounter').then((module) => ({ default: module.FpsOverlay })))
+  : null;
+const DebugPathOverlayComponent = import.meta.env.DEV
+  ? lazy(() =>
+      import('./scene/DebugPathOverlay').then((module) => ({
+        default: module.DebugPathOverlay,
+      })),
+    )
+  : null;
+
+function isDebugFpsRequested(): boolean {
+  return import.meta.env.DEV && new URLSearchParams(window.location.search).get('debugFps') === '1';
+}
+
+function isDebugPathRequested(): boolean {
+  return (
+    import.meta.env.DEV && new URLSearchParams(window.location.search).get('debugPath') === '1'
+  );
+}
+
+/**
+ * Reads the live WebGL context once per Canvas mount and publishes the
+ * renderer label to the external store. Runs inside the R3F Canvas subtree.
+ * Returns null — no DOM, no React state, no per-frame work.
+ */
+function RendererInfoProbe() {
+  const gl = useThree((state) => state.gl);
+
+  useEffect(() => {
+    try {
+      const label = parseRendererLabel(gl.getContext());
+      publishRendererLabel(label);
+    } catch {
+      publishRendererLabel(null);
+    }
+  }, [gl]);
+
+  return null;
+}
+
+const DOUBLE_CLICK_WINDOW_MS = 300;
+
+/**
+ * Click-to-move handler. Subscribes to the store, reads the live camera from
+ * the R3F subtree, and writes the target/running flag directly to the mutable
+ * `localPlayerRuntime` (no React re-renders per frame).
+ */
+function ClickToMoveInput() {
+  const camera = useThree((state) => state.camera);
+  const gl = useThree((state) => state.gl);
+  const lastClickAt = useRef<number>(0);
+
+  const resolveWorldTarget = useCallback(
+    (event: MouseEvent): { x: number; z: number } | null => {
+      if (!(camera instanceof THREE.OrthographicCamera)) return null;
+      // screenToWorld measures the canvas itself, so the click is mapped with
+      // CSS pixels and stays under the cursor on high-DPR displays.
+      return screenToWorld(event.clientX, event.clientY, camera, gl.domElement);
+    },
+    [camera, gl],
+  );
+
+  const handleClick = useCallback(
+    (event: MouseEvent) => {
+      const state = useGameStore.getState();
+      if (state.panel !== null || state.actionMenu !== null) return;
+
+      const world = resolveWorldTarget(event);
+      if (!world) return;
+
+      // A positional transition owns the body. A ground click is queued (stand)
+      // or cancels the sit and resumes walking; object clicks are ignored until
+      // the character has finished standing.
+      if (localPlayerRuntime.transition) {
+        const object = getInteractableAt(world.x, world.z);
+        if (localPlayerRuntime.transition === 'standing-up') {
+          if (!object) requestStandUp(world);
+        } else {
+          requestStandUp(object ? undefined : world);
+        }
+        return;
+      }
+
+      // Seated characters cannot walk; any ground click stands first.
+      if (localPlayerRuntime.seated) {
+        const object = getInteractableAt(world.x, world.z);
+        requestStandUp(object ? undefined : world);
+        return;
+      }
+
+      const object = getInteractableAt(world.x, world.z);
+      if (object) {
+        cancelPendingSit();
+        localPlayerRuntime.clickTarget = null;
+        localPlayerRuntime.activePath = null;
+        localPlayerRuntime.running = false;
+        state.openActionMenu({
+          objectId: object.id,
+          screenX: event.clientX,
+          screenY: event.clientY,
+        });
+        return;
+      }
+
+      cancelPendingSit();
+      if (state.controlMode !== 'click') return;
+
+      const now = event.timeStamp;
+      const previousClick = lastClickAt.current;
+      lastClickAt.current = now;
+
+      if (localPlayerRuntime.running) {
+        // A single click while already running cancels the run.
+        localPlayerRuntime.running = false;
+      } else if (previousClick > 0 && now - previousClick <= DOUBLE_CLICK_WINDOW_MS) {
+        // Double-click detected: run to the new target.
+        localPlayerRuntime.running = true;
+        lastClickAt.current = 0;
+      } else {
+        localPlayerRuntime.running = false;
+      }
+
+      localPlayerRuntime.clickTarget = world;
+    },
+    [resolveWorldTarget],
+  );
+
+  const handleDoubleClick = useCallback(
+    (event: MouseEvent) => {
+      const state = useGameStore.getState();
+      if (state.panel !== null || state.actionMenu !== null) return;
+
+      const world = resolveWorldTarget(event);
+      if (!world) return;
+
+      if (localPlayerRuntime.transition) {
+        if (
+          localPlayerRuntime.transition === 'standing-up' &&
+          !getInteractableAt(world.x, world.z)
+        ) {
+          requestStandUp(world, true);
+        }
+        if (localPlayerRuntime.transition === 'sitting-down') {
+          requestStandUp(getInteractableAt(world.x, world.z) ? undefined : world, true);
+        }
+        return;
+      }
+      if (localPlayerRuntime.seated) {
+        requestStandUp(getInteractableAt(world.x, world.z) ? undefined : world, true);
+        return;
+      }
+      if (getInteractableAt(world.x, world.z)) return;
+      if (state.controlMode !== 'click') return;
+
+      // Browsers fire two `click` events followed by `dblclick`. Reset the
+      // timer so the next single click does not get misclassified.
+      lastClickAt.current = 0;
+      localPlayerRuntime.running = true;
+      localPlayerRuntime.clickTarget = world;
+    },
+    [resolveWorldTarget],
+  );
+
+  useEffect(() => {
+    const canvas = gl.domElement;
+    canvas.addEventListener('click', handleClick);
+    canvas.addEventListener('dblclick', handleDoubleClick);
+    return () => {
+      canvas.removeEventListener('click', handleClick);
+      canvas.removeEventListener('dblclick', handleDoubleClick);
+    };
+  }, [gl, handleClick, handleDoubleClick]);
+
+  return null;
+}
 
 export function GameCanvas() {
+  const graphics = useGameStore((state) => state.graphics);
+  const graphicsAdapter = useGameStore((state) => state.graphicsAdapter);
+  const controlMode = useGameStore((state) => state.controlMode);
+  const config = getGraphicsConfig(graphics);
+  const debugFps = isDebugFpsRequested();
+  const debugPath = isDebugPathRequested();
+  const powerPreference = getAdapterPowerPreference(graphicsAdapter);
+
   return (
-    <Canvas
-      className="scene-canvas"
-      orthographic
-      camera={{ position: [23, 27, 23], zoom: 48, near: 0.1, far: 200 }}
-      shadows="soft"
-      dpr={[1, 1.75]}
-      gl={{ antialias: true, powerPreference: 'high-performance' }}
-    >
-      <color attach="background" args={['#cfe6f3']} />
-      <fog attach="fog" args={['#cfe6f3', 55, 115]} />
-      <Suspense fallback={null}>
-        <PlazaScene />
-      </Suspense>
-    </Canvas>
+    <>
+      <Canvas
+        key={`scene-${graphicsAdapter}`}
+        className={`scene-canvas${controlMode === 'click' ? ' scene-canvas--click' : ''}`}
+        orthographic
+        camera={{ position: [23, 27, 23], zoom: 48, near: 0.1, far: 200 }}
+        // Three r186+ removed PCFSoftShadowMap. "percentage" maps to the
+        // supported PCFShadowMap while "basic" keeps the hard tier distinct.
+        shadows={config.shadowType === 'hard' ? 'basic' : 'percentage'}
+        dpr={[1, config.dprCap]}
+        gl={{ antialias: true, powerPreference }}
+      >
+        <color attach="background" args={[SKY_COLOR]} />
+        <fog attach="fog" args={[SKY_COLOR, FOG_NEAR, config.fogFar]} />
+        <Suspense fallback={null}>
+          <PlazaScene />
+        </Suspense>
+        <GraphicsEffects />
+        <RendererInfoProbe />
+        <ClickToMoveInput />
+        {debugPath && DebugPathOverlayComponent ? (
+          <Suspense fallback={null}>
+            <DebugPathOverlayComponent />
+          </Suspense>
+        ) : null}
+        {debugFps && DebugFpsCounter ? (
+          <Suspense fallback={null}>
+            <DebugFpsCounter />
+          </Suspense>
+        ) : null}
+      </Canvas>
+      {debugFps && DebugFpsOverlay ? (
+        <Suspense fallback={null}>
+          <DebugFpsOverlay />
+        </Suspense>
+      ) : null}
+    </>
   );
 }

@@ -1,15 +1,32 @@
 import {
+  ACTIONS,
   PLAYER_START,
+  PLAYER_SPEED,
   ROOM_LIMITS,
+  RUN_SPEED,
+  canSendEmote,
   clampMoveStep,
+  getInteractableById,
+  getSeatPose,
+  moveBodyWithCollision,
   moveBudgetSeconds,
-  moveWithCollision,
+  seatedObstacleCircles,
+  stepEntersSeatedCircle,
 } from '@the-simsis/game-config';
-import type { PlayerState, ServerMessage } from '@the-simsis/game-types';
+import type { ActionId, PlayerState, ServerMessage, Vec2 } from '@the-simsis/game-types';
 import { PROTOCOL_VERSION } from '@the-simsis/game-types';
 import { parseClientMessage } from '@the-simsis/validation';
 import { DurableObject } from 'cloudflare:workers';
 import type { GameServerEnv } from '../env';
+
+interface SeatedState {
+  /** Original anchored action that owns this seat. */
+  actionId: ActionId;
+  objectId: string;
+  seatIndex: number;
+  position: Vec2;
+  rotation: number;
+}
 
 interface SocketAttachment {
   playerId: string;
@@ -17,8 +34,11 @@ interface SocketAttachment {
   player: PlayerState | null;
   lastMoveAt: number;
   lastChatAt: number;
+  lastEmoteAt: number;
+  lastActionAt: number;
   moveTokens: number;
   moveTokensUpdatedAt: number;
+  seat: SeatedState | null;
 }
 
 const MAX_WIRE_MESSAGE_BYTES = 8 * 1024;
@@ -52,8 +72,11 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
       player: null,
       lastMoveAt: 0,
       lastChatAt: 0,
+      lastEmoteAt: 0,
+      lastActionAt: 0,
       moveTokens: ROOM_LIMITS.maxMoveMessagesPerSecond,
       moveTokensUpdatedAt: 0,
+      seat: null,
     };
     server.serializeAttachment(attachment);
 
@@ -128,8 +151,11 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
 
         attachment.player = player;
         attachment.lastMoveAt = Date.now();
+        attachment.lastEmoteAt = 0;
+        attachment.lastActionAt = 0;
         attachment.moveTokens = ROOM_LIMITS.maxMoveMessagesPerSecond;
         attachment.moveTokensUpdatedAt = attachment.lastMoveAt;
+        attachment.seat = null;
         ws.serializeAttachment(attachment);
 
         const others = this.players().filter((entry) => entry.id !== player.id);
@@ -145,6 +171,10 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
 
       case 'move': {
         if (!attachment.player) return;
+
+        // Seated players are locked to their seat until they send `stand`.
+        if (attachment.seat) return;
+
         const now = Date.now();
 
         if (!consumeMoveRateLimit(attachment, now)) {
@@ -154,10 +184,31 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
           return;
         }
 
+        const running = parsed.running === true;
+        const maxSpeed = running ? RUN_SPEED : PLAYER_SPEED;
         const current = attachment.player.position;
         const elapsed = moveBudgetSeconds(attachment.lastMoveAt, now);
-        const target = clampMoveStep(current, parsed.position, elapsed);
-        const next = moveWithCollision(current, target.x - current.x, target.z - current.z);
+        const target = clampMoveStep(current, parsed.position, elapsed, maxSpeed);
+        const next = moveBodyWithCollision(
+          current,
+          target.x - current.x,
+          target.z - current.z,
+          normalizeRotation(parsed.rotation),
+        );
+
+        const blockedBySeatedPlayer = this.seatedObstacles(attachment.player.id).some((seat) =>
+          seatedObstacleCircles(seat.position, seat.rotation).some((circle) =>
+            stepEntersSeatedCircle(current, next, circle, circle.radius),
+          ),
+        );
+        if (blockedBySeatedPlayer) {
+          // Keep the previous position and do not broadcast the overlapping
+          // step. Advancing the time budget prevents a later large catch-up
+          // step from tunnelling through the seated player.
+          attachment.lastMoveAt = now;
+          ws.serializeAttachment(attachment);
+          return;
+        }
 
         attachment.player = {
           ...attachment.player,
@@ -222,6 +273,165 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
         return;
       }
 
+      case 'emote': {
+        if (!attachment.player) return;
+        const now = Date.now();
+
+        if (!canSendEmote(attachment.lastEmoteAt, now)) {
+          this.sendError(ws, 'emote-rate-limited', 'Please wait before waving again');
+          return;
+        }
+
+        attachment.lastEmoteAt = now;
+        ws.serializeAttachment(attachment);
+        this.broadcast({
+          type: 'player-emote',
+          playerId: attachment.player.id,
+          emote: parsed.emote,
+          at: now,
+        });
+        return;
+      }
+
+      case 'action': {
+        if (!attachment.player) return;
+        const now = Date.now();
+        const action = ACTIONS[parsed.actionId];
+        if (!action) {
+          this.sendError(ws, 'invalid-action', 'Unknown action');
+          return;
+        }
+        const execution = action.execution;
+
+        // Rate limits are catalog data. A zero limit is self-limiting: `stand`
+        // must be able to release a seat in the same frame as a sit.
+        if (
+          execution.rateLimitMs > 0 &&
+          attachment.lastActionAt > 0 &&
+          now - attachment.lastActionAt < execution.rateLimitMs
+        ) {
+          this.sendError(ws, 'action-rate-limited', 'Please wait before interacting again');
+          return;
+        }
+
+        if (execution.mode === 'anchored') {
+          if (attachment.seat) {
+            this.sendError(ws, 'already-seated', 'You are already seated');
+            return;
+          }
+
+          const objectId = parsed.objectId;
+          const seatIndex = parsed.seatIndex;
+          if (objectId === undefined || seatIndex === undefined) {
+            this.sendError(ws, 'invalid-object', 'A seat is required for this action');
+            return;
+          }
+
+          const object = getInteractableById(objectId);
+          const pose = object ? getSeatPose(object, seatIndex, parsed.actionId) : null;
+          if (!object || !pose || !object.actions.includes(parsed.actionId)) {
+            this.sendError(ws, 'invalid-object', 'Object or seat not found');
+            return;
+          }
+
+          const occupant = this.seatedObstacles(attachment.player.id).find(
+            (seat) => seat.objectId === objectId && seat.seatIndex === seatIndex,
+          );
+          if (occupant) {
+            this.sendError(ws, 'seat-occupied', 'Seat is already occupied');
+            return;
+          }
+
+          const distanceToSeat = Math.hypot(
+            attachment.player.position.x - pose.position.x,
+            attachment.player.position.z - pose.position.z,
+          );
+          const distanceToApproach = Math.hypot(
+            attachment.player.position.x - pose.approach.x,
+            attachment.player.position.z - pose.approach.z,
+          );
+          if (Math.min(distanceToSeat, distanceToApproach) > execution.maxServerDistance) {
+            this.sendError(ws, 'too-far', 'Move closer to the seat');
+            return;
+          }
+
+          attachment.seat = {
+            actionId: parsed.actionId,
+            objectId,
+            seatIndex,
+            position: pose.position,
+            rotation: pose.rotation,
+          };
+          attachment.player = {
+            ...attachment.player,
+            position: pose.position,
+            rotation: pose.rotation,
+            moving: false,
+          };
+          attachment.lastActionAt = now;
+          attachment.lastMoveAt = now;
+          ws.serializeAttachment(attachment);
+
+          this.broadcast({
+            type: 'player-action',
+            playerId: attachment.player.id,
+            actionId: parsed.actionId,
+            objectId,
+            seatIndex,
+            at: now,
+          });
+          return;
+        }
+
+        if (execution.mode === 'release') {
+          if (!attachment.seat) {
+            this.sendError(ws, 'not-seated', 'You are not seated');
+            return;
+          }
+
+          const seat = attachment.seat;
+          const object = getInteractableById(seat.objectId);
+          const pose = object ? getSeatPose(object, seat.seatIndex, seat.actionId) : null;
+          if (pose) {
+            attachment.player = {
+              ...attachment.player,
+              position: pose.approach,
+              rotation: pose.approachRotation,
+              moving: false,
+            };
+          }
+          attachment.seat = null;
+          attachment.lastActionAt = now;
+          attachment.lastMoveAt = now;
+          ws.serializeAttachment(attachment);
+
+          this.broadcast({
+            type: 'player-action',
+            playerId: attachment.player.id,
+            actionId: parsed.actionId,
+            objectId: seat.objectId,
+            seatIndex: seat.seatIndex,
+            at: now,
+          });
+          return;
+        }
+
+        // Cosmetic overlays are accepted and broadcast; seat rules only apply
+        // to anchored and release actions. Chat-triggered talk never travels
+        // through here.
+        attachment.lastActionAt = now;
+        ws.serializeAttachment(attachment);
+        this.broadcast({
+          type: 'player-action',
+          playerId: attachment.player.id,
+          actionId: parsed.actionId,
+          ...(parsed.objectId !== undefined ? { objectId: parsed.objectId } : {}),
+          ...(parsed.seatIndex !== undefined ? { seatIndex: parsed.seatIndex } : {}),
+          at: now,
+        });
+        return;
+      }
+
       case 'ping': {
         this.send(ws, { type: 'pong', timestamp: parsed.timestamp });
         return;
@@ -231,17 +441,20 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
 
   override async webSocketClose(
     ws: WebSocket,
-    code: number,
-    reason: string,
+    _code: number,
+    _reason: string,
     _wasClean: boolean,
   ): Promise<void> {
+    // The peer (or the runtime) already closed this socket. Calling ws.close()
+    // here throws an uncaught error in workerd and can tear down the room's
+    // other connections. Only release the player record.
     const attachment = this.readAttachment(ws);
     if (attachment?.player) {
       this.broadcast({ type: 'player-left', playerId: attachment.player.id }, ws);
       attachment.player = null;
+      attachment.seat = null;
       ws.serializeAttachment(attachment);
     }
-    ws.close(code, reason);
   }
 
   override async webSocketError(ws: WebSocket, error: unknown): Promise<void> {
@@ -252,7 +465,23 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
   private readAttachment(ws: WebSocket): SocketAttachment | null {
     const value = ws.deserializeAttachment();
     if (!value || typeof value !== 'object') return null;
-    return value as SocketAttachment;
+    const attachment = value as SocketAttachment;
+    // Normalize fields that may be missing from attachments created before
+    // this deploy (e.g. lastEmoteAt added by TASK-006).
+    if (!Number.isFinite(attachment.lastEmoteAt)) {
+      attachment.lastEmoteAt = 0;
+    }
+    if (!Number.isFinite(attachment.lastActionAt)) {
+      attachment.lastActionAt = 0;
+    }
+    if (!attachment.seat) {
+      attachment.seat = null;
+    } else if (!attachment.seat.actionId) {
+      // Older hibernated attachments predate anchored action ids; `sit` was
+      // the only anchored action before TASK-011.
+      attachment.seat.actionId = 'sit';
+    }
+    return attachment;
   }
 
   private players(): PlayerState[] {
@@ -262,6 +491,21 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
       if (attachment?.player) players.push(attachment.player);
     }
     return players;
+  }
+
+  /**
+   * Derives seat occupancy and seated positions from the socket attachments,
+   * so no in-memory map can drift or vanish when the Durable Object hibernates.
+   */
+  private seatedObstacles(excludePlayerId?: string): (SeatedState & { playerId: string })[] {
+    const seats: (SeatedState & { playerId: string })[] = [];
+    for (const socket of this.ctx.getWebSockets()) {
+      const attachment = this.readAttachment(socket);
+      if (!attachment?.player || !attachment.seat) continue;
+      if (attachment.player.id === excludePlayerId) continue;
+      seats.push({ ...attachment.seat, playerId: attachment.player.id });
+    }
+    return seats;
   }
 
   private spawnPoint(): { x: number; z: number } {

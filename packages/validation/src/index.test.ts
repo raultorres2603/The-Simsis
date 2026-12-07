@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseClientMessage, parseServerMessage } from './index';
 
-const appearance = {
+const legacyAppearance = {
   skinTone: 2,
   hairStyle: 1,
   hairColor: 1,
@@ -9,6 +9,8 @@ const appearance = {
   bottomColor: 0,
   shoeColor: 0,
 };
+
+const appearance = { characterModel: 'remy', ...legacyAppearance };
 
 describe('message validation', () => {
   it('accepts a well-formed join message', () => {
@@ -19,9 +21,90 @@ describe('message validation', () => {
       appearance,
     });
     expect(parsed?.type).toBe('join');
+    if (parsed?.type === 'join') {
+      expect(parsed.appearance.characterModel).toBe('remy');
+    }
   });
 
-  it('rejects invalid appearance indexes and blank chat', () => {
+  it('accepts both approved character models on join and profile', () => {
+    for (const characterModel of ['remy', 'kate'] as const) {
+      const join = parseClientMessage({
+        type: 'join',
+        protocolVersion: 1,
+        name: 'RaulPlay',
+        appearance: { ...legacyAppearance, characterModel },
+      });
+      expect(join?.type).toBe('join');
+      if (join?.type === 'join') {
+        expect(join.appearance.characterModel).toBe(characterModel);
+      }
+
+      const profile = parseClientMessage({
+        type: 'profile',
+        name: 'RaulPlay',
+        appearance: { ...legacyAppearance, characterModel },
+      });
+      expect(profile?.type).toBe('profile');
+      if (profile?.type === 'profile') {
+        expect(profile.appearance.characterModel).toBe(characterModel);
+      }
+    }
+  });
+
+  it('defaults legacy join and profile payloads to remy', () => {
+    const join = parseClientMessage({
+      type: 'join',
+      protocolVersion: 1,
+      name: 'RaulPlay',
+      appearance: legacyAppearance,
+    });
+    expect(join?.type).toBe('join');
+    if (join?.type === 'join') {
+      expect(join.appearance.characterModel).toBe('remy');
+    }
+
+    const profile = parseClientMessage({
+      type: 'profile',
+      name: 'RaulPlay',
+      appearance: legacyAppearance,
+    });
+    expect(profile?.type).toBe('profile');
+    if (profile?.type === 'profile') {
+      expect(profile.appearance.characterModel).toBe('remy');
+    }
+  });
+
+  it('rejects invalid character model values before any state changes', () => {
+    const invalidValues: unknown[] = ['other', null, 0, 3, { model: 'kate' }, ['kate']];
+    for (const characterModel of invalidValues) {
+      expect(
+        parseClientMessage({
+          type: 'join',
+          protocolVersion: 1,
+          name: 'RaulPlay',
+          appearance: { ...legacyAppearance, characterModel },
+        }),
+      ).toBeNull();
+      expect(
+        parseClientMessage({
+          type: 'profile',
+          name: 'RaulPlay',
+          appearance: { ...legacyAppearance, characterModel },
+        }),
+      ).toBeNull();
+    }
+  });
+
+  it('still rejects unknown appearance keys and invalid indexes', () => {
+    expect(
+      parseClientMessage({
+        type: 'join',
+        protocolVersion: 1,
+        name: 'RaulPlay',
+        appearance: { ...appearance, outfit: 'gold' },
+      }),
+    ).toBeNull();
+
     expect(
       parseClientMessage({
         type: 'join',
@@ -30,8 +113,124 @@ describe('message validation', () => {
         appearance: { ...appearance, skinTone: 99 },
       }),
     ).toBeNull();
+  });
 
+  it('rejects blank chat and accepts the unchanged move message', () => {
     expect(parseClientMessage({ type: 'chat', text: '   ' })).toBeNull();
+    expect(
+      parseClientMessage({
+        type: 'move',
+        position: { x: 1, z: 2 },
+        rotation: 0.4,
+        moving: true,
+      })?.type,
+    ).toBe('move');
+  });
+
+  it('accepts move with running: true', () => {
+    const parsed = parseClientMessage({
+      type: 'move',
+      position: { x: 1, z: 2 },
+      rotation: 0.4,
+      moving: true,
+      running: true,
+    });
+    expect(parsed?.type).toBe('move');
+    if (parsed?.type === 'move') {
+      expect(parsed.running).toBe(true);
+    }
+  });
+
+  it('accepts move with running: false', () => {
+    const parsed = parseClientMessage({
+      type: 'move',
+      position: { x: 1, z: 2 },
+      rotation: 0.4,
+      moving: true,
+      running: false,
+    });
+    expect(parsed?.type).toBe('move');
+    if (parsed?.type === 'move') {
+      expect(parsed.running).toBe(false);
+    }
+  });
+
+  it('accepts move without running field (backward compatibility)', () => {
+    const parsed = parseClientMessage({
+      type: 'move',
+      position: { x: 1, z: 2 },
+      rotation: 0.4,
+      moving: true,
+    });
+    expect(parsed?.type).toBe('move');
+    if (parsed?.type === 'move') {
+      expect(parsed.running).toBeUndefined();
+    }
+  });
+
+  it('rejects move with invalid running type', () => {
+    expect(
+      parseClientMessage({
+        type: 'move',
+        position: { x: 1, z: 2 },
+        rotation: 0.4,
+        moving: true,
+        running: 'yes', // invalid
+      }),
+    ).toBeNull();
+  });
+
+  it('defaults a legacy character model on server payloads', () => {
+    const welcome = parseServerMessage({
+      type: 'welcome',
+      selfId: 'self',
+      roomId: 'plaza:001',
+      players: [
+        {
+          id: 'self',
+          name: 'RaulPlay',
+          appearance: legacyAppearance,
+          position: { x: 0, z: 0 },
+          rotation: 0,
+          moving: false,
+        },
+      ],
+    });
+    expect(welcome?.type).toBe('welcome');
+    if (welcome?.type === 'welcome') {
+      expect(welcome.players[0]?.appearance.characterModel).toBe('remy');
+    }
+
+    const profile = parseServerMessage({
+      type: 'player-profile',
+      playerId: 'peer',
+      name: 'KateFan',
+      appearance: { ...legacyAppearance, characterModel: 'kate' },
+    });
+    expect(profile?.type).toBe('player-profile');
+    if (profile?.type === 'player-profile') {
+      expect(profile.appearance.characterModel).toBe('kate');
+    }
+  });
+
+  it('rejects invalid server appearances and keeps player-moved appearance-free', () => {
+    expect(
+      parseServerMessage({
+        type: 'player-profile',
+        playerId: 'peer',
+        name: 'KateFan',
+        appearance: { ...legacyAppearance, characterModel: 'other' },
+      }),
+    ).toBeNull();
+
+    const moved = parseServerMessage({
+      type: 'player-moved',
+      playerId: 'peer',
+      position: { x: 1, z: 2 },
+      rotation: 0.5,
+      moving: true,
+    });
+    expect(moved?.type).toBe('player-moved');
   });
 
   it('validates server messages before the client trusts them', () => {
@@ -40,5 +239,124 @@ describe('message validation', () => {
       playerId: 'abc',
     });
     expect(parsed).toEqual({ type: 'player-left', playerId: 'abc' });
+  });
+
+  it('accepts a valid emote client message', () => {
+    const parsed = parseClientMessage({ type: 'emote', emote: 'wave' });
+    expect(parsed).toEqual({ type: 'emote', emote: 'wave' });
+  });
+
+  it('rejects invalid emote client messages', () => {
+    expect(parseClientMessage({ type: 'emote', emote: 'dance' })).toBeNull();
+    expect(parseClientMessage({ type: 'emote', emote: '' })).toBeNull();
+    expect(parseClientMessage({ type: 'emote', emote: null })).toBeNull();
+    expect(parseClientMessage({ type: 'emote', emote: 1 })).toBeNull();
+    expect(parseClientMessage({ type: 'emote' })).toBeNull();
+    expect(parseClientMessage({ type: 'emote', emote: 'wave', playerId: 'x' })).toBeNull();
+    expect(parseClientMessage({ type: 'emote', emote: 'wave', at: 1 })).toBeNull();
+  });
+
+  it('accepts a valid player-emote server message', () => {
+    const parsed = parseServerMessage({
+      type: 'player-emote',
+      playerId: 'player-1',
+      emote: 'wave',
+      at: 1234567890,
+    });
+    expect(parsed).toEqual({
+      type: 'player-emote',
+      playerId: 'player-1',
+      emote: 'wave',
+      at: 1234567890,
+    });
+  });
+
+  it('rejects invalid player-emote server messages', () => {
+    expect(
+      parseServerMessage({ type: 'player-emote', playerId: 'p', emote: 'dance', at: 1 }),
+    ).toBeNull();
+    expect(
+      parseServerMessage({ type: 'player-emote', playerId: '', emote: 'wave', at: 1 }),
+    ).toBeNull();
+    expect(
+      parseServerMessage({ type: 'player-emote', playerId: 'p', emote: 'wave', at: 0 }),
+    ).toBeNull();
+    expect(
+      parseServerMessage({ type: 'player-emote', playerId: 'p', emote: 'wave', at: -1 }),
+    ).toBeNull();
+    expect(
+      parseServerMessage({ type: 'player-emote', playerId: 'p', emote: 'wave', at: 1.5 }),
+    ).toBeNull();
+    expect(parseServerMessage({ type: 'player-emote', emote: 'wave', at: 1 })).toBeNull();
+  });
+
+  it('accepts sit and stand action client messages', () => {
+    expect(
+      parseClientMessage({
+        type: 'action',
+        actionId: 'sit',
+        objectId: 'bench-0',
+        seatIndex: 1,
+      }),
+    ).toEqual({ type: 'action', actionId: 'sit', objectId: 'bench-0', seatIndex: 1 });
+    expect(parseClientMessage({ type: 'action', actionId: 'stand' })).toEqual({
+      type: 'action',
+      actionId: 'stand',
+    });
+  });
+
+  it('rejects malformed action client messages', () => {
+    expect(parseClientMessage({ type: 'action', actionId: 'dance' })).toBeNull();
+    expect(parseClientMessage({ type: 'action' })).toBeNull();
+    expect(parseClientMessage({ type: 'action', actionId: 'sit', objectId: '' })).toBeNull();
+    expect(
+      parseClientMessage({ type: 'action', actionId: 'sit', objectId: 'bench-0', seatIndex: -1 }),
+    ).toBeNull();
+    expect(
+      parseClientMessage({ type: 'action', actionId: 'sit', objectId: 'bench-0', seatIndex: 1.5 }),
+    ).toBeNull();
+    expect(
+      parseClientMessage({ type: 'action', actionId: 'sit', objectId: 'bench-0', extra: true }),
+    ).toBeNull();
+  });
+
+  it('accepts a valid player-action server message', () => {
+    const parsed = parseServerMessage({
+      type: 'player-action',
+      playerId: 'player-1',
+      actionId: 'sit',
+      objectId: 'bench-0',
+      seatIndex: 2,
+      at: 1234567890,
+    });
+    expect(parsed).toEqual({
+      type: 'player-action',
+      playerId: 'player-1',
+      actionId: 'sit',
+      objectId: 'bench-0',
+      seatIndex: 2,
+      at: 1234567890,
+    });
+  });
+
+  it('rejects malformed player-action server messages', () => {
+    expect(
+      parseServerMessage({ type: 'player-action', playerId: 'p', actionId: 'sit', at: 0 }),
+    ).toBeNull();
+    expect(
+      parseServerMessage({ type: 'player-action', playerId: '', actionId: 'sit', at: 1 }),
+    ).toBeNull();
+    expect(
+      parseServerMessage({ type: 'player-action', playerId: 'p', actionId: 'fly', at: 1 }),
+    ).toBeNull();
+    expect(
+      parseServerMessage({
+        type: 'player-action',
+        playerId: 'p',
+        actionId: 'sit',
+        seatIndex: 99,
+        at: 1,
+      }),
+    ).toBeNull();
   });
 });

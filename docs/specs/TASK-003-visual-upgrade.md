@@ -50,22 +50,22 @@ Mixamo (https://www.mixamo.com) provides free rigged humanoid characters and ani
 
 **Base character:** Use the "X Bot" or "Y Bot" character from Mixamo as the development reference, but ship a CC0 alternative to avoid any licensing ambiguity. The recommended primary source is:
 
-| Asset | Source | License | Poly count | Notes |
-|-------|--------|---------|------------|-------|
-| Humanoid base mesh | Mixamo "X Bot" / "Y Bot" | Mixamo License (free, commercial use permitted) | ~7,500 tris | FBX → GLB conversion required |
-| Alternative: CC0 humanoid | Sketchfab CC0 search or self-modeled low-poly humanoid | CC0 | ~5,000–8,000 tris | Fallback if Mixamo licensing is unacceptable |
+| Asset                     | Source                                                 | License                                         | Poly count        | Notes                                        |
+| ------------------------- | ------------------------------------------------------ | ----------------------------------------------- | ----------------- | -------------------------------------------- |
+| Humanoid base mesh        | Mixamo "X Bot" / "Y Bot"                               | Mixamo License (free, commercial use permitted) | ~7,500 tris       | FBX → GLB conversion required                |
+| Alternative: CC0 humanoid | Sketchfab CC0 search or self-modeled low-poly humanoid | CC0                                             | ~5,000–8,000 tris | Fallback if Mixamo licensing is unacceptable |
 
 **Retargeting strategy:** All Mixamo animations use the standard Mixamo skeleton. The shipped character mesh must use the same skeleton (or a compatible one) so animations can be applied without per-bone remapping. If a custom mesh is used, retarget once in Blender using the Mixamo rig as source and the custom rig as target, then bake and export as GLB.
 
 **Required animations (from Mixamo library):**
 
-| Animation | Mixamo search term | Usage |
-|-----------|-------------------|-------|
-| Idle | "Idle" or "Breathing Idle" | Default standing state |
-| Walk | "Walking" or "Walk Forward" | `moving === true`, speed < run threshold |
-| Run | "Running" | `moving === true`, speed >= run threshold (future; derive from position delta) |
-| Sit | "Sitting Idle" or "Sitting" | Future interaction; load and clip but do not trigger in TASK-003 |
-| Wave | "Waving" or "Wave" | Future emote; load and clip but do not trigger in TASK-003 |
+| Animation | Mixamo search term          | Usage                                                                          |
+| --------- | --------------------------- | ------------------------------------------------------------------------------ |
+| Idle      | "Idle" or "Breathing Idle"  | Default standing state                                                         |
+| Walk      | "Walking" or "Walk Forward" | `moving === true`, speed < run threshold                                       |
+| Run       | "Running"                   | `moving === true`, speed >= run threshold (future; derive from position delta) |
+| Sit       | "Sitting Idle" or "Sitting" | Future interaction; load and clip but do not trigger in TASK-003               |
+| Wave      | "Waving" or "Wave"          | Future emote; load and clip but do not trigger in TASK-003                     |
 
 Animations are imported as GLB with embedded animation clips. The client selects clips by name and cross-fades between them using `THREE.AnimationMixer`.
 
@@ -91,54 +91,54 @@ Sit and wave clips are loaded but remain unused until a future task adds interac
 
 Prefer CC0 assets from the following sources. Each asset must be verified for license before download.
 
-| Asset class | Source | License | Target poly count | Count |
-|-------------|--------|---------|-------------------|-------|
-| Café building | Kenney "Urban Planning Kit" or Sketchfab CC0 | CC0 | 2,000–4,000 tris | 1 |
-| Apartment/residence | Kenney "Urban Planning Kit" or self-assembled from primitives | CC0 | 3,000–6,000 tris | 1 |
-| House | Kenney "Urban Planning Kit" or Sketchfab CC0 | CC0 | 1,500–3,000 tris | 1 |
-| Fountain | Sketchfab CC0 "fountain" or Kenney | CC0 | 1,000–2,500 tris | 1 |
-| Playground equipment | Kenney "Playground Kit" (CC0) | CC0 | 500–1,500 tris | 2–3 pieces |
-| Benches | Kenney "Urban Planning Kit" | CC0 | 200–400 tris each | 4–6 |
-| Street lamps | Kenney "Urban Planning Kit" | CC0 | 150–300 tris each | 6–8 |
-| Fences / walls | Kenney "Urban Planning Kit" | CC0 | 100–200 tris each | 4–6 segments |
+| Asset class          | Source                                                        | License | Target poly count | Count        |
+| -------------------- | ------------------------------------------------------------- | ------- | ----------------- | ------------ |
+| Café building        | Kenney "Urban Planning Kit" or Sketchfab CC0                  | CC0     | 2,000–4,000 tris  | 1            |
+| Apartment/residence  | Kenney "Urban Planning Kit" or self-assembled from primitives | CC0     | 3,000–6,000 tris  | 1            |
+| House                | Kenney "Urban Planning Kit" or Sketchfab CC0                  | CC0     | 1,500–3,000 tris  | 1            |
+| Fountain             | Sketchfab CC0 "fountain" or Kenney                            | CC0     | 1,000–2,500 tris  | 1            |
+| Playground equipment | Kenney "Playground Kit" (CC0)                                 | CC0     | 500–1,500 tris    | 2–3 pieces   |
+| Benches              | Kenney "Urban Planning Kit"                                   | CC0     | 200–400 tris each | 4–6          |
+| Street lamps         | Kenney "Urban Planning Kit"                                   | CC0     | 150–300 tris each | 6–8          |
+| Fences / walls       | Kenney "Urban Planning Kit"                                   | CC0     | 100–200 tris each | 4–6 segments |
 
 **Fallback strategy:** If a suitable CC0 building asset is not found, the existing procedural building remains in place and receives enhanced PBR materials (albedo texture, normal map, roughness map) instead of a mesh replacement. The spec does not require every building to be replaced — only that the overall scene quality improves to match the art direction.
 
 #### 4.1.3 Vegetation and nature
 
-| Asset class | Source | License | Target poly count | Count | Instanced? |
-|-------------|--------|---------|-------------------|-------|------------|
-| Cherry blossom tree | Sketchfab CC0 or Kenney "Nature Kit" | CC0 | 800–2,000 tris | 3–4 | No (hero trees) |
-| Generic shade tree | Kenney "Nature Kit" or Poly Pizza | CC0 | 500–1,200 tris | 5–6 | No |
-| Bush cluster | Kenney "Nature Kit" | CC0 | 200–500 tris | 7–10 | No |
-| Flower bed | Procedural (instanced planes with flower albedo + alpha) | N/A (procedural) | 2 tris per flower | 40–80 | Yes |
-| Grass tufts | Procedural (existing instanced cones, upgraded material) | N/A (procedural) | 2 tris per tuft | 120–200 | Yes |
-| Ground cover | Procedural (existing grass texture, upgraded to PBR) | N/A (procedural) | N/A | 1 plane | N/A |
+| Asset class         | Source                                                   | License          | Target poly count | Count   | Instanced?      |
+| ------------------- | -------------------------------------------------------- | ---------------- | ----------------- | ------- | --------------- |
+| Cherry blossom tree | Sketchfab CC0 or Kenney "Nature Kit"                     | CC0              | 800–2,000 tris    | 3–4     | No (hero trees) |
+| Generic shade tree  | Kenney "Nature Kit" or Poly Pizza                        | CC0              | 500–1,200 tris    | 5–6     | No              |
+| Bush cluster        | Kenney "Nature Kit"                                      | CC0              | 200–500 tris      | 7–10    | No              |
+| Flower bed          | Procedural (instanced planes with flower albedo + alpha) | N/A (procedural) | 2 tris per flower | 40–80   | Yes             |
+| Grass tufts         | Procedural (existing instanced cones, upgraded material) | N/A (procedural) | 2 tris per tuft   | 120–200 | Yes             |
+| Ground cover        | Procedural (existing grass texture, upgraded to PBR)     | N/A (procedural) | N/A               | 1 plane | N/A             |
 
 #### 4.1.4 Textures
 
 All textures are either from CC0 sources or procedurally generated with enhanced quality.
 
-| Texture type | Resolution by setting | Source | Notes |
-|-------------|----------------------|--------|-------|
-| Ground albedo (grass) | Low 512 / Med 1024 / High 1024 / Ultra 2048 | Procedural canvas (upgraded) or ambientCG CC0 grass | Tiling, PBR set |
-| Ground normal | Low: none / Med 512 / High 1024 / Ultra 2048 | Procedural or ambientCG | Adds surface detail |
-| Ground roughness | Low: none / Med 256 / High 512 / Ultra 1024 | Procedural | Controls shininess variation |
-| Pavement albedo | Low 512 / Med 1024 / High 1024 / Ultra 2048 | Procedural canvas (upgraded) or ambientCG | Tiling brick/stone pattern |
-| Pavement normal | Low: none / Med 512 / High 1024 / Ultra 2048 | Procedural or ambientCG | Mortar lines, surface variation |
-| Building wall albedo | Low 512 / Med 512 / High 1024 / Ultra 1024 | Procedural or CC0 texture | Per-building tint variation |
-| Roof albedo | Low 256 / Med 512 / High 512 / Ultra 1024 | Procedural or CC0 | Tile or shingle pattern |
-| Tree bark | Low 256 / Med 512 / High 512 / Ultra 1024 | CC0 (ambientCG bark or similar) | Tiling |
-| Canopy leaves | Low 256 / Med 512 / High 512 / Ultra 1024 | Procedural or CC0 | Alpha-tested leaf clusters |
-| Water | Low 256 / Med 512 / High 512 / Ultra 1024 | Procedural (upgraded) | Animated normal + albedo |
+| Texture type          | Resolution by setting                        | Source                                              | Notes                           |
+| --------------------- | -------------------------------------------- | --------------------------------------------------- | ------------------------------- |
+| Ground albedo (grass) | Low 512 / Med 1024 / High 1024 / Ultra 2048  | Procedural canvas (upgraded) or ambientCG CC0 grass | Tiling, PBR set                 |
+| Ground normal         | Low: none / Med 512 / High 1024 / Ultra 2048 | Procedural or ambientCG                             | Adds surface detail             |
+| Ground roughness      | Low: none / Med 256 / High 512 / Ultra 1024  | Procedural                                          | Controls shininess variation    |
+| Pavement albedo       | Low 512 / Med 1024 / High 1024 / Ultra 2048  | Procedural canvas (upgraded) or ambientCG           | Tiling brick/stone pattern      |
+| Pavement normal       | Low: none / Med 512 / High 1024 / Ultra 2048 | Procedural or ambientCG                             | Mortar lines, surface variation |
+| Building wall albedo  | Low 512 / Med 512 / High 1024 / Ultra 1024   | Procedural or CC0 texture                           | Per-building tint variation     |
+| Roof albedo           | Low 256 / Med 512 / High 512 / Ultra 1024    | Procedural or CC0                                   | Tile or shingle pattern         |
+| Tree bark             | Low 256 / Med 512 / High 512 / Ultra 1024    | CC0 (ambientCG bark or similar)                     | Tiling                          |
+| Canopy leaves         | Low 256 / Med 512 / High 512 / Ultra 1024    | Procedural or CC0                                   | Alpha-tested leaf clusters      |
+| Water                 | Low 256 / Med 512 / High 512 / Ultra 1024    | Procedural (upgraded)                               | Animated normal + albedo        |
 
 **Texture compression:** Use KTX2/Basis Universal compression for all textures shipped in the build when the Vite build pipeline supports it. If KTX2 tooling adds complexity or cost, fall back to compressed PNG/WebP textures with mipmaps generated by Three.js. The Implementer should evaluate `vite-plugin-ktx2` or `three-stdlib` KTX2 loader; if neither is straightforward, standard PNG textures with mipmaps are acceptable.
 
 #### 4.1.5 Environment map (HDR)
 
-| Asset | Source | License | Resolution | Notes |
-|-------|--------|---------|------------|-------|
-| Late-afternoon sky HDR | Poly Haven (https://polyhaven.com) | CC0 | 1K for Low/Med, 2K for High/Ultra | Provides ambient lighting, sky reflection, and skybox |
+| Asset                  | Source                             | License | Resolution                        | Notes                                                 |
+| ---------------------- | ---------------------------------- | ------- | --------------------------------- | ----------------------------------------------------- |
+| Late-afternoon sky HDR | Poly Haven (https://polyhaven.com) | CC0     | 1K for Low/Med, 2K for High/Ultra | Provides ambient lighting, sky reflection, and skybox |
 
 Poly Haven offers CC0 HDR environment maps. Select one that matches the "warm late-afternoon sun" art direction — look for "meadow", "field", or "park" HDRIs with warm golden-hour tones.
 
@@ -153,21 +153,21 @@ This project uses the following third-party assets under their respective licens
 
 ## 3D Models
 
-| Asset | Author | Source | License |
-|-------|--------|--------|---------|
-| ... | ... | ... | CC0 / CC-BY / Mixamo |
+| Asset | Author | Source | License              |
+| ----- | ------ | ------ | -------------------- |
+| ...   | ...    | ...    | CC0 / CC-BY / Mixamo |
 
 ## Textures
 
 | Texture | Author | Source | License |
-|---------|--------|--------|---------|
-| ... | ... | ... | CC0 |
+| ------- | ------ | ------ | ------- |
+| ...     | ...    | ...    | CC0     |
 
 ## Environment Maps
 
-| HDRI | Author | Source | License |
-|------|--------|--------|---------|
-| ... | ... | Poly Haven | CC0 |
+| HDRI | Author | Source     | License |
+| ---- | ------ | ---------- | ------- |
+| ...  | ...    | Poly Haven | CC0     |
 
 ## Fonts
 
@@ -183,20 +183,20 @@ which permits free use for personal and commercial purposes.
 
 #### 4.2.1 What changes vs what stays procedural
 
-| Component | Current | TASK-003 target | Rationale |
-|-----------|---------|-----------------|-----------|
-| `Lighting` | ambient + hemisphere + 2 directional | Enhanced: HDR environment + directional sun with improved shadows + fill light + optional point lights | HDR provides realistic ambient; directional sun casts better shadows |
-| `Ground` | Canvas-generated grass + pavement, no PBR | PBR ground with albedo + normal + roughness maps | Dramatically improves surface quality |
-| `Fountain` | Procedural stacked cylinders | Replace with GLB fountain OR enhance with PBR materials + better water shader | Centerpiece deserves high detail |
-| `Cafe` | Procedural box construction | Replace with GLB OR enhance with PBR materials, awning textures, signage | Hero building; visible at all zoom levels |
-| `Residence` | Procedural multi-story | Replace with GLB OR enhance with PBR materials | Large building; benefits from texture detail |
-| `House` | Procedural with porch | Replace with GLB OR enhance with PBR materials | Smaller; may keep procedural with textures |
-| `Playground` | Procedural basic shapes | Replace with GLB playground equipment (CC0) | Small asset; easy to source |
-| `Nature` | Procedural icosahedron trees | Mix of GLB trees (hero cherry trees) + enhanced procedural | Cherry trees are distinctive; GLB improves them |
-| `StreetFurniture` | Procedural benches/lamps | Replace with GLB from Kenney kit | Small, uniform assets; benefit from consistency |
-| `DistantScene` | Procedural faded shapes | Enhanced with LOD and better fog integration | Keeps the horizon feeling alive |
-| `AvatarModel` | Procedural humanoid | Replace with Mixamo-rigged GLB humanoid | Core visual upgrade |
-| `textures.ts` | Canvas-generated 256/512 | Keep for fallback; add PBR texture loader for asset-based materials | Backward compatibility |
+| Component         | Current                                   | TASK-003 target                                                                                        | Rationale                                                            |
+| ----------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| `Lighting`        | ambient + hemisphere + 2 directional      | Enhanced: HDR environment + directional sun with improved shadows + fill light + optional point lights | HDR provides realistic ambient; directional sun casts better shadows |
+| `Ground`          | Canvas-generated grass + pavement, no PBR | PBR ground with albedo + normal + roughness maps                                                       | Dramatically improves surface quality                                |
+| `Fountain`        | Procedural stacked cylinders              | Replace with GLB fountain OR enhance with PBR materials + better water shader                          | Centerpiece deserves high detail                                     |
+| `Cafe`            | Procedural box construction               | Replace with GLB OR enhance with PBR materials, awning textures, signage                               | Hero building; visible at all zoom levels                            |
+| `Residence`       | Procedural multi-story                    | Replace with GLB OR enhance with PBR materials                                                         | Large building; benefits from texture detail                         |
+| `House`           | Procedural with porch                     | Replace with GLB OR enhance with PBR materials                                                         | Smaller; may keep procedural with textures                           |
+| `Playground`      | Procedural basic shapes                   | Replace with GLB playground equipment (CC0)                                                            | Small asset; easy to source                                          |
+| `Nature`          | Procedural icosahedron trees              | Mix of GLB trees (hero cherry trees) + enhanced procedural                                             | Cherry trees are distinctive; GLB improves them                      |
+| `StreetFurniture` | Procedural benches/lamps                  | Replace with GLB from Kenney kit                                                                       | Small, uniform assets; benefit from consistency                      |
+| `DistantScene`    | Procedural faded shapes                   | Enhanced with LOD and better fog integration                                                           | Keeps the horizon feeling alive                                      |
+| `AvatarModel`     | Procedural humanoid                       | Replace with Mixamo-rigged GLB humanoid                                                                | Core visual upgrade                                                  |
+| `textures.ts`     | Canvas-generated 256/512                  | Keep for fallback; add PBR texture loader for asset-based materials                                    | Backward compatibility                                               |
 
 **Decision rule:** When a suitable CC0 GLB asset exists within poly budget, use it. When it does not, enhance the existing procedural geometry with PBR materials. The Implementer evaluates asset availability during Phase 3.1 and makes per-asset decisions documented in the implementation report.
 
@@ -204,20 +204,20 @@ which permits free use for personal and commercial purposes.
 
 All assets use the existing world coordinate system. Buildings, fountain, and playground keep their current positions. The `COLLIDERS` array in `world.ts` is not changed. If a replacement GLB has different proportions than the procedural original, scale and position it to fit within the same collider bounds.
 
-| Zone | Current position | Assets placed | Notes |
-|------|-----------------|---------------|-------|
-| Café | `[-9.4, 0, -7.05]` | Café GLB + terrace tables/chairs + awning + potted plants | Match collider `[-13.2, -5.6, -11.2, -3.1]` |
-| Residence | `[10.2, 0, -8.0]` | Apartment GLB + balconies + rooftop details | Match collider `[7.0, 13.2, -12.2, -3.6]` |
-| House | `[-10.2, 0, 8.1]` | House GLB + porch + fence + garden | Match collider `[-13.2, -7.2, 4.6, 10.8]` |
-| Fountain | `[0, 0, 0]` | Fountain GLB or enhanced procedural | Keep water animation |
-| Playground | `[~10, 0, ~7.5]` | Swing, slide, sandbox GLBs | Match collider `[7.3, 12.9, 5.2, 9.8]` |
-| Cherry trees | Scattered per `TREES` array | 2–3 GLB cherry blossom trees at pink=true positions | Hero vegetation |
-| Shade trees | Scattered per `TREES` array | 5–6 GLB shade trees at green positions | Uniform canopy |
-| Bushes | Scattered per `BUSHES` array | GLB or enhanced procedural bushes | Match current positions |
-| Benches | Current `StreetFurniture` positions | 4–6 GLB benches | Along paths |
-| Lamps | Current `StreetFurniture` positions | 6–8 GLB lamps with point lights (High/Ultra only) | Warm point light per lamp |
-| Flower beds | New, near café and house | Instanced flower planes with alpha | Adds color and density |
-| Distant neighborhood | Current `DistantScene` positions | LOD-enhanced simplified buildings | Fog hides detail |
+| Zone                 | Current position                    | Assets placed                                             | Notes                                       |
+| -------------------- | ----------------------------------- | --------------------------------------------------------- | ------------------------------------------- |
+| Café                 | `[-9.4, 0, -7.05]`                  | Café GLB + terrace tables/chairs + awning + potted plants | Match collider `[-13.2, -5.6, -11.2, -3.1]` |
+| Residence            | `[10.2, 0, -8.0]`                   | Apartment GLB + balconies + rooftop details               | Match collider `[7.0, 13.2, -12.2, -3.6]`   |
+| House                | `[-10.2, 0, 8.1]`                   | House GLB + porch + fence + garden                        | Match collider `[-13.2, -7.2, 4.6, 10.8]`   |
+| Fountain             | `[0, 0, 0]`                         | Fountain GLB or enhanced procedural                       | Keep water animation                        |
+| Playground           | `[~10, 0, ~7.5]`                    | Swing, slide, sandbox GLBs                                | Match collider `[7.3, 12.9, 5.2, 9.8]`      |
+| Cherry trees         | Scattered per `TREES` array         | 2–3 GLB cherry blossom trees at pink=true positions       | Hero vegetation                             |
+| Shade trees          | Scattered per `TREES` array         | 5–6 GLB shade trees at green positions                    | Uniform canopy                              |
+| Bushes               | Scattered per `BUSHES` array        | GLB or enhanced procedural bushes                         | Match current positions                     |
+| Benches              | Current `StreetFurniture` positions | 4–6 GLB benches                                           | Along paths                                 |
+| Lamps                | Current `StreetFurniture` positions | 6–8 GLB lamps with point lights (High/Ultra only)         | Warm point light per lamp                   |
+| Flower beds          | New, near café and house            | Instanced flower planes with alpha                        | Adds color and density                      |
+| Distant neighborhood | Current `DistantScene` positions    | LOD-enhanced simplified buildings                         | Fog hides detail                            |
 
 #### 4.2.3 Terrain and ground
 
@@ -269,13 +269,13 @@ Replace `Lighting.tsx` with an enhanced lighting setup:
 
 Add an optional post-processing pipeline using `@react-three/postprocessing` (new dependency, requires approval — see §4.1). The pipeline is togglable by graphics setting:
 
-| Effect | Low | Medium | High | Ultra |
-|--------|-----|--------|------|-------|
-| Tone mapping (ACES) | ✓ (built-in) | ✓ | ✓ | ✓ |
-| Bloom | Off | Subtle (threshold 0.9, intensity 0.15) | Medium (threshold 0.85, intensity 0.2) | Full (threshold 0.8, intensity 0.25) |
-| SSAO | Off | Low (radius 0.3, intensity 0.5, 8 samples) | Medium (radius 0.5, intensity 0.7, 16 samples) | High (radius 0.5, intensity 0.8, 32 samples) |
-| Vignette | Off | Off | Subtle (offset 0.3, darkness 0.4) | Medium (offset 0.25, darkness 0.5) |
-| Color grading / LUT | Off | Off | Subtle warm shift | Warm shift + saturation boost |
+| Effect              | Low          | Medium                                     | High                                           | Ultra                                        |
+| ------------------- | ------------ | ------------------------------------------ | ---------------------------------------------- | -------------------------------------------- |
+| Tone mapping (ACES) | ✓ (built-in) | ✓                                          | ✓                                              | ✓                                            |
+| Bloom               | Off          | Subtle (threshold 0.9, intensity 0.15)     | Medium (threshold 0.85, intensity 0.2)         | Full (threshold 0.8, intensity 0.25)         |
+| SSAO                | Off          | Low (radius 0.3, intensity 0.5, 8 samples) | Medium (radius 0.5, intensity 0.7, 16 samples) | High (radius 0.5, intensity 0.8, 32 samples) |
+| Vignette            | Off          | Off                                        | Subtle (offset 0.3, darkness 0.4)              | Medium (offset 0.25, darkness 0.5)           |
+| Color grading / LUT | Off          | Off                                        | Subtle warm shift                              | Warm shift + saturation boost                |
 
 **Implementation:** Use `@react-three/postprocessing` `EffectComposer` with `Bloom`, `SSAO`, `Vignette`, and `ColorAverage` or `LUT` effects. Wrap in a `<GraphicsEffects>` component that reads the current setting and conditionally renders effects. The composer adds one additional render pass; benchmark to confirm the frame budget allows it.
 
@@ -298,6 +298,7 @@ interface CharacterModelProps {
 ```
 
 The component:
+
 1. Loads the base humanoid GLB using `useGLTF` from `@react-three/drei` (with `Suspense`).
 2. Applies `THREE.AnimationMixer` for animation playback.
 3. Applies per-appearance customization: skin tone tint, hair color tint, clothing color tint via material color overrides or texture swaps.
@@ -327,6 +328,7 @@ The state machine reads from the existing `MotionState` ref — no new React sta
 The existing `AvatarAppearance` has six index fields: `skinTone`, `hairStyle`, `hairColor`, `topColor`, `bottomColor`, `shoeColor`.
 
 **Phase 3.3 approach:** Map each palette index to a material color override on the GLB:
+
 - Traverse the loaded GLB scene for named meshes (e.g., "Skin", "Hair", "Top", "Bottom", "Shoes").
 - Clone the material and set its `color` to the palette value.
 - This preserves the existing palette system without requiring separate texture sets per combination.
@@ -337,11 +339,11 @@ The existing `AvatarAppearance` has six index fields: `skinTone`, `hairStyle`, `
 
 #### 4.3.4 LOD for characters
 
-| Distance from camera | LOD level | Geometry | Animation |
-|---------------------|-----------|----------|-----------|
-| 0–15 units | Full | Full GLB (~7,500 tris) | Full skeletal animation |
-| 15–30 units | Medium | Simplified GLB (~2,000 tris) or full with reduced bone count | Walk/idle only |
-| 30+ units | Low | Billboard or simplified capsule (~200 tris) | No animation; static pose |
+| Distance from camera | LOD level | Geometry                                                     | Animation                 |
+| -------------------- | --------- | ------------------------------------------------------------ | ------------------------- |
+| 0–15 units           | Full      | Full GLB (~7,500 tris)                                       | Full skeletal animation   |
+| 15–30 units          | Medium    | Simplified GLB (~2,000 tris) or full with reduced bone count | Walk/idle only            |
+| 30+ units            | Low       | Billboard or simplified capsule (~200 tris)                  | No animation; static pose |
 
 Use `THREE.LOD` or drei's `Detailed` component. For the orthographic camera, "distance" is computed in world units from the camera target, not screen pixels.
 
@@ -350,6 +352,7 @@ Use `THREE.LOD` or drei's `Detailed` component. For the orthographic camera, "di
 #### 4.3.5 Network sync
 
 No protocol changes. The existing `PlayerState` already carries `position`, `rotation`, `moving`, and `appearance`. The client derives animation state from these fields:
+
 - `moving === true` → walk/run animation (speed from position delta)
 - `moving === false` → idle animation
 - `appearance` → material color overrides
@@ -367,6 +370,7 @@ export type GraphicsSetting = 'low' | 'medium' | 'high' | 'ultra';
 ```
 
 Add to `useGameStore`:
+
 - Field: `graphics: GraphicsSetting` (default: `'medium'`)
 - Action: `setGraphics(setting: GraphicsSetting): void`
 
@@ -374,25 +378,25 @@ Persist through the existing Zustand persist middleware (if present) or `localSt
 
 **Concrete per-setting values:**
 
-| Parameter | Low | Medium | High | Ultra |
-|-----------|-----|--------|------|-------|
-| Shadow map resolution | 512×512 | 1024×1024 | 2048×2048 | 4096×4096 |
-| Shadow type | Hard (no PCF) | PCF soft | PCF soft | PCSS (if supported) |
-| Texture resolution multiplier | 0.5 (256/512) | 1.0 (512/1024) | 1.0 (1024) | 1.0 (1024/2048) |
-| HDR environment | Off | 1K | 2K | 2K |
-| SSAO | Off | Low (8 samples) | Medium (16 samples) | High (32 samples) |
-| Bloom | Off | Subtle | Medium | Full |
-| Vignette | Off | Off | Subtle | Medium |
-| Point lights | Off (0) | Off (0) | On (max 4, no shadows) | On (max 6, 2 with shadows) |
-| Draw distance (fog far) | 80 | 100 | 115 | 130 |
-| LOD switch distances | 10 / 20 | 15 / 30 | 20 / 40 | 25 / 50 |
-| Character LOD | Capsule only | Medium at 20, low at 35 | Full at 20, med at 35 | Full at 25, med at 45 |
-| Character count cap | 5 | 10 | 15 | 20 |
-| DPR cap | 1.0 | 1.5 | 1.75 | 1.75 |
-| Anisotropy | 1 | 4 | 8 | 16 |
-| Post-processing | Off | Bloom only | Bloom + SSAO | Full pipeline |
-| Target FPS | 30 | 30 | 60 | 60 |
-| Frame budget | 33ms | 33ms | 16ms | 16ms |
+| Parameter                     | Low           | Medium                  | High                   | Ultra                      |
+| ----------------------------- | ------------- | ----------------------- | ---------------------- | -------------------------- |
+| Shadow map resolution         | 512×512       | 1024×1024               | 2048×2048              | 4096×4096                  |
+| Shadow type                   | Hard (no PCF) | PCF soft                | PCF soft               | PCSS (if supported)        |
+| Texture resolution multiplier | 0.5 (256/512) | 1.0 (512/1024)          | 1.0 (1024)             | 1.0 (1024/2048)            |
+| HDR environment               | Off           | 1K                      | 2K                     | 2K                         |
+| SSAO                          | Off           | Low (8 samples)         | Medium (16 samples)    | High (32 samples)          |
+| Bloom                         | Off           | Subtle                  | Medium                 | Full                       |
+| Vignette                      | Off           | Off                     | Subtle                 | Medium                     |
+| Point lights                  | Off (0)       | Off (0)                 | On (max 4, no shadows) | On (max 6, 2 with shadows) |
+| Draw distance (fog far)       | 80            | 100                     | 115                    | 130                        |
+| LOD switch distances          | 10 / 20       | 15 / 30                 | 20 / 40                | 25 / 50                    |
+| Character LOD                 | Capsule only  | Medium at 20, low at 35 | Full at 20, med at 35  | Full at 25, med at 45      |
+| Character count cap           | 5             | 10                      | 15                     | 20                         |
+| DPR cap                       | 1.0           | 1.5                     | 1.75                   | 1.75                       |
+| Anisotropy                    | 1             | 4                       | 8                      | 16                         |
+| Post-processing               | Off           | Bloom only              | Bloom + SSAO           | Full pipeline              |
+| Target FPS                    | 30            | 30                      | 60                     | 60                         |
+| Frame budget                  | 33ms          | 33ms                    | 16ms                   | 16ms                       |
 
 #### 4.4.2 Implementation of settings
 
@@ -427,6 +431,7 @@ export function getGraphicsConfig(setting: GraphicsSetting): GraphicsConfig;
 The `GameCanvas` component reads `graphics` from the store and passes the config to child components. The `Lighting`, `Ground`, `Nature`, `CharacterModel`, and post-processing components read the config to adjust their behavior.
 
 **Dynamic switching:** When the user changes the setting in the UI, the scene reconfigures without a full reload. This means:
+
 - Shadow map size change triggers shadow map reallocation (Three.js handles this).
 - Texture resolution change swaps materials (requires material rebuild — do this lazily, not on every frame).
 - Post-processing effects are added/removed from the effect composer.
@@ -435,37 +440,39 @@ The `GameCanvas` component reads `graphics` from the store and passes the config
 - DPR change triggers a canvas resize.
 
 **Default setting:** Detect the user's GPU capability on first load:
+
 - If `navigator.hardwareConcurrency <= 4` or the GPU is in a known low-end list → default to `'low'`.
 - Otherwise → default to `'medium'`.
 - The user can override in the Settings panel.
 
 #### 4.4.3 Instancing strategy
 
-| Asset | Current instancing | TASK-003 instancing |
-|-------|-------------------|---------------------|
-| Grass tufts | 90 instances (cones) | 120–200 instances (improved material) |
-| Flower planes | 0 | 40–80 instances (alpha-tested) |
-| Trees | 9 individual meshes | Keep individual (hero assets, need per-tree animation) |
-| Bushes | 7 individual meshes | Keep individual |
-| Benches/lamps | Individual meshes | Instance if >3 of same model |
-| Characters | Individual meshes | LOD-based; distant chars use simpler geometry |
+| Asset         | Current instancing   | TASK-003 instancing                                    |
+| ------------- | -------------------- | ------------------------------------------------------ |
+| Grass tufts   | 90 instances (cones) | 120–200 instances (improved material)                  |
+| Flower planes | 0                    | 40–80 instances (alpha-tested)                         |
+| Trees         | 9 individual meshes  | Keep individual (hero assets, need per-tree animation) |
+| Bushes        | 7 individual meshes  | Keep individual                                        |
+| Benches/lamps | Individual meshes    | Instance if >3 of same model                           |
+| Characters    | Individual meshes    | LOD-based; distant chars use simpler geometry          |
 
 **InstancedMesh usage:** For grass and flowers, use `THREE.InstancedMesh` (already used for grass tufts). For trees and bushes, individual meshes allow per-instance wind animation in `useFrame`.
 
 **Memory budget targets:**
 
 | Setting | Texture VRAM budget | Mesh VRAM budget | Total GPU target |
-|---------|--------------------|--------------------|------------------|
-| Low | 64 MB | 32 MB | 128 MB |
-| Medium | 128 MB | 64 MB | 256 MB |
-| High | 256 MB | 128 MB | 512 MB |
-| Ultra | 512 MB | 256 MB | 1024 MB |
+| ------- | ------------------- | ---------------- | ---------------- |
+| Low     | 64 MB               | 32 MB            | 128 MB           |
+| Medium  | 128 MB              | 64 MB            | 256 MB           |
+| High    | 256 MB              | 128 MB           | 512 MB           |
+| Ultra   | 512 MB              | 256 MB           | 1024 MB          |
 
 These are guidelines, not hard limits. The Implementer measures actual usage with browser dev tools and adjusts.
 
 #### 4.4.4 Frustum culling and occlusion
 
 Three.js performs frustum culling by default. Ensure:
+
 - All meshes have correct bounding spheres (`geometry.computeBoundingSphere()` is called by default for built-in geometries; verify for loaded GLBs).
 - `DistantScene` uses LOD or is culled beyond the fog line.
 - No mesh renders outside the fog far plane.
@@ -479,11 +486,11 @@ If multiple building props share materials, combine their textures into a single
 #### 4.4.6 Frame time budgets
 
 | Setting | Target FPS | Frame budget | Render pass budget | Post-processing budget |
-|---------|-----------|--------------|-------------------|----------------------|
-| Low | 30 | 33ms | 28ms | 0ms (off) |
-| Medium | 30 | 33ms | 26ms | 5ms |
-| High | 60 | 16ms | 12ms | 3ms |
-| Ultra | 60 | 16ms | 10ms | 4ms |
+| ------- | ---------- | ------------ | ------------------ | ---------------------- |
+| Low     | 30         | 33ms         | 28ms               | 0ms (off)              |
+| Medium  | 30         | 33ms         | 26ms               | 5ms                    |
+| High    | 60         | 16ms         | 12ms               | 3ms                    |
+| Ultra   | 60         | 16ms         | 10ms               | 4ms                    |
 
 The remaining budget is for React reconciliation, event handling, and browser compositing.
 
@@ -491,13 +498,13 @@ The remaining budget is for React reconciliation, event handling, and browser co
 
 Add a graphics settings block to the existing `SettingsPanel`:
 
-| i18n key | Spanish | English |
-|----------|---------|---------|
-| `settings.graphics` | `Gráficos` | `Graphics` |
-| `settings.graphics.low` | `Bajo` | `Low` |
-| `settings.graphics.medium` | `Medio` | `Medium` |
-| `settings.graphics.high` | `Alto` | `High` |
-| `settings.graphics.ultra` | `Ultra` | `Ultra` |
+| i18n key                        | Spanish                                         | English                                 |
+| ------------------------------- | ----------------------------------------------- | --------------------------------------- |
+| `settings.graphics`             | `Gráficos`                                      | `Graphics`                              |
+| `settings.graphics.low`         | `Bajo`                                          | `Low`                                   |
+| `settings.graphics.medium`      | `Medio`                                         | `Medium`                                |
+| `settings.graphics.high`        | `Alto`                                          | `High`                                  |
+| `settings.graphics.ultra`       | `Ultra`                                         | `Ultra`                                 |
 | `settings.graphics.description` | `Ajusta la calidad visual según tu dispositivo` | `Adjust visual quality for your device` |
 
 The UI is four radio-style buttons (like the language selector) with `aria-pressed`. Selecting a setting calls `setGraphics(setting)`. The change takes effect immediately.
@@ -507,6 +514,7 @@ The UI is four radio-style buttons (like the language selector) with `aria-press
 #### Phase 3.1 — Asset pipeline setup
 
 **Deliverables:**
+
 1. Asset directory structure: `apps/web/public/assets/models/`, `apps/web/public/assets/textures/`, `apps/web/public/assets/hdri/`.
 2. GLB loader utility: wraps `useGLTF` from drei with error handling, fallback, and loading state.
 3. Texture loader utility: loads albedo/normal/roughness/AO maps with setting-based resolution selection.
@@ -514,6 +522,7 @@ The UI is four radio-style buttons (like the language selector) with `aria-press
 5. Verify all downloaded assets have valid CC0/CC-BY/Mixamo licenses.
 
 **Acceptance criteria:**
+
 - GLB loader successfully loads a test model and renders it in the scene.
 - Texture loader loads a PBR material set and applies it to a test mesh.
 - `THIRD_PARTY_NOTICES.md` exists with correct attribution for every downloaded asset.
@@ -522,6 +531,7 @@ The UI is four radio-style buttons (like the language selector) with `aria-press
 #### Phase 3.2 — Scene rebuild
 
 **Deliverables:**
+
 1. Replace/enhance `Ground.tsx` with PBR materials.
 2. Replace/enhance `Fountain.tsx` with GLB or enhanced PBR.
 3. Replace/enhance `Cafe.tsx`, `Residence.tsx`, `House.tsx` with GLB or enhanced PBR.
@@ -533,6 +543,7 @@ The UI is four radio-style buttons (like the language selector) with `aria-press
 9. Ensure all assets fit within existing collider bounds.
 
 **Acceptance criteria:**
+
 - The scene renders with PBR materials on all major surfaces.
 - The HDR environment map loads and provides ambient lighting.
 - All building colliders still match `world.ts`.
@@ -542,6 +553,7 @@ The UI is four radio-style buttons (like the language selector) with `aria-press
 #### Phase 3.3 — Character system
 
 **Deliverables:**
+
 1. `CharacterModel.tsx` replacing `AvatarModel` with GLB-based rigged character.
 2. Mixamo animation import: idle, walk, run clips loaded and playable.
 3. Animation state machine: idle/walk/run based on `MotionState` and position delta.
@@ -551,6 +563,7 @@ The UI is four radio-style buttons (like the language selector) with `aria-press
 7. NPC and remote avatar integration.
 
 **Acceptance criteria:**
+
 - The player avatar renders as a rigged humanoid with visible animation.
 - Walking triggers the walk animation; standing still triggers idle.
 - Skin/hair/clothing colors change when the user adjusts the avatar panel.
@@ -562,6 +575,7 @@ The UI is four radio-style buttons (like the language selector) with `aria-press
 #### Phase 3.4 — Post-processing and graphics settings UI
 
 **Deliverables:**
+
 1. Add `@react-three/postprocessing` dependency (or document fallback).
 2. `<GraphicsEffects>` component with bloom, SSAO, vignette, tone mapping.
 3. `GraphicsConfig.ts` with per-setting configuration.
@@ -570,6 +584,7 @@ The UI is four radio-style buttons (like the language selector) with `aria-press
 6. Persist the selected setting.
 
 **Acceptance criteria:**
+
 - Each graphics setting produces visually distinct output.
 - Low disables all post-processing and point lights.
 - Ultra enables full pipeline with bloom, SSAO, vignette, and point lights.
@@ -580,6 +595,7 @@ The UI is four radio-style buttons (like the language selector) with `aria-press
 #### Phase 3.5 — Performance optimization
 
 **Deliverables:**
+
 1. Profile each graphics setting on integrated and discrete GPUs.
 2. Implement character LOD switching.
 3. Implement vegetation instancing improvements.
@@ -588,6 +604,7 @@ The UI is four radio-style buttons (like the language selector) with `aria-press
 6. Add a simple FPS counter (dev-only, hidden behind a debug flag).
 
 **Acceptance criteria:**
+
 - Low setting: ≥30fps on Intel UHD 620 or equivalent.
 - Medium setting: ≥30fps on Intel Iris Xe or equivalent.
 - High setting: ≥60fps on discrete GPU (GTX 1650 or equivalent).
@@ -627,59 +644,59 @@ The UI is four radio-style buttons (like the language selector) with `aria-press
 
 ### New files
 
-| File | Purpose |
-|------|---------|
-| `apps/web/src/game/scene/CharacterModel.tsx` | GLB-based rigged character with animation |
-| `apps/web/src/game/settings/GraphicsConfig.ts` | Per-setting configuration values |
-| `apps/web/src/game/settings/GraphicsEffects.tsx` | Post-processing effect composer |
-| `apps/web/src/game/loaders/useCharacterGLB.ts` | GLB loader with fallback and caching |
-| `apps/web/src/game/loaders/usePBRTexture.ts` | PBR texture loader with setting-based resolution |
-| `apps/web/public/assets/models/**/*.glb` | Character, building, prop, and vegetation GLBs |
-| `apps/web/public/assets/textures/**/*.png\|webp\|ktx2` | PBR texture maps |
-| `apps/web/public/assets/hdri/**/*.hdr` | HDR environment maps |
-| `THIRD_PARTY_NOTICES.md` | Asset attribution at repo root |
+| File                                                   | Purpose                                          |
+| ------------------------------------------------------ | ------------------------------------------------ |
+| `apps/web/src/game/scene/CharacterModel.tsx`           | GLB-based rigged character with animation        |
+| `apps/web/src/game/settings/GraphicsConfig.ts`         | Per-setting configuration values                 |
+| `apps/web/src/game/settings/GraphicsEffects.tsx`       | Post-processing effect composer                  |
+| `apps/web/src/game/loaders/useCharacterGLB.ts`         | GLB loader with fallback and caching             |
+| `apps/web/src/game/loaders/usePBRTexture.ts`           | PBR texture loader with setting-based resolution |
+| `apps/web/public/assets/models/**/*.glb`               | Character, building, prop, and vegetation GLBs   |
+| `apps/web/public/assets/textures/**/*.png\|webp\|ktx2` | PBR texture maps                                 |
+| `apps/web/public/assets/hdri/**/*.hdr`                 | HDR environment maps                             |
+| `THIRD_PARTY_NOTICES.md`                               | Asset attribution at repo root                   |
 
 ### Modified files
 
-| File | Change |
-|------|--------|
-| `apps/web/src/game/GameCanvas.tsx` | Add post-processing composer, HDR environment, graphics config provider |
-| `apps/web/src/game/scene/PlazaScene.tsx` | Swap `AvatarModel` for `CharacterModel`, integrate new lighting |
-| `apps/web/src/game/scene/Lighting.tsx` | HDRI environment, enhanced sun, point lights |
-| `apps/web/src/game/scene/Ground.tsx` | PBR materials, tiling textures |
-| `apps/web/src/game/scene/Fountain.tsx` | GLB replacement or PBR upgrade |
-| `apps/web/src/game/scene/Cafe.tsx` | GLB replacement or PBR upgrade |
-| `apps/web/src/game/scene/Residence.tsx` | GLB replacement or PBR upgrade |
-| `apps/web/src/game/scene/House.tsx` | GLB replacement or PBR upgrade |
-| `apps/web/src/game/scene/Playground.tsx` | GLB replacement |
-| `apps/web/src/game/scene/Nature.tsx` | GLB trees, enhanced materials, flower beds |
-| `apps/web/src/game/scene/StreetFurniture.tsx` | GLB benches/lamps |
-| `apps/web/src/game/scene/DistantScene.tsx` | LOD improvements |
-| `apps/web/src/game/scene/Avatar.tsx` | Keep as fallback; mark deprecated |
-| `apps/web/src/game/scene/Characters.tsx` | Use `CharacterModel` instead of `AvatarModel` for NPCs and avatars |
-| `apps/web/src/game/textures.ts` | Keep for fallback; add PBR variants |
-| `apps/web/src/state/useGameStore.ts` | Add `graphics` field and `setGraphics` action |
-| `apps/web/src/ui/panels/SettingsPanel.tsx` | Add graphics settings block |
-| `packages/game-config/src/i18n.ts` | Add graphics settings i18n keys |
-| `apps/web/package.json` | Add `@react-three/postprocessing` (or document fallback) |
+| File                                          | Change                                                                  |
+| --------------------------------------------- | ----------------------------------------------------------------------- |
+| `apps/web/src/game/GameCanvas.tsx`            | Add post-processing composer, HDR environment, graphics config provider |
+| `apps/web/src/game/scene/PlazaScene.tsx`      | Swap `AvatarModel` for `CharacterModel`, integrate new lighting         |
+| `apps/web/src/game/scene/Lighting.tsx`        | HDRI environment, enhanced sun, point lights                            |
+| `apps/web/src/game/scene/Ground.tsx`          | PBR materials, tiling textures                                          |
+| `apps/web/src/game/scene/Fountain.tsx`        | GLB replacement or PBR upgrade                                          |
+| `apps/web/src/game/scene/Cafe.tsx`            | GLB replacement or PBR upgrade                                          |
+| `apps/web/src/game/scene/Residence.tsx`       | GLB replacement or PBR upgrade                                          |
+| `apps/web/src/game/scene/House.tsx`           | GLB replacement or PBR upgrade                                          |
+| `apps/web/src/game/scene/Playground.tsx`      | GLB replacement                                                         |
+| `apps/web/src/game/scene/Nature.tsx`          | GLB trees, enhanced materials, flower beds                              |
+| `apps/web/src/game/scene/StreetFurniture.tsx` | GLB benches/lamps                                                       |
+| `apps/web/src/game/scene/DistantScene.tsx`    | LOD improvements                                                        |
+| `apps/web/src/game/scene/Avatar.tsx`          | Keep as fallback; mark deprecated                                       |
+| `apps/web/src/game/scene/Characters.tsx`      | Use `CharacterModel` instead of `AvatarModel` for NPCs and avatars      |
+| `apps/web/src/game/textures.ts`               | Keep for fallback; add PBR variants                                     |
+| `apps/web/src/state/useGameStore.ts`          | Add `graphics` field and `setGraphics` action                           |
+| `apps/web/src/ui/panels/SettingsPanel.tsx`    | Add graphics settings block                                             |
+| `packages/game-config/src/i18n.ts`            | Add graphics settings i18n keys                                         |
+| `apps/web/package.json`                       | Add `@react-three/postprocessing` (or document fallback)                |
 
 ### Explicitly untouched
 
-| File | Reason |
-|------|--------|
-| `apps/game-server/src/**` | No server changes |
-| `apps/api/src/**` | No API changes |
-| `packages/game-types/src/**` | No protocol changes |
-| `packages/validation/src/**` | No validation changes |
-| `packages/game-config/src/world.ts` | Colliders and bounds unchanged |
-| `packages/game-config/src/gameplay.ts` | Movement rules unchanged |
-| `packages/game-config/src/palette.ts` | Palette unchanged |
-| `apps/web/src/net/**` | No networking changes |
-| `apps/web/src/state/useRoomStore.ts` | Room store unchanged |
-| `apps/web/src/ui/**` (except SettingsPanel) | HUD unchanged |
-| `apps/web/src/styles/**` | CSS unchanged (unless graphics block needs styling) |
-| `supabase/**` | No database changes |
-| `compose.yaml`, `Containerfile` | No container changes |
+| File                                        | Reason                                              |
+| ------------------------------------------- | --------------------------------------------------- |
+| `apps/game-server/src/**`                   | No server changes                                   |
+| `apps/api/src/**`                           | No API changes                                      |
+| `packages/game-types/src/**`                | No protocol changes                                 |
+| `packages/validation/src/**`                | No validation changes                               |
+| `packages/game-config/src/world.ts`         | Colliders and bounds unchanged                      |
+| `packages/game-config/src/gameplay.ts`      | Movement rules unchanged                            |
+| `packages/game-config/src/palette.ts`       | Palette unchanged                                   |
+| `apps/web/src/net/**`                       | No networking changes                               |
+| `apps/web/src/state/useRoomStore.ts`        | Room store unchanged                                |
+| `apps/web/src/ui/**` (except SettingsPanel) | HUD unchanged                                       |
+| `apps/web/src/styles/**`                    | CSS unchanged (unless graphics block needs styling) |
+| `supabase/**`                               | No database changes                                 |
+| `compose.yaml`, `Containerfile`             | No container changes                                |
 
 ## 8. Data and API contracts
 
@@ -699,25 +716,25 @@ No existing fields are changed. The `graphics` field is persisted alongside `loc
 export type GraphicsSetting = 'low' | 'medium' | 'high' | 'ultra';
 
 export interface GraphicsConfig {
-  shadowMapSize: number;           // 512 | 1024 | 2048 | 4096
+  shadowMapSize: number; // 512 | 1024 | 2048 | 4096
   shadowType: 'hard' | 'pcf' | 'pcss';
-  textureScale: number;            // 0.5 | 1.0
+  textureScale: number; // 0.5 | 1.0
   hdrEnabled: boolean;
   hdrResolution: '1k' | '2k';
   ssao: 'off' | 'low' | 'medium' | 'high';
   bloom: 'off' | 'subtle' | 'medium' | 'full';
   vignette: 'off' | 'subtle' | 'medium';
   pointLights: boolean;
-  maxPointLights: number;          // 0 | 0 | 4 | 6
+  maxPointLights: number; // 0 | 0 | 4 | 6
   shadowCastingPointLights: number; // 0 | 0 | 0 | 2
-  fogFar: number;                  // 80 | 100 | 115 | 130
-  lodDistances: [number, number];  // near/far for environment LOD
+  fogFar: number; // 80 | 100 | 115 | 130
+  lodDistances: [number, number]; // near/far for environment LOD
   characterLodDistances: [number, number];
-  characterCountCap: number;       // 5 | 10 | 15 | 20
-  dprCap: number;                  // 1.0 | 1.5 | 1.75
-  anisotropy: number;              // 1 | 4 | 8 | 16
+  characterCountCap: number; // 5 | 10 | 15 | 20
+  dprCap: number; // 1.0 | 1.5 | 1.75
+  anisotropy: number; // 1 | 4 | 8 | 16
   postProcessing: boolean;
-  targetFps: number;               // 30 | 30 | 60 | 60
+  targetFps: number; // 30 | 30 | 60 | 60
 }
 
 export function getGraphicsConfig(setting: GraphicsSetting): GraphicsConfig;
@@ -749,15 +766,15 @@ Same interface as the existing `AvatarModel`. Drop-in replacement.
 
 New keys added to `packages/game-config/src/i18n.ts`:
 
-| Key | Spanish | English |
-|-----|---------|---------|
-| `settings.graphics` | `Gráficos` | `Graphics` |
-| `settings.graphics.low` | `Bajo` | `Low` |
-| `settings.graphics.medium` | `Medio` | `Medium` |
-| `settings.graphics.high` | `Alto` | `High` |
-| `settings.graphics.ultra` | `Ultra` | `Ultra` |
+| Key                             | Spanish                                         | English                                 |
+| ------------------------------- | ----------------------------------------------- | --------------------------------------- |
+| `settings.graphics`             | `Gráficos`                                      | `Graphics`                              |
+| `settings.graphics.low`         | `Bajo`                                          | `Low`                                   |
+| `settings.graphics.medium`      | `Medio`                                         | `Medium`                                |
+| `settings.graphics.high`        | `Alto`                                          | `High`                                  |
+| `settings.graphics.ultra`       | `Ultra`                                         | `Ultra`                                 |
 | `settings.graphics.description` | `Ajusta la calidad visual según tu dispositivo` | `Adjust visual quality for your device` |
-| `settings.graphics.applied` | `Configuración aplicada` | `Settings applied` |
+| `settings.graphics.applied`     | `Configuración aplicada`                        | `Settings applied`                      |
 
 No other i18n keys are added. Scene copy, panel copy, and chat copy are unchanged.
 
@@ -796,8 +813,15 @@ export const ASSET_MANIFEST = {
     bush: '/assets/models/nature/bush.glb',
   },
   textures: {
-    grass: { albedo: '/assets/textures/grass/albedo.png', normal: '/assets/textures/grass/normal.png', roughness: '/assets/textures/grass/roughness.png' },
-    pavement: { albedo: '/assets/textures/pavement/albedo.png', normal: '/assets/textures/pavement/normal.png' },
+    grass: {
+      albedo: '/assets/textures/grass/albedo.png',
+      normal: '/assets/textures/grass/normal.png',
+      roughness: '/assets/textures/grass/roughness.png',
+    },
+    pavement: {
+      albedo: '/assets/textures/pavement/albedo.png',
+      normal: '/assets/textures/pavement/normal.png',
+    },
     // ... per asset
   },
   hdri: {
@@ -821,17 +845,18 @@ Paths are examples. The Implementer finalizes them based on actual downloaded as
 
 ## 10. Free-tier and deployment impact
 
-| Area | TASK-003 use | Free-tier impact | Guardrail |
-|------|-------------|------------------|-----------|
-| Cloudflare Pages (static assets) | GLB models, textures, HDRIs served as static files | Increases total static asset size by ~20–30MB; Pages free tier is 500MB total and unlimited bandwidth | Monitor total asset size; compress GLB with gltf-transform or similar; use lazy loading |
-| Cloudflare Workers | No change | None | No change |
-| Durable Objects | No change | None | No change |
-| Supabase | No change | None | No change |
-| GitHub repository | GLB and texture files increase repo size | GitHub free repos have a 1GB soft limit and 5GB/month bandwidth | Use Git LFS if repo exceeds 1GB; or keep assets in a separate branch/directory and document the tradeoff |
-| Local development | Assets are served from the Vite dev server | No additional infrastructure | No change |
-| CDN / R2 | Not used in TASK-003 | None | Do not add R2 or external CDN |
+| Area                             | TASK-003 use                                       | Free-tier impact                                                                                      | Guardrail                                                                                                |
+| -------------------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Cloudflare Pages (static assets) | GLB models, textures, HDRIs served as static files | Increases total static asset size by ~20–30MB; Pages free tier is 500MB total and unlimited bandwidth | Monitor total asset size; compress GLB with gltf-transform or similar; use lazy loading                  |
+| Cloudflare Workers               | No change                                          | None                                                                                                  | No change                                                                                                |
+| Durable Objects                  | No change                                          | None                                                                                                  | No change                                                                                                |
+| Supabase                         | No change                                          | None                                                                                                  | No change                                                                                                |
+| GitHub repository                | GLB and texture files increase repo size           | GitHub free repos have a 1GB soft limit and 5GB/month bandwidth                                       | Use Git LFS if repo exceeds 1GB; or keep assets in a separate branch/directory and document the tradeoff |
+| Local development                | Assets are served from the Vite dev server         | No additional infrastructure                                                                          | No change                                                                                                |
+| CDN / R2                         | Not used in TASK-003                               | None                                                                                                  | Do not add R2 or external CDN                                                                            |
 
 **Deployment note:** The increased asset size means the first page load downloads more data. Mitigate with:
+
 1. Lazy loading: load GLB assets only when they enter the camera frustum or are about to be needed.
 2. Compression: serve GLB files with gzip/brotli compression (Vite/Cloudflare handles this).
 3. Progressive loading: show the procedural scene first, swap in GLB assets as they load.
@@ -937,13 +962,13 @@ Paths are examples. The Implementer finalizes them based on actual downloaded as
 
 ### Risks
 
-| Risk | Severity | Likelihood | Mitigation |
-|------|----------|------------|------------|
-| Suitable CC0 building assets not found | Medium | Medium | Fallback: enhance procedural geometry with PBR materials instead of replacing mesh |
-| Mixamo licensing changes | Low | Low | Keep the procedural `AvatarModel` as fallback; have a CC0 humanoid alternative ready |
-| Post-processing kills performance on low-end GPUs | High | Medium | Post-processing is off at Low/Medium; only enabled at High/Ultra. Per-setting toggle. |
-| GLB file size bloats repository | Medium | High | Compress GLB with gltf-transform; monitor repo size; consider Git LFS if >500MB |
-| Animation retargeting fails | Medium | Low | Use Mixamo's standard skeleton; if custom mesh, retarget once in Blender and bake |
-| Texture VRAM exceeds budget | Medium | Medium | Per-setting texture resolution; dispose unused variants; measure with dev tools |
-| HDRI not supported on some WebGL2 devices | Low | Low | Detect HDR support; fall back to no environment map; use procedural lighting instead |
-| Frame time spikes during setting switch | Medium | Medium | Reconfigure lazily; show a brief "Applying..." overlay during transition |
+| Risk                                              | Severity | Likelihood | Mitigation                                                                            |
+| ------------------------------------------------- | -------- | ---------- | ------------------------------------------------------------------------------------- |
+| Suitable CC0 building assets not found            | Medium   | Medium     | Fallback: enhance procedural geometry with PBR materials instead of replacing mesh    |
+| Mixamo licensing changes                          | Low      | Low        | Keep the procedural `AvatarModel` as fallback; have a CC0 humanoid alternative ready  |
+| Post-processing kills performance on low-end GPUs | High     | Medium     | Post-processing is off at Low/Medium; only enabled at High/Ultra. Per-setting toggle. |
+| GLB file size bloats repository                   | Medium   | High       | Compress GLB with gltf-transform; monitor repo size; consider Git LFS if >500MB       |
+| Animation retargeting fails                       | Medium   | Low        | Use Mixamo's standard skeleton; if custom mesh, retarget once in Blender and bake     |
+| Texture VRAM exceeds budget                       | Medium   | Medium     | Per-setting texture resolution; dispose unused variants; measure with dev tools       |
+| HDRI not supported on some WebGL2 devices         | Low      | Low        | Detect HDR support; fall back to no environment map; use procedural lighting instead  |
+| Frame time spikes during setting switch           | Medium   | Medium     | Reconfigure lazily; show a brief "Applying..." overlay during transition              |

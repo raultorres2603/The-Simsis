@@ -1,4 +1,5 @@
 import type { AvatarAppearance } from '@the-simsis/game-types';
+import { CHARACTER_MODELS, DEFAULT_CHARACTER_MODEL, isCharacterModel } from './characters';
 
 export const SKIN_TONES = [
   '#f6d3b5',
@@ -57,7 +58,21 @@ export const AVATAR_OPTION_COUNTS = {
   shoeColor: SHOE_COLORS.length,
 } as const;
 
+/**
+ * Options a player can actually pick in the Avatar panel: two character presets
+ * plus the five color controls. `hairStyle` stays validated for the retained
+ * contract but has no selector because each preset ships one native hair mesh.
+ */
+export const SELECTABLE_AVATAR_OPTION_COUNT =
+  CHARACTER_MODELS.length +
+  AVATAR_OPTION_COUNTS.skinTone +
+  AVATAR_OPTION_COUNTS.hairColor +
+  AVATAR_OPTION_COUNTS.topColor +
+  AVATAR_OPTION_COUNTS.bottomColor +
+  AVATAR_OPTION_COUNTS.shoeColor;
+
 export const DEFAULT_APPEARANCE: AvatarAppearance = {
+  characterModel: DEFAULT_CHARACTER_MODEL,
   skinTone: 2,
   hairStyle: 1,
   hairColor: 1,
@@ -84,6 +99,9 @@ export function clampIndex(index: number, length: number): number {
 
 export function normalizeAppearance(appearance: Partial<AvatarAppearance>): AvatarAppearance {
   return {
+    characterModel: isCharacterModel(appearance.characterModel)
+      ? appearance.characterModel
+      : DEFAULT_APPEARANCE.characterModel,
     skinTone: clampIndex(appearance.skinTone ?? DEFAULT_APPEARANCE.skinTone, SKIN_TONES.length),
     hairStyle: clampIndex(
       appearance.hairStyle ?? DEFAULT_APPEARANCE.hairStyle,

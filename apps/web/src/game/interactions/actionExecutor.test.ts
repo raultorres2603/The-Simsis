@@ -1,0 +1,259 @@
+import {
+  SIT_ENTER_PHASE,
+  STAND_EXIT_PHASE,
+  getInteractableById,
+  getInteractableAt,
+  getSeatPose,
+} from '@the-simsis/game-config';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { completePendingSit, requestObjectAction, requestStandUp } from './actionExecutor';
+import { resetLocalActionState } from './localActions';
+import { localPlayerRuntime } from '../systems/localPlayer';
+
+const mocks = vi.hoisted(() => ({
+  gameStore: {
+    closeActionMenu: vi.fn(),
+    showToast: vi.fn(),
+    locale: 'en',
+  },
+  roomStore: {
+    latestActions: {} as Record<string, unknown>,
+    selfId: 'self',
+  },
+  sendAction: vi.fn(() => true),
+}));
+
+vi.mock('../../state/useGameStore', () => ({
+  useGameStore: { getState: () => mocks.gameStore },
+}));
+
+vi.mock('../../state/useRoomStore', () => ({
+  useRoomStore: { getState: () => mocks.roomStore },
+}));
+
+vi.mock('../../net/roomClient', () => ({
+  roomClient: { sendAction: mocks.sendAction },
+}));
+
+describe('click-to-action integration flow', () => {
+  beforeEach(() => {
+    resetLocalActionState();
+    localPlayerRuntime.position = { x: 0.8, z: 5.4 };
+    localPlayerRuntime.rotation = 0;
+    localPlayerRuntime.moving = false;
+    localPlayerRuntime.clickTarget = null;
+    localPlayerRuntime.running = false;
+    localPlayerRuntime.activePath = null;
+    localPlayerRuntime.seated = null;
+    localPlayerRuntime.pendingSit = null;
+    localPlayerRuntime.actionTrigger = null;
+    mocks.gameStore.closeActionMenu.mockClear();
+    mocks.gameStore.showToast.mockClear();
+    mocks.sendAction.mockClear();
+    mocks.roomStore.latestActions = {};
+  });
+
+  afterEach(() => {
+    resetLocalActionState();
+  });
+
+  it('runs click hit-test → menu action → approach → sit → stand', () => {
+    const bench = getInteractableById('bench-0');
+    expect(bench).not.toBeNull();
+    if (!bench) return;
+
+    const hit = getInteractableAt(bench.position.x, bench.position.z);
+    expect(hit?.id).toBe('bench-0');
+
+    requestObjectAction('bench-0', 'sit');
+    expect(mocks.gameStore.closeActionMenu).toHaveBeenCalledTimes(1);
+    expect(localPlayerRuntime.pendingSit).not.toBeNull();
+    const pending = localPlayerRuntime.pendingSit;
+    if (!pending) throw new Error('pending sit expected');
+    expect(localPlayerRuntime.clickTarget).toEqual(pending.approach);
+
+    localPlayerRuntime.position = { x: pending.approach.x, z: pending.approach.z };
+    completePendingSit();
+
+    expect(localPlayerRuntime.seated).toEqual({
+      objectId: 'bench-0',
+      seatIndex: pending.seatIndex,
+      actionId: 'sit',
+    });
+    expect(localPlayerRuntime.actionTrigger?.actionId).toBe('sit');
+    expect(localPlayerRuntime.actionTrigger?.phase).toBe('enter');
+    expect(localPlayerRuntime.transition).toBe('sitting-down');
+    const sitPose = getSeatPose(bench, pending.seatIndex);
+    expect(sitPose).not.toBeNull();
+    if (!sitPose) return;
+    expect(localPlayerRuntime.actionTrigger?.transition).toMatchObject({
+      actionId: 'sit',
+      phase: 'enter',
+      startPosition: pending.approach,
+      endPosition: sitPose.position,
+      clipPhase: SIT_ENTER_PHASE,
+    });
+    expect(mocks.sendAction).toHaveBeenCalledWith({
+      actionId: 'sit',
+      objectId: 'bench-0',
+      seatIndex: pending.seatIndex,
+    });
+
+    // The overlay completion owns this in the app; simulate it here.
+    localPlayerRuntime.transition = null;
+    localPlayerRuntime.position = {
+      x: sitPose.position.x,
+      z: sitPose.position.z,
+    };
+
+    requestStandUp();
+    expect(localPlayerRuntime.seated).toBeNull();
+    expect(localPlayerRuntime.actionTrigger?.actionId).toBe('sit');
+    expect(localPlayerRuntime.actionTrigger?.phase).toBe('exit');
+    expect(localPlayerRuntime.transition).toBe('standing-up');
+    expect(localPlayerRuntime.actionTrigger?.transition).toMatchObject({
+      actionId: 'sit',
+      phase: 'exit',
+      startPosition: sitPose.position,
+      endPosition: sitPose.approach,
+      clipPhase: STAND_EXIT_PHASE,
+    });
+    expect(mocks.sendAction).toHaveBeenLastCalledWith({ actionId: 'stand' });
+    expect(localPlayerRuntime.position).toEqual(sitPose.position);
+  });
+
+  it('cancels a sit-down at the contact and walks to a new destination', () => {
+    const bench = getInteractableById('bench-0');
+    if (!bench) throw new Error('bench expected');
+    requestObjectAction('bench-0', 'sit');
+    const pending = localPlayerRuntime.pendingSit;
+    if (!pending) throw new Error('pending sit expected');
+    localPlayerRuntime.position = { x: pending.approach.x, z: pending.approach.z };
+    completePendingSit();
+
+    const current = { ...localPlayerRuntime.position };
+    const target = { x: 2.5, z: 5.5 };
+
+    requestStandUp(target);
+
+    expect(localPlayerRuntime.transition).toBeNull();
+    expect(localPlayerRuntime.seated).toBeNull();
+    expect(localPlayerRuntime.clickTarget).toEqual(target);
+    expect(localPlayerRuntime.recovery).toBeNull();
+    expect(localPlayerRuntime.position).toEqual(current);
+    expect(mocks.sendAction).toHaveBeenLastCalledWith({ actionId: 'stand' });
+  });
+
+  it('cancels inside the footprint onto a recovery segment without teleporting', () => {
+    const bench = getInteractableById('bench-0');
+    if (!bench) throw new Error('bench expected');
+    requestObjectAction('bench-0', 'sit');
+    const pending = localPlayerRuntime.pendingSit;
+    if (!pending) throw new Error('pending sit expected');
+    localPlayerRuntime.position = { x: pending.approach.x, z: pending.approach.z };
+    completePendingSit();
+
+    const pose = getSeatPose(bench, pending.seatIndex)!;
+    localPlayerRuntime.position = {
+      x: (pending.approach.x + pose.position.x) / 2,
+      z: (pending.approach.z + pose.position.z) / 2,
+    };
+    const current = { ...localPlayerRuntime.position };
+    const target = { x: 2.5, z: 5.5 };
+
+    requestStandUp(target);
+
+    expect(localPlayerRuntime.transition).toBeNull();
+    expect(localPlayerRuntime.seated).toBeNull();
+    expect(localPlayerRuntime.clickTarget).toBeNull();
+    expect(localPlayerRuntime.position).toEqual(current);
+    expect(localPlayerRuntime.recovery).toMatchObject({
+      approach: pose.approach,
+      destination: target,
+      running: false,
+    });
+    expect(mocks.sendAction).toHaveBeenLastCalledWith({ actionId: 'stand' });
+  });
+
+  it('queues a click target while standing up and applies it on completion', () => {
+    const bench = getInteractableById('bench-0');
+    if (!bench) throw new Error('bench expected');
+    requestObjectAction('bench-0', 'sit');
+    const pending = localPlayerRuntime.pendingSit;
+    if (!pending) throw new Error('pending sit expected');
+    localPlayerRuntime.position = { x: pending.approach.x, z: pending.approach.z };
+    completePendingSit();
+
+    const seatPose = getSeatPose(bench, pending.seatIndex)!;
+    localPlayerRuntime.transition = null;
+    localPlayerRuntime.position = { x: seatPose.position.x, z: seatPose.position.z };
+    requestStandUp();
+    const firstTarget = { x: 3, z: 6 };
+    requestStandUp(firstTarget);
+    expect(localPlayerRuntime.pendingStandMovement).toEqual({
+      target: firstTarget,
+      running: false,
+    });
+    expect(localPlayerRuntime.clickTarget).toBeNull();
+
+    // The overlay completion applies the queued target (simulated here).
+    localPlayerRuntime.transition = null;
+    const queued = localPlayerRuntime.pendingStandMovement;
+    localPlayerRuntime.pendingStandMovement = null;
+    localPlayerRuntime.position = { x: seatPose.approach.x, z: seatPose.approach.z };
+    if (queued) {
+      localPlayerRuntime.clickTarget = { ...queued.target };
+      localPlayerRuntime.running = queued.running;
+    }
+    expect(localPlayerRuntime.clickTarget).toEqual(firstTarget);
+  });
+
+  it('queues a running target while standing up and preserves the gait', () => {
+    const bench = getInteractableById('bench-0');
+    if (!bench) throw new Error('bench expected');
+    requestObjectAction('bench-0', 'sit');
+    const pending = localPlayerRuntime.pendingSit;
+    if (!pending) throw new Error('pending sit expected');
+    localPlayerRuntime.position = { x: pending.approach.x, z: pending.approach.z };
+    completePendingSit();
+
+    const seatPose = getSeatPose(bench, pending.seatIndex)!;
+    localPlayerRuntime.transition = null;
+    localPlayerRuntime.position = { x: seatPose.position.x, z: seatPose.position.z };
+    requestStandUp();
+    const runTarget = { x: 4, z: 5 };
+    requestStandUp(runTarget, true);
+    expect(localPlayerRuntime.pendingStandMovement).toEqual({
+      target: runTarget,
+      running: true,
+    });
+    expect(localPlayerRuntime.clickTarget).toBeNull();
+  });
+
+  it('skips an occupied seat and reports a full bench', () => {
+    mocks.roomStore.latestActions = {
+      other: {
+        actionId: 'sit',
+        at: 1000,
+        revision: 1,
+        seated: { objectId: 'bench-0', seatIndex: 0 },
+      },
+    };
+
+    requestObjectAction('bench-0', 'sit');
+    expect(localPlayerRuntime.pendingSit?.seatIndex).not.toBe(0);
+
+    for (const seatIndex of [0, 1, 2]) {
+      mocks.roomStore.latestActions[`other-${seatIndex}`] = {
+        actionId: 'sit',
+        at: 1000,
+        revision: seatIndex + 1,
+        seated: { objectId: 'bench-0', seatIndex },
+      };
+    }
+    resetLocalActionState();
+    requestObjectAction('bench-0', 'sit');
+    expect(localPlayerRuntime.pendingSit).toBeNull();
+    expect(mocks.gameStore.showToast).toHaveBeenCalled();
+  });
+});

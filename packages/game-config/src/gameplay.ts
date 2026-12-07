@@ -1,4 +1,5 @@
 export const PLAYER_SPEED = 3.4;
+export const RUN_SPEED = 5.8;
 
 export const ROOM_LIMITS = {
   maxPlayers: 10,
@@ -10,6 +11,12 @@ export const ROOM_LIMITS = {
   maxNameLength: 20,
   maxChatLength: 200,
   chatCooldownMs: 750,
+  emoteCooldownMs: 2000,
+  /**
+   * Walking cap used when the `running` flag is absent or false. The server
+   * clamps to `RUN_SPEED` when the client reports `running: true`, so this
+   * value is the default step budget rather than an absolute ceiling.
+   */
   maxMoveStepPerSecond: PLAYER_SPEED,
 } as const;
 
@@ -34,12 +41,16 @@ export function moveBudgetSeconds(lastAcceptedAt: number, now: number): number {
  * Clamps a requested position to a circular distance budget around the current
  * position. Clamping the vector length instead of each axis means diagonal
  * movement cannot exceed the same speed limit as straight movement.
+ *
+ * `maxSpeed` defaults to the walking cap (`ROOM_LIMITS.maxMoveStepPerSecond`,
+ * 3.4 units/s). The server passes `RUN_SPEED` (5.8 units/s) when the client
+ * reports `running: true`.
  */
 export function clampMoveStep(
   current: { x: number; z: number },
   desired: { x: number; z: number },
   elapsedSeconds: number,
-  maxSpeed = ROOM_LIMITS.maxMoveStepPerSecond,
+  maxSpeed: number = ROOM_LIMITS.maxMoveStepPerSecond,
 ): { x: number; z: number } {
   const dx = desired.x - current.x;
   const dz = desired.z - current.z;
@@ -72,3 +83,15 @@ export const DEFAULT_PLAYER_NAME = 'RaulPlay';
 export const PROFILE_XP = { current: 480, total: 1200, level: 12 } as const;
 export const PROFILE_COINS = 12450;
 export const PROFILE_GEMS = 320;
+
+/**
+ * Returns true when the player may send an emote. Allows the first emote
+ * (lastEmoteAt <= 0), rejects within the cooldown window, and rejects
+ * non-finite or backwards timestamps.
+ */
+export function canSendEmote(lastEmoteAt: number, now: number): boolean {
+  if (!Number.isFinite(lastEmoteAt) || !Number.isFinite(now)) return false;
+  if (lastEmoteAt <= 0) return true;
+  if (now < lastEmoteAt) return false;
+  return now - lastEmoteAt >= ROOM_LIMITS.emoteCooldownMs;
+}
