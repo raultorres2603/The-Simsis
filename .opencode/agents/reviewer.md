@@ -1,7 +1,7 @@
 ---
 description: Independent reviewer for correctness, security, architecture, requirements, and zero-cost compliance
 mode: subagent
-model: opencode-go/qwen3.7-plus
+model: opencode-go/qwen3.7-plus#high
 color: '#e0875b'
 permissions:
   - action: edit

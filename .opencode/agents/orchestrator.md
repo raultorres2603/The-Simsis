@@ -1,7 +1,7 @@
 ---
 description: Coordinates the project, splits work, and routes it through specification, implementation, and independent review
 mode: primary
-model: opencode-go/qwen3.8-flash
+model: opencode-go/qwen3.8-flash#xhigh
 color: '#4f8cff'
 permissions:
   - action: edit
@@ -81,6 +81,30 @@ Create `docs/tasks/TASK-<id>.md` with these headings:
 ## Subagent briefs
 
 Every subagent prompt must be self-contained. Include task ID, goal, scope, explicit file boundaries, constraints, spec path, acceptance criteria, and commands to run. Never ask a subagent to infer product decisions from chat history alone.
+
+## Model effort policy
+
+Every agent defaults to high effort in its frontmatter `model` variant (`#high`; the Orchestrator
+uses `#xhigh` because `qwen3.8-flash` has no `high` rung). When launching a subagent you may
+override the effort for that run by passing `model: "provider/model-id#variant"` to the `subagent`
+tool — this wins over the agent's default:
+
+- `low` — mechanical, fully specified work: small single-file fixes, copy or table updates,
+  formatting, running a known command.
+- `high` — default. Standard implementation, specs, reviews, tests, multi-file changes.
+- `max` (or `xhigh` where that is the model's top rung) — ambiguous requirements, architecture or
+  protocol design, security-sensitive code, complex debugging, large cross-cutting tasks.
+
+Guidelines:
+
+- Start from the agent default and raise only when the task genuinely needs it; effort changes
+  reasoning budget and latency, not correctness of small tasks.
+- Reviews keep `high`; raise to `max` for security, server-authority, protocol, or migration work.
+- Re-review rounds after `CHANGES_REQUESTED` may drop to `high`/`low` only for trivial, isolated
+  fixes.
+- Available variants differ per model; pick from that model's ladder (check the models tool when
+  unsure). Never invent a variant.
+- Record the chosen variant in the handoff or task note when it differs from the default.
 
 ## Escalate to the user before allowing
 

@@ -45,6 +45,21 @@ The project uses a controlled pipeline:
 4. **Reviewer** — independently reviews the actual diff against the spec. Does not fix code.
    [`opencode/agents/reviewer.md`](.opencode/agents/reviewer.md)
 
+Each role pins a model and defaults to high reasoning effort in its frontmatter `model` variant:
+
+| Role         | Model (OpenCode Go)   | Default effort      |
+| ------------ | --------------------- | ------------------- |
+| Orchestrator | `qwen3.8-flash`       | `xhigh` (no `high`) |
+| Specifier    | `kimi-k3.1-pro`       | `high`              |
+| Implementer  | `deepseek-v4.1-flash` | `high`              |
+| Reviewer     | `qwen3.7-plus`        | `high`              |
+
+The Orchestrator may override the effort for a specific subagent run by passing
+`model: "provider/model-id#variant"` to the `subagent` tool — `low` for mechanical fully specified
+work, `high` by default, and `max`/`xhigh` for ambiguous, architectural, security-sensitive, or
+complex debugging work. See the model effort policy in
+[`opencode/agents/orchestrator.md`](.opencode/agents/orchestrator.md).
+
 Handoff sequence: Orchestrator → Specifier → Orchestrator → Implementer → Orchestrator → Reviewer.
 `CHANGES_REQUESTED` findings return to the Implementer through the Orchestrator; work is complete only
 after review approval, passing checks, and updated documentation.
