@@ -72,8 +72,8 @@ writes the look to local storage, and sends the updated profile to the room.
 - **Interaction overlays:** SitDown (one-shot) crossfades to a Sitting loop; StandUp (one-shot)
   returns to locomotion. Talking loops for three seconds when standing; SittingTalking loops for
   three seconds while seated, then returns to Sitting. Sit is upper-body-compatible through the
-  dedicated seated clip rather than a bone mask. Movement cancels talk and stand-up; a seated
-  character stands before moving.
+  dedicated seated clip rather than a bone mask. Movement cancels talk and a sit-down transition;
+  a stand-up transition completes before movement resumes.
 
 ## Sit and talk animations
 
@@ -82,9 +82,12 @@ The sit flow is driven by the shared bench catalog and the room's action validat
 | Moment                            | Animation      | What the player sees                                             |
 | --------------------------------- | -------------- | ---------------------------------------------------------------- |
 | Sit selected, walking to the seat | Idle/Walk      | The avatar uses the existing A\* follower to the approach point. |
-| Approach reached                  | SitDown        | One-shot transition from standing to the seated pose.            |
-| SitDown finished                  | Sitting        | Looping seated idle, locked to the seat and rotation.            |
-| Movement or click while seated    | StandUp        | One-shot stand, then Idle at the walkable approach point.        |
+| Approach reached                  | SitDown        | Position eases from the approach to the seat over `2.9 s`.       |
+| SitDown transition complete       | Sitting        | Looping seated idle at the catalog seat centre.                  |
+| Movement during sit-down          | Idle/Walk      | Sit-down cancels in place; `stand` frees the server seat.        |
+| Movement or click while seated    | StandUp        | Position eases from the seat to the approach over `2.4 s`.       |
+| StandUp complete                  | Idle/Walk      | A queued click target starts; held movement keys resume.         |
+| Click another object while seated | StandUp        | The new object action is ignored until the player stands again.  |
 | Chat sent while standing          | Talking        | Three-second loop, then back to locomotion.                      |
 | Chat sent while seated            | SittingTalking | Three-second loop, then back to Sitting.                         |
 
@@ -93,6 +96,31 @@ and the seat is freed when the player stands or disconnects. Remote guests repla
 from `player-action` broadcasts; a late joiner whose position matches a seat starts directly in the
 Sitting loop instead of replaying SitDown. A small armchair badge in the name tag marks a seated
 character without adding a second floating overlay.
+
+### Smooth sit and stand transitions
+
+The character no longer snaps onto a bench. After the walk to the approach point it enters a
+`sitDown` transition that interpolates both position and rotation from the approach to the catalog
+seat over `2.9 s`, using ease-in-out cubic. The character is also lowered by the difference between
+its standing hip height and the rendered seat surface, so the pelvis lands on the bench instead of
+hovering above it. The visible clip reaches its seated pose at about `2.9 s`; the remaining settle
+frames are not played, so the character never slides after reaching the seat.
+
+Standing is symmetrical: the position and rotation ease from the seat back to the catalog approach
+point over `2.4 s` while StandUp plays. A click target or held movement key is queued during the
+transition and starts only when it completes. A ground click while seated records that destination
+as the queued target. Clicking another object while seated stands the character and ignores the new
+object action; click again after standing.
+
+Sitting down can be interrupted. If the player moves or clicks during the `2.9 s` sit-down, the
+transition cancels at its current interpolated position, the client sends `stand` to free the server
+seat, and walking resumes without snapping back to the approach point. The server remains
+authoritative: it holds the seat from the sit broadcast until the stand broadcast, ignores movement
+while seated, and places the authoritative stand position on the approach point.
+
+Remote guests run the same interpolation from their `player-action` broadcast. Their rendered
+position eases from the last known position to the seat, or from the seat to the approach, while the
+server-parity collision circle stays on the seat until the stand starts.
 
 ## Speech bubbles
 

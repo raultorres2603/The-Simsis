@@ -2,9 +2,9 @@
 
 > **Status:** living
 > **Owner:** product
-> **Last reviewed:** 2026-12-06
+> **Last reviewed:** 2026-12-07
 > **Source of truth:** `docs/LIFE_SIMULATOR_AI_ARCHITECTURE.md`, `docs/tasks/TASK-003.md`
-> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`
+> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-010-smooth-object-animations.md`
 > **Related code:** `apps/web/src/game/scene/PlazaScene.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/interactions/actionExecutor.ts`, `apps/game-server/src/rooms/PlazaRoom.ts`
 
 > **Player question:** What is shipped, what is next, and what is not promised?
@@ -14,8 +14,9 @@
 > TASK-006 approved: networked Wave emote with 2s server-authoritative cooldown.
 > TASK-007 approved: click-to-move (default) + double-click to run, WASD toggle, persisted preference.
 > TASK-008 approved: A* pathfinding on a 54×54 grid, client-side follower with re-pathing.
-> TASK-009 implemented on the branch: interaction menu, sit/stand/talk animations, prop collision,
-> seated-player collision, and chat speech bubbles; awaiting review.
+> TASK-009 approved: interaction menu, sit/stand/talk animations, prop collision, seated-player
+> collision, and chat speech bubbles.
+> TASK-010 approved: smooth eased sit/stand transitions with no teleport and no bench intersection.
 
 ## Where the build stands
 
@@ -31,7 +32,8 @@
 | Networked Wave emote     | Approved. Additive protocol extension, server cooldown, HUD button, animation override.                                    | [TASK-006 evidence](../reviews/TASK-006/evidence.md)                                             |
 | Click-to-move + run      | Approved. Default click-to-move, double-click run, WASD toggle, persisted preference.                                      | [TASK-007 task record](../tasks/TASK-007.md)                                                     |
 | Pathfinding (A*)         | Approved. 54×54 grid, octile heuristic, client follower with re-pathing, debug overlay behind ?debugPath.                  | [TASK-008 task record](../tasks/TASK-008.md)                                                     |
-| Interaction system       | Implemented; awaiting review. Radial bench menu, sit/stand/talk, prop collision, seated-player collision, speech bubbles.  | [TASK-009 spec](../specs/TASK-009-interaction-system.md)                                         |
+| Interaction system       | Approved. Radial bench menu, sit/stand/talk, prop collision, seated-player collision, speech bubbles.                      | [TASK-009 evidence](../reviews/TASK-009/evidence.md)                                             |
+| Smooth transitions       | Approved. Eased sit/stand position interpolation, queued stand movement, seated pose fix.                                  | [TASK-010 evidence](../reviews/TASK-010/evidence.md)                                             |
 | Accounts and persistence | Not implemented. The migration exists; the app does not use Supabase Auth.                                                 | [Persistence reference](../technical/persistence.md)                                             |
 | Economy and homes        | Not implemented. Missions, shop, home, map, and currency are fixtures.                                                     | [04 — Systems](systems.md)                                                                       |
 | Deployment               | Not deployed. Local containers only; no production credentials or workflow.                                                | [Deployment reference](../technical/deployment.md)                                               |
@@ -58,7 +60,8 @@ number should always name its source.
 | TASK-006 — Wave emote            | Networked Wave emote, 2s cooldown, HUD button, animation override.                                             | Approved                      |
 | TASK-007 — Click-to-move         | Default click-to-move, double-click run (5.8 units/s), WASD toggle, persisted preference.                      | Approved                      |
 | TASK-008 — Pathfinding           | 54×54 A* grid, octile heuristic, client follower, re-path on pushback/deviation, debug overlay.                | Approved                      |
-| TASK-009 — Interaction system    | Radial bench menu, sit/stand network actions, talk overlays, prop collision, seated collision, speech bubbles. | Implemented; awaiting review  |
+| TASK-009 — Interaction system    | Radial bench menu, sit/stand network actions, talk overlays, prop collision, seated collision, speech bubbles. | Approved                      |
+| TASK-010 — Smooth transitions    | Eased sit/stand interpolation, queued stand-up movement, seated pose fix, remote parity.                       | Approved                      |
 | Future season — handbook Phase 4 | Supabase accounts, profile, character persistence, JWT validation, RLS.                                        | Not implemented               |
 | Future season — handbook Phase 5 | Public/private rooms, travel, reconnection, presence, chat, server-authoritative checks.                       | Partly scaffolded             |
 | Future season — handbook Phase 6 | Home instances, invitations, permissions, furniture placement and persistence.                                 | Not implemented               |
@@ -70,8 +73,8 @@ commitment or a reordering of that roadmap.
 
 ## Current review and next steps
 
-TASK-003 Phases 3.1–3.5 are approved. TASK-005 through TASK-009 are all approved by independent review.
-The branch `animations-characters` contains:
+TASK-003 Phases 3.1–3.5 are approved. TASK-005 through TASK-010 are all approved by independent
+review. The branch `animations-characters` contains:
 
 - Graphics tier retune and adapter preference (TASK-005)
 - Networked Wave emote with 2s server-authoritative cooldown (TASK-006)
@@ -79,6 +82,7 @@ The branch `animations-characters` contains:
 - A* pathfinding on a 54×54 grid with client-side follower (TASK-008)
 - Radial interaction menu, sit/stand network actions, talk overlays, prop collision, seated-player
   collision, and speech bubbles (TASK-009)
+- Smooth eased sit/stand transitions with queued movement and no teleportation (TASK-010)
 
 Next steps:
 

@@ -125,3 +125,16 @@ export const ACTION_CLIP_ROLES: readonly ActionClipRole[] = [
 
 /** Seconds a chat-triggered talk overlay lasts, from the action definition. */
 export const TALK_ACTION_SECONDS = ACTIONS.talk.duration ?? 3;
+
+/**
+ * Visible sit-down duration. The source Hip translation reaches the seated
+ * height at ~2.9 s; the rest of the 4.43 s clip is settle. The positional
+ * transition ends here so the character never slides after the seated pose.
+ */
+export const SIT_DOWN_TRANSITION_SECONDS = 2.9;
+
+/**
+ * Visible stand-up duration. The source Hip translation reaches standing
+ * height at ~2.4 s; the rest of the 4.83 s clip is idle tail.
+ */
+export const STAND_UP_TRANSITION_SECONDS = 2.4;

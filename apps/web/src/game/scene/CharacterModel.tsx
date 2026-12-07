@@ -1,3 +1,4 @@
+import { BENCH_SEAT_HEIGHT, SEATED_HIP_CLEARANCE } from '@the-simsis/game-config';
 import type { AvatarAppearance, CharacterEmoteTrigger } from '@the-simsis/game-types';
 import { useFrame } from '@react-three/fiber';
 import {
@@ -11,9 +12,14 @@ import {
 import * as THREE from 'three';
 import { AssetBoundary } from '../loaders/AssetErrorBoundary';
 import { CHARACTER_MODEL_ASSETS, type CharacterModelAssets } from '../loaders/assetManifest';
-import { cloneAssetScene, computeModelFit, useAssetGLTF } from '../loaders/useAssetGLTF';
+import {
+  cloneAssetScene,
+  computeModelFit,
+  useAssetGLTF,
+  type ModelFit,
+} from '../loaders/useAssetGLTF';
 import { AvatarModel, type MotionState } from './Avatar';
-import { CharacterActionOverlay } from './CharacterActionOverlay';
+import { CharacterActionOverlay, type CharacterActionFrame } from './CharacterActionOverlay';
 import {
   CHARACTER_CROSSFADE_SECONDS,
   advanceWavePlayback,
@@ -49,12 +55,35 @@ export interface CharacterModelProps {
   emote?: CharacterEmoteTrigger | null;
   action?: CharacterActionTrigger | null;
   seated?: boolean;
+  /** Receives eased transition positions/rotation and the seated visual offset. */
+  onActionFrame?: (frame: CharacterActionFrame) => void;
   /** Exposes dev-only wave/action hooks for the committed browser probe. */
   debugLocal?: boolean;
 }
 
 /** Every preset is fitted to the same world height regardless of source units. */
 const CHARACTER_TARGET_HEIGHT = 1.75;
+
+/**
+ * The animation clips are rotation-only, so the source Hip translation never
+ * lowers the pelvis. Compute the world-Y offset that puts the character's hip
+ * joint at the rendered bench seat height while seated.
+ */
+function computeSeatedOffsetY(scene: THREE.Object3D, fit: ModelFit, scale: number): number {
+  const hips: THREE.Object3D[] = [];
+  scene.traverse((object) => {
+    if (/hips/i.test(object.name)) hips.push(object);
+  });
+  const hip = hips[0];
+  if (!hip) return 0;
+
+  scene.updateMatrixWorld(true);
+  const position = new THREE.Vector3();
+  hip.getWorldPosition(position);
+  const hipWorldY = scale * (fit.offsetY + position.y * fit.scale);
+  const targetHipY = BENCH_SEAT_HEIGHT + SEATED_HIP_CLEARANCE;
+  return Math.min(0, targetHipY - hipWorldY);
+}
 
 interface CharacterModelContentProps {
   appearance: AvatarAppearance;
@@ -65,6 +94,7 @@ interface CharacterModelContentProps {
   emote?: CharacterEmoteTrigger | null;
   action?: CharacterActionTrigger | null;
   seated: boolean;
+  onActionFrame?: (frame: CharacterActionFrame) => void;
   debugLocal: boolean;
 }
 
@@ -77,6 +107,7 @@ function CharacterModelContent({
   emote,
   action,
   seated,
+  onActionFrame,
   debugLocal,
 }: CharacterModelContentProps) {
   const characterGltf = useAssetGLTF(paths.character);
@@ -89,6 +120,7 @@ function CharacterModelContent({
   const originals = useMemo<OriginalMaterials>(() => captureOriginalMaterials(scene), [scene]);
   const fit = useMemo(() => computeModelFit(scene, CHARACTER_TARGET_HEIGHT), [scene]);
   const boneNames = useMemo(() => collectCharacterBoneNames(scene), [scene]);
+  const seatedOffsetY = useMemo(() => computeSeatedOffsetY(scene, fit, scale), [fit, scale, scene]);
 
   const clips = useMemo(
     () =>
@@ -276,6 +308,8 @@ function CharacterModelContent({
           actions={actions}
           currentClipRef={currentClip}
           playbackRef={actionPlayback}
+          onActionFrame={onActionFrame}
+          seatedOffsetY={seatedOffsetY}
           debugLocal={debugLocal}
         />
       ) : null}
@@ -437,6 +471,7 @@ export function CharacterModel({
   emote,
   action,
   seated = false,
+  onActionFrame,
   debugLocal = false,
 }: CharacterModelProps) {
   const paths = CHARACTER_MODEL_ASSETS[appearance.characterModel];
@@ -459,6 +494,7 @@ export function CharacterModel({
             emote={emote}
             action={action}
             seated={seated}
+            onActionFrame={onActionFrame}
             debugLocal={debugLocal}
           />
         </AssetBoundary>

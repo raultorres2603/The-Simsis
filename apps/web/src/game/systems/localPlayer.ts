@@ -1,6 +1,7 @@
 import type { Vec2 } from '@the-simsis/game-types';
 import { PLAYER_START } from '@the-simsis/game-config';
 import type { LocalActionTrigger } from '../interactions/localActions';
+import type { PendingMovement } from '../transitions';
 
 export interface LocalSeat {
   objectId: string;
@@ -36,8 +37,12 @@ export const localPlayerRuntime: {
   pendingSit: PendingSit | null;
   /** Latest animation action trigger for the character overlay. */
   actionTrigger: LocalActionTrigger | null;
-  /** Movement stays suppressed for a moment after standing up. */
-  standLockUntil: number;
+  /** Active smooth sit/stand transition, owned by the character overlay. */
+  transition: 'sitting-down' | 'standing-up' | null;
+  /** Visual-only Y offset that lowers the model onto the bench. */
+  visualOffsetY: number;
+  /** Latest click target requested while the stand-up transition is running. */
+  pendingStandMovement: PendingMovement | null;
 } = {
   position: { x: PLAYER_START.x, z: PLAYER_START.z },
   rotation: 0.35,
@@ -48,5 +53,7 @@ export const localPlayerRuntime: {
   seated: null,
   pendingSit: null,
   actionTrigger: null,
-  standLockUntil: 0,
+  transition: null,
+  visualOffsetY: 0,
+  pendingStandMovement: null,
 };

@@ -77,14 +77,20 @@ single **Sit** action today.
 2. Hover or focus an action to see its localized tooltip. The menu is a `role="menu"` popover; `Tab`
    moves between actions, `Enter` activates one, and `Escape` closes it.
 3. Choosing **Sit** picks the nearest free seat, closes the menu, and walks the character to the
-   seat's approach point using the same A\* follower as click-to-move. The character walks to the
-   approach point, then snaps to the seat centre when SitDown starts.
-4. While seated, the avatar is locked to the seat. Any click or movement key sends `stand`, plays
-   stand-up, and places the character on the catalog's walkable approach point next to the bench.
-   The stand-up point is never inside the bench collider.
-5. If another player occupies the chosen seat, the server rejects the action with `seat-occupied` and
-   the client returns the character to the approach point with a localized toast. A seat farther than
-   the server's interaction distance is rejected with `too-far`.
+   seat's approach point using the same A\* follower as click-to-move. When the walk stops, SitDown
+   starts and the character eases from the approach point onto the catalog seat over `2.9 s`; there
+   is no snap. The seated pose also lowers the character onto the bench surface.
+4. While seated, the avatar is locked to the seat. A ground click or movement key sends `stand`,
+   plays stand-up, and eases the character to the catalog's walkable approach point over `2.4 s`.
+   The click destination or held movement is queued and starts only after stand-up completes, so the
+   character never teleports or walks out of the seat early. The stand-up point is never inside the
+   bench collider.
+5. Moving during the sit-down cancels it at the current interpolated position, frees the server seat,
+   and resumes walking from there. Clicking another object while seated stands the character and
+   ignores that object action; click it again after standing.
+6. If another player occupies the chosen seat, the server rejects the action with `seat-occupied` and
+   the client cancels the sit-down in place with a localized toast. A seat farther than the server's
+   interaction distance is rejected with `too-far`.
 
 Sending chat in either mode triggers a three-second talk overlay on the author and a speech bubble
 above the character. A seated author uses the seated talk clip; no extra input is required.
@@ -104,8 +110,10 @@ The keyboard hook applies these rules before it records a movement key:
 3. When a panel opens, reset all four movement flags. A key held at the moment of opening cannot keep
    the avatar moving behind the dialog.
 4. Reset movement flags on window blur, so switching tabs does not leave the avatar walking.
-5. While seated, a movement key or click stands the character up instead of moving; direct movement
-   resumes after the short stand-up lock. A walk-to-seat request is cancelled by movement input.
+5. While seated, a movement key or click starts the stand-up transition instead of moving; direct
+   movement resumes only after it completes. A movement key during sit-down cancels the sit-down; a
+   movement key during stand-up is held until the transition ends. A walk-to-seat request is
+   cancelled by movement input.
 
 Key state lives in a ref. The panel-open boolean is the only store subscription in the hook; the
 avatar does not re-render on every key press. Action and seating changes use a separate low-frequency

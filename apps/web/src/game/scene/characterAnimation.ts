@@ -1,5 +1,6 @@
 import { PLAYER_SPEED } from '@the-simsis/game-config';
 import * as THREE from 'three';
+import type { CharacterActionTransition } from '../transitions';
 
 /**
  * Roles shipped by the character and animation sources. Idle/Walk/Run are
@@ -23,6 +24,8 @@ export type CharacterActionKind = 'sit' | 'stand' | 'talk' | 'sitting';
 export interface CharacterActionTrigger {
   readonly kind: CharacterActionKind;
   readonly revision: number;
+  /** Positional transition for sit/stand; omitted for talk/resume states. */
+  readonly transition?: CharacterActionTransition;
 }
 
 /** Shared flag that suppresses locomotion transitions while an overlay runs. */

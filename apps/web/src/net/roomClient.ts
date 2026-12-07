@@ -1,6 +1,8 @@
 import {
   DEFAULT_PLAYER_NAME,
   ROOM_LIMITS,
+  SIT_DOWN_TRANSITION_SECONDS,
+  STAND_UP_TRANSITION_SECONDS,
   findSeatAtPosition,
   getInteractableById,
   getSeatPose,
@@ -23,10 +25,11 @@ import { resetLocalActionState } from '../game/interactions/localActions';
 import { useGameStore } from '../state/useGameStore';
 import { useRoomStore } from '../state/useRoomStore';
 import {
+  beginRemoteTransition,
   clearRemoteRuntime,
+  remoteRuntime,
   removeRemoteRuntime,
   setRemoteRuntime,
-  setRemoteSeated,
   updateRemoteRuntime,
 } from './runtime';
 
@@ -299,7 +302,20 @@ class RoomClient {
           const object = getInteractableById(seat.objectId);
           const pose = object ? getSeatPose(object, seat.seatIndex) : null;
           if (playerId !== roomStore.selfId && pose) {
-            setRemoteSeated(playerId, true, pose.position, pose.rotation);
+            const runtime = remoteRuntime.get(playerId);
+            const player = roomStore.players.find((entry) => entry.id === playerId);
+            const start = runtime?.position ?? player?.position ?? pose.position;
+            const startRotation = runtime?.rotation ?? player?.rotation ?? pose.rotation;
+            beginRemoteTransition(
+              playerId,
+              'sit',
+              start,
+              startRotation,
+              pose.position,
+              pose.rotation,
+              SIT_DOWN_TRANSITION_SECONDS * 1000,
+              true,
+            );
           }
           roomStore.setPlayerAction(playerId, 'sit', message.at, seat);
           return;
@@ -309,7 +325,19 @@ class RoomClient {
           const object = getInteractableById(seat.objectId);
           const pose = object ? getSeatPose(object, seat.seatIndex) : null;
           if (playerId !== roomStore.selfId && pose) {
-            setRemoteSeated(playerId, false, pose.approach, pose.approachRotation);
+            const runtime = remoteRuntime.get(playerId);
+            const start = runtime?.position ?? pose.position;
+            const startRotation = runtime?.rotation ?? pose.rotation;
+            beginRemoteTransition(
+              playerId,
+              'stand',
+              start,
+              startRotation,
+              pose.approach,
+              pose.approachRotation,
+              STAND_UP_TRANSITION_SECONDS * 1000,
+              false,
+            );
           }
           roomStore.setPlayerAction(playerId, 'stand', message.at);
           return;

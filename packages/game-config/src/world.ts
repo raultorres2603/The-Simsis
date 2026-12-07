@@ -10,6 +10,15 @@ export const PLAYER_RADIUS = 0.34;
 export const PLAYER_COLLISION_RADIUS = PLAYER_RADIUS * 2;
 export const FOUNTAIN = { x: 0, z: 0, radius: 3.5 } as const;
 
+/** Seat surface height of the rendered bench asset, in world units. */
+export const BENCH_SEAT_HEIGHT = 0.56;
+/**
+ * Hip-joint height above the seat surface when seated. The runtime lowers the
+ * character by the difference between its standing hip height and this target;
+ * the animation clips keep only rotations, so their Hip translation is absent.
+ */
+export const SEATED_HIP_CLEARANCE = 0.06;
+
 export interface RectCollider {
   readonly minX: number;
   readonly maxX: number;

@@ -6,11 +6,18 @@ import {
   translate,
   type ActionId,
 } from '@the-simsis/game-config';
+import type { Vec2 } from '@the-simsis/game-types';
 import { useGameStore } from '../../state/useGameStore';
 import { useRoomStore } from '../../state/useRoomStore';
 import { roomClient } from '../../net/roomClient';
 import { localPlayerRuntime } from '../systems/localPlayer';
-import { beginSit, cancelPendingSit, setPendingSit, standUpLocal } from './localActions';
+import {
+  beginSit,
+  cancelPendingSit,
+  cancelSittingDown,
+  setPendingSit,
+  standUpLocal,
+} from './localActions';
 
 function toast(key: Parameters<typeof translate>[1]): void {
   useGameStore.getState().showToast(translate(useGameStore.getState().locale, key));
@@ -90,8 +97,39 @@ export function completePendingSit(): void {
   });
 }
 
-/** Stands the local player and tells the room to free the seat. */
-export function requestStandUp(): void {
-  if (!standUpLocal()) return;
+/** Cancels a sit-down, frees the server seat, and leaves movement to the caller. */
+export function cancelSitDown(): boolean {
+  if (!cancelSittingDown()) return false;
+  roomClient.sendAction({ actionId: 'stand' });
+  return true;
+}
+
+/**
+ * Requests standing. While sitting down this cancels the transition and frees
+ * the seat; while standing up it only queues a new click target. A target is
+ * applied after the stand-up transition completes.
+ */
+export function requestStandUp(target?: Vec2, running = false): void {
+  if (localPlayerRuntime.transition === 'sitting-down') {
+    if (!cancelSitDown()) return;
+    if (target) {
+      localPlayerRuntime.clickTarget = { x: target.x, z: target.z };
+      localPlayerRuntime.running = running;
+    }
+    return;
+  }
+
+  if (localPlayerRuntime.transition === 'standing-up') {
+    if (target) {
+      localPlayerRuntime.pendingStandMovement = {
+        target: { x: target.x, z: target.z },
+        running,
+      };
+    }
+    return;
+  }
+
+  const pending = target ? { target: { x: target.x, z: target.z }, running } : undefined;
+  if (!standUpLocal(pending)) return;
   roomClient.sendAction({ actionId: 'stand' });
 }

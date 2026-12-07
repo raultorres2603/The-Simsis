@@ -93,12 +93,25 @@ function ClickToMoveInput() {
       const world = resolveWorldTarget(event);
       if (!world) return;
 
-      // Seated characters cannot walk; any click asks them to stand first.
-      if (localPlayerRuntime.seated) {
-        requestStandUp();
+      // A positional transition owns the body. A ground click is queued (stand)
+      // or cancels the sit and resumes walking; object clicks are ignored until
+      // the character has finished standing.
+      if (localPlayerRuntime.transition) {
+        const object = getInteractableAt(world.x, world.z);
+        if (localPlayerRuntime.transition === 'standing-up') {
+          if (!object) requestStandUp(world);
+        } else {
+          requestStandUp(object ? undefined : world);
+        }
         return;
       }
-      if (Date.now() < localPlayerRuntime.standLockUntil) return;
+
+      // Seated characters cannot walk; any ground click stands first.
+      if (localPlayerRuntime.seated) {
+        const object = getInteractableAt(world.x, world.z);
+        requestStandUp(object ? undefined : world);
+        return;
+      }
 
       const object = getInteractableAt(world.x, world.z);
       if (object) {
@@ -145,11 +158,22 @@ function ClickToMoveInput() {
       const world = resolveWorldTarget(event);
       if (!world) return;
 
-      if (localPlayerRuntime.seated) {
-        requestStandUp();
+      if (localPlayerRuntime.transition) {
+        if (
+          localPlayerRuntime.transition === 'standing-up' &&
+          !getInteractableAt(world.x, world.z)
+        ) {
+          requestStandUp(world, true);
+        }
+        if (localPlayerRuntime.transition === 'sitting-down') {
+          requestStandUp(getInteractableAt(world.x, world.z) ? undefined : world, true);
+        }
         return;
       }
-      if (Date.now() < localPlayerRuntime.standLockUntil) return;
+      if (localPlayerRuntime.seated) {
+        requestStandUp(getInteractableAt(world.x, world.z) ? undefined : world, true);
+        return;
+      }
       if (getInteractableAt(world.x, world.z)) return;
       if (state.controlMode !== 'click') return;
 

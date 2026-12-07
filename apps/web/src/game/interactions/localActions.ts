@@ -1,11 +1,20 @@
-import { ACTIONS, getInteractableById, getSeatPose } from '@the-simsis/game-config';
+import {
+  ACTIONS,
+  SIT_DOWN_TRANSITION_SECONDS,
+  STAND_UP_TRANSITION_SECONDS,
+  getInteractableById,
+  getSeatPose,
+} from '@the-simsis/game-config';
 import { localPlayerRuntime } from '../systems/localPlayer';
+import type { CharacterActionTransition, PendingMovement } from '../transitions';
 
 export interface LocalActionTrigger {
   readonly kind: 'sit' | 'stand' | 'talk' | 'sitting';
   readonly revision: number;
   /** When the trigger was created, used to keep the Wave button blocked. */
   readonly at: number;
+  /** Positional payload for smooth sit/stand transitions. */
+  readonly transition?: CharacterActionTransition;
 }
 
 export interface LocalActionSnapshot {
@@ -102,7 +111,12 @@ export function cancelPendingSit(): void {
   localPlayerRuntime.pendingSit = null;
 }
 
-/** Locks the character to the seat and starts the sit-down animation. */
+/**
+ * Marks the seat held and starts a smooth approach → seat transition. The
+ * character stays at the approach point until the overlay's first frame; the
+ * overlay interpolates position and rotation from there. The server accepts
+ * the seat immediately, so the local seat flag is set here.
+ */
 export function beginSit(objectId: string, seatIndex: number): boolean {
   const object = getInteractableById(objectId);
   const pose = object ? getSeatPose(object, seatIndex) : null;
@@ -111,48 +125,97 @@ export function beginSit(objectId: string, seatIndex: number): boolean {
     return false;
   }
 
-  localPlayerRuntime.position = { x: pose.position.x, z: pose.position.z };
-  localPlayerRuntime.rotation = pose.rotation;
   localPlayerRuntime.seated = { objectId, seatIndex };
+  localPlayerRuntime.transition = 'sitting-down';
   localPlayerRuntime.pendingSit = null;
   localPlayerRuntime.clickTarget = null;
   localPlayerRuntime.activePath = null;
   localPlayerRuntime.running = false;
   localPlayerRuntime.moving = false;
-  localPlayerRuntime.actionTrigger = { kind: 'sit', revision: nextRevision(), at: Date.now() };
+  localPlayerRuntime.visualOffsetY = 0;
+  localPlayerRuntime.pendingStandMovement = null;
+  localPlayerRuntime.actionTrigger = {
+    kind: 'sit',
+    revision: nextRevision(),
+    at: Date.now(),
+    transition: {
+      startPosition: { ...localPlayerRuntime.position },
+      endPosition: { x: pose.position.x, z: pose.position.z },
+      startRotation: localPlayerRuntime.rotation,
+      endRotation: pose.rotation,
+      durationMs: SIT_DOWN_TRANSITION_SECONDS * 1000,
+    },
+  };
   publish();
   return true;
 }
 
 /**
- * Clears the seat and places the character on the catalog's walkable approach
- * point. Returns false when the player was not seated.
+ * Cancels a sit-down before it reaches the seat. The caller is responsible for
+ * sending `stand` to free the server seat and for choosing any new movement
+ * target. The local position stays at the current interpolated point.
  */
-export function standUpLocal(): boolean {
-  const seated = localPlayerRuntime.seated;
-  if (!seated) return false;
+export function cancelSittingDown(): boolean {
+  if (localPlayerRuntime.transition !== 'sitting-down') return false;
 
-  const object = getInteractableById(seated.objectId);
-  const pose = object ? getSeatPose(object, seated.seatIndex) : null;
-  if (pose) {
-    localPlayerRuntime.position = { x: pose.approach.x, z: pose.approach.z };
-    localPlayerRuntime.rotation = pose.approachRotation;
-  }
-
+  localPlayerRuntime.transition = null;
   localPlayerRuntime.seated = null;
+  localPlayerRuntime.visualOffsetY = 0;
   localPlayerRuntime.pendingSit = null;
+  localPlayerRuntime.pendingStandMovement = null;
   localPlayerRuntime.clickTarget = null;
   localPlayerRuntime.activePath = null;
   localPlayerRuntime.running = false;
   localPlayerRuntime.moving = false;
-  localPlayerRuntime.standLockUntil = Date.now() + 600;
-  localPlayerRuntime.actionTrigger = { kind: 'stand', revision: nextRevision(), at: Date.now() };
+  publish();
+  return true;
+}
+
+/**
+ * Starts a smooth seat → approach transition. The server stand action is sent
+ * by the caller at the same time; this function only owns the local visual
+ * interpolation and the movement that should resume afterwards.
+ */
+export function standUpLocal(pendingMovement?: PendingMovement): boolean {
+  const seated = localPlayerRuntime.seated;
+  if (!seated || localPlayerRuntime.transition !== null) return false;
+
+  const object = getInteractableById(seated.objectId);
+  const pose = object ? getSeatPose(object, seated.seatIndex) : null;
+  const startPosition = { ...localPlayerRuntime.position };
+  const startRotation = localPlayerRuntime.rotation;
+
+  localPlayerRuntime.seated = null;
+  localPlayerRuntime.transition = 'standing-up';
+  localPlayerRuntime.pendingSit = null;
+  localPlayerRuntime.pendingStandMovement = pendingMovement ?? null;
+  localPlayerRuntime.clickTarget = null;
+  localPlayerRuntime.activePath = null;
+  localPlayerRuntime.running = false;
+  localPlayerRuntime.moving = false;
+  localPlayerRuntime.actionTrigger = {
+    kind: 'stand',
+    revision: nextRevision(),
+    at: Date.now(),
+    transition: {
+      startPosition,
+      endPosition: pose ? { ...pose.approach } : startPosition,
+      startRotation,
+      endRotation: pose ? pose.approachRotation : startRotation,
+      durationMs: STAND_UP_TRANSITION_SECONDS * 1000,
+      ...(pendingMovement ? { pendingMovement } : {}),
+    },
+  };
   publish();
   return true;
 }
 
 /** Chat-triggered three-second talk overlay for the local character. */
 export function triggerLocalTalk(): void {
+  // A chat during a positional transition must not replace the transition
+  // trigger; the bubble still shows, but the talk overlay waits for the next
+  // chat after the character is seated or standing.
+  if (localPlayerRuntime.transition !== null) return;
   localPlayerRuntime.actionTrigger = { kind: 'talk', revision: nextRevision(), at: Date.now() };
   publish();
 }
@@ -182,7 +245,10 @@ export function resetLocalActionState(): void {
   }
 
   localPlayerRuntime.seated = null;
+  localPlayerRuntime.transition = null;
+  localPlayerRuntime.visualOffsetY = 0;
   localPlayerRuntime.pendingSit = null;
+  localPlayerRuntime.pendingStandMovement = null;
   localPlayerRuntime.clickTarget = null;
   localPlayerRuntime.activePath = null;
   localPlayerRuntime.running = false;

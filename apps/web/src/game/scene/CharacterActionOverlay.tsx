@@ -1,4 +1,5 @@
 import { ACTION_CLIP_ROLES } from '@the-simsis/game-config';
+import type { Vec2 } from '@the-simsis/game-types';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef, type MutableRefObject } from 'react';
 import * as THREE from 'three';
@@ -6,9 +7,16 @@ import { AssetBoundary } from '../loaders/AssetErrorBoundary';
 import type { CharacterModelAssets } from '../loaders/assetManifest';
 import { useAssetGLTF } from '../loaders/useAssetGLTF';
 import {
+  easeInOutCubic,
+  interpolatePosition,
+  interpolateRotation,
+  type ActionTransitionCompletion,
+} from '../transitions';
+import {
   advanceActionMachine,
   createActionMachineState,
   type ActionMachineState,
+  type ActionOverlayState,
 } from './actionStateMachine';
 import type { MotionState } from './Avatar';
 import {
@@ -61,6 +69,17 @@ function ActionClipLoader({ path, role, mixer, boneNames, registryRef }: ActionC
   return null;
 }
 
+export interface CharacterActionFrame {
+  readonly state: ActionOverlayState;
+  /** Eased world position while a positional transition is active. */
+  readonly position: Vec2 | null;
+  readonly rotation: number | null;
+  /** Visual-only vertical offset for the seated pose. */
+  readonly visualOffsetY: number;
+  /** Present on the frame a positional transition reaches its end. */
+  readonly completed: ActionTransitionCompletion | null;
+}
+
 export interface CharacterActionOverlayProps {
   paths: CharacterModelAssets;
   boneNames: ReadonlySet<string>;
@@ -76,6 +95,10 @@ export interface CharacterActionOverlayProps {
   playbackRef: MutableRefObject<ActionOverlayPlayback>;
   /** Stops any in-flight Wave before the action overlay takes the body. */
   onActionStart?: () => void;
+  /** Receives eased positions, the seated visual offset, and completion. */
+  onActionFrame?: (frame: CharacterActionFrame) => void;
+  /** Negative world-Y offset applied while the character is seated. */
+  seatedOffsetY?: number;
   /** Registers the dev-only debug hook for the committed browser probe. */
   debugLocal?: boolean;
 }
@@ -101,11 +124,14 @@ export function CharacterActionOverlay({
   currentClipRef,
   playbackRef,
   onActionStart,
+  onActionFrame,
+  seatedOffsetY = 0,
   debugLocal = false,
 }: CharacterActionOverlayProps) {
   const registryRef = useRef<Partial<Record<CharacterClipRole, THREE.AnimationAction>>>({});
   const currentActionRef = useRef<THREE.AnimationAction | null>(null);
   const machineRef = useRef<ActionMachineState>(createActionMachineState(action?.revision ?? 0));
+  const clockRef = useRef(0);
 
   useEffect(() => {
     if (!import.meta.env.DEV || !debugLocal) return;
@@ -114,6 +140,17 @@ export function CharacterActionOverlay({
         state: machineRef.current.state,
         clip: currentActionRef.current?.getClip().name ?? null,
         playbackActive: playbackRef.current.active,
+        transition: machineRef.current.transition
+          ? {
+              progress: machineRef.current.transition.progress,
+              startPosition: { ...machineRef.current.transition.startPosition },
+              endPosition: { ...machineRef.current.transition.endPosition },
+              startRotation: machineRef.current.transition.startRotation,
+              endRotation: machineRef.current.transition.endRotation,
+              durationMs: machineRef.current.transition.durationMs,
+              pendingMovement: machineRef.current.transition.pendingMovement ?? null,
+            }
+          : null,
       }),
     };
     (
@@ -166,12 +203,14 @@ export function CharacterActionOverlay({
   useFrame((_, delta) => {
     if (!active) return;
     const safeDelta = Math.min(delta, 0.05);
+    clockRef.current += safeDelta * 1000;
 
     const decision = advanceActionMachine(machineRef.current, {
       trigger: action,
       seated,
       moving: motionRef.current.moving,
       delta: safeDelta,
+      now: clockRef.current,
       clipDuration: currentActionRef.current?.getClip().duration ?? 0,
       hasClip: (role) => registryRef.current[role] !== undefined,
     });
@@ -183,6 +222,27 @@ export function CharacterActionOverlay({
     } else if (decision.transition.type === 'exit') {
       fadeToLocomotion();
     }
+
+    const transition = decision.state.transition;
+    const easedProgress = transition ? easeInOutCubic(transition.progress) : 0;
+
+    onActionFrame?.({
+      state: decision.state.state,
+      position: transition
+        ? interpolatePosition(transition.startPosition, transition.endPosition, easedProgress)
+        : null,
+      rotation: transition
+        ? interpolateRotation(transition.startRotation, transition.endRotation, easedProgress)
+        : null,
+      visualOffsetY: visualOffsetFor(
+        decision.state.state,
+        seated,
+        transition !== undefined,
+        easedProgress,
+        seatedOffsetY,
+      ),
+      completed: decision.completed ?? null,
+    });
 
     playbackRef.current.active = decision.state.state !== 'none';
   });
@@ -206,6 +266,19 @@ export function CharacterActionOverlay({
       })}
     </>
   );
+}
+
+function visualOffsetFor(
+  state: ActionOverlayState,
+  seated: boolean,
+  hasTransition: boolean,
+  easedProgress: number,
+  seatedOffsetY: number,
+): number {
+  if (state === 'sitDown' && hasTransition) return seatedOffsetY * easedProgress;
+  if (state === 'standUp' && hasTransition) return seatedOffsetY * (1 - easedProgress);
+  if (state === 'sitting' || (state === 'talking' && seated)) return seatedOffsetY;
+  return 0;
 }
 
 function clipPath(paths: CharacterModelAssets, role: CharacterClipRole): string | null {

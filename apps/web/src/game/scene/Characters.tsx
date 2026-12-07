@@ -10,13 +10,13 @@ import {
 } from '@the-simsis/game-config';
 import type { AvatarAppearance, PlayerState } from '@the-simsis/game-types';
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import * as THREE from 'three';
 import { useGameStore } from '../../state/useGameStore';
 import { useRoomStore, type PlayerActionState } from '../../state/useRoomStore';
-import { getSeatedRemoteCircles, remoteRuntime } from '../../net/runtime';
+import { getSeatedRemoteCircles, remoteRuntime, type RemoteRuntime } from '../../net/runtime';
 import { roomClient } from '../../net/roomClient';
-import { completePendingSit, requestStandUp } from '../interactions/actionExecutor';
+import { cancelSitDown, completePendingSit, requestStandUp } from '../interactions/actionExecutor';
 import { LOCAL_SPEECH_BUBBLE_ID } from '../interactions/chatReactions';
 import {
   cancelPendingSit,
@@ -28,6 +28,7 @@ import { localPlayerRuntime } from '../systems/localPlayer';
 import { applySeatedObstacles } from '../systems/seatedObstacles';
 import { resetKeyboardState, useKeyboard } from '../systems/useKeyboard';
 import { NameTag, SpeechBubble, type MotionState } from './Avatar';
+import type { CharacterActionFrame } from './CharacterActionOverlay';
 import type { CharacterActionTrigger } from './characterAnimation';
 import { CharacterModel, type CharacterLod } from './CharacterModel';
 import { PlayerSpeechBubbles } from './SpeechBubbles';
@@ -389,6 +390,62 @@ export function PlayerAvatar() {
     getLocalActionSnapshot,
   );
 
+  const handleActionFrame = useCallback((frame: CharacterActionFrame) => {
+    if (frame.position) {
+      localPlayerRuntime.position = { x: frame.position.x, z: frame.position.z };
+      if (frame.rotation !== null) localPlayerRuntime.rotation = frame.rotation;
+    }
+    localPlayerRuntime.visualOffsetY = frame.visualOffsetY;
+
+    if (frame.completed) {
+      const { kind, endPosition, endRotation, pendingMovement } = frame.completed;
+      localPlayerRuntime.position = { x: endPosition.x, z: endPosition.z };
+      localPlayerRuntime.rotation = endRotation;
+      localPlayerRuntime.transition = null;
+      if (kind === 'stand') {
+        localPlayerRuntime.seated = null;
+        const pending = localPlayerRuntime.pendingStandMovement ?? pendingMovement ?? null;
+        localPlayerRuntime.pendingStandMovement = null;
+        if (pending) {
+          localPlayerRuntime.clickTarget = { x: pending.target.x, z: pending.target.z };
+          localPlayerRuntime.running = pending.running;
+        }
+        pathFollowerRef.current = null;
+        prevClickTargetRef.current = null;
+      }
+    }
+
+    if (group.current) {
+      group.current.position.set(
+        localPlayerRuntime.position.x,
+        localPlayerRuntime.visualOffsetY,
+        localPlayerRuntime.position.z,
+      );
+      group.current.rotation.y = localPlayerRuntime.rotation;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    const debug = {
+      getPosition: () => ({ x: localPlayerRuntime.position.x, z: localPlayerRuntime.position.z }),
+      getRotation: () => localPlayerRuntime.rotation,
+      getTransition: () => localPlayerRuntime.transition,
+      getVisualOffsetY: () => localPlayerRuntime.visualOffsetY,
+      isSeated: () => localPlayerRuntime.seated !== null,
+      getClickTarget: () =>
+        localPlayerRuntime.clickTarget
+          ? { x: localPlayerRuntime.clickTarget.x, z: localPlayerRuntime.clickTarget.z }
+          : null,
+    };
+    (window as unknown as { __simsisLocalPlayerDebug?: typeof debug }).__simsisLocalPlayerDebug =
+      debug;
+    return () => {
+      delete (window as unknown as { __simsisLocalPlayerDebug?: typeof debug })
+        .__simsisLocalPlayerDebug;
+    };
+  }, []);
+
   // Mode switching: reset runtime state so the newly active mode starts clean.
   useEffect(() => {
     if (controlMode === 'keyboard') {
@@ -418,20 +475,27 @@ export function PlayerAvatar() {
     };
 
     const seatedAtStart = localPlayerRuntime.seated !== null;
+    const transitionAtStart = localPlayerRuntime.transition;
     const now = Date.now();
     const anyKey =
       keys.current.forward || keys.current.backward || keys.current.left || keys.current.right;
 
-    if (seatedAtStart) {
-      // Seated characters never run collision movement; any input stands up.
-      if (anyKey || localPlayerRuntime.clickTarget) requestStandUp();
+    if (transitionAtStart) {
+      // The character overlay owns position/rotation while sitting down or
+      // standing up. Movement input cancels a sit-down; during stand-up it is
+      // queued by the click/key handlers and applied on completion.
+      if (transitionAtStart === 'sitting-down' && anyKey) {
+        cancelSitDown();
+      }
       localPlayerRuntime.clickTarget = null;
       localPlayerRuntime.activePath = null;
       pathFollowerRef.current = null;
       prevClickTargetRef.current = null;
-    } else if (now < localPlayerRuntime.standLockUntil) {
-      // Brief suppression while the stand-up transition plays.
+    } else if (seatedAtStart) {
+      // Seated characters never run collision movement; any input stands up.
+      if (anyKey || localPlayerRuntime.clickTarget) requestStandUp();
       localPlayerRuntime.clickTarget = null;
+      localPlayerRuntime.activePath = null;
       pathFollowerRef.current = null;
       prevClickTargetRef.current = null;
     } else if (localPlayerRuntime.clickTarget) {
@@ -635,7 +699,11 @@ export function PlayerAvatar() {
     motion.current.speed = speed;
 
     if (group.current) {
-      group.current.position.set(localPlayerRuntime.position.x, 0, localPlayerRuntime.position.z);
+      group.current.position.set(
+        localPlayerRuntime.position.x,
+        localPlayerRuntime.visualOffsetY,
+        localPlayerRuntime.position.z,
+      );
       if (moving) {
         const desiredRotation = Math.atan2(directionX, directionZ);
         const difference = Math.atan2(
@@ -660,7 +728,7 @@ export function PlayerAvatar() {
     networkClock.current += safeDelta;
     if (networkClock.current > 0.1) {
       networkClock.current = 0;
-      if (moving || wasMoving.current) {
+      if (!localPlayerRuntime.transition && (moving || wasMoving.current)) {
         const runningFlag = moving && localPlayerRuntime.running ? true : undefined;
         if (runningFlag !== lastRunningSent.current) {
           lastRunningSent.current = runningFlag;
@@ -685,6 +753,7 @@ export function PlayerAvatar() {
         emote={emote}
         action={localAction.trigger}
         seated={localAction.seated !== null}
+        onActionFrame={handleActionFrame}
         debugLocal
       />
       <NameTag
@@ -703,14 +772,28 @@ interface RemoteAvatarProps {
   selected: boolean;
 }
 
-function remoteActionTrigger(action: PlayerActionState | undefined): CharacterActionTrigger | null {
+function remoteActionTrigger(
+  action: PlayerActionState | undefined,
+  runtime: RemoteRuntime | undefined,
+): CharacterActionTrigger | null {
   if (!action) return null;
   if (action.actionId === 'talk') return { kind: 'talk', revision: action.revision };
-  if (action.actionId === 'stand') return { kind: 'stand', revision: action.revision };
+  if (action.actionId === 'stand') {
+    return {
+      kind: 'stand',
+      revision: action.revision,
+      ...(runtime?.transition === 'standing-up' && runtime.actionTransition
+        ? { transition: runtime.actionTransition }
+        : {}),
+    };
+  }
   if (action.actionId !== 'sit') return null;
 
   const seatedNow = action.seated !== null;
   if (!seatedNow) return { kind: 'sit', revision: action.revision };
+  if (runtime?.transition === 'sitting-down' && runtime.actionTransition) {
+    return { kind: 'sit', revision: action.revision, transition: runtime.actionTransition };
+  }
   // A state replayed from the welcome roster or an old hidden action resumes
   // the loop instead of replaying the long sit-down transition.
   return {
@@ -727,7 +810,7 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
   const emote = latestEmotes[player.id] ?? null;
   const latestAction = useRoomStore((state) => state.latestActions[player.id]);
   const seated = latestAction?.seated != null;
-  const action = remoteActionTrigger(latestAction);
+  const action = remoteActionTrigger(latestAction, remoteRuntime.get(player.id));
   const distanceLod = useCharacterLod(
     () =>
       group.current
@@ -737,18 +820,56 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
   );
   const lod: CharacterLod = selected ? distanceLod : 'hidden';
 
+  const handleActionFrame = useCallback(
+    (frame: CharacterActionFrame) => {
+      const runtime = remoteRuntime.get(player.id);
+      if (!runtime) return;
+
+      if (frame.position) {
+        runtime.position = { x: frame.position.x, z: frame.position.z };
+        if (frame.rotation !== null) runtime.rotation = frame.rotation;
+      }
+      runtime.visualOffsetY = frame.visualOffsetY;
+
+      if (frame.completed) {
+        const { kind, endPosition, endRotation } = frame.completed;
+        runtime.position = { x: endPosition.x, z: endPosition.z };
+        runtime.rotation = endRotation;
+        runtime.transition = null;
+        runtime.actionTransition = null;
+        if (kind === 'sit') {
+          runtime.seated = true;
+          runtime.seatedPosition = { x: endPosition.x, z: endPosition.z };
+        } else {
+          runtime.seated = false;
+          runtime.seatedPosition = null;
+        }
+      }
+
+      if (group.current) {
+        group.current.position.set(runtime.position.x, runtime.visualOffsetY, runtime.position.z);
+        group.current.rotation.y = runtime.rotation;
+      }
+    },
+    [player.id],
+  );
+
   useFrame((_, delta) => {
     const runtime = remoteRuntime.get(player.id);
     if (!runtime || !group.current) return;
 
     const safeDelta = Math.min(delta, 0.05);
     target.current.set(runtime.position.x, 0, runtime.position.z);
-    if (runtime.seated) {
-      // Seats are server-authoritative; snap instead of sliding into the bench.
-      group.current.position.set(runtime.position.x, 0, runtime.position.z);
+    if (runtime.transition) {
+      // The character overlay owns the interpolated position.
+      group.current.position.set(runtime.position.x, runtime.visualOffsetY, runtime.position.z);
+      group.current.rotation.y = runtime.rotation;
+    } else if (runtime.seated) {
+      group.current.position.set(runtime.position.x, runtime.visualOffsetY, runtime.position.z);
       group.current.rotation.y = runtime.rotation;
     } else {
       group.current.position.lerp(target.current, 1 - Math.exp(-safeDelta * 12));
+      group.current.position.y = runtime.visualOffsetY;
       const difference = Math.atan2(
         Math.sin(runtime.rotation - group.current.rotation.y),
         Math.cos(runtime.rotation - group.current.rotation.y),
@@ -756,7 +877,7 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
       group.current.rotation.y += difference * Math.min(1, safeDelta * 12);
     }
 
-    motion.current.moving = runtime.moving && !runtime.seated;
+    motion.current.moving = runtime.moving && !runtime.seated && !runtime.transition;
     motion.current.speed = motion.current.moving ? PLAYER_SPEED : 0;
   });
 
@@ -769,6 +890,7 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
         emote={emote}
         action={action}
         seated={seated}
+        onActionFrame={handleActionFrame}
       />
       {lod !== 'hidden' && <NameTag name={player.name} action={seated ? 'sit' : undefined} />}
       {lod !== 'hidden' && <PlayerSpeechBubbles playerId={player.id} />}

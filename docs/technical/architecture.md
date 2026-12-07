@@ -4,8 +4,8 @@
 > **Owner:** engineering
 > **Last reviewed:** 2026-12-07
 > **Source of truth:** `docs/LIFE_SIMULATOR_AI_ARCHITECTURE.md`, `compose.yaml`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`
-> **Related code:** `apps/web/src/App.tsx`, `apps/web/src/game/GameCanvas.tsx`, `apps/web/src/game/interactions/actionExecutor.ts`, `apps/game-server/src/rooms/PlazaRoom.ts`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-010-smooth-object-animations.md`
+> **Related code:** `apps/web/src/App.tsx`, `apps/web/src/game/GameCanvas.tsx`, `apps/web/src/game/interactions/actionExecutor.ts`, `apps/web/src/game/scene/actionStateMachine.ts`, `apps/web/src/game/transitions.ts`, `apps/game-server/src/rooms/PlazaRoom.ts`
 
 ## Purpose
 
@@ -112,19 +112,51 @@ treats the name and appearance as untrusted input.
 1. The canvas click is converted to a ground point. The shared interactable catalog is checked first;
    a hit opens the action menu and stops movement instead of setting a walk target.
 2. Choosing Sit selects the nearest free seat, sets a temporary click target to the catalog's
-   walkable approach point, and lets the existing A\* follower run. The character walks to the
-   approach point, then snaps to the seat centre when SitDown starts.
-3. On arrival, the client locks the character to the seat pose, starts the SitDown overlay, and sends
-   `{ type: 'action', actionId: 'sit', objectId, seatIndex }`.
+   walkable approach point, and lets the existing A\* follower run.
+3. On arrival, the client starts a `sitDown` transition, sends
+   `{ type: 'action', actionId: 'sit', objectId, seatIndex }`, and eases position and rotation from
+   the approach to the seat over `2.9 s`. The local seat flag is set at the start because the server
+   holds the seat from the accepted action.
 4. The room validates the action id, object, seat index, occupancy (derived from socket attachments),
    and distance to the seat or approach (2.5 units). It stores the seat on the attachment, updates the
    authoritative player position to the seat, and broadcasts `player-action` to every joined socket.
-5. `stand` clears the seat, moves the player to the catalog approach point, and broadcasts the stand
-   action. Moving while seated is ignored; a disconnected seated player frees the seat because the
-   occupancy list is rebuilt from live attachments.
+   The local visual interpolation does not change the authoritative position.
+5. `stand` clears the seat, moves the authoritative player to the catalog approach point, and
+   broadcasts the stand action. The client eases from its current seat position to the same approach
+   over `2.4 s`. Moving while seated is ignored; a disconnected seated player frees the seat because
+   the occupancy list is rebuilt from live attachments.
 6. On every accepted move, the room checks the step segment against every other seated player's
    `0.68`-unit circle. An entering step keeps the previous position and is not broadcast. The client
    applies the same check so prediction does not slide through a seated character.
+
+#### Smooth object transitions
+
+`actionStateMachine.ts` adds `sitDown` and `standUp` positional states to the existing
+`none`/`sitting`/`talking` reducer. The trigger carries a `CharacterActionTransition` with
+`startPosition`, `endPosition`, the start/end rotations, and `durationMs`; the reducer stores the
+transition with a `startedAt` animation-clock timestamp and 0..1 `progress`, and never reads a wall
+clock itself. `CharacterActionOverlay` advances an animation clock with the same clamped delta that
+drives the mixer, samples progress, and calls `onActionFrame` with the eased world position, rotation,
+seated visual offset, and a one-shot completion. Using the animation clock keeps the positional
+interpolation in step with the clip at low frame rates.
+
+Sit-down uses ease-in-out cubic over `2.9 s` because the source Hip translation reaches its seated
+height at that point; the remaining `1.5 s` of the 4.43 s clip is settle. Stand-up uses `2.4 s`
+because the source Hip translation reaches standing height there; the rest of the 4.83 s clip is
+idle tail. The durations live in `@the-simsis/game-config`.
+
+The clips are rotation-only, so their source Hip translation cannot lower the model. `CharacterModel`
+finds the `Hips` bone, compares its standing world Y with `BENCH_SEAT_HEIGHT` plus
+`SEATED_HIP_CLEARANCE`, and applies the resulting negative Y offset through the transition. The same
+offset is applied while the character sits and removed during stand-up.
+
+Interruptions are owned by the local runtime: movement during `sitDown` cancels the transition at its
+current interpolated position and sends `stand`; a click during `standUp` updates
+`pendingStandMovement` and is applied only on completion; clicking another object while seated stands
+up and ignores that object action. Remote avatars derive the same start/end poses from their current
+runtime position and the shared catalog and run the same overlay interpolation from the
+`player-action` broadcast. The server remains authoritative for the seat, the approach position, and
+movement rejection.
 
 ### Persistence gap
 
@@ -145,8 +177,8 @@ The client renderer is split into a scene shell, a settings layer, and a charact
 | `scene/Lighting.tsx`               | 1K HDRI, ambient/hemisphere fill, warm sun, cool fill, and tiered shadow map.                                                                  |
 | `scene/Ground.tsx`                 | 1K grass PBR set with a palette tint, procedural pavement maps, paths, and fallback.                                                           |
 | `scene/Characters.tsx`             | Local, NPC, and remote character integration; distance LOD; nearest-first tier cap; network cadence; A* follower; seated collision prediction. |
-| `scene/CharacterModel.tsx`         | GLB loading, fit, mixer, tinting, LOD rendering, Wave emote one-shot, and procedural fallback.                                                 |
-| `scene/CharacterActionOverlay.tsx` | Per-clip sit/stand/talk loading, one-shot/loop setup, overlay transitions, and talk timer.                                                     |
+| `scene/CharacterModel.tsx`         | GLB loading, fit, mixer, tinting, LOD rendering, Wave emote one-shot, seated hip offset, and procedural fallback.                              |
+| `scene/CharacterActionOverlay.tsx` | Per-clip sit/stand/talk loading, one-shot/loop setup, position/rotation interpolation, overlay transitions, and talk timer.                    |
 | `scene/SpeechBubbles.tsx`          | Per-player chat bubble rendering, fade timing, and stack cap.                                                                                  |
 | `scene/characterAnimation.ts`      | Pure clip selection, action mapping, rotation-only retargeting, clip role lookup, and preset cache.                                            |
 | `scene/characterTint.ts`           | Deterministic mesh classification, material cloning, palette tinting, and shadow/culling setup.                                                |
@@ -178,11 +210,12 @@ i18n label, icon, clip roles, duration, and networking flag. `ACTION_IDS` lives 
 The browser flow is click → catalog hit test → DOM radial menu → `actionExecutor` → approach walk →
 local seat lock and `action` message. The Durable Object flow is schema → action/object/seat checks →
 per-socket action interval (`stand` exempt) → attachment-derived occupancy → distance check →
-attachment `seat` update → `player-action` broadcast. Local action state (seat, pending walk, trigger revision, Wave-blocked
-window) is a low-frequency external snapshot read with `useSyncExternalStore`; the per-frame position
-stays in `localPlayerRuntime` and out of React. A pure reducer in `actionStateMachine.ts` owns the
-sit/stand/talk transitions, and the Wave overlay consumes but does not start a revision while that
-overlay owns the body and stops an already-playing Wave when the overlay starts.
+attachment `seat` update → `player-action` broadcast. Local action state (seat, pending walk, trigger
+revision, transition, Wave-blocked window) is a low-frequency external snapshot read with
+`useSyncExternalStore`; the per-frame position and seated visual offset stay in `localPlayerRuntime`
+and out of React. A pure reducer in `actionStateMachine.ts` owns the sit/stand/talk and positional
+transition states, and the Wave overlay consumes but does not start a revision while that overlay
+owns the body and stops an already-playing Wave when the overlay starts.
 
 ### Collision system for interactable objects
 

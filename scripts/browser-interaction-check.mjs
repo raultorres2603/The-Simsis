@@ -8,12 +8,17 @@
  * - clicks Sit, then stands immediately and checks the server broadcast, the
  *   cleared badge, and the active `StandUp` clip (the sit throttle must not
  *   apply to `stand`);
- * - sits again, checks the active `SitDown` then `Sitting` clips, and confirms
- *   the Wave button is disabled while seated and sends no emote;
+ * - sits again, checks the active `SitDown` then `Sitting` clips, and samples
+ *   the local position to assert a smooth eased approach → seat path with no
+ *   jump and a final seat-centre match;
+ * - confirms the Wave button is disabled while seated and sends no emote;
  * - sends a chat message and checks the speech bubble;
  * - checks the second tab sees the first player's seated badge;
- * - stands the desktop player and repeats the sit flow on the mobile viewport;
- * - captures screenshots when --out is provided and reports console errors.
+ * - stands the desktop player, samples the seat → approach path, asserts the
+ *   click target is not applied until the transition completes, and repeats the
+ *   sit flow on the mobile viewport;
+ * - captures mid-transition and seated screenshots when --out is passed and
+ *   reports console errors.
  *
  * The active-clip checks use the dev-only `__simsisActionDebug` and
  * `__simsisWaveDebug` hooks that CharacterModel registers for the local
@@ -318,10 +323,14 @@ async function openMenuAndSit(page, options = {}) {
 
   if (options.beforeSit) await options.beforeSit();
 
+  const sitFramesBefore = page.sentFrames.length;
   await click(page.cdp, menu.x, menu.y);
   const sitFrame = await waitFor(
-    async () => page.sentFrames.find((payload) => payload.includes('"actionId":"sit"')) ?? null,
-    15000,
+    async () =>
+      page.sentFrames
+        .slice(sitFramesBefore)
+        .find((payload) => payload.includes('"actionId":"sit"')) ?? null,
+    20000,
     'the sit action frame',
   );
   if (!sitFrame.includes('"objectId":"bench-')) {
@@ -391,10 +400,78 @@ async function waitForActionClip(page, clip, timeoutMs, label) {
 
 async function waitForDebugHooks(page) {
   await waitFor(
-    async () => evaluate(page.cdp, `!!window.__simsisWaveDebug && !!window.__simsisActionDebug`),
+    async () =>
+      evaluate(
+        page.cdp,
+        `!!window.__simsisWaveDebug && !!window.__simsisActionDebug && !!window.__simsisLocalPlayerDebug`,
+      ),
     20000,
     'the local character debug hooks',
   );
+}
+
+async function readLocalSample(page) {
+  return evaluate(
+    page.cdp,
+    `(() => {
+      const local = window.__simsisLocalPlayerDebug;
+      const action = window.__simsisActionDebug;
+      return {
+        position: local?.getPosition() ?? null,
+        rotation: local?.getRotation() ?? null,
+        transition: local?.getTransition() ?? null,
+        visualOffsetY: local?.getVisualOffsetY() ?? null,
+        seated: local?.isSeated() ?? null,
+        clickTarget: local?.getClickTarget() ?? null,
+        action: action?.getState() ?? null,
+      };
+    })()`,
+  );
+}
+
+function distance(a, b) {
+  return Math.hypot(a.x - b.x, a.z - b.z);
+}
+
+function distanceToSegment(point, start, end) {
+  const dx = end.x - start.x;
+  const dz = end.z - start.z;
+  const lengthSq = dx * dx + dz * dz;
+  if (lengthSq < 1e-9) return distance(point, start);
+  const projection = Math.min(
+    1,
+    Math.max(0, ((point.x - start.x) * dx + (point.z - start.z) * dz) / lengthSq),
+  );
+  return distance(point, {
+    x: start.x + dx * projection,
+    z: start.z + dz * projection,
+  });
+}
+
+function maxStep(samples) {
+  let max = 0;
+  for (let index = 1; index < samples.length; index += 1) {
+    const previous = samples[index - 1]?.position;
+    const current = samples[index]?.position;
+    if (!previous || !current) continue;
+    max = Math.max(max, distance(previous, current));
+  }
+  return max;
+}
+
+async function sampleUntil(page, predicate, timeoutMs, label, onSample) {
+  const samples = [];
+  const started = Date.now();
+  while (Date.now() - started < timeoutMs) {
+    const sample = await readLocalSample(page);
+    if (sample?.position) {
+      samples.push(sample);
+      await onSample?.(sample, samples);
+    }
+    if (predicate(sample)) return samples;
+    await sleep(80);
+  }
+  throw new Error(`Timed out waiting for ${label}`);
 }
 
 async function startWave(page) {
@@ -528,7 +605,14 @@ async function main() {
       10000,
       'the stand broadcast',
     );
-    const standClip = await waitForActionClip(desktop, 'StandUp', 15000, 'the StandUp clip');
+    await waitFor(
+      async () => {
+        const sample = await readLocalSample(desktop);
+        return sample?.transition === null && sample?.action?.state === 'none';
+      },
+      10000,
+      'the sit-down cancellation',
+    );
     await waitFor(
       async () => evaluate(desktop.cdp, `!document.querySelector('.avatar-tag .action-indicator')`),
       5000,
@@ -541,7 +625,7 @@ async function main() {
       throw new Error(`The immediate stand was rate limited: ${standRateLimited}`);
     }
     console.log(
-      `immediate stand after sit OK (${immediateStandDelayMs} ms after the local badge); clip=${standClip.clip}`,
+      `immediate stand after sit OK (${immediateStandDelayMs} ms after the local badge); sit-down cancelled`,
     );
 
     // Re-seat for the visual/evidence flow. The accepted stand updated the
@@ -569,7 +653,51 @@ async function main() {
       throw new Error('The Wave kept playing after the sit overlay started');
     }
     console.log('wave stopped by sit OK');
-    const sittingState = await waitForActionState(desktop, 'sitting', 60000, 'the Sitting state');
+
+    let sitEndPosition = null;
+    let midSitCaptured = false;
+    let lastSitProgress = 0;
+    const sitSamples = await sampleUntil(
+      desktop,
+      (sample) => sample?.action?.state === 'sitting',
+      60000,
+      'the smooth sit transition',
+      async (sample) => {
+        const transition = sample.action?.transition;
+        if (!transition) return;
+        sitEndPosition ??= transition.endPosition;
+        if (transition.progress < lastSitProgress - 0.01) {
+          throw new Error('Sit transition progress went backwards');
+        }
+        lastSitProgress = transition.progress;
+        if (!midSitCaptured && transition.progress >= 0.45 && transition.progress < 0.9) {
+          midSitCaptured = true;
+          const shot = await desktop.cdp.send('Page.captureScreenshot', { format: 'png' });
+          if (args.out) {
+            writeFileSync(
+              join(args.out, 'sit-transition-desktop.png'),
+              Buffer.from(shot.data, 'base64'),
+            );
+          }
+        }
+      },
+    );
+    const sitMaxStep = maxStep(sitSamples);
+    if (sitMaxStep > 0.5) {
+      throw new Error(`Sit transition jumped ${sitMaxStep.toFixed(3)} units in one sample`);
+    }
+    if (!sitEndPosition) throw new Error('The sit transition had no end position');
+    const finalSit = sitSamples.at(-1);
+    if (!finalSit?.position || distance(finalSit.position, sitEndPosition) > 0.05) {
+      throw new Error(
+        `Final sit position ${JSON.stringify(finalSit?.position)} does not match seat ${JSON.stringify(sitEndPosition)}`,
+      );
+    }
+    console.log(
+      `smooth sit OK; maxStep=${sitMaxStep.toFixed(3)}; seat=${JSON.stringify(sitEndPosition)}`,
+    );
+
+    const sittingState = await waitForActionState(desktop, 'sitting', 10000, 'the Sitting state');
     if (sittingState.clip !== 'Sitting') {
       throw new Error(`Unexpected seated clip: ${sittingState.clip}`);
     }
@@ -665,12 +793,73 @@ async function main() {
       15000,
       'the desktop StandUp clip',
     );
+
+    let standStartPosition = null;
+    let standEndPosition = null;
+    let midStandCaptured = false;
+    const standSamples = await sampleUntil(
+      desktop,
+      (sample) => sample?.action?.state === 'none' && sample?.transition === null,
+      60000,
+      'the smooth stand transition',
+      async (sample) => {
+        const transition = sample.action?.transition;
+        if (!transition) return;
+        standStartPosition ??= transition.startPosition;
+        standEndPosition ??= transition.endPosition;
+        if (!midStandCaptured && transition.progress >= 0.45 && transition.progress < 0.9) {
+          midStandCaptured = true;
+          const shot = await desktop.cdp.send('Page.captureScreenshot', { format: 'png' });
+          if (args.out) {
+            writeFileSync(
+              join(args.out, 'stand-transition-desktop.png'),
+              Buffer.from(shot.data, 'base64'),
+            );
+          }
+        }
+      },
+    );
+    const standMaxStep = maxStep(standSamples);
+    if (standMaxStep > 0.5) {
+      throw new Error(`Stand transition jumped ${standMaxStep.toFixed(3)} units in one sample`);
+    }
+    if (!standStartPosition || !standEndPosition) {
+      throw new Error('The stand transition had no start/end position');
+    }
+    for (const sample of standSamples) {
+      if (sample.action?.state !== 'standUp') continue;
+      if (distanceToSegment(sample.position, standStartPosition, standEndPosition) > 0.15) {
+        throw new Error(
+          `Stand-up left the seat-to-approach line at ${JSON.stringify(sample.position)}`,
+        );
+      }
+      if (sample.clickTarget !== null) {
+        throw new Error('A click target was applied before stand-up completed');
+      }
+    }
+    const finalStand = standSamples.at(-1);
+    if (!finalStand?.position || distance(finalStand.position, standEndPosition) > 0.05) {
+      throw new Error(
+        `Final stand position ${JSON.stringify(finalStand?.position)} does not match approach ${JSON.stringify(standEndPosition)}`,
+      );
+    }
+    console.log(`smooth stand OK; maxStep=${standMaxStep.toFixed(3)}; clip=${finalStandClip.clip}`);
+    await waitFor(
+      async () => {
+        const sample = await readLocalSample(desktop);
+        return sample?.position && distance(sample.position, standEndPosition) > 0.15
+          ? sample
+          : null;
+      },
+      20000,
+      'the queued movement after stand-up',
+    );
     await waitFor(
       async () => evaluate(desktop.cdp, `!document.querySelector('.avatar-tag .action-indicator')`),
       5000,
       'the desktop seated badge to clear',
     );
-    console.log(`desktop stand frame OK; clip=${finalStandClip.clip}`);
+    console.log('desktop stand frame OK; post-stand walking OK');
 
     // The mobile tab is a second client; after the first player stands the
     // bench seat is free and the mobile flow can sit.
@@ -679,16 +868,40 @@ async function main() {
     const mobileFlow = await openMenuAndSit(mobile);
     console.log(`mobile menu label: ${mobileFlow.menuLabel}`);
     console.log(`mobile sit frame: ${mobileFlow.sitFrame}`);
+    let mobileSeatPosition = null;
+    const mobileSamples = await sampleUntil(
+      mobile,
+      (sample) => sample?.action?.state === 'sitting',
+      60000,
+      'the mobile smooth sit transition',
+      (sample) => {
+        if (sample.action?.transition) {
+          mobileSeatPosition ??= sample.action.transition.endPosition;
+        }
+      },
+    );
+    const mobileMaxStep = maxStep(mobileSamples);
+    if (mobileMaxStep > 0.5) {
+      throw new Error(`Mobile sit jumped ${mobileMaxStep.toFixed(3)} units in one sample`);
+    }
+    const finalMobile = mobileSamples.at(-1);
+    if (
+      !mobileSeatPosition ||
+      !finalMobile?.position ||
+      distance(finalMobile.position, mobileSeatPosition) > 0.05
+    ) {
+      throw new Error('Mobile final sit position does not match the seat');
+    }
     const mobileSitting = await waitForActionState(
       mobile,
       'sitting',
-      60000,
+      10000,
       'the mobile Sitting state',
     );
     if (mobileSitting.clip !== 'Sitting') {
       throw new Error(`Unexpected mobile seated clip: ${mobileSitting.clip}`);
     }
-    console.log(`mobile seated clip: ${mobileSitting.clip}`);
+    console.log(`mobile seated clip: ${mobileSitting.clip}; maxStep=${mobileMaxStep.toFixed(3)}`);
     await sleep(2000);
     const mobileSeatedShot = await mobile.cdp.send('Page.captureScreenshot', { format: 'png' });
     if (args.out) {
