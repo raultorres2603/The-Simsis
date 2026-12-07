@@ -64,6 +64,20 @@ Handoff sequence: Orchestrator → Specifier → Orchestrator → Implementer �
 `CHANGES_REQUESTED` findings return to the Implementer through the Orchestrator; work is complete only
 after review approval, passing checks, and updated documentation.
 
+## Branch and pull-request policy
+
+Each feature or bug-fix batch gets its own branch cut from `main` — never develop on `main`, never mix
+unrelated work into a feature branch. Use `feature/<slug>`, `fix/<slug>`, or `docs/<slug>`, one branch
+and one pull request per TASK (or one tightly-coupled TASK group).
+
+When the final review returns **APPROVED**, the Orchestrator pushes the branch and opens a pull
+request against `main` with the GitHub MCP `create_pull_request` tool, following
+`.github/PULL_REQUEST_TEMPLATE.md`. The title is specific enough to identify the feature alone; the
+description summarizes **Added / Changed / Removed**, the verification actually run with results, the
+documentation updated, known limitations, and the review outcome. The user performs the final review
+and merge; agents do not merge. Pushing to `main`, deploying, and anything cost-bearing still require
+explicit user approval.
+
 ## Documentation
 
 - `docs/README.md` is the documentation portal and the canonical source-of-truth precedence table.
@@ -217,6 +231,8 @@ A task is done only when:
 - The spec's Documentation impact is satisfied, the listed docs are updated in the same change, and
   `npx pnpm docs:check` passed.
 - Documentation and task records are updated in English.
+- The feature branch is pushed and a pull request against `main` is open for the user's final review,
+  with a descriptive title and an Added / Changed / Removed summary backed by the evidence.
 - The implementation report lists commands actually run, exact results, known limitations, and any
   deviations.
 

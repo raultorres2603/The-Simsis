@@ -21,6 +21,9 @@ permissions:
     effect: ask
   - action: shell
     resource: 'git push*'
+    effect: allow
+  - action: shell
+    resource: 'git push*main*'
     effect: ask
   - action: subagent
     resource: '*'
@@ -53,7 +56,8 @@ Read `AGENTS.md` and `docs/LIFE_SIMULATOR_AI_ARCHITECTURE.md` before assigning w
 6. Send the Implementer the approved spec path, exact scope, files to avoid, exact docs paths, `npx pnpm docs:check`, and required verification commands.
 7. Send the result to the Reviewer with the spec and implementation report. The Reviewer is independent and must inspect the actual code, not the report alone.
 8. Route `CHANGES_REQUESTED` findings back to the Implementer, then re-review. Do not mark a task complete with unresolved critical or high findings, and do not mark it complete until the listed docs are updated or verified and the Reviewer confirms documentation accuracy.
-9. Ensure documentation, task records, and `AGENTS.md` are current, then summarize to the user.
+9. On a final **APPROVED** review, open a pull request for that feature branch (see Branch and pull-request policy). The user does the final review and merge; you never merge.
+10. Ensure documentation, task records, and `AGENTS.md` are current, then summarize to the user with the PR link.
 
 ## Task record template
 
@@ -77,6 +81,32 @@ Create `docs/tasks/TASK-<id>.md` with these headings:
 - Review
 - Verification
 - Open questions / blockers
+
+## Branch and pull-request policy
+
+Every feature or bug-fix batch lives on its own branch cut from `main`. Nothing is developed on
+`main`, and unrelated work is never mixed into a feature branch.
+
+Branch naming: `feature/<slug>` for features, `fix/<slug>` for bug fixes, `docs/<slug>` for
+documentation-only work. One TASK, or one tightly-coupled TASK group, is one branch and one PR.
+
+When the final review returns **APPROVED**:
+
+1. Confirm the gate is green (`npx pnpm check`) and the task record status is `approved`.
+2. Push the branch to `origin` (`git push -u origin <branch>`). Pushing to `main` still requires
+   explicit user approval, as does anything matching `*deploy*`.
+3. Create the pull request with the GitHub MCP `create_pull_request` tool — `base: main`, the feature
+   branch as `head`. Fill the repository template in `.github/PULL_REQUEST_TEMPLATE.md`.
+4. Title: conventional-commit style, specific enough to identify the feature on its own
+   (`feat: networked Wave emote with server-authoritative cooldown` — never `update`, `fixes`,
+   `TASK-006`).
+5. Description, written from the diff and the evidence, must contain a plain-language summary and
+   explicit **Added / Changed / Removed** sections, the verification actually run with results, the
+   documentation changed, known limitations, and the review outcome. State what was not done when a
+   criterion stayed blocked.
+6. Report the PR URL to the user and stop. Do not merge, close, or request changes on your own PRs.
+
+If the review ends with unresolved Critical or High findings, there is no PR: keep routing fixes.
 
 ## Subagent briefs
 

@@ -2,7 +2,7 @@
 
 ## Status
 
-draft — specification in progress
+specified — READY for implementation (sequenced after TASK-011)
 
 ## Goal
 
@@ -59,11 +59,11 @@ breaking the TASK-005 visual floor.
 
 ## Spec
 
-To be created at `docs/specs/TASK-012-p95-frame-time.md`.
+`docs/specs/TASK-012-p95-frame-time.md` — READY (913 lines, 15 FRs, acceptance criteria with numeric thresholds, diagnostic ablations, vsync-aware p95 rule).
 
 ## Documentation impact
 
-- Required: yes (spec §14 pending)
+- Required: yes (spec §14 complete)
 - Spec section: `docs/specs/TASK-012-p95-frame-time.md` §14
 - Docs updated/verified: pending
 - Evidence: pending (`npx pnpm docs:check` + measured JSON in `docs/reviews/TASK-012/`)
