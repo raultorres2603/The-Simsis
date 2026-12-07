@@ -4,6 +4,15 @@
 
 implementing
 
+## Release plan
+
+User decision 2026-12-07: the existing `animations-characters` branch predates the branch-per-feature
+policy (20 commits ahead of `main`, with TASK-005–008 bundled in `d2efcc7`). It ships as **one pull
+request** to `main` once TASK-011's independent review returns APPROVED, covering TASK-003 through
+TASK-012 as a batch, using `.github/PULL_REQUEST_TEMPLATE.md` (Summary / Added / Changed / Removed /
+Verification / Documentation / Review outcome). From TASK-012 onward every feature gets its own branch
+cut from `main` after that merge.
+
 ## Goal
 
 Fix two user-reported defects in the interaction system and make object actions extensible by
