@@ -2,7 +2,7 @@
 
 ## Status
 
-approved — independent review 2026-12-07 at `max` effort. All 22 spec acceptance criteria PASS; no
+approved — shipped in batch pull request [#1](https://github.com/raultorres2603/The-Simsis/pull/1) (`animations-characters` → `main`), awaiting user review and merge. Independent review 2026-12-07 at `max` effort. All 22 spec acceptance criteria PASS; no
 Critical, High, or Medium findings.
 
 ## Release plan

@@ -97,6 +97,10 @@ TASK-011 user decisions (2026-12-07):
 2. **Walking collider depth** — the measured shin plane (0.09) is **approved** as-is; a slightly wider
    Box3-based torso plane was rejected because it re-opens the gap between the character and furniture.
 
+The batch branch `animations-characters` (TASK-003–TASK-011) is open as pull request
+[#1](https://github.com/raultorres2603/The-Simsis/pull/1) against `main` for final human review and
+merge. TASK-012 and TASK-013 start on their own branches cut from `main` after that merge.
+
 Next steps:
 
 1. **Manual browser verification.** Two-tab Wave emote broadcast, click-to-move pathfinding, bench
