@@ -5,9 +5,24 @@ export const WORLD_BOUNDS = {
   maxZ: 13.5,
 } as const;
 
-export const PLAYER_RADIUS = 0.34;
+export const PLAYER_RADIUS = 0.08;
 /** Separation used when a walking player meets a seated player. */
-export const PLAYER_COLLISION_RADIUS = PLAYER_RADIUS * 2;
+export const PLAYER_COLLISION_RADIUS = 0.28;
+
+/**
+ * Measured standing body envelope (2026-12-07, both presets, fitted to 1.75 m):
+ * shoulder/hip width and the shin/torso depth at the contact plane. The Box3
+ * T-pose arm span (0.83–0.91 half-width) is not a walking envelope; the torso
+ * and hips measure ~0.22 half-width. The ankle + lower-leg surface measures
+ * ~0.09 in front of the character origin; the walking circle uses a 0.08
+ * radius so the shin contact sits just outside the nav-grid margin.
+ */
+export const CHARACTER_STANDING_HALF_WIDTH = 0.22;
+export const CHARACTER_STANDING_HALF_DEPTH = 0.09;
+export const CHARACTER_SHIN_DEPTH = CHARACTER_STANDING_HALF_DEPTH;
+/** Seated leg forward reach from the seat centre (hip → foot XZ), measured at runtime. */
+export const CHARACTER_SEATED_LEG_REACH = 0.56;
+export const CHARACTER_SEATED_LEG_RADIUS = 0.18;
 export const FOUNTAIN = { x: 0, z: 0, radius: 3.5 } as const;
 
 /** Seat surface height of the rendered bench asset, in world units. */
@@ -125,12 +140,44 @@ export function isWalkable(position: { x: number; z: number }, radius = PLAYER_R
     return false;
   }
 
-  return !COLLIDERS.some(
-    (box) =>
-      position.x > box.minX - radius &&
-      position.x < box.maxX + radius &&
-      position.z > box.minZ - radius &&
-      position.z < box.maxZ + radius,
+  // Rotated benches use their oriented footprint; the AABB is too coarse for
+  // the contact plane on the front face. Every other prop keeps its AABB.
+  if (
+    COLLIDERS.some(
+      (box) =>
+        !box.label.startsWith('bench-') &&
+        position.x > box.minX - radius &&
+        position.x < box.maxX + radius &&
+        position.z > box.minZ - radius &&
+        position.z < box.maxZ + radius,
+    )
+  ) {
+    return false;
+  }
+
+  for (const bench of BENCH_TRANSFORMS) {
+    if (isInsideBenchFootprint(position, bench, radius)) return false;
+  }
+
+  return true;
+}
+
+/** Oriented bench footprint expanded by the walking radius. */
+function isInsideBenchFootprint(
+  position: { x: number; z: number },
+  bench: BenchTransform,
+  radius: number,
+): boolean {
+  const dx = position.x - bench.position.x;
+  const dz = position.z - bench.position.z;
+  const cos = Math.cos(bench.rotation);
+  const sin = Math.sin(bench.rotation);
+  // Inverse of localToWorld: localX = dx*cos - dz*sin; localZ = dx*sin + dz*cos.
+  const localX = dx * cos - dz * sin;
+  const localZ = dx * sin + dz * cos;
+  return (
+    Math.abs(localX) < BENCH_FOOTPRINT.halfWidth + radius &&
+    Math.abs(localZ) < BENCH_FOOTPRINT.halfDepth + radius
   );
 }
 
@@ -216,4 +263,79 @@ export function moveWithCollision(
   }
 
   return next;
+}
+
+/**
+ * Two facing-aware circles approximate the standing body: a narrow front-back
+ * depth (the shin contact plane) and the wider shoulder/hip span. The union is
+ * `2 × HALF_WIDTH` wide and `2 × SHIN_DEPTH` deep. Both client prediction and
+ * the room use this exact pair.
+ */
+export function standingColliderCircles(
+  position: { x: number; z: number },
+  rotation: number,
+): readonly { x: number; z: number }[] {
+  const offset = Math.max(0, CHARACTER_STANDING_HALF_WIDTH - PLAYER_RADIUS);
+  const cos = Math.cos(rotation);
+  const sin = Math.sin(rotation);
+  return [
+    { x: position.x + offset * cos, z: position.z - offset * sin },
+    { x: position.x - offset * cos, z: position.z + offset * sin },
+  ];
+}
+
+/** True when both standing collider circles are on walkable ground. */
+export function isBodyWalkable(
+  position: { x: number; z: number },
+  rotation: number,
+  radius = PLAYER_RADIUS,
+): boolean {
+  return standingColliderCircles(position, rotation).every((circle) => isWalkable(circle, radius));
+}
+
+/**
+ * Axis-separated movement for the facing-aware standing body. It mirrors
+ * `moveWithCollision` but checks both body circles, so a broadside approach to
+ * a prop is blocked while a front-on approach can reach the contact plane.
+ */
+export function moveBodyWithCollision(
+  current: { x: number; z: number },
+  dx: number,
+  dz: number,
+  rotation: number,
+): { x: number; z: number } {
+  let next = clampToWorld(current, PLAYER_RADIUS);
+
+  const nextX = { x: next.x + dx, z: next.z };
+  if (isBodyWalkable(nextX, rotation)) {
+    next = nextX;
+  }
+
+  const nextZ = { x: next.x, z: next.z + dz };
+  if (isBodyWalkable(nextZ, rotation)) {
+    next = nextZ;
+  }
+
+  return next;
+}
+
+/**
+ * Seated blocking shape: the body circle at the seat plus a forward leg circle.
+ * The seated clip reaches forward about `CHARACTER_SEATED_LEG_REACH` from the
+ * hip; another player cannot walk through the shins.
+ */
+export function seatedObstacleCircles(
+  seatPosition: { x: number; z: number },
+  seatRotation: number,
+): readonly { x: number; z: number; radius: number }[] {
+  const cos = Math.cos(seatRotation);
+  const sin = Math.sin(seatRotation);
+  return [
+    { x: seatPosition.x, z: seatPosition.z, radius: PLAYER_COLLISION_RADIUS },
+    {
+      x: seatPosition.x + sin * CHARACTER_SEATED_LEG_REACH,
+      z: seatPosition.z + cos * CHARACTER_SEATED_LEG_REACH,
+      radius: CHARACTER_SEATED_LEG_RADIUS,
+    },
+  ];
 }

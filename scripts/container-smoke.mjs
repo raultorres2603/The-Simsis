@@ -35,6 +35,18 @@ function describeError(error) {
   return error instanceof Error ? error.message : String(error);
 }
 
+function distance(a, b) {
+  return Math.hypot(a.x - b.x, a.z - b.z);
+}
+
+function assertNear(actual, expected, tolerance, label) {
+  if (!actual || distance(actual, expected) > tolerance) {
+    throw new Error(
+      `${label}: expected (${expected.x}, ${expected.z}) within ${tolerance}, got ${JSON.stringify(actual)}`,
+    );
+  }
+}
+
 async function withRetries(label, task) {
   let lastError;
   for (let attempt = 1; attempt <= ATTEMPTS; attempt += 1) {
@@ -416,6 +428,7 @@ async function walkTo(sender, observer, playerId, target, steps = 5) {
 async function probeActions() {
   const benchSeat0 = { x: 0.6, z: 7.7 };
   const benchApproach0 = { x: 0.6, z: 6.9 };
+  const benchContact0 = { x: 0.6, z: 7.36 };
   const benchApproach1 = { x: 0.2, z: 6.9 };
 
   const { socket: socketA, welcome: welcomeA } = await joinRoomRaw('ActionA');
@@ -480,6 +493,16 @@ async function probeActions() {
     await Promise.all([immediateStandForA, immediateStandForB]);
     console.log('  immediate stand after sit OK');
 
+    // Accepted release already moved the authoritative state to the approach,
+    // before the client plays its visual exit. A late joiner must see it.
+    const lateStand = await joinRoomRaw('SmokeLateStand');
+    const lateStandPlayer = lateStand.welcome.players.find(
+      (player) => player.id === welcomeA.selfId,
+    );
+    assertNear(lateStandPlayer?.position, benchContact0, 0.15, 'late-join contact after stand');
+    void closeSocket(lateStand.socket);
+    console.log('  late-join approach state after stand OK');
+
     await sleep(150);
     const postStandMoveForB = waitForMessage(
       socketB,
@@ -524,6 +547,30 @@ async function probeActions() {
     await Promise.all([reseatForA, reseatForB]);
     console.log('  re-sit after stand OK');
 
+    // Accepted seat entry already owns the seat-centre position; a late joiner
+    // must see it and the seated player must be movement-locked.
+    const lateSeat = await joinRoomRaw('SmokeLateSeat');
+    const lateSeatPlayer = lateSeat.welcome.players.find((player) => player.id === welcomeA.selfId);
+    assertNear(lateSeatPlayer?.position, benchSeat0, 0.1, 'late-join seat centre after sit');
+    void closeSocket(lateSeat.socket);
+    console.log('  late-join seat-centre state OK');
+
+    const seatedMoveBlocked = expectNoMessage(
+      socketB,
+      (message) => message.type === 'player-moved' && message.playerId === welcomeA.selfId,
+      500,
+    );
+    socketA.send(
+      JSON.stringify({
+        type: 'move',
+        position: { x: benchSeat0.x, z: benchSeat0.z - 0.7 },
+        rotation: 0,
+        moving: true,
+      }),
+    );
+    await seatedMoveBlocked;
+    console.log('  seated movement lock OK');
+
     const occupiedError = waitForMessage(
       socketB,
       (message) => message.type === 'error' && message.code === 'seat-occupied',
@@ -557,6 +604,25 @@ async function probeActions() {
     );
     await blocked;
     console.log('  seated-player collision rejection OK');
+
+    const legBlocked = expectNoMessage(
+      socketA,
+      (message) => message.type === 'player-moved' && message.playerId === welcomeB.selfId,
+      500,
+    );
+    // The seated player's legs extend forward from the seat; a step into the
+    // forward leg circle must be rejected even though it is outside the bench
+    // tabletop box.
+    socketB.send(
+      JSON.stringify({
+        type: 'move',
+        position: { x: benchSeat0.x, z: benchSeat0.z - 0.56 },
+        rotation: 0,
+        moving: true,
+      }),
+    );
+    await legBlocked;
+    console.log('  seated leg-area blocking OK');
 
     await sleep(550);
     const secondSeatForA = waitForMessage(

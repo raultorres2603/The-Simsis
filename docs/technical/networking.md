@@ -4,7 +4,7 @@
 > **Owner:** engineering
 > **Last reviewed:** 2026-12-07
 > **Source of truth:** `packages/game-types/src/index.ts`, `packages/validation/src/index.ts`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`
 > **Related code:** `apps/game-server/src/rooms/PlazaRoom.ts`, `apps/web/src/net/roomClient.ts`, `packages/game-config/src/interactables.ts`, `apps/web/src/game/scene/Characters.tsx`
 
 ## Purpose
@@ -169,7 +169,7 @@ ship together, and protocol v1 is kept because the message types and semantics d
 5. It clamps the requested position to a circular distance budget around the current position at the
    selected speed, then applies `moveWithCollision` for bounds, the fountain, every solid prop, and
    the four buildings.
-6. It rejects a step whose segment enters a seated player's `0.68`-unit circle: the previous position
+6. It rejects a step whose segment enters a seated player's body or leg circle: the previous position
    is kept, the movement time budget advances, and no `player-moved` is broadcast.
 7. It normalizes rotation, stores the accepted player state, and broadcasts `player-moved` to every
    joined socket except the sender.
@@ -209,8 +209,8 @@ first, then the web client.
 
 ## Action messages
 
-An `action` client message requests an interaction. The only object action shipped today is `sit`;
-`stand` leaves a seat. The message is additive and `PROTOCOL_VERSION` stays at `1`:
+An `action` client message requests an interaction. `sit` is the only anchored object action shipped
+today; `stand` is its release. The message is additive and `PROTOCOL_VERSION` stays at `1`:
 
 ```json
 { "type": "action", "actionId": "sit", "objectId": "bench-0", "seatIndex": 1 }
@@ -219,11 +219,11 @@ An `action` client message requests an interaction. The only object action shipp
 
 The strict schema validates the action id against the shared `ACTION_IDS` enum; an unknown id fails
 as `invalid-message` before the room sees it. The room then checks `ACTIONS` defensively
-(`invalid-action`), the object and seat against `packages/game-config/src/interactables.ts`, seat
-occupancy against every live socket attachment, and the distance from the server position to the seat
-or approach (2.5 units). On success it stores
-`seat: { objectId, seatIndex, position, rotation }` on the socket attachment, updates the authoritative
-player position to the seat, and broadcasts:
+(`invalid-action`), the anchored execution profile, the object and seat against
+`packages/game-config/src/interactables.ts`, seat occupancy against every live socket attachment, and
+the distance from the server position to the seat or contact (`maxServerDistance`, 2.5 units). On
+success it stores `seat: { actionId, objectId, seatIndex, position, rotation }` on the socket
+attachment, updates the authoritative player position to the seat, and broadcasts:
 
 ```json
 {
@@ -236,24 +236,34 @@ player position to the seat, and broadcasts:
 }
 ```
 
-`stand` clears the attachment seat, moves the player to the catalog's walkable approach point, and
-broadcasts `player-action` with actionId `stand`. A missing seat returns `not-seated`; a second sit
-returns `already-seated`; an occupied seat returns `seat-occupied`; an unknown object/seat returns
-`invalid-object`; a distant request returns `too-far`. Occupancy is derived from attachments on every
-move, so hibernation does not lose seats and a disconnect frees the seat. Movement while seated is
-ignored. Seat occupancy is not included in `welcome`; a joining client recognises a seated position
-against the shared catalog and resumes the Sitting loop.
+`stand` clears the attachment seat, moves the player to the catalog's contact point (object front
+face + measured shin depth) immediately, and broadcasts `player-action` with actionId `stand`. A missing seat returns
+`not-seated`; a second anchored entry returns `already-seated`; an occupied seat returns
+`seat-occupied`; an unknown object/seat returns `invalid-object`; a distant request returns
+`too-far`. Occupancy is derived from attachments on every move, so hibernation does not lose seats and
+a disconnect frees the seat. Movement while seated is ignored. Seat occupancy is not included in
+`welcome`; a joining client recognises a seated position against the shared catalog and resumes the
+Sitting loop.
 
-Actions are throttled per socket. `talk`, `wave`, `cheer`, and `clap` must wait at least 250 ms after
-the previous accepted action; `sit` uses the longer 500 ms interval. `stand` is exempt because it is
-self-limiting (a stand without a seat is rejected as `not-seated`) and must be able to release a
-seat immediately after a sit. `lastActionAt` lives in the socket attachment, so the interval
-survives hibernation. A too-fast action receives a non-fatal `action-rate-limited` error and is not
-broadcast or applied.
+Actions are throttled per socket from the catalog profile. `talk`, `wave`, `cheer`, and `clap` use
+the 250 ms overlay interval; `sit` uses the longer 500 ms anchored interval. `stand` has a zero
+release interval because it is self-limiting (a stand without a seat is rejected as `not-seated`) and
+must be able to release a seat immediately after a sit. `lastActionAt` lives in the socket
+attachment, so the interval survives hibernation. A too-fast action receives a non-fatal
+`action-rate-limited` error and is not broadcast or applied.
+
+Server timing is unchanged by the client-side animation work: an accepted anchored entry owns the
+seat, seat-centre position, movement lock, and dynamic obstacle immediately; an accepted release
+clears them and places the authoritative position at the contact point immediately. The client's contact-aligned visual settle after that never becomes a claimed server position. The `receivedAt`
+observation timestamp, resolved anchor, clip phase, and visual offset are client-only and never cross
+the WebSocket.
 
 Cosmetic `talk` is not sent by the shipped client. Chat already reaches every client, so each client
-starts the author's three-second talk overlay and speech bubble from the `chat` broadcast. The Wave
-emote keeps its separate `emote`/`player-emote` messages and 2 s cooldown.
+starts the author's three-second talk overlay and speech bubble from the `chat` broadcast, using the
+local observation time to cap a delayed mount. The Wave emote keeps its separate
+`emote`/`player-emote` messages and 2 s cooldown. The committed browser `check:browser` probe asserts
+remote Wave/Talk mixer rendering and the NPC exclusion; it is a rendering regression, not a network
+broadcast test (the existing smoke covers the broadcast).
 
 ## Reconnection
 
@@ -287,7 +297,7 @@ unexpected close stops the ping timer before the reconnect attempt is scheduled.
 | `seat-occupied`       | Error   | Another seated player already holds that seat.                                                                                     |
 | `already-seated`      | Error   | A sit request arrived while the player already holds a seat.                                                                       |
 | `not-seated`          | Error   | A stand request arrived without a held seat.                                                                                       |
-| `too-far`             | Error   | The player is more than 2.5 units from the seat or approach.                                                                       |
+| `too-far`             | Error   | The player is more than 2.5 units from the seat or contact.                                                                        |
 | `1011`                | Close   | Unexpected socket error; the room closes with “Socket error”.                                                                      |
 | `1000`                | Close   | Normal client close.                                                                                                               |
 

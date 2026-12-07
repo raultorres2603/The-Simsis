@@ -1,5 +1,8 @@
 import {
+  APPROACH_ARRIVAL_TOLERANCE,
+  CONTACT_STEP_MAX,
   chooseFreeSeat,
+  getAnchoredExecution,
   getInteractableById,
   getSeatPose,
   seatKey,
@@ -12,10 +15,10 @@ import { useRoomStore } from '../../state/useRoomStore';
 import { roomClient } from '../../net/roomClient';
 import { localPlayerRuntime } from '../systems/localPlayer';
 import {
-  beginSit,
+  beginAnchored,
+  cancelAnchoredEntry,
   cancelPendingSit,
-  cancelSittingDown,
-  setPendingSit,
+  setPendingAction,
   standUpLocal,
 } from './localActions';
 
@@ -35,15 +38,15 @@ export function getOccupiedSeatKeys(): Set<string> {
 }
 
 /**
- * Menu action entry point. The client picks the nearest free seat, walks to its
- * approach point, and only then starts the sit transition; the server
- * revalidates the object, seat, occupancy, and distance.
+ * Menu action entry point for any anchored action. The client picks the nearest
+ * free seat, walks to its approach point, and only then starts the enter
+ * transition; the server revalidates the object, seat, occupancy, and distance.
  */
 export function requestObjectAction(objectId: string, actionId: ActionId): void {
   if (localPlayerRuntime.seated) return;
 
   const object = getInteractableById(objectId);
-  if (!object || !object.actions.includes(actionId) || actionId !== 'sit') {
+  if (!object || !object.actions.includes(actionId) || !getAnchoredExecution(actionId)) {
     toast('action.failed');
     return;
   }
@@ -54,22 +57,23 @@ export function requestObjectAction(objectId: string, actionId: ActionId): void 
     return;
   }
 
-  const pose = getSeatPose(object, seat.index);
+  const pose = getSeatPose(object, seat.index, actionId);
   if (!pose) {
     toast('action.failed');
     return;
   }
 
   useGameStore.getState().closeActionMenu();
-  setPendingSit(object.id, seat.index, pose.approach);
+  setPendingAction(object.id, seat.index, actionId, pose.approach);
   localPlayerRuntime.clickTarget = { x: pose.approach.x, z: pose.approach.z };
   localPlayerRuntime.running = false;
   localPlayerRuntime.activePath = null;
 }
 
 /**
- * Called by the avatar when the walk-to-seat follower has stopped. A close
- * arrival starts the sit; a failed arrival cancels and explains why.
+ * Called by the avatar when the walk-to-anchor follower has stopped. The clip
+ * starts only after the follower is within the arrival tolerance; a failed
+ * arrival cancels and explains why.
  */
 export function completePendingSit(): void {
   const pending = localPlayerRuntime.pendingSit;
@@ -79,43 +83,54 @@ export function completePendingSit(): void {
     localPlayerRuntime.position.x - pending.approach.x,
     localPlayerRuntime.position.z - pending.approach.z,
   );
-  if (distance > 0.45) {
+  if (distance > APPROACH_ARRIVAL_TOLERANCE) {
+    // The nav grid ends on a walkable cell center; walk the short catalog
+    // contact segment at normal Walk speed, then start the clip at the shin
+    // contact instead of sliding in from the cell.
+    if (distance <= CONTACT_STEP_MAX) {
+      localPlayerRuntime.recovery = {
+        approach: { x: pending.approach.x, z: pending.approach.z },
+        destination: null,
+        running: false,
+      };
+      return;
+    }
     cancelPendingSit();
     toast('action.tooFar');
     return;
   }
 
-  if (!beginSit(pending.objectId, pending.seatIndex)) {
+  if (!beginAnchored(pending.objectId, pending.seatIndex, pending.actionId)) {
     toast('action.failed');
     return;
   }
 
   roomClient.sendAction({
-    actionId: 'sit',
+    actionId: pending.actionId,
     objectId: pending.objectId,
     seatIndex: pending.seatIndex,
   });
 }
 
-/** Cancels a sit-down, frees the server seat, and leaves movement to the caller. */
-export function cancelSitDown(): boolean {
-  if (!cancelSittingDown()) return false;
-  roomClient.sendAction({ actionId: 'stand' });
+/**
+ * Cancels an anchored enter, frees the server seat through its release action,
+ * and leaves the recovery/destination handling to the local runtime.
+ */
+export function cancelSitDown(target?: Vec2, running = false): boolean {
+  const releaseActionId = cancelAnchoredEntry({ target, running });
+  if (!releaseActionId) return false;
+  roomClient.sendAction({ actionId: releaseActionId });
   return true;
 }
 
 /**
  * Requests standing. While sitting down this cancels the transition and frees
  * the seat; while standing up it only queues a new click target. A target is
- * applied after the stand-up transition completes.
+ * applied after the exit transition completes.
  */
 export function requestStandUp(target?: Vec2, running = false): void {
   if (localPlayerRuntime.transition === 'sitting-down') {
-    if (!cancelSitDown()) return;
-    if (target) {
-      localPlayerRuntime.clickTarget = { x: target.x, z: target.z };
-      localPlayerRuntime.running = running;
-    }
+    cancelSitDown(target, running);
     return;
   }
 
@@ -129,7 +144,10 @@ export function requestStandUp(target?: Vec2, running = false): void {
     return;
   }
 
+  const seated = localPlayerRuntime.seated;
+  if (!seated) return;
+  const releaseActionId = getAnchoredExecution(seated.actionId)?.releaseActionId ?? 'stand';
   const pending = target ? { target: { x: target.x, z: target.z }, running } : undefined;
   if (!standUpLocal(pending)) return;
-  roomClient.sendAction({ actionId: 'stand' });
+  roomClient.sendAction({ actionId: releaseActionId });
 }

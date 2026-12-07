@@ -36,7 +36,7 @@
 | Pathfinding (A*)         | Approved. 54×54 grid, octile heuristic, client follower with re-pathing, debug overlay behind ?debugPath.                                                                                                                          | [TASK-008 task record](../tasks/TASK-008.md)                                                     |
 | Interaction system       | Approved. Radial bench menu, sit/stand/talk, prop collision, seated-player collision, speech bubbles.                                                                                                                              | [TASK-009 evidence](../reviews/TASK-009/evidence.md)                                             |
 | Smooth transitions       | Approved. Eased sit/stand position interpolation, queued stand movement, seated pose fix.                                                                                                                                          | [TASK-010 evidence](../reviews/TASK-010/evidence.md)                                             |
-| Remote emotes and motion | Implementing. Remote Wave/Talk rendering freshness, contact-based settle windows, accurate character collider, declarative profiles. Not yet reviewed.                                                                             | [TASK-011 spec](../specs/TASK-011-remote-emotes-and-action-motion.md)                            |
+| Remote emotes and motion | Approved. Fresh remote Wave/Talk rendering, contact-based settle (0.35 m travel), measured collider with seated leg blocking, declarative profiles.                                                                                | [TASK-011 evidence](../reviews/TASK-011/evidence.md)                                             |
 | Accounts and persistence | Not implemented. The migration exists; the app does not use Supabase Auth.                                                                                                                                                         | [Persistence reference](../technical/persistence.md)                                             |
 | Economy and homes        | Not implemented. Missions, shop, home, map, and currency are fixtures.                                                                                                                                                             | [04 — Systems](systems.md)                                                                       |
 | Deployment               | Not deployed. Local containers only; no production credentials or workflow.                                                                                                                                                        | [Deployment reference](../technical/deployment.md)                                               |
@@ -65,7 +65,7 @@ number should always name its source.
 | TASK-008 — Pathfinding              | 54×54 A* grid, octile heuristic, client follower, re-path on pushback/deviation, debug overlay.                    | Approved                      |
 | TASK-009 — Interaction system       | Radial bench menu, sit/stand network actions, talk overlays, prop collision, seated collision, speech bubbles.     | Approved                      |
 | TASK-010 — Smooth transitions       | Eased sit/stand interpolation, queued stand-up movement, seated pose fix, remote parity.                           | Approved                      |
-| TASK-011 — Remote emotes and motion | Fresh remote Wave/Talk rendering, contact-based sit/stand windows, accurate collider, declarative anchor profiles. | Implementing; in review       |
+| TASK-011 — Remote emotes and motion | Fresh remote Wave/Talk rendering, contact-based sit/stand windows, accurate collider, declarative anchor profiles. | Approved                      |
 | Future season — handbook Phase 4    | Supabase accounts, profile, character persistence, JWT validation, RLS.                                            | Not implemented               |
 | Future season — handbook Phase 5    | Public/private rooms, travel, reconnection, presence, chat, server-authoritative checks.                           | Partly scaffolded             |
 | Future season — handbook Phase 6    | Home instances, invitations, permissions, furniture placement and persistence.                                     | Not implemented               |
@@ -88,7 +88,14 @@ review. The branch `animations-characters` contains:
   collision, and speech bubbles (TASK-009)
 - Smooth eased sit/stand transitions with queued movement and no teleportation (TASK-010)
 - Remote Wave/Talk rendering freshness, contact-based sit/stand windows, accurate character
-  collider, and declarative anchored action profiles (TASK-011, in progress)
+  collider, and declarative anchored action profiles (TASK-011)
+
+TASK-011 user decisions (2026-12-07):
+
+1. **Bench-2 seat 2** — the flower bed will be **moved** so all three seats are usable again. Tracked as
+   a follow-up visual/geometry change; until then bench-2 seat 2 fails with a typed error.
+2. **Walking collider depth** — the measured shin plane (0.09) is **approved** as-is; a slightly wider
+   Box3-based torso plane was rejected because it re-opens the gap between the character and furniture.
 
 Next steps:
 

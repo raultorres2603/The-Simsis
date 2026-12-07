@@ -25,7 +25,7 @@
  */
 
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { tmpdir, homedir } from 'node:os';
@@ -39,6 +39,27 @@ import { tmpdir, homedir } from 'node:os';
 // unhandled error path, not only through the normal per-scenario kill.
 let activeChromeProcess = null;
 
+// Each run gets its own Chromium profile directory. Left behind, they filled
+// the /tmp tmpfs (100 MB+ per profile, 58 directories observed), so every
+// profile is registered here and removed on any exit path.
+const createdProfiles = new Set();
+
+function registerProfile(dir) {
+  createdProfiles.add(dir);
+  return dir;
+}
+
+function removeAllProfiles() {
+  for (const dir of createdProfiles) {
+    try {
+      rmSync(dir, { recursive: true, force: true });
+    } catch {
+      // best effort
+    }
+  }
+  createdProfiles.clear();
+}
+
 function killActiveChrome() {
   if (!activeChromeProcess) return;
   try {
@@ -49,13 +70,18 @@ function killActiveChrome() {
   activeChromeProcess = null;
 }
 
-process.on('exit', killActiveChrome);
+process.on('exit', () => {
+  killActiveChrome();
+  removeAllProfiles();
+});
 process.on('SIGINT', () => {
   killActiveChrome();
+  removeAllProfiles();
   process.exit(130);
 });
 process.on('SIGTERM', () => {
   killActiveChrome();
+  removeAllProfiles();
   process.exit(143);
 });
 
@@ -341,9 +367,8 @@ async function runScenario(opts) {
 
   const powerPreference = adapter === 'integrated' ? 'low-power' : 'high-performance';
 
-  const profileDir = resolve(
-    tmpdir(),
-    `simsis-bench-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+  const profileDir = registerProfile(
+    resolve(tmpdir(), `simsis-bench-${Date.now()}-${Math.random().toString(36).slice(2)}`),
   );
 
   const chromeFlags = [

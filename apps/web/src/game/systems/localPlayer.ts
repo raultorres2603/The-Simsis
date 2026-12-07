@@ -1,17 +1,26 @@
-import type { Vec2 } from '@the-simsis/game-types';
 import { PLAYER_START } from '@the-simsis/game-config';
+import type { ActionId, Vec2 } from '@the-simsis/game-types';
 import type { LocalActionTrigger } from '../interactions/localActions';
 import type { PendingMovement } from '../transitions';
 
 export interface LocalSeat {
   objectId: string;
   seatIndex: number;
+  actionId: ActionId;
 }
 
 export interface PendingSit {
   objectId: string;
   seatIndex: number;
+  actionId: ActionId;
   approach: { x: number; z: number };
+}
+
+/** Scripted catalog recovery after a cancelled anchored enter. */
+export interface RecoveryMovement {
+  approach: { x: number; z: number };
+  destination: { x: number; z: number } | null;
+  running: boolean;
 }
 
 /**
@@ -39,6 +48,8 @@ export const localPlayerRuntime: {
   actionTrigger: LocalActionTrigger | null;
   /** Active smooth sit/stand transition, owned by the character overlay. */
   transition: 'sitting-down' | 'standing-up' | null;
+  /** Scripted catalog recovery after a cancelled anchored enter. */
+  recovery: RecoveryMovement | null;
   /** Visual-only Y offset that lowers the model onto the bench. */
   visualOffsetY: number;
   /** Latest click target requested while the stand-up transition is running. */
@@ -54,6 +65,7 @@ export const localPlayerRuntime: {
   pendingSit: null,
   actionTrigger: null,
   transition: null,
+  recovery: null,
   visualOffsetY: 0,
   pendingStandMovement: null,
 };

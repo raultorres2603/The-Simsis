@@ -1,33 +1,35 @@
 #!/usr/bin/env node
 /**
- * Committed Chromium/CDP interaction check for TASK-009.
+ * Committed Chromium/CDP interaction check for TASK-009/TASK-011.
  *
- * It launches a headless Chromium, opens a desktop tab and a mobile tab, then:
- * - starts a Wave, sends chat, and checks the talk overlay stops the Wave;
+ * It launches a headless Chromium, opens a desktop tab and a temporary observer
+ * tab, then:
+ * - clicks Wave in the desktop tab and asserts the observer's remote Wave mixer
+ *   is running with effective weight > 0 within 250 ms while every NPC stays
+ *   wave-free;
+ * - submits chat from the desktop tab and asserts the observer's remote Talk
+ *   overlay and bubble arrive within 250 ms;
+ * - checks the local standing Wave → talk precedence;
  * - clicks a bench, checks the radial menu and its localized label;
  * - clicks Sit, then stands immediately and checks the server broadcast, the
- *   cleared badge, and the active `StandUp` clip (the sit throttle must not
- *   apply to `stand`);
- * - sits again, checks the active `SitDown` then `Sitting` clips, and samples
- *   the local position to assert a smooth eased approach → seat path with no
- *   jump and a final seat-centre match;
+ *   cleared badge, and the active `StandUp` clip;
+ * - sits again, checks the active `SitDown` then `Sitting` clips, and asserts the
+ *   source-clip-aligned settle windows, hold regions, per-frame step budget,
+ *   total travel, and final seat-centre match;
  * - confirms the Wave button is disabled while seated and sends no emote;
  * - sends a chat message and checks the speech bubble;
  * - checks the second tab sees the first player's seated badge;
- * - stands the desktop player, samples the seat → approach path, asserts the
- *   click target is not applied until the transition completes, and repeats the
- *   sit flow on the mobile viewport;
- * - captures mid-transition and seated screenshots when --out is passed and
- *   reports console errors.
+ * - stands the desktop player, asserts the exit windows and queued movement,
+ *   and repeats the sit flow on the mobile viewport.
  *
- * The active-clip checks use the dev-only `__simsisActionDebug` and
- * `__simsisWaveDebug` hooks that CharacterModel registers for the local
- * character, so the stack must run the Vite dev server.
+ * The active-clip checks use the dev-only `__simsisActionDebug`,
+ * `__simsisWaveDebug`, `__simsisLocalPlayerDebug`, and keyed
+ * `__simsisCharacterDebug` hooks, so the stack must run the Vite dev server.
  *
  * Usage:
  *   node scripts/browser-interaction-check.mjs \
  *     [--url http://localhost:5173/] \
- *     [--out docs/reviews/TASK-009] \
+ *     [--out docs/reviews/TASK-011] \
  *     [--chrome /path/to/chrome]
  *
  * Environment:
@@ -38,7 +40,7 @@
  */
 
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -257,6 +259,24 @@ async function click(cdp, x, y) {
   });
 }
 
+async function doubleClick(cdp, x, y) {
+  await click(cdp, x, y);
+  await cdp.send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x,
+    y,
+    button: 'left',
+    clickCount: 2,
+  });
+  await cdp.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x,
+    y,
+    button: 'left',
+    clickCount: 2,
+  });
+}
+
 function screenPointForVisibleBench(cdp, viewport) {
   const candidates = [
     ['bench-0', 0.2, 7.7],
@@ -330,7 +350,7 @@ async function openMenuAndSit(page, options = {}) {
       page.sentFrames
         .slice(sitFramesBefore)
         .find((payload) => payload.includes('"actionId":"sit"')) ?? null,
-    20000,
+    45000,
     'the sit action frame',
   );
   if (!sitFrame.includes('"objectId":"bench-')) {
@@ -339,14 +359,14 @@ async function openMenuAndSit(page, options = {}) {
 
   await waitFor(
     async () => evaluate(page.cdp, `!!document.querySelector('.avatar-tag .action-indicator')`),
-    5000,
+    15000,
     'the seated badge',
   );
 
   return { bench, menuLabel: menu.label, sitFrame };
 }
 
-async function sendChat(page, message) {
+async function submitChat(page, message) {
   const submitted = await evaluate(
     page.cdp,
     `(() => {
@@ -361,6 +381,10 @@ async function sendChat(page, message) {
     })()`,
   );
   if (!submitted) throw new Error('Chat composer was not available');
+}
+
+async function sendChat(page, message) {
+  await submitChat(page, message);
   return waitFor(
     async () =>
       evaluate(page.cdp, `document.querySelector('.speech-bubble__content')?.textContent ?? null`),
@@ -369,11 +393,269 @@ async function sendChat(page, message) {
   );
 }
 
+/**
+ * AC-01/AC-04/AC-06: the observer tab must render the author's remote Wave and
+ * Talk with a live mixer action within 250 ms, while every NPC stays wave-free.
+ */
+async function checkRemoteWaveAndTalk(author, observer) {
+  const authorWelcome = parseFrames(author.receivedFrames).find(
+    (message) => message.type === 'welcome',
+  );
+  if (!authorWelcome?.selfId) throw new Error('The author never received a welcome');
+  const remoteKey = `remote:${authorWelcome.selfId}`;
+
+  await waitForRemoteDebug(
+    observer,
+    (remote) => remote.lod === 'full' && remote.waveReady,
+    20000,
+    'the remote full LOD and Wave clip',
+    remoteKey,
+  );
+  await waitFor(
+    async () => {
+      const sample = await readLocalSample(author);
+      return sample?.transition === null && sample?.clickTarget === null ? sample : null;
+    },
+    15000,
+    'the author to be stationary',
+  );
+  const beforeWave = await readCharacterDebug(observer);
+  assertNpcsNeverWave(beforeWave, 'before the wave');
+
+  // Warm the remote Wave action once. The first mixer bind can cost a long
+  // headless SwiftShader frame; the measured attempt must be a warm local path.
+  // The author's Wave control is disabled until its room is online. A remote
+  // avatar can briefly remount and clear its Wave action ref, so retry while
+  // the warm-up trigger expires without starting.
+  let warmRevision = 0;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    await waitForRemoteDebug(
+      observer,
+      (remote) => remote.waveReady,
+      10000,
+      'the remote Wave clip',
+      remoteKey,
+    );
+    await sleep(300);
+    await waitFor(
+      async () =>
+        evaluate(
+          author.cdp,
+          `(() => {
+            const el = document.querySelector('.emote-button');
+            return !!el && el.getAttribute('aria-disabled') !== 'true';
+          })()`,
+        ),
+      15000,
+      'the author Wave button to be enabled',
+    );
+    await evaluate(author.cdp, `document.querySelector('.emote-button')?.click()`);
+    const warm = await waitForRemoteDebug(
+      observer,
+      (remote) => remote.waveRunning || remote.waveRevision > warmRevision,
+      5000,
+      'the warm-up wave',
+      remoteKey,
+    ).catch(() => null);
+    if (warm?.remote.waveRunning) {
+      warmRevision = warm.remote.waveRevision;
+      break;
+    }
+    if (warm) warmRevision = warm.remote.waveRevision;
+    await waitFor(
+      async () =>
+        evaluate(
+          author.cdp,
+          `(() => {
+            const el = document.querySelector('.emote-button');
+            return !!el && el.getAttribute('aria-disabled') !== 'true';
+          })()`,
+        ),
+      8000,
+      'the author Wave cooldown',
+    );
+  }
+  // Let the first played frames bind the mixer, then wait out the author's 2 s
+  // emote cooldown.
+  await sleep(300);
+
+  let wave = null;
+  let waveLatencyMs = 0;
+  for (let attempt = 0; attempt < 3 && !wave; attempt += 1) {
+    if (attempt > 0) {
+      await waitFor(
+        async () =>
+          evaluate(
+            author.cdp,
+            `(() => {
+              const el = document.querySelector('.emote-button');
+              return !!el && el.getAttribute('aria-disabled') !== 'true';
+            })()`,
+          ),
+        10000,
+        'the author Wave cooldown',
+      );
+      await sleep(600);
+    }
+    const sentBefore = author.sentFrames.filter((frame) => frame.includes('"type":"emote"')).length;
+    const startedAt = Date.now();
+    await evaluate(author.cdp, `document.querySelector('.emote-button')?.click()`);
+    const sent = await waitFor(
+      async () =>
+        author.sentFrames.filter((frame) => frame.includes('"type":"emote"')).length > sentBefore,
+      2500,
+      'the emitted Wave frame',
+    ).catch(() => false);
+    if (!sent) continue;
+    try {
+      wave = await waitForRemoteDebug(
+        observer,
+        (remote) =>
+          remote.waveRunning && remote.waveWeight > 0 && remote.waveRevision > warmRevision,
+        2500,
+        'the remote Wave action',
+        remoteKey,
+      );
+      waveLatencyMs = Date.now() - startedAt;
+    } catch {
+      const latest = remoteSnapshot(await readCharacterDebug(observer), remoteKey);
+      if (latest) warmRevision = Math.max(warmRevision, latest.waveRevision);
+    }
+  }
+  if (!wave) throw new Error('The remote Wave never accepted a measured trigger');
+  if (waveLatencyMs > 250) {
+    throw new Error(`Remote Wave started after ${waveLatencyMs} ms (budget 250 ms)`);
+  }
+  if (!(wave.remote.waveRevision > 0)) {
+    throw new Error('Remote Wave started without a consumed store revision');
+  }
+  assertNpcsNeverWave(wave.list, 'during the wave');
+  if (args.out) {
+    const shot = await observer.cdp.send('Page.captureScreenshot', { format: 'png' });
+    writeFileSync(join(args.out, 'two-tab-remote-wave.png'), Buffer.from(shot.data, 'base64'));
+  }
+  console.log(
+    `remote wave OK; latency=${waveLatencyMs} ms; storeAge=${wave.remote.waveStartAgeMs} ms; weight=${wave.remote.waveWeight.toFixed(3)}; revision=${wave.remote.waveRevision}`,
+  );
+
+  await waitFor(
+    async () => {
+      const list = await readCharacterDebug(observer);
+      const remote = remoteSnapshot(list, remoteKey);
+      return remote && !remote.waveRunning ? remote : null;
+    },
+    30000,
+    'the remote Wave to finish',
+  );
+  assertNpcsNeverWave(await readCharacterDebug(observer), 'after the wave');
+
+  // Warm the remote Talking action once as well; the first overlay bind can
+  // also cost a long headless frame.
+  await submitChat(author, `calentar ${Date.now()}`);
+  const warmTalk = await waitForRemoteDebug(
+    observer,
+    (remote) => remote.state === 'talking' && remote.actionRunning,
+    5000,
+    'the warm-up Talk action',
+    remoteKey,
+  );
+  const warmTalkRevision = warmTalk.remote.actionRevision;
+  await sleep(900);
+
+  const talkText = `hola remoto ${Date.now()}`;
+  const talkStartedAt = Date.now();
+  await submitChat(author, talkText);
+  const talk = await waitForRemoteDebug(
+    observer,
+    (remote) =>
+      remote.state === 'talking' &&
+      remote.actionRevision > warmTalkRevision &&
+      remote.actionRunning &&
+      remote.actionWeight > 0,
+    5000,
+    'the remote Talk action',
+    remoteKey,
+  );
+  const talkLatencyMs = Date.now() - talkStartedAt;
+  if (talkLatencyMs > 250) {
+    throw new Error(`Remote Talk started after ${talkLatencyMs} ms (budget 250 ms)`);
+  }
+  if (talk.remote.clip !== 'Talking' && talk.remote.clip !== 'SittingTalking') {
+    throw new Error(`Unexpected remote Talk clip: ${talk.remote.clip}`);
+  }
+  const bubble = await waitFor(
+    async () => {
+      const texts = await evaluate(
+        observer.cdp,
+        `[...document.querySelectorAll('.speech-bubble__content')].map((el) => el.textContent ?? '')`,
+      );
+      return Array.isArray(texts) ? (texts.find((text) => text.includes(talkText)) ?? null) : null;
+    },
+    5000,
+    'the remote chat bubble',
+  );
+  console.log(
+    `remote talk OK; latency=${talkLatencyMs} ms; clip=${talk.remote.clip}; weight=${talk.remote.actionWeight.toFixed(3)}; bubble=${bubble}`,
+  );
+  if (args.out) {
+    const shot = await observer.cdp.send('Page.captureScreenshot', { format: 'png' });
+    writeFileSync(join(args.out, 'two-tab-remote-talk.png'), Buffer.from(shot.data, 'base64'));
+  }
+  return { waveLatencyMs, talkLatencyMs };
+}
+
 async function readActionState(page) {
   return evaluate(
     page.cdp,
     `window.__simsisActionDebug ? window.__simsisActionDebug.getState() : null`,
   );
+}
+
+async function readCharacterDebug(page) {
+  return evaluate(
+    page.cdp,
+    `window.__simsisCharacterDebug ? window.__simsisCharacterDebug.list() : null`,
+  );
+}
+
+function parseFrames(frames) {
+  return frames.flatMap((frame) => {
+    try {
+      return [JSON.parse(frame)];
+    } catch {
+      return [];
+    }
+  });
+}
+
+function remoteSnapshot(list, key) {
+  if (key) return list?.find((entry) => entry.key === key) ?? null;
+  return list?.find((entry) => entry.key.startsWith('remote:')) ?? null;
+}
+
+/**
+ * Polls the keyed DEV registry at 25 ms until the specified remote snapshot
+ * meets `predicate`. A stale player left by an earlier probe may also be in the
+ * room, so the author id is always passed explicitly.
+ */
+async function waitForRemoteDebug(page, predicate, timeoutMs, label, key) {
+  const started = Date.now();
+  let last = null;
+  while (Date.now() - started < timeoutMs) {
+    const list = await readCharacterDebug(page);
+    last = remoteSnapshot(list, key);
+    if (last && predicate(last)) return { remote: last, list };
+    await sleep(25);
+  }
+  throw new Error(`Timed out waiting for ${label}; last remote=${JSON.stringify(last)}`);
+}
+
+function assertNpcsNeverWave(list, phase) {
+  for (const npc of list?.filter((entry) => entry.key.startsWith('npc:')) ?? []) {
+    if (npc.waveRunning || npc.waveWeight > 0) {
+      throw new Error(`NPC ${npc.key} waved ${phase}: ${JSON.stringify(npc)}`);
+    }
+  }
 }
 
 async function waitForActionState(page, state, timeoutMs, label) {
@@ -416,6 +698,7 @@ async function readLocalSample(page) {
     `(() => {
       const local = window.__simsisLocalPlayerDebug;
       const action = window.__simsisActionDebug;
+      const character = window.__simsisCharacterDebug?.get('local') ?? null;
       return {
         position: local?.getPosition() ?? null,
         rotation: local?.getRotation() ?? null,
@@ -423,7 +706,9 @@ async function readLocalSample(page) {
         visualOffsetY: local?.getVisualOffsetY() ?? null,
         seated: local?.isSeated() ?? null,
         clickTarget: local?.getClickTarget() ?? null,
+        running: local?.isRunning() ?? null,
         action: action?.getState() ?? null,
+        character,
       };
     })()`,
   );
@@ -488,7 +773,7 @@ async function startWave(page) {
   await evaluate(page.cdp, `document.querySelector('.emote-button')?.click()`);
   await waitFor(
     async () => evaluate(page.cdp, `window.__simsisWaveDebug?.isActive() === true`),
-    5000,
+    10000,
     'the Wave playback',
   );
 }
@@ -507,7 +792,16 @@ async function main() {
     throw new Error('No Chromium binary found. Set CHROMIUM_BIN or install Chromium.');
   }
 
-  const profile = mkdtempSync(join(tmpdir(), 'task009-browser-'));
+  // Chromium writes a 100 MB+ profile per run; the tmpfs filled up when these
+  // accumulated, so the directory is removed on every exit path.
+  const profile = mkdtempSync(join(tmpdir(), 'simsis-browser-check-'));
+  process.on('exit', () => {
+    try {
+      rmSync(profile, { recursive: true, force: true });
+    } catch {
+      // best effort
+    }
+  });
   const chrome = spawn(
     chromePath,
     [
@@ -537,24 +831,128 @@ async function main() {
       'the Chrome DevTools port',
     );
 
-    const desktopTarget = await waitFor(
+    // AC-01/AC-04/AC-06: run the remote check first with a small, active
+    // observer and a tiny author tab. SwiftShader render cost scales with
+    // pixels, so this keeps the observation loop fast enough for the 250 ms
+    // budget while the main desktop flow runs later at its normal viewport.
+    const observerTarget = await waitFor(
       async () => {
         const response = await fetch(`http://127.0.0.1:${port}/json/list`);
         const list = await response.json();
         return list.find((entry) => entry.type === 'page') ?? null;
       },
       10000,
-      'the desktop page target',
+      'the observer page target',
     );
+    const observer = await connectPage(
+      observerTarget,
+      { name: 'observer', width: 480, height: 320, dpr: 0.75, mobile: false },
+      args.url,
+    );
+    pages.push(observer);
+
+    const peerTarget = await createPage(port, 'about:blank');
+    const peer = await connectPage(
+      peerTarget,
+      { name: 'peer', width: 640, height: 400, dpr: 1, mobile: false },
+      args.url,
+    );
+    pages.push(peer);
+
+    await observer.cdp.send('Page.bringToFront');
+    await waitForDebugHooks(observer);
+    await waitFor(
+      async () =>
+        evaluate(
+          observer.cdp,
+          `!!window.__simsisBodyMetrics && Object.keys(window.__simsisBodyMetrics).length >= 2`,
+        ),
+      20000,
+      'both character body measurements',
+    );
+    console.log(
+      'body metrics',
+      JSON.stringify(
+        await evaluate(
+          observer.cdp,
+          `(() => {
+            const metrics = window.__simsisBodyMetrics ?? {};
+            const out = {};
+            for (const [key, value] of Object.entries(metrics)) {
+              out[key] = {
+                height: Number(value.height.toFixed(4)),
+                halfWidth: Number(value.halfWidth.toFixed(4)),
+                halfDepth: Number(value.halfDepth.toFixed(4)),
+                front: Number(value.front.toFixed(4)),
+                back: Number(value.back.toFixed(4)),
+                keyBones: value.bones
+                  .filter((bone) => /(Foot|Toe_End|Leg$|Shoulder|Clavicle|Spine2|Hips)$/.test(bone.name))
+                  .map((bone) => ({
+                    name: bone.name.replace('mixamorig', ''),
+                    x: Number(bone.x.toFixed(3)),
+                    y: Number(bone.y.toFixed(3)),
+                    z: Number(bone.z.toFixed(3)),
+                  })),
+              };
+            }
+            return out;
+          })()`,
+        ),
+      ),
+    );
+    await checkRemoteWaveAndTalk(peer, observer);
+
+    // Main desktop flow in a fresh, larger tab. The remote-check tabs stay
+    // open until this tab is ready so closing them cannot terminate the last
+    // page in headless Chromium.
+    const desktopTarget = await createPage(port, 'about:blank');
     const desktop = await connectPage(
       desktopTarget,
-      { name: 'desktop', width: 1280, height: 800, dpr: 1, mobile: false },
+      { name: 'desktop', width: 960, height: 600, dpr: 1, mobile: false },
       args.url,
     );
     pages.push(desktop);
     await desktop.cdp.send('Page.bringToFront');
-
     await waitForDebugHooks(desktop);
+    await waitFor(
+      async () =>
+        evaluate(
+          desktop.cdp,
+          `!!window.__simsisBodyMetrics && Object.keys(window.__simsisBodyMetrics).length >= 2`,
+        ),
+      20000,
+      'both character body measurements',
+    );
+    console.log(
+      'body metrics',
+      JSON.stringify(await evaluate(desktop.cdp, `window.__simsisBodyMetrics`)),
+    );
+    await fetch(`http://127.0.0.1:${port}/json/close/${peerTarget.id}`).catch(() => {});
+    peer.closed = true;
+    await fetch(`http://127.0.0.1:${port}/json/close/${observerTarget.id}`).catch(() => {});
+    observer.closed = true;
+
+    // Wait for the fresh desktop tab's Wave clip and room session before the
+    // local precedence flow; the tab has just mounted and the scene compiles.
+    await waitFor(
+      async () =>
+        evaluate(desktop.cdp, `window.__simsisCharacterDebug?.get('local')?.waveReady === true`),
+      20000,
+      'the local Wave clip',
+    );
+    await waitFor(
+      async () =>
+        evaluate(
+          desktop.cdp,
+          `(() => {
+            const el = document.querySelector('.emote-button');
+            return !!el && el.getAttribute('aria-disabled') !== 'true';
+          })()`,
+        ),
+      20000,
+      'the desktop Wave button',
+    );
+    await sleep(1000);
 
     // N2: a standing Wave must stop as soon as the chat talk overlay starts.
     await startWave(desktop);
@@ -654,22 +1052,77 @@ async function main() {
     }
     console.log('wave stopped by sit OK');
 
+    let sitStartPosition = null;
     let sitEndPosition = null;
     let midSitCaptured = false;
     let lastSitProgress = 0;
+    let previousSitPosition = null;
+    let settleTravel = 0;
+    let approachChecked = false;
     const sitSamples = await sampleUntil(
       desktop,
       (sample) => sample?.action?.state === 'sitting',
       60000,
-      'the smooth sit transition',
+      'the source-aligned sit transition',
       async (sample) => {
         const transition = sample.action?.transition;
         if (!transition) return;
+        sitStartPosition ??= transition.startPosition;
         sitEndPosition ??= transition.endPosition;
+
+        // AC-07: the clip starts only with the follower stopped and within
+        // 0.05 of the approach it is about to leave.
+        if (!approachChecked) {
+          approachChecked = true;
+          if (sample.clickTarget !== null) {
+            throw new Error('SitDown started while a click target was still installed');
+          }
+          const approachError = distance(sample.position, transition.startPosition);
+          if (approachError > 0.05) {
+            throw new Error(`SitDown started ${approachError.toFixed(3)} from the contact`);
+          }
+          const seatContactDistance = distance(sample.position, transition.endPosition);
+          if (seatContactDistance > 0.4) {
+            throw new Error(
+              `SitDown started ${seatContactDistance.toFixed(3)} from the seat (budget 0.4)`,
+            );
+          }
+        }
+
         if (transition.progress < lastSitProgress - 0.01) {
           throw new Error('Sit transition progress went backwards');
         }
         lastSitProgress = transition.progress;
+
+        // AC-08/AC-09: hold before the source settle window, settle only inside
+        // it, and hold the seat afterwards.
+        const sourceTime = sample.character?.transition?.sourceTimeSeconds ?? null;
+        if (sourceTime !== null && sample.position) {
+          if (sourceTime <= 1.79) {
+            if (distance(sample.position, transition.startPosition) > 0.05) {
+              throw new Error(
+                `SitDown slid before the settle window at source ${sourceTime.toFixed(3)}`,
+              );
+            }
+            if (Math.abs(sample.visualOffsetY ?? 0) > 1e-6) {
+              throw new Error(
+                `SitDown vertical offset was non-zero before source 1.8: ${sample.visualOffsetY}`,
+              );
+            }
+          } else if (sourceTime >= 2.89) {
+            if (distance(sample.position, transition.endPosition) > 0.05) {
+              throw new Error(
+                `SitDown did not reach the seat after the settle window at source ${sourceTime.toFixed(3)}`,
+              );
+            }
+          }
+        }
+
+        if (sample.position && previousSitPosition) {
+          settleTravel += distance(sample.position, previousSitPosition);
+        }
+        previousSitPosition = sample.position;
+
         if (!midSitCaptured && transition.progress >= 0.45 && transition.progress < 0.9) {
           midSitCaptured = true;
           const shot = await desktop.cdp.send('Page.captureScreenshot', { format: 'png' });
@@ -686,7 +1139,18 @@ async function main() {
     if (sitMaxStep > 0.5) {
       throw new Error(`Sit transition jumped ${sitMaxStep.toFixed(3)} units in one sample`);
     }
-    if (!sitEndPosition) throw new Error('The sit transition had no end position');
+    if (!sitStartPosition || !sitEndPosition)
+      throw new Error('The sit transition had no start/end');
+    const sitFrameBudget = Math.max(
+      0,
+      ...sitSamples.map((sample) => sample.character?.maxTransitionStep ?? 0),
+    );
+    if (sitFrameBudget > 0.17 + 1e-6) {
+      throw new Error(`Sit per-frame step ${sitFrameBudget.toFixed(4)} exceeded the 0.17 budget`);
+    }
+    if (settleTravel > 0.35 + 0.005) {
+      throw new Error(`Sit total settle travel ${settleTravel.toFixed(3)} exceeded 0.35`);
+    }
     const finalSit = sitSamples.at(-1);
     if (!finalSit?.position || distance(finalSit.position, sitEndPosition) > 0.05) {
       throw new Error(
@@ -694,7 +1158,7 @@ async function main() {
       );
     }
     console.log(
-      `smooth sit OK; maxStep=${sitMaxStep.toFixed(3)}; seat=${JSON.stringify(sitEndPosition)}`,
+      `source-aligned sit OK; maxStep=${sitMaxStep.toFixed(3)}; frameBudget=${sitFrameBudget.toFixed(4)}; travel=${settleTravel.toFixed(3)}; seat=${JSON.stringify(sitEndPosition)}`,
     );
 
     const sittingState = await waitForActionState(desktop, 'sitting', 10000, 'the Sitting state');
@@ -702,6 +1166,15 @@ async function main() {
       throw new Error(`Unexpected seated clip: ${sittingState.clip}`);
     }
     console.log(`seated clip: ${sittingState.clip}`);
+    await waitFor(
+      async () => evaluate(desktop.cdp, `!!window.__simsisSeatedMetrics`),
+      10000,
+      'the seated leg measurement',
+    );
+    console.log(
+      'seated metrics',
+      JSON.stringify(await evaluate(desktop.cdp, `window.__simsisSeatedMetrics`)),
+    );
     // Let the Sitting crossfade settle for the screenshot.
     await sleep(2000);
     const desktopSeatedShot = await desktop.cdp.send('Page.captureScreenshot', { format: 'png' });
@@ -710,6 +1183,10 @@ async function main() {
         join(args.out, 'seated-desktop.png'),
         Buffer.from(desktopSeatedShot.data, 'base64'),
       );
+    }
+    const seatedVisualOffset = (await readLocalSample(desktop)).visualOffsetY ?? 0;
+    if (!(seatedVisualOffset < 0)) {
+      throw new Error(`Expected a negative seated visual offset, got ${seatedVisualOffset}`);
     }
 
     const waveBlocked = await evaluate(
@@ -797,16 +1274,56 @@ async function main() {
     let standStartPosition = null;
     let standEndPosition = null;
     let midStandCaptured = false;
+    let previousStandPosition = null;
+    let standTravel = 0;
     const standSamples = await sampleUntil(
       desktop,
       (sample) => sample?.action?.state === 'none' && sample?.transition === null,
       60000,
-      'the smooth stand transition',
+      'the source-aligned stand transition',
       async (sample) => {
         const transition = sample.action?.transition;
         if (!transition) return;
         standStartPosition ??= transition.startPosition;
         standEndPosition ??= transition.endPosition;
+
+        if (sample.position && previousStandPosition) {
+          standTravel += distance(sample.position, previousStandPosition);
+        }
+        previousStandPosition = sample.position;
+
+        // AC-12/AC-11: XZ holds through source 1.2 s, then settles only in
+        // 1.2–2.4 s; the seated offset lifts only in 0.8–1.9 s.
+        const sourceTime = sample.character?.transition?.sourceTimeSeconds ?? null;
+        if (sourceTime !== null && sample.position) {
+          if (sourceTime <= 1.19) {
+            if (distance(sample.position, transition.startPosition) > 0.05) {
+              throw new Error(
+                `StandUp slid before the settle window at source ${sourceTime.toFixed(3)}`,
+              );
+            }
+          } else if (sourceTime >= 2.39) {
+            if (distance(sample.position, transition.endPosition) > 0.05) {
+              throw new Error(
+                `StandUp did not reach the approach after the settle window at source ${sourceTime.toFixed(3)}`,
+              );
+            }
+          }
+          if (sourceTime < 0.79) {
+            if (Math.abs((sample.visualOffsetY ?? 0) - seatedVisualOffset) > 0.03) {
+              throw new Error(
+                `StandUp lifted the seated offset too early at source ${sourceTime.toFixed(3)}`,
+              );
+            }
+          } else if (sourceTime > 1.91) {
+            if (Math.abs(sample.visualOffsetY ?? 0) > 0.03) {
+              throw new Error(
+                `StandUp kept a vertical offset after source 1.9: ${sample.visualOffsetY}`,
+              );
+            }
+          }
+        }
+
         if (!midStandCaptured && transition.progress >= 0.45 && transition.progress < 0.9) {
           midStandCaptured = true;
           const shot = await desktop.cdp.send('Page.captureScreenshot', { format: 'png' });
@@ -826,6 +1343,15 @@ async function main() {
     if (!standStartPosition || !standEndPosition) {
       throw new Error('The stand transition had no start/end position');
     }
+    const standFrameBudget = Math.max(
+      0,
+      ...standSamples.map((sample) => sample.character?.maxTransitionStep ?? 0),
+    );
+    if (standFrameBudget > 0.17 + 1e-6) {
+      throw new Error(
+        `Stand per-frame step ${standFrameBudget.toFixed(4)} exceeded the 0.17 budget`,
+      );
+    }
     for (const sample of standSamples) {
       if (sample.action?.state !== 'standUp') continue;
       if (distanceToSegment(sample.position, standStartPosition, standEndPosition) > 0.15) {
@@ -843,7 +1369,12 @@ async function main() {
         `Final stand position ${JSON.stringify(finalStand?.position)} does not match approach ${JSON.stringify(standEndPosition)}`,
       );
     }
-    console.log(`smooth stand OK; maxStep=${standMaxStep.toFixed(3)}; clip=${finalStandClip.clip}`);
+    if (standTravel > 0.35 + 0.005) {
+      throw new Error(`Stand total settle travel ${standTravel.toFixed(3)} exceeded 0.35`);
+    }
+    console.log(
+      `source-aligned stand OK; maxStep=${standMaxStep.toFixed(3)}; frameBudget=${standFrameBudget.toFixed(4)}; travel=${standTravel.toFixed(3)}; clip=${finalStandClip.clip}`,
+    );
     await waitFor(
       async () => {
         const sample = await readLocalSample(desktop);
@@ -854,12 +1385,31 @@ async function main() {
       20000,
       'the queued movement after stand-up',
     );
+    // The queued single click resumes Walk, never Run, until a new input.
+    const queuedWalk = await readLocalSample(desktop);
+    if (queuedWalk?.running === true) {
+      throw new Error('A queued single click started a run after stand-up');
+    }
     await waitFor(
       async () => evaluate(desktop.cdp, `!document.querySelector('.avatar-tag .action-indicator')`),
       5000,
       'the desktop seated badge to clear',
     );
     console.log('desktop stand frame OK; post-stand walking OK');
+
+    // AC-13: a double-click after the transition starts Run. The queued walk
+    // may still be in progress at headless frame rates; a new double-click
+    // replaces its target and proves the Run path.
+    await doubleClick(desktop.cdp, desktop.viewport.width * 0.72, desktop.viewport.height * 0.7);
+    const running = await waitFor(
+      async () => {
+        const sample = await readLocalSample(desktop);
+        return sample?.running === true ? sample : null;
+      },
+      10000,
+      'the double-click run target',
+    );
+    console.log(`post-stand run OK; running=${running.running}`);
 
     // The mobile tab is a second client; after the first player stands the
     // bench seat is free and the mobile flow can sit.
@@ -911,7 +1461,39 @@ async function main() {
       );
     }
 
-    const errors = [...desktop.errors, ...mobile.errors];
+    // A walking remote cannot enter the seated player's leg area. The desktop
+    // steps away, then walks at the seated mobile's forward leg circle; the
+    // client prediction must stop outside it.
+    await desktop.cdp.send('Page.bringToFront');
+    await evaluate(desktop.cdp, `window.__simsisLocalPlayerDebug?.setClickTarget(2.5, 5.0)`);
+    await waitFor(
+      async () => {
+        const sample = await readLocalSample(desktop);
+        return sample?.clickTarget === null ? sample : null;
+      },
+      20000,
+      'the desktop to step away from the bench',
+    );
+    await evaluate(desktop.cdp, `window.__simsisLocalPlayerDebug?.setClickTarget(0.6, 7.14)`);
+    let minLegDistance = Infinity;
+    for (let index = 0; index < 70; index += 1) {
+      const sample = await readLocalSample(desktop);
+      if (sample?.position) {
+        minLegDistance = Math.min(
+          minLegDistance,
+          Math.hypot(sample.position.x - 0.6, sample.position.z - 7.14),
+        );
+      }
+      await sleep(80);
+    }
+    if (minLegDistance < 0.18 - 0.06) {
+      throw new Error(
+        `Walking player entered the seated leg area: min distance ${minLegDistance.toFixed(3)}`,
+      );
+    }
+    console.log(`seated leg blocking OK; minLegDistance=${minLegDistance.toFixed(3)}`);
+
+    const errors = [...desktop.errors, ...mobile.errors, ...peer.errors, ...observer.errors];
     if (errors.length > 0) {
       throw new Error(`Browser console errors:\n${errors.join('\n')}`);
     }

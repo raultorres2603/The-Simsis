@@ -4,7 +4,7 @@
 > **Owner:** engineering
 > **Last reviewed:** 2026-12-07
 > **Source of truth:** `docs/LIFE_SIMULATOR_AI_ARCHITECTURE.md`, `compose.yaml`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-010-smooth-object-animations.md`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-010-smooth-object-animations.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`
 > **Related code:** `apps/web/src/App.tsx`, `apps/web/src/game/GameCanvas.tsx`, `apps/web/src/game/interactions/actionExecutor.ts`, `apps/web/src/game/scene/actionStateMachine.ts`, `apps/web/src/game/transitions.ts`, `apps/game-server/src/rooms/PlazaRoom.ts`
 
 ## Purpose
@@ -111,52 +111,84 @@ treats the name and appearance as untrusted input.
 
 1. The canvas click is converted to a ground point. The shared interactable catalog is checked first;
    a hit opens the action menu and stops movement instead of setting a walk target.
-2. Choosing Sit selects the nearest free seat, sets a temporary click target to the catalog's
-   walkable approach point, and lets the existing A\* follower run.
-3. On arrival, the client starts a `sitDown` transition, sends
-   `{ type: 'action', actionId: 'sit', objectId, seatIndex }`, and eases position and rotation from
-   the approach to the seat over `2.9 s`. The local seat flag is set at the start because the server
-   holds the seat from the accepted action.
-4. The room validates the action id, object, seat index, occupancy (derived from socket attachments),
-   and distance to the seat or approach (2.5 units). It stores the seat on the attachment, updates the
-   authoritative player position to the seat, and broadcasts `player-action` to every joined socket.
-   The local visual interpolation does not change the authoritative position.
-5. `stand` clears the seat, moves the authoritative player to the catalog approach point, and
-   broadcasts the stand action. The client eases from its current seat position to the same approach
-   over `2.4 s`. Moving while seated is ignored; a disconnected seated player frees the seat because
-   the occupancy list is rebuilt from live attachments.
+2. Choosing an anchored action selects the nearest free seat through its catalog profile, sets a
+   temporary click target to the catalog's **contact point** (object front face + measured shin
+   depth, about `0.34` from the seat centre), and lets the existing A\* follower run. The clip starts
+   only after the follower has stopped within `0.05` units of that contact.
+3. On arrival the client starts the anchored enter, sends
+   `{ type: 'action', actionId, objectId, seatIndex }`, and holds XZ on the contact until the source
+   settle window. The local seat flag is set at the start because the server holds the seat from the
+   accepted action.
+4. The room validates the action profile, object, seat index, occupancy (derived from socket
+   attachments), and distance to the seat or contact (`maxServerDistance`, 2.5 units). It stores the
+   seat plus the original anchored action id on the attachment, updates the authoritative player
+   position to the seat, and broadcasts `player-action` to every joined socket. The local visual
+   sampling does not change the authoritative position.
+5. A release action (`stand`) clears the seat, moves the authoritative player to the catalog contact
+   point, and broadcasts the release immediately. The client finishes the exit clip visually and
+   applies queued movement only after its visible end. Moving while seated is ignored; a disconnected
+   seated player frees the seat because the occupancy list is rebuilt from live attachments.
 6. On every accepted move, the room checks the step segment against every other seated player's
-   `0.68`-unit circle. An entering step keeps the previous position and is not broadcast. The client
-   applies the same check so prediction does not slide through a seated character.
+   body circle (`0.28`) and a forward leg circle (`0.56` ahead, radius `0.18`). An entering step keeps
+   the previous position and is not broadcast. The client applies the same check so prediction does
+   not slide through a seated character or their shins.
 
-#### Smooth object transitions
+#### Declarative profiles and phase sampling
 
-`actionStateMachine.ts` adds `sitDown` and `standUp` positional states to the existing
-`none`/`sitting`/`talking` reducer. The trigger carries a `CharacterActionTransition` with
-`startPosition`, `endPosition`, the start/end rotations, and `durationMs`; the reducer stores the
-transition with a `startedAt` animation-clock timestamp and 0..1 `progress`, and never reads a wall
-clock itself. `CharacterActionOverlay` advances an animation clock with the same clamped delta that
-drives the mixer, samples progress, and calls `onActionFrame` with the eased world position, rotation,
-seated visual offset, and a one-shot completion. Using the animation clock keeps the positional
-interpolation in step with the clip at low frame rates.
+Behaviour is data in `packages/game-config/src/actions.ts`. Each definition has an execution mode:
+`anchored` (approach → enter → occupied loop → exit), `release` (leave the anchor), or `overlay`
+(cosmetic talk/Wave). An anchored definition owns its release id, occupancy, movement lock,
+scripted-segment collision exemption, server distance, rate limit, Wave guard, enter/occupied/exit
+clip roles, and measured enter/exit phase profiles. The interactable catalog owns per-object/action
+contact metadata and per-seat surface geometry. Neither `Characters.tsx`, `CharacterActionOverlay`,
+nor `PlazaRoom` branches on a furniture id; a new chair reuses the pattern through catalog and clip
+registration.
 
-Sit-down uses ease-in-out cubic over `2.9 s` because the source Hip translation reaches its seated
-height at that point; the remaining `1.5 s` of the 4.43 s clip is settle. Stand-up uses `2.4 s`
-because the source Hip translation reaches standing height there; the rest of the 4.83 s clip is
-idle tail. The durations live in `@the-simsis/game-config`.
+The actor body is measured once with a `THREE.Box3` for both fitted presets. `world.ts` exports the
+resulting constants: a `0.22` half-width, `0.08` walking radius, `0.09` shin contact depth, `0.28`
+seated body radius, and `0.56` seated leg reach. Standing collision is two facing-aware circles.
+Rotated benches use an oriented footprint in `isWalkable`; seated blocking uses the body circle plus
+the forward leg circle. The nav grid, client prediction, and the room all consume the same values.
+
+`actionStateMachine.ts` keeps `sitDown`/`sitting`/`standUp`/`talking` as generic overlay states. A
+trigger carries `actionId`, `phase`, `revision`, `receivedAt`, an optional resolved
+`CharacterActionTransition` (`startPosition`, `endPosition`, rotations, source clip phase, anchor),
+and an optional occupied anchor. The reducer stores the transition with a `startedAt`
+animation-clock timestamp and never reads a wall clock; Talk freshness uses an injected wall clock.
+`CharacterActionOverlay` advances one animation clock with the same clamped delta as the mixer and
+samples XZ only inside the source settle window and vertical offset only inside its independent
+window. Missing clips use the measured source duration (scale 1) so the positional fallback still
+completes.
 
 The clips are rotation-only, so their source Hip translation cannot lower the model. `CharacterModel`
-finds the `Hips` bone, compares its standing world Y with `BENCH_SEAT_HEIGHT` plus
-`SEATED_HIP_CLEARANCE`, and applies the resulting negative Y offset through the transition. The same
-offset is applied while the character sits and removed during stand-up.
+finds the `Hips` bone and resolves its standing world height once; the overlay asks the model for the
+negative offset to `anchor.surfaceHeight + anchor.hipClearance`. The target therefore comes from the
+occupied seat profile, not a global bench constant, and never enters network state. The contact
+plane is the object front face plus the measured shin depth (`0.09`); the settle travels at most
+`0.35` units.
 
-Interruptions are owned by the local runtime: movement during `sitDown` cancels the transition at its
-current interpolated position and sends `stand`; a click during `standUp` updates
-`pendingStandMovement` and is applied only on completion; clicking another object while seated stands
-up and ignores that object action. Remote avatars derive the same start/end poses from their current
-runtime position and the shared catalog and run the same overlay interpolation from the
-`player-action` broadcast. The server remains authoritative for the seat, the approach position, and
-movement rejection.
+#### Remote trigger lifecycle
+
+Remote emote/action state is client-only observation metadata: the store stamps `receivedAt` when it
+accepts an event, while the server `at` timestamp stays the ordering key. `remoteActionTriggers.ts`
+builds an enter trigger from a live runtime transition, an occupied resume from the stored anchor, an
+exit trigger only while the runtime exit transition is active, and a Talk overlay with its observation
+time. A stale stand with no transition returns null, so it cannot replay on remount. Talk received
+during an object transition is deferred by the reducer and starts with only its remaining fresh
+lifetime afterwards.
+
+Wave arbitration is a pure per-frame function over refs: a trigger is eligible for `500 ms` after
+`receivedAt`, stays pending through a temporary overlay/clip/LOD block, and is consumed without
+starting on movement or expiry. The consumed revision starts at zero, so an emote present at first
+mount is not swallowed. NPCs never receive the emote/action props.
+
+Interruptions are owned by the local runtime: movement during the enter cancels at the current XZ.
+When that point is inside the object footprint, the client follows the catalog current-point →
+contact recovery segment at Walk speed before applying the latest destination; otherwise it walks
+there directly. A click during the exit updates `pendingStandMovement` and is applied only after the
+visible end. Remote avatars derive the same resolved transition and anchor from the shared catalog
+and run the same window sampling from the `player-action` broadcast. The server remains authoritative
+for the seat, the contact position, and movement rejection.
 
 ### Persistence gap
 
@@ -169,22 +201,22 @@ future accounts phase, but they are not the current source of player state.
 
 The client renderer is split into a scene shell, a settings layer, and a character runtime:
 
-| Module                             | Responsibility                                                                                                                                 |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GameCanvas.tsx`                   | Canvas, orthographic camera, DPR, shadows, fog, effect composer, and the dev-only FPS overlay.                                                 |
-| `settings/GraphicsConfig.ts`       | Frozen Low/Medium/High/Ultra table; no React or Three imports, so it is safe to consume at a boundary.                                         |
-| `settings/GraphicsEffects.tsx`     | Bloom, SSAO, Vignette, and ACES tone mapping driven by the tier.                                                                               |
-| `scene/Lighting.tsx`               | 1K HDRI, ambient/hemisphere fill, warm sun, cool fill, and tiered shadow map.                                                                  |
-| `scene/Ground.tsx`                 | 1K grass PBR set with a palette tint, procedural pavement maps, paths, and fallback.                                                           |
-| `scene/Characters.tsx`             | Local, NPC, and remote character integration; distance LOD; nearest-first tier cap; network cadence; A* follower; seated collision prediction. |
-| `scene/CharacterModel.tsx`         | GLB loading, fit, mixer, tinting, LOD rendering, Wave emote one-shot, seated hip offset, and procedural fallback.                              |
-| `scene/CharacterActionOverlay.tsx` | Per-clip sit/stand/talk loading, one-shot/loop setup, position/rotation interpolation, overlay transitions, and talk timer.                    |
-| `scene/SpeechBubbles.tsx`          | Per-player chat bubble rendering, fade timing, and stack cap.                                                                                  |
-| `scene/characterAnimation.ts`      | Pure clip selection, action mapping, rotation-only retargeting, clip role lookup, and preset cache.                                            |
-| `scene/characterTint.ts`           | Deterministic mesh classification, material cloning, palette tinting, and shadow/culling setup.                                                |
-| `game/interactions/*`              | Click-to-action executor, local seat/overlay state, chat reactions, server-error recovery, and the shared catalog consumer.                    |
-| `ui/hud/ActionMenu.tsx`            | Radial DOM menu, icons, tooltips, focus, and dismissal.                                                                                        |
-| `loaders/assetManifest.ts`         | Asset paths, attribution, clip roles, and the closed `characterModel` → fixed-path map.                                                        |
+| Module                             | Responsibility                                                                                                                                             |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GameCanvas.tsx`                   | Canvas, orthographic camera, DPR, shadows, fog, effect composer, and the dev-only FPS overlay.                                                             |
+| `settings/GraphicsConfig.ts`       | Frozen Low/Medium/High/Ultra table; no React or Three imports, so it is safe to consume at a boundary.                                                     |
+| `settings/GraphicsEffects.tsx`     | Bloom, SSAO, Vignette, and ACES tone mapping driven by the tier.                                                                                           |
+| `scene/Lighting.tsx`               | 1K HDRI, ambient/hemisphere fill, warm sun, cool fill, and tiered shadow map.                                                                              |
+| `scene/Ground.tsx`                 | 1K grass PBR set with a palette tint, procedural pavement maps, paths, and fallback.                                                                       |
+| `scene/Characters.tsx`             | Local, NPC, and remote character integration; distance LOD; nearest-first tier cap; network cadence; A* follower; seated collision prediction.             |
+| `scene/CharacterModel.tsx`         | GLB loading, fit, mixer, tinting, LOD rendering, fresh Wave arbitration, keyed DEV debug registry, profile-based seated hip offset, and fallback.          |
+| `scene/CharacterActionOverlay.tsx` | Per-clip action loading through the keyed clip map, one-shot/loop setup, source-clock XZ/vertical window sampling, overlay transitions, and talk lifetime. |
+| `scene/SpeechBubbles.tsx`          | Per-player chat bubble rendering, fade timing, and stack cap.                                                                                              |
+| `scene/characterAnimation.ts`      | Pure clip selection, action clip mapping, rotation-only retargeting, clip role lookup, preset cache, and pending/start/expiry Wave arbitration.            |
+| `scene/characterTint.ts`           | Deterministic mesh classification, material cloning, palette tinting, and shadow/culling setup.                                                            |
+| `game/interactions/*`              | Click-to-action executor, local seat/overlay state, chat reactions, server-error recovery, and the shared catalog consumer.                                |
+| `ui/hud/ActionMenu.tsx`            | Radial DOM menu, icons, tooltips, focus, and dismissal.                                                                                                    |
+| `loaders/assetManifest.ts`         | Asset paths, attribution, clip roles, and the closed `characterModel` → fixed-path map.                                                                    |
 
 The environment remains procedural: the café, residence, house, playground, fountain, vegetation,
 and distant scene are built from Three.js geometry with procedural PBR-style materials. Authored
@@ -202,27 +234,32 @@ enter the room protocol as a URL or path.
 ### Interaction system
 
 The shared catalog in `packages/game-config/src/interactables.ts` is the single source for object
-hit testing, seat points, approach points, and the server's seat validation. It is pure: no React,
-Three, or DOM imports. `ACTIONS` in `packages/game-config/src/actions.ts` maps each action id to its
-i18n label, icon, clip roles, duration, and networking flag. `ACTION_IDS` lives in
+hit testing, per-action contact metadata, per-seat surface geometry, resolved anchors, and the
+server's seat validation. `world.ts` exports the measured two-circle standing collider and the
+seated body/leg blocker; rotated benches use an oriented footprint in `isWalkable` so the contact
+plane is not over-blocked by the AABB. It is pure: no React, Three, or DOM imports. `ACTIONS` in
+`packages/game-config/src/actions.ts` maps each action id to its i18n label, icon, execution mode,
+clip roles, rate/guard metadata, source phase profiles, and networking flag. `ACTION_IDS` lives in
 `@the-simsis/game-types` so the Zod schema and the Worker share the closed union.
 
-The browser flow is click → catalog hit test → DOM radial menu → `actionExecutor` → approach walk →
-local seat lock and `action` message. The Durable Object flow is schema → action/object/seat checks →
-per-socket action interval (`stand` exempt) → attachment-derived occupancy → distance check →
-attachment `seat` update → `player-action` broadcast. Local action state (seat, pending walk, trigger
-revision, transition, Wave-blocked window) is a low-frequency external snapshot read with
-`useSyncExternalStore`; the per-frame position and seated visual offset stay in `localPlayerRuntime`
-and out of React. A pure reducer in `actionStateMachine.ts` owns the sit/stand/talk and positional
-transition states, and the Wave overlay consumes but does not start a revision while that overlay
-owns the body and stops an already-playing Wave when the overlay starts.
+The browser flow is click → catalog hit test → DOM radial menu → `actionExecutor` → precise approach
+walk → local seat lock and `action` message. The Durable Object flow is schema → action-profile,
+object, and seat checks → catalog rate limit (`stand` exempt) → attachment-derived occupancy →
+distance check → attachment `seat` plus anchored action id → `player-action` broadcast. Local action
+state (seat, pending walk, trigger revision, transition, Wave-blocked window) is a low-frequency
+external snapshot read with `useSyncExternalStore`; the per-frame position and seated visual offset
+stay in `localPlayerRuntime` and out of React. A pure reducer in `actionStateMachine.ts` owns the
+generic enter/occupied/exit and Talk states, and the Wave arbitration keeps a fresh revision pending
+through a temporary block, expires stale triggers, and stops an already-playing Wave when an overlay
+starts.
 
 ### Collision system for interactable objects
 
 All solid props are added to the existing `COLLIDERS` list, so `isWalkable`, `moveWithCollision`, and
 the A\* grid builder share one predicate. Rotated props use their axis-aligned bounding box. The
-catalog's approach search only runs when the ideal point in front of a seat is blocked (bench-2 beside
-the flower bed); the result is deterministic and identical on both sides. Seated players are
+catalog's contact search is a small adjacent set (direct, small lateral, tiny depth); if none is
+walkable the action fails with the existing typed error instead of searching a distant ring. Bench-2
+seat 2 is marked unsittable where the flower bed fully blocks the front. Seated players are
 dynamic circles checked separately from static collision so the shared grid stays static.
 
 ### Speech bubble system

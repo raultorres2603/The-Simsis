@@ -4,7 +4,7 @@
 > **Owner:** game-design
 > **Last reviewed:** 2026-12-07
 > **Source of truth:** `packages/game-config/src/palette.ts`, `packages/game-config/src/characters.ts`, `packages/game-types/src/index.ts`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-010-smooth-object-animations.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`
 > **Related code:** `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/CharacterModel.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/scene/characterAnimation.ts`, `apps/web/src/game/scene/characterTint.ts`, `apps/web/src/game/scene/SpeechBubbles.tsx`, `apps/web/src/ui/panels/AvatarPanel.tsx`
 
 > **Player question:** Who lives here, what can I customize, and what do the neighbors do?
@@ -79,48 +79,72 @@ writes the look to local storage, and sends the updated profile to the room.
 
 The sit flow is driven by the shared bench catalog and the room's action validation:
 
-| Moment                            | Animation      | What the player sees                                             |
-| --------------------------------- | -------------- | ---------------------------------------------------------------- |
-| Sit selected, walking to the seat | Idle/Walk      | The avatar uses the existing A\* follower to the approach point. |
-| Approach reached                  | SitDown        | Position eases from the approach to the seat over `2.9 s`.       |
-| SitDown transition complete       | Sitting        | Looping seated idle at the catalog seat centre.                  |
-| Movement during sit-down          | Idle/Walk      | Sit-down cancels in place; `stand` frees the server seat.        |
-| Movement or click while seated    | StandUp        | Position eases from the seat to the approach over `2.4 s`.       |
-| StandUp complete                  | Idle/Walk      | A queued click target starts; held movement keys resume.         |
-| Click another object while seated | StandUp        | The new object action is ignored until the player stands again.  |
-| Chat sent while standing          | Talking        | Three-second loop, then back to locomotion.                      |
-| Chat sent while seated            | SittingTalking | Three-second loop, then back to Sitting.                         |
+| Moment                            | Animation      | What the player sees                                               |
+| --------------------------------- | -------------- | ------------------------------------------------------------------ |
+| Sit selected, walking to the seat | Idle/Walk      | The avatar uses the existing A\* follower to the contact point.    |
+| Approach reached                  | SitDown        | Shins touch the bench; settles only during source `1.8–2.9 s`.     |
+| SitDown transition complete       | Sitting        | Looping seated idle at the catalog seat centre.                    |
+| Movement during sit-down          | Idle/Walk      | Sit-down cancels at the current XZ; `stand` frees the server seat. |
+| Movement or click while seated    | StandUp        | Rises in place, then the short contact step during `1.2–2.4 s`.    |
+| StandUp complete                  | Idle/Walk      | A queued click target starts; held movement keys resume.           |
+| Click another object while seated | StandUp        | The new object action is ignored until the player stands again.    |
+| Chat sent while standing          | Talking        | Three-second loop, then back to locomotion.                        |
+| Chat sent while seated            | SittingTalking | Three-second loop, then back to Sitting.                           |
 
 The server owns seat occupancy: two players cannot share a seat, a seated player cannot be pushed,
-and the seat is freed when the player stands or disconnects. Remote guests replay the same clips
-from `player-action` broadcasts; a late joiner whose position matches a seat starts directly in the
-Sitting loop instead of replaying SitDown. A small armchair badge in the name tag marks a seated
+and the seat is freed when the player stands or disconnects. Remote guests receive the same anchor
+and source phase from the shared catalog; a remote Talk that arrives during an object transition waits
+and then plays only its remaining fresh time. A late joiner whose position matches a seat starts
+directly in the Sitting loop instead of replaying SitDown, and a stale stand action with no active
+transition does not replay an exit clip. A small armchair badge in the name tag marks a seated
 character without adding a second floating overlay.
 
-### Smooth sit and stand transitions
+### Contact-based sit and stand motion
 
-The character no longer snaps onto a bench. After the walk to the approach point it enters a
-`sitDown` transition that interpolates both position and rotation from the approach to the catalog
-seat over `2.9 s`, using ease-in-out cubic. The character is also lowered by the difference between
-its standing hip height and the rendered seat surface, so the pelvis lands on the bench instead of
-hovering above it. The visible clip reaches its seated pose at about `2.9 s`; the remaining settle
-frames are not played, so the character never slides after reaching the seat.
+The walk ends at a **contact point** derived from the bench front face plus the character's measured
+shin depth (about `0.34` units from the seat centre), not a fixed 0.8–1.8-unit stand-off. The clip
+starts only when the follower is within `0.05` of that contact, so the shins touch the bench. The
+measured source Hip tracks in `sit-down.glb` and `stand-up.glb` set the timing windows; the runtime
+stores them in the action profile and scales them by `loadedClip.duration / sourceDuration`.
 
-Standing is symmetrical: the position and rotation ease from the seat back to the catalog approach
-point over `2.4 s` while StandUp plays. A click target or held movement key is queued during the
-transition and starts only when it completes. A ground click while seated records that destination
-as the queued target. Clicking another object while seated stands the character and ignores the new
-object action; click again after standing.
+- **SitDown (source 4.433333 s, visible end 2.9 s).** XZ equals the contact through source `1.8 s`,
+  moves the short contact-to-seat distance only during `1.8–2.9 s`, and equals the seat after
+  `2.9 s`. Total XZ travel is at most `0.35` units. The vertical offset follows the same window,
+  from standing to `surfaceHeight + hipClearance`; most of the visible motion is the vertical settle.
+- **StandUp (source 4.833333 s, visible end 2.4 s).** XZ equals the seat through source `1.2 s`,
+  takes the short contact step only during `1.2–2.4 s`, and finishes at the contact. Total XZ travel
+  is at most `0.35` units. The seated vertical offset lifts only during `0.8–1.9 s`.
 
-Sitting down can be interrupted. If the player moves or clicks during the `2.9 s` sit-down, the
-transition cancels at its current interpolated position, the client sends `stand` to free the server
-seat, and walking resumes without snapping back to the approach point. The server remains
-authoritative: it holds the seat from the sit broadcast until the stand broadcast, ignores movement
-while seated, and places the authoritative stand position on the approach point.
+Rotation continues its shortest-arc interpolation across the visible transition. The settle easing
+is a smooth cubic whose peak velocity factor is `1.5`, so the measured `0.34`-unit contact travel
+stays far below the `0.17`-unit per-50 ms step budget.
 
-Remote guests run the same interpolation from their `player-action` broadcast. Their rendered
-position eases from the last known position to the seat, or from the seat to the approach, while the
+A click target or held movement key is queued during StandUp and starts only after its visible end.
+A ground click while seated records that destination as the queued target. Clicking another object
+while seated stands the character and ignores the new object action; click again after standing.
+
+Sitting down can be interrupted. If the player moves or clicks during the settle, the transition
+cancels at its current XZ, the client sends the anchor's release action (`stand`) to free the server
+seat, and the client never snaps back or forward. When the current point is inside the furniture
+footprint, it first follows the catalog's current-point → contact recovery segment at normal Walk
+speed, then applies the latest destination. The server remains authoritative: it holds the seat from
+the entry broadcast until the release broadcast, ignores movement while seated, and places the
+authoritative stand position on the contact point immediately.
+
+Remote guests run the same contact/window sampling from their `player-action` broadcast. The resolved
+transition carries the anchor, so an exit still has its geometry after the occupancy flag clears; the
 server-parity collision circle stays on the seat until the stand starts.
+
+### Measured body envelope and seated legs
+
+The character collider is no longer the guessed `0.34` disc. A runtime `THREE.Box3` measurement of
+both fitted presets reports a Box3 half-depth of `0.176` (Kate) / `0.187` (Remy), a front shin plane
+of about `0.09`, and a torso/shoulder half-width of about `0.22`. The shared game-config constants
+use a two-circle facing-aware standing shape (`0.22` half-width, `0.08` walking radius) and a
+`0.09` contact shin depth. The seated pose separately measures a hip → foot XZ reach of `0.557`
+(rounded to `0.56`); another player is blocked by the seat circle plus a forward leg circle of radius
+`0.18`, so walking through the seated shins is rejected. The nav grid, client prediction, and room
+clamp consume the same constants.
 
 ## Speech bubbles
 
@@ -215,12 +239,23 @@ The local and remote avatars can play a one-shot Wave emote. The Wave clip is lo
 shared `/assets/models/animations/wave.glb` file (shared by Remy and Kate), played once with
 `LoopOnce` and a 0.2 s crossfade, then returns to Idle/Walk/Run. Movement cancels the Wave
 immediately and crossfades to the resolved locomotion clip. A new accepted wave restarts the clip.
-Late joiners and reconnects do not replay a previous wave. The Wave asset loads inside a nested
-error boundary; if `wave.glb` is missing or corrupt, the character still renders Idle/Walk/Run and
-only the Wave action is disabled. A new wave revision is consumed but not started while the
-sit/stand/talk overlay owns the body, and an already-playing Wave is stopped when that overlay
-starts. This prevents a full-body Wave from blending with Sitting or Talking; the HUD Wave button
-is also `aria-disabled` while seated or during those overlays.
+
+A Wave trigger carries the client observation time and is arbitrated every frame from refs:
+
+- It is eligible to start for `500 ms` after the client accepts the emote into the store.
+- A revision already present when the renderer first mounts starts when it is still fresh; the
+  consumed revision begins at zero, so the primary mount-time swallow cannot happen.
+- While fresh but temporarily blocked by an active object/talk overlay, an unloaded clip, or low
+  LOD, the revision stays pending. It may start when the block clears inside the window; otherwise it
+  expires and is consumed without playback.
+- A Wave received while moving is dropped, not deferred. A newer Wave replaces an older pending one.
+- A stale revision never replays on a later LOD return or remount.
+
+Late joiners and reconnects do not replay a previous wave. The Wave asset loads inside a nested error
+boundary; if `wave.glb` is missing or corrupt, the character still renders Idle/Walk/Run and only the
+Wave action is disabled. An already-playing Wave is stopped when the sit/stand/talk overlay starts,
+so a full-body Wave never blends with Sitting or Talking. NPCs never load the Wave overlay or run a
+Wave action. The HUD Wave button is `aria-disabled` while seated or during those overlays.
 
 > **Prototype note:** Local storage is a convenience, not a character save. Clearing site data or
 > opening another browser returns you to the default Remy look and name. There is no login to recover

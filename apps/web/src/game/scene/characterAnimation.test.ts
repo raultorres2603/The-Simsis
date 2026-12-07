@@ -3,10 +3,12 @@ import * as THREE from 'three';
 import {
   RUN_ANIMATION_SPEED,
   RUN_HOLD_SECONDS,
+  WAVE_FRESH_MS,
+  IDLE_WAVE_ARBITRATION,
   advanceWavePlayback,
+  arbitrateWave,
   availableCharacterClips,
   clearPreparedCharacterClipCache,
-  decideWaveRevision,
   findRoleClip,
   getPreparedCharacterClips,
   isOneShotActionClip,
@@ -15,6 +17,7 @@ import {
   resolveAvailableClip,
   selectCharacterClip,
   type CharacterClipDecision,
+  type WaveArbitrationState,
 } from './characterAnimation';
 
 const IDLE: CharacterClipDecision = { clip: 'Idle', runHold: 0 };
@@ -225,20 +228,135 @@ describe('action overlay mapping', () => {
   });
 });
 
-describe('wave revision coordination', () => {
-  it('ignores a stale revision', () => {
-    expect(decideWaveRevision(5, 5, false)).toEqual({ lastRevision: 5, start: false });
-    expect(decideWaveRevision(5, 4, false)).toEqual({ lastRevision: 5, start: false });
+describe('wave trigger arbitration', () => {
+  const conditions = {
+    now: 10_000,
+    overlayActive: false,
+    actionReady: true,
+    activeLod: true,
+    moving: false,
+  };
+
+  function evaluate(
+    state: WaveArbitrationState,
+    revision: number | null,
+    overrides: Partial<typeof conditions> = {},
+    receivedAt = 9_900,
+  ) {
+    return arbitrateWave(state, {
+      ...conditions,
+      ...overrides,
+      incoming: revision === null ? null : { revision, receivedAt },
+    });
+  }
+
+  it('starts revision 1 present on the first mount when fresh', () => {
+    const result = evaluate(IDLE_WAVE_ARBITRATION, 1);
+    expect(result.start).toBe(true);
+    expect(result.state.lastRevision).toBe(1);
+    expect(result.state.pendingRevision).toBe(0);
   });
 
-  it('starts a new revision when the action overlay is idle', () => {
-    expect(decideWaveRevision(5, 6, false)).toEqual({ lastRevision: 6, start: true });
+  it('consumes a stale revision on mount without replaying', () => {
+    const result = evaluate(IDLE_WAVE_ARBITRATION, 1, {}, 10_000 - WAVE_FRESH_MS - 1);
+    expect(result.start).toBe(false);
+    expect(result.state.lastRevision).toBe(1);
+
+    // A later mount/LOD return never replays the consumed revision.
+    const remount = evaluate(IDLE_WAVE_ARBITRATION, 1, {}, 9_000);
+    expect(remount.start).toBe(false);
+    expect(remount.state.lastRevision).toBe(1);
   });
 
-  it('consumes a new revision without starting while an action owns the body', () => {
-    expect(decideWaveRevision(5, 6, true)).toEqual({ lastRevision: 6, start: false });
-    // The consumed revision cannot replay after the overlay is released.
-    expect(decideWaveRevision(6, 6, false)).toEqual({ lastRevision: 6, start: false });
+  it('keeps a fresh blocked revision pending and starts on release', () => {
+    const blocked = evaluate(IDLE_WAVE_ARBITRATION, 1, { overlayActive: true });
+    expect(blocked.start).toBe(false);
+    expect(blocked.state.pendingRevision).toBe(1);
+    expect(blocked.state.lastRevision).toBe(0);
+
+    const released = arbitrateWave(blocked.state, {
+      ...conditions,
+      now: 10_200,
+      incoming: null,
+    });
+    expect(released.start).toBe(true);
+    expect(released.state.lastRevision).toBe(1);
+  });
+
+  it('expires a blocked revision after the freshness window', () => {
+    const blocked = evaluate(IDLE_WAVE_ARBITRATION, 1, { overlayActive: true }, 9_900);
+    expect(blocked.state.pendingRevision).toBe(1);
+
+    const expired = arbitrateWave(blocked.state, {
+      ...conditions,
+      now: 9_900 + WAVE_FRESH_MS + 1,
+      incoming: null,
+    });
+    expect(expired.start).toBe(false);
+    expect(expired.state.lastRevision).toBe(1);
+    expect(expired.state.pendingRevision).toBe(0);
+
+    const later = arbitrateWave(expired.state, {
+      ...conditions,
+      now: 20_000,
+      incoming: null,
+    });
+    expect(later.start).toBe(false);
+  });
+
+  it('keeps a pending Wave while LOD is low or the clip is missing, then starts', () => {
+    const lowLod = evaluate(IDLE_WAVE_ARBITRATION, 1, { activeLod: false });
+    expect(lowLod.start).toBe(false);
+    expect(lowLod.state.pendingRevision).toBe(1);
+
+    const clipMissing = arbitrateWave(lowLod.state, {
+      ...conditions,
+      now: 10_100,
+      actionReady: false,
+      incoming: null,
+    });
+    expect(clipMissing.start).toBe(false);
+    expect(clipMissing.state.pendingRevision).toBe(1);
+
+    const ready = arbitrateWave(clipMissing.state, {
+      ...conditions,
+      now: 10_200,
+      incoming: null,
+    });
+    expect(ready.start).toBe(true);
+  });
+
+  it('drops a Wave received while moving instead of deferring it', () => {
+    const result = evaluate(IDLE_WAVE_ARBITRATION, 1, { moving: true });
+    expect(result.start).toBe(false);
+    expect(result.state.lastRevision).toBe(1);
+    expect(result.state.pendingRevision).toBe(0);
+  });
+
+  it('replaces an older pending Wave with a newer revision', () => {
+    const first = evaluate(IDLE_WAVE_ARBITRATION, 1, { overlayActive: true }, 9_900);
+    expect(first.state.pendingRevision).toBe(1);
+
+    const second = evaluate(first.state, 2, { overlayActive: true }, 9_950);
+    expect(second.state.pendingRevision).toBe(2);
+    expect(second.state.lastRevision).toBe(0);
+
+    const released = arbitrateWave(second.state, {
+      ...conditions,
+      now: 10_100,
+      incoming: null,
+    });
+    expect(released.start).toBe(true);
+    expect(released.state.lastRevision).toBe(2);
+  });
+
+  it('ignores an older revision after a newer one was consumed', () => {
+    const consumed = evaluate(IDLE_WAVE_ARBITRATION, 2);
+    expect(consumed.start).toBe(true);
+
+    const stale = evaluate(consumed.state, 1);
+    expect(stale.start).toBe(false);
+    expect(stale.state.lastRevision).toBe(2);
   });
 });
 

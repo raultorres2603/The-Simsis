@@ -4,7 +4,7 @@
 > **Owner:** game-design
 > **Last reviewed:** 2026-12-07
 > **Source of truth:** `apps/web/src/game/systems/useKeyboard.ts`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-010-smooth-object-animations.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`
 > **Related code:** `apps/web/src/game/systems/CameraRig.tsx`, `apps/web/src/game/interactions/actionExecutor.ts`, `apps/web/src/ui/hud/ActionMenu.tsx`, `apps/web/src/ui/components/PanelShell.tsx`, `apps/web/src/ui/panels/AvatarPanel.tsx`, `apps/web/src/ui/panels/SettingsPanel.tsx`
 
 > **Player question:** How do I move, zoom, chat, and close panels?
@@ -19,30 +19,30 @@
 
 ## Controls at a glance
 
-| Action                  | Input                                                      | What happens                                                                               |
-| ----------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Move (click mode)       | Click on the ground                                        | The avatar computes a path around obstacles and walks toward the target at 3.4 units/s.    |
-| Run (click mode)        | Double-click on the ground                                 | The avatar runs toward the target at 5.8 units/s along a computed path.                    |
-| Cancel click target     | Any WASD or arrow key press while in click mode            | Clears the click target; the avatar stops.                                                 |
-| Move (keyboard mode)    | `W` `A` `S` `D` or the arrow keys                          | The avatar moves in the isometric plane at 3.4 units per second.                           |
-| Zoom in / out           | Mouse wheel over the scene                                 | Changes the zoom multiplier by ±0.07 per wheel step.                                       |
-| Zoom in / out           | On-screen zoom buttons                                     | Changes the zoom multiplier by ±0.12 per press.                                            |
-| Reset camera            | On-screen reset button or the settings panel               | Restores the default zoom and snaps the camera to the player.                              |
-| Send chat               | Type in the chat composer, then `Enter` or the send button | Submits the trimmed message.                                                               |
-| Toggle chat             | Top-bar messages button                                    | Shows or hides the chat dock.                                                              |
-| Open a panel            | Top-bar profile/utilities, left navigation, or bottom dock | Opens one native modal dialog.                                                             |
-| Close a panel           | Close button, `Escape`, or click the backdrop              | Closes the dialog and restores focus to the opener.                                        |
-| Choose a character      | Avatar panel: Remy or Kate                                 | Updates the draft and SVG preview; Save commits the preset.                                |
-| Choose an avatar color  | Avatar panel: click or tap a color swatch                  | Updates the local draft; Save commits the look and name.                                   |
-| Change graphics quality | Settings panel: Low, Medium, High, or Ultra                | Applies the tier immediately and persists it on the device.                                |
-| Change graphics adapter | Settings panel: Auto, Dedicated GPU, or Integrated GPU     | Requests a GPU preference; the 3D view restarts, the room stays.                           |
-| Change control mode     | Settings panel: Click or Keyboard                          | Switches between click-to-move and WASD; persists on the device.                           |
-| Wave emote              | Wave button in the right action stack                      | Sends a networked wave; 2 s cooldown; blocked while seated or during sit/stand/talk.       |
-| Open the action menu    | Click a bench                                              | Opens the radial menu in both control modes; movement stops.                               |
-| Choose an object action | Click the radial Sit button, or focus it and press Enter   | Walks to the seat approach, then plays sit-down and the sitting loop.                      |
-| Close the action menu   | Click the backdrop, press Escape, or use the centre X      | Closes the menu without performing an action.                                              |
-| Stand up                | Any click or movement key while seated                     | Plays stand-up, places the character on the walkable approach point, and unlocks movement. |
-| Talk while chatting     | Send a chat message                                        | Plays a 3-second talk overlay and shows a speech bubble over the author.                   |
+| Action                  | Input                                                      | What happens                                                                                   |
+| ----------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Move (click mode)       | Click on the ground                                        | The avatar computes a path around obstacles and walks toward the target at 3.4 units/s.        |
+| Run (click mode)        | Double-click on the ground                                 | The avatar runs toward the target at 5.8 units/s along a computed path.                        |
+| Cancel click target     | Any WASD or arrow key press while in click mode            | Clears the click target; the avatar stops.                                                     |
+| Move (keyboard mode)    | `W` `A` `S` `D` or the arrow keys                          | The avatar moves in the isometric plane at 3.4 units per second.                               |
+| Zoom in / out           | Mouse wheel over the scene                                 | Changes the zoom multiplier by ±0.07 per wheel step.                                           |
+| Zoom in / out           | On-screen zoom buttons                                     | Changes the zoom multiplier by ±0.12 per press.                                                |
+| Reset camera            | On-screen reset button or the settings panel               | Restores the default zoom and snaps the camera to the player.                                  |
+| Send chat               | Type in the chat composer, then `Enter` or the send button | Submits the trimmed message.                                                                   |
+| Toggle chat             | Top-bar messages button                                    | Shows or hides the chat dock.                                                                  |
+| Open a panel            | Top-bar profile/utilities, left navigation, or bottom dock | Opens one native modal dialog.                                                                 |
+| Close a panel           | Close button, `Escape`, or click the backdrop              | Closes the dialog and restores focus to the opener.                                            |
+| Choose a character      | Avatar panel: Remy or Kate                                 | Updates the draft and SVG preview; Save commits the preset.                                    |
+| Choose an avatar color  | Avatar panel: click or tap a color swatch                  | Updates the local draft; Save commits the look and name.                                       |
+| Change graphics quality | Settings panel: Low, Medium, High, or Ultra                | Applies the tier immediately and persists it on the device.                                    |
+| Change graphics adapter | Settings panel: Auto, Dedicated GPU, or Integrated GPU     | Requests a GPU preference; the 3D view restarts, the room stays.                               |
+| Change control mode     | Settings panel: Click or Keyboard                          | Switches between click-to-move and WASD; persists on the device.                               |
+| Wave emote              | Wave button in the right action stack                      | Sends a networked wave; 2 s cooldown; a fresh trigger may start after a brief overlay release. |
+| Open the action menu    | Click a bench                                              | Opens the radial menu in both control modes; movement stops.                                   |
+| Choose an object action | Click the radial Sit button, or focus it and press Enter   | Walks to the shin contact, then plays sit-down in place with a ≤0.35-unit settle.              |
+| Close the action menu   | Click the backdrop, press Escape, or use the centre X      | Closes the menu without performing an action.                                                  |
+| Stand up                | Any click or movement key while seated                     | Plays stand-up, takes the short contact step, and unlocks queued movement.                     |
+| Talk while chatting     | Send a chat message                                        | Plays a 3-second talk overlay and shows a speech bubble over the author.                       |
 
 The default control mode is **click-to-move**. Click the ground to walk, double-click to run. The
 movement keys are tracked as held or not held, not as discrete presses. There is no gamepad support
@@ -77,28 +77,36 @@ single **Sit** action today.
 2. Hover or focus an action to see its localized tooltip. The menu is a `role="menu"` popover; `Tab`
    moves between actions, `Enter` activates one, and `Escape` closes it.
 3. Choosing **Sit** picks the nearest free seat, closes the menu, and walks the character to the
-   seat's approach point using the same A\* follower as click-to-move. When the walk stops, SitDown
-   starts and the character eases from the approach point onto the catalog seat over `2.9 s`; there
-   is no snap. The seated pose also lowers the character onto the bench surface.
-4. While seated, the avatar is locked to the seat. A ground click or movement key sends `stand`,
-   plays stand-up, and eases the character to the catalog's walkable approach point over `2.4 s`.
-   The click destination or held movement is queued and starts only after stand-up completes, so the
-   character never teleports or walks out of the seat early. The stand-up point is never inside the
-   bench collider.
-5. Moving during the sit-down cancels it at the current interpolated position, frees the server seat,
-   and resumes walking from there. Clicking another object while seated stands the character and
-   ignores that object action; click it again after standing.
+   seat's **contact point** using the same A\* follower as click-to-move: the bench front face plus
+   the character's measured shin depth (about `0.34` units from the seat centre). The clip starts only
+   when the follower has stopped within `0.05` of that contact, so the shins touch the bench. SitDown
+   then plays in place: XZ holds through source time `1.8 s`, moves at most the tiny `0.34`-unit
+   contact-to-seat distance during `1.8–2.9 s`, and holds the seat after `2.9 s`. The seated pose
+   lowers the character onto the seat surface during the same descent window.
+4. While seated, the avatar is locked to the seat. A ground click or movement key sends `stand`.
+   StandUp rises in place, holds the seat through source `1.2 s`, takes the small contact step only
+   during `1.2–2.4 s`, and finishes at the contact point. The click destination or held movement is
+   queued and starts only after stand-up reaches its visible end, so the character never teleports or
+   walks out of the seat early. The contact point is outside the bench collider.
+5. Moving during the sit-down cancels it at the current XZ, frees the server seat, and never snaps
+   back or forward. If that point is inside the furniture footprint, the client first follows the
+   catalog's current-point → contact recovery segment at normal Walk speed, then applies the latest
+   destination. Clicking another object while seated stands the character and ignores that object
+   action; click it again after standing.
 6. If another player occupies the chosen seat, the server rejects the action with `seat-occupied` and
    the client cancels the sit-down in place with a localized toast. A seat farther than the server's
    interaction distance is rejected with `too-far`.
 
 Sending chat in either mode triggers a three-second talk overlay on the author and a speech bubble
-above the character. A seated author uses the seated talk clip; no extra input is required.
+above the character. A seated author uses the seated talk clip; no extra input is required. A Talk
+that arrives while an object transition owns the body waits and then plays only its remaining fresh
+time.
 
 The Wave button is `aria-disabled` while seated or during a sit/stand/talk window and shows a
-localized toast if activated; the Wave overlay drops a new revision while the sit/talk overlay owns
-the body and stops an already-playing Wave when that overlay starts. This prevents a full-body Wave
-from blending with Sitting or Talking.
+localized toast if activated. A Wave stays eligible to start for `500 ms` after the client observes
+it; if an overlay, missing clip, or low LOD blocks it briefly it may still start when released, but
+after `500 ms` it expires and cannot replay on a later mount or LOD return. A blocked Wave is never
+silently consumed, and a running Wave stops as soon as an object or talk overlay takes the body.
 
 ## When movement is disabled
 
@@ -218,7 +226,7 @@ This table quotes the current dictionary to explain the controls; it is not a tr
 - [`ChatDock.tsx`](../../apps/web/src/ui/hud/ChatDock.tsx) — composer, Enter submission, and input
   limits.
 - [`interactables.ts`](../../packages/game-config/src/interactables.ts) — click radius, seat poses,
-  and walkable approach points.
+  and contact points.
 - [`actionExecutor.ts`](../../apps/web/src/game/interactions/actionExecutor.ts) — object click to
   approach walk, seat selection, and stand-up requests.
 - [`ActionMenu.tsx`](../../apps/web/src/ui/hud/ActionMenu.tsx) — radial menu, tooltips, focus, and

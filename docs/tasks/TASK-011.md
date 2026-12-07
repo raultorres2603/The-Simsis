@@ -2,7 +2,8 @@
 
 ## Status
 
-in-review
+approved — independent review 2026-12-07 at `max` effort. All 22 spec acceptance criteria PASS; no
+Critical, High, or Medium findings.
 
 ## Release plan
 
@@ -106,11 +107,23 @@ Implemented 2026-12-07, including the user's contact/collider amendment.
 
 ## Review
 
-Pending independent review (Reviewer at `max` effort: server authority and collider semantics changed).
+**APPROVED** 2026-12-07 (Reviewer `opencode-go/qwen3.7-plus#max`). All 22 acceptance criteria verified
+against the actual diff: AC-01..AC-22 PASS. No Critical/High/Medium findings; two Low notes (the
+formatting-only touch to the TASK-012 spec, and the reviewer's inability to re-run the browser probe
+because Wrangler hit SQLite IO errors in that environment — the committed evidence is consistent and
+the 250 ms threshold was confirmed unmodified at `scripts/browser-interaction-check.mjs:526-527`).
 
-Review focus: bench-2 seat 2 becomes unsittable (product-visible seat-capacity change); the walking
-collider uses the measured shin/contact depth rather than the full Box3 depth; one cold browser run
-exceeded the 250 ms remote-Wave budget and failed rather than being relaxed.
+Reviewer-verified gates: `pnpm check` exit 0, game-config 77 / validation 21 / web 163, assets
+20 files / 11.57 MiB, docs:check 78/604, container smoke passed cold including the new seated leg-area
+and late-join authority probes, and 0 production matches for every `__simsis*` debug hook.
+
+**User decisions on 2026-12-07:**
+
+1. **Move the flower bed** so bench-2 seat 2 becomes sittable again. Follow-up opened as
+   `docs/tasks/TASK-013.md`; until it lands, bench-2 seat 2 fails with a typed error (3 + 3 + 2 usable
+   seats).
+2. **Walking collider approved as measured** — keep the shin plane (0.09) rather than the full Box3
+   depth (~0.19), because the wider plane would re-open the gap between the character and furniture.
 
 ## Verification
 
@@ -131,8 +144,4 @@ exceeded the 250 ms remote-Wave budget and failed rather than being relaxed.
 
 - Resolved: the remote failure was mount-time revision consumption plus consume-instead-of-defer
   suppression; the same defect affected remote Talk and is fixed by the shared freshness rule.
-- Needs a user decision: bench-2 seat 2 is now unsittable because the flower bed blocks every adjacent
-  contact. Options: accept (3 usable bench-1/0 seats + 2 on bench-2), move the flower bed, or move the
-  bench transform. Tracked for the batch PR notes.
-- Needs a user decision: whether the walking collider should keep the measured shin depth (0.09) or use
-  the full Box3 depth (≈0.19), which slightly increases torso overlap with low props.
+- Decided: move the flower bed (TASK-013). Collider keeps the measured shin plane (0.09).

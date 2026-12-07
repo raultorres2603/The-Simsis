@@ -4,7 +4,7 @@
 > **Owner:** game-design
 > **Last reviewed:** 2026-12-07
 > **Source of truth:** `apps/web/src/ui/Hud.tsx`, `apps/web/src/ui/panels/AvatarPanel.tsx`, `apps/web/src/ui/panels/SettingsPanel.tsx`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`
 > **Related code:** `apps/web/src/ui/data.ts`, `apps/web/src/ui/hud/ActionMenu.tsx`, `apps/web/src/ui/panels/PanelHost.tsx`, `apps/web/src/game/scene/SpeechBubbles.tsx`, `apps/web/src/game/settings/GraphicsConfig.ts`
 
 > **Player question:** What does every screen element mean, and when is it live?
@@ -80,8 +80,9 @@ Clicking a bench opens a radial popover at the click position:
 - While a character is seated, a small armchair badge appears in its name tag; it is decorative and
   `aria-hidden`, because the seat state is already visible in the pose and the menu.
 - The Wave button uses `aria-disabled` while seated or inside a sit/stand/talk window and shows the
-  localized blocked toast instead of sending; the scene overlay also suppresses new waves and stops
-  an in-flight Wave as soon as the action overlay takes over.
+  localized blocked toast instead of sending. A Wave that arrived while an incompatible overlay or
+  LOD briefly blocked it may render once the body is released inside the `500 ms` freshness window;
+  a stale one expires. No HUD region, style, or accessibility contract changes for this behavior.
 - `Escape` closes the menu. The menu is not a modal dialog; the world keeps rendering behind it.
 
 ## Speech bubbles

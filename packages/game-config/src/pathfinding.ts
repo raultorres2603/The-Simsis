@@ -376,6 +376,22 @@ function hasLineOfSight(a: number, b: number): boolean {
 export const MAX_SNAP_RADIUS = 5;
 
 /**
+ * Path to the goal cell plus the exact target when it is walkable. A* returns
+ * cell centers; appending the requested point lets the follower finish on the
+ * precise contact plane instead of stopping at the nearest cell center.
+ */
+export function findPathWithTarget(from: Vec2, to: Vec2, maxPathLength?: number): Vec2[] | null {
+  const snapped = snapToNearestReachable(to) ?? to;
+  const path = findPath(from, snapped, maxPathLength);
+  if (!path) return null;
+  const last = path.at(-1);
+  if (!last) return path;
+  if (Math.abs(last.x - to.x) < 1e-9 && Math.abs(last.z - to.z) < 1e-9) return path;
+  if (!isWalkable(to, PLAYER_RADIUS)) return path;
+  return [...path, { x: to.x, z: to.z }];
+}
+
+/**
  * Find the nearest walkable cell to `pos` by spiral search. Returns the world
  * position of that cell, or `null` if no reachable cell exists within
  * `maxRadius` (world units, default `MAX_SNAP_RADIUS`).

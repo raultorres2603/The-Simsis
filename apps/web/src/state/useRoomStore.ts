@@ -1,3 +1,4 @@
+import { ACTIONS } from '@the-simsis/game-config';
 import type { ActionId, ConnectionStatus, EmoteKind, PlayerState } from '@the-simsis/game-types';
 import { create } from 'zustand';
 
@@ -5,6 +6,16 @@ export interface PlayerEmoteState {
   emote: EmoteKind;
   at: number;
   revision: number;
+  /** Client observation time; not serialized or used by the server. */
+  receivedAt: number;
+}
+
+/** Exclusive anchor currently held by a player, including its owning action. */
+export interface PlayerOccupancy {
+  objectId: string;
+  seatIndex: number;
+  /** Original anchored action id so a later Talk does not erase the profile. */
+  actionId: ActionId;
 }
 
 export interface PlayerActionState {
@@ -13,8 +24,17 @@ export interface PlayerActionState {
   seatIndex?: number;
   at: number;
   revision: number;
+  /** Client observation time; drives Talk freshness. */
+  receivedAt: number;
   /** Seat currently held by this player according to the latest action. */
-  seated: { objectId: string; seatIndex: number } | null;
+  seated: PlayerOccupancy | null;
+}
+
+/** Seat payload accepted by `setPlayerAction`; the anchored action is implied. */
+export interface ActionSeatInput {
+  objectId: string;
+  seatIndex: number;
+  actionId?: ActionId;
 }
 
 interface RoomState {
@@ -41,12 +61,13 @@ interface RoomState {
   setLatency: (latencyMs: number | null) => void;
   setError: (code: string | null) => void;
   clearRoster: () => void;
-  setPlayerEmote: (playerId: string, emote: EmoteKind, at: number) => void;
+  setPlayerEmote: (playerId: string, emote: EmoteKind, at: number, receivedAt?: number) => void;
   setPlayerAction: (
     playerId: string,
     actionId: ActionId,
     at: number,
-    seat?: { objectId: string; seatIndex: number } | null,
+    seat?: ActionSeatInput | null,
+    receivedAt?: number,
   ) => void;
 }
 
@@ -109,7 +130,7 @@ export const useRoomStore = create<RoomState>()((set) => ({
       latestEmotes: {},
       latestActions: {},
     }),
-  setPlayerEmote: (playerId, emote, at) =>
+  setPlayerEmote: (playerId, emote, at, receivedAt = Date.now()) =>
     set((state) => {
       if (!Number.isFinite(at) || at <= 0) return state;
       const existing = state.latestEmotes[playerId];
@@ -119,20 +140,29 @@ export const useRoomStore = create<RoomState>()((set) => ({
         emoteRevision: emoteRevisionCounter,
         latestEmotes: {
           ...state.latestEmotes,
-          [playerId]: { emote, at, revision: emoteRevisionCounter },
+          [playerId]: { emote, at, revision: emoteRevisionCounter, receivedAt },
         },
       };
     }),
-  setPlayerAction: (playerId, actionId, at, seat) =>
+  setPlayerAction: (playerId, actionId, at, seat, receivedAt = Date.now()) =>
     set((state) => {
       if (!Number.isFinite(at) || at <= 0) return state;
       const existing = state.latestActions[playerId];
       if (existing && at < existing.at) return state;
 
-      let seated = existing?.seated ?? null;
-      if (actionId === 'sit') {
-        seated = seat ?? existing?.seated ?? null;
-      } else if (actionId === 'stand') {
+      // Occupancy behaviour lives in the shared action catalog, never in a
+      // literal `sit`/`stand` comparison here.
+      const execution = ACTIONS[actionId]?.execution;
+      let seated: PlayerOccupancy | null = existing?.seated ?? null;
+      if (execution?.mode === 'anchored') {
+        seated = seat
+          ? {
+              objectId: seat.objectId,
+              seatIndex: seat.seatIndex,
+              actionId: seat.actionId ?? actionId,
+            }
+          : (existing?.seated ?? null);
+      } else if (execution?.mode === 'release') {
         seated = null;
       }
 
@@ -143,6 +173,7 @@ export const useRoomStore = create<RoomState>()((set) => ({
         actionId,
         at,
         revision: actionRevisionCounter,
+        receivedAt,
         seated,
         ...(objectId !== undefined ? { objectId } : {}),
         ...(seatIndex !== undefined ? { seatIndex } : {}),

@@ -25,8 +25,17 @@ describe('useRoomStore emote map', () => {
       emote: 'wave',
       at: 1000,
       revision: state.emoteRevision,
+      receivedAt: expect.any(Number),
     });
     expect(state.emoteRevision).toBeGreaterThan(0);
+  });
+
+  it('records an injectable observation time without changing ordering', () => {
+    resetStore();
+    useRoomStore.getState().setPlayerEmote('p1', 'wave', 1000, 4242);
+    expect(useRoomStore.getState().latestEmotes['p1']?.receivedAt).toBe(4242);
+    useRoomStore.getState().setPlayerEmote('p1', 'wave', 999, 9999);
+    expect(useRoomStore.getState().latestEmotes['p1']?.receivedAt).toBe(4242);
   });
 
   it('increments revision for each new emote', () => {
@@ -113,12 +122,13 @@ describe('useRoomStore action map', () => {
     });
 
     const action = useRoomStore.getState().latestActions['p1'];
-    expect(action?.seated).toEqual({ objectId: 'bench-0', seatIndex: 0 });
+    expect(action?.seated).toEqual({ objectId: 'bench-0', seatIndex: 0, actionId: 'sit' });
     expect(action?.seatIndex).toBe(0);
+    expect(action?.receivedAt).toEqual(expect.any(Number));
     expect(action?.revision).toBeGreaterThan(0);
   });
 
-  it('keeps the seat when a talk action arrives', () => {
+  it('preserves the original anchored action through Talk and clears it on release', () => {
     resetStore();
     useRoomStore.getState().setPlayerAction('p1', 'sit', 1000, {
       objectId: 'bench-1',
@@ -129,7 +139,12 @@ describe('useRoomStore action map', () => {
     expect(useRoomStore.getState().latestActions['p1']?.seated).toEqual({
       objectId: 'bench-1',
       seatIndex: 2,
+      actionId: 'sit',
     });
+
+    useRoomStore.getState().setPlayerAction('p1', 'stand', 1002);
+    expect(useRoomStore.getState().latestActions['p1']?.seated).toBeNull();
+    expect(useRoomStore.getState().latestActions['p1']?.actionId).toBe('stand');
   });
 
   it('clears the seat on stand and duplicates are not treated as stale', () => {

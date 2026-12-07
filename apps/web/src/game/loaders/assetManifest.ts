@@ -442,18 +442,24 @@ export interface CharacterModelAssets {
   readonly walk: string;
   readonly run: string;
   readonly wave: string;
-  readonly sitDown: string;
-  readonly sitting: string;
-  readonly standUp: string;
-  readonly talking: string;
-  readonly sittingTalking: string;
+  /** Action-overlay clip paths keyed by catalog role; Wave stays a named field. */
+  readonly actionClips: Partial<Record<CharacterClipRole, string>>;
 }
+
+const SHARED_ACTION_CLIPS: Partial<Record<CharacterClipRole, string>> = {
+  SitDown: SIT_DOWN.path,
+  Sitting: SITTING.path,
+  StandUp: STAND_UP.path,
+  Talking: TALKING.path,
+  SittingTalking: SITTING_TALKING.path,
+};
 
 /**
  * Maps the closed appearance preset to its fixed ship paths. Runtime code
  * indexes this object; it never interpolates the user-supplied value into a URL.
  * The character GLB's embedded clip is a seated pose, so idle always comes from
- * the separate animation file. Both presets share the same wave.glb.
+ * the separate animation file. Both presets share the same wave.glb and the
+ * generic action clip map, so a new catalog clip is registered in one place.
  */
 export const CHARACTER_MODEL_ASSETS: Record<CharacterModel, CharacterModelAssets> = {
   remy: {
@@ -462,11 +468,7 @@ export const CHARACTER_MODEL_ASSETS: Record<CharacterModel, CharacterModelAssets
     walk: REMY_WALK.path,
     run: REMY_RUN.path,
     wave: WAVE.path,
-    sitDown: SIT_DOWN.path,
-    sitting: SITTING.path,
-    standUp: STAND_UP.path,
-    talking: TALKING.path,
-    sittingTalking: SITTING_TALKING.path,
+    actionClips: SHARED_ACTION_CLIPS,
   },
   kate: {
     character: KATE.path,
@@ -474,11 +476,7 @@ export const CHARACTER_MODEL_ASSETS: Record<CharacterModel, CharacterModelAssets
     walk: KATE_WALK.path,
     run: KATE_RUN.path,
     wave: WAVE.path,
-    sitDown: SIT_DOWN.path,
-    sitting: SITTING.path,
-    standUp: STAND_UP.path,
-    talking: TALKING.path,
-    sittingTalking: SITTING_TALKING.path,
+    actionClips: SHARED_ACTION_CLIPS,
   },
 };
 

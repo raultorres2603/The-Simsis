@@ -1,19 +1,15 @@
-import { ACTION_CLIP_ROLES } from '@the-simsis/game-config';
-import type { Vec2 } from '@the-simsis/game-types';
+import { ACTION_CLIP_ROLES, type ResolvedActionAnchor } from '@the-simsis/game-config';
+import type { ActionId, Vec2 } from '@the-simsis/game-types';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef, type MutableRefObject } from 'react';
 import * as THREE from 'three';
 import { AssetBoundary } from '../loaders/AssetErrorBoundary';
 import type { CharacterModelAssets } from '../loaders/assetManifest';
 import { useAssetGLTF } from '../loaders/useAssetGLTF';
-import {
-  easeInOutCubic,
-  interpolatePosition,
-  interpolateRotation,
-  type ActionTransitionCompletion,
-} from '../transitions';
+import { sampleActionTransition, type ActionTransitionCompletion } from '../transitions';
 import {
   advanceActionMachine,
+  actionClipForKind,
   createActionMachineState,
   type ActionMachineState,
   type ActionOverlayState,
@@ -71,7 +67,7 @@ function ActionClipLoader({ path, role, mixer, boneNames, registryRef }: ActionC
 
 export interface CharacterActionFrame {
   readonly state: ActionOverlayState;
-  /** Eased world position while a positional transition is active. */
+  /** Sampled world position while a positional transition is active. */
   readonly position: Vec2 | null;
   readonly rotation: number | null;
   /** Visual-only vertical offset for the seated pose. */
@@ -80,12 +76,32 @@ export interface CharacterActionFrame {
   readonly completed: ActionTransitionCompletion | null;
 }
 
+/** DEV-only snapshot read by the keyed character debug registry. */
+export interface ActionOverlayDebug {
+  readonly state: ActionOverlayState;
+  readonly clip: string | null;
+  readonly running: boolean;
+  readonly weight: number;
+  readonly actionRevision: number;
+  readonly transition: {
+    readonly actionId: ActionId;
+    readonly phase: 'enter' | 'exit';
+    readonly startPosition: Vec2;
+    readonly endPosition: Vec2;
+    readonly progress: number;
+    readonly sourceTimeSeconds: number;
+  } | null;
+  readonly visualOffsetY: number;
+  readonly maxTransitionStep: number;
+}
+
 export interface CharacterActionOverlayProps {
   paths: CharacterModelAssets;
   boneNames: ReadonlySet<string>;
   mixer: THREE.AnimationMixer;
   action: CharacterActionTrigger | null;
   seated: boolean;
+  seatedActionId?: ActionId | null;
   active: boolean;
   motionRef: MutableRefObject<MotionState>;
   decisionRef: MutableRefObject<CharacterClipDecision>;
@@ -95,20 +111,22 @@ export interface CharacterActionOverlayProps {
   playbackRef: MutableRefObject<ActionOverlayPlayback>;
   /** Stops any in-flight Wave before the action overlay takes the body. */
   onActionStart?: () => void;
-  /** Receives eased positions, the seated visual offset, and completion. */
+  /** Receives sampled positions, the seated visual offset, and completion. */
   onActionFrame?: (frame: CharacterActionFrame) => void;
-  /** Negative world-Y offset applied while the character is seated. */
-  seatedOffsetY?: number;
-  /** Registers the dev-only debug hook for the committed browser probe. */
+  /** Converts a world hip height into the negative seated Y offset. */
+  seatedOffsetFor?: (targetHipY: number) => number;
+  /** Registers the legacy dev-only debug hook for the local probe. */
   debugLocal?: boolean;
+  /** Receives a DEV snapshot read on demand by the keyed registry. */
+  debugRef?: MutableRefObject<ActionOverlayDebug | null>;
 }
 
 /**
- * Sit/stand/talk overlay. Each animation-only GLB loads inside its own error
+ * Anchored/Talk overlay. Each animation-only GLB loads inside its own error
  * boundary, so one missing clip only disables that action. The pure reducer in
- * `actionStateMachine.ts` owns the transitions; this component only maps them
- * to mixer actions, and the registry is read during the frame loop without
- * React state.
+ * `actionStateMachine.ts` owns the phase transitions; this component maps them
+ * to mixer actions and samples the source-clip-aligned XZ/vertical windows on
+ * the same animation clock.
  */
 export function CharacterActionOverlay({
   paths,
@@ -116,6 +134,7 @@ export function CharacterActionOverlay({
   mixer,
   action,
   seated,
+  seatedActionId,
   active,
   motionRef,
   decisionRef,
@@ -125,13 +144,20 @@ export function CharacterActionOverlay({
   playbackRef,
   onActionStart,
   onActionFrame,
-  seatedOffsetY = 0,
+  seatedOffsetFor,
   debugLocal = false,
+  debugRef,
 }: CharacterActionOverlayProps) {
   const registryRef = useRef<Partial<Record<CharacterClipRole, THREE.AnimationAction>>>({});
   const currentActionRef = useRef<THREE.AnimationAction | null>(null);
-  const machineRef = useRef<ActionMachineState>(createActionMachineState(action?.revision ?? 0));
+  const machineRef = useRef<ActionMachineState>(createActionMachineState(0));
   const clockRef = useRef(0);
+  const lastAnchorRef = useRef<ResolvedActionAnchor | null>(null);
+  const stepRef = useRef<{ startedAt: number; previous: Vec2 | null; max: number }>({
+    startedAt: -1,
+    previous: null,
+    max: 0,
+  });
 
   useEffect(() => {
     if (!import.meta.env.DEV || !debugLocal) return;
@@ -147,7 +173,6 @@ export function CharacterActionOverlay({
               endPosition: { ...machineRef.current.transition.endPosition },
               startRotation: machineRef.current.transition.startRotation,
               endRotation: machineRef.current.transition.endRotation,
-              durationMs: machineRef.current.transition.durationMs,
               pendingMovement: machineRef.current.transition.pendingMovement ?? null,
             }
           : null,
@@ -205,13 +230,21 @@ export function CharacterActionOverlay({
     const safeDelta = Math.min(delta, 0.05);
     clockRef.current += safeDelta * 1000;
 
+    const clipDuration = clipDurationForTransition(
+      machineRef.current.transition,
+      seated,
+      registryRef.current,
+      currentActionRef.current,
+    );
     const decision = advanceActionMachine(machineRef.current, {
       trigger: action,
       seated,
+      seatedActionId,
       moving: motionRef.current.moving,
       delta: safeDelta,
       now: clockRef.current,
-      clipDuration: currentActionRef.current?.getClip().duration ?? 0,
+      wallClockMs: Date.now(),
+      clipDuration,
       hasClip: (role) => registryRef.current[role] !== undefined,
     });
     machineRef.current = decision.state;
@@ -224,33 +257,93 @@ export function CharacterActionOverlay({
     }
 
     const transition = decision.state.transition;
-    const easedProgress = transition ? easeInOutCubic(transition.progress) : 0;
+    if (transition) {
+      lastAnchorRef.current = transition.anchor;
+    } else if (action?.anchor) {
+      lastAnchorRef.current = action.anchor;
+    }
+
+    const elapsedSeconds = transition
+      ? Math.max(0, (clockRef.current - transition.startedAt) / 1000)
+      : 0;
+    const sampleClipDuration = clipDurationForTransition(
+      transition,
+      seated,
+      registryRef.current,
+      currentActionRef.current,
+    );
+    const sample = transition
+      ? sampleActionTransition(transition, elapsedSeconds, sampleClipDuration)
+      : null;
+
+    const anchor = transition?.anchor ?? lastAnchorRef.current;
+    const targetOffset =
+      anchor && seatedOffsetFor ? seatedOffsetFor(anchor.surfaceHeight + anchor.hipClearance) : 0;
+    const visualOffsetY = visualOffsetFor(
+      decision.state.state,
+      seated,
+      transition?.phase,
+      sample?.verticalProgress ?? 0,
+      targetOffset,
+    );
+
+    // Track the maximum XZ delta inside one transition for the probe.
+    const stepState = stepRef.current;
+    if (transition) {
+      if (stepState.startedAt !== transition.startedAt) {
+        stepState.startedAt = transition.startedAt;
+        stepState.previous = null;
+        stepState.max = 0;
+      }
+      if (sample && stepState.previous) {
+        const stepDistance = Math.hypot(
+          sample.position.x - stepState.previous.x,
+          sample.position.z - stepState.previous.z,
+        );
+        stepState.max = Math.max(stepState.max, stepDistance);
+      }
+      stepState.previous = sample ? { ...sample.position } : null;
+    }
 
     onActionFrame?.({
       state: decision.state.state,
-      position: transition
-        ? interpolatePosition(transition.startPosition, transition.endPosition, easedProgress)
-        : null,
-      rotation: transition
-        ? interpolateRotation(transition.startRotation, transition.endRotation, easedProgress)
-        : null,
-      visualOffsetY: visualOffsetFor(
-        decision.state.state,
-        seated,
-        transition !== undefined,
-        easedProgress,
-        seatedOffsetY,
-      ),
+      position: sample?.position ?? null,
+      rotation: sample?.rotation ?? null,
+      visualOffsetY,
       completed: decision.completed ?? null,
     });
 
     playbackRef.current.active = decision.state.state !== 'none';
+
+    if (import.meta.env.DEV && debugRef) {
+      const currentAction = currentActionRef.current;
+      debugRef.current = {
+        state: decision.state.state,
+        clip: currentAction?.getClip().name ?? null,
+        running: currentAction?.isRunning() ?? false,
+        weight: currentAction?.getEffectiveWeight() ?? 0,
+        actionRevision: decision.state.lastRevision,
+        transition:
+          transition && sample
+            ? {
+                actionId: transition.actionId,
+                phase: transition.phase,
+                startPosition: { ...transition.startPosition },
+                endPosition: { ...transition.endPosition },
+                progress: transition.progress,
+                sourceTimeSeconds: sample.sourceTimeSeconds,
+              }
+            : null,
+        visualOffsetY,
+        maxTransitionStep: stepRef.current.max,
+      };
+    }
   });
 
   return (
     <>
       {ACTION_CLIP_ROLES.map((role) => {
-        const path = clipPath(paths, role);
+        const path = paths.actionClips[role];
         if (!path) return null;
         return (
           <AssetBoundary key={role} resetKey={path} loadingFallback={null} errorFallback={null}>
@@ -271,29 +364,29 @@ export function CharacterActionOverlay({
 function visualOffsetFor(
   state: ActionOverlayState,
   seated: boolean,
-  hasTransition: boolean,
-  easedProgress: number,
-  seatedOffsetY: number,
+  phase: 'enter' | 'exit' | undefined,
+  verticalProgress: number,
+  targetOffset: number,
 ): number {
-  if (state === 'sitDown' && hasTransition) return seatedOffsetY * easedProgress;
-  if (state === 'standUp' && hasTransition) return seatedOffsetY * (1 - easedProgress);
-  if (state === 'sitting' || (state === 'talking' && seated)) return seatedOffsetY;
+  if (state === 'sitDown' && phase === 'enter') return targetOffset * verticalProgress;
+  if (state === 'standUp' && phase === 'exit') return targetOffset * (1 - verticalProgress);
+  if (state === 'sitting' || (state === 'talking' && seated)) return targetOffset;
   return 0;
 }
 
-function clipPath(paths: CharacterModelAssets, role: CharacterClipRole): string | null {
-  switch (role) {
-    case 'SitDown':
-      return paths.sitDown;
-    case 'Sitting':
-      return paths.sitting;
-    case 'StandUp':
-      return paths.standUp;
-    case 'Talking':
-      return paths.talking;
-    case 'SittingTalking':
-      return paths.sittingTalking;
-    default:
-      return null;
-  }
+/**
+ * The loaded duration of the clip that actually belongs to this transition.
+ * When that clip is missing, zero triggers the measured-source fallback (scale
+ * 1) instead of scaling by an unrelated locomotion clip.
+ */
+function clipDurationForTransition(
+  transition: { readonly actionId: ActionId; readonly phase: 'enter' | 'exit' } | undefined,
+  seated: boolean,
+  registry: Partial<Record<CharacterClipRole, THREE.AnimationAction>>,
+  current: THREE.AnimationAction | null,
+): number {
+  if (!transition) return current?.getClip().duration ?? 0;
+  const role = actionClipForKind(transition.actionId, transition.phase, seated);
+  if (!role) return 0;
+  return registry[role]?.getClip().duration ?? 0;
 }

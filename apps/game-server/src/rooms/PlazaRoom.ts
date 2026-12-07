@@ -8,17 +8,20 @@ import {
   clampMoveStep,
   getInteractableById,
   getSeatPose,
+  moveBodyWithCollision,
   moveBudgetSeconds,
-  moveWithCollision,
+  seatedObstacleCircles,
   stepEntersSeatedCircle,
 } from '@the-simsis/game-config';
-import type { PlayerState, ServerMessage, Vec2 } from '@the-simsis/game-types';
+import type { ActionId, PlayerState, ServerMessage, Vec2 } from '@the-simsis/game-types';
 import { PROTOCOL_VERSION } from '@the-simsis/game-types';
 import { parseClientMessage } from '@the-simsis/validation';
 import { DurableObject } from 'cloudflare:workers';
 import type { GameServerEnv } from '../env';
 
 interface SeatedState {
+  /** Original anchored action that owns this seat. */
+  actionId: ActionId;
   objectId: string;
   seatIndex: number;
   position: Vec2;
@@ -39,9 +42,6 @@ interface SocketAttachment {
 }
 
 const MAX_WIRE_MESSAGE_BYTES = 8 * 1024;
-const ACTION_MAX_DISTANCE = 2.5;
-const ACTION_RATE_LIMIT_MS = 250;
-const SEAT_ACTION_RATE_LIMIT_MS = 500;
 const textEncoder = new TextEncoder();
 
 export class PlazaRoom extends DurableObject<GameServerEnv> {
@@ -189,10 +189,17 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
         const current = attachment.player.position;
         const elapsed = moveBudgetSeconds(attachment.lastMoveAt, now);
         const target = clampMoveStep(current, parsed.position, elapsed, maxSpeed);
-        const next = moveWithCollision(current, target.x - current.x, target.z - current.z);
+        const next = moveBodyWithCollision(
+          current,
+          target.x - current.x,
+          target.z - current.z,
+          normalizeRotation(parsed.rotation),
+        );
 
         const blockedBySeatedPlayer = this.seatedObstacles(attachment.player.id).some((seat) =>
-          stepEntersSeatedCircle(current, next, seat.position),
+          seatedObstacleCircles(seat.position, seat.rotation).some((circle) =>
+            stepEntersSeatedCircle(current, next, circle, circle.radius),
+          ),
         );
         if (blockedBySeatedPlayer) {
           // Keep the previous position and do not broadcast the overlapping
@@ -294,23 +301,20 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
           this.sendError(ws, 'invalid-action', 'Unknown action');
           return;
         }
+        const execution = action.execution;
 
-        // `stand` is exempt: it is self-limiting (a stand without a seat is
-        // rejected with `not-seated`) and must be able to release a seat in the
-        // same frame as a sit. Sit keeps the longer interval; all other actions
-        // keep the general interval.
-        const actionInterval =
-          parsed.actionId === 'sit' ? SEAT_ACTION_RATE_LIMIT_MS : ACTION_RATE_LIMIT_MS;
+        // Rate limits are catalog data. A zero limit is self-limiting: `stand`
+        // must be able to release a seat in the same frame as a sit.
         if (
-          parsed.actionId !== 'stand' &&
+          execution.rateLimitMs > 0 &&
           attachment.lastActionAt > 0 &&
-          now - attachment.lastActionAt < actionInterval
+          now - attachment.lastActionAt < execution.rateLimitMs
         ) {
           this.sendError(ws, 'action-rate-limited', 'Please wait before interacting again');
           return;
         }
 
-        if (parsed.actionId === 'sit') {
+        if (execution.mode === 'anchored') {
           if (attachment.seat) {
             this.sendError(ws, 'already-seated', 'You are already seated');
             return;
@@ -319,13 +323,13 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
           const objectId = parsed.objectId;
           const seatIndex = parsed.seatIndex;
           if (objectId === undefined || seatIndex === undefined) {
-            this.sendError(ws, 'invalid-object', 'A seat is required to sit');
+            this.sendError(ws, 'invalid-object', 'A seat is required for this action');
             return;
           }
 
           const object = getInteractableById(objectId);
-          const pose = object ? getSeatPose(object, seatIndex) : null;
-          if (!object || !pose || !object.actions.includes('sit')) {
+          const pose = object ? getSeatPose(object, seatIndex, parsed.actionId) : null;
+          if (!object || !pose || !object.actions.includes(parsed.actionId)) {
             this.sendError(ws, 'invalid-object', 'Object or seat not found');
             return;
           }
@@ -346,12 +350,13 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
             attachment.player.position.x - pose.approach.x,
             attachment.player.position.z - pose.approach.z,
           );
-          if (Math.min(distanceToSeat, distanceToApproach) > ACTION_MAX_DISTANCE) {
+          if (Math.min(distanceToSeat, distanceToApproach) > execution.maxServerDistance) {
             this.sendError(ws, 'too-far', 'Move closer to the seat');
             return;
           }
 
           attachment.seat = {
+            actionId: parsed.actionId,
             objectId,
             seatIndex,
             position: pose.position,
@@ -370,7 +375,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
           this.broadcast({
             type: 'player-action',
             playerId: attachment.player.id,
-            actionId: 'sit',
+            actionId: parsed.actionId,
             objectId,
             seatIndex,
             at: now,
@@ -378,7 +383,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
           return;
         }
 
-        if (parsed.actionId === 'stand') {
+        if (execution.mode === 'release') {
           if (!attachment.seat) {
             this.sendError(ws, 'not-seated', 'You are not seated');
             return;
@@ -386,7 +391,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
 
           const seat = attachment.seat;
           const object = getInteractableById(seat.objectId);
-          const pose = object ? getSeatPose(object, seat.seatIndex) : null;
+          const pose = object ? getSeatPose(object, seat.seatIndex, seat.actionId) : null;
           if (pose) {
             attachment.player = {
               ...attachment.player,
@@ -403,7 +408,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
           this.broadcast({
             type: 'player-action',
             playerId: attachment.player.id,
-            actionId: 'stand',
+            actionId: parsed.actionId,
             objectId: seat.objectId,
             seatIndex: seat.seatIndex,
             at: now,
@@ -411,8 +416,9 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
           return;
         }
 
-        // Cosmetic actions are accepted and broadcast; seat rules only apply
-        // to sit and stand. Chat-triggered talk never travels through here.
+        // Cosmetic overlays are accepted and broadcast; seat rules only apply
+        // to anchored and release actions. Chat-triggered talk never travels
+        // through here.
         attachment.lastActionAt = now;
         ws.serializeAttachment(attachment);
         this.broadcast({
@@ -470,6 +476,10 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     }
     if (!attachment.seat) {
       attachment.seat = null;
+    } else if (!attachment.seat.actionId) {
+      // Older hibernated attachments predate anchored action ids; `sit` was
+      // the only anchored action before TASK-011.
+      attachment.seat.actionId = 'sit';
     }
     return attachment;
   }

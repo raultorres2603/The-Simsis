@@ -1,9 +1,10 @@
 import {
+  ACTIONS,
   DEFAULT_PLAYER_NAME,
   ROOM_LIMITS,
-  SIT_DOWN_TRANSITION_SECONDS,
-  STAND_UP_TRANSITION_SECONDS,
   findSeatAtPosition,
+  getActionAnchor,
+  getAnchoredExecution,
   getInteractableById,
   getSeatPose,
   translate,
@@ -23,7 +24,7 @@ import { handleActionError } from '../game/interactions/actionErrors';
 import { receiveChatMessage } from '../game/interactions/chatReactions';
 import { resetLocalActionState } from '../game/interactions/localActions';
 import { useGameStore } from '../state/useGameStore';
-import { useRoomStore } from '../state/useRoomStore';
+import { useRoomStore, type ActionSeatInput } from '../state/useRoomStore';
 import {
   beginRemoteTransition,
   clearRemoteRuntime,
@@ -230,14 +231,30 @@ class RoomClient {
           if (player.id === message.selfId) continue;
           const seat = findSeatAtPosition(player.position);
           if (seat) {
-            roomStore.setPlayerAction(player.id, 'sit', Date.now(), seat);
+            const object = getInteractableById(seat.objectId);
+            const actionId =
+              object?.actions.find((id) => getAnchoredExecution(id) !== null) ?? 'sit';
+            roomStore.setPlayerAction(
+              player.id,
+              actionId,
+              Date.now(),
+              { ...seat, actionId },
+              Date.now(),
+            );
+            setRemoteRuntime(player.id, {
+              position: player.position,
+              rotation: player.rotation,
+              moving: player.moving,
+              seated: true,
+              actionId,
+            });
+          } else {
+            setRemoteRuntime(player.id, {
+              position: player.position,
+              rotation: player.rotation,
+              moving: player.moving,
+            });
           }
-          setRemoteRuntime(player.id, {
-            position: player.position,
-            rotation: player.rotation,
-            moving: player.moving,
-            seated: seat !== null,
-          });
         }
         return;
       }
@@ -280,7 +297,7 @@ class RoomClient {
         if (authorId !== roomStore.selfId && !roomStore.players.some((p) => p.id === authorId)) {
           return;
         }
-        roomStore.setPlayerEmote(authorId, message.emote, message.at);
+        roomStore.setPlayerEmote(authorId, message.emote, message.at, Date.now());
         return;
       }
 
@@ -293,57 +310,81 @@ class RoomClient {
           return;
         }
 
-        const seat =
+        const seat: ActionSeatInput | null =
           message.objectId !== undefined && message.seatIndex !== undefined
             ? { objectId: message.objectId, seatIndex: message.seatIndex }
             : null;
+        const execution = ACTIONS[message.actionId]?.execution;
 
-        if (message.actionId === 'sit' && seat) {
-          const object = getInteractableById(seat.objectId);
-          const pose = object ? getSeatPose(object, seat.seatIndex) : null;
-          if (playerId !== roomStore.selfId && pose) {
-            const runtime = remoteRuntime.get(playerId);
-            const player = roomStore.players.find((entry) => entry.id === playerId);
-            const start = runtime?.position ?? player?.position ?? pose.position;
-            const startRotation = runtime?.rotation ?? player?.rotation ?? pose.rotation;
-            beginRemoteTransition(
-              playerId,
-              'sit',
-              start,
-              startRotation,
-              pose.position,
-              pose.rotation,
-              SIT_DOWN_TRANSITION_SECONDS * 1000,
-              true,
-            );
+        // Remote positional transitions derive their phase profile and anchor
+        // from the shared catalog. The server sends ids only; no timing or
+        // geometry crosses the wire.
+        if (playerId !== roomStore.selfId) {
+          const runtime = remoteRuntime.get(playerId);
+          const player = roomStore.players.find((entry) => entry.id === playerId);
+
+          if (execution?.mode === 'anchored' && seat) {
+            const object = getInteractableById(seat.objectId);
+            const pose = object ? getSeatPose(object, seat.seatIndex, message.actionId) : null;
+            const anchor = object
+              ? getActionAnchor(object, seat.seatIndex, message.actionId)
+              : null;
+            if (pose && anchor) {
+              beginRemoteTransition(
+                playerId,
+                {
+                  actionId: message.actionId,
+                  phase: 'enter',
+                  startPosition: runtime?.position ?? player?.position ?? pose.position,
+                  endPosition: pose.position,
+                  startRotation: runtime?.rotation ?? player?.rotation ?? pose.rotation,
+                  endRotation: pose.rotation,
+                  clipPhase: execution.enterPhase,
+                  anchor,
+                },
+                true,
+              );
+            }
+          } else if (execution?.mode === 'release') {
+            const previous = roomStore.latestActions[playerId];
+            const anchoredActionId =
+              runtime?.actionId ?? previous?.seated?.actionId ?? previous?.actionId ?? 'sit';
+            const anchoredExecution = getAnchoredExecution(anchoredActionId);
+            const objectId =
+              seat?.objectId ?? runtime?.anchor?.objectId ?? previous?.seated?.objectId;
+            const seatIndex =
+              seat?.seatIndex ?? runtime?.anchor?.seatIndex ?? previous?.seated?.seatIndex;
+            if (anchoredExecution && objectId !== undefined && seatIndex !== undefined) {
+              const object = getInteractableById(objectId);
+              const pose = object ? getSeatPose(object, seatIndex, anchoredActionId) : null;
+              const anchor = object ? getActionAnchor(object, seatIndex, anchoredActionId) : null;
+              if (pose && anchor) {
+                beginRemoteTransition(
+                  playerId,
+                  {
+                    actionId: anchoredActionId,
+                    phase: 'exit',
+                    startPosition: runtime?.position ?? pose.position,
+                    endPosition: pose.approach,
+                    startRotation: runtime?.rotation ?? pose.rotation,
+                    endRotation: pose.approachRotation,
+                    clipPhase: anchoredExecution.exitPhase,
+                    anchor,
+                  },
+                  false,
+                );
+              }
+            }
           }
-          roomStore.setPlayerAction(playerId, 'sit', message.at, seat);
-          return;
         }
 
-        if (message.actionId === 'stand' && seat) {
-          const object = getInteractableById(seat.objectId);
-          const pose = object ? getSeatPose(object, seat.seatIndex) : null;
-          if (playerId !== roomStore.selfId && pose) {
-            const runtime = remoteRuntime.get(playerId);
-            const start = runtime?.position ?? pose.position;
-            const startRotation = runtime?.rotation ?? pose.rotation;
-            beginRemoteTransition(
-              playerId,
-              'stand',
-              start,
-              startRotation,
-              pose.approach,
-              pose.approachRotation,
-              STAND_UP_TRANSITION_SECONDS * 1000,
-              false,
-            );
-          }
-          roomStore.setPlayerAction(playerId, 'stand', message.at);
-          return;
-        }
-
-        roomStore.setPlayerAction(playerId, message.actionId, message.at, seat);
+        roomStore.setPlayerAction(
+          playerId,
+          message.actionId,
+          message.at,
+          seat ? { ...seat, actionId: message.actionId } : null,
+          Date.now(),
+        );
         return;
       }
 

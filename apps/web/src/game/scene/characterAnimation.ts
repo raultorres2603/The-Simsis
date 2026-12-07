@@ -1,4 +1,5 @@
-import { PLAYER_SPEED } from '@the-simsis/game-config';
+import { PLAYER_SPEED, type ResolvedActionAnchor } from '@the-simsis/game-config';
+import type { ActionId } from '@the-simsis/game-types';
 import * as THREE from 'three';
 import type { CharacterActionTransition } from '../transitions';
 
@@ -19,13 +20,18 @@ export type CharacterClipRole =
   | 'SittingTalking';
 
 /** A low-frequency action event consumed by the character overlay. */
-export type CharacterActionKind = 'sit' | 'stand' | 'talk' | 'sitting';
+export type CharacterActionPhase = 'enter' | 'occupied' | 'exit' | 'overlay';
 
 export interface CharacterActionTrigger {
-  readonly kind: CharacterActionKind;
+  readonly actionId: ActionId;
+  readonly phase: CharacterActionPhase;
   readonly revision: number;
-  /** Positional transition for sit/stand; omitted for talk/resume states. */
+  /** Client observation time, used for talk freshness on a delayed mount. */
+  readonly receivedAt: number;
+  /** Positional payload for an anchored enter/exit; omitted for overlays/resume. */
   readonly transition?: CharacterActionTransition;
+  /** Occupied anchor for a resume without an enter transition. */
+  readonly anchor?: ResolvedActionAnchor;
 }
 
 /** Shared flag that suppresses locomotion transitions while an overlay runs. */
@@ -253,26 +259,109 @@ export function clearPreparedCharacterClipCache(): void {
   preparedClipCache.clear();
 }
 
-export interface WaveRevisionDecision {
+/** How long a Wave stays eligible to start after the client observes it. */
+export const WAVE_FRESH_MS = 500;
+
+/**
+ * Ref-resident Wave arbitration. `lastRevision` is the revision that has been
+ * consumed (played, cancelled by movement, or expired). `pendingRevision` is a
+ * fresh revision blocked by the action overlay, a missing clip, or inactive
+ * LOD; it is re-evaluated every frame without a React render.
+ */
+export interface WaveArbitrationState {
   readonly lastRevision: number;
-  /** False when the wave is stale or an action overlay owns the body. */
+  readonly pendingRevision: number;
+  readonly pendingReceivedAt: number;
+}
+
+export const IDLE_WAVE_ARBITRATION: WaveArbitrationState = {
+  lastRevision: 0,
+  pendingRevision: 0,
+  pendingReceivedAt: 0,
+};
+
+export interface WaveArbitrationInput {
+  readonly incoming: { readonly revision: number; readonly receivedAt: number } | null;
+  /** Wall clock milliseconds, injected by the caller. */
+  readonly now: number;
+  readonly overlayActive: boolean;
+  /** The Wave clip action exists and is ready to play. */
+  readonly actionReady: boolean;
+  /** Full LOD is rendering and the mixer is advancing. */
+  readonly activeLod: boolean;
+  readonly moving: boolean;
+}
+
+export interface WaveArbitrationResult {
+  readonly state: WaveArbitrationState;
   readonly start: boolean;
 }
 
 /**
- * Accept or drop a Wave revision. A new revision is always consumed so it
- * cannot replay later, but it only starts when the sit/stand/talk overlay is
- * idle. This prevents a full-body Wave from blending with Sitting.
+ * Pure Wave trigger arbitration.
+ *
+ * A newer revision is adopted as pending. It starts only when it is fresh and
+ * nothing blocks it. While it is fresh but temporarily blocked it stays
+ * pending, so releasing the overlay/clip/LOD within 500 ms can still play it.
+ * Movement always drops it. A stale revision is consumed without playback and
+ * cannot replay on a later mount or LOD return. A newer Wave replaces any older
+ * pending Wave.
  */
-export function decideWaveRevision(
-  currentRevision: number,
-  incomingRevision: number,
-  overlayActive: boolean,
-): WaveRevisionDecision {
-  if (incomingRevision <= currentRevision) {
-    return { lastRevision: currentRevision, start: false };
+export function arbitrateWave(
+  state: WaveArbitrationState,
+  input: WaveArbitrationInput,
+): WaveArbitrationResult {
+  const lastRevision = state.lastRevision;
+  let { pendingRevision, pendingReceivedAt } = state;
+
+  // Adopt a newer revision. Equal or older revisions are already handled.
+  if (
+    input.incoming &&
+    input.incoming.revision > lastRevision &&
+    input.incoming.revision > pendingRevision
+  ) {
+    pendingRevision = input.incoming.revision;
+    pendingReceivedAt = input.incoming.receivedAt;
   }
-  return { lastRevision: incomingRevision, start: !overlayActive };
+
+  if (pendingRevision <= lastRevision || pendingRevision <= 0) {
+    if (pendingRevision !== 0 && pendingRevision <= lastRevision) {
+      return {
+        state: { lastRevision, pendingRevision: 0, pendingReceivedAt: 0 },
+        start: false,
+      };
+    }
+    return { state: { lastRevision, pendingRevision, pendingReceivedAt }, start: false };
+  }
+
+  const age = input.now - pendingReceivedAt;
+  const fresh =
+    Number.isFinite(age) && age >= 0 && Number.isFinite(pendingReceivedAt) && age <= WAVE_FRESH_MS;
+
+  // Movement cancels an in-flight Wave and drops a pending one outright.
+  if (input.moving) {
+    return {
+      state: { lastRevision: pendingRevision, pendingRevision: 0, pendingReceivedAt: 0 },
+      start: false,
+    };
+  }
+
+  // Expired while blocked: consume without playing so remount/LOD cannot replay.
+  if (!fresh) {
+    return {
+      state: { lastRevision: pendingRevision, pendingRevision: 0, pendingReceivedAt: 0 },
+      start: false,
+    };
+  }
+
+  if (!input.activeLod || !input.actionReady || input.overlayActive) {
+    return { state: { lastRevision, pendingRevision, pendingReceivedAt }, start: false };
+  }
+
+  return {
+    state: { lastRevision: pendingRevision, pendingRevision: 0, pendingReceivedAt: 0 },
+    start: true,
+  };
 }
 
 export interface WavePlaybackState {

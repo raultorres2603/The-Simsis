@@ -1,11 +1,12 @@
 import {
+  APPROACH_ARRIVAL_TOLERANCE,
   DEFAULT_PLAYER_NAME,
-  PLAYER_RADIUS,
   PLAYER_SPEED,
   ROOM_LIMITS,
   RUN_SPEED,
-  findPath,
-  moveWithCollision,
+  clampToWorld,
+  findPathWithTarget,
+  moveBodyWithCollision,
   snapToNearestReachable,
 } from '@the-simsis/game-config';
 import type { AvatarAppearance, PlayerState } from '@the-simsis/game-types';
@@ -13,8 +14,8 @@ import { useFrame } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import * as THREE from 'three';
 import { useGameStore } from '../../state/useGameStore';
-import { useRoomStore, type PlayerActionState } from '../../state/useRoomStore';
-import { getSeatedRemoteCircles, remoteRuntime, type RemoteRuntime } from '../../net/runtime';
+import { useRoomStore } from '../../state/useRoomStore';
+import { getSeatedRemoteCircles, remoteRuntime } from '../../net/runtime';
 import { roomClient } from '../../net/roomClient';
 import { cancelSitDown, completePendingSit, requestStandUp } from '../interactions/actionExecutor';
 import { LOCAL_SPEECH_BUBBLE_ID } from '../interactions/chatReactions';
@@ -23,13 +24,13 @@ import {
   getLocalActionSnapshot,
   subscribeLocalAction,
 } from '../interactions/localActions';
+import { buildRemoteActionTrigger } from '../interactions/remoteActionTriggers';
 import { getGraphicsConfig, type GraphicsConfig } from '../settings/GraphicsConfig';
 import { localPlayerRuntime } from '../systems/localPlayer';
 import { applySeatedObstacles } from '../systems/seatedObstacles';
 import { resetKeyboardState, useKeyboard } from '../systems/useKeyboard';
 import { NameTag, SpeechBubble, type MotionState } from './Avatar';
 import type { CharacterActionFrame } from './CharacterActionOverlay';
-import type { CharacterActionTrigger } from './characterAnimation';
 import { CharacterModel, type CharacterLod } from './CharacterModel';
 import { PlayerSpeechBubbles } from './SpeechBubbles';
 
@@ -343,10 +344,21 @@ function Npc({ npc, thresholds, selected }: NpcProps) {
 
   return (
     <group position={[npc.position[0], 0, npc.position[1]]} rotation-y={npc.rotation}>
-      <CharacterModel appearance={npc.appearance} scale={npc.scale} lod={lod} />
+      <CharacterModel
+        appearance={npc.appearance}
+        scale={npc.scale}
+        lod={lod}
+        debugKey={`npc:${npc.name}`}
+        getPosition={npcPosition(npc)}
+      />
       {npc.bubble && lod !== 'hidden' && <SpeechBubble>{npc.bubble}</SpeechBubble>}
     </group>
   );
+}
+
+/** Stable NPC position reader for the DEV registry. */
+function npcPosition(npc: NpcDefinition): () => { x: number; z: number } {
+  return () => ({ x: npc.position[0], z: npc.position[1] });
 }
 
 export function Npcs() {
@@ -398,11 +410,11 @@ export function PlayerAvatar() {
     localPlayerRuntime.visualOffsetY = frame.visualOffsetY;
 
     if (frame.completed) {
-      const { kind, endPosition, endRotation, pendingMovement } = frame.completed;
+      const { phase, endPosition, endRotation, pendingMovement } = frame.completed;
       localPlayerRuntime.position = { x: endPosition.x, z: endPosition.z };
       localPlayerRuntime.rotation = endRotation;
       localPlayerRuntime.transition = null;
-      if (kind === 'stand') {
+      if (phase === 'exit') {
         localPlayerRuntime.seated = null;
         const pending = localPlayerRuntime.pendingStandMovement ?? pendingMovement ?? null;
         localPlayerRuntime.pendingStandMovement = null;
@@ -437,6 +449,11 @@ export function PlayerAvatar() {
         localPlayerRuntime.clickTarget
           ? { x: localPlayerRuntime.clickTarget.x, z: localPlayerRuntime.clickTarget.z }
           : null,
+      isRunning: () => localPlayerRuntime.running,
+      setClickTarget: (x: number, z: number, running = false) => {
+        localPlayerRuntime.clickTarget = { x, z };
+        localPlayerRuntime.running = running;
+      },
     };
     (window as unknown as { __simsisLocalPlayerDebug?: typeof debug }).__simsisLocalPlayerDebug =
       debug;
@@ -470,7 +487,7 @@ export function PlayerAvatar() {
     const seatedCircles = getSeatedRemoteCircles();
     const applyStep = (dx: number, dz: number): void => {
       const current = localPlayerRuntime.position;
-      const next = moveWithCollision(current, dx, dz, PLAYER_RADIUS);
+      const next = moveBodyWithCollision(current, dx, dz, localPlayerRuntime.rotation);
       localPlayerRuntime.position = applySeatedObstacles(current, next, seatedCircles);
     };
 
@@ -480,7 +497,43 @@ export function PlayerAvatar() {
     const anyKey =
       keys.current.forward || keys.current.backward || keys.current.left || keys.current.right;
 
-    if (transitionAtStart) {
+    if (localPlayerRuntime.recovery) {
+      // Scripted catalog recovery out of a cancelled settle. It follows the
+      // exact current-point → approach segment at Walk speed and ignores the
+      // normal walker collision predicates only for that segment.
+      const recovery = localPlayerRuntime.recovery;
+      const dx = recovery.approach.x - localPlayerRuntime.position.x;
+      const dz = recovery.approach.z - localPlayerRuntime.position.z;
+      const dist = Math.hypot(dx, dz);
+      const step = PLAYER_SPEED * safeDelta;
+      if (dist > 0.001) {
+        directionX = dx / dist;
+        directionZ = dz / dist;
+      }
+      if (step >= dist) {
+        localPlayerRuntime.position = { x: recovery.approach.x, z: recovery.approach.z };
+        moving = true;
+        speed = PLAYER_SPEED;
+        localPlayerRuntime.recovery = null;
+        if (recovery.destination) {
+          localPlayerRuntime.clickTarget = {
+            x: recovery.destination.x,
+            z: recovery.destination.z,
+          };
+          localPlayerRuntime.running = recovery.running;
+        }
+      } else {
+        localPlayerRuntime.position = clampToWorld({
+          x: localPlayerRuntime.position.x + directionX * step,
+          z: localPlayerRuntime.position.z + directionZ * step,
+        });
+        moving = true;
+        speed = PLAYER_SPEED;
+      }
+      localPlayerRuntime.activePath = null;
+      pathFollowerRef.current = null;
+      prevClickTargetRef.current = null;
+    } else if (transitionAtStart) {
       // The character overlay owns position/rotation while sitting down or
       // standing up. Movement input cancels a sit-down; during stand-up it is
       // queued by the click/key handlers and applied on completion.
@@ -526,12 +579,12 @@ export function PlayerAvatar() {
           const snappedStart = snapToNearestReachable(startPos);
           if (snappedStart) startPos = snappedStart;
 
-          let path = findPath(startPos, endPos);
+          let path = findPathWithTarget(startPos, endPos);
           if (!path) {
             const snappedEnd = snapToNearestReachable(endPos);
             if (snappedEnd) {
               endPos = snappedEnd;
-              path = findPath(startPos, endPos);
+              path = findPathWithTarget(startPos, endPos);
             }
           }
 
@@ -561,12 +614,18 @@ export function PlayerAvatar() {
           const waypoints = currentFollower.waypoints;
           let idx = currentFollower.index;
 
-          // Advance past reached waypoints.
+          // Advance past reached waypoints. The final approach point is held to
+          // the precise arrival tolerance so the clip cannot start 0.15 units
+          // short of the bench.
           while (idx < waypoints.length) {
             const wp = waypoints[idx]!;
             const dxWp = wp.x - localPlayerRuntime.position.x;
             const dzWp = wp.z - localPlayerRuntime.position.z;
-            if (dxWp * dxWp + dzWp * dzWp < WAYPOINT_REACH_THRESHOLD * WAYPOINT_REACH_THRESHOLD) {
+            const threshold =
+              localPlayerRuntime.pendingSit !== null && idx === waypoints.length - 1
+                ? APPROACH_ARRIVAL_TOLERANCE
+                : WAYPOINT_REACH_THRESHOLD;
+            if (dxWp * dxWp + dzWp * dzWp < threshold * threshold) {
               idx++;
             } else {
               break;
@@ -647,7 +706,7 @@ export function PlayerAvatar() {
               const snappedStart = snapToNearestReachable(startPos);
               if (snappedStart) startPos = snappedStart;
 
-              const newPath = findPath(startPos, currentFollower.target);
+              const newPath = findPathWithTarget(startPos, currentFollower.target);
               if (newPath && newPath.length >= 2) {
                 currentFollower.waypoints = newPath;
                 currentFollower.index = 1;
@@ -684,6 +743,7 @@ export function PlayerAvatar() {
       !localPlayerRuntime.seated &&
       localPlayerRuntime.pendingSit &&
       !localPlayerRuntime.clickTarget &&
+      !localPlayerRuntime.recovery &&
       !pathFollowerRef.current
     ) {
       completePendingSit();
@@ -728,7 +788,11 @@ export function PlayerAvatar() {
     networkClock.current += safeDelta;
     if (networkClock.current > 0.1) {
       networkClock.current = 0;
-      if (!localPlayerRuntime.transition && (moving || wasMoving.current)) {
+      if (
+        !localPlayerRuntime.transition &&
+        !localPlayerRuntime.recovery &&
+        (moving || wasMoving.current)
+      ) {
         const runningFlag = moving && localPlayerRuntime.running ? true : undefined;
         if (runningFlag !== lastRunningSent.current) {
           lastRunningSent.current = runningFlag;
@@ -744,6 +808,11 @@ export function PlayerAvatar() {
     }
   });
 
+  const getLocalPosition = useCallback(
+    () => ({ x: localPlayerRuntime.position.x, z: localPlayerRuntime.position.z }),
+    [],
+  );
+
   return (
     <group ref={group} position={[localPlayerRuntime.position.x, 0, localPlayerRuntime.position.z]}>
       <CharacterModel
@@ -753,14 +822,13 @@ export function PlayerAvatar() {
         emote={emote}
         action={localAction.trigger}
         seated={localAction.seated !== null}
+        seatedActionId={localAction.seated?.actionId ?? null}
         onActionFrame={handleActionFrame}
         debugLocal
+        debugKey="local"
+        getPosition={getLocalPosition}
       />
-      <NameTag
-        name={name || DEFAULT_PLAYER_NAME}
-        isSelf
-        action={localAction.seated ? 'sit' : undefined}
-      />
+      <NameTag name={name || DEFAULT_PLAYER_NAME} isSelf action={localAction.seated?.actionId} />
       <PlayerSpeechBubbles playerId={selfId ?? LOCAL_SPEECH_BUBBLE_ID} />
     </group>
   );
@@ -772,36 +840,6 @@ interface RemoteAvatarProps {
   selected: boolean;
 }
 
-function remoteActionTrigger(
-  action: PlayerActionState | undefined,
-  runtime: RemoteRuntime | undefined,
-): CharacterActionTrigger | null {
-  if (!action) return null;
-  if (action.actionId === 'talk') return { kind: 'talk', revision: action.revision };
-  if (action.actionId === 'stand') {
-    return {
-      kind: 'stand',
-      revision: action.revision,
-      ...(runtime?.transition === 'standing-up' && runtime.actionTransition
-        ? { transition: runtime.actionTransition }
-        : {}),
-    };
-  }
-  if (action.actionId !== 'sit') return null;
-
-  const seatedNow = action.seated !== null;
-  if (!seatedNow) return { kind: 'sit', revision: action.revision };
-  if (runtime?.transition === 'sitting-down' && runtime.actionTransition) {
-    return { kind: 'sit', revision: action.revision, transition: runtime.actionTransition };
-  }
-  // A state replayed from the welcome roster or an old hidden action resumes
-  // the loop instead of replaying the long sit-down transition.
-  return {
-    kind: Date.now() - action.at < 5000 ? 'sit' : 'sitting',
-    revision: action.revision,
-  };
-}
-
 function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
   const group = useRef<THREE.Group>(null);
   const motion = useRef<MotionState>({ moving: false, speed: 0 });
@@ -810,7 +848,11 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
   const emote = latestEmotes[player.id] ?? null;
   const latestAction = useRoomStore((state) => state.latestActions[player.id]);
   const seated = latestAction?.seated != null;
-  const action = remoteActionTrigger(latestAction, remoteRuntime.get(player.id));
+  const seatedActionId = latestAction?.seated?.actionId ?? null;
+  const action = buildRemoteActionTrigger({
+    action: latestAction,
+    runtime: remoteRuntime.get(player.id),
+  });
   const distanceLod = useCharacterLod(
     () =>
       group.current
@@ -819,6 +861,12 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
     thresholds,
   );
   const lod: CharacterLod = selected ? distanceLod : 'hidden';
+  const getRemotePosition = useCallback(() => {
+    const runtime = remoteRuntime.get(player.id);
+    return runtime
+      ? { x: runtime.position.x, z: runtime.position.z }
+      : { x: player.position.x, z: player.position.z };
+  }, [player.id, player.position.x, player.position.z]);
 
   const handleActionFrame = useCallback(
     (frame: CharacterActionFrame) => {
@@ -832,17 +880,18 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
       runtime.visualOffsetY = frame.visualOffsetY;
 
       if (frame.completed) {
-        const { kind, endPosition, endRotation } = frame.completed;
+        const { phase, endPosition, endRotation } = frame.completed;
         runtime.position = { x: endPosition.x, z: endPosition.z };
         runtime.rotation = endRotation;
         runtime.transition = null;
         runtime.actionTransition = null;
-        if (kind === 'sit') {
+        if (phase === 'enter') {
           runtime.seated = true;
           runtime.seatedPosition = { x: endPosition.x, z: endPosition.z };
         } else {
           runtime.seated = false;
           runtime.seatedPosition = null;
+          runtime.actionId = null;
         }
       }
 
@@ -890,9 +939,12 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
         emote={emote}
         action={action}
         seated={seated}
+        seatedActionId={seatedActionId}
         onActionFrame={handleActionFrame}
+        debugKey={`remote:${player.id}`}
+        getPosition={getRemotePosition}
       />
-      {lod !== 'hidden' && <NameTag name={player.name} action={seated ? 'sit' : undefined} />}
+      {lod !== 'hidden' && <NameTag name={player.name} action={seatedActionId ?? undefined} />}
       {lod !== 'hidden' && <PlayerSpeechBubbles playerId={player.id} />}
     </group>
   );

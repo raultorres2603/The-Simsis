@@ -4,7 +4,7 @@
 > **Owner:** qa
 > **Last reviewed:** 2026-12-07
 > **Source of truth:** `package.json`, `turbo.json`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`
 > **Related code:** `packages/game-config/src/world.test.ts`, `packages/game-config/src/interactables.test.ts`, `apps/web/src/game/scene/actionStateMachine.test.ts`, `apps/web/src/game/interactions/actionExecutor.test.ts`, `apps/web/src/game/scene/characterAnimation.test.ts`, `apps/web/src/state/speechBubbles.test.ts`, `apps/web/src/game/settings/GraphicsConfig.test.ts`, `apps/web/src/game/settings/rendererInfo.test.ts`
 
 ## Purpose
@@ -15,56 +15,58 @@ passing command is evidence; a claim without a command is not.
 
 ## Test layers
 
-| Layer                   | What it covers                                                                                                         | Where it runs                           |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| Shared unit tests       | World bounds, prop colliders, seated separation geometry, move budget, step clamp, palette/preset normalization.       | Vitest in `packages/game-config`        |
-| Interaction catalog     | Bench catalog, seat poses, walkable approaches, click hit testing, free-seat choice.                                   | Vitest in `packages/game-config`        |
-| Validation tests        | Join/move/profile/chat/action schemas, character enum/default, invalid indexes, server payloads.                       | Vitest in `packages/validation`         |
-| Web data tests          | HUD fixtures, locale parity, 33 selectable avatar options, category coverage.                                          | Vitest in `apps/web`                    |
-| Asset manifest tests    | Path uniqueness (20), attribution, required clips, texture fallback, character model paths.                            | Vitest in `apps/web`                    |
-| Character runtime tests | Clip thresholds/hold/fallback, action mapping, retarget/remap, mesh classification, tinting.                           | Vitest in `apps/web`                    |
-| Graphics config tests   | Four-tier table, frozen configs, persisted-value guard, adapter mapping/guard.                                         | Vitest in `apps/web`                    |
-| Renderer info tests     | Parser fallback, external store notification.                                                                          | Vitest in `apps/web`                    |
-| Click-to-move tests     | Screen-to-world orthographic unprojection and distance helpers.                                                        | Vitest in `apps/web`                    |
-| Interaction state tests | Room action map, seat preservation, stale timestamps, speech bubble cap/expiry, seated prediction, smooth transitions. | Vitest in `apps/web`                    |
-| Type checks             | Strict TypeScript across six workspace packages.                                                                       | `tsc --noEmit` per package              |
-| Production build        | Vite bundle plus `wrangler deploy --dry-run` for both Workers.                                                         | Turborepo                               |
-| Formatting and lint     | Prettier and ESLint across project-owned files.                                                                        | Root scripts                            |
-| Container smoke         | Web/API/game-server health, join, emotes, sit → immediate stand, two seats, disconnect-free, collision, rate limit.    | `scripts/container-smoke.mjs`           |
-| Browser interaction     | Desktop/mobile menu, smooth sit/stand positions, active clips, badge, bubble, two-tab seat visibility.                 | `scripts/browser-interaction-check.mjs` |
-| Container gate          | The full `pnpm check` inside the application image.                                                                    | Compose `check` profile                 |
-| Documentation check     | Required files, metadata, links, indexes, templates, spec section 14, secrets.                                         | `scripts/check-docs.mjs` (TASK-004)     |
-| Manual visual and a11y  | Responsive layout, panels, focus, contrast, reduced motion, locale switching, characters, graphics.                    | Browser evidence under `docs/reviews`   |
+| Layer                   | What it covers                                                                                                                                     | Where it runs                           |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| Shared unit tests       | World bounds, prop colliders, seated separation geometry, move budget, step clamp, palette/preset normalization.                                   | Vitest in `packages/game-config`        |
+| Interaction catalog     | Bench catalog, per-action/per-seat geometry, contact search, validation rules, synthetic chair, click hit testing.                                 | Vitest in `packages/game-config`        |
+| Validation tests        | Join/move/profile/chat/action schemas, character enum/default, invalid indexes, server payloads.                                                   | Vitest in `packages/validation`         |
+| Web data tests          | HUD fixtures, locale parity, 33 selectable avatar options, category coverage.                                                                      | Vitest in `apps/web`                    |
+| Asset manifest tests    | Path uniqueness (20), attribution, required clips, texture fallback, character model paths.                                                        | Vitest in `apps/web`                    |
+| Character runtime tests | Clip thresholds/hold/fallback, action mapping, retarget/remap, mesh classification, tinting.                                                       | Vitest in `apps/web`                    |
+| Graphics config tests   | Four-tier table, frozen configs, persisted-value guard, adapter mapping/guard.                                                                     | Vitest in `apps/web`                    |
+| Renderer info tests     | Parser fallback, external store notification.                                                                                                      | Vitest in `apps/web`                    |
+| Click-to-move tests     | Screen-to-world orthographic unprojection and distance helpers.                                                                                    | Vitest in `apps/web`                    |
+| Interaction state tests | Room action map, observation time, generic occupancy, stale timestamps, speech bubble cap/expiry, seated prediction, source-window transitions.    | Vitest in `apps/web`                    |
+| Type checks             | Strict TypeScript across six workspace packages.                                                                                                   | `tsc --noEmit` per package              |
+| Production build        | Vite bundle plus `wrangler deploy --dry-run` for both Workers.                                                                                     | Turborepo                               |
+| Formatting and lint     | Prettier and ESLint across project-owned files.                                                                                                    | Root scripts                            |
+| Container smoke         | Web/API/game-server health, join, emotes, sit → immediate stand, late-join seat/approach state, two seats, disconnect-free, collision, rate limit. | `scripts/container-smoke.mjs`           |
+| Browser interaction     | Desktop/mobile menu, source-window sit/stand, remote Wave/Talk mixer + NPC exclusion, active clips, badge, bubble, two-tab seat visibility.        | `scripts/browser-interaction-check.mjs` |
+| Container gate          | The full `pnpm check` inside the application image.                                                                                                | Compose `check` profile                 |
+| Documentation check     | Required files, metadata, links, indexes, templates, spec section 14, secrets.                                                                     | `scripts/check-docs.mjs` (TASK-004)     |
+| Manual visual and a11y  | Responsive layout, panels, focus, contrast, reduced motion, locale switching, characters, graphics.                                                | Browser evidence under `docs/reviews`   |
 
 ## Current suites
 
 The 2026-12-07 run is the dated source for these counts; do not treat them as a permanent contract.
 
-| File                                                                                     | Focus                                                                                                                                  | Tests |
-| ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| [`world.test.ts`](../../packages/game-config/src/world.test.ts)                          | Bounds, prop blockers, derived bench colliders, café table rims, spawn walkability, seated segment checks.                             | 11    |
-| [`gameplay.test.ts`](../../packages/game-config/src/gameplay.test.ts)                    | Time-authoritative movement, 10 Hz snapshots, catch-up cap, budget, emote cooldown.                                                    | 13    |
-| [`interactables.test.ts`](../../packages/game-config/src/interactables.test.ts)          | Bench catalog, seat poses, reachable approaches, overlapping click radii, free-seat choice, transform parity.                          | 14    |
-| [`characters.test.ts`](../../packages/game-config/src/characters.test.ts)                | Preset union, default, guard, and label keys.                                                                                          | 4     |
-| [`palette.test.ts`](../../packages/game-config/src/palette.test.ts)                      | Legacy/missing/invalid `characterModel` normalization and index clamping.                                                              | 6     |
-| [`pathfinding.test.ts`](../../packages/game-config/src/pathfinding.test.ts)              | Grid invariants, open/collider/L-shape paths, corner cutting, unreachable targets, snap, benchmark (p95 < 5 ms).                       | 15    |
-| [`index.test.ts`](../../packages/validation/src/index.test.ts)                           | Valid/invalid joins, enum default, strict keys, server messages, emotes, actions.                                                      | 21    |
-| [`data.test.ts`](../../apps/web/src/ui/data.test.ts)                                     | Locale parity, fixtures, friend presets, 33-option count.                                                                              | 5     |
-| [`assetManifest.test.ts`](../../apps/web/src/game/loaders/assetManifest.test.ts)         | File list (20), attribution, clips, grass maps, character model paths, six animation roles.                                            | 12    |
-| [`assetCache.test.ts`](../../apps/web/src/game/loaders/assetCache.test.ts)               | Per-path suspense-cache clearing, not one combined array key.                                                                          | 2     |
-| [`clickToMove.test.ts`](../../apps/web/src/game/systems/clickToMove.test.ts)             | Screen-to-world orthographic unprojection, pixel round-trip, corner cases, CSS-pixel/DPR regression, page offset, and distance helper. | 12    |
-| [`characterAnimation.test.ts`](../../apps/web/src/game/scene/characterAnimation.test.ts) | Idle/Walk/Run thresholds, retarget/remap, cache, Wave preparation/coordination, one-shot/loop roles.                                   | 29    |
-| [`characterTint.test.ts`](../../apps/web/src/game/scene/characterTint.test.ts)           | Remy/Kate mesh mapping, shared-material clones, eyes, unknown meshes, disposal.                                                        | 8     |
-| [`useRoomStore.test.ts`](../../apps/web/src/state/useRoomStore.test.ts)                  | Latest-emote/action maps, revision counters, seat preservation, stale/cleanup behavior.                                                | 13    |
-| [`speechBubbles.test.ts`](../../apps/web/src/state/speechBubbles.test.ts)                | Two visible bubbles, fading displacement, per-player isolation, expiry.                                                                | 5     |
-| [`seatedObstacles.test.ts`](../../apps/web/src/game/systems/seatedObstacles.test.ts)     | Seated-circle prediction, blocking, and escape behavior.                                                                               | 3     |
-| [`actionStateMachine.test.ts`](../../apps/web/src/game/scene/actionStateMachine.test.ts) | Sit/stand positional progress, completion, cancellation, queued movement, easing/interpolation, missing-clip fallback, revision guard. | 16    |
-| [`localActions.test.ts`](../../apps/web/src/game/interactions/localActions.test.ts)      | Seated/talk/stand Wave blocking windows.                                                                                               | 4     |
-| [`actionExecutor.test.ts`](../../apps/web/src/game/interactions/actionExecutor.test.ts)  | Hit-test → approach → smooth sit, stand/cancel transitions, click-while-seated queue, occupied-seat fallback.                          | 4     |
-| [`GraphicsConfig.test.ts`](../../apps/web/src/game/settings/GraphicsConfig.test.ts)      | Tier table, frozen configs, persisted-value guard, adapter mapping/guard.                                                              | 14    |
-| [`rendererInfo.test.ts`](../../apps/web/src/game/settings/rendererInfo.test.ts)          | Parser fallback, external store notification.                                                                                          | 11    |
+| File                                                                                                | Focus                                                                                                                                  | Tests |
+| --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| [`world.test.ts`](../../packages/game-config/src/world.test.ts)                                     | Bounds, prop blockers, derived bench colliders, café table rims, spawn walkability, seated segment checks.                             | 11    |
+| [`gameplay.test.ts`](../../packages/game-config/src/gameplay.test.ts)                               | Time-authoritative movement, 10 Hz snapshots, catch-up cap, budget, emote cooldown.                                                    | 13    |
+| [`interactables.test.ts`](../../packages/game-config/src/interactables.test.ts)                     | Bench catalog, seat poses, contact search, overlapping click radii, free-seat choice, transforms, validation, synthetic chair.         | 20    |
+| [`actions.test.ts`](../../packages/game-config/src/actions.test.ts)                                 | Execution modes, clip roles, source phase windows, guards, derived clip union.                                                         | 8     |
+| [`characters.test.ts`](../../packages/game-config/src/characters.test.ts)                           | Preset union, default, guard, and label keys.                                                                                          | 4     |
+| [`palette.test.ts`](../../packages/game-config/src/palette.test.ts)                                 | Legacy/missing/invalid `characterModel` normalization and index clamping.                                                              | 6     |
+| [`pathfinding.test.ts`](../../packages/game-config/src/pathfinding.test.ts)                         | Grid invariants, open/collider/L-shape paths, corner cutting, unreachable targets, snap, benchmark (p95 < 5 ms).                       | 15    |
+| [`index.test.ts`](../../packages/validation/src/index.test.ts)                                      | Valid/invalid joins, enum default, strict keys, server messages, emotes, actions.                                                      | 21    |
+| [`data.test.ts`](../../apps/web/src/ui/data.test.ts)                                                | Locale parity, fixtures, friend presets, 33-option count.                                                                              | 5     |
+| [`assetManifest.test.ts`](../../apps/web/src/game/loaders/assetManifest.test.ts)                    | File list (20), attribution, clips, grass maps, character model paths, six animation roles.                                            | 12    |
+| [`assetCache.test.ts`](../../apps/web/src/game/loaders/assetCache.test.ts)                          | Per-path suspense-cache clearing, not one combined array key.                                                                          | 2     |
+| [`clickToMove.test.ts`](../../apps/web/src/game/systems/clickToMove.test.ts)                        | Screen-to-world orthographic unprojection, pixel round-trip, corner cases, CSS-pixel/DPR regression, page offset, and distance helper. | 12    |
+| [`characterAnimation.test.ts`](../../apps/web/src/game/scene/characterAnimation.test.ts)            | Idle/Walk/Run thresholds, retarget/remap, cache, Wave preparation, pending/start/expiry arbitration, one-shot/loop roles.              | 34    |
+| [`characterTint.test.ts`](../../apps/web/src/game/scene/characterTint.test.ts)                      | Remy/Kate mesh mapping, shared-material clones, eyes, unknown meshes, disposal.                                                        | 8     |
+| [`useRoomStore.test.ts`](../../apps/web/src/state/useRoomStore.test.ts)                             | Latest-emote/action maps, observation time, generic occupancy, revision counters, stale/cleanup behavior.                              | 14    |
+| [`speechBubbles.test.ts`](../../apps/web/src/state/speechBubbles.test.ts)                           | Two visible bubbles, fading displacement, per-player isolation, expiry.                                                                | 5     |
+| [`seatedObstacles.test.ts`](../../apps/web/src/game/systems/seatedObstacles.test.ts)                | Seated-circle prediction, blocking, and escape behavior.                                                                               | 3     |
+| [`actionStateMachine.test.ts`](../../apps/web/src/game/scene/actionStateMachine.test.ts)            | Source-window progress, holds, cancellation, queued movement, Talk lifetime/deferral, missing-clip fallback, revision guard, sampling. | 25    |
+| [`remoteActionTriggers.test.ts`](../../apps/web/src/game/interactions/remoteActionTriggers.test.ts) | Remote enter/occupied/exit/Talk triggers, stale stand, Wave separation, synthetic anchor.                                              | 8     |
+| [`localActions.test.ts`](../../apps/web/src/game/interactions/localActions.test.ts)                 | Seated/talk/stand Wave blocking windows.                                                                                               | 4     |
+| [`actionExecutor.test.ts`](../../apps/web/src/game/interactions/actionExecutor.test.ts)             | Hit-test → contact → settle, stand/cancel, in-footprint recovery, queued Walk/Run, occupied-seat fallback.                             | 6     |
+| [`GraphicsConfig.test.ts`](../../apps/web/src/game/settings/GraphicsConfig.test.ts)                 | Tier table, frozen configs, persisted-value guard, adapter mapping/guard.                                                              | 14    |
+| [`rendererInfo.test.ts`](../../apps/web/src/game/settings/rendererInfo.test.ts)                     | Parser fallback, external store notification.                                                                                          | 11    |
 
-The totals from the latest run are web 138, game-config 63, and validation 21 (222 total). The
+The totals from the latest run are web 163, game-config 77, and validation 21 (261 total). The
 command output remains the source of truth.
 
 ## Commands
@@ -110,22 +112,33 @@ npx pnpm --filter @the-simsis/web exec vitest run src/game/settings/GraphicsConf
 npx pnpm --filter @the-simsis/web exec vitest run src/game/settings/rendererInfo.test.ts
 ```
 
-### Committed browser interaction check (TASK-009/TASK-010)
+### Committed browser interaction check (TASK-009/TASK-010/TASK-011)
 
 ```sh
-npx pnpm check:browser --out /tmp/task010-screens
+npx pnpm check:browser --out docs/reviews/TASK-011
 ```
 
 The stack must be running (`podman compose up --build -d`) and a Chromium binary must be available.
-The script uses `CHROMIUM_BIN`, a system Chromium, or the Playwright cache. It opens a desktop and a
-mobile tab and checks the menu, smooth sit/stand position traces, immediate stand after sit, stopped
-Wave overlays, active `SitDown`/`Sitting`/`StandUp` clips through the dev-only
-`__simsisActionDebug`/`__simsisWaveDebug` hooks, seated badge, speech bubble, disabled Wave button,
-and the second-tab seated badge. It samples `__simsisLocalPlayerDebug` to assert a maximum
-per-sample step of `0.5` units, a final seat position within `0.05`, stand-up staying on the
-seat-to-approach line, no click target before stand-up completes, and walking only after completion.
-It writes screenshots when `--out` is passed. It is a local integration probe, not part of
-`pnpm check` or a performance measurement.
+The script uses `CHROMIUM_BIN`, a system Chromium, or the Playwright cache. It opens a desktop tab, a
+short-lived peer author, and a mobile tab.
+
+- The peer authors a Wave and a chat while the desktop observes through the keyed
+  `__simsisCharacterDebug` registry. The check asserts the remote Wave and Talk mixer actions are
+  running with effective weight `> 0` within `250 ms`, the remote bubble text matches, the store
+  revision was consumed, and every NPC stays wave-free.
+- The desktop flow checks the menu, immediate stand after sit, stopped Wave overlays, active
+  `SitDown`/`Sitting`/`StandUp` clips through the dev-only hooks, seated badge, speech bubble, and
+  disabled Wave button.
+- Source-window traces assert SitDown starts at the contact (within `0.4` of the seat), holds
+  through source `1.8 s`, settles only in `1.8–2.9 s`, reaches the seat within `0.05`, and has a
+  per-frame step at most `0.17`; StandUp holds through `1.2 s`, settles in `1.2–2.4 s`, lifts the
+  seated offset in `0.8–1.9 s`, keeps the click target queued, and starts Walk/Run after completion.
+  Total sit and stand travel is bounded by `0.35`. A walking player is also kept out of the seated
+  leg circle.
+- It also checks the second-tab seated badge, the mobile menu/sit flow, and a post-stand Run.
+
+It writes screenshots when `--out` is passed and fails on any browser console error. It is a local
+integration probe, not part of `pnpm check` or a performance measurement.
 
 ### Benchmark (TASK-005)
 
@@ -147,9 +160,9 @@ podman compose --profile test run --rm smoke
 ```
 
 `smoke` expects a running stack with healthy web/API/game-server services and a completed migration.
-It probes emote broadcast/cooldown, sit and stand broadcasts, seat occupancy, two seats on one bench,
-seated-player collision, disconnect-free seats, and the action rate limit. It is a network smoke
-test, not a unit test.
+It probes emote broadcast/cooldown, sit and stand broadcasts, late-join seat-centre and contact
+authority, the seated movement lock, seat occupancy, two seats on one bench, seated-player and
+seated-leg collision, disconnect-free seats, and the action rate limit. It is a network smoke test, not a unit test.
 
 ### Manual visual and accessibility pass
 

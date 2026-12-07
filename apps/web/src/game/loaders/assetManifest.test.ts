@@ -71,13 +71,12 @@ describe('asset manifest', () => {
   });
 
   it('maps each preset to fixed character and animation paths', () => {
-    const sharedActionPaths = {
-      wave: '/assets/models/animations/wave.glb',
-      sitDown: '/assets/models/animations/sit-down.glb',
-      sitting: '/assets/models/animations/sitting.glb',
-      standUp: '/assets/models/animations/stand-up.glb',
-      talking: '/assets/models/animations/talking.glb',
-      sittingTalking: '/assets/models/animations/sitting-talking.glb',
+    const sharedActionClips = {
+      SitDown: '/assets/models/animations/sit-down.glb',
+      Sitting: '/assets/models/animations/sitting.glb',
+      StandUp: '/assets/models/animations/stand-up.glb',
+      Talking: '/assets/models/animations/talking.glb',
+      SittingTalking: '/assets/models/animations/sitting-talking.glb',
     };
     expect(CHARACTER_MODEL_ASSETS).toEqual({
       remy: {
@@ -85,14 +84,16 @@ describe('asset manifest', () => {
         idle: '/assets/models/animations/remy-idle.glb',
         walk: '/assets/models/animations/remy-walk.glb',
         run: '/assets/models/animations/remy-run.glb',
-        ...sharedActionPaths,
+        wave: '/assets/models/animations/wave.glb',
+        actionClips: sharedActionClips,
       },
       kate: {
         character: '/assets/models/characters/kate.glb',
         idle: '/assets/models/animations/kate-idle.glb',
         walk: '/assets/models/animations/kate-walk.glb',
         run: '/assets/models/animations/kate-run.glb',
-        ...sharedActionPaths,
+        wave: '/assets/models/animations/wave.glb',
+        actionClips: sharedActionClips,
       },
     });
     expect(ASSET_PATHS.remy).toBe(CHARACTER_MODEL_ASSETS.remy.character);

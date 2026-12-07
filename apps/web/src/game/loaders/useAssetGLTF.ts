@@ -60,6 +60,8 @@ export interface ModelFit {
   readonly offsetY: number;
   /** Height of the source model in its native units. */
   readonly sourceHeight: number;
+  /** Source (bind-pose) bounds before the uniform fit. */
+  readonly bounds: THREE.Box3;
 }
 
 /**
@@ -67,7 +69,7 @@ export interface ModelFit {
  * SkinnedMesh. Three's skinned bounding box can already include the skeleton's
  * world scale; applying the mesh's world matrix again double-counts it.
  */
-function computeStaticBounds(scene: THREE.Object3D): THREE.Box3 {
+export function computeStaticBounds(scene: THREE.Object3D): THREE.Box3 {
   scene.updateMatrixWorld(true);
   const bounds = new THREE.Box3();
   const meshBox = new THREE.Box3();
@@ -118,11 +120,11 @@ export function computeModelFit(scene: THREE.Object3D, targetHeight: number): Mo
   bounds.getSize(size);
 
   if (!Number.isFinite(size.y) || size.y <= 0.0001 || targetHeight <= 0) {
-    return { scale: 1, offsetY: 0, sourceHeight: 0 };
+    return { scale: 1, offsetY: 0, sourceHeight: 0, bounds };
   }
 
   const scale = targetHeight / size.y;
-  return { scale, offsetY: -bounds.min.y * scale, sourceHeight: size.y };
+  return { scale, offsetY: -bounds.min.y * scale, sourceHeight: size.y, bounds };
 }
 
 export function findAnimationClip(

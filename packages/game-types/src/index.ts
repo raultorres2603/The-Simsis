@@ -141,6 +141,8 @@ export type EmoteKind = (typeof EMOTE_KINDS)[number];
 export interface CharacterEmoteTrigger {
   readonly emote: EmoteKind;
   readonly revision: number;
+  /** Client observation time; not serialized or used by the server. */
+  readonly receivedAt: number;
 }
 
 /**

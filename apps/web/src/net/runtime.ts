@@ -1,3 +1,5 @@
+import type { ActionId, ResolvedActionAnchor } from '@the-simsis/game-config';
+import { seatedObstacleCircles } from '@the-simsis/game-config';
 import type { Vec2 } from '@the-simsis/game-types';
 import type { CharacterActionTransition } from '../game/transitions';
 
@@ -11,10 +13,14 @@ export interface RemoteRuntime {
   seatedPosition: Vec2 | null;
   /** Visual-only Y offset applied while seated. */
   visualOffsetY: number;
-  /** Active smooth sit/stand transition owned by the character overlay. */
+  /** Active smooth anchored enter/exit transition owned by the character overlay. */
   transition: 'sitting-down' | 'standing-up' | null;
   /** Payload copied onto the character action trigger. */
   actionTransition: CharacterActionTransition | null;
+  /** Resolved seat geometry that survives after an exit clears occupancy. */
+  anchor: ResolvedActionAnchor | null;
+  /** Anchored action that owns the current pose. */
+  actionId: ActionId | null;
 }
 
 /** High-frequency positions live outside React and are read inside useFrame. */
@@ -24,8 +30,14 @@ export function setRemoteRuntime(
   id: string,
   runtime: Omit<
     RemoteRuntime,
-    'seated' | 'seatedPosition' | 'visualOffsetY' | 'transition' | 'actionTransition'
-  > & { seated?: boolean },
+    | 'seated'
+    | 'seatedPosition'
+    | 'visualOffsetY'
+    | 'transition'
+    | 'actionTransition'
+    | 'anchor'
+    | 'actionId'
+  > & { seated?: boolean; actionId?: ActionId },
 ): void {
   const seated = runtime.seated ?? false;
   remoteRuntime.set(id, {
@@ -35,6 +47,8 @@ export function setRemoteRuntime(
     visualOffsetY: 0,
     transition: null,
     actionTransition: null,
+    anchor: null,
+    actionId: runtime.actionId ?? null,
   });
 }
 
@@ -46,9 +60,9 @@ export function updateRemoteRuntime(
 ): void {
   const current = remoteRuntime.get(id);
   if (current) {
-    // The server ignores movement while seated, and the stand-up transition
-    // owns the visual position until it completes. Ignore early move frames
-    // rather than breaking the interpolation.
+    // The server ignores movement while seated, and the exit transition owns
+    // the visual position until it completes. Ignore early move frames rather
+    // than breaking the interpolation.
     if (current.seated || current.transition) return;
     current.position = position;
     current.rotation = rotation;
@@ -59,56 +73,44 @@ export function updateRemoteRuntime(
 }
 
 /**
- * Starts the same positional interpolation on a remote avatar. The character
- * overlay consumes `actionTransition` through the action trigger; this runtime
- * record keeps the current position and the server-parity seat circle.
+ * Starts the same positional interpolation on a remote avatar. The resolved
+ * transition already carries the source phase profile and anchor, so this
+ * runtime record only tracks the current position and the server-parity seat
+ * circle.
  */
 export function beginRemoteTransition(
   id: string,
-  kind: 'sit' | 'stand',
-  startPosition: Vec2,
-  startRotation: number,
-  endPosition: Vec2,
-  endRotation: number,
-  durationMs: number,
+  transition: CharacterActionTransition,
   seated: boolean,
 ): void {
-  const transition: CharacterActionTransition = {
-    startPosition: { x: startPosition.x, z: startPosition.z },
-    endPosition: { x: endPosition.x, z: endPosition.z },
-    startRotation,
-    endRotation,
-    durationMs,
+  const current = remoteRuntime.get(id);
+  const next = {
+    position: { x: transition.startPosition.x, z: transition.startPosition.z },
+    rotation: transition.startRotation,
+    moving: false,
+    seated,
+    seatedPosition: seated ? { x: transition.endPosition.x, z: transition.endPosition.z } : null,
+    visualOffsetY: current?.visualOffsetY ?? 0,
+    transition: transition.phase === 'enter' ? ('sitting-down' as const) : ('standing-up' as const),
+    actionTransition: transition,
+    anchor: transition.anchor,
+    actionId: transition.actionId,
   };
 
-  const current = remoteRuntime.get(id);
   if (!current) {
-    remoteRuntime.set(id, {
-      position: { x: startPosition.x, z: startPosition.z },
-      rotation: startRotation,
-      moving: false,
-      seated,
-      seatedPosition: seated ? { x: endPosition.x, z: endPosition.z } : null,
-      visualOffsetY: 0,
-      transition: kind === 'sit' ? 'sitting-down' : 'standing-up',
-      actionTransition: transition,
-    });
+    remoteRuntime.set(id, next);
     return;
   }
 
-  current.position = { x: startPosition.x, z: startPosition.z };
-  current.rotation = startRotation;
-  current.moving = false;
-  current.seated = seated;
-  current.seatedPosition = seated ? { x: endPosition.x, z: endPosition.z } : null;
-  current.transition = kind === 'sit' ? 'sitting-down' : 'standing-up';
-  current.actionTransition = transition;
+  Object.assign(current, next);
 }
 
-export function getSeatedRemoteCircles(): { x: number; z: number }[] {
-  const circles: { x: number; z: number }[] = [];
+export function getSeatedRemoteCircles(): { x: number; z: number; radius: number }[] {
+  const circles: { x: number; z: number; radius: number }[] = [];
   for (const runtime of remoteRuntime.values()) {
-    if (runtime.seated) circles.push(runtime.seatedPosition ?? runtime.position);
+    if (!runtime.seated) continue;
+    const seat = runtime.seatedPosition ?? runtime.position;
+    circles.push(...seatedObstacleCircles(seat, runtime.rotation));
   }
   return circles;
 }

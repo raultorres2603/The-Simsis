@@ -4,7 +4,7 @@
 > **Owner:** game-design
 > **Last reviewed:** 2026-12-07
 > **Source of truth:** `packages/game-config/src/gameplay.ts`, `packages/game-config/src/palette.ts`, `packages/game-config/src/interactables.ts`, `apps/web/src/game/settings/GraphicsConfig.ts`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`
 > **Related code:** `apps/game-server/src/rooms/PlazaRoom.ts`, `apps/web/src/net/roomClient.ts`, `apps/web/src/game/interactions/actionExecutor.ts`, `apps/web/src/game/scene/Characters.tsx`
 
 > **Player question:** What can I actually do today, and what is only a mock?
@@ -35,31 +35,31 @@
 These values are shared by the browser, the validation package, and the Durable Object. The values in
 code win if this table drifts.
 
-| Limit or cadence                 | Value                                        | Where it is enforced                       |
-| -------------------------------- | -------------------------------------------- | ------------------------------------------ |
-| Player speed (walk)              | `3.4` world units per second                 | Client prediction and server clamp         |
-| Player speed (run)               | `5.8` world units per second                 | Client click-to-move and server clamp      |
-| Client movement snapshots        | About 10 per second                          | `Characters.tsx` network clock             |
-| Move-message rate                | `25` per second (token bucket)               | Durable Object                             |
-| Movement time budget per message | At most `0.5` seconds                        | Durable Object `moveBudgetSeconds`         |
-| Room player capacity             | `10` players                                 | Durable Object admission                   |
-| Pending sockets per room         | `5`                                          | Durable Object connection guard            |
-| Total sockets per room           | `20`                                         | Durable Object connection guard            |
-| Wire message cap                 | `8 KiB` of UTF-8 bytes                       | Durable Object before JSON parsing         |
-| Chat length                      | `200` characters                             | Validation schema and composer `maxLength` |
-| Chat cooldown                    | `750` milliseconds                           | Durable Object                             |
-| Display name                     | `2–20` characters                            | Validation schema and avatar panel         |
-| Ping interval                    | `5` seconds                                  | Browser room client                        |
-| Reconnect backoff                | `1`, `2`, `4`, then `8` seconds              | Browser room client                        |
-| Remote avatars rendered          | At most `9`                                  | Client (`ROOM_LIMITS.maxPlayers - 1`)      |
-| Selectable avatar options        | `33`                                         | Palette/character config and Avatar panel  |
-| Bench seats                      | `3` per bench                                | Shared interactable catalog                |
-| Seat approach distance           | `0.8` search (`1.8` on bench-2)              | Catalog; snapped to a walkable nav cell    |
-| Sit action range (server)        | `2.5` units to seat or approach              | Durable Object action validation           |
-| Talk overlay                     | `3` seconds                                  | Client character overlay                   |
-| Action interval                  | `250` ms general, `500` ms sit; stand exempt | Durable Object `lastActionAt`              |
-| Speech bubble                    | `5` s visible + `0.2` s fade                 | Client store and bubble component          |
-| Seated separation                | `0.68` units (`2 × radius`)                  | Server move check and client prediction    |
+| Limit or cadence                 | Value                                           | Where it is enforced                       |
+| -------------------------------- | ----------------------------------------------- | ------------------------------------------ |
+| Player speed (walk)              | `3.4` world units per second                    | Client prediction and server clamp         |
+| Player speed (run)               | `5.8` world units per second                    | Client click-to-move and server clamp      |
+| Client movement snapshots        | About 10 per second                             | `Characters.tsx` network clock             |
+| Move-message rate                | `25` per second (token bucket)                  | Durable Object                             |
+| Movement time budget per message | At most `0.5` seconds                           | Durable Object `moveBudgetSeconds`         |
+| Room player capacity             | `10` players                                    | Durable Object admission                   |
+| Pending sockets per room         | `5`                                             | Durable Object connection guard            |
+| Total sockets per room           | `20`                                            | Durable Object connection guard            |
+| Wire message cap                 | `8 KiB` of UTF-8 bytes                          | Durable Object before JSON parsing         |
+| Chat length                      | `200` characters                                | Validation schema and composer `maxLength` |
+| Chat cooldown                    | `750` milliseconds                              | Durable Object                             |
+| Display name                     | `2–20` characters                               | Validation schema and avatar panel         |
+| Ping interval                    | `5` seconds                                     | Browser room client                        |
+| Reconnect backoff                | `1`, `2`, `4`, then `8` seconds                 | Browser room client                        |
+| Remote avatars rendered          | At most `9`                                     | Client (`ROOM_LIMITS.maxPlayers - 1`)      |
+| Selectable avatar options        | `33`                                            | Palette/character config and Avatar panel  |
+| Bench seats                      | `3` per bench                                   | Shared interactable catalog                |
+| Seat contact distance            | `0.34` (bench half-depth + measured shin)       | Catalog; small adjacent contact search     |
+| Sit action range (server)        | `2.5` units to seat or contact                  | Durable Object action validation           |
+| Talk overlay                     | `3` seconds                                     | Client character overlay                   |
+| Action interval                  | `250` ms general, `500` ms sit; stand exempt    | Durable Object `lastActionAt`              |
+| Speech bubble                    | `5` s visible + `0.2` s fade                    | Client store and bubble component          |
+| Seated blocking                  | body `0.28`; legs `0.56` forward, radius `0.18` | Server move check and client prediction    |
 
 The room is event-driven. It does not run a continuous simulation loop; it validates a message when
 it arrives. Movement is therefore “time-authoritative”: rapid messages cannot spend more distance
@@ -130,41 +130,57 @@ stops the follower.
 
 The interaction system has four layers:
 
-| Layer            | Implementation                                                                                                                                                                                                                   |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Object catalog   | [`interactables.ts`](../../packages/game-config/src/interactables.ts) declares object ids, positions, rotations, actions, seats, click radius, and approach points. It is pure and shared by the browser and the Durable Object. |
-| Click detection  | `ClickToMoveInput` converts the click to a ground point, hit-tests the catalog first, and opens the menu instead of moving.                                                                                                      |
-| Action menu      | [`ActionMenu.tsx`](../../apps/web/src/ui/hud/ActionMenu.tsx) renders a radial glass popover with lucide icons, hover/focus tooltips, backdrop/Escape dismissal, and focus on the first action.                                   |
-| Action execution | [`actionExecutor.ts`](../../apps/web/src/game/interactions/actionExecutor.ts) picks a free seat, walks to the approach, locks the character, sends `action`, and recovers from server rejections.                                |
+| Layer            | Implementation                                                                                                                                                                                                                  |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Object catalog   | [`interactables.ts`](../../packages/game-config/src/interactables.ts) declares object ids, positions, rotations, actions, seats, click radius, and contact points. It is pure and shared by the browser and the Durable Object. |
+| Click detection  | `ClickToMoveInput` converts the click to a ground point, hit-tests the catalog first, and opens the menu instead of moving.                                                                                                     |
+| Action menu      | [`ActionMenu.tsx`](../../apps/web/src/ui/hud/ActionMenu.tsx) renders a radial glass popover with lucide icons, hover/focus tooltips, backdrop/Escape dismissal, and focus on the first action.                                  |
+| Action execution | [`actionExecutor.ts`](../../apps/web/src/game/interactions/actionExecutor.ts) picks a free seat, walks to the approach, locks the character, sends `action`, and recovers from server rejections.                               |
 
 The three benches at `(0.2, 7.7)`, `(7.6, 1.9)`, and `(-4.9, 6.5)` each have three seats with local
 offsets `[-0.4, 0, 0]`, `[0, 0, 0]`, and `[0.4, 0, 0]`. A seated character faces the bench's local
 `+Z`. The catalog resolves each seat into a world seat point, character rotation, and walkable
-approach point. Bench-2 sits beside a flower bed, so its approach point is searched outward in
-deterministic steps until a walkable point is found, then snapped to a walkable nav-grid cell so the
-A\* follower can end exactly on it. The client and server use the same result.
+contact point. Each seat also declares its surface height and Hip clearance, and each
+object/action pair declares the approach rule, contact distance, and maximum settle distance. Bench-2
+sits beside a flower bed, so its contact search is a small adjacent set; a fully blocked front fails
+the action instead of searching outward. The client and server use the same result.
+
+**Declarative action profiles:** `packages/game-config/src/actions.ts` describes each action as data.
+`anchored` (sit) declares its release action, occupancy, movement lock, scripted-segment collision
+exemption, server distance, rate limit, Wave guard, clip roles, and measured enter/exit phase
+windows. `release` (stand) declares its self-limiting rate and guard. `overlay` (talk, Wave, reserved
+gestures) declares its idle/occupied clips, duration, rate, and guard. The renderer and the room read
+these modes instead of branching on a furniture id, so a new chair reuses the pattern through catalog
+and clip registration only.
 
 **Seat lifecycle:**
 
 1. The client picks the nearest free seat using the latest `player-action` broadcasts. The server
    revalidates occupancy from the socket attachments.
-2. The avatar walks to the approach point with the existing A\* follower. When it arrives, the client
-   sets the character on the seat, plays SitDown, and sends `{ type: 'action', actionId: 'sit' }`.
-3. The server checks the action id, object, seat index, occupancy, distance (`2.5` units to the
-   seat or approach), and the per-socket action interval (250 ms general, 500 ms sit; stand is
-   exempt), stores the seat on the socket attachment, moves the authoritative player state to the
-   seat, and broadcasts `player-action`. Too-fast non-stand actions get `action-rate-limited` and
-   are not applied.
+2. The avatar walks to the catalog contact point (object front face + measured shin depth, about
+   `0.34` from the seat centre) with the existing A\* follower. The clip starts only after the
+   follower has stopped within `0.05` of the contact; the client sets the local seat flag, plays
+   SitDown, and sends `{ type: 'action', actionId: 'sit' }`. XZ holds through source `1.8 s`, moves at
+   most the tiny contact-to-seat distance during `1.8–2.9 s`, and holds the seat afterwards.
+3. The server checks the action profile, object, seat index, occupancy, distance (`2.5` units to the
+   seat or contact), and the per-socket action interval (250 ms general, 500 ms sit; stand is
+   exempt), stores the seat and its anchored action id on the socket attachment, moves the
+   authoritative player state to the seat, and broadcasts `player-action`. Too-fast non-stand actions
+   get `action-rate-limited` and are not applied.
 4. While seated, movement messages are ignored. Any movement input or click sends `stand`; the server
-   clears the seat, moves the player to the catalog approach point, and broadcasts the stand action.
+   clears the seat, moves the player to the catalog contact point, and broadcasts the stand action
+   immediately. The client finishes StandUp visually, taking the small contact step only during
+   source `1.2–2.4 s`, and applies queued walking or running after the visible end.
 5. Disconnecting while seated removes the attachment, which frees the seat and the dynamic obstacle.
 
-**Animation state:** Idle/Walk/Run remain locomotion. SitDown is a one-shot transition, Sitting is a
-loop, StandUp is a one-shot exit, and Talking/SittingTalking are three-second chat overlays. The
-seated talk variant implements the upper-body talk-plus-sit requirement without a bone mask. Wave is
-a separate one-shot; a new wave is suppressed while the sit/stand/talk overlay owns the body, an
-in-flight Wave is stopped when that overlay starts, and the HUD Wave button is disabled while seated
-or inside those overlays.
+**Animation state:** Idle/Walk/Run remain locomotion. SitDown is a one-shot enter, Sitting is a loop,
+StandUp is a one-shot exit, and Talking/SittingTalking are three-second chat overlays. The seated talk
+variant implements the upper-body talk-plus-sit requirement without a bone mask. Wave is a separate
+one-shot: a trigger stays eligible for `500 ms` after the client observes it, waits through a brief
+overlay/clip/LOD block, expires rather than replaying on a later mount, and stops when an object or
+talk overlay takes the body. Chat received during a remote object transition shows its bubble and
+waits, then plays only the remaining fresh Talk time. Remote seated players resume their configured
+loop on remount instead of replaying an enter or exit clip.
 
 **Speech bubbles:** Chat is already networked, so every client derives both the talk overlay and the
 speech bubble from the same `chat` broadcast. Bubbles are stored per player, capped at two, fade in
@@ -188,11 +204,11 @@ solid plaza prop:
 
 Movement, click-to-move, and the A\* grid all read the same list, so a new prop needs its collider in
 the same change. Trees are outside the walkable bounds and grass tufts are decorative. A seated
-player does not run `moveWithCollision`; standing up uses the catalog's walkable approach point.
+player does not run `moveWithCollision`; standing up uses the catalog's contact point.
 
 **Seated players as dynamic obstacles:** the room derives every seated position from socket
 attachments on each move. A walking player's step is rejected when its segment would enter a seated
-player's `0.68`-unit separation circle; the previous position is kept and the overlapping step is not
+player's body/leg circles; the previous position is kept and the overlapping step is not
 broadcast. The client applies the same check in its prediction. Walking players may still pass
 through each other.
 
@@ -349,7 +365,7 @@ The Mixamo animation status is now:
 - [`pathfinding.ts`](../../packages/game-config/src/pathfinding.ts) — static nav-grid and A*
   pathfinding for click-to-move.
 - [`interactables.ts`](../../packages/game-config/src/interactables.ts) — object catalog, seat poses,
-  click hit testing, and walkable approach search.
+  click hit testing, and the small contact search.
 - [`actions.ts`](../../packages/game-config/src/actions.ts) — action definitions, clip roles, and
   labels.
 - [`actionExecutor.ts`](../../apps/web/src/game/interactions/actionExecutor.ts) and

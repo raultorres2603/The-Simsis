@@ -1,4 +1,10 @@
-import { getInteractableById, getInteractableAt, getSeatPose } from '@the-simsis/game-config';
+import {
+  SIT_ENTER_PHASE,
+  STAND_EXIT_PHASE,
+  getInteractableById,
+  getInteractableAt,
+  getSeatPose,
+} from '@the-simsis/game-config';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { completePendingSit, requestObjectAction, requestStandUp } from './actionExecutor';
 import { resetLocalActionState } from './localActions';
@@ -72,16 +78,20 @@ describe('click-to-action integration flow', () => {
     expect(localPlayerRuntime.seated).toEqual({
       objectId: 'bench-0',
       seatIndex: pending.seatIndex,
+      actionId: 'sit',
     });
-    expect(localPlayerRuntime.actionTrigger?.kind).toBe('sit');
+    expect(localPlayerRuntime.actionTrigger?.actionId).toBe('sit');
+    expect(localPlayerRuntime.actionTrigger?.phase).toBe('enter');
     expect(localPlayerRuntime.transition).toBe('sitting-down');
     const sitPose = getSeatPose(bench, pending.seatIndex);
     expect(sitPose).not.toBeNull();
     if (!sitPose) return;
     expect(localPlayerRuntime.actionTrigger?.transition).toMatchObject({
+      actionId: 'sit',
+      phase: 'enter',
       startPosition: pending.approach,
       endPosition: sitPose.position,
-      durationMs: 2900,
+      clipPhase: SIT_ENTER_PHASE,
     });
     expect(mocks.sendAction).toHaveBeenCalledWith({
       actionId: 'sit',
@@ -98,18 +108,21 @@ describe('click-to-action integration flow', () => {
 
     requestStandUp();
     expect(localPlayerRuntime.seated).toBeNull();
-    expect(localPlayerRuntime.actionTrigger?.kind).toBe('stand');
+    expect(localPlayerRuntime.actionTrigger?.actionId).toBe('sit');
+    expect(localPlayerRuntime.actionTrigger?.phase).toBe('exit');
     expect(localPlayerRuntime.transition).toBe('standing-up');
     expect(localPlayerRuntime.actionTrigger?.transition).toMatchObject({
+      actionId: 'sit',
+      phase: 'exit',
       startPosition: sitPose.position,
       endPosition: sitPose.approach,
-      durationMs: 2400,
+      clipPhase: STAND_EXIT_PHASE,
     });
     expect(mocks.sendAction).toHaveBeenLastCalledWith({ actionId: 'stand' });
     expect(localPlayerRuntime.position).toEqual(sitPose.position);
   });
 
-  it('cancels a sit-down and resumes walking from the current position', () => {
+  it('cancels a sit-down at the contact and walks to a new destination', () => {
     const bench = getInteractableById('bench-0');
     if (!bench) throw new Error('bench expected');
     requestObjectAction('bench-0', 'sit');
@@ -118,10 +131,6 @@ describe('click-to-action integration flow', () => {
     localPlayerRuntime.position = { x: pending.approach.x, z: pending.approach.z };
     completePendingSit();
 
-    localPlayerRuntime.position = {
-      x: (pending.approach.x + getSeatPose(bench, pending.seatIndex)!.position.x) / 2,
-      z: (pending.approach.z + getSeatPose(bench, pending.seatIndex)!.position.z) / 2,
-    };
     const current = { ...localPlayerRuntime.position };
     const target = { x: 2.5, z: 5.5 };
 
@@ -130,7 +139,39 @@ describe('click-to-action integration flow', () => {
     expect(localPlayerRuntime.transition).toBeNull();
     expect(localPlayerRuntime.seated).toBeNull();
     expect(localPlayerRuntime.clickTarget).toEqual(target);
+    expect(localPlayerRuntime.recovery).toBeNull();
     expect(localPlayerRuntime.position).toEqual(current);
+    expect(mocks.sendAction).toHaveBeenLastCalledWith({ actionId: 'stand' });
+  });
+
+  it('cancels inside the footprint onto a recovery segment without teleporting', () => {
+    const bench = getInteractableById('bench-0');
+    if (!bench) throw new Error('bench expected');
+    requestObjectAction('bench-0', 'sit');
+    const pending = localPlayerRuntime.pendingSit;
+    if (!pending) throw new Error('pending sit expected');
+    localPlayerRuntime.position = { x: pending.approach.x, z: pending.approach.z };
+    completePendingSit();
+
+    const pose = getSeatPose(bench, pending.seatIndex)!;
+    localPlayerRuntime.position = {
+      x: (pending.approach.x + pose.position.x) / 2,
+      z: (pending.approach.z + pose.position.z) / 2,
+    };
+    const current = { ...localPlayerRuntime.position };
+    const target = { x: 2.5, z: 5.5 };
+
+    requestStandUp(target);
+
+    expect(localPlayerRuntime.transition).toBeNull();
+    expect(localPlayerRuntime.seated).toBeNull();
+    expect(localPlayerRuntime.clickTarget).toBeNull();
+    expect(localPlayerRuntime.position).toEqual(current);
+    expect(localPlayerRuntime.recovery).toMatchObject({
+      approach: pose.approach,
+      destination: target,
+      running: false,
+    });
     expect(mocks.sendAction).toHaveBeenLastCalledWith({ actionId: 'stand' });
   });
 
@@ -165,6 +206,28 @@ describe('click-to-action integration flow', () => {
       localPlayerRuntime.running = queued.running;
     }
     expect(localPlayerRuntime.clickTarget).toEqual(firstTarget);
+  });
+
+  it('queues a running target while standing up and preserves the gait', () => {
+    const bench = getInteractableById('bench-0');
+    if (!bench) throw new Error('bench expected');
+    requestObjectAction('bench-0', 'sit');
+    const pending = localPlayerRuntime.pendingSit;
+    if (!pending) throw new Error('pending sit expected');
+    localPlayerRuntime.position = { x: pending.approach.x, z: pending.approach.z };
+    completePendingSit();
+
+    const seatPose = getSeatPose(bench, pending.seatIndex)!;
+    localPlayerRuntime.transition = null;
+    localPlayerRuntime.position = { x: seatPose.position.x, z: seatPose.position.z };
+    requestStandUp();
+    const runTarget = { x: 4, z: 5 };
+    requestStandUp(runTarget, true);
+    expect(localPlayerRuntime.pendingStandMovement).toEqual({
+      target: runTarget,
+      running: true,
+    });
+    expect(localPlayerRuntime.clickTarget).toBeNull();
   });
 
   it('skips an occupied seat and reports a full bench', () => {

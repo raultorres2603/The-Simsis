@@ -4,7 +4,7 @@
 > **Owner:** game-design
 > **Last reviewed:** 2026-12-07
 > **Source of truth:** `packages/game-config/src/world.ts`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`
 > **Related code:** `apps/web/src/game/scene/PlazaScene.tsx`, `apps/web/src/game/scene/Ground.tsx`, `apps/web/src/game/scene/StreetFurniture.tsx`, `apps/web/src/game/scene/Characters.tsx`
 
 > **Player question:** Where can I go, what is around me, and what is walkable?
@@ -43,17 +43,17 @@ extend far beyond it, which is why the horizon looks larger than the play area. 
 
 The server and the client share the same rules:
 
-| Rule                       | Value or behavior                                                               |
-| -------------------------- | ------------------------------------------------------------------------------- |
-| World bounds               | `minX: -13.5`, `maxX: 13.5`, `minZ: -13.5`, `maxZ: 13.5`                        |
-| Player radius              | `0.34`                                                                          |
-| Fountain blocker           | Circle at `(0, 0)` with radius `3.5`, plus the player radius                    |
-| Building blockers          | Four axis-aligned rectangles, listed below                                      |
-| Diagonal movement          | Moves one axis at a time, so a blocked diagonal slides along a wall             |
-| Server position validation | Clamped to bounds, then checked with the same collision and fountain rules      |
-| Solid prop blockers        | Benches, lamps, flower beds, café tables/chairs, the menu board, and bushes     |
-| Seated players             | A dynamic circle of `0.68` units around each seated player; only seated players |
-| Non-blocking decoration    | NPCs, grass tufts, and the tree canopies beyond the play bounds                 |
+| Rule                       | Value or behavior                                                                      |
+| -------------------------- | -------------------------------------------------------------------------------------- |
+| World bounds               | `minX: -13.5`, `maxX: 13.5`, `minZ: -13.5`, `maxZ: 13.5`                               |
+| Player radius              | `0.34`                                                                                 |
+| Fountain blocker           | Circle at `(0, 0)` with radius `3.5`, plus the player radius                           |
+| Building blockers          | Four axis-aligned rectangles, listed below                                             |
+| Diagonal movement          | Moves one axis at a time, so a blocked diagonal slides along a wall                    |
+| Server position validation | Clamped to bounds, then checked with the same collision and fountain rules             |
+| Solid prop blockers        | Benches, lamps, flower beds, café tables/chairs, the menu board, and bushes            |
+| Seated players             | A body circle plus a forward leg circle around each seated player; only seated players |
+| Non-blocking decoration    | NPCs, grass tufts, and the tree canopies beyond the play bounds                        |
 
 Every solid prop has an axis-aligned collider in `COLLIDERS`. Rotated props (the third bench and
 the menu board) use their axis-aligned bounding box, and café table boxes cover the tabletop and all
@@ -87,20 +87,38 @@ The prop colliders are intentionally simple axis-aligned boxes:
 | Bushes (7)       | `(-5.2,-3.7)`, `(-12.6,3.2)`, `(6.2,4.1)`, `(13.9,4.6)`, `(-7.4,11.6)`, `(4.8,12.9)`, `(12.4,-2.6)`. |
 
 The benches are the only interactable props today. Their transforms live in
-[`world.ts`](../../packages/game-config/src/world.ts); `COLLIDERS` derives each bench AABB from the
-same transform and `BENCH_FOOTPRINT`, while
-[`interactables.ts`](../../packages/game-config/src/interactables.ts) derives the seat points,
-actions, and approach points from that list and the scene renders the same transforms. Moving a
-bench therefore cannot desynchronise the visual, collider, seats, or hit testing.
+[`world.ts`](../../packages/game-config/src/world.ts); `COLLIDERS` derives each bench AABB for
+non-walkability consumers, while `isWalkable` uses each bench's **oriented footprint** so the
+rotated bench front can be reached without the AABB over-blocking it. The scene renders the same
+transforms. Moving a bench therefore cannot desynchronise the visual, collider, seats, or hit
+testing.
+
+Each object/action pair declares its approach rule, contact distance, and maximum settle distance,
+and each seat declares its local offset, facing rotation, surface height, and Hip clearance. The
+contact is the object front face plus the measured shin depth (about `0.34` units from the seat
+centre), so the clip starts only when the shins touch. The resolved seat/action pair carries that
+anchor into the client transition. Validation rejects duplicate ids/indices, missing action or
+release definitions, reversed or out-of-range phase windows, negative geometry, unwalkable contacts,
+settles over `0.35` units, and peak settle speed over the `3.4` walk speed. Bench-2 seat 2 is marked
+unsittable because its front is fully blocked; the action fails with the existing typed error.
+
+The character body is measured at runtime with a `THREE.Box3` for both presets. The shared
+game-config constants use a two-circle facing-aware standing shape (about `0.22` half-width and
+`0.08` walking radius) and a `0.09` contact shin depth. Normal walking always uses static and
+seated-player collision. The only collision exemption is the catalog-owned contact settle segment
+and the sit-cancellation recovery from inside that object's footprint to its contact, both followed
+at normal Walk speed. World bounds, server rules, and normal collision resume immediately. No
+player-versus-walking-player collision or new physics solver is introduced.
 
 ### Seated players
 
 A seated player is a dynamic obstacle rather than a static collider. The room keeps each seat on the
-socket attachment and checks every walking step against the other seated players with a `0.68`-unit
-separation (`2 × PLAYER_RADIUS`). A step that would enter or deepen that circle keeps the previous
-position and is not broadcast. The client applies the same check to its prediction. A seated player
-cannot be pushed, ignores movement until standing, and is removed from the obstacle list when the
-seat is released or the socket closes. Walking players can still pass through each other.
+socket attachment and checks every walking step against the seated **body circle** (`0.28`) and a
+forward **leg circle** (`0.56` ahead, radius `0.18`) derived from the measured seated hip → foot
+reach. A step that would enter or deepen either circle keeps the previous position and is not
+broadcast. The client applies the same check to its prediction. A seated player cannot be pushed,
+ignores movement until standing, and is removed from the obstacle list when the seat is released or
+the socket closes. Walking players can still pass through each other.
 
 ### Walkability grid and pathfinding
 
