@@ -1,0 +1,2548 @@
+{
+  "task": "TASK-014",
+  "mode": "dev",
+  "url": "http://localhost:5173/?renderStability=1&debugFps=1",
+  "generatedAt": "2026-12-07T20:18:47.879Z",
+  "chrome": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/159.0.8154.6",
+    "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "jsVersion": "15.9.128.1"
+  },
+  "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "vendor": "Google Inc. (Intel)",
+  "hardware": true,
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "dpr": 2,
+    "mobile": false
+  },
+  "adapterPreference": "integrated",
+  "screenshots": {
+    "desktop-low": "desktop-low.png",
+    "context-lost": "context-lost.png",
+    "context-restored": "context-restored.png",
+    "composer-rebuild": "composer-rebuild.png",
+    "desktop-medium": "desktop-medium.png",
+    "asset-resuspended": "asset-resuspended.png",
+    "desktop-high": "desktop-high.png",
+    "context-lost-hold": "context-lost-hold.png",
+    "desktop-ultra": "desktop-ultra.png",
+    "mobile-medium": "mobile-medium.png",
+    "mobile-context-restored": "mobile-context-restored.png"
+  },
+  "checks": [
+    {
+      "id": "probe-contract",
+      "ok": true,
+      "detail": "all §8 operations present"
+    },
+    {
+      "id": "probe-snapshot-fields",
+      "ok": true,
+      "detail": "timestamp,graphics,graphicsAdapter,controlMode,contextLost,canvasVisibility,canvasId,contextLostEvents,contextRestoredEvents,projectionUpdates,minimapWrites,renderer"
+    },
+    {
+      "id": "soak-no-black-frames",
+      "ok": true,
+      "detail": "0 black sample(s) of 503"
+    },
+    {
+      "id": "soak-no-canvas-remount",
+      "ok": true,
+      "detail": "0 remount(s)"
+    },
+    {
+      "id": "soak-duration",
+      "ok": true,
+      "detail": "606 s"
+    },
+    {
+      "id": "low:cold-start-non-black",
+      "ok": true,
+      "detail": "198.94,127.5,110.49,110.47"
+    },
+    {
+      "id": "low:canvas-present",
+      "ok": true,
+      "detail": 1440
+    },
+    {
+      "id": "low:tier-restored-from-prefs",
+      "ok": true,
+      "detail": "low / adapter=integrated"
+    },
+    {
+      "id": "low:visual-non-black",
+      "ok": true,
+      "detail": 110.81
+    },
+    {
+      "id": "low:context-loss-available",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "id": "low:loss-hidden",
+      "ok": false,
+      "detail": "visible"
+    },
+    {
+      "id": "low:loss-non-black",
+      "ok": true,
+      "detail": 198.64
+    },
+    {
+      "id": "low:loss-sky-fallback",
+      "ok": true,
+      "detail": 0.8022
+    },
+    {
+      "id": "low:loss-hud-live",
+      "ok": true,
+      "detail": "hud present"
+    },
+    {
+      "id": "low:context-restore-available",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "id": "low:restoration-complete",
+      "ok": true,
+      "detail": "context live"
+    },
+    {
+      "id": "low:restoration-revealed",
+      "ok": true,
+      "detail": "visible"
+    },
+    {
+      "id": "low:canvas-identity-preserved",
+      "ok": true,
+      "detail": "check-canvas-1 -> check-canvas-1"
+    },
+    {
+      "id": "low:restoration-tier-preserved",
+      "ok": true,
+      "detail": "low"
+    },
+    {
+      "id": "low:restoration-non-black",
+      "ok": true,
+      "detail": 110.74
+    },
+    {
+      "id": "low:restoration-hud-live",
+      "ok": true,
+      "detail": "hud present"
+    },
+    {
+      "id": "low:composer-cycle-0",
+      "ok": true,
+      "detail": "low->low"
+    },
+    {
+      "id": "low:resize-keeps-canvas",
+      "ok": true,
+      "detail": "check-canvas-1 -> check-canvas-1"
+    },
+    {
+      "id": "low:control-mode-isolation",
+      "ok": true,
+      "detail": "canvas identity and visibility stable"
+    },
+    {
+      "id": "low:panels-non-black",
+      "ok": true,
+      "detail": "9 panels"
+    },
+    {
+      "id": "medium:cold-start-non-black",
+      "ok": true,
+      "detail": "145.17,145.15,145.18,145.14"
+    },
+    {
+      "id": "medium:canvas-present",
+      "ok": true,
+      "detail": 1800
+    },
+    {
+      "id": "medium:tier-restored-from-prefs",
+      "ok": true,
+      "detail": "medium / adapter=integrated"
+    },
+    {
+      "id": "medium:visual-non-black",
+      "ok": true,
+      "detail": 145.31
+    },
+    {
+      "id": "medium:context-loss-available",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "id": "medium:loss-hidden",
+      "ok": false,
+      "detail": "visible"
+    },
+    {
+      "id": "medium:loss-non-black",
+      "ok": true,
+      "detail": 198.64
+    },
+    {
+      "id": "medium:loss-sky-fallback",
+      "ok": true,
+      "detail": 0.8014
+    },
+    {
+      "id": "medium:loss-hud-live",
+      "ok": true,
+      "detail": "hud present"
+    },
+    {
+      "id": "medium:context-restore-available",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "id": "medium:restoration-complete",
+      "ok": true,
+      "detail": "context live"
+    },
+    {
+      "id": "medium:restoration-revealed",
+      "ok": true,
+      "detail": "visible"
+    },
+    {
+      "id": "medium:canvas-identity-preserved",
+      "ok": true,
+      "detail": "check-canvas-1 -> check-canvas-1"
+    },
+    {
+      "id": "medium:restoration-tier-preserved",
+      "ok": true,
+      "detail": "medium"
+    },
+    {
+      "id": "medium:restoration-non-black",
+      "ok": true,
+      "detail": 145.3
+    },
+    {
+      "id": "medium:restoration-hud-live",
+      "ok": true,
+      "detail": "hud present"
+    },
+    {
+      "id": "medium:composer-cycle-0",
+      "ok": true,
+      "detail": "medium->medium"
+    },
+    {
+      "id": "medium:composer-cycle-1",
+      "ok": true,
+      "detail": "medium->medium"
+    },
+    {
+      "id": "medium:asset-resuspension-settled",
+      "ok": true,
+      "detail": "medium->medium"
+    },
+    {
+      "id": "medium:asset-resuspension-no-whole-scene-blank",
+      "ok": true,
+      "detail": "fallback=126.57 recovered=145.33"
+    },
+    {
+      "id": "high:cold-start-non-black",
+      "ok": true,
+      "detail": "141.41,145.26,145.38,145.37"
+    },
+    {
+      "id": "high:canvas-present",
+      "ok": true,
+      "detail": 2160
+    },
+    {
+      "id": "high:tier-restored-from-prefs",
+      "ok": true,
+      "detail": "high / adapter=integrated"
+    },
+    {
+      "id": "high:visual-non-black",
+      "ok": true,
+      "detail": 145.51
+    },
+    {
+      "id": "high:context-loss-available",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "id": "high:loss-hidden",
+      "ok": false,
+      "detail": "visible"
+    },
+    {
+      "id": "high:loss-non-black",
+      "ok": true,
+      "detail": 198.64
+    },
+    {
+      "id": "high:loss-sky-fallback",
+      "ok": true,
+      "detail": 0.8014
+    },
+    {
+      "id": "high:loss-hud-live",
+      "ok": true,
+      "detail": "hud present"
+    },
+    {
+      "id": "high:no-restore-sky-stable",
+      "ok": false,
+      "detail": 198.64
+    },
+    {
+      "id": "high:no-restore-hud-usable",
+      "ok": true,
+      "detail": "hud/chat present"
+    },
+    {
+      "id": "high:context-restore-available",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "id": "high:restoration-complete",
+      "ok": true,
+      "detail": "context live"
+    },
+    {
+      "id": "high:restoration-revealed",
+      "ok": true,
+      "detail": "visible"
+    },
+    {
+      "id": "high:canvas-identity-preserved",
+      "ok": true,
+      "detail": "check-canvas-1 -> check-canvas-1"
+    },
+    {
+      "id": "high:restoration-tier-preserved",
+      "ok": true,
+      "detail": "high"
+    },
+    {
+      "id": "high:restoration-non-black",
+      "ok": true,
+      "detail": 145.53
+    },
+    {
+      "id": "high:restoration-hud-live",
+      "ok": true,
+      "detail": "hud present"
+    },
+    {
+      "id": "high:composer-cycle-0",
+      "ok": true,
+      "detail": "high->high"
+    },
+    {
+      "id": "high:composer-cycle-1",
+      "ok": true,
+      "detail": "high->high"
+    },
+    {
+      "id": "ultra:cold-start-non-black",
+      "ok": true,
+      "detail": "144.02,143.99,144.03,143.96"
+    },
+    {
+      "id": "ultra:canvas-present",
+      "ok": true,
+      "detail": 2160
+    },
+    {
+      "id": "ultra:tier-restored-from-prefs",
+      "ok": true,
+      "detail": "ultra / adapter=integrated"
+    },
+    {
+      "id": "ultra:visual-non-black",
+      "ok": true,
+      "detail": 144.11
+    },
+    {
+      "id": "ultra:context-loss-available",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "id": "ultra:loss-hidden",
+      "ok": false,
+      "detail": "visible"
+    },
+    {
+      "id": "ultra:loss-non-black",
+      "ok": true,
+      "detail": 198.64
+    },
+    {
+      "id": "ultra:loss-sky-fallback",
+      "ok": true,
+      "detail": 0.8014
+    },
+    {
+      "id": "ultra:loss-hud-live",
+      "ok": true,
+      "detail": "hud present"
+    },
+    {
+      "id": "ultra:context-restore-available",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "id": "ultra:restoration-complete",
+      "ok": true,
+      "detail": "context live"
+    },
+    {
+      "id": "ultra:restoration-revealed",
+      "ok": true,
+      "detail": "visible"
+    },
+    {
+      "id": "ultra:canvas-identity-preserved",
+      "ok": true,
+      "detail": "check-canvas-1 -> check-canvas-1"
+    },
+    {
+      "id": "ultra:restoration-tier-preserved",
+      "ok": true,
+      "detail": "ultra"
+    },
+    {
+      "id": "ultra:restoration-non-black",
+      "ok": true,
+      "detail": 144.11
+    },
+    {
+      "id": "ultra:restoration-hud-live",
+      "ok": true,
+      "detail": "hud present"
+    },
+    {
+      "id": "ultra:composer-cycle-0",
+      "ok": true,
+      "detail": "ultra->ultra"
+    },
+    {
+      "id": "ultra:composer-cycle-1",
+      "ok": true,
+      "detail": "ultra->ultra"
+    },
+    {
+      "id": "stable-zoom-walk-zero-projection-updates",
+      "ok": false,
+      "detail": "218 -> 433"
+    },
+    {
+      "id": "stationary-minimap-writes-stop",
+      "ok": false,
+      "detail": "3 -> 36"
+    },
+    {
+      "id": "moving-minimap-samples",
+      "ok": true,
+      "detail": "36 -> 72"
+    },
+    {
+      "id": "zoom-updates-projection",
+      "ok": true,
+      "detail": "433 -> 467"
+    },
+    {
+      "id": "reset-updates-projection",
+      "ok": true,
+      "detail": "467 -> 483"
+    },
+    {
+      "id": "resize-updates-projection",
+      "ok": true,
+      "detail": "483 -> 511"
+    },
+    {
+      "id": "probe-absent-without-flag",
+      "ok": true,
+      "detail": "absent"
+    },
+    {
+      "id": "debug-overlay-absent-without-flag",
+      "ok": true,
+      "detail": "absent"
+    },
+    {
+      "id": "canvas-present",
+      "ok": true,
+      "detail": 1800
+    },
+    {
+      "id": "initial-non-black",
+      "ok": true,
+      "detail": 118.62
+    },
+    {
+      "id": "loss-hidden",
+      "ok": false,
+      "detail": "visible"
+    },
+    {
+      "id": "loss-non-black",
+      "ok": true,
+      "detail": 154.68
+    },
+    {
+      "id": "canvas-identity-preserved",
+      "ok": true,
+      "detail": "check-canvas-1 -> check-canvas-1"
+    },
+    {
+      "id": "restoration-complete",
+      "ok": true,
+      "detail": "visible"
+    },
+    {
+      "id": "restoration-non-black",
+      "ok": true,
+      "detail": 118.66
+    },
+    {
+      "id": "hud-usable",
+      "ok": true,
+      "detail": "hud present; chat may be toggled by the panel pass"
+    }
+  ],
+  "browserErrors": [],
+  "phases": {
+    "soak": {
+      "minutes": 10,
+      "durationMs": 605892,
+      "samples": 503,
+      "anomalies": [],
+      "allBlackSamples": 0,
+      "meanLuma": 144.67,
+      "events": [],
+      "pageErrors": [],
+      "canvasIdBefore": "check-canvas-1",
+      "canvasIdAfter": "check-canvas-1",
+      "canvasRemounts": 0,
+      "sampleWindow": 604612
+    },
+    "tierMatrix": {
+      "tiers": {
+        "low": {
+          "tier": "low",
+          "checks": [
+            {
+              "id": "cold-start-non-black",
+              "ok": true,
+              "detail": "198.94,127.5,110.49,110.47"
+            },
+            {
+              "id": "canvas-present",
+              "ok": true,
+              "detail": 1440
+            },
+            {
+              "id": "tier-restored-from-prefs",
+              "ok": true,
+              "detail": "low / adapter=integrated"
+            },
+            {
+              "id": "visual-non-black",
+              "ok": true,
+              "detail": 110.81
+            },
+            {
+              "id": "context-loss-available",
+              "ok": true,
+              "detail": "ok"
+            },
+            {
+              "id": "loss-hidden",
+              "ok": false,
+              "detail": "visible"
+            },
+            {
+              "id": "loss-non-black",
+              "ok": true,
+              "detail": 198.64
+            },
+            {
+              "id": "loss-sky-fallback",
+              "ok": true,
+              "detail": 0.8022
+            },
+            {
+              "id": "loss-hud-live",
+              "ok": true,
+              "detail": "hud present"
+            },
+            {
+              "id": "context-restore-available",
+              "ok": true,
+              "detail": "ok"
+            },
+            {
+              "id": "restoration-complete",
+              "ok": true,
+              "detail": "context live"
+            },
+            {
+              "id": "restoration-revealed",
+              "ok": true,
+              "detail": "visible"
+            },
+            {
+              "id": "canvas-identity-preserved",
+              "ok": true,
+              "detail": "check-canvas-1 -> check-canvas-1"
+            },
+            {
+              "id": "restoration-tier-preserved",
+              "ok": true,
+              "detail": "low"
+            },
+            {
+              "id": "restoration-non-black",
+              "ok": true,
+              "detail": 110.74
+            },
+            {
+              "id": "restoration-hud-live",
+              "ok": true,
+              "detail": "hud present"
+            },
+            {
+              "id": "composer-cycle-0",
+              "ok": true,
+              "detail": "low->low"
+            },
+            {
+              "id": "resize-keeps-canvas",
+              "ok": true,
+              "detail": "check-canvas-1 -> check-canvas-1"
+            },
+            {
+              "id": "control-mode-isolation",
+              "ok": true,
+              "detail": "canvas identity and visibility stable"
+            },
+            {
+              "id": "panels-non-black",
+              "ok": true,
+              "detail": "9 panels"
+            }
+          ],
+          "coldFrames": [
+            {
+              "index": 0,
+              "delayMs": 0,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 198.94,
+                "blackFraction": 0,
+                "skyFraction": 0.8064,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 1,
+              "delayMs": 250,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 127.5,
+                "blackFraction": 0.0178,
+                "skyFraction": 0.0003,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 2,
+              "delayMs": 750,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 110.49,
+                "blackFraction": 0.0282,
+                "skyFraction": 0.0003,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 3,
+              "delayMs": 2000,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 110.47,
+                "blackFraction": 0.028,
+                "skyFraction": 0.0003,
+                "allBlack": false
+              }
+            }
+          ],
+          "forcedLoss": {
+            "state": {
+              "contextLost": true,
+              "visibility": "visible",
+              "lostClass": false,
+              "canvasId": "check-canvas-1",
+              "hud": true,
+              "chat": true,
+              "snapshot": {
+                "timestamp": 1796675349002,
+                "graphics": "low",
+                "graphicsAdapter": "integrated",
+                "controlMode": "click",
+                "contextLost": true,
+                "canvasVisibility": "visible",
+                "canvasId": "canvas-1",
+                "contextLostEvents": 1,
+                "contextRestoredEvents": 0,
+                "projectionUpdates": 540,
+                "minimapWrites": 60,
+                "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+              }
+            },
+            "metrics": {
+              "width": 1440,
+              "height": 900,
+              "meanLuma": 198.64,
+              "blackFraction": 0,
+              "skyFraction": 0.8022,
+              "allBlack": false
+            },
+            "events": [
+              {
+                "type": "lost",
+                "t": 11160,
+                "id": "check-canvas-1",
+                "defaultPrevented": false,
+                "hidden": false
+              }
+            ]
+          },
+          "restoration": {
+            "timedOut": false,
+            "contextLost": false,
+            "visibility": "visible",
+            "lostClass": false,
+            "canvasId": "check-canvas-1",
+            "hud": true,
+            "chat": true,
+            "snapshot": {
+              "timestamp": 1796675349387,
+              "graphics": "low",
+              "graphicsAdapter": "integrated",
+              "controlMode": "click",
+              "contextLost": false,
+              "canvasVisibility": "visible",
+              "canvasId": "canvas-1",
+              "contextLostEvents": 1,
+              "contextRestoredEvents": 1,
+              "projectionUpdates": 552,
+              "minimapWrites": 62,
+              "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+            },
+            "metrics": {
+              "width": 1440,
+              "height": 900,
+              "meanLuma": 110.74,
+              "blackFraction": 0.0263,
+              "skyFraction": 0.0004,
+              "allBlack": false
+            },
+            "events": [
+              {
+                "type": "restored",
+                "t": 11534,
+                "id": "check-canvas-1",
+                "defaultPrevented": false,
+                "hidden": false
+              }
+            ]
+          },
+          "composerCycles": [
+            {
+              "cycle": 0,
+              "settled": true,
+              "tierBefore": "low",
+              "tierAfter": "low",
+              "visibility": "visible",
+              "lostClass": false,
+              "metrics": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 110.71,
+                "blackFraction": 0.0263,
+                "skyFraction": 0.0004,
+                "allBlack": false
+              }
+            }
+          ],
+          "assetResuspension": null,
+          "drawCalls": {
+            "fps": 59.8,
+            "calls": 1189
+          },
+          "canvas": {
+            "width": 1440,
+            "height": 900,
+            "dpr": 2,
+            "visibility": "visible",
+            "lostClass": false,
+            "canvasId": "check-canvas-1",
+            "snapshot": {
+              "timestamp": 1796675348318,
+              "graphics": "low",
+              "graphicsAdapter": "integrated",
+              "controlMode": "click",
+              "contextLost": false,
+              "canvasVisibility": "visible",
+              "canvasId": "canvas-1",
+              "contextLostEvents": 0,
+              "contextRestoredEvents": 0,
+              "projectionUpdates": 499,
+              "minimapWrites": 56,
+              "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+            }
+          },
+          "resize": {
+            "canvasIdBefore": "check-canvas-1",
+            "canvasIdAfter": "check-canvas-1",
+            "visibility": "visible",
+            "metrics": {
+              "width": 1280,
+              "height": 800,
+              "meanLuma": 108.55,
+              "blackFraction": 0.0274,
+              "skyFraction": 0.0004,
+              "allBlack": false
+            }
+          },
+          "interactionIsolation": {
+            "setKeyboard": true,
+            "setClick": true,
+            "canvasId": {
+              "before": "check-canvas-1",
+              "keyboard": "check-canvas-1",
+              "click": "check-canvas-1"
+            },
+            "wrapperClass": {
+              "before": "scene-canvas scene-canvas--click",
+              "keyboard": "scene-canvas scene-canvas--click",
+              "click": "scene-canvas scene-canvas--click"
+            },
+            "canvasVisibility": {
+              "before": "visible",
+              "keyboard": "visible",
+              "click": "visible"
+            },
+            "sceneLayerBackground": {
+              "before": "rgba(0, 0, 0, 0)",
+              "keyboard": "rgba(0, 0, 0, 0)",
+              "click": "rgba(0, 0, 0, 0)"
+            },
+            "panels": [
+              "Misiones del día",
+              "Amigos",
+              "Tienda",
+              "Barrio",
+              "Tu casa",
+              "Personaliza tu avatar",
+              "Barrio",
+              "Novedades",
+              "Ajustes"
+            ],
+            "afterPanelsVisibility": "visible",
+            "metrics": {
+              "width": 1440,
+              "height": 900,
+              "meanLuma": 114.4,
+              "blackFraction": 0.0196,
+              "skyFraction": 0.0004,
+              "allBlack": false
+            }
+          },
+          "pageErrors": []
+        },
+        "medium": {
+          "tier": "medium",
+          "checks": [
+            {
+              "id": "cold-start-non-black",
+              "ok": true,
+              "detail": "145.17,145.15,145.18,145.14"
+            },
+            {
+              "id": "canvas-present",
+              "ok": true,
+              "detail": 1800
+            },
+            {
+              "id": "tier-restored-from-prefs",
+              "ok": true,
+              "detail": "medium / adapter=integrated"
+            },
+            {
+              "id": "visual-non-black",
+              "ok": true,
+              "detail": 145.31
+            },
+            {
+              "id": "context-loss-available",
+              "ok": true,
+              "detail": "ok"
+            },
+            {
+              "id": "loss-hidden",
+              "ok": false,
+              "detail": "visible"
+            },
+            {
+              "id": "loss-non-black",
+              "ok": true,
+              "detail": 198.64
+            },
+            {
+              "id": "loss-sky-fallback",
+              "ok": true,
+              "detail": 0.8014
+            },
+            {
+              "id": "loss-hud-live",
+              "ok": true,
+              "detail": "hud present"
+            },
+            {
+              "id": "context-restore-available",
+              "ok": true,
+              "detail": "ok"
+            },
+            {
+              "id": "restoration-complete",
+              "ok": true,
+              "detail": "context live"
+            },
+            {
+              "id": "restoration-revealed",
+              "ok": true,
+              "detail": "visible"
+            },
+            {
+              "id": "canvas-identity-preserved",
+              "ok": true,
+              "detail": "check-canvas-1 -> check-canvas-1"
+            },
+            {
+              "id": "restoration-tier-preserved",
+              "ok": true,
+              "detail": "medium"
+            },
+            {
+              "id": "restoration-non-black",
+              "ok": true,
+              "detail": 145.3
+            },
+            {
+              "id": "restoration-hud-live",
+              "ok": true,
+              "detail": "hud present"
+            },
+            {
+              "id": "composer-cycle-0",
+              "ok": true,
+              "detail": "medium->medium"
+            },
+            {
+              "id": "composer-cycle-1",
+              "ok": true,
+              "detail": "medium->medium"
+            },
+            {
+              "id": "asset-resuspension-settled",
+              "ok": true,
+              "detail": "medium->medium"
+            },
+            {
+              "id": "asset-resuspension-no-whole-scene-blank",
+              "ok": true,
+              "detail": "fallback=126.57 recovered=145.33"
+            }
+          ],
+          "coldFrames": [
+            {
+              "index": 0,
+              "delayMs": 0,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 145.17,
+                "blackFraction": 0.007,
+                "skyFraction": 0.0117,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 1,
+              "delayMs": 250,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 145.15,
+                "blackFraction": 0.007,
+                "skyFraction": 0.0116,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 2,
+              "delayMs": 750,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 145.18,
+                "blackFraction": 0.007,
+                "skyFraction": 0.012,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 3,
+              "delayMs": 2000,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 145.14,
+                "blackFraction": 0.007,
+                "skyFraction": 0.0113,
+                "allBlack": false
+              }
+            }
+          ],
+          "forcedLoss": {
+            "state": {
+              "contextLost": true,
+              "visibility": "visible",
+              "lostClass": false,
+              "canvasId": "check-canvas-1",
+              "hud": true,
+              "chat": true,
+              "snapshot": {
+                "timestamp": 1796675373499,
+                "graphics": "medium",
+                "graphicsAdapter": "integrated",
+                "controlMode": "click",
+                "contextLost": true,
+                "canvasVisibility": "visible",
+                "canvasId": "canvas-1",
+                "contextLostEvents": 1,
+                "contextRestoredEvents": 0,
+                "projectionUpdates": 430,
+                "minimapWrites": 69,
+                "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+              }
+            },
+            "metrics": {
+              "width": 1440,
+              "height": 900,
+              "meanLuma": 198.64,
+              "blackFraction": 0,
+              "skyFraction": 0.8014,
+              "allBlack": false
+            },
+            "events": [
+              {
+                "type": "lost",
+                "t": 12381,
+                "id": "check-canvas-1",
+                "defaultPrevented": false,
+                "hidden": false
+              }
+            ]
+          },
+          "restoration": {
+            "timedOut": false,
+            "contextLost": false,
+            "visibility": "visible",
+            "lostClass": false,
+            "canvasId": "check-canvas-1",
+            "hud": true,
+            "chat": true,
+            "snapshot": {
+              "timestamp": 1796675373958,
+              "graphics": "medium",
+              "graphicsAdapter": "integrated",
+              "controlMode": "click",
+              "contextLost": false,
+              "canvasVisibility": "visible",
+              "canvasId": "canvas-1",
+              "contextLostEvents": 1,
+              "contextRestoredEvents": 1,
+              "projectionUpdates": 438,
+              "minimapWrites": 70,
+              "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+            },
+            "metrics": {
+              "width": 1440,
+              "height": 900,
+              "meanLuma": 145.3,
+              "blackFraction": 0.0054,
+              "skyFraction": 0.0113,
+              "allBlack": false
+            },
+            "events": [
+              {
+                "type": "restored",
+                "t": 12744,
+                "id": "check-canvas-1",
+                "defaultPrevented": false,
+                "hidden": false
+              }
+            ]
+          },
+          "composerCycles": [
+            {
+              "cycle": 0,
+              "settled": true,
+              "tierBefore": "medium",
+              "tierAfter": "medium",
+              "visibility": "visible",
+              "lostClass": false,
+              "metrics": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 145.31,
+                "blackFraction": 0.0054,
+                "skyFraction": 0.0113,
+                "allBlack": false
+              }
+            },
+            {
+              "cycle": 1,
+              "settled": true,
+              "tierBefore": "medium",
+              "tierAfter": "medium",
+              "visibility": "visible",
+              "lostClass": false,
+              "metrics": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 145.34,
+                "blackFraction": 0.0054,
+                "skyFraction": 0.0113,
+                "allBlack": false
+              }
+            }
+          ],
+          "assetResuspension": {
+            "settled": true,
+            "fallbackMetrics": {
+              "width": 1440,
+              "height": 900,
+              "meanLuma": 126.57,
+              "blackFraction": 0.0102,
+              "skyFraction": 0.0004,
+              "allBlack": false
+            },
+            "recoveredMetrics": {
+              "width": 1440,
+              "height": 900,
+              "meanLuma": 145.33,
+              "blackFraction": 0.0054,
+              "skyFraction": 0.0113,
+              "allBlack": false
+            },
+            "graphicsBefore": "medium",
+            "graphicsAfter": "medium",
+            "controlModeAfter": "click",
+            "visibility": "visible",
+            "lostClass": false,
+            "hud": true
+          },
+          "drawCalls": {
+            "fps": 39.8,
+            "calls": 1999
+          },
+          "canvas": {
+            "width": 1800,
+            "height": 1125,
+            "dpr": 2,
+            "visibility": "visible",
+            "lostClass": false,
+            "canvasId": "check-canvas-1",
+            "snapshot": {
+              "timestamp": 1796675372691,
+              "graphics": "medium",
+              "graphicsAdapter": "integrated",
+              "controlMode": "click",
+              "contextLost": false,
+              "canvasVisibility": "visible",
+              "canvasId": "canvas-1",
+              "contextLostEvents": 0,
+              "contextRestoredEvents": 0,
+              "projectionUpdates": 392,
+              "minimapWrites": 64,
+              "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+            }
+          },
+          "pageErrors": []
+        },
+        "high": {
+          "tier": "high",
+          "checks": [
+            {
+              "id": "cold-start-non-black",
+              "ok": true,
+              "detail": "141.41,145.26,145.38,145.37"
+            },
+            {
+              "id": "canvas-present",
+              "ok": true,
+              "detail": 2160
+            },
+            {
+              "id": "tier-restored-from-prefs",
+              "ok": true,
+              "detail": "high / adapter=integrated"
+            },
+            {
+              "id": "visual-non-black",
+              "ok": true,
+              "detail": 145.51
+            },
+            {
+              "id": "context-loss-available",
+              "ok": true,
+              "detail": "ok"
+            },
+            {
+              "id": "loss-hidden",
+              "ok": false,
+              "detail": "visible"
+            },
+            {
+              "id": "loss-non-black",
+              "ok": true,
+              "detail": 198.64
+            },
+            {
+              "id": "loss-sky-fallback",
+              "ok": true,
+              "detail": 0.8014
+            },
+            {
+              "id": "loss-hud-live",
+              "ok": true,
+              "detail": "hud present"
+            },
+            {
+              "id": "no-restore-sky-stable",
+              "ok": false,
+              "detail": 198.64
+            },
+            {
+              "id": "no-restore-hud-usable",
+              "ok": true,
+              "detail": "hud/chat present"
+            },
+            {
+              "id": "context-restore-available",
+              "ok": true,
+              "detail": "ok"
+            },
+            {
+              "id": "restoration-complete",
+              "ok": true,
+              "detail": "context live"
+            },
+            {
+              "id": "restoration-revealed",
+              "ok": true,
+              "detail": "visible"
+            },
+            {
+              "id": "canvas-identity-preserved",
+              "ok": true,
+              "detail": "check-canvas-1 -> check-canvas-1"
+            },
+            {
+              "id": "restoration-tier-preserved",
+              "ok": true,
+              "detail": "high"
+            },
+            {
+              "id": "restoration-non-black",
+              "ok": true,
+              "detail": 145.53
+            },
+            {
+              "id": "restoration-hud-live",
+              "ok": true,
+              "detail": "hud present"
+            },
+            {
+              "id": "composer-cycle-0",
+              "ok": true,
+              "detail": "high->high"
+            },
+            {
+              "id": "composer-cycle-1",
+              "ok": true,
+              "detail": "high->high"
+            }
+          ],
+          "coldFrames": [
+            {
+              "index": 0,
+              "delayMs": 0,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 141.41,
+                "blackFraction": 0.0129,
+                "skyFraction": 0.0003,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 1,
+              "delayMs": 250,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 145.26,
+                "blackFraction": 0.0073,
+                "skyFraction": 0.0103,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 2,
+              "delayMs": 750,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 145.38,
+                "blackFraction": 0.0074,
+                "skyFraction": 0.0107,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 3,
+              "delayMs": 2000,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 145.37,
+                "blackFraction": 0.0073,
+                "skyFraction": 0.0099,
+                "allBlack": false
+              }
+            }
+          ],
+          "forcedLoss": {
+            "state": {
+              "contextLost": true,
+              "visibility": "visible",
+              "lostClass": false,
+              "canvasId": "check-canvas-1",
+              "hud": true,
+              "chat": true,
+              "snapshot": {
+                "timestamp": 1796675394984,
+                "graphics": "high",
+                "graphicsAdapter": "integrated",
+                "controlMode": "click",
+                "contextLost": true,
+                "canvasVisibility": "visible",
+                "canvasId": "canvas-1",
+                "contextLostEvents": 1,
+                "contextRestoredEvents": 0,
+                "projectionUpdates": 262,
+                "minimapWrites": 63,
+                "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+              }
+            },
+            "metrics": {
+              "width": 1440,
+              "height": 900,
+              "meanLuma": 198.64,
+              "blackFraction": 0,
+              "skyFraction": 0.8014,
+              "allBlack": false
+            },
+            "events": [
+              {
+                "type": "lost",
+                "t": 13138,
+                "id": "check-canvas-1",
+                "defaultPrevented": false,
+                "hidden": false
+              }
+            ]
+          },
+          "restoration": {
+            "timedOut": false,
+            "contextLost": false,
+            "visibility": "visible",
+            "lostClass": false,
+            "canvasId": "check-canvas-1",
+            "hud": true,
+            "chat": true,
+            "snapshot": {
+              "timestamp": 1796675397598,
+              "graphics": "high",
+              "graphicsAdapter": "integrated",
+              "controlMode": "click",
+              "contextLost": false,
+              "canvasVisibility": "visible",
+              "canvasId": "canvas-1",
+              "contextLostEvents": 1,
+              "contextRestoredEvents": 1,
+              "projectionUpdates": 397,
+              "minimapWrites": 78,
+              "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+            },
+            "metrics": {
+              "width": 1440,
+              "height": 900,
+              "meanLuma": 145.53,
+              "blackFraction": 0.0057,
+              "skyFraction": 0.01,
+              "allBlack": false
+            },
+            "events": [
+              {
+                "type": "restored",
+                "t": 15619,
+                "id": "check-canvas-1",
+                "defaultPrevented": false,
+                "hidden": false
+              }
+            ]
+          },
+          "composerCycles": [
+            {
+              "cycle": 0,
+              "settled": true,
+              "tierBefore": "high",
+              "tierAfter": "high",
+              "visibility": "visible",
+              "lostClass": false,
+              "metrics": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 198.64,
+                "blackFraction": 0,
+                "skyFraction": 0.8022,
+                "allBlack": false
+              }
+            },
+            {
+              "cycle": 1,
+              "settled": true,
+              "tierBefore": "high",
+              "tierAfter": "high",
+              "visibility": "visible",
+              "lostClass": false,
+              "metrics": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 145.51,
+                "blackFraction": 0.0057,
+                "skyFraction": 0.01,
+                "allBlack": false
+              }
+            }
+          ],
+          "assetResuspension": null,
+          "drawCalls": {
+            "fps": 24.9,
+            "calls": 1991
+          },
+          "canvas": {
+            "width": 2160,
+            "height": 1350,
+            "dpr": 2,
+            "visibility": "visible",
+            "lostClass": false,
+            "canvasId": "check-canvas-1",
+            "snapshot": {
+              "timestamp": 1796675394046,
+              "graphics": "high",
+              "graphicsAdapter": "integrated",
+              "controlMode": "click",
+              "contextLost": false,
+              "canvasVisibility": "visible",
+              "canvasId": "canvas-1",
+              "contextLostEvents": 0,
+              "contextRestoredEvents": 0,
+              "projectionUpdates": 230,
+              "minimapWrites": 57,
+              "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+            }
+          },
+          "noRestoreHold": {
+            "state": {
+              "hasCanvas": true,
+              "canvasWidth": 2160,
+              "canvasHeight": 1350,
+              "canvasId": "check-canvas-1",
+              "visibility": "visible",
+              "lostClass": false,
+              "wrapperClass": "scene-canvas scene-canvas--click",
+              "sceneLayerBackground": "rgba(0, 0, 0, 0)",
+              "contextLost": true,
+              "devicePixelRatio": 2,
+              "hud": true,
+              "chat": true,
+              "panelOpen": false,
+              "actionMenu": false,
+              "debugOverlay": true,
+              "probe": true,
+              "probeMethods": true,
+              "snapshot": {
+                "timestamp": 1796675397092,
+                "graphics": "high",
+                "graphicsAdapter": "integrated",
+                "controlMode": "click",
+                "contextLost": true,
+                "canvasVisibility": "visible",
+                "canvasId": "canvas-1",
+                "contextLostEvents": 1,
+                "contextRestoredEvents": 0,
+                "projectionUpdates": 389,
+                "minimapWrites": 77,
+                "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+              },
+              "persisted": {
+                "graphics": "high",
+                "adapter": "integrated",
+                "controlMode": "click"
+              },
+              "events": [
+                {
+                  "type": "lost",
+                  "t": 13138,
+                  "id": "check-canvas-1",
+                  "defaultPrevented": false,
+                  "hidden": false
+                }
+              ],
+              "pageErrors": [],
+              "canvasIds": [
+                {
+                  "id": "check-canvas-1",
+                  "t": 226.10000002384186
+                }
+              ]
+            },
+            "metrics": {
+              "width": 1440,
+              "height": 900,
+              "meanLuma": 198.64,
+              "blackFraction": 0,
+              "skyFraction": 0.8014,
+              "allBlack": false
+            }
+          },
+          "pageErrors": []
+        },
+        "ultra": {
+          "tier": "ultra",
+          "checks": [
+            {
+              "id": "cold-start-non-black",
+              "ok": true,
+              "detail": "144.02,143.99,144.03,143.96"
+            },
+            {
+              "id": "canvas-present",
+              "ok": true,
+              "detail": 2160
+            },
+            {
+              "id": "tier-restored-from-prefs",
+              "ok": true,
+              "detail": "ultra / adapter=integrated"
+            },
+            {
+              "id": "visual-non-black",
+              "ok": true,
+              "detail": 144.11
+            },
+            {
+              "id": "context-loss-available",
+              "ok": true,
+              "detail": "ok"
+            },
+            {
+              "id": "loss-hidden",
+              "ok": false,
+              "detail": "visible"
+            },
+            {
+              "id": "loss-non-black",
+              "ok": true,
+              "detail": 198.64
+            },
+            {
+              "id": "loss-sky-fallback",
+              "ok": true,
+              "detail": 0.8014
+            },
+            {
+              "id": "loss-hud-live",
+              "ok": true,
+              "detail": "hud present"
+            },
+            {
+              "id": "context-restore-available",
+              "ok": true,
+              "detail": "ok"
+            },
+            {
+              "id": "restoration-complete",
+              "ok": true,
+              "detail": "context live"
+            },
+            {
+              "id": "restoration-revealed",
+              "ok": true,
+              "detail": "visible"
+            },
+            {
+              "id": "canvas-identity-preserved",
+              "ok": true,
+              "detail": "check-canvas-1 -> check-canvas-1"
+            },
+            {
+              "id": "restoration-tier-preserved",
+              "ok": true,
+              "detail": "ultra"
+            },
+            {
+              "id": "restoration-non-black",
+              "ok": true,
+              "detail": 144.11
+            },
+            {
+              "id": "restoration-hud-live",
+              "ok": true,
+              "detail": "hud present"
+            },
+            {
+              "id": "composer-cycle-0",
+              "ok": true,
+              "detail": "ultra->ultra"
+            },
+            {
+              "id": "composer-cycle-1",
+              "ok": true,
+              "detail": "ultra->ultra"
+            }
+          ],
+          "coldFrames": [
+            {
+              "index": 0,
+              "delayMs": 0,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 144.02,
+                "blackFraction": 0.0075,
+                "skyFraction": 0.0094,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 1,
+              "delayMs": 250,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 143.99,
+                "blackFraction": 0.0076,
+                "skyFraction": 0.0095,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 2,
+              "delayMs": 750,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 144.03,
+                "blackFraction": 0.0076,
+                "skyFraction": 0.0097,
+                "allBlack": false
+              }
+            },
+            {
+              "index": 3,
+              "delayMs": 2000,
+              "analysis": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 143.96,
+                "blackFraction": 0.0076,
+                "skyFraction": 0.0091,
+                "allBlack": false
+              }
+            }
+          ],
+          "forcedLoss": {
+            "state": {
+              "contextLost": true,
+              "visibility": "visible",
+              "lostClass": false,
+              "canvasId": "check-canvas-1",
+              "hud": true,
+              "chat": true,
+              "snapshot": {
+                "timestamp": 1796675414315,
+                "graphics": "ultra",
+                "graphicsAdapter": "integrated",
+                "controlMode": "click",
+                "contextLost": true,
+                "canvasVisibility": "visible",
+                "canvasId": "canvas-1",
+                "contextLostEvents": 1,
+                "contextRestoredEvents": 0,
+                "projectionUpdates": 239,
+                "minimapWrites": 71,
+                "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+              }
+            },
+            "metrics": {
+              "width": 1440,
+              "height": 900,
+              "meanLuma": 198.64,
+              "blackFraction": 0,
+              "skyFraction": 0.8014,
+              "allBlack": false
+            },
+            "events": [
+              {
+                "type": "lost",
+                "t": 13212,
+                "id": "check-canvas-1",
+                "defaultPrevented": false,
+                "hidden": false
+              }
+            ]
+          },
+          "restoration": {
+            "timedOut": false,
+            "contextLost": false,
+            "visibility": "visible",
+            "lostClass": false,
+            "canvasId": "check-canvas-1",
+            "hud": true,
+            "chat": true,
+            "snapshot": {
+              "timestamp": 1796675414791,
+              "graphics": "ultra",
+              "graphicsAdapter": "integrated",
+              "controlMode": "click",
+              "contextLost": false,
+              "canvasVisibility": "visible",
+              "canvasId": "canvas-1",
+              "contextLostEvents": 1,
+              "contextRestoredEvents": 1,
+              "projectionUpdates": 247,
+              "minimapWrites": 71,
+              "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+            },
+            "metrics": {
+              "width": 1440,
+              "height": 900,
+              "meanLuma": 144.11,
+              "blackFraction": 0.0059,
+              "skyFraction": 0.0091,
+              "allBlack": false
+            },
+            "events": [
+              {
+                "type": "restored",
+                "t": 13571,
+                "id": "check-canvas-1",
+                "defaultPrevented": false,
+                "hidden": false
+              }
+            ]
+          },
+          "composerCycles": [
+            {
+              "cycle": 0,
+              "settled": true,
+              "tierBefore": "ultra",
+              "tierAfter": "ultra",
+              "visibility": "visible",
+              "lostClass": false,
+              "metrics": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 144.12,
+                "blackFraction": 0.0059,
+                "skyFraction": 0.0091,
+                "allBlack": false
+              }
+            },
+            {
+              "cycle": 1,
+              "settled": true,
+              "tierBefore": "ultra",
+              "tierAfter": "ultra",
+              "visibility": "visible",
+              "lostClass": false,
+              "metrics": {
+                "width": 1440,
+                "height": 900,
+                "meanLuma": 198.64,
+                "blackFraction": 0,
+                "skyFraction": 0.8022,
+                "allBlack": false
+              }
+            }
+          ],
+          "assetResuspension": null,
+          "drawCalls": {
+            "fps": 20.5,
+            "calls": 1993
+          },
+          "canvas": {
+            "width": 2160,
+            "height": 1350,
+            "dpr": 2,
+            "visibility": "visible",
+            "lostClass": false,
+            "canvasId": "check-canvas-1",
+            "snapshot": {
+              "timestamp": 1796675413294,
+              "graphics": "ultra",
+              "graphicsAdapter": "integrated",
+              "controlMode": "click",
+              "contextLost": false,
+              "canvasVisibility": "visible",
+              "canvasId": "canvas-1",
+              "contextLostEvents": 0,
+              "contextRestoredEvents": 0,
+              "projectionUpdates": 208,
+              "minimapWrites": 65,
+              "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+            }
+          },
+          "pageErrors": []
+        }
+      },
+      "checks": [
+        {
+          "id": "low:cold-start-non-black",
+          "ok": true,
+          "detail": "198.94,127.5,110.49,110.47"
+        },
+        {
+          "id": "low:canvas-present",
+          "ok": true,
+          "detail": 1440
+        },
+        {
+          "id": "low:tier-restored-from-prefs",
+          "ok": true,
+          "detail": "low / adapter=integrated"
+        },
+        {
+          "id": "low:visual-non-black",
+          "ok": true,
+          "detail": 110.81
+        },
+        {
+          "id": "low:context-loss-available",
+          "ok": true,
+          "detail": "ok"
+        },
+        {
+          "id": "low:loss-hidden",
+          "ok": false,
+          "detail": "visible"
+        },
+        {
+          "id": "low:loss-non-black",
+          "ok": true,
+          "detail": 198.64
+        },
+        {
+          "id": "low:loss-sky-fallback",
+          "ok": true,
+          "detail": 0.8022
+        },
+        {
+          "id": "low:loss-hud-live",
+          "ok": true,
+          "detail": "hud present"
+        },
+        {
+          "id": "low:context-restore-available",
+          "ok": true,
+          "detail": "ok"
+        },
+        {
+          "id": "low:restoration-complete",
+          "ok": true,
+          "detail": "context live"
+        },
+        {
+          "id": "low:restoration-revealed",
+          "ok": true,
+          "detail": "visible"
+        },
+        {
+          "id": "low:canvas-identity-preserved",
+          "ok": true,
+          "detail": "check-canvas-1 -> check-canvas-1"
+        },
+        {
+          "id": "low:restoration-tier-preserved",
+          "ok": true,
+          "detail": "low"
+        },
+        {
+          "id": "low:restoration-non-black",
+          "ok": true,
+          "detail": 110.74
+        },
+        {
+          "id": "low:restoration-hud-live",
+          "ok": true,
+          "detail": "hud present"
+        },
+        {
+          "id": "low:composer-cycle-0",
+          "ok": true,
+          "detail": "low->low"
+        },
+        {
+          "id": "low:resize-keeps-canvas",
+          "ok": true,
+          "detail": "check-canvas-1 -> check-canvas-1"
+        },
+        {
+          "id": "low:control-mode-isolation",
+          "ok": true,
+          "detail": "canvas identity and visibility stable"
+        },
+        {
+          "id": "low:panels-non-black",
+          "ok": true,
+          "detail": "9 panels"
+        },
+        {
+          "id": "medium:cold-start-non-black",
+          "ok": true,
+          "detail": "145.17,145.15,145.18,145.14"
+        },
+        {
+          "id": "medium:canvas-present",
+          "ok": true,
+          "detail": 1800
+        },
+        {
+          "id": "medium:tier-restored-from-prefs",
+          "ok": true,
+          "detail": "medium / adapter=integrated"
+        },
+        {
+          "id": "medium:visual-non-black",
+          "ok": true,
+          "detail": 145.31
+        },
+        {
+          "id": "medium:context-loss-available",
+          "ok": true,
+          "detail": "ok"
+        },
+        {
+          "id": "medium:loss-hidden",
+          "ok": false,
+          "detail": "visible"
+        },
+        {
+          "id": "medium:loss-non-black",
+          "ok": true,
+          "detail": 198.64
+        },
+        {
+          "id": "medium:loss-sky-fallback",
+          "ok": true,
+          "detail": 0.8014
+        },
+        {
+          "id": "medium:loss-hud-live",
+          "ok": true,
+          "detail": "hud present"
+        },
+        {
+          "id": "medium:context-restore-available",
+          "ok": true,
+          "detail": "ok"
+        },
+        {
+          "id": "medium:restoration-complete",
+          "ok": true,
+          "detail": "context live"
+        },
+        {
+          "id": "medium:restoration-revealed",
+          "ok": true,
+          "detail": "visible"
+        },
+        {
+          "id": "medium:canvas-identity-preserved",
+          "ok": true,
+          "detail": "check-canvas-1 -> check-canvas-1"
+        },
+        {
+          "id": "medium:restoration-tier-preserved",
+          "ok": true,
+          "detail": "medium"
+        },
+        {
+          "id": "medium:restoration-non-black",
+          "ok": true,
+          "detail": 145.3
+        },
+        {
+          "id": "medium:restoration-hud-live",
+          "ok": true,
+          "detail": "hud present"
+        },
+        {
+          "id": "medium:composer-cycle-0",
+          "ok": true,
+          "detail": "medium->medium"
+        },
+        {
+          "id": "medium:composer-cycle-1",
+          "ok": true,
+          "detail": "medium->medium"
+        },
+        {
+          "id": "medium:asset-resuspension-settled",
+          "ok": true,
+          "detail": "medium->medium"
+        },
+        {
+          "id": "medium:asset-resuspension-no-whole-scene-blank",
+          "ok": true,
+          "detail": "fallback=126.57 recovered=145.33"
+        },
+        {
+          "id": "high:cold-start-non-black",
+          "ok": true,
+          "detail": "141.41,145.26,145.38,145.37"
+        },
+        {
+          "id": "high:canvas-present",
+          "ok": true,
+          "detail": 2160
+        },
+        {
+          "id": "high:tier-restored-from-prefs",
+          "ok": true,
+          "detail": "high / adapter=integrated"
+        },
+        {
+          "id": "high:visual-non-black",
+          "ok": true,
+          "detail": 145.51
+        },
+        {
+          "id": "high:context-loss-available",
+          "ok": true,
+          "detail": "ok"
+        },
+        {
+          "id": "high:loss-hidden",
+          "ok": false,
+          "detail": "visible"
+        },
+        {
+          "id": "high:loss-non-black",
+          "ok": true,
+          "detail": 198.64
+        },
+        {
+          "id": "high:loss-sky-fallback",
+          "ok": true,
+          "detail": 0.8014
+        },
+        {
+          "id": "high:loss-hud-live",
+          "ok": true,
+          "detail": "hud present"
+        },
+        {
+          "id": "high:no-restore-sky-stable",
+          "ok": false,
+          "detail": 198.64
+        },
+        {
+          "id": "high:no-restore-hud-usable",
+          "ok": true,
+          "detail": "hud/chat present"
+        },
+        {
+          "id": "high:context-restore-available",
+          "ok": true,
+          "detail": "ok"
+        },
+        {
+          "id": "high:restoration-complete",
+          "ok": true,
+          "detail": "context live"
+        },
+        {
+          "id": "high:restoration-revealed",
+          "ok": true,
+          "detail": "visible"
+        },
+        {
+          "id": "high:canvas-identity-preserved",
+          "ok": true,
+          "detail": "check-canvas-1 -> check-canvas-1"
+        },
+        {
+          "id": "high:restoration-tier-preserved",
+          "ok": true,
+          "detail": "high"
+        },
+        {
+          "id": "high:restoration-non-black",
+          "ok": true,
+          "detail": 145.53
+        },
+        {
+          "id": "high:restoration-hud-live",
+          "ok": true,
+          "detail": "hud present"
+        },
+        {
+          "id": "high:composer-cycle-0",
+          "ok": true,
+          "detail": "high->high"
+        },
+        {
+          "id": "high:composer-cycle-1",
+          "ok": true,
+          "detail": "high->high"
+        },
+        {
+          "id": "ultra:cold-start-non-black",
+          "ok": true,
+          "detail": "144.02,143.99,144.03,143.96"
+        },
+        {
+          "id": "ultra:canvas-present",
+          "ok": true,
+          "detail": 2160
+        },
+        {
+          "id": "ultra:tier-restored-from-prefs",
+          "ok": true,
+          "detail": "ultra / adapter=integrated"
+        },
+        {
+          "id": "ultra:visual-non-black",
+          "ok": true,
+          "detail": 144.11
+        },
+        {
+          "id": "ultra:context-loss-available",
+          "ok": true,
+          "detail": "ok"
+        },
+        {
+          "id": "ultra:loss-hidden",
+          "ok": false,
+          "detail": "visible"
+        },
+        {
+          "id": "ultra:loss-non-black",
+          "ok": true,
+          "detail": 198.64
+        },
+        {
+          "id": "ultra:loss-sky-fallback",
+          "ok": true,
+          "detail": 0.8014
+        },
+        {
+          "id": "ultra:loss-hud-live",
+          "ok": true,
+          "detail": "hud present"
+        },
+        {
+          "id": "ultra:context-restore-available",
+          "ok": true,
+          "detail": "ok"
+        },
+        {
+          "id": "ultra:restoration-complete",
+          "ok": true,
+          "detail": "context live"
+        },
+        {
+          "id": "ultra:restoration-revealed",
+          "ok": true,
+          "detail": "visible"
+        },
+        {
+          "id": "ultra:canvas-identity-preserved",
+          "ok": true,
+          "detail": "check-canvas-1 -> check-canvas-1"
+        },
+        {
+          "id": "ultra:restoration-tier-preserved",
+          "ok": true,
+          "detail": "ultra"
+        },
+        {
+          "id": "ultra:restoration-non-black",
+          "ok": true,
+          "detail": 144.11
+        },
+        {
+          "id": "ultra:restoration-hud-live",
+          "ok": true,
+          "detail": "hud present"
+        },
+        {
+          "id": "ultra:composer-cycle-0",
+          "ok": true,
+          "detail": "ultra->ultra"
+        },
+        {
+          "id": "ultra:composer-cycle-1",
+          "ok": true,
+          "detail": "ultra->ultra"
+        }
+      ]
+    },
+    "metrics": {
+      "initial": {
+        "timestamp": 1796675425689,
+        "graphics": "medium",
+        "graphicsAdapter": "integrated",
+        "controlMode": "click",
+        "contextLost": false,
+        "canvasVisibility": "visible",
+        "canvasId": "canvas-1",
+        "contextLostEvents": 0,
+        "contextRestoredEvents": 0,
+        "projectionUpdates": 20,
+        "minimapWrites": 3,
+        "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+      },
+      "stationary": {
+        "timestamp": 1796675430695,
+        "graphics": "medium",
+        "graphicsAdapter": "integrated",
+        "controlMode": "click",
+        "contextLost": false,
+        "canvasVisibility": "visible",
+        "canvasId": "canvas-1",
+        "contextLostEvents": 0,
+        "contextRestoredEvents": 0,
+        "projectionUpdates": 218,
+        "minimapWrites": 36,
+        "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+      },
+      "walking": {
+        "timestamp": 1796675436105,
+        "graphics": "medium",
+        "graphicsAdapter": "integrated",
+        "controlMode": "click",
+        "contextLost": false,
+        "canvasVisibility": "visible",
+        "canvasId": "canvas-1",
+        "contextLostEvents": 0,
+        "contextRestoredEvents": 0,
+        "projectionUpdates": 433,
+        "minimapWrites": 72,
+        "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+      },
+      "zoomed": {
+        "timestamp": 1796675437070,
+        "graphics": "medium",
+        "graphicsAdapter": "integrated",
+        "controlMode": "click",
+        "contextLost": false,
+        "canvasVisibility": "visible",
+        "canvasId": "canvas-1",
+        "contextLostEvents": 0,
+        "contextRestoredEvents": 0,
+        "projectionUpdates": 467,
+        "minimapWrites": 78,
+        "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+      },
+      "reset": {
+        "timestamp": 1796675437485,
+        "graphics": "medium",
+        "graphicsAdapter": "integrated",
+        "controlMode": "click",
+        "contextLost": false,
+        "canvasVisibility": "visible",
+        "canvasId": "canvas-1",
+        "contextLostEvents": 0,
+        "contextRestoredEvents": 0,
+        "projectionUpdates": 483,
+        "minimapWrites": 81,
+        "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+      },
+      "resized": {
+        "timestamp": 1796675438189,
+        "graphics": "medium",
+        "graphicsAdapter": "integrated",
+        "controlMode": "click",
+        "contextLost": false,
+        "canvasVisibility": "visible",
+        "canvasId": "canvas-1",
+        "contextLostEvents": 0,
+        "contextRestoredEvents": 0,
+        "projectionUpdates": 511,
+        "minimapWrites": 85,
+        "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+      },
+      "checks": [
+        {
+          "id": "stable-zoom-walk-zero-projection-updates",
+          "ok": false,
+          "detail": "218 -> 433"
+        },
+        {
+          "id": "stationary-minimap-writes-stop",
+          "ok": false,
+          "detail": "3 -> 36"
+        },
+        {
+          "id": "moving-minimap-samples",
+          "ok": true,
+          "detail": "36 -> 72"
+        },
+        {
+          "id": "zoom-updates-projection",
+          "ok": true,
+          "detail": "433 -> 467"
+        },
+        {
+          "id": "reset-updates-projection",
+          "ok": true,
+          "detail": "467 -> 483"
+        },
+        {
+          "id": "resize-updates-projection",
+          "ok": true,
+          "detail": "483 -> 511"
+        }
+      ]
+    },
+    "devFlagAbsent": {
+      "probe": false,
+      "debugOverlay": false,
+      "checks": [
+        {
+          "id": "probe-absent-without-flag",
+          "ok": true,
+          "detail": "absent"
+        },
+        {
+          "id": "debug-overlay-absent-without-flag",
+          "ok": true,
+          "detail": "absent"
+        },
+        {
+          "id": "canvas-present",
+          "ok": true,
+          "detail": 1800
+        }
+      ]
+    },
+    "mobile": {
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "mobile": true
+      },
+      "initial": {
+        "canvas": [
+          487,
+          1055
+        ],
+        "visibility": "visible",
+        "canvasId": "check-canvas-1",
+        "metrics": {
+          "width": 390,
+          "height": 844,
+          "meanLuma": 118.62,
+          "blackFraction": 0.0115,
+          "skyFraction": 0.0038,
+          "allBlack": false
+        }
+      },
+      "loss": {
+        "available": true,
+        "hidden": false,
+        "metrics": {
+          "width": 390,
+          "height": 844,
+          "meanLuma": 154.68,
+          "blackFraction": 0,
+          "skyFraction": 0.4719,
+          "allBlack": false
+        },
+        "canvasId": "check-canvas-1"
+      },
+      "restoration": {
+        "available": true,
+        "timedOut": false,
+        "visibility": "visible",
+        "lostClass": false,
+        "canvasId": "check-canvas-1",
+        "contextLost": false,
+        "metrics": {
+          "width": 390,
+          "height": 844,
+          "meanLuma": 118.66,
+          "blackFraction": 0.0115,
+          "skyFraction": 0.0038,
+          "allBlack": false
+        }
+      },
+      "interaction": {
+        "setKeyboard": true,
+        "setClick": true,
+        "panels": [
+          "Misiones del día",
+          "Amigos",
+          "Tienda",
+          "Barrio",
+          "Tu casa",
+          "Personaliza tu avatar",
+          "Barrio",
+          "Novedades",
+          "Ajustes"
+        ],
+        "visibility": "visible"
+      },
+      "checks": [
+        {
+          "id": "initial-non-black",
+          "ok": true,
+          "detail": 118.62
+        },
+        {
+          "id": "loss-hidden",
+          "ok": false,
+          "detail": "visible"
+        },
+        {
+          "id": "loss-non-black",
+          "ok": true,
+          "detail": 154.68
+        },
+        {
+          "id": "canvas-identity-preserved",
+          "ok": true,
+          "detail": "check-canvas-1 -> check-canvas-1"
+        },
+        {
+          "id": "restoration-complete",
+          "ok": true,
+          "detail": "visible"
+        },
+        {
+          "id": "restoration-non-black",
+          "ok": true,
+          "detail": 118.66
+        },
+        {
+          "id": "hud-usable",
+          "ok": true,
+          "detail": "hud present; chat may be toggled by the panel pass"
+        }
+      ]
+    }
+  },
+  "probeContract": {
+    "ops": {
+      "loseContext": true,
+      "restoreContext": true,
+      "cyclePostProcessing": true,
+      "resuspendAssets": true,
+      "resetMetrics": true,
+      "getSnapshot": true
+    },
+    "snapshot": {
+      "timestamp": 1796674728684,
+      "graphics": "medium",
+      "graphicsAdapter": "integrated",
+      "controlMode": "click",
+      "contextLost": false,
+      "canvasVisibility": "visible",
+      "canvasId": "canvas-1",
+      "contextLostEvents": 0,
+      "contextRestoredEvents": 0,
+      "projectionUpdates": 1,
+      "minimapWrites": 1,
+      "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+    }
+  },
+  "pageErrors": [],
+  "creationErrors": [],
+  "summary": {
+    "checks": 99,
+    "passed": 91,
+    "failed": 8,
+    "failedChecks": [
+      "low:loss-hidden",
+      "medium:loss-hidden",
+      "high:loss-hidden",
+      "high:no-restore-sky-stable",
+      "ultra:loss-hidden",
+      "stable-zoom-walk-zero-projection-updates",
+      "stationary-minimap-writes-stop",
+      "loss-hidden"
+    ],
+    "browserExceptions": 0,
+    "pageErrors": 0,
+    "creationErrors": 0
+  },
+  "ok": false,
+  "exitCode": 1
+}

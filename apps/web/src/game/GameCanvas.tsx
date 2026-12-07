@@ -32,9 +32,23 @@ const DebugPathOverlayComponent = import.meta.env.DEV
       })),
     )
   : null;
+const DebugRenderStabilityProbe = import.meta.env.DEV
+  ? lazy(() =>
+      import('./dev/RenderStabilityProbe').then((module) => ({
+        default: module.RenderStabilityProbe,
+      })),
+    )
+  : null;
 
 function isDebugFpsRequested(): boolean {
   return import.meta.env.DEV && new URLSearchParams(window.location.search).get('debugFps') === '1';
+}
+
+function isRenderStabilityRequested(): boolean {
+  return (
+    import.meta.env.DEV &&
+    new URLSearchParams(window.location.search).get('renderStability') === '1'
+  );
 }
 
 function isDebugPathRequested(): boolean {
@@ -206,6 +220,7 @@ export function GameCanvas() {
   const config = getGraphicsConfig(graphics);
   const debugFps = isDebugFpsRequested();
   const debugPath = isDebugPathRequested();
+  const debugRenderStability = isRenderStabilityRequested();
   const powerPreference = getAdapterPowerPreference(graphicsAdapter);
 
   return (
@@ -237,6 +252,11 @@ export function GameCanvas() {
         {debugFps && DebugFpsCounter ? (
           <Suspense fallback={null}>
             <DebugFpsCounter />
+          </Suspense>
+        ) : null}
+        {debugRenderStability && DebugRenderStabilityProbe ? (
+          <Suspense fallback={null}>
+            <DebugRenderStabilityProbe />
           </Suspense>
         ) : null}
       </Canvas>
