@@ -4,8 +4,8 @@
 > **Owner:** engineering
 > **Last reviewed:** 2026-12-07
 > **Source of truth:** `apps/web/src/game/GameCanvas.tsx`, `apps/web/src/game/settings/GraphicsConfig.ts`
-> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`
-> **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/settings/GraphicsEffects.tsx`, `apps/web/src/game/settings/rendererInfo.ts`
+> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`
+> **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/settings/GraphicsEffects.tsx`, `apps/web/src/game/settings/rendererInfo.ts`, `apps/web/src/ui/hud/useFullscreen.ts`
 
 ## Purpose
 
@@ -333,6 +333,22 @@ The minimap sample is the only per-frame-adjacent React store write. Do not add 
 position, animation, or camera value. Add a mutable runtime field and read it inside `useFrame`
 instead.
 
+## Fullscreen resize
+
+TASK-015 requests browser fullscreen on `document.documentElement`, not on the canvas. The HUD,
+toast, and native panel dialogs therefore remain inside the fullscreen document while the existing
+full-viewport `.app-root` / `.scene-layer` / `.scene-canvas` layout expands.
+
+- React Three Fiber keeps ownership of canvas resizing through its existing viewport/ResizeObserver
+  path. The task adds no resize polling loop, no manual backing-resolution write from React, no second
+  WebGL context, and no change to DPR caps, graphics tiers, post-processing, models, or textures.
+- Fullscreen state is event-driven through `fullscreenchange` and the `useFullscreen` external store;
+  it is not a per-frame or persisted preference. The renderer still does not read fullscreen state in
+  `useFrame`.
+- TS-07/TS-08 manually check CSS and backing canvas dimensions before and after enter/exit and click a
+  known ground location after each transition. TASK-015 evidence records the measured viewport and
+  canvas values; this is not a new FPS claim.
+
 ## Performance evidence and current limits
 
 The project targets at least 30 fps on the Intel Raptor Lake-S UHD iGPU at 1440 × 900 CSS,
@@ -437,6 +453,8 @@ DPR, LOD, adapter, and data-flow claims above.
   external store, and `useRendererLabel` hook.
 - [`CameraRig.tsx`](../../apps/web/src/game/systems/CameraRig.tsx) — follow, zoom, reset, and
   imperative camera updates.
+- [`useFullscreen.ts`](../../apps/web/src/ui/hud/useFullscreen.ts) — standard Fullscreen API adapter
+  and the event-driven fullscreen snapshot.
 - [`Lighting.tsx`](../../apps/web/src/game/scene/Lighting.tsx) — HDRI, sun, fill, and shadow setup.
 - [`Ground.tsx`](../../apps/web/src/game/scene/Ground.tsx) and
   [`textures.ts`](../../apps/web/src/game/textures.ts) — PBR grass and procedural pavement.
@@ -455,4 +473,8 @@ DPR, LOD, adapter, and data-flow claims above.
 - [Phase 3.4 evidence](../reviews/TASK-003/phase-3.4-evidence.md) and
   [Phase 3.5 evidence](../reviews/TASK-003/phase-3.5-evidence.md) — tier and LOD evidence.
 - [TASK-001 completion spec](../specs/TASK-001-completion.md) — the original performance constraints.
+- [TASK-015 fullscreen and context-menu spec](../specs/TASK-015-fullscreen-and-contextmenu.md) —
+  root-element fullscreen, R3F resize ownership, and manual transition checks.
+- [TASK-015 evidence](../reviews/TASK-015/evidence.md) — measured fullscreen viewport, canvas, and
+  click-alignment results.
 - [Assets and licensing](assets-licensing.md) — asset budget and verification.

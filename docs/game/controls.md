@@ -4,8 +4,8 @@
 > **Owner:** game-design
 > **Last reviewed:** 2026-12-07
 > **Source of truth:** `apps/web/src/game/systems/useKeyboard.ts`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-010-smooth-object-animations.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`
-> **Related code:** `apps/web/src/game/systems/CameraRig.tsx`, `apps/web/src/game/interactions/actionExecutor.ts`, `apps/web/src/ui/hud/ActionMenu.tsx`, `apps/web/src/ui/components/PanelShell.tsx`, `apps/web/src/ui/panels/AvatarPanel.tsx`, `apps/web/src/ui/panels/SettingsPanel.tsx`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-010-smooth-object-animations.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`
+> **Related code:** `apps/web/src/game/systems/CameraRig.tsx`, `apps/web/src/game/systems/sceneContextMenu.ts`, `apps/web/src/game/interactions/actionExecutor.ts`, `apps/web/src/ui/hud/ActionMenu.tsx`, `apps/web/src/ui/hud/ZoomControls.tsx`, `apps/web/src/ui/hud/useFullscreen.ts`, `apps/web/src/ui/components/PanelShell.tsx`, `apps/web/src/ui/panels/AvatarPanel.tsx`, `apps/web/src/ui/panels/SettingsPanel.tsx`
 
 > **Player question:** How do I move, zoom, chat, and close panels?
 
@@ -14,35 +14,40 @@
 > and plays sit-down, sitting, and stand-up clips. Sending a chat message plays a three-second talk
 > overlay and shows a speech bubble above the author. Panels close with the close button, Escape, or a
 > backdrop click. Movement is disabled while a panel is open. The Avatar panel selects Remy/Kate and
-> color swatches; the Settings panel selects a graphics tier and an adapter preference. Mobile touch
-> movement is not implemented yet.
+> color swatches; the Settings panel selects a graphics tier and an adapter preference. A dedicated
+> HUD button toggles browser fullscreen; the 3D scene suppresses the browser context menu, while chat,
+> panels, and HUD controls keep their native menu. Mobile touch movement is not implemented yet.
 
 ## Controls at a glance
 
-| Action                  | Input                                                      | What happens                                                                                   |
-| ----------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Move (click mode)       | Click on the ground                                        | The avatar computes a path around obstacles and walks toward the target at 3.4 units/s.        |
-| Run (click mode)        | Double-click on the ground                                 | The avatar runs toward the target at 5.8 units/s along a computed path.                        |
-| Cancel click target     | Any WASD or arrow key press while in click mode            | Clears the click target; the avatar stops.                                                     |
-| Move (keyboard mode)    | `W` `A` `S` `D` or the arrow keys                          | The avatar moves in the isometric plane at 3.4 units per second.                               |
-| Zoom in / out           | Mouse wheel over the scene                                 | Changes the zoom multiplier by ±0.07 per wheel step.                                           |
-| Zoom in / out           | On-screen zoom buttons                                     | Changes the zoom multiplier by ±0.12 per press.                                                |
-| Reset camera            | On-screen reset button or the settings panel               | Restores the default zoom and snaps the camera to the player.                                  |
-| Send chat               | Type in the chat composer, then `Enter` or the send button | Submits the trimmed message.                                                                   |
-| Toggle chat             | Top-bar messages button                                    | Shows or hides the chat dock.                                                                  |
-| Open a panel            | Top-bar profile/utilities, left navigation, or bottom dock | Opens one native modal dialog.                                                                 |
-| Close a panel           | Close button, `Escape`, or click the backdrop              | Closes the dialog and restores focus to the opener.                                            |
-| Choose a character      | Avatar panel: Remy or Kate                                 | Updates the draft and SVG preview; Save commits the preset.                                    |
-| Choose an avatar color  | Avatar panel: click or tap a color swatch                  | Updates the local draft; Save commits the look and name.                                       |
-| Change graphics quality | Settings panel: Low, Medium, High, or Ultra                | Applies the tier immediately and persists it on the device.                                    |
-| Change graphics adapter | Settings panel: Auto, Dedicated GPU, or Integrated GPU     | Requests a GPU preference; the 3D view restarts, the room stays.                               |
-| Change control mode     | Settings panel: Click or Keyboard                          | Switches between click-to-move and WASD; persists on the device.                               |
-| Wave emote              | Wave button in the right action stack                      | Sends a networked wave; 2 s cooldown; a fresh trigger may start after a brief overlay release. |
-| Open the action menu    | Click a bench                                              | Opens the radial menu in both control modes; movement stops.                                   |
-| Choose an object action | Click the radial Sit button, or focus it and press Enter   | Walks to the shin contact, then plays sit-down in place with a ≤0.35-unit settle.              |
-| Close the action menu   | Click the backdrop, press Escape, or use the centre X      | Closes the menu without performing an action.                                                  |
-| Stand up                | Any click or movement key while seated                     | Plays stand-up, takes the short contact step, and unlocks queued movement.                     |
-| Talk while chatting     | Send a chat message                                        | Plays a 3-second talk overlay and shows a speech bubble over the author.                       |
+| Action                  | Input                                                            | What happens                                                                                   |
+| ----------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Move (click mode)       | Click on the ground                                              | The avatar computes a path around obstacles and walks toward the target at 3.4 units/s.        |
+| Run (click mode)        | Double-click on the ground                                       | The avatar runs toward the target at 5.8 units/s along a computed path.                        |
+| Cancel click target     | Any WASD or arrow key press while in click mode                  | Clears the click target; the avatar stops.                                                     |
+| Move (keyboard mode)    | `W` `A` `S` `D` or the arrow keys                                | The avatar moves in the isometric plane at 3.4 units per second.                               |
+| Zoom in / out           | Mouse wheel over the scene                                       | Changes the zoom multiplier by ±0.07 per wheel step.                                           |
+| Zoom in / out           | On-screen zoom buttons                                           | Changes the zoom multiplier by ±0.12 per press.                                                |
+| Reset camera            | On-screen reset button or the settings panel                     | Restores the default zoom and snaps the camera to the player.                                  |
+| Open/close fullscreen   | Fullscreen button in the right action stack, `Enter`, or `Space` | Toggles whole-document browser fullscreen; the icon and label follow the real browser state.   |
+| Exit fullscreen         | Browser `Esc` or the same fullscreen button                      | The browser exits fullscreen; the HUD updates from `fullscreenchange` without another click.   |
+| Right-click the scene   | Right-click anywhere over the 3D view                            | The browser context menu is suppressed over the scene layer only.                              |
+| Right-click chat/panel  | Right-click text, a composer, a dialog, or a HUD control         | The native browser menu stays available, including copy and paste.                             |
+| Send chat               | Type in the chat composer, then `Enter` or the send button       | Submits the trimmed message.                                                                   |
+| Toggle chat             | Top-bar messages button                                          | Shows or hides the chat dock.                                                                  |
+| Open a panel            | Top-bar profile/utilities, left navigation, or bottom dock       | Opens one native modal dialog.                                                                 |
+| Close a panel           | Close button, `Escape`, or click the backdrop                    | Closes the dialog and restores focus to the opener.                                            |
+| Choose a character      | Avatar panel: Remy or Kate                                       | Updates the draft and SVG preview; Save commits the preset.                                    |
+| Choose an avatar color  | Avatar panel: click or tap a color swatch                        | Updates the local draft; Save commits the look and name.                                       |
+| Change graphics quality | Settings panel: Low, Medium, High, or Ultra                      | Applies the tier immediately and persists it on the device.                                    |
+| Change graphics adapter | Settings panel: Auto, Dedicated GPU, or Integrated GPU           | Requests a GPU preference; the 3D view restarts, the room stays.                               |
+| Change control mode     | Settings panel: Click or Keyboard                                | Switches between click-to-move and WASD; persists on the device.                               |
+| Wave emote              | Wave button in the right action stack                            | Sends a networked wave; 2 s cooldown; a fresh trigger may start after a brief overlay release. |
+| Open the action menu    | Click a bench                                                    | Opens the radial menu in both control modes; movement stops.                                   |
+| Choose an object action | Click the radial Sit button, or focus it and press Enter         | Walks to the shin contact, then plays sit-down in place with a ≤0.35-unit settle.              |
+| Close the action menu   | Click the backdrop, press Escape, or use the centre X            | Closes the menu without performing an action.                                                  |
+| Stand up                | Any click or movement key while seated                           | Plays stand-up, takes the short contact step, and unlocks queued movement.                     |
+| Talk while chatting     | Send a chat message                                              | Plays a 3-second talk overlay and shows a speech bubble over the author.                       |
 
 The default control mode is **click-to-move**. Click the ground to walk, double-click to run. The
 movement keys are tracked as held or not held, not as discrete presses. There is no gamepad support
@@ -64,6 +69,31 @@ Switching modes resets the click target and keyboard state so the new mode start
 Clicking an object is a shared interaction in both modes: it opens the action menu instead of
 starting a walk. Ground clicks only move the avatar in click mode. Choosing Sit sets a temporary
 click target, so the walk-to-seat approach works in keyboard mode too; the next WASD press cancels it.
+
+## Fullscreen and right-click behavior
+
+The right action stack keeps camera reset and fullscreen as separate controls. Camera reset uses the
+`Maximize` icon and only restores the default zoom and camera follow. Fullscreen uses `Maximize2`
+when windowed and `Minimize2` when fullscreen; it requests
+`document.documentElement.requestFullscreen()`, so the HUD, toast, and native panel dialogs stay inside
+the fullscreen document. It uses the standard unprefixed Fullscreen API only. The button is enabled in
+unsupported contexts; an unsupported or rejected request changes no state and shows one localized
+`hud.fullscreenUnavailable` toast in the existing polite status region.
+
+- The button's accessible name is `hud.fullscreen` (`Pantalla completa`) when windowed and
+  `hud.exitFullscreen` (`Salir de pantalla completa`) when fullscreen. It is an action label, not
+  `aria-pressed`.
+- Enter and Space activate the native button; the browser owns `Esc`, and the `fullscreenchange`
+  event updates the icon and label even when another tab or the browser chrome changes the state.
+- The scene canvas resizes through the existing React Three Fiber viewport handling. No polling,
+  extra WebGL context, or graphics-tier change is added.
+
+Right-clicking the 3D scene suppresses the browser context menu through a scene-layer ancestry check.
+Chat text, the chat composer, native panel dialogs, and HUD controls are outside that scene subtree
+and keep the browser default, so copying and pasting still use the native menu. This is a play-view
+convenience, not copy protection. The scene guard is attached at the app root only to delegate
+through the predicate and never stops event propagation or changes click, double-click, wheel, or
+keyboard handling.
 
 ## Interacting with objects
 
@@ -149,7 +179,14 @@ does not trap focus when no panel is open.
   and zooming. The acceptance scope explicitly leaves touch controls for later. Click-to-move relies
   on mouse `click`/`dblclick` events; touch gestures are not wired yet. A tap that produces a click
   can open the action menu, but there is no touch joystick.
-- Zoom buttons and other icon controls remain at least 44 × 44 CSS pixels.
+- Zoom buttons and other icon controls remain at least 44 × 44 CSS pixels. The zoom stack also holds
+  the fullscreen button; it is reachable at 390 × 844 and exposes the same localized label.
+- Browser fullscreen behaves as the browser allows. In a context that reports fullscreen as
+  unavailable or rejects the request, the button stays enabled and shows the localized unsupported
+  toast instead of claiming success.
+- Right-click suppression follows the scene-layer predicate. Long-press or right-click over chat,
+  panels, and HUD controls keeps the browser menu where the browser provides one; the scene guard is
+  not a touch-callout suppression rule.
 - The HUD uses safe-area insets; at 600 px and below the keyboard hint is hidden and the chat becomes
   a compact strip.
 - Panels become bottom sheets at 820 px and below, with a maximum height of about `88dvh`.
@@ -164,7 +201,11 @@ does not trap focus when no panel is open.
 ## Accessibility behavior
 
 - Every icon-only control has an accessible name from an i18n key (`hud.zoomIn`, `hud.zoomOut`,
-  `hud.resetView`, `emote.wave`, `panel.close`, and the top-bar utility labels).
+  `hud.resetView`, `hud.fullscreen`, `hud.exitFullscreen`, `emote.wave`, `panel.close`, and the
+  top-bar utility labels).
+- The fullscreen button is an action (no `aria-pressed`) whose icon and localized name follow the
+  real browser state. Enter and Space activate it, browser `Esc` exits, and an unsupported or rejected
+  request shows one localized toast through the existing polite `role="status"` region.
 - The Wave button is an action (no `aria-pressed`); it uses `aria-disabled` while cooling down or
   offline, with localized toast feedback through the existing polite `role="status"` region.
 - The radial action menu is a `role="menu"` popover with `role="menuitem"` buttons. Each button has a
@@ -184,28 +225,31 @@ does not trap focus when no panel is open.
 The control labels are player-facing strings, so they live in
 [`i18n.ts`](../../packages/game-config/src/i18n.ts) and support both locales:
 
-| Key                          | Spanish                                         | English                                   |
-| ---------------------------- | ----------------------------------------------- | ----------------------------------------- |
-| `hud.hint`                   | `WASD o flechas para moverte · Rueda para zoom` | `WASD or arrows to move · Scroll to zoom` |
-| `hud.zoomIn`                 | `Acercar`                                       | `Zoom in`                                 |
-| `hud.zoomOut`                | `Alejar`                                        | `Zoom out`                                |
-| `hud.resetView`              | `Centrar cámara`                                | `Reset camera`                            |
-| `settings.controls.mode`     | `Modo de control`                               | `Control mode`                            |
-| `settings.controls.click`    | `Clic`                                          | `Click`                                   |
-| `settings.controls.keyboard` | `Teclado`                                       | `Keyboard`                                |
-| `settings.controls.hint`     | `Clic para moverte · Doble clic para correr`    | `Click to move · Double-click to run`     |
-| `settings.controls.move`     | `WASD o flechas: moverte`                       | `WASD or arrows: move`                    |
-| `settings.controls.zoom`     | `Rueda del ratón: zoom`                         | `Mouse wheel: zoom`                       |
-| `settings.controls.chat`     | `Enter: enviar mensaje`                         | `Enter: send message`                     |
-| `chat.placeholder`           | `Escribe un mensaje…`                           | `Write a message…`                        |
-| `chat.send`                  | `Enviar`                                        | `Send`                                    |
-| `panel.close`                | `Cerrar`                                        | `Close`                                   |
-| `actions.sit`                | `Sentarse`                                      | `Sit`                                     |
-| `actions.stand`              | `Levantarse`                                    | `Stand up`                                |
-| `action.menuLabel`           | `Acciones`                                      | `Actions`                                 |
-| `action.close`               | `Cerrar menú de acciones`                       | `Close action menu`                       |
-| `action.seatOccupied`        | `Ese asiento ya está ocupado.`                  | `That seat is already taken.`             |
-| `action.tooFar`              | `Acércate al objeto para interactuar.`          | `Move closer to the object to interact.`  |
+| Key                          | Spanish                                                     | English                                        |
+| ---------------------------- | ----------------------------------------------------------- | ---------------------------------------------- |
+| `hud.hint`                   | `WASD o flechas para moverte · Rueda para zoom`             | `WASD or arrows to move · Scroll to zoom`      |
+| `hud.zoomIn`                 | `Acercar`                                                   | `Zoom in`                                      |
+| `hud.zoomOut`                | `Alejar`                                                    | `Zoom out`                                     |
+| `hud.resetView`              | `Centrar cámara`                                            | `Reset camera`                                 |
+| `hud.fullscreen`             | `Pantalla completa`                                         | `Enter fullscreen`                             |
+| `hud.exitFullscreen`         | `Salir de pantalla completa`                                | `Exit fullscreen`                              |
+| `hud.fullscreenUnavailable`  | `La pantalla completa no está disponible en este contexto.` | `Fullscreen is not available in this context.` |
+| `settings.controls.mode`     | `Modo de control`                                           | `Control mode`                                 |
+| `settings.controls.click`    | `Clic`                                                      | `Click`                                        |
+| `settings.controls.keyboard` | `Teclado`                                                   | `Keyboard`                                     |
+| `settings.controls.hint`     | `Clic para moverte · Doble clic para correr`                | `Click to move · Double-click to run`          |
+| `settings.controls.move`     | `WASD o flechas: moverte`                                   | `WASD or arrows: move`                         |
+| `settings.controls.zoom`     | `Rueda del ratón: zoom`                                     | `Mouse wheel: zoom`                            |
+| `settings.controls.chat`     | `Enter: enviar mensaje`                                     | `Enter: send message`                          |
+| `chat.placeholder`           | `Escribe un mensaje…`                                       | `Write a message…`                             |
+| `chat.send`                  | `Enviar`                                                    | `Send`                                         |
+| `panel.close`                | `Cerrar`                                                    | `Close`                                        |
+| `actions.sit`                | `Sentarse`                                                  | `Sit`                                          |
+| `actions.stand`              | `Levantarse`                                                | `Stand up`                                     |
+| `action.menuLabel`           | `Acciones`                                                  | `Actions`                                      |
+| `action.close`               | `Cerrar menú de acciones`                                   | `Close action menu`                            |
+| `action.seatOccupied`        | `Ese asiento ya está ocupado.`                              | `That seat is already taken.`                  |
+| `action.tooFar`              | `Acércate al objeto para interactuar.`                      | `Move closer to the object to interact.`       |
 
 This table quotes the current dictionary to explain the controls; it is not a translation source.
 
@@ -217,6 +261,12 @@ This table quotes the current dictionary to explain the controls; it is not a tr
   conversion used by the canvas click handler.
 - [`CameraRig.tsx`](../../apps/web/src/game/systems/CameraRig.tsx) — wheel zoom, button zoom, zoom
   clamping, and camera reset.
+- [`sceneContextMenu.ts`](../../apps/web/src/game/systems/sceneContextMenu.ts) — scene-layer
+  ancestry predicate and the narrow `contextmenu` adapter.
+- [`useFullscreen.ts`](../../apps/web/src/ui/hud/useFullscreen.ts) — standard Fullscreen API adapter,
+  `fullscreenchange` store, and typed result.
+- [`ZoomControls.tsx`](../../apps/web/src/ui/hud/ZoomControls.tsx) — zoom, Wave, camera reset, and the
+  separate fullscreen control.
 - [`PanelShell.tsx`](../../apps/web/src/ui/components/PanelShell.tsx) — native dialog open/close,
   backdrop, Escape, focus restoration, and the shared close context.
 - [`AvatarPanel.tsx`](../../apps/web/src/ui/panels/AvatarPanel.tsx) — character selector, color
@@ -238,3 +288,6 @@ This table quotes the current dictionary to explain the controls; it is not a tr
 - [`i18n.ts`](../../packages/game-config/src/i18n.ts) — control labels and accessible names.
 - [TASK-001 completion spec](../specs/TASK-001-completion.md) — approved input and accessibility scope.
 - [TASK-007 click-to-move spec](../specs/TASK-007-click-to-move.md) — approved control mode scope.
+- [TASK-015 fullscreen and context-menu spec](../specs/TASK-015-fullscreen-and-contextmenu.md) —
+  approved scene-only menu suppression and fullscreen-control scope.
+- [TASK-015 evidence](../reviews/TASK-015/evidence.md) — focused suites and real-browser checks.

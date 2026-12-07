@@ -4,17 +4,17 @@
 > **Owner:** game-design
 > **Last reviewed:** 2026-12-07
 > **Source of truth:** `apps/web/src/ui/Hud.tsx`, `apps/web/src/ui/panels/AvatarPanel.tsx`, `apps/web/src/ui/panels/SettingsPanel.tsx`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`
-> **Related code:** `apps/web/src/ui/data.ts`, `apps/web/src/ui/hud/ActionMenu.tsx`, `apps/web/src/ui/panels/PanelHost.tsx`, `apps/web/src/game/scene/SpeechBubbles.tsx`, `apps/web/src/game/settings/GraphicsConfig.ts`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`
+> **Related code:** `apps/web/src/ui/data.ts`, `apps/web/src/ui/hud/ActionMenu.tsx`, `apps/web/src/ui/hud/ZoomControls.tsx`, `apps/web/src/ui/hud/useFullscreen.ts`, `apps/web/src/game/systems/sceneContextMenu.ts`, `apps/web/src/ui/panels/PanelHost.tsx`, `apps/web/src/game/scene/SpeechBubbles.tsx`, `apps/web/src/game/settings/GraphicsConfig.ts`
 
 > **Player question:** What does every screen element mean, and when is it live?
 
 > **In this build:** The HUD is a Spanish-first shell over the 3D plaza: a profile and currency bar,
 > four navigation buttons, a chat dock, three dock cards, zoom controls, a toast, and eight modal
-> panels. Clicking a bench adds a radial action menu. Chat messages also appear as glass speech
-> bubbles above the author in the 3D scene. The Avatar panel has a Remy/Kate selector and five color
-> groups; the Settings panel has the four graphics tiers. Several other elements are clearly labeled
-> fixtures.
+> panels. The right stack also has a dedicated browser-fullscreen button. Clicking a bench adds a
+> radial action menu. Chat messages also appear as glass speech bubbles above the author in the 3D
+> scene. The Avatar panel has a Remy/Kate selector and five color groups; the Settings panel has the
+> four graphics tiers. Several other elements are clearly labeled fixtures.
 
 ## HUD regions
 
@@ -24,7 +24,7 @@
 | Left navigation | Under the profile, left edge | Missions, friends, shop, and map buttons with icons, labels, and badges.                             |
 | Chat dock       | Lower-left, above the dock   | Title, status, live or demo transcript, composer, send button, close button.                         |
 | Bottom dock     | Across the bottom            | Home, avatar, and neighborhood cards with illustrations and meta lines.                              |
-| Zoom stack      | Right edge above the dock    | Wave button, zoom in, zoom out, reset camera, and the keyboard hint.                                 |
+| Zoom stack      | Right edge above the dock    | Wave button, zoom in, zoom out, camera reset, fullscreen toggle, and the keyboard hint.              |
 | Action menu     | Screen position of the click | Radial glass menu with one button per advertised object action, a centre close button, and tooltips. |
 | Speech bubbles  | Above character heads        | Chat text for local and remote characters, up to two per player.                                     |
 | Toast           | Near the lower edge          | Short status messages such as a rate-limit warning or a saved style.                                 |
@@ -63,6 +63,30 @@ a progression record. The bell badge is the same story: it is a static count, no
 Latency is shown only when the room is online and a value is available. The same mapping is shared
 by the top bar, the chat header, and the settings panel through
 [`data.ts`](../../apps/web/src/ui/data.ts).
+
+## Zoom stack and fullscreen
+
+The right action stack keeps five distinct actions: Wave, zoom in, zoom out, camera reset, and
+fullscreen. Camera reset uses the `Maximize` icon and only restores the default zoom and camera
+follow. Fullscreen uses `Maximize2` when windowed and `Minimize2` when fullscreen.
+
+- The fullscreen button requests whole-document fullscreen on `document.documentElement`, so the HUD,
+  toast, and native panel dialogs remain visible and usable. The scene keeps the existing full-viewport
+  layout and React Three Fiber viewport handling; no second WebGL context is created.
+- State is derived only from `document.fullscreenElement` and the `fullscreenchange` event. An external
+  browser `Esc`, another tab action, or the button updates the icon and accessible name the same way;
+  no optimistic icon change or polling is used.
+- The accessible name is `hud.fullscreen` (`Pantalla completa`) when windowed and
+  `hud.exitFullscreen` (`Salir de pantalla completa`) when fullscreen. This is an action-label change,
+  not `aria-pressed`.
+- Unsupported contexts and rejected requests keep the button enabled, change no display state, and
+  show one `hud.fullscreenUnavailable` toast in the existing polite status region.
+- The button is a native 44 × 44 CSS-pixel control with the existing 3 px focus-visible ring. It is
+  keyboard operable with `Enter` and `Space`; the browser owns `Esc`.
+
+Right-clicking the scene suppresses the browser menu; chat, panels, and HUD controls keep native copy
+and paste behavior. The scene guard lives in
+[`sceneContextMenu.ts`](../../apps/web/src/game/systems/sceneContextMenu.ts).
 
 ## Action menu
 
@@ -188,7 +212,11 @@ control scheme; see [05 — Controls](controls.md).
 - Native modal dialogs with `aria-labelledby` and `aria-describedby`; focus containment and
   restoration come from the browser.
 - The chat log is a polite live region; the toast is a polite status region.
-- Icon-only controls have i18n-backed accessible names.
+- Icon-only controls have i18n-backed accessible names. The fullscreen control switches between
+  `hud.fullscreen` and `hud.exitFullscreen` as an action label (no `aria-pressed`) and reports failure
+  through the existing polite toast.
+- The fullscreen control and every icon button keep a 44 × 44 CSS-pixel target and the 3 px
+  focus-visible outline.
 - The action menu uses `role="menu"`/`role="menuitem"`, focuses its first action, labels every
   button, and dismisses with Escape or the centre close button. Its tooltips also appear on focus.
 - Action and bubble animations respect `prefers-reduced-motion`; bubbles are hidden from assistive
@@ -222,6 +250,12 @@ control scheme; see [05 — Controls](controls.md).
   utility controls.
 - [`ActionMenu.tsx`](../../apps/web/src/ui/hud/ActionMenu.tsx) — radial menu, icons, tooltips, focus,
   and dismissal.
+- [`ZoomControls.tsx`](../../apps/web/src/ui/hud/ZoomControls.tsx) — Wave, zoom, camera reset, and the
+  fullscreen action stack.
+- [`useFullscreen.ts`](../../apps/web/src/ui/hud/useFullscreen.ts) — standard Fullscreen API adapter,
+  `fullscreenchange` external store, and typed result.
+- [`sceneContextMenu.ts`](../../apps/web/src/game/systems/sceneContextMenu.ts) — scene-only
+  context-menu suppression predicate.
 - [`ActionIndicator.tsx`](../../apps/web/src/ui/hud/ActionIndicator.tsx) — the seated armchair badge
   inside the name tag.
 - [`SpeechBubbles.tsx`](../../apps/web/src/game/scene/SpeechBubbles.tsx) — chat bubble fade, cap, and
@@ -234,3 +268,7 @@ control scheme; see [05 — Controls](controls.md).
 - [TASK-003 visual upgrade spec](../specs/TASK-003-visual-upgrade.md) — graphics settings scope.
 - [TASK-003 character-selection spec](../specs/TASK-003-character-selection.md) — Avatar panel and
   hairstyle-note requirements.
+- [TASK-015 fullscreen and context-menu spec](../specs/TASK-015-fullscreen-and-contextmenu.md) —
+  approved fullscreen control and scene-only menu scope.
+- [TASK-015 evidence](../reviews/TASK-015/evidence.md) — measured focus, fullscreen, locale, and
+  viewport checks.

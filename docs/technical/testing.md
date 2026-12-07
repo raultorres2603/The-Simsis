@@ -4,8 +4,8 @@
 > **Owner:** qa
 > **Last reviewed:** 2026-12-07
 > **Source of truth:** `package.json`, `turbo.json`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`
-> **Related code:** `packages/game-config/src/world.test.ts`, `packages/game-config/src/interactables.test.ts`, `apps/web/src/game/scene/actionStateMachine.test.ts`, `apps/web/src/game/interactions/actionExecutor.test.ts`, `apps/web/src/game/scene/characterAnimation.test.ts`, `apps/web/src/state/speechBubbles.test.ts`, `apps/web/src/game/settings/GraphicsConfig.test.ts`, `apps/web/src/game/settings/rendererInfo.test.ts`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`
+> **Related code:** `packages/game-config/src/world.test.ts`, `packages/game-config/src/interactables.test.ts`, `apps/web/src/game/scene/actionStateMachine.test.ts`, `apps/web/src/game/interactions/actionExecutor.test.ts`, `apps/web/src/game/scene/characterAnimation.test.ts`, `apps/web/src/state/speechBubbles.test.ts`, `apps/web/src/game/settings/GraphicsConfig.test.ts`, `apps/web/src/game/settings/rendererInfo.test.ts`, `apps/web/src/game/systems/sceneContextMenu.test.ts`, `apps/web/src/ui/hud/useFullscreen.test.ts`
 
 ## Purpose
 
@@ -15,26 +15,28 @@ passing command is evidence; a claim without a command is not.
 
 ## Test layers
 
-| Layer                   | What it covers                                                                                                                                     | Where it runs                           |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| Shared unit tests       | World bounds, prop colliders, seated separation geometry, move budget, step clamp, palette/preset normalization.                                   | Vitest in `packages/game-config`        |
-| Interaction catalog     | Bench catalog, per-action/per-seat geometry, contact search, validation rules, synthetic chair, click hit testing.                                 | Vitest in `packages/game-config`        |
-| Validation tests        | Join/move/profile/chat/action schemas, character enum/default, invalid indexes, server payloads.                                                   | Vitest in `packages/validation`         |
-| Web data tests          | HUD fixtures, locale parity, 33 selectable avatar options, category coverage.                                                                      | Vitest in `apps/web`                    |
-| Asset manifest tests    | Path uniqueness (20), attribution, required clips, texture fallback, character model paths.                                                        | Vitest in `apps/web`                    |
-| Character runtime tests | Clip thresholds/hold/fallback, action mapping, retarget/remap, mesh classification, tinting.                                                       | Vitest in `apps/web`                    |
-| Graphics config tests   | Four-tier table, frozen configs, persisted-value guard, adapter mapping/guard.                                                                     | Vitest in `apps/web`                    |
-| Renderer info tests     | Parser fallback, external store notification.                                                                                                      | Vitest in `apps/web`                    |
-| Click-to-move tests     | Screen-to-world orthographic unprojection and distance helpers.                                                                                    | Vitest in `apps/web`                    |
-| Interaction state tests | Room action map, observation time, generic occupancy, stale timestamps, speech bubble cap/expiry, seated prediction, source-window transitions.    | Vitest in `apps/web`                    |
-| Type checks             | Strict TypeScript across six workspace packages.                                                                                                   | `tsc --noEmit` per package              |
-| Production build        | Vite bundle plus `wrangler deploy --dry-run` for both Workers.                                                                                     | Turborepo                               |
-| Formatting and lint     | Prettier and ESLint across project-owned files.                                                                                                    | Root scripts                            |
-| Container smoke         | Web/API/game-server health, join, emotes, sit → immediate stand, late-join seat/approach state, two seats, disconnect-free, collision, rate limit. | `scripts/container-smoke.mjs`           |
-| Browser interaction     | Desktop/mobile menu, source-window sit/stand, remote Wave/Talk mixer + NPC exclusion, active clips, badge, bubble, two-tab seat visibility.        | `scripts/browser-interaction-check.mjs` |
-| Container gate          | The full `pnpm check` inside the application image.                                                                                                | Compose `check` profile                 |
-| Documentation check     | Required files, metadata, links, indexes, templates, spec section 14, secrets.                                                                     | `scripts/check-docs.mjs` (TASK-004)     |
-| Manual visual and a11y  | Responsive layout, panels, focus, contrast, reduced motion, locale switching, characters, graphics.                                                | Browser evidence under `docs/reviews`   |
+| Layer                    | What it covers                                                                                                                                     | Where it runs                           |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| Shared unit tests        | World bounds, prop colliders, seated separation geometry, move budget, step clamp, palette/preset normalization.                                   | Vitest in `packages/game-config`        |
+| Interaction catalog      | Bench catalog, per-action/per-seat geometry, contact search, validation rules, synthetic chair, click hit testing.                                 | Vitest in `packages/game-config`        |
+| Validation tests         | Join/move/profile/chat/action schemas, character enum/default, invalid indexes, server payloads.                                                   | Vitest in `packages/validation`         |
+| Web data tests           | HUD fixtures, locale parity, 33 selectable avatar options, category coverage.                                                                      | Vitest in `apps/web`                    |
+| Asset manifest tests     | Path uniqueness (20), attribution, required clips, texture fallback, character model paths.                                                        | Vitest in `apps/web`                    |
+| Character runtime tests  | Clip thresholds/hold/fallback, action mapping, retarget/remap, mesh classification, tinting.                                                       | Vitest in `apps/web`                    |
+| Graphics config tests    | Four-tier table, frozen configs, persisted-value guard, adapter mapping/guard.                                                                     | Vitest in `apps/web`                    |
+| Renderer info tests      | Parser fallback, external store notification.                                                                                                      | Vitest in `apps/web`                    |
+| Scene context-menu tests | Scene/editable/HUD target predicate, default prevention, no propagation or other event changes.                                                    | Vitest in `apps/web`                    |
+| Fullscreen store tests   | Enter/exit, external `Esc` event, unsupported/rejected paths, pending sharing, listener cleanup, locale keys.                                      | Vitest in `apps/web`                    |
+| Click-to-move tests      | Screen-to-world orthographic unprojection and distance helpers.                                                                                    | Vitest in `apps/web`                    |
+| Interaction state tests  | Room action map, observation time, generic occupancy, stale timestamps, speech bubble cap/expiry, seated prediction, source-window transitions.    | Vitest in `apps/web`                    |
+| Type checks              | Strict TypeScript across six workspace packages.                                                                                                   | `tsc --noEmit` per package              |
+| Production build         | Vite bundle plus `wrangler deploy --dry-run` for both Workers.                                                                                     | Turborepo                               |
+| Formatting and lint      | Prettier and ESLint across project-owned files.                                                                                                    | Root scripts                            |
+| Container smoke          | Web/API/game-server health, join, emotes, sit → immediate stand, late-join seat/approach state, two seats, disconnect-free, collision, rate limit. | `scripts/container-smoke.mjs`           |
+| Browser interaction      | Desktop/mobile menu, source-window sit/stand, remote Wave/Talk mixer + NPC exclusion, active clips, badge, bubble, two-tab seat visibility.        | `scripts/browser-interaction-check.mjs` |
+| Container gate           | The full `pnpm check` inside the application image.                                                                                                | Compose `check` profile                 |
+| Documentation check      | Required files, metadata, links, indexes, templates, spec section 14, secrets.                                                                     | `scripts/check-docs.mjs` (TASK-004)     |
+| Manual visual and a11y   | Responsive layout, panels, focus, contrast, reduced motion, locale switching, characters, graphics.                                                | Browser evidence under `docs/reviews`   |
 
 ## Current suites
 
@@ -65,8 +67,10 @@ The 2026-12-07 run is the dated source for these counts; do not treat them as a 
 | [`actionExecutor.test.ts`](../../apps/web/src/game/interactions/actionExecutor.test.ts)             | Hit-test → contact → settle, stand/cancel, in-footprint recovery, queued Walk/Run, occupied-seat fallback.                                  | 6     |
 | [`GraphicsConfig.test.ts`](../../apps/web/src/game/settings/GraphicsConfig.test.ts)                 | Tier table, frozen configs, persisted-value guard, adapter mapping/guard.                                                                   | 14    |
 | [`rendererInfo.test.ts`](../../apps/web/src/game/settings/rendererInfo.test.ts)                     | Parser fallback, external store notification.                                                                                               | 11    |
+| [`sceneContextMenu.test.ts`](../../apps/web/src/game/systems/sceneContextMenu.test.ts)              | Scene ancestry, null/non-element, editable/HUD exclusions, default prevention, no propagation.                                              | 14    |
+| [`useFullscreen.test.ts`](../../apps/web/src/ui/hud/useFullscreen.test.ts)                          | Enter/exit, external Esc event, unsupported/missing/rejected paths, pending sharing, cleanup, locale keys.                                  | 15    |
 
-The totals from the latest run are web 163, game-config 77, and validation 21 (261 total). The
+The totals from the latest run are web 192, game-config 77, and validation 21 (290 total). The
 command output remains the source of truth.
 
 ## Commands
@@ -110,6 +114,8 @@ npx pnpm --filter @the-simsis/web exec vitest run src/state/speechBubbles.test.t
 npx pnpm --filter @the-simsis/web exec vitest run src/state/useRoomStore.test.ts
 npx pnpm --filter @the-simsis/web exec vitest run src/game/settings/GraphicsConfig.test.ts
 npx pnpm --filter @the-simsis/web exec vitest run src/game/settings/rendererInfo.test.ts
+npx pnpm --filter @the-simsis/web exec vitest run src/game/systems/sceneContextMenu.test.ts
+npx pnpm --filter @the-simsis/web exec vitest run src/ui/hud/useFullscreen.test.ts
 ```
 
 ### Committed browser interaction check (TASK-009/TASK-010/TASK-011)
@@ -189,8 +195,7 @@ Use a browser at these viewports and record screenshots or notes under `docs/rev
 
 | Viewport   | What to check                                                                       |
 | ---------- | ----------------------------------------------------------------------------------- |
-| 1440 × 900 | Full HUD, all eight panels, chat, dock, zoom, focus-visible, no console errors.     |
-| 1280 px    | Visible HUD text is at least 12 px; labels do not clip.                             |
+| 1440 × 900 | Full HUD, all eight panels, chat, dock, zoom, focus-visible, no console errors.     |     | 1280 px | Visible HUD text is at least 12 px; labels do not clip. |
 | 820 px     | Navigation rail, bottom-sheet panels, chat strip, no overflow.                      |
 | 600 px     | Compact profile/currencies/utilities, dock meta hidden, hint hidden, 44 px targets. |
 | 390 × 844  | No horizontal scroll, safe areas, readable chat, usable zoom and panels.            |
@@ -222,7 +227,14 @@ Also check:
   player;
 - `prefers-reduced-motion` removes HUD motion and mobile backdrop blur;
 - online/away status is textual, not color-only;
-- contrast and focus rings at the target sizes.
+- contrast and focus rings at the target sizes;
+- right-clicking the 3D scene opens no native menu, while right-clicking chat text, the composer, a
+  panel, and a HUD button keeps the native menu and copy/paste;
+- the fullscreen button enters and exits real browser fullscreen; `Enter` and `Space` activate it,
+  browser `Esc` exits it, the icon and localized `aria-label` follow `fullscreenchange`, the HUD stays
+  visible, and the canvas CSS/backing dimensions track the viewport with click-to-move alignment;
+- at 390 × 844 the fullscreen and zoom controls stay reachable at 44 × 44, there is no horizontal
+  overflow, and an unsupported or rejected request shows exactly one localized toast.
 
 ## What is not automated
 
@@ -255,6 +267,7 @@ Also check:
 | Graphics tier                | Update `GraphicsConfig.test.ts`; check each tier, persistence, and reduced motion in a browser.                                                                                             |
 | Adapter or renderer          | Update `GraphicsConfig.test.ts` and `rendererInfo.test.ts`; check the adapter buttons, detected renderer, and remount.                                                                      |
 | Click-to-move                | Update `clickToMove.test.ts`; verify canvas click, double-click run, and WASD cancel in a browser.                                                                                          |
+| Context menu or fullscreen   | Update `sceneContextMenu.test.ts` and `useFullscreen.test.ts`; verify the native menu matrix, fullscreen enter/exit, `Esc`, keyboard activation, focus, and resize in a real browser.       |
 | Pathfinding                  | Update `pathfinding.test.ts`; run the shared suite; verify path routing around colliders in a browser.                                                                                      |
 | Interaction or seats         | Update `interactables.test.ts`, `actionStateMachine.test.ts`, `actionExecutor.test.ts`, `world.test.ts`, `useRoomStore.test.ts`, and the action schemas; run the smoke and `check:browser`. |
 | Speech bubbles or talk       | Update `speechBubbles.test.ts` and `actionStateMachine.test.ts`; check fade, cap, talk-while-seated, and Wave blocking in `check:browser`.                                                  |
@@ -311,6 +324,9 @@ If a suite or script is unavailable, record the exact blocker instead of claimin
   [`characterTint.test.ts`](../../apps/web/src/game/scene/characterTint.test.ts),
   [`GraphicsConfig.test.ts`](../../apps/web/src/game/settings/GraphicsConfig.test.ts), and
   [`rendererInfo.test.ts`](../../apps/web/src/game/settings/rendererInfo.test.ts) — web suites.
+- [`sceneContextMenu.test.ts`](../../apps/web/src/game/systems/sceneContextMenu.test.ts) and
+  [`useFullscreen.test.ts`](../../apps/web/src/ui/hud/useFullscreen.test.ts) — context-menu predicate
+  and fullscreen-store suites.
 - [`benchmark-fps.mjs`](../../scripts/benchmark-fps.mjs) — zero-dependency FPS benchmark harness.
 - [`browser-interaction-check.mjs`](../../scripts/browser-interaction-check.mjs) — committed
   desktop/mobile/two-tab CDP interaction probe.
@@ -324,4 +340,8 @@ If a suite or script is unavailable, record the exact blocker instead of claimin
   [Phase 3.4 evidence](../reviews/TASK-003/phase-3.4-evidence.md), and
   [Phase 3.5 evidence](../reviews/TASK-003/phase-3.5-evidence.md) — asset, character, graphics, and
   performance evidence.
+- [TASK-015 fullscreen and context-menu spec](../specs/TASK-015-fullscreen-and-contextmenu.md) —
+  focused suites and required desktop/mobile browser evidence.
+- [TASK-015 evidence](../reviews/TASK-015/evidence.md) — actual focused/full-gate results, browser
+  matrix, measurements, and limitations.
 - [Development](development.md) — prerequisites and container commands.
