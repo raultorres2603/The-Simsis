@@ -1,6 +1,7 @@
 ---
 description: Planner and requirements analyst. Turns a task into a testable specification before implementation.
 mode: subagent
+model: opencode-go/kimi-k3.1-pro
 color: '#9b7bd4'
 permissions:
   - action: edit

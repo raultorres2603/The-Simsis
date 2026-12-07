@@ -1,6 +1,7 @@
 ---
 description: Coordinates the project, splits work, and routes it through specification, implementation, and independent review
 mode: primary
+model: opencode-go/qwen3.8-flash
 color: '#4f8cff'
 permissions:
   - action: edit
