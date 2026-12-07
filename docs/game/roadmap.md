@@ -4,7 +4,7 @@
 > **Owner:** product
 > **Last reviewed:** 2026-12-07
 > **Source of truth:** `docs/LIFE_SIMULATOR_AI_ARCHITECTURE.md`, `docs/tasks/TASK-003.md`
-> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-010-smooth-object-animations.md`
+> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-010-smooth-object-animations.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`
 > **Related code:** `apps/web/src/game/scene/PlazaScene.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/interactions/actionExecutor.ts`, `apps/game-server/src/rooms/PlazaRoom.ts`
 
 > **Player question:** What is shipped, what is next, and what is not promised?
@@ -17,27 +17,30 @@
 > TASK-009 approved: interaction menu, sit/stand/talk animations, prop collision, seated-player
 > collision, and chat speech bubbles.
 > TASK-010 approved: smooth eased sit/stand transitions with no teleport and no bench intersection.
+> TASK-011 in progress: remote Wave/Talk rendering freshness, contact-based sit/stand motion, and
+> declarative anchored action/interactable profiles. Not yet reviewed.
 
 ## Where the build stands
 
-| Area                     | Current state                                                                                                              | Evidence                                                                                         |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Foundation and plaza     | Approved. Local Podman stack, HUD, guest room, tests, and gates were green at review.                                      | [TASK-001 record](../tasks/TASK-001.md), [round-2 review](../reviews/TASK-001-review-round-2.md) |
-| Asset pipeline           | Phase 3.1 approved; the current inventory is 20 files, 11.57 MiB after the Wave and interaction clips.                     | [TASK-003 Phase 3.1 review](../reviews/TASK-003/phase-3.1-review.md)                             |
-| Mixamo characters        | Implemented. Remy/Kate, separate idle/walk/run, and shared sit/stand/talk clips; raw FBX excluded from Git and containers. | [Character-selection evidence](../reviews/TASK-003/character-selection-evidence.md)              |
-| Scene rebuild            | Implemented. PBR grass/pavement, 1K HDRI, tiered lighting/shadows, benches, flowers, 160 grass tufts.                      | [Phase 3.2 evidence](../reviews/TASK-003/phase-3.2-evidence.md)                                  |
-| Graphics settings        | Implemented. Low/Medium/High/Ultra config, persisted setting, Settings block, post-processing.                             | [Phase 3.4 evidence](../reviews/TASK-003/phase-3.4-evidence.md)                                  |
-| Performance work         | Implemented. Tier LOD/count caps, nearest-first selection, dev-only FPS overlay.                                           | [Phase 3.5 evidence](../reviews/TASK-003/phase-3.5-evidence.md)                                  |
-| Performance optimization | Approved. Tier retune, adapter preference, renderer detection, benchmark harness.                                          | [TASK-005 evidence](../reviews/TASK-005/evidence.md)                                             |
-| Networked Wave emote     | Approved. Additive protocol extension, server cooldown, HUD button, animation override.                                    | [TASK-006 evidence](../reviews/TASK-006/evidence.md)                                             |
-| Click-to-move + run      | Approved. Default click-to-move, double-click run, WASD toggle, persisted preference.                                      | [TASK-007 task record](../tasks/TASK-007.md)                                                     |
-| Pathfinding (A*)         | Approved. 54×54 grid, octile heuristic, client follower with re-pathing, debug overlay behind ?debugPath.                  | [TASK-008 task record](../tasks/TASK-008.md)                                                     |
-| Interaction system       | Approved. Radial bench menu, sit/stand/talk, prop collision, seated-player collision, speech bubbles.                      | [TASK-009 evidence](../reviews/TASK-009/evidence.md)                                             |
-| Smooth transitions       | Approved. Eased sit/stand position interpolation, queued stand movement, seated pose fix.                                  | [TASK-010 evidence](../reviews/TASK-010/evidence.md)                                             |
-| Accounts and persistence | Not implemented. The migration exists; the app does not use Supabase Auth.                                                 | [Persistence reference](../technical/persistence.md)                                             |
-| Economy and homes        | Not implemented. Missions, shop, home, map, and currency are fixtures.                                                     | [04 — Systems](systems.md)                                                                       |
-| Deployment               | Not deployed. Local containers only; no production credentials or workflow.                                                | [Deployment reference](../technical/deployment.md)                                               |
-| Documentation system     | Approved. TASK-004 delivered the codex, manual, ADRs, templates, and validator.                                            | [TASK-004 record](../tasks/TASK-004.md)                                                          |
+| Area                     | Current state                                                                                                                                                                                                                      | Evidence                                                                                         |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Foundation and plaza     | Approved. Local Podman stack, HUD, guest room, tests, and gates were green at review.                                                                                                                                              | [TASK-001 record](../tasks/TASK-001.md), [round-2 review](../reviews/TASK-001-review-round-2.md) |
+| Asset pipeline           | Phase 3.1 approved; the current inventory is 20 files, 11.57 MiB after the Wave and interaction clips.                                                                                                                             | [TASK-003 Phase 3.1 review](../reviews/TASK-003/phase-3.1-review.md)                             |
+| Mixamo characters        | Implemented. Remy/Kate, separate idle/walk/run, and shared sit/stand/talk clips; raw FBX excluded from Git and containers.                                                                                                         | [Character-selection evidence](../reviews/TASK-003/character-selection-evidence.md)              |
+| Scene rebuild            | Implemented. PBR grass/pavement, 1K HDRI, tiered lighting/shadows, benches, flowers, 160 grass tufts.                                                                                                                              | [Phase 3.2 evidence](../reviews/TASK-003/phase-3.2-evidence.md)                                  |
+| Graphics settings        | Implemented. Low/Medium/High/Ultra config, persisted setting, Settings block, post-processing.                                                                                                                                     | [Phase 3.4 evidence](../reviews/TASK-003/phase-3.4-evidence.md)                                  |
+| Performance work         | Implemented. Tier LOD/count caps, nearest-first selection, dev-only FPS overlay.                                                                                                                                                   | [Phase 3.5 evidence](../reviews/TASK-003/phase-3.5-evidence.md)                                  |
+| Performance optimization | Approved. Tier retune, adapter preference, renderer detection, benchmark harness. Measured 2026-12-07: Intel Low passes, Medium meets the 30 fps average but not p95, High/Ultra are below 30, RTX averages 60 fps but misses p95. | [TASK-005 evidence](../reviews/TASK-005/evidence.md)                                             |
+| Networked Wave emote     | Approved. Additive protocol extension, server cooldown, HUD button, animation override.                                                                                                                                            | [TASK-006 evidence](../reviews/TASK-006/evidence.md)                                             |
+| Click-to-move + run      | Approved. Default click-to-move, double-click run, WASD toggle, persisted preference.                                                                                                                                              | [TASK-007 task record](../tasks/TASK-007.md)                                                     |
+| Pathfinding (A*)         | Approved. 54×54 grid, octile heuristic, client follower with re-pathing, debug overlay behind ?debugPath.                                                                                                                          | [TASK-008 task record](../tasks/TASK-008.md)                                                     |
+| Interaction system       | Approved. Radial bench menu, sit/stand/talk, prop collision, seated-player collision, speech bubbles.                                                                                                                              | [TASK-009 evidence](../reviews/TASK-009/evidence.md)                                             |
+| Smooth transitions       | Approved. Eased sit/stand position interpolation, queued stand movement, seated pose fix.                                                                                                                                          | [TASK-010 evidence](../reviews/TASK-010/evidence.md)                                             |
+| Remote emotes and motion | Implementing. Remote Wave/Talk rendering freshness, contact-based settle windows, accurate character collider, declarative profiles. Not yet reviewed.                                                                             | [TASK-011 spec](../specs/TASK-011-remote-emotes-and-action-motion.md)                            |
+| Accounts and persistence | Not implemented. The migration exists; the app does not use Supabase Auth.                                                                                                                                                         | [Persistence reference](../technical/persistence.md)                                             |
+| Economy and homes        | Not implemented. Missions, shop, home, map, and currency are fixtures.                                                                                                                                                             | [04 — Systems](systems.md)                                                                       |
+| Deployment               | Not deployed. Local containers only; no production credentials or workflow.                                                                                                                                                        | [Deployment reference](../technical/deployment.md)                                               |
+| Documentation system     | Approved. TASK-004 delivered the codex, manual, ADRs, templates, and validator.                                                                                                                                                    | [TASK-004 record](../tasks/TASK-004.md)                                                          |
 
 TASK-004 is process work, not a gameplay season. It is listed here because it gates the next feature
 phases: new specs must name their documentation impact and keep the codex and manual current.
@@ -48,25 +51,26 @@ The project uses two related maps. The **handbook phases** describe the long-ter
 The **TASK-003 phases** describe the visual upgrade work. They are not the same numbering, so a phase
 number should always name its source.
 
-| Planning label                   | Scope                                                                                                          | Status                        |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| Current build                    | TASK-001 foundation plus TASK-003 Phases 3.1–3.5 and the Remy/Kate extension.                                  | Implemented locally; approved |
-| TASK-003 Phase 3.1               | CC0 asset pipeline, loaders, manifest, attribution, verifier, dev probe.                                       | Approved                      |
-| TASK-003 Phase 3.2               | PBR ground, buildings, props, vegetation, HDRI lighting, flower beds.                                          | Implemented; approved         |
-| TASK-003 Phase 3.3               | Remy/Kate presets, validated appearance extension, animation, tinting, NPC/remote integration, LOD, fallback.  | Implemented; approved         |
-| TASK-003 Phase 3.4               | Post-processing, Low/Medium/High/Ultra graphics settings, persistence, dynamic switching.                      | Implemented; approved         |
-| TASK-003 Phase 3.5               | Tier LOD/count caps, nearest-first selection, dev FPS counter, production exclusion.                           | Implemented; approved         |
-| TASK-005 — Performance           | Tier retune, adapter preference, renderer detection, benchmark harness, measured evidence.                     | Approved                      |
-| TASK-006 — Wave emote            | Networked Wave emote, 2s cooldown, HUD button, animation override.                                             | Approved                      |
-| TASK-007 — Click-to-move         | Default click-to-move, double-click run (5.8 units/s), WASD toggle, persisted preference.                      | Approved                      |
-| TASK-008 — Pathfinding           | 54×54 A* grid, octile heuristic, client follower, re-path on pushback/deviation, debug overlay.                | Approved                      |
-| TASK-009 — Interaction system    | Radial bench menu, sit/stand network actions, talk overlays, prop collision, seated collision, speech bubbles. | Approved                      |
-| TASK-010 — Smooth transitions    | Eased sit/stand interpolation, queued stand-up movement, seated pose fix, remote parity.                       | Approved                      |
-| Future season — handbook Phase 4 | Supabase accounts, profile, character persistence, JWT validation, RLS.                                        | Not implemented               |
-| Future season — handbook Phase 5 | Public/private rooms, travel, reconnection, presence, chat, server-authoritative checks.                       | Partly scaffolded             |
-| Future season — handbook Phase 6 | Home instances, invitations, permissions, furniture placement and persistence.                                 | Not implemented               |
-| Future season — handbook Phase 7 | Inventory, currency ledger, shop, clothing/accessories, missions/rewards, activities.                          | Not implemented               |
-| Future season — handbook Phase 8 | Deployment, multi-browser testing, load tests, monitoring, free-tier rechecks.                                 | Not implemented               |
+| Planning label                      | Scope                                                                                                              | Status                        |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------- |
+| Current build                       | TASK-001 foundation plus TASK-003 Phases 3.1–3.5 and the Remy/Kate extension.                                      | Implemented locally; approved |
+| TASK-003 Phase 3.1                  | CC0 asset pipeline, loaders, manifest, attribution, verifier, dev probe.                                           | Approved                      |
+| TASK-003 Phase 3.2                  | PBR ground, buildings, props, vegetation, HDRI lighting, flower beds.                                              | Implemented; approved         |
+| TASK-003 Phase 3.3                  | Remy/Kate presets, validated appearance extension, animation, tinting, NPC/remote integration, LOD, fallback.      | Implemented; approved         |
+| TASK-003 Phase 3.4                  | Post-processing, Low/Medium/High/Ultra graphics settings, persistence, dynamic switching.                          | Implemented; approved         |
+| TASK-003 Phase 3.5                  | Tier LOD/count caps, nearest-first selection, dev FPS counter, production exclusion.                               | Implemented; approved         |
+| TASK-005 — Performance              | Tier retune, adapter preference, renderer detection, benchmark harness, measured evidence.                         | Approved                      |
+| TASK-006 — Wave emote               | Networked Wave emote, 2s cooldown, HUD button, animation override.                                                 | Approved                      |
+| TASK-007 — Click-to-move            | Default click-to-move, double-click run (5.8 units/s), WASD toggle, persisted preference.                          | Approved                      |
+| TASK-008 — Pathfinding              | 54×54 A* grid, octile heuristic, client follower, re-path on pushback/deviation, debug overlay.                    | Approved                      |
+| TASK-009 — Interaction system       | Radial bench menu, sit/stand network actions, talk overlays, prop collision, seated collision, speech bubbles.     | Approved                      |
+| TASK-010 — Smooth transitions       | Eased sit/stand interpolation, queued stand-up movement, seated pose fix, remote parity.                           | Approved                      |
+| TASK-011 — Remote emotes and motion | Fresh remote Wave/Talk rendering, contact-based sit/stand windows, accurate collider, declarative anchor profiles. | Implementing; in review       |
+| Future season — handbook Phase 4    | Supabase accounts, profile, character persistence, JWT validation, RLS.                                            | Not implemented               |
+| Future season — handbook Phase 5    | Public/private rooms, travel, reconnection, presence, chat, server-authoritative checks.                           | Partly scaffolded             |
+| Future season — handbook Phase 6    | Home instances, invitations, permissions, furniture placement and persistence.                                     | Not implemented               |
+| Future season — handbook Phase 7    | Inventory, currency ledger, shop, clothing/accessories, missions/rewards, activities.                              | Not implemented               |
+| Future season — handbook Phase 8    | Deployment, multi-browser testing, load tests, monitoring, free-tier rechecks.                                     | Not implemented               |
 
 The handbook is the canonical description of Phases 4–8. This table is a navigation aid, not a new
 commitment or a reordering of that roadmap.
@@ -83,6 +87,8 @@ review. The branch `animations-characters` contains:
 - Radial interaction menu, sit/stand network actions, talk overlays, prop collision, seated-player
   collision, and speech bubbles (TASK-009)
 - Smooth eased sit/stand transitions with queued movement and no teleportation (TASK-010)
+- Remote Wave/Talk rendering freshness, contact-based sit/stand windows, accurate character
+  collider, and declarative anchored action profiles (TASK-011, in progress)
 
 Next steps:
 
@@ -95,9 +101,11 @@ Next steps:
 Extra character content, additional emotes, and water animations are not part of this batch. They
 require new approved scopes.
 
-> **Next season:** Do not describe reference-GPU frame-rate targets as met until the benchmark
-> confirms them on real hardware. The Chromium benchmark harness (`scripts/benchmark-fps.mjs`) is
-> ready but requires a GPU-accessible browser to produce measured results.
+> **Next season:** The Chromium benchmark harness (`scripts/benchmark-fps.mjs`) now runs on the
+> reference hardware and the measured Intel iGPU / NVIDIA RTX matrices are recorded in
+> [TASK-005 evidence](../reviews/TASK-005/evidence.md). Intel Low, the Intel Medium average, and the
+> RTX average meet their targets; the Intel Medium and RTX p95 tails do not. Frame-rate claims apply
+> only to the renderer strings in that evidence; do not extrapolate them to unmeasured GPUs.
 
 ## Character content and animations
 

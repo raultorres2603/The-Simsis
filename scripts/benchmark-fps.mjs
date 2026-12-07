@@ -31,6 +31,35 @@ import { dirname, resolve } from 'node:path';
 import { tmpdir, homedir } from 'node:os';
 
 // ---------------------------------------------------------------------------
+// Chromium process cleanup
+// ---------------------------------------------------------------------------
+
+// A leaked headless Chromium keeps rendering the scene and skews later runs.
+// Ensure the browser is killed even when the script exits through an
+// unhandled error path, not only through the normal per-scenario kill.
+let activeChromeProcess = null;
+
+function killActiveChrome() {
+  if (!activeChromeProcess) return;
+  try {
+    activeChromeProcess.kill('SIGKILL');
+  } catch {
+    // already gone
+  }
+  activeChromeProcess = null;
+}
+
+process.on('exit', killActiveChrome);
+process.on('SIGINT', () => {
+  killActiveChrome();
+  process.exit(130);
+});
+process.on('SIGTERM', () => {
+  killActiveChrome();
+  process.exit(143);
+});
+
+// ---------------------------------------------------------------------------
 // CLI parsing
 // ---------------------------------------------------------------------------
 
@@ -133,8 +162,10 @@ async function findChromiumBin() {
         for (const entry of readdirSync(pwBase)) {
           if (entry.startsWith('chromium')) {
             const candidates = [
-              resolve(pwBase, entry, 'chrome-headless-shell-linux', 'chrome-headless-shell'),
+              resolve(pwBase, entry, 'chrome-linux64', 'chrome'),
               resolve(pwBase, entry, 'chrome-linux', 'chrome'),
+              resolve(pwBase, entry, 'chrome-headless-shell-linux64', 'chrome-headless-shell'),
+              resolve(pwBase, entry, 'chrome-headless-shell-linux', 'chrome-headless-shell'),
             ];
             for (const c of candidates) {
               if (existsSync(c)) return c;
@@ -159,13 +190,16 @@ class CdpClient {
     this.onEvent = onEvent;
     this.id = 1;
     this.pending = new Map();
-    ws.on('message', (data) => this.handleMessage(data));
-    ws.on('close', () => {
+    // Node 24 global WebSocket uses the DOM event API (addEventListener /
+    // onmessage) and delivers text frames as strings on event.data. It does
+    // not implement the `ws` package's `.on()` emitter API.
+    ws.addEventListener('message', (event) => this.handleMessage(event.data));
+    ws.addEventListener('close', () => {
       for (const [, rej] of this.pending) rej(new Error('WebSocket closed'));
       this.pending.clear();
     });
-    ws.on('error', (err) => {
-      for (const [, rej] of this.pending) rej(err);
+    ws.addEventListener('error', () => {
+      for (const [, rej] of this.pending) rej(new Error('WebSocket error'));
       this.pending.clear();
     });
   }
@@ -173,7 +207,8 @@ class CdpClient {
   handleMessage(data) {
     let msg;
     try {
-      msg = JSON.parse(data.toString());
+      const text = typeof data === 'string' ? data : data.toString();
+      msg = JSON.parse(text);
     } catch {
       return;
     }
@@ -206,6 +241,32 @@ class CdpClient {
 
 function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
+}
+
+// The browser-level DevTools endpoint cannot serve Page/Runtime. Query the
+// HTTP target list and return the page target's WebSocket URL.
+async function resolvePageDebuggerUrl(browserWsUrl, appUrl) {
+  const { host } = new URL(browserWsUrl);
+  const origin = `http://${host}`;
+  for (let attempt = 0; attempt < 40; attempt++) {
+    try {
+      const res = await fetch(`${origin}/json/list`);
+      if (res.ok) {
+        const targets = await res.json();
+        const pages = targets.filter((t) => t.type === 'page' && t.webSocketDebuggerUrl);
+        if (pages.length > 0) {
+          const match = appUrl
+            ? pages.find((t) => typeof t.url === 'string' && t.url.startsWith(appUrl))
+            : null;
+          return (match ?? pages[0]).webSocketDebuggerUrl;
+        }
+      }
+    } catch {
+      // target list not ready yet
+    }
+    await sleep(250);
+  }
+  return null;
 }
 
 // ---------------------------------------------------------------------------
@@ -314,6 +375,7 @@ async function runScenario(opts) {
     env: process.env,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
+  activeChromeProcess = chromeProcess;
 
   let debuggerUrl = null;
 
@@ -337,23 +399,39 @@ async function runScenario(opts) {
   });
 
   if (!debuggerUrl) {
-    chromeProcess.kill();
+    killActiveChrome();
     return {
       exitCode: 3,
       errorMessage: 'Failed to obtain DevTools WebSocket URL from Chromium.',
     };
   }
 
-  // Connect via WebSocket
+  // The stderr line advertises the browser-level endpoint, which does not
+  // expose Page/Runtime. Resolve the page target's own WebSocket endpoint and
+  // connect to that instead.
+  const pageWsUrl = await resolvePageDebuggerUrl(debuggerUrl, url);
+  if (!pageWsUrl) {
+    killActiveChrome();
+    return {
+      exitCode: 3,
+      errorMessage: 'Failed to resolve the DevTools page target WebSocket URL.',
+    };
+  }
+
+  // Connect via WebSocket (Node 24 global, DOM event API)
   let ws;
   try {
-    ws = new WebSocket(debuggerUrl);
+    ws = new WebSocket(pageWsUrl);
     await new Promise((resolveConnect, rejectConnect) => {
-      ws.on('open', () => resolveConnect());
-      ws.on('error', (err) => rejectConnect(err));
+      ws.addEventListener('open', () => resolveConnect(), { once: true });
+      ws.addEventListener(
+        'error',
+        (event) => rejectConnect(new Error(event?.message ?? 'WebSocket error')),
+        { once: true },
+      );
     });
   } catch (err) {
-    chromeProcess.kill();
+    killActiveChrome();
     return {
       exitCode: 3,
       errorMessage: `WebSocket connection failed: ${err.message}`,
@@ -382,66 +460,91 @@ async function runScenario(opts) {
     mobile: false,
   });
 
-  // Write tier/adapter to localStorage before reload
+  // Seed the tier/adapter before the app bundle runs. Writing localStorage
+  // from the already-loaded page is unreliable because the target may still be
+  // on about:blank and the app persists its own defaults afterwards. This
+  // document-start script merges into any existing saved state and runs on the
+  // next navigation, so the store hydrates with the requested values.
   const prefsKey = 'the-simsis-preferences';
-  const existingJson = await cdp.send('Runtime.evaluate', {
-    expression: `localStorage.getItem(${JSON.stringify(prefsKey)})`,
-    returnByValue: true,
-  });
-  let existing = {};
-  if (existingJson?.result?.value) {
+  const seedSource = `(() => {
     try {
-      const parsed = JSON.parse(existingJson.result.value);
-      if (
-        parsed &&
-        typeof parsed === 'object' &&
-        parsed.state &&
-        typeof parsed.state === 'object'
-      ) {
-        existing = parsed;
-      }
+      const key = ${JSON.stringify(prefsKey)};
+      const raw = localStorage.getItem(key);
+      let parsed = raw ? JSON.parse(raw) : { state: {} };
+      if (!parsed || typeof parsed !== 'object') parsed = { state: {} };
+      if (!parsed.state || typeof parsed.state !== 'object') parsed.state = {};
+      parsed.state.graphics = ${JSON.stringify(tier)};
+      parsed.state.graphicsAdapter = ${JSON.stringify(adapter)};
+      parsed.version = parsed.version ?? 1;
+      localStorage.setItem(key, JSON.stringify(parsed));
     } catch {
-      // ignore
+      // localStorage may be unavailable; the validation below will fail loudly.
     }
-  }
-
-  if (!existing.state) existing.state = {};
-  existing.state.graphics = tier;
-  existing.state.graphicsAdapter = adapter;
-  existing.version = existing.version ?? 1;
-
-  await cdp.send('Runtime.evaluate', {
-    expression: `localStorage.setItem(${JSON.stringify(prefsKey)}, ${JSON.stringify(JSON.stringify(existing))})`,
-  });
-
-  // Reload
-  await cdp.send('Page.reload');
+  })();`;
+  await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: seedSource });
+  await cdp.send('Page.navigate', { url });
 
   // Wait for canvas
   const startWait = Date.now();
   let canvasInfo = null;
   while (Date.now() - startWait < 15000) {
-    const result = await cdp.send('Runtime.evaluate', {
-      expression: `(() => {
-        const c = document.querySelector('canvas');
-        if (!c || c.width <= 0) return null;
-        return { width: c.width, height: c.height, dpr: window.devicePixelRatio };
-      })()`,
-      returnByValue: true,
-    });
-    if (result?.result?.value) {
-      canvasInfo = result.result.value;
-      break;
+    try {
+      const result = await cdp.send('Runtime.evaluate', {
+        expression: `(() => {
+          const c = document.querySelector('canvas');
+          if (!c || c.width <= 0) return null;
+          return { width: c.width, height: c.height, dpr: window.devicePixelRatio };
+        })()`,
+        returnByValue: true,
+      });
+      if (result?.result?.value) {
+        canvasInfo = result.result.value;
+        break;
+      }
+    } catch {
+      // Execution context is being replaced during navigation; retry.
     }
     await sleep(500);
   }
 
   if (!canvasInfo) {
     cdp.close();
-    chromeProcess.kill();
+    killActiveChrome();
     return {
       exitCode: 4,
       errorMessage: 'Canvas did not appear within 15 s.',
+      consoleErrors,
+    };
+  }
+
+  // Fail loudly if the requested tier/adapter did not reach the store; a
+  // silently mislabeled run would produce evidence for the wrong tier.
+  const persistedState = await cdp.send('Runtime.evaluate', {
+    expression: `(() => {
+      try {
+        const raw = localStorage.getItem(${JSON.stringify(prefsKey)});
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return {
+          graphics: parsed?.state?.graphics ?? null,
+          adapter: parsed?.state?.graphicsAdapter ?? null,
+        };
+      } catch {
+        return null;
+      }
+    })()`,
+    returnByValue: true,
+  });
+  const persisted = persistedState?.result?.value ?? null;
+  if (!persisted || persisted.graphics !== tier || persisted.adapter !== adapter) {
+    cdp.close();
+    killActiveChrome();
+    return {
+      exitCode: 7,
+      errorMessage:
+        'Persisted preferences do not match the request ' +
+        `(tier=${persisted?.graphics ?? 'n/a'}, adapter=${persisted?.adapter ?? 'n/a'}; ` +
+        `expected tier=${tier}, adapter=${adapter}).`,
       consoleErrors,
     };
   }
@@ -468,7 +571,7 @@ async function runScenario(opts) {
 
   if (requireHardware && !hardware) {
     cdp.close();
-    chromeProcess.kill();
+    killActiveChrome();
     return {
       exitCode: 5,
       errorMessage: `--require-hardware set but renderer is software: ${renderer}`,
@@ -490,6 +593,22 @@ async function runScenario(opts) {
 
   // Warm up 3 s
   await sleep(3000);
+
+  // Re-read the canvas backing after hydration settles so the recorded size is
+  // the one used during sampling, not a pre-hydration default.
+  try {
+    const finalCanvas = await cdp.send('Runtime.evaluate', {
+      expression: `(() => {
+        const c = document.querySelector('canvas');
+        if (!c || c.width <= 0) return null;
+        return { width: c.width, height: c.height, dpr: window.devicePixelRatio };
+      })()`,
+      returnByValue: true,
+    });
+    if (finalCanvas?.result?.value) canvasInfo = finalCanvas.result.value;
+  } catch {
+    // keep the earlier sample
+  }
 
   // Inject sampler
   await cdp.send('Runtime.evaluate', {
@@ -617,7 +736,7 @@ async function runScenario(opts) {
   const sample = sampleResult?.result?.value;
 
   cdp.close();
-  chromeProcess.kill();
+  killActiveChrome();
 
   if (!sample || sample.frames === 0) {
     return {

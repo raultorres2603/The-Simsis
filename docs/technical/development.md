@@ -155,33 +155,56 @@ part of the production experience.
 
 `scripts/benchmark-fps.mjs` is a zero-dependency Node 24+ script that launches a local Chromium/Chrome
 through the DevTools Protocol and records FPS, frame-time percentiles, the actual renderer, and the
-canvas backing for a given tier/adapter/DPR combination.
+canvas backing for a given tier/adapter/DPR combination. It connects to the page target with Node's
+built-in `WebSocket` (the DOM `addEventListener` API, no `ws` package).
 
 ```sh
-# Build and serve the production app
+# Build and serve the production app (required; the dev server is not a measurement)
 npx pnpm --filter @the-simsis/web build
 npx pnpm --filter @the-simsis/web exec vite preview --host 127.0.0.1 --port 4173
 
 # Run the benchmark
 npx pnpm bench:fps --url http://127.0.0.1:4173/ --tier medium --dpr 2 --adapter integrated \
-  --out docs/reviews/TASK-005/bench-intel.json
+  --require-hardware --out docs/reviews/TASK-005/bench-intel.json
 ```
 
+The benchmark needs the production build on `http://127.0.0.1:4173/`. The Worker origin allowlist is
+only `http://localhost:5173` and `http://127.0.0.1:5173`, so on port 4173 the app runs **offline**: the
+Durable Object room is not reachable and the chat step exercises the local demo path. That is fine for
+fill-rate, scene, effect, and camera measurements, but a benchmark run cannot assert server traffic.
+
 Chromium discovery order: `CHROMIUM_BIN` environment variable, then `chromium`, `chromium-browser`,
-`google-chrome`, `google-chrome-stable` on PATH, then the Playwright Chromium cache. The script
-exits with a clear message if no browser is found.
+`google-chrome`, `google-chrome-stable` on PATH, then the Playwright cache
+(`~/.cache/ms-playwright/chromium-*/chrome-linux64/chrome`). On this host the discovered binary is
+`/home/raultorraco/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`; set
+`CHROMIUM_BIN=/path/to/chrome` to pin a different build. The script exits with a clear message if no
+browser is found.
+
+`--require-hardware` makes the run fail unless `WEBGL_debug_renderer_info` reports a real GPU; a
+SwiftShader/llvmpipe renderer is rejected instead of being recorded as a pass. Every result includes
+the actual renderer and vendor string, so label a run by what it reports, not by the adapter request.
 
 For the discrete GPU on Linux with PRIME offload:
 
 ```sh
 __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia \
   npx pnpm bench:fps --url http://127.0.0.1:4173/ --tier high --dpr 2 --adapter discrete \
-  --out docs/reviews/TASK-005/bench-nvidia.json
+  --require-hardware --out docs/reviews/TASK-005/bench-nvidia.json
 ```
 
-The benchmark is local evidence, not a CI gate. It requires a browser binary and GPU access that the
-container image does not provide. Extra Chrome flags can be passed through `CHROME_FLAGS` or
-`--chrome-arg=`. The script inherits `process.env` so PRIME offload variables work.
+For the integrated GPU, unset those variables and force the iGPU with `DRI_PRIME=0`:
+
+```sh
+env -u __NV_PRIME_RENDER_OFFLOAD -u __GLX_VENDOR_LIBRARY_NAME DRI_PRIME=0 \
+  npx pnpm bench:fps --url http://127.0.0.1:4173/ --tier high --dpr 2 --adapter integrated \
+  --require-hardware --out docs/reviews/TASK-005/bench-intel.json
+```
+
+`--adapter` only maps to the WebGL `powerPreference` hint (`integrated` → `low-power`, `auto`/`discrete`
+→ `high-performance`); the PRIME environment variables are what actually select the physical GPU in
+this headless setup. The benchmark is local evidence, not a CI gate. It requires a browser binary and
+GPU access that the container image does not provide. Extra Chrome flags can be passed through
+`CHROME_FLAGS` or `--chrome-arg=`. The script inherits `process.env` so PRIME offload variables work.
 
 ## Documentation commands
 

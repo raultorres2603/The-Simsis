@@ -2,7 +2,13 @@
 
 ## Status
 
-approved — 2026-12-05 independent review. AC-10–AC-22, AC-24–AC-28 PASS. AC-02–AC-09, AC-23 BLOCKED (require benchmark execution on reference hardware with Chromium/GPU access). Non-blocking notes: Low tier `composerMultisampling: 4` (unused, no functional impact) and spec §8.8 key-count typo (implementation correct at 8 keys).
+approved with measured deviation — independent review 2026-12-05; benchmark executed on the
+reference laptop 2026-12-07. Code ACs (AC-10–AC-22, AC-24–AC-28) PASS. Measured: AC-01/05/06/09 PASS;
+AC-04/07/08 measured and FAIL on the p95 tail only (averages, p50 and max pass); AC-02/03/23 remain
+BLOCKED (pre-change baseline rebuild, ablation edits, screenshots). The `bench:fps` harness itself
+had a blocking bug (Node 24 global `WebSocket` used with the `ws` package API) plus a Chromium
+discovery gap and a racy settings seed; all fixed on 2026-12-07. Follow-up opened to reach the p95
+targets via the spec §4.10 fallback ladder.
 
 ## Review
 
@@ -11,7 +17,8 @@ approved — 2026-12-05 independent review. AC-10–AC-22, AC-24–AC-28 PASS. A
 Final acceptance criteria:
 
 - AC-01: PASS (benchmark harness)
-- AC-02–AC-09: BLOCKED (require Chromium/GPU)
+- AC-02–AC-09: BLOCKED (require Chromium/GPU) — superseded for AC-04–AC-09 by the 2026-12-07
+  measured runs; AC-02/AC-03 remain blocked.
 - AC-10–AC-22: PASS
 - AC-23: BLOCKED (screenshots)
 - AC-24–AC-28: PASS
@@ -95,7 +102,18 @@ Implemented on 2026-12-05. Key changes:
 - Adapter preference: `GraphicsAdapterPreference = 'auto'|'discrete'|'integrated'` mapped to `powerPreference`, detected renderer displayed in Settings, Canvas remounts on change.
 - Benchmark harness: zero-dependency Chromium/CDP `scripts/benchmark-fps.mjs`, `bench:fps` script.
 - Full gate: 63 tests pass, typecheck/build/docs:check/format:check all green, 14 assets 10.35 MiB.
-- BLOCKED: AC-02–AC-09 (benchmark execution) and AC-07/AC-08 (NVIDIA PRIME) per spec — require local Chromium/GPU.
+- BLOCKED (original round): AC-02–AC-09 benchmark execution and AC-07/AC-08 NVIDIA PRIME.
+- MEASURED 2026-12-07 (Intel UHD RPL-S + RTX 5070 Laptop, 1440×900, `--require-hardware`, hardware
+  renderer strings recorded, app offline on the preview origin):
+  - Intel DPR 2 — Low 60.0 / Medium 31.0–31.6 / High 20.8–20.9 / Ultra 17.0 fps average. Versus the
+    pre-retune baseline (14.6 / 8.9 / 9.3) that is +112–116% / +134–135% / +83%.
+  - Intel p95 at Medium DPR 2: 40.3–41.2 ms against a ≤33.3 ms target — FAIL (idle p95 matches the
+    active p95, so the tail is tier-inherent, not scenario-driven).
+  - NVIDIA DPR 2 — 60.0 fps average at every tier; p95 23.4–24.3 ms against a ≤20 ms target — FAIL
+    for AC-07/AC-08; p50 16.6 ms and max ≤31.5 ms pass.
+  - Raw JSON: `docs/reviews/TASK-005/bench-intel*.json`, `bench-nvidia*.json`
+    (`*-loaded.json` are contaminated concurrency-stress runs, kept for reference only).
+- Follow-up: apply the §4.10 Medium fallback ladder (SSAO off first) to close the p95 gap.
 
 See `docs/reviews/TASK-005/evidence.md` for the full evidence record.
 

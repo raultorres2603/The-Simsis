@@ -4,7 +4,7 @@
 > **Owner:** engineering
 > **Last reviewed:** 2026-12-07
 > **Source of truth:** `apps/web/src/game/GameCanvas.tsx`, `apps/web/src/game/settings/GraphicsConfig.ts`
-> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`
+> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`
 > **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/settings/GraphicsEffects.tsx`, `apps/web/src/game/settings/rendererInfo.ts`
 
 ## Purpose
@@ -157,11 +157,12 @@ p50/p95/max frame times, and console errors.
 
 ```sh
 # Discovery order: CHROMIUM_BIN env, then chromium, chromium-browser, google-chrome,
-# google-chrome-stable, then the Playwright Chromium cache.
+# google-chrome-stable, then the Playwright Chromium cache. On this host the Playwright
+# binary is ~/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome.
 npx pnpm --filter @the-simsis/web build
 npx pnpm --filter @the-simsis/web exec vite preview --host 127.0.0.1 --port 4173
 npx pnpm bench:fps --url http://127.0.0.1:4173/ --tier all --dpr 1 --dpr 2 \
-  --adapter integrated --out docs/reviews/TASK-005/bench-intel.json
+  --adapter integrated --require-hardware --out docs/reviews/TASK-005/bench-intel.json
 ```
 
 For the discrete GPU (Linux PRIME offload):
@@ -169,12 +170,59 @@ For the discrete GPU (Linux PRIME offload):
 ```sh
 __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia \
   npx pnpm bench:fps --url http://127.0.0.1:4173/ --tier high --tier ultra --dpr 2 \
-  --adapter discrete --out docs/reviews/TASK-005/bench-nvidia.json
+  --adapter discrete --require-hardware --out docs/reviews/TASK-005/bench-nvidia.json
 ```
 
-The script exits non-zero if WebGL2 is unavailable, no frames are produced, or `--require-hardware`
-is set and the renderer is software. It writes JSON and prints a compact summary. It remains a
-standalone script — it is not imported by the app and does not appear in the production bundle.
+The Worker origin allowlist is only `http://localhost:5173` / `http://127.0.0.1:5173`, so the app
+served on port 4173 runs offline: the room is unreachable and the chat step uses the local demo path.
+Scene, fill-rate, effect, and camera measurements are still valid, but a run on 4173 cannot assert
+room/server traffic. The script exits non-zero if WebGL2 is unavailable, no frames are produced, the
+persisted tier/adapter does not match the request, or `--require-hardware` is set and the renderer is
+software. It writes JSON and prints a compact summary. It remains a standalone script — it is not
+imported by the app and does not appear in the production bundle.
+
+## Measured performance (2026-12-07)
+
+The harness was executed on the reference hardware with `--require-hardware`, Chromium 159.0.8154.6,
+1440 × 900 CSS, and the 30 s walk/chat/zoom scenario. Full tables, idle runs, confirmation runs, and
+the raw JSON are in [`docs/reviews/TASK-005/evidence.md`](../reviews/TASK-005/evidence.md). The DPR 2
+pass/fail rows:
+
+| Hardware               | Tier   | Canvas    | Avg FPS   | p50 ms    | p95 ms    | Max ms    |
+| ---------------------- | ------ | --------- | --------- | --------- | --------- | --------- |
+| Intel RPL-S UHD        | Low    | 1440×900  | 60.0      | 16.6–16.7 | 21.1–21.5 | 26.6–30.1 |
+| Intel RPL-S UHD        | Medium | 1800×1125 | 31.0–31.6 | 31.4–32.0 | 40.3–41.2 | 49.3–50.0 |
+| Intel RPL-S UHD        | High   | 2160×1350 | 20.8–20.9 | 47.6–47.9 | 57.2–57.4 | 64.6–68.4 |
+| Intel RPL-S UHD        | Ultra  | 2160×1350 | 17.0      | 58.6–58.7 | 68.8–69.2 | 77.4–77.8 |
+| NVIDIA RTX 5070 Laptop | Low    | 1440×900  | 60.0      | 16.6      | 21.1      | 29.7      |
+| NVIDIA RTX 5070 Laptop | Medium | 1800×1125 | 60.0      | 16.6      | 23.5      | 27.6      |
+| NVIDIA RTX 5070 Laptop | High   | 2160×1350 | 60.0      | 16.6      | 23.6–23.9 | 27.7–28.3 |
+| NVIDIA RTX 5070 Laptop | Ultra  | 2160×1350 | 60.0      | 16.6      | 23.4–24.3 | 26.7–31.5 |
+
+Renderer strings: Intel = `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`; NVIDIA =
+`ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 5070 Laptop GPU/PCIe/SSE2, OpenGL ES 3.2)`.
+
+What the matrix means:
+
+- **Intel Low meets the 30 fps floor and the 60 fps goal**, with p95 and max inside the budget.
+- **Intel Medium meets the 30 fps average (31.0–31.6) but misses the p95 target** (40.3–41.2 ms
+  against 33.3 ms). An idle Medium run has the same p95, so the tail is inherent to the tier rather
+  than caused by walk/chat/zoom. The §4.10 fallback ladder (start with SSAO off) is the recommended
+  next change and was not applied in the measurement follow-up.
+- **Intel High/Ultra are below 30 fps** (20.8–20.9 and 17.0 fps). Use Low or Medium on the integrated
+  GPU.
+- **RTX High/Ultra reach 60.0 fps average, p50 16.6 ms, and max ≤ 31.5 ms**, but miss the p95 ≤ 20 ms
+  target (23.4–24.3 ms). The renderer string confirms the RTX 5070 is active, so this is a measured
+  tail miss rather than an adapter fallback. The tail is about one dropped frame per ~20 and is
+  plausibly PRIME compositing, GC, or the chat/zoom DOM work.
+- **Low reaches exactly 60.0 fps on the RTX**, which shows the sampler and rAF cadence can hit the
+  vsync cap; the p95 tail is present even at Low (21.1 ms), so it is not a tier-load effect.
+
+An earlier matrix was taken while a leftover headless Chromium was rendering the same scene; it
+depressed the numbers (for example Intel Medium 20.6–22.6). The clean runs above are the primary
+evidence; the loaded runs are retained as a concurrency-stress appendix in the evidence. Do not
+describe the p95 targets as met. The averages, p50, and max targets are met for Intel Medium and RTX
+High/Ultra.
 
 ## Scene materials and lighting
 
@@ -225,17 +273,28 @@ inventory is 20 files / 11.57 MiB, including 14 character/animation GLBs.
 - **Mixer:** Idle/Walk/Run with a `0.2` s crossfade. Run requires `4.2` units/s for `0.25` s; current
   movement is `3.4`, so normal play uses Walk. Missing clips degrade Run → Walk → Idle.
 - **Wave emote:** Optional one-shot override from `/assets/models/animations/wave.glb`. `LoopOnce`,
-  `clampWhenFinished = true`, 0.2 s crossfade in/out. Movement cancels immediately. Remount/LOD
-  return does not replay. NPCs skip the Wave load. The store write is event-driven, not per-frame.
-- **Sit/stand/talk overlay:** `CharacterActionOverlay` loads five animation-only clips, each in its
-  own error boundary. A pure reducer owns Idle → SitDown → Sitting → StandUp → Idle and the
-  three-second Talking/SittingTalking overlays; the component maps transitions to mixer actions and
-  reads its clip registry inside `useFrame`, with no React state per frame. `Talking` is used while
-  standing and `SittingTalking` while seated.
-- **Wave/action coordination:** `WaveOverlay` drops a new emote revision while the action overlay
-  owns the body, and the overlay stops an in-flight Wave when it takes over, so a full-body Wave
-  cannot blend with Sitting or Talking. The HUD Wave button is `aria-disabled` while seated or
-  inside a sit/stand/talk window and does not send.
+  `clampWhenFinished = true`, 0.2 s crossfade in/out. Movement cancels immediately. A trigger is
+  eligible for `500 ms` after the client observes it; a fresh revision blocked by an overlay, clip
+  load, or low LOD stays pending in a ref, while a stale one is consumed without playback. Remount or
+  LOD return never replays. NPCs skip the Wave load. No React/Zustand write is added per frame.
+- **Anchored/Talk overlay:** `CharacterActionOverlay` loads the catalog's action clips through one
+  keyed `actionClips` map, each in its own error boundary. A pure reducer owns the generic
+  enter/occupied/exit and three-second Talk states; the component samples XZ only inside the source
+  settle window and the vertical offset only inside its independent window, using the same clamped
+  animation clock as the mixer. The clip registry is read inside `useFrame`; there is no React state
+  per frame. `Talking` is used while standing and `SittingTalking` while seated.
+- **Trigger/debug refs:** Wave arbitration state, pending Talk, transition timing, and the keyed DEV
+  character snapshot live in refs. The snapshot is read on demand by the committed probe; it is
+  guarded by `import.meta.env.DEV` and is absent from the production bundle.
+- **Measured actor collider:** a one-time `THREE.Box3` measurement of both presets produced shared
+  game-config constants (`0.22` half-width, `0.08` walking radius, `0.09` shin depth, `0.28` seated
+  body, `0.56` seated leg reach). Standing collision is two facing-aware circles; rotated benches
+  use an oriented footprint. The nav grid is rebuilt from the same `PLAYER_RADIUS`; the p95
+  pathfinding budget still holds. No per-frame measurement runs.
+- **Wave/action coordination:** An active object/talk overlay stops an in-flight Wave and blocks a
+  fresh one only while it stays inside the `500 ms` window, so a full-body Wave cannot blend with
+  Sitting or Talking. The HUD Wave button is `aria-disabled` while seated or inside a sit/stand/talk
+  window and does not send.
 - **Tinting:** body/skin keeps its face map; hair, top, bottom, and shoes clone materials, remove the
   albedo map, and set the palette color. Eyes and eyelashes keep the original material. Skin
   roughness is `0.75`, hair `0.65`, clothing/shoes `0.85`; metalness is `0`.
@@ -278,7 +337,10 @@ instead.
 
 The project targets at least 30 fps on the Intel Raptor Lake-S UHD iGPU at 1440 × 900 CSS,
 `deviceScaleFactor: 2`, default Medium, and 60 fps-class on the RTX 5070 Laptop GPU at High/Ultra.
-TASK-005 provides the measured evidence and the benchmark harness for reproducible results.
+The 2026-12-07 measured matrix above meets the Intel Low target, the Intel Medium average, and the
+RTX average/p50/max targets, but misses the Intel Medium and RTX p95 targets. Treat the p95 targets
+as goals, not as met claims; the raw numbers, confirmation runs, loaded-run appendix, and limitations
+are in [`docs/reviews/TASK-005/evidence.md`](../reviews/TASK-005/evidence.md).
 
 **Historical TASK-005 measurement (2026-12-05).** These numbers are kept for the performance record
 and are not the current inventory or test totals:
@@ -294,8 +356,11 @@ and are not the current inventory or test totals:
 | Production bundle search for `assetProbe` | 0 matches; the dev probe is excluded                           |
 
 The current verifier (2026-12-07) reports **20 files, 11.57 MiB** and all checks passing; the current
-TASK-009 interaction check adds sit/stand/talk/speech coverage. The detailed baseline, final, and
-ablation matrices are in [`docs/reviews/TASK-005/evidence.md`](../reviews/TASK-005/evidence.md).
+TASK-009 interaction check adds sit/stand/talk/speech coverage, and TASK-011 adds remote Wave/Talk
+mixer checks plus source-window motion traces. TASK-011's keyed character debug registry is guarded by
+`import.meta.env.DEV`; the production-bundle search for `__simsisCharacterDebug` reports 0 matches in
+the evidence. The detailed baseline, final, and ablation matrices are in
+[`docs/reviews/TASK-005/evidence.md`](../reviews/TASK-005/evidence.md).
 
 Other current limits:
 
