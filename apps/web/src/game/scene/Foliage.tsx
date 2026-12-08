@@ -119,11 +119,9 @@ export function Foliage({
   const coreShadowGeometry = useMemo(() => new THREE.IcosahedronGeometry(1, 0), []);
   const coreShadowMaterial = useMemo(
     () =>
-      new THREE.MeshBasicMaterial({
-        colorWrite: false,
-        depthWrite: false,
-        depthTest: false,
-      }),
+      // `visible: false` keeps the proxy out of the main render list while
+      // Three's shadow pass still renders any visible object with castShadow.
+      new THREE.MeshBasicMaterial({ visible: false }),
     [],
   );
   const cardGeometry = useMemo(() => createFoliageCardGeometry(), []);
