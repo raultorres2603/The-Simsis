@@ -4,8 +4,8 @@
 > **Owner:** engineering
 > **Last reviewed:** 2026-12-08
 > **Source of truth:** `apps/web/src/game/loaders/assetManifest.ts`, `THIRD_PARTY_NOTICES.md`
-> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-016-visual-fidelity.md`
-> **Related code:** `scripts/verify-assets.mjs`, `apps/web/src/game/loaders/useAssetGLTF.ts`, `apps/web/src/game/scene/CharacterModel.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/loaders/ParkedPBRMaterial.tsx`, `apps/web/src/game/loaders/pbrTextureLifetime.ts`, `scripts/prepare-visual-fidelity-assets.py`
+> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`
+> **Related code:** `scripts/verify-assets.mjs`, `apps/web/src/game/loaders/useAssetGLTF.ts`, `apps/web/src/game/scene/CharacterModel.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/loaders/ParkedPBRMaterial.tsx`, `apps/web/src/game/loaders/pbrTextureLifetime.ts`, `scripts/prepare-visual-fidelity-assets.py`, `scripts/prepare-prop-fidelity-assets.py`, `scripts/fetch-prop-fidelity-scripted.py`, `apps/web/src/game/scene/propMaterials.ts`
 
 ## Purpose
 
@@ -25,6 +25,11 @@ and approved by independent review (2026-12-05).
 - **Same-origin only:** the app serves assets from `apps/web/public/assets/` through the Vite dev
   server or the built web bundle. Do not load models, textures, or HDRIs from a third-party URL at
   runtime.
+- **ShareTextures is manual-intake only:** the six TASK-017 ShareTextures groups were obtained by
+  ordinary interactive browser download from named asset pages. No script, automation, API, hotlink,
+  direct-file URL, Patreon, or Google Drive flow is permitted. Raw archives stay outside Git and the
+  container context; only transformed WebP derivatives ship. See
+  [ADR-0005](../adr/ADR-0005-sharetextures-manual-intake.md).
 - **No user-generated assets:** there is no upload, URL import, or custom texture path.
 - **No secrets in assets:** asset files must not contain credentials, tokens, personal data, or
   unexpected embedded scripts. Inspect downloaded files before committing.
@@ -33,10 +38,12 @@ and approved by independent review (2026-12-05).
 
 ## Current inventory
 
-The shipped set is **44 files totalling 14,261,218 bytes (13.60 MiB)** under
-`apps/web/public/assets/`. The verifier's 2026-12-08 run is the source for the sizes and hashes
-below. The absolute cap is **16,329,788 bytes**, a net increase of at most **4,194,304 bytes** over
-the 12,135,484-byte pre-TASK-016 baseline.
+The shipped set is **68 files totalling 16,253,850 bytes (15.50 MiB)** under
+`apps/web/public/assets/`. The verifier's 2026-12-08 TASK-017 run is the source for the sizes and
+hashes below. The absolute cap is **20,524,092 bytes** (the 16,329,788-byte TASK-016 cap plus a
+4,194,304-byte net increase). The post-TASK-016 baseline is 44 files and 14,261,218 bytes, so the
+effective ceiling is **18,455,522 bytes**; the current tree leaves 4,270,242 bytes unused under the
+absolute cap (2,201,672 under the effective ceiling).
 
 ### CC0 assets
 
@@ -107,8 +114,114 @@ Exact download URLs are recorded per asset in
 | `/assets/textures/foliage/leaf_cluster_normal_512.webp`       | 512×512    |  21236 | `1d77318823f9754d9e21d522bee5f1863ecb17a2ea5cd208e947504f670cff22` |
 | `/assets/textures/foliage/leaf_cluster_roughness_512.webp`    | 512×512    |   6612 | `8527ac7d8b79e983189e438410d98a205b1c1d04a634eec77ff57db743dab7ee` |
 
-The 24 derivatives total **2,125,734 bytes**; the full asset tree is 44 files and
-**14,261,218 bytes** (13.60 MiB).
+The TASK-016 24 derivatives total **2,125,734 bytes**; the post-TASK-016 tree was 44 files and
+**14,261,218 bytes**.
+
+### TASK-017 photographic sources
+
+The six ShareTextures groups were obtained manually on 2026-12-08 from the exact asset pages below;
+raw archives stayed outside the repository. The scripted `Playground Sand` source was fetched from
+the literal Poly Haven URLs in spec §4.4. The garden albedo is derived from the already shipped
+Leaf Set 001 albedo. Every source was checked with the exact received-file hashes recorded in the
+manifest and [`asset-provenance.json`](../reviews/TASK-017/asset-provenance.json).
+
+| Asset            | Author                                                          | Source page                                                 | Intake method      | Retrieved  | License                                                        |
+| ---------------- | --------------------------------------------------------------- | ----------------------------------------------------------- | ------------------ | ---------- | -------------------------------------------------------------- |
+| Roof 10          | M.Tolga Arslan (processing), Ozgen Karagol Arslan (photography) | <https://www.sharetextures.com/textures/roof/roof-10>       | manual-browser     | 2026-12-08 | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> |
+| Anigre 1         | M.Tolga Arslan (processing), Ozgen Karagol Arslan (photography) | <https://www.sharetextures.com/textures/wood/anigre-1>      | manual-browser     | 2026-12-08 | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> |
+| Plaster 51       | M.Tolga Arslan (processing)                                     | <https://www.sharetextures.com/textures/plaster/plaster-51> | manual-browser     | 2026-12-08 | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> |
+| Iron 1           | M.Tolga Arslan (processing)                                     | <https://www.sharetextures.com/textures/metal/iron-1>       | manual-browser     | 2026-12-08 | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> |
+| Fabric 175       | M.Tolga Arslan (processing), Ozgen Karagol Arslan (photography) | <https://www.sharetextures.com/textures/fabric/fabric-175>  | manual-browser     | 2026-12-08 | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> |
+| Ground 18        | M.Tolga Arslan (processing)                                     | <https://www.sharetextures.com/textures/ground/ground-18>   | manual-browser     | 2026-12-08 | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> |
+| Playground Sand  | eye-candy.xyz                                                   | <https://polyhaven.com/a/playground_sand>                   | scripted-download  | 2026-12-08 | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> |
+| Leaf Surface 512 | ambientCG                                                       | <https://ambientcg.com/a/LeafSet001>                        | repository-derived | 2026-12-08 | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> |
+
+The ShareTextures terms and license pages were reviewed on 2026-12-08. Terms §1 dedicates the
+downloadable assets under CC0 1.0 and permits modification and distribution; the same terms prohibit
+automated/bulk downloading, API use, hotlinking, direct-download redistribution, and embedded
+download flows. The project complies with the stricter combined reading: manual named-page intake,
+transformed derivatives only, no direct file URLs, and no runtime contact. This document therefore
+records **asset pages only** for ShareTextures; it does not list a direct asset-file URL.
+
+Normal convention: the received ShareTextures normal maps were measured against their supplied
+height maps and found to use the DirectX −Y convention. The offline converter inverts the green
+channel once so every shipped normal is OpenGL +Y; this is recorded per group in the provenance.
+The scripted Poly Haven sand normal is already OpenGL +Y.
+
+### TASK-017 derived texture inventory
+
+| File                                                          | Dimensions |  Bytes | SHA-256                                                            |
+| ------------------------------------------------------------- | ---------- | -----: | ------------------------------------------------------------------ |
+| `/assets/textures/roof/clay_roof_albedo_1024.webp`            | 1024×1024  | 255394 | `b8a9aca05bcbc39fbb38b04c0c30e858c3986e40d07f052c48245cbf96df0626` |
+| `/assets/textures/roof/clay_roof_albedo_512.webp`             | 512×512    |  69660 | `d1c4cf4408d30a4a3c7509d2c36763507bef36e39d1b36f63568e033f12ea51c` |
+| `/assets/textures/roof/clay_roof_normal_512.webp`             | 512×512    |  66674 | `2083ff6d0459a05d209dfbaca7b0fc3358550bb954d99384587f2a2c850900e3` |
+| `/assets/textures/roof/clay_roof_roughness_512.webp`          | 512×512    |   9044 | `d7cda9dc442fb10fe10d91c2934d1660140d7ba4481a5be42db95d775e3e294b` |
+| `/assets/textures/wood/fine_wood_albedo_1024.webp`            | 1024×1024  | 425104 | `961837862df1840f62ba49c64a5b71ab94600b8e5e5df297fdaff82998387796` |
+| `/assets/textures/wood/fine_wood_albedo_512.webp`             | 512×512    | 106900 | `dc5da249a6411d9e7e0675c80dd0ec027188fe90ac4a0911c14d65b464b14eb1` |
+| `/assets/textures/wood/fine_wood_normal_512.webp`             | 512×512    |  28366 | `73bfd67149251adb6d68716fca0817c4efc2df33cbfb5f057f20afb305540895` |
+| `/assets/textures/wood/fine_wood_roughness_512.webp`          | 512×512    |  49410 | `d176b5cbc863bca3dd9e6cde6be0f8bf704039e4cd1b619abce21cc22f27f41f` |
+| `/assets/textures/masonry/mineral_plaster_albedo_512.webp`    | 512×512    |    526 | `db0eb5b0808196a9a9027588cb96f6ade05c8928867bf30603d6ac384936de53` |
+| `/assets/textures/masonry/mineral_plaster_normal_512.webp`    | 512×512    |  89060 | `2ffc443f33da3a8f9d1d836472de5ac71ef9e65105629b6e881829c2fdafb893` |
+| `/assets/textures/masonry/mineral_plaster_roughness_512.webp` | 512×512    |  38624 | `7bcc303d1a64b61b4da3a5df8c435c29c207af8c7603885c2fc9ea2a1a3b2f21` |
+| `/assets/textures/metal/brushed_metal_albedo_512.webp`        | 512×512    |  87454 | `b280a1aab74922603dc325edd7a0c3ac70634435441e0c24570897a43655a146` |
+| `/assets/textures/metal/brushed_metal_normal_512.webp`        | 512×512    |   2618 | `a5528f36c03b59fcf2d72bba098d63a2f33b4ec074886edd5953061b073c5c5c` |
+| `/assets/textures/metal/brushed_metal_roughness_512.webp`     | 512×512    |  28062 | `34a439210d8af7f9dc04c5b8da0fef15cd9b743016b1081ac3faf46268297d81` |
+| `/assets/textures/fabric/linen_albedo_512.webp`               | 512×512    | 114696 | `f7e0d08f41f18619c52769d0c4f2b1be599dec1b308d459ad67b4cfb4887a603` |
+| `/assets/textures/fabric/linen_normal_512.webp`               | 512×512    | 133358 | `f6818857cfda6c07ffe750d7ac6eb31a4af960f07b8f7fb2f8501d57d2dafb1e` |
+| `/assets/textures/fabric/linen_roughness_512.webp`            | 512×512    |  34604 | `e2f78e7d3cb8b862285d422b45a379d7f20456f1eac3e716bb025ef3f39a34eb` |
+| `/assets/textures/soil/brown_soil_albedo_512.webp`            | 512×512    |  83424 | `020734f0c640abe0e2f53805f5d0f6fcd711cb2d84c5e82071775481e0ed2197` |
+| `/assets/textures/soil/brown_soil_normal_512.webp`            | 512×512    |  84448 | `ce0fa21cf69351cc736e2e62480a98c45987ce3a82cced1297e861f1115fa2f1` |
+| `/assets/textures/soil/brown_soil_roughness_512.webp`         | 512×512    |  14828 | `79ce6611baed8abd3de4af0521e32738cce8ccefa7cf37abf0e975aa9c400d04` |
+| `/assets/textures/sand/playground_sand_albedo_512.webp`       | 512×512    |  94296 | `e6f4cf348b52e8a6bcb5627352005a49dd98aa4313ddf6c708944f93ae9d7e5a` |
+| `/assets/textures/sand/playground_sand_normal_512.webp`       | 512×512    | 147486 | `45ea0daff03402c4da29c259f1140b01c72f2a55d7820ef79cd957566b161026` |
+| `/assets/textures/sand/playground_sand_roughness_512.webp`    | 512×512    |   2206 | `363fe486286b826badbc695e2853afcef1d96b1c96ea34cb08ef6e51f7b5df8c` |
+| `/assets/textures/garden/leaf_surface_albedo_512.webp`        | 512×512    |  26390 | `b79b73bada541904bcde0a23b70f5575e27e7cfd450599a614f4e89b5c609f0f` |
+
+The 24 TASK-017 derivatives total **1,992,632 bytes**. The eight TASK-017 group caps sum to exactly
+**4,194,304 bytes**, and no group may borrow another group's cap. The garden entry references the two
+existing foliage data URLs, so `getAllAssetPaths()` counts those files once and returns exactly 68
+paths.
+
+### TASK-017 manual intake and offline conversion
+
+The manual workflow is the one recorded in
+[ADR-0005](../adr/ADR-0005-sharetextures-manual-intake.md): visit only the named asset pages, review
+the CC0 indication and the current terms, choose the ordinary 1K download, and save the archive into
+`<source-dir>/sharetextures/<group>/`. Never use "easy download", early access, Patreon, a cloud
+mirror, a 2K/4K pack, or a similar-assets page. The scripted fetcher
+(`scripts/fetch-prop-fidelity-scripted.py`) handles only the exact Poly Haven sand/fallback URLs and
+never contacts ShareTextures.
+
+The offline converter (`scripts/prepare-prop-fidelity-assets.py`) has a required `--source-dir` and
+**no network capability**. It validates the selection record (frozen group, exact asset page,
+retrieval/review dates, downloader note, received hashes, no direct ShareTextures URL), rejects
+unexpected archive members, encryption, absolute paths, drive letters, `..`, backslashes, symlinks,
+nested archives, duplicate case-insensitive names, oversized or decompression-bomb images, and
+truncated JPEG/PNG/WebP input. It reads only the basecolor/normal/roughness members into memory and
+writes the exact §4.6 paths. The garden derivative fills every transparent/semitransparent pixel
+from the nearest originally opaque RGB with an exact Euclidean distance transform, removes alpha,
+and preserves the existing normalized luma. The utility fails closed on any group or total cap.
+
+Regeneration command (only when intentionally regenerating; the committed app builds without
+Python):
+
+```sh
+python3 scripts/fetch-prop-fidelity-scripted.py \
+  --source-dir /tmp/opencode/task017-assets \
+  --selection /tmp/opencode/task017-assets/source-selection.json \
+  --groups sand --review-date 2026-12-08
+
+python3 scripts/prepare-prop-fidelity-assets.py \
+  --source-dir /tmp/opencode/task017-assets \
+  --output apps/web/public/assets/textures \
+  --provenance docs/reviews/TASK-017/asset-provenance.json \
+  --confirm-cc0-review 2026-12-08
+```
+
+The sanitized decision record is
+[`source-selection.json`](../reviews/TASK-017/source-selection.json); raw archives remain outside
+Git. The Python negative/no-network suite is
+`python3 scripts/test_prepare_prop_fidelity_assets.py`.
 
 ### Mixamo characters and animations
 
@@ -258,12 +371,20 @@ file, title, author, source, license, and basename appears there.
   decoder);
 - required clips are present;
 - textures are JPEGs or WebPs with plausible dimensions, power-of-two WebP sizes, the 512/1024
-  dimension implied by each new filename, and a real alpha channel in the foliage albedo;
+  dimension implied by each new filename, a real alpha channel only in the foliage albedo, and an
+  opaque RGB garden albedo;
 - the HDR is a Radiance file;
-- every manifest path is unique, the filesystem contains no unlisted public asset, and the total is
-  at most 16,329,788 bytes (net +4 MiB) with every §4.7 group cap and the 5 MiB per-file cap;
-- the seven photographic entries carry `retrievedAt` and HTTPS `downloadUrls`, use license
-  `CC0 1.0`, and the notices reference every file, title, author, source, and license;
+- exactly 68 unique files ship; every manifest path is unique; the filesystem contains no unlisted
+  public asset; the total is at most 20,524,092 bytes (net +4,194,304) with every TASK-016 and
+  TASK-017 group cap and the 5 MiB per-file cap; the eight TASK-017 caps sum to 4,194,304;
+- every photographic entry carries provider and intake-method provenance; ShareTextures entries use
+  the exact asset page, CC0 1.0, a sanitized downloader note, and received-file hashes, and expose no
+  `downloadUrls`; scripted entries use the exact §4.4 URLs; the garden entry retains the Leaf Set 001
+  source and reuses the foliage data paths;
+- no direct ShareTextures asset-file URL appears in the manifest, notices,
+  `source-selection.json`, or `asset-provenance.json`;
+- the notices reference every file, title, author, source, and license, and the verifier rejects raw
+  PNG/ZIP public files and any JPEG beyond the four legacy grass maps;
 - `.gitignore` and `.containerignore` do not exclude the public asset directory and do exclude the
   raw `assets-src` tree.
 
@@ -301,13 +422,18 @@ python3 scripts/prepare-visual-fidelity-assets.py \
 
 ## Scale guardrails
 
-- The verifier enforces the exact 16,329,788-byte absolute cap, the 4 MiB net-increase cap, the
-  seven per-group caps, and a 5 MiB per-file cap.
-- Only the 1K HDRI and the 1K/512 grass PBR sets ship. The 2K HDRI would consume most of the
-  remaining budget; it is not included, so High/Ultra use the 1K map with a higher environment
-  intensity.
-- The fourteen character/animation GLBs total about 7.05 MiB; the CC0 bench, humanoid, grass,
-  HDRI, and the 24 TASK-016 derivatives account for the rest.
+- The verifier enforces the exact 20,524,092-byte absolute cap, the 4,194,304-byte net-increase cap,
+  exactly 68 unique files, the fifteen per-group caps, and a 5 MiB per-file cap.
+- TASK-017 payload arithmetic: one 512 RGBA8+mip texture is 1,398,102 B; a 512 three-map set is
+  4,194,306 B; a 1024 albedo plus two 512 data maps is 8,388,610 B. The Low net payload is
+  7 × 4,194,306 + 1,398,102 = 30,758,244 B (29.33 MiB); the Medium/High/Ultra net payload is
+  2 × 8,388,610 + 5 × 4,194,306 + 1,398,102 = 39,146,852 B (37.33 MiB). The measured scene estimate
+  is lower because the replaced procedural 256×256 maps leave the scene: Low is +21.0 MiB,
+  Medium/High/Ultra +29.0 MiB.
+- Only the 1K HDRI and the 1K/512 photographic sets ship. The eight TASK-017 caps sum to exactly
+  4,194,304 bytes; no group may borrow another's cap. No 2K/4K, KTX2, or new model ships.
+- The fourteen character/animation GLBs total about 7.05 MiB; the CC0 bench, humanoid, grass, HDRI,
+  and the 24 TASK-016 + 24 TASK-017 derivatives account for the rest.
 - Prefer compressed GLB, 1K textures for the working set, and lazy loading. Do not ship an asset just
   because it is free.
 - Git LFS is not configured. Do not add it without approval.
@@ -318,13 +444,17 @@ python3 scripts/prepare-visual-fidelity-assets.py \
 1. Identify the asset and confirm its license on the source page. Save the source URL and author.
 2. Inspect the file: valid GLB/PNG/JPEG/HDR, no unexpected extensions, no embedded scripts or
    credentials. For GLB, check `extensionsRequired`; only `KHR_mesh_quantization` and
-   `EXT_texture_webp` are allowed.
-3. Place it under the appropriate `apps/web/public/assets/` subdirectory.
+   `EXT_texture_webp` are allowed. For ShareTextures, use the manual named-page workflow in
+   [ADR-0005](../adr/ADR-0005-sharetextures-manual-intake.md) and never record a direct file URL.
+3. Place it under the appropriate `apps/web/public/assets/` subdirectory (or run the offline
+   converter for a photographic group).
 4. Add a typed entry to `assetManifest.ts` with title, author, source, license, modifications, path,
-   and required clips, texture variants, or `clipRole`.
-5. Update `THIRD_PARTY_NOTICES.md` with the same attribution.
-6. Run `node scripts/verify-assets.mjs`; fix any signature, clip, extension, notice, ignore, or budget
-   failure.
+   and required clips, texture variants, or `clipRole`; photographic entries also carry provider,
+   intake method, dates, and received/derived evidence.
+5. Update `THIRD_PARTY_NOTICES.md` with the same attribution, and the TASK-017 provenance files when
+   regenerating.
+6. Run `node scripts/verify-assets.mjs`; fix any signature, provenance, direct-URL, notice, ignore,
+   or budget failure.
 7. Run the web tests and build:
    `npx pnpm --filter @the-simsis/web test` and `npx pnpm --filter @the-simsis/web build`.
 8. Confirm the production bundle does not include the dev probe and that the asset is copied under
@@ -336,6 +466,7 @@ python3 scripts/prepare-visual-fidelity-assets.py \
 
 ```sh
 node scripts/verify-assets.mjs
+python3 scripts/test_prepare_prop_fidelity_assets.py
 npx pnpm --filter @the-simsis/web test
 npx pnpm --filter @the-simsis/web build
 ```
@@ -347,11 +478,13 @@ Evidence:
 - [Phase 3.2 evidence](../reviews/TASK-003/phase-3.2-evidence.md)
 - [Phase 3.1 review](../reviews/TASK-003/phase-3.1-review.md)
 - [TASK-009 interaction evidence](../reviews/TASK-009/evidence.md)
+- [TASK-017 evidence](../reviews/TASK-017/evidence.md)
 
-The latest verifier run (2026-12-08) reported 44 files and 14,261,218 bytes total, with all checks
-passing.
-The Phase 3.1 review approved the pipeline and recorded follow-ups for cache disposal, phase-aware
-budgets, and provenance notes; the later phases addressed the character intake and left the
+The latest verifier run (2026-12-08, TASK-017) reported **68 files, 16,253,850 bytes**, every group
+under cap, a net increase of 1,992,632 bytes, and `All checks passed.` The TASK-017 Python suite
+passes 24 tests with socket creation disabled during the valid conversion. The Phase 3.1 review
+approved the pipeline and recorded follow-ups for cache disposal, phase-aware budgets, and
+provenance notes; the later phases addressed the character intake and left the
 verifier-not-in-`pnpm check` follow-up open.
 
 ## Related sources
@@ -364,6 +497,13 @@ verifier-not-in-`pnpm check` follow-up open.
   [`usePBRMaterial.ts`](../../apps/web/src/game/loaders/usePBRMaterial.ts), and
   [`CharacterModel.tsx`](../../apps/web/src/game/scene/CharacterModel.tsx) — loaders and runtime use.
 - [`AssetProbe.tsx`](../../apps/web/src/game/dev/AssetProbe.tsx) — the dev-only probe.
+- [`propMaterials.ts`](../../apps/web/src/game/scene/propMaterials.ts) — canonical TASK-017 material presets.
+- [`prepare-prop-fidelity-assets.py`](../../scripts/prepare-prop-fidelity-assets.py) and
+  [`fetch-prop-fidelity-scripted.py`](../../scripts/fetch-prop-fidelity-scripted.py) — TASK-017 offline
+  converter and scripted fetcher.
+- [ADR-0005](../adr/ADR-0005-sharetextures-manual-intake.md) — manual provider-access policy.
+- [TASK-017 source selection](../reviews/TASK-017/source-selection.json) and
+  [provenance](../reviews/TASK-017/asset-provenance.json).
 - [TASK-003 visual upgrade spec](../specs/TASK-003-visual-upgrade.md) — asset policy and phases.
 - [TASK-003 character-selection spec](../specs/TASK-003-character-selection.md) — Mixamo intake,
   idle correction, and extension allowlist.

@@ -4,8 +4,8 @@
 > **Owner:** qa
 > **Last reviewed:** 2026-12-08
 > **Source of truth:** `package.json`, `turbo.json`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-016-visual-fidelity.md`
-> **Related code:** `packages/game-config/src/world.test.ts`, `packages/game-config/src/interactables.test.ts`, `apps/web/src/game/scene/actionStateMachine.test.ts`, `apps/web/src/game/interactions/actionExecutor.test.ts`, `apps/web/src/game/scene/characterAnimation.test.ts`, `apps/web/src/state/speechBubbles.test.ts`, `apps/web/src/game/settings/GraphicsConfig.test.ts`, `apps/web/src/game/settings/rendererInfo.test.ts`, `apps/web/src/game/settings/contextLoss.test.ts`, `scripts/render-stability-check.mjs`, `apps/web/src/game/systems/sceneContextMenu.test.ts`, `apps/web/src/ui/hud/useFullscreen.test.ts`, `apps/web/src/game/scene/trafficGeometry.test.ts`, `apps/web/src/game/scene/foliage.test.ts`, `apps/web/src/game/loaders/pbrTextureLifetime.test.ts`, `apps/web/src/game/dev/renderStats.test.ts`, `scripts/verify-assets.mjs`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`
+> **Related code:** `packages/game-config/src/world.test.ts`, `packages/game-config/src/interactables.test.ts`, `apps/web/src/game/scene/actionStateMachine.test.ts`, `apps/web/src/game/interactions/actionExecutor.test.ts`, `apps/web/src/game/scene/characterAnimation.test.ts`, `apps/web/src/state/speechBubbles.test.ts`, `apps/web/src/game/settings/GraphicsConfig.test.ts`, `apps/web/src/game/settings/rendererInfo.test.ts`, `apps/web/src/game/settings/contextLoss.test.ts`, `scripts/render-stability-check.mjs`, `apps/web/src/game/systems/sceneContextMenu.test.ts`, `apps/web/src/ui/hud/useFullscreen.test.ts`, `apps/web/src/game/scene/trafficGeometry.test.ts`, `apps/web/src/game/scene/foliage.test.ts`, `apps/web/src/game/loaders/pbrTextureLifetime.test.ts`, `apps/web/src/game/dev/renderStats.test.ts`, `scripts/verify-assets.mjs`, `apps/web/src/game/scene/propMaterials.test.ts`, `apps/web/src/game/scene/geometryUV.test.ts`, `scripts/test_prepare_prop_fidelity_assets.py`
 
 ## Purpose
 
@@ -324,11 +324,12 @@ Expected results:
   0.70/0.85/1.0 core scales, four triangles per cross, and the authored ratios `1.064 ≤ 1.25` and
   `1.186 ≤ 1.75`.
 - The lifetime suite proves shared 512 normal/roughness URLs survive 1K↔512 swaps and are evicted
-  only when the last user releases them.
-- The asset manifest suite proves exactly 44 unique paths, the seven provenance entries, shared
-  variant data maps, the resolution selector, and the absence of any 2K/KTX2 file.
-- `verify-assets.mjs` prints 44 files and 14,261,218 bytes, every group cap, and
-  `All checks passed.`
+  only when the last user releases them; TASK-017 adds the garden/foliage shared-data-map cases.
+- The asset manifest suite proves exactly 68 unique paths, the fifteen provenance entries, shared
+  roof/wood variant data maps, the opaque garden reuse, the resolution selector, and the absence of
+  any 2K/KTX2 file.
+- `verify-assets.mjs` currently prints 68 files and 16,253,850 bytes, every group cap, and
+  `All checks passed.` (The TASK-016 cut printed 44 files and 14,261,218 bytes.)
 
 Development evidence (2026-12-08) is under [`docs/reviews/TASK-016/`](../reviews/TASK-016/evidence.md):
 the probe decodes all 24 new files with zero errors; each blocked map falls back locally without a
@@ -340,6 +341,51 @@ The performance method is the same as TASK-014: three 30 s production runs per t
 Intel iGPU at 1440 × 900 CSS and `deviceScaleFactor: 2`, medians compared against the fresh
 TASK-014-baseline matrix. Do not substitute development-server FPS, screenshots, or a software
 renderer for that evidence.
+
+## TASK-017 prop-fidelity checks
+
+The narrow commands added or extended by TASK-017:
+
+```sh
+npx pnpm --filter @the-simsis/web exec vitest run src/game/scene/propMaterials.test.ts
+npx pnpm --filter @the-simsis/web exec vitest run src/game/scene/geometryUV.test.ts
+npx pnpm --filter @the-simsis/web exec vitest run src/game/loaders/assetManifest.test.ts
+npx pnpm --filter @the-simsis/web exec vitest run src/game/loaders/pbrTextureLifetime.test.ts
+npx pnpm --filter @the-simsis/web exec vitest run src/game/dev/renderStats.test.ts
+node scripts/verify-assets.mjs
+python3 scripts/test_prepare_prop_fidelity_assets.py
+```
+
+Expected results:
+
+- `propMaterials.test.ts` reproduces every §4.1 preset's asset, repeat/clamp, normalScale, roughness,
+  metalness, environment intensity, flat-shading, and tint/emissive passthrough; it also proves the
+  §2.3 coverage table has one row per element group and no preset id is unknown.
+- `geometryUV.test.ts` proves dominant-axis projection, the 0.75-unit tile scale, idempotence,
+  preservation of position/normal/index/bounds, the no-normal/no-position paths, and one shared
+  geometry augmented once across three clones.
+- The asset manifest suite proves 68 unique paths, the eight new entries, the shared roof/wood data
+  maps, the 512-only masonry/metal/fabric/soil/sand groups, the garden reuse, and the ShareTextures
+  provenance (asset pages, received hashes, no direct URLs).
+- The lifetime suite proves the garden's two shared foliage URLs survive until the final foliage or
+  garden user releases them, and that 20 retain/release cycles leave no drift.
+- `renderStats.test.ts` reproduces the §4.9 arithmetic: 1,398,102 B per 512 texture, 4,194,306 B per
+  512 set, 8,388,610 B per 1024-albedo set, 30,758,244 B expected Low, 39,146,852 B expected
+  Medium+, and the 32/40/76 MiB caps.
+- `verify-assets.mjs` prints exactly 68 files, 16,253,850 bytes, every TASK-016/TASK-017 group cap,
+  the net increase, and `All checks passed.` It also rejects any direct ShareTextures file URL and
+  any missing provenance field.
+- `test_prepare_prop_fidelity_assets.py` runs 24 standard-library `unittest` cases: a valid local
+  conversion with socket creation disabled, pending selection, missing dates/notes, bad evidence,
+  direct URL, missing maps, `.blend` members, path traversal, duplicate names, encryption, symlinks,
+  truncated JPEG/WebP, cap failure, and cross-host redirect refusal. It never contacts a provider.
+
+Manual evidence for TASK-017 lives under [`docs/reviews/TASK-017/`](../reviews/TASK-017/evidence.md):
+matched before/after scene pairs and probe close-ups, the 24-file decode report (24/24, 48 total
+WebPs), the per-subsystem blocked-map matrix, 20 Low↔Ultra swaps, 10 probe cycles, 5 remounts, one
+forced context loss/restoration, the matched three-run benchmark matrix against the merged TASK-016
+baseline, and the container cold start. Development FPS or screenshots are not a substitute for the
+production benchmark.
 
 ## What is not automated
 

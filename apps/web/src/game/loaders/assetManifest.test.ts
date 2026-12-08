@@ -15,7 +15,7 @@ describe('asset manifest', () => {
   it('lists every published file under /assets with no duplicates', () => {
     const paths = getAllAssetPaths();
 
-    expect(paths).toHaveLength(44);
+    expect(paths).toHaveLength(68);
     expect(new Set(paths).size).toBe(paths.length);
     for (const path of paths) {
       expect(path.startsWith('/assets/')).toBe(true);
@@ -58,6 +58,94 @@ describe('asset manifest', () => {
     expect(ASSET_MANIFEST.textures.grass.retrievedAt).toBe('2026-12-06');
     for (const key of ['road', 'pavement', 'facade', 'bark', 'carPaint', 'foliage'] as const) {
       expect(ASSET_MANIFEST.textures[key].retrievedAt).toBe('2026-12-08');
+    }
+  });
+
+  it('records manual ShareTextures provenance without direct file URLs', () => {
+    const manual = ['roof', 'wood', 'masonry', 'metal', 'fabric', 'soil'] as const;
+    const pages = {
+      roof: 'https://www.sharetextures.com/textures/roof/roof-10',
+      wood: 'https://www.sharetextures.com/textures/wood/anigre-1',
+      masonry: 'https://www.sharetextures.com/textures/plaster/plaster-51',
+      metal: 'https://www.sharetextures.com/textures/metal/iron-1',
+      fabric: 'https://www.sharetextures.com/textures/fabric/fabric-175',
+      soil: 'https://www.sharetextures.com/textures/ground/ground-18',
+    } as const;
+
+    for (const key of manual) {
+      const entry = ASSET_MANIFEST.textures[key];
+      expect(entry.provider).toBe('ShareTextures');
+      expect(entry.intakeMethod).toBe('manual-browser');
+      expect(entry.sourceUrl).toBe(pages[key]);
+      expect(entry.license).toBe('CC0 1.0');
+      expect(entry.retrievedAt).toBe('2026-12-08');
+      expect(entry.downloadUrls).toBeUndefined();
+      expect(entry.downloaderNote?.length).toBeGreaterThan(20);
+      expect(entry.receivedFiles?.length).toBeGreaterThan(0);
+      for (const received of entry.receivedFiles ?? []) {
+        expect(received.basename.length).toBeGreaterThan(0);
+        expect(received.bytes).toBeGreaterThan(0);
+        expect(received.sha256).toMatch(/^[0-9a-f]{64}$/);
+      }
+      expect(entry.fallbackFrom).toBeUndefined();
+    }
+  });
+
+  it('records scripted sand and the repository-derived garden entry', () => {
+    const sand = ASSET_MANIFEST.textures.sand;
+    expect(sand.provider).toBe('Poly Haven');
+    expect(sand.intakeMethod).toBe('scripted-download');
+    expect(sand.sourceUrl).toBe('https://polyhaven.com/a/playground_sand');
+    expect(sand.downloadUrls).toHaveLength(3);
+    for (const url of sand.downloadUrls ?? []) {
+      expect(url).toMatch(/^https:\/\/dl\.polyhaven\.org\//);
+    }
+    expect(sand.fallbackReason).toBeUndefined();
+
+    const garden = ASSET_MANIFEST.textures.garden;
+    expect(garden.provider).toBe('ambientCG');
+    expect(garden.intakeMethod).toBe('repository-derived');
+    expect(garden.sourceUrl).toBe('https://ambientcg.com/a/LeafSet001');
+    expect(garden.downloadUrls).toEqual(['https://ambientcg.com/get?file=LeafSet001_1K-JPG.zip']);
+  });
+
+  it('shares the 512 data maps between the roof and wood 1K variants', () => {
+    for (const key of ['roof', 'wood'] as const) {
+      const entry = ASSET_MANIFEST.textures[key];
+      const oneK = entry.variants['1k'];
+      const fiveTwelve = entry.variants['512'];
+      expect(oneK).toBeDefined();
+      expect(fiveTwelve).toBeDefined();
+      expect(oneK?.normal).toBe(fiveTwelve?.normal);
+      expect(oneK?.roughness).toBe(fiveTwelve?.roughness);
+      expect(oneK?.albedo).toContain('_1024.webp');
+      expect(fiveTwelve?.albedo).toContain('_512.webp');
+      expect(getAssetFilePaths(entry)).toHaveLength(4);
+    }
+  });
+
+  it('reuses the foliage data maps for the opaque garden derivative', () => {
+    const garden = ASSET_MANIFEST.textures.garden;
+    expect(Object.keys(garden.variants)).toEqual(['512']);
+    expect(garden.variants['512']?.normal).toBe(
+      ASSET_MANIFEST.textures.foliage.variants['512']?.normal,
+    );
+    expect(garden.variants['512']?.roughness).toBe(
+      ASSET_MANIFEST.textures.foliage.variants['512']?.roughness,
+    );
+    expect(garden.repeat).toEqual([1, 1]);
+    expect(garden.wrap).toBe('clamp');
+    expect(getAssetFilePaths(garden)).toHaveLength(3);
+    // Only the opaque albedo is a new file; both data URLs are counted once.
+    expect(getAllAssetPaths()).toHaveLength(68);
+  });
+
+  it('ships only 512 variants for the 512-only TASK-017 groups', () => {
+    for (const key of ['masonry', 'metal', 'fabric', 'soil', 'sand'] as const) {
+      const entry = ASSET_MANIFEST.textures[key];
+      expect(Object.keys(entry.variants)).toEqual(['512']);
+      expect(getAssetFilePaths(entry)).toHaveLength(3);
+      expect(selectTextureVariant(entry, '2k').resolution).toBe('512');
     }
   });
 

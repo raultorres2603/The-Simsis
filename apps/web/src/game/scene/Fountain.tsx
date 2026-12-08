@@ -1,7 +1,12 @@
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { createWaterNormalTexture, useSurfaceMaterial } from '../textures';
+import { useGameStore } from '../../state/useGameStore';
+import { ParkedPBRMaterial } from '../loaders/ParkedPBRMaterial';
+import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManifest';
+import { getGraphicsConfig } from '../settings/GraphicsConfig';
+import { createWaterNormalTexture } from '../textures';
+import { propMaterialOptions, useFlatMaterial, useStagedTint } from './propMaterials';
 
 const RINGS = [0, 1, 2];
 const DROPLETS = Array.from({ length: 9 }, (_, index) => index);
@@ -9,17 +14,21 @@ const DROPLETS = Array.from({ length: 9 }, (_, index) => index);
 export function Fountain() {
   const rings = useRef<Array<THREE.Mesh | null>>([]);
   const droplets = useRef<Array<THREE.Mesh | null>>([]);
+  const graphics = useGameStore((state) => state.graphics);
+  const config = getGraphicsConfig(graphics);
+  const resolution = resolutionForTextureScale(config.textureScale);
+  const [masonry, setMasonry] = useState<THREE.MeshStandardMaterial | null>(null);
 
-  const stoneMaterial = useSurfaceMaterial('stone', 51, '#d9cdbb', {
+  const stoneFallback = useFlatMaterial('#d9cdbb', {
+    roughness: 0.9,
     envMapIntensity: 0.55,
-    normalScale: 1.15,
-    repeat: 2,
   });
-  const stoneDarkMaterial = useSurfaceMaterial('stone', 52, '#c3b39d', {
+  const stoneDarkFallback = useFlatMaterial('#c3b39d', {
+    roughness: 0.9,
     envMapIntensity: 0.45,
-    normalScale: 1.2,
-    repeat: 2,
   });
+  const stoneMaterial = useStagedTint(masonry, stoneFallback, '#d9cdbb');
+  const stoneDarkMaterial = useStagedTint(masonry, stoneDarkFallback, '#c3b39d');
 
   const waterNormal = useMemo(() => createWaterNormalTexture(256, 4), []);
   useEffect(() => () => waterNormal.dispose(), [waterNormal]);
@@ -41,6 +50,30 @@ export function Fountain() {
     [waterNormal],
   );
   useEffect(() => () => waterMaterial.dispose(), [waterMaterial]);
+
+  // One ripple material per ring: each ring animates its own opacity, and each
+  // shares the existing water normal map without a second texture.
+  const rippleMaterials = useMemo(
+    () =>
+      RINGS.map(
+        () =>
+          new THREE.MeshStandardMaterial({
+            color: '#e9fbff',
+            transparent: true,
+            opacity: 0.32,
+            roughness: 0.08,
+            metalness: 0.1,
+            envMapIntensity: 1.1,
+            normalMap: waterNormal,
+            normalScale: new THREE.Vector2(0.1, 0.1),
+          }),
+      ),
+    [waterNormal],
+  );
+  useEffect(
+    () => () => rippleMaterials.forEach((material) => material.dispose()),
+    [rippleMaterials],
+  );
 
   useFrame(({ clock }) => {
     const time = clock.getElapsedTime();
@@ -70,6 +103,16 @@ export function Fountain() {
 
   return (
     <group position={[0, 0, 0]}>
+      <ParkedPBRMaterial
+        asset={ASSET_ENTRIES.masonry}
+        options={propMaterialOptions('masonry.mineral', {
+          resolution,
+          anisotropy: config.anisotropy,
+          color: '#d9cdbb',
+        })}
+        onMaterial={setMasonry}
+      />
+
       <mesh castShadow receiveShadow position={[0, 0.24, 0]} material={stoneMaterial}>
         <cylinderGeometry args={[3.5, 3.62, 0.48, 48]} />
       </mesh>
@@ -103,16 +146,9 @@ export function Fountain() {
           }}
           rotation-x={-Math.PI / 2}
           position={[0, 0.515, 0]}
+          material={rippleMaterials[index]!}
         >
           <torusGeometry args={[1, 0.018, 6, 36]} />
-          <meshStandardMaterial
-            color="#e9fbff"
-            transparent
-            opacity={0.32}
-            roughness={0.08}
-            metalness={0.1}
-            envMapIntensity={1.1}
-          />
         </mesh>
       ))}
 

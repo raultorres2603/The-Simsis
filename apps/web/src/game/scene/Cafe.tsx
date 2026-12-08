@@ -5,7 +5,7 @@ import { useGameStore } from '../../state/useGameStore';
 import { ParkedPBRMaterial } from '../loaders/ParkedPBRMaterial';
 import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManifest';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
-import { useSurfaceMaterial } from '../textures';
+import { propMaterialOptions, useFlatMaterial, useStagedTint } from './propMaterials';
 
 interface WindowProps {
   x: number;
@@ -14,46 +14,50 @@ interface WindowProps {
   height?: number;
   rotationY?: number;
   z?: number;
+  frameMaterial: THREE.Material;
+  sillMaterial: THREE.Material;
+  glassMaterial: THREE.Material;
 }
 
-function Window({ x, y = 2.05, width = 1.7, height = 1.6, rotationY = 0, z = 2.84 }: WindowProps) {
+function Window({
+  x,
+  y = 2.05,
+  width = 1.7,
+  height = 1.6,
+  rotationY = 0,
+  z = 2.84,
+  frameMaterial,
+  sillMaterial,
+  glassMaterial,
+}: WindowProps) {
   return (
     <group position={[x, y, z]} rotation-y={rotationY}>
-      <RoundedBox args={[width + 0.18, height + 0.18, 0.12]} radius={0.05} smoothness={3}>
-        <meshStandardMaterial color="#fff8ed" roughness={0.7} envMapIntensity={0.4} />
-      </RoundedBox>
+      <RoundedBox
+        args={[width + 0.18, height + 0.18, 0.12]}
+        radius={0.05}
+        smoothness={3}
+        material={frameMaterial}
+      />
       <RoundedBox
         args={[width, height, 0.06]}
         position={[0, 0, 0.085]}
         radius={0.04}
         smoothness={3}
-      >
-        <meshStandardMaterial
-          color="#a7dcec"
-          emissive="#ffc97c"
-          emissiveIntensity={0.22}
-          roughness={0.06}
-          metalness={0.14}
-          envMapIntensity={1.1}
-        />
-      </RoundedBox>
-      <mesh position={[0, 0, 0.125]}>
+        material={glassMaterial}
+      />
+      <mesh position={[0, 0, 0.125]} material={frameMaterial}>
         <boxGeometry args={[0.045, height, 0.025]} />
-        <meshStandardMaterial color="#fff8ed" roughness={0.7} envMapIntensity={0.4} />
       </mesh>
-      <mesh position={[0, 0, 0.125]}>
+      <mesh position={[0, 0, 0.125]} material={frameMaterial}>
         <boxGeometry args={[width, 0.04, 0.025]} />
-        <meshStandardMaterial color="#fff8ed" roughness={0.7} envMapIntensity={0.4} />
       </mesh>
       {rotationY === 0 && (
         <>
-          <mesh castShadow position={[0, -height / 2 - 0.12, 0.06]}>
+          <mesh castShadow position={[0, -height / 2 - 0.12, 0.06]} material={sillMaterial}>
             <boxGeometry args={[width + 0.26, 0.08, 0.24]} />
-            <meshStandardMaterial color="#e7d7c2" roughness={0.9} envMapIntensity={0.25} />
           </mesh>
-          <mesh castShadow position={[0, height / 2 + 0.1, 0.02]}>
+          <mesh castShadow position={[0, height / 2 + 0.1, 0.02]} material={sillMaterial}>
             <boxGeometry args={[width + 0.24, 0.09, 0.16]} />
-            <meshStandardMaterial color="#e7d7c2" roughness={0.9} envMapIntensity={0.25} />
           </mesh>
         </>
       )}
@@ -61,63 +65,122 @@ function Window({ x, y = 2.05, width = 1.7, height = 1.6, rotationY = 0, z = 2.8
   );
 }
 
-function StripedAwning() {
+interface StripedAwningProps {
+  cream: THREE.Material;
+  coral: THREE.Material;
+  support: THREE.Material;
+}
+
+function StripedAwning({ cream, coral, support }: StripedAwningProps) {
   return (
     <group position={[0, 3.55, 3.02]} rotation-x={-0.16}>
       {Array.from({ length: 9 }, (_, index) => (
-        <mesh key={index} castShadow position={[-3.2 + index * 0.8, 0, 0.68]}>
+        <mesh
+          key={index}
+          castShadow
+          position={[-3.2 + index * 0.8, 0, 0.68]}
+          material={index % 2 === 0 ? cream : coral}
+        >
           <boxGeometry args={[0.8, 0.075, 1.55]} />
-          <meshStandardMaterial
-            color={index % 2 === 0 ? '#f7e6cc' : '#d95f56'}
-            roughness={0.78}
-            envMapIntensity={0.3}
-          />
         </mesh>
       ))}
       {Array.from({ length: 9 }, (_, index) => (
-        <mesh key={`trim-${index}`} castShadow position={[-3.2 + index * 0.8, -0.12, 1.44]}>
+        <mesh
+          key={`trim-${index}`}
+          castShadow
+          position={[-3.2 + index * 0.8, -0.12, 1.44]}
+          material={index % 2 === 0 ? cream : coral}
+        >
           <boxGeometry args={[0.8, 0.18, 0.04]} />
-          <meshStandardMaterial
-            color={index % 2 === 0 ? '#f7e6cc' : '#d95f56'}
-            roughness={0.78}
-            envMapIntensity={0.3}
-          />
         </mesh>
       ))}
-      <mesh castShadow position={[0, 0.02, 1.46]} rotation-x={0.02}>
+      <mesh castShadow position={[0, 0.02, 1.46]} rotation-x={0.02} material={support}>
         <boxGeometry args={[7.24, 0.05, 0.05]} />
-        <meshStandardMaterial color="#8a5b45" roughness={0.75} />
       </mesh>
     </group>
   );
 }
 
 export function Cafe() {
-  const wallMaterial = useSurfaceMaterial('plaster', 11, '#f1e2cc', {
-    envMapIntensity: 0.4,
-    normalScale: 0.95,
-    repeat: 2,
-  });
   const graphics = useGameStore((state) => state.graphics);
   const graphicsConfig = getGraphicsConfig(graphics);
   const resolution = resolutionForTextureScale(graphicsConfig.textureScale);
+  const anisotropy = graphicsConfig.anisotropy;
+
   const [facadeMaterial, setFacadeMaterial] = useState<THREE.MeshStandardMaterial | null>(null);
-  const foundationMaterial = useSurfaceMaterial('stone', 12, '#e5d3b6', {
-    envMapIntensity: 0.45,
-    normalScale: 1.1,
-    repeat: 2,
+  const [roof, setRoof] = useState<THREE.MeshStandardMaterial | null>(null);
+  const [masonry, setMasonry] = useState<THREE.MeshStandardMaterial | null>(null);
+  const [woodRaw, setWoodRaw] = useState<THREE.MeshStandardMaterial | null>(null);
+  const [woodTrim, setWoodTrim] = useState<THREE.MeshStandardMaterial | null>(null);
+  const [metalStructural, setMetalStructural] = useState<THREE.MeshStandardMaterial | null>(null);
+  const [metalHandle, setMetalHandle] = useState<THREE.MeshStandardMaterial | null>(null);
+  const [fabric, setFabric] = useState<THREE.MeshStandardMaterial | null>(null);
+  const [glass, setGlass] = useState<THREE.MeshStandardMaterial | null>(null);
+  const [lens, setLens] = useState<THREE.MeshStandardMaterial | null>(null);
+  const [garden, setGarden] = useState<THREE.MeshStandardMaterial | null>(null);
+
+  const wallMaterial = useFlatMaterial('#f1e2cc', {
+    roughness: 0.9,
+    envMapIntensity: 0.4,
   });
-  const roofMaterial = useSurfaceMaterial('shingle', 13, '#57443d', {
+  const foundationFallback = useFlatMaterial('#e5d3b6', {
+    roughness: 0.9,
+    envMapIntensity: 0.45,
+  });
+  const roofFallback = useFlatMaterial('#57443d', {
+    roughness: 0.9,
     envMapIntensity: 0.35,
-    normalScale: 1.1,
-    repeat: 2,
     flatShading: true,
   });
-  const trimMaterial = useSurfaceMaterial('plaster', 14, '#f6e8d4', {
+  const trimFallback = useFlatMaterial('#f6e8d4', {
+    roughness: 0.8,
     envMapIntensity: 0.35,
-    normalScale: 0.9,
-    repeat: 2,
   });
+  const flatWood = useFlatMaterial('#ffffff', { roughness: 0.8, envMapIntensity: 0.35 });
+  const flatMetal = useFlatMaterial('#ffffff', {
+    roughness: 0.55,
+    metalness: 0.35,
+    envMapIntensity: 0.7,
+  });
+  const flatFabric = useFlatMaterial('#ffffff', { roughness: 0.78, envMapIntensity: 0.3 });
+  const flatGlass = useFlatMaterial('#ffffff', {
+    roughness: 0.06,
+    metalness: 0.14,
+    envMapIntensity: 1.1,
+    emissive: '#ffc97c',
+    emissiveIntensity: 0.22,
+  });
+  const flatLens = useFlatMaterial('#ffe2a1', {
+    roughness: 0.35,
+    envMapIntensity: 0.6,
+    emissive: '#ffc76a',
+    emissiveIntensity: 1.5,
+  });
+  const flatLeaf = useFlatMaterial('#ffffff', { roughness: 0.9, envMapIntensity: 0.2 });
+
+  const wall = facadeMaterial ?? wallMaterial;
+  const foundation = useStagedTint(masonry, foundationFallback, '#e5d3b6');
+  const roofMaterial = useStagedTint(roof, roofFallback, '#57443d');
+  const trim = useStagedTint(woodTrim, trimFallback, '#f6e8d4');
+  const frame = useStagedTint(woodTrim, trimFallback, '#fff8ed');
+  const sill = useStagedTint(woodTrim, trimFallback, '#e7d7c2');
+  const door = useStagedTint(woodRaw, flatWood, '#5d4436');
+  const signBacking = useStagedTint(woodRaw, flatWood, '#3f3330');
+  const signPanel = useStagedTint(woodRaw, flatWood, '#4a3b36');
+  const glassMaterial = useStagedTint(glass, flatGlass, '#a7dcec', '#ffc97c', 0.22);
+  const awningCream = useStagedTint(fabric, flatFabric, '#f7e6cc');
+  const awningCoral = useStagedTint(fabric, flatFabric, '#d95f56');
+  const awningSupport = useStagedTint(metalStructural, flatMetal, '#8a5b45');
+  const hardware = useStagedTint(metalStructural, flatMetal, '#3b424b');
+  const cord = useStagedTint(metalStructural, flatMetal, '#4b3a30');
+  const handle = useStagedTint(metalHandle, flatMetal, '#d8b054');
+  const lampLens = useStagedTint(lens, flatLens, '#ffe2a1', '#ffc76a', 1.5);
+  const pot = useStagedTint(masonry, foundationFallback, '#a96b51');
+  const leafDark = useStagedTint(garden, flatLeaf, '#5f9558');
+  const leafMid = useStagedTint(garden, flatLeaf, '#7fb36f');
+  const leafLight = useStagedTint(garden, flatLeaf, '#8cbc77');
+  const flowerPink = useStagedTint(garden, flatLeaf, '#f4a7b9');
+  const flowerYellow = useStagedTint(garden, flatLeaf, '#f6d37a');
 
   return (
     <group position={[-9.4, 0, -7.05]}>
@@ -128,29 +191,121 @@ export function Cafe() {
         castShadow
         receiveShadow
         position={[0, 2.3, 0]}
-        material={facadeMaterial ?? wallMaterial}
+        material={wall}
       />
 
       <ParkedPBRMaterial
         asset={ASSET_ENTRIES.facade}
-        options={{
+        options={propMaterialOptions('facade', {
           resolution,
-          anisotropy: graphicsConfig.anisotropy,
-          repeat: [2, 2],
+          anisotropy,
           color: '#f1e2cc',
-          normalScale: 0.45,
-        }}
+        })}
         onMaterial={setFacadeMaterial}
       />
+      <ParkedPBRMaterial
+        asset={ASSET_ENTRIES.roof}
+        options={propMaterialOptions('roof', {
+          resolution,
+          anisotropy,
+          color: '#57443d',
+        })}
+        onMaterial={setRoof}
+      />
+      <ParkedPBRMaterial
+        asset={ASSET_ENTRIES.masonry}
+        options={propMaterialOptions('masonry.mineral', {
+          resolution,
+          anisotropy,
+          color: '#e5d3b6',
+        })}
+        onMaterial={setMasonry}
+      />
+      <ParkedPBRMaterial
+        asset={ASSET_ENTRIES.wood}
+        options={propMaterialOptions('wood.raw', {
+          resolution,
+          anisotropy,
+          color: '#5d4436',
+        })}
+        onMaterial={setWoodRaw}
+      />
+      <ParkedPBRMaterial
+        asset={ASSET_ENTRIES.wood}
+        options={propMaterialOptions('wood.trim', {
+          resolution,
+          anisotropy,
+          color: '#f6e8d4',
+        })}
+        onMaterial={setWoodTrim}
+      />
+      <ParkedPBRMaterial
+        asset={ASSET_ENTRIES.metal}
+        options={propMaterialOptions('metal.structural', {
+          resolution,
+          anisotropy,
+          color: '#3b424b',
+        })}
+        onMaterial={setMetalStructural}
+      />
+      <ParkedPBRMaterial
+        asset={ASSET_ENTRIES.metal}
+        options={propMaterialOptions('metal.handle', {
+          resolution,
+          anisotropy,
+          color: '#d8b054',
+        })}
+        onMaterial={setMetalHandle}
+      />
+      <ParkedPBRMaterial
+        asset={ASSET_ENTRIES.fabric}
+        options={propMaterialOptions('fabric', {
+          resolution,
+          anisotropy,
+          color: '#f7e6cc',
+        })}
+        onMaterial={setFabric}
+      />
+      <ParkedPBRMaterial
+        asset={ASSET_ENTRIES.carPaint}
+        options={propMaterialOptions('carPaint.glass', {
+          resolution,
+          anisotropy,
+          color: '#a7dcec',
+          emissive: '#ffc97c',
+          emissiveIntensity: 0.22,
+        })}
+        onMaterial={setGlass}
+      />
+      <ParkedPBRMaterial
+        asset={ASSET_ENTRIES.carPaint}
+        options={propMaterialOptions('carPaint.lens', {
+          resolution,
+          anisotropy,
+          color: '#ffe2a1',
+          emissive: '#ffc76a',
+          emissiveIntensity: 1.5,
+        })}
+        onMaterial={setLens}
+      />
+      <ParkedPBRMaterial
+        asset={ASSET_ENTRIES.garden}
+        options={propMaterialOptions('garden', {
+          resolution,
+          anisotropy,
+          color: '#ffffff',
+        })}
+        onMaterial={setGarden}
+      />
 
-      <mesh receiveShadow position={[0, 0.22, 0]} material={foundationMaterial}>
+      <mesh receiveShadow position={[0, 0.22, 0]} material={foundation}>
         <boxGeometry args={[7.56, 0.44, 5.76]} />
       </mesh>
-      <mesh receiveShadow position={[0, 0.46, 0]} material={foundationMaterial}>
+      <mesh receiveShadow position={[0, 0.46, 0]} material={foundation}>
         <boxGeometry args={[7.56, 0.12, 5.76]} />
       </mesh>
 
-      <mesh castShadow receiveShadow position={[0, 3.92, 0]} material={trimMaterial}>
+      <mesh castShadow receiveShadow position={[0, 3.92, 0]} material={trim}>
         <boxGeometry args={[7.56, 0.16, 5.76]} />
       </mesh>
 
@@ -162,80 +317,59 @@ export function Cafe() {
           [3.67, 2.35, 2.77],
         ] as const
       ).map(([x, y, z], index) => (
-        <mesh key={index} castShadow position={[x, y, z]} material={trimMaterial}>
+        <mesh key={index} castShadow position={[x, y, z]} material={trim}>
           <boxGeometry args={[0.18, 4.1, 0.18]} />
         </mesh>
       ))}
 
-      <Window x={-2.15} />
-      <Window x={2.35} width={1.45} />
+      <Window x={-2.15} frameMaterial={frame} sillMaterial={sill} glassMaterial={glassMaterial} />
+      <Window
+        x={2.35}
+        width={1.45}
+        frameMaterial={frame}
+        sillMaterial={sill}
+        glassMaterial={glassMaterial}
+      />
 
       <group position={[0.35, 1.18, 2.86]}>
-        <RoundedBox args={[1.18, 2.36, 0.14]} radius={0.06} smoothness={3}>
-          <meshStandardMaterial color="#5d4436" roughness={0.7} envMapIntensity={0.35} />
-        </RoundedBox>
+        <RoundedBox args={[1.18, 2.36, 0.14]} radius={0.06} smoothness={3} material={door} />
         <RoundedBox
           args={[0.88, 1.5, 0.05]}
           position={[0, 0.28, 0.09]}
           radius={0.03}
           smoothness={3}
-        >
-          <meshStandardMaterial
-            color="#a7dcec"
-            emissive="#ffc97c"
-            emissiveIntensity={0.2}
-            roughness={0.08}
-            metalness={0.12}
-            envMapIntensity={1.05}
-          />
-        </RoundedBox>
-        <mesh position={[0, 0.28, 0.12]}>
+          material={glassMaterial}
+        />
+        <mesh position={[0, 0.28, 0.12]} material={door}>
           <boxGeometry args={[0.04, 1.5, 0.02]} />
-          <meshStandardMaterial color="#5d4436" roughness={0.7} />
         </mesh>
-        <mesh position={[0.38, -0.1, 0.18]}>
+        <mesh position={[0.38, -0.1, 0.18]} material={handle}>
           <sphereGeometry args={[0.055, 8, 8]} />
-          <meshStandardMaterial
-            color="#d8b054"
-            metalness={0.55}
-            roughness={0.3}
-            envMapIntensity={0.8}
-          />
         </mesh>
       </group>
 
-      <mesh castShadow receiveShadow position={[0, 0.1, 3.02]} material={foundationMaterial}>
+      <mesh castShadow receiveShadow position={[0, 0.1, 3.02]} material={foundation}>
         <boxGeometry args={[1.5, 0.18, 0.55]} />
       </mesh>
 
-      <mesh position={[0, 1.7, 2.52]}>
+      <mesh position={[0, 1.7, 2.52]} material={signBacking}>
         <boxGeometry args={[6.0, 2.2, 0.08]} />
-        <meshStandardMaterial color="#6b4637" roughness={0.82} envMapIntensity={0.35} />
       </mesh>
       {[-0.75, 1.28].map((x) => (
         <group key={x} position={[x, 2.2, 2.95]}>
-          <mesh>
+          <mesh material={lampLens}>
             <sphereGeometry args={[0.11, 12, 8]} />
-            <meshStandardMaterial
-              color="#ffe2a1"
-              emissive="#ffc76a"
-              emissiveIntensity={1.5}
-              roughness={0.35}
-              envMapIntensity={0.6}
-            />
           </mesh>
-          <mesh position={[0, -0.22, 0]}>
+          <mesh position={[0, -0.22, 0]} material={cord}>
             <cylinderGeometry args={[0.012, 0.012, 0.35, 6]} />
-            <meshStandardMaterial color="#4b3a30" />
           </mesh>
-          <mesh position={[0, 0.13, 0]}>
+          <mesh position={[0, 0.13, 0]} material={hardware}>
             <cylinderGeometry args={[0.14, 0.11, 0.05, 10]} />
-            <meshStandardMaterial color="#3b424b" metalness={0.4} roughness={0.5} />
           </mesh>
         </group>
       ))}
 
-      <StripedAwning />
+      <StripedAwning cream={awningCream} coral={awningCoral} support={awningSupport} />
 
       <RoundedBox
         args={[3.2, 0.86, 0.16]}
@@ -243,12 +377,10 @@ export function Cafe() {
         smoothness={3}
         castShadow
         position={[0, 4.15, 2.92]}
-      >
-        <meshStandardMaterial color="#3f3330" roughness={0.68} envMapIntensity={0.4} />
-      </RoundedBox>
-      <mesh position={[0, 4.15, 3.01]}>
+        material={signBacking}
+      />
+      <mesh position={[0, 4.15, 3.01]} material={signPanel}>
         <boxGeometry args={[3.0, 0.66, 0.01]} />
-        <meshStandardMaterial color="#4a3b36" roughness={0.8} />
       </mesh>
       <Html
         position={[0, 4.16, 3.02]}
@@ -271,28 +403,48 @@ export function Cafe() {
       >
         <coneGeometry args={[4.55, 1.8, 4]} />
       </mesh>
-      <mesh castShadow position={[0, 4.58, 2.86]} material={trimMaterial}>
+      <mesh castShadow position={[0, 4.58, 2.86]} material={trim}>
         <boxGeometry args={[7.56, 0.16, 0.26]} />
       </mesh>
-      <mesh castShadow position={[0, 4.58, -2.86]} material={trimMaterial}>
+      <mesh castShadow position={[0, 4.58, -2.86]} material={trim}>
         <boxGeometry args={[7.56, 0.16, 0.26]} />
       </mesh>
-      <mesh castShadow position={[3.68, 4.58, 0]} material={trimMaterial}>
+      <mesh castShadow position={[3.68, 4.58, 0]} material={trim}>
         <boxGeometry args={[0.2, 0.16, 5.76]} />
       </mesh>
-      <mesh castShadow position={[-3.68, 4.58, 0]} material={trimMaterial}>
+      <mesh castShadow position={[-3.68, 4.58, 0]} material={trim}>
         <boxGeometry args={[0.2, 0.16, 5.76]} />
       </mesh>
 
-      <mesh castShadow position={[-2.35, 5.35, -0.8]} material={foundationMaterial}>
+      <mesh castShadow position={[-2.35, 5.35, -0.8]} material={foundation}>
         <boxGeometry args={[0.62, 1.9, 0.62]} />
       </mesh>
-      <mesh position={[-2.35, 6.35, -0.8]} material={trimMaterial}>
+      <mesh position={[-2.35, 6.35, -0.8]} material={trim}>
         <boxGeometry args={[0.75, 0.18, 0.75]} />
       </mesh>
 
-      <Window x={3.72} y={2.4} z={0.4} width={1.4} height={1.5} rotationY={Math.PI / 2} />
-      <Window x={3.72} y={2.4} z={-1.5} width={1.2} height={1.2} rotationY={Math.PI / 2} />
+      <Window
+        x={3.72}
+        y={2.4}
+        z={0.4}
+        width={1.4}
+        height={1.5}
+        rotationY={Math.PI / 2}
+        frameMaterial={frame}
+        sillMaterial={sill}
+        glassMaterial={glassMaterial}
+      />
+      <Window
+        x={3.72}
+        y={2.4}
+        z={-1.5}
+        width={1.2}
+        height={1.2}
+        rotationY={Math.PI / 2}
+        frameMaterial={frame}
+        sillMaterial={sill}
+        glassMaterial={glassMaterial}
+      />
 
       {(
         [
@@ -301,26 +453,22 @@ export function Cafe() {
         ] as const
       ).map(([x, y, z], index) => (
         <group key={index} position={[x, y, z]}>
-          <mesh castShadow>
+          <mesh castShadow material={pot}>
             <cylinderGeometry args={[0.24, 0.18, 0.5, 10]} />
-            <meshStandardMaterial color="#a96b51" roughness={0.85} envMapIntensity={0.3} />
           </mesh>
-          <mesh castShadow position={[0, 0.48, 0]}>
+          <mesh castShadow position={[0, 0.48, 0]} material={index === 0 ? leafDark : leafMid}>
             <icosahedronGeometry args={[0.33, 1]} />
-            <meshStandardMaterial
-              color={index === 0 ? '#5f9558' : '#7fb36f'}
-              roughness={0.9}
-              envMapIntensity={0.2}
-            />
           </mesh>
-          <mesh castShadow position={[0.16, 0.6, 0.08]}>
+          <mesh castShadow position={[0.16, 0.6, 0.08]} material={leafLight}>
             <icosahedronGeometry args={[0.18, 1]} />
-            <meshStandardMaterial color="#8cbc77" roughness={0.9} />
           </mesh>
           {[0, 0.13].map((offset) => (
-            <mesh key={offset} position={[offset, 0.7, 0.02]}>
+            <mesh
+              key={offset}
+              position={[offset, 0.7, 0.02]}
+              material={index === 0 ? flowerPink : flowerYellow}
+            >
               <sphereGeometry args={[0.05, 6, 6]} />
-              <meshStandardMaterial color={index === 0 ? '#f4a7b9' : '#f6d37a'} roughness={0.85} />
             </mesh>
           ))}
         </group>

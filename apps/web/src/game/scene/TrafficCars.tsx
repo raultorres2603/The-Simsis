@@ -9,6 +9,7 @@ import {
   type TextureResolution,
 } from '../loaders/assetManifest';
 import { getGraphicsConfig, type GraphicsSetting } from '../settings/GraphicsConfig';
+import { propMaterialOptions, useStagedTint } from './propMaterials';
 import {
   TRAFFIC_DEFINITIONS,
   TRAFFIC_SHADOW_CASTERS,
@@ -63,7 +64,16 @@ function TrafficCarLayers({
   attachTaillights,
 }: TrafficCarLayersProps) {
   const [paintMaterial, setPaintMaterial] = useState<THREE.MeshStandardMaterial | null>(null);
+  const [glassMaterial, setGlassMaterial] = useState<THREE.MeshStandardMaterial | null>(null);
+  const [rubber, setRubber] = useState<THREE.MeshStandardMaterial | null>(null);
+  const [chrome, setChrome] = useState<THREE.MeshStandardMaterial | null>(null);
+  const [lens, setLens] = useState<THREE.MeshStandardMaterial | null>(null);
   const paint = paintMaterial ?? materials.fallbackPaint;
+  const glazing = useStagedTint(glassMaterial, materials.glazing, '#668596');
+  const dark = useStagedTint(rubber, materials.dark, '#2f3338');
+  const chromeMaterial = useStagedTint(chrome, materials.chrome, '#b6b9bc');
+  const headlights = useStagedTint(lens, materials.headlights, '#ffe2a1', '#ffc76a', 0.8);
+  const taillights = useStagedTint(lens, materials.taillights, '#b84f45', '#7d1f18', 0.5);
 
   return (
     <group>
@@ -76,46 +86,77 @@ function TrafficCarLayers({
       />
       <ParkedPBRMaterial
         asset={ASSET_ENTRIES.carPaint}
-        options={{
+        options={propMaterialOptions('carPaint', {
           resolution,
           anisotropy,
-          repeat: [1, 1],
-          clamp: true,
           color: '#ffffff',
-          normalScale: 0.18,
-          metalness: 0.45,
-          envMapIntensity: 0.5,
-        }}
+        })}
         onMaterial={setPaintMaterial}
+      />
+      <ParkedPBRMaterial
+        asset={ASSET_ENTRIES.carPaint}
+        options={propMaterialOptions('carPaint.glass', {
+          resolution,
+          anisotropy,
+          color: '#668596',
+        })}
+        onMaterial={setGlassMaterial}
+      />
+      <ParkedPBRMaterial
+        asset={ASSET_ENTRIES.metal}
+        options={propMaterialOptions('metal.rubber', {
+          resolution,
+          anisotropy,
+          color: '#2f3338',
+        })}
+        onMaterial={setRubber}
+      />
+      <ParkedPBRMaterial
+        asset={ASSET_ENTRIES.metal}
+        options={propMaterialOptions('metal.chrome', {
+          resolution,
+          anisotropy,
+          color: '#b6b9bc',
+        })}
+        onMaterial={setChrome}
+      />
+      <ParkedPBRMaterial
+        asset={ASSET_ENTRIES.carPaint}
+        options={propMaterialOptions('carPaint.lens', {
+          resolution,
+          anisotropy,
+          color: '#ffffff',
+        })}
+        onMaterial={setLens}
       />
 
       <instancedMesh
         ref={attachGlazing}
-        args={[geometry.glazing, materials.glazing, count]}
+        args={[geometry.glazing, glazing, count]}
         receiveShadow
         frustumCulled={false}
       />
       <instancedMesh
         ref={attachDark}
-        args={[geometry.dark, materials.dark, count]}
+        args={[geometry.dark, dark, count]}
         receiveShadow
         frustumCulled={false}
       />
       <instancedMesh
         ref={attachChrome}
-        args={[geometry.chrome, materials.chrome, count]}
+        args={[geometry.chrome, chromeMaterial, count]}
         receiveShadow
         frustumCulled={false}
       />
       <instancedMesh
         ref={attachHeadlights}
-        args={[geometry.headlights, materials.headlights, count]}
+        args={[geometry.headlights, headlights, count]}
         receiveShadow
         frustumCulled={false}
       />
       <instancedMesh
         ref={attachTaillights}
-        args={[geometry.taillights, materials.taillights, count]}
+        args={[geometry.taillights, taillights, count]}
         receiveShadow
         frustumCulled={false}
       />

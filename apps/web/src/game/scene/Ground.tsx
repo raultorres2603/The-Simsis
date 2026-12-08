@@ -6,6 +6,7 @@ import { ParkedPBRMaterial } from '../loaders/ParkedPBRMaterial';
 import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManifest';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
 import { createGrassTexture, createPavementTextures } from '../textures';
+import { propMaterialOptions } from './propMaterials';
 
 /** World units covered by one pavement texture tile. */
 const PAVEMENT_TILE = 2.4;
@@ -63,6 +64,19 @@ function useProceduralGrassMaterial(): THREE.MeshStandardMaterial {
   return material;
 }
 
+function useFlatMaterial(
+  color: THREE.ColorRepresentation,
+  roughness = 1,
+  envMapIntensity = 0.2,
+): THREE.MeshStandardMaterial {
+  const material = useMemo(
+    () => new THREE.MeshStandardMaterial({ color, roughness, envMapIntensity }),
+    [color, envMapIntensity, roughness],
+  );
+  useEffect(() => () => material.dispose(), [material]);
+  return material;
+}
+
 function useCircleGeometry(radius: number): THREE.CircleGeometry {
   const geometry = useMemo(() => {
     const circle = new THREE.CircleGeometry(radius, 96);
@@ -74,6 +88,23 @@ function useCircleGeometry(radius: number): THREE.CircleGeometry {
     uv.needsUpdate = true;
     return circle;
   }, [radius]);
+
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return geometry;
+}
+
+/** Ring geometry with physical tile sizing for the pavement texture. */
+function useRingGeometry(inner: number, outer: number, segments = 96): THREE.RingGeometry {
+  const geometry = useMemo(() => {
+    const ring = new THREE.RingGeometry(inner, outer, segments);
+    const uv = ring.getAttribute('uv');
+    const scale = (outer * 2) / PAVEMENT_TILE;
+    for (let index = 0; index < uv.count; index += 1) {
+      uv.setXY(index, uv.getX(index) * scale, uv.getY(index) * scale);
+    }
+    uv.needsUpdate = true;
+    return ring;
+  }, [inner, outer, segments]);
 
   useEffect(() => () => geometry.dispose(), [geometry]);
   return geometry;
@@ -145,6 +176,8 @@ function PathSegment({
   );
 }
 
+const PLAZA_RING_KEYS = [4.45, 7.2, 10.4] as const;
+
 export function Ground() {
   const graphics = useGameStore((state) => state.graphics);
   const config = getGraphicsConfig(graphics);
@@ -153,19 +186,29 @@ export function Ground() {
   const proceduralGrass = useProceduralGrassMaterial();
   const [pavementMaterial, setPavementMaterial] = useState<THREE.MeshStandardMaterial | null>(null);
   const [grassMaterial, setGrassMaterial] = useState<THREE.MeshStandardMaterial | null>(null);
+  const [curbMaterial, setCurbMaterial] = useState<THREE.MeshStandardMaterial | null>(null);
+  const [borderPavementMaterial, setBorderPavementMaterial] =
+    useState<THREE.MeshStandardMaterial | null>(null);
+  const [sidewalkMaterial, setSidewalkMaterial] = useState<THREE.MeshStandardMaterial | null>(null);
+  const [plazaRingMaterial, setPlazaRingMaterial] = useState<THREE.MeshStandardMaterial | null>(
+    null,
+  );
+  const [markerMaterial, setMarkerMaterial] = useState<THREE.MeshStandardMaterial | null>(null);
 
   const circleGeometry = useCircleGeometry(13.4);
-  const borderMaterial = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: '#c7b398',
-        roughness: 0.95,
-        metalness: 0,
-        envMapIntensity: 0.2,
-      }),
-    [],
-  );
-  useEffect(() => () => borderMaterial.dispose(), [borderMaterial]);
+  const curbRingGeometry = useRingGeometry(13.4, 13.9);
+  const sidewalkRingGeometry = useRingGeometry(13.9, 14.8);
+  const plazaRing4Geometry = useRingGeometry(4.45, 4.505);
+  const plazaRing7Geometry = useRingGeometry(7.2, 7.255);
+  const plazaRing10Geometry = useRingGeometry(10.4, 10.455);
+  const plazaRingGeometries = [plazaRing4Geometry, plazaRing7Geometry, plazaRing10Geometry];
+  const markerRingGeometry = useRingGeometry(0.55, 0.62, 32);
+
+  const curbFallback = useFlatMaterial('#cbb99f', 0.95, 0.25);
+  const borderFallback = useFlatMaterial('#c7b398', 0.95, 0.2);
+  const sidewalkFallback = useFlatMaterial('#ded8cb', 1, 0.2);
+  const plazaRingFallback = useFlatMaterial('#bfae95', 0.95, 0.2);
+  const markerFallback = useFlatMaterial('#f4e6ce', 0.8, 0.3);
 
   const pavement = pavementMaterial ?? proceduralPavement;
 
@@ -181,12 +224,11 @@ export function Ground() {
       </mesh>
       <ParkedPBRMaterial
         asset={ASSET_ENTRIES.grass}
-        options={{
+        options={propMaterialOptions('grass', {
           resolution,
           anisotropy: config.anisotropy,
-          repeat: [32, 32],
           color: '#b4f0c4',
-        }}
+        })}
         onMaterial={setGrassMaterial}
       />
 
@@ -198,21 +240,31 @@ export function Ground() {
         position={[0, -0.015, 0]}
       />
 
-      <mesh receiveShadow rotation-x={-Math.PI / 2} position={[0, 0, 0]}>
-        <ringGeometry args={[13.4, 13.9, 96]} />
-        <meshStandardMaterial color="#cbb99f" roughness={0.95} envMapIntensity={0.25} />
-      </mesh>
+      <mesh
+        geometry={curbRingGeometry}
+        material={curbMaterial ?? curbFallback}
+        receiveShadow
+        rotation-x={-Math.PI / 2}
+        position={[0, 0, 0]}
+      />
 
-      <mesh receiveShadow rotation-x={-Math.PI / 2} position={[0, -0.02, 0]}>
-        <ringGeometry args={[13.9, 14.8, 96]} />
-        <meshStandardMaterial color="#ded8cb" roughness={1} envMapIntensity={0.2} />
-      </mesh>
+      <mesh
+        geometry={sidewalkRingGeometry}
+        material={sidewalkMaterial ?? sidewalkFallback}
+        receiveShadow
+        rotation-x={-Math.PI / 2}
+        position={[0, -0.02, 0]}
+      />
 
-      {[4.45, 7.2, 10.4].map((radius) => (
-        <mesh key={radius} receiveShadow rotation-x={-Math.PI / 2} position={[0, 0.005, 0]}>
-          <ringGeometry args={[radius, radius + 0.055, 96]} />
-          <meshStandardMaterial color="#bfae95" roughness={0.95} envMapIntensity={0.2} />
-        </mesh>
+      {plazaRingGeometries.map((geometry, index) => (
+        <mesh
+          key={PLAZA_RING_KEYS[index]}
+          geometry={geometry}
+          material={plazaRingMaterial ?? plazaRingFallback}
+          receiveShadow
+          rotation-x={-Math.PI / 2}
+          position={[0, 0.005, 0]}
+        />
       ))}
 
       <PathSegment
@@ -220,7 +272,7 @@ export function Ground() {
         end={[0, 16.9]}
         width={3.4}
         material={pavement}
-        borderMaterial={borderMaterial}
+        borderMaterial={borderPavementMaterial ?? borderFallback}
         y={-0.005}
       />
       <PathSegment
@@ -228,7 +280,7 @@ export function Ground() {
         end={[16.9, 0]}
         width={3.4}
         material={pavement}
-        borderMaterial={borderMaterial}
+        borderMaterial={borderPavementMaterial ?? borderFallback}
         y={-0.005}
       />
 
@@ -237,41 +289,85 @@ export function Ground() {
         end={[-8.9, -3.0]}
         width={2.4}
         material={pavement}
-        borderMaterial={borderMaterial}
+        borderMaterial={borderPavementMaterial ?? borderFallback}
       />
       <PathSegment
         start={[-3.6, 3.4]}
         end={[-8.9, 5.2]}
         width={2.2}
         material={pavement}
-        borderMaterial={borderMaterial}
+        borderMaterial={borderPavementMaterial ?? borderFallback}
       />
       <PathSegment
         start={[3.2, 5.0]}
         end={[6.9, 6.5]}
         width={2.0}
         material={pavement}
-        borderMaterial={borderMaterial}
+        borderMaterial={borderPavementMaterial ?? borderFallback}
       />
 
       <ParkedPBRMaterial
         asset={ASSET_ENTRIES.pavement}
-        options={{
+        options={propMaterialOptions('pavement', {
           resolution,
           anisotropy: config.anisotropy,
-          repeat: [1, 1],
           color: '#d8c5aa',
-          normalScale: 0.55,
-          metalness: 0.02,
-          envMapIntensity: 0.35,
-        }}
+        })}
         onMaterial={setPavementMaterial}
       />
+      <ParkedPBRMaterial
+        asset={ASSET_ENTRIES.pavement}
+        options={propMaterialOptions('pavement', {
+          resolution,
+          anisotropy: config.anisotropy,
+          color: '#cbb99f',
+        })}
+        onMaterial={setCurbMaterial}
+      />
+      <ParkedPBRMaterial
+        asset={ASSET_ENTRIES.pavement}
+        options={propMaterialOptions('pavement', {
+          resolution,
+          anisotropy: config.anisotropy,
+          color: '#c7b398',
+        })}
+        onMaterial={setBorderPavementMaterial}
+      />
+      <ParkedPBRMaterial
+        asset={ASSET_ENTRIES.pavement}
+        options={propMaterialOptions('pavement', {
+          resolution,
+          anisotropy: config.anisotropy,
+          color: '#ded8cb',
+        })}
+        onMaterial={setSidewalkMaterial}
+      />
+      <ParkedPBRMaterial
+        asset={ASSET_ENTRIES.pavement}
+        options={propMaterialOptions('pavement', {
+          resolution,
+          anisotropy: config.anisotropy,
+          color: '#bfae95',
+        })}
+        onMaterial={setPlazaRingMaterial}
+      />
+      <ParkedPBRMaterial
+        asset={ASSET_ENTRIES.masonry}
+        options={propMaterialOptions('masonry.paint', {
+          resolution,
+          anisotropy: config.anisotropy,
+          color: '#f4e6ce',
+        })}
+        onMaterial={setMarkerMaterial}
+      />
 
-      <mesh receiveShadow rotation-x={-Math.PI / 2} position={[0, 0.012, 3.7]}>
-        <ringGeometry args={[0.55, 0.62, 32]} />
-        <meshStandardMaterial color="#f4e6ce" roughness={0.8} envMapIntensity={0.3} />
-      </mesh>
+      <mesh
+        geometry={markerRingGeometry}
+        material={markerMaterial ?? markerFallback}
+        receiveShadow
+        rotation-x={-Math.PI / 2}
+        position={[0, 0.012, 3.7]}
+      />
     </group>
   );
 }

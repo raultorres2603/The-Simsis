@@ -2,7 +2,7 @@
 
 > **Status:** living
 > **Owner:** game-design
-> **Last reviewed:** 2026-12-07
+> **Last reviewed:** 2026-12-08
 > **Source of truth:** `packages/game-config/src/palette.ts`, `packages/game-config/src/characters.ts`, `packages/game-types/src/index.ts`
 > **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-010-smooth-object-animations.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`
 > **Related code:** `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/CharacterModel.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/scene/characterAnimation.ts`, `apps/web/src/game/scene/characterTint.ts`, `apps/web/src/game/scene/SpeechBubbles.tsx`, `apps/web/src/ui/panels/AvatarPanel.tsx`
@@ -228,8 +228,8 @@ probe. The character-selection extension and Phases 3.2–3.5 are implemented on
 The shipped character and animation set is fourteen optimized GLBs: Remy and Kate, separate idle,
 walk, and run clips for each, and the shared `wave.glb`, `sit-down.glb`, `sitting.glb`,
 `stand-up.glb`, `talking.glb`, and `sitting-talking.glb` animations. The raw Mixamo FBX sources remain
-in the ignored `assets-src/` tree and are not tracked or shipped. The asset verifier reports 44 total
-files and 13.60 MiB, within its 5 MiB per-file and 16,329,788-byte total caps. Raw source history still contains
+in the ignored `assets-src/` tree and are not tracked or shipped. The asset verifier reports 68 total
+files and 15.50 MiB, within its 5 MiB per-file and 20,524,092-byte total caps. Raw source history still contains
 about 124 MB from earlier commits; removing it would require a destructive rewrite that is not
 authorized.
 

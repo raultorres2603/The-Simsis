@@ -6,6 +6,7 @@ import { ParkedPBRMaterial } from '../loaders/ParkedPBRMaterial';
 import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManifest';
 import { getGraphicsConfig, type GraphicsSetting } from '../settings/GraphicsConfig';
 import { localPlayerRuntime } from '../systems/localPlayer';
+import { propMaterialOptions, useStagedTint } from './propMaterials';
 import {
   BUSHES,
   TREES,
@@ -161,6 +162,8 @@ export function Foliage({
 
   const [barkMaterial, setBarkMaterial] = useState<THREE.MeshStandardMaterial | null>(null);
   const [cardMaterial, setCardMaterial] = useState<THREE.MeshStandardMaterial | null>(null);
+  const [gardenMaterial, setGardenMaterial] = useState<THREE.MeshStandardMaterial | null>(null);
+  const coreSurfaceMaterial = useStagedTint(gardenMaterial, coreMaterial, '#ffffff');
 
   /** Alpha-matched depth material for the leaf cards; disposed with them. */
   const cardDepthMaterial = useMemo(() => {
@@ -181,18 +184,10 @@ export function Foliage({
   const coreShadowRef = useRef<THREE.InstancedMesh | null>(null);
   const cardsRef = useRef<THREE.InstancedMesh | null>(null);
 
-  const initialLevels = useMemo(() => {
-    if (lodOverride) {
-      return layout.placements.map(() => lodOverride);
-    }
-    return assignFoliageLevels(
-      layout,
-      localPlayerRuntime.position.x * FOLLOW_FACTOR,
-      localPlayerRuntime.position.z * FOLLOW_FACTOR,
-      config.lodDistances,
-      null,
-    ).levels;
-  }, [config.lodDistances, layout, lodOverride]);
+  const initialLevels = useMemo(
+    () => layout.placements.map(() => (lodOverride ?? 'near') as FoliageLevel),
+    [layout, lodOverride],
+  );
   const levelsRef = useRef<FoliageLevel[]>(initialLevels);
 
   const scratch = useMemo(
@@ -325,9 +320,19 @@ export function Foliage({
   );
 
   useLayoutEffect(() => {
-    levelsRef.current = initialLevels;
-    writeFoliage(initialLevels);
-  }, [initialLevels, writeFoliage]);
+    const levels =
+      lodOverride !== undefined
+        ? initialLevels
+        : assignFoliageLevels(
+            layout,
+            localPlayerRuntime.position.x * FOLLOW_FACTOR,
+            localPlayerRuntime.position.z * FOLLOW_FACTOR,
+            [config.lodDistances[0], config.lodDistances[1]],
+            null,
+          ).levels;
+    levelsRef.current = levels;
+    writeFoliage(levels);
+  }, [config, initialLevels, layout, lodOverride, writeFoliage]);
 
   const lodAccumulator = useRef(0);
 
@@ -371,22 +376,28 @@ export function Foliage({
       />
       <ParkedPBRMaterial
         asset={ASSET_ENTRIES.bark}
-        options={{
+        options={propMaterialOptions('bark', {
           resolution,
           anisotropy: config.anisotropy,
-          repeat: [2, 3],
           color: '#a67c5b',
-          normalScale: 0.9,
-          envMapIntensity: 0.2,
-        }}
+        })}
         onMaterial={setBarkMaterial}
       />
 
       <instancedMesh
         ref={attachCores}
-        args={[coreGeometry, coreMaterial, layout.clusters.length]}
+        args={[coreGeometry, coreSurfaceMaterial, layout.clusters.length]}
         castShadow={coresCastShadow}
         receiveShadow
+      />
+      <ParkedPBRMaterial
+        asset={ASSET_ENTRIES.garden}
+        options={propMaterialOptions('garden', {
+          resolution,
+          anisotropy: config.anisotropy,
+          color: '#ffffff',
+        })}
+        onMaterial={setGardenMaterial}
       />
       {coreProxyCasts ? (
         <instancedMesh
@@ -408,17 +419,11 @@ export function Foliage({
       />
       <ParkedPBRMaterial
         asset={ASSET_ENTRIES.foliage}
-        options={{
+        options={propMaterialOptions('foliageCard', {
           resolution,
           anisotropy: config.anisotropy,
-          repeat: [1, 1],
-          clamp: true,
           color: '#ffffff',
-          alphaTest: 0.45,
-          side: THREE.DoubleSide,
-          metalness: 0,
-          envMapIntensity: 0.2,
-        }}
+        })}
         onMaterial={setCardMaterial}
       />
     </group>

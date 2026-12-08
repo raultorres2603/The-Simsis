@@ -7,8 +7,8 @@ import {
   useTexture,
 } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Suspense, useEffect, useMemo, useState, type CSSProperties } from 'react';
-import type * as THREE from 'three';
+import { Suspense, useEffect, useLayoutEffect, useMemo, useState, type CSSProperties } from 'react';
+import * as THREE from 'three';
 import { AssetBoundary, AssetErrorPlaceholder } from '../loaders/AssetErrorBoundary';
 import {
   ALL_ASSET_ENTRIES,
@@ -17,6 +17,7 @@ import {
   ASSET_PATHS,
   getAllAssetPaths,
   getAssetFilePaths,
+  getTextureFilePaths,
   resolutionForTextureScale,
   selectTextureVariant,
 } from '../loaders/assetManifest';
@@ -32,6 +33,12 @@ import {
 } from './renderStats';
 import { TrafficCarBatch } from '../scene/TrafficCars';
 import { Foliage } from '../scene/Foliage';
+import { ensureMeshBoxUVs } from '../scene/geometryUV';
+import {
+  propMaterialOptions,
+  PROP_MATERIAL_PRESETS,
+  type PropPresetId,
+} from '../scene/propMaterials';
 
 const CHARACTER_HEIGHT = 1.75;
 
@@ -84,18 +91,24 @@ function ProbeGroundFallback() {
 }
 
 function ProbeGround() {
-  const material = usePBRMaterial(ASSET_ENTRIES.grass, {
-    resolution: '1k',
-    repeat: [5, 5],
-    anisotropy: 8,
-  });
-
-  return (
-    <mesh receiveShadow rotation-x={-Math.PI / 2}>
-      <planeGeometry args={[12, 12]} />
-      <primitive object={material} attach="material" />
-    </mesh>
+  const material = usePBRMaterial(
+    ASSET_ENTRIES.grass,
+    propMaterialOptions('grass', { resolution: '1k', anisotropy: 8, color: '#b4f0c4' }),
   );
+  const geometry = useMemo(() => {
+    const plane = new THREE.PlaneGeometry(12, 12);
+    const uv = plane.getAttribute('uv');
+    // The production material repeats 32 times over the 96-unit ground; on a
+    // 12-unit plane, 5/32 keeps the same physical grass scale.
+    for (let index = 0; index < uv.count; index += 1) {
+      uv.setXY(index, uv.getX(index) * (5 / 32), uv.getY(index) * (5 / 32));
+    }
+    uv.needsUpdate = true;
+    return plane;
+  }, []);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+
+  return <mesh receiveShadow rotation-x={-Math.PI / 2} geometry={geometry} material={material} />;
 }
 
 interface ProbeCharacterProps {
@@ -135,9 +148,57 @@ function ProbeCharacter({ clip, position, rotation }: ProbeCharacterProps) {
 
 function ProbeBench() {
   const { scene } = useGLTFInstance(ASSET_PATHS.bench);
+  const material = usePBRMaterial(
+    ASSET_ENTRIES.wood,
+    propMaterialOptions('wood.raw', { resolution: '1k', anisotropy: 8, color: '#9b6a45' }),
+  );
+
+  useMemo(() => {
+    ensureMeshBoxUVs(scene, 0.75);
+  }, [scene]);
+
+  useLayoutEffect(() => {
+    scene.traverse((object) => {
+      if (!(object instanceof THREE.Mesh)) return;
+      object.castShadow = true;
+      object.receiveShadow = true;
+      object.material = material;
+    });
+  }, [material, scene]);
+
   return (
     <group position={[1.55, 0, 0.35]} rotation-y={-0.55} scale={2.1}>
       <primitive object={scene} />
+    </group>
+  );
+}
+
+/** Actual production garden material on a small decorative shrub. */
+function ProbeGardenShrub() {
+  const leaf = usePBRMaterial(
+    ASSET_ENTRIES.garden,
+    propMaterialOptions('garden', { resolution: '1k', anisotropy: 8, color: '#7fb36f' }),
+  );
+  const pot = usePBRMaterial(
+    ASSET_ENTRIES.masonry,
+    propMaterialOptions('masonry.mineral', {
+      resolution: '1k',
+      anisotropy: 8,
+      color: '#b39572',
+    }),
+  );
+
+  return (
+    <group position={[3.1, 0, 0.55]}>
+      <mesh castShadow receiveShadow material={pot}>
+        <cylinderGeometry args={[0.26, 0.2, 0.32, 10]} />
+      </mesh>
+      <mesh castShadow position={[0, 0.42, 0]} material={leaf}>
+        <icosahedronGeometry args={[0.36, 1]} />
+      </mesh>
+      <mesh castShadow position={[0.18, 0.55, 0.06]} material={leaf}>
+        <icosahedronGeometry args={[0.2, 1]} />
+      </mesh>
     </group>
   );
 }
@@ -166,32 +227,19 @@ function ProbeCar() {
 }
 
 interface ProbeMaterialCubeProps {
-  asset:
-    | typeof ASSET_ENTRIES.road
-    | typeof ASSET_ENTRIES.pavement
-    | typeof ASSET_ENTRIES.facade
-    | typeof ASSET_ENTRIES.bark;
+  preset: PropPresetId;
   position: readonly [number, number, number];
   color: string;
-  normalScale: number;
-  repeat: readonly [number, number];
 }
 
-/** One 0.65-unit material sample using the production PBR parameters. */
-function ProbeMaterialCube({
-  asset,
-  position,
-  color,
-  normalScale,
-  repeat,
-}: ProbeMaterialCubeProps) {
-  const material = usePBRMaterial(asset, {
-    resolution: '512',
-    anisotropy: 8,
-    repeat,
-    color,
-    normalScale,
-  });
+/** One 0.65-unit material sample using the production preset parameters. */
+function ProbeMaterialCube({ preset, position, color }: ProbeMaterialCubeProps) {
+  const material = usePBRMaterial(
+    // The preset table owns the asset; indexing it keeps probe values identical
+    // to the production scene.
+    PROP_MATERIAL_PRESETS[preset].asset,
+    propMaterialOptions(preset, { resolution: '512', anisotropy: 8, color }),
+  );
   return (
     <mesh castShadow receiveShadow position={[position[0], position[1], position[2]]}>
       <boxGeometry args={[0.65, 0.65, 0.65]} />
@@ -200,39 +248,15 @@ function ProbeMaterialCube({
   );
 }
 
-const PROBE_MATERIAL_CUBES = [
-  {
-    key: 'road',
-    asset: ASSET_ENTRIES.road,
-    position: [2.25, 0.5, -1.8] as const,
-    color: '#b9d2eb',
-    normalScale: 0.35,
-    repeat: [1, 1] as const,
-  },
-  {
-    key: 'pavement',
-    asset: ASSET_ENTRIES.pavement,
-    position: [2.95, 0.5, -1.8] as const,
-    color: '#d8c5aa',
-    normalScale: 0.55,
-    repeat: [1, 1] as const,
-  },
-  {
-    key: 'facade',
-    asset: ASSET_ENTRIES.facade,
-    position: [2.25, 1.25, -1.8] as const,
-    color: '#f1e2cc',
-    normalScale: 0.45,
-    repeat: [2, 2] as const,
-  },
-  {
-    key: 'bark',
-    asset: ASSET_ENTRIES.bark,
-    position: [2.95, 1.25, -1.8] as const,
-    color: '#a67c5b',
-    normalScale: 0.9,
-    repeat: [2, 3] as const,
-  },
+const PROBE_MATERIAL_CUBES: readonly ProbeMaterialCubeProps[] = [
+  { preset: 'roof', position: [2.25, 0.5, -1.8], color: '#57443d' },
+  { preset: 'wood.raw', position: [2.95, 0.5, -1.8], color: '#9b6a45' },
+  { preset: 'masonry.mineral', position: [3.65, 0.5, -1.8], color: '#d9cdbb' },
+  { preset: 'metal.structural', position: [4.35, 0.5, -1.8], color: '#3b424b' },
+  { preset: 'fabric', position: [2.25, 1.25, -1.8], color: '#f7e6cc' },
+  { preset: 'soil', position: [2.95, 1.25, -1.8], color: '#5f4634' },
+  { preset: 'sand', position: [3.65, 1.25, -1.8], color: '#ecd9ad' },
+  { preset: 'garden', position: [4.35, 1.25, -1.8], color: '#7fb36f' },
 ];
 
 /**
@@ -240,7 +264,7 @@ const PROBE_MATERIAL_CUBES = [
  * views keep the same distance and elevation as the initial probe camera and
  * center the tree, because the absolute scene-orbit positions put the tree
  * outside the frame from two sides. `surfaces` frames the four material cubes
- * and the car for close surface inspection.
+ * and the car; `props` frames the eight TASK-017 preset swatches.
  */
 const PROBE_VIEWS = {
   front: { target: [-2.6, 1.5, -1.8] as const, position: [1.8, 3.7, 3.8] as const },
@@ -248,14 +272,20 @@ const PROBE_VIEWS = {
   back: { target: [-2.6, 1.5, -1.8] as const, position: [1.8, 3.7, -7.4] as const },
   left: { target: [-2.6, 1.5, -1.8] as const, position: [-7.0, 3.7, -7.4] as const },
   surfaces: { target: [1.8, 0.8, -1.8] as const, position: [5.6, 2.8, 1.8] as const },
+  props: { target: [3.3, 1.1, -1.8] as const, position: [7.2, 3.2, 1.6] as const },
 } as const;
 
 export type ProbeView = keyof typeof PROBE_VIEWS;
 
 interface ProbeStats extends VisualFidelitySnapshot {
-  /** RGBA8-equivalent bytes of every decoded TASK-016 WebP, independent of the scene. */
+  /** RGBA8-equivalent bytes of every decoded TASK-016+TASK-017 WebP. */
   decodeAllEstimatedBytes: number;
   decodeAllEstimatedMiB: number;
+  /** TASK-017 subset only (the 24 new files). */
+  task017DecodedTextures: number;
+  task017DecodedBytes: number;
+  task017DecodedMiB: number;
+  totalWebpFiles: number;
 }
 
 interface ProbeApi {
@@ -272,6 +302,28 @@ declare global {
 
 const probeRenderStats = { calls: 0, triangles: 0 };
 const probeDecodedTextures: { current: THREE.Texture[] } = { current: [] };
+const probeTask017Textures: { current: THREE.Texture[] } = { current: [] };
+
+const TASK_017_TEXTURE_KEYS = [
+  'roof',
+  'wood',
+  'masonry',
+  'metal',
+  'fabric',
+  'soil',
+  'sand',
+] as const;
+const TASK_017_DECODE_PATHS: readonly string[] = (() => {
+  const paths = new Set<string>();
+  for (const key of TASK_017_TEXTURE_KEYS) {
+    for (const assetPath of getTextureFilePaths(ASSET_MANIFEST.textures[key])) {
+      paths.add(assetPath);
+    }
+  }
+  const gardenAlbedo = ASSET_MANIFEST.textures.garden.variants['512']?.albedo;
+  if (gardenAlbedo) paths.add(gardenAlbedo);
+  return [...paths];
+})();
 
 /** Whole-frame counter for the probe, mirroring the plaza debug sampler. */
 function ProbeRenderSampler() {
@@ -296,8 +348,8 @@ function ProbeRenderSampler() {
 }
 
 /**
- * Decodes every TASK-016 WebP derivative so the probe proves all 24 new files
- * load, independent of which material samples are visible.
+ * Decodes every shipped WebP derivative so the probe proves all 48 files load,
+ * and keeps the 24 TASK-017 files in a separate inventory.
  */
 function ProbeTextureDecode() {
   const urls = useMemo(
@@ -305,9 +357,15 @@ function ProbeTextureDecode() {
     [],
   );
   const textures = useTexture(urls);
+  const task017Textures = useTexture([...TASK_017_DECODE_PATHS]);
   useEffect(() => {
     probeDecodedTextures.current = Array.isArray(textures) ? textures : [textures];
   }, [textures]);
+  useEffect(() => {
+    probeTask017Textures.current = Array.isArray(task017Textures)
+      ? task017Textures
+      : [task017Textures];
+  }, [task017Textures]);
   return null;
 }
 
@@ -351,12 +409,18 @@ function ProbeDevApi() {
           scope: 'probe-decode-all',
         });
         const decodeInventory = summarizeTextureInventory(probeDecodedTextures.current);
+        const task017Inventory = summarizeTextureInventory(probeTask017Textures.current);
         return {
           ...snapshot,
           calls: probeRenderStats.calls,
           triangles: probeRenderStats.triangles,
           decodeAllEstimatedBytes: decodeInventory.estimatedBytes,
           decodeAllEstimatedMiB: Number(decodeInventory.estimatedMiB.toFixed(2)),
+          task017DecodedTextures: task017Inventory.uniqueTextures,
+          task017DecodedBytes: task017Inventory.estimatedBytes,
+          task017DecodedMiB: Number(task017Inventory.estimatedMiB.toFixed(2)),
+          totalWebpFiles: getAllAssetPaths().filter((assetPath) => assetPath.endsWith('.webp'))
+            .length,
         };
       },
     };
@@ -373,7 +437,7 @@ function ProbeDevApi() {
   return null;
 }
 
-const probeStatsProvider: { current: (() => VisualFidelitySnapshot) | null } = { current: null };
+const probeStatsProvider: { current: (() => ProbeStats) | null } = { current: null };
 
 function ProbeLighting() {
   return (
@@ -457,17 +521,14 @@ function ProbeScene() {
       <ProbeCar />
       <ProbeTree />
       {PROBE_MATERIAL_CUBES.map((cube) => (
-        <AssetBoundary key={cube.key} resetKey={cube.key} errorFallback={null}>
-          <ProbeMaterialCube
-            asset={cube.asset}
-            position={cube.position}
-            color={cube.color}
-            normalScale={cube.normalScale}
-            repeat={cube.repeat}
-          />
+        <AssetBoundary key={cube.preset} resetKey={cube.preset} errorFallback={null}>
+          <ProbeMaterialCube preset={cube.preset} position={cube.position} color={cube.color} />
         </AssetBoundary>
       ))}
-      <AssetBoundary resetKey="task016-textures" errorFallback={null}>
+      <AssetBoundary resetKey="garden-shrub" errorFallback={null}>
+        <ProbeGardenShrub />
+      </AssetBoundary>
+      <AssetBoundary resetKey="task017-textures" errorFallback={null}>
         <ProbeTextureDecode />
       </AssetBoundary>
       <ProbeRenderSampler />
@@ -478,8 +539,10 @@ function ProbeScene() {
 
 function AssetProbeOverlay() {
   const { active, errors, loaded, progress, total } = useProgress();
-  const [stats, setStats] = useState<VisualFidelitySnapshot | null>(null);
+  const [stats, setStats] = useState<ProbeStats | null>(null);
   const clipList = ASSET_ENTRIES.humanoid.clips?.join(', ') ?? 'none';
+  const task017Count = TASK_017_DECODE_PATHS.length;
+  const totalWebps = getAllAssetPaths().filter((assetPath) => assetPath.endsWith('.webp')).length;
 
   useEffect(() => {
     const interval = window.setInterval(() => {
@@ -508,14 +571,20 @@ function AssetProbeOverlay() {
       <div style={{ marginTop: 8 }}>humanoid clips: {clipList}</div>
       <div>grass: 1K albedo + normal + roughness · HDRI: 1K environment lighting</div>
       <div>
-        TASK-016: 24 new WebP files decoded · car, tree, and material samples use the production
-        factories
+        TASK-017: {task017Count} TASK-017 WebPs decoded · {totalWebps} total WebPs · production
+        presets drive every swatch
       </div>
       {stats && (
         <div>
           probe decode-all: {stats.textures} GL textures · {stats.uniqueTextureDimensions.length}{' '}
           unique sizes · {stats.estimatedTextureMiB} MiB RGBA8+mip estimate · calls {stats.calls} ·
           tris {stats.triangles}
+        </div>
+      )}
+      {stats && (
+        <div>
+          TASK-017 subset: {stats.task017DecodedTextures} decoded · {stats.task017DecodedMiB} MiB
+          RGBA8+mip · full WebP set {stats.totalWebpFiles} files
         </div>
       )}
       <a href="/" style={linkStyle}>

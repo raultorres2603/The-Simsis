@@ -26,8 +26,16 @@ export interface UsePBRMaterialOptions {
   alphaTest?: number;
   /** Defaults to THREE.FrontSide. */
   side?: THREE.Side;
-  /** Clamp wrapping instead of repeat; car paint uses clamped UVs. */
+  /** Clamp wrapping instead of repeat; defaults to the asset's canonical wrap. */
   clamp?: boolean;
+  /** Multiplier on the sampled roughness map; defaults to 1. */
+  roughness?: number;
+  /** Emissive color; defaults to black. */
+  emissive?: THREE.ColorRepresentation;
+  /** Emissive intensity; defaults to 1. */
+  emissiveIntensity?: number;
+  /** Flat-shaded silhouette; defaults to false. */
+  flatShading?: boolean;
 }
 
 const loadedTextures = new Map<string, THREE.Texture>();
@@ -110,7 +118,11 @@ export function usePBRMaterial(
   const envMapIntensity = options.envMapIntensity ?? 1;
   const alphaTest = options.alphaTest ?? 0;
   const side = options.side ?? THREE.FrontSide;
-  const clamp = options.clamp ?? false;
+  const clamp = options.clamp ?? asset.wrap === 'clamp';
+  const roughness = options.roughness ?? 1;
+  const emissive = options.emissive ?? '#000000';
+  const emissiveIntensity = options.emissiveIntensity ?? 1;
+  const flatShading = options.flatShading ?? false;
 
   const material = useMemo(() => {
     configureTexture(textures.albedo, THREE.SRGBColorSpace, [repeatX, repeatY], anisotropy, clamp);
@@ -123,22 +135,29 @@ export function usePBRMaterial(
       normalMap: textures.normal,
       normalScale: new THREE.Vector2(normalScale, normalScale),
       roughnessMap: textures.roughness,
-      roughness: 1,
+      roughness,
       metalness,
       envMapIntensity,
       alphaTest,
       side,
+      emissive,
+      emissiveIntensity,
+      flatShading,
     });
   }, [
     alphaTest,
     anisotropy,
     clamp,
     color,
+    emissive,
+    emissiveIntensity,
     envMapIntensity,
+    flatShading,
     metalness,
     normalScale,
     repeatX,
     repeatY,
+    roughness,
     side,
     textures,
   ]);

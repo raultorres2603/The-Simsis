@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ASSET_MANIFEST } from './assetManifest';
 import { createTextureLifetimeRegistry } from './pbrTextureLifetime';
 
 function createRegistry() {
@@ -72,5 +73,63 @@ describe('PBR texture lifetime', () => {
     registry.retire(['a', 'b', 'a']);
     expect(evicted).toEqual(['a', 'b']);
     expect(registry.entries()).toEqual([]);
+  });
+
+  it('keeps the garden data URLs alive while foliage users remain', () => {
+    const { registry, evicted } = createRegistry();
+    const normal = ASSET_MANIFEST.textures.garden.variants['512']?.normal;
+    const roughness = ASSET_MANIFEST.textures.garden.variants['512']?.roughness;
+    expect(normal).toBe(ASSET_MANIFEST.textures.foliage.variants['512']?.normal);
+    expect(roughness).toBe(ASSET_MANIFEST.textures.foliage.variants['512']?.roughness);
+    expect(normal).toBeDefined();
+    expect(roughness).toBeDefined();
+
+    // Two foliage consumers and two garden consumers share both data maps.
+    for (let index = 0; index < 2; index += 1) {
+      registry.retain(normal!);
+      registry.retain(roughness!);
+    }
+    for (let index = 0; index < 2; index += 1) {
+      expect(registry.retain(normal!)).toBe(3 + index);
+      expect(registry.retain(roughness!)).toBe(3 + index);
+    }
+    expect(evicted).toEqual([]);
+
+    // The two garden consumers release first; the two foliage users keep the
+    // maps alive until their own release.
+    registry.release(normal!);
+    registry.release(roughness!);
+    registry.release(normal!);
+    registry.release(roughness!);
+    expect(evicted).toEqual([]);
+    expect(registry.users(normal!)).toBe(2);
+    expect(registry.users(roughness!)).toBe(2);
+
+    registry.release(normal!);
+    registry.release(roughness!);
+    expect(evicted).toEqual([]);
+    registry.release(normal!);
+    registry.release(roughness!);
+    expect(evicted.sort()).toEqual([normal!, roughness!].sort());
+  });
+
+  it('survives repeated tier-style retain/release cycles without drift', () => {
+    const { registry, evicted } = createRegistry();
+    const urls = [
+      ASSET_MANIFEST.textures.roof.variants['1k']?.albedo,
+      ASSET_MANIFEST.textures.roof.variants['1k']?.normal,
+      ASSET_MANIFEST.textures.roof.variants['1k']?.roughness,
+    ].filter((url): url is string => Boolean(url));
+
+    for (let cycle = 0; cycle < 20; cycle += 1) {
+      for (const url of urls) registry.retain(url);
+      for (const url of urls) registry.release(url);
+    }
+    expect(registry.entries()).toEqual([]);
+    // Each complete cycle evicts the URL set exactly once; no drift remains.
+    expect(evicted).toHaveLength(urls.length * 20);
+    for (const url of urls) {
+      expect(evicted.filter((value) => value === url)).toHaveLength(20);
+    }
   });
 });

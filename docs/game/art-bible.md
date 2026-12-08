@@ -4,19 +4,22 @@
 > **Owner:** art
 > **Last reviewed:** 2026-12-08
 > **Source of truth:** `docs/art-direction.md`
-> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-016-visual-fidelity.md`
-> **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Ground.tsx`, `apps/web/src/game/scene/CharacterModel.tsx`, `apps/web/src/game/scene/TrafficCars.tsx`, `apps/web/src/game/scene/Foliage.tsx`, `apps/web/src/game/scene/Ground.tsx`, `apps/web/src/game/scene/Cafe.tsx`
+> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`
+> **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Ground.tsx`, `apps/web/src/game/scene/CharacterModel.tsx`, `apps/web/src/game/scene/TrafficCars.tsx`, `apps/web/src/game/scene/Foliage.tsx`, `apps/web/src/game/scene/Cafe.tsx`, `apps/web/src/game/scene/Residence.tsx`, `apps/web/src/game/scene/House.tsx`, `apps/web/src/game/scene/Fountain.tsx`, `apps/web/src/game/scene/Playground.tsx`, `apps/web/src/game/scene/StreetFurniture.tsx`, `apps/web/src/game/scene/propMaterials.ts`
 
 > **Player question:** What does the game look and feel like, and what must not be copied?
 
 > **In this build:** A hybrid isometric plaza: PBR grass and pavement detail, a 1K late-afternoon
-> HDRI, warm directional sun with tiered shadows, procedural PBR-style buildings, an instanced
+> HDRI, warm directional sun with tiered shadows, photographic buildings and props, an instanced
 > flower/grass pass, and rigged Remy/Kate characters with palette tinting. TASK-016 adds procedural
 > hatchbacks with shaped bodywork and rimmed wheels, instanced leaf-card foliage over palette cores,
 > and prepared CC0 photographic maps for the road, plaza pavement, character-building walls, bark,
-> and car paint. Low through Ultra change DPR, shadows, fog, effects, character detail, and foliage
-> card density. TASK-003 Phases 3.2–3.5, TASK-005 performance optimization, and TASK-016 visual
-> fidelity are implemented and approved by independent review (2026-12-05 and 2026-12-08).
+> and car paint. TASK-017 adds photographic roof, wood, mineral masonry, brushed metal, fabric, soil,
+> sand, and opaque leaf surfaces across every remaining visible non-character prop, with materials-only
+> distant houses and UV-correct benches. Low through Ultra change DPR, shadows, fog, effects,
+> character detail, and foliage card density. TASK-003 Phases 3.2–3.5, TASK-005 performance
+> optimization, TASK-016 visual fidelity, and TASK-017 prop fidelity are implemented; TASK-003,
+> TASK-005, and TASK-016 are approved by independent review (2026-12-05 and 2026-12-08).
 
 ## The visual pillars
 
@@ -44,9 +47,28 @@ edited; photoreal characters remain explicitly out of scope.
 | Photographic surfaces | Road, plaza pavement, café/residence/house walls, bark, and car paint use prepared CC0 maps. Albedo is normalized to a stated grayscale range and multiplied by the existing palette tint, so the surfaces gain photographic structure while the warm, controlled-saturation palette stays in charge. Normal and roughness maps stay linear; normal scales stay modest (0.18–0.90). |
 | Texture resolution    | Medium and above use 1024 albedo with 512 data maps; Low uses the 512 set. No 2K/4K asset, KTX2 transcoder, environment map, or post-processing effect is added.                                                                                                                                                                                                                    |
 
-The leaf, bark, pavement, and car-paint palettes are the existing arrays and tints; the CCD
-photographic maps supply structure, not a new color story. Trim, roofs, fountain stone, playground
-sand, distant houses, and all character materials remain procedural or unchanged.
+The leaf, bark, pavement, and car-paint palettes are the existing arrays and tints; the CC0
+photographic maps supply structure, not a new color story. Characters and HUD remain excluded and
+unchanged.
+
+## Applying TASK-017 inside the existing direction
+
+TASK-017 extends the same photographic logic to every remaining visible non-character surface. It
+keeps the approved stylized realism: authored geometry, warm light, readable proportions, and the
+existing palette tints stay authoritative. It does not add models, silhouettes, subdivision, or a
+photoreal character/city pivot.
+
+| Element                 | How it applies the direction                                                                                                                                                                                                                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Roofs                   | The café, house/porch, and distant roofs keep their authored cones and flat-shaded silhouette and gain clay roof courses with modest normal scale. The palette browns (`#57443d`, `#6d4c45`, `#745650`) stay in charge.                                                                                |
+| Wood                    | Benches, doors, shutters, fences, pergola, menu/sign backing, chairs, and the playground timber/planks use fine wood grain. Painted trim lowers the normal scale so cream/coral frames read as painted wood; raw wood keeps more grain.                                                                |
+| Mineral masonry         | Foundations, fountain tiers, chimneys, steps, pots, and the painted plaza marker use a matte mineral plaster. The fountain keeps its light/dark stone tints; ceramic place settings use a lower roughness and normal scale so cups/plates read as glazed.                                              |
+| Metal                   | Lamps, rails, drainpipes, HVAC, supports, fasteners, handles, chrome, playground frames, and tires use brushed iron with per-role metalness (0.05 rubber-like to 0.70 chrome). The dark palette stays dark; the normal map is deliberately restrained.                                                 |
+| Fabric                  | The nine awning stripes, their valances, and the two umbrella canopies use woven linen with the exact alternating cream/coral palette.                                                                                                                                                                 |
+| Soil and sand           | Flower-bed soil uses a dark brown earth grain; the playground sand uses a warm sand grain, and the café pastry reuses it with a very low normal scale.                                                                                                                                                 |
+| Opaque leaf surface     | The 90 canopy cores, decorative shrub/planter clusters, 112 flowers, and 160 grass tufts use a single opaque leaf-surface albedo derived from the shipped Leaf Set 001, with the existing per-instance palette and the shared foliage normal/roughness maps. No alpha sort or new shrub card is added. |
+| Glass, lenses, and trim | Windows, doors, and car glazing reuse the clean TASK-016 car-paint crop as opaque glass; lamp/headlight/taillight lenses use the same crop with the current emissive values. Trims, bolts, and handles keep their current colors.                                                                      |
+| Coverage discipline     | Distant houses are materials-only; no downloaded prop model is used; the existing handle/log/stone geometry stays. Animated water remains the one intentionally procedural surface path. Characters, HUD, HDRI lighting, and the café DOM lettering are documented exclusions.                         |
 
 The canonical visual direction is [`docs/art-direction.md`](../art-direction.md). It owns the exact
 palette values, typography, interface anatomy, and avoid list. This chapter explains how the
@@ -96,12 +118,16 @@ The normal plaza now uses:
 - ambient `0.16`, a hemisphere fill at `0.32` (`#e8f6ff` / `#6f8f5c`), a warm sun at `2.25`
   (`#fff2d8`, position `[14, 22, 10]`), and a cool fill at `0.24` (`#bcdcff`);
 - a tiered shadow map (`512`, `1024`, `2048`, or `2048`) with a fixed orthographic shadow frustum;
-- a 1K grass PBR set tinted `#b4f0c4` with a `32 × 32` repeat, and procedural pavement
-  albedo/normal/roughness maps at tier-scaled resolution;
-- procedural plaster, stone, and shingle material sets on the café, residence, house, and playground;
-- a water material with an animated normal map, instanced flower beds, 160 grass tufts, and an
-  enhanced procedural cherry/shade tree canopy;
-- three `bench.glb` benches with a procedural fallback.
+- a 1K grass PBR set tinted `#b4f0c4` with a canonical `32 × 32` repeat; pavement, curbs, borders,
+  sidewalks, lane paint, and the plaza marker use the photographic pavement and masonry sets with
+  geometry-generated UVs where physical tiling matters;
+- photographic roof, wood, mineral masonry, brushed metal, linen, soil, sand, and opaque leaf presets
+  on the café, residence, house, fountain, playground, street furniture, distant houses, cars, and
+  vegetation; every one of them keeps its previous color and a local procedural/flat fallback;
+- a water material with an animated normal map (shared by the ripple rings at a lower normal scale),
+  instanced flower beds, 160 grass tufts, and garden-textured tree/shrub cores;
+- three `bench.glb` benches with deterministic box-projected UVs and wood, plus a procedural fallback
+  with wood and metal.
 
 Post-processing is tiered: Low has none; Medium adds subtle bloom, low SSAO (8 samples), and ACES tone
 mapping; High adds medium bloom, medium SSAO (8), subtle vignette, and ACES; Ultra adds full bloom,
@@ -111,9 +137,10 @@ high SSAO (16), medium vignette, and ACES. Composer MSAA is removed on Medium/Hi
 Only the 1K HDRI ships. High/Ultra keep the stronger environment intensity but do not request a 2K
 file. The 2K variant remains a documented future asset, not a current feature.
 
-> **Prototype note:** The scene is a hybrid: authored GLBs (characters and benches) sit inside a
-> largely procedural environment. Do not describe it as a fully asset-based production scene. Also do
-> not treat headless screenshots as proof of frame rate.
+> **Prototype note:** The scene is a hybrid: authored GLBs (characters and benches) sit inside an
+> authored-geometry environment whose visible surfaces are now photographic. The animated water is
+> the only intentionally procedural surface path. Do not describe the world as a fully asset-based
+> production scene, and do not treat headless screenshots as proof of frame rate.
 
 ## Character readability
 

@@ -2,10 +2,10 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-07
+> **Last reviewed:** 2026-12-08
 > **Source of truth:** `docs/LIFE_SIMULATOR_AI_ARCHITECTURE.md`, `compose.yaml`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-010-smooth-object-animations.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`
-> **Related code:** `apps/web/src/App.tsx`, `apps/web/src/game/GameCanvas.tsx`, `apps/web/src/game/interactions/actionExecutor.ts`, `apps/web/src/game/scene/actionStateMachine.ts`, `apps/web/src/game/transitions.ts`, `apps/game-server/src/rooms/PlazaRoom.ts`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-010-smooth-object-animations.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`
+> **Related code:** `apps/web/src/App.tsx`, `apps/web/src/game/GameCanvas.tsx`, `apps/web/src/game/interactions/actionExecutor.ts`, `apps/web/src/game/scene/actionStateMachine.ts`, `apps/web/src/game/transitions.ts`, `apps/game-server/src/rooms/PlazaRoom.ts`, `apps/web/src/game/loaders/assetManifest.ts`, `apps/web/src/game/scene/propMaterials.ts`, `scripts/prepare-prop-fidelity-assets.py`
 
 ## Purpose
 
@@ -207,7 +207,10 @@ The client renderer is split into a scene shell, a settings layer, and a charact
 | `settings/GraphicsConfig.ts`       | Frozen Low/Medium/High/Ultra table; no React or Three imports, so it is safe to consume at a boundary.                                                     |
 | `settings/GraphicsEffects.tsx`     | Bloom, SSAO, Vignette, and ACES tone mapping driven by the tier.                                                                                           |
 | `scene/Lighting.tsx`               | 1K HDRI, ambient/hemisphere fill, warm sun, cool fill, and tiered shadow map.                                                                              |
-| `scene/Ground.tsx`                 | 1K grass PBR set with a palette tint, procedural pavement maps, paths, and fallback.                                                                       |
+| `scene/Ground.tsx`                 | Grass/pavement photographic sets, geometry-tiled curbs/paths, the painted marker, and local procedural fallbacks.                                          |
+| `scene/propMaterials.ts`           | Canonical TASK-017 preset registry and the §2.3 visible-element coverage table; tint clones share staged textures.                                         |
+| `scene/geometryUV.ts`              | Deterministic box-projected UVs for geometry without a `uv` attribute (the bench GLB); idempotent across clones.                                           |
+| `loaders/ParkedPBRMaterial.tsx`    | Renderless staged loading: preload, upload, swap after readiness, keep the previous material on failure; no draw call.                                     |
 | `scene/Characters.tsx`             | Local, NPC, and remote character integration; distance LOD; nearest-first tier cap; network cadence; A* follower; seated collision prediction.             |
 | `scene/CharacterModel.tsx`         | GLB loading, fit, mixer, tinting, LOD rendering, fresh Wave arbitration, keyed DEV debug registry, profile-based seated hip offset, and fallback.          |
 | `scene/CharacterActionOverlay.tsx` | Per-clip action loading through the keyed clip map, one-shot/loop setup, source-clock XZ/vertical window sampling, overlay transitions, and talk lifetime. |
@@ -218,10 +221,25 @@ The client renderer is split into a scene shell, a settings layer, and a charact
 | `ui/hud/ActionMenu.tsx`            | Radial DOM menu, icons, tooltips, focus, and dismissal.                                                                                                    |
 | `loaders/assetManifest.ts`         | Asset paths, attribution, clip roles, and the closed `characterModel` → fixed-path map.                                                                    |
 
-The environment remains procedural: the café, residence, house, playground, fountain, vegetation,
-and distant scene are built from Three.js geometry with procedural PBR-style materials. Authored
-GLBs are limited to the Remy/Kate characters, their locomotion and interaction clips, the bench, and
-the Phase 3.1 humanoid probe. The 1K HDRI is the only environment map.
+The environment uses authored Three.js geometry with photographic surfaces: the café, residence,
+house, playground, fountain, street furniture, vegetation, and distant scene consume the canonical
+presets for roofs, wood, mineral masonry, brushed metal, fabric, soil, sand, and the opaque leaf
+surface, while the TASK-016 road/pavement/facade/bark/car-paint/foliage maps stay in place. No new
+model was added; authored GLBs are limited to the Remy/Kate characters, their locomotion and
+interaction clips, the bench, and the Phase 3.1 humanoid probe. The 1K HDRI is the only environment
+map. Every photographic subsystem keeps a local procedural/flat fallback and stages behind
+`ParkedPBRMaterial`, so a missing map never removes a building, the vegetation, or the whole scene.
+
+### Asset-intake boundary
+
+Asset intake is a **build-time, host-side** boundary, not a runtime service. ShareTextures contact is
+an operator's manual interactive browser download from named asset pages; Poly Haven/ambientCG use
+the scripted fetcher with literal URLs; the offline converter has no network capability and writes
+only same-origin WebP derivatives. Raw archives and direct ShareTextures file URLs never enter Git,
+the container, the browser, or the manifest. The decision is recorded in
+[ADR-0005](../adr/ADR-0005-sharetextures-manual-intake.md); the provenance and cap rules are enforced
+by [`scripts/verify-assets.mjs`](../../scripts/verify-assets.mjs). No HTTP, WebSocket, Durable
+Object, Supabase, or runtime architecture changes with this boundary.
 
 The appearance contract lives in `@the-simsis/game-types`; the Zod enum and legacy default live in
 `@the-simsis/validation`; the palette, preset labels, and default live in `@the-simsis/game-config`.
@@ -287,17 +305,17 @@ the author's talk overlay. No bubble position or talk message travels on the wir
 
 ## Current prototype boundaries
 
-| Boundary                  | Current reality                                                                                                                                                                                                      |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Authentication            | None. Guest-only room; the server generates a random socket player ID.                                                                                                                                               |
-| Authorization / ownership | RLS exists in the migration, but no runtime user or Supabase query path exists.                                                                                                                                      |
-| Persistence               | No positions, characters, inventory, or economy are persisted.                                                                                                                                                       |
-| Multiplayer capacity      | 10 players per room by configuration; not load-tested or guaranteed.                                                                                                                                                 |
-| Instance travel           | No client travel; the client hardcodes `plaza:001`.                                                                                                                                                                  |
-| API matchmaking           | Static prototype data; capacity is not checked.                                                                                                                                                                      |
-| Visual pipeline           | Rigged Remy/Kate GLBs, tiered PBR/HDRI scene, graphics settings, and the TASK-009 interaction overlays are implemented on the branch; TASK-003 and TASK-005 are approved. The environment remains partly procedural. |
-| Deployment                | Local containers only; no production environment or secret is configured.                                                                                                                                            |
-| Observability             | Console errors and local health endpoints; no production logs, metrics, or alerts.                                                                                                                                   |
+| Boundary                  | Current reality                                                                                                                                                                                                                                                                                         |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Authentication            | None. Guest-only room; the server generates a random socket player ID.                                                                                                                                                                                                                                  |
+| Authorization / ownership | RLS exists in the migration, but no runtime user or Supabase query path exists.                                                                                                                                                                                                                         |
+| Persistence               | No positions, characters, inventory, or economy are persisted.                                                                                                                                                                                                                                          |
+| Multiplayer capacity      | 10 players per room by configuration; not load-tested or guaranteed.                                                                                                                                                                                                                                    |
+| Instance travel           | No client travel; the client hardcodes `plaza:001`.                                                                                                                                                                                                                                                     |
+| API matchmaking           | Static prototype data; capacity is not checked.                                                                                                                                                                                                                                                         |
+| Visual pipeline           | Rigged Remy/Kate GLBs, tiered PBR/HDRI scene with photographic surfaces on every visible non-character prop, graphics settings, and the TASK-009 interaction overlays are implemented; TASK-003, TASK-005, and TASK-016 are approved. Animated water is the only intentionally procedural surface path. |
+| Deployment                | Local containers only; no production environment or secret is configured.                                                                                                                                                                                                                               |
+| Observability             | Console errors and local health endpoints; no production logs, metrics, or alerts.                                                                                                                                                                                                                      |
 
 ## Verification
 

@@ -1,6 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { useGameStore } from '../../state/useGameStore';
+import { ParkedPBRMaterial } from '../loaders/ParkedPBRMaterial';
+import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManifest';
+import { getGraphicsConfig } from '../settings/GraphicsConfig';
 import { Foliage } from './Foliage';
+import { propMaterialOptions, useFlatMaterial, useStagedTint } from './propMaterials';
 
 const TUFT_COLORS = ['#6b9c58', '#7aab64', '#5f9150', '#86b56f', '#6f9e5d'] as const;
 const FLOWER_COLORS = ['#f4a7b9', '#f6d37a', '#c7a7e8', '#f08b7e', '#f4c4d4'] as const;
@@ -62,10 +67,14 @@ interface FlowerInstancesProps {
  * planter beds in StreetFurniture and the wild patches near the café and house.
  */
 export function FlowerInstances({ clusters }: FlowerInstancesProps) {
+  const graphics = useGameStore((state) => state.graphics);
+  const config = getGraphicsConfig(graphics);
+  const resolution = resolutionForTextureScale(config.textureScale);
   const flowers = useMemo(() => buildFlowers(clusters), [clusters]);
   const stems = useRef<THREE.InstancedMesh>(null);
   const heads = useRef<THREE.InstancedMesh>(null);
   const centers = useRef<THREE.InstancedMesh>(null);
+  const [garden, setGarden] = useState<THREE.MeshStandardMaterial | null>(null);
 
   const geometries = useMemo(
     () => ({
@@ -76,7 +85,7 @@ export function FlowerInstances({ clusters }: FlowerInstancesProps) {
     [],
   );
 
-  const materials = useMemo(
+  const fallbackMaterials = useMemo(
     () => ({
       stem: new THREE.MeshStandardMaterial({ color: '#4d7f43', roughness: 1 }),
       head: new THREE.MeshStandardMaterial({
@@ -89,16 +98,22 @@ export function FlowerInstances({ clusters }: FlowerInstancesProps) {
     [],
   );
 
+  const materials = {
+    stem: useStagedTint(garden, fallbackMaterials.stem, '#4d7f43'),
+    head: useStagedTint(garden, fallbackMaterials.head, '#ffffff'),
+    center: useStagedTint(garden, fallbackMaterials.center, '#f7df86'),
+  };
+
   useEffect(
     () => () => {
       geometries.stem.dispose();
       geometries.head.dispose();
       geometries.center.dispose();
-      materials.stem.dispose();
-      materials.head.dispose();
-      materials.center.dispose();
+      fallbackMaterials.stem.dispose();
+      fallbackMaterials.head.dispose();
+      fallbackMaterials.center.dispose();
     },
-    [geometries, materials],
+    [geometries, fallbackMaterials],
   );
 
   useLayoutEffect(() => {
@@ -140,6 +155,15 @@ export function FlowerInstances({ clusters }: FlowerInstancesProps) {
 
   return (
     <group>
+      <ParkedPBRMaterial
+        asset={ASSET_ENTRIES.garden}
+        options={propMaterialOptions('garden', {
+          resolution,
+          anisotropy: config.anisotropy,
+          color: '#ffffff',
+        })}
+        onMaterial={setGarden}
+      />
       <instancedMesh
         ref={stems}
         args={[geometries.stem, materials.stem, flowers.length]}
@@ -164,20 +188,16 @@ export function FlowerInstances({ clusters }: FlowerInstancesProps) {
 /** Grass tufts use one instanced draw call with per-instance color variation. */
 function GrassTufts() {
   const count = 160;
+  const graphics = useGameStore((state) => state.graphics);
+  const config = getGraphicsConfig(graphics);
+  const resolution = resolutionForTextureScale(config.textureScale);
   const mesh = useRef<THREE.InstancedMesh>(null);
+  const [garden, setGarden] = useState<THREE.MeshStandardMaterial | null>(null);
   const geometry = useMemo(() => new THREE.ConeGeometry(0.08, 0.32, 4), []);
-  const material = useMemo(
-    () => new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, envMapIntensity: 0.15 }),
-    [],
-  );
+  const fallbackMaterial = useFlatMaterial('#ffffff', { roughness: 1, envMapIntensity: 0.15 });
+  const material = useStagedTint(garden, fallbackMaterial, '#ffffff');
 
-  useEffect(
-    () => () => {
-      geometry.dispose();
-      material.dispose();
-    },
-    [geometry, material],
-  );
+  useEffect(() => () => geometry.dispose(), [geometry]);
 
   useLayoutEffect(() => {
     const tufts = mesh.current;
@@ -206,7 +226,20 @@ function GrassTufts() {
     if (tufts.instanceColor) tufts.instanceColor.needsUpdate = true;
   }, [count]);
 
-  return <instancedMesh ref={mesh} args={[geometry, material, count]} castShadow receiveShadow />;
+  return (
+    <group>
+      <ParkedPBRMaterial
+        asset={ASSET_ENTRIES.garden}
+        options={propMaterialOptions('garden', {
+          resolution,
+          anisotropy: config.anisotropy,
+          color: '#ffffff',
+        })}
+        onMaterial={setGarden}
+      />
+      <instancedMesh ref={mesh} args={[geometry, material, count]} castShadow receiveShadow />
+    </group>
+  );
 }
 
 const FLOWER_AREAS: readonly FlowerCluster[] = [

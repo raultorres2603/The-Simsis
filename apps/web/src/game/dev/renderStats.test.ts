@@ -31,6 +31,26 @@ describe('render statistics', () => {
     expect(estimateTextureBytes(dataTexture(512, 512, false))).toBe(1_048_576);
   });
 
+  it('reproduces the TASK-017 §4.9 payload arithmetic', () => {
+    const fiveTwelve = estimateTextureBytes(dataTexture(512, 512));
+    const tenTwentyFour = estimateTextureBytes(dataTexture(1024, 1024));
+    const set512 = fiveTwelve * 3;
+    const set1024 = tenTwentyFour + fiveTwelve * 2;
+    expect(set512).toBe(4_194_306);
+    expect(set1024).toBe(8_388_610);
+
+    const low = 7 * set512 + fiveTwelve;
+    const mediumPlus = 2 * set1024 + 5 * set512 + fiveTwelve;
+    expect(low).toBe(30_758_244);
+    expect(mediumPlus).toBe(39_146_852);
+    expect(32 * 1024 * 1024).toBe(33_554_432);
+    expect(40 * 1024 * 1024).toBe(41_943_040);
+    expect(76 * 1024 * 1024).toBe(79_691_776);
+    expect(low).toBeLessThanOrEqual(32 * 1024 * 1024);
+    expect(mediumPlus).toBeLessThanOrEqual(40 * 1024 * 1024);
+    expect(2 * mediumPlus).toBeLessThanOrEqual(76 * 1024 * 1024);
+  });
+
   it('counts six faces for cube textures', () => {
     const cube = new THREE.CubeTexture();
     cube.generateMipmaps = true;
