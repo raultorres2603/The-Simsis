@@ -420,7 +420,7 @@ The 1K HDRI is the only environment map shipped. A 2K map would push the asset b
 loader cache. The character GLB's embedded character clip (source name `mixamo.com`, renamed `Idle`)
 is a seated pose and is not played; idle comes from `remy-idle.glb` / `kate-idle.glb`. Five shared
 animation-only GLBs add SitDown, Sitting, StandUp, Talking, and SittingTalking; the full shipped
-inventory is 20 files / 11.57 MiB, including 14 character/animation GLBs.
+inventory is 44 files / 13.60 MiB, including 14 character/animation GLBs.
 
 - **Fit:** every preset is fitted to `1.75` world units with `computeModelFit`; Diego's `0.82` scale
   is applied outside the fit group.
@@ -551,7 +551,7 @@ Other current limits:
 - The character GLBs are shipped at float precision with WebP textures, not
   `KHR_mesh_quantization`; the animation GLBs keep float keyframes and use no geometry/texture
   compression. This was a recorded deviation to keep bind-pose fitting correct. The files remain
-  inside the 5 MiB per-file and 15 MiB total budgets.
+  inside the 5 MiB per-file cap and the 16,329,788-byte total asset cap.
 - Raw Mixamo sources remain in prior Git history (about 124 MB) even though the current tree and
   container context exclude them; removing history requires an unauthorized destructive rewrite.
 - A pre-existing drei `Html` StrictMode development warning remains. It is dev-only and independent

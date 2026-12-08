@@ -228,8 +228,8 @@ probe. The character-selection extension and Phases 3.2–3.5 are implemented on
 The shipped character and animation set is fourteen optimized GLBs: Remy and Kate, separate idle,
 walk, and run clips for each, and the shared `wave.glb`, `sit-down.glb`, `sitting.glb`,
 `stand-up.glb`, `talking.glb`, and `sitting-talking.glb` animations. The raw Mixamo FBX sources remain
-in the ignored `assets-src/` tree and are not tracked or shipped. The asset verifier reports 20 total
-files and 11.57 MiB, within its 5 MiB per-file and 15 MiB budgets. Raw source history still contains
+in the ignored `assets-src/` tree and are not tracked or shipped. The asset verifier reports 44 total
+files and 13.60 MiB, within its 5 MiB per-file and 16,329,788-byte total caps. Raw source history still contains
 about 124 MB from earlier commits; removing it would require a destructive rewrite that is not
 authorized.
 
