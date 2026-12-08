@@ -10,7 +10,7 @@ import type { CharacterModel } from '@the-simsis/game-types';
 
 export type AssetKind = 'model' | 'texture' | 'hdri';
 
-export type TextureResolution = '1k' | '2k';
+export type TextureResolution = '512' | '1k' | '2k';
 
 export interface AssetAttribution {
   readonly id: string;
@@ -508,7 +508,7 @@ export function selectTextureVariant(
     return { resolution: preferred, variant: exact };
   }
 
-  const resolutions: readonly TextureResolution[] = ['2k', '1k'];
+  const resolutions: readonly TextureResolution[] = ['2k', '1k', '512'];
   for (const resolution of resolutions) {
     const variant = asset.variants[resolution];
     if (variant) {
@@ -517,4 +517,12 @@ export function selectTextureVariant(
   }
 
   throw new Error(`Texture asset "${asset.id}" has no resolution variants`);
+}
+
+/**
+ * Maps the tier texture multiplier to a committed variant. Low selects the
+ * 512 set; Medium and above select the 1K set. No 2K file ships.
+ */
+export function resolutionForTextureScale(textureScale: number): TextureResolution {
+  return textureScale <= 0.5 ? '512' : '1k';
 }
