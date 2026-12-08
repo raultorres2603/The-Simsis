@@ -2,10 +2,11 @@
 
 ## Status
 
-in-review — implementation complete on `feature/visual-fidelity` (Implementer report 2026-12-08,
-READY_FOR_REVIEW; 16 commits from `main` including the Orchestrator dispatch-record commit).
-AC-13 measured on the actual reference Intel Raptor Lake-S UHD iGPU; nothing verification-blocked.
-Independent review dispatched the same day (`qwen3.7-plus#max`).
+approved — Reviewer round 1 **APPROVED** (2026-12-08, `qwen3.7-plus#max`, `5b30bdd`): all 21 ACs
+pass from raw evidence, zero Critical/High. The review's Medium/Low doc findings (M1/L1/L2 stale
+inventory claims) were closed on-branch (`b53c305`, `6cced3c`) and the full gate re-passed
+(`corepack pnpm check` exit 0). Branch `feature/visual-fidelity` pushed; PR against `main` opened
+for the user's final review.
 
 ## Goal
 
@@ -93,7 +94,8 @@ The user wants the world to look more realistic and less primitive, while stayin
 - Evidence: `corepack pnpm docs:check` OK (88 docs, 747 links, 0 warnings); `corepack pnpm check`
   exit 0; `node scripts/verify-assets.mjs` green (44 files / 14,261,218 B); results in
   `docs/reviews/TASK-016/evidence.md`
-- Reviewer result: pending (round 1 dispatched)
+- Reviewer result: **approved** (round 1, 2026-12-08; `docs/reviews/TASK-016/review.md`). M1/L1/L2
+  fixed on-branch after approval; no code changed post-review.
 
 ## Implementation
 
@@ -122,9 +124,11 @@ positions (initial probe camera/target untouched).
 
 ## Review
 
-Round 1 dispatched 2026-12-08 (`qwen3.7-plus#max`): independent inspection of the branch diff against
-`docs/specs/TASK-016-visual-fidelity.md`, with the four declared deviations, the evidence files, and
-re-runs of the gates. Result pending.
+Round 1 (2026-12-08): **APPROVED** — `docs/reviews/TASK-016/review.md` (`5b30bdd`). All 21 ACs pass
+with independent re-runs (verifier 44 files / 14,261,218 B; 340 tests; full gate; raw benchmark JSON
+confirming the Medium gates; boundary and TASK-014 regression checks clean). All four declared
+deviations judged acceptable. Findings: M1 + L1/L2 stale 20-file/11.57 MiB claims in current docs —
+fixed on-branch (`b53c305`) and gate re-passed; L3–L5 are the documented deviations themselves.
 
 ## Verification
 
