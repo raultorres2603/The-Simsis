@@ -25,12 +25,7 @@
     "roughnessQuality": 90,
     "method": 6,
     "luma": "Rec.709 coefficients 0.2126 R + 0.7152 G + 0.0722 B over the sRGB-encoded values; 5th-95th percentile interval linearly mapped and clamped; equal R/G/B output",
-    "carPaintCrop": [
-      320,
-      256,
-      704,
-      640
-    ],
+    "carPaintCrop": [320, 256, 704, 640],
     "carPaintRoughnessRemap": "0.24 + 0.16 x source per channel",
     "foliageAlpha": "source opacity becomes WebP alpha; percentiles use opacity>128 pixels; nearest opaque RGB dilated 4 px",
     "metadata": "EXIF/ICC/text stripped before encoding"
@@ -267,9 +262,7 @@
       "licensePageReviewed": "https://docs.ambientcg.com/license/",
       "reviewedAt": "2026-12-08",
       "retrievedAt": "2026-12-08",
-      "downloadUrls": [
-        "https://ambientcg.com/get?file=LeafSet001_1K-JPG.zip"
-      ],
+      "downloadUrls": ["https://ambientcg.com/get?file=LeafSet001_1K-JPG.zip"],
       "modifications": "Decoded the four named 1K JPG maps from the ambientCG ZIP and resized them with Lanczos filtering to 512 WebP: albedo quality 88, OpenGL +Y normal quality 95, roughness quality 90. Albedo converted to Rec.709 luma using only opacity>128 pixels for the 5th-95th percentile, normalized to 0.55-1.0, equal R/G/B; the source opacity became the WebP alpha channel and the nearest opaque RGB was dilated four pixels into transparent regions to suppress mip halos. Data maps stay linear; metadata stripped.",
       "sourceFiles": {
         "zip": {
