@@ -2,10 +2,10 @@
 
 > **Status:** living
 > **Owner:** game-design
-> **Last reviewed:** 2026-12-05
+> **Last reviewed:** 2026-12-07
 > **Source of truth:** `packages/game-config/src/i18n.ts`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-004-documentation-system.md`
-> **Related code:** `apps/web/src/state/useGameStore.ts`, `apps/web/src/App.tsx`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`
+> **Related code:** `apps/web/src/state/useGameStore.ts`, `apps/web/src/App.tsx`, `apps/web/src/ui/hud/ZoomControls.tsx`
 
 > **Player question:** How do we write player-facing copy in Spanish and English?
 
@@ -68,15 +68,23 @@ hardcode other Spanish prose in scene components.
 These are actual current strings, quoted to show the voice. Edit the dictionary, not this table, when
 copy changes.
 
-| Key                | Spanish                                                                | English                                                                 |
-| ------------------ | ---------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `brand.demo`       | `Prototipo`                                                            | `Prototype`                                                             |
-| `chat.placeholder` | `Escribe un mensaje…`                                                  | `Write a message…`                                                      |
-| `hud.hint`         | `WASD o flechas para moverte · Rueda para zoom`                        | `WASD or arrows to move · Scroll to zoom`                               |
-| `avatar.subtitle`  | `Tu estilo, tus reglas.`                                               | `Your style, your rules.`                                               |
-| `chat.empty`       | `Todavía no hay mensajes. Rompe el hielo con un saludo.`               | `No messages yet. Break the ice with a hello.`                          |
-| `toast.invite`     | `Invitación enviada a {name}`                                          | `Invite sent to {name}`                                                 |
-| `settings.legal`   | `Proyecto independiente. No afiliado a Electronic Arts ni a The Sims.` | `Independent project. Not affiliated with Electronic Arts or The Sims.` |
+Fullscreen copy names the action, not a toggle state: `hud.fullscreen` is the windowed action and
+`hud.exitFullscreen` is the fullscreen action. The failure line `hud.fullscreenUnavailable` stays
+plain and non-blaming; it explains the context, not the user’s device or permissions. Camera reset
+keeps its own `hud.resetView` label and is never described as fullscreen.
+
+| Key                         | Spanish                                                                | English                                                                 |
+| --------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `brand.demo`                | `Prototipo`                                                            | `Prototype`                                                             |
+| `chat.placeholder`          | `Escribe un mensaje…`                                                  | `Write a message…`                                                      |
+| `hud.hint`                  | `WASD o flechas para moverte · Rueda para zoom`                        | `WASD or arrows to move · Scroll to zoom`                               |
+| `hud.fullscreen`            | `Pantalla completa`                                                    | `Enter fullscreen`                                                      |
+| `hud.exitFullscreen`        | `Salir de pantalla completa`                                           | `Exit fullscreen`                                                       |
+| `hud.fullscreenUnavailable` | `La pantalla completa no está disponible en este contexto.`            | `Fullscreen is not available in this context.`                          |
+| `avatar.subtitle`           | `Tu estilo, tus reglas.`                                               | `Your style, your rules.`                                               |
+| `chat.empty`                | `Todavía no hay mensajes. Rompe el hielo con un saludo.`               | `No messages yet. Break the ice with a hello.`                          |
+| `toast.invite`              | `Invitación enviada a {name}`                                          | `Invite sent to {name}`                                                 |
+| `settings.legal`            | `Proyecto independiente. No afiliado a Electronic Arts ni a The Sims.` | `Independent project. Not affiliated with Electronic Arts or The Sims.` |
 
 ## Do and don't
 
@@ -122,6 +130,10 @@ The shared dictionary is the source of truth. A docs quote that disagrees with i
 - [`App.tsx`](../../apps/web/src/App.tsx) — document language and title synchronization.
 - [`ChatDock.tsx`](../../apps/web/src/ui/hud/ChatDock.tsx) and
   [`SettingsPanel.tsx`](../../apps/web/src/ui/panels/SettingsPanel.tsx) — copy use in the HUD.
+- [`ZoomControls.tsx`](../../apps/web/src/ui/hud/ZoomControls.tsx) — dynamic fullscreen/exit labels and
+  the localized unavailable toast.
 - [`data.test.ts`](../../apps/web/src/ui/data.test.ts) — locale parity checks for HUD data keys.
 - [TASK-001 completion spec](../specs/TASK-001-completion.md) — approved i18n policy and key map.
+- [TASK-015 fullscreen and context-menu spec](../specs/TASK-015-fullscreen-and-contextmenu.md) —
+  approved fullscreen terminology and failure copy.
 - [Art direction](../art-direction.md) — interface tone and typography context.

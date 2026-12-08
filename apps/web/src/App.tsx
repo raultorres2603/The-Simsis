@@ -1,6 +1,7 @@
 import { translate } from '@the-simsis/game-config';
 import { lazy, Suspense, useEffect } from 'react';
 import { GameCanvas } from './game/GameCanvas';
+import { handleSceneContextMenu } from './game/systems/sceneContextMenu';
 import { RoomConnection } from './net/RoomConnection';
 import { useGameStore } from './state/useGameStore';
 import { Hud } from './ui/Hud';
@@ -32,7 +33,7 @@ export function App() {
   }
 
   return (
-    <div className="app-root">
+    <div className="app-root" onContextMenu={(event) => handleSceneContextMenu(event.nativeEvent)}>
       <RoomConnection />
       <div className="scene-layer" aria-hidden="true">
         <GameCanvas />
