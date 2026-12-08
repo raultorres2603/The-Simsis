@@ -62,7 +62,7 @@ function StagedMaterial({ asset, options, onReady }: StagedMaterialProps) {
     [selected.variant.albedo, selected.variant.normal, selected.variant.roughness],
   );
 
-  useTexture.preload(urls);
+  for (const url of urls) useTexture.preload(url);
   const material = usePBRMaterial(asset, options);
   const reported = useRef<THREE.MeshStandardMaterial | null>(null);
 
@@ -100,8 +100,12 @@ export function ParkedPBRMaterial({
   const handleReady = useCallback(
     (readyKey: string, material: THREE.MeshStandardMaterial) => {
       // A target that finished staging after the requested tier changed again
-      // must not replace the current material.
-      if (readyKey !== key) return;
+      // must not replace the current material; unmount it so its resources are
+      // released instead of accumulating across rapid swaps.
+      if (readyKey !== key) {
+        setTargets((previous) => previous.filter((target) => target.key !== readyKey));
+        return;
+      }
       setTargets((previous) => previous.filter((target) => target.key === readyKey));
       onMaterial(material);
     },

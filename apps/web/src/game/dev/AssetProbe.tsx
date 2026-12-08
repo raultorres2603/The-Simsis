@@ -161,13 +161,6 @@ function ProbeCar() {
   );
 }
 
-/**
- * Foliage inspection views. The probe tree sits at [-2.6, 0, -1.8]; these
- * positions keep the same distance and elevation as the initial probe camera
- * while centering the tree, because the absolute scene-orbit positions put the
- * tree outside the frame from two sides.
- */
-const TREE_VIEW_TARGET: readonly [number, number, number] = [-2.6, 1.5, -1.8];
 interface ProbeMaterialCubeProps {
   asset:
     | typeof ASSET_ENTRIES.road
@@ -238,11 +231,19 @@ const PROBE_MATERIAL_CUBES = [
   },
 ];
 
+/**
+ * Inspection views. The probe tree sits at [-2.6, 0, -1.8]; the four tree
+ * views keep the same distance and elevation as the initial probe camera and
+ * center the tree, because the absolute scene-orbit positions put the tree
+ * outside the frame from two sides. `surfaces` frames the four material cubes
+ * and the car for close surface inspection.
+ */
 const PROBE_VIEWS = {
-  front: [TREE_VIEW_TARGET[0] + 4.4, TREE_VIEW_TARGET[1] + 2.2, TREE_VIEW_TARGET[2] + 5.6],
-  right: [TREE_VIEW_TARGET[0] - 4.4, TREE_VIEW_TARGET[1] + 2.2, TREE_VIEW_TARGET[2] + 5.6],
-  back: [TREE_VIEW_TARGET[0] + 4.4, TREE_VIEW_TARGET[1] + 2.2, TREE_VIEW_TARGET[2] - 5.6],
-  left: [TREE_VIEW_TARGET[0] - 4.4, TREE_VIEW_TARGET[1] + 2.2, TREE_VIEW_TARGET[2] - 5.6],
+  front: { target: [-2.6, 1.5, -1.8] as const, position: [1.8, 3.7, 3.8] as const },
+  right: { target: [-2.6, 1.5, -1.8] as const, position: [-7.0, 3.7, 3.8] as const },
+  back: { target: [-2.6, 1.5, -1.8] as const, position: [1.8, 3.7, -7.4] as const },
+  left: { target: [-2.6, 1.5, -1.8] as const, position: [-7.0, 3.7, -7.4] as const },
+  surfaces: { target: [1.8, 0.8, -1.8] as const, position: [5.6, 2.8, 1.8] as const },
 } as const;
 
 export type ProbeView = keyof typeof PROBE_VIEWS;
@@ -308,12 +309,12 @@ function ProbeDevApi() {
   useEffect(() => {
     const api: ProbeApi = {
       setView(view) {
-        const position = PROBE_VIEWS[view];
-        if (!position) return false;
-        camera.position.set(position[0], position[1], position[2]);
-        camera.lookAt(TREE_VIEW_TARGET[0], TREE_VIEW_TARGET[1], TREE_VIEW_TARGET[2]);
+        const preset = PROBE_VIEWS[view];
+        if (!preset) return false;
+        camera.position.set(preset.position[0], preset.position[1], preset.position[2]);
+        camera.lookAt(preset.target[0], preset.target[1], preset.target[2]);
         if (controls) {
-          controls.target.set(TREE_VIEW_TARGET[0], TREE_VIEW_TARGET[1], TREE_VIEW_TARGET[2]);
+          controls.target.set(preset.target[0], preset.target[1], preset.target[2]);
           controls.update();
         }
         return true;
