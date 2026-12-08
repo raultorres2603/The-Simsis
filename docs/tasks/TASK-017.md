@@ -2,8 +2,9 @@
 
 ## Status
 
-in-review — implementation complete on `feature/prop-fidelity` (tip `1b87719`, clean tree, never
-pushed): **24/25 ACs pass**, all gates green (`check` exit 0, verifier 68 files / 16,253,850 B,
+approved — Reviewer round 1 **APPROVED** (2026-12-09, `qwen3.7-plus#max`, `b9f60bb`): **25/25
+ACs pass** (AC-18 per spec §11.1 Amendment 1). Implementation was complete on
+`feature/prop-fidelity` (tip `1b87719`): **24/25 ACs pass** originally, all gates green (`check` exit 0, verifier 68 files / 16,253,850 B,
 343+ tests, container + manual passes, 0 production markers, equal draw calls, exactly 0 triangle
 delta). **AC-18** was the sole open item; the user chose the targeted-optimization-first path. That
 round (commits `845b38e`→revert `273e5fe`, evidence `45ecf9b`) measured every coverage-preserving
@@ -114,7 +115,10 @@ after-numbers.
   links, 0 warnings); Reviewer confirmation pending
 - Evidence: verifier 68 files / 16,253,850 B (all caps); Python prep 24 tests OK; matched benchmark
   JSON incl. optimization A/B; blocked/lifecycle/container/manual sets — `docs/reviews/TASK-017/`
-- Reviewer result: pending (round 1 dispatched)
+- Reviewer result: **approved** (round 1, 2026-12-09, `docs/reviews/TASK-017/review.md` `b9f60bb`).
+  Single Low finding L1 (carPaint.glass metalness 0.12 vs baseline 0.2 under ambiguous
+  "metalness/emissive current" wording) assessed visually reasonable, not blocking; retained as a
+  known nuance in the PR
 
 ## Implementation
 
@@ -128,8 +132,13 @@ committed (44→68 files, +1,992,632 B). `propMaterials.ts`/`geometryUV.ts` cove
 
 ## Review
 
-Round 1 dispatched 2026-12-09 (`qwen3.7-plus#max`): independent diff-vs-spec review including the
-Amendment 1 justification and the optimization A/B evidence. Result pending.
+Round 1 (2026-12-09): **APPROVED** — zero Critical/High/Medium; 25/25 ACs re-verified from raw
+evidence including Amendment 1 honesty (Medium Δavg +2.20/Δp50 +2.07/Δp95 +3.10 within ≤+4.5
+maxima; Medium absolute ≥30 every after-run; contaminated-Low exclusion disclosed), clean revert
+of the user experiment, no ShareTextures direct URLs/raw files anywhere, fetcher allowlist and
+offline-converter network isolation confirmed, TASK-016 zero regression, full gates re-run by the
+Reviewer (check exit 0, 265/265 web tests, 24/24 python, verifier 68/16,253,850, 0 prod markers).
+L1 recorded as accepted known nuance.
 
 ## Verification
 
