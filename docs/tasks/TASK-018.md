@@ -2,7 +2,13 @@
 
 ## Status
 
-intake-complete — Orchestrator verified the user-nominated sources 2026-12-08. The user supplied a
+specified — spec **READY**, approved by Orchestrator 2026-12-08 after independent verification of
+its OpenCode-V2 MCP config claims against the official docs (`mcp.servers` layout, remote
+`type/url/oauth:false`, no `enabled` field, Mixamo preserved):
+`docs/specs/TASK-018-asset-source-registry.md`, 16 acceptance criteria, 5 test scenarios.
+**Implementation is gate-sequenced: rebase onto post-TASK-017 `main` first (ADR-0005 numbering and
+the 68-file / 20,524,092-byte baseline are spec assumptions).** Intake background: Orchestrator
+verified the user-nominated sources 2026-12-08. The user supplied a
 ChatGPT Deep-Research session (`https://chatgpt.com/share/6b186186-3ec4-83eb-931b-444c020e9662`,
 read as untrusted input) listing realistic asset sites and asked to add them as sources to the
 project's AI/agent framework. All licenses were independently re-verified on 2026-12-08 (table in
@@ -72,9 +78,18 @@ agent team itself) can discover CC0 GLB props/models without re-researching sour
 
 ## Spec
 
-To be produced at `docs/specs/TASK-018-asset-source-registry.md` (Specifier dispatched 2026-12-08,
-`kimi-k3.1-pro#high`): exact registry tables, ADR-0006 text plan, OpenCode MCP config shape and
-validation procedure, rejection log, and `## 14. Documentation impact`.
+`docs/specs/TASK-018-asset-source-registry.md` — **READY**, 16 ACs, 5 TS scenarios (Specifier
+2026-12-08, `kimi-k3.1-pro#high`). Locks: five intake classes (`scripted-cc0`, `manual-browser`,
+`per-asset-verified`, `agent-api`, `rejected`) with per-provider license basis/access/automation/
+verification/attribution/record rules; CGBookcase and 3DTextures.me as candidate-only pending an
+authoritative license capture; Sketchfab **CC0-only** (CC-BY explicitly not rescued by attribution
+for this project's intake), Smithsonian designated Open-Access items only, NASA with insignia
+checks; 3DAssets.dev `agent-api` with mandatory per-asset `license.slug: cc0-1.0` proof (historical
+items may differ) and verbatim `attributionText` preservation; rejection register (SceneCrate paid,
+Fab/Quixel, 3DTexel credits, Mint.gg paid, KTX2/Basis, Draco/meshopt, 8K); single `opencode.json`
+addition `mcp.servers.3dassets = {type: remote, url: https://3dassets.dev/mcp, oauth: false}` with
+Mixamo and all unrelated settings byte-preserved; ADR-0006 accepted content; rollback = delete the
+one object.
 
 ## Documentation impact
 
@@ -83,14 +98,21 @@ validation procedure, rejection log, and `## 14. Documentation impact`.
 - Expected: `docs/technical/assets-licensing.md` (registry section), new
   `docs/adr/ADR-0006-asset-source-registry.md`, `docs/adr/README.md` index, project OpenCode MCP
   config file (exact path per spec), portal check in `docs/README.md` if required
-- Docs updated/verified: pending
+- Spec section 14 required set: `docs/technical/assets-licensing.md` (registry, rejection register,
+  agent guide, links), new `docs/adr/ADR-0006-asset-source-registry.md`, `docs/adr/README.md` index,
+  `opencode.json` (single `mcp.servers.3dassets` object), `docs/reviews/TASK-018/evidence.md` +
+  `review.md`; Orchestrator maintains this record. Game Codex, `AGENTS.md`, role prompts, handbook,
+  art direction, `docs/reference/**`, product/runtime code, manifests, CI: **none**.
+- Docs updated/verified: pending implementation
 - Evidence: pending
 - Reviewer result: pending
 
 ## Implementation
 
-Pending spec + TASK-017 merge. Worktree: opencode worktree `task018-source-registry` on branch
-`docs/asset-source-registry`.
+Spec ready; implementation awaits the TASK-017 merge so the registry reconciles with the real
+post-017 files/caps and ADR-0005 exists. Worktree: opencode worktree `task018-source-registry`,
+branch `docs/asset-source-registry`. Effort note: spec dispatched at default `high`; config-schema
+claims were verified by the Orchestrator against official V2 docs, not delegated.
 
 ## Review
 
