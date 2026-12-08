@@ -389,6 +389,7 @@ export function PlayerAvatar() {
   const motion = useRef<MotionState>({ moving: false, speed: 0 });
   const networkClock = useRef(0);
   const minimapClock = useRef(0);
+  const lastMinimapPosition = useRef<{ x: number; z: number } | null>(null);
   const wasMoving = useRef(false);
   const selfId = useRoomStore((state) => state.selfId);
   const latestEmotes = useRoomStore((state) => state.latestEmotes);
@@ -779,10 +780,14 @@ export function PlayerAvatar() {
     minimapClock.current += safeDelta;
     if (minimapClock.current > 0.14) {
       minimapClock.current = 0;
-      useGameStore.getState().setLocalPosition({
-        x: localPlayerRuntime.position.x,
-        z: localPlayerRuntime.position.z,
-      });
+      const { x, z } = localPlayerRuntime.position;
+      const published = lastMinimapPosition.current;
+      // Publish the first sample, then only real XZ changes; a stationary
+      // avatar must not re-render minimap consumers at the sampling cadence.
+      if (!published || published.x !== x || published.z !== z) {
+        lastMinimapPosition.current = { x, z };
+        useGameStore.getState().setLocalPosition({ x, z });
+      }
     }
 
     networkClock.current += safeDelta;

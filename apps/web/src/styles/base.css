@@ -132,6 +132,14 @@ svg {
   cursor: crosshair;
 }
 
+/* Applied directly to the WebGL canvas only while its context is lost or the
+   two-frame restoration handoff is pending. No transition/animation: revealing
+   the existing sky-colored scene layer is the deliberate failure presentation,
+   not a new visual state. */
+.scene-canvas--context-lost {
+  visibility: hidden;
+}
+
 .hud-layer {
   position: fixed;
   inset: 0;

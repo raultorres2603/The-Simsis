@@ -62,9 +62,15 @@ export function CameraRig() {
 
     const smoothing = 1 - Math.exp(-safeDelta * 3.2);
     camera.position.lerp(desiredPosition.current, smoothing);
+    const previousZoom = camera.zoom;
     camera.zoom += (desiredZoom - camera.zoom) * Math.min(1, safeDelta * 7);
     camera.lookAt(target.current);
-    camera.updateProjectionMatrix();
+    // Orthographic projection depends only on zoom and viewport inputs. Walking
+    // and follow smoothing leave the zoom untouched, so only a real zoom change
+    // needs a projection rebuild; resize/reset still flow through this path.
+    if (camera.zoom !== previousZoom) {
+      camera.updateProjectionMatrix();
+    }
   });
 
   useEffect(() => {

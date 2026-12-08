@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/immutability -- The debug overlay must save and restore the renderer's gl.info.autoReset flag; mutating the renderer returned by useThree is the supported Three/R3F pattern, not React state. */
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
@@ -36,15 +37,41 @@ const overlayStyle: CSSProperties = {
 /**
  * Dev-only frame sampler. Mount inside `<Canvas>`; it reads the renderer info
  * and writes the smoothed FPS and draw-call count into the overlay refs.
+ *
+ * The renderer normally resets `gl.info` after every render, so a composer
+ * pipeline would report only its final fullscreen pass. This sampler disables
+ * that auto-reset, reads the completed frame's accumulated counts at the start
+ * of the next frame (priority 0), and resets them before the frame's own
+ * scene/shadow/composer passes. The prior `autoReset` value is restored on
+ * cleanup so repeated mounts cannot change renderer state permanently.
  */
 export function FpsCounter() {
   const gl = useThree((state) => state.gl);
   const sample = useRef({ elapsed: 0, frames: 0, smoothedFps: 0 });
+  const lastCalls = useRef(0);
+  const previousAutoReset = useRef<boolean | null>(null);
+
+  useEffect(() => {
+    const info = gl.info;
+    previousAutoReset.current = info.autoReset;
+    info.autoReset = false;
+    return () => {
+      if (previousAutoReset.current !== null) {
+        info.autoReset = previousAutoReset.current;
+      }
+    };
+  }, [gl]);
 
   useFrame((_, delta) => {
     const current = sample.current;
     current.frames += 1;
     current.elapsed += Math.min(delta, MAX_SAMPLE_DELTA_SECONDS);
+
+    // Runs before the priority-1/2 render callbacks: read the preceding
+    // frame's complete count, then clear it for the current frame.
+    lastCalls.current = gl.info.render.calls;
+    gl.info.reset();
+
     if (current.elapsed < SAMPLE_WINDOW_SECONDS) return;
 
     const fps = current.frames / current.elapsed;
@@ -56,7 +83,7 @@ export function FpsCounter() {
     current.frames = 0;
 
     if (overlayTargets.fps) overlayTargets.fps.textContent = current.smoothedFps.toFixed(1);
-    if (overlayTargets.calls) overlayTargets.calls.textContent = String(gl.info.render.calls);
+    if (overlayTargets.calls) overlayTargets.calls.textContent = String(lastCalls.current);
   });
 
   return null;
