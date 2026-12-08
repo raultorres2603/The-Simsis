@@ -4,7 +4,7 @@ import { useGameStore } from '../../state/useGameStore';
 import { ParkedPBRMaterial } from '../loaders/ParkedPBRMaterial';
 import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManifest';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
-import { propMaterialOptions, useTintedMaterial } from './propMaterials';
+import { propMaterialOptions, useStagedTint } from './propMaterials';
 import { TrafficCars } from './TrafficCars';
 
 const ROAD_X = 19.2;
@@ -16,16 +16,11 @@ const ROAD_TILE = 2.3;
 const PAVEMENT_TILE = 2.4;
 
 interface DistantMaterialSet {
-  readonly resolution: ReturnType<typeof resolutionForTextureScale>;
-  readonly anisotropy: number;
   readonly wallBase: THREE.MeshStandardMaterial | null;
-  readonly roof: THREE.MeshStandardMaterial | null;
-  readonly glass: THREE.MeshStandardMaterial | null;
-  readonly stoop: THREE.MeshStandardMaterial | null;
   readonly wallFallback: THREE.MeshStandardMaterial;
-  readonly roofFallback: THREE.MeshStandardMaterial;
-  readonly glassFallback: THREE.MeshStandardMaterial;
-  readonly stoopFallback: THREE.MeshStandardMaterial;
+  readonly roof: THREE.Material;
+  readonly glass: THREE.Material;
+  readonly stoop: THREE.Material;
 }
 
 interface DistantHouseProps {
@@ -41,9 +36,14 @@ interface DistantHouseProps {
  * triangle count and transforms are untouched.
  */
 function DistantHouse({ position, color, rotation = 0, materials }: DistantHouseProps) {
-  const wallTint = useTintedMaterial(materials.wallBase, color);
-  const wallFallbackTint = useTintedMaterial(materials.wallFallback, color);
-  const wall = wallTint ?? wallFallbackTint ?? materials.wallFallback;
+  const wall = useStagedTint(
+    materials.wallBase,
+    materials.wallFallback,
+    color,
+    undefined,
+    undefined,
+    true,
+  );
 
   return (
     <group position={[position[0], 0, position[1]]} rotation-y={rotation}>
@@ -55,21 +55,17 @@ function DistantHouse({ position, color, rotation = 0, materials }: DistantHouse
         position={[0, 3.65, 0]}
         rotation-y={Math.PI / 4}
         scale={[1.05, 1, 1.1]}
-        material={materials.roof ?? materials.roofFallback}
+        material={materials.roof}
       >
         <coneGeometry args={[2.7, 1.35, 4]} />
       </mesh>
-      <mesh position={[0, 1.65, 1.71]} material={materials.glass ?? materials.glassFallback}>
+      <mesh position={[0, 1.65, 1.71]} material={materials.glass}>
         <boxGeometry args={[0.8, 0.9, 0.06]} />
       </mesh>
-      <mesh position={[-0.95, 1.65, 1.71]} material={materials.glass ?? materials.glassFallback}>
+      <mesh position={[-0.95, 1.65, 1.71]} material={materials.glass}>
         <boxGeometry args={[0.65, 0.9, 0.06]} />
       </mesh>
-      <mesh
-        castShadow
-        position={[0, 0.4, 1.9]}
-        material={materials.stoop ?? materials.stoopFallback}
-      >
+      <mesh castShadow position={[0, 0.4, 1.9]} material={materials.stoop}>
         <boxGeometry args={[0.9, 0.8, 0.4]} />
       </mesh>
     </group>
@@ -204,32 +200,56 @@ export function DistantScene() {
 
   const horizontalSidewalk = useTiledPlaneGeometry(96, 1.25, PAVEMENT_TILE);
   const verticalSidewalk = useTiledPlaneGeometry(1.25, 96, PAVEMENT_TILE);
+  const roofScenery = useStagedTint(
+    roof,
+    roofFallback,
+    '#745650',
+    undefined,
+    undefined,
+    true,
+  );
+  const glassScenery = useStagedTint(
+    glass,
+    glassFallback,
+    '#8fcfe2',
+    '#ffd79a',
+    0.2,
+    true,
+  );
+  const stoopScenery = useStagedTint(
+    stoop,
+    stoopFallback,
+    '#d5b89b',
+    undefined,
+    undefined,
+    true,
+  );
+  const sidewalkScenery = useStagedTint(
+    sidewalk,
+    sidewalkFallback,
+    '#ded8cb',
+    undefined,
+    undefined,
+    true,
+  );
+  const laneScenery = useStagedTint(
+    lanePaint,
+    laneFallback,
+    '#f4e8ce',
+    undefined,
+    undefined,
+    true,
+  );
 
   const materials: DistantMaterialSet = useMemo(
     () => ({
-      resolution,
-      anisotropy,
       wallBase,
-      roof,
-      glass,
-      stoop,
       wallFallback,
-      roofFallback,
-      glassFallback,
-      stoopFallback,
+      roof: roofScenery,
+      glass: glassScenery,
+      stoop: stoopScenery,
     }),
-    [
-      anisotropy,
-      glass,
-      glassFallback,
-      resolution,
-      roof,
-      roofFallback,
-      stoop,
-      stoopFallback,
-      wallBase,
-      wallFallback,
-    ],
+    [glassScenery, roofScenery, stoopScenery, wallBase, wallFallback],
   );
 
   return (
@@ -243,7 +263,7 @@ export function DistantScene() {
           rotation-x={-Math.PI / 2}
           position={[0, -0.02, z]}
           geometry={horizontalSidewalk}
-          material={sidewalk ?? sidewalkFallback}
+          material={sidewalkScenery}
         />
       ))}
       {[ROAD_X - 2.9, ROAD_X + 2.9].map((x) => (
@@ -253,7 +273,7 @@ export function DistantScene() {
           rotation-x={-Math.PI / 2}
           position={[x, -0.02, 0]}
           geometry={verticalSidewalk}
-          material={sidewalk ?? sidewalkFallback}
+          material={sidewalkScenery}
         />
       ))}
       <ParkedPBRMaterial
@@ -273,14 +293,14 @@ export function DistantScene() {
             <mesh
               rotation-x={-Math.PI / 2}
               position={[offset, -0.012, ROAD_Z]}
-              material={lanePaint ?? laneFallback}
+              material={laneScenery}
             >
               <planeGeometry args={[1.8, 0.13]} />
             </mesh>
             <mesh
               rotation-x={-Math.PI / 2}
               position={[ROAD_X, -0.012, offset]}
-              material={lanePaint ?? laneFallback}
+              material={laneScenery}
             >
               <planeGeometry args={[0.13, 1.8]} />
             </mesh>

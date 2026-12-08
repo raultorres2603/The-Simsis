@@ -41,6 +41,8 @@ interface TrafficCarLayersProps {
   resolution: TextureResolution;
   anisotropy: number;
   count: number;
+  /** Scenery realization: keep albedo, drop normal/roughness on sub-40px batches. */
+  scenery: boolean;
   attachPaint: RefCallback<THREE.InstancedMesh>;
   attachGlazing: RefCallback<THREE.InstancedMesh>;
   attachDark: RefCallback<THREE.InstancedMesh>;
@@ -56,6 +58,7 @@ function TrafficCarLayers({
   resolution,
   anisotropy,
   count,
+  scenery,
   attachPaint,
   attachGlazing,
   attachDark,
@@ -69,11 +72,39 @@ function TrafficCarLayers({
   const [chrome, setChrome] = useState<THREE.MeshStandardMaterial | null>(null);
   const [lens, setLens] = useState<THREE.MeshStandardMaterial | null>(null);
   const paint = paintMaterial ?? materials.fallbackPaint;
-  const glazing = useStagedTint(glassMaterial, materials.glazing, '#668596');
-  const dark = useStagedTint(rubber, materials.dark, '#2f3338');
-  const chromeMaterial = useStagedTint(chrome, materials.chrome, '#b6b9bc');
-  const headlights = useStagedTint(lens, materials.headlights, '#ffe2a1', '#ffc76a', 0.8);
-  const taillights = useStagedTint(lens, materials.taillights, '#b84f45', '#7d1f18', 0.5);
+  const glazing = useStagedTint(
+    glassMaterial,
+    materials.glazing,
+    '#668596',
+    undefined,
+    undefined,
+    scenery,
+  );
+  const dark = useStagedTint(rubber, materials.dark, '#2f3338', undefined, undefined, scenery);
+  const chromeMaterial = useStagedTint(
+    chrome,
+    materials.chrome,
+    '#b6b9bc',
+    undefined,
+    undefined,
+    scenery,
+  );
+  const headlights = useStagedTint(
+    lens,
+    materials.headlights,
+    '#ffe2a1',
+    '#ffc76a',
+    0.8,
+    scenery,
+  );
+  const taillights = useStagedTint(
+    lens,
+    materials.taillights,
+    '#b84f45',
+    '#7d1f18',
+    0.5,
+    scenery,
+  );
 
   return (
     <group>
@@ -298,6 +329,7 @@ export function TrafficCars() {
       resolution={resolution}
       anisotropy={config.anisotropy}
       count={TRAFFIC_DEFINITIONS.length}
+      scenery
       attachPaint={attachPaint}
       attachGlazing={attachGlazing}
       attachDark={attachDark}
@@ -433,6 +465,7 @@ export function TrafficCarBatch({
         resolution={resolution}
         anisotropy={config.anisotropy}
         count={count}
+        scenery={false}
         attachPaint={attachPaint}
         attachGlazing={attachGlazing}
         attachDark={attachDark}

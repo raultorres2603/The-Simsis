@@ -1,9 +1,10 @@
 /* eslint-disable react-hooks/immutability -- The debug overlay must save and restore the renderer's gl.info.autoReset flag; mutating the renderer returned by useThree is the supported Three/R3F pattern, not React state. */
 import { useFrame, useThree } from '@react-three/fiber';
-import { useCallback, useEffect, useRef, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import * as THREE from 'three';
 import { useGameStore } from '../../state/useGameStore';
+import { createMaterialAudit, type MaterialAudit } from './materialAudit';
 import {
   ASSET_MANIFEST,
   resolutionForTextureScale,
@@ -54,6 +55,26 @@ declare global {
        * animation pose are identical between builds.
        */
       freezeAt(elapsedSeconds: number): boolean;
+      /** Temporary AC-18 investigation helpers (removed before commit). */
+      getMaterialAudit(): MaterialAudit;
+      setMaterialMaps(options: {
+        normal?: boolean;
+        roughness?: boolean;
+        group?: string | null;
+        restore?: boolean;
+      }): MaterialAudit;
+      setDistantShadows(enabled: boolean): number;
+      setAllShadows(enabled: boolean): number;
+      setDistantMaps(options: {
+        normal?: boolean;
+        roughness?: boolean;
+        restore?: boolean;
+      }): MaterialAudit;
+      setRingMaps(options: {
+        normal?: boolean;
+        roughness?: boolean;
+        restore?: boolean;
+      }): MaterialAudit;
     };
   }
 }
@@ -106,6 +127,7 @@ const overlayStyle: CSSProperties = {
 export function FpsCounter() {
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
+  const camera = useThree((state) => state.camera);
   const clock = useThree((state) => state.clock);
   const sample = useRef({ elapsed: 0, frames: 0, smoothedFps: 0 });
   const lastCalls = useRef(0);
@@ -220,14 +242,29 @@ export function FpsCounter() {
     });
   }, [clock, gl, scene]);
 
+  const materialAudit = useMemo(
+    () => createMaterialAudit(scene, gl, camera),
+    [camera, gl, scene],
+  );
+
   useEffect(() => {
-    window.__simsisVisualFidelity = { getSnapshot, setTier, freezeAt };
+    window.__simsisVisualFidelity = {
+      getSnapshot,
+      setTier,
+      freezeAt,
+      getMaterialAudit: materialAudit.getAudit,
+      setMaterialMaps: materialAudit.setMaps,
+      setDistantShadows: materialAudit.setDistantShadows,
+      setAllShadows: materialAudit.setAllShadows,
+      setDistantMaps: materialAudit.setDistantMaps,
+      setRingMaps: materialAudit.setRingMaps,
+    };
     return () => {
       if (window.__simsisVisualFidelity?.getSnapshot === getSnapshot) {
         delete window.__simsisVisualFidelity;
       }
     };
-  }, [freezeAt, getSnapshot, setTier]);
+  }, [freezeAt, getSnapshot, materialAudit, setTier]);
 
   return null;
 }
