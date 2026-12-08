@@ -1,48 +1,14 @@
 import { useThree } from '@react-three/fiber';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { useGameStore } from '../../state/useGameStore';
-import { AssetBoundary } from '../loaders/AssetErrorBoundary';
-import { ASSET_ENTRIES } from '../loaders/assetManifest';
-import { usePBRMaterial } from '../loaders/usePBRMaterial';
+import { ParkedPBRMaterial } from '../loaders/ParkedPBRMaterial';
+import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManifest';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
 import { createGrassTexture, createPavementTextures } from '../textures';
 
 /** World units covered by one pavement texture tile. */
 const PAVEMENT_TILE = 2.4;
-
-function ProceduralGrassGround() {
-  const texture = useMemo(() => createGrassTexture(), []);
-  useEffect(() => () => texture.dispose(), [texture]);
-
-  return (
-    <mesh receiveShadow rotation-x={-Math.PI / 2} position={[0, -0.09, 0]}>
-      <planeGeometry args={[96, 96]} />
-      <meshStandardMaterial map={texture} color="#ffffff" roughness={1} />
-    </mesh>
-  );
-}
-
-function GrassPBRMaterial({ anisotropy }: { anisotropy: number }) {
-  const material = usePBRMaterial(ASSET_ENTRIES.grass, {
-    // Only the 1K PBR set ships; the multiplier still controls procedural
-    // pavement resolution and anisotropy below.
-    resolution: '1k',
-    repeat: [32, 32],
-    anisotropy,
-    color: '#b4f0c4',
-  });
-  return <primitive object={material} attach="material" />;
-}
-
-function PBRGrassGround({ anisotropy }: { anisotropy: number }) {
-  return (
-    <mesh receiveShadow rotation-x={-Math.PI / 2} position={[0, -0.09, 0]}>
-      <planeGeometry args={[96, 96]} />
-      <GrassPBRMaterial anisotropy={anisotropy} />
-    </mesh>
-  );
-}
 
 function usePavementMaterial(anisotropy: number, textureScale: number): THREE.MeshStandardMaterial {
   const gl = useThree((state) => state.gl);
@@ -73,6 +39,25 @@ function usePavementMaterial(anisotropy: number, textureScale: number): THREE.Me
       textures.dispose();
     },
     [material, textures],
+  );
+
+  return material;
+}
+
+/** Procedural grass used until the photographic set is ready (or if it fails). */
+function useProceduralGrassMaterial(): THREE.MeshStandardMaterial {
+  const texture = useMemo(() => createGrassTexture(), []);
+  const material = useMemo(
+    () => new THREE.MeshStandardMaterial({ map: texture, color: '#ffffff', roughness: 1 }),
+    [texture],
+  );
+
+  useEffect(
+    () => () => {
+      material.dispose();
+      texture.dispose();
+    },
+    [material, texture],
   );
 
   return material;
@@ -163,7 +148,12 @@ function PathSegment({
 export function Ground() {
   const graphics = useGameStore((state) => state.graphics);
   const config = getGraphicsConfig(graphics);
-  const pavementMaterial = usePavementMaterial(config.anisotropy, config.textureScale);
+  const resolution = resolutionForTextureScale(config.textureScale);
+  const proceduralPavement = usePavementMaterial(config.anisotropy, config.textureScale);
+  const proceduralGrass = useProceduralGrassMaterial();
+  const [pavementMaterial, setPavementMaterial] = useState<THREE.MeshStandardMaterial | null>(null);
+  const [grassMaterial, setGrassMaterial] = useState<THREE.MeshStandardMaterial | null>(null);
+
   const circleGeometry = useCircleGeometry(13.4);
   const borderMaterial = useMemo(
     () =>
@@ -177,19 +167,32 @@ export function Ground() {
   );
   useEffect(() => () => borderMaterial.dispose(), [borderMaterial]);
 
+  const pavement = pavementMaterial ?? proceduralPavement;
+
   return (
     <group>
-      <AssetBoundary
-        resetKey={ASSET_ENTRIES.grass.id}
-        errorFallback={<ProceduralGrassGround />}
-        loadingFallback={<ProceduralGrassGround />}
+      <mesh
+        receiveShadow
+        rotation-x={-Math.PI / 2}
+        position={[0, -0.09, 0]}
+        material={grassMaterial ?? proceduralGrass}
       >
-        <PBRGrassGround anisotropy={config.anisotropy} />
-      </AssetBoundary>
+        <planeGeometry args={[96, 96]} />
+      </mesh>
+      <ParkedPBRMaterial
+        asset={ASSET_ENTRIES.grass}
+        options={{
+          resolution,
+          anisotropy: config.anisotropy,
+          repeat: [32, 32],
+          color: '#b4f0c4',
+        }}
+        onMaterial={setGrassMaterial}
+      />
 
       <mesh
         geometry={circleGeometry}
-        material={pavementMaterial}
+        material={pavement}
         receiveShadow
         rotation-x={-Math.PI / 2}
         position={[0, -0.015, 0]}
@@ -216,7 +219,7 @@ export function Ground() {
         start={[0, 12.3]}
         end={[0, 16.9]}
         width={3.4}
-        material={pavementMaterial}
+        material={pavement}
         borderMaterial={borderMaterial}
         y={-0.005}
       />
@@ -224,7 +227,7 @@ export function Ground() {
         start={[12.3, 0]}
         end={[16.9, 0]}
         width={3.4}
-        material={pavementMaterial}
+        material={pavement}
         borderMaterial={borderMaterial}
         y={-0.005}
       />
@@ -233,22 +236,36 @@ export function Ground() {
         start={[-2.2, -2.4]}
         end={[-8.9, -3.0]}
         width={2.4}
-        material={pavementMaterial}
+        material={pavement}
         borderMaterial={borderMaterial}
       />
       <PathSegment
         start={[-3.6, 3.4]}
         end={[-8.9, 5.2]}
         width={2.2}
-        material={pavementMaterial}
+        material={pavement}
         borderMaterial={borderMaterial}
       />
       <PathSegment
         start={[3.2, 5.0]}
         end={[6.9, 6.5]}
         width={2.0}
-        material={pavementMaterial}
+        material={pavement}
         borderMaterial={borderMaterial}
+      />
+
+      <ParkedPBRMaterial
+        asset={ASSET_ENTRIES.pavement}
+        options={{
+          resolution,
+          anisotropy: config.anisotropy,
+          repeat: [1, 1],
+          color: '#d8c5aa',
+          normalScale: 0.55,
+          metalness: 0.02,
+          envMapIntensity: 0.35,
+        }}
+        onMaterial={setPavementMaterial}
       />
 
       <mesh receiveShadow rotation-x={-Math.PI / 2} position={[0, 0.012, 3.7]}>

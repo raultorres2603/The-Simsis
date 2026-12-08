@@ -1,14 +1,13 @@
 import { useFrame, useThree } from '@react-three/fiber';
-import { useCallback, useEffect, useMemo, useRef, type RefCallback } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefCallback } from 'react';
 import * as THREE from 'three';
 import { useGameStore } from '../../state/useGameStore';
-import { AssetBoundary } from '../loaders/AssetErrorBoundary';
+import { ParkedPBRMaterial } from '../loaders/ParkedPBRMaterial';
 import {
   ASSET_ENTRIES,
   resolutionForTextureScale,
   type TextureResolution,
 } from '../loaders/assetManifest';
-import { usePBRMaterial } from '../loaders/usePBRMaterial';
 import { getGraphicsConfig, type GraphicsSetting } from '../settings/GraphicsConfig';
 import {
   TRAFFIC_DEFINITIONS,
@@ -33,48 +32,6 @@ function useTrafficCarMaterials(): TrafficMaterials {
   const materials = useMemo(() => createTrafficMaterials(), []);
   useEffect(() => () => materials.dispose(), [materials]);
   return materials;
-}
-
-interface PhotographicPaintBatchProps {
-  geometry: THREE.BufferGeometry;
-  count: number;
-  resolution: TextureResolution;
-  anisotropy: number;
-  attach: RefCallback<THREE.InstancedMesh>;
-}
-
-/**
- * The paint batch loads the photographic car-paint set inside its own local
- * boundary, so a missing map leaves the flat painted fallback attached instead
- * of suspending the plaza or drawing a magenta placeholder.
- */
-function PhotographicPaintBatch({
-  geometry,
-  count,
-  resolution,
-  anisotropy,
-  attach,
-}: PhotographicPaintBatchProps) {
-  const material = usePBRMaterial(ASSET_ENTRIES.carPaint, {
-    resolution,
-    anisotropy,
-    repeat: [1, 1],
-    clamp: true,
-    color: '#ffffff',
-    normalScale: 0.18,
-    metalness: 0.45,
-    envMapIntensity: 0.5,
-  });
-
-  return (
-    <instancedMesh
-      ref={attach}
-      args={[geometry, material, count]}
-      castShadow={TRAFFIC_SHADOW_CASTERS.paint}
-      receiveShadow
-      frustumCulled={false}
-    />
-  );
 }
 
 interface TrafficCarLayersProps {
@@ -105,31 +62,32 @@ function TrafficCarLayers({
   attachHeadlights,
   attachTaillights,
 }: TrafficCarLayersProps) {
-  const paintFallback = (
-    <instancedMesh
-      ref={attachPaint}
-      args={[geometry.paint, materials.fallbackPaint, count]}
-      castShadow={TRAFFIC_SHADOW_CASTERS.paint}
-      receiveShadow
-      frustumCulled={false}
-    />
-  );
+  const [paintMaterial, setPaintMaterial] = useState<THREE.MeshStandardMaterial | null>(null);
+  const paint = paintMaterial ?? materials.fallbackPaint;
 
   return (
     <group>
-      <AssetBoundary
-        resetKey={`${ASSET_ENTRIES.carPaint.id}:${resolution}`}
-        loadingFallback={paintFallback}
-        errorFallback={paintFallback}
-      >
-        <PhotographicPaintBatch
-          geometry={geometry.paint}
-          count={count}
-          resolution={resolution}
-          anisotropy={anisotropy}
-          attach={attachPaint}
-        />
-      </AssetBoundary>
+      <instancedMesh
+        ref={attachPaint}
+        args={[geometry.paint, paint, count]}
+        castShadow={TRAFFIC_SHADOW_CASTERS.paint}
+        receiveShadow
+        frustumCulled={false}
+      />
+      <ParkedPBRMaterial
+        asset={ASSET_ENTRIES.carPaint}
+        options={{
+          resolution,
+          anisotropy,
+          repeat: [1, 1],
+          clamp: true,
+          color: '#ffffff',
+          normalScale: 0.18,
+          metalness: 0.45,
+          envMapIntensity: 0.5,
+        }}
+        onMaterial={setPaintMaterial}
+      />
 
       <instancedMesh
         ref={attachGlazing}

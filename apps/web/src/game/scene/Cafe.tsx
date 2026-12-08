@@ -1,4 +1,10 @@
 import { Html, RoundedBox } from '@react-three/drei';
+import { useState } from 'react';
+import type * as THREE from 'three';
+import { useGameStore } from '../../state/useGameStore';
+import { ParkedPBRMaterial } from '../loaders/ParkedPBRMaterial';
+import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManifest';
+import { getGraphicsConfig } from '../settings/GraphicsConfig';
 import { useSurfaceMaterial } from '../textures';
 
 interface WindowProps {
@@ -92,6 +98,10 @@ export function Cafe() {
     normalScale: 0.95,
     repeat: 2,
   });
+  const graphics = useGameStore((state) => state.graphics);
+  const graphicsConfig = getGraphicsConfig(graphics);
+  const resolution = resolutionForTextureScale(graphicsConfig.textureScale);
+  const [facadeMaterial, setFacadeMaterial] = useState<THREE.MeshStandardMaterial | null>(null);
   const foundationMaterial = useSurfaceMaterial('stone', 12, '#e5d3b6', {
     envMapIntensity: 0.45,
     normalScale: 1.1,
@@ -118,7 +128,19 @@ export function Cafe() {
         castShadow
         receiveShadow
         position={[0, 2.3, 0]}
-        material={wallMaterial}
+        material={facadeMaterial ?? wallMaterial}
+      />
+
+      <ParkedPBRMaterial
+        asset={ASSET_ENTRIES.facade}
+        options={{
+          resolution,
+          anisotropy: graphicsConfig.anisotropy,
+          repeat: [2, 2],
+          color: '#f1e2cc',
+          normalScale: 0.45,
+        }}
+        onMaterial={setFacadeMaterial}
       />
 
       <mesh receiveShadow position={[0, 0.22, 0]} material={foundationMaterial}>

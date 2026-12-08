@@ -1,10 +1,9 @@
 import { useFrame } from '@react-three/fiber';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useGameStore } from '../../state/useGameStore';
-import { AssetBoundary } from '../loaders/AssetErrorBoundary';
+import { ParkedPBRMaterial } from '../loaders/ParkedPBRMaterial';
 import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManifest';
-import { usePBRMaterial } from '../loaders/usePBRMaterial';
 import { getGraphicsConfig, type GraphicsSetting } from '../settings/GraphicsConfig';
 import { localPlayerRuntime } from '../systems/localPlayer';
 import {
@@ -81,77 +80,6 @@ function BarkBatches({
         receiveShadow
       />
     </>
-  );
-}
-
-interface PhotographicBarkProps extends Omit<BarkBatchProps, 'material'> {
-  resolution: ReturnType<typeof resolutionForTextureScale>;
-  anisotropy: number;
-}
-
-function PhotographicBark({ resolution, anisotropy, ...batches }: PhotographicBarkProps) {
-  const material = usePBRMaterial(ASSET_ENTRIES.bark, {
-    resolution,
-    anisotropy,
-    repeat: [2, 3],
-    color: '#a67c5b',
-    normalScale: 0.9,
-    envMapIntensity: 0.2,
-  });
-  return <BarkBatches {...batches} material={material} />;
-}
-
-interface CardBatchProps {
-  geometry: THREE.BufferGeometry;
-  maxCount: number;
-  resolution: ReturnType<typeof resolutionForTextureScale>;
-  anisotropy: number;
-  castShadow: boolean;
-  attach: (mesh: THREE.InstancedMesh | null) => void;
-}
-
-/** Leaf cards with the photographic alpha atlas and a matching depth shadow. */
-function PhotographicCards({
-  geometry,
-  maxCount,
-  resolution,
-  anisotropy,
-  castShadow,
-  attach,
-}: CardBatchProps) {
-  const material = usePBRMaterial(ASSET_ENTRIES.foliage, {
-    resolution,
-    anisotropy,
-    repeat: [1, 1],
-    clamp: true,
-    color: '#ffffff',
-    alphaTest: 0.45,
-    side: THREE.DoubleSide,
-    metalness: 0,
-    envMapIntensity: 0.2,
-  });
-
-  const depthMaterial = useMemo(
-    () =>
-      new THREE.MeshDepthMaterial({
-        map: material.map,
-        alphaTest: 0.45,
-        side: THREE.DoubleSide,
-        depthPacking: THREE.RGBADepthPacking,
-      }),
-    [material.map],
-  );
-
-  useEffect(() => () => depthMaterial.dispose(), [depthMaterial]);
-
-  return (
-    <instancedMesh
-      ref={attach}
-      args={[geometry, material, maxCount]}
-      castShadow={castShadow}
-      receiveShadow
-      customDepthMaterial={castShadow ? depthMaterial : undefined}
-    />
   );
 }
 
@@ -256,6 +184,22 @@ export function Foliage({
     },
     [branchGeometry, cardGeometry, coreGeometry, coreMaterial, fallbackBarkMaterial, trunkGeometry],
   );
+
+  const [barkMaterial, setBarkMaterial] = useState<THREE.MeshStandardMaterial | null>(null);
+  const [cardMaterial, setCardMaterial] = useState<THREE.MeshStandardMaterial | null>(null);
+
+  /** Alpha-matched depth material for the leaf cards; disposed with them. */
+  const cardDepthMaterial = useMemo(() => {
+    if (!cardMaterial) return null;
+    return new THREE.MeshDepthMaterial({
+      map: cardMaterial.map,
+      alphaTest: 0.45,
+      side: THREE.DoubleSide,
+      depthPacking: THREE.RGBADepthPacking,
+    });
+  }, [cardMaterial]);
+
+  useEffect(() => () => cardDepthMaterial?.dispose(), [cardDepthMaterial]);
 
   const trunksRef = useRef<THREE.InstancedMesh | null>(null);
   const branchesRef = useRef<THREE.InstancedMesh | null>(null);
@@ -429,42 +373,27 @@ export function Foliage({
 
   return (
     <group>
-      <AssetBoundary
-        resetKey={`${ASSET_ENTRIES.bark.id}:${resolution}`}
-        loadingFallback={
-          <BarkBatches
-            trunkGeometry={trunkGeometry}
-            branchGeometry={branchGeometry}
-            trunkCount={layout.trunks.length}
-            branchCount={layout.branches.length}
-            attachTrunk={attachTrunk}
-            attachBranch={attachBranch}
-            material={fallbackBarkMaterial}
-          />
-        }
-        errorFallback={
-          <BarkBatches
-            trunkGeometry={trunkGeometry}
-            branchGeometry={branchGeometry}
-            trunkCount={layout.trunks.length}
-            branchCount={layout.branches.length}
-            attachTrunk={attachTrunk}
-            attachBranch={attachBranch}
-            material={fallbackBarkMaterial}
-          />
-        }
-      >
-        <PhotographicBark
-          trunkGeometry={trunkGeometry}
-          branchGeometry={branchGeometry}
-          trunkCount={layout.trunks.length}
-          branchCount={layout.branches.length}
-          attachTrunk={attachTrunk}
-          attachBranch={attachBranch}
-          resolution={resolution}
-          anisotropy={config.anisotropy}
-        />
-      </AssetBoundary>
+      <BarkBatches
+        trunkGeometry={trunkGeometry}
+        branchGeometry={branchGeometry}
+        trunkCount={layout.trunks.length}
+        branchCount={layout.branches.length}
+        attachTrunk={attachTrunk}
+        attachBranch={attachBranch}
+        material={barkMaterial ?? fallbackBarkMaterial}
+      />
+      <ParkedPBRMaterial
+        asset={ASSET_ENTRIES.bark}
+        options={{
+          resolution,
+          anisotropy: config.anisotropy,
+          repeat: [2, 3],
+          color: '#a67c5b',
+          normalScale: 0.9,
+          envMapIntensity: 0.2,
+        }}
+        onMaterial={setBarkMaterial}
+      />
 
       <instancedMesh
         ref={attachCores}
@@ -474,16 +403,29 @@ export function Foliage({
         customDepthMaterial={coreDepthMaterial ?? undefined}
       />
 
-      <AssetBoundary resetKey={`${ASSET_ENTRIES.foliage.id}:${resolution}`} errorFallback={null}>
-        <PhotographicCards
-          geometry={cardGeometry}
-          maxCount={layout.clusters.length}
-          resolution={resolution}
-          anisotropy={config.anisotropy}
-          castShadow={cardsCastShadow}
-          attach={attachCards}
-        />
-      </AssetBoundary>
+      <instancedMesh
+        ref={attachCards}
+        args={[cardGeometry, cardMaterial ?? coreMaterial, layout.clusters.length]}
+        visible={cardMaterial !== null}
+        castShadow={cardsCastShadow && cardDepthMaterial !== null}
+        receiveShadow
+        customDepthMaterial={cardsCastShadow && cardDepthMaterial ? cardDepthMaterial : undefined}
+      />
+      <ParkedPBRMaterial
+        asset={ASSET_ENTRIES.foliage}
+        options={{
+          resolution,
+          anisotropy: config.anisotropy,
+          repeat: [1, 1],
+          clamp: true,
+          color: '#ffffff',
+          alphaTest: 0.45,
+          side: THREE.DoubleSide,
+          metalness: 0,
+          envMapIntensity: 0.2,
+        }}
+        onMaterial={setCardMaterial}
+      />
     </group>
   );
 }

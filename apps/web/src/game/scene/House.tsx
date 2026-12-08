@@ -1,4 +1,10 @@
 import { RoundedBox } from '@react-three/drei';
+import { useState } from 'react';
+import type * as THREE from 'three';
+import { useGameStore } from '../../state/useGameStore';
+import { ParkedPBRMaterial } from '../loaders/ParkedPBRMaterial';
+import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManifest';
+import { getGraphicsConfig } from '../settings/GraphicsConfig';
 import { useSurfaceMaterial } from '../textures';
 
 function HouseWindow({ x, y }: { x: number; y: number }) {
@@ -75,6 +81,10 @@ export function House() {
     normalScale: 0.95,
     repeat: 2,
   });
+  const graphics = useGameStore((state) => state.graphics);
+  const graphicsConfig = getGraphicsConfig(graphics);
+  const resolution = resolutionForTextureScale(graphicsConfig.textureScale);
+  const [facadeMaterial, setFacadeMaterial] = useState<THREE.MeshStandardMaterial | null>(null);
   const stoneMaterial = useSurfaceMaterial('stone', 32, '#d8c3b4', {
     envMapIntensity: 0.4,
     normalScale: 1.05,
@@ -101,7 +111,19 @@ export function House() {
         castShadow
         receiveShadow
         position={[0, 1.7, 0]}
-        material={wallMaterial}
+        material={facadeMaterial ?? wallMaterial}
+      />
+
+      <ParkedPBRMaterial
+        asset={ASSET_ENTRIES.facade}
+        options={{
+          resolution,
+          anisotropy: graphicsConfig.anisotropy,
+          repeat: [2, 2],
+          color: '#f1d8cf',
+          normalScale: 0.45,
+        }}
+        onMaterial={setFacadeMaterial}
       />
 
       <mesh receiveShadow position={[0, 0.16, 0]} material={stoneMaterial}>

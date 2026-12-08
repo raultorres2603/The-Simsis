@@ -168,6 +168,76 @@ function ProbeCar() {
  * tree outside the frame from two sides.
  */
 const TREE_VIEW_TARGET: readonly [number, number, number] = [-2.6, 1.5, -1.8];
+interface ProbeMaterialCubeProps {
+  asset:
+    | typeof ASSET_ENTRIES.road
+    | typeof ASSET_ENTRIES.pavement
+    | typeof ASSET_ENTRIES.facade
+    | typeof ASSET_ENTRIES.bark;
+  position: readonly [number, number, number];
+  color: string;
+  normalScale: number;
+  repeat: readonly [number, number];
+}
+
+/** One 0.65-unit material sample using the production PBR parameters. */
+function ProbeMaterialCube({
+  asset,
+  position,
+  color,
+  normalScale,
+  repeat,
+}: ProbeMaterialCubeProps) {
+  const material = usePBRMaterial(asset, {
+    resolution: '512',
+    anisotropy: 8,
+    repeat,
+    color,
+    normalScale,
+  });
+  return (
+    <mesh castShadow receiveShadow position={[position[0], position[1], position[2]]}>
+      <boxGeometry args={[0.65, 0.65, 0.65]} />
+      <primitive object={material} attach="material" />
+    </mesh>
+  );
+}
+
+const PROBE_MATERIAL_CUBES = [
+  {
+    key: 'road',
+    asset: ASSET_ENTRIES.road,
+    position: [2.25, 0.5, -1.8] as const,
+    color: '#b9d2eb',
+    normalScale: 0.35,
+    repeat: [1, 1] as const,
+  },
+  {
+    key: 'pavement',
+    asset: ASSET_ENTRIES.pavement,
+    position: [2.95, 0.5, -1.8] as const,
+    color: '#d8c5aa',
+    normalScale: 0.55,
+    repeat: [1, 1] as const,
+  },
+  {
+    key: 'facade',
+    asset: ASSET_ENTRIES.facade,
+    position: [2.25, 1.25, -1.8] as const,
+    color: '#f1e2cc',
+    normalScale: 0.45,
+    repeat: [2, 2] as const,
+  },
+  {
+    key: 'bark',
+    asset: ASSET_ENTRIES.bark,
+    position: [2.95, 1.25, -1.8] as const,
+    color: '#a67c5b',
+    normalScale: 0.9,
+    repeat: [2, 3] as const,
+  },
+];
+
 const PROBE_VIEWS = {
   front: [TREE_VIEW_TARGET[0] + 4.4, TREE_VIEW_TARGET[1] + 2.2, TREE_VIEW_TARGET[2] + 5.6],
   right: [TREE_VIEW_TARGET[0] - 4.4, TREE_VIEW_TARGET[1] + 2.2, TREE_VIEW_TARGET[2] + 5.6],
@@ -368,6 +438,17 @@ function ProbeScene() {
 
       <ProbeCar />
       <ProbeTree />
+      {PROBE_MATERIAL_CUBES.map((cube) => (
+        <AssetBoundary key={cube.key} resetKey={cube.key} errorFallback={null}>
+          <ProbeMaterialCube
+            asset={cube.asset}
+            position={cube.position}
+            color={cube.color}
+            normalScale={cube.normalScale}
+            repeat={cube.repeat}
+          />
+        </AssetBoundary>
+      ))}
       <AssetBoundary resetKey="task016-textures" errorFallback={null}>
         <ProbeTextureDecode />
       </AssetBoundary>
