@@ -1,0 +1,42 @@
+test_direct_sharetextures_file_url_fails_closed (__main__.ConverterFixture.test_direct_sharetextures_file_url_fails_closed) ... ok
+test_duplicate_case_insensitive_member_fails_closed (__main__.ConverterFixture.test_duplicate_case_insensitive_member_fails_closed) ... ok
+test_encrypted_archive_fails_closed (__main__.ConverterFixture.test_encrypted_archive_fails_closed) ... ok
+test_group_cap_failure_is_fail_closed (__main__.ConverterFixture.test_group_cap_failure_is_fail_closed) ... error: group roof is 272796 bytes, cap is 1
+ok
+test_missing_cc0_review_date_fails_closed (__main__.ConverterFixture.test_missing_cc0_review_date_fails_closed) ... ok
+test_missing_downloader_note_fails_closed (__main__.ConverterFixture.test_missing_downloader_note_fails_closed) ... ok
+test_missing_received_file_evidence_fails_closed (__main__.ConverterFixture.test_missing_received_file_evidence_fails_closed) ... ok
+test_missing_required_map_fails_closed (__main__.ConverterFixture.test_missing_required_map_fails_closed) ... ok
+test_path_traversal_fails_closed (__main__.ConverterFixture.test_path_traversal_fails_closed) ... ok
+test_selection_pending_fails_closed (__main__.ConverterFixture.test_selection_pending_fails_closed) ... ok
+test_sharetextures_download_urls_field_fails_closed (__main__.ConverterFixture.test_sharetextures_download_urls_field_fails_closed) ... ok
+test_source_symlink_is_rejected (__main__.ConverterFixture.test_source_symlink_is_rejected) ... ok
+test_symlink_member_fails_closed (__main__.ConverterFixture.test_symlink_member_fails_closed) ... ok
+test_truncated_jpeg_fails_closed (__main__.ConverterFixture.test_truncated_jpeg_fails_closed) ... ok
+test_truncated_webp_output_is_rejected (__main__.ConverterFixture.test_truncated_webp_output_is_rejected) ... ok
+test_unexpected_archive_member_fails_closed (__main__.ConverterFixture.test_unexpected_archive_member_fails_closed) ... ok
+test_valid_local_conversion_writes_24_files_with_sockets_disabled (__main__.ConverterFixture.test_valid_local_conversion_writes_24_files_with_sockets_disabled) ... ok
+test_cross_host_redirect_is_refused (__main__.FetcherGuardTests.test_cross_host_redirect_is_refused) ... ok
+test_fetch_script_never_lists_sharetextures (__main__.FetcherGuardTests.test_fetch_script_never_lists_sharetextures) ... ok
+test_same_host_redirect_is_allowed (__main__.FetcherGuardTests.test_same_host_redirect_is_allowed) ... ok
+test_sharetextures_is_never_an_allowed_scripted_url (__main__.FetcherGuardTests.test_sharetextures_is_never_an_allowed_scripted_url) ... ok
+test_every_manual_group_uses_its_exact_allowlisted_page (__main__.SelectionRulesTests.test_every_manual_group_uses_its_exact_allowlisted_page) ... ok
+test_group_caps_sum_to_the_approved_envelope (__main__.SelectionRulesTests.test_group_caps_sum_to_the_approved_envelope) ... ok
+test_output_count_matches_the_24_file_plan (__main__.SelectionRulesTests.test_output_count_matches_the_24_file_plan) ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 15.359s
+
+OK
+roof      4 files    272796 B / cap    917504 B
+wood      4 files    293312 B / cap    917504 B
+masonry   3 files     16712 B / cap    524288 B
+metal     3 files     21978 B / cap    393216 B
+fabric    3 files     21512 B / cap    393216 B
+soil      3 files     25032 B / cap    393216 B
+sand      3 files     42960 B / cap    393216 B
+garden    1 files     26390 B / cap    262144 B
+total     24 files    720692 B / cap   4194304 B
+
+Wrote 24 WebP files to /tmp/task017-test-hbf1d58m/out
+Wrote provenance report to /tmp/task017-test-hbf1d58m/provenance.json

@@ -1,0 +1,717 @@
+{
+  "task": "TASK-017",
+  "spec": "docs/specs/TASK-017-prop-fidelity.md",
+  "generatedAtUtc": "2026-12-08",
+  "confirmedCc0Review": "2026-12-08",
+  "conversion": {
+    "library": "Pillow 12.3.0",
+    "resampling": "Lanczos",
+    "albedoQuality": 88,
+    "normalQuality": 95,
+    "roughnessQuality": 90,
+    "method": 6,
+    "luma": "Rec.709 coefficients over the sRGB-encoded values; the 5th-95th percentile interval is linearly mapped and clamped to the group range; equal R/G/B output",
+    "flatSourceRule": "a zero-width percentile interval maps to the range midpoint",
+    "normalHandling": "Recorded source convention; DirectX sources invert the green channel once so every shipped normal is OpenGL +Y; data maps stay linear",
+    "metalFallbackCrop": [320, 256, 704, 640],
+    "gardenAlpha": "every transparent/semitransparent pixel filled by deterministic nearest originally opaque RGB; alpha removed; existing normalized luma preserved",
+    "metadata": "EXIF/ICC/text stripped before encoding"
+  },
+  "sources": [
+    {
+      "group": "roof",
+      "selectedProvider": "sharetextures",
+      "intakeMethod": "manual-browser",
+      "title": "Roof 10",
+      "author": "M.Tolga Arslan (processing), Ozgen Karagol Arslan (photography)",
+      "assetPage": "https://www.sharetextures.com/textures/roof/roof-10",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "termsPage": "https://www.sharetextures.com/p/terms",
+      "licensePage": "https://www.sharetextures.com/p/license",
+      "retrievedAt": "2026-12-08",
+      "cc0ReviewedAt": "2026-12-08",
+      "termsReviewedAt": "2026-12-08",
+      "downloaderNote": "Manual interactive browser download from the asset page; no login, Patreon, API, or direct-link redistribution.",
+      "normalConvention": "directx",
+      "normalConventionEvidence": "Deterministic height-gradient check on 2026-12-08: for every group the normal R channel follows -dh/dx (OpenGL X) while G follows -dh/dy (DirectX -Y), the opposite sign of a synthetic known-OpenGL reference. Strongest groups roof/soil/metal/wood; fabric and masonry are low-amplitude but same sign. Green is inverted once during offline conversion and recorded in asset-provenance.json.",
+      "zipMembers": [
+        "roof_10-1K/roof_10_ambientocclusion-1K.png",
+        "roof_10-1K/roof_10_basecolor-1K.png",
+        "roof_10-1K/roof_10_height-1K.png",
+        "roof_10-1K/roof_10_mask-1K.png",
+        "roof_10-1K/roof_10_metallic-1K.png",
+        "roof_10-1K/roof_10_normal-1K.png",
+        "roof_10-1K/roof_10_roughness-1K.png"
+      ],
+      "receivedFiles": [
+        {
+          "basename": "roof_10-uNh-1K.zip",
+          "bytes": 14606846,
+          "sha256": "434ba2ac1030ffc549afedab05785274cbe1a864eb8a2f1dbc3812034d9e39a3",
+          "zipMembers": [
+            "roof_10-1K/roof_10_basecolor-1K.png",
+            "roof_10-1K/roof_10_normal-1K.png",
+            "roof_10-1K/roof_10_roughness-1K.png",
+            "roof_10-1K/roof_10_height-1K.png",
+            "roof_10-1K/roof_10_ambientocclusion-1K.png",
+            "roof_10-1K/roof_10_metallic-1K.png",
+            "roof_10-1K/roof_10_mask-1K.png"
+          ]
+        }
+      ],
+      "sourceFiles": {
+        "basecolor": {
+          "zipMember": "roof_10-1K/roof_10_basecolor-1K.png",
+          "bytes": 5305243,
+          "sha256": "3c86ce3a88eadb7a45fe99cb89b68829d31880ccef17fbd8bdcab9ed49f7e460"
+        },
+        "normal": {
+          "zipMember": "roof_10-1K/roof_10_normal-1K.png",
+          "bytes": 6113933,
+          "sha256": "aeb8440251fced6c7729cfe8e6ceaca9b92c97bb95d50a444f8c26527cb287ae"
+        },
+        "roughness": {
+          "zipMember": "roof_10-1K/roof_10_roughness-1K.png",
+          "bytes": 1698209,
+          "sha256": "0d851d321f59dfa211d3c2fd07cf0d02d76503a85ec47077e25d72e1874f486e"
+        }
+      }
+    },
+    {
+      "group": "wood",
+      "selectedProvider": "sharetextures",
+      "intakeMethod": "manual-browser",
+      "title": "Anigre 1",
+      "author": "M.Tolga Arslan (processing), Ozgen Karagol Arslan (photography)",
+      "assetPage": "https://www.sharetextures.com/textures/wood/anigre-1",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "termsPage": "https://www.sharetextures.com/p/terms",
+      "licensePage": "https://www.sharetextures.com/p/license",
+      "retrievedAt": "2026-12-08",
+      "cc0ReviewedAt": "2026-12-08",
+      "termsReviewedAt": "2026-12-08",
+      "downloaderNote": "Manual interactive browser download from the asset page; no login, Patreon, API, or direct-link redistribution.",
+      "normalConvention": "directx",
+      "normalConventionEvidence": "Deterministic height-gradient check on 2026-12-08: for every group the normal R channel follows -dh/dx (OpenGL X) while G follows -dh/dy (DirectX -Y), the opposite sign of a synthetic known-OpenGL reference. Strongest groups roof/soil/metal/wood; fabric and masonry are low-amplitude but same sign. Green is inverted once during offline conversion and recorded in asset-provenance.json.",
+      "zipMembers": [
+        "anigre_1-1K/anigre_1_ambientocclusion-1K.png",
+        "anigre_1-1K/anigre_1_basecolor-1K.png",
+        "anigre_1-1K/anigre_1_height-1K.png",
+        "anigre_1-1K/anigre_1_normal-1K.png",
+        "anigre_1-1K/anigre_1_roughness-1K.png"
+      ],
+      "receivedFiles": [
+        {
+          "basename": "anigre_1-1K.zip",
+          "bytes": 11119823,
+          "sha256": "ac6023fc6267ca15c24088d8e0f797752e47bfe51600164b8bced9c0f6638e85",
+          "zipMembers": [
+            "anigre_1-1K/anigre_1_basecolor-1K.png",
+            "anigre_1-1K/anigre_1_normal-1K.png",
+            "anigre_1-1K/anigre_1_roughness-1K.png",
+            "anigre_1-1K/anigre_1_height-1K.png",
+            "anigre_1-1K/anigre_1_ambientocclusion-1K.png"
+          ]
+        }
+      ],
+      "sourceFiles": {
+        "basecolor": {
+          "zipMember": "anigre_1-1K/anigre_1_basecolor-1K.png",
+          "bytes": 1693383,
+          "sha256": "5876b5f25b14fc184b5121d4b5d4f2842a56b20f1703be8ed54c739487f0ffb1"
+        },
+        "normal": {
+          "zipMember": "anigre_1-1K/anigre_1_normal-1K.png",
+          "bytes": 5444442,
+          "sha256": "0c1f589969953d78f467ce648e75fd4afd4be27f4e2a9628165cd53f36810a74"
+        },
+        "roughness": {
+          "zipMember": "anigre_1-1K/anigre_1_roughness-1K.png",
+          "bytes": 515900,
+          "sha256": "4c68d3d47dd7a450e5cdcfcb4a2a5e45b6ed8e5e9e75434be5cef7f4d3d15d60"
+        }
+      }
+    },
+    {
+      "group": "masonry",
+      "selectedProvider": "sharetextures",
+      "intakeMethod": "manual-browser",
+      "title": "Plaster 51",
+      "author": "M.Tolga Arslan (processing)",
+      "assetPage": "https://www.sharetextures.com/textures/plaster/plaster-51",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "termsPage": "https://www.sharetextures.com/p/terms",
+      "licensePage": "https://www.sharetextures.com/p/license",
+      "retrievedAt": "2026-12-08",
+      "cc0ReviewedAt": "2026-12-08",
+      "termsReviewedAt": "2026-12-08",
+      "downloaderNote": "Manual interactive browser download from the asset page; no login, Patreon, API, or direct-link redistribution.",
+      "normalConvention": "directx",
+      "normalConventionEvidence": "Deterministic height-gradient check on 2026-12-08: for every group the normal R channel follows -dh/dx (OpenGL X) while G follows -dh/dy (DirectX -Y), the opposite sign of a synthetic known-OpenGL reference. Strongest groups roof/soil/metal/wood; fabric and masonry are low-amplitude but same sign. Green is inverted once during offline conversion and recorded in asset-provenance.json.",
+      "zipMembers": [
+        "plaster_51-1K/plaster_51_basecolor-1K.png",
+        "plaster_51-1K/plaster_51_height-1K.png",
+        "plaster_51-1K/plaster_51_normal-1K.png",
+        "plaster_51-1K/plaster_51_roughness-1K.png"
+      ],
+      "receivedFiles": [
+        {
+          "basename": "plaster_51-1K.zip",
+          "bytes": 5226044,
+          "sha256": "a2092d0e9b95bb3b502804e8e27f5231da89f4a50e1fe72937e9f1b431cb49be",
+          "zipMembers": [
+            "plaster_51-1K/plaster_51_basecolor-1K.png",
+            "plaster_51-1K/plaster_51_normal-1K.png",
+            "plaster_51-1K/plaster_51_roughness-1K.png",
+            "plaster_51-1K/plaster_51_height-1K.png"
+          ]
+        }
+      ],
+      "sourceFiles": {
+        "basecolor": {
+          "zipMember": "plaster_51-1K/plaster_51_basecolor-1K.png",
+          "bytes": 1277,
+          "sha256": "9bac924d1d056d509b93093f32704077dbd0ccb535605eb06671174620054617"
+        },
+        "normal": {
+          "zipMember": "plaster_51-1K/plaster_51_normal-1K.png",
+          "bytes": 3364993,
+          "sha256": "c5d246ca3d54510cb51a0113c8f214aaabca5cc71b5f82fe55742ba2a2f10f35"
+        },
+        "roughness": {
+          "zipMember": "plaster_51-1K/plaster_51_roughness-1K.png",
+          "bytes": 952935,
+          "sha256": "3059fca48c9930f0a5ce5361e667fb0ab0c194e9a721bbee065129ba9bb29d9d"
+        }
+      }
+    },
+    {
+      "group": "metal",
+      "selectedProvider": "sharetextures",
+      "intakeMethod": "manual-browser",
+      "title": "Iron 1",
+      "author": "M.Tolga Arslan (processing)",
+      "assetPage": "https://www.sharetextures.com/textures/metal/iron-1",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "termsPage": "https://www.sharetextures.com/p/terms",
+      "licensePage": "https://www.sharetextures.com/p/license",
+      "retrievedAt": "2026-12-08",
+      "cc0ReviewedAt": "2026-12-08",
+      "termsReviewedAt": "2026-12-08",
+      "downloaderNote": "Manual interactive browser download from the asset page; no login, Patreon, API, or direct-link redistribution.",
+      "normalConvention": "directx",
+      "normalConventionEvidence": "Deterministic height-gradient check on 2026-12-08: for every group the normal R channel follows -dh/dx (OpenGL X) while G follows -dh/dy (DirectX -Y), the opposite sign of a synthetic known-OpenGL reference. Strongest groups roof/soil/metal/wood; fabric and masonry are low-amplitude but same sign. Green is inverted once during offline conversion and recorded in asset-provenance.json.",
+      "zipMembers": [
+        "iron_1-1K/iron_1_basecolor-1K.png",
+        "iron_1-1K/iron_1_height-1K.png",
+        "iron_1-1K/iron_1_metallic-1K.png",
+        "iron_1-1K/iron_1_normal-1K.png",
+        "iron_1-1K/iron_1_roughness-1K.png"
+      ],
+      "receivedFiles": [
+        {
+          "basename": "iron_1-1K.zip",
+          "bytes": 8626846,
+          "sha256": "fbbf77d44a388109ec56a59a282935b405fe12ed791ee9dd1d1f641e255a8925",
+          "zipMembers": [
+            "iron_1-1K/iron_1_basecolor-1K.png",
+            "iron_1-1K/iron_1_normal-1K.png",
+            "iron_1-1K/iron_1_roughness-1K.png",
+            "iron_1-1K/iron_1_height-1K.png",
+            "iron_1-1K/iron_1_metallic-1K.png"
+          ]
+        }
+      ],
+      "sourceFiles": {
+        "basecolor": {
+          "zipMember": "iron_1-1K/iron_1_basecolor-1K.png",
+          "bytes": 643735,
+          "sha256": "d0dec89b3982f04297a9e8930db6047a62fcab94fd7241e0187206f2754f0a59"
+        },
+        "normal": {
+          "zipMember": "iron_1-1K/iron_1_normal-1K.png",
+          "bytes": 5338934,
+          "sha256": "f5d7e70bc8c6d2c3454e86b374a8f7a82bf06ebcb4e2a0c071e487ad2ccd78f1"
+        },
+        "roughness": {
+          "zipMember": "iron_1-1K/iron_1_roughness-1K.png",
+          "bytes": 580185,
+          "sha256": "d53d5301f9d994059e8446a0bc715fbb435dbf4e64d336f3b6f460e0912b3519"
+        }
+      }
+    },
+    {
+      "group": "fabric",
+      "selectedProvider": "sharetextures",
+      "intakeMethod": "manual-browser",
+      "title": "Fabric 175",
+      "author": "M.Tolga Arslan (processing), Ozgen Karagol Arslan (photography)",
+      "assetPage": "https://www.sharetextures.com/textures/fabric/fabric-175",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "termsPage": "https://www.sharetextures.com/p/terms",
+      "licensePage": "https://www.sharetextures.com/p/license",
+      "retrievedAt": "2026-12-08",
+      "cc0ReviewedAt": "2026-12-08",
+      "termsReviewedAt": "2026-12-08",
+      "downloaderNote": "Manual interactive browser download from the asset page; no login, Patreon, API, or direct-link redistribution.",
+      "normalConvention": "directx",
+      "normalConventionEvidence": "Deterministic height-gradient check on 2026-12-08: for every group the normal R channel follows -dh/dx (OpenGL X) while G follows -dh/dy (DirectX -Y), the opposite sign of a synthetic known-OpenGL reference. Strongest groups roof/soil/metal/wood; fabric and masonry are low-amplitude but same sign. Green is inverted once during offline conversion and recorded in asset-provenance.json.",
+      "zipMembers": [
+        "fabric_175-1K/fabric_175_ambientocclusion-1K.png",
+        "fabric_175-1K/fabric_175_basecolor-1K.png",
+        "fabric_175-1K/fabric_175_height-1K.png",
+        "fabric_175-1K/fabric_175_normal-1K.png",
+        "fabric_175-1K/fabric_175_roughness-1K.png"
+      ],
+      "receivedFiles": [
+        {
+          "basename": "fabric_175-fdT-1K.zip",
+          "bytes": 9000072,
+          "sha256": "9f1f3993e3a65ba9efe2c82c7c117481b4948f2dc3a6c8199fe3dbfe495dcd6f",
+          "zipMembers": [
+            "fabric_175-1K/fabric_175_basecolor-1K.png",
+            "fabric_175-1K/fabric_175_normal-1K.png",
+            "fabric_175-1K/fabric_175_roughness-1K.png",
+            "fabric_175-1K/fabric_175_height-1K.png",
+            "fabric_175-1K/fabric_175_ambientocclusion-1K.png"
+          ]
+        }
+      ],
+      "sourceFiles": {
+        "basecolor": {
+          "zipMember": "fabric_175-1K/fabric_175_basecolor-1K.png",
+          "bytes": 1795185,
+          "sha256": "f2a2b3b39e75bb41cd95ba726c8e53d0c35e718e9e7208a9b6ca42fa7e263d2c"
+        },
+        "normal": {
+          "zipMember": "fabric_175-1K/fabric_175_normal-1K.png",
+          "bytes": 1927534,
+          "sha256": "15740cc92a5e04e4a948ef213e14ca8f5c12387c5c1c2ec3b03433932a70faa2"
+        },
+        "roughness": {
+          "zipMember": "fabric_175-1K/fabric_175_roughness-1K.png",
+          "bytes": 1745437,
+          "sha256": "b057aa1ecd426a99d698a8123a55df46afe9b3297cc7398596727447d4018d53"
+        }
+      }
+    },
+    {
+      "group": "soil",
+      "selectedProvider": "sharetextures",
+      "intakeMethod": "manual-browser",
+      "title": "Ground 18",
+      "author": "M.Tolga Arslan (processing)",
+      "assetPage": "https://www.sharetextures.com/textures/ground/ground-18",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "termsPage": "https://www.sharetextures.com/p/terms",
+      "licensePage": "https://www.sharetextures.com/p/license",
+      "retrievedAt": "2026-12-08",
+      "cc0ReviewedAt": "2026-12-08",
+      "termsReviewedAt": "2026-12-08",
+      "downloaderNote": "Manual interactive browser download from the asset page; no login, Patreon, API, or direct-link redistribution.",
+      "normalConvention": "directx",
+      "normalConventionEvidence": "Deterministic height-gradient check on 2026-12-08: for every group the normal R channel follows -dh/dx (OpenGL X) while G follows -dh/dy (DirectX -Y), the opposite sign of a synthetic known-OpenGL reference. Strongest groups roof/soil/metal/wood; fabric and masonry are low-amplitude but same sign. Green is inverted once during offline conversion and recorded in asset-provenance.json.",
+      "zipMembers": [
+        "ground_18-1K/ground_18_ambientocclusion-1K.png",
+        "ground_18-1K/ground_18_basecolor-1K.png",
+        "ground_18-1K/ground_18_height-1K.png",
+        "ground_18-1K/ground_18_normal-1K.png",
+        "ground_18-1K/ground_18_roughness-1K.png"
+      ],
+      "receivedFiles": [
+        {
+          "basename": "ground_18-1K.zip",
+          "bytes": 16906610,
+          "sha256": "316c0d5a2723a4a499c66b8944eaf4eb5b324a91de9cffae4e8f41519d76bac5",
+          "zipMembers": [
+            "ground_18-1K/ground_18_basecolor-1K.png",
+            "ground_18-1K/ground_18_normal-1K.png",
+            "ground_18-1K/ground_18_roughness-1K.png",
+            "ground_18-1K/ground_18_height-1K.png",
+            "ground_18-1K/ground_18_ambientocclusion-1K.png"
+          ]
+        }
+      ],
+      "sourceFiles": {
+        "basecolor": {
+          "zipMember": "ground_18-1K/ground_18_basecolor-1K.png",
+          "bytes": 5636476,
+          "sha256": "9447153fd223d03dbda863279f89aead0ec65a0156b8fe3ecf89595240754eb4"
+        },
+        "normal": {
+          "zipMember": "ground_18-1K/ground_18_normal-1K.png",
+          "bytes": 6197326,
+          "sha256": "08b50362ddd2a0d844191a1e2b0d16b4e0dfc2c225bc3c7303e901d83095c5b1"
+        },
+        "roughness": {
+          "zipMember": "ground_18-1K/ground_18_roughness-1K.png",
+          "bytes": 1767374,
+          "sha256": "e85f3c864a74a0b62f686f07603c0e0bff024c7a02fc236228e0da6d80ca5417"
+        }
+      }
+    },
+    {
+      "group": "sand",
+      "selectedProvider": "polyhaven-scripted",
+      "intakeMethod": "scripted-download",
+      "title": "sand",
+      "author": "",
+      "assetPage": "https://polyhaven.com/a/playground_sand",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licensePageReviewed": "https://polyhaven.com/license",
+      "retrievedAt": "2026-12-08",
+      "cc0ReviewedAt": "2026-12-08",
+      "termsReviewedAt": "2026-12-08",
+      "downloaderNote": "Scripted download of the exact spec section 4.4 URLs; no ShareTextures, account, API, or third-party mirror.",
+      "normalConvention": "opengl",
+      "fallbackFrom": null,
+      "fallbackReason": null,
+      "downloadUrls": [
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/playground_sand/playground_sand_diff_1k.jpg",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/playground_sand/playground_sand_nor_gl_1k.jpg",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/playground_sand/playground_sand_rough_1k.jpg"
+      ],
+      "receivedFiles": [
+        {
+          "role": "basecolor",
+          "basename": "playground_sand_diff_1k.jpg",
+          "bytes": 899067,
+          "sha256": "088d1ec47d0caec5c66dc84354ab5ed7cc8ae65d864529d020591f9a62993e2f",
+          "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/playground_sand/playground_sand_diff_1k.jpg"
+        },
+        {
+          "role": "normal",
+          "basename": "playground_sand_nor_gl_1k.jpg",
+          "bytes": 1282042,
+          "sha256": "b652bc852532a4423a63e01f32f8961ecf9b99be54244a23f03e14c5202743bf",
+          "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/playground_sand/playground_sand_nor_gl_1k.jpg"
+        },
+        {
+          "role": "roughness",
+          "basename": "playground_sand_rough_1k.jpg",
+          "bytes": 303518,
+          "sha256": "cf97c214e8b96129c50c13357b6c67a21b61286834f43456f96bade9e0e4b77e",
+          "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/playground_sand/playground_sand_rough_1k.jpg"
+        }
+      ],
+      "sourceFiles": {
+        "basecolor": {
+          "bytes": 899067,
+          "sha256": "088d1ec47d0caec5c66dc84354ab5ed7cc8ae65d864529d020591f9a62993e2f"
+        },
+        "normal": {
+          "bytes": 1282042,
+          "sha256": "b652bc852532a4423a63e01f32f8961ecf9b99be54244a23f03e14c5202743bf"
+        },
+        "roughness": {
+          "bytes": 303518,
+          "sha256": "cf97c214e8b96129c50c13357b6c67a21b61286834f43456f96bade9e0e4b77e"
+        }
+      }
+    },
+    {
+      "group": "garden",
+      "selectedProvider": "ambientcg",
+      "intakeMethod": "repository-derived",
+      "title": "Leaf Surface 512",
+      "author": "ambientCG",
+      "assetPage": "https://ambientcg.com/a/LeafSet001",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licensePageReviewed": "https://docs.ambientcg.com/license/",
+      "retrievedAt": "2026-12-08",
+      "reviewedAt": "2026-12-08",
+      "normalConvention": "opengl",
+      "inputs": {
+        "inputPath": "apps/web/public/assets/textures/foliage/leaf_cluster_albedo_alpha_512.webp",
+        "inputBytes": 28750,
+        "inputSha256": "a1dbe0c1011119c05e646155e3f738d1c730daba4ed853ff8d6f5d011d5d8a07",
+        "normal": "/assets/textures/foliage/leaf_cluster_normal_512.webp",
+        "roughness": "/assets/textures/foliage/leaf_cluster_roughness_512.webp"
+      },
+      "receivedFiles": []
+    }
+  ],
+  "groups": {
+    "roof": [
+      {
+        "path": "/assets/textures/roof/clay_roof_albedo_1024.webp",
+        "role": "albedo",
+        "width": 1024,
+        "height": 1024,
+        "bytes": 255394,
+        "sha256": "b8a9aca05bcbc39fbb38b04c0c30e858c3986e40d07f052c48245cbf96df0626",
+        "opaque": false
+      },
+      {
+        "path": "/assets/textures/roof/clay_roof_albedo_512.webp",
+        "role": "albedo",
+        "width": 512,
+        "height": 512,
+        "bytes": 69660,
+        "sha256": "d1c4cf4408d30a4a3c7509d2c36763507bef36e39d1b36f63568e033f12ea51c",
+        "opaque": false
+      },
+      {
+        "path": "/assets/textures/roof/clay_roof_normal_512.webp",
+        "role": "normal",
+        "width": 512,
+        "height": 512,
+        "bytes": 66674,
+        "sha256": "2083ff6d0459a05d209dfbaca7b0fc3358550bb954d99384587f2a2c850900e3",
+        "opaque": false
+      },
+      {
+        "path": "/assets/textures/roof/clay_roof_roughness_512.webp",
+        "role": "roughness",
+        "width": 512,
+        "height": 512,
+        "bytes": 9044,
+        "sha256": "d7cda9dc442fb10fe10d91c2934d1660140d7ba4481a5be42db95d775e3e294b",
+        "opaque": false
+      }
+    ],
+    "wood": [
+      {
+        "path": "/assets/textures/wood/fine_wood_albedo_1024.webp",
+        "role": "albedo",
+        "width": 1024,
+        "height": 1024,
+        "bytes": 425104,
+        "sha256": "961837862df1840f62ba49c64a5b71ab94600b8e5e5df297fdaff82998387796",
+        "opaque": false
+      },
+      {
+        "path": "/assets/textures/wood/fine_wood_albedo_512.webp",
+        "role": "albedo",
+        "width": 512,
+        "height": 512,
+        "bytes": 106900,
+        "sha256": "dc5da249a6411d9e7e0675c80dd0ec027188fe90ac4a0911c14d65b464b14eb1",
+        "opaque": false
+      },
+      {
+        "path": "/assets/textures/wood/fine_wood_normal_512.webp",
+        "role": "normal",
+        "width": 512,
+        "height": 512,
+        "bytes": 28366,
+        "sha256": "73bfd67149251adb6d68716fca0817c4efc2df33cbfb5f057f20afb305540895",
+        "opaque": false
+      },
+      {
+        "path": "/assets/textures/wood/fine_wood_roughness_512.webp",
+        "role": "roughness",
+        "width": 512,
+        "height": 512,
+        "bytes": 49410,
+        "sha256": "d176b5cbc863bca3dd9e6cde6be0f8bf704039e4cd1b619abce21cc22f27f41f",
+        "opaque": false
+      }
+    ],
+    "masonry": [
+      {
+        "path": "/assets/textures/masonry/mineral_plaster_albedo_512.webp",
+        "role": "albedo",
+        "width": 512,
+        "height": 512,
+        "bytes": 526,
+        "sha256": "db0eb5b0808196a9a9027588cb96f6ade05c8928867bf30603d6ac384936de53",
+        "opaque": false
+      },
+      {
+        "path": "/assets/textures/masonry/mineral_plaster_normal_512.webp",
+        "role": "normal",
+        "width": 512,
+        "height": 512,
+        "bytes": 89060,
+        "sha256": "2ffc443f33da3a8f9d1d836472de5ac71ef9e65105629b6e881829c2fdafb893",
+        "opaque": false
+      },
+      {
+        "path": "/assets/textures/masonry/mineral_plaster_roughness_512.webp",
+        "role": "roughness",
+        "width": 512,
+        "height": 512,
+        "bytes": 38624,
+        "sha256": "7bcc303d1a64b61b4da3a5df8c435c29c207af8c7603885c2fc9ea2a1a3b2f21",
+        "opaque": false
+      }
+    ],
+    "metal": [
+      {
+        "path": "/assets/textures/metal/brushed_metal_albedo_512.webp",
+        "role": "albedo",
+        "width": 512,
+        "height": 512,
+        "bytes": 87454,
+        "sha256": "b280a1aab74922603dc325edd7a0c3ac70634435441e0c24570897a43655a146",
+        "opaque": false
+      },
+      {
+        "path": "/assets/textures/metal/brushed_metal_normal_512.webp",
+        "role": "normal",
+        "width": 512,
+        "height": 512,
+        "bytes": 2618,
+        "sha256": "a5528f36c03b59fcf2d72bba098d63a2f33b4ec074886edd5953061b073c5c5c",
+        "opaque": false
+      },
+      {
+        "path": "/assets/textures/metal/brushed_metal_roughness_512.webp",
+        "role": "roughness",
+        "width": 512,
+        "height": 512,
+        "bytes": 28062,
+        "sha256": "34a439210d8af7f9dc04c5b8da0fef15cd9b743016b1081ac3faf46268297d81",
+        "opaque": false
+      }
+    ],
+    "fabric": [
+      {
+        "path": "/assets/textures/fabric/linen_albedo_512.webp",
+        "role": "albedo",
+        "width": 512,
+        "height": 512,
+        "bytes": 114696,
+        "sha256": "f7e0d08f41f18619c52769d0c4f2b1be599dec1b308d459ad67b4cfb4887a603",
+        "opaque": false
+      },
+      {
+        "path": "/assets/textures/fabric/linen_normal_512.webp",
+        "role": "normal",
+        "width": 512,
+        "height": 512,
+        "bytes": 133358,
+        "sha256": "f6818857cfda6c07ffe750d7ac6eb31a4af960f07b8f7fb2f8501d57d2dafb1e",
+        "opaque": false
+      },
+      {
+        "path": "/assets/textures/fabric/linen_roughness_512.webp",
+        "role": "roughness",
+        "width": 512,
+        "height": 512,
+        "bytes": 34604,
+        "sha256": "e2f78e7d3cb8b862285d422b45a379d7f20456f1eac3e716bb025ef3f39a34eb",
+        "opaque": false
+      }
+    ],
+    "soil": [
+      {
+        "path": "/assets/textures/soil/brown_soil_albedo_512.webp",
+        "role": "albedo",
+        "width": 512,
+        "height": 512,
+        "bytes": 83424,
+        "sha256": "020734f0c640abe0e2f53805f5d0f6fcd711cb2d84c5e82071775481e0ed2197",
+        "opaque": false
+      },
+      {
+        "path": "/assets/textures/soil/brown_soil_normal_512.webp",
+        "role": "normal",
+        "width": 512,
+        "height": 512,
+        "bytes": 84448,
+        "sha256": "ce0fa21cf69351cc736e2e62480a98c45987ce3a82cced1297e861f1115fa2f1",
+        "opaque": false
+      },
+      {
+        "path": "/assets/textures/soil/brown_soil_roughness_512.webp",
+        "role": "roughness",
+        "width": 512,
+        "height": 512,
+        "bytes": 14828,
+        "sha256": "79ce6611baed8abd3de4af0521e32738cce8ccefa7cf37abf0e975aa9c400d04",
+        "opaque": false
+      }
+    ],
+    "sand": [
+      {
+        "path": "/assets/textures/sand/playground_sand_albedo_512.webp",
+        "role": "albedo",
+        "width": 512,
+        "height": 512,
+        "bytes": 94296,
+        "sha256": "e6f4cf348b52e8a6bcb5627352005a49dd98aa4313ddf6c708944f93ae9d7e5a",
+        "opaque": false
+      },
+      {
+        "path": "/assets/textures/sand/playground_sand_normal_512.webp",
+        "role": "normal",
+        "width": 512,
+        "height": 512,
+        "bytes": 147486,
+        "sha256": "45ea0daff03402c4da29c259f1140b01c72f2a55d7820ef79cd957566b161026",
+        "opaque": false
+      },
+      {
+        "path": "/assets/textures/sand/playground_sand_roughness_512.webp",
+        "role": "roughness",
+        "width": 512,
+        "height": 512,
+        "bytes": 2206,
+        "sha256": "363fe486286b826badbc695e2853afcef1d96b1c96ea34cb08ef6e51f7b5df8c",
+        "opaque": false
+      }
+    ],
+    "garden": [
+      {
+        "path": "/assets/textures/garden/leaf_surface_albedo_512.webp",
+        "role": "albedo",
+        "width": 512,
+        "height": 512,
+        "bytes": 26390,
+        "sha256": "b79b73bada541904bcde0a23b70f5575e27e7cfd450599a614f4e89b5c609f0f",
+        "opaque": true
+      }
+    ]
+  },
+  "caps": {
+    "groups": {
+      "roof": 917504,
+      "wood": 917504,
+      "masonry": 524288,
+      "metal": 393216,
+      "fabric": 393216,
+      "soil": 393216,
+      "sand": 393216,
+      "garden": 262144
+    },
+    "groupSum": 4194304
+  },
+  "fileCount": 24,
+  "totalNewBytes": 1992632,
+  "written": [
+    "apps/web/public/assets/textures/roof/clay_roof_albedo_1024.webp",
+    "apps/web/public/assets/textures/roof/clay_roof_albedo_512.webp",
+    "apps/web/public/assets/textures/roof/clay_roof_normal_512.webp",
+    "apps/web/public/assets/textures/roof/clay_roof_roughness_512.webp",
+    "apps/web/public/assets/textures/wood/fine_wood_albedo_1024.webp",
+    "apps/web/public/assets/textures/wood/fine_wood_albedo_512.webp",
+    "apps/web/public/assets/textures/wood/fine_wood_normal_512.webp",
+    "apps/web/public/assets/textures/wood/fine_wood_roughness_512.webp",
+    "apps/web/public/assets/textures/masonry/mineral_plaster_albedo_512.webp",
+    "apps/web/public/assets/textures/masonry/mineral_plaster_normal_512.webp",
+    "apps/web/public/assets/textures/masonry/mineral_plaster_roughness_512.webp",
+    "apps/web/public/assets/textures/metal/brushed_metal_albedo_512.webp",
+    "apps/web/public/assets/textures/metal/brushed_metal_normal_512.webp",
+    "apps/web/public/assets/textures/metal/brushed_metal_roughness_512.webp",
+    "apps/web/public/assets/textures/fabric/linen_albedo_512.webp",
+    "apps/web/public/assets/textures/fabric/linen_normal_512.webp",
+    "apps/web/public/assets/textures/fabric/linen_roughness_512.webp",
+    "apps/web/public/assets/textures/soil/brown_soil_albedo_512.webp",
+    "apps/web/public/assets/textures/soil/brown_soil_normal_512.webp",
+    "apps/web/public/assets/textures/soil/brown_soil_roughness_512.webp",
+    "apps/web/public/assets/textures/sand/playground_sand_albedo_512.webp",
+    "apps/web/public/assets/textures/sand/playground_sand_normal_512.webp",
+    "apps/web/public/assets/textures/sand/playground_sand_roughness_512.webp",
+    "apps/web/public/assets/textures/garden/leaf_surface_albedo_512.webp"
+  ]
+}

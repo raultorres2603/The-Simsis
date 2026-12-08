@@ -1,0 +1,158 @@
+Asset manifest verification
+===========================
+OK  /assets/models/characters/humanoid.glb                        698560 B  GLB v2 (2 chunks) clips=8
+    sha256 ce4d543e82e455d5a1253798c9759f12b9eec74929ddbca464447eeaa3a42c5d
+OK  /assets/models/characters/remy.glb                           2442948 B  GLB v2 (2 chunks) clips=1 extensions=EXT_texture_webp,KHR_materials_specular,KHR_materials_volume
+    sha256 ff409c5b176337d1c642a72238daaeae9ca1402a48b4e7b8bbb558fd82738479
+OK  /assets/models/characters/kate.glb                           3250284 B  GLB v2 (2 chunks) clips=1 extensions=EXT_texture_webp,KHR_materials_specular,KHR_materials_volume
+    sha256 58eb82a58aba1b550e9f1c49531512f31729a1f137c5efe232053d1be8959b60
+OK  /assets/models/animations/remy-idle.glb                        70000 B  GLB v2 (2 chunks) clips=1
+    sha256 9fd4ef15010a7a82426c95389764022d7edd0046f685060f857bff78e83ddf33
+OK  /assets/models/animations/kate-idle.glb                        85016 B  GLB v2 (2 chunks) clips=1
+    sha256 ddde807d0ebb2a3db7f6105ebee25507e4ee978d4718ea68af156621eef997e2
+OK  /assets/models/animations/remy-walk.glb                        68988 B  GLB v2 (2 chunks) clips=1
+    sha256 4a9311aeaf957431c28e0b3312340f6ab05a83afbcf3b8260d751dc4cd562ec0
+OK  /assets/models/animations/remy-run.glb                         61748 B  GLB v2 (2 chunks) clips=1
+    sha256 e242a3618911298b4a8249e6158f7c4d4838da393c7f18e3674547a4ccec8fe3
+OK  /assets/models/animations/kate-walk.glb                        69608 B  GLB v2 (2 chunks) clips=1
+    sha256 ebd7e43554530733bd94d8779dee03781b499782a86b4b4ceee62fa4cc4b3616
+OK  /assets/models/animations/kate-run.glb                         61680 B  GLB v2 (2 chunks) clips=1
+    sha256 26b58e772078811afa22ca3420a1d0deee1822dad31e009fc514afa0b66d7e01
+OK  /assets/models/animations/wave.glb                            116476 B  GLB v2 (2 chunks) clips=1
+    sha256 74eddd3f939aa6b604a75e229139766debc37bf32ff3a3d6438021617eebb271
+OK  /assets/models/animations/sit-down.glb                        141164 B  GLB v2 (2 chunks) clips=1
+    sha256 80735949b9bf6fdf1a713c0e87c65d4b4401778e14ff8aa2001874f37f6a0636
+OK  /assets/models/animations/sitting.glb                          56336 B  GLB v2 (2 chunks) clips=1
+    sha256 b3e6a3cc612ccdead1ecb4bf8649199951510551f12ced173a11db8960e47897
+OK  /assets/models/animations/stand-up.glb                        141776 B  GLB v2 (2 chunks) clips=1
+    sha256 53b9e9ceeca8e057ee292271a62065542a4c98978ea53f52a4c34c741f735da1
+OK  /assets/models/animations/talking.glb                         157636 B  GLB v2 (2 chunks) clips=1
+    sha256 d031794d5e573d90eb9b8242f336de5a6dfa88250280d9b7cf4b99b8b5a85b61
+OK  /assets/models/animations/sitting-talking.glb                 665500 B  GLB v2 (2 chunks) clips=1
+    sha256 b8405a3240847cf49cd6c7168f117c44050296e837de7ce9d75a72b4487b7df1
+OK  /assets/models/props/bench.glb                                 21952 B  GLB v2 (2 chunks) clips=0
+    sha256 9e923fef29388cca35f8eb473e95bc5ef32fea733682e9e54b6b944e3c055204
+OK  /assets/textures/grass/grass_ground_diff_1k.jpg               876584 B  JPEG 1024x1024
+    sha256 a79cc5ed65af0f80261b39a383b64a8c5272c5144d724deb43dbc29f0e4cd19b
+OK  /assets/textures/grass/grass_ground_nor_gl_1k.jpg            1310516 B  JPEG 1024x1024
+    sha256 7000e2ccd479bb7b66dcdf4faef7b47554324566886314ca620cbf03e274e826
+OK  /assets/textures/grass/grass_ground_rough_1k.jpg              328190 B  JPEG 1024x1024
+    sha256 111341f948b7e073edf7ac6add8777e1bf10df8959400df3863243e89bbc8c08
+OK  /assets/textures/grass/grass_ground_albedo_512.webp            56298 B  WebP 512x512
+    sha256 f8ef3a8906953549348a687380001f6aaff2c22288b8d18157867f25a7252cf3
+OK  /assets/textures/grass/grass_ground_normal_512.webp           141334 B  WebP 512x512
+    sha256 e33456240287e32088c3600219c31b29b392d2e703fdec910dc5c903ff7ecbab
+OK  /assets/textures/grass/grass_ground_roughness_512.webp          1758 B  WebP 512x512
+    sha256 787e5be80e6b0722b850a0f7e78b5c8ffec68ff4b7d6e85a253507e307a6f718
+OK  /assets/textures/road/asphalt_floor_albedo_1024.webp          452256 B  WebP 1024x1024
+    sha256 57fdd08842cf4e48587188128c3b389fb9b2298ad3a3564dce9ca75b40ac55d2
+OK  /assets/textures/road/asphalt_floor_normal_512.webp           162376 B  WebP 512x512
+    sha256 1e4c3fe3a0e997513c3b4631160c4dbc321774c112c0a0b1c4189dc2a038dd01
+OK  /assets/textures/road/asphalt_floor_roughness_512.webp         20958 B  WebP 512x512
+    sha256 3b4e797d93e7a19e79c6e851d84f9de5ea4706c9bbc40c62b1c3e309041782b7
+OK  /assets/textures/road/asphalt_floor_albedo_512.webp           104438 B  WebP 512x512
+    sha256 3813ff3cee83d898db2b73a1954574c6687a3cd793dec467956d4abbe086098b
+OK  /assets/textures/pavement/pavement_01_albedo_1024.webp        296606 B  WebP 1024x1024
+    sha256 a36ca3db718d8b40f907b33c7a6a332f79f8e60597210eed1b35f0debf1b795f
+OK  /assets/textures/pavement/pavement_01_normal_512.webp          79542 B  WebP 512x512
+    sha256 d6099f2d030fca6dc8b576cff2814c325e65f923bd430e464430f4a39fdc513d
+OK  /assets/textures/pavement/pavement_01_roughness_512.webp       61862 B  WebP 512x512
+    sha256 658915d8a225df3a1434b348f8f537b5bfabb119db3b0ac4f5d5ae7eab27e6c5
+OK  /assets/textures/pavement/pavement_01_albedo_512.webp          82320 B  WebP 512x512
+    sha256 2a2437cf1e83b3e400feae9260a5833f992aff582664b3c478b164f35dea34f5
+OK  /assets/textures/facade/beige_wall_001_albedo_1024.webp       161186 B  WebP 1024x1024
+    sha256 4c7c007031dae921f7080b8b76244588a646f13e28842053ce933ea246f1721c
+OK  /assets/textures/facade/beige_wall_001_normal_512.webp         40992 B  WebP 512x512
+    sha256 cd14b3f217742cfb63f83d70708391372dbf5fc4342c0a6e6a8768128899fa41
+OK  /assets/textures/facade/beige_wall_001_roughness_512.webp      29394 B  WebP 512x512
+    sha256 dce307eeeae588b930ebfba74172c8316780e726a3345b5f49a1dfe87f9ec6f5
+OK  /assets/textures/facade/beige_wall_001_albedo_512.webp         41694 B  WebP 512x512
+    sha256 1ea11dc1a67c4728273ef34e1d2b6d1e32e29d34c98a45f6f75ca5edb700adf9
+OK  /assets/textures/bark/bark_brown_02_albedo_512.webp            94786 B  WebP 512x512
+    sha256 5f97f37a2c2c2ab1d20f147c8a1674a35a3087faf97ff8d64996f5e1ba76efba
+OK  /assets/textures/bark/bark_brown_02_normal_512.webp           156666 B  WebP 512x512
+    sha256 cbb9668b9ce7f313d403616d156361eb1255e9746ed4bef4e8a57c31e9be4c02
+OK  /assets/textures/bark/bark_brown_02_roughness_512.webp         56698 B  WebP 512x512
+    sha256 4ba5c8bd7f71edd6e138903256e2ee4ce03e69a5646d0fd1bf1e566ff57a8440
+OK  /assets/textures/car/car_paint_albedo_512.webp                 20808 B  WebP 512x512
+    sha256 fda1fa30e943c8451d601faae3f2bf0f685cb4cea5e2fca4477fe4b469e3bb04
+OK  /assets/textures/car/car_paint_normal_512.webp                  6048 B  WebP 512x512
+    sha256 194fcce6d7f1aa307876dd91215419d2ff6d7b60d8f7a9bf3273c938909de285
+OK  /assets/textures/car/car_paint_roughness_512.webp               1116 B  WebP 512x512
+    sha256 9e4c7ea46f1d6f89e77810cb5fbbbf921db853d6e59a784a51f914e78c7e8daf
+OK  /assets/textures/foliage/leaf_cluster_albedo_alpha_512.webp     28750 B  WebP 512x512 alpha
+    sha256 a1dbe0c1011119c05e646155e3f738d1c730daba4ed853ff8d6f5d011d5d8a07
+OK  /assets/textures/foliage/leaf_cluster_normal_512.webp          21236 B  WebP 512x512
+    sha256 1d77318823f9754d9e21d522bee5f1863ecb17a2ea5cd208e947504f670cff22
+OK  /assets/textures/foliage/leaf_cluster_roughness_512.webp        6612 B  WebP 512x512
+    sha256 8527ac7d8b79e983189e438410d98a205b1c1d04a634eec77ff57db743dab7ee
+OK  /assets/textures/roof/clay_roof_albedo_1024.webp              255394 B  WebP 1024x1024
+    sha256 b8a9aca05bcbc39fbb38b04c0c30e858c3986e40d07f052c48245cbf96df0626
+OK  /assets/textures/roof/clay_roof_normal_512.webp                66674 B  WebP 512x512
+    sha256 2083ff6d0459a05d209dfbaca7b0fc3358550bb954d99384587f2a2c850900e3
+OK  /assets/textures/roof/clay_roof_roughness_512.webp              9044 B  WebP 512x512
+    sha256 d7cda9dc442fb10fe10d91c2934d1660140d7ba4481a5be42db95d775e3e294b
+OK  /assets/textures/roof/clay_roof_albedo_512.webp                69660 B  WebP 512x512
+    sha256 d1c4cf4408d30a4a3c7509d2c36763507bef36e39d1b36f63568e033f12ea51c
+OK  /assets/textures/wood/fine_wood_albedo_1024.webp              425104 B  WebP 1024x1024
+    sha256 961837862df1840f62ba49c64a5b71ab94600b8e5e5df297fdaff82998387796
+OK  /assets/textures/wood/fine_wood_normal_512.webp                28366 B  WebP 512x512
+    sha256 73bfd67149251adb6d68716fca0817c4efc2df33cbfb5f057f20afb305540895
+OK  /assets/textures/wood/fine_wood_roughness_512.webp             49410 B  WebP 512x512
+    sha256 d176b5cbc863bca3dd9e6cde6be0f8bf704039e4cd1b619abce21cc22f27f41f
+OK  /assets/textures/wood/fine_wood_albedo_512.webp               106900 B  WebP 512x512
+    sha256 dc5da249a6411d9e7e0675c80dd0ec027188fe90ac4a0911c14d65b464b14eb1
+OK  /assets/textures/masonry/mineral_plaster_albedo_512.webp         526 B  WebP 512x512
+    sha256 db0eb5b0808196a9a9027588cb96f6ade05c8928867bf30603d6ac384936de53
+OK  /assets/textures/masonry/mineral_plaster_normal_512.webp       89060 B  WebP 512x512
+    sha256 2ffc443f33da3a8f9d1d836472de5ac71ef9e65105629b6e881829c2fdafb893
+OK  /assets/textures/masonry/mineral_plaster_roughness_512.webp     38624 B  WebP 512x512
+    sha256 7bcc303d1a64b61b4da3a5df8c435c29c207af8c7603885c2fc9ea2a1a3b2f21
+OK  /assets/textures/metal/brushed_metal_albedo_512.webp           87454 B  WebP 512x512
+    sha256 b280a1aab74922603dc325edd7a0c3ac70634435441e0c24570897a43655a146
+OK  /assets/textures/metal/brushed_metal_normal_512.webp            2618 B  WebP 512x512
+    sha256 a5528f36c03b59fcf2d72bba098d63a2f33b4ec074886edd5953061b073c5c5c
+OK  /assets/textures/metal/brushed_metal_roughness_512.webp        28062 B  WebP 512x512
+    sha256 34a439210d8af7f9dc04c5b8da0fef15cd9b743016b1081ac3faf46268297d81
+OK  /assets/textures/fabric/linen_albedo_512.webp                 114696 B  WebP 512x512
+    sha256 f7e0d08f41f18619c52769d0c4f2b1be599dec1b308d459ad67b4cfb4887a603
+OK  /assets/textures/fabric/linen_normal_512.webp                 133358 B  WebP 512x512
+    sha256 f6818857cfda6c07ffe750d7ac6eb31a4af960f07b8f7fb2f8501d57d2dafb1e
+OK  /assets/textures/fabric/linen_roughness_512.webp               34604 B  WebP 512x512
+    sha256 e2f78e7d3cb8b862285d422b45a379d7f20456f1eac3e716bb025ef3f39a34eb
+OK  /assets/textures/soil/brown_soil_albedo_512.webp               83424 B  WebP 512x512
+    sha256 020734f0c640abe0e2f53805f5d0f6fcd711cb2d84c5e82071775481e0ed2197
+OK  /assets/textures/soil/brown_soil_normal_512.webp               84448 B  WebP 512x512
+    sha256 ce0fa21cf69351cc736e2e62480a98c45987ce3a82cced1297e861f1115fa2f1
+OK  /assets/textures/soil/brown_soil_roughness_512.webp            14828 B  WebP 512x512
+    sha256 79ce6611baed8abd3de4af0521e32738cce8ccefa7cf37abf0e975aa9c400d04
+OK  /assets/textures/sand/playground_sand_albedo_512.webp          94296 B  WebP 512x512
+    sha256 e6f4cf348b52e8a6bcb5627352005a49dd98aa4313ddf6c708944f93ae9d7e5a
+OK  /assets/textures/sand/playground_sand_normal_512.webp         147486 B  WebP 512x512
+    sha256 45ea0daff03402c4da29c259f1140b01c72f2a55d7820ef79cd957566b161026
+OK  /assets/textures/sand/playground_sand_roughness_512.webp        2206 B  WebP 512x512
+    sha256 363fe486286b826badbc695e2853afcef1d96b1c96ea34cb08ef6e51f7b5df8c
+OK  /assets/textures/garden/leaf_surface_albedo_512.webp           26390 B  WebP 512x512
+    sha256 b79b73bada541904bcde0a23b70f5575e27e7cfd450599a614f4e89b5c609f0f
+OK  /assets/hdri/kiara_7_late-afternoon_1k.hdr                   1510522 B  Radiance HDR
+    sha256 d17787e1e404b601e2ec5a2e5910aa739130ad25477d1da8220cec4ca7291eb5
+
+68 files, 16253850 bytes total (cap 20524092 B; net +1992632 B of 4 MiB)
+    group road        740028 B / cap 1310720
+    group pavement    520330 B / cap 917504
+    group facade      273266 B / cap 393216
+    group grass       199390 B / cap 393216
+    group bark        308150 B / cap 655360
+    group car          27972 B / cap 131072
+    group foliage      56598 B / cap 262144
+    group roof        400772 B / cap 917504
+    group wood        609780 B / cap 917504
+    group masonry     128210 B / cap 524288
+    group metal       118134 B / cap 393216
+    group fabric      282658 B / cap 393216
+    group soil        182700 B / cap 393216
+    group sand        243988 B / cap 393216
+    group garden       26390 B / cap 262144
+    group caps total 4194304 B
+
+All checks passed.

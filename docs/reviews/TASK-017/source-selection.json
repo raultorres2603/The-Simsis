@@ -1,0 +1,218 @@
+{
+  "task": "TASK-017",
+  "spec": "docs/specs/TASK-017-prop-fidelity.md",
+  "schema": "source-selection/v1",
+  "methodNote": "ShareTextures intake was performed on 2026-12-08 through the operator's live interactive browser on the named asset pages only. No scripted HTTP request, API call, direct-file URL, login, Patreon, or Google Drive was used. The terms and license pages were reviewed on 2026-12-08, and every selected asset page showed the site's CC0 indication at download time. Raw archives stay outside Git and the container context; only transformed WebP derivatives ship.",
+  "termsReviewedAt": "2026-12-08",
+  "groups": [
+    {
+      "group": "roof",
+      "selectedProvider": "sharetextures",
+      "assetPage": "https://www.sharetextures.com/textures/roof/roof-10",
+      "status": "selected",
+      "fallbackReason": null,
+      "retrievedAt": "2026-12-08",
+      "cc0ReviewedAt": "2026-12-08",
+      "termsReviewedAt": "2026-12-08",
+      "downloaderNote": "Manual interactive browser download from the asset page; no login, Patreon, API, or direct-link redistribution.",
+      "receivedFiles": [
+        {
+          "basename": "roof_10-uNh-1K.zip",
+          "bytes": 14606846,
+          "sha256": "434ba2ac1030ffc549afedab05785274cbe1a864eb8a2f1dbc3812034d9e39a3",
+          "zipMembers": [
+            "roof_10-1K/roof_10_basecolor-1K.png",
+            "roof_10-1K/roof_10_normal-1K.png",
+            "roof_10-1K/roof_10_roughness-1K.png",
+            "roof_10-1K/roof_10_height-1K.png",
+            "roof_10-1K/roof_10_ambientocclusion-1K.png",
+            "roof_10-1K/roof_10_metallic-1K.png",
+            "roof_10-1K/roof_10_mask-1K.png"
+          ]
+        }
+      ],
+      "normalConvention": "directx",
+      "normalConventionEvidence": "Deterministic height-gradient check on 2026-12-08: for every group the normal R channel follows -dh/dx (OpenGL X) while G follows -dh/dy (DirectX -Y), the opposite sign of a synthetic known-OpenGL reference. Strongest groups roof/soil/metal/wood; fabric and masonry are low-amplitude but same sign. Green is inverted once during offline conversion and recorded in asset-provenance.json."
+    },
+    {
+      "group": "wood",
+      "selectedProvider": "sharetextures",
+      "assetPage": "https://www.sharetextures.com/textures/wood/anigre-1",
+      "status": "selected",
+      "fallbackReason": null,
+      "retrievedAt": "2026-12-08",
+      "cc0ReviewedAt": "2026-12-08",
+      "termsReviewedAt": "2026-12-08",
+      "downloaderNote": "Manual interactive browser download from the asset page; no login, Patreon, API, or direct-link redistribution.",
+      "receivedFiles": [
+        {
+          "basename": "anigre_1-1K.zip",
+          "bytes": 11119823,
+          "sha256": "ac6023fc6267ca15c24088d8e0f797752e47bfe51600164b8bced9c0f6638e85",
+          "zipMembers": [
+            "anigre_1-1K/anigre_1_basecolor-1K.png",
+            "anigre_1-1K/anigre_1_normal-1K.png",
+            "anigre_1-1K/anigre_1_roughness-1K.png",
+            "anigre_1-1K/anigre_1_height-1K.png",
+            "anigre_1-1K/anigre_1_ambientocclusion-1K.png"
+          ]
+        }
+      ],
+      "normalConvention": "directx",
+      "normalConventionEvidence": "Deterministic height-gradient check on 2026-12-08: for every group the normal R channel follows -dh/dx (OpenGL X) while G follows -dh/dy (DirectX -Y), the opposite sign of a synthetic known-OpenGL reference. Strongest groups roof/soil/metal/wood; fabric and masonry are low-amplitude but same sign. Green is inverted once during offline conversion and recorded in asset-provenance.json."
+    },
+    {
+      "group": "masonry",
+      "selectedProvider": "sharetextures",
+      "assetPage": "https://www.sharetextures.com/textures/plaster/plaster-51",
+      "status": "selected",
+      "fallbackReason": null,
+      "retrievedAt": "2026-12-08",
+      "cc0ReviewedAt": "2026-12-08",
+      "termsReviewedAt": "2026-12-08",
+      "downloaderNote": "Manual interactive browser download from the asset page; no login, Patreon, API, or direct-link redistribution.",
+      "receivedFiles": [
+        {
+          "basename": "plaster_51-1K.zip",
+          "bytes": 5226044,
+          "sha256": "a2092d0e9b95bb3b502804e8e27f5231da89f4a50e1fe72937e9f1b431cb49be",
+          "zipMembers": [
+            "plaster_51-1K/plaster_51_basecolor-1K.png",
+            "plaster_51-1K/plaster_51_normal-1K.png",
+            "plaster_51-1K/plaster_51_roughness-1K.png",
+            "plaster_51-1K/plaster_51_height-1K.png"
+          ]
+        }
+      ],
+      "normalConvention": "directx",
+      "normalConventionEvidence": "Deterministic height-gradient check on 2026-12-08: for every group the normal R channel follows -dh/dx (OpenGL X) while G follows -dh/dy (DirectX -Y), the opposite sign of a synthetic known-OpenGL reference. Strongest groups roof/soil/metal/wood; fabric and masonry are low-amplitude but same sign. Green is inverted once during offline conversion and recorded in asset-provenance.json."
+    },
+    {
+      "group": "metal",
+      "selectedProvider": "sharetextures",
+      "assetPage": "https://www.sharetextures.com/textures/metal/iron-1",
+      "status": "selected",
+      "fallbackReason": null,
+      "retrievedAt": "2026-12-08",
+      "cc0ReviewedAt": "2026-12-08",
+      "termsReviewedAt": "2026-12-08",
+      "downloaderNote": "Manual interactive browser download from the asset page; no login, Patreon, API, or direct-link redistribution.",
+      "receivedFiles": [
+        {
+          "basename": "iron_1-1K.zip",
+          "bytes": 8626846,
+          "sha256": "fbbf77d44a388109ec56a59a282935b405fe12ed791ee9dd1d1f641e255a8925",
+          "zipMembers": [
+            "iron_1-1K/iron_1_basecolor-1K.png",
+            "iron_1-1K/iron_1_normal-1K.png",
+            "iron_1-1K/iron_1_roughness-1K.png",
+            "iron_1-1K/iron_1_height-1K.png",
+            "iron_1-1K/iron_1_metallic-1K.png"
+          ]
+        }
+      ],
+      "normalConvention": "directx",
+      "normalConventionEvidence": "Deterministic height-gradient check on 2026-12-08: for every group the normal R channel follows -dh/dx (OpenGL X) while G follows -dh/dy (DirectX -Y), the opposite sign of a synthetic known-OpenGL reference. Strongest groups roof/soil/metal/wood; fabric and masonry are low-amplitude but same sign. Green is inverted once during offline conversion and recorded in asset-provenance.json."
+    },
+    {
+      "group": "fabric",
+      "selectedProvider": "sharetextures",
+      "assetPage": "https://www.sharetextures.com/textures/fabric/fabric-175",
+      "status": "selected",
+      "fallbackReason": null,
+      "retrievedAt": "2026-12-08",
+      "cc0ReviewedAt": "2026-12-08",
+      "termsReviewedAt": "2026-12-08",
+      "downloaderNote": "Manual interactive browser download from the asset page; no login, Patreon, API, or direct-link redistribution.",
+      "receivedFiles": [
+        {
+          "basename": "fabric_175-fdT-1K.zip",
+          "bytes": 9000072,
+          "sha256": "9f1f3993e3a65ba9efe2c82c7c117481b4948f2dc3a6c8199fe3dbfe495dcd6f",
+          "zipMembers": [
+            "fabric_175-1K/fabric_175_basecolor-1K.png",
+            "fabric_175-1K/fabric_175_normal-1K.png",
+            "fabric_175-1K/fabric_175_roughness-1K.png",
+            "fabric_175-1K/fabric_175_height-1K.png",
+            "fabric_175-1K/fabric_175_ambientocclusion-1K.png"
+          ]
+        }
+      ],
+      "normalConvention": "directx",
+      "normalConventionEvidence": "Deterministic height-gradient check on 2026-12-08: for every group the normal R channel follows -dh/dx (OpenGL X) while G follows -dh/dy (DirectX -Y), the opposite sign of a synthetic known-OpenGL reference. Strongest groups roof/soil/metal/wood; fabric and masonry are low-amplitude but same sign. Green is inverted once during offline conversion and recorded in asset-provenance.json."
+    },
+    {
+      "group": "soil",
+      "selectedProvider": "sharetextures",
+      "assetPage": "https://www.sharetextures.com/textures/ground/ground-18",
+      "status": "selected",
+      "fallbackReason": null,
+      "retrievedAt": "2026-12-08",
+      "cc0ReviewedAt": "2026-12-08",
+      "termsReviewedAt": "2026-12-08",
+      "downloaderNote": "Manual interactive browser download from the asset page; no login, Patreon, API, or direct-link redistribution.",
+      "receivedFiles": [
+        {
+          "basename": "ground_18-1K.zip",
+          "bytes": 16906610,
+          "sha256": "316c0d5a2723a4a499c66b8944eaf4eb5b324a91de9cffae4e8f41519d76bac5",
+          "zipMembers": [
+            "ground_18-1K/ground_18_basecolor-1K.png",
+            "ground_18-1K/ground_18_normal-1K.png",
+            "ground_18-1K/ground_18_roughness-1K.png",
+            "ground_18-1K/ground_18_height-1K.png",
+            "ground_18-1K/ground_18_ambientocclusion-1K.png"
+          ]
+        }
+      ],
+      "normalConvention": "directx",
+      "normalConventionEvidence": "Deterministic height-gradient check on 2026-12-08: for every group the normal R channel follows -dh/dx (OpenGL X) while G follows -dh/dy (DirectX -Y), the opposite sign of a synthetic known-OpenGL reference. Strongest groups roof/soil/metal/wood; fabric and masonry are low-amplitude but same sign. Green is inverted once during offline conversion and recorded in asset-provenance.json."
+    },
+    {
+      "group": "sand",
+      "selectedProvider": "polyhaven-scripted",
+      "assetPage": "https://polyhaven.com/a/playground_sand",
+      "status": "selected",
+      "fallbackReason": null,
+      "retrievedAt": "2026-12-08",
+      "cc0ReviewedAt": "2026-12-08",
+      "termsReviewedAt": "2026-12-08",
+      "downloaderNote": "Scripted download of the exact spec section 4.4 URLs; no ShareTextures, account, API, or third-party mirror.",
+      "receivedFiles": [
+        {
+          "role": "basecolor",
+          "basename": "playground_sand_diff_1k.jpg",
+          "bytes": 899067,
+          "sha256": "088d1ec47d0caec5c66dc84354ab5ed7cc8ae65d864529d020591f9a62993e2f",
+          "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/playground_sand/playground_sand_diff_1k.jpg"
+        },
+        {
+          "role": "normal",
+          "basename": "playground_sand_nor_gl_1k.jpg",
+          "bytes": 1282042,
+          "sha256": "b652bc852532a4423a63e01f32f8961ecf9b99be54244a23f03e14c5202743bf",
+          "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/playground_sand/playground_sand_nor_gl_1k.jpg"
+        },
+        {
+          "role": "roughness",
+          "basename": "playground_sand_rough_1k.jpg",
+          "bytes": 303518,
+          "sha256": "cf97c214e8b96129c50c13357b6c67a21b61286834f43456f96bade9e0e4b77e",
+          "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/playground_sand/playground_sand_rough_1k.jpg"
+        }
+      ]
+    },
+    {
+      "group": "garden",
+      "selectedProvider": "local-derived",
+      "assetPage": null,
+      "status": "selected",
+      "fallbackReason": null,
+      "retrievedAt": "2026-12-08",
+      "cc0ReviewedAt": "2026-12-08",
+      "termsReviewedAt": "2026-12-08",
+      "downloaderNote": "Derived from shipped foliage/leaf_cluster_albedo_alpha_512.webp per spec section 4.6; no download.",
+      "receivedFiles": []
+    }
+  ]
+}
