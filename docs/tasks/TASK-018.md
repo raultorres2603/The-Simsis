@@ -1,0 +1,109 @@
+# TASK-018: Approved asset-source registry and agent-native (MCP) asset intake
+
+## Status
+
+intake-complete — Orchestrator verified the user-nominated sources 2026-12-08. The user supplied a
+ChatGPT Deep-Research session (`https://chatgpt.com/share/6b186186-3ec4-83eb-931b-444c020e9662`,
+read as untrusted input) listing realistic asset sites and asked to add them as sources to the
+project's AI/agent framework. All licenses were independently re-verified on 2026-12-08 (table in
+Dependencies/notes); the user locked three decisions: (1) account-gated **free** sources are
+allowed (login OK, payment never), (2) 3DAssets.dev is to be **wired as an MCP server** for agents
+(explicit tooling approval), (3) the work lands on this branch `docs/asset-source-registry`
+(cut from `main` 39e1cde) with repo edits applied **after TASK-017 merges** to avoid
+`assets-licensing.md`/ADR collisions.
+
+## Goal
+
+Turn today's ad-hoc provider rules (Poly Haven/ambientCG scripted-CC0, ShareTextures manual-only
+via ADR-0005) into a durable, classified **asset-source registry**: a provider table in
+`docs/technical/assets-licensing.md` + a new **ADR-0006** generalizing intake classes and
+per-asset verification, and an **MCP/HTTP agent hook for 3DAssets.dev** so future tasks (and the
+agent team itself) can discover CC0 GLB props/models without re-researching sources per task.
+
+## Scope
+
+- Registry with intake classes: `scripted-cc0` (Poly Haven, ambientCG — license recheck at
+  download), `manual-browser` (ShareTextures per ADR-0005), `per-asset-verified` (Sketchfab CC0
+  filter; Smithsonian Open-Access items; NASA media with insignia caveats), `agent-api`
+  (3DAssets.dev), plus an explicit `rejected` list with reasons.
+- Verified findings (2026-12-08, fetched directly):
+  - **3DAssets.dev** — CC0, no account for reads; REST `https://3dassets.dev/api/v1`
+    (`/assets?q=...`, `/packs`), Streamable-HTTP MCP `https://3dassets.dev/mcp`, agent guide
+    `https://3dassets.dev/skill.md`; preserve `license.attributionText` when present; documented
+    rate limits (10k reads/min); `openapi.json` published.
+  - **CGBookcase** — homepage claims "100% free, no restrictions"; no resolvable license/terms
+    page today → allowlist per-set only with intake-time license capture.
+  - **3DTextures.me** — free PBR sets advertised; license page not resolvable at expected paths →
+    per-set intake verification.
+  - **Sketchfab** — per-model licenses (CC0/CC-BY/NC/ND/Editorial/paid) confirmed on
+    `sketchfab.com/licenses`; login required to download; Editorial is non-commercial → only CC0
+    assets admitted, CC-BY only with recorded attribution; NC/ND/Editorial/paid rejected.
+  - **Smithsonian** — Open Access program covers only some items; site rate-gated (403 observed)
+    → per-asset verification, manual intake.
+  - **NASA** — mostly public-domain media; insignia/trademark restrictions → per-asset, niche.
+- Rejected (violate zero-cost/no-payment non-negotiables): **SceneCrate** credit packs
+  ($9–$1000 confirmed on site), **Fab/Quixel Megascans** (Epic account + non-CC0 EULA + paid
+  listings), **3DTexel** AI credits/billing (free library may stay per-asset-verified), **Mint.gg**
+  sign-in + paid generation tiers (candidate for later if free-CC0 items are provable).
+  GPT-suggested KTX2/Basis/Draco/meshopt/8K workflows are rejected (fixed stack, 1K/512 budget).
+
+## Out of scope
+
+- Downloading/introducing any specific asset (future tasks pick from the registry).
+- Any paid account, card, or credit purchase; redistribution of raw sources.
+- Game runtime/loader/bundle changes; no new npm dependencies (MCP hook is agent tooling only).
+- Editing `docs/LIFE_SIMULATOR_AI_ARCHITECTURE.md` and `docs/art-direction.md` (canonical).
+
+## Constraints
+
+- Zero cost, no card, no secrets; no credentials needed for the 3DAssets.dev read path; MCP config
+  must not embed tokens.
+- CC0-only intake for game assets; CC-BY only via per-asset attribution records (ADR-0005
+  notices pattern).
+- No-automated-access provider rules remain inviolable; account-gated sites use manual-browser
+  intake exactly like ShareTextures.
+- Rebase this branch onto post-TASK-017 `main` before implementation handoff.
+- All artifacts in English; `corepack pnpm docs:check` + `format:check` must pass.
+
+## Dependencies
+
+- TASK-017 merge (its ADR-0005 + assets-licensing rework is the structure ADR-0006 extends).
+- User approvals already given 2026-12-08 (account-gated free sources; 3DAssets.dev MCP wiring).
+
+## Spec
+
+To be produced at `docs/specs/TASK-018-asset-source-registry.md` (Specifier dispatched 2026-12-08,
+`kimi-k3.1-pro#high`): exact registry tables, ADR-0006 text plan, OpenCode MCP config shape and
+validation procedure, rejection log, and `## 14. Documentation impact`.
+
+## Documentation impact
+
+- Required: yes
+- Spec section: `docs/specs/TASK-018-asset-source-registry.md` §14 (to be written)
+- Expected: `docs/technical/assets-licensing.md` (registry section), new
+  `docs/adr/ADR-0006-asset-source-registry.md`, `docs/adr/README.md` index, project OpenCode MCP
+  config file (exact path per spec), portal check in `docs/README.md` if required
+- Docs updated/verified: pending
+- Evidence: pending
+- Reviewer result: pending
+
+## Implementation
+
+Pending spec + TASK-017 merge. Worktree: opencode worktree `task018-source-registry` on branch
+`docs/asset-source-registry`.
+
+## Review
+
+Pending.
+
+## Verification
+
+Docs + agent-config change: `corepack pnpm docs:check`, `corepack pnpm check`, MCP config load
+verification (agents see the 3dassets tools), one live CC0 search smoke request via the documented
+read API, and registry-link integrity.
+
+## Open questions / blockers
+
+- Sequencing only: apply after TASK-017 merges.
+- CGBookcase / 3DTextures.me license pages unresolved today → the spec must keep them
+  per-set-verified rather than blanket-approved providers.
