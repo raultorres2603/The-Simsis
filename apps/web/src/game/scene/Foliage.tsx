@@ -83,35 +83,6 @@ function BarkBatches({
   );
 }
 
-function useFoliageCoreDepthMaterial(tier: GraphicsSetting): THREE.MeshDepthMaterial | null {
-  const needsPerInstanceDiscard = tier === 'high' || tier === 'ultra';
-
-  const material = useMemo(() => {
-    if (!needsPerInstanceDiscard) return null;
-    const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
-    depth.onBeforeCompile = (shader) => {
-      shader.vertexShader = shader.vertexShader
-        .replace(
-          '#include <common>',
-          '#include <common>\nattribute float aShadowCaster;\nvarying float vShadowCaster;',
-        )
-        .replace(
-          '#include <begin_vertex>',
-          '#include <begin_vertex>\nvShadowCaster = aShadowCaster;',
-        );
-      shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying float vShadowCaster;')
-        .replace('void main() {', 'void main() {\n  if (vShadowCaster < 0.5) discard;');
-    };
-    depth.customProgramCacheKey = () => 'foliage-core-shadow';
-    return depth;
-  }, [needsPerInstanceDiscard]);
-
-  useEffect(() => () => material?.dispose(), [material]);
-
-  return material;
-}
-
 function composeMatrix(
   matrix: THREE.Matrix4,
   position: readonly [number, number, number],
@@ -140,16 +111,7 @@ export function Foliage({
 
   const trunkGeometry = useMemo(() => new THREE.CylinderGeometry(0.17, 0.27, 1.8, 8), []);
   const branchGeometry = useMemo(() => new THREE.CylinderGeometry(0.07, 0.13, 1, 6), []);
-  const coreGeometry = useMemo(() => {
-    const geometry = new THREE.IcosahedronGeometry(1, 1);
-    const shadowAttribute = new THREE.InstancedBufferAttribute(
-      new Float32Array(layout.clusters.length).fill(1),
-      1,
-    );
-    shadowAttribute.setUsage(THREE.DynamicDrawUsage);
-    geometry.setAttribute('aShadowCaster', shadowAttribute);
-    return geometry;
-  }, [layout.clusters.length]);
+  const coreGeometry = useMemo(() => new THREE.IcosahedronGeometry(1, 1), []);
   const cardGeometry = useMemo(() => createFoliageCardGeometry(), []);
 
   const coreMaterial = useMemo(
@@ -276,7 +238,6 @@ export function Foliage({
     (levels: readonly FoliageLevel[]) => {
       const cores = coresRef.current;
       if (!cores) return;
-      const shadowAttribute = coreGeometry.getAttribute('aShadowCaster');
       layout.clusters.forEach((cluster, index) => {
         const level = levels[cluster.placementIndex] ?? 'far';
         const coreScale = coreScaleForLevel(level) * FOLIAGE_CORE_BASE_RADIUS;
@@ -293,16 +254,12 @@ export function Foliage({
         cores.setMatrixAt(index, scratch.matrix);
         scratch.color.set(cluster.color);
         cores.setColorAt(index, scratch.color);
-        if (shadowAttribute) {
-          shadowAttribute.setX(index, level === 'far' ? 1 : 0);
-        }
       });
       cores.instanceMatrix.needsUpdate = true;
       if (cores.instanceColor) cores.instanceColor.needsUpdate = true;
-      if (shadowAttribute) shadowAttribute.needsUpdate = true;
       cores.computeBoundingSphere();
     },
-    [coreGeometry, layout.clusters, scratch],
+    [layout.clusters, scratch],
   );
 
   const writeFoliage = useCallback(
@@ -368,8 +325,14 @@ export function Foliage({
     writeFoliage(result.levels);
   });
 
-  const cardsCastShadow = tier === 'high' || tier === 'ultra';
-  const coreDepthMaterial = useFoliageCoreDepthMaterial(tier);
+  // Low keeps the cheap opaque-core canopy shadow. Medium and above use the
+  // alpha-matched card shadows instead: the 90 detail-1 cores submit 7,200
+  // shadow-pass triangles, which pushed the measured Medium delta beyond the
+  // 5,500 budget; the cards submit 180-360 and still avoid double-darkening.
+  // Far cores lie outside the directional shadow camera's +/-24-unit bounds,
+  // so their shadow contribution is not visible.
+  const cardsCastShadow = tier !== 'low';
+  const coresCastShadow = tier === 'low';
 
   return (
     <group>
@@ -398,9 +361,8 @@ export function Foliage({
       <instancedMesh
         ref={attachCores}
         args={[coreGeometry, coreMaterial, layout.clusters.length]}
-        castShadow
+        castShadow={coresCastShadow}
         receiveShadow
-        customDepthMaterial={coreDepthMaterial ?? undefined}
       />
 
       <instancedMesh

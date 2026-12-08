@@ -92,7 +92,9 @@ export function ParkedPBRMaterial({
     // Adjust state during render (React's documented prop-change pattern) so
     // the new target mounts in the same render as the prop change instead of
     // cascading through an effect.
-    setTargets((previous) => [...previous, { key, options }]);
+    setTargets((previous) =>
+      previous.some((target) => target.key === key) ? previous : [...previous, { key, options }],
+    );
   }
 
   const handleReady = useCallback(
