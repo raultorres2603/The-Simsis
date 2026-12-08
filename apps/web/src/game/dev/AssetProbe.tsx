@@ -27,6 +27,7 @@ import { getGraphicsConfig } from '../settings/GraphicsConfig';
 import { getRendererLabelSnapshot } from '../settings/rendererInfo';
 import { captureVisualFidelitySnapshot, type VisualFidelitySnapshot } from './renderStats';
 import { TrafficCarBatch } from '../scene/TrafficCars';
+import { Foliage } from '../scene/Foliage';
 
 const CHARACTER_HEIGHT = 1.75;
 
@@ -137,6 +138,16 @@ function ProbeBench() {
   );
 }
 
+/** Actual production foliage: one tree at the fixed probe position, all-near. */
+function ProbeTree() {
+  const trees = useMemo(
+    () => [{ key: 'probe-tree', position: [-2.6, -1.8] as const, scale: 0.65, rotation: 0.4 }],
+    [],
+  );
+  const bushes = useMemo(() => [], []);
+  return <Foliage trees={trees} bushes={bushes} lodOverride="near" tierOverride="high" />;
+}
+
 /** Actual procedural car from the production factory, one static transform. */
 function ProbeCar() {
   return (
@@ -150,11 +161,18 @@ function ProbeCar() {
   );
 }
 
+/**
+ * Foliage inspection views. The probe tree sits at [-2.6, 0, -1.8]; these
+ * positions keep the same distance and elevation as the initial probe camera
+ * while centering the tree, because the absolute scene-orbit positions put the
+ * tree outside the frame from two sides.
+ */
+const TREE_VIEW_TARGET: readonly [number, number, number] = [-2.6, 1.5, -1.8];
 const PROBE_VIEWS = {
-  front: [4.4, 3.1, 5.6],
-  right: [-4.4, 3.1, 5.6],
-  back: [4.4, 3.1, -5.6],
-  left: [-4.4, 3.1, -5.6],
+  front: [TREE_VIEW_TARGET[0] + 4.4, TREE_VIEW_TARGET[1] + 2.2, TREE_VIEW_TARGET[2] + 5.6],
+  right: [TREE_VIEW_TARGET[0] - 4.4, TREE_VIEW_TARGET[1] + 2.2, TREE_VIEW_TARGET[2] + 5.6],
+  back: [TREE_VIEW_TARGET[0] + 4.4, TREE_VIEW_TARGET[1] + 2.2, TREE_VIEW_TARGET[2] - 5.6],
+  left: [TREE_VIEW_TARGET[0] - 4.4, TREE_VIEW_TARGET[1] + 2.2, TREE_VIEW_TARGET[2] - 5.6],
 } as const;
 
 export type ProbeView = keyof typeof PROBE_VIEWS;
@@ -223,9 +241,9 @@ function ProbeDevApi() {
         const position = PROBE_VIEWS[view];
         if (!position) return false;
         camera.position.set(position[0], position[1], position[2]);
-        camera.lookAt(0, 0.9, 0);
+        camera.lookAt(TREE_VIEW_TARGET[0], TREE_VIEW_TARGET[1], TREE_VIEW_TARGET[2]);
         if (controls) {
-          controls.target.set(0, 0.9, 0);
+          controls.target.set(TREE_VIEW_TARGET[0], TREE_VIEW_TARGET[1], TREE_VIEW_TARGET[2]);
           controls.update();
         }
         return true;
@@ -349,6 +367,7 @@ function ProbeScene() {
       </AssetBoundary>
 
       <ProbeCar />
+      <ProbeTree />
       <AssetBoundary resetKey="task016-textures" errorFallback={null}>
         <ProbeTextureDecode />
       </AssetBoundary>
