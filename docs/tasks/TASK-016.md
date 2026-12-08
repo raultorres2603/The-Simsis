@@ -2,9 +2,11 @@
 
 ## Status
 
-specified — spec READY, approved by Orchestrator 2026-12-07. **Implementation schedule-gated:
-`feature/visual-fidelity` is cut from `main` only after TASK-014 merges** (render-stability fixes and
-corrected draw-call metrics are prerequisites). Spec work is complete and independent.
+implementing — schedule gate cleared: TASK-014 merged to `main` as PR #3 (commit `98fcc39`) on
+2026-12-08. Branch `feature/visual-fidelity` cut from `main` at `98fcc39`. Baseline verified at the
+branch cut: `node scripts/verify-assets.mjs` green, exactly 20 shipped files / 12,135,484 bytes
+(TASK-014 touched no assets, so the spec §13 absolute cap of 16,329,788 bytes needs no amendment).
+Host preparation tooling confirmed: Python 3 + Pillow 12.3.0.
 
 ## Goal
 
@@ -53,8 +55,8 @@ The user wants the world to look more realistic and less primitive, while stayin
 
 ## Dependencies
 
-- TASK-014 (render stability findings and measurement harness).
-- User decisions (see Open questions).
+- TASK-014 (render stability findings and measurement harness) — **merged** 2026-12-08 (PR #3).
+- User decisions — resolved 2026-12-07 (see Open questions).
 
 ## Spec
 
@@ -91,11 +93,13 @@ The user wants the world to look more realistic and less primitive, while stayin
 
 ## Implementation
 
-Queued. Branch `feature/visual-fidelity` will be cut from `main` after TASK-014 merges (not pre-created
-now — it must include the render-stability fixes). Preparation order per spec: license recheck at
-intake → run the preparation utility and commit derived assets + provenance → car geometry →
-foliage/LOD → material upgrades → local parked loading (no scene-wide re-suspension, coordinated
-with TASK-014's boundary design) → matched benchmarks → §14 docs.
+Dispatched to the Implementer 2026-12-08 (`deepseek-v4.1-flash#max` — largest cross-cutting task in
+the project) on branch `feature/visual-fidelity`. Preparation order per spec: license recheck at
+intake (Poly Haven + ambientCG terms pages and all seven asset pages, record actual UTC download
+dates) → run `scripts/prepare-visual-fidelity-assets.py` and commit the 24 derived WebP files +
+provenance → car geometry → foliage/LOD → material upgrades → `ParkedPBRMaterial` staging (no
+scene-wide re-suspension; `GameCanvas` untouched) → matched benchmarks vs fresh TASK-014 baseline →
+§14 docs and `docs/reviews/TASK-016/` evidence.
 
 ## Review
 
@@ -114,6 +118,6 @@ mobile manual passes — all recorded in `docs/reviews/TASK-016/evidence.md`.
   cap); stylized-realism fidelity upgrade, not a photoreal pivot; dedicated approach choices (cars
   procedural, foliage LOD-mixed) now locked in the spec.
 - Remaining intake-time checks (non-blocking, enforced by the spec): source pages must still be CC0
-  at download; unavailable reference hardware blocks only the performance-evidence criterion, never
-  a fabricated pass.
-- Schedule dependency: TASK-014 must merge first.
+  at download; unavailable reference hardware blocks only the performance-evidence criterion (AC-13),
+  never a fabricated pass.
+- Schedule dependency on TASK-014 is cleared (merged 2026-12-08).
