@@ -112,6 +112,20 @@ export function Foliage({
   const trunkGeometry = useMemo(() => new THREE.CylinderGeometry(0.17, 0.27, 1.8, 8), []);
   const branchGeometry = useMemo(() => new THREE.CylinderGeometry(0.07, 0.13, 1, 6), []);
   const coreGeometry = useMemo(() => new THREE.IcosahedronGeometry(1, 1), []);
+  // Medium keeps the cheap opaque canopy shadow, but a 20-face proxy carries
+  // the shadow instead of the 90 detail-1 cores so the shadow pass submits
+  // 1,800 triangles rather than 7,200. The proxy never writes colour or depth
+  // in the main pass.
+  const coreShadowGeometry = useMemo(() => new THREE.IcosahedronGeometry(1, 0), []);
+  const coreShadowMaterial = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        colorWrite: false,
+        depthWrite: false,
+        depthTest: false,
+      }),
+    [],
+  );
   const cardGeometry = useMemo(() => createFoliageCardGeometry(), []);
 
   const coreMaterial = useMemo(
@@ -166,6 +180,7 @@ export function Foliage({
   const trunksRef = useRef<THREE.InstancedMesh | null>(null);
   const branchesRef = useRef<THREE.InstancedMesh | null>(null);
   const coresRef = useRef<THREE.InstancedMesh | null>(null);
+  const coreShadowRef = useRef<THREE.InstancedMesh | null>(null);
   const cardsRef = useRef<THREE.InstancedMesh | null>(null);
 
   const initialLevels = useMemo(() => {
@@ -252,12 +267,17 @@ export function Foliage({
         scratch.scale[2] = cluster.scale[2] * coreScale;
         composeMatrix(scratch.matrix, cluster.position, scratch.quaternion, scratch.scale);
         cores.setMatrixAt(index, scratch.matrix);
+        coreShadowRef.current?.setMatrixAt(index, scratch.matrix);
         scratch.color.set(cluster.color);
         cores.setColorAt(index, scratch.color);
       });
       cores.instanceMatrix.needsUpdate = true;
       if (cores.instanceColor) cores.instanceColor.needsUpdate = true;
       cores.computeBoundingSphere();
+      if (coreShadowRef.current) {
+        coreShadowRef.current.instanceMatrix.needsUpdate = true;
+        coreShadowRef.current.computeBoundingSphere();
+      }
     },
     [layout.clusters, scratch],
   );
@@ -287,6 +307,13 @@ export function Foliage({
   const attachCores = useCallback(
     (mesh: THREE.InstancedMesh | null) => {
       coresRef.current = mesh;
+      if (mesh) writeCores(levelsRef.current);
+    },
+    [writeCores],
+  );
+  const attachCoreShadow = useCallback(
+    (mesh: THREE.InstancedMesh | null) => {
+      coreShadowRef.current = mesh;
       if (mesh) writeCores(levelsRef.current);
     },
     [writeCores],
@@ -325,14 +352,13 @@ export function Foliage({
     writeFoliage(result.levels);
   });
 
-  // Low keeps the cheap opaque-core canopy shadow. Medium and above use the
-  // alpha-matched card shadows instead: the 90 detail-1 cores submit 7,200
-  // shadow-pass triangles, which pushed the measured Medium delta beyond the
-  // 5,500 budget; the cards submit 180-360 and still avoid double-darkening.
-  // Far cores lie outside the directional shadow camera's +/-24-unit bounds,
-  // so their shadow contribution is not visible.
-  const cardsCastShadow = tier !== 'low';
+  // Low: the detail-1 cores cast the simplified canopy shadow.
+  // Medium: a detail-0 shadow proxy stands in for the cores so the same
+  // simplified shadow is submitted with 1,800 instead of 7,200 triangles.
+  // High/Ultra: the alpha-matched card depth material casts; cores do not.
+  const cardsCastShadow = tier === 'high' || tier === 'ultra';
   const coresCastShadow = tier === 'low';
+  const coreProxyCasts = tier === 'medium';
 
   return (
     <group>
@@ -364,6 +390,15 @@ export function Foliage({
         castShadow={coresCastShadow}
         receiveShadow
       />
+      {coreProxyCasts ? (
+        <instancedMesh
+          ref={attachCoreShadow}
+          args={[coreShadowGeometry, coreShadowMaterial, layout.clusters.length]}
+          castShadow
+          receiveShadow={false}
+          frustumCulled={false}
+        />
+      ) : null}
 
       <instancedMesh
         ref={attachCards}
