@@ -25,7 +25,11 @@ import { usePBRMaterial } from '../loaders/usePBRMaterial';
 import { useGameStore } from '../../state/useGameStore';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
 import { getRendererLabelSnapshot } from '../settings/rendererInfo';
-import { captureVisualFidelitySnapshot, type VisualFidelitySnapshot } from './renderStats';
+import {
+  captureVisualFidelitySnapshot,
+  summarizeTextureInventory,
+  type VisualFidelitySnapshot,
+} from './renderStats';
 import { TrafficCarBatch } from '../scene/TrafficCars';
 import { Foliage } from '../scene/Foliage';
 
@@ -248,9 +252,15 @@ const PROBE_VIEWS = {
 
 export type ProbeView = keyof typeof PROBE_VIEWS;
 
+interface ProbeStats extends VisualFidelitySnapshot {
+  /** RGBA8-equivalent bytes of every decoded TASK-016 WebP, independent of the scene. */
+  decodeAllEstimatedBytes: number;
+  decodeAllEstimatedMiB: number;
+}
+
 interface ProbeApi {
   setView(view: ProbeView): boolean;
-  getStats(): VisualFidelitySnapshot;
+  getStats(): ProbeStats;
 }
 
 declare global {
@@ -261,6 +271,7 @@ declare global {
 }
 
 const probeRenderStats = { calls: 0, triangles: 0 };
+const probeDecodedTextures: { current: THREE.Texture[] } = { current: [] };
 
 /** Whole-frame counter for the probe, mirroring the plaza debug sampler. */
 function ProbeRenderSampler() {
@@ -293,7 +304,10 @@ function ProbeTextureDecode() {
     () => getAllAssetPaths().filter((assetPath) => assetPath.endsWith('.webp')),
     [],
   );
-  useTexture(urls);
+  const textures = useTexture(urls);
+  useEffect(() => {
+    probeDecodedTextures.current = Array.isArray(textures) ? textures : [textures];
+  }, [textures]);
   return null;
 }
 
@@ -336,10 +350,13 @@ function ProbeDevApi() {
           traffic: [],
           scope: 'probe-decode-all',
         });
+        const decodeInventory = summarizeTextureInventory(probeDecodedTextures.current);
         return {
           ...snapshot,
           calls: probeRenderStats.calls,
           triangles: probeRenderStats.triangles,
+          decodeAllEstimatedBytes: decodeInventory.estimatedBytes,
+          decodeAllEstimatedMiB: Number(decodeInventory.estimatedMiB.toFixed(2)),
         };
       },
     };

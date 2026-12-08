@@ -115,13 +115,7 @@ export function usePBRMaterial(
   const material = useMemo(() => {
     configureTexture(textures.albedo, THREE.SRGBColorSpace, [repeatX, repeatY], anisotropy, clamp);
     configureTexture(textures.normal, THREE.NoColorSpace, [repeatX, repeatY], anisotropy, clamp);
-    configureTexture(
-      textures.roughness,
-      THREE.NoColorSpace,
-      [repeatX, repeatY],
-      anisotropy,
-      clamp,
-    );
+    configureTexture(textures.roughness, THREE.NoColorSpace, [repeatX, repeatY], anisotropy, clamp);
 
     return new THREE.MeshStandardMaterial({
       color,
