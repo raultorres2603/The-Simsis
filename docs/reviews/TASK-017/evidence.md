@@ -224,6 +224,8 @@ the pre-opt/full and optimized builds measured within noise). Raw JSON:
 | High   | 25.1 / 39.8 / 45.0 ms    | 22.8 / 43.6 / 49.5 ms | +4.02 ms    | +3.8  | +4.5  | avg/p50 ≤1.5           | **FAIL**                                                                                                                                      |
 | Ultra  | 20.2 / 49.2 / 55.5 ms    | 18.6 / 53.0 / 60.2 ms | +4.26 ms    | +3.8  | +4.7  | avg/p50 ≤1.5           | **FAIL**                                                                                                                                      |
 
+AC-18 gates p95 only on Medium (Medium p95 ≤2.0 ms); High and Ultra are gated on average and p50 only. Their p95 deltas are reported for completeness and are not pass/fail bounds.
+
 **Verdict: STILL_FAILING.** The best valid state preserves every §2.3 group and its photographic
 albedo and data maps. No measured, coverage-preserving realization closed the Medium/High/Ultra
 regression; the only >1 ms gain came from removing maps the task requires. The host-load Low outlier
