@@ -1,0 +1,78 @@
+{
+  "capturedAt": "2026-12-08T19:10:20.403Z",
+  "tier": "high",
+  "timestamp": 1796757020402,
+  "scope": "full-scene",
+  "selectedResolutions": {
+    "grass": "1k",
+    "road": "1k",
+    "pavement": "1k",
+    "facade": "1k",
+    "bark": "512",
+    "carPaint": "512",
+    "foliage": "512"
+  },
+  "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "calls": 1632,
+  "triangles": 1022433,
+  "geometries": 621,
+  "textures": 153,
+  "uniqueTextureDimensions": [
+    {
+      "width": 1024,
+      "height": 1024,
+      "count": 20
+    },
+    {
+      "width": 1024,
+      "height": 512,
+      "count": 1
+    },
+    {
+      "width": 512,
+      "height": 512,
+      "count": 17
+    },
+    {
+      "width": 256,
+      "height": 256,
+      "count": 34
+    }
+  ],
+  "estimatedTextureBytes": 149596890,
+  "estimatedTextureMiB": 142.67,
+  "traffic": [
+    {
+      "id": "blue",
+      "color": "#5e8fb7",
+      "x": -0.0000015999999902760464,
+      "y": 0,
+      "z": 17.6,
+      "rotationY": 0
+    },
+    {
+      "id": "coral",
+      "color": "#c96f5b",
+      "x": -9.138887600000004,
+      "y": 0,
+      "z": 20.8,
+      "rotationY": 3.141592653589793
+    },
+    {
+      "id": "gold",
+      "color": "#d6b45e",
+      "x": 17.6,
+      "y": 0,
+      "z": 5.222220800000002,
+      "rotationY": -1.5707963267948966
+    },
+    {
+      "id": "sage",
+      "color": "#7a9e7e",
+      "x": 20.8,
+      "y": 0,
+      "z": 14.388890399999994,
+      "rotationY": 1.5707963267948966
+    }
+  ]
+}

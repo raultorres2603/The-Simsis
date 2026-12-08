@@ -1,0 +1,58 @@
+{
+  "view": "props",
+  "viewSet": true,
+  "stats": {
+    "timestamp": 1796762700757,
+    "scope": "probe-decode-all",
+    "tier": "high",
+    "selectedResolutions": {
+      "grass": "1k",
+      "road": "1k",
+      "pavement": "1k",
+      "facade": "1k",
+      "bark": "512",
+      "carPaint": "512",
+      "foliage": "512",
+      "roof": "1k",
+      "wood": "1k",
+      "masonry": "512",
+      "metal": "512",
+      "fabric": "512",
+      "soil": "512",
+      "sand": "512",
+      "garden": "512"
+    },
+    "renderer": null,
+    "calls": 42,
+    "triangles": 6470,
+    "geometries": 26,
+    "textures": 119,
+    "uniqueTextureDimensions": [
+      {
+        "width": 1024,
+        "height": 1024,
+        "count": 4
+      },
+      {
+        "width": 1024,
+        "height": 512,
+        "count": 1
+      },
+      {
+        "width": 512,
+        "height": 512,
+        "count": 35
+      }
+    ],
+    "estimatedTextureBytes": 73400346,
+    "estimatedTextureMiB": 70,
+    "traffic": [],
+    "decodeAllEstimatedBytes": 88080416,
+    "decodeAllEstimatedMiB": 84,
+    "task017DecodedTextures": 24,
+    "task017DecodedBytes": 41943056,
+    "task017DecodedMiB": 40,
+    "totalWebpFiles": 48
+  },
+  "errors": []
+}
