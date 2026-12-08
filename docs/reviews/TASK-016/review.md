@@ -15,54 +15,54 @@ batch, but they do not block this task.
 
 ## Acceptance-criteria checklist
 
-| AC   | Verdict | Evidence inspected                                                                                                   |
-| ---- | ------- | -------------------------------------------------------------------------------------------------------------------- |
-| 01   | PASS    | `trafficGeometry.test.ts` 14 tests pass; `trafficGeometry.ts` lines 141–190 match the spec body/cabin profile and    |
-|      |         | glass coordinates exactly (offsets +0.006 applied); six batches confirmed; `cars-probe-after.png` is 1.5 MB.        |
-| 02   | PASS    | `TRAFFIC_DEFINITIONS` (lines 40–77) preserve the four lane/axis/direction/speed/offset values; `trafficProgress`     |
-|      |         | and `sampleTrafficTransform` (lines 87–117) reproduce the legacy formula; tests assert wrap and boundary samples.    |
-| 03   | PASS    | `foliage.test.ts` asserts 62 tree + 28 bush clusters; `createFoliageLayout` in `foliage.ts` lines 219–329 preserves  |
-|      |         | the nine TREES and seven BUSHES; the card geometry is two quads / four triangles (lines 447–475).                    |
-| 04   | PASS    | `resolveFoliageLod` (lines 335–355) implements two-unit hysteresis; `selectCardClusters` uses even-cluster selection  |
-|      |         | for Mid (line 397); tests assert 90/45/0 and no oscillation; LOD samples at 4 Hz in `Foliage.tsx` line 39.          |
-| 05   | PASS    | Card material `alphaTest: 0.45` (Foliage.tsx line 417), DoubleSide, no transparency; tests prove card ratio ≤ 1.25   |
-|      |         | and near combined ≤ 1.75; `MeshDepthMaterial` with `RGBADepthPacking` only on High/Ultra (lines 166–174); Low/Med   |
-|      |         | cards do not cast; four probe views exist and are non-trivial in size.                                               |
-| 06   | PASS    | Road (`DistantScene.tsx`), pavement (`Ground.tsx`), facade (`Cafe.tsx`, `Residence.tsx`, `House.tsx` diffs), bark    |
-|      |         | (`Foliage.tsx`), car paint (`TrafficCars.tsx`), and Low grass use the named CC0 sets; tints/normal scales match §4.4 |
-|      |         | (`assetManifest.ts` lines 362–527); `surfaces-probe-after.png` is 1.5 MB.                                            |
-| 07   | PASS    | `resolutionForTextureScale` maps ≤ 0.5 → 512, larger → 1k (line 748); fallback 2k → 1k → 512 (line 16); tests pass; |
-|      |         | road/pavement/facade 1K uses 1024 albedo + shared 512 normal/roughness; anisotropy capped by `gl.capabilities`.      |
-| 08   | PASS    | `ParkedPBRMaterial.tsx` preloads through `useTexture.preload` (line 65), resolves via `usePBRMaterial`, uploads      |
-|      |         | through `gl.initTexture` (lines 72–74) before `onMaterial` fires; old material retained until new is ready           |
-|      |         | (lines 100–113); `blocked/*.png` (7 files, 1.5–1.7 MB each) and `lifecycle.json` show subsystem-only fallbacks.      |
-| 09   | PASS    | `assetManifest.ts` lines 339–527 — all seven texture entries have author, source, download URLs, CC0 1.0 deed,       |
-|      |         | `retrievedAt`, modifications; `asset-provenance.json` agrees; three SHA-256 spot-checks matched the verifier.         |
-| 10   | PASS    | `node scripts/verify-assets.mjs` → "44 files, 14,261,218 bytes total (cap 16,329,788 B); net +2,125,734 B of 4 MiB";|
-|      |         | every group cap satisfied; no unlisted public asset; no raw JPG/ZIP in Git.                                          |
-| 11   | PASS    | Frozen snapshots: Medium Δ = 142.67 − 114.67 = +28.0 MiB (cap 36/40); Low Δ = 116.67 − 109.67 = +7.0 MiB           |
-|      |         | (cap 12/16); `lifecycle.json` shows the scene estimate returns to 142.67 MiB after 20 swaps.                         |
-| 12   | PASS    | Frozen snapshots: Low calls 1,198 → 942 (Δ = −256), Medium 2,014 → 1,631 (−383), High 2,014 → 1,632 (−382),         |
-|      |         | Ultra 2,014 → 1,632 (−382); triangle deltas +2,904/+1,184/+2,164/+2,200 within 3,000/5,500/8,000/8,000.             |
-| 13   | PASS    | Three-run medians: Medium avgFPS 37.3 ≥ 30, Δavg = 0.00 ms, Δp50 = +0.8 ms (≤ 1.0), Δp95 = −5.3 ms (≤ 2.0);       |
-|      |         | Low/High/Ultra average and p50 deltas within ±1.5 ms; no console errors in any run.                                  |
-| 14   | PASS    | `cars-scene-before.png` and `cars-scene-after.png` (both 1.6 MB) exist; `cars-probe-after.png` (1.5 MB) shows the   |
-|      |         | close inspection; snapshot JSONs include the four traffic transforms for alignment.                                  |
-| 15   | PASS    | `foliage-scene-before.png`/`after.png` (both 1.6 MB), four probe views (975 KB – 1.4 MB), `foliage-mobile-after.png`|
-|      |         | (355 KB) exist and are non-trivial; probe views orbit the tree with the same distance/elevation as the initial view. |
-| 16   | PASS    | `surfaces-scene-before.png`/`after.png` (1.6 MB each) and `surfaces-probe-after.png` (1.5 MB) exist; palette tints  |
-|      |         | and warm lighting preserved; `docs/art-direction.md` absent from diff.                                               |
-| 17   | PASS    | Production bundle grep: 0 hits for `assetProbe`, `debugFps`, `__simsisVisualFidelity`, `__simsisRenderStability`     |
-|      |         | in `dist/assets/index-*.js`; `AssetProbe.tsx` decodes all 24 WebP via `ProbeTextureDecode` (line 302).               |
-| 18   | PASS    | `lifecycle.json`: before tex=153/142.67 MiB, afterSwaps tex=165/142.67 MiB (stable estimate), afterRestore           |
-|      |         | tex=141/142.67 MiB; context loss/restoration exercised; geometry/material disposal effects verified in code.         |
-| 19   | PASS    | Re-ran: 5 new test files → 55/55 pass; full `pnpm test` → 340/340 pass; `pnpm check` → exit 0; `pnpm docs:check`   |
-|      |         | → "88 docs, 747 internal links, 0 warnings"; `pnpm format:check` and `pnpm lint` → clean.                          |
-| 20   | PASS    | Evidence records cold-start, `podman compose ps`, health endpoints, `check` and `smoke` profiles, manual desktop     |
-|      |         | (1440×900, all four tiers, ES/EN) and mobile (390×844) captures, and `podman compose down`.                          |
-| 21   | PASS    | Five maintained docs updated (`assets-licensing.md`, `rendering-performance.md`, `testing.md`, `world.md`,           |
-|      |         | `art-bible.md`); `THIRD_PARTY_NOTICES.md` updated; `docs/art-direction.md` and the handbook absent from diff;        |
-|      |         | `pnpm docs:check` and `pnpm format:check` passed.                                                                    |
+| AC  | Verdict | Evidence inspected                                                                                                   |
+| --- | ------- | -------------------------------------------------------------------------------------------------------------------- |
+| 01  | PASS    | `trafficGeometry.test.ts` 14 tests pass; `trafficGeometry.ts` lines 141–190 match the spec body/cabin profile and    |
+|     |         | glass coordinates exactly (offsets +0.006 applied); six batches confirmed; `cars-probe-after.png` is 1.5 MB.         |
+| 02  | PASS    | `TRAFFIC_DEFINITIONS` (lines 40–77) preserve the four lane/axis/direction/speed/offset values; `trafficProgress`     |
+|     |         | and `sampleTrafficTransform` (lines 87–117) reproduce the legacy formula; tests assert wrap and boundary samples.    |
+| 03  | PASS    | `foliage.test.ts` asserts 62 tree + 28 bush clusters; `createFoliageLayout` in `foliage.ts` lines 219–329 preserves  |
+|     |         | the nine TREES and seven BUSHES; the card geometry is two quads / four triangles (lines 447–475).                    |
+| 04  | PASS    | `resolveFoliageLod` (lines 335–355) implements two-unit hysteresis; `selectCardClusters` uses even-cluster selection |
+|     |         | for Mid (line 397); tests assert 90/45/0 and no oscillation; LOD samples at 4 Hz in `Foliage.tsx` line 39.           |
+| 05  | PASS    | Card material `alphaTest: 0.45` (Foliage.tsx line 417), DoubleSide, no transparency; tests prove card ratio ≤ 1.25   |
+|     |         | and near combined ≤ 1.75; `MeshDepthMaterial` with `RGBADepthPacking` only on High/Ultra (lines 166–174); Low/Med    |
+|     |         | cards do not cast; four probe views exist and are non-trivial in size.                                               |
+| 06  | PASS    | Road (`DistantScene.tsx`), pavement (`Ground.tsx`), facade (`Cafe.tsx`, `Residence.tsx`, `House.tsx` diffs), bark    |
+|     |         | (`Foliage.tsx`), car paint (`TrafficCars.tsx`), and Low grass use the named CC0 sets; tints/normal scales match §4.4 |
+|     |         | (`assetManifest.ts` lines 362–527); `surfaces-probe-after.png` is 1.5 MB.                                            |
+| 07  | PASS    | `resolutionForTextureScale` maps ≤ 0.5 → 512, larger → 1k (line 748); fallback 2k → 1k → 512 (line 16); tests pass;  |
+|     |         | road/pavement/facade 1K uses 1024 albedo + shared 512 normal/roughness; anisotropy capped by `gl.capabilities`.      |
+| 08  | PASS    | `ParkedPBRMaterial.tsx` preloads through `useTexture.preload` (line 65), resolves via `usePBRMaterial`, uploads      |
+|     |         | through `gl.initTexture` (lines 72–74) before `onMaterial` fires; old material retained until new is ready           |
+|     |         | (lines 100–113); `blocked/*.png` (7 files, 1.5–1.7 MB each) and `lifecycle.json` show subsystem-only fallbacks.      |
+| 09  | PASS    | `assetManifest.ts` lines 339–527 — all seven texture entries have author, source, download URLs, CC0 1.0 deed,       |
+|     |         | `retrievedAt`, modifications; `asset-provenance.json` agrees; three SHA-256 spot-checks matched the verifier.        |
+| 10  | PASS    | `node scripts/verify-assets.mjs` → "44 files, 14,261,218 bytes total (cap 16,329,788 B); net +2,125,734 B of 4 MiB"; |
+|     |         | every group cap satisfied; no unlisted public asset; no raw JPG/ZIP in Git.                                          |
+| 11  | PASS    | Frozen snapshots: Medium Δ = 142.67 − 114.67 = +28.0 MiB (cap 36/40); Low Δ = 116.67 − 109.67 = +7.0 MiB             |
+|     |         | (cap 12/16); `lifecycle.json` shows the scene estimate returns to 142.67 MiB after 20 swaps.                         |
+| 12  | PASS    | Frozen snapshots: Low calls 1,198 → 942 (Δ = −256), Medium 2,014 → 1,631 (−383), High 2,014 → 1,632 (−382),          |
+|     |         | Ultra 2,014 → 1,632 (−382); triangle deltas +2,904/+1,184/+2,164/+2,200 within 3,000/5,500/8,000/8,000.              |
+| 13  | PASS    | Three-run medians: Medium avgFPS 37.3 ≥ 30, Δavg = 0.00 ms, Δp50 = +0.8 ms (≤ 1.0), Δp95 = −5.3 ms (≤ 2.0);          |
+|     |         | Low/High/Ultra average and p50 deltas within ±1.5 ms; no console errors in any run.                                  |
+| 14  | PASS    | `cars-scene-before.png` and `cars-scene-after.png` (both 1.6 MB) exist; `cars-probe-after.png` (1.5 MB) shows the    |
+|     |         | close inspection; snapshot JSONs include the four traffic transforms for alignment.                                  |
+| 15  | PASS    | `foliage-scene-before.png`/`after.png` (both 1.6 MB), four probe views (975 KB – 1.4 MB), `foliage-mobile-after.png` |
+|     |         | (355 KB) exist and are non-trivial; probe views orbit the tree with the same distance/elevation as the initial view. |
+| 16  | PASS    | `surfaces-scene-before.png`/`after.png` (1.6 MB each) and `surfaces-probe-after.png` (1.5 MB) exist; palette tints   |
+|     |         | and warm lighting preserved; `docs/art-direction.md` absent from diff.                                               |
+| 17  | PASS    | Production bundle grep: 0 hits for `assetProbe`, `debugFps`, `__simsisVisualFidelity`, `__simsisRenderStability`     |
+|     |         | in `dist/assets/index-*.js`; `AssetProbe.tsx` decodes all 24 WebP via `ProbeTextureDecode` (line 302).               |
+| 18  | PASS    | `lifecycle.json`: before tex=153/142.67 MiB, afterSwaps tex=165/142.67 MiB (stable estimate), afterRestore           |
+|     |         | tex=141/142.67 MiB; context loss/restoration exercised; geometry/material disposal effects verified in code.         |
+| 19  | PASS    | Re-ran: 5 new test files → 55/55 pass; full `pnpm test` → 340/340 pass; `pnpm check` → exit 0; `pnpm docs:check`     |
+|     |         | → "88 docs, 747 internal links, 0 warnings"; `pnpm format:check` and `pnpm lint` → clean.                            |
+| 20  | PASS    | Evidence records cold-start, `podman compose ps`, health endpoints, `check` and `smoke` profiles, manual desktop     |
+|     |         | (1440×900, all four tiers, ES/EN) and mobile (390×844) captures, and `podman compose down`.                          |
+| 21  | PASS    | Five maintained docs updated (`assets-licensing.md`, `rendering-performance.md`, `testing.md`, `world.md`,           |
+|     |         | `art-bible.md`); `THIRD_PARTY_NOTICES.md` updated; `docs/art-direction.md` and the handbook absent from diff;        |
+|     |         | `pnpm docs:check` and `pnpm format:check` passed.                                                                    |
 
 ## Implementer deviations
 
