@@ -7,6 +7,7 @@ import {
   CHARACTER_MODEL_ASSETS,
   getAssetFilePaths,
   getAllAssetPaths,
+  resolutionForTextureScale,
   selectTextureVariant,
 } from './assetManifest';
 
@@ -14,7 +15,7 @@ describe('asset manifest', () => {
   it('lists every published file under /assets with no duplicates', () => {
     const paths = getAllAssetPaths();
 
-    expect(paths).toHaveLength(20);
+    expect(paths).toHaveLength(44);
     expect(new Set(paths).size).toBe(paths.length);
     for (const path of paths) {
       expect(path.startsWith('/assets/')).toBe(true);
@@ -29,6 +30,59 @@ describe('asset manifest', () => {
       expect(entry.license.trim()).not.toBe('');
       expect(entry.licenseUrl).toMatch(/^https:\/\//);
       expect(entry.modifications.trim()).not.toBe('');
+    }
+  });
+
+  it('records retrieval dates and download URLs for the photographic textures', () => {
+    const required = [
+      'grass',
+      'road',
+      'pavement',
+      'facade',
+      'bark',
+      'carPaint',
+      'foliage',
+    ] as const;
+
+    for (const key of required) {
+      const entry = ASSET_MANIFEST.textures[key];
+      expect(entry.license).toBe('CC0 1.0');
+      expect(entry.licenseUrl).toBe('https://creativecommons.org/publicdomain/zero/1.0/');
+      expect(entry.retrievedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(entry.downloadUrls?.length).toBeGreaterThan(0);
+      for (const url of entry.downloadUrls ?? []) {
+        expect(url).toMatch(/^https:\/\//);
+      }
+    }
+
+    expect(ASSET_MANIFEST.textures.grass.retrievedAt).toBe('2026-12-06');
+    for (const key of ['road', 'pavement', 'facade', 'bark', 'carPaint', 'foliage'] as const) {
+      expect(ASSET_MANIFEST.textures[key].retrievedAt).toBe('2026-12-08');
+    }
+  });
+
+  it('shares the 512 data maps between the two 1K variants', () => {
+    for (const key of ['road', 'pavement', 'facade'] as const) {
+      const entry = ASSET_MANIFEST.textures[key];
+      const oneK = entry.variants['1k'];
+      const fiveTwelve = entry.variants['512'];
+      expect(oneK).toBeDefined();
+      expect(fiveTwelve).toBeDefined();
+      expect(oneK?.normal).toBe(fiveTwelve?.normal);
+      expect(oneK?.roughness).toBe(fiveTwelve?.roughness);
+      expect(oneK?.albedo).toContain('_1024.webp');
+      expect(fiveTwelve?.albedo).toContain('_512.webp');
+      // Both variants plus the two shared maps enumerate four unique files.
+      expect(getAssetFilePaths(entry)).toHaveLength(4);
+    }
+  });
+
+  it('ships only 512 variants for bark, car paint, and foliage', () => {
+    for (const key of ['bark', 'carPaint', 'foliage'] as const) {
+      const entry = ASSET_MANIFEST.textures[key];
+      expect(Object.keys(entry.variants)).toEqual(['512']);
+      expect(getAssetFilePaths(entry)).toHaveLength(3);
+      expect(selectTextureVariant(entry, '2k').resolution).toBe('512');
     }
   });
 
@@ -137,16 +191,39 @@ describe('asset manifest', () => {
     }
   });
 
-  it('counts the three maps of the grass texture set', () => {
+  it('counts the six maps of the two grass variants', () => {
     expect(getAssetFilePaths(ASSET_ENTRIES.grass)).toEqual([
       '/assets/textures/grass/grass_ground_diff_1k.jpg',
       '/assets/textures/grass/grass_ground_nor_gl_1k.jpg',
       '/assets/textures/grass/grass_ground_rough_1k.jpg',
+      '/assets/textures/grass/grass_ground_albedo_512.webp',
+      '/assets/textures/grass/grass_ground_normal_512.webp',
+      '/assets/textures/grass/grass_ground_roughness_512.webp',
     ]);
   });
 
   it('selects the requested texture resolution and falls back safely', () => {
     expect(selectTextureVariant(ASSET_ENTRIES.grass, '1k').resolution).toBe('1k');
     expect(selectTextureVariant(ASSET_ENTRIES.grass, '2k').resolution).toBe('1k');
+    expect(selectTextureVariant(ASSET_ENTRIES.road, '512').resolution).toBe('512');
+    expect(selectTextureVariant(ASSET_ENTRIES.road, '1k').resolution).toBe('1k');
+    expect(selectTextureVariant(ASSET_ENTRIES.road, '2k').resolution).toBe('1k');
+    expect(selectTextureVariant(ASSET_ENTRIES.bark, '2k').resolution).toBe('512');
+  });
+
+  it('maps texture scale 0.5 to 512 and larger scales to 1K', () => {
+    expect(resolutionForTextureScale(0.5)).toBe('512');
+    expect(resolutionForTextureScale(1)).toBe('1k');
+    expect(resolutionForTextureScale(1.5)).toBe('1k');
+  });
+
+  it('contains no 2K texture file or KTX2/Basis asset', () => {
+    for (const path of getAllAssetPaths()) {
+      expect(path).not.toMatch(/_2k/i);
+      expect(path).not.toMatch(/\.(ktx2|basis)$/i);
+    }
+    for (const asset of Object.values(ASSET_MANIFEST.textures)) {
+      expect(asset.variants['2k']).toBeUndefined();
+    }
   });
 });
