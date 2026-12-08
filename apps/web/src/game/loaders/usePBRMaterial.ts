@@ -10,6 +10,18 @@ export interface UsePBRMaterialOptions {
   anisotropy?: number;
   repeat?: readonly [number, number];
   color?: THREE.ColorRepresentation;
+  /** Scales the normal map; defaults to 1. */
+  normalScale?: number;
+  /** Defaults to 0. Paint uses 0.45. */
+  metalness?: number;
+  /** Defaults to the Three.js material default (1). */
+  envMapIntensity?: number;
+  /** Defaults to 0. Leaf cards use 0.45. */
+  alphaTest?: number;
+  /** Defaults to THREE.FrontSide. */
+  side?: THREE.Side;
+  /** Clamp wrapping instead of repeat; car paint uses clamped UVs. */
+  clamp?: boolean;
 }
 
 const loadedTextures = new Map<string, THREE.Texture>();
@@ -19,10 +31,12 @@ function configureTexture(
   colorSpace: THREE.ColorSpace,
   repeat: readonly [number, number],
   anisotropy: number,
+  clamp: boolean,
 ): void {
   texture.colorSpace = colorSpace;
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
+  const wrap = clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+  texture.wrapS = wrap;
+  texture.wrapT = wrap;
   texture.repeat.set(repeat[0], repeat[1]);
   texture.anisotropy = anisotropy;
   texture.needsUpdate = true;
@@ -70,21 +84,43 @@ export function usePBRMaterial(
     Math.min(options.anisotropy ?? 4, gl.capabilities.getMaxAnisotropy()),
   );
   const color = options.color ?? '#ffffff';
+  const normalScale = options.normalScale ?? 1;
+  const metalness = options.metalness ?? 0;
+  const envMapIntensity = options.envMapIntensity ?? 1;
+  const alphaTest = options.alphaTest ?? 0;
+  const side = options.side ?? THREE.FrontSide;
+  const clamp = options.clamp ?? false;
 
   const material = useMemo(() => {
-    configureTexture(textures.albedo, THREE.SRGBColorSpace, [repeatX, repeatY], anisotropy);
-    configureTexture(textures.normal, THREE.NoColorSpace, [repeatX, repeatY], anisotropy);
-    configureTexture(textures.roughness, THREE.NoColorSpace, [repeatX, repeatY], anisotropy);
+    configureTexture(textures.albedo, THREE.SRGBColorSpace, [repeatX, repeatY], anisotropy, clamp);
+    configureTexture(textures.normal, THREE.NoColorSpace, [repeatX, repeatY], anisotropy, clamp);
+    configureTexture(textures.roughness, THREE.NoColorSpace, [repeatX, repeatY], anisotropy, clamp);
 
     return new THREE.MeshStandardMaterial({
       color,
       map: textures.albedo,
       normalMap: textures.normal,
+      normalScale: new THREE.Vector2(normalScale, normalScale),
       roughnessMap: textures.roughness,
       roughness: 1,
-      metalness: 0,
+      metalness,
+      envMapIntensity,
+      alphaTest,
+      side,
     });
-  }, [anisotropy, color, repeatX, repeatY, textures]);
+  }, [
+    alphaTest,
+    anisotropy,
+    clamp,
+    color,
+    envMapIntensity,
+    metalness,
+    normalScale,
+    repeatX,
+    repeatY,
+    side,
+    textures,
+  ]);
 
   useEffect(() => {
     trackTexture(selected.variant.albedo, textures.albedo);

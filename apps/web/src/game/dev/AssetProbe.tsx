@@ -1,15 +1,32 @@
-import { Environment, OrbitControls, useAnimations, useProgress } from '@react-three/drei';
-import { Canvas } from '@react-three/fiber';
-import { Suspense, useEffect, useMemo, type CSSProperties } from 'react';
+/* eslint-disable react-hooks/immutability -- The dev probe must save/restore the renderer's gl.info.autoReset flag to accumulate whole-frame counters; mutating the renderer returned by useThree is the supported Three/R3F pattern, not React state. */
+import {
+  Environment,
+  OrbitControls,
+  useAnimations,
+  useProgress,
+  useTexture,
+} from '@react-three/drei';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Suspense, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import type * as THREE from 'three';
 import { AssetBoundary, AssetErrorPlaceholder } from '../loaders/AssetErrorBoundary';
 import {
   ALL_ASSET_ENTRIES,
   ASSET_ENTRIES,
+  ASSET_MANIFEST,
   ASSET_PATHS,
+  getAllAssetPaths,
   getAssetFilePaths,
+  resolutionForTextureScale,
+  selectTextureVariant,
 } from '../loaders/assetManifest';
 import { computeModelFit, findAnimationClip, useGLTFInstance } from '../loaders/useAssetGLTF';
 import { usePBRMaterial } from '../loaders/usePBRMaterial';
+import { useGameStore } from '../../state/useGameStore';
+import { getGraphicsConfig } from '../settings/GraphicsConfig';
+import { getRendererLabelSnapshot } from '../settings/rendererInfo';
+import { captureVisualFidelitySnapshot, type VisualFidelitySnapshot } from './renderStats';
+import { TrafficCarBatch } from '../scene/TrafficCars';
 
 const CHARACTER_HEIGHT = 1.75;
 
@@ -120,6 +137,138 @@ function ProbeBench() {
   );
 }
 
+/** Actual procedural car from the production factory, one static transform. */
+function ProbeCar() {
+  return (
+    <TrafficCarBatch
+      tier="high"
+      transforms={[{ x: 0, y: 0, z: 0, rotationY: 0 }]}
+      colors={['#5e8fb7']}
+      position={[0, 0, -1.8]}
+      rotationY={-0.25}
+    />
+  );
+}
+
+const PROBE_VIEWS = {
+  front: [4.4, 3.1, 5.6],
+  right: [-4.4, 3.1, 5.6],
+  back: [4.4, 3.1, -5.6],
+  left: [-4.4, 3.1, -5.6],
+} as const;
+
+export type ProbeView = keyof typeof PROBE_VIEWS;
+
+interface ProbeApi {
+  setView(view: ProbeView): boolean;
+  getStats(): VisualFidelitySnapshot;
+}
+
+declare global {
+  interface Window {
+    /** Development-only asset probe controls for scripted screenshot capture. */
+    __simsisAssetProbe?: ProbeApi;
+  }
+}
+
+const probeRenderStats = { calls: 0, triangles: 0 };
+
+/** Whole-frame counter for the probe, mirroring the plaza debug sampler. */
+function ProbeRenderSampler() {
+  const gl = useThree((state) => state.gl);
+
+  useEffect(() => {
+    const info = gl.info;
+    const previous = info.autoReset;
+    info.autoReset = false;
+    return () => {
+      info.autoReset = previous;
+    };
+  }, [gl]);
+
+  useFrame(() => {
+    probeRenderStats.calls = gl.info.render.calls;
+    probeRenderStats.triangles = gl.info.render.triangles;
+    gl.info.reset();
+  });
+
+  return null;
+}
+
+/**
+ * Decodes every TASK-016 WebP derivative so the probe proves all 24 new files
+ * load, independent of which material samples are visible.
+ */
+function ProbeTextureDecode() {
+  const urls = useMemo(
+    () => getAllAssetPaths().filter((assetPath) => assetPath.endsWith('.webp')),
+    [],
+  );
+  useTexture(urls);
+  return null;
+}
+
+function ProbeDevApi() {
+  const camera = useThree((state) => state.camera);
+  const controls = useThree((state) => state.controls) as {
+    target: THREE.Vector3;
+    update: () => void;
+  } | null;
+  const gl = useThree((state) => state.gl);
+  const scene = useThree((state) => state.scene);
+
+  useEffect(() => {
+    const api: ProbeApi = {
+      setView(view) {
+        const position = PROBE_VIEWS[view];
+        if (!position) return false;
+        camera.position.set(position[0], position[1], position[2]);
+        camera.lookAt(0, 0.9, 0);
+        if (controls) {
+          controls.target.set(0, 0.9, 0);
+          controls.update();
+        }
+        return true;
+      },
+      getStats() {
+        const state = useGameStore.getState();
+        const config = getGraphicsConfig(state.graphics);
+        const resolution = resolutionForTextureScale(config.textureScale);
+        const selectedResolutions: Record<string, string> = {};
+        for (const [key, asset] of Object.entries(ASSET_MANIFEST.textures)) {
+          selectedResolutions[key] = selectTextureVariant(asset, resolution).resolution;
+        }
+        const snapshot = captureVisualFidelitySnapshot({
+          gl,
+          scene,
+          renderer: getRendererLabelSnapshot(),
+          tier: state.graphics,
+          selectedResolutions,
+          traffic: [],
+          scope: 'probe-decode-all',
+        });
+        return {
+          ...snapshot,
+          calls: probeRenderStats.calls,
+          triangles: probeRenderStats.triangles,
+        };
+      },
+    };
+    window.__simsisAssetProbe = api;
+    probeStatsProvider.current = api.getStats;
+    return () => {
+      if (window.__simsisAssetProbe === api) {
+        delete window.__simsisAssetProbe;
+      }
+      probeStatsProvider.current = null;
+    };
+  }, [camera, controls, gl, scene]);
+
+  return null;
+}
+
+const probeStatsProvider: { current: (() => VisualFidelitySnapshot) | null } = { current: null };
+
 function ProbeLighting() {
   return (
     <>
@@ -198,13 +347,28 @@ function ProbeScene() {
       >
         <ProbeBench />
       </AssetBoundary>
+
+      <ProbeCar />
+      <AssetBoundary resetKey="task016-textures" errorFallback={null}>
+        <ProbeTextureDecode />
+      </AssetBoundary>
+      <ProbeRenderSampler />
+      <ProbeDevApi />
     </>
   );
 }
 
 function AssetProbeOverlay() {
   const { active, errors, loaded, progress, total } = useProgress();
+  const [stats, setStats] = useState<VisualFidelitySnapshot | null>(null);
   const clipList = ASSET_ENTRIES.humanoid.clips?.join(', ') ?? 'none';
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      setStats(probeStatsProvider.current?.() ?? null);
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, []);
 
   return (
     <div style={overlayStyle}>
@@ -225,6 +389,17 @@ function AssetProbeOverlay() {
       </ul>
       <div style={{ marginTop: 8 }}>humanoid clips: {clipList}</div>
       <div>grass: 1K albedo + normal + roughness · HDRI: 1K environment lighting</div>
+      <div>
+        TASK-016: 24 new WebP files decoded · car, tree, and material samples use the production
+        factories
+      </div>
+      {stats && (
+        <div>
+          probe decode-all: {stats.textures} GL textures · {stats.uniqueTextureDimensions.length}{' '}
+          unique sizes · {stats.estimatedTextureMiB} MiB RGBA8+mip estimate · calls {stats.calls} ·
+          tris {stats.triangles}
+        </div>
+      )}
       <a href="/" style={linkStyle}>
         plaza
       </a>

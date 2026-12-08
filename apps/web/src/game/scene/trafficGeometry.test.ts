@@ -1,8 +1,14 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import {
+  TRAFFIC_BATCH_KEYS,
   TRAFFIC_DEFINITIONS,
+  TRAFFIC_SHADOW_CASTERS,
+  TRAFFIC_TRIANGLE_CAPS,
   TRAFFIC_PATH_HALF,
   TRAFFIC_PATH_LENGTH,
+  createTrafficGeometry,
+  createTrafficMaterials,
   sampleTrafficSnapshot,
   sampleTrafficTransform,
   trafficProgress,
@@ -110,5 +116,125 @@ describe('traffic motion', () => {
       expect(Number.isFinite(entry.rotationY)).toBe(true);
     }
     expect(snapshot[0]).toMatchObject({ color: '#5e8fb7' });
+  });
+});
+
+describe('traffic car geometry', () => {
+  it('builds exactly six merged batches with finite attributes', () => {
+    const geometry = createTrafficGeometry('high');
+    try {
+      const batches = TRAFFIC_BATCH_KEYS.map((key) => geometry[key]);
+      expect(batches).toHaveLength(6);
+      for (const batch of batches) {
+        expect(batch).toBeInstanceOf(THREE.BufferGeometry);
+        expect(batch.getAttribute('position')).toBeDefined();
+        expect(batch.getAttribute('normal')).toBeDefined();
+        expect(batch.getAttribute('uv')).toBeDefined();
+        expect(batch.getAttribute('position').count).toBeGreaterThan(0);
+        expect(batch.getAttribute('position').count % 3).toBe(0);
+        for (const value of batch.getAttribute('position').array) {
+          expect(Number.isFinite(value)).toBe(true);
+        }
+        expect(batch.boundingBox).not.toBeNull();
+      }
+    } finally {
+      geometry.dispose();
+    }
+  });
+
+  it('keeps every tier inside its per-car triangle cap', () => {
+    for (const tier of ['low', 'medium', 'high', 'ultra'] as const) {
+      const geometry = createTrafficGeometry(tier);
+      try {
+        expect(geometry.totalTriangles).toBeGreaterThan(0);
+        expect(geometry.totalTriangles).toBeLessThanOrEqual(TRAFFIC_TRIANGLE_CAPS[tier]);
+        expect(geometry.totalTriangles).toBe(
+          Object.values(geometry.triangles).reduce((total, count) => total + count, 0),
+        );
+      } finally {
+        geometry.dispose();
+      }
+    }
+  });
+
+  it('is deterministic across factory calls', () => {
+    const first = createTrafficGeometry('medium');
+    const second = createTrafficGeometry('medium');
+    try {
+      expect(first.totalTriangles).toBe(second.totalTriangles);
+      expect(first.triangles).toEqual(second.triangles);
+    } finally {
+      first.dispose();
+      second.dispose();
+    }
+  });
+
+  it('adds bevel detail on Medium+ and spokes only above Low', () => {
+    const low = createTrafficGeometry('low');
+    const medium = createTrafficGeometry('medium');
+    try {
+      expect(medium.triangles.paint).toBeGreaterThan(low.triangles.paint);
+      expect(medium.triangles.chrome).toBeGreaterThan(low.triangles.chrome);
+      // Low keeps four rims: 4 rims x 12 segments x 4 triangles.
+      expect(low.triangles.chrome).toBe(4 * 12 * 4);
+      // Medium+ adds five spokes per wheel.
+      expect(medium.triangles.chrome - low.triangles.chrome).toBe(4 * 5 * 12);
+    } finally {
+      low.dispose();
+      medium.dispose();
+    }
+  });
+
+  it('covers the authored car bounds and keeps the wheels on the ground plane', () => {
+    const geometry = createTrafficGeometry('high');
+    try {
+      const paint = geometry.paint.boundingBox;
+      const dark = geometry.dark.boundingBox;
+      const chrome = geometry.chrome.boundingBox;
+      expect(paint).not.toBeNull();
+      expect(dark).not.toBeNull();
+      expect(chrome).not.toBeNull();
+      if (!paint || !dark || !chrome) return;
+      // Shaped body with mirrors: about 2.5 long, 1.22 wide including mirrors.
+      expect(paint.max.x - paint.min.x).toBeGreaterThan(2.3);
+      expect(paint.max.z - paint.min.z).toBeGreaterThan(1.1);
+      expect(paint.max.y).toBeGreaterThan(1.1);
+      // Wheels: radius 0.245 around y=0.28 -> bottom at 0.035, top at 0.525.
+      expect(dark.min.y).toBeGreaterThan(0);
+      expect(dark.min.y).toBeLessThan(0.05);
+      expect(chrome.min.y).toBeCloseTo(0.28 - 0.135, 3);
+    } finally {
+      geometry.dispose();
+    }
+  });
+
+  it('defines six material batches with the approved light and glass values', () => {
+    const materials = createTrafficMaterials();
+    try {
+      expect(TRAFFIC_BATCH_KEYS).toEqual([
+        'paint',
+        'glazing',
+        'dark',
+        'chrome',
+        'headlights',
+        'taillights',
+      ]);
+      expect(materials.glazing.transparent).toBe(false);
+      expect(materials.glazing.roughness).toBeCloseTo(0.18, 6);
+      expect(materials.glazing.metalness).toBeCloseTo(0.2, 6);
+      expect(materials.headlights.emissiveIntensity).toBeLessThanOrEqual(0.8);
+      expect(materials.taillights.emissiveIntensity).toBeLessThanOrEqual(0.5);
+      expect(`#${materials.dark.color.getHexString()}`).toBe('#2f3338');
+      expect(`#${materials.chrome.color.getHexString()}`).toBe('#b6b9bc');
+    } finally {
+      materials.dispose();
+    }
+  });
+
+  it('casts car shadows only from the painted body batch', () => {
+    expect(TRAFFIC_SHADOW_CASTERS.paint).toBe(true);
+    for (const key of TRAFFIC_BATCH_KEYS.filter((batch) => batch !== 'paint')) {
+      expect(TRAFFIC_SHADOW_CASTERS[key]).toBe(false);
+    }
   });
 });
