@@ -48,6 +48,12 @@ declare global {
        * value is not a declared tier.
        */
       setTier(tier: string): boolean;
+      /**
+       * Evidence-only helper for matched before/after captures: stops the R3F
+       * clock at an exact elapsed time so decorative traffic and the idle
+       * animation pose are identical between builds.
+       */
+      freezeAt(elapsedSeconds: number): boolean;
     };
   }
 }
@@ -181,6 +187,19 @@ export function FpsCounter() {
     return true;
   }, []);
 
+  const freezeAt = useCallback(
+    (elapsedSeconds: number): boolean => {
+      if (!Number.isFinite(elapsedSeconds) || elapsedSeconds < 0) return false;
+      // autoStart must be disabled first, otherwise Three's next getDelta()
+      // restarts the clock and resets elapsedTime to zero.
+      clock.autoStart = false;
+      clock.stop();
+      clock.elapsedTime = elapsedSeconds;
+      return true;
+    },
+    [clock],
+  );
+
   const getSnapshot = useCallback((): VisualFidelitySnapshot => {
     const state = useGameStore.getState();
     const config = getGraphicsConfig(state.graphics);
@@ -202,13 +221,13 @@ export function FpsCounter() {
   }, [clock, gl, scene]);
 
   useEffect(() => {
-    window.__simsisVisualFidelity = { getSnapshot, setTier };
+    window.__simsisVisualFidelity = { getSnapshot, setTier, freezeAt };
     return () => {
       if (window.__simsisVisualFidelity?.getSnapshot === getSnapshot) {
         delete window.__simsisVisualFidelity;
       }
     };
-  }, [getSnapshot, setTier]);
+  }, [freezeAt, getSnapshot, setTier]);
 
   return null;
 }
