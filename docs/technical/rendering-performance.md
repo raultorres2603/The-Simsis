@@ -485,10 +485,17 @@ against the merged TASK-016 commit. Medians; raw JSON is in
 | Ultra  | 19.8 / 49.6 / 57.9 ms    | 19.0 / 52.4 / 58.8 ms | +2.12 ms    | +2.8  | +0.9  | **fail** |
 
 Medium absolute FPS `35.1 ≥ 30` passes, but the Medium average/p50/p95 regression bounds and the
-other-tier average/p50 bounds do not. TASK-017 is therefore returned **BLOCKED** on AC-18: the
-required photographic coverage costs roughly 2–4 ms on this iGPU, and no spec-compliant subset
-removal was found that both preserves the coverage and meets the gate. The existing absolute
-High/Ultra misses (22.6/19.0 FPS) remain the TASK-005/TASK-014 limitation and are not fixed here.
+other-tier average/p50 bounds do not. A targeted optimization round then tested a distant/sub-40 px
+albedo-only realization, all-512 textures, material-clone consolidation, and shadow-caster removal;
+none produced a measurable improvement (the data-map-only ablation recovered ~1.3 ms but also removed
+TASK-016 maps, which the task preserves). The distant realization was reverted. The fresh
+back-to-back matrix is in
+[`docs/reviews/TASK-017/evidence.md`](../reviews/TASK-017/evidence.md) § "AC-18 optimization round"
+(Medium 35.1 vs 37.8, High 22.8 vs 25.1, Ultra 18.6 vs 20.2; Low was recorded under higher host load
+in that run and passed in the earlier clean matrix). TASK-017 remains **BLOCKED** on AC-18: the
+required photographic coverage costs roughly 2–4 ms on this iGPU, and no spec-compliant,
+coverage-preserving subset was found that meets the gate. The existing absolute High/Ultra misses
+(22.8/18.6 FPS) remain the TASK-005/TASK-014 limitation and are not fixed here.
 
 ## Character runtime
 
