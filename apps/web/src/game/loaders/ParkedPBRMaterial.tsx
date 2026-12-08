@@ -87,11 +87,11 @@ export function ParkedPBRMaterial({
   const key = targetKey(asset, options);
   const [targets, setTargets] = useState<StagedTarget[]>([{ key, options }]);
 
-  const latestKey = targets[targets.length - 1]?.key;
-  if (key !== latestKey) {
+  if (!targets.some((target) => target.key === key)) {
     // Adjust state during render (React's documented prop-change pattern) so
     // the new target mounts in the same render as the prop change instead of
-    // cascading through an effect.
+    // cascading through an effect. The readiness guard also makes this
+    // idempotent under StrictMode's double render.
     setTargets((previous) =>
       previous.some((target) => target.key === key) ? previous : [...previous, { key, options }],
     );
@@ -99,10 +99,13 @@ export function ParkedPBRMaterial({
 
   const handleReady = useCallback(
     (readyKey: string, material: THREE.MeshStandardMaterial) => {
+      // A target that finished staging after the requested tier changed again
+      // must not replace the current material.
+      if (readyKey !== key) return;
       setTargets((previous) => previous.filter((target) => target.key === readyKey));
       onMaterial(material);
     },
-    [onMaterial],
+    [key, onMaterial],
   );
 
   return (
