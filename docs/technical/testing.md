@@ -6,6 +6,8 @@
 > **Source of truth:** `package.json`, `turbo.json`
 > **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`
 > **Related code:** `packages/game-config/src/world.test.ts`, `packages/game-config/src/interactables.test.ts`, `apps/web/src/game/scene/actionStateMachine.test.ts`, `apps/web/src/game/interactions/actionExecutor.test.ts`, `apps/web/src/game/scene/characterAnimation.test.ts`, `apps/web/src/state/speechBubbles.test.ts`, `apps/web/src/game/settings/GraphicsConfig.test.ts`, `apps/web/src/game/settings/rendererInfo.test.ts`, `apps/web/src/game/settings/contextLoss.test.ts`, `scripts/render-stability-check.mjs`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`
+> **Related code:** `packages/game-config/src/world.test.ts`, `packages/game-config/src/interactables.test.ts`, `apps/web/src/game/scene/actionStateMachine.test.ts`, `apps/web/src/game/interactions/actionExecutor.test.ts`, `apps/web/src/game/scene/characterAnimation.test.ts`, `apps/web/src/state/speechBubbles.test.ts`, `apps/web/src/game/settings/GraphicsConfig.test.ts`, `apps/web/src/game/settings/rendererInfo.test.ts`, `apps/web/src/game/systems/sceneContextMenu.test.ts`, `apps/web/src/ui/hud/useFullscreen.test.ts`
 
 ## Purpose
 
@@ -67,10 +69,11 @@ The 2026-12-07 run is the dated source for these counts; do not treat them as a 
 | [`actionExecutor.test.ts`](../../apps/web/src/game/interactions/actionExecutor.test.ts)             | Hit-test → contact → settle, stand/cancel, in-footprint recovery, queued Walk/Run, occupied-seat fallback.                                  | 6     |
 | [`GraphicsConfig.test.ts`](../../apps/web/src/game/settings/GraphicsConfig.test.ts)                 | Tier table, frozen configs, persisted-value guard, adapter mapping/guard.                                                                   | 14    |
 | [`rendererInfo.test.ts`](../../apps/web/src/game/settings/rendererInfo.test.ts)                     | Parser fallback, external store notification.                                                                                               | 11    |
-| [`contextLoss.test.ts`](../../apps/web/src/game/settings/contextLoss.test.ts)                       | Duplicate events, loss-during-restore, two-frame reveal, stale callbacks, unmount cleanup, inherited hidden state, revision count.          | 7     |
+| [`sceneContextMenu.test.ts`](../../apps/web/src/game/systems/sceneContextMenu.test.ts)              | Scene ancestry, null/non-element, editable/HUD exclusions, default prevention, no propagation.                                              | 14    |
+| [`useFullscreen.test.ts`](../../apps/web/src/ui/hud/useFullscreen.test.ts)                          | Enter/exit, external Esc event, unsupported/missing/rejected paths, pending sharing, cleanup, locale keys.                                  | 15    |
 
-The totals from the 2026-12-07 TASK-014 run are web 170, game-config 77, and validation 21 (268
-total). The command output remains the source of truth.
+The totals from the latest run are web 192, game-config 77, and validation 21 (290 total). The
+command output remains the source of truth.
 
 ## Commands
 
@@ -113,7 +116,8 @@ npx pnpm --filter @the-simsis/web exec vitest run src/state/speechBubbles.test.t
 npx pnpm --filter @the-simsis/web exec vitest run src/state/useRoomStore.test.ts
 npx pnpm --filter @the-simsis/web exec vitest run src/game/settings/GraphicsConfig.test.ts
 npx pnpm --filter @the-simsis/web exec vitest run src/game/settings/rendererInfo.test.ts
-npx pnpm --filter @the-simsis/web exec vitest run src/game/settings/contextLoss.test.ts src/game/settings/GraphicsConfig.test.ts src/game/settings/rendererInfo.test.ts src/game/loaders/assetCache.test.ts
+npx pnpm --filter @the-simsis/web exec vitest run src/game/systems/sceneContextMenu.test.ts
+npx pnpm --filter @the-simsis/web exec vitest run src/ui/hud/useFullscreen.test.ts
 ```
 
 ### Committed browser interaction check (TASK-009/TASK-010/TASK-011)
@@ -285,7 +289,14 @@ Also check:
   player;
 - `prefers-reduced-motion` removes HUD motion and mobile backdrop blur;
 - online/away status is textual, not color-only;
-- contrast and focus rings at the target sizes.
+- contrast and focus rings at the target sizes;
+- right-clicking the 3D scene opens no native menu, while right-clicking chat text, the composer, a
+  panel, and a HUD button keeps the native menu and copy/paste;
+- the fullscreen button enters and exits real browser fullscreen; `Enter` and `Space` activate it,
+  browser `Esc` exits it, the icon and localized `aria-label` follow `fullscreenchange`, the HUD stays
+  visible, and the canvas CSS/backing dimensions track the viewport with click-to-move alignment;
+- at 390 × 844 the fullscreen and zoom controls stay reachable at 44 × 44, there is no horizontal
+  overflow, and an unsupported or rejected request shows exactly one localized toast.
 
 ## What is not automated
 
@@ -321,6 +332,7 @@ Also check:
 | Graphics tier                | Update `GraphicsConfig.test.ts`; check each tier, persistence, and reduced motion in a browser.                                                                                             |
 | Adapter or renderer          | Update `GraphicsConfig.test.ts` and `rendererInfo.test.ts`; check the adapter buttons, detected renderer, and remount.                                                                      |
 | Click-to-move                | Update `clickToMove.test.ts`; verify canvas click, double-click run, and WASD cancel in a browser.                                                                                          |
+| Context menu or fullscreen   | Update `sceneContextMenu.test.ts` and `useFullscreen.test.ts`; verify the native menu matrix, fullscreen enter/exit, `Esc`, keyboard activation, focus, and resize in a real browser.       |
 | Pathfinding                  | Update `pathfinding.test.ts`; run the shared suite; verify path routing around colliders in a browser.                                                                                      |
 | Interaction or seats         | Update `interactables.test.ts`, `actionStateMachine.test.ts`, `actionExecutor.test.ts`, `world.test.ts`, `useRoomStore.test.ts`, and the action schemas; run the smoke and `check:browser`. |
 | Speech bubbles or talk       | Update `speechBubbles.test.ts` and `actionStateMachine.test.ts`; check fade, cap, talk-while-seated, and Wave blocking in `check:browser`.                                                  |
@@ -383,6 +395,9 @@ If a suite or script is unavailable, record the exact blocker instead of claimin
   render-stability, lifecycle, screenshot, and counter harness.
 - [TASK-014 evidence](../reviews/TASK-014/evidence.md) — matched soaks, forced tests, draw-call
   samples, performance table, and limitations.
+- [`sceneContextMenu.test.ts`](../../apps/web/src/game/systems/sceneContextMenu.test.ts) and
+  [`useFullscreen.test.ts`](../../apps/web/src/ui/hud/useFullscreen.test.ts) — context-menu predicate
+  and fullscreen-store suites.
 - [`benchmark-fps.mjs`](../../scripts/benchmark-fps.mjs) — zero-dependency FPS benchmark harness.
 - [`browser-interaction-check.mjs`](../../scripts/browser-interaction-check.mjs) — committed
   desktop/mobile/two-tab CDP interaction probe.
@@ -396,4 +411,8 @@ If a suite or script is unavailable, record the exact blocker instead of claimin
   [Phase 3.4 evidence](../reviews/TASK-003/phase-3.4-evidence.md), and
   [Phase 3.5 evidence](../reviews/TASK-003/phase-3.5-evidence.md) — asset, character, graphics, and
   performance evidence.
+- [TASK-015 fullscreen and context-menu spec](../specs/TASK-015-fullscreen-and-contextmenu.md) —
+  focused suites and required desktop/mobile browser evidence.
+- [TASK-015 evidence](../reviews/TASK-015/evidence.md) — actual focused/full-gate results, browser
+  matrix, measurements, and limitations.
 - [Development](development.md) — prerequisites and container commands.
