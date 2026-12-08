@@ -1,0 +1,587 @@
+{
+  "task": "TASK-016",
+  "spec": "docs/specs/TASK-016-visual-fidelity.md",
+  "generatedAtUtc": "2026-12-08",
+  "confirmedCc0Review": "2026-12-08",
+  "providers": [
+    {
+      "name": "Poly Haven",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licensePage": "https://polyhaven.com/license"
+    },
+    {
+      "name": "ambientCG",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licensePage": "https://docs.ambientcg.com/license/"
+    }
+  ],
+  "conversion": {
+    "library": "Pillow 12.3.0",
+    "resampling": "Lanczos",
+    "albedoQuality": 88,
+    "normalQuality": 95,
+    "roughnessQuality": 90,
+    "method": 6,
+    "luma": "Rec.709 coefficients 0.2126 R + 0.7152 G + 0.0722 B over the sRGB-encoded values; 5th-95th percentile interval linearly mapped and clamped; equal R/G/B output",
+    "carPaintCrop": [320, 256, 704, 640],
+    "carPaintRoughnessRemap": "0.24 + 0.16 x source per channel",
+    "foliageAlpha": "source opacity becomes WebP alpha; percentiles use opacity>128 pixels; nearest opaque RGB dilated 4 px",
+    "metadata": "EXIF/ICC/text stripped before encoding"
+  },
+  "sources": [
+    {
+      "key": "road",
+      "title": "Asphalt Floor",
+      "author": "eye-candy.xyz",
+      "provider": "Poly Haven",
+      "sourcePage": "https://polyhaven.com/a/asphalt_floor",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licensePageReviewed": "https://polyhaven.com/license",
+      "reviewedAt": "2026-12-08",
+      "retrievedAt": "2026-12-08",
+      "downloadUrls": [
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_floor/asphalt_floor_diff_1k.jpg",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_floor/asphalt_floor_nor_gl_1k.jpg",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_floor/asphalt_floor_rough_1k.jpg"
+      ],
+      "modifications": "Resized the 1K Poly Haven JPG maps with Lanczos filtering to WebP: 1024 albedo (quality 88), 512 OpenGL +Y normal (quality 95), and 512 roughness (quality 90), method 6. No color grading, crop, or content edit; metadata stripped.",
+      "sourceFiles": {
+        "diffuse": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_floor/asphalt_floor_diff_1k.jpg",
+          "cacheFile": "asphalt_floor_diff_1k.jpg",
+          "downloadedAtUtc": "2026-12-08",
+          "bytes": 1152035,
+          "sha256": "3c4b3ff069a45e3af920f179ab8446a24c9c5cba32c563c235301e638e0ffb55",
+          "reused": false
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_floor/asphalt_floor_nor_gl_1k.jpg",
+          "cacheFile": "asphalt_floor_nor_gl_1k.jpg",
+          "downloadedAtUtc": "2026-12-08",
+          "bytes": 1365497,
+          "sha256": "726c4b2a4777a9f0ed2c7e174da12590dd135f476539dd61b642cb9af923d54f",
+          "reused": false
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_floor/asphalt_floor_rough_1k.jpg",
+          "cacheFile": "asphalt_floor_rough_1k.jpg",
+          "downloadedAtUtc": "2026-12-08",
+          "bytes": 539563,
+          "sha256": "49c4d388e9c832501581c68d16a37b0742944e4007dfc9e5c3119c6fdd301368",
+          "reused": false
+        }
+      }
+    },
+    {
+      "key": "pavement",
+      "title": "Pavement 01",
+      "author": "Rob Tuytel",
+      "provider": "Poly Haven",
+      "sourcePage": "https://polyhaven.com/a/pavement_01",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licensePageReviewed": "https://polyhaven.com/license",
+      "reviewedAt": "2026-12-08",
+      "retrievedAt": "2026-12-08",
+      "downloadUrls": [
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pavement_01/pavement_01_diff_1k.jpg",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pavement_01/pavement_01_nor_gl_1k.jpg",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pavement_01/pavement_01_rough_1k.jpg"
+      ],
+      "modifications": "Resized with Lanczos filtering to WebP (1024 albedo, 512 OpenGL +Y normal, 512 roughness). Albedo converted to Rec.709 luma, normalized from the 5th-95th percentile interval to the 0.65-1.0 range, clamped, and written with equal R/G/B so the runtime tint controls the palette. Normal and roughness stay linear; metadata stripped.",
+      "sourceFiles": {
+        "diffuse": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pavement_01/pavement_01_diff_1k.jpg",
+          "cacheFile": "pavement_01_diff_1k.jpg",
+          "downloadedAtUtc": "2026-12-08",
+          "bytes": 436555,
+          "sha256": "5555990f88822fe44eb44a67f5abda2c9425c143aad72962a826fcad53954318",
+          "reused": false
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pavement_01/pavement_01_nor_gl_1k.jpg",
+          "cacheFile": "pavement_01_nor_gl_1k.jpg",
+          "downloadedAtUtc": "2026-12-08",
+          "bytes": 507750,
+          "sha256": "5c6210015db8aad8b9e417228f4ccba6d1c7bb7322058c1a9699609101dabc38",
+          "reused": false
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pavement_01/pavement_01_rough_1k.jpg",
+          "cacheFile": "pavement_01_rough_1k.jpg",
+          "downloadedAtUtc": "2026-12-08",
+          "bytes": 380501,
+          "sha256": "d3bc7c33ceb05076c4e253ff99438976ff5eb59ca4205d98cd96466acf9e8bcd",
+          "reused": false
+        }
+      }
+    },
+    {
+      "key": "facade",
+      "title": "Beige Wall 001",
+      "author": "Dimitrios Savva (photography) and Rico Cilliers (processing)",
+      "provider": "Poly Haven",
+      "sourcePage": "https://polyhaven.com/a/beige_wall_001",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licensePageReviewed": "https://polyhaven.com/license",
+      "reviewedAt": "2026-12-08",
+      "retrievedAt": "2026-12-08",
+      "downloadUrls": [
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/beige_wall_001/beige_wall_001_diff_1k.jpg",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/beige_wall_001/beige_wall_001_nor_gl_1k.jpg",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/beige_wall_001/beige_wall_001_rough_1k.jpg"
+      ],
+      "modifications": "Resized with Lanczos filtering to WebP (1024 albedo, 512 OpenGL +Y normal, 512 roughness). Albedo converted to Rec.709 luma, normalized from the 5th-95th percentile interval to the 0.78-1.0 range, clamped, and written with equal R/G/B so each building keeps its runtime tint. Normal and roughness stay linear; metadata stripped.",
+      "sourceFiles": {
+        "diffuse": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/beige_wall_001/beige_wall_001_diff_1k.jpg",
+          "cacheFile": "beige_wall_001_diff_1k.jpg",
+          "downloadedAtUtc": "2026-12-08",
+          "bytes": 33074,
+          "sha256": "72104704d0b9bd3713c5f6238971252b63eccf6e61263059c674caa8f3d0fa6d",
+          "reused": false
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/beige_wall_001/beige_wall_001_nor_gl_1k.jpg",
+          "cacheFile": "beige_wall_001_nor_gl_1k.jpg",
+          "downloadedAtUtc": "2026-12-08",
+          "bytes": 153434,
+          "sha256": "cec747be50f91da0693986080b6f59ef868d53cb2ab7d577982165ece63ed75e",
+          "reused": false
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/beige_wall_001/beige_wall_001_rough_1k.jpg",
+          "cacheFile": "beige_wall_001_rough_1k.jpg",
+          "downloadedAtUtc": "2026-12-08",
+          "bytes": 151256,
+          "sha256": "fc8328f47f4d2d82d5311a75bcb5c8cd8979d171a0ee097ad9e44ca9c5a00d60",
+          "reused": false
+        }
+      }
+    },
+    {
+      "key": "bark",
+      "title": "Bark Brown 02",
+      "author": "Rob Tuytel",
+      "provider": "Poly Haven",
+      "sourcePage": "https://polyhaven.com/a/bark_brown_02",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licensePageReviewed": "https://polyhaven.com/license",
+      "reviewedAt": "2026-12-08",
+      "retrievedAt": "2026-12-08",
+      "downloadUrls": [
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_brown_02/bark_brown_02_diff_1k.jpg",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_brown_02/bark_brown_02_nor_gl_1k.jpg",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_brown_02/bark_brown_02_rough_1k.jpg"
+      ],
+      "modifications": "Resized with Lanczos filtering to 512 WebP: albedo quality 88, OpenGL +Y normal quality 95, roughness quality 90. Albedo converted to Rec.709 luma, normalized from the 5th-95th percentile interval to the 0.45-0.85 range, clamped, equal R/G/B. Data maps stay linear; metadata stripped.",
+      "sourceFiles": {
+        "diffuse": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_brown_02/bark_brown_02_diff_1k.jpg",
+          "cacheFile": "bark_brown_02_diff_1k.jpg",
+          "downloadedAtUtc": "2026-12-08",
+          "bytes": 659592,
+          "sha256": "920fa0bed0c9d78c1d530e99795113afd532d7db746de440f4a85d7c83ed0f1a",
+          "reused": false
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_brown_02/bark_brown_02_nor_gl_1k.jpg",
+          "cacheFile": "bark_brown_02_nor_gl_1k.jpg",
+          "downloadedAtUtc": "2026-12-08",
+          "bytes": 1015623,
+          "sha256": "0d5e691e8ad8bcd093a3587887fda2a6b4a948b5708a4f256f7919584c6eb857",
+          "reused": false
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_brown_02/bark_brown_02_rough_1k.jpg",
+          "cacheFile": "bark_brown_02_rough_1k.jpg",
+          "downloadedAtUtc": "2026-12-08",
+          "bytes": 337946,
+          "sha256": "68125592de36e15bae7aa6db85c4d135aeb7e5653199ba226483a70f6d69837d",
+          "reused": false
+        }
+      }
+    },
+    {
+      "key": "car",
+      "title": "Blue Metal Plate",
+      "author": "Rob Tuytel",
+      "provider": "Poly Haven",
+      "sourcePage": "https://polyhaven.com/a/blue_metal_plate",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licensePageReviewed": "https://polyhaven.com/license",
+      "reviewedAt": "2026-12-08",
+      "retrievedAt": "2026-12-08",
+      "downloadUrls": [
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/blue_metal_plate/blue_metal_plate_diff_1k.jpg",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/blue_metal_plate/blue_metal_plate_nor_gl_1k.jpg",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/blue_metal_plate/blue_metal_plate_rough_1k.jpg"
+      ],
+      "modifications": "All three maps cropped to the inspected region (left=320, top=256, right=704, bottom=640), then resized to 512 WebP: albedo quality 88, OpenGL +Y normal quality 95, roughness quality 90. The crop excludes vertical panel seams. Albedo converted to Rec.709 luma, normalized to 0.75-1.0, equal R/G/B. Roughness remapped per channel to 0.24 + 0.16 x source. Clamped UVs and per-instance paint tint are runtime material settings; metadata stripped.",
+      "sourceFiles": {
+        "diffuse": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/blue_metal_plate/blue_metal_plate_diff_1k.jpg",
+          "cacheFile": "blue_metal_plate_diff_1k.jpg",
+          "downloadedAtUtc": "2026-12-08",
+          "bytes": 395923,
+          "sha256": "a0162bffce47d4a35613a12af22571b28c18412dc5805cbb69eac343554ef750",
+          "reused": false
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/blue_metal_plate/blue_metal_plate_nor_gl_1k.jpg",
+          "cacheFile": "blue_metal_plate_nor_gl_1k.jpg",
+          "downloadedAtUtc": "2026-12-08",
+          "bytes": 238025,
+          "sha256": "970f0273c9e2e3b4fc8338bfd58a28c413b70ac4d1734d9dc8a136724bde56e6",
+          "reused": false
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/blue_metal_plate/blue_metal_plate_rough_1k.jpg",
+          "cacheFile": "blue_metal_plate_rough_1k.jpg",
+          "downloadedAtUtc": "2026-12-08",
+          "bytes": 402450,
+          "sha256": "37168cf57144db28dd0743dab47fbebc09147fac919d5e2b5610b069c0b13a46",
+          "reused": false
+        }
+      }
+    },
+    {
+      "key": "foliage",
+      "title": "Leaf Set 001",
+      "author": "ambientCG",
+      "provider": "ambientCG",
+      "sourcePage": "https://ambientcg.com/a/LeafSet001",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licensePageReviewed": "https://docs.ambientcg.com/license/",
+      "reviewedAt": "2026-12-08",
+      "retrievedAt": "2026-12-08",
+      "downloadUrls": ["https://ambientcg.com/get?file=LeafSet001_1K-JPG.zip"],
+      "modifications": "Decoded the four named 1K JPG maps from the ambientCG ZIP and resized them with Lanczos filtering to 512 WebP: albedo quality 88, OpenGL +Y normal quality 95, roughness quality 90. Albedo converted to Rec.709 luma using only opacity>128 pixels for the 5th-95th percentile, normalized to 0.55-1.0, equal R/G/B; the source opacity became the WebP alpha channel and the nearest opaque RGB was dilated four pixels into transparent regions to suppress mip halos. Data maps stay linear; metadata stripped.",
+      "sourceFiles": {
+        "zip": {
+          "url": "https://ambientcg.com/get?file=LeafSet001_1K-JPG.zip",
+          "cacheFile": "LeafSet001_1K-JPG.zip",
+          "downloadedAtUtc": "2026-12-08",
+          "bytes": 3319979,
+          "sha256": "8ed9935aa00f0d0a1b8671db4406e424fb4b41f1d2f290971d14968280a52199",
+          "reused": false
+        },
+        "diffuse": {
+          "url": "https://ambientcg.com/get?file=LeafSet001_1K-JPG.zip",
+          "zipMember": "LeafSet001_1K-JPG_Color.jpg",
+          "bytes": 343912,
+          "sha256": "69131ebfbdb37c6b9d2ebef6a96f9ca77a045f3a5194bbfbc69877d334568f69"
+        },
+        "normal": {
+          "url": "https://ambientcg.com/get?file=LeafSet001_1K-JPG.zip",
+          "zipMember": "LeafSet001_1K-JPG_NormalGL.jpg",
+          "bytes": 692180,
+          "sha256": "7bf33e6a0344df2da01569ca9fc6d1e64cb8f3f58e8fff713b33798b48179d95"
+        },
+        "opacity": {
+          "url": "https://ambientcg.com/get?file=LeafSet001_1K-JPG.zip",
+          "zipMember": "LeafSet001_1K-JPG_Opacity.jpg",
+          "bytes": 64757,
+          "sha256": "73eb2588e7931a200e37d225e66b5e80d1bee03bc0a41d8763a833707213f57d"
+        },
+        "roughness": {
+          "url": "https://ambientcg.com/get?file=LeafSet001_1K-JPG.zip",
+          "zipMember": "LeafSet001_1K-JPG_Roughness.jpg",
+          "bytes": 177153,
+          "sha256": "d379799c9ac679780bc48a537cb99f392632200ccb3577d4e2eaf5e8da3d6599"
+        }
+      }
+    },
+    {
+      "key": "grass",
+      "title": "Grass Ground",
+      "author": "Charlotte Baglioni",
+      "provider": "Poly Haven",
+      "sourcePage": "https://polyhaven.com/a/grass_ground",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licensePageReviewed": "https://polyhaven.com/license",
+      "reviewedAt": "2026-12-08",
+      "retrievedAt": "2026-12-06",
+      "downloadUrls": [
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_diff_1k.jpg",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_nor_gl_1k.jpg",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_rough_1k.jpg"
+      ],
+      "modifications": "Derived Low-tier variant: the already shipped 1K JPG maps were downsampled with Lanczos filtering to 512 WebP (albedo quality 88, normal quality 95, roughness quality 90) without re-downloading or changing the High/Medium grass source. Metadata stripped.",
+      "sourceFiles": {
+        "diffuse": {
+          "repositoryPath": "apps/web/public/assets/textures/grass/grass_ground_diff_1k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_diff_1k.jpg",
+          "bytes": 876584,
+          "sha256": "a79cc5ed65af0f80261b39a383b64a8c5272c5144d724deb43dbc29f0e4cd19b"
+        },
+        "normal": {
+          "repositoryPath": "apps/web/public/assets/textures/grass/grass_ground_nor_gl_1k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_nor_gl_1k.jpg",
+          "bytes": 1310516,
+          "sha256": "7000e2ccd479bb7b66dcdf4faef7b47554324566886314ca620cbf03e274e826"
+        },
+        "roughness": {
+          "repositoryPath": "apps/web/public/assets/textures/grass/grass_ground_rough_1k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_rough_1k.jpg",
+          "bytes": 328190,
+          "sha256": "111341f948b7e073edf7ac6add8777e1bf10df8959400df3863243e89bbc8c08"
+        }
+      }
+    }
+  ],
+  "groups": {
+    "road": [
+      {
+        "group": "road",
+        "path": "/assets/textures/road/asphalt_floor_albedo_1024.webp",
+        "bytes": 452256,
+        "width": 1024,
+        "height": 1024,
+        "hasAlpha": false,
+        "sha256": "57fdd08842cf4e48587188128c3b389fb9b2298ad3a3564dce9ca75b40ac55d2"
+      },
+      {
+        "group": "road",
+        "path": "/assets/textures/road/asphalt_floor_albedo_512.webp",
+        "bytes": 104438,
+        "width": 512,
+        "height": 512,
+        "hasAlpha": false,
+        "sha256": "3813ff3cee83d898db2b73a1954574c6687a3cd793dec467956d4abbe086098b"
+      },
+      {
+        "group": "road",
+        "path": "/assets/textures/road/asphalt_floor_normal_512.webp",
+        "bytes": 162376,
+        "width": 512,
+        "height": 512,
+        "hasAlpha": false,
+        "sha256": "1e4c3fe3a0e997513c3b4631160c4dbc321774c112c0a0b1c4189dc2a038dd01"
+      },
+      {
+        "group": "road",
+        "path": "/assets/textures/road/asphalt_floor_roughness_512.webp",
+        "bytes": 20958,
+        "width": 512,
+        "height": 512,
+        "hasAlpha": false,
+        "sha256": "3b4e797d93e7a19e79c6e851d84f9de5ea4706c9bbc40c62b1c3e309041782b7"
+      }
+    ],
+    "pavement": [
+      {
+        "group": "pavement",
+        "path": "/assets/textures/pavement/pavement_01_albedo_1024.webp",
+        "bytes": 296606,
+        "width": 1024,
+        "height": 1024,
+        "hasAlpha": false,
+        "sha256": "a36ca3db718d8b40f907b33c7a6a332f79f8e60597210eed1b35f0debf1b795f"
+      },
+      {
+        "group": "pavement",
+        "path": "/assets/textures/pavement/pavement_01_albedo_512.webp",
+        "bytes": 82320,
+        "width": 512,
+        "height": 512,
+        "hasAlpha": false,
+        "sha256": "2a2437cf1e83b3e400feae9260a5833f992aff582664b3c478b164f35dea34f5"
+      },
+      {
+        "group": "pavement",
+        "path": "/assets/textures/pavement/pavement_01_normal_512.webp",
+        "bytes": 79542,
+        "width": 512,
+        "height": 512,
+        "hasAlpha": false,
+        "sha256": "d6099f2d030fca6dc8b576cff2814c325e65f923bd430e464430f4a39fdc513d"
+      },
+      {
+        "group": "pavement",
+        "path": "/assets/textures/pavement/pavement_01_roughness_512.webp",
+        "bytes": 61862,
+        "width": 512,
+        "height": 512,
+        "hasAlpha": false,
+        "sha256": "658915d8a225df3a1434b348f8f537b5bfabb119db3b0ac4f5d5ae7eab27e6c5"
+      }
+    ],
+    "facade": [
+      {
+        "group": "facade",
+        "path": "/assets/textures/facade/beige_wall_001_albedo_1024.webp",
+        "bytes": 161186,
+        "width": 1024,
+        "height": 1024,
+        "hasAlpha": false,
+        "sha256": "4c7c007031dae921f7080b8b76244588a646f13e28842053ce933ea246f1721c"
+      },
+      {
+        "group": "facade",
+        "path": "/assets/textures/facade/beige_wall_001_albedo_512.webp",
+        "bytes": 41694,
+        "width": 512,
+        "height": 512,
+        "hasAlpha": false,
+        "sha256": "1ea11dc1a67c4728273ef34e1d2b6d1e32e29d34c98a45f6f75ca5edb700adf9"
+      },
+      {
+        "group": "facade",
+        "path": "/assets/textures/facade/beige_wall_001_normal_512.webp",
+        "bytes": 40992,
+        "width": 512,
+        "height": 512,
+        "hasAlpha": false,
+        "sha256": "cd14b3f217742cfb63f83d70708391372dbf5fc4342c0a6e6a8768128899fa41"
+      },
+      {
+        "group": "facade",
+        "path": "/assets/textures/facade/beige_wall_001_roughness_512.webp",
+        "bytes": 29394,
+        "width": 512,
+        "height": 512,
+        "hasAlpha": false,
+        "sha256": "dce307eeeae588b930ebfba74172c8316780e726a3345b5f49a1dfe87f9ec6f5"
+      }
+    ],
+    "grass": [
+      {
+        "group": "grass",
+        "path": "/assets/textures/grass/grass_ground_albedo_512.webp",
+        "bytes": 56298,
+        "width": 512,
+        "height": 512,
+        "hasAlpha": false,
+        "sha256": "f8ef3a8906953549348a687380001f6aaff2c22288b8d18157867f25a7252cf3"
+      },
+      {
+        "group": "grass",
+        "path": "/assets/textures/grass/grass_ground_normal_512.webp",
+        "bytes": 141334,
+        "width": 512,
+        "height": 512,
+        "hasAlpha": false,
+        "sha256": "e33456240287e32088c3600219c31b29b392d2e703fdec910dc5c903ff7ecbab"
+      },
+      {
+        "group": "grass",
+        "path": "/assets/textures/grass/grass_ground_roughness_512.webp",
+        "bytes": 1758,
+        "width": 512,
+        "height": 512,
+        "hasAlpha": false,
+        "sha256": "787e5be80e6b0722b850a0f7e78b5c8ffec68ff4b7d6e85a253507e307a6f718"
+      }
+    ],
+    "bark": [
+      {
+        "group": "bark",
+        "path": "/assets/textures/bark/bark_brown_02_albedo_512.webp",
+        "bytes": 94786,
+        "width": 512,
+        "height": 512,
+        "hasAlpha": false,
+        "sha256": "5f97f37a2c2c2ab1d20f147c8a1674a35a3087faf97ff8d64996f5e1ba76efba"
+      },
+      {
+        "group": "bark",
+        "path": "/assets/textures/bark/bark_brown_02_normal_512.webp",
+        "bytes": 156666,
+        "width": 512,
+        "height": 512,
+        "hasAlpha": false,
+        "sha256": "cbb9668b9ce7f313d403616d156361eb1255e9746ed4bef4e8a57c31e9be4c02"
+      },
+      {
+        "group": "bark",
+        "path": "/assets/textures/bark/bark_brown_02_roughness_512.webp",
+        "bytes": 56698,
+        "width": 512,
+        "height": 512,
+        "hasAlpha": false,
+        "sha256": "4ba5c8bd7f71edd6e138903256e2ee4ce03e69a5646d0fd1bf1e566ff57a8440"
+      }
+    ],
+    "car": [
+      {
+        "group": "car",
+        "path": "/assets/textures/car/car_paint_albedo_512.webp",
+        "bytes": 20808,
+        "width": 512,
+        "height": 512,
+        "hasAlpha": false,
+        "sha256": "fda1fa30e943c8451d601faae3f2bf0f685cb4cea5e2fca4477fe4b469e3bb04"
+      },
+      {
+        "group": "car",
+        "path": "/assets/textures/car/car_paint_normal_512.webp",
+        "bytes": 6048,
+        "width": 512,
+        "height": 512,
+        "hasAlpha": false,
+        "sha256": "194fcce6d7f1aa307876dd91215419d2ff6d7b60d8f7a9bf3273c938909de285"
+      },
+      {
+        "group": "car",
+        "path": "/assets/textures/car/car_paint_roughness_512.webp",
+        "bytes": 1116,
+        "width": 512,
+        "height": 512,
+        "hasAlpha": false,
+        "sha256": "9e4c7ea46f1d6f89e77810cb5fbbbf921db853d6e59a784a51f914e78c7e8daf"
+      }
+    ],
+    "foliage": [
+      {
+        "group": "foliage",
+        "path": "/assets/textures/foliage/leaf_cluster_albedo_alpha_512.webp",
+        "bytes": 28750,
+        "width": 512,
+        "height": 512,
+        "hasAlpha": true,
+        "sha256": "a1dbe0c1011119c05e646155e3f738d1c730daba4ed853ff8d6f5d011d5d8a07"
+      },
+      {
+        "group": "foliage",
+        "path": "/assets/textures/foliage/leaf_cluster_normal_512.webp",
+        "bytes": 21236,
+        "width": 512,
+        "height": 512,
+        "hasAlpha": false,
+        "sha256": "1d77318823f9754d9e21d522bee5f1863ecb17a2ea5cd208e947504f670cff22"
+      },
+      {
+        "group": "foliage",
+        "path": "/assets/textures/foliage/leaf_cluster_roughness_512.webp",
+        "bytes": 6612,
+        "width": 512,
+        "height": 512,
+        "hasAlpha": false,
+        "sha256": "8527ac7d8b79e983189e438410d98a205b1c1d04a634eec77ff57db743dab7ee"
+      }
+    ]
+  },
+  "caps": {
+    "groups": {
+      "road": 1310720,
+      "pavement": 917504,
+      "facade": 393216,
+      "grass": 393216,
+      "bark": 655360,
+      "car": 131072,
+      "foliage": 262144
+    },
+    "groupSubtotal": 4063232,
+    "totalIncrease": 4194304
+  },
+  "totalNewBytes": 2125734
+}

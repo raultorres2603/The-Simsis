@@ -2,7 +2,13 @@ import { useTexture } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
-import { selectTextureVariant, type TextureAsset, type TextureResolution } from './assetManifest';
+import {
+  getTextureFilePaths,
+  selectTextureVariant,
+  type TextureAsset,
+  type TextureResolution,
+} from './assetManifest';
+import { createTextureLifetimeRegistry } from './pbrTextureLifetime';
 import { clearAssetCachePaths } from './useAssetGLTF';
 
 export interface UsePBRMaterialOptions {
@@ -10,19 +16,44 @@ export interface UsePBRMaterialOptions {
   anisotropy?: number;
   repeat?: readonly [number, number];
   color?: THREE.ColorRepresentation;
+  /** Scales the normal map; defaults to 1. */
+  normalScale?: number;
+  /** Defaults to 0. Paint uses 0.45. */
+  metalness?: number;
+  /** Defaults to the Three.js material default (1). */
+  envMapIntensity?: number;
+  /** Defaults to 0. Leaf cards use 0.45. */
+  alphaTest?: number;
+  /** Defaults to THREE.FrontSide. */
+  side?: THREE.Side;
+  /** Clamp wrapping instead of repeat; car paint uses clamped UVs. */
+  clamp?: boolean;
 }
 
 const loadedTextures = new Map<string, THREE.Texture>();
+
+/**
+ * Shared-URL lifetime. The 1K and 512 variants share their 512 normal and
+ * roughness files, so a texture is only disposed and removed from the drei
+ * cache when the last mounted material releases it.
+ */
+const textureLifetime = createTextureLifetimeRegistry((url) => {
+  loadedTextures.get(url)?.dispose();
+  loadedTextures.delete(url);
+  useTexture.clear(url);
+});
 
 function configureTexture(
   texture: THREE.Texture,
   colorSpace: THREE.ColorSpace,
   repeat: readonly [number, number],
   anisotropy: number,
+  clamp: boolean,
 ): void {
   texture.colorSpace = colorSpace;
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
+  const wrap = clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+  texture.wrapS = wrap;
+  texture.wrapT = wrap;
   texture.repeat.set(repeat[0], repeat[1]);
   texture.anisotropy = anisotropy;
   texture.needsUpdate = true;
@@ -43,8 +74,12 @@ function trackTexture(path: string, texture: THREE.Texture): void {
  * anisotropy are applied to the asset's canonical transform. Use a dedicated
  * texture set if a future surface needs a different tiling.
  *
- * The hook suspends until the three maps are available. Wrap it in
- * `<AssetBoundary>` so a missing map renders a visible fallback.
+ * Each mounted material retains its three selected URLs in an effect and
+ * releases them on cleanup; only a zero-user URL is disposed and evicted.
+ *
+ * The hook suspends until the three maps are available. Wrap it in a local
+ * `<AssetBoundary>` (or use `ParkedPBRMaterial`) so a missing map keeps the
+ * previous procedural/flat material visible.
  */
 export function usePBRMaterial(
   asset: TextureAsset,
@@ -70,27 +105,59 @@ export function usePBRMaterial(
     Math.min(options.anisotropy ?? 4, gl.capabilities.getMaxAnisotropy()),
   );
   const color = options.color ?? '#ffffff';
+  const normalScale = options.normalScale ?? 1;
+  const metalness = options.metalness ?? 0;
+  const envMapIntensity = options.envMapIntensity ?? 1;
+  const alphaTest = options.alphaTest ?? 0;
+  const side = options.side ?? THREE.FrontSide;
+  const clamp = options.clamp ?? false;
 
   const material = useMemo(() => {
-    configureTexture(textures.albedo, THREE.SRGBColorSpace, [repeatX, repeatY], anisotropy);
-    configureTexture(textures.normal, THREE.NoColorSpace, [repeatX, repeatY], anisotropy);
-    configureTexture(textures.roughness, THREE.NoColorSpace, [repeatX, repeatY], anisotropy);
+    configureTexture(textures.albedo, THREE.SRGBColorSpace, [repeatX, repeatY], anisotropy, clamp);
+    configureTexture(textures.normal, THREE.NoColorSpace, [repeatX, repeatY], anisotropy, clamp);
+    configureTexture(textures.roughness, THREE.NoColorSpace, [repeatX, repeatY], anisotropy, clamp);
 
     return new THREE.MeshStandardMaterial({
       color,
       map: textures.albedo,
       normalMap: textures.normal,
+      normalScale: new THREE.Vector2(normalScale, normalScale),
       roughnessMap: textures.roughness,
       roughness: 1,
-      metalness: 0,
+      metalness,
+      envMapIntensity,
+      alphaTest,
+      side,
     });
-  }, [anisotropy, color, repeatX, repeatY, textures]);
+  }, [
+    alphaTest,
+    anisotropy,
+    clamp,
+    color,
+    envMapIntensity,
+    metalness,
+    normalScale,
+    repeatX,
+    repeatY,
+    side,
+    textures,
+  ]);
 
   useEffect(() => {
-    trackTexture(selected.variant.albedo, textures.albedo);
-    trackTexture(selected.variant.normal, textures.normal);
-    trackTexture(selected.variant.roughness, textures.roughness);
-  }, [selected.variant.albedo, selected.variant.normal, selected.variant.roughness, textures]);
+    const selectedUrls = [urls.albedo, urls.normal, urls.roughness];
+    for (const url of selectedUrls) {
+      textureLifetime.retain(url);
+    }
+    trackTexture(urls.albedo, textures.albedo);
+    trackTexture(urls.normal, textures.normal);
+    trackTexture(urls.roughness, textures.roughness);
+
+    return () => {
+      for (const url of selectedUrls) {
+        textureLifetime.release(url);
+      }
+    };
+  }, [textures, urls.albedo, urls.normal, urls.roughness]);
 
   useEffect(() => () => material.dispose(), [material]);
 
@@ -98,20 +165,21 @@ export function usePBRMaterial(
 }
 
 /**
- * Releases the cached textures for one texture asset. Call only after all
- * materials using the set have unmounted.
+ * Releases the cached textures for one whole texture asset. Call only after all
+ * materials using the set have unmounted; ordinary tier swaps must let the
+ * per-URL lifetime release them instead.
  */
 export function disposePBRTextureAsset(asset: TextureAsset): void {
-  const paths = Object.values(asset.variants).flatMap((variant) =>
-    variant ? [variant.albedo, variant.normal, variant.roughness] : [],
-  );
+  const paths = getTextureFilePaths(asset);
   if (paths.length === 0) {
     return;
   }
 
-  for (const path of paths) {
-    loadedTextures.get(path)?.dispose();
-    loadedTextures.delete(path);
-  }
+  textureLifetime.retire(paths);
   clearAssetCachePaths(paths, (path) => useTexture.clear(path));
+}
+
+/** Current retained-user count for a URL; development/testing evidence only. */
+export function getPBRTextureUsers(url: string): number {
+  return textureLifetime.users(url);
 }

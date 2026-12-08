@@ -4,8 +4,8 @@
 > **Owner:** engineering
 > **Last reviewed:** 2026-12-08
 > **Source of truth:** `apps/web/src/game/GameCanvas.tsx`, `apps/web/src/game/settings/GraphicsConfig.ts`
-> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`
-> **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/settings/GraphicsEffects.tsx`, `apps/web/src/game/settings/WebGLContextGuard.tsx`, `apps/web/src/game/settings/contextLoss.ts`, `apps/web/src/game/settings/rendererInfo.ts`, `apps/web/src/game/dev/RenderStabilityProbe.tsx`, `scripts/render-stability-check.mjs`, `apps/web/src/ui/hud/useFullscreen.ts`
+> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-016-visual-fidelity.md`
+> **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/settings/GraphicsEffects.tsx`, `apps/web/src/game/settings/WebGLContextGuard.tsx`, `apps/web/src/game/settings/contextLoss.ts`, `apps/web/src/game/settings/rendererInfo.ts`, `apps/web/src/game/dev/RenderStabilityProbe.tsx`, `scripts/render-stability-check.mjs`, `apps/web/src/ui/hud/useFullscreen.ts`, `apps/web/src/game/scene/TrafficCars.tsx`, `apps/web/src/game/scene/trafficGeometry.ts`, `apps/web/src/game/scene/Foliage.tsx`, `apps/web/src/game/scene/foliage.ts`, `apps/web/src/game/loaders/ParkedPBRMaterial.tsx`, `apps/web/src/game/loaders/pbrTextureLifetime.ts`, `apps/web/src/game/dev/renderStats.ts`, `apps/web/src/game/dev/FpsCounter.tsx`
 
 ## Purpose
 
@@ -78,9 +78,9 @@ Two configuration details matter when reviewing the renderer:
 - Three r186+ removed `PCFSoftShadowMap`. `GameCanvas` maps the `hard` tier to `shadows="basic"` and
   every other tier to `"percentage"` (PCF). Ultra now states `pcf` directly; the prior `pcss` label
   was already falling back to PCF at runtime.
-- The config also carries `lodDistances` for environment LOD, but the current scene does not run a
-  separate environment LOD system beyond fog and the existing distant scene. Character LOD is the
-  implemented distance system.
+- The config also carries `lodDistances` for environment LOD. TASK-016 gives it a focused consumer:
+  `Foliage` samples the camera follow target four times per second and resolves near/mid/far foliage
+  at `[near, far]` with two world units of hysteresis. Character LOD remains a separate system.
 
 ### Effects pipeline
 
@@ -296,17 +296,95 @@ These numbers are the current commit's matched evidence; they do not retroactive
 TASK-005 matrix above or claim that its p95 misses were fixed. The Medium average is higher than the
 TASK-005 table because the renderer/scene code has changed since that measurement.
 
+### TASK-016 visual-fidelity measurement (2026-12-08)
+
+TASK-016 replaced the primitive cars, layered the foliage with instanced leaf cards, and added the
+prepared CC0 hero surfaces. Both matrices were measured on the reference Intel Raptor Lake-S UHD iGPU
+with Chromium 159, 1440 × 900 CSS, `deviceScaleFactor: 2`, `--adapter integrated`, `--require-hardware`,
+and the 30 s walk/chat/zoom scenario. The baseline was the instrumentation-only commit on top of
+merged TASK-014; the after runs used the final implementation. Each value is the median of three
+runs; the raw JSON is under [`docs/reviews/TASK-016/`](../reviews/TASK-016/evidence.md). The host also
+runs an interactive browser session, so absolute numbers vary between runs; run 3 of each matrix was
+recorded under a visibly higher load.
+
+| Tier   | Canvas    | Baseline avg FPS | After avg FPS | Δ avg frame | Baseline p50 | After p50 | Δ p50 | Baseline p95 | After p95 | Δ p95 |
+| ------ | --------- | ---------------- | ------------- | ----------- | ------------ | --------- | ----- | ------------ | --------- | ----- |
+| Low    | 1440×900  | 60.0             | 59.5          | +0.14 ms    | 16.7 ms      | 16.8 ms   | +0.1  | 19.0 ms      | 18.9 ms   | −0.1  |
+| Medium | 1800×1125 | 37.3             | 37.3          | 0.00 ms     | 25.8 ms      | 26.6 ms   | +0.8  | 36.2 ms      | 30.9 ms   | −5.3  |
+| High   | 2160×1350 | 23.7             | 25.0          | −2.19 ms    | 40.1 ms      | 39.9 ms   | −0.2  | 53.6 ms      | 44.9 ms   | −8.7  |
+| Ultra  | 2160×1350 | 19.6             | 20.4          | −2.00 ms    | 50.0 ms      | 48.5 ms   | −1.5  | 61.4 ms      | 54.8 ms   | −6.6  |
+
+Every TASK-016 §5 gate passes on these medians: Medium average FPS `37.3 ≥ 30`, average-frame-time
+delta `0.00 ms`, p50 delta `+0.8 ms`, p95 delta `−5.3 ms`; Low/High/Ultra average and p50 deltas stay
+inside ±1.5 ms. No production run logged a console error. The existing absolute High/Ultra misses
+(20–25 FPS on this iGPU) are unchanged in kind and are reported, not hidden.
+
+Matched frozen snapshots (`?debugFps=1`, same camera/clock, one fresh page per tier) give the
+full-scene counters:
+
+| Tier   | Baseline calls | After calls | Baseline triangles | After triangles | Δ triangles | Cap   |
+| ------ | -------------- | ----------- | ------------------ | --------------- | ----------- | ----- |
+| Low    | 1,198          | 942         | 174,750            | 177,654         | +2,904      | 3,000 |
+| Medium | 2,014          | 1,631       | 1,020,269          | 1,021,453       | +1,184      | 5,500 |
+| High   | 2,014          | 1,632       | 1,020,269          | 1,022,433       | +2,164      | 8,000 |
+| Ultra  | 2,014          | 1,632       | 1,020,269          | 1,022,469       | +2,200      | 8,000 |
+
+The car subsystem uses six draws for four cars; the trunk, branch, core, and card subsystem uses four
+draws. Net calls never increase because the 32 primitive car meshes and the per-cluster canopy,
+trunk, and branch meshes collapse into ten instanced draws.
+
+Estimated unique texture payload (RGBA8 plus 4/3 mip overhead, scene enumeration) grows from
+`109.67 MiB` to `116.67 MiB` on Low (`+7.0 MiB`, cap 12/16) and from `114.67 MiB` to `142.67 MiB` on
+Medium/High/Ultra (`+28.0 MiB`, cap 36/40). The estimate returns to the same steady value after 20
+Low↔Ultra swaps. The raw `gl.info.memory.textures` object count drifts from 153 to 165 across 20
+rapid swaps (and on the pre-TASK-016 baseline as well); the scene-attached estimate does not move.
+These are authored estimates, not driver VRAM.
+
+Implementation details that matter to the budget:
+
+- `TrafficCars` builds one tier geometry set (paint, glazing, dark trim, chrome, headlights,
+  taillights) and writes four instance matrices per batch in a single `useFrame`. Car triangles per
+  complete car are 652 Low, 988 Medium, and 1,052 High/Ultra, under the 1,000/1,600/2,200 caps.
+- `Foliage` expands 90 clusters into one trunk draw, one branch draw, one core draw, and one card
+  draw. Cards are a two-quad cross sampling the six-leaf atlas; near/mid/far selection uses the
+  camera follow target at 4 Hz with two units of hysteresis, 90/45/0 cards, and 0.70/0.85/1.0 core
+  scales. The authored card-area ratio is `1.064 ≤ 1.25`; the near combined ratio is `1.186 ≤ 1.75`.
+- Low keeps the detail-1 core canopy shadow. Medium casts the same simplified shadow through a
+  20-face proxy (1,800 shadow triangles instead of 7,200) that is hidden from the main render list.
+  High/Ultra cast alpha-matched card shadows with `RGBADepthPacking`, `alphaTest 0.45`, and
+  `DoubleSide`, and stop core shadow submission.
+- The photographic materials load through `ParkedPBRMaterial`: preload, GPU upload, then a
+  readiness-gated swap while the old material stays attached. `usePBRMaterial` refcounts each URL and
+  only disposes/evicts a zero-user texture, so the shared 512 normal/roughness files survive 1K↔512
+  swaps.
+- `renderStats` enumerates scene textures on demand and estimates RGBA8 bytes with mip overhead; the
+  dev snapshot distinguishes the full-scene working set from the probe's decode-all set (42 MiB vs
+  44 MiB in the probe).
+
+Recorded deviations in this area:
+
+- **Opaque core base radius.** The authored 0.70/0.85/1.0 core scales multiply an inner 0.5-radius
+  base. With a literal radius-1 base the near core diameter (1.4 × cluster scale) fully contains the
+  1.35 × 1.15 card cross, hiding every leaf; the evidence screenshots show the difference. The card
+  dimensions, core scale multipliers, and coverage caps are unchanged.
+- **Medium shadow proxy.** Medium's canopy shadow is submitted from a detail-0 proxy instead of the
+  90 detail-1 cores because one instanced bounding volume cannot be culled per tree; the raw core
+  submission pushed the Medium triangle delta to +8,384 against the 5,500 cap. The visible shadow
+  remains the simplified opaque canopy shadow.
+- **Raw texture-object drift.** Rapid Low↔Ultra swaps leave a small number of cached/uploaded texture
+  objects that the scene enumeration does not count; the same drift appears on the pre-TASK-016
+  baseline and does not grow with the estimated payload.
+
 ## Scene materials and lighting
 
-- **Ground:** a 96 × 96 grass plane uses the 1K Poly Haven grass PBR set with a `#b4f0c4` tint and a
-  `32 × 32` repeat. The pavement circle, rings, and five path segments use procedural
-  albedo/normal/roughness maps at `512 * textureScale` (minimum `128`) with tier anisotropy. The
-  procedural grass texture remains the error fallback.
-
-  **Partial deviation:** AC-06 asks texture resolution to match the graphics setting. All four tiers
-  use the same 1K grass PBR set; only the procedural pavement follows `textureScale`. This is a
-  partial deviation, accepted to keep the 15 MiB asset budget. Do not claim tier-matched grass
-  resolution.
+- **Ground:** a 96 × 96 grass plane uses the Poly Haven grass set with a `#b4f0c4` tint and a
+  `32 × 32` repeat. Medium/High/Ultra load the shipped 1K JPG set; Low selects the prepared 512 WebP
+  variant. The plaza circle and five path segments use the CC0 `Pavement 01` set (1024 albedo + 512
+  data maps) with the canonical `#d8c5aa` tint, normalScale `0.55`, and the existing 2.4-unit UV
+  scale; the procedural pavement maps stay as the local loading/error fallback.
+- **Roads:** both outer-road planes share one `Asphalt Floor` material with UVs generated from the
+  geometry so one tile covers 2.3 × 2.3 world units and the URL keeps repeat `[1,1]`. The previous
+  flat material stays attached until the maps are ready.
 
 - **Lighting:** the 1K HDRI provides ambient and reflections; environment intensity is `0.6` for
   High/Ultra and `0.55` for Medium. Ambient is `0.16`, the hemisphere fill is `0.32`, the warm sun is
@@ -314,13 +392,20 @@ TASK-005 table because the renderer/scene code has changed since that measuremen
   (`#bcdcff`). Low disables the HDRI entirely; ambient `0.16` and hemisphere `0.32` remain. The
   `0.85` hemisphere fallback exists only inside the enabled-HDRI `AssetBoundary`, while the HDRI is
   loading or has failed; it is not the Low-tier lighting.
-- **Buildings and props:** the café, residence, house, and playground use procedural plaster, stone,
-  and shingle PBR material sets. Three benches use `bench.glb` with a procedural fallback. The
-  fountain uses stone PBR materials and an animated water normal map.
-- **Vegetation:** nine trees and seven bushes use layered procedural canopies; four flower beds add
-  60 instanced flowers, three wild patches add 52, and 160 grass tufts use one instanced mesh.
-- **Distant scene:** twelve simplified houses, two roads, sidewalks, lane markings, and four looping
-  cars remain procedural and outside the walkable bounds.
+- **Buildings and props:** the café, residence, and house wall material uses the CC0 `Beige Wall 001`
+  set with repeat `[2,2]`, normalScale `0.45`, and each building's existing tint. Foundations, trim,
+  shingles, the playground, benches, and the fountain stay procedural/GLB as before; the procedural
+  plaster material remains each wall's fallback.
+- **Vegetation:** nine trees and seven bushes render one instanced trunk draw, one instanced branch
+  draw with the photographic bark set, one opaque-core draw with the existing icosahedron and palette
+  colors, and one alpha-tested leaf-card draw. Four flower beds add 60 instanced flowers, three wild
+  patches add 52, and 160 grass tufts stay in one instanced mesh; placements and colliders are
+  unchanged.
+- **Cars:** four decorative hatchbacks render as six instanced draws (paint, glazing, tires/dark
+  trim, rims, headlights, taillights) with one shared tier-specific geometry set and the
+  photographed car-paint maps on the paint batch only.
+- **Distant scene:** twelve simplified houses, two roads, sidewalks, lane markings, and the looping
+  cars remain outside the walkable bounds.
 - **Characters:** rigged Remy/Kate GLBs with `MeshStandardMaterial` clones for palette tinting; see
   the next section.
 - **HUD:** DOM/CSS over the canvas, plus drei `Html` overlays for name tags, speech bubbles, and the
@@ -335,7 +420,7 @@ The 1K HDRI is the only environment map shipped. A 2K map would push the asset b
 loader cache. The character GLB's embedded character clip (source name `mixamo.com`, renamed `Idle`)
 is a seated pose and is not played; idle comes from `remy-idle.glb` / `kate-idle.glb`. Five shared
 animation-only GLBs add SitDown, Sitting, StandUp, Talking, and SittingTalking; the full shipped
-inventory is 20 files / 11.57 MiB, including 14 character/animation GLBs.
+inventory is 44 files / 13.60 MiB, including 14 character/animation GLBs.
 
 - **Fit:** every preset is fitted to `1.75` world units with `computeModelFit`; Diego's `0.82` scale
   is applied outside the fit group.
@@ -451,7 +536,7 @@ and are not the current inventory or test totals:
 | Production bundle search for `debugFps`   | 0 matches; the dev FPS overlay is excluded                     |
 | Production bundle search for `assetProbe` | 0 matches; the dev probe is excluded                           |
 
-The current verifier (2026-12-07) reports **20 files, 11.57 MiB** and all checks passing; the current
+The current verifier (2026-12-08) reports **44 files, 14,261,218 bytes (13.60 MiB)** and all checks passing; the current
 TASK-009 interaction check adds sit/stand/talk/speech coverage, and TASK-011 adds remote Wave/Talk
 mixer checks plus source-window motion traces. TASK-011's keyed character debug registry is guarded by
 `import.meta.env.DEV`; the production-bundle search for `__simsisCharacterDebug` reports 0 matches in
@@ -460,13 +545,13 @@ the evidence. The detailed baseline, final, and ablation matrices are in
 
 Other current limits:
 
-- The tier config includes environment `lodDistances`, but no separate environment LOD system consumes
-  them yet; fog and the existing distant scene provide the current horizon treatment.
+- Foliage now consumes environment `lodDistances`; fog and the distant scene still provide the
+  horizon treatment. The far foliage LOD keeps the opaque core only.
 - The 2K HDRI is not shipped; High/Ultra use the 1K file at the stronger intensity.
 - The character GLBs are shipped at float precision with WebP textures, not
   `KHR_mesh_quantization`; the animation GLBs keep float keyframes and use no geometry/texture
   compression. This was a recorded deviation to keep bind-pose fitting correct. The files remain
-  inside the 5 MiB per-file and 15 MiB total budgets.
+  inside the 5 MiB per-file cap and the 16,329,788-byte total asset cap.
 - Raw Mixamo sources remain in prior Git history (about 124 MB) even though the current tree and
   container context exclude them; removing history requires an unauthorized destructive rewrite.
 - A pre-existing drei `Html` StrictMode development warning remains. It is dev-only and independent
@@ -489,14 +574,19 @@ Development builds support:
 http://localhost:5173/?debugFps=1
 ```
 
-The overlay shows a smoothed frame rate and the renderer draw-call count. The sampler writes text
-content through DOM refs, not React state. The module is lazy-loaded behind `import.meta.env.DEV` and
-is absent from the production bundle.
+The overlay shows a smoothed frame rate, draw calls, triangles, geometry and texture counts, and an
+on-demand RGBA8-equivalent texture-memory estimate. The sampler writes text content through DOM refs,
+not React state. The module is lazy-loaded behind `import.meta.env.DEV` and is absent from the
+production bundle. With `?debugFps=1`, `window.__simsisVisualFidelity.getSnapshot()` also returns the
+tier, selected texture variants, renderer string, counters, unique texture dimensions, estimated
+bytes, and the four traffic transforms; it is absent in production. A dev-only `setTier` helper
+applies an existing tier, and `freezeAt` stops the render clock for matched screenshots.
 
 The draw-call number is the accumulated count of the last completed frame, not the final fullscreen
 pass and not a multi-frame accumulation. While mounted, the sampler saves `gl.info.autoReset`, sets
 it to `false`, reads the preceding frame's counts at the start of every priority-0 callback, and
-resets `gl.info` before that frame's scene/shadow/composer passes. Cleanup restores the prior
+resets `gl.info` before that frame's scene/shadow/composer passes. Texture inventory enumeration runs
+once after loading or a tier change and on demand, never per frame. Cleanup restores the prior
 `autoReset`. TASK-014 samples were Low `1,187`, Medium `2,007`, High `1,989`, Ultra `1,995` calls; a
 double base+composer render would be roughly the sum, and a missed render would be zero. The harness
 also samples the overlay during forced composer cycles and records either base-only (~1,172) or

@@ -1,0 +1,106 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import {
+  captureVisualFidelitySnapshot,
+  collectSceneTextures,
+  estimateTextureBytes,
+  summarizeTextureInventory,
+} from './renderStats';
+import { sampleTrafficSnapshot } from '../scene/trafficGeometry';
+
+function dataTexture(width: number, height: number, generateMipmaps = true): THREE.DataTexture {
+  const texture = new THREE.DataTexture(new Uint8Array(4), width, height);
+  texture.generateMipmaps = generateMipmaps;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+function fakeRenderer(): THREE.WebGLRenderer {
+  return {
+    info: {
+      render: { calls: 123, triangles: 4_567 },
+      memory: { geometries: 8, textures: 9 },
+    },
+  } as unknown as THREE.WebGLRenderer;
+}
+
+describe('render statistics', () => {
+  it('estimates RGBA8 bytes with 4/3 mip overhead', () => {
+    expect(estimateTextureBytes(dataTexture(1024, 1024))).toBe(5_592_406);
+    expect(estimateTextureBytes(dataTexture(512, 512))).toBe(1_398_102);
+    expect(estimateTextureBytes(dataTexture(512, 512, false))).toBe(1_048_576);
+  });
+
+  it('counts six faces for cube textures', () => {
+    const cube = new THREE.CubeTexture();
+    cube.generateMipmaps = true;
+    // A CubeTexture without image data falls back to 1x1 per face.
+    expect(estimateTextureBytes(cube)).toBe(Math.ceil(1 * 1 * 4 * 6 * (4 / 3)));
+    expect(estimateTextureBytes(cube)).toBe(32);
+  });
+
+  it('de-duplicates shared textures and groups dimensions', () => {
+    const shared = dataTexture(512, 512);
+    const other = dataTexture(1024, 1024);
+    const inventory = summarizeTextureInventory([shared, other, shared]);
+
+    expect(inventory.uniqueTextures).toBe(2);
+    expect(inventory.dimensions).toEqual([
+      { width: 1024, height: 1024, count: 1 },
+      { width: 512, height: 512, count: 1 },
+    ]);
+    expect(inventory.estimatedBytes).toBe(5_592_406 + 1_398_102);
+    expect(inventory.estimatedMiB).toBeCloseTo(inventory.estimatedBytes / (1024 * 1024), 10);
+  });
+
+  it('finds textures referenced by nested materials and scene extras', () => {
+    const map = dataTexture(256, 256, false);
+    const normalMap = dataTexture(128, 128, false);
+    const environment = dataTexture(64, 64, false);
+    const material = new THREE.MeshStandardMaterial({ map, normalMap, roughness: 0.5 });
+    const child = new THREE.Mesh(new THREE.BoxGeometry(), material);
+    const untouched = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+    const scene = new THREE.Scene();
+    scene.add(child, untouched);
+    const group = new THREE.Group();
+    group.add(child.clone());
+    scene.add(group);
+
+    const textures = collectSceneTextures(scene, [environment]);
+    expect(textures.size).toBe(3);
+    expect(textures.has(map)).toBe(true);
+    expect(textures.has(normalMap)).toBe(true);
+    expect(textures.has(environment)).toBe(true);
+  });
+
+  it('assembles the development snapshot from renderer info and the scene', () => {
+    const map = dataTexture(512, 512, false);
+    const scene = new THREE.Scene();
+    scene.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ map })));
+
+    const snapshot = captureVisualFidelitySnapshot({
+      gl: fakeRenderer(),
+      scene,
+      renderer: 'ANGLE (Test Renderer)',
+      tier: 'high',
+      selectedResolutions: { grass: '512' },
+      traffic: sampleTrafficSnapshot(1),
+      scope: 'full-scene',
+      timestamp: 1_700_000_000_000,
+    });
+
+    expect(snapshot.timestamp).toBe(1_700_000_000_000);
+    expect(snapshot.scope).toBe('full-scene');
+    expect(snapshot.tier).toBe('high');
+    expect(snapshot.selectedResolutions).toEqual({ grass: '512' });
+    expect(snapshot.renderer).toBe('ANGLE (Test Renderer)');
+    expect(snapshot.calls).toBe(123);
+    expect(snapshot.triangles).toBe(4_567);
+    expect(snapshot.geometries).toBe(8);
+    expect(snapshot.textures).toBe(9);
+    expect(snapshot.uniqueTextureDimensions).toEqual([{ width: 512, height: 512, count: 1 }]);
+    expect(snapshot.estimatedTextureBytes).toBe(1_048_576);
+    expect(snapshot.estimatedTextureMiB).toBe(1);
+    expect(snapshot.traffic).toHaveLength(4);
+  });
+});

@@ -1,10 +1,16 @@
-import { useFrame } from '@react-three/fiber';
-import { useRef } from 'react';
-import type * as THREE from 'three';
+import { useEffect, useMemo, useState } from 'react';
+import * as THREE from 'three';
+import { useGameStore } from '../../state/useGameStore';
+import { ParkedPBRMaterial } from '../loaders/ParkedPBRMaterial';
+import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManifest';
+import { getGraphicsConfig } from '../settings/GraphicsConfig';
+import { TrafficCars } from './TrafficCars';
 
 const ROAD_X = 19.2;
 const ROAD_Z = 19.2;
 const ROAD_WIDTH = 4.6;
+/** World units covered by one road texture tile. */
+const ROAD_TILE = 2.3;
 
 interface DistantHouseProps {
   position: [number, number];
@@ -54,74 +60,87 @@ const HOUSES: readonly DistantHouseProps[] = [
   { position: [-25.2, 0.2], color: '#dce4d7', rotation: -Math.PI / 2 },
 ];
 
-interface CarProps {
-  lane: number;
-  color: string;
-  axis: 'x' | 'z';
-  direction: 1 | -1;
-  speed: number;
-  offset: number;
+function useRoadGeometry(width: number, depth: number): THREE.PlaneGeometry {
+  const geometry = useMemo(() => {
+    const plane = new THREE.PlaneGeometry(width, depth);
+    const uv = plane.getAttribute('uv');
+    for (let index = 0; index < uv.count; index += 1) {
+      uv.setXY(index, (uv.getX(index) * width) / ROAD_TILE, (uv.getY(index) * depth) / ROAD_TILE);
+    }
+    uv.needsUpdate = true;
+    return plane;
+  }, [depth, width]);
+
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return geometry;
 }
 
-function Car({ lane, color, axis, direction, speed, offset }: CarProps) {
-  const group = useRef<THREE.Group>(null);
+interface RoadSurfacesProps {
+  resolution: ReturnType<typeof resolutionForTextureScale>;
+  anisotropy: number;
+}
 
-  useFrame(({ clock }) => {
-    if (!group.current) return;
-    const progress = ((clock.getElapsedTime() * speed + offset) % 74) - 37;
-    if (axis === 'x') {
-      group.current.position.set(progress * direction, 0, lane);
-      group.current.rotation.y = direction > 0 ? 0 : Math.PI;
-    } else {
-      group.current.position.set(lane, 0, progress * direction);
-      group.current.rotation.y = direction > 0 ? -Math.PI / 2 : Math.PI / 2;
-    }
-  });
+/**
+ * Both outer road planes share one photographic material. UVs are generated
+ * from the plane dimensions so one tile covers 2.3 x 2.3 world units; the
+ * material keeps repeat [1,1] and never applies a conflicting transform to the
+ * shared URL. The previous flat material stays attached until the maps are
+ * ready, so a failed road map only loses the road detail.
+ */
+function RoadSurfaces({ resolution, anisotropy }: RoadSurfacesProps) {
+  const horizontal = useRoadGeometry(96, ROAD_WIDTH);
+  const vertical = useRoadGeometry(ROAD_WIDTH, 96);
+  const [material, setMaterial] = useState<THREE.MeshStandardMaterial | null>(null);
+  const fallback = useMemo(
+    () => new THREE.MeshStandardMaterial({ color: '#6f757c', roughness: 0.95 }),
+    [],
+  );
+  useEffect(() => () => fallback.dispose(), [fallback]);
 
+  const roadMaterial = material ?? fallback;
   return (
-    <group ref={group}>
-      <mesh castShadow position={[0, 0.45, 0]}>
-        <boxGeometry args={[2.3, 0.5, 1.05]} />
-        <meshStandardMaterial color={color} roughness={0.55} metalness={0.18} />
-      </mesh>
-      <mesh castShadow position={[-0.1, 0.82, 0]}>
-        <boxGeometry args={[1.25, 0.48, 0.92]} />
-        <meshStandardMaterial color="#b7d6e2" roughness={0.3} metalness={0.1} />
-      </mesh>
-      {[
-        [0.72, 0.53],
-        [0.72, -0.53],
-        [-0.72, 0.53],
-        [-0.72, -0.53],
-      ].map(([x, z], index) => (
-        <mesh key={index} position={[x as number, 0.28, z as number]} rotation-x={Math.PI / 2}>
-          <cylinderGeometry args={[0.22, 0.22, 0.16, 10]} />
-          <meshStandardMaterial color="#2f3338" roughness={0.8} />
-        </mesh>
-      ))}
-      <mesh position={[1.16, 0.48, 0.32]}>
-        <sphereGeometry args={[0.07, 8, 8]} />
-        <meshStandardMaterial color="#ffe2a1" emissive="#ffc76a" emissiveIntensity={1.4} />
-      </mesh>
-      <mesh position={[1.16, 0.48, -0.32]}>
-        <sphereGeometry args={[0.07, 8, 8]} />
-        <meshStandardMaterial color="#ffe2a1" emissive="#ffc76a" emissiveIntensity={1.4} />
-      </mesh>
-    </group>
+    <>
+      <mesh
+        receiveShadow
+        rotation-x={-Math.PI / 2}
+        position={[0, -0.035, ROAD_Z]}
+        geometry={horizontal}
+        material={roadMaterial}
+      />
+      <mesh
+        receiveShadow
+        rotation-x={-Math.PI / 2}
+        position={[ROAD_X, -0.03, 0]}
+        geometry={vertical}
+        material={roadMaterial}
+      />
+      <ParkedPBRMaterial
+        asset={ASSET_ENTRIES.road}
+        options={{
+          resolution,
+          anisotropy,
+          repeat: [1, 1],
+          color: '#b9d2eb',
+          normalScale: 0.35,
+          metalness: 0.02,
+          envMapIntensity: 0.3,
+        }}
+        onMaterial={setMaterial}
+      />
+    </>
   );
 }
 
 export function DistantScene() {
+  const graphics = useGameStore((state) => state.graphics);
+  const graphicsConfig = getGraphicsConfig(graphics);
+
   return (
     <group>
-      <mesh receiveShadow rotation-x={-Math.PI / 2} position={[0, -0.035, ROAD_Z]}>
-        <planeGeometry args={[96, ROAD_WIDTH]} />
-        <meshStandardMaterial color="#6f757c" roughness={0.95} />
-      </mesh>
-      <mesh receiveShadow rotation-x={-Math.PI / 2} position={[ROAD_X, -0.03, 0]}>
-        <planeGeometry args={[ROAD_WIDTH, 96]} />
-        <meshStandardMaterial color="#6f757c" roughness={0.95} />
-      </mesh>
+      <RoadSurfaces
+        resolution={resolutionForTextureScale(graphicsConfig.textureScale)}
+        anisotropy={graphicsConfig.anisotropy}
+      />
 
       {[-2.9, 2.9].map((offset) => (
         <mesh
@@ -166,10 +185,7 @@ export function DistantScene() {
         <DistantHouse key={index} {...house} />
       ))}
 
-      <Car lane={17.6} color="#5e8fb7" axis="x" direction={1} speed={3.6} offset={14} />
-      <Car lane={20.8} color="#c96f5b" axis="x" direction={-1} speed={2.9} offset={42} />
-      <Car lane={17.6} color="#d6b45e" axis="z" direction={1} speed={3.2} offset={30} />
-      <Car lane={20.8} color="#7a9e7e" axis="z" direction={-1} speed={3.4} offset={5} />
+      <TrafficCars />
     </group>
   );
 }
