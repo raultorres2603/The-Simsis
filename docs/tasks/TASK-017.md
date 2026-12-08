@@ -2,14 +2,13 @@
 
 ## Status
 
-specified — spec **READY**, approved by Orchestrator 2026-12-08:
-`docs/specs/TASK-017-prop-fidelity.md`, 25 acceptance criteria, TS-01…TS-10. Intake decisions locked
-with the user: manual-browser-only ShareTextures intake (ToS §2 forbids automation; ADR-0005 will
-record the policy), absolute asset cap **20,524,092 B** (+4 MiB net approved), coverage = every
-visible non-character surface, materials-only distant houses, no downloaded prop models.
-**Implementation schedule-gated on TASK-016 (PR #4, open and mergeable) merging**; branch
-`feature/prop-fidelity` cuts from `main` afterward. Spec/task files are currently uncommitted so
-they do not pollute PR #4; they join the implementation branch at cut.
+implementing — TASK-016 merged (`ea06691`, PR #4); branch `feature/prop-fidelity` cut from `main`
+(`39e1cde`) with the baseline re-verified at 44 files / 14,261,218 B. Manual ShareTextures intake
+completed by the Orchestrator 2026-12-08 (six groups, all valid CC0-indicated pages, ZIPs verified +
+hashed; record in the local cache `source-selection.json`). Implementer dispatched the same day
+(`deepseek-v4.1-flash#max`). Method note: the user explicitly authorized the Orchestrator to click
+the site UI through their connected live Chrome (browse extension) in place of hand-clicks; no
+scripted HTTP, API, or direct-file access occurred — recorded in provenance for review.
 
 ## Goal
 
