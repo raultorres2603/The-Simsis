@@ -2,11 +2,10 @@
 
 ## Status
 
-implementing — schedule gate cleared: TASK-014 merged to `main` as PR #3 (commit `98fcc39`) on
-2026-12-08. Branch `feature/visual-fidelity` cut from `main` at `98fcc39`. Baseline verified at the
-branch cut: `node scripts/verify-assets.mjs` green, exactly 20 shipped files / 12,135,484 bytes
-(TASK-014 touched no assets, so the spec §13 absolute cap of 16,329,788 bytes needs no amendment).
-Host preparation tooling confirmed: Python 3 + Pillow 12.3.0.
+in-review — implementation complete on `feature/visual-fidelity` (Implementer report 2026-12-08,
+READY_FOR_REVIEW; 16 commits from `main` including the Orchestrator dispatch-record commit).
+AC-13 measured on the actual reference Intel Raptor Lake-S UHD iGPU; nothing verification-blocked.
+Independent review dispatched the same day (`qwen3.7-plus#max`).
 
 ## Goal
 
@@ -87,23 +86,45 @@ The user wants the world to look more realistic and less primitive, while stayin
   `docs/technical/testing.md`, `THIRD_PARTY_NOTICES.md`, plus `docs/reviews/TASK-016/` evidence
 - Explicitly untouched: `docs/art-direction.md` (fidelity upgrade stays inside stylized realism),
   canonical handbook, `docs/reference/**`, ADRs, dependency manifests, compose
-- Docs updated/verified: pending implementation
-- Evidence: pending (`npx pnpm docs:check`, full gate, asset verifier, matched benchmarks)
-- Reviewer result: pending
+- Docs updated/verified: updated on branch — `docs/game/world.md`, `docs/game/art-bible.md`,
+  `docs/technical/rendering-performance.md`, `docs/technical/assets-licensing.md`,
+  `docs/technical/testing.md`, `THIRD_PARTY_NOTICES.md`, plus `docs/reviews/TASK-016/` evidence;
+  reviewer confirmation pending
+- Evidence: `corepack pnpm docs:check` OK (88 docs, 747 links, 0 warnings); `corepack pnpm check`
+  exit 0; `node scripts/verify-assets.mjs` green (44 files / 14,261,218 B); results in
+  `docs/reviews/TASK-016/evidence.md`
+- Reviewer result: pending (round 1 dispatched)
 
 ## Implementation
 
-Dispatched to the Implementer 2026-12-08 (`deepseek-v4.1-flash#max` — largest cross-cutting task in
-the project) on branch `feature/visual-fidelity`. Preparation order per spec: license recheck at
-intake (Poly Haven + ambientCG terms pages and all seven asset pages, record actual UTC download
-dates) → run `scripts/prepare-visual-fidelity-assets.py` and commit the 24 derived WebP files +
-provenance → car geometry → foliage/LOD → material upgrades → `ParkedPBRMaterial` staging (no
-scene-wide re-suspension; `GameCanvas` untouched) → matched benchmarks vs fresh TASK-014 baseline →
-§14 docs and `docs/reviews/TASK-016/` evidence.
+Complete (Implementer, 2026-12-08, `deepseek-v4.1-flash#max`), 15 work commits on `feature/visual-fidelity`
+(cut from `main` at `98fcc39`, the merged TASK-014; baseline verified at branch cut: 20 shipped files /
+12,135,484 bytes, so the spec cap of 16,329,788 bytes needed no amendment). Preparation order followed:
+license recheck at intake (all seven sources CC0, 2026-12-08) → `scripts/prepare-visual-fidelity-assets.py`
+
+- 24 WebP derivatives committed with provenance → instrumentation + fresh baseline benchmarks → cars →
+  foliage → surfaces/manifest/parked loading → matched after-benchmarks → §14 docs.
+
+Key evidence (full detail in `docs/reviews/TASK-016/evidence.md`): verifier green at 44 files /
+14,261,218 bytes (+2,125,734 of 4 MiB net); web suite 242 tests, all packages 340; `pnpm check` exit 0;
+`docs:check` 88 docs / 747 links / 0 warnings; production bundle 0 dev markers; Medium benchmark gates
+met (avg 37.3 ≥ 30, Δavg 0.00 ms, Δp50 +0.8 ms, Δp95 −5.3 ms), all tiers within regression bounds, draw
+calls strictly down (1,198→942 Low; 2,014→1,632 others), triangle deltas under every cap; lifecycle
+(20 swaps, 10 probe cycles, 5 remounts, forced context loss/restore) stable; blocked-map matrix 6/6 with
+local fallbacks only; Podman cold start + check + smoke + manual desktop/mobile ES/EN pass.
+
+Declared deviations (for review scrutiny): foliage canopy-core base radius 0.5 instead of 1 (literal
+radius hid leaf cards entirely; authored scales/caps unchanged, coverage ratios 1.064/1.186); Medium
+shadow uses a 20-face proxy to stay under the 5,500-triangle cap; pre-existing-style raw
+`gl.info.memory.textures` drift after 20 swaps (165 vs 153) while the AC-11 attached-estimate stays flat
+at 142.67 MiB; the four foliage probe views center the tree instead of the literal absolute orbit
+positions (initial probe camera/target untouched).
 
 ## Review
 
-Pending.
+Round 1 dispatched 2026-12-08 (`qwen3.7-plus#max`): independent inspection of the branch diff against
+`docs/specs/TASK-016-visual-fidelity.md`, with the four declared deviations, the evidence files, and
+re-runs of the gates. Result pending.
 
 ## Verification
 
