@@ -2,9 +2,11 @@
 
 ## Status
 
-specified — spec READY, approved by Orchestrator 2026-12-07. **Implementation schedule-gated:
-`feature/visual-fidelity` is cut from `main` only after TASK-014 merges** (render-stability fixes and
-corrected draw-call metrics are prerequisites). Spec work is complete and independent.
+approved — Reviewer round 1 **APPROVED** (2026-12-08, `qwen3.7-plus#max`, `5b30bdd`): all 21 ACs
+pass from raw evidence, zero Critical/High. The review's Medium/Low doc findings (M1/L1/L2 stale
+inventory claims) were closed on-branch (`b53c305`, `6cced3c`) and the full gate re-passed
+(`corepack pnpm check` exit 0). Branch `feature/visual-fidelity` pushed; PR against `main` opened
+for the user's final review.
 
 ## Goal
 
@@ -53,8 +55,8 @@ The user wants the world to look more realistic and less primitive, while stayin
 
 ## Dependencies
 
-- TASK-014 (render stability findings and measurement harness).
-- User decisions (see Open questions).
+- TASK-014 (render stability findings and measurement harness) — **merged** 2026-12-08 (PR #3).
+- User decisions — resolved 2026-12-07 (see Open questions).
 
 ## Spec
 
@@ -85,21 +87,48 @@ The user wants the world to look more realistic and less primitive, while stayin
   `docs/technical/testing.md`, `THIRD_PARTY_NOTICES.md`, plus `docs/reviews/TASK-016/` evidence
 - Explicitly untouched: `docs/art-direction.md` (fidelity upgrade stays inside stylized realism),
   canonical handbook, `docs/reference/**`, ADRs, dependency manifests, compose
-- Docs updated/verified: pending implementation
-- Evidence: pending (`npx pnpm docs:check`, full gate, asset verifier, matched benchmarks)
-- Reviewer result: pending
+- Docs updated/verified: updated on branch — `docs/game/world.md`, `docs/game/art-bible.md`,
+  `docs/technical/rendering-performance.md`, `docs/technical/assets-licensing.md`,
+  `docs/technical/testing.md`, `THIRD_PARTY_NOTICES.md`, plus `docs/reviews/TASK-016/` evidence;
+  reviewer confirmation pending
+- Evidence: `corepack pnpm docs:check` OK (88 docs, 747 links, 0 warnings); `corepack pnpm check`
+  exit 0; `node scripts/verify-assets.mjs` green (44 files / 14,261,218 B); results in
+  `docs/reviews/TASK-016/evidence.md`
+- Reviewer result: **approved** (round 1, 2026-12-08; `docs/reviews/TASK-016/review.md`). M1/L1/L2
+  fixed on-branch after approval; no code changed post-review.
 
 ## Implementation
 
-Queued. Branch `feature/visual-fidelity` will be cut from `main` after TASK-014 merges (not pre-created
-now — it must include the render-stability fixes). Preparation order per spec: license recheck at
-intake → run the preparation utility and commit derived assets + provenance → car geometry →
-foliage/LOD → material upgrades → local parked loading (no scene-wide re-suspension, coordinated
-with TASK-014's boundary design) → matched benchmarks → §14 docs.
+Complete (Implementer, 2026-12-08, `deepseek-v4.1-flash#max`), 15 work commits on `feature/visual-fidelity`
+(cut from `main` at `98fcc39`, the merged TASK-014; baseline verified at branch cut: 20 shipped files /
+12,135,484 bytes, so the spec cap of 16,329,788 bytes needed no amendment). Preparation order followed:
+license recheck at intake (all seven sources CC0, 2026-12-08) → `scripts/prepare-visual-fidelity-assets.py`
+
+- 24 WebP derivatives committed with provenance → instrumentation + fresh baseline benchmarks → cars →
+  foliage → surfaces/manifest/parked loading → matched after-benchmarks → §14 docs.
+
+Key evidence (full detail in `docs/reviews/TASK-016/evidence.md`): verifier green at 44 files /
+14,261,218 bytes (+2,125,734 of 4 MiB net); web suite 242 tests, all packages 340; `pnpm check` exit 0;
+`docs:check` 88 docs / 747 links / 0 warnings; production bundle 0 dev markers; Medium benchmark gates
+met (avg 37.3 ≥ 30, Δavg 0.00 ms, Δp50 +0.8 ms, Δp95 −5.3 ms), all tiers within regression bounds, draw
+calls strictly down (1,198→942 Low; 2,014→1,632 others), triangle deltas under every cap; lifecycle
+(20 swaps, 10 probe cycles, 5 remounts, forced context loss/restore) stable; blocked-map matrix 6/6 with
+local fallbacks only; Podman cold start + check + smoke + manual desktop/mobile ES/EN pass.
+
+Declared deviations (for review scrutiny): foliage canopy-core base radius 0.5 instead of 1 (literal
+radius hid leaf cards entirely; authored scales/caps unchanged, coverage ratios 1.064/1.186); Medium
+shadow uses a 20-face proxy to stay under the 5,500-triangle cap; pre-existing-style raw
+`gl.info.memory.textures` drift after 20 swaps (165 vs 153) while the AC-11 attached-estimate stays flat
+at 142.67 MiB; the four foliage probe views center the tree instead of the literal absolute orbit
+positions (initial probe camera/target untouched).
 
 ## Review
 
-Pending.
+Round 1 (2026-12-08): **APPROVED** — `docs/reviews/TASK-016/review.md` (`5b30bdd`). All 21 ACs pass
+with independent re-runs (verifier 44 files / 14,261,218 B; 340 tests; full gate; raw benchmark JSON
+confirming the Medium gates; boundary and TASK-014 regression checks clean). All four declared
+deviations judged acceptable. Findings: M1 + L1/L2 stale 20-file/11.57 MiB claims in current docs —
+fixed on-branch (`b53c305`) and gate re-passed; L3–L5 are the documented deviations themselves.
 
 ## Verification
 
@@ -114,6 +143,6 @@ mobile manual passes — all recorded in `docs/reviews/TASK-016/evidence.md`.
   cap); stylized-realism fidelity upgrade, not a photoreal pivot; dedicated approach choices (cars
   procedural, foliage LOD-mixed) now locked in the spec.
 - Remaining intake-time checks (non-blocking, enforced by the spec): source pages must still be CC0
-  at download; unavailable reference hardware blocks only the performance-evidence criterion, never
-  a fabricated pass.
-- Schedule dependency: TASK-014 must merge first.
+  at download; unavailable reference hardware blocks only the performance-evidence criterion (AC-13),
+  never a fabricated pass.
+- Schedule dependency on TASK-014 is cleared (merged 2026-12-08).

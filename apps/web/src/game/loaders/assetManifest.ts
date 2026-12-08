@@ -10,7 +10,10 @@ import type { CharacterModel } from '@the-simsis/game-types';
 
 export type AssetKind = 'model' | 'texture' | 'hdri';
 
-export type TextureResolution = '1k' | '2k';
+export type TextureResolution = '512' | '1k' | '2k';
+
+/** Declared fallback order, largest first; no 2K file ships today. */
+export const TEXTURE_RESOLUTIONS: readonly TextureResolution[] = ['2k', '1k', '512'];
 
 export interface AssetAttribution {
   readonly id: string;
@@ -22,6 +25,13 @@ export interface AssetAttribution {
   readonly license: string;
   readonly licenseUrl: string;
   readonly modifications: string;
+  /**
+   * ISO date (YYYY-MM-DD) on which the source files were retrieved. Optional
+   * for legacy entries and mandatory for the photographic texture entries.
+   */
+  readonly retrievedAt?: string;
+  /** Exact HTTPS download URLs. Mandatory for the photographic textures. */
+  readonly downloadUrls?: readonly string[];
 }
 
 export type CharacterClipRole =
@@ -320,17 +330,200 @@ const GRASS_1K: PBRTextureVariant = {
   roughness: '/assets/textures/grass/grass_ground_rough_1k.jpg',
 };
 
+const GRASS_512: PBRTextureVariant = {
+  albedo: '/assets/textures/grass/grass_ground_albedo_512.webp',
+  normal: '/assets/textures/grass/grass_ground_normal_512.webp',
+  roughness: '/assets/textures/grass/grass_ground_roughness_512.webp',
+};
+
 const GRASS: TextureAsset = {
   id: 'polyhaven-grass-ground',
   kind: 'texture',
   title: 'Grass Ground',
   author: 'Charlotte Baglioni',
   sourceUrl: 'https://polyhaven.com/a/grass_ground',
-  license: 'CC0',
+  license: 'CC0 1.0',
   licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
-  modifications: 'None. The 1K JPG variant is used as downloaded; no color or content edits.',
-  variants: { '1k': GRASS_1K },
+  modifications:
+    'The 1K JPG variant is used as downloaded with no color or content edits. The 512 WebP variant was derived offline by Lanczos downsampling (albedo quality 88, normal quality 95, roughness quality 90, metadata stripped) for the Low tier.',
+  retrievedAt: '2026-12-06',
+  downloadUrls: [
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_diff_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_nor_gl_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_rough_1k.jpg',
+  ],
+  variants: { '1k': GRASS_1K, '512': GRASS_512 },
   repeat: [6, 6],
+};
+
+const CC0_LICENSE = 'CC0 1.0';
+const CC0_URL = 'https://creativecommons.org/publicdomain/zero/1.0/';
+
+const ROAD: TextureAsset = {
+  id: 'polyhaven-asphalt-floor',
+  kind: 'texture',
+  title: 'Asphalt Floor',
+  author: 'eye-candy.xyz',
+  sourceUrl: 'https://polyhaven.com/a/asphalt_floor',
+  license: CC0_LICENSE,
+  licenseUrl: CC0_URL,
+  modifications:
+    'Lanczos resize to WebP: 1024 albedo (quality 88), 512 OpenGL +Y normal (quality 95), 512 roughness (quality 90), method 6. No color grading, crop, or content edit; metadata stripped. Runtime tint #b9d2eb and normalScale 0.35 are material settings.',
+  retrievedAt: '2026-12-08',
+  downloadUrls: [
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_floor/asphalt_floor_diff_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_floor/asphalt_floor_nor_gl_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_floor/asphalt_floor_rough_1k.jpg',
+  ],
+  variants: {
+    '1k': {
+      albedo: '/assets/textures/road/asphalt_floor_albedo_1024.webp',
+      normal: '/assets/textures/road/asphalt_floor_normal_512.webp',
+      roughness: '/assets/textures/road/asphalt_floor_roughness_512.webp',
+    },
+    '512': {
+      albedo: '/assets/textures/road/asphalt_floor_albedo_512.webp',
+      normal: '/assets/textures/road/asphalt_floor_normal_512.webp',
+      roughness: '/assets/textures/road/asphalt_floor_roughness_512.webp',
+    },
+  },
+  repeat: [1, 1],
+};
+
+const PAVEMENT: TextureAsset = {
+  id: 'polyhaven-pavement-01',
+  kind: 'texture',
+  title: 'Pavement 01',
+  author: 'Rob Tuytel',
+  sourceUrl: 'https://polyhaven.com/a/pavement_01',
+  license: CC0_LICENSE,
+  licenseUrl: CC0_URL,
+  modifications:
+    'Lanczos resize to WebP (1024 albedo, 512 OpenGL +Y normal, 512 roughness). Albedo normalized from the 5th-95th Rec.709 luma percentile to the 0.65-1.0 range with equal R/G/B; data maps stay linear; metadata stripped. Runtime tint #d8c5aa and normalScale 0.55 are material settings.',
+  retrievedAt: '2026-12-08',
+  downloadUrls: [
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pavement_01/pavement_01_diff_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pavement_01/pavement_01_nor_gl_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pavement_01/pavement_01_rough_1k.jpg',
+  ],
+  variants: {
+    '1k': {
+      albedo: '/assets/textures/pavement/pavement_01_albedo_1024.webp',
+      normal: '/assets/textures/pavement/pavement_01_normal_512.webp',
+      roughness: '/assets/textures/pavement/pavement_01_roughness_512.webp',
+    },
+    '512': {
+      albedo: '/assets/textures/pavement/pavement_01_albedo_512.webp',
+      normal: '/assets/textures/pavement/pavement_01_normal_512.webp',
+      roughness: '/assets/textures/pavement/pavement_01_roughness_512.webp',
+    },
+  },
+  repeat: [1, 1],
+};
+
+const FACADE: TextureAsset = {
+  id: 'polyhaven-beige-wall-001',
+  kind: 'texture',
+  title: 'Beige Wall 001',
+  author: 'Dimitrios Savva (photography) and Rico Cilliers (processing)',
+  sourceUrl: 'https://polyhaven.com/a/beige_wall_001',
+  license: CC0_LICENSE,
+  licenseUrl: CC0_URL,
+  modifications:
+    'Lanczos resize to WebP (1024 albedo, 512 OpenGL +Y normal, 512 roughness). Albedo normalized from the 5th-95th Rec.709 luma percentile to the 0.78-1.0 range with equal R/G/B; data maps stay linear; metadata stripped. Each building keeps its runtime wall tint and normalScale 0.45.',
+  retrievedAt: '2026-12-08',
+  downloadUrls: [
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/beige_wall_001/beige_wall_001_diff_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/beige_wall_001/beige_wall_001_nor_gl_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/beige_wall_001/beige_wall_001_rough_1k.jpg',
+  ],
+  variants: {
+    '1k': {
+      albedo: '/assets/textures/facade/beige_wall_001_albedo_1024.webp',
+      normal: '/assets/textures/facade/beige_wall_001_normal_512.webp',
+      roughness: '/assets/textures/facade/beige_wall_001_roughness_512.webp',
+    },
+    '512': {
+      albedo: '/assets/textures/facade/beige_wall_001_albedo_512.webp',
+      normal: '/assets/textures/facade/beige_wall_001_normal_512.webp',
+      roughness: '/assets/textures/facade/beige_wall_001_roughness_512.webp',
+    },
+  },
+  repeat: [2, 2],
+};
+
+const BARK: TextureAsset = {
+  id: 'polyhaven-bark-brown-02',
+  kind: 'texture',
+  title: 'Bark Brown 02',
+  author: 'Rob Tuytel',
+  sourceUrl: 'https://polyhaven.com/a/bark_brown_02',
+  license: CC0_LICENSE,
+  licenseUrl: CC0_URL,
+  modifications:
+    'Lanczos resize to 512 WebP: albedo quality 88, OpenGL +Y normal quality 95, roughness quality 90. Albedo normalized from the 5th-95th Rec.709 luma percentile to the 0.45-0.85 range with equal R/G/B; metadata stripped. Runtime tint #a67c5b, normalScale 0.90, repeat [2,3].',
+  retrievedAt: '2026-12-08',
+  downloadUrls: [
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_brown_02/bark_brown_02_diff_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_brown_02/bark_brown_02_nor_gl_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_brown_02/bark_brown_02_rough_1k.jpg',
+  ],
+  variants: {
+    '512': {
+      albedo: '/assets/textures/bark/bark_brown_02_albedo_512.webp',
+      normal: '/assets/textures/bark/bark_brown_02_normal_512.webp',
+      roughness: '/assets/textures/bark/bark_brown_02_roughness_512.webp',
+    },
+  },
+  repeat: [2, 3],
+};
+
+const CAR_PAINT: TextureAsset = {
+  id: 'polyhaven-blue-metal-plate',
+  kind: 'texture',
+  title: 'Blue Metal Plate',
+  author: 'Rob Tuytel',
+  sourceUrl: 'https://polyhaven.com/a/blue_metal_plate',
+  license: CC0_LICENSE,
+  licenseUrl: CC0_URL,
+  modifications:
+    'All three maps cropped to (left=320, top=256, right=704, bottom=640) to exclude vertical panel seams, then resized to 512 WebP: albedo quality 88, OpenGL +Y normal quality 95, roughness quality 90. Albedo normalized to the 0.75-1.0 Rec.709 luma range with equal R/G/B; roughness remapped per channel to 0.24 + 0.16 x source; metadata stripped. Runtime clamped UVs, normalScale 0.18, metalness 0.45, and per-instance paint tints.',
+  retrievedAt: '2026-12-08',
+  downloadUrls: [
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/blue_metal_plate/blue_metal_plate_diff_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/blue_metal_plate/blue_metal_plate_nor_gl_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/blue_metal_plate/blue_metal_plate_rough_1k.jpg',
+  ],
+  variants: {
+    '512': {
+      albedo: '/assets/textures/car/car_paint_albedo_512.webp',
+      normal: '/assets/textures/car/car_paint_normal_512.webp',
+      roughness: '/assets/textures/car/car_paint_roughness_512.webp',
+    },
+  },
+  repeat: [1, 1],
+};
+
+const FOLIAGE: TextureAsset = {
+  id: 'ambientcg-leaf-set-001',
+  kind: 'texture',
+  title: 'Leaf Set 001',
+  author: 'ambientCG',
+  sourceUrl: 'https://ambientcg.com/a/LeafSet001',
+  license: CC0_LICENSE,
+  licenseUrl: CC0_URL,
+  modifications:
+    'The four named 1K JPG maps from the official ZIP were resized with Lanczos filtering to 512 WebP: albedo quality 88, OpenGL +Y normal quality 95, roughness quality 90. Albedo normalized from the opacity>128 Rec.709 luma 5th-95th percentile to the 0.55-1.0 range with equal R/G/B; source opacity became the WebP alpha channel; nearest opaque RGB dilated four pixels into transparent regions; metadata stripped. Runtime per-instance tint from the existing green/pink palettes and clamped UVs.',
+  retrievedAt: '2026-12-08',
+  downloadUrls: ['https://ambientcg.com/get?file=LeafSet001_1K-JPG.zip'],
+  variants: {
+    '512': {
+      albedo: '/assets/textures/foliage/leaf_cluster_albedo_alpha_512.webp',
+      normal: '/assets/textures/foliage/leaf_cluster_normal_512.webp',
+      roughness: '/assets/textures/foliage/leaf_cluster_roughness_512.webp',
+    },
+  },
+  repeat: [1, 1],
 };
 
 const LATE_AFTERNOON_HDRI: HdriAsset = {
@@ -364,6 +557,12 @@ export const ASSET_ENTRIES = {
   sittingTalking: SITTING_TALKING,
   bench: BENCH,
   grass: GRASS,
+  road: ROAD,
+  pavement: PAVEMENT,
+  facade: FACADE,
+  bark: BARK,
+  carPaint: CAR_PAINT,
+  foliage: FOLIAGE,
   environment: LATE_AFTERNOON_HDRI,
 } as const;
 
@@ -386,6 +585,12 @@ export const ALL_ASSET_ENTRIES: readonly AssetEntry[] = [
   SITTING_TALKING,
   BENCH,
   GRASS,
+  ROAD,
+  PAVEMENT,
+  FACADE,
+  BARK,
+  CAR_PAINT,
+  FOLIAGE,
   LATE_AFTERNOON_HDRI,
 ];
 
@@ -410,7 +615,15 @@ export const ASSET_MANIFEST = {
     sittingTalking: SITTING_TALKING,
   },
   props: { bench: BENCH },
-  textures: { grass: GRASS },
+  textures: {
+    grass: GRASS,
+    road: ROAD,
+    pavement: PAVEMENT,
+    facade: FACADE,
+    bark: BARK,
+    carPaint: CAR_PAINT,
+    foliage: FOLIAGE,
+  },
   hdri: { '1k': LATE_AFTERNOON_HDRI },
 } as const;
 
@@ -481,9 +694,17 @@ export const CHARACTER_MODEL_ASSETS: Record<CharacterModel, CharacterModelAssets
 };
 
 export function getTextureFilePaths(asset: TextureAsset): readonly string[] {
-  return Object.values(asset.variants).flatMap((variant) =>
-    variant ? [variant.albedo, variant.normal, variant.roughness] : [],
-  );
+  const paths = new Set<string>();
+  // Texture variants use numeric-looking keys ("512"), so Object.values would
+  // sort them numerically. Iterate the declared fallback order instead.
+  for (const resolution of TEXTURE_RESOLUTIONS) {
+    const variant = asset.variants[resolution];
+    if (!variant) continue;
+    paths.add(variant.albedo);
+    paths.add(variant.normal);
+    paths.add(variant.roughness);
+  }
+  return [...paths];
 }
 
 export function getAssetFilePaths(entry: AssetEntry): readonly string[] {
@@ -491,7 +712,7 @@ export function getAssetFilePaths(entry: AssetEntry): readonly string[] {
 }
 
 export function getAllAssetPaths(): readonly string[] {
-  return ALL_ASSET_ENTRIES.flatMap(getAssetFilePaths);
+  return [...new Set(ALL_ASSET_ENTRIES.flatMap(getAssetFilePaths))];
 }
 
 /**
@@ -508,7 +729,7 @@ export function selectTextureVariant(
     return { resolution: preferred, variant: exact };
   }
 
-  const resolutions: readonly TextureResolution[] = ['2k', '1k'];
+  const resolutions = TEXTURE_RESOLUTIONS;
   for (const resolution of resolutions) {
     const variant = asset.variants[resolution];
     if (variant) {
@@ -517,4 +738,12 @@ export function selectTextureVariant(
   }
 
   throw new Error(`Texture asset "${asset.id}" has no resolution variants`);
+}
+
+/**
+ * Maps the tier texture multiplier to a committed variant. Low selects the
+ * 512 set; Medium and above select the 1K set. No 2K file ships.
+ */
+export function resolutionForTextureScale(textureScale: number): TextureResolution {
+  return textureScale <= 0.5 ? '512' : '1k';
 }

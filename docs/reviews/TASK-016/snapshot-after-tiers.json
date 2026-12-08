@@ -1,0 +1,394 @@
+{
+  "base": "http://127.0.0.1:5173",
+  "mode": "snapshots",
+  "snapshots": {
+    "low": {
+      "timestamp": 1796734869388,
+      "scope": "full-scene",
+      "tier": "low",
+      "selectedResolutions": {
+        "grass": "512",
+        "road": "512",
+        "pavement": "512",
+        "facade": "512",
+        "bark": "512",
+        "carPaint": "512",
+        "foliage": "512"
+      },
+      "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+      "calls": 942,
+      "triangles": 177654,
+      "geometries": 631,
+      "textures": 94,
+      "uniqueTextureDimensions": [
+        {
+          "width": 1024,
+          "height": 1024,
+          "count": 14
+        },
+        {
+          "width": 512,
+          "height": 512,
+          "count": 23
+        },
+        {
+          "width": 256,
+          "height": 256,
+          "count": 34
+        }
+      ],
+      "estimatedTextureBytes": 122333914,
+      "estimatedTextureMiB": 116.67,
+      "traffic": [
+        {
+          "id": "blue",
+          "color": "#5e8fb7",
+          "x": 2.1672399999995875,
+          "y": 0,
+          "z": 17.6,
+          "rotationY": 0
+        },
+        {
+          "id": "coral",
+          "color": "#c96f5b",
+          "x": -25.273609999999664,
+          "y": 0,
+          "z": 20.8,
+          "rotationY": 3.141592653589793
+        },
+        {
+          "id": "gold",
+          "color": "#d6b45e",
+          "x": 17.6,
+          "y": 0,
+          "z": 15.37087999999963,
+          "rotationY": -1.5707963267948966
+        },
+        {
+          "id": "sage",
+          "color": "#7a9e7e",
+          "x": 20.8,
+          "y": 0,
+          "z": 8.230940000000391,
+          "rotationY": 1.5707963267948966
+        }
+      ]
+    },
+    "medium": {
+      "timestamp": 1796734873835,
+      "scope": "full-scene",
+      "tier": "medium",
+      "selectedResolutions": {
+        "grass": "1k",
+        "road": "1k",
+        "pavement": "1k",
+        "facade": "1k",
+        "bark": "512",
+        "carPaint": "512",
+        "foliage": "512"
+      },
+      "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+      "calls": 1631,
+      "triangles": 1021453,
+      "geometries": 622,
+      "textures": 157,
+      "uniqueTextureDimensions": [
+        {
+          "width": 1024,
+          "height": 1024,
+          "count": 20
+        },
+        {
+          "width": 1024,
+          "height": 512,
+          "count": 1
+        },
+        {
+          "width": 512,
+          "height": 512,
+          "count": 17
+        },
+        {
+          "width": 256,
+          "height": 256,
+          "count": 34
+        }
+      ],
+      "estimatedTextureBytes": 149596890,
+      "estimatedTextureMiB": 142.67,
+      "traffic": [
+        {
+          "id": "blue",
+          "color": "#5e8fb7",
+          "x": 18.177880000000094,
+          "y": 0,
+          "z": 17.6,
+          "rotationY": 0
+        },
+        {
+          "id": "coral",
+          "color": "#c96f5b",
+          "x": 35.82892999999993,
+          "y": 0,
+          "z": 20.8,
+          "rotationY": 3.141592653589793
+        },
+        {
+          "id": "gold",
+          "color": "#d6b45e",
+          "x": 17.6,
+          "y": 0,
+          "z": 29.602560000000096,
+          "rotationY": -1.5707963267948966
+        },
+        {
+          "id": "sage",
+          "color": "#7a9e7e",
+          "x": 20.8,
+          "y": 0,
+          "z": -6.890220000000092,
+          "rotationY": 1.5707963267948966
+        }
+      ]
+    },
+    "high": {
+      "timestamp": 1796734878208,
+      "scope": "full-scene",
+      "tier": "high",
+      "selectedResolutions": {
+        "grass": "1k",
+        "road": "1k",
+        "pavement": "1k",
+        "facade": "1k",
+        "bark": "512",
+        "carPaint": "512",
+        "foliage": "512"
+      },
+      "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+      "calls": 1632,
+      "triangles": 1022433,
+      "geometries": 622,
+      "textures": 157,
+      "uniqueTextureDimensions": [
+        {
+          "width": 1024,
+          "height": 1024,
+          "count": 20
+        },
+        {
+          "width": 1024,
+          "height": 512,
+          "count": 1
+        },
+        {
+          "width": 512,
+          "height": 512,
+          "count": 17
+        },
+        {
+          "width": 256,
+          "height": 256,
+          "count": 34
+        }
+      ],
+      "estimatedTextureBytes": 149596890,
+      "estimatedTextureMiB": 142.67,
+      "traffic": [
+        {
+          "id": "blue",
+          "color": "#5e8fb7",
+          "x": 33.919599999999974,
+          "y": 0,
+          "z": 17.6,
+          "rotationY": 0
+        },
+        {
+          "id": "coral",
+          "color": "#c96f5b",
+          "x": 23.148100000000028,
+          "y": 0,
+          "z": 20.8,
+          "rotationY": 3.141592653589793
+        },
+        {
+          "id": "gold",
+          "color": "#d6b45e",
+          "x": 17.6,
+          "y": 0,
+          "z": -30.404800000000023,
+          "rotationY": -1.5707963267948966
+        },
+        {
+          "id": "sage",
+          "color": "#7a9e7e",
+          "x": 20.8,
+          "y": 0,
+          "z": -21.75739999999997,
+          "rotationY": 1.5707963267948966
+        }
+      ]
+    },
+    "ultra": {
+      "timestamp": 1796734882581,
+      "scope": "full-scene",
+      "tier": "ultra",
+      "selectedResolutions": {
+        "grass": "1k",
+        "road": "1k",
+        "pavement": "1k",
+        "facade": "1k",
+        "bark": "512",
+        "carPaint": "512",
+        "foliage": "512"
+      },
+      "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+      "calls": 1632,
+      "triangles": 1022469,
+      "geometries": 622,
+      "textures": 157,
+      "uniqueTextureDimensions": [
+        {
+          "width": 1024,
+          "height": 1024,
+          "count": 20
+        },
+        {
+          "width": 1024,
+          "height": 512,
+          "count": 1
+        },
+        {
+          "width": 512,
+          "height": 512,
+          "count": 17
+        },
+        {
+          "width": 256,
+          "height": 256,
+          "count": 34
+        }
+      ],
+      "estimatedTextureBytes": 149596890,
+      "estimatedTextureMiB": 142.67,
+      "traffic": [
+        {
+          "id": "blue",
+          "color": "#5e8fb7",
+          "x": -24.33796000000055,
+          "y": 0,
+          "z": 17.6,
+          "rotationY": 0
+        },
+        {
+          "id": "coral",
+          "color": "#c96f5b",
+          "x": 10.466690000000455,
+          "y": 0,
+          "z": 20.8,
+          "rotationY": 3.141592653589793
+        },
+        {
+          "id": "gold",
+          "color": "#d6b45e",
+          "x": 17.6,
+          "y": 0,
+          "z": -16.411520000000493,
+          "rotationY": -1.5707963267948966
+        },
+        {
+          "id": "sage",
+          "color": "#7a9e7e",
+          "x": 20.8,
+          "y": 0,
+          "z": -36.62525999999947,
+          "rotationY": 1.5707963267948966
+        }
+      ]
+    }
+  },
+  "lifecycle": null,
+  "errors": [
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+  ],
+  "final": {
+    "timestamp": 1796734882585,
+    "scope": "full-scene",
+    "tier": "ultra",
+    "selectedResolutions": {
+      "grass": "1k",
+      "road": "1k",
+      "pavement": "1k",
+      "facade": "1k",
+      "bark": "512",
+      "carPaint": "512",
+      "foliage": "512"
+    },
+    "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+    "calls": 1632,
+    "triangles": 1022469,
+    "geometries": 622,
+    "textures": 157,
+    "uniqueTextureDimensions": [
+      {
+        "width": 1024,
+        "height": 1024,
+        "count": 20
+      },
+      {
+        "width": 1024,
+        "height": 512,
+        "count": 1
+      },
+      {
+        "width": 512,
+        "height": 512,
+        "count": 17
+      },
+      {
+        "width": 256,
+        "height": 256,
+        "count": 34
+      }
+    ],
+    "estimatedTextureBytes": 149596890,
+    "estimatedTextureMiB": 142.67,
+    "traffic": [
+      {
+        "id": "blue",
+        "color": "#5e8fb7",
+        "x": -24.323200000000213,
+        "y": 0,
+        "z": 17.6,
+        "rotationY": 0
+      },
+      {
+        "id": "coral",
+        "color": "#c96f5b",
+        "x": 10.454800000000176,
+        "y": 0,
+        "z": 20.8,
+        "rotationY": 3.141592653589793
+      },
+      {
+        "id": "gold",
+        "color": "#d6b45e",
+        "x": 17.6,
+        "y": 0,
+        "z": -16.398400000000194,
+        "rotationY": -1.5707963267948966
+      },
+      {
+        "id": "sage",
+        "color": "#7a9e7e",
+        "x": 20.8,
+        "y": 0,
+        "z": -36.63919999999979,
+        "rotationY": 1.5707963267948966
+      }
+    ]
+  }
+}

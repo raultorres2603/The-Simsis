@@ -2,34 +2,56 @@
 
 > **Status:** living
 > **Owner:** game-design
-> **Last reviewed:** 2026-12-07
+> **Last reviewed:** 2026-12-08
 > **Source of truth:** `packages/game-config/src/world.ts`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`
-> **Related code:** `apps/web/src/game/scene/PlazaScene.tsx`, `apps/web/src/game/scene/Ground.tsx`, `apps/web/src/game/scene/StreetFurniture.tsx`, `apps/web/src/game/scene/Characters.tsx`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-016-visual-fidelity.md`
+> **Related code:** `apps/web/src/game/scene/PlazaScene.tsx`, `apps/web/src/game/scene/Ground.tsx`, `apps/web/src/game/scene/StreetFurniture.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/DistantScene.tsx`, `apps/web/src/game/scene/TrafficCars.tsx`, `apps/web/src/game/scene/Nature.tsx`, `apps/web/src/game/scene/Foliage.tsx`, `apps/web/src/game/scene/Cafe.tsx`, `apps/web/src/game/scene/Residence.tsx`, `apps/web/src/game/scene/House.tsx`
 
 > **Player question:** Where can I go, what is around me, and what is walkable?
 
 > **In this build:** The plaza is one bounded outdoor space with a central fountain, a café to the
 > northwest, an apartment residence to the northeast, a small house to the southwest, a playground
 > to the southeast, trees, flower beds, benches, lamps, paved paths, and a decorative neighborhood
-> beyond the walkable edge. The visuals use PBR materials and a 1K HDRI. Benches, lamps, flower
-> beds, café tables and chairs, the menu board, and bushes are solid; walking players cannot pass
-> through them, and a seated player blocks other walkers.
+> beyond the walkable edge. The visuals use PBR materials and a 1K HDRI. The four decorative cars
+> are procedural hatchbacks with shaped bodywork, glazing, lights, and rimmed wheels; the nine trees
+> and seven bushes render instanced leaf-card foliage over opaque canopy cores; and the road, plaza
+> pavement, café/residence/house walls, bark, and car paint use prepared CC0 photographic maps with
+> the existing palette tints. Benches, lamps, flower beds, café tables and chairs, the menu board,
+> and bushes are solid; walking players cannot pass through them, and a seated player blocks other
+> walkers.
 
 ## The plaza at a glance
 
-| Landmark             | Where it sits                                | What it is for                                               | Current state                                         |
-| -------------------- | -------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------- |
-| Fountain             | Center at `(0, 0)`, radius `3.5`             | The visual anchor of the walkable space                      | Walk-around scenery with PBR stone and animated water |
-| Café                 | Northwest, around `(-9.4, -7.05)`            | A social landmark with terrace tables and an awning          | PBR-enhanced visual landmark, not enterable           |
-| Residence            | Northeast, around `(10.2, -8.0)`             | A multi-story apartment building                             | PBR-enhanced visual landmark, not enterable           |
-| House                | Southwest, around `(-10.2, 8.1)`             | A small home with a porch and garden fence                   | PBR-enhanced visual landmark, not enterable           |
-| Playground           | Southeast, around `(10.1, 7.5)`              | Swings and a seesaw on a sand circle                         | Enhanced scenery that blocks movement                 |
-| Flower beds          | Four beds around the central ring            | Color and texture in the plaza                               | Instanced flowers; solid 2.48 × 2.48 colliders        |
-| Trees and bushes     | Nine trees and seven bushes around the edge  | Shade, cherry-blossom accents, and skyline framing           | Trees sit beyond the bounds; the seven bushes collide |
-| Benches and lamps    | Three benches and four lamp posts            | Rest points and street detail                                | Solid benches and lamps; benches are interactable     |
-| Paved paths          | Café, house, playground, and plaza entrances | Connect the landmarks and read as walkable routes            | Procedural pavement albedo/normal/roughness           |
-| Distant neighborhood | Beyond the plaza, around ±25 units           | Roads, houses, and moving cars that make the edge feel alive | Decorative only                                       |
+| Landmark             | Where it sits                                | What it is for                                               | Current state                                                                                 |
+| -------------------- | -------------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| Fountain             | Center at `(0, 0)`, radius `3.5`             | The visual anchor of the walkable space                      | Walk-around scenery with PBR stone and animated water                                         |
+| Café                 | Northwest, around `(-9.4, -7.05)`            | A social landmark with terrace tables and an awning          | PBR-enhanced visual landmark, not enterable                                                   |
+| Residence            | Northeast, around `(10.2, -8.0)`             | A multi-story apartment building                             | PBR-enhanced visual landmark, not enterable                                                   |
+| House                | Southwest, around `(-10.2, 8.1)`             | A small home with a porch and garden fence                   | PBR-enhanced visual landmark, not enterable                                                   |
+| Playground           | Southeast, around `(10.1, 7.5)`              | Swings and a seesaw on a sand circle                         | Enhanced scenery that blocks movement                                                         |
+| Flower beds          | Four beds around the central ring            | Color and texture in the plaza                               | Instanced flowers; solid 2.48 × 2.48 colliders                                                |
+| Trees and bushes     | Nine trees and seven bushes around the edge  | Shade, cherry-blossom accents, and skyline framing           | Instanced leaf cards over opaque cores; trees sit beyond the bounds; the seven bushes collide |
+| Benches and lamps    | Three benches and four lamp posts            | Rest points and street detail                                | Solid benches and lamps; benches are interactable                                             |
+| Paved paths          | Café, house, playground, and plaza entrances | Connect the landmarks and read as walkable routes            | Photographic pavement with the procedural set as fallback                                     |
+| Distant neighborhood | Beyond the plaza, around ±25 units           | Roads, houses, and moving cars that make the edge feel alive | Decorative only; four procedural hatchbacks                                                   |
+
+## Decorative traffic and foliage
+
+The four cars are **decorative client animation**, not gameplay vehicles. They loop along the two
+outer-road lanes on fixed axis/direction/speed/offset definitions, wrap every 74 world units, and
+never touch the room protocol, collision set, or server authority. There is no driving, no car
+collision, and no network message for them. Each car is one of six instanced draws (paint, glazing,
+tires and dark trim, rims, headlights, taillights), so the whole set costs six draw calls at every
+tier.
+
+The nine trees and seven bushes keep their original positions, scales, rotations, palette colors,
+and colliders. Their trunks and branches are instanced with photographic bark, their opaque canopy
+cores use the existing icosahedron and palette, and their leaf silhouettes come from instanced
+alpha-tested cards that sample a six-leaf atlas. The card detail follows the camera's follow target:
+near placements show every cluster card, mid placements show every second cluster, and far
+placements show none, with two world units of hysteresis so walking across a threshold does not
+flicker. Low and Medium keep a simplified canopy shadow; High and Ultra use alpha-matched leaf
+shadows.
 
 The exact positions, scales, and materials live in the scene components under
 [`apps/web/src/game/scene`](../../apps/web/src/game/scene). If this table and the scene disagree, the

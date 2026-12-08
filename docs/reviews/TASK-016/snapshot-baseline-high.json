@@ -1,0 +1,73 @@
+{
+  "capturedAt": "2026-12-08T10:58:31.791Z",
+  "url": "http://127.0.0.1:5173/?debugFps=1",
+  "timestamp": 1796727511220,
+  "scope": "full-scene",
+  "tier": "high",
+  "selectedResolutions": {
+    "grass": "1k"
+  },
+  "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "calls": 2002,
+  "triangles": 1019845,
+  "geometries": 643,
+  "textures": 137,
+  "uniqueTextureDimensions": [
+    {
+      "width": 1024,
+      "height": 1024,
+      "count": 17
+    },
+    {
+      "width": 1024,
+      "height": 512,
+      "count": 1
+    },
+    {
+      "width": 512,
+      "height": 512,
+      "count": 5
+    },
+    {
+      "width": 256,
+      "height": 256,
+      "count": 46
+    }
+  ],
+  "estimatedTextureBytes": 120236760,
+  "estimatedTextureMiB": 114.67,
+  "traffic": [
+    {
+      "id": "blue",
+      "color": "#5e8fb7",
+      "x": 0.5187999999999846,
+      "y": 0,
+      "z": 17.6,
+      "rotationY": 0
+    },
+    {
+      "id": "coral",
+      "color": "#c96f5b",
+      "x": -23.945699999999988,
+      "y": 0,
+      "z": 20.8,
+      "rotationY": 3.141592653589793
+    },
+    {
+      "id": "gold",
+      "color": "#d6b45e",
+      "x": 17.6,
+      "y": 0,
+      "z": 13.905599999999986,
+      "rotationY": -1.5707963267948966
+    },
+    {
+      "id": "sage",
+      "color": "#7a9e7e",
+      "x": 20.8,
+      "y": 0,
+      "z": 9.787800000000018,
+      "rotationY": 1.5707963267948966
+    }
+  ]
+}

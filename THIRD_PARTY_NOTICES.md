@@ -6,7 +6,7 @@ modifications. The canonical machine-readable inventory is
 `apps/web/src/game/loaders/assetManifest.ts`; `scripts/verify-assets.mjs` checks that every manifest
 file exists, has the expected signature, and is referenced in this document.
 
-Last updated: 2026-12-06 for TASK-009.
+Last updated: 2026-12-08 for TASK-016.
 
 ## 3D Models
 
@@ -42,9 +42,67 @@ never downloads a third-party decoder. Raw Mixamo FBX files stay in the git-igno
 
 ## Textures
 
-| Asset        | Author / copyright holder | Source                                 | License                                                    | Files                                                                                 | Modifications                                                                                                           |
-| ------------ | ------------------------- | -------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Grass Ground | Charlotte Baglioni        | <https://polyhaven.com/a/grass_ground> | CC0 — <https://creativecommons.org/publicdomain/zero/1.0/> | `grass_ground_diff_1k.jpg`, `grass_ground_nor_gl_1k.jpg`, `grass_ground_rough_1k.jpg` | None. The 1K JPG variants are used as downloaded; no color or content edits. The normal map is the OpenGL (+Y) variant. |
+All photographic textures below were prepared offline from the exact CC0 sources named in
+[`docs/specs/TASK-016-visual-fidelity.md`](docs/specs/TASK-016-visual-fidelity.md) §4.3. The
+provider licence pages were rechecked on 2026-12-08 immediately before download. Only the
+listed download URLs were fetched; raw JPG/ZIP sources stayed in a temporary cache outside the
+repository and are not shipped. Every shipped file is a same-origin WebP derivative with EXIF,
+ICC, and text metadata stripped. Per-file dimensions, byte sizes, and SHA-256 values are in the
+derived inventory below; the machine-readable report is
+[`docs/reviews/TASK-016/asset-provenance.json`](docs/reviews/TASK-016/asset-provenance.json).
+
+| Asset            | Author / copyright holder                                    | Source page                                | License                                                        | Files                                                                                                                                      | Retrieved (UTC) | Modifications                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------------- | ------------------------------------------------------------ | ------------------------------------------ | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Grass Ground     | Charlotte Baglioni                                           | <https://polyhaven.com/a/grass_ground>     | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | `grass_ground_albedo_512.webp`, `grass_ground_normal_512.webp`, `grass_ground_roughness_512.webp`                                          | 2026-12-06      | Derived Low-tier variant: the already shipped 1K JPG maps were downsampled with Lanczos filtering to 512 WebP (albedo quality 88, normal quality 95, roughness quality 90) without re-downloading or changing the High/Medium grass source. Metadata stripped.                                                                                                                                                                                                                                                      |
+| Asphalt Floor    | eye-candy.xyz                                                | <https://polyhaven.com/a/asphalt_floor>    | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | `asphalt_floor_albedo_1024.webp`, `asphalt_floor_albedo_512.webp`, `asphalt_floor_normal_512.webp`, `asphalt_floor_roughness_512.webp`     | 2026-12-08      | Resized the 1K Poly Haven JPG maps with Lanczos filtering to WebP: 1024 albedo (quality 88), 512 OpenGL +Y normal (quality 95), and 512 roughness (quality 90), method 6. No color grading, crop, or content edit; metadata stripped.                                                                                                                                                                                                                                                                               |
+| Pavement 01      | Rob Tuytel                                                   | <https://polyhaven.com/a/pavement_01>      | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | `pavement_01_albedo_1024.webp`, `pavement_01_albedo_512.webp`, `pavement_01_normal_512.webp`, `pavement_01_roughness_512.webp`             | 2026-12-08      | Resized with Lanczos filtering to WebP (1024 albedo, 512 OpenGL +Y normal, 512 roughness). Albedo converted to Rec.709 luma, normalized from the 5th-95th percentile interval to the 0.65-1.0 range, clamped, and written with equal R/G/B so the runtime tint controls the palette. Normal and roughness stay linear; metadata stripped.                                                                                                                                                                           |
+| Beige Wall 001   | Dimitrios Savva (photography) and Rico Cilliers (processing) | <https://polyhaven.com/a/beige_wall_001>   | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | `beige_wall_001_albedo_1024.webp`, `beige_wall_001_albedo_512.webp`, `beige_wall_001_normal_512.webp`, `beige_wall_001_roughness_512.webp` | 2026-12-08      | Resized with Lanczos filtering to WebP (1024 albedo, 512 OpenGL +Y normal, 512 roughness). Albedo converted to Rec.709 luma, normalized from the 5th-95th percentile interval to the 0.78-1.0 range, clamped, and written with equal R/G/B so each building keeps its runtime tint. Normal and roughness stay linear; metadata stripped.                                                                                                                                                                            |
+| Bark Brown 02    | Rob Tuytel                                                   | <https://polyhaven.com/a/bark_brown_02>    | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | `bark_brown_02_albedo_512.webp`, `bark_brown_02_normal_512.webp`, `bark_brown_02_roughness_512.webp`                                       | 2026-12-08      | Resized with Lanczos filtering to 512 WebP: albedo quality 88, OpenGL +Y normal quality 95, roughness quality 90. Albedo converted to Rec.709 luma, normalized from the 5th-95th percentile interval to the 0.45-0.85 range, clamped, equal R/G/B. Data maps stay linear; metadata stripped.                                                                                                                                                                                                                        |
+| Blue Metal Plate | Rob Tuytel                                                   | <https://polyhaven.com/a/blue_metal_plate> | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | `car_paint_albedo_512.webp`, `car_paint_normal_512.webp`, `car_paint_roughness_512.webp`                                                   | 2026-12-08      | All three maps cropped to the inspected region (left=320, top=256, right=704, bottom=640), then resized to 512 WebP: albedo quality 88, OpenGL +Y normal quality 95, roughness quality 90. The crop excludes vertical panel seams. Albedo converted to Rec.709 luma, normalized to 0.75-1.0, equal R/G/B. Roughness remapped per channel to 0.24 + 0.16 x source. Clamped UVs and per-instance paint tint are runtime material settings; metadata stripped.                                                         |
+| Leaf Set 001     | ambientCG                                                    | <https://ambientcg.com/a/LeafSet001>       | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | `leaf_cluster_albedo_alpha_512.webp`, `leaf_cluster_normal_512.webp`, `leaf_cluster_roughness_512.webp`                                    | 2026-12-08      | Decoded the four named 1K JPG maps from the ambientCG ZIP and resized them with Lanczos filtering to 512 WebP: albedo quality 88, OpenGL +Y normal quality 95, roughness quality 90. Albedo converted to Rec.709 luma using only opacity>128 pixels for the 5th-95th percentile, normalized to 0.55-1.0, equal R/G/B; the source opacity became the WebP alpha channel and the nearest opaque RGB was dilated four pixels into transparent regions to suppress mip halos. Data maps stay linear; metadata stripped. |
+
+### Exact download URLs
+
+- **Asphalt Floor** — <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_floor/asphalt_floor_diff_1k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_floor/asphalt_floor_nor_gl_1k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_floor/asphalt_floor_rough_1k.jpg>
+- **Pavement 01** — <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pavement_01/pavement_01_diff_1k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pavement_01/pavement_01_nor_gl_1k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pavement_01/pavement_01_rough_1k.jpg>
+- **Beige Wall 001** — <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/beige_wall_001/beige_wall_001_diff_1k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/beige_wall_001/beige_wall_001_nor_gl_1k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/beige_wall_001/beige_wall_001_rough_1k.jpg>
+- **Bark Brown 02** — <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_brown_02/bark_brown_02_diff_1k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_brown_02/bark_brown_02_nor_gl_1k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_brown_02/bark_brown_02_rough_1k.jpg>
+- **Blue Metal Plate** — <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/blue_metal_plate/blue_metal_plate_diff_1k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/blue_metal_plate/blue_metal_plate_nor_gl_1k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/blue_metal_plate/blue_metal_plate_rough_1k.jpg>
+- **Leaf Set 001** — <https://ambientcg.com/get?file=LeafSet001_1K-JPG.zip>
+- **Grass Ground** — <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_diff_1k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_nor_gl_1k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_rough_1k.jpg>
+
+### Derived texture inventory
+
+| File                                                          | Dimensions |  Bytes | SHA-256                                                            |
+| ------------------------------------------------------------- | ---------- | -----: | ------------------------------------------------------------------ |
+| `/assets/textures/road/asphalt_floor_albedo_1024.webp`        | 1024×1024  | 452256 | `57fdd08842cf4e48587188128c3b389fb9b2298ad3a3564dce9ca75b40ac55d2` |
+| `/assets/textures/road/asphalt_floor_albedo_512.webp`         | 512×512    | 104438 | `3813ff3cee83d898db2b73a1954574c6687a3cd793dec467956d4abbe086098b` |
+| `/assets/textures/road/asphalt_floor_normal_512.webp`         | 512×512    | 162376 | `1e4c3fe3a0e997513c3b4631160c4dbc321774c112c0a0b1c4189dc2a038dd01` |
+| `/assets/textures/road/asphalt_floor_roughness_512.webp`      | 512×512    |  20958 | `3b4e797d93e7a19e79c6e851d84f9de5ea4706c9bbc40c62b1c3e309041782b7` |
+| `/assets/textures/pavement/pavement_01_albedo_1024.webp`      | 1024×1024  | 296606 | `a36ca3db718d8b40f907b33c7a6a332f79f8e60597210eed1b35f0debf1b795f` |
+| `/assets/textures/pavement/pavement_01_albedo_512.webp`       | 512×512    |  82320 | `2a2437cf1e83b3e400feae9260a5833f992aff582664b3c478b164f35dea34f5` |
+| `/assets/textures/pavement/pavement_01_normal_512.webp`       | 512×512    |  79542 | `d6099f2d030fca6dc8b576cff2814c325e65f923bd430e464430f4a39fdc513d` |
+| `/assets/textures/pavement/pavement_01_roughness_512.webp`    | 512×512    |  61862 | `658915d8a225df3a1434b348f8f537b5bfabb119db3b0ac4f5d5ae7eab27e6c5` |
+| `/assets/textures/facade/beige_wall_001_albedo_1024.webp`     | 1024×1024  | 161186 | `4c7c007031dae921f7080b8b76244588a646f13e28842053ce933ea246f1721c` |
+| `/assets/textures/facade/beige_wall_001_albedo_512.webp`      | 512×512    |  41694 | `1ea11dc1a67c4728273ef34e1d2b6d1e32e29d34c98a45f6f75ca5edb700adf9` |
+| `/assets/textures/facade/beige_wall_001_normal_512.webp`      | 512×512    |  40992 | `cd14b3f217742cfb63f83d70708391372dbf5fc4342c0a6e6a8768128899fa41` |
+| `/assets/textures/facade/beige_wall_001_roughness_512.webp`   | 512×512    |  29394 | `dce307eeeae588b930ebfba74172c8316780e726a3345b5f49a1dfe87f9ec6f5` |
+| `/assets/textures/grass/grass_ground_albedo_512.webp`         | 512×512    |  56298 | `f8ef3a8906953549348a687380001f6aaff2c22288b8d18157867f25a7252cf3` |
+| `/assets/textures/grass/grass_ground_normal_512.webp`         | 512×512    | 141334 | `e33456240287e32088c3600219c31b29b392d2e703fdec910dc5c903ff7ecbab` |
+| `/assets/textures/grass/grass_ground_roughness_512.webp`      | 512×512    |   1758 | `787e5be80e6b0722b850a0f7e78b5c8ffec68ff4b7d6e85a253507e307a6f718` |
+| `/assets/textures/bark/bark_brown_02_albedo_512.webp`         | 512×512    |  94786 | `5f97f37a2c2c2ab1d20f147c8a1674a35a3087faf97ff8d64996f5e1ba76efba` |
+| `/assets/textures/bark/bark_brown_02_normal_512.webp`         | 512×512    | 156666 | `cbb9668b9ce7f313d403616d156361eb1255e9746ed4bef4e8a57c31e9be4c02` |
+| `/assets/textures/bark/bark_brown_02_roughness_512.webp`      | 512×512    |  56698 | `4ba5c8bd7f71edd6e138903256e2ee4ce03e69a5646d0fd1bf1e566ff57a8440` |
+| `/assets/textures/car/car_paint_albedo_512.webp`              | 512×512    |  20808 | `fda1fa30e943c8451d601faae3f2bf0f685cb4cea5e2fca4477fe4b469e3bb04` |
+| `/assets/textures/car/car_paint_normal_512.webp`              | 512×512    |   6048 | `194fcce6d7f1aa307876dd91215419d2ff6d7b60d8f7a9bf3273c938909de285` |
+| `/assets/textures/car/car_paint_roughness_512.webp`           | 512×512    |   1116 | `9e4c7ea46f1d6f89e77810cb5fbbbf921db853d6e59a784a51f914e78c7e8daf` |
+| `/assets/textures/foliage/leaf_cluster_albedo_alpha_512.webp` | 512×512    |  28750 | `a1dbe0c1011119c05e646155e3f738d1c730daba4ed853ff8d6f5d011d5d8a07` |
+| `/assets/textures/foliage/leaf_cluster_normal_512.webp`       | 512×512    |  21236 | `1d77318823f9754d9e21d522bee5f1863ecb17a2ea5cd208e947504f670cff22` |
+| `/assets/textures/foliage/leaf_cluster_roughness_512.webp`    | 512×512    |   6612 | `8527ac7d8b79e983189e438410d98a205b1c1d04a634eec77ff57db743dab7ee` |
+
+Total new committed texture payload: **2125734 bytes** (24 files). The absolute
+asset cap is 16,329,788 bytes, a net increase of at most 4,194,304 bytes over the
+12,135,484-byte baseline.
 
 ## Environment Maps
 
@@ -79,5 +137,10 @@ downloaded.
   their MD5 hashes match the Poly Haven API metadata.
 - `humanoid.glb` and `bench.glb` were downloaded from Poly Pizza's static GLB host after checking
   each model page reports `Licence: CC0 1.0` and `Animated` as applicable.
-- All GLB files are valid glTF 2.0 binary containers; all textures are 1024×1024 JPEGs; the HDRI is
-  a Radiance HDR image. See `scripts/verify-assets.mjs` for the repeatable checks.
+- All GLB files are valid glTF 2.0 binary containers; the TASK-016 WebPs are power-of-two 512 or
+  1024 images with real alpha where required; the HDRI is a Radiance HDR image.
+- The verifier checks the exact 16,329,788-byte absolute cap, the 4 MiB net increase, every §4.7
+  group cap, filesystem/manifest coverage, the seven provenance entries, and every notice row. The
+  2026-12-08 run reports 44 files and 14,261,218 bytes with `All checks passed.` See
+  `scripts/verify-assets.mjs` for the repeatable checks and
+  [`docs/reviews/TASK-016/evidence.md`](docs/reviews/TASK-016/evidence.md) for the raw output.
