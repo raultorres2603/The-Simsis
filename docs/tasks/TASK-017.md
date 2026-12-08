@@ -2,13 +2,15 @@
 
 ## Status
 
-implementing — TASK-016 merged (`ea06691`, PR #4); branch `feature/prop-fidelity` cut from `main`
-(`39e1cde`) with the baseline re-verified at 44 files / 14,261,218 B. Manual ShareTextures intake
-completed by the Orchestrator 2026-12-08 (six groups, all valid CC0-indicated pages, ZIPs verified +
-hashed; record in the local cache `source-selection.json`). Implementer dispatched the same day
-(`deepseek-v4.1-flash#max`). Method note: the user explicitly authorized the Orchestrator to click
-the site UI through their connected live Chrome (browse extension) in place of hand-clicks; no
-scripted HTTP, API, or direct-file access occurred — recorded in provenance for review.
+blocked (decision) — implementation complete on `feature/prop-fidelity` (through `b4412c3`, clean
+tree, never pushed): **24/25 ACs pass**; all gates green (`check` exit 0, verifier 68 files /
+16,253,850 B under cap, 343+ tests, container + manual passes, 0 production markers, equal draw
+calls, exactly 0 triangle delta). **AC-18 fails measured bounds**: matched 3-run production
+benchmarks on the reference Intel iGPU show Medium Δavg +2.10 ms / Δp50 +2.0 / Δp95 +4.3 (gates
+1.0/1.0/2.0), High +4.41/+4.3/+5.3, Ultra +2.12/+2.8/+0.9 (other-tier gate 1.5). Medium absolute
+35.1 FPS still ≥ 30; High/Ultra absolute misses are pre-existing. Ablations found no coverage-
+preserving subset that passes. No gate or coverage was weakened — Orchestrator/user decision
+requested 2026-12-08: accept-and-document vs optimization attempt vs coverage reduction.
 
 ## Goal
 
