@@ -1,0 +1,78 @@
+{
+  "stats": {
+    "timestamp": 1796735106222,
+    "scope": "probe-decode-all",
+    "tier": "medium",
+    "selectedResolutions": {
+      "grass": "1k",
+      "road": "1k",
+      "pavement": "1k",
+      "facade": "1k",
+      "bark": "512",
+      "carPaint": "512",
+      "foliage": "512"
+    },
+    "renderer": null,
+    "calls": 27,
+    "triangles": 5598,
+    "geometries": 19,
+    "textures": 53,
+    "uniqueTextureDimensions": [
+      {
+        "width": 1024,
+        "height": 1024,
+        "count": 3
+      },
+      {
+        "width": 1024,
+        "height": 512,
+        "count": 1
+      },
+      {
+        "width": 512,
+        "height": 512,
+        "count": 18
+      }
+    ],
+    "estimatedTextureBytes": 44040206,
+    "estimatedTextureMiB": 42,
+    "traffic": [],
+    "decodeAllEstimatedBytes": 46137360,
+    "decodeAllEstimatedMiB": 44
+  },
+  "textureResources": [
+    "/assets/textures/bark/bark_brown_02_albedo_512.webp",
+    "/assets/textures/bark/bark_brown_02_normal_512.webp",
+    "/assets/textures/bark/bark_brown_02_roughness_512.webp",
+    "/assets/textures/car/car_paint_albedo_512.webp",
+    "/assets/textures/car/car_paint_normal_512.webp",
+    "/assets/textures/car/car_paint_roughness_512.webp",
+    "/assets/textures/facade/beige_wall_001_albedo_1024.webp",
+    "/assets/textures/facade/beige_wall_001_albedo_512.webp",
+    "/assets/textures/facade/beige_wall_001_normal_512.webp",
+    "/assets/textures/facade/beige_wall_001_roughness_512.webp",
+    "/assets/textures/foliage/leaf_cluster_albedo_alpha_512.webp",
+    "/assets/textures/foliage/leaf_cluster_normal_512.webp",
+    "/assets/textures/foliage/leaf_cluster_roughness_512.webp",
+    "/assets/textures/grass/grass_ground_albedo_512.webp",
+    "/assets/textures/grass/grass_ground_diff_1k.jpg",
+    "/assets/textures/grass/grass_ground_nor_gl_1k.jpg",
+    "/assets/textures/grass/grass_ground_normal_512.webp",
+    "/assets/textures/grass/grass_ground_rough_1k.jpg",
+    "/assets/textures/grass/grass_ground_roughness_512.webp",
+    "/assets/textures/pavement/pavement_01_albedo_1024.webp",
+    "/assets/textures/pavement/pavement_01_albedo_512.webp",
+    "/assets/textures/pavement/pavement_01_normal_512.webp",
+    "/assets/textures/pavement/pavement_01_roughness_512.webp",
+    "/assets/textures/road/asphalt_floor_albedo_1024.webp",
+    "/assets/textures/road/asphalt_floor_albedo_512.webp",
+    "/assets/textures/road/asphalt_floor_normal_512.webp",
+    "/assets/textures/road/asphalt_floor_roughness_512.webp"
+  ],
+  "overlayText": "ASSET PROBE — dev only — ?assetProbe=1loaded 65/65 resources · 100%Animated Human — Quaternius — CC0 1.0 — 1 file(s)Remy — Mixamo (Adobe) — Mixamo License — 1 file(s)Kate — Mixamo (Adobe) — Mixamo License — 1 file(s)Remy Idle — Mixamo (Adobe) — Mixamo License — 1 file(s)Kate Idle — Mixamo (Adobe) — Mixamo License — 1 file(s)Remy Walk — Mixamo (Adobe) — Mixamo License — 1 file(s)Remy Run — Mixamo (Adobe) — Mixamo License — 1 file(s)Kate Walk — Mixamo (Adobe) — Mixamo License — 1 file(s)Kate Run — Mixamo (Adobe) — Mixamo License — 1 file(s)Wave — Mixamo (Adobe) — Mixamo License — 1 file(s)Sit Down — Mixamo (Adobe) — Mixamo License — 1 file(s)Sitting — Mixamo (Adobe) — Mixamo License — 1 file(s)Stand Up — Mixamo (Adobe) — Mixamo License — 1 file(s)Talking — Mixamo (Adobe) — Mixamo License — 1 file(s)Sitting Talking — Mixamo (Adobe) — Mixamo License — 1 file(s)Bench — Quaternius — CC0 1.0 — 1 file(s)Grass Ground — Charlotte Baglioni — CC0 1.0 — 6 file(s)Asphalt Floor — eye-candy.xyz — CC0 1.0 — 4 file(s)Pavement 01 — Rob Tuytel — CC0 1.0 — 4 file(s)Beige Wall 001 — Dimitrios Savva (photography) and Rico Cilliers (processing) — CC0 1.0 — 4 file(s)Bark Brown 02 — Rob Tuytel — CC0 1.0 — 3 file(s)Blue Metal Plate — Rob Tuytel — CC0 1.0 — 3 file(s)Leaf Set 001 — ambientCG — CC0 1.0 — 3 file(s)Kiara 7 Late-Afternoon — Greg Zaal — CC0 — 1 file(s)humanoid clips: ArmatureAction.002, Death, Idle, Jump, Punch, Run, Walk, Workinggrass: 1K albedo + normal + roughness · HDRI: 1K environment lightingTASK-016: 24 new WebP files decoded · car, tree, and material samples use the production factoriesprobe decode-all: 53 GL textures · 3 unique sizes · 42 MiB RGBA8+mip estimate · calls 27 · tris 5598plaza",
+  "canvas": {
+    "width": 1440,
+    "height": 900
+  },
+  "devicePixelRatio": 1
+}

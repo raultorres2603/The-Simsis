@@ -1,0 +1,148 @@
+{
+  "capturedAt": "2026-12-08T10:59:52.573Z",
+  "url": "http://127.0.0.1:5173/?debugFps=1",
+  "phaseTargetX": 0,
+  "phaseTolerance": 0.15,
+  "preCapture": {
+    "timestamp": 1796727592110,
+    "scope": "full-scene",
+    "tier": "high",
+    "selectedResolutions": {
+      "grass": "1k"
+    },
+    "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+    "calls": 2016,
+    "triangles": 1020349,
+    "geometries": 646,
+    "textures": 137,
+    "uniqueTextureDimensions": [
+      {
+        "width": 1024,
+        "height": 1024,
+        "count": 17
+      },
+      {
+        "width": 1024,
+        "height": 512,
+        "count": 1
+      },
+      {
+        "width": 512,
+        "height": 512,
+        "count": 5
+      },
+      {
+        "width": 256,
+        "height": 256,
+        "count": 46
+      }
+    ],
+    "estimatedTextureBytes": 120236760,
+    "estimatedTextureMiB": 114.67,
+    "traffic": [
+      {
+        "id": "blue",
+        "color": "#5e8fb7",
+        "x": -0.08835999999887179,
+        "y": 0,
+        "z": 17.6,
+        "rotationY": 0
+      },
+      {
+        "id": "coral",
+        "color": "#c96f5b",
+        "x": -9.0677100000009,
+        "y": 0,
+        "z": 20.8,
+        "rotationY": 3.141592653589793
+      },
+      {
+        "id": "gold",
+        "color": "#d6b45e",
+        "x": 17.6,
+        "y": 0,
+        "z": 5.143680000000998,
+        "rotationY": -1.5707963267948966
+      },
+      {
+        "id": "sage",
+        "color": "#7a9e7e",
+        "x": 20.8,
+        "y": 0,
+        "z": 14.472339999998951,
+        "rotationY": 1.5707963267948966
+      }
+    ]
+  },
+  "postCapture": {
+    "timestamp": 1796727592570,
+    "scope": "full-scene",
+    "tier": "high",
+    "selectedResolutions": {
+      "grass": "1k"
+    },
+    "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+    "calls": 2010,
+    "triangles": 1020165,
+    "geometries": 646,
+    "textures": 137,
+    "uniqueTextureDimensions": [
+      {
+        "width": 1024,
+        "height": 1024,
+        "count": 17
+      },
+      {
+        "width": 1024,
+        "height": 512,
+        "count": 1
+      },
+      {
+        "width": 512,
+        "height": 512,
+        "count": 5
+      },
+      {
+        "width": 256,
+        "height": 256,
+        "count": 46
+      }
+    ],
+    "estimatedTextureBytes": 120236760,
+    "estimatedTextureMiB": 114.67,
+    "traffic": [
+      {
+        "id": "blue",
+        "color": "#5e8fb7",
+        "x": 1.5661999999997533,
+        "y": 0,
+        "z": 17.6,
+        "rotationY": 0
+      },
+      {
+        "id": "coral",
+        "color": "#c96f5b",
+        "x": -10.400549999999797,
+        "y": 0,
+        "z": 20.8,
+        "rotationY": 3.141592653589793
+      },
+      {
+        "id": "gold",
+        "color": "#d6b45e",
+        "x": 17.6,
+        "y": 0,
+        "z": 6.61439999999979,
+        "rotationY": -1.5707963267948966
+      },
+      {
+        "id": "sage",
+        "color": "#7a9e7e",
+        "x": 20.8,
+        "y": 0,
+        "z": 12.909700000000228,
+        "rotationY": 1.5707963267948966
+      }
+    ]
+  }
+}

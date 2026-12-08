@@ -1,0 +1,30 @@
+{
+  "blocked-0-road.png": {
+    "meanLuma": 136.84,
+    "blackFraction": 0.0045
+  },
+  "blocked-1-pavement.png": {
+    "meanLuma": 138.57,
+    "blackFraction": 0.0046
+  },
+  "blocked-2-facade.png": {
+    "meanLuma": 136.63,
+    "blackFraction": 0.0046
+  },
+  "blocked-3-bark.png": {
+    "meanLuma": 136.24,
+    "blackFraction": 0.0046
+  },
+  "blocked-4-car.png": {
+    "meanLuma": 136.21,
+    "blackFraction": 0.0046
+  },
+  "blocked-5-foliage.png": {
+    "meanLuma": 136.36,
+    "blackFraction": 0.0046
+  },
+  "blocked-midplay-pavement.png": {
+    "meanLuma": 136.15,
+    "blackFraction": 0.0046
+  }
+}

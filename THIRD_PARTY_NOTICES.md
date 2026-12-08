@@ -137,5 +137,10 @@ downloaded.
   their MD5 hashes match the Poly Haven API metadata.
 - `humanoid.glb` and `bench.glb` were downloaded from Poly Pizza's static GLB host after checking
   each model page reports `Licence: CC0 1.0` and `Animated` as applicable.
-- All GLB files are valid glTF 2.0 binary containers; all textures are 1024×1024 JPEGs; the HDRI is
-  a Radiance HDR image. See `scripts/verify-assets.mjs` for the repeatable checks.
+- All GLB files are valid glTF 2.0 binary containers; the TASK-016 WebPs are power-of-two 512 or
+  1024 images with real alpha where required; the HDRI is a Radiance HDR image.
+- The verifier checks the exact 16,329,788-byte absolute cap, the 4 MiB net increase, every §4.7
+  group cap, filesystem/manifest coverage, the seven provenance entries, and every notice row. The
+  2026-12-08 run reports 44 files and 14,261,218 bytes with `All checks passed.` See
+  `scripts/verify-assets.mjs` for the repeatable checks and
+  [`docs/reviews/TASK-016/evidence.md`](docs/reviews/TASK-016/evidence.md) for the raw output.

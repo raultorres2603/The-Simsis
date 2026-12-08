@@ -4,8 +4,8 @@
 > **Owner:** qa
 > **Last reviewed:** 2026-12-08
 > **Source of truth:** `package.json`, `turbo.json`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`
-> **Related code:** `packages/game-config/src/world.test.ts`, `packages/game-config/src/interactables.test.ts`, `apps/web/src/game/scene/actionStateMachine.test.ts`, `apps/web/src/game/interactions/actionExecutor.test.ts`, `apps/web/src/game/scene/characterAnimation.test.ts`, `apps/web/src/state/speechBubbles.test.ts`, `apps/web/src/game/settings/GraphicsConfig.test.ts`, `apps/web/src/game/settings/rendererInfo.test.ts`, `apps/web/src/game/settings/contextLoss.test.ts`, `scripts/render-stability-check.mjs`, `apps/web/src/game/systems/sceneContextMenu.test.ts`, `apps/web/src/ui/hud/useFullscreen.test.ts`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-016-visual-fidelity.md`
+> **Related code:** `packages/game-config/src/world.test.ts`, `packages/game-config/src/interactables.test.ts`, `apps/web/src/game/scene/actionStateMachine.test.ts`, `apps/web/src/game/interactions/actionExecutor.test.ts`, `apps/web/src/game/scene/characterAnimation.test.ts`, `apps/web/src/state/speechBubbles.test.ts`, `apps/web/src/game/settings/GraphicsConfig.test.ts`, `apps/web/src/game/settings/rendererInfo.test.ts`, `apps/web/src/game/settings/contextLoss.test.ts`, `scripts/render-stability-check.mjs`, `apps/web/src/game/systems/sceneContextMenu.test.ts`, `apps/web/src/ui/hud/useFullscreen.test.ts`, `apps/web/src/game/scene/trafficGeometry.test.ts`, `apps/web/src/game/scene/foliage.test.ts`, `apps/web/src/game/loaders/pbrTextureLifetime.test.ts`, `apps/web/src/game/dev/renderStats.test.ts`, `scripts/verify-assets.mjs`
 
 ## Purpose
 
@@ -15,28 +15,33 @@ passing command is evidence; a claim without a command is not.
 
 ## Test layers
 
-| Layer                   | What it covers                                                                                                                                     | Where it runs                           |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| Shared unit tests       | World bounds, prop colliders, seated separation geometry, move budget, step clamp, palette/preset normalization.                                   | Vitest in `packages/game-config`        |
-| Interaction catalog     | Bench catalog, per-action/per-seat geometry, contact search, validation rules, synthetic chair, click hit testing.                                 | Vitest in `packages/game-config`        |
-| Validation tests        | Join/move/profile/chat/action schemas, character enum/default, invalid indexes, server payloads.                                                   | Vitest in `packages/validation`         |
-| Web data tests          | HUD fixtures, locale parity, 33 selectable avatar options, category coverage.                                                                      | Vitest in `apps/web`                    |
-| Asset manifest tests    | Path uniqueness (20), attribution, required clips, texture fallback, character model paths.                                                        | Vitest in `apps/web`                    |
-| Character runtime tests | Clip thresholds/hold/fallback, action mapping, retarget/remap, mesh classification, tinting.                                                       | Vitest in `apps/web`                    |
-| Graphics config tests   | Four-tier table, frozen configs, persisted-value guard, adapter mapping/guard.                                                                     | Vitest in `apps/web`                    |
-| Renderer info tests     | Parser fallback, external store notification.                                                                                                      | Vitest in `apps/web`                    |
-| Render lifecycle tests  | Duplicate loss/restore, loss-during-restore, two-frame reveal, stale-frame cancellation, unmount cleanup, inherited hidden state.                  | Vitest in `apps/web`                    |
-| Click-to-move tests     | Screen-to-world orthographic unprojection and distance helpers.                                                                                    | Vitest in `apps/web`                    |
-| Interaction state tests | Room action map, observation time, generic occupancy, stale timestamps, speech bubble cap/expiry, seated prediction, source-window transitions.    | Vitest in `apps/web`                    |
-| Render stability probe  | Forced context loss/restoration, composer cold cycles, asset re-suspension, projection/minimap counters, screenshot/black analysis.                | `scripts/render-stability-check.mjs`    |
-| Type checks             | Strict TypeScript across six workspace packages.                                                                                                   | `tsc --noEmit` per package              |
-| Production build        | Vite bundle plus `wrangler deploy --dry-run` for both Workers.                                                                                     | Turborepo                               |
-| Formatting and lint     | Prettier and ESLint across project-owned files.                                                                                                    | Root scripts                            |
-| Container smoke         | Web/API/game-server health, join, emotes, sit → immediate stand, late-join seat/approach state, two seats, disconnect-free, collision, rate limit. | `scripts/container-smoke.mjs`           |
-| Browser interaction     | Desktop/mobile menu, source-window sit/stand, remote Wave/Talk mixer + NPC exclusion, active clips, badge, bubble, two-tab seat visibility.        | `scripts/browser-interaction-check.mjs` |
-| Container gate          | The full `pnpm check` inside the application image.                                                                                                | Compose `check` profile                 |
-| Documentation check     | Required files, metadata, links, indexes, templates, spec section 14, secrets.                                                                     | `scripts/check-docs.mjs` (TASK-004)     |
-| Manual visual and a11y  | Responsive layout, panels, focus, contrast, reduced motion, locale switching, characters, graphics.                                                | Browser evidence under `docs/reviews`   |
+| Layer                    | What it covers                                                                                                                                     | Where it runs                           |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| Shared unit tests        | World bounds, prop colliders, seated separation geometry, move budget, step clamp, palette/preset normalization.                                   | Vitest in `packages/game-config`        |
+| Interaction catalog      | Bench catalog, per-action/per-seat geometry, contact search, validation rules, synthetic chair, click hit testing.                                 | Vitest in `packages/game-config`        |
+| Validation tests         | Join/move/profile/chat/action schemas, character enum/default, invalid indexes, server payloads.                                                   | Vitest in `packages/validation`         |
+| Web data tests           | HUD fixtures, locale parity, 33 selectable avatar options, category coverage.                                                                      | Vitest in `apps/web`                    |
+| Asset manifest tests     | Path uniqueness (44), attribution, required clips, texture fallback, provenance, shared variant paths, resolution selection.                       | Vitest in `apps/web`                    |
+| Traffic geometry tests   | Six merged car batches, attribute schemas, tier triangle caps, detail parts, palette, legacy motion/wrap samples, shadow casters.                  | Vitest in `apps/web`                    |
+| Foliage tests            | 90 cluster layout, card dimensions, 90/45/0 LOD selection, hysteresis, core scales, palette, authored coverage ratios, card geometry.              | Vitest in `apps/web`                    |
+| Texture lifetime tests   | Shared-URL retain/release, zero-user eviction, out-of-order cleanup, re-retain after eviction, whole-asset retirement.                             | Vitest in `apps/web`                    |
+| Render stats tests       | Texture de-duplication, RGBA8 + 4/3 mip estimate, cube faces, scene enumeration, snapshot assembly.                                                | Vitest in `apps/web`                    |
+| TASK-016 probe/lifecycle | 24-file decode, zero probe errors, per-map fallback, tier swaps, context restoration, remounts.                                                    | Dev browser + `docs/reviews/TASK-016`   |
+| Character runtime tests  | Clip thresholds/hold/fallback, action mapping, retarget/remap, mesh classification, tinting.                                                       | Vitest in `apps/web`                    |
+| Graphics config tests    | Four-tier table, frozen configs, persisted-value guard, adapter mapping/guard.                                                                     | Vitest in `apps/web`                    |
+| Renderer info tests      | Parser fallback, external store notification.                                                                                                      | Vitest in `apps/web`                    |
+| Render lifecycle tests   | Duplicate loss/restore, loss-during-restore, two-frame reveal, stale-frame cancellation, unmount cleanup, inherited hidden state.                  | Vitest in `apps/web`                    |
+| Click-to-move tests      | Screen-to-world orthographic unprojection and distance helpers.                                                                                    | Vitest in `apps/web`                    |
+| Interaction state tests  | Room action map, observation time, generic occupancy, stale timestamps, speech bubble cap/expiry, seated prediction, source-window transitions.    | Vitest in `apps/web`                    |
+| Render stability probe   | Forced context loss/restoration, composer cold cycles, asset re-suspension, projection/minimap counters, screenshot/black analysis.                | `scripts/render-stability-check.mjs`    |
+| Type checks              | Strict TypeScript across six workspace packages.                                                                                                   | `tsc --noEmit` per package              |
+| Production build         | Vite bundle plus `wrangler deploy --dry-run` for both Workers.                                                                                     | Turborepo                               |
+| Formatting and lint      | Prettier and ESLint across project-owned files.                                                                                                    | Root scripts                            |
+| Container smoke          | Web/API/game-server health, join, emotes, sit → immediate stand, late-join seat/approach state, two seats, disconnect-free, collision, rate limit. | `scripts/container-smoke.mjs`           |
+| Browser interaction      | Desktop/mobile menu, source-window sit/stand, remote Wave/Talk mixer + NPC exclusion, active clips, badge, bubble, two-tab seat visibility.        | `scripts/browser-interaction-check.mjs` |
+| Container gate           | The full `pnpm check` inside the application image.                                                                                                | Compose `check` profile                 |
+| Documentation check      | Required files, metadata, links, indexes, templates, spec section 14, secrets.                                                                     | `scripts/check-docs.mjs` (TASK-004)     |
+| Manual visual and a11y   | Responsive layout, panels, focus, contrast, reduced motion, locale switching, characters, graphics.                                                | Browser evidence under `docs/reviews`   |
 
 ## Current suites
 
@@ -295,6 +300,46 @@ Also check:
   visible, and the canvas CSS/backing dimensions track the viewport with click-to-move alignment;
 - at 390 × 844 the fullscreen and zoom controls stay reachable at 44 × 44, there is no horizontal
   overflow, and an unsupported or rejected request shows exactly one localized toast.
+
+## TASK-016 visual-fidelity checks
+
+The narrow files and commands added by TASK-016:
+
+```sh
+npx pnpm --filter @the-simsis/web exec vitest run src/game/scene/trafficGeometry.test.ts
+npx pnpm --filter @the-simsis/web exec vitest run src/game/scene/foliage.test.ts
+npx pnpm --filter @the-simsis/web exec vitest run src/game/loaders/pbrTextureLifetime.test.ts
+npx pnpm --filter @the-simsis/web exec vitest run src/game/dev/renderStats.test.ts
+npx pnpm --filter @the-simsis/web exec vitest run src/game/loaders/assetManifest.test.ts
+node scripts/verify-assets.mjs
+```
+
+Expected results:
+
+- The traffic suite proves one tier geometry set per call, six non-null merged batches with finite
+  position/normal/UV attributes, per-car triangles under 1,000/1,600/2,200, the five-spoke Medium+
+  chrome delta, the authored bounds, palette colors, and exact legacy progress/lane/wrap samples.
+- The foliage suite proves 16 placements and 90 clusters (62 tree, 28 bush), 9 trunks, 27 branches,
+  card widths `1.35 × scaleX`, heights `1.15 × max(scaleY, scaleZ)`, the 90/45/0 card counts, the
+  0.70/0.85/1.0 core scales, four triangles per cross, and the authored ratios `1.064 ≤ 1.25` and
+  `1.186 ≤ 1.75`.
+- The lifetime suite proves shared 512 normal/roughness URLs survive 1K↔512 swaps and are evicted
+  only when the last user releases them.
+- The asset manifest suite proves exactly 44 unique paths, the seven provenance entries, shared
+  variant data maps, the resolution selector, and the absence of any 2K/KTX2 file.
+- `verify-assets.mjs` prints 44 files and 14,261,218 bytes, every group cap, and
+  `All checks passed.`
+
+Development evidence (2026-12-08) is under [`docs/reviews/TASK-016/`](../reviews/TASK-016/evidence.md):
+the probe decodes all 24 new files with zero errors; each blocked map falls back locally without a
+black frame; 20 Low↔Ultra swaps, ten probe enter/exit cycles, five canvas remounts, and one forced
+context loss/restoration leave the scene-attached texture estimate stable; the production bundle
+contains no `assetProbe`, `debugFps`, `__simsisVisualFidelity`, or `__simsisRenderStability` marker.
+
+The performance method is the same as TASK-014: three 30 s production runs per tier on the reference
+Intel iGPU at 1440 × 900 CSS and `deviceScaleFactor: 2`, medians compared against the fresh
+TASK-014-baseline matrix. Do not substitute development-server FPS, screenshots, or a software
+renderer for that evidence.
 
 ## What is not automated
 

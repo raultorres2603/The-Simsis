@@ -2,18 +2,21 @@
 
 > **Status:** living
 > **Owner:** art
-> **Last reviewed:** 2026-12-05
+> **Last reviewed:** 2026-12-08
 > **Source of truth:** `docs/art-direction.md`
-> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`
-> **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Ground.tsx`, `apps/web/src/game/scene/CharacterModel.tsx`
+> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-016-visual-fidelity.md`
+> **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Ground.tsx`, `apps/web/src/game/scene/CharacterModel.tsx`, `apps/web/src/game/scene/TrafficCars.tsx`, `apps/web/src/game/scene/Foliage.tsx`, `apps/web/src/game/scene/Ground.tsx`, `apps/web/src/game/scene/Cafe.tsx`
 
 > **Player question:** What does the game look and feel like, and what must not be copied?
 
 > **In this build:** A hybrid isometric plaza: PBR grass and pavement detail, a 1K late-afternoon
 > HDRI, warm directional sun with tiered shadows, procedural PBR-style buildings, an instanced
-> flower/grass pass, and rigged Remy/Kate characters with palette tinting. Low through Ultra change
-> DPR, shadows, fog, effects, and character detail. TASK-003 Phases 3.2–3.5 and TASK-005 performance
-> optimization are implemented and approved by independent review (2026-12-05).
+> flower/grass pass, and rigged Remy/Kate characters with palette tinting. TASK-016 adds procedural
+> hatchbacks with shaped bodywork and rimmed wheels, instanced leaf-card foliage over palette cores,
+> and prepared CC0 photographic maps for the road, plaza pavement, character-building walls, bark,
+> and car paint. Low through Ultra change DPR, shadows, fog, effects, character detail, and foliage
+> card density. TASK-003 Phases 3.2–3.5, TASK-005 performance optimization, and TASK-016 visual
+> fidelity are implemented and approved by independent review (2026-12-05 and 2026-12-08).
 
 ## The visual pillars
 
@@ -25,6 +28,25 @@
 | Characters you can read | Characters are roughly 1.75 units tall against 4–10 unit buildings, so faces and silhouettes survive the zoom. |
 | A quiet interface       | The 3D world carries the detail; the HUD is modern, dark, legible, and out of the way.                         |
 | Warmth without clutter  | Late-afternoon sun, soft long shadows, cool sky bounce, and a limited accent palette.                          |
+
+## Applying TASK-016 inside the existing direction
+
+TASK-016 raises surface and silhouette fidelity without changing the approved aesthetic. The
+canonical [`docs/art-direction.md`](../art-direction.md) remains the visual authority and is not
+edited; photoreal characters remain explicitly out of scope.
+
+| Element               | How it applies the direction                                                                                                                                                                                                                                                                                                                                                        |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Procedural cars       | A generic compact hatchback built from an extruded side profile: readable hood, cabin, roof, bumpers, grille slats, mirrors, lights, and rimmed wheels. No manufacturer logo, plate, or replica design; the four palette cars (blue, coral, gold, sage) stay decorative at street distance.                                                                                         |
+| Leaf-card foliage     | The existing canopy volumes are preserved with a two-quad vertical cross per cluster sampling a six-leaf CC0 atlas, rotated deterministically per cluster. The alpha cut keeps leaf edges crisp at the isometric distance instead of replacing the trees with a flat billboard or a denser glTF.                                                                                    |
+| Opaque cores          | Palette-colored icosahedron cores sit inside the cards so the canopy never reads as a see-through shell and the far LOD stays a cheap, readable mass. Core scales step 0.70 / 0.85 / 1.0 with the near/mid/far bands.                                                                                                                                                               |
+| Tier shadow treatment | Low keeps the cheap opaque canopy shadow. Medium casts it from a 20-face shadow proxy, keeping the same simplified read with one quarter of the shadow triangles. High/Ultra swap to alpha-matched leaf-card shadows so leaf gaps transmit light without double-darkening the canopy.                                                                                               |
+| Photographic surfaces | Road, plaza pavement, café/residence/house walls, bark, and car paint use prepared CC0 maps. Albedo is normalized to a stated grayscale range and multiplied by the existing palette tint, so the surfaces gain photographic structure while the warm, controlled-saturation palette stays in charge. Normal and roughness maps stay linear; normal scales stay modest (0.18–0.90). |
+| Texture resolution    | Medium and above use 1024 albedo with 512 data maps; Low uses the 512 set. No 2K/4K asset, KTX2 transcoder, environment map, or post-processing effect is added.                                                                                                                                                                                                                    |
+
+The leaf, bark, pavement, and car-paint palettes are the existing arrays and tints; the CCD
+photographic maps supply structure, not a new color story. Trim, roofs, fountain stone, playground
+sand, distant houses, and all character materials remain procedural or unchanged.
 
 The canonical visual direction is [`docs/art-direction.md`](../art-direction.md). It owns the exact
 palette values, typography, interface anatomy, and avoid list. This chapter explains how the
