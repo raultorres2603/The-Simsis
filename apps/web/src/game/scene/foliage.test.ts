@@ -16,6 +16,7 @@ import {
   foliageCardHeight,
   foliageCardWidth,
   nearCombinedRatio,
+  partitionFoliageInstances,
   resolveFoliageLod,
   selectCardClusters,
   type FoliageLevel,
@@ -178,6 +179,60 @@ describe('foliage LOD contract', () => {
     expect(second.changed).toBe(false);
     const third = assignFoliageLevels(layout, 0, 60, [10, 20], second.levels);
     expect(third.changed).toBe(true);
+  });
+});
+
+describe('foliage near GLB partition', () => {
+  it('keeps every instance when no near GLB is ready', () => {
+    const layout = createFoliageLayout(TREES, BUSHES);
+    const levels = layout.placements.map(() => 'near' as const);
+    const partition = partitionFoliageInstances(layout, levels, []);
+    expect(partition.hiddenPlacements.size).toBe(0);
+    expect(partition.trunks).toHaveLength(9);
+    expect(partition.branches).toHaveLength(27);
+    expect(partition.clusters).toHaveLength(90);
+  });
+
+  it('removes exactly the ready near placements from both main and shadow lists', () => {
+    const layout = createFoliageLayout(TREES, BUSHES);
+    const levels = layout.placements.map(() => 'near' as const);
+    const ready = [0, 1, 2, 9, 11, 15];
+    const partition = partitionFoliageInstances(layout, levels, ready);
+    expect([...partition.hiddenPlacements].sort((a, b) => a - b)).toEqual(ready);
+    expect(partition.trunks).toHaveLength(9 - 3);
+    expect(partition.branches).toHaveLength(27 - 3 * 3);
+    expect(partition.clusters.some((cluster) => ready.includes(cluster.placementIndex))).toBe(
+      false,
+    );
+    expect(partition.clusters).toHaveLength(90 - 10 - 6 - 6 - 4 - 4 - 4);
+    // Authored order survives compaction.
+    expect(partition.trunks[0]?.position).toEqual(layout.trunks[3]?.position);
+  });
+
+  it('does not hide a ready placement that is not near', () => {
+    const layout = createFoliageLayout(TREES, BUSHES);
+    const levels = layout.placements.map(() => 'mid' as const);
+    const partition = partitionFoliageInstances(layout, levels, [0, 1, 2]);
+    expect(partition.hiddenPlacements.size).toBe(0);
+    expect(partition.trunks).toHaveLength(9);
+    expect(partition.clusters).toHaveLength(90);
+  });
+
+  it('keeps the mid/far procedural cluster selection after near removal', () => {
+    const layout = createFoliageLayout(TREES, BUSHES);
+    const levels: FoliageLevel[] = layout.placements.map(() => 'mid');
+    levels[0] = 'near';
+    levels[1] = 'near';
+    const partition = partitionFoliageInstances(layout, levels, [0, 1]);
+    const active = selectCardClusters(partition.clusters, levels);
+    expect(
+      active.every((cluster) => cluster.placementIndex !== 0 && cluster.placementIndex !== 1),
+    ).toBe(true);
+    const expectedMidCards =
+      layout.clusters.filter(
+        (cluster) => cluster.placementIndex !== 0 && cluster.placementIndex !== 1,
+      ).length / 2;
+    expect(active).toHaveLength(expectedMidCards);
   });
 });
 

@@ -1,5 +1,5 @@
 import { BENCH_TRANSFORMS } from '@the-simsis/game-config';
-import { useLayoutEffect, useMemo, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { useGameStore } from '../../state/useGameStore';
 import { AssetBoundary } from '../loaders/AssetErrorBoundary';
@@ -8,6 +8,7 @@ import { computeModelFit, useGLTFInstance } from '../loaders/useAssetGLTF';
 import { ParkedPBRMaterial } from '../loaders/ParkedPBRMaterial';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
 import { ensureMeshBoxUVs } from './geometryUV';
+import { GLBFlowerBeds, GLBLamps } from './GLBProps';
 import { FlowerInstances, type FlowerCluster } from './Nature';
 import { propMaterialOptions, useFlatMaterial, useStagedTint } from './propMaterials';
 
@@ -135,23 +136,19 @@ function Benches({ woodBase, metalBase, woodFallback, metalFallback }: BenchesPr
 
 interface LampProps {
   position: [number, number];
-  lightIndex: number;
-  pointLights: boolean;
-  maxPointLights: number;
-  shadowCastingPointLights: number;
   metalMaterial: THREE.Material;
   lensMaterial: THREE.Material;
 }
 
-function StreetLamp({
-  position,
-  lightIndex,
-  pointLights,
-  maxPointLights,
-  shadowCastingPointLights,
-  metalMaterial,
-  lensMaterial,
-}: LampProps) {
+interface LampLightProps {
+  position: [number, number];
+  lightIndex: number;
+  pointLights: boolean;
+  maxPointLights: number;
+  shadowCastingPointLights: number;
+}
+
+function StreetLamp({ position, metalMaterial, lensMaterial }: LampProps) {
   return (
     <group position={[position[0], 0, position[1]]}>
       <mesh castShadow position={[0, 0.1, 0]} material={metalMaterial}>
@@ -172,6 +169,20 @@ function StreetLamp({
       <mesh castShadow position={[0, 3.85, 0]} material={metalMaterial}>
         <sphereGeometry args={[0.08, 8, 8]} />
       </mesh>
+    </group>
+  );
+}
+
+/** The unchanged tier-gated point light; the GLB replacement never owns it. */
+function StreetLampLight({
+  position,
+  lightIndex,
+  pointLights,
+  maxPointLights,
+  shadowCastingPointLights,
+}: LampLightProps) {
+  return (
+    <group position={[position[0], 0, position[1]]}>
       {pointLights && lightIndex < maxPointLights ? (
         <pointLight
           color="#ffd89a"
@@ -336,6 +347,16 @@ export function StreetFurniture() {
   const config = getGraphicsConfig(graphics);
   const resolution = resolutionForTextureScale(config.textureScale);
   const anisotropy = config.anisotropy;
+  const useGlbProps = graphics !== 'low';
+  const [lampReadyTier, setLampReadyTier] = useState<string | null>(null);
+  const [bedReadyTier, setBedReadyTier] = useState<string | null>(null);
+  const lampReady = useGlbProps && lampReadyTier === graphics;
+  const bedReady = useGlbProps && bedReadyTier === graphics;
+
+  const handleLampReady = useCallback(() => setLampReadyTier(graphics), [graphics]);
+  const handleLampError = useCallback(() => setLampReadyTier(null), []);
+  const handleBedReady = useCallback(() => setBedReadyTier(graphics), [graphics]);
+  const handleBedError = useCallback(() => setBedReadyTier(null), []);
 
   const [woodRaw, setWoodRaw] = useState<THREE.MeshStandardMaterial | null>(null);
   const [metalStructural, setMetalStructural] = useState<THREE.MeshStandardMaterial | null>(null);
@@ -407,29 +428,50 @@ export function StreetFurniture() {
         [-8.8, 8.8],
         [8.8, 8.8],
       ].map(([x, z], index) => (
-        <StreetLamp
-          key={`${x}-${z}`}
+        <StreetLampLight
+          key={`light-${x}-${z}`}
           position={[x as number, z as number]}
           lightIndex={index}
           pointLights={config.pointLights}
           maxPointLights={config.maxPointLights}
           shadowCastingPointLights={config.shadowCastingPointLights}
-          metalMaterial={lampMetal}
-          lensMaterial={lampLens}
         />
       ))}
+      {!useGlbProps || !lampReady
+        ? [
+            [-8.8, -8.8],
+            [8.8, -8.8],
+            [-8.8, 8.8],
+            [8.8, 8.8],
+          ].map(([x, z]) => (
+            <StreetLamp
+              key={`procedural-lamp-${x}-${z}`}
+              position={[x as number, z as number]}
+              metalMaterial={lampMetal}
+              lensMaterial={lampLens}
+            />
+          ))
+        : null}
+      {useGlbProps ? (
+        <GLBLamps key={graphics} onReady={handleLampReady} onError={handleLampError} />
+      ) : null}
 
-      {FLOWER_BEDS.map((bed) => (
-        <FlowerBed
-          key={`${bed.x}-${bed.z}`}
-          position={[bed.x, bed.z]}
-          potMaterial={pot}
-          soilMaterial={soilMaterial}
-          leafMaterial={leafDark}
-          leafLightMaterial={leafLight}
-        />
-      ))}
-      <FlowerInstances clusters={FLOWER_BED_CLUSTERS} />
+      {!useGlbProps || !bedReady
+        ? FLOWER_BEDS.map((bed) => (
+            <FlowerBed
+              key={`${bed.x}-${bed.z}`}
+              position={[bed.x, bed.z]}
+              potMaterial={pot}
+              soilMaterial={soilMaterial}
+              leafMaterial={leafDark}
+              leafLightMaterial={leafLight}
+            />
+          ))
+        : null}
+      {!useGlbProps || !bedReady ? <FlowerInstances clusters={FLOWER_BED_CLUSTERS} /> : null}
+      {useGlbProps ? (
+        <GLBFlowerBeds key={graphics} onReady={handleBedReady} onError={handleBedError} />
+      ) : null}
 
       <CafeTable
         x={-7.4}

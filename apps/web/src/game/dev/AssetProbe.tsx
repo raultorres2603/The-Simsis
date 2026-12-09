@@ -22,6 +22,7 @@ import {
   selectTextureVariant,
 } from '../loaders/assetManifest';
 import { computeModelFit, findAnimationClip, useGLTFInstance } from '../loaders/useAssetGLTF';
+import { StagedGLB } from '../loaders/StagedGLB';
 import { usePBRMaterial } from '../loaders/usePBRMaterial';
 import { useGameStore } from '../../state/useGameStore';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
@@ -33,6 +34,18 @@ import {
 } from './renderStats';
 import { TrafficCarBatch } from '../scene/TrafficCars';
 import { Foliage } from '../scene/Foliage';
+import { GLBSeesaw, GLBSwingSet } from '../scene/GLBProps';
+import { InstancedGLB, type GLBPlacement } from '../scene/InstancedGLB';
+import {
+  FOLIAGE_TARGET_HEIGHT,
+  PLACEMENT_CAPACITY,
+  PROP_FITS,
+  SOURCE_BOUNDS,
+  computeFit,
+  computeFlowerBedFit,
+  lampFacingRotation,
+  placementMatrix,
+} from '../scene/glbModels';
 import { ensureMeshBoxUVs } from '../scene/geometryUV';
 import {
   propMaterialOptions,
@@ -213,6 +226,139 @@ function ProbeTree() {
   return <Foliage trees={trees} bushes={bushes} lodOverride="near" tierOverride="high" />;
 }
 
+function foliagePlacements(
+  model: 'cherryBlossom' | 'paddockTree' | 'shrubClump',
+  position: readonly [number, number],
+  rotation: number,
+  scale = 1,
+): readonly GLBPlacement[] {
+  const fit = computeFit(SOURCE_BOUNDS[model], FOLIAGE_TARGET_HEIGHT[model], scale);
+  return [
+    {
+      key: `${model}-probe`,
+      matrix: placementMatrix(fit, position, rotation, scale).elements,
+      variant: 'green',
+      active: true,
+    },
+  ];
+}
+
+const PROBE_SHRUB_PLACEMENTS: readonly GLBPlacement[] = [
+  {
+    key: 'probe-shrub-green',
+    matrix: placementMatrix(
+      computeFit(SOURCE_BOUNDS.shrubClump, FOLIAGE_TARGET_HEIGHT.shrubClump),
+      [2.7, -0.5],
+      0,
+    ).elements,
+    variant: 'green',
+    active: true,
+  },
+  {
+    key: 'probe-shrub-pink',
+    matrix: placementMatrix(
+      computeFit(SOURCE_BOUNDS.shrubClump, FOLIAGE_TARGET_HEIGHT.shrubClump),
+      [2.7, 1.1],
+      1.8,
+    ).elements,
+    variant: 'pink',
+    active: true,
+  },
+];
+
+const PROBE_LAMP_PLACEMENTS: readonly GLBPlacement[] = [
+  {
+    key: 'probe-lamp',
+    matrix: placementMatrix(
+      computeFit(SOURCE_BOUNDS.parkLampPost, PROP_FITS.parkLampPost.targetHeight),
+      [4.8, -0.5],
+      lampFacingRotation([4.8, -0.5]),
+    ).elements,
+    variant: 'green',
+    active: true,
+  },
+];
+
+const PROBE_FLOWER_BED_PLACEMENTS: readonly GLBPlacement[] = [
+  {
+    key: 'probe-flower-bed',
+    matrix: placementMatrix(
+      computeFlowerBedFit(SOURCE_BOUNDS.circularFlowerBed, PROP_FITS.circularFlowerBed.footprint),
+      [-5.1, 1.1],
+      0,
+    ).elements,
+    variant: 'green',
+    active: true,
+  },
+];
+
+const PROBE_CHERRY_PLACEMENTS = foliagePlacements('cherryBlossom', [-3.5, -0.4], 0.4);
+const PROBE_PADDOCK_PLACEMENTS = foliagePlacements('paddockTree', [-0.2, -0.4], 1.8);
+
+/** Production GLB factories at close range for TASK-019 visual-fit evidence. */
+function ProbeTask019() {
+  return (
+    <group>
+      <StagedGLB path={ASSET_PATHS.cherryBlossom}>
+        {(gltf) => (
+          <InstancedGLB
+            model="cherryBlossom"
+            scene={gltf.scene}
+            authoredCapacity={PLACEMENT_CAPACITY.cherryBlossom}
+            placements={PROBE_CHERRY_PLACEMENTS}
+          />
+        )}
+      </StagedGLB>
+      <StagedGLB path={ASSET_PATHS.paddockTree}>
+        {(gltf) => (
+          <InstancedGLB
+            model="paddockTree"
+            scene={gltf.scene}
+            authoredCapacity={PLACEMENT_CAPACITY.paddockTree}
+            placements={PROBE_PADDOCK_PLACEMENTS}
+          />
+        )}
+      </StagedGLB>
+      <StagedGLB path={ASSET_PATHS.shrubClump}>
+        {(gltf) => (
+          <InstancedGLB
+            model="shrubClump"
+            scene={gltf.scene}
+            authoredCapacity={PLACEMENT_CAPACITY.shrubClump}
+            placements={PROBE_SHRUB_PLACEMENTS}
+          />
+        )}
+      </StagedGLB>
+      <StagedGLB path={ASSET_PATHS.parkLampPost}>
+        {(gltf) => (
+          <InstancedGLB
+            model="parkLampPost"
+            scene={gltf.scene}
+            authoredCapacity={PLACEMENT_CAPACITY.parkLampPost}
+            placements={PROBE_LAMP_PLACEMENTS}
+          />
+        )}
+      </StagedGLB>
+      <StagedGLB path={ASSET_PATHS.circularFlowerBed}>
+        {(gltf) => (
+          <InstancedGLB
+            model="circularFlowerBed"
+            scene={gltf.scene}
+            authoredCapacity={PLACEMENT_CAPACITY.circularFlowerBed}
+            placements={PROBE_FLOWER_BED_PLACEMENTS}
+          />
+        )}
+      </StagedGLB>
+      <group position={[0.4, 0, 3.6]}>
+        <GLBSwingSet />
+      </group>
+      <group position={[3.9, 0, 3.2]}>
+        <GLBSeesaw />
+      </group>
+    </group>
+  );
+}
+
 /** Actual procedural car from the production factory, one static transform. */
 function ProbeCar() {
   return (
@@ -273,6 +419,9 @@ const PROBE_VIEWS = {
   left: { target: [-2.6, 1.5, -1.8] as const, position: [-7.0, 3.7, -7.4] as const },
   surfaces: { target: [1.8, 0.8, -1.8] as const, position: [5.6, 2.8, 1.8] as const },
   props: { target: [3.3, 1.1, -1.8] as const, position: [7.2, 3.2, 1.6] as const },
+  task019: { target: [0, 1.3, 0.6] as const, position: [9.4, 5.0, 9.4] as const },
+  task019Front: { target: [0, 1.2, 1.2] as const, position: [0, 4.2, 14] as const },
+  task019Right: { target: [0, 1.2, 1.2] as const, position: [14, 4.2, 1.2] as const },
 } as const;
 
 export type ProbeView = keyof typeof PROBE_VIEWS;
@@ -286,6 +435,7 @@ interface ProbeStats extends VisualFidelitySnapshot {
   task017DecodedBytes: number;
   task017DecodedMiB: number;
   totalWebpFiles: number;
+  task019Glbs: number;
 }
 
 interface ProbeApi {
@@ -421,6 +571,7 @@ function ProbeDevApi() {
           task017DecodedMiB: Number(task017Inventory.estimatedMiB.toFixed(2)),
           totalWebpFiles: getAllAssetPaths().filter((assetPath) => assetPath.endsWith('.webp'))
             .length,
+          task019Glbs: 7,
         };
       },
     };
@@ -520,6 +671,7 @@ function ProbeScene() {
 
       <ProbeCar />
       <ProbeTree />
+      <ProbeTask019 />
       {PROBE_MATERIAL_CUBES.map((cube) => (
         <AssetBoundary key={cube.preset} resetKey={cube.preset} errorFallback={null}>
           <ProbeMaterialCube preset={cube.preset} position={cube.position} color={cube.color} />
@@ -552,7 +704,7 @@ function AssetProbeOverlay() {
   }, []);
 
   return (
-    <div style={overlayStyle}>
+    <div className="asset-probe-overlay" style={overlayStyle}>
       <div>
         <strong>ASSET PROBE</strong> — dev only — <code>?assetProbe=1</code>
       </div>
@@ -574,6 +726,10 @@ function AssetProbeOverlay() {
         TASK-017: {task017Count} TASK-017 WebPs decoded · {totalWebps} total WebPs · production
         presets drive every swatch
       </div>
+      <div>
+        TASK-019: 7 production GLB factories · foliage + park props ·{' '}
+        <code>setView('task019')</code>
+      </div>
       {stats && (
         <div>
           probe decode-all: {stats.textures} GL textures · {stats.uniqueTextureDimensions.length}{' '}
@@ -584,7 +740,8 @@ function AssetProbeOverlay() {
       {stats && (
         <div>
           TASK-017 subset: {stats.task017DecodedTextures} decoded · {stats.task017DecodedMiB} MiB
-          RGBA8+mip · full WebP set {stats.totalWebpFiles} files
+          RGBA8+mip · full WebP set {stats.totalWebpFiles} files · TASK-019 GLBs {stats.task019Glbs}
+          /7
         </div>
       )}
       <a href="/" style={linkStyle}>
