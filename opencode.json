@@ -12,6 +12,11 @@
         "environment": {
           "MIXAMO_CDP_URL": "http://127.0.0.1:9224"
         }
+      },
+      "3dassets": {
+        "type": "remote",
+        "url": "https://3dassets.dev/mcp",
+        "oauth": false
       }
     }
   }
