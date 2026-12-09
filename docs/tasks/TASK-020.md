@@ -5,8 +5,12 @@
 approved — Reviewer round 1 **APPROVED** (2026-12-09, `opencode-go/qwen3.8-flash#xhigh` — the new
 Reviewer pin itself; `docs/reviews/TASK-020/review.md`): all 15 ACs independently reproduced, zero
 Critical/High/Medium, three advisory Lows (wording nits) folded into the 2026-12-23 re-review by the
-review's own direction; documentation impact verified accurate; full `npx pnpm check` deferred to PR
-CI per the recorded AC-15 blocker. — originally: Orchestrator audit completed 2026-12-09 against the live OpenCode Go catalog (31 chat
+review's own direction; documentation impact verified accurate. Full `npx pnpm check` could not run
+locally (dependency-free worktree, recorded AC-15 blocker) and **passed in PR CI**: `Quality gates`,
+`Container build validation`, and GitGuardian all green. **PR #8 open against `main`, MERGEABLE,
+awaiting user final review and merge** (`https://github.com/raultorres2603/The-Simsis/pull/8`).
+
+Previously: Orchestrator audit completed 2026-12-09 against the live OpenCode Go catalog (31 chat
 models), the official Go Plus allowance mechanics, and independent benchmark data. User approved the
 recommended lineup in-session. Spec approved by the Orchestrator 2026-12-09:
 `docs/specs/TASK-020-agent-model-refresh.md` (15 acceptance criteria, 6 test scenarios, §14
@@ -127,7 +131,10 @@ Audit evidence (independent unless labeled vendor; AA = Artificial Analysis):
   `docs:check: OK (102 docs, 826 internal links, 27 external links skipped, 0 warnings)` after the
   change. Prettier 3.10.2 `--check` on the nine scoped files exits 0. The full `npx pnpm check` was
   **not** run: this worktree has no `node_modules` and no locked dependency installation, so the
-  dependency-backed gate runs in PR CI instead (AC-15 blocker, recorded below).
+  dependency-backed gate runs in PR CI instead (AC-15 blocker, recorded below). — CI resolution
+  2026-12-09: PR #8 opened against `main` (`https://github.com/raultorres2603/The-Simsis/pull/8`);
+  `Quality gates` (full `pnpm check` equivalent), `Container build validation`, and GitGuardian all
+  **pass**; PR is OPEN and MERGEABLE. Awaiting user final review and merge (agents do not merge).
 - Reviewer result: **approved** — round 1 APPROVED (2026-12-09, `opencode-go/qwen3.8-flash#xhigh`),
   `docs/reviews/TASK-020/review.md`; all 15 ACs independently reproduced; documentation impact claims
   verified accurate; zero Critical/High/Medium; three advisory Lows folded into the 2026-12-23
@@ -216,7 +223,8 @@ Commands run from the worktree root on 2026-12-09, with exact results:
 ## Open questions / blockers
 
 - Blocker (environment, AC-15): the full `npx pnpm check` could not run in this dependency-free
-  worktree. Every required PR check must still pass before the PR is reported ready.
+  worktree. **Resolved on PR #8 CI 2026-12-09**: `Quality gates` and `Container build validation`
+  both pass.
 - None blocking. Post-merge: 2026-12-23 re-review of `minimax-m4` with real session data (owner:
   Orchestrator/user). Carry the Reviewer's advisory Low-1/Low-2/Low-3 wording fixes and a live-catalog
   re-check (prices, variant ladders, allowance tiers; Reviewer "could not verify" item 3) into that
