@@ -1,0 +1,774 @@
+#!/usr/bin/env node
+/**
+ * Offline tests for the TASK-019 closed GLB intake utility.
+ *
+ * Every test uses synthetic buffers and a fake fetch. Real network creation is
+ * never attempted; redirects, arbitrary URLs, oversized bodies, and rate-limit
+ * responses are exercised through the injected implementation only.
+ */
+
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { deflateSync } from 'node:zlib';
+import {
+  ASSETS,
+  assertExternalCachePath,
+  isAllowlistedUrl,
+  parseArgs,
+  runIntake,
+  sha256,
+  validateGlb,
+} from './prepare-glb-foliage-props.mjs';
+
+function pad4(buffer) {
+  const remainder = buffer.length % 4;
+  return remainder === 0 ? buffer : Buffer.concat([buffer, Buffer.alloc(4 - remainder)]);
+}
+
+function padJson(buffer) {
+  const remainder = buffer.length % 4;
+  return remainder === 0 ? buffer : Buffer.concat([buffer, Buffer.alloc(4 - remainder, 0x20)]);
+}
+
+function float32(values) {
+  const buffer = Buffer.alloc(values.length * 4);
+  values.forEach((value, index) => buffer.writeFloatLE(value, index * 4));
+  return buffer;
+}
+
+function uint16(values) {
+  const buffer = Buffer.alloc(values.length * 2);
+  values.forEach((value, index) => buffer.writeUInt16LE(value, index * 2));
+  return buffer;
+}
+
+/** Minimal valid 1x1 RGB PNG; dimensions can be overridden for negative tests. */
+function pngBytes(width = 1, height = 1) {
+  const signature = Buffer.from('89504e470d0a1a0a', 'hex');
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 2;
+  const raw = Buffer.from([0, 255, 0, 0]);
+  const idat = deflateSync(raw);
+  const chunk = (type, data) => {
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length, 0);
+    return Buffer.concat([length, Buffer.from(type, 'ascii'), data, Buffer.alloc(4)]);
+  };
+  return Buffer.concat([
+    signature,
+    chunk('IHDR', ihdr),
+    chunk('IDAT', idat),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+function buildGlb(options = {}) {
+  const {
+    triangles = 12,
+    meshes = 1,
+    materials = 1,
+    textures = 0,
+    animations = [],
+    extensionsUsed = [],
+    sizeMeters = [1, 1, 1],
+    requiredNodes = [],
+    multiPrimitive = false,
+    noNormals = false,
+    noUvs = false,
+    blend = false,
+    camera = false,
+    skin = false,
+    imageWidth = 1,
+    imageMime = 'image/png',
+    extraJson = {},
+    positionScale = 1,
+    indexOutOfRange = false,
+    externalImageUri = false,
+  } = options;
+
+  const vertexCount = Math.min(8, Math.max(3, triangles * 3));
+  const positions = [];
+  const normals = [];
+  const uvs = [];
+  for (let index = 0; index < vertexCount; index += 1) {
+    positions.push(
+      (index % 2 === 0 ? -0.5 : 0.5) * sizeMeters[0] * positionScale,
+      (index % 4 < 2 ? -0.5 : 0.5) * sizeMeters[1] * positionScale,
+      (index % 8 < 4 ? -0.5 : 0.5) * sizeMeters[2] * positionScale,
+    );
+    normals.push(0, 1, 0);
+    uvs.push(index % 2, index % 3 === 0 ? 1 : 0);
+  }
+
+  const chunks = [];
+  const views = [];
+  const accessors = [];
+  let offset = 0;
+  const addView = (buffer, target) => {
+    const padded = pad4(buffer);
+    views.push({
+      buffer: 0,
+      byteOffset: offset,
+      byteLength: buffer.length,
+      ...(target ? { target } : {}),
+    });
+    offset += padded.length;
+    chunks.push(padded);
+    return views.length - 1;
+  };
+
+  const positionView = addView(float32(positions), 34962);
+  const positionAccessor =
+    accessors.push({
+      bufferView: positionView,
+      componentType: 5126,
+      count: vertexCount,
+      type: 'VEC3',
+      min: [
+        -0.5 * sizeMeters[0] * positionScale,
+        -0.5 * sizeMeters[1] * positionScale,
+        -0.5 * sizeMeters[2] * positionScale,
+      ],
+      max: [
+        0.5 * sizeMeters[0] * positionScale,
+        0.5 * sizeMeters[1] * positionScale,
+        0.5 * sizeMeters[2] * positionScale,
+      ],
+    }) - 1;
+  let normalAccessor = null;
+  if (!noNormals) {
+    const normalView = addView(float32(normals), 34962);
+    normalAccessor =
+      accessors.push({
+        bufferView: normalView,
+        componentType: 5126,
+        count: vertexCount,
+        type: 'VEC3',
+      }) - 1;
+  }
+  let uvAccessor = null;
+  if (!noUvs) {
+    const uvView = addView(float32(uvs), 34962);
+    uvAccessor =
+      accessors.push({
+        bufferView: uvView,
+        componentType: 5126,
+        count: vertexCount,
+        type: 'VEC2',
+      }) - 1;
+  }
+  const images = [];
+  const textureDefs = [];
+  const imageBytes =
+    imageMime === 'image/gif' ? Buffer.from('GIF89a', 'ascii') : pngBytes(imageWidth, imageWidth);
+  for (let index = 0; index < textures; index += 1) {
+    const imageView = addView(imageBytes);
+    if (externalImageUri) images.push({ uri: 'https://example.invalid/image.png' });
+    else images.push({ bufferView: imageView, mimeType: imageMime });
+    textureDefs.push({
+      source: index,
+      ...(imageMime === 'image/webp'
+        ? { extensions: { EXT_texture_webp: { source: index } } }
+        : {}),
+    });
+  }
+
+  const materialDefs = [];
+  for (let index = 0; index < materials; index += 1) {
+    materialDefs.push({
+      name: `material-${index}`,
+      alphaMode: blend && index === 0 ? 'BLEND' : 'OPAQUE',
+      pbrMetallicRoughness: {
+        baseColorFactor: [1, 1, 1, 1],
+        metallicFactor: 0,
+        roughnessFactor: 0.9,
+        ...(textures > 0 && index === 0 ? { baseColorTexture: { index: 0 } } : {}),
+      },
+    });
+  }
+
+  const primitives = [];
+  let remainingTriangles = triangles;
+  for (let meshIndex = 0; meshIndex < meshes; meshIndex += 1) {
+    const meshTriangles = Math.floor(remainingTriangles / (meshes - meshIndex));
+    remainingTriangles -= meshTriangles;
+    const meshIndices = [];
+    for (let index = 0; index < meshTriangles * 3; index += 1) {
+      meshIndices.push(
+        indexOutOfRange && index === 0 && meshIndex === 0 ? vertexCount + 5 : index % vertexCount,
+      );
+    }
+    const meshIndexView = addView(uint16(meshIndices), 34963);
+    const meshIndexAccessor =
+      accessors.push({
+        bufferView: meshIndexView,
+        componentType: 5123,
+        count: meshIndices.length,
+        type: 'SCALAR',
+      }) - 1;
+    const attributes = { POSITION: positionAccessor };
+    if (normalAccessor !== null) attributes.NORMAL = normalAccessor;
+    if (uvAccessor !== null) attributes.TEXCOORD_0 = uvAccessor;
+    const primitive = {
+      attributes,
+      material: meshIndex % Math.max(1, materials),
+      indices: meshIndexAccessor,
+      mode: 4,
+    };
+    if (multiPrimitive && meshIndex === 0) {
+      primitives.push([primitive, { ...primitive }]);
+    } else {
+      primitives.push([primitive]);
+    }
+  }
+
+  const nodes = [{ name: 'root', children: [1] }];
+  nodes.push({ name: 'mesh-node', mesh: 0, scale: [1, 1, 1] });
+  for (const name of requiredNodes) nodes.push({ name });
+
+  const json = {
+    asset: { version: '2.0', generator: 'task019-test' },
+    scene: 0,
+    scenes: [{ nodes: [0] }],
+    nodes,
+    meshes: primitives.map((entries, index) => ({
+      name: `mesh-${index}`,
+      primitives: entries,
+    })),
+    materials: materialDefs,
+    accessors,
+    bufferViews: views,
+    buffers: [{ byteLength: Math.max(1, offset) }],
+    ...(textures > 0 ? { textures: textureDefs, images } : {}),
+    ...(animations.length > 0 ? { animations: animations.map((name) => ({ name })) } : {}),
+    ...(extensionsUsed.length > 0 ? { extensionsUsed } : {}),
+    ...(camera
+      ? { cameras: [{ type: 'perspective', perspective: { yfov: 0.8, znear: 0.1 } }] }
+      : {}),
+    ...(skin ? { skins: [{ joints: [0] }] } : {}),
+    ...(multiPrimitive ? {} : {}),
+    ...extraJson,
+  };
+  if (multiPrimitive) json.meshes[0].primitives = primitives[0];
+
+  const jsonBuffer = padJson(Buffer.from(JSON.stringify(json), 'utf8'));
+  const bin = Buffer.concat(chunks);
+  const header = Buffer.alloc(12);
+  header.write('glTF', 0, 'ascii');
+  header.writeUInt32LE(2, 4);
+  header.writeUInt32LE(12 + 8 + jsonBuffer.length + 8 + bin.length, 8);
+  const jsonHeader = Buffer.alloc(8);
+  jsonHeader.writeUInt32LE(jsonBuffer.length, 0);
+  jsonHeader.write('JSON', 4, 'ascii');
+  const binHeader = Buffer.alloc(8);
+  binHeader.writeUInt32LE(bin.length, 0);
+  binHeader.write('BIN\0', 4, 'ascii');
+  return Buffer.concat([header, jsonHeader, jsonBuffer, binHeader, bin]);
+}
+
+function syntheticAsset(overrides = {}) {
+  const buffer = buildGlb({
+    requiredNodes: overrides.requiredNodes ?? [],
+    extensionsUsed: overrides.extensionsUsed ?? [],
+    ...(overrides.build ?? {}),
+  });
+  const base = {
+    key: 'synthetic',
+    modelClass: 'conditional',
+    slug: 'synthetic-slug',
+    assetId: '1',
+    title: 'Synthetic',
+    pageUrl: 'https://3dassets.dev/assets/synthetic-slug',
+    cdnUrl: 'https://cdn.3dassets.dev/assets/1/v1/model.glb',
+    outputPath: '/assets/models/foliage/synthetic.glb',
+    capBytes: buffer.length,
+    stats: {
+      fileSize: buffer.length,
+      triangles: overrides.triangles ?? 12,
+      meshes: overrides.meshes ?? 1,
+      materials: overrides.materials ?? 1,
+      textures: overrides.textures ?? 0,
+      animations: overrides.animations ?? [],
+      sizeMeters: overrides.sizeMeters ?? [1, 1, 1],
+      extensionsUsed: overrides.extensionsUsed ?? [],
+    },
+    requiredNodes: overrides.requiredNodes ?? [],
+  };
+  return { asset: base, buffer };
+}
+
+function expectFailure(buffer, asset, pattern) {
+  assert.throws(() => validateGlb(buffer, asset), pattern);
+}
+
+test('parses the closed CLI and rejects arbitrary arguments', () => {
+  const args = parseArgs([
+    '--cache',
+    '/tmp/opencode/cache',
+    '--confirm-cc0-review',
+    '2026-12-09',
+    '--offline',
+  ]);
+  assert.equal(args.cache, '/tmp/opencode/cache');
+  assert.equal(args.reviewDate, '2026-12-09');
+  assert.equal(args.offline, true);
+  assert.throws(() => parseArgs(['--url', 'https://evil.example/model.glb']), /Unknown argument/);
+  assert.throws(
+    () => parseArgs(['--fetch', 'https://cdn.3dassets.dev/assets/30082/v1/model.glb']),
+    /Unknown argument/,
+  );
+});
+
+test('allows only the seven literal HTTPS CDN URLs', () => {
+  for (const asset of ASSETS) assert.equal(isAllowlistedUrl(asset.cdnUrl), true);
+  assert.equal(isAllowlistedUrl('https://cdn.3dassets.dev/assets/30082/v1/model.glb?x=1'), false);
+  assert.equal(isAllowlistedUrl('https://cdn.3dassets.dev/assets/99999/v1/model.glb'), false);
+  assert.equal(isAllowlistedUrl('https://evil.example/assets/30082/v1/model.glb'), false);
+  assert.equal(isAllowlistedUrl('http://cdn.3dassets.dev/assets/30082/v1/model.glb'), false);
+  assert.equal(isAllowlistedUrl('https://cdn.3dassets.dev/assets/30082/v1/model.glb#frag'), false);
+});
+
+test('requires the external cache to stay outside the repository', () => {
+  assert.throws(
+    () => assertExternalCachePath(path.join(process.cwd(), 'tmp-cache')),
+    /outside the repository/,
+  );
+  const external = mkdtempSync(path.join(tmpdir(), 'task019-cache-'));
+  try {
+    assert.equal(assertExternalCachePath(external), external);
+  } finally {
+    rmSync(external, { recursive: true, force: true });
+  }
+});
+
+test('accepts a valid synthetic GLB and records structural facts', () => {
+  const { asset, buffer } = syntheticAsset();
+  const result = validateGlb(buffer, asset);
+  assert.equal(result.triangles, 12);
+  assert.equal(result.meshes, 1);
+  assert.equal(result.materials, 1);
+  assert.equal(result.textures, 0);
+  assert.equal(result.sha256, sha256(buffer));
+  assert.equal(result.sizeMeters[0], 1);
+  assert.equal(result.meshesDetail[0].hasUv, true);
+  assert.equal(result.meshesDetail[0].alphaMode, 'OPAQUE');
+  assert.ok(Array.isArray(result.nodes));
+});
+
+test('accepts every catalogue extension name convention and rejects unknown ones', () => {
+  const { asset, buffer } = syntheticAsset({
+    extensionsUsed: ['KHR_mesh_quantization', 'EXT_texture_webp'],
+  });
+  validateGlb(buffer, asset);
+
+  const required = syntheticAsset({ build: { triangles: 12 }, extensionsUsed: [] });
+  const parsed = JSON.parse(
+    required.buffer.subarray(20, 20 + required.buffer.readUInt32LE(12)).toString('utf8'),
+  );
+  parsed.extensionsUsed = ['KHR_draco_mesh_compression'];
+  const mutated = rebuildJson(required.buffer, parsed);
+  expectFailure(mutated, { ...required.asset, capBytes: mutated.length }, /unsupported extension/);
+
+  const unknownRequired = { ...required.asset, capBytes: mutated.length };
+  expectFailure(mutated, unknownRequired, /unsupported extension/);
+});
+
+function rebuildJson(buffer, json) {
+  const jsonLength = buffer.readUInt32LE(12);
+  const binStart = 20 + jsonLength;
+  const bin = buffer.subarray(binStart);
+  const jsonBuffer = padJson(Buffer.from(JSON.stringify(json), 'utf8'));
+  const header = Buffer.alloc(12);
+  header.write('glTF', 0, 'ascii');
+  header.writeUInt32LE(2, 4);
+  header.writeUInt32LE(12 + 8 + jsonBuffer.length + bin.length, 8);
+  const jsonHeader = Buffer.alloc(8);
+  jsonHeader.writeUInt32LE(jsonBuffer.length, 0);
+  jsonHeader.write('JSON', 4, 'ascii');
+  return Buffer.concat([header, jsonHeader, jsonBuffer, bin]);
+}
+
+/**
+ * Grows the JSON payload until the GLB is exactly the catalogue byte size, so
+ * synthetic fixtures can exercise the real per-file byte contract.
+ */
+function padGlbToSize(buffer, targetBytes) {
+  const jsonLength = buffer.readUInt32LE(12);
+  const json = JSON.parse(buffer.subarray(20, 20 + jsonLength).toString('utf8'));
+  let padLength = Math.max(0, targetBytes - buffer.length);
+  for (let attempt = 0; attempt < 24; attempt += 1) {
+    json.extras = { ...(json.extras ?? {}), fixturePadding: 'x'.repeat(padLength) };
+    const next = rebuildJson(buffer, json);
+    const difference = targetBytes - next.length;
+    if (difference === 0) return next;
+    padLength += difference;
+    if (padLength < 0) throw new Error('synthetic GLB is larger than the catalogue cap');
+  }
+  throw new Error('could not pad the synthetic GLB to the catalogue size');
+}
+
+test('rejects malformed headers, chunks, JSON, and buffers', () => {
+  const { asset, buffer } = syntheticAsset();
+  const badMagic = Buffer.from(buffer);
+  badMagic.write('nope', 0, 'ascii');
+  expectFailure(badMagic, { ...asset, capBytes: badMagic.length }, /bad GLB magic/);
+
+  const truncated = buffer.subarray(0, buffer.length - 6);
+  expectFailure(truncated, { ...asset, capBytes: truncated.length }, /declared length/);
+
+  const badVersion = Buffer.from(buffer);
+  badVersion.writeUInt32LE(1, 4);
+  expectFailure(badVersion, asset, /version 2/);
+
+  const badJson = Buffer.from(buffer);
+  badJson[20] = 'x'.charCodeAt(0);
+  expectFailure(badJson, asset, /JSON chunk is invalid/);
+
+  const parsed = JSON.parse(buffer.subarray(20, 20 + buffer.readUInt32LE(12)).toString('utf8'));
+  parsed.buffers[0].byteLength = 1_000_000;
+  const overrun = rebuildJson(buffer, parsed);
+  expectFailure(overrun, { ...asset, capBytes: overrun.length }, /buffer/);
+});
+
+test('rejects every external or recursive URI', () => {
+  const { asset, buffer } = syntheticAsset();
+  const parsed = JSON.parse(buffer.subarray(20, 20 + buffer.readUInt32LE(12)).toString('utf8'));
+  parsed.buffers[0].uri = 'https://evil.example/model.bin';
+  let mutated = rebuildJson(buffer, parsed);
+  expectFailure(mutated, { ...asset, capBytes: mutated.length }, /external URI/);
+
+  const parsed2 = JSON.parse(buffer.subarray(20, 20 + buffer.readUInt32LE(12)).toString('utf8'));
+  parsed2.extras = { nested: { uri: 'file:///etc/passwd' } };
+  mutated = rebuildJson(buffer, parsed2);
+  expectFailure(mutated, { ...asset, capBytes: mutated.length }, /external URI/);
+});
+
+test('rejects cameras, lights, skins, and multi-primitive meshes', () => {
+  const camera = syntheticAsset({ build: { camera: true } });
+  expectFailure(camera.buffer, camera.asset, /cameras/);
+  const skin = syntheticAsset({ build: { skin: true } });
+  expectFailure(skin.buffer, skin.asset, /skins/);
+  const multi = syntheticAsset({ build: { multiPrimitive: true } });
+  expectFailure(multi.buffer, multi.asset, /exactly one primitive/);
+
+  const light = syntheticAsset();
+  const parsed = JSON.parse(
+    light.buffer.subarray(20, 20 + light.buffer.readUInt32LE(12)).toString('utf8'),
+  );
+  parsed.extensionsUsed = ['KHR_lights_punctual'];
+  parsed.extensions = { KHR_lights_punctual: { lights: [] } };
+  const mutated = rebuildJson(light.buffer, parsed);
+  expectFailure(mutated, { ...light.asset, capBytes: mutated.length }, /unsupported extension/);
+});
+
+test('rejects missing normals, missing UVs, BLEND, and invalid indices', () => {
+  const noNormals = syntheticAsset({ build: { noNormals: true } });
+  expectFailure(noNormals.buffer, noNormals.asset, /NORMAL/);
+
+  const noUvs = syntheticAsset({ build: { noUvs: true, textures: 1 }, textures: 1 });
+  expectFailure(noUvs.buffer, noUvs.asset, /no UVs/);
+
+  const blend = syntheticAsset({ build: { blend: true } });
+  expectFailure(blend.buffer, blend.asset, /BLEND/);
+
+  const index = syntheticAsset({ build: { indexOutOfRange: true } });
+  expectFailure(index.buffer, index.asset, /out-of-range index/);
+
+  const view = syntheticAsset();
+  const parsed = JSON.parse(
+    view.buffer.subarray(20, 20 + view.buffer.readUInt32LE(12)).toString('utf8'),
+  );
+  parsed.bufferViews[0].byteLength = parsed.buffers[0].byteLength + 64;
+  const mutated = rebuildJson(view.buffer, parsed);
+  expectFailure(mutated, { ...view.asset, capBytes: mutated.length }, /exceeds/);
+});
+
+test('validates embedded image MIME signatures and the 1024 axis ceiling', () => {
+  const mismatch = syntheticAsset({ build: { textures: 1, imageMime: 'image/webp' }, textures: 1 });
+  expectFailure(mismatch.buffer, mismatch.asset, /mimeType/);
+
+  const gif = syntheticAsset({ build: { textures: 1, imageMime: 'image/gif' }, textures: 1 });
+  expectFailure(gif.buffer, gif.asset, /unsupported codec/);
+
+  const oversized = syntheticAsset({ build: { textures: 1, imageWidth: 1025 }, textures: 1 });
+  expectFailure(oversized.buffer, oversized.asset, /above 1024/);
+
+  const external = syntheticAsset({ build: { textures: 1, externalImageUri: true }, textures: 1 });
+  expectFailure(external.buffer, external.asset, /external URI/);
+});
+
+test('rejects catalogue stat drift and per-file cap violations', () => {
+  const { asset, buffer } = syntheticAsset();
+  expectFailure(buffer, { ...asset, stats: { ...asset.stats, triangles: 13 } }, /triangles/);
+  expectFailure(buffer, { ...asset, stats: { ...asset.stats, meshes: 2 } }, /meshes/);
+  expectFailure(buffer, { ...asset, stats: { ...asset.stats, materials: 2 } }, /materials/);
+  expectFailure(buffer, { ...asset, capBytes: buffer.length + 1 }, /does not match/);
+  expectFailure(
+    buffer,
+    { ...asset, stats: { ...asset.stats, sizeMeters: [2, 1, 1] } },
+    /axis 0 size/,
+  );
+  expectFailure(
+    buffer,
+    { ...asset, stats: { ...asset.stats, extensionsUsed: ['KHR_mesh_quantization'] } },
+    /extensions/,
+  );
+});
+
+test('rejects missing required named pivots and animation drift', () => {
+  const withNodes = syntheticAsset({ requiredNodes: ['seat-left', 'seat-right'] });
+  validateGlb(withNodes.buffer, withNodes.asset);
+  expectFailure(
+    withNodes.buffer,
+    { ...withNodes.asset, requiredNodes: ['beam'] },
+    /required named node "beam"/,
+  );
+  expectFailure(
+    withNodes.buffer,
+    { ...withNodes.asset, stats: { ...withNodes.asset.stats, animations: ['swing'] } },
+    /animation names/,
+  );
+});
+
+function fakeResponse(buffer, status = 200, headers = {}) {
+  return new Response(buffer, { status, headers });
+}
+
+function recordingFetch(buffers, { status, headers, mutate } = {}) {
+  const calls = [];
+  const fetchImpl = async (url) => {
+    calls.push(url);
+    if (mutate) return mutate(url);
+    const buffer = buffers.get(url);
+    if (!buffer) throw new Error(`unexpected URL ${url}`);
+    return fakeResponse(buffer, status, headers);
+  };
+  return { fetchImpl, calls };
+}
+
+function buildRealisticBuffers() {
+  const buffers = new Map();
+  for (const asset of ASSETS) {
+    const raw = buildGlb({
+      triangles: asset.stats.triangles,
+      meshes: asset.stats.meshes,
+      materials: asset.stats.materials,
+      textures: asset.stats.textures,
+      animations: asset.stats.animations,
+      extensionsUsed: asset.stats.extensionsUsed,
+      sizeMeters: asset.stats.sizeMeters,
+      requiredNodes: asset.requiredNodes,
+    });
+    buffers.set(asset.cdnUrl, padGlbToSize(raw, asset.capBytes));
+  }
+  return buffers;
+}
+
+function makeTempRoot() {
+  return mkdtempSync(path.join(tmpdir(), 'task019-root-'));
+}
+
+test('live intake accepts the seven realistic fixtures, writes stable artifacts, and cache reruns make no request', async () => {
+  const root = makeTempRoot();
+  const cache = mkdtempSync(path.join(tmpdir(), 'task019-cache-'));
+  try {
+    const buffers = buildRealisticBuffers();
+    const { fetchImpl, calls } = recordingFetch(buffers, {
+      headers: { 'ratelimit-limit': '10000', 'ratelimit-remaining': '9998' },
+    });
+    const result = await runIntake({
+      cache,
+      output: 'out',
+      provenance: 'out/provenance.json',
+      selection: 'out/selection.json',
+      reviewDate: '2026-12-09',
+      fetchImpl,
+      root,
+    });
+    assert.equal(result.accepted, 7);
+    assert.equal(result.rejected, 0);
+    assert.equal(calls.length, 7);
+    assert.equal(readdirSync(cache).filter((name) => name.endsWith('-model.glb')).length, 7);
+    const selection = JSON.parse(readFileSync(path.join(root, 'out/selection.json'), 'utf8'));
+    assert.equal(selection.candidates.length, 7);
+    assert.deepEqual(
+      selection.candidates.map((candidate) => candidate.key),
+      ASSETS.map((asset) => asset.key),
+    );
+    assert.ok(selection.candidates.every((candidate) => candidate.outcome === 'accepted'));
+    const provenance = JSON.parse(readFileSync(path.join(root, 'out/provenance.json'), 'utf8'));
+    assert.equal(provenance.assets.length, 7);
+    for (const asset of ASSETS) {
+      const record = selection.candidates.find((candidate) => candidate.key === asset.key);
+      assert.equal(record.received.sha256, sha256(buffers.get(asset.cdnUrl)));
+      assert.equal(record.derivative.bytes, buffers.get(asset.cdnUrl).length);
+      const derivative = readFileSync(
+        path.join(root, 'out', record.derivative.path.replace(/^\/assets\/models\//, '')),
+      );
+      assert.equal(sha256(derivative), record.derivative.sha256);
+    }
+    assert.equal(
+      readdirSync(path.join(root, 'out'), { recursive: true }).filter((name) =>
+        String(name).includes('.tmp'),
+      ).length,
+      0,
+    );
+
+    const beforeCalls = calls.length;
+    const offline = await runIntake({
+      cache,
+      output: 'out',
+      provenance: 'out/offline-provenance.json',
+      selection: 'out/offline-selection.json',
+      offline: true,
+      fetchImpl: () => {
+        throw new Error('network must not be used in offline mode');
+      },
+      root,
+    });
+    assert.equal(offline.accepted, 7);
+    assert.equal(calls.length, beforeCalls);
+    const rerun = JSON.parse(readFileSync(path.join(root, 'out/offline-selection.json'), 'utf8'));
+    assert.deepEqual(
+      rerun.candidates.map((candidate) => candidate.retrievedAt),
+      selection.candidates.map((candidate) => candidate.retrievedAt),
+    );
+    assert.deepEqual(
+      rerun.candidates.map((candidate) => candidate.derivative.sha256),
+      selection.candidates.map((candidate) => candidate.derivative.sha256),
+    );
+
+    // A later visual-fit decision must survive a deterministic rerun.
+    for (const candidate of selection.candidates) {
+      candidate.visualFit = {
+        status: 'accepted',
+        evidence: 'offline-fixture',
+        reason: 'offline-fixture',
+      };
+    }
+    writeFileSync(path.join(root, 'out/selection.json'), `${JSON.stringify(selection, null, 2)}\n`);
+    const preserved = await runIntake({
+      cache,
+      output: 'out',
+      provenance: 'out/preserved-provenance.json',
+      selection: 'out/selection.json',
+      offline: true,
+      fetchImpl: () => {
+        throw new Error('network must not be used in offline mode');
+      },
+      root,
+    });
+    assert.equal(preserved.accepted, 7);
+    const preservedSelection = JSON.parse(
+      readFileSync(path.join(root, 'out/selection.json'), 'utf8'),
+    );
+    assert.ok(
+      preservedSelection.candidates.every(
+        (candidate) =>
+          candidate.visualFit.status === 'accepted' &&
+          candidate.visualFit.evidence === 'offline-fixture',
+      ),
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+    rmSync(cache, { recursive: true, force: true });
+  }
+});
+
+test('fetch rejects redirects, rate limits, and oversized bodies before output', async () => {
+  const root = makeTempRoot();
+  const cache = mkdtempSync(path.join(tmpdir(), 'task019-cache-'));
+  try {
+    const redirect = await runIntake({
+      cache,
+      output: 'out',
+      provenance: 'out/provenance.json',
+      selection: 'out/selection.json',
+      reviewDate: '2026-12-09',
+      fetchImpl: async () =>
+        fakeResponse(Buffer.alloc(0), 302, { location: 'https://evil.example/x' }),
+      root,
+    });
+    assert.equal(redirect.rejected, 7);
+    assert.ok(
+      redirect.records.every((record) => record.rejectionReason === 'transport'),
+      'redirects must be transport failures',
+    );
+
+    const rate = await runIntake({
+      cache,
+      output: 'out-rate',
+      provenance: 'out-rate/provenance.json',
+      selection: 'out-rate/selection.json',
+      reviewDate: '2026-12-09',
+      fetchImpl: async () =>
+        fakeResponse(Buffer.alloc(0), 429, { 'ratelimit-limit': '2500', 'retry-after': '60' }),
+      root,
+    });
+    assert.equal(rate.rejected, 7);
+    assert.match(rate.records[0].rejectionDetail, /HTTP 429/);
+    assert.match(rate.records[0].rejectionDetail, /Retry-After 60/);
+
+    const oversized = await runIntake({
+      cache,
+      output: 'out-over',
+      provenance: 'out-over/provenance.json',
+      selection: 'out-over/selection.json',
+      reviewDate: '2026-12-09',
+      fetchImpl: async () => fakeResponse(Buffer.alloc(5 * 1024 * 1024 + 1)),
+      root,
+    });
+    assert.equal(oversized.rejected, 7);
+    assert.match(oversized.records[0].rejectionDetail, /5 MiB/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+    rmSync(cache, { recursive: true, force: true });
+  }
+});
+
+test('a valid cached file preserves retrievedAt and is never re-requested', async () => {
+  const root = makeTempRoot();
+  const cache = mkdtempSync(path.join(tmpdir(), 'task019-cache-'));
+  try {
+    const asset = ASSETS[0];
+    const buffers = buildRealisticBuffers();
+    const body = buffers.get(asset.cdnUrl);
+    const retrievedAt = '2026-12-09T10:00:00.000Z';
+    writeFileSync(path.join(cache, `${asset.assetId}-model.glb`), body);
+    writeFileSync(
+      path.join(cache, `${asset.assetId}-meta.json`),
+      JSON.stringify({
+        sourceUrl: asset.cdnUrl,
+        sha256: sha256(body),
+        bytes: body.length,
+        retrievedAt,
+        reviewedAt: '2026-12-09',
+        rateLimit: null,
+      }),
+    );
+    const otherBuffers = new Map(buffers);
+    otherBuffers.delete(asset.cdnUrl);
+    const { fetchImpl, calls } = recordingFetch(otherBuffers);
+    const result = await runIntake({
+      cache,
+      output: 'out',
+      provenance: 'out/provenance.json',
+      selection: 'out/selection.json',
+      reviewDate: '2026-12-09',
+      fetchImpl,
+      root,
+    });
+    assert.equal(calls.length, 6, 'only the six uncached sources are requested');
+    assert.equal(result.records[0].retrievedAt, retrievedAt);
+    assert.equal(result.records[0].received.sha256, sha256(body));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+    rmSync(cache, { recursive: true, force: true });
+  }
+});
