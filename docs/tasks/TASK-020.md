@@ -2,12 +2,11 @@
 
 ## Status
 
-in-review — Spec approved and implemented 2026-12-09: Implementer ran `opencode-go/minimax-m4#high`
-(the new pin itself); commit `da249e0` on `feature/agent-model-refresh` (base `84855a8`), 9 files,
-1059+/21−, tree clean. Orchestrator sanity re-check confirmed all four `model:` frontmatter lines and
-the nine-file scope. Reviewer dispatched with `opencode-go/qwen3.8-flash#xhigh` (the new pin itself;
-independent of the Implementer's model). Full `npx pnpm check` not runnable in the dependency-free
-worktree — CI covers it on the PR (recorded blocker per AC-15). — originally: Orchestrator audit completed 2026-12-09 against the live OpenCode Go catalog (31 chat
+approved — Reviewer round 1 **APPROVED** (2026-12-09, `opencode-go/qwen3.8-flash#xhigh` — the new
+Reviewer pin itself; `docs/reviews/TASK-020/review.md`): all 15 ACs independently reproduced, zero
+Critical/High/Medium, three advisory Lows (wording nits) folded into the 2026-12-23 re-review by the
+review's own direction; documentation impact verified accurate; full `npx pnpm check` deferred to PR
+CI per the recorded AC-15 blocker. — originally: Orchestrator audit completed 2026-12-09 against the live OpenCode Go catalog (31 chat
 models), the official Go Plus allowance mechanics, and independent benchmark data. User approved the
 recommended lineup in-session. Spec approved by the Orchestrator 2026-12-09:
 `docs/specs/TASK-020-agent-model-refresh.md` (15 acceptance criteria, 6 test scenarios, §14
@@ -129,7 +128,10 @@ Audit evidence (independent unless labeled vendor; AA = Artificial Analysis):
   change. Prettier 3.10.2 `--check` on the nine scoped files exits 0. The full `npx pnpm check` was
   **not** run: this worktree has no `node_modules` and no locked dependency installation, so the
   dependency-backed gate runs in PR CI instead (AC-15 blocker, recorded below).
-- Reviewer result: pending
+- Reviewer result: **approved** — round 1 APPROVED (2026-12-09, `opencode-go/qwen3.8-flash#xhigh`),
+  `docs/reviews/TASK-020/review.md`; all 15 ACs independently reproduced; documentation impact claims
+  verified accurate; zero Critical/High/Medium; three advisory Lows folded into the 2026-12-23
+  re-review.
 
 ## Implementation
 
@@ -162,8 +164,14 @@ Audit evidence (independent unless labeled vendor; AA = Artificial Analysis):
 
 ## Review
 
-- Pending. Assigned role: Reviewer. Planned model: `opencode-go/qwen3.8-flash#xhigh` per the new
-  lineup (independent of the Implementer's model).
+- Round 1 — **APPROVED** 2026-12-09 by the Reviewer subagent running `opencode-go/qwen3.8-flash#xhigh`
+  (the new Reviewer pin itself; independent of the Implementer's `minimax-m4#high`). Report:
+  `docs/reviews/TASK-020/review.md`. The Reviewer independently re-ran TS-01…TS-06, md5-proved
+  frontmatter isolation, byte-compared both role tables and the ADR index row, reproduced
+  `docs:check` and scoped Prettier, and confirmed the AC-15 blocker. Zero Critical/High/Medium.
+  Advisory findings folded into the 2026-12-23 re-review: Low-1 rewording of the "drop to
+  `high`/`low`" guideline in `orchestrator.md`, Low-2 `qwen3.7-plus` "high rung" phrasing in ADR-0007,
+  Low-3 cosmetic line wrap in this record's status paragraph.
 
 ## Verification
 
@@ -197,12 +205,19 @@ Commands run from the worktree root on 2026-12-09, with exact results:
 - TS-05 stale pins — the provider-qualified `^model:` audit outside frozen `docs/tasks/TASK-001…018`,
   `docs/specs/TASK-001…018*`, and `docs/reviews/**` prints nothing, and the negated
   `AGENTS.md` role/table search succeeds.
-- TS-06 handoff — this record keeps the Orchestrator-owned `specified` status plus the implementation
-  evidence above, preserves the 2026-12-23 re-review follow-up, and claims no review approval.
+- TS-06 handoff — this record kept the Orchestrator-owned `specified` status plus the implementation
+  evidence above at `da249e0`; `84971b7` advanced it to `in-review` before Reviewer dispatch, and the
+  Reviewer's APPROVED round-1 report was persisted to `docs/reviews/TASK-020/review.md` with this
+  record then advanced to `approved`.
+- Reviewer reproduction (round 1) — all commands above re-run independently by the Reviewer with
+  identical results, including `node scripts/check-docs.mjs` exit 0 (102 docs, 0 warnings) and
+  `npx --yes prettier@3.10.2 --check` exit 0 on the nine files.
 
 ## Open questions / blockers
 
 - Blocker (environment, AC-15): the full `npx pnpm check` could not run in this dependency-free
   worktree. Every required PR check must still pass before the PR is reported ready.
 - None blocking. Post-merge: 2026-12-23 re-review of `minimax-m4` with real session data (owner:
-  Orchestrator/user).
+  Orchestrator/user). Carry the Reviewer's advisory Low-1/Low-2/Low-3 wording fixes and a live-catalog
+  re-check (prices, variant ladders, allowance tiers; Reviewer "could not verify" item 3) into that
+  re-review.
