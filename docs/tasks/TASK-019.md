@@ -2,12 +2,12 @@
 
 ## Status
 
-in-review — Implementation complete on `feature/glb-foliage-props` (all seven assets accepted;
-AC-1–25 + 27 pass, AC-26 unblocked by a user-approved one-line `compose.yaml` mount fix for the
-pre-existing TASK-018 reference gap; container check exit 0). Reviewer dispatched 2026-12-09
-(`qwen3.7-plus#max`). Spec: `docs/specs/TASK-019-glb-foliage-props.md` (READY, 27 acceptance
-criteria, §14 complete). Branch cut from `main` @ `84855a8` (matches the spec's inspected commit;
-live verifier passed at 68 files / 16,253,850 B at the cut).
+approved — PR **#9** open against `main`
+(https://github.com/raultorres2603/The-Simsis/pull/9); all CI checks green (Quality gates pass
+1m3s, Container build validation pass 1m26s, GitGuardian pass). Awaiting user final review and
+merge; not merged by agents. Rebased onto `main`@`1e6af5f` after merged PR #8 claimed ID
+TASK-020; later phases renumbered to TASK-021 (ground/roads) and TASK-022 (buildings). Spec:
+`docs/specs/TASK-019-glb-foliage-props.md` (27 acceptance criteria).
 
 ## Goal
 
