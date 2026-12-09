@@ -2,10 +2,13 @@
 
 ## Status
 
-specified — Specifier dispatched 2026-12-09 (`minimax-m4#high`) for
-`docs/specs/TASK-023-broadleaf-hero-upgrade.md`. Branch: `feature/glb-broadleaf-hero` (cut from
-`main` @ `6a1991e`). Scheduled to implement and merge BEFORE TASK-021 implementation; TASK-021
-then receives a dated baseline amendment from the Orchestrator.
+implementing — spec approved by the Orchestrator 2026-12-09:
+`docs/specs/TASK-023-broadleaf-hero-upgrade.md` (READY, 30 acceptance criteria, 12 test
+scenarios, §14 complete). Implementer dispatched 2026-12-09 (`minimax-m4#max` — escalation
+justified: activates the dormant MASK cutout-shadow path, shared `InstancedGLB` preserve-branch
+fix, numeric guard/remedy ladder, matched-benchmark discipline). Branch:
+`feature/glb-broadleaf-hero` (cut from `main` @ `6a1991e`). Scheduled to merge BEFORE TASK-021
+implementation begins; TASK-021's amendment will consume this task's §4.9 hand-off numbers.
 
 ## Goal
 
@@ -90,31 +93,48 @@ baseline.
 
 ## Spec
 
-- `docs/specs/TASK-023-broadleaf-hero-upgrade.md` — pending (Specifier dispatched 2026-12-09).
+- `docs/specs/TASK-023-broadleaf-hero-upgrade.md` — **approved 2026-12-09**, 30 acceptance
+  criteria. Key locked decisions: closed 2-asset intake (olive id `37095` 166,084 B / 1,982 tris
+  / 2 textures; fig id `37096` 79,580 B / 1,264 tris / 1 texture — both re-verified via
+  `get_asset` 2026-12-09; hero-class, failure blocks, no substitutes), paddock retirement
+  (76 files / 16,750,970 B expected; net +226,092 B; foliage cap 409,300 B; effective ceiling
+  20,719,182 B), species map 4 olive / 3 fig with base targets 3.3825 (olive) and 2.80
+  (fig, guard-derived), `FOLIAGE_GROUND_SINK = 0.09` for the two new models (grass plane sits at
+  Y = −0.09), footprint guards (walkable intrusion ≤ 1.35; east-road clearance ≥ 0.25) with one
+  pre-authorized remedy ladder, source-colour preservation with `preserveSourceColorWhenTextured`,
+  MASK `preserve`-branch depth-material gap fixed and activated, close-up character-relative
+  visual-fit gate versus the reported blob, re-derived caps (triangles 1,022,151 / 1,035,127 /
+  1,037,887; calls 1,519 / 1,512 / 1,509; texture steady 195,734,228 B; 30/27/6 resources,
+  4,480 B matrices), option (a) all-near-GLB with honest caps (option (b) rejected — would
+  re-introduce the blob). Catalogue `description` prose contradicts `stats` for both assets;
+  only `stats` + received structure govern (§2.4/§9).
 
 ## Documentation impact
 
 - Required: yes
 - Spec section: `docs/specs/TASK-023-broadleaf-hero-upgrade.md` §14
-- Expected: `docs/technical/assets-licensing.md` (intake record + inventory incl. paddock
-  retirement), `docs/technical/rendering-performance.md` (re-derived near budgets, close-up
-  gate, MASK exercise), `docs/technical/testing.md` (gate/tooling), `docs/game/world.md` +
-  `docs/game/art-bible.md` (species identity + close-up fidelity notes), `docs/game/roadmap.md`
-  row, `THIRD_PARTY_NOTICES.md`, task record, `docs/reviews/TASK-023/**` evidence.
-- Docs updated/verified: pending
-- Evidence: `npx pnpm docs:check` pending
+- Docs to update (from §14): `docs/game/world.md`, `docs/game/art-bible.md`,
+  `docs/game/characters.md` (stale 75-file/20,448,154-byte sentence), `docs/game/roadmap.md`,
+  `docs/technical/assets-licensing.md` (intake record incl. retirement),
+  `docs/technical/rendering-performance.md` (caps, close-up gate, MASK activation),
+  `docs/technical/testing.md`, `THIRD_PARTY_NOTICES.md`, this task record, new
+  `docs/reviews/TASK-023/**` evidence. ADRs / templates / governance / root README: none, with
+  stated reasons. Canonical handbook, art direction, reference files, TASK-019 records untouched.
+- Docs updated/verified: pending implementation
+- Evidence: `npx pnpm docs:check` pending (spec file itself: OK — 111 docs, 0 warnings)
 - Reviewer result: pending
 
 ## Implementation
 
-Pending. Assigned: Implementer (per current lineup `minimax-m4#high`; `#max` if the spec's
-shadow/tint work proves ambiguous). Small scope: intake of 2 models, mapping swap, paddock
-removal, verifier constants, gate captures, matched benchmark.
+In progress. Implementer dispatched 2026-12-09 (`minimax-m4#max`; deviation from the `#high`
+default recorded with rationale above) on `feature/glb-broadleaf-hero`. Evidence directory:
+`docs/reviews/TASK-023/`.
 
 ## Review
 
-Pending. Reviewer: `qwen3.8-flash#xhigh` default; escalate rationale only if MASK shadow
-authority or budget deviations appear.
+Pending. Reviewer: `qwen3.8-flash#xhigh` (lineup default) with special attention to the MASK
+depth-material change in shared `InstancedGLB`, the guard/remedy application honesty, and the
+close-up gate images.
 
 ## Verification
 
