@@ -45,19 +45,22 @@ The project uses a controlled pipeline:
 4. **Reviewer** — independently reviews the actual diff against the spec. Does not fix code.
    [`opencode/agents/reviewer.md`](.opencode/agents/reviewer.md)
 
-Each role pins a model and defaults to high reasoning effort in its frontmatter `model` variant:
+Each role pins a model and default reasoning effort in its frontmatter `model` variant:
 
-| Role         | Model (OpenCode Go)   | Default effort      |
-| ------------ | --------------------- | ------------------- |
-| Orchestrator | `qwen3.8-flash`       | `xhigh` (no `high`) |
-| Specifier    | `kimi-k3.1-pro`       | `high`              |
-| Implementer  | `deepseek-v4.1-flash` | `high`              |
-| Reviewer     | `qwen3.7-plus`        | `high`              |
+| Role         | Model (OpenCode Go) | Default effort      |
+| ------------ | ------------------- | ------------------- |
+| Orchestrator | `qwen3.8-flash`     | `xhigh` (no `high`) |
+| Specifier    | `minimax-m4`        | `high`              |
+| Implementer  | `minimax-m4`        | `high`              |
+| Reviewer     | `qwen3.8-flash`     | `xhigh` (no `high`) |
 
-The Orchestrator may override the effort for a specific subagent run by passing
+The Orchestrator may override the model and effort for a specific subagent run by passing
 `model: "provider/model-id#variant"` to the `subagent` tool — `low` for mechanical fully specified
-work, `high` by default, and `max`/`xhigh` for ambiguous, architectural, security-sensitive, or
-complex debugging work. See the model effort policy in
+work, `high` as the Specifier and Implementer default, and `max`/`xhigh` for ambiguous,
+architectural, security-sensitive, or complex debugging work. Named fallbacks include
+`kimi-k3.1-pro#high` for ambiguous or knowledge-heavy specifications and for security/server-authority
+reviews, and `deepseek-v4.1-flash#low` for mechanical, fully specified implementation batches. See
+the model effort policy in
 [`opencode/agents/orchestrator.md`](.opencode/agents/orchestrator.md).
 
 Handoff sequence: Orchestrator → Specifier → Orchestrator → Implementer → Orchestrator → Reviewer.
