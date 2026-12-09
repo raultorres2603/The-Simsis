@@ -2,10 +2,12 @@
 
 ## Status
 
-implementing — Spec approved by the Orchestrator 2026-12-09:
-`docs/specs/TASK-019-glb-foliage-props.md` (READY, 27 acceptance criteria, §14 complete).
-Branch: `feature/glb-foliage-props` cut from `main` @ `84855a8` (matches the spec's inspected
-commit; live verifier passed at 68 files / 16,253,850 B). Implementer dispatched 2026-12-09.
+in-review — Implementation complete on `feature/glb-foliage-props` (all seven assets accepted;
+AC-1–25 + 27 pass, AC-26 unblocked by a user-approved one-line `compose.yaml` mount fix for the
+pre-existing TASK-018 reference gap; container check exit 0). Reviewer dispatched 2026-12-09
+(`qwen3.7-plus#max`). Spec: `docs/specs/TASK-019-glb-foliage-props.md` (READY, 27 acceptance
+criteria, §14 complete). Branch cut from `main` @ `84855a8` (matches the spec's inspected commit;
+live verifier passed at 68 files / 16,253,850 B at the cut).
 
 ## Goal
 
@@ -98,9 +100,21 @@ fallbacks, and the existing LOD pipeline.
 
 ## Implementation
 
-Pending. Planned: intake utility (exact-URL allowlist, no catalogue crawling, archive/structure
-validation, SHA-256), scene wiring per the spec's LOD table, matched benchmarks vs the current
-baseline. Assigned: Implementer (`deepseek-v4.1-flash#max` — performance-sensitive).
+Complete (Implementer `deepseek-v4.1-flash#max`, 2026-12-09; report inline in the handoff). All
+seven §4.1 assets passed dated recheck (`published`, `cc0-1.0`, `attributionText: null`,
+quantization/webp only), structural intake, and the visual-fit gate — no conditional rejection.
+7 GLBs vendored under `apps/web/public/assets/models/{foliage,props}/`; verifier: **75 files /
+16,524,878 B** (effective 20,448,154 / absolute 24,718,396; foliage 183,208 / props 87,820).
+Counters vs caps: Low exact 942/177,654; Medium 1,513/1,020,307; High 1,506/1,018,319;
+Ultra 1,503/1,019,235 (all under caps; better than §4.8 expectations due to real prop savings and
+receive-only roles). Matched Intel iGPU benchmarks: Medium 35.0 FPS avg (≥30), all deltas ≤ +1.1 ms
+(Amendment-1 maxima +4.5), Low isolated matched pair improved (−0.5/−0.7/−0.5 ms) with all
+contaminated runs disclosed. 15/15 intake tests, 60/60 targeted Vitest, full `pnpm test`/`check`,
+`docs:check` 104 docs / 0 warnings, container cold start + smoke + (post-mount-fix) exact check
+exit 0 (`docs/reviews/TASK-019/container-check.txt`). Limitations: all sources are `OPAQUE` — the
+MASK cutout-shadow path ships unexercised; probe shadow captures 1248×681 vs 1440×900 matched; one
+stale-inventory sentence corrected in `docs/game/characters.md`; `--tier all` absent from the
+committed harness, four explicit tier runs used.
 
 ## Review
 

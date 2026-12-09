@@ -1,0 +1,4412 @@
+{
+  "date": "2026-12-09",
+  "viewer": "headless Chromium 1255 / Intel RPL-S UHD / 1440x900 DPR1 / clock 26.944444",
+  "cases": [
+    {
+      "label": "cherry-cold",
+      "url": "http://localhost:5174/?debugFps=1",
+      "block": "cherry-tree-blossom.glb",
+      "corrupt": null,
+      "initialTier": "high",
+      "tier": "high",
+      "screenshot": "/tmp/opencode/blocked/cherry-cold.png",
+      "state": {
+        "canvas": {
+          "width": 1440,
+          "height": 900
+        },
+        "hud": true,
+        "models": [
+          {
+            "name": "props/park-swing-set.glb",
+            "status": 200
+          },
+          {
+            "name": "props/park-seesaw.glb",
+            "status": 200
+          },
+          {
+            "name": "foliage/cherry-tree-blossom.glb",
+            "status": 0
+          },
+          {
+            "name": "foliage/paddock-tree.glb",
+            "status": 200
+          },
+          {
+            "name": "foliage/shrub-clump.glb",
+            "status": 200
+          },
+          {
+            "name": "props/bench.glb",
+            "status": 200
+          },
+          {
+            "name": "props/park-lamp-post.glb",
+            "status": 200
+          },
+          {
+            "name": "props/circular-flower-bed.glb",
+            "status": 200
+          },
+          {
+            "name": "characters/kate.glb",
+            "status": 200
+          },
+          {
+            "name": "characters/remy.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/kate-idle.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/remy-idle.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/kate-walk.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/remy-walk.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/kate-run.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/remy-run.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/wave.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/sit-down.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/sitting.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/stand-up.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/talking.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/sitting-talking.glb",
+            "status": 200
+          }
+        ],
+        "calls": 1501,
+        "triangles": 1007747
+      },
+      "console": [
+        {
+          "type": "debug",
+          "text": "[vite] connecting..."
+        },
+        {
+          "type": "debug",
+          "text": "[vite] connected."
+        },
+        {
+          "type": "info",
+          "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "exception",
+          "text": "Uncaught"
+        },
+        {
+          "type": "error",
+          "text": "[asset] failed to load Error: Could not load /assets/models/foliage/cherry-tree-blossom.glb: Failed to fetch\n    at http://localhost:5174/node_modules/.vite/deps/react-three-fiber.esm-BNxYvn3M.js?v=e0a0b294:1385:52\n    at Object._onError [as onError] (http://localhost:5174/node_modules/.vite/deps/@react-three_drei.js?v=e0a0b294:15457:17)\n    at http://localhost:5174/node_modules/.vite/deps/three.module-CeTeN_xH.js?v=e0a0b294:32209:36"
+        }
+      ]
+    },
+    {
+      "label": "paddock-cold",
+      "url": "http://localhost:5174/?debugFps=1",
+      "block": "paddock-tree.glb",
+      "corrupt": null,
+      "initialTier": "high",
+      "tier": "high",
+      "screenshot": "/tmp/opencode/blocked/paddock-cold.png",
+      "state": {
+        "canvas": {
+          "width": 1440,
+          "height": 900
+        },
+        "hud": true,
+        "models": [
+          {
+            "name": "props/park-swing-set.glb",
+            "status": 200
+          },
+          {
+            "name": "props/park-seesaw.glb",
+            "status": 200
+          },
+          {
+            "name": "foliage/cherry-tree-blossom.glb",
+            "status": 200
+          },
+          {
+            "name": "foliage/paddock-tree.glb",
+            "status": 0
+          },
+          {
+            "name": "foliage/shrub-clump.glb",
+            "status": 200
+          },
+          {
+            "name": "props/bench.glb",
+            "status": 200
+          },
+          {
+            "name": "props/park-lamp-post.glb",
+            "status": 200
+          },
+          {
+            "name": "props/circular-flower-bed.glb",
+            "status": 200
+          },
+          {
+            "name": "characters/kate.glb",
+            "status": 200
+          },
+          {
+            "name": "characters/remy.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/kate-idle.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/remy-idle.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/kate-walk.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/remy-walk.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/kate-run.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/remy-run.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/wave.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/sit-down.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/sitting.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/stand-up.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/talking.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/sitting-talking.glb",
+            "status": 200
+          }
+        ],
+        "calls": 1501,
+        "triangles": 1019175
+      },
+      "console": [
+        {
+          "type": "debug",
+          "text": "[vite] connecting..."
+        },
+        {
+          "type": "debug",
+          "text": "[vite] connected."
+        },
+        {
+          "type": "info",
+          "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "exception",
+          "text": "Uncaught"
+        },
+        {
+          "type": "error",
+          "text": "[asset] failed to load Error: Could not load /assets/models/foliage/paddock-tree.glb: Failed to fetch\n    at http://localhost:5174/node_modules/.vite/deps/react-three-fiber.esm-BNxYvn3M.js?v=e0a0b294:1385:52\n    at Object._onError [as onError] (http://localhost:5174/node_modules/.vite/deps/@react-three_drei.js?v=e0a0b294:15457:17)\n    at http://localhost:5174/node_modules/.vite/deps/three.module-CeTeN_xH.js?v=e0a0b294:32209:36"
+        }
+      ]
+    },
+    {
+      "label": "shrub-cold",
+      "url": "http://localhost:5174/?debugFps=1",
+      "block": "shrub-clump.glb",
+      "corrupt": null,
+      "initialTier": "high",
+      "tier": "high",
+      "screenshot": "/tmp/opencode/blocked/shrub-cold.png",
+      "state": {
+        "canvas": {
+          "width": 1440,
+          "height": 900
+        },
+        "hud": true,
+        "models": [
+          {
+            "name": "props/park-swing-set.glb",
+            "status": 200
+          },
+          {
+            "name": "props/park-seesaw.glb",
+            "status": 200
+          },
+          {
+            "name": "foliage/cherry-tree-blossom.glb",
+            "status": 200
+          },
+          {
+            "name": "foliage/paddock-tree.glb",
+            "status": 200
+          },
+          {
+            "name": "foliage/shrub-clump.glb",
+            "status": 0
+          },
+          {
+            "name": "props/bench.glb",
+            "status": 200
+          },
+          {
+            "name": "props/park-lamp-post.glb",
+            "status": 200
+          },
+          {
+            "name": "props/circular-flower-bed.glb",
+            "status": 200
+          },
+          {
+            "name": "characters/kate.glb",
+            "status": 200
+          },
+          {
+            "name": "characters/remy.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/kate-idle.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/remy-idle.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/kate-walk.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/remy-walk.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/kate-run.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/remy-run.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/wave.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/sit-down.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/sitting.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/stand-up.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/talking.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/sitting-talking.glb",
+            "status": 200
+          }
+        ],
+        "calls": 1496,
+        "triangles": 1017669
+      },
+      "console": [
+        {
+          "type": "debug",
+          "text": "[vite] connecting..."
+        },
+        {
+          "type": "debug",
+          "text": "[vite] connected."
+        },
+        {
+          "type": "info",
+          "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "exception",
+          "text": "Uncaught"
+        },
+        {
+          "type": "error",
+          "text": "[asset] failed to load Error: Could not load /assets/models/foliage/shrub-clump.glb: Failed to fetch\n    at http://localhost:5174/node_modules/.vite/deps/react-three-fiber.esm-BNxYvn3M.js?v=e0a0b294:1385:52\n    at Object._onError [as onError] (http://localhost:5174/node_modules/.vite/deps/@react-three_drei.js?v=e0a0b294:15457:17)\n    at http://localhost:5174/node_modules/.vite/deps/three.module-CeTeN_xH.js?v=e0a0b294:32209:36"
+        }
+      ]
+    },
+    {
+      "label": "swing-cold",
+      "url": "http://localhost:5174/?debugFps=1",
+      "block": "park-swing-set.glb",
+      "corrupt": null,
+      "initialTier": "high",
+      "tier": "high",
+      "screenshot": "/tmp/opencode/blocked/swing-cold.png",
+      "state": {
+        "canvas": {
+          "width": 1440,
+          "height": 900
+        },
+        "hud": true,
+        "models": [
+          {
+            "name": "props/park-swing-set.glb",
+            "status": 0
+          },
+          {
+            "name": "props/park-seesaw.glb",
+            "status": 200
+          },
+          {
+            "name": "foliage/cherry-tree-blossom.glb",
+            "status": 200
+          },
+          {
+            "name": "foliage/paddock-tree.glb",
+            "status": 200
+          },
+          {
+            "name": "foliage/shrub-clump.glb",
+            "status": 200
+          },
+          {
+            "name": "props/bench.glb",
+            "status": 200
+          },
+          {
+            "name": "props/park-lamp-post.glb",
+            "status": 200
+          },
+          {
+            "name": "props/circular-flower-bed.glb",
+            "status": 200
+          },
+          {
+            "name": "characters/kate.glb",
+            "status": 200
+          },
+          {
+            "name": "characters/remy.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/kate-idle.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/remy-idle.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/kate-walk.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/remy-walk.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/kate-run.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/remy-run.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/wave.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/sit-down.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/sitting.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/stand-up.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/talking.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/sitting-talking.glb",
+            "status": 200
+          }
+        ],
+        "calls": 1543,
+        "triangles": 1017903
+      },
+      "console": [
+        {
+          "type": "debug",
+          "text": "[vite] connecting..."
+        },
+        {
+          "type": "debug",
+          "text": "[vite] connected."
+        },
+        {
+          "type": "info",
+          "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "exception",
+          "text": "Uncaught"
+        },
+        {
+          "type": "error",
+          "text": "[asset] failed to load Error: Could not load /assets/models/props/park-swing-set.glb: Failed to fetch\n    at http://localhost:5174/node_modules/.vite/deps/react-three-fiber.esm-BNxYvn3M.js?v=e0a0b294:1385:52\n    at Object._onError [as onError] (http://localhost:5174/node_modules/.vite/deps/@react-three_drei.js?v=e0a0b294:15457:17)\n    at http://localhost:5174/node_modules/.vite/deps/three.module-CeTeN_xH.js?v=e0a0b294:32209:36"
+        }
+      ]
+    },
+    {
+      "label": "seesaw-cold",
+      "url": "http://localhost:5174/?debugFps=1",
+      "block": "park-seesaw.glb",
+      "corrupt": null,
+      "initialTier": "high",
+      "tier": "high",
+      "screenshot": "/tmp/opencode/blocked/seesaw-cold.png",
+      "state": {
+        "canvas": {
+          "width": 1440,
+          "height": 900
+        },
+        "hud": true,
+        "models": [
+          {
+            "name": "props/park-swing-set.glb",
+            "status": 200
+          },
+          {
+            "name": "props/park-seesaw.glb",
+            "status": 0
+          },
+          {
+            "name": "foliage/cherry-tree-blossom.glb",
+            "status": 200
+          },
+          {
+            "name": "foliage/paddock-tree.glb",
+            "status": 200
+          },
+          {
+            "name": "foliage/shrub-clump.glb",
+            "status": 200
+          },
+          {
+            "name": "props/bench.glb",
+            "status": 200
+          },
+          {
+            "name": "props/park-lamp-post.glb",
+            "status": 200
+          },
+          {
+            "name": "props/circular-flower-bed.glb",
+            "status": 200
+          },
+          {
+            "name": "characters/kate.glb",
+            "status": 200
+          },
+          {
+            "name": "characters/remy.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/kate-idle.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/remy-idle.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/kate-walk.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/remy-walk.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/kate-run.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/remy-run.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/wave.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/sit-down.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/sitting.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/stand-up.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/talking.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/sitting-talking.glb",
+            "status": 200
+          }
+        ],
+        "calls": 1511,
+        "triangles": 1015903
+      },
+      "console": [
+        {
+          "type": "debug",
+          "text": "[vite] connecting..."
+        },
+        {
+          "type": "debug",
+          "text": "[vite] connected."
+        },
+        {
+          "type": "info",
+          "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "exception",
+          "text": "Uncaught"
+        },
+        {
+          "type": "error",
+          "text": "[asset] failed to load Error: Could not load /assets/models/props/park-seesaw.glb: Failed to fetch\n    at http://localhost:5174/node_modules/.vite/deps/react-three-fiber.esm-BNxYvn3M.js?v=e0a0b294:1385:52\n    at Object._onError [as onError] (http://localhost:5174/node_modules/.vite/deps/@react-three_drei.js?v=e0a0b294:15457:17)\n    at http://localhost:5174/node_modules/.vite/deps/three.module-CeTeN_xH.js?v=e0a0b294:32209:36"
+        }
+      ]
+    },
+    {
+      "label": "lamp-cold",
+      "url": "http://localhost:5174/?debugFps=1",
+      "block": "park-lamp-post.glb",
+      "corrupt": null,
+      "initialTier": "high",
+      "tier": "high",
+      "screenshot": "/tmp/opencode/blocked/lamp-cold.png",
+      "state": {
+        "canvas": {
+          "width": 1440,
+          "height": 900
+        },
+        "hud": true,
+        "models": [
+          {
+            "name": "props/park-swing-set.glb",
+            "status": 200
+          },
+          {
+            "name": "props/park-seesaw.glb",
+            "status": 200
+          },
+          {
+            "name": "foliage/cherry-tree-blossom.glb",
+            "status": 200
+          },
+          {
+            "name": "foliage/paddock-tree.glb",
+            "status": 200
+          },
+          {
+            "name": "foliage/shrub-clump.glb",
+            "status": 200
+          },
+          {
+            "name": "props/bench.glb",
+            "status": 200
+          },
+          {
+            "name": "props/park-lamp-post.glb",
+            "status": 0
+          },
+          {
+            "name": "props/circular-flower-bed.glb",
+            "status": 200
+          },
+          {
+            "name": "characters/kate.glb",
+            "status": 200
+          },
+          {
+            "name": "characters/remy.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/kate-idle.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/remy-idle.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/kate-walk.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/remy-walk.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/kate-run.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/remy-run.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/wave.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/sit-down.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/sitting.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/stand-up.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/talking.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/sitting-talking.glb",
+            "status": 200
+          }
+        ],
+        "calls": 1564,
+        "triangles": 1016447
+      },
+      "console": [
+        {
+          "type": "debug",
+          "text": "[vite] connecting..."
+        },
+        {
+          "type": "debug",
+          "text": "[vite] connected."
+        },
+        {
+          "type": "info",
+          "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "exception",
+          "text": "Uncaught"
+        },
+        {
+          "type": "error",
+          "text": "[asset] failed to load Error: Could not load /assets/models/props/park-lamp-post.glb: Failed to fetch\n    at http://localhost:5174/node_modules/.vite/deps/react-three-fiber.esm-BNxYvn3M.js?v=e0a0b294:1385:52\n    at Object._onError [as onError] (http://localhost:5174/node_modules/.vite/deps/@react-three_drei.js?v=e0a0b294:15457:17)\n    at http://localhost:5174/node_modules/.vite/deps/three.module-CeTeN_xH.js?v=e0a0b294:32209:36"
+        }
+      ]
+    },
+    {
+      "label": "flowerbed-cold",
+      "url": "http://localhost:5174/?debugFps=1",
+      "block": "circular-flower-bed.glb",
+      "corrupt": null,
+      "initialTier": "high",
+      "tier": "high",
+      "screenshot": "/tmp/opencode/blocked/flowerbed-cold.png",
+      "state": {
+        "canvas": {
+          "width": 1440,
+          "height": 900
+        },
+        "hud": true,
+        "models": [
+          {
+            "name": "props/park-swing-set.glb",
+            "status": 200
+          },
+          {
+            "name": "props/park-seesaw.glb",
+            "status": 200
+          },
+          {
+            "name": "foliage/cherry-tree-blossom.glb",
+            "status": 200
+          },
+          {
+            "name": "foliage/paddock-tree.glb",
+            "status": 200
+          },
+          {
+            "name": "foliage/shrub-clump.glb",
+            "status": 200
+          },
+          {
+            "name": "props/bench.glb",
+            "status": 200
+          },
+          {
+            "name": "props/park-lamp-post.glb",
+            "status": 200
+          },
+          {
+            "name": "props/circular-flower-bed.glb",
+            "status": 0
+          },
+          {
+            "name": "characters/kate.glb",
+            "status": 200
+          },
+          {
+            "name": "characters/remy.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/kate-idle.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/remy-idle.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/kate-walk.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/remy-walk.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/kate-run.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/remy-run.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/wave.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/sit-down.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/sitting.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/stand-up.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/talking.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/sitting-talking.glb",
+            "status": 200
+          }
+        ],
+        "calls": 1534,
+        "triangles": 1026431
+      },
+      "console": [
+        {
+          "type": "debug",
+          "text": "[vite] connecting..."
+        },
+        {
+          "type": "debug",
+          "text": "[vite] connected."
+        },
+        {
+          "type": "info",
+          "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "exception",
+          "text": "Uncaught"
+        },
+        {
+          "type": "error",
+          "text": "[asset] failed to load Error: Could not load /assets/models/props/circular-flower-bed.glb: Failed to fetch\n    at http://localhost:5174/node_modules/.vite/deps/react-three-fiber.esm-BNxYvn3M.js?v=e0a0b294:1385:52\n    at Object._onError [as onError] (http://localhost:5174/node_modules/.vite/deps/@react-three_drei.js?v=e0a0b294:15457:17)\n    at http://localhost:5174/node_modules/.vite/deps/three.module-CeTeN_xH.js?v=e0a0b294:32209:36"
+        }
+      ]
+    },
+    {
+      "label": "cherry-midplay",
+      "url": "http://localhost:5174/?debugFps=1",
+      "block": "cherry-tree-blossom.glb",
+      "corrupt": null,
+      "initialTier": "low",
+      "tier": "high",
+      "screenshot": "/tmp/opencode/blocked/cherry-midplay.png",
+      "state": {
+        "canvas": {
+          "width": 1440,
+          "height": 900
+        },
+        "hud": true,
+        "models": [
+          {
+            "name": "props/bench.glb",
+            "status": 200
+          },
+          {
+            "name": "characters/kate.glb",
+            "status": 200
+          },
+          {
+            "name": "characters/remy.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/kate-idle.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/remy-idle.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/kate-walk.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/remy-walk.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/kate-run.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/remy-run.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/wave.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/sit-down.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/sitting.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/stand-up.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/talking.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/sitting-talking.glb",
+            "status": 200
+          },
+          {
+            "name": "props/park-swing-set.glb",
+            "status": 200
+          },
+          {
+            "name": "props/park-seesaw.glb",
+            "status": 200
+          },
+          {
+            "name": "foliage/cherry-tree-blossom.glb",
+            "status": 0
+          },
+          {
+            "name": "foliage/paddock-tree.glb",
+            "status": 200
+          },
+          {
+            "name": "foliage/shrub-clump.glb",
+            "status": 200
+          },
+          {
+            "name": "props/park-lamp-post.glb",
+            "status": 200
+          },
+          {
+            "name": "props/circular-flower-bed.glb",
+            "status": 200
+          }
+        ],
+        "calls": 1467,
+        "triangles": 275959
+      },
+      "console": [
+        {
+          "type": "debug",
+          "text": "[vite] connecting..."
+        },
+        {
+          "type": "debug",
+          "text": "[vite] connected."
+        },
+        {
+          "type": "info",
+          "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "exception",
+          "text": "Uncaught"
+        },
+        {
+          "type": "error",
+          "text": "[asset] failed to load Error: Could not load /assets/models/foliage/cherry-tree-blossom.glb: Failed to fetch\n    at http://localhost:5174/node_modules/.vite/deps/react-three-fiber.esm-BNxYvn3M.js?v=e0a0b294:1385:52\n    at Object._onError [as onError] (http://localhost:5174/node_modules/.vite/deps/@react-three_drei.js?v=e0a0b294:15457:17)\n    at http://localhost:5174/node_modules/.vite/deps/three.module-CeTeN_xH.js?v=e0a0b294:32209:36"
+        }
+      ]
+    },
+    {
+      "label": "swing-corrupt",
+      "url": "http://localhost:5174/?debugFps=1",
+      "block": null,
+      "corrupt": "park-swing-set.glb",
+      "initialTier": "high",
+      "tier": "high",
+      "screenshot": "/tmp/opencode/blocked/swing-corrupt.png",
+      "state": {
+        "canvas": {
+          "width": 1440,
+          "height": 900
+        },
+        "hud": true,
+        "models": [
+          {
+            "name": "props/park-swing-set.glb",
+            "status": 200
+          },
+          {
+            "name": "props/park-seesaw.glb",
+            "status": 200
+          },
+          {
+            "name": "foliage/cherry-tree-blossom.glb",
+            "status": 200
+          },
+          {
+            "name": "foliage/paddock-tree.glb",
+            "status": 200
+          },
+          {
+            "name": "foliage/shrub-clump.glb",
+            "status": 200
+          },
+          {
+            "name": "props/bench.glb",
+            "status": 200
+          },
+          {
+            "name": "props/park-lamp-post.glb",
+            "status": 200
+          },
+          {
+            "name": "props/circular-flower-bed.glb",
+            "status": 200
+          },
+          {
+            "name": "characters/kate.glb",
+            "status": 200
+          },
+          {
+            "name": "characters/remy.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/kate-idle.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/remy-idle.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/kate-walk.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/remy-walk.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/kate-run.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/remy-run.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/wave.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/sit-down.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/sitting.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/stand-up.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/talking.glb",
+            "status": 200
+          },
+          {
+            "name": "animations/sitting-talking.glb",
+            "status": 200
+          }
+        ],
+        "calls": 1543,
+        "triangles": 1017903
+      },
+      "console": [
+        {
+          "type": "debug",
+          "text": "[vite] connecting..."
+        },
+        {
+          "type": "debug",
+          "text": "[vite] connected."
+        },
+        {
+          "type": "info",
+          "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "warning",
+          "text": "THREE.Material: parameter 'emissive' has value of undefined."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "error",
+          "text": "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+        },
+        {
+          "type": "exception",
+          "text": "Uncaught"
+        },
+        {
+          "type": "error",
+          "text": "[asset] failed to load Error: Could not load /assets/models/props/park-swing-set.glb: Unexpected token 'h', \"this is not\"... is not valid JSON\n    at http://localhost:5174/node_modules/.vite/deps/react-three-fiber.esm-BNxYvn3M.js?v=e0a0b294:1385:52\n    at _onError (http://localhost:5174/node_modules/.vite/deps/@react-three_drei.js?v=e0a0b294:15457:17)\n    at Object.onLoad (http://localhost:5174/node_modules/.vite/deps/@react-three_drei.js?v=e0a0b294:15474:5)\n    at http://localhost:5174/node_modules/.vite/deps/three.module-CeTeN_xH.js?v=e0a0b294:32198:35"
+        }
+      ]
+    }
+  ]
+}

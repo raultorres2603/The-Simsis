@@ -2,24 +2,29 @@
 
 > **Status:** living
 > **Owner:** art
-> **Last reviewed:** 2026-12-08
+> **Last reviewed:** 2026-12-09
 > **Source of truth:** `docs/art-direction.md`
-> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`
-> **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Ground.tsx`, `apps/web/src/game/scene/CharacterModel.tsx`, `apps/web/src/game/scene/TrafficCars.tsx`, `apps/web/src/game/scene/Foliage.tsx`, `apps/web/src/game/scene/Cafe.tsx`, `apps/web/src/game/scene/Residence.tsx`, `apps/web/src/game/scene/House.tsx`, `apps/web/src/game/scene/Fountain.tsx`, `apps/web/src/game/scene/Playground.tsx`, `apps/web/src/game/scene/StreetFurniture.tsx`, `apps/web/src/game/scene/propMaterials.ts`
+> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`
+> **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Ground.tsx`, `apps/web/src/game/scene/CharacterModel.tsx`, `apps/web/src/game/scene/TrafficCars.tsx`, `apps/web/src/game/scene/Foliage.tsx`, `apps/web/src/game/scene/glbModels.ts`, `apps/web/src/game/scene/GLBFoliage.tsx`, `apps/web/src/game/scene/GLBProps.tsx`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/loaders/StagedGLB.tsx`, `apps/web/src/game/scene/Cafe.tsx`, `apps/web/src/game/scene/Residence.tsx`, `apps/web/src/game/scene/House.tsx`, `apps/web/src/game/scene/Fountain.tsx`, `apps/web/src/game/scene/Playground.tsx`, `apps/web/src/game/scene/StreetFurniture.tsx`, `apps/web/src/game/scene/propMaterials.ts`
 
 > **Player question:** What does the game look and feel like, and what must not be copied?
 
 > **In this build:** A hybrid isometric plaza: PBR grass and pavement detail, a 1K late-afternoon
-> HDRI, warm directional sun with tiered shadows, photographic buildings and props, an instanced
-> flower/grass pass, and rigged Remy/Kate characters with palette tinting. TASK-016 adds procedural
-> hatchbacks with shaped bodywork and rimmed wheels, instanced leaf-card foliage over palette cores,
-> and prepared CC0 photographic maps for the road, plaza pavement, character-building walls, bark,
-> and car paint. TASK-017 adds photographic roof, wood, mineral masonry, brushed metal, fabric, soil,
-> sand, and opaque leaf surfaces across every remaining visible non-character prop, with materials-only
-> distant houses and UV-correct benches. Low through Ultra change DPR, shadows, fog, effects,
-> character detail, and foliage card density. TASK-003 Phases 3.2–3.5, TASK-005 performance
-> optimization, TASK-016 visual fidelity, and TASK-017 prop fidelity are implemented; TASK-003,
-> TASK-005, and TASK-016 are approved by independent review (2026-12-05 and 2026-12-08).
+> HDRI, warm directional sun with tiered shadows, photographic buildings and props, realistic
+> near-LOD GLB trees/bushes and selected park furniture, an instanced flower/grass pass, and rigged
+> Remy/Kate characters with palette tinting. TASK-016 adds procedural hatchbacks with shaped
+> bodywork and rimmed wheels, instanced leaf-card foliage over palette cores, and prepared CC0
+> photographic maps for the road, plaza pavement, character-building walls, bark, and car paint.
+> TASK-017 adds photographic roof, wood, mineral masonry, brushed metal, fabric, soil, sand, and
+> opaque leaf surfaces across every remaining visible non-character prop, with materials-only distant
+> houses and UV-correct benches. TASK-019 adds seven validated CC0 GLBs from 3DAssets.dev: two hero
+> trees (blossoming cherry and broadleaf), a shrub clump, and four City Park props, used at
+> Medium/High/Ultra near with staged procedural fallbacks and a Low procedural-only contract. Low
+> through Ultra change DPR, shadows, fog, effects, character detail, and foliage density. TASK-003
+> Phases 3.2–3.5, TASK-005 performance optimization, TASK-016 visual fidelity, TASK-017 prop
+> fidelity, and TASK-019 GLB foliage/props are implemented; TASK-003, TASK-005, TASK-016, and
+> TASK-017 are approved by independent review (2026-12-05 and 2026-12-08), while TASK-019 awaits
+> review.
 
 ## The visual pillars
 
@@ -73,6 +78,27 @@ photoreal character/city pivot.
 The canonical visual direction is [`docs/art-direction.md`](../art-direction.md). It owns the exact
 palette values, typography, interface anatomy, and avoid list. This chapter explains how the
 direction is applied; it does not replace those values.
+
+## Applying TASK-019 inside the existing direction
+
+TASK-019 raises the near-LOD silhouette fidelity with seven curated CC0 GLBs while keeping the
+canonical stylized-realism direction. It preserves the authored plaza, warm late-afternoon light, 1K
+HDRI, ACES pipeline, palette tinting, readable proportions, and the photoreal-character prohibition.
+[`docs/art-direction.md`](../art-direction.md) remains the visual authority and is not edited.
+
+| Element              | How it applies the direction                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hero cherry          | The blossoming cherry GLB is used only for `cherry-west` and `south-center`, fitted to a 3.6185-unit base height before the authored scale. Its timber takes the `#7b5a43` bark role, blossom uses `PINK_CANOPIES[0] #f2a9bd` with `PINK_CANOPIES[1] #f7c2cf` reserved for the secondary role, and the concrete pit takes `#d8c5aa`. The result keeps the cherry identity and pink silhouette at mid/far through the existing procedural cards. |
+| Hero broadleaf       | The paddock GLB is used for the other seven trees, fitted to 3.3825 before scale. Its foliage uses `GREEN_CANOPIES[0] #6fa564`, its secondary role uses `#7fb36f`, and its turf collar uses `#8cb873`. It never becomes a recolored cherry or a conifer.                                                                                                                                                                                        |
+| Shrub clump          | The shrub GLB fits a 0.915-unit base height. Six green placements use `#6fa564`; `bush-2` shares one pink leaf material using `#f2a9bd` with the other pink placements; both variants share the woody material.                                                                                                                                                                                                                                 |
+| Park props           | The lamps fit to 3.93 high with the lens at `#ffe5ae` and emissive `#ffc76a` at 1.6; the swing and seesaw keep their authored parent/rotation and the existing seat sine; the circular beds fit the 2.48-unit footprint. Source PBR factors are preserved except the specified lens role, so the pack reads as park furniture rather than a toy set.                                                                                            |
+| Staging and fallback | Each subsystem keeps its exact procedural subtree during loading and after an error. The old near procedural trunk/branch/core/card instances are removed only after the GLB is ready, preventing double geometry and double shadows. Low stays procedural-only with zero model requests.                                                                                                                                                       |
+| Instancing and tone  | Static models share source geometry/materials through instanced batches; the swing/seesaw clone one hierarchy each. Textures are two 512² cherry WebPs and one 256² bed WebP, within the 3-texture/16 MiB bound. Every material stays `MeshStandardMaterial` with `toneMapped: true`; no custom shader, HDRI, exposure, or post-processing change is introduced.                                                                                |
+| Shadows              | The accepted sources are OPAQUE geometry, so they cast normal solid canopy/prop shadows. Cherry pits, the paddock turf collar, and lamp lenses receive but do not cast. There are no MASK cutouts and no opaque-card shadow rectangles.                                                                                                                                                                                                         |
+
+The new models are same-origin derivatives only; the provider CDN is an intake-time URL, not a
+runtime dependency. `docs/reviews/TASK-019/evidence.md` records the intake, matched visual pairs,
+counter caps, lifecycle, blocked-model drills, and the frame-time limitations.
 
 ## Palette summary
 

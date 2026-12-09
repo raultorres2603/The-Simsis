@@ -1,0 +1,1507 @@
+{
+  "provider": "3DAssets.dev",
+  "registryClass": "agent-api",
+  "reviewedAt": "2026-12-09",
+  "catalogueStatusCheckedAt": null,
+  "note": "Closed seven-candidate TASK-019 selection. Catalogue facts were rechecked with the read-only 3DAssets.dev MCP get_asset tool on the review date; no catalogue page, snippet, or arbitrary URL was executed or followed.",
+  "candidates": [
+    {
+      "key": "cherryBlossom",
+      "modelClass": "hero",
+      "title": "Cherry Tree in Blossom (Japanese School and City Street)",
+      "aiModel": "Claude Fable 5.1",
+      "slug": "japanese-school-and-city-street-cherry-tree-blossom-618a9f6d",
+      "assetId": "30082",
+      "pageUrl": "https://3dassets.dev/assets/japanese-school-and-city-street-cherry-tree-blossom-618a9f6d",
+      "cdnUrl": "https://cdn.3dassets.dev/assets/30082/v1/model.glb",
+      "outputPath": "/assets/models/foliage/cherry-tree-blossom.glb",
+      "status": "published",
+      "license": {
+        "slug": "cc0-1.0",
+        "name": "CC0 1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "attributionText": null
+      },
+      "contributor": {
+        "username": "3dassets",
+        "name": "3D Assets",
+        "url": "https://3dassets.dev/u/3dassets"
+      },
+      "aiGenerated": true,
+      "catalogueStats": {
+        "fileSize": 152156,
+        "triangles": 2294,
+        "meshes": 3,
+        "materials": 3,
+        "textures": 2,
+        "animations": [],
+        "sizeMeters": [4.091, 4.56, 4.088],
+        "extensionsUsed": ["KHR_mesh_quantization", "EXT_texture_webp"]
+      },
+      "reviewedAt": "2026-12-09",
+      "retrievedAt": "2026-12-09T10:13:20.451Z",
+      "outcome": "accepted",
+      "rejectionReason": null,
+      "rejectionDetail": null,
+      "received": {
+        "basename": "model.glb",
+        "bytes": 152156,
+        "sha256": "6849354119783e02cee85b585efe9fdf0ceca6c6791a502896f20f595de7aa0f"
+      },
+      "derivative": {
+        "path": "/assets/models/foliage/cherry-tree-blossom.glb",
+        "bytes": 152156,
+        "sha256": "6849354119783e02cee85b585efe9fdf0ceca6c6791a502896f20f595de7aa0f"
+      },
+      "structuralStats": {
+        "assetVersion": "2.0",
+        "generator": "3dassets.dev ingest",
+        "chunks": 2,
+        "extensionsUsed": ["EXT_texture_webp", "KHR_mesh_quantization"],
+        "extensionsRequired": ["EXT_texture_webp", "KHR_mesh_quantization"],
+        "bytes": 152156,
+        "sha256": "6849354119783e02cee85b585efe9fdf0ceca6c6791a502896f20f595de7aa0f",
+        "triangles": 2294,
+        "meshes": 3,
+        "materials": 3,
+        "textures": 2,
+        "images": [
+          {
+            "index": 0,
+            "mimeType": "image/webp",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "index": 1,
+            "mimeType": "image/webp",
+            "width": 512,
+            "height": 512
+          }
+        ],
+        "animations": [],
+        "nodes": [
+          {
+            "index": 0,
+            "name": "cherry-tree-blossom",
+            "mesh": null,
+            "translation": [0, 0, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [1, 1, 1],
+            "children": [1, 2, 3]
+          },
+          {
+            "index": 1,
+            "name": "cherry-tree-blossom_0",
+            "mesh": 0,
+            "translation": [0.050727665424346924, 1.822293758392334, 0.09952878952026367],
+            "rotation": [0, 0, 0, 1],
+            "scale": [1.822293758392334, 1.822293758392334, 1.822293758392334],
+            "children": []
+          },
+          {
+            "index": 2,
+            "name": "cherry-tree-blossom_1",
+            "mesh": 1,
+            "translation": [-0.06089508533477783, 3.726774573326111, 0.09203505516052246],
+            "rotation": [0, 0, 0, 1],
+            "scale": [2.0454593896865845, 2.0454593896865845, 2.0454593896865845],
+            "children": []
+          },
+          {
+            "index": 3,
+            "name": "cherry-tree-blossom_2",
+            "mesh": 2,
+            "translation": [0, 0.07908683456480503, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [0.6200000047683716, 0.6200000047683716, 0.6200000047683716],
+            "children": []
+          }
+        ],
+        "meshesDetail": [
+          {
+            "meshIndex": 0,
+            "name": "cherry-tree-blossom_0",
+            "materialIndex": 0,
+            "materialName": "timber",
+            "triangles": 222,
+            "hasUv": true,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "baseColorFactor": [0.64, 0.47, 0.29, 1],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.85,
+            "emissiveFactor": [0, 0, 0],
+            "hasBaseColorTexture": true,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false
+          },
+          {
+            "meshIndex": 1,
+            "name": "cherry-tree-blossom_1",
+            "materialIndex": 1,
+            "materialName": "blossom",
+            "triangles": 2000,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "baseColorFactor": [0.94, 0.75, 0.79, 1],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.9,
+            "emissiveFactor": [0, 0, 0],
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false
+          },
+          {
+            "meshIndex": 2,
+            "name": "cherry-tree-blossom_2",
+            "materialIndex": 2,
+            "materialName": "concrete",
+            "triangles": 72,
+            "hasUv": true,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "baseColorFactor": [0.64, 0.63, 0.6, 1],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.96,
+            "emissiveFactor": [0, 0, 0],
+            "hasBaseColorTexture": true,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false
+          }
+        ],
+        "bounds": {
+          "min": [-2.1063544750213623, 0, -1.9521758470907238],
+          "max": [1.9845643043518066, 4.560077512042692, 2.1362459574117687]
+        },
+        "sizeMeters": [4.090919, 4.560078, 4.088422]
+      },
+      "visualFit": {
+        "status": "accepted",
+        "evidence": "docs/reviews/TASK-019/visual-fit/cherry-before.png and cherry-after.png; matched 1440x900 High pair before-high-1440.png/after-high-1440.png; mobile 390x844 pair before-mobile-390.png/after-mobile-390.png; probe close-ups are recorded in evidence.md",
+        "reason": "Grounded trunk, solid dimensional blossom canopy, clear cherry identity, PINK_CANOPIES palette, readable proportions against the 1.75-unit characters, and a visible concrete pit without obstructing the trunk."
+      },
+      "rateLimit": {
+        "limit": null,
+        "remaining": null,
+        "reset": null,
+        "retryAfter": null
+      }
+    },
+    {
+      "key": "paddockTree",
+      "modelClass": "hero",
+      "title": "Paddock Tree (Racecourse and Parade Ring)",
+      "aiModel": "Claude Opus 5",
+      "slug": "racecourse-and-parade-ring-paddock-tree-91f358c4",
+      "assetId": "38655",
+      "pageUrl": "https://3dassets.dev/assets/racecourse-and-parade-ring-paddock-tree-91f358c4",
+      "cdnUrl": "https://cdn.3dassets.dev/assets/38655/v1/model.glb",
+      "outputPath": "/assets/models/foliage/paddock-tree.glb",
+      "status": "published",
+      "license": {
+        "slug": "cc0-1.0",
+        "name": "CC0 1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "attributionText": null
+      },
+      "contributor": {
+        "username": "3dassets",
+        "name": "3D Assets",
+        "url": "https://3dassets.dev/u/3dassets"
+      },
+      "aiGenerated": true,
+      "catalogueStats": {
+        "fileSize": 19572,
+        "triangles": 348,
+        "meshes": 3,
+        "materials": 3,
+        "textures": 0,
+        "animations": [],
+        "sizeMeters": [4.03, 4.68, 3.306],
+        "extensionsUsed": ["KHR_mesh_quantization"]
+      },
+      "reviewedAt": "2026-12-09",
+      "retrievedAt": "2026-12-09T10:13:20.569Z",
+      "outcome": "accepted",
+      "rejectionReason": null,
+      "rejectionDetail": null,
+      "received": {
+        "basename": "model.glb",
+        "bytes": 19572,
+        "sha256": "06a456b54cea48d67dd6e5dac8878e1849bb4acfcf5f0babb74dd4f9390681df"
+      },
+      "derivative": {
+        "path": "/assets/models/foliage/paddock-tree.glb",
+        "bytes": 19572,
+        "sha256": "06a456b54cea48d67dd6e5dac8878e1849bb4acfcf5f0babb74dd4f9390681df"
+      },
+      "structuralStats": {
+        "assetVersion": "2.0",
+        "generator": "3dassets.dev ingest",
+        "chunks": 2,
+        "extensionsUsed": ["KHR_mesh_quantization"],
+        "extensionsRequired": ["KHR_mesh_quantization"],
+        "bytes": 19572,
+        "sha256": "06a456b54cea48d67dd6e5dac8878e1849bb4acfcf5f0babb74dd4f9390681df",
+        "triangles": 348,
+        "meshes": 3,
+        "materials": 3,
+        "textures": 0,
+        "images": [],
+        "animations": [],
+        "nodes": [
+          {
+            "index": 0,
+            "name": "paddock-tree",
+            "mesh": null,
+            "translation": [0, 0, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [1, 1, 1],
+            "children": [1, 2, 3]
+          },
+          {
+            "index": 1,
+            "name": "paddock-tree_0",
+            "mesh": 0,
+            "translation": [-0.019999995827674866, 1.399999976158142, 0.013301268219947815],
+            "rotation": [0, 0, 0, 1],
+            "scale": [1.399999976158142, 1.399999976158142, 1.399999976158142],
+            "children": []
+          },
+          {
+            "index": 2,
+            "name": "paddock-tree_1",
+            "mesh": 1,
+            "translation": [-0.026223599910736084, 3.171999931335449, -0.036012232303619385],
+            "rotation": [0, 0, 0, 1],
+            "scale": [2.0150442719459534, 2.0150442719459534, 2.0150442719459534],
+            "children": []
+          },
+          {
+            "index": 3,
+            "name": "paddock-tree_2",
+            "mesh": 2,
+            "translation": [0, 0.05999999865889549, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [0.6000000238418579, 0.6000000238418579, 0.6000000238418579],
+            "children": []
+          }
+        ],
+        "meshesDetail": [
+          {
+            "meshIndex": 0,
+            "name": "paddock-tree_0",
+            "materialIndex": 0,
+            "materialName": "timber",
+            "triangles": 80,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "baseColorFactor": [0.52, 0.36, 0.2, 1],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.88,
+            "emissiveFactor": [0, 0, 0],
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false
+          },
+          {
+            "meshIndex": 1,
+            "name": "paddock-tree_1",
+            "materialIndex": 1,
+            "materialName": "green",
+            "triangles": 256,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "baseColorFactor": [0.11, 0.32, 0.22, 1],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.6,
+            "emissiveFactor": [0, 0, 0],
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false
+          },
+          {
+            "meshIndex": 2,
+            "name": "paddock-tree_2",
+            "materialIndex": 2,
+            "materialName": "turfDark",
+            "triangles": 12,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "baseColorFactor": [0.24, 0.42, 0.19, 1],
+            "metallicFactor": 0,
+            "roughnessFactor": 1,
+            "emissiveFactor": [0, 0, 0],
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false
+          }
+        ],
+        "bounds": {
+          "min": [-2.0412678718566895, 0, -1.688967186545243],
+          "max": [1.9888206720352173, 4.6800084654294665, 1.6169427219380041]
+        },
+        "sizeMeters": [4.030089, 4.680008, 3.30591]
+      },
+      "visualFit": {
+        "status": "accepted",
+        "evidence": "docs/reviews/TASK-019/visual-fit/broadleaf-before.png and broadleaf-after.png; matched 1440x900 High pair before-high-1440.png/after-high-1440.png; mobile 390x844 pair before-mobile-390.png/after-mobile-390.png; probe close-ups are recorded in evidence.md",
+        "reason": "Grounded broadleaf canopy with visible timber, dimensional foliage, GREEN_CANOPIES palette, readable proportions, and no cherry or conifer identity."
+      },
+      "rateLimit": {
+        "limit": null,
+        "remaining": null,
+        "reset": null,
+        "retryAfter": null
+      }
+    },
+    {
+      "key": "shrubClump",
+      "modelClass": "conditional",
+      "title": "Shrub Clump (City Park and Playground)",
+      "aiModel": "Claude Opus 5",
+      "slug": "city-park-and-playground-shrub-clump-6f521139",
+      "assetId": "33685",
+      "pageUrl": "https://3dassets.dev/assets/city-park-and-playground-shrub-clump-6f521139",
+      "cdnUrl": "https://cdn.3dassets.dev/assets/33685/v1/model.glb",
+      "outputPath": "/assets/models/foliage/shrub-clump.glb",
+      "status": "published",
+      "license": {
+        "slug": "cc0-1.0",
+        "name": "CC0 1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "attributionText": null
+      },
+      "contributor": {
+        "username": "3dassets",
+        "name": "3D Assets",
+        "url": "https://3dassets.dev/u/3dassets"
+      },
+      "aiGenerated": true,
+      "catalogueStats": {
+        "fileSize": 11480,
+        "triangles": 202,
+        "meshes": 2,
+        "materials": 2,
+        "textures": 0,
+        "animations": [],
+        "sizeMeters": [1.643, 0.973, 1.331],
+        "extensionsUsed": ["KHR_mesh_quantization"]
+      },
+      "reviewedAt": "2026-12-09",
+      "retrievedAt": "2026-12-09T10:13:20.632Z",
+      "outcome": "accepted",
+      "rejectionReason": null,
+      "rejectionDetail": null,
+      "received": {
+        "basename": "model.glb",
+        "bytes": 11480,
+        "sha256": "aa1eb6f4ff778e9efa3be775de45e7f34cda131aa602dc756d25cb62944df006"
+      },
+      "derivative": {
+        "path": "/assets/models/foliage/shrub-clump.glb",
+        "bytes": 11480,
+        "sha256": "aa1eb6f4ff778e9efa3be775de45e7f34cda131aa602dc756d25cb62944df006"
+      },
+      "structuralStats": {
+        "assetVersion": "2.0",
+        "generator": "3dassets.dev ingest",
+        "chunks": 2,
+        "extensionsUsed": ["KHR_mesh_quantization"],
+        "extensionsRequired": ["KHR_mesh_quantization"],
+        "bytes": 11480,
+        "sha256": "aa1eb6f4ff778e9efa3be775de45e7f34cda131aa602dc756d25cb62944df006",
+        "triangles": 202,
+        "meshes": 2,
+        "materials": 2,
+        "textures": 0,
+        "images": [],
+        "animations": [],
+        "nodes": [
+          {
+            "index": 0,
+            "name": "shrub-clump",
+            "mesh": null,
+            "translation": [0, 0, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [1, 1, 1],
+            "children": [1, 2]
+          },
+          {
+            "index": 1,
+            "name": "shrub-clump-grass",
+            "mesh": 0,
+            "translation": [0.07447415590286255, 0.49314999487251043, -0.07942211627960205],
+            "rotation": [0, 0, 0, 1],
+            "scale": [0.8215258717536926, 0.8215258717536926, 0.8215258717536926],
+            "children": []
+          },
+          {
+            "index": 2,
+            "name": "shrub-clump-charcoal",
+            "mesh": 1,
+            "translation": [0, 0.02500000037252903, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [0.5249999761581421, 0.5249999761581421, 0.5249999761581421],
+            "children": []
+          }
+        ],
+        "meshesDetail": [
+          {
+            "meshIndex": 0,
+            "name": "shrub-clump-grass",
+            "materialIndex": 0,
+            "materialName": "grass",
+            "triangles": 190,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "baseColorFactor": [0.36, 0.58, 0.27, 1],
+            "metallicFactor": 0,
+            "roughnessFactor": 1,
+            "emissiveFactor": [0, 0, 0],
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false
+          },
+          {
+            "meshIndex": 1,
+            "name": "shrub-clump-charcoal",
+            "materialIndex": 1,
+            "materialName": "charcoal",
+            "triangles": 12,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "baseColorFactor": [0.12, 0.13, 0.15, 1],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.88,
+            "emissiveFactor": [0, 0, 0],
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false
+          }
+        ],
+        "bounds": {
+          "min": [-0.7470517158508301, 0.00000534224677135875, -0.7449014465191193],
+          "max": [0.8960000276565552, 0.9729730526325181, 0.5860572139599152]
+        },
+        "sizeMeters": [1.643052, 0.972968, 1.330959]
+      },
+      "visualFit": {
+        "status": "accepted",
+        "evidence": "docs/reviews/TASK-019/visual-fit/shrub-before.png and shrub-after.png; matched 1440x900 High pair before-high-1440.png/after-high-1440.png; mobile 390x844 pair before-mobile-390.png/after-mobile-390.png; probe close-ups are recorded in evidence.md",
+        "reason": "Recognizable low shrub clump, grounded within the authored 0.66-0.92 unit footprint, green/pink leaf variants from the shared palette, and a shared woody material with no toy-like oversaturation."
+      },
+      "rateLimit": {
+        "limit": null,
+        "remaining": null,
+        "reset": null,
+        "retryAfter": null
+      }
+    },
+    {
+      "key": "parkSwingSet",
+      "modelClass": "conditional",
+      "title": "Two Bay Swing Set (City Park and Playground)",
+      "aiModel": "Claude Opus 5",
+      "slug": "city-park-and-playground-swing-set-7056310c",
+      "assetId": "33652",
+      "pageUrl": "https://3dassets.dev/assets/city-park-and-playground-swing-set-7056310c",
+      "cdnUrl": "https://cdn.3dassets.dev/assets/33652/v1/model.glb",
+      "outputPath": "/assets/models/props/park-swing-set.glb",
+      "status": "published",
+      "license": {
+        "slug": "cc0-1.0",
+        "name": "CC0 1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "attributionText": null
+      },
+      "contributor": {
+        "username": "3dassets",
+        "name": "3D Assets",
+        "url": "https://3dassets.dev/u/3dassets"
+      },
+      "aiGenerated": true,
+      "catalogueStats": {
+        "fileSize": 17760,
+        "triangles": 356,
+        "meshes": 6,
+        "materials": 4,
+        "textures": 0,
+        "animations": ["swing"],
+        "sizeMeters": [3.76, 2.475, 1.69],
+        "extensionsUsed": ["KHR_mesh_quantization"]
+      },
+      "reviewedAt": "2026-12-09",
+      "retrievedAt": "2026-12-09T10:13:20.699Z",
+      "outcome": "accepted",
+      "rejectionReason": null,
+      "rejectionDetail": null,
+      "received": {
+        "basename": "model.glb",
+        "bytes": 17760,
+        "sha256": "ec479d400a8c5f7387fc5766ede3a3093f839956ce9f1f7a67f25783d08fb230"
+      },
+      "derivative": {
+        "path": "/assets/models/props/park-swing-set.glb",
+        "bytes": 17760,
+        "sha256": "ec479d400a8c5f7387fc5766ede3a3093f839956ce9f1f7a67f25783d08fb230"
+      },
+      "structuralStats": {
+        "assetVersion": "2.0",
+        "generator": "3dassets.dev ingest",
+        "chunks": 2,
+        "extensionsUsed": ["KHR_mesh_quantization"],
+        "extensionsRequired": ["KHR_mesh_quantization"],
+        "bytes": 17760,
+        "sha256": "ec479d400a8c5f7387fc5766ede3a3093f839956ce9f1f7a67f25783d08fb230",
+        "triangles": 356,
+        "meshes": 6,
+        "materials": 4,
+        "textures": 0,
+        "images": [],
+        "animations": ["swing"],
+        "nodes": [
+          {
+            "index": 0,
+            "name": "swing-set",
+            "mesh": null,
+            "translation": [0, 0, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [1, 1, 1],
+            "children": [1, 2, 3, 5, 8]
+          },
+          {
+            "index": 1,
+            "name": "swing-set-azure",
+            "mesh": 0,
+            "translation": [0, 1.2150623798370361, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [1.8550000190734863, 1.8550000190734863, 1.8550000190734863],
+            "children": []
+          },
+          {
+            "index": 2,
+            "name": "swing-set-steel",
+            "mesh": 1,
+            "translation": [-0.0028647184371948242, 0.7650623619556427, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [1.8071352243423462, 1.8071352243423462, 1.8071352243423462],
+            "children": []
+          },
+          {
+            "index": 3,
+            "name": "swing-set-sunflower",
+            "mesh": 2,
+            "translation": [0, 2.415062427520752, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [1.8799999952316284, 1.8799999952316284, 1.8799999952316284],
+            "children": []
+          },
+          {
+            "index": 4,
+            "name": "seat-left/steel",
+            "mesh": 3,
+            "translation": [0, -0.9700000000155491, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [0.9700000572049099, 0.9700000572049099, 0.9700000572049099],
+            "children": []
+          },
+          {
+            "index": 5,
+            "name": "seat-left",
+            "mesh": null,
+            "translation": [-0.85, 2.415062370331392, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [1, 1, 1],
+            "children": [4, 6]
+          },
+          {
+            "index": 6,
+            "name": "seat-left/charcoal",
+            "mesh": 4,
+            "translation": [0, -1.9550000429153442, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [0.2600000202655792, 0.2600000202655792, 0.2600000202655792],
+            "children": []
+          },
+          {
+            "index": 7,
+            "name": "seat-right/steel",
+            "mesh": 5,
+            "translation": [0, -0.9700000000155491, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [0.9700000572049099, 0.9700000572049099, 0.9700000572049099],
+            "children": []
+          },
+          {
+            "index": 8,
+            "name": "seat-right",
+            "mesh": null,
+            "translation": [0.85, 2.415062370331392, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [1, 1, 1],
+            "children": [7, 9]
+          },
+          {
+            "index": 9,
+            "name": "seat-right/charcoal",
+            "mesh": 4,
+            "translation": [0, -1.9550000429153442, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [0.2600000202655792, 0.2600000202655792, 0.2600000202655792],
+            "children": []
+          }
+        ],
+        "meshesDetail": [
+          {
+            "meshIndex": 0,
+            "name": "swing-set-azure",
+            "materialIndex": 0,
+            "materialName": "azure",
+            "triangles": 96,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "baseColorFactor": [0.11, 0.44, 0.82, 1],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.55,
+            "emissiveFactor": [0, 0, 0],
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false
+          },
+          {
+            "meshIndex": 1,
+            "name": "swing-set-steel",
+            "materialIndex": 1,
+            "materialName": "steel",
+            "triangles": 40,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "baseColorFactor": [0.72, 0.75, 0.78, 1],
+            "metallicFactor": 0.75,
+            "roughnessFactor": 0.35,
+            "emissiveFactor": [0, 0, 0],
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false
+          },
+          {
+            "meshIndex": 2,
+            "name": "swing-set-sunflower",
+            "materialIndex": 2,
+            "materialName": "sunflower",
+            "triangles": 32,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "baseColorFactor": [0.97, 0.76, 0.14, 1],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.55,
+            "emissiveFactor": [0, 0, 0],
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false
+          },
+          {
+            "meshIndex": 3,
+            "name": "seat-left/steel",
+            "materialIndex": 1,
+            "materialName": "steel",
+            "triangles": 88,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "baseColorFactor": [0.72, 0.75, 0.78, 1],
+            "metallicFactor": 0.75,
+            "roughnessFactor": 0.35,
+            "emissiveFactor": [0, 0, 0],
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false
+          },
+          {
+            "meshIndex": 4,
+            "name": "seat-left/charcoal",
+            "materialIndex": 3,
+            "materialName": "charcoal",
+            "triangles": 12,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "baseColorFactor": [0.12, 0.13, 0.15, 1],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.88,
+            "emissiveFactor": [0, 0, 0],
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false
+          },
+          {
+            "meshIndex": 5,
+            "name": "seat-right/steel",
+            "materialIndex": 1,
+            "materialName": "steel",
+            "triangles": 88,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "baseColorFactor": [0.72, 0.75, 0.78, 1],
+            "metallicFactor": 0.75,
+            "roughnessFactor": 0.35,
+            "emissiveFactor": [0, 0, 0],
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false
+          }
+        ],
+        "bounds": {
+          "min": [-1.8799999952316284, 0.000059162900631681836, -0.8451580945691726],
+          "max": [1.8799999952316284, 2.4749617162875546, 0.8451580945691726]
+        },
+        "sizeMeters": [3.76, 2.474903, 1.690316]
+      },
+      "visualFit": {
+        "status": "accepted",
+        "evidence": "docs/reviews/TASK-019/visual-fit/swing-seesaw-before.png and swing-seesaw-after.png; matched 1440x900 High pair before-high-1440.png/after-high-1440.png; mobile 390x844 pair before-mobile-390.png/after-mobile-390.png; probe close-ups are recorded in evidence.md",
+        "reason": "Recognizable two-bay swing set, fits the existing playground parent, preserves seat-left/seat-right pivots and the existing sine motion, and uses the established playground palette."
+      },
+      "rateLimit": {
+        "limit": null,
+        "remaining": null,
+        "reset": null,
+        "retryAfter": null
+      }
+    },
+    {
+      "key": "parkSeesaw",
+      "modelClass": "conditional",
+      "title": "Two Seat Seesaw (City Park and Playground)",
+      "aiModel": "Claude Opus 5",
+      "slug": "city-park-and-playground-seesaw-4c3cc471",
+      "assetId": "33655",
+      "pageUrl": "https://3dassets.dev/assets/city-park-and-playground-seesaw-4c3cc471",
+      "cdnUrl": "https://cdn.3dassets.dev/assets/33655/v1/model.glb",
+      "outputPath": "/assets/models/props/park-seesaw.glb",
+      "status": "published",
+      "license": {
+        "slug": "cc0-1.0",
+        "name": "CC0 1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "attributionText": null
+      },
+      "contributor": {
+        "username": "3dassets",
+        "name": "3D Assets",
+        "url": "https://3dassets.dev/u/3dassets"
+      },
+      "aiGenerated": true,
+      "catalogueStats": {
+        "fileSize": 17184,
+        "triangles": 272,
+        "meshes": 6,
+        "materials": 4,
+        "textures": 0,
+        "animations": ["tilt"],
+        "sizeMeters": [0.9, 0.944, 3.2],
+        "extensionsUsed": ["KHR_mesh_quantization"]
+      },
+      "reviewedAt": "2026-12-09",
+      "retrievedAt": "2026-12-09T10:13:20.789Z",
+      "outcome": "accepted",
+      "rejectionReason": null,
+      "rejectionDetail": null,
+      "received": {
+        "basename": "model.glb",
+        "bytes": 17184,
+        "sha256": "50fd11b3bbfc7d364a00175ce6ec286138357fd1b89fdf5d1b170baaa3e7bd62"
+      },
+      "derivative": {
+        "path": "/assets/models/props/park-seesaw.glb",
+        "bytes": 17184,
+        "sha256": "50fd11b3bbfc7d364a00175ce6ec286138357fd1b89fdf5d1b170baaa3e7bd62"
+      },
+      "structuralStats": {
+        "assetVersion": "2.0",
+        "generator": "3dassets.dev ingest",
+        "chunks": 2,
+        "extensionsUsed": ["KHR_mesh_quantization"],
+        "extensionsRequired": ["KHR_mesh_quantization"],
+        "bytes": 17184,
+        "sha256": "50fd11b3bbfc7d364a00175ce6ec286138357fd1b89fdf5d1b170baaa3e7bd62",
+        "triangles": 272,
+        "meshes": 6,
+        "materials": 4,
+        "textures": 0,
+        "images": [],
+        "animations": ["tilt"],
+        "nodes": [
+          {
+            "index": 0,
+            "name": "seesaw",
+            "mesh": null,
+            "translation": [0, 0, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [1, 1, 1],
+            "children": [1, 2, 4]
+          },
+          {
+            "index": 1,
+            "name": "seesaw-charcoal",
+            "mesh": 0,
+            "translation": [0, 0.3185352087020874, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [0.44999998807907104, 0.44999998807907104, 0.44999998807907104],
+            "children": []
+          },
+          {
+            "index": 2,
+            "name": "seesaw-steel",
+            "mesh": 1,
+            "translation": [0, 0.6200000047683716, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [0.23999999463558197, 0.23999999463558197, 0.23999999463558197],
+            "children": []
+          },
+          {
+            "index": 3,
+            "name": "beam/sunflower",
+            "mesh": 2,
+            "translation": [0, 0.07999998610466719, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [1.600000023841858, 1.600000023841858, 1.600000023841858],
+            "children": []
+          },
+          {
+            "index": 4,
+            "name": "beam",
+            "mesh": null,
+            "translation": [0, 0.62, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [1, 1, 1],
+            "children": [3, 5, 6, 7]
+          },
+          {
+            "index": 5,
+            "name": "beam/poppy",
+            "mesh": 3,
+            "translation": [0, 0.07999998703598976, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [1.440000057220459, 1.440000057220459, 1.440000057220459],
+            "children": []
+          },
+          {
+            "index": 6,
+            "name": "beam/steel",
+            "mesh": 4,
+            "translation": [0.0026737600564956665, 0.057124361395835876, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [1.5779999494552612, 1.5779999494552612, 1.5779999494552612],
+            "children": []
+          },
+          {
+            "index": 7,
+            "name": "beam/charcoal",
+            "mesh": 5,
+            "translation": [0, -0.02000001072883606, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [0.9399999976158142, 0.9399999976158142, 0.9399999976158142],
+            "children": []
+          }
+        ],
+        "meshesDetail": [
+          {
+            "meshIndex": 0,
+            "name": "seesaw-charcoal",
+            "materialIndex": 0,
+            "materialName": "charcoal",
+            "triangles": 60,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "baseColorFactor": [0.12, 0.13, 0.15, 1],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.88,
+            "emissiveFactor": [0, 0, 0],
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false
+          },
+          {
+            "meshIndex": 1,
+            "name": "seesaw-steel",
+            "materialIndex": 1,
+            "materialName": "steel",
+            "triangles": 24,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "baseColorFactor": [0.72, 0.75, 0.78, 1],
+            "metallicFactor": 0.75,
+            "roughnessFactor": 0.35,
+            "emissiveFactor": [0, 0, 0],
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false
+          },
+          {
+            "meshIndex": 2,
+            "name": "beam/sunflower",
+            "materialIndex": 2,
+            "materialName": "sunflower",
+            "triangles": 12,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "baseColorFactor": [0.97, 0.76, 0.14, 1],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.55,
+            "emissiveFactor": [0, 0, 0],
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false
+          },
+          {
+            "meshIndex": 3,
+            "name": "beam/poppy",
+            "materialIndex": 3,
+            "materialName": "poppy",
+            "triangles": 24,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "baseColorFactor": [0.85, 0.24, 0.19, 1],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.6,
+            "emissiveFactor": [0, 0, 0],
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false
+          },
+          {
+            "meshIndex": 4,
+            "name": "beam/steel",
+            "materialIndex": 1,
+            "materialName": "steel",
+            "triangles": 128,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "baseColorFactor": [0.72, 0.75, 0.78, 1],
+            "metallicFactor": 0.75,
+            "roughnessFactor": 0.35,
+            "emissiveFactor": [0, 0, 0],
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false
+          },
+          {
+            "meshIndex": 5,
+            "name": "beam/charcoal",
+            "materialIndex": 0,
+            "materialName": "charcoal",
+            "triangles": 24,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "baseColorFactor": [0.12, 0.13, 0.15, 1],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.88,
+            "emissiveFactor": [0, 0, 0],
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false
+          }
+        ],
+        "bounds": {
+          "min": [-0.44999998807907104, 0.000004378186447495658, -1.600000023841858],
+          "max": [0.44999998807907104, 0.9443060905616976, 1.600000023841858]
+        },
+        "sizeMeters": [0.9, 0.944302, 3.2]
+      },
+      "visualFit": {
+        "status": "accepted",
+        "evidence": "docs/reviews/TASK-019/visual-fit/swing-seesaw-before.png and swing-seesaw-after.png; matched 1440x900 High pair before-high-1440.png/after-high-1440.png; mobile 390x844 pair before-mobile-390.png/after-mobile-390.png; probe close-ups are recorded in evidence.md",
+        "reason": "Recognizable static seesaw, long axis preserved by the pi/2+0.25 rotation, fits the existing parent footprint, and keeps the existing collider and neutral pose."
+      },
+      "rateLimit": {
+        "limit": null,
+        "remaining": null,
+        "reset": null,
+        "retryAfter": null
+      }
+    },
+    {
+      "key": "parkLampPost",
+      "modelClass": "conditional",
+      "title": "Park Lamp Post (City Park and Playground)",
+      "aiModel": "Claude Opus 5",
+      "slug": "city-park-and-playground-park-lamp-post-6771a338",
+      "assetId": "33677",
+      "pageUrl": "https://3dassets.dev/assets/city-park-and-playground-park-lamp-post-6771a338",
+      "cdnUrl": "https://cdn.3dassets.dev/assets/33677/v1/model.glb",
+      "outputPath": "/assets/models/props/park-lamp-post.glb",
+      "status": "published",
+      "license": {
+        "slug": "cc0-1.0",
+        "name": "CC0 1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "attributionText": null
+      },
+      "contributor": {
+        "username": "3dassets",
+        "name": "3D Assets",
+        "url": "https://3dassets.dev/u/3dassets"
+      },
+      "aiGenerated": true,
+      "catalogueStats": {
+        "fileSize": 10816,
+        "triangles": 188,
+        "meshes": 2,
+        "materials": 2,
+        "textures": 0,
+        "animations": [],
+        "sizeMeters": [0.48, 4.97, 0.44],
+        "extensionsUsed": ["KHR_mesh_quantization"]
+      },
+      "reviewedAt": "2026-12-09",
+      "retrievedAt": "2026-12-09T10:13:20.882Z",
+      "outcome": "accepted",
+      "rejectionReason": null,
+      "rejectionDetail": null,
+      "received": {
+        "basename": "model.glb",
+        "bytes": 10816,
+        "sha256": "7bf3904e5ce27e2c50a23fc310da197ed8cac994b9f8c6287ddef47eeb43e962"
+      },
+      "derivative": {
+        "path": "/assets/models/props/park-lamp-post.glb",
+        "bytes": 10816,
+        "sha256": "7bf3904e5ce27e2c50a23fc310da197ed8cac994b9f8c6287ddef47eeb43e962"
+      },
+      "structuralStats": {
+        "assetVersion": "2.0",
+        "generator": "3dassets.dev ingest",
+        "chunks": 2,
+        "extensionsUsed": ["KHR_mesh_quantization"],
+        "extensionsRequired": ["KHR_mesh_quantization"],
+        "bytes": 10816,
+        "sha256": "7bf3904e5ce27e2c50a23fc310da197ed8cac994b9f8c6287ddef47eeb43e962",
+        "triangles": 188,
+        "meshes": 2,
+        "materials": 2,
+        "textures": 0,
+        "images": [],
+        "animations": [],
+        "nodes": [
+          {
+            "index": 0,
+            "name": "park-lamp-post",
+            "mesh": null,
+            "translation": [0, 0, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [1, 1, 1],
+            "children": [1, 2]
+          },
+          {
+            "index": 1,
+            "name": "park-lamp-post-charcoal",
+            "mesh": 0,
+            "translation": [0, 2.484999895095825, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [2.484999895095825, 2.484999895095825, 2.484999895095825],
+            "children": []
+          },
+          {
+            "index": 2,
+            "name": "park-lamp-post-sunflower",
+            "mesh": 1,
+            "translation": [0, 4.490000009536743, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [0.23999999463558197, 0.23999999463558197, 0.23999999463558197],
+            "children": []
+          }
+        ],
+        "meshesDetail": [
+          {
+            "meshIndex": 0,
+            "name": "park-lamp-post-charcoal",
+            "materialIndex": 0,
+            "materialName": "charcoal",
+            "triangles": 176,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "baseColorFactor": [0.12, 0.13, 0.15, 1],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.88,
+            "emissiveFactor": [0, 0, 0],
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false
+          },
+          {
+            "meshIndex": 1,
+            "name": "park-lamp-post-sunflower",
+            "materialIndex": 1,
+            "materialName": "sunflower",
+            "triangles": 12,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "baseColorFactor": [0.97, 0.76, 0.14, 1],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.55,
+            "emissiveFactor": [0, 0, 0],
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false
+          }
+        ],
+        "bounds": {
+          "min": [-0.23999999463558197, 0, -0.21998961878962692],
+          "max": [0.23999999463558197, 4.96999979019165, 0.21998961878962692]
+        },
+        "sizeMeters": [0.48, 4.97, 0.439979]
+      },
+      "visualFit": {
+        "status": "accepted",
+        "evidence": "docs/reviews/TASK-019/visual-fit/lamp-before.png and lamp-after.png; matched 1440x900 High pair before-high-1440.png/after-high-1440.png; mobile 390x844 pair before-mobile-390.png/after-mobile-390.png; probe close-ups are recorded in evidence.md",
+        "reason": "Recognizable park lamp post, fits the 3.93-unit height, lens centre lands at Y=3.55 within 0.25 of the unchanged Y=3.3 point light, emissive lens reads at isometric zoom, and the frame keeps the dark structural palette."
+      },
+      "rateLimit": {
+        "limit": null,
+        "remaining": null,
+        "reset": null,
+        "retryAfter": null
+      }
+    },
+    {
+      "key": "circularFlowerBed",
+      "modelClass": "conditional",
+      "title": "Circular Flower Bed (City Park and Playground)",
+      "aiModel": "Claude Opus 5",
+      "slug": "city-park-and-playground-flower-bed-70ea69ff",
+      "assetId": "33682",
+      "pageUrl": "https://3dassets.dev/assets/city-park-and-playground-flower-bed-70ea69ff",
+      "cdnUrl": "https://cdn.3dassets.dev/assets/33682/v1/model.glb",
+      "outputPath": "/assets/models/props/circular-flower-bed.glb",
+      "status": "published",
+      "license": {
+        "slug": "cc0-1.0",
+        "name": "CC0 1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "attributionText": null
+      },
+      "contributor": {
+        "username": "3dassets",
+        "name": "3D Assets",
+        "url": "https://3dassets.dev/u/3dassets"
+      },
+      "aiGenerated": true,
+      "catalogueStats": {
+        "fileSize": 42060,
+        "triangles": 560,
+        "meshes": 6,
+        "materials": 6,
+        "textures": 1,
+        "animations": [],
+        "sizeMeters": [3, 0.736, 3],
+        "extensionsUsed": ["KHR_mesh_quantization", "EXT_texture_webp"]
+      },
+      "reviewedAt": "2026-12-09",
+      "retrievedAt": "2026-12-09T10:13:20.983Z",
+      "outcome": "accepted",
+      "rejectionReason": null,
+      "rejectionDetail": null,
+      "received": {
+        "basename": "model.glb",
+        "bytes": 42060,
+        "sha256": "14992f02e4dbf72564be07a753bdbb87c6978232dc261df56c42d7efd9ba6304"
+      },
+      "derivative": {
+        "path": "/assets/models/props/circular-flower-bed.glb",
+        "bytes": 42060,
+        "sha256": "14992f02e4dbf72564be07a753bdbb87c6978232dc261df56c42d7efd9ba6304"
+      },
+      "structuralStats": {
+        "assetVersion": "2.0",
+        "generator": "3dassets.dev ingest",
+        "chunks": 2,
+        "extensionsUsed": ["EXT_texture_webp", "KHR_mesh_quantization"],
+        "extensionsRequired": ["EXT_texture_webp", "KHR_mesh_quantization"],
+        "bytes": 42060,
+        "sha256": "14992f02e4dbf72564be07a753bdbb87c6978232dc261df56c42d7efd9ba6304",
+        "triangles": 560,
+        "meshes": 6,
+        "materials": 6,
+        "textures": 1,
+        "images": [
+          {
+            "index": 0,
+            "mimeType": "image/webp",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "animations": [],
+        "nodes": [
+          {
+            "index": 0,
+            "name": "flower-bed",
+            "mesh": null,
+            "translation": [0, 0, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [1, 1, 1],
+            "children": [1, 2, 3, 4, 5, 6]
+          },
+          {
+            "index": 1,
+            "name": "flower-bed-paving",
+            "mesh": 0,
+            "translation": [0, 0.1899999976158142, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [1.5, 1.5, 1.5],
+            "children": []
+          },
+          {
+            "index": 2,
+            "name": "flower-bed-charcoal",
+            "mesh": 1,
+            "translation": [0, 0.15000000596046448, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [1.2599999904632568, 1.2599999904632568, 1.2599999904632568],
+            "children": []
+          },
+          {
+            "index": 3,
+            "name": "flower-bed-grass",
+            "mesh": 2,
+            "translation": [0.1255040466785431, 0.45000001788139343, -0.025000035762786865],
+            "rotation": [0, 0, 0, 1],
+            "scale": [0.9796162247657776, 0.9796162247657776, 0.9796162247657776],
+            "children": []
+          },
+          {
+            "index": 4,
+            "name": "flower-bed-poppy",
+            "mesh": 3,
+            "translation": [-0.30405813828110695, 0.6400000154972076, -0.45000001415610313],
+            "rotation": [0, 0, 0, 1],
+            "scale": [0.5669913627207279, 0.5669913627207279, 0.5669913627207279],
+            "children": []
+          },
+          {
+            "index": 5,
+            "name": "flower-bed-sunflower",
+            "mesh": 4,
+            "translation": [0.36594187282025814, 0.6400000154972076, 0.11500000953674316],
+            "rotation": [0, 0, 0, 1],
+            "scale": [0.8519913554191589, 0.8519913554191589, 0.8519913554191589],
+            "children": []
+          },
+          {
+            "index": 6,
+            "name": "flower-bed-azure",
+            "mesh": 5,
+            "translation": [0.1809418797492981, 0.6400000154972076, 0.20000000298023224],
+            "rotation": [0, 0, 0, 1],
+            "scale": [0.7890581488609314, 0.7890581488609314, 0.7890581488609314],
+            "children": []
+          }
+        ],
+        "meshesDetail": [
+          {
+            "meshIndex": 0,
+            "name": "flower-bed-paving",
+            "materialIndex": 0,
+            "materialName": "paving",
+            "triangles": 96,
+            "hasUv": true,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "baseColorFactor": [0.76, 0.74, 0.69, 1],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.95,
+            "emissiveFactor": [0, 0, 0],
+            "hasBaseColorTexture": true,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false
+          },
+          {
+            "meshIndex": 1,
+            "name": "flower-bed-charcoal",
+            "materialIndex": 1,
+            "materialName": "charcoal",
+            "triangles": 48,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "baseColorFactor": [0.12, 0.13, 0.15, 1],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.88,
+            "emissiveFactor": [0, 0, 0],
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false
+          },
+          {
+            "meshIndex": 2,
+            "name": "flower-bed-grass",
+            "materialIndex": 2,
+            "materialName": "grass",
+            "triangles": 80,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "baseColorFactor": [0.36, 0.58, 0.27, 1],
+            "metallicFactor": 0,
+            "roughnessFactor": 1,
+            "emissiveFactor": [0, 0, 0],
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false
+          },
+          {
+            "meshIndex": 3,
+            "name": "flower-bed-poppy",
+            "materialIndex": 3,
+            "materialName": "poppy",
+            "triangles": 126,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "baseColorFactor": [0.85, 0.24, 0.19, 1],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.6,
+            "emissiveFactor": [0, 0, 0],
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false
+          },
+          {
+            "meshIndex": 4,
+            "name": "flower-bed-sunflower",
+            "materialIndex": 4,
+            "materialName": "sunflower",
+            "triangles": 126,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "baseColorFactor": [0.97, 0.76, 0.14, 1],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.55,
+            "emissiveFactor": [0, 0, 0],
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false
+          },
+          {
+            "meshIndex": 5,
+            "name": "flower-bed-azure",
+            "materialIndex": 5,
+            "materialName": "azure",
+            "triangles": 84,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "baseColorFactor": [0.11, 0.44, 0.82, 1],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.55,
+            "emissiveFactor": [0, 0, 0],
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false
+          }
+        ],
+        "bounds": {
+          "min": [-1.5, -0.00006927940069631489, -1.5],
+          "max": [1.5, 0.7360345593265907, 1.5]
+        },
+        "sizeMeters": [3, 0.736104, 3]
+      },
+      "visualFit": {
+        "status": "accepted",
+        "evidence": "docs/reviews/TASK-019/visual-fit/flower-bed-before.png and flower-bed-after.png; matched 1440x900 High pair before-high-1440.png/after-high-1440.png; mobile 390x844 pair before-mobile-390.png/after-mobile-390.png; probe close-ups are recorded in evidence.md",
+        "reason": "Recognizable circular bed inside the existing 2.48-unit footprint, distinct paving/charcoal/grass/flower material roles, no gritty detail or oversaturation, and the old 60 instanced bed flowers are absent when ready."
+      },
+      "rateLimit": {
+        "limit": null,
+        "remaining": null,
+        "reset": null,
+        "retryAfter": null
+      }
+    }
+  ]
+}
