@@ -2,7 +2,14 @@
 
 ## Status
 
-draft — queued behind TASK-019 (spec not yet written).
+specified — Specifier dispatched 2026-12-09 (`minimax-m4#high`) for
+`docs/specs/TASK-021-ground-modules.md`. Branch: `feature/glb-ground-modules` (cut from `main`
+after the TASK-019 handoff).
+
+Depends on TASK-019, **merged** as `6a1991e` (PR #9, CI green 2026-12-09). Baseline at cut: 75
+files / 16,524,878 B; frozen counters Low 942 calls / 177,654 tris, Medium 1,513 / 1,020,307,
+High 1,506 / 1,018,319, Ultra 1,503 / 1,019,235; Medium+ scene-attached texture estimate
+178,957,012 B (`docs/reviews/TASK-019/`).
 
 ## Goal
 
@@ -39,7 +46,9 @@ WebP tiling where planes stay.
 
 ## Dependencies
 
-- TASK-019 (intake utility, verifier support for quantized GLBs, LOD/benchmark methodology).
+- TASK-019 merged (`6a1991e`): agent-api intake pipeline (allowlisted downloader + structural
+  validator), `StagedGLB`/`InstancedGLB` scene patterns, verifier support for quantized GLBs,
+  benchmark methodology, and post-TASK-019 frozen counter baselines.
 
 ## Spec
 
