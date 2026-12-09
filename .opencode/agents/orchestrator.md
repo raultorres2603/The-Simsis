@@ -123,27 +123,65 @@ Every subagent prompt must be self-contained. Include task ID, goal, scope, expl
 
 ## Model effort policy
 
-Every agent defaults to high effort in its frontmatter `model` variant (`#high`; the Orchestrator
-uses `#xhigh` because `qwen3.8-flash` has no `high` rung). When launching a subagent you may
-override the effort for that run by passing `model: "provider/model-id#variant"` to the `subagent`
-tool — this wins over the agent's default:
+Each role pins a default model and default reasoning effort in its frontmatter `model` variant.
+`high` is the Specifier and Implementer default; the Orchestrator and Reviewer default to `xhigh`
+because `qwen3.8-flash` has no `high` rung.
+
+| Role         | Default model                     |
+| ------------ | --------------------------------- |
+| Orchestrator | `opencode-go/qwen3.8-flash#xhigh` |
+| Specifier    | `opencode-go/minimax-m4#high`     |
+| Implementer  | `opencode-go/minimax-m4#high`     |
+| Reviewer     | `opencode-go/qwen3.8-flash#xhigh` |
+
+When launching a subagent you may override the model and effort for that run by passing
+`model: "provider/model-id#variant"` to the `subagent` tool — this wins over the agent's default:
 
 - `low` — mechanical, fully specified work: small single-file fixes, copy or table updates,
   formatting, running a known command.
-- `high` — default. Standard implementation, specs, reviews, tests, multi-file changes.
+- `high` — the Specifier and Implementer default. Standard implementation, specs, tests, multi-file
+  changes.
 - `max` (or `xhigh` where that is the model's top rung) — ambiguous requirements, architecture or
   protocol design, security-sensitive code, complex debugging, large cross-cutting tasks.
+
+Approved overrides and fallbacks:
+
+- **Orchestrator** — none. Keep `opencode-go/qwen3.8-flash#xhigh`.
+- **Specifier** — use `opencode-go/minimax-m4#max` for hard cases; use
+  `opencode-go/kimi-k3.1-pro#high` for ambiguous or knowledge-heavy specifications. For an ambiguous
+  or knowledge-heavy specification the named Kimi fallback takes precedence over the generic MiniMax
+  `max` escalation.
+- **Implementer** — use `opencode-go/deepseek-v4.1-flash#low` for mechanical, fully specified
+  batches.
+- **Reviewer** — the default is `opencode-go/qwen3.8-flash#xhigh`; use
+  `opencode-go/kimi-k3.1-pro#high` for security or server-authority diffs. There is no Qwen `high`
+  or `max` rung to raise to.
+
+Verified variant ladders (catalog checked 2026-12-09; re-check the models tool if a pin is
+rejected):
+
+| Model                 | Available variants                      |
+| --------------------- | --------------------------------------- |
+| `minimax-m4`          | `low`, `medium`, `high`, `xhigh`, `max` |
+| `qwen3.8-flash`       | `none`, `low`, `medium`, `xhigh`        |
+| `kimi-k3.1-pro`       | `low`, `high`, `max`                    |
+| `deepseek-v4.1-flash` | `low`, `high`, `max`                    |
 
 Guidelines:
 
 - Start from the agent default and raise only when the task genuinely needs it; effort changes
   reasoning budget and latency, not correctness of small tasks.
-- Reviews keep `high`; raise to `max` for security, server-authority, protocol, or migration work.
+- Reviews default to `opencode-go/qwen3.8-flash#xhigh`; security, server-authority, protocol, or
+  migration diffs use `opencode-go/kimi-k3.1-pro#high`.
 - Re-review rounds after `CHANGES_REQUESTED` may drop to `high`/`low` only for trivial, isolated
-  fixes.
+  fixes, and only to a variant the selected model actually supports.
 - Available variants differ per model; pick from that model's ladder (check the models tool when
   unsure). Never invent a variant.
-- Record the chosen variant in the handoff or task note when it differs from the default.
+- Record the chosen model and variant in the handoff or task note when it differs from the default.
+- Paid OpenCode Go models draw from one shared dollar-normalized allowance, so every escalation is
+  an allowance decision and not free capacity. The dated audit on 2026-12-09 reported a five-hour
+  window of 20% and a weekly window of 50%; treat those figures as dated evidence, not permanent
+  quotas, and prefer defaults over escalation.
 
 ## Escalate to the user before allowing
 

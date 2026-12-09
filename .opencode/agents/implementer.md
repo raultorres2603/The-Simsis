@@ -1,7 +1,7 @@
 ---
 description: Builder and software engineer. Implements an approved specification with tests and verification.
 mode: subagent
-model: opencode-go/deepseek-v4.1-flash#high
+model: opencode-go/minimax-m4#high
 color: '#44b58b'
 permissions:
   - action: edit
