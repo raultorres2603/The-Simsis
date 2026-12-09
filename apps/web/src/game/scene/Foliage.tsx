@@ -7,6 +7,13 @@ import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManife
 import { getGraphicsConfig, type GraphicsSetting } from '../settings/GraphicsConfig';
 import { localPlayerRuntime } from '../systems/localPlayer';
 import { propMaterialOptions, useStagedTint } from './propMaterials';
+import { GLBFoliage } from './GLBFoliage';
+import {
+  modelForTree,
+  nearFoliageSelection,
+  type GLBFoliageModelKey,
+  type NearFoliageSelection,
+} from './glbModels';
 import {
   BUSHES,
   TREES,
@@ -17,6 +24,7 @@ import {
   createFoliageLayout,
   foliageCardHeight,
   foliageCardWidth,
+  partitionFoliageInstances,
   selectCardClusters,
   type FoliageBushPlacement,
   type FoliageClusterInstance,
@@ -96,6 +104,16 @@ function composeMatrix(
     new THREE.Vector3(scale[0], scale[1], scale[2]),
   );
   return matrix;
+}
+
+/** Stable comparison so a 4 Hz LOD sample only re-renders when it changed. */
+function sameNearSelection(left: NearFoliageSelection, right: NearFoliageSelection): boolean {
+  return (
+    left.treeKeys.length === right.treeKeys.length &&
+    left.treeKeys.every((key, index) => key === right.treeKeys[index]) &&
+    left.bushIndices.length === right.bushIndices.length &&
+    left.bushIndices.every((value, index) => value === right.bushIndices[index])
+  );
 }
 
 export function Foliage({
@@ -184,11 +202,25 @@ export function Foliage({
   const coreShadowRef = useRef<THREE.InstancedMesh | null>(null);
   const cardsRef = useRef<THREE.InstancedMesh | null>(null);
 
-  const initialLevels = useMemo(
-    () => layout.placements.map(() => (lodOverride ?? 'near') as FoliageLevel),
-    [layout, lodOverride],
+  const nearDistance = config.lodDistances[0];
+  const farDistance = config.lodDistances[1];
+  const [initialLevels] = useState<FoliageLevel[]>(() =>
+    lodOverride !== undefined
+      ? layout.placements.map(() => lodOverride as FoliageLevel)
+      : assignFoliageLevels(
+          layout,
+          localPlayerRuntime.position.x * FOLLOW_FACTOR,
+          localPlayerRuntime.position.z * FOLLOW_FACTOR,
+          [nearDistance, farDistance],
+          null,
+        ).levels,
   );
   const levelsRef = useRef<FoliageLevel[]>(initialLevels);
+  const [nearSelection, setNearSelection] = useState<NearFoliageSelection>(() =>
+    nearFoliageSelection(layout.placements, initialLevels),
+  );
+  const [readyModels, setReadyModels] = useState<ReadonlySet<GLBFoliageModelKey>>(() => new Set());
+  const readyModelsRef = useRef<ReadonlySet<GLBFoliageModelKey>>(readyModels);
 
   const scratch = useMemo(
     () => ({
@@ -202,7 +234,8 @@ export function Foliage({
   );
 
   const writeStatic = useCallback(
-    (mesh: THREE.InstancedMesh, instances: readonly FoliageInstance[]) => {
+    (mesh: THREE.InstancedMesh | null, instances: readonly FoliageInstance[]) => {
+      if (!mesh) return;
       instances.forEach((instance, index) => {
         scratch.quaternion.set(
           instance.quaternion[0],
@@ -213,6 +246,8 @@ export function Foliage({
         composeMatrix(scratch.matrix, instance.position, scratch.quaternion, instance.scale);
         mesh.setMatrixAt(index, scratch.matrix);
       });
+      mesh.count = instances.length;
+      mesh.visible = instances.length > 0;
       mesh.instanceMatrix.needsUpdate = true;
       mesh.computeBoundingSphere();
     },
@@ -220,11 +255,12 @@ export function Foliage({
   );
 
   const writeCards = useCallback(
-    (levels: readonly FoliageLevel[]) => {
+    (levels: readonly FoliageLevel[], clusters: readonly FoliageClusterInstance[]) => {
       const cards = cardsRef.current;
       if (!cards) return;
-      const active = selectCardClusters(layout.clusters, levels);
+      const active = selectCardClusters(clusters, levels);
       cards.count = active.length;
+      cards.visible = active.length > 0 && cardMaterial !== null;
       active.forEach((cluster, index) => {
         scratch.quaternion.setFromAxisAngle(scratch.up, cluster.cardRotationY);
         scratch.scale[0] = foliageCardWidth(cluster);
@@ -239,14 +275,14 @@ export function Foliage({
       if (cards.instanceColor) cards.instanceColor.needsUpdate = true;
       cards.computeBoundingSphere();
     },
-    [layout.clusters, scratch],
+    [cardMaterial, scratch],
   );
 
   const writeCores = useCallback(
-    (levels: readonly FoliageLevel[]) => {
+    (levels: readonly FoliageLevel[], clusters: readonly FoliageClusterInstance[]) => {
       const cores = coresRef.current;
-      if (!cores) return;
-      layout.clusters.forEach((cluster, index) => {
+      const shadow = coreShadowRef.current;
+      clusters.forEach((cluster, index) => {
         const level = levels[cluster.placementIndex] ?? 'far';
         const coreScale = coreScaleForLevel(level) * FOLIAGE_CORE_BASE_RADIUS;
         scratch.quaternion.set(
@@ -259,82 +295,129 @@ export function Foliage({
         scratch.scale[1] = cluster.scale[1] * coreScale;
         scratch.scale[2] = cluster.scale[2] * coreScale;
         composeMatrix(scratch.matrix, cluster.position, scratch.quaternion, scratch.scale);
-        cores.setMatrixAt(index, scratch.matrix);
-        coreShadowRef.current?.setMatrixAt(index, scratch.matrix);
-        scratch.color.set(cluster.color);
-        cores.setColorAt(index, scratch.color);
+        cores?.setMatrixAt(index, scratch.matrix);
+        shadow?.setMatrixAt(index, scratch.matrix);
+        if (cores) {
+          scratch.color.set(cluster.color);
+          cores.setColorAt(index, scratch.color);
+        }
       });
-      cores.instanceMatrix.needsUpdate = true;
-      if (cores.instanceColor) cores.instanceColor.needsUpdate = true;
-      cores.computeBoundingSphere();
-      if (coreShadowRef.current) {
-        coreShadowRef.current.instanceMatrix.needsUpdate = true;
-        coreShadowRef.current.computeBoundingSphere();
+      if (cores) {
+        cores.count = clusters.length;
+        cores.visible = clusters.length > 0;
+        cores.instanceMatrix.needsUpdate = true;
+        if (cores.instanceColor) cores.instanceColor.needsUpdate = true;
+        cores.computeBoundingSphere();
+      }
+      if (shadow) {
+        shadow.count = clusters.length;
+        shadow.visible = clusters.length > 0;
+        shadow.instanceMatrix.needsUpdate = true;
+        shadow.computeBoundingSphere();
       }
     },
-    [layout.clusters, scratch],
+    [scratch],
   );
 
   const writeFoliage = useCallback(
     (levels: readonly FoliageLevel[]) => {
-      writeCores(levels);
-      writeCards(levels);
+      if (tier === 'low') {
+        // Low is the procedural contract: no GLB partition, state update, or
+        // loader path runs on this tier.
+        writeStatic(trunksRef.current, layout.trunks);
+        writeStatic(branchesRef.current, layout.branches);
+        writeCores(levels, layout.clusters);
+        writeCards(levels, layout.clusters);
+        return;
+      }
+      const readyNear: number[] = [];
+      layout.placements.forEach((placement, placementIndex) => {
+        if (levels[placementIndex] !== 'near') return;
+        if (placement.kind === 'tree') {
+          const model = modelForTree(placement.key);
+          if (model && readyModelsRef.current.has(model)) readyNear.push(placementIndex);
+        } else if (readyModelsRef.current.has('shrubClump')) {
+          readyNear.push(placementIndex);
+        }
+      });
+      const partition = partitionFoliageInstances(layout, levels, readyNear);
+      writeStatic(trunksRef.current, partition.trunks);
+      writeStatic(branchesRef.current, partition.branches);
+      writeCores(levels, partition.clusters);
+      writeCards(levels, partition.clusters);
     },
-    [writeCards, writeCores],
+    [layout, tier, writeCards, writeCores, writeStatic],
   );
+
+  const writeFoliageRef = useRef(writeFoliage);
+  useEffect(() => {
+    writeFoliageRef.current = writeFoliage;
+  }, [writeFoliage]);
+
+  const handleModelReady = useCallback((model: GLBFoliageModelKey, ready: boolean) => {
+    const previous = readyModelsRef.current;
+    if (previous.has(model) === ready) return;
+    const next = new Set(previous);
+    if (ready) next.add(model);
+    else next.delete(model);
+    readyModelsRef.current = next;
+    setReadyModels(next);
+    writeFoliageRef.current(levelsRef.current);
+  }, []);
 
   const attachTrunk = useCallback(
     (mesh: THREE.InstancedMesh | null) => {
       trunksRef.current = mesh;
-      if (mesh) writeStatic(mesh, layout.trunks);
+      if (mesh) writeFoliage(levelsRef.current);
     },
-    [layout.trunks, writeStatic],
+    [writeFoliage],
   );
   const attachBranch = useCallback(
     (mesh: THREE.InstancedMesh | null) => {
       branchesRef.current = mesh;
-      if (mesh) writeStatic(mesh, layout.branches);
+      if (mesh) writeFoliage(levelsRef.current);
     },
-    [layout.branches, writeStatic],
+    [writeFoliage],
   );
   const attachCores = useCallback(
     (mesh: THREE.InstancedMesh | null) => {
       coresRef.current = mesh;
-      if (mesh) writeCores(levelsRef.current);
+      if (mesh) writeFoliage(levelsRef.current);
     },
-    [writeCores],
+    [writeFoliage],
   );
   const attachCoreShadow = useCallback(
     (mesh: THREE.InstancedMesh | null) => {
       coreShadowRef.current = mesh;
-      if (mesh) writeCores(levelsRef.current);
+      if (mesh) writeFoliage(levelsRef.current);
     },
-    [writeCores],
+    [writeFoliage],
   );
   const attachCards = useCallback(
     (mesh: THREE.InstancedMesh | null) => {
       cardsRef.current = mesh;
-      if (mesh) writeCards(levelsRef.current);
+      if (mesh) writeFoliage(levelsRef.current);
     },
-    [writeCards],
+    [writeFoliage],
   );
 
   useLayoutEffect(() => {
-    const levels =
-      lodOverride !== undefined
-        ? initialLevels
-        : assignFoliageLevels(
-            layout,
-            localPlayerRuntime.position.x * FOLLOW_FACTOR,
-            localPlayerRuntime.position.z * FOLLOW_FACTOR,
-            [config.lodDistances[0], config.lodDistances[1]],
-            null,
-          ).levels;
-    levelsRef.current = levels;
-    writeFoliage(levels);
-  }, [config, initialLevels, layout, lodOverride, writeFoliage]);
+    levelsRef.current = initialLevels;
+    writeFoliage(initialLevels);
+  }, [initialLevels, writeFoliage]);
+
+  useEffect(() => {
+    readyModelsRef.current = readyModels;
+    writeFoliage(levelsRef.current);
+  }, [readyModels, writeFoliage]);
 
   const lodAccumulator = useRef(0);
+
+  useEffect(() => {
+    // Tier threshold changes take effect on the next frame rather than
+    // waiting up to one 4 Hz sample.
+    lodAccumulator.current = LOD_SAMPLE_SECONDS;
+  }, [farDistance, nearDistance]);
 
   useFrame((_, delta) => {
     if (lodOverride) return;
@@ -352,6 +435,12 @@ export function Foliage({
     if (!result.changed) return;
 
     levelsRef.current = result.levels;
+    if (tier !== 'low') {
+      setNearSelection((previous) => {
+        const next = nearFoliageSelection(layout.placements, result.levels);
+        return sameNearSelection(previous, next) ? previous : next;
+      });
+    }
     writeFoliage(result.levels);
   });
 
@@ -412,7 +501,6 @@ export function Foliage({
       <instancedMesh
         ref={attachCards}
         args={[cardGeometry, cardMaterial ?? coreMaterial, layout.clusters.length]}
-        visible={cardMaterial !== null}
         castShadow={cardsCastShadow && cardDepthMaterial !== null}
         receiveShadow
         customDepthMaterial={cardsCastShadow && cardDepthMaterial ? cardDepthMaterial : undefined}
@@ -426,6 +514,9 @@ export function Foliage({
         })}
         onMaterial={setCardMaterial}
       />
+      {tier !== 'low' ? (
+        <GLBFoliage tier={tier} near={nearSelection} onModelReady={handleModelReady} />
+      ) : null}
     </group>
   );
 }
