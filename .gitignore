@@ -4,6 +4,9 @@ node_modules/
 dist/
 coverage/
 
+# Python bytecode caches (opt-in host preparation utilities)
+__pycache__/
+
 # User-provided raw source assets kept local only; optimized GLBs are shipped.
 assets-src/
 

@@ -72,3 +72,7 @@ Return exactly one:
 - Required follow-up actions
 
 Do not silently fix code or docs. Do not approve based on a summary or a green build alone.
+
+When you commit your own `review.md` to the branch, run Prettier on it and re-run `pnpm
+format:check` AFTER that commit, amending before you report: reviewer artifacts that break the CI
+formatting gate are yours to fix, not the Implementer's or the Orchestrator's.

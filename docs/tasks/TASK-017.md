@@ -14,7 +14,8 @@ the pre-authorized fallback, the Orchestrator recorded **Amendment 1 (spec §11.
 superseding AC-18's absolute bounds with the measured regression maxima (Δavg/Δp50/Δp95 ≤ +4.5 ms
 against this baseline) while keeping Medium ≥30 FPS and full raw-JSON evidence mandatory. Original
 AC-18 text is preserved and visibly superseded, not deleted. Reviewer dispatched 2026-12-09
-(`qwen3.7-plus#max`).
+(`qwen3.7-plus#max`). **MERGED** — PR #5 (`15562ba`), 2026-12-09; branch and helper worktrees
+cleaned post-merge; the AC-18 amendment (§11.1) is the governing perf contract for this baseline.
 
 ## Goal
 

@@ -6,7 +6,8 @@ approved — Reviewer round 1 **APPROVED** (2026-12-09, `qwen3.7-plus#high`, `do
 `4268b4e`): all 16 ACs, zero Critical/High/Medium; two informational Lows. Full gate, verifier,
 live REST smoke, and `opencode mcp list` (`3dassets connected`) independently re-run by the
 Reviewer; config delta verified as a pure 5-line addition with Mixamo byte-preserved. Branch
-pushed; PR open for the user's final review. — originally: gate cleared 2026-12-09: TASK-017 merged (`15562ba`, PR #5); branch
+pushed; **MERGED** — PR #6 (`58bead2`), 2026-12-09; the `3dassets` MCP hook is live and the registry
+is the canonical source policy for future asset tasks. Worktree removed post-merge. — originally: gate cleared 2026-12-09: TASK-017 merged (`15562ba`, PR #5); branch
 `docs/asset-source-registry` rebased cleanly onto post-merge `main`; all spec assumptions verified
 at the rebase — ADR-0005 exists (numbering free for ADR-0006) and the asset baseline is exactly
 68 files / 16,253,850 B with `verify-assets.mjs` green. Spec **READY**, approved by Orchestrator
