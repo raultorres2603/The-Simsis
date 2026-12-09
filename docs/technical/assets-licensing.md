@@ -4,8 +4,8 @@
 > **Owner:** engineering
 > **Last reviewed:** 2026-12-09
 > **Source of truth:** `apps/web/src/game/loaders/assetManifest.ts`, `THIRD_PARTY_NOTICES.md`
-> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-018-asset-source-registry.md`
-> **Related code:** `scripts/verify-assets.mjs`, `apps/web/src/game/loaders/useAssetGLTF.ts`, `apps/web/src/game/scene/CharacterModel.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/loaders/ParkedPBRMaterial.tsx`, `apps/web/src/game/loaders/pbrTextureLifetime.ts`, `scripts/prepare-visual-fidelity-assets.py`, `scripts/prepare-prop-fidelity-assets.py`, `scripts/fetch-prop-fidelity-scripted.py`, `apps/web/src/game/scene/propMaterials.ts`, `opencode.json`
+> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-018-asset-source-registry.md`, `docs/specs/TASK-019-glb-foliage-props.md`
+> **Related code:** `scripts/verify-assets.mjs`, `scripts/prepare-glb-foliage-props.mjs`, `scripts/test-prepare-glb-foliage-props.mjs`, `apps/web/src/game/loaders/useAssetGLTF.ts`, `apps/web/src/game/loaders/StagedGLB.tsx`, `apps/web/src/game/scene/CharacterModel.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/loaders/ParkedPBRMaterial.tsx`, `apps/web/src/game/loaders/pbrTextureLifetime.ts`, `scripts/prepare-visual-fidelity-assets.py`, `scripts/prepare-prop-fidelity-assets.py`, `scripts/fetch-prop-fidelity-scripted.py`, `apps/web/src/game/scene/propMaterials.ts`, `apps/web/src/game/scene/glbModels.ts`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/scene/GLBFoliage.tsx`, `apps/web/src/game/scene/GLBProps.tsx`, `opencode.json`
 
 ## Purpose
 
@@ -207,12 +207,13 @@ role, handoff, permission, or artifact contract changes.
 
 ## Current inventory
 
-The shipped set is **68 files totalling 16,253,850 bytes (15.50 MiB)** under
-`apps/web/public/assets/`. The verifier's 2026-12-08 TASK-017 run is the source for the sizes and
-hashes below. The absolute cap is **20,524,092 bytes** (the 16,329,788-byte TASK-016 cap plus a
-4,194,304-byte net increase). The post-TASK-016 baseline is 44 files and 14,261,218 bytes, so the
-effective ceiling is **18,455,522 bytes**; the current tree leaves 4,270,242 bytes unused under the
-absolute cap (2,201,672 under the effective ceiling).
+The shipped set is **75 files totalling 16,524,878 bytes (15.76 MiB)** under
+`apps/web/public/assets/`. The verifier's 2026-12-09 TASK-019 run is the source for the sizes and
+hashes below. The absolute cap is **24,718,396 bytes**; the effective ceiling is the verified
+branch-cut baseline 16,253,850 bytes plus 4,194,304 = **20,448,154 bytes**, and the verifier enforces
+the smaller of the two. The current tree leaves 3,923,276 bytes under the effective ceiling and
+8,193,518 bytes under the absolute cap. TASK-019 adds 7 GLB files / 271,028 bytes: foliage 183,208 B
+(cap 183,208) and props 87,820 B (cap 87,820).
 
 ### CC0 assets
 
@@ -348,8 +349,8 @@ The scripted Poly Haven sand normal is already OpenGL +Y.
 
 The 24 TASK-017 derivatives total **1,992,632 bytes**. The eight TASK-017 group caps sum to exactly
 **4,194,304 bytes**, and no group may borrow another group's cap. The garden entry references the two
-existing foliage data URLs, so `getAllAssetPaths()` counts those files once and returns exactly 68
-paths.
+existing foliage data URLs, so `getAllAssetPaths()` counts those files once. TASK-019 adds seven unique
+GLB paths; the current total is **75 paths**.
 
 ### TASK-017 manual intake and offline conversion
 
@@ -538,18 +539,26 @@ file, title, author, source, license, and basename appears there.
 - every manifest path exists under `apps/web/public` and has a valid signature;
 - GLBs are glTF 2.0 and require only `KHR_mesh_quantization` or `EXT_texture_webp` (no Draco/Meshopt
   decoder);
+- TASK-019 entries additionally reject any non-allowed `extensionsUsed`, external/recursive URIs,
+  non-embedded images, images above 1024², and material modes other than OPAQUE/MASK; the documented
+  legacy character `KHR_materials_specular`/`KHR_materials_volume` files are not retro-rejected;
 - required clips are present;
 - textures are JPEGs or WebPs with plausible dimensions, power-of-two WebP sizes, the 512/1024
   dimension implied by each new filename, a real alpha channel only in the foliage albedo, and an
   opaque RGB garden albedo;
 - the HDR is a Radiance file;
-- exactly 68 unique files ship; every manifest path is unique; the filesystem contains no unlisted
-  public asset; the total is at most 20,524,092 bytes (net +4,194,304) with every TASK-016 and
-  TASK-017 group cap and the 5 MiB per-file cap; the eight TASK-017 caps sum to 4,194,304;
+- **68 + N** unique files ship, where N = 2 heroes + accepted conditionals (70–75); every manifest
+  path is unique; the filesystem contains no unlisted public asset; the total is at most
+  20,448,154 B effective and 24,718,396 B absolute (net ≥ 4,194,304 B over 16,253,850 B), with every
+  TASK-016/TASK-017 texture group cap, the TASK-019 foliage 183,208 B / props 87,820 B caps, the
+  exact §4.1 per-file caps, and the 5 MiB per-file cap; the eight TASK-017 caps sum to 4,194,304;
 - every photographic entry carries provider and intake-method provenance; ShareTextures entries use
   the exact asset page, CC0 1.0, a sanitized downloader note, and received-file hashes, and expose no
   `downloadUrls`; scripted entries use the exact §4.4 URLs; the garden entry retains the Leaf Set 001
   source and reuses the foliage data paths;
+- TASK-019 accepted entries match `source-selection.json` exactly, carry the `agent-api` provenance
+  object, and match the provenance hashes/bytes/stats; rejected candidates must be absent from the
+  manifest and public tree;
 - no direct ShareTextures asset-file URL appears in the manifest, notices,
   `source-selection.json`, or `asset-provenance.json`;
 - the notices reference every file, title, author, source, and license, and the verifier rejects raw
@@ -579,6 +588,56 @@ python3 scripts/prepare-visual-fidelity-assets.py \
   --confirm-cc0-review 2026-12-08
 ```
 
+## TASK-019 preparation utility and intake record
+
+`scripts/prepare-glb-foliage-props.mjs` is an opt-in Node 24 built-ins utility. It is never imported
+by the app, build, container, or quality gate. It embeds exactly the seven §4.1 slugs, canonical
+pages, HTTPS CDN URLs, output paths, expected stats, and per-file caps; it has no arbitrary-URL,
+catalogue-search, provider-write, or retry capability. It requires an external `--cache`, rejects a
+cache inside the repository or `/app`, requires HTTPS and exact `cdn.3dassets.dev` URL equality,
+rejects every redirect, streams with a 5 MiB cap, uses a finite timeout, records rate-limit headers,
+verifies SHA-256, and writes atomically. The cache is outside Git and the container context; only
+validated byte-identical derivatives ship. The live command and the deterministic offline rerun are:
+
+```sh
+node scripts/prepare-glb-foliage-props.mjs \
+  --cache /tmp/opencode/task019-glb-cache \
+  --confirm-cc0-review 2026-12-09
+
+node scripts/prepare-glb-foliage-props.mjs \
+  --cache /tmp/opencode/task019-glb-cache --offline
+```
+
+The offline tests use synthetic GLBs, an injected fake fetch, and no network:
+
+```sh
+node --test scripts/test-prepare-glb-foliage-props.mjs
+```
+
+The intake rechecked each record with the read-only MCP `get_asset` tool on **2026-12-09**:
+`status: published`, `license.slug: cc0-1.0`, license URL
+<https://creativecommons.org/publicdomain/zero/1.0/>, contributor `3dassets` / `3D Assets`,
+`aiGenerated: true` (AI models `Claude Fable 5.1` and `Claude Opus 5`), `attributionText: null`, no
+Draco/Meshopt/KTX2, and the §4.1 stats. The accepted records are:
+
+| Key                 | Canonical page                                                                             | Approved CDN URL                                     | Received/derivative SHA-256                                        | Notes                                                |
+| ------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------- |
+| `cherryBlossom`     | <https://3dassets.dev/assets/japanese-school-and-city-street-cherry-tree-blossom-618a9f6d> | <https://cdn.3dassets.dev/assets/30082/v1/model.glb> | `6849354119783e02cee85b585efe9fdf0ceca6c6791a502896f20f595de7aa0f` | 152,156 B; 2,294 tri; 2×512² WebP                    |
+| `paddockTree`       | <https://3dassets.dev/assets/racecourse-and-parade-ring-paddock-tree-91f358c4>             | <https://cdn.3dassets.dev/assets/38655/v1/model.glb> | `06a456b54cea48d67dd6e5dac8878e1849bb4acfcf5f0babb74dd4f9390681df` | 19,572 B; 348 tri; zero textures                     |
+| `shrubClump`        | <https://3dassets.dev/assets/city-park-and-playground-shrub-clump-6f521139>                | <https://cdn.3dassets.dev/assets/33685/v1/model.glb> | `aa1eb6f4ff778e9efa3be775de45e7f34cda131aa602dc756d25cb62944df006` | 11,480 B; 202 tri; zero textures                     |
+| `parkSwingSet`      | <https://3dassets.dev/assets/city-park-and-playground-swing-set-7056310c>                  | <https://cdn.3dassets.dev/assets/33652/v1/model.glb> | `ec479d400a8c5f7387fc5766ede3a3093f839956ce9f1f7a67f25783d08fb230` | 17,760 B; 356 tri; `swing` clip ignored; seat pivots |
+| `parkSeesaw`        | <https://3dassets.dev/assets/city-park-and-playground-seesaw-4c3cc471>                     | <https://cdn.3dassets.dev/assets/33655/v1/model.glb> | `50fd11b3bbfc7d364a00175ce6ec286138357fd1b89fdf5d1b170baaa3e7bd62` | 17,184 B; 272 tri; `tilt` clip ignored; static       |
+| `parkLampPost`      | <https://3dassets.dev/assets/city-park-and-playground-park-lamp-post-6771a338>             | <https://cdn.3dassets.dev/assets/33677/v1/model.glb> | `7bf3904e5ce27e2c50a23fc310da197ed8cac994b9f8c6287ddef47eeb43e962` | 10,816 B; 188 tri; emissive lens                     |
+| `circularFlowerBed` | <https://3dassets.dev/assets/city-park-and-playground-flower-bed-70ea69ff>                 | <https://cdn.3dassets.dev/assets/33682/v1/model.glb> | `14992f02e4dbf72564be07a753bdbb87c6978232dc261df56c42d7efd9ba6304` | 42,060 B; 560 tri; 1×256² WebP                       |
+
+All seven passed the visual-fit gate and ship. No candidate was rejected. The closed decision record
+is [`source-selection.json`](../reviews/TASK-019/source-selection.json), the structural record is
+[`asset-provenance.json`](../reviews/TASK-019/asset-provenance.json), and the full evidence index is
+[`evidence.md`](../reviews/TASK-019/evidence.md). The intake follows the registry's no-crawl,
+no-account, no-write, one-download, no-retry, external-cache, and no-runtime-provider rules; the
+documented 2026-12-08 public limits (10,000 reads/min, 2,500 downloads/min) were treated as dated
+observations, not guarantees. No HTTP 429 was received.
+
 ## Repository hygiene
 
 - `assets-src/` is ignored by `.gitignore` and `.containerignore`; `git ls-files assets-src` returns
@@ -591,8 +650,10 @@ python3 scripts/prepare-visual-fidelity-assets.py \
 
 ## Scale guardrails
 
-- The verifier enforces the exact 20,524,092-byte absolute cap, the 4,194,304-byte net-increase cap,
-  exactly 68 unique files, the fifteen per-group caps, and a 5 MiB per-file cap.
+- The verifier enforces the 24,718,396-byte absolute cap, the 20,448,154-byte effective
+  baseline+4 MiB ceiling, the 4,194,304-byte net-increase cap, **68 + N** unique files (70–75),
+  the fifteen texture group caps, the TASK-019 foliage/props caps, the §4.1 per-file caps, and the
+  5 MiB per-file cap.
 - TASK-017 payload arithmetic: one 512 RGBA8+mip texture is 1,398,102 B; a 512 three-map set is
   4,194,306 B; a 1024 albedo plus two 512 data maps is 8,388,610 B. The Low net payload is
   7 × 4,194,306 + 1,398,102 = 30,758,244 B (29.33 MiB); the Medium/High/Ultra net payload is
@@ -600,7 +661,8 @@ python3 scripts/prepare-visual-fidelity-assets.py \
   is lower because the replaced procedural 256×256 maps leave the scene: Low is +21.0 MiB,
   Medium/High/Ultra +29.0 MiB.
 - Only the 1K HDRI and the 1K/512 photographic sets ship. The eight TASK-017 caps sum to exactly
-  4,194,304 bytes; no group may borrow another's cap. No 2K/4K, KTX2, or new model ships.
+  4,194,304 bytes; no group may borrow another's cap. No 2K/4K or KTX2 ships; the only new models
+  are the seven validated CC0 GLBs listed above.
 - The fourteen character/animation GLBs total about 7.05 MiB; the CC0 bench, humanoid, grass, HDRI,
   and the 24 TASK-016 + 24 TASK-017 derivatives account for the rest.
 - Prefer compressed GLB, 1K textures for the working set, and lazy loading. Do not ship an asset just
@@ -656,12 +718,12 @@ The registry section itself is validated by `corepack pnpm docs:check`; its prov
 and API links are audited with implementation-date results in the TASK-018 evidence. External link
 health is not a CI dependency.
 
-The latest verifier run (2026-12-08, TASK-017) reported **68 files, 16,253,850 bytes**, every group
-under cap, a net increase of 1,992,632 bytes, and `All checks passed.` The TASK-017 Python suite
-passes 24 tests with socket creation disabled during the valid conversion. The Phase 3.1 review
-approved the pipeline and recorded follow-ups for cache disposal, phase-aware budgets, and
-provenance notes; the later phases addressed the character intake and left the
-verifier-not-in-`pnpm check` follow-up open.
+The latest verifier run (2026-12-09, TASK-019) reported **75 files, 16,524,878 bytes**, every
+texture and TASK-019 group under cap, the exact 20,448,154-byte effective ceiling, and
+`All checks passed.` The TASK-019 intake suite passes 15 offline tests with no network creation; the
+TASK-017 Python suite remains 24 tests. The Phase 3.1 review approved the pipeline and recorded
+follow-ups for cache disposal, phase-aware budgets, and provenance notes; the later phases addressed
+the character intake and left the verifier-not-in-`pnpm check` follow-up open.
 
 ## Related sources
 

@@ -1,0 +1,29 @@
+$ podman compose ps
+[4m>>>> Executing external compose provider "/usr/local/bin/docker-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0mNAME                       IMAGE                                    COMMAND                  SERVICE       CREATED          STATUS          PORTS
+the-simsis-api-1           docker.io/library/the-simsis-dev:local   "pnpm --filter @the-…"   api           35 minutes ago   Up 35 minutes   5173/tcp, 8788/tcp, 127.0.0.1:8787->8787/tcp
+the-simsis-db-1            docker.io/library/postgres:17.6-alpine   "postgres"               db            9 hours ago      Up 35 minutes   127.0.0.1:5432->5432/tcp
+the-simsis-game-server-1   docker.io/library/the-simsis-dev:local   "pnpm --filter @the-…"   game-server   35 minutes ago   Up 35 minutes   5173/tcp, 8787/tcp, 127.0.0.1:8788->8788/tcp
+the-simsis-web-1           docker.io/library/the-simsis-dev:local   "pnpm --filter @the-…"   web           35 minutes ago   Up 35 minutes   127.0.0.1:5173->5173/tcp, 8787-8788/tcp
+
+$ health
+{"ok":true,"service":"the-simsis-api","version":"0.1.0"}
+{"ok":true,"service":"the-simsis-game-server"}
+$ migrate tail
+migrate-1  | Skipping already applied migration: 20261204000100_initial_profiles_and_characters
+migrate-1  | Running local schema and RLS verification...
+migrate-1  | Verifying local schema, RLS, triggers, grants, and auth.uid()...
+migrate-1  | psql:/app/local/verify.sql:214: NOTICE:  Local schema verification passed.
+migrate-1  | DO
+migrate-1  | Local database bootstrap complete.
+
+$ smoke
+Container smoke passed (emote/rate-limit/seat/collision/two-seat/disconnect checks).
+
+$ check with external opencode.json override
+pnpm check exit 0 (format, docs, lint, typecheck, tests, build).
+
+$ check without override (exact command)
+docs:check: 6 errors, all opencode.json metadata/link errors in pre-existing ADR-0006 and
+assets-licensing; no TASK-019 code/doc failure. The check service does not mount opencode.json.

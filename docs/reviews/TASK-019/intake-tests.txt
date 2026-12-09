@@ -1,0 +1,23 @@
+✔ parses the closed CLI and rejects arbitrary arguments (0.890318ms)
+✔ allows only the seven literal HTTPS CDN URLs (0.155333ms)
+✔ requires the external cache to stay outside the repository (0.361686ms)
+✔ accepts a valid synthetic GLB and records structural facts (2.857926ms)
+✔ accepts every catalogue extension name convention and rejects unknown ones (1.014733ms)
+✔ rejects malformed headers, chunks, JSON, and buffers (0.469716ms)
+✔ rejects every external or recursive URI (0.475856ms)
+✔ rejects cameras, lights, skins, and multi-primitive meshes (4.276613ms)
+✔ rejects missing normals, missing UVs, BLEND, and invalid indices (1.352597ms)
+✔ validates embedded image MIME signatures and the 1024 axis ceiling (1.349006ms)
+✔ rejects catalogue stat drift and per-file cap violations (0.721242ms)
+✔ rejects missing required named pivots and animation drift (0.579507ms)
+✔ live intake accepts the seven realistic fixtures, writes stable artifacts, and cache reruns make no request (34.473825ms)
+✔ fetch rejects redirects, rate limits, and oversized bodies before output (32.736809ms)
+✔ a valid cached file preserves retrievedAt and is never re-requested (13.218804ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 150.691879
