@@ -1,0 +1,355 @@
+{
+  "provider": "3DAssets.dev",
+  "registryClass": "agent-api",
+  "task": "TASK-023",
+  "reviewedAt": "2026-12-10",
+  "catalogueStatusCheckedAt": null,
+  "note": "Closed two-candidate TASK-023 selection. Catalogue facts were rechecked with the read-only 3DAssets.dev MCP get_asset tool on the review date; no catalogue page, snippet, or arbitrary URL was executed or followed.",
+  "candidates": [
+    {
+      "key": "oliveTree",
+      "modelClass": "hero",
+      "title": "Olive Tree (Greek Island Village and Harbour)",
+      "aiModel": "Claude Opus 5",
+      "slug": "greek-island-village-and-harbour-olive-tree-b7baf3c7",
+      "assetId": "37095",
+      "pageUrl": "https://3dassets.dev/assets/greek-island-village-and-harbour-olive-tree-b7baf3c7",
+      "cdnUrl": "https://cdn.3dassets.dev/assets/37095/v1/model.glb",
+      "outputPath": "/assets/models/foliage/olive-tree.glb",
+      "status": "published",
+      "license": {
+        "slug": "cc0-1.0",
+        "name": "CC0 1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "attributionText": null
+      },
+      "contributor": {
+        "username": "3dassets",
+        "name": "3D Assets",
+        "url": "https://3dassets.dev/u/3dassets"
+      },
+      "aiGenerated": true,
+      "catalogueStats": {
+        "fileSize": 166084,
+        "triangles": 1982,
+        "meshes": 3,
+        "materials": 3,
+        "textures": 2,
+        "animations": [],
+        "sizeMeters": [3.454, 3.6, 3.886],
+        "extensionsUsed": ["KHR_mesh_quantization", "EXT_texture_webp"]
+      },
+      "reviewedAt": "2026-12-10",
+      "retrievedAt": "2026-12-09T23:03:57.039Z",
+      "outcome": "rejected",
+      "rejectionReason": "visual-fit",
+      "rejectionDetail": "Hero close-up visual-fit failure: Close-up gate FAIL. The intake-validated olive canopy mesh (material \"leaf\", 1,580 triangles) carries no base-colour texture, no TEXCOORD_0, and no COLOR_0, and all 1,580 triangles are flat-shaded. At the mandated character-relative close-up crop (fitted height 3.630750 units at exactly 60 % of the 900 px viewport, 193.29 px per world unit) the canopy reads as large flat facets, not as leaves or twigs: 828 of 1,580 canopy triangles have a longest edge above 0.5 world units (median 0.504, p90 0.705, maximum 0.796), which is 97-154 px on screen. The model is only acceptable at the default isometric zoom, which the specification fails explicitly.",
+      "received": {
+        "basename": "model.glb",
+        "bytes": 166084,
+        "sha256": "98e313be40c11e2b419845cd4a1ddd2b6708fae2ab8108c17a3b049d03111d76"
+      },
+      "derivative": null,
+      "structuralStats": {
+        "assetVersion": "2.0",
+        "generator": "3dassets.dev ingest",
+        "chunks": 2,
+        "extensionsUsed": ["EXT_texture_webp", "KHR_mesh_quantization"],
+        "extensionsRequired": ["EXT_texture_webp", "KHR_mesh_quantization"],
+        "bytes": 166084,
+        "sha256": "98e313be40c11e2b419845cd4a1ddd2b6708fae2ab8108c17a3b049d03111d76",
+        "triangles": 1982,
+        "meshes": 3,
+        "materials": 3,
+        "textures": 2,
+        "images": [
+          {
+            "index": 0,
+            "mimeType": "image/webp",
+            "width": 512,
+            "height": 512,
+            "hasAlpha": false
+          },
+          {
+            "index": 1,
+            "mimeType": "image/webp",
+            "width": 512,
+            "height": 512,
+            "hasAlpha": false
+          }
+        ],
+        "animations": [],
+        "nodes": [
+          {
+            "index": 0,
+            "name": "olive-tree",
+            "mesh": null,
+            "translation": [0, 0, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [1, 1, 1],
+            "children": [1, 2, 3]
+          },
+          {
+            "index": 1,
+            "name": "olive-tree_0",
+            "mesh": 0,
+            "translation": [0, 1.0707644671201706, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [0.9807644635438919, 0.9807644635438919, 0.9807644635438919],
+            "children": []
+          },
+          {
+            "index": 2,
+            "name": "olive-tree_1",
+            "mesh": 1,
+            "translation": [-0.02955758571624756, 2.628399968147278, 0.04562658071517944],
+            "rotation": [0, 0, 0, 1],
+            "scale": [1.9427959322929382, 1.9427959322929382, 1.9427959322929382],
+            "children": []
+          },
+          {
+            "index": 3,
+            "name": "olive-tree_2",
+            "mesh": 2,
+            "translation": [0.035651206970214844, 0.10999999940395355, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [0.924348771572113, 0.924348771572113, 0.924348771572113],
+            "children": []
+          }
+        ],
+        "meshesDetail": [
+          {
+            "meshIndex": 0,
+            "name": "olive-tree_0",
+            "materialIndex": 0,
+            "materialName": "oak",
+            "triangles": 150,
+            "hasUv": true,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "baseColorFactor": [0.35, 0.23, 0.14, 1],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.88,
+            "emissiveFactor": [0, 0, 0],
+            "hasBaseColorTexture": true,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false
+          },
+          {
+            "meshIndex": 1,
+            "name": "olive-tree_1",
+            "materialIndex": 1,
+            "materialName": "leaf",
+            "triangles": 1580,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "baseColorFactor": [0.33, 0.42, 0.24, 1],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.95,
+            "emissiveFactor": [0, 0, 0],
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false
+          },
+          {
+            "meshIndex": 2,
+            "name": "olive-tree_2",
+            "materialIndex": 2,
+            "materialName": "stone",
+            "triangles": 252,
+            "hasUv": true,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "baseColorFactor": [0.62, 0.59, 0.53, 1],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.94,
+            "emissiveFactor": [0, 0, 0],
+            "hasBaseColorTexture": true,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false
+          }
+        ],
+        "bounds": {
+          "min": [-1.7565334187158024, -0.00001801289901104397, -1.8971693515777588],
+          "max": [1.6974182472833073, 3.6004204922724776, 1.9884225130081177]
+        },
+        "sizeMeters": [3.453952, 3.600439, 3.885592]
+      },
+      "visualFit": {
+        "status": "rejected",
+        "evidence": "docs/reviews/TASK-023/visual-fit/olive-closeup-after.png",
+        "reason": "Close-up gate FAIL. The intake-validated olive canopy mesh (material \"leaf\", 1,580 triangles) carries no base-colour texture, no TEXCOORD_0, and no COLOR_0, and all 1,580 triangles are flat-shaded. At the mandated character-relative close-up crop (fitted height 3.630750 units at exactly 60 % of the 900 px viewport, 193.29 px per world unit) the canopy reads as large flat facets, not as leaves or twigs: 828 of 1,580 canopy triangles have a longest edge above 0.5 world units (median 0.504, p90 0.705, maximum 0.796), which is 97-154 px on screen. The model is only acceptable at the default isometric zoom, which the specification fails explicitly."
+      },
+      "rateLimit": {
+        "limit": null,
+        "remaining": null,
+        "reset": null,
+        "retryAfter": null
+      }
+    },
+    {
+      "key": "figTree",
+      "modelClass": "hero",
+      "title": "Fig Tree (Greek Island Village and Harbour)",
+      "aiModel": "Claude Opus 5",
+      "slug": "greek-island-village-and-harbour-fig-tree-15e48fe1",
+      "assetId": "37096",
+      "pageUrl": "https://3dassets.dev/assets/greek-island-village-and-harbour-fig-tree-15e48fe1",
+      "cdnUrl": "https://cdn.3dassets.dev/assets/37096/v1/model.glb",
+      "outputPath": "/assets/models/foliage/fig-tree.glb",
+      "status": "published",
+      "license": {
+        "slug": "cc0-1.0",
+        "name": "CC0 1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "attributionText": null
+      },
+      "contributor": {
+        "username": "3dassets",
+        "name": "3D Assets",
+        "url": "https://3dassets.dev/u/3dassets"
+      },
+      "aiGenerated": true,
+      "catalogueStats": {
+        "fileSize": 79580,
+        "triangles": 1264,
+        "meshes": 2,
+        "materials": 2,
+        "textures": 1,
+        "animations": [],
+        "sizeMeters": [3.03, 2.904, 3.331],
+        "extensionsUsed": ["KHR_mesh_quantization", "EXT_texture_webp"]
+      },
+      "reviewedAt": "2026-12-10",
+      "retrievedAt": "2026-12-09T23:03:57.181Z",
+      "outcome": "rejected",
+      "rejectionReason": "visual-fit",
+      "rejectionDetail": "Hero close-up visual-fit failure: Close-up gate FAIL. The intake-validated fig canopy mesh (material \"leaf\", 1,138 triangles) carries no base-colour texture, no TEXCOORD_0, and no COLOR_0, and all 1,138 triangles are flat-shaded. At the mandated character-relative close-up crop (fitted height 3.270000 units at exactly 60 % of the 900 px viewport, 214.62 px per world unit) the canopy reads as large flat facets, not as leaves or twigs: 598 of 1,138 canopy triangles have a longest edge above 0.5 world units (median 0.512, p90 0.631, maximum 0.713), which is 107-153 px on screen. The model is only acceptable at the default isometric zoom, which the specification fails explicitly.",
+      "received": {
+        "basename": "model.glb",
+        "bytes": 79580,
+        "sha256": "054c6922106287be47ee8ec653704c2895b6a81c4b5eff0d384c049e70fc575d"
+      },
+      "derivative": null,
+      "structuralStats": {
+        "assetVersion": "2.0",
+        "generator": "3dassets.dev ingest",
+        "chunks": 2,
+        "extensionsUsed": ["EXT_texture_webp", "KHR_mesh_quantization"],
+        "extensionsRequired": ["EXT_texture_webp", "KHR_mesh_quantization"],
+        "bytes": 79580,
+        "sha256": "054c6922106287be47ee8ec653704c2895b6a81c4b5eff0d384c049e70fc575d",
+        "triangles": 1264,
+        "meshes": 2,
+        "materials": 2,
+        "textures": 1,
+        "images": [
+          {
+            "index": 0,
+            "mimeType": "image/webp",
+            "width": 512,
+            "height": 512,
+            "hasAlpha": false
+          }
+        ],
+        "animations": [],
+        "nodes": [
+          {
+            "index": 0,
+            "name": "fig-tree",
+            "mesh": null,
+            "translation": [0, 0, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [1, 1, 1],
+            "children": [1, 2]
+          },
+          {
+            "index": 1,
+            "name": "fig-tree_0",
+            "mesh": 0,
+            "translation": [0.02250067889690399, 0.7200453281402588, -0.07107292115688324],
+            "rotation": [0, 0, 0, 1],
+            "scale": [0.7200453281402588, 0.7200453281402588, 0.7200453281402588],
+            "children": []
+          },
+          {
+            "index": 2,
+            "name": "fig-tree_1",
+            "mesh": 1,
+            "translation": [-0.24915623664855957, 2.0512980222702026, -0.06160128116607666],
+            "rotation": [0, 0, 0, 1],
+            "scale": [1.665421962738037, 1.665421962738037, 1.665421962738037],
+            "children": []
+          }
+        ],
+        "meshesDetail": [
+          {
+            "meshIndex": 0,
+            "name": "fig-tree_0",
+            "materialIndex": 0,
+            "materialName": "oak",
+            "triangles": 126,
+            "hasUv": true,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "baseColorFactor": [0.35, 0.23, 0.14, 1],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.88,
+            "emissiveFactor": [0, 0, 0],
+            "hasBaseColorTexture": true,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false
+          },
+          {
+            "meshIndex": 1,
+            "name": "fig-tree_1",
+            "materialIndex": 1,
+            "materialName": "leaf",
+            "triangles": 1138,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "baseColorFactor": [0.33, 0.42, 0.24, 1],
+            "metallicFactor": 0,
+            "roughnessFactor": 0.95,
+            "emissiveFactor": [0, 0, 0],
+            "hasBaseColorTexture": false,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false
+          }
+        ],
+        "bounds": {
+          "min": [-1.7643359641543923, 0, -1.7270232439041138],
+          "max": [1.2660234908572732, 2.90365332837442, 1.6038206815719604]
+        },
+        "sizeMeters": [3.030359, 2.903653, 3.330844]
+      },
+      "visualFit": {
+        "status": "rejected",
+        "evidence": "docs/reviews/TASK-023/visual-fit/fig-closeup-after.png",
+        "reason": "Close-up gate FAIL. The intake-validated fig canopy mesh (material \"leaf\", 1,138 triangles) carries no base-colour texture, no TEXCOORD_0, and no COLOR_0, and all 1,138 triangles are flat-shaded. At the mandated character-relative close-up crop (fitted height 3.270000 units at exactly 60 % of the 900 px viewport, 214.62 px per world unit) the canopy reads as large flat facets, not as leaves or twigs: 598 of 1,138 canopy triangles have a longest edge above 0.5 world units (median 0.512, p90 0.631, maximum 0.713), which is 107-153 px on screen. The model is only acceptable at the default isometric zoom, which the specification fails explicitly."
+      },
+      "rateLimit": {
+        "limit": null,
+        "remaining": null,
+        "reset": null,
+        "retryAfter": null
+      }
+    }
+  ],
+  "taskOutcome": "BLOCKED",
+  "taskOutcomeReason": "Both approved hero candidates fail the section 4.6 character-relative close-up visual-fit gate. The structural intake succeeded; the visual gate did not. No substitute species or model is pre-authorized, and the retired paddock model may not be reintroduced, so the task returns BLOCKED to the Orchestrator. No shipped asset, manifest entry, notice, verifier constant, or scene mapping was changed."
+}

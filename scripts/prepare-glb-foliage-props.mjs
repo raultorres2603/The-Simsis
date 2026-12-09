@@ -1,15 +1,17 @@
 #!/usr/bin/env node
 /**
- * TASK-019 closed intake utility for the seven approved 3DAssets.dev GLBs.
+ * Closed intake utility for the approved 3DAssets.dev GLBs (TASK-019 set and
+ * the TASK-023 two-asset set).
  *
  * This is an opt-in host tool. It is never imported by the application, build,
  * CI, container startup, or smoke tests. It downloads only the literal CDN
- * URLs in the embedded allowlist, once, into a caller-selected external cache,
- * validates the received GLB structure fail-closed, and writes byte-identical
- * same-origin derivatives plus deterministic provenance/selection JSON.
+ * URLs in the embedded allowlist for the selected set, once, into a
+ * caller-selected external cache, validates the received GLB structure
+ * fail-closed, and writes byte-identical same-origin derivatives plus
+ * deterministic provenance/selection JSON.
  *
  * Node 24 built-ins only. No npm dependency, decoder, transcoder, or network
- * access outside the seven approved URLs is possible.
+ * access outside the approved URLs is possible.
  */
 
 import { createHash } from 'node:crypto';
@@ -202,6 +204,67 @@ export const ASSETS = Object.freeze([
 ]);
 
 /**
+ * TASK-023 closed two-asset allowlist. Order is the §4.1 table order and is
+ * preserved in every generated artifact. A `task023` run can never fetch or
+ * write a TASK-019 record, and a `task019` run can never fetch or write one of
+ * these two.
+ */
+export const TASK_023_ASSETS = Object.freeze([
+  {
+    key: 'oliveTree',
+    modelClass: 'hero',
+    slug: 'greek-island-village-and-harbour-olive-tree-b7baf3c7',
+    assetId: '37095',
+    title: 'Olive Tree (Greek Island Village and Harbour)',
+    aiModel: 'Claude Opus 5',
+    pageUrl: 'https://3dassets.dev/assets/greek-island-village-and-harbour-olive-tree-b7baf3c7',
+    cdnUrl: 'https://cdn.3dassets.dev/assets/37095/v1/model.glb',
+    outputPath: '/assets/models/foliage/olive-tree.glb',
+    capBytes: 166_084,
+    stats: {
+      fileSize: 166_084,
+      triangles: 1_982,
+      meshes: 3,
+      materials: 3,
+      textures: 2,
+      animations: [],
+      sizeMeters: [3.454, 3.6, 3.886],
+      extensionsUsed: ['KHR_mesh_quantization', 'EXT_texture_webp'],
+    },
+    requiredNodes: [],
+  },
+  {
+    key: 'figTree',
+    modelClass: 'hero',
+    slug: 'greek-island-village-and-harbour-fig-tree-15e48fe1',
+    assetId: '37096',
+    title: 'Fig Tree (Greek Island Village and Harbour)',
+    aiModel: 'Claude Opus 5',
+    pageUrl: 'https://3dassets.dev/assets/greek-island-village-and-harbour-fig-tree-15e48fe1',
+    cdnUrl: 'https://cdn.3dassets.dev/assets/37096/v1/model.glb',
+    outputPath: '/assets/models/foliage/fig-tree.glb',
+    capBytes: 79_580,
+    stats: {
+      fileSize: 79_580,
+      triangles: 1_264,
+      meshes: 2,
+      materials: 2,
+      textures: 1,
+      animations: [],
+      sizeMeters: [3.03, 2.904, 3.331],
+      extensionsUsed: ['KHR_mesh_quantization', 'EXT_texture_webp'],
+    },
+    requiredNodes: [],
+  },
+]);
+
+/** The two closed intake sets. Nothing outside these records is downloadable. */
+export const ASSETS_BY_SET = Object.freeze({
+  task019: ASSETS,
+  task023: TASK_023_ASSETS,
+});
+
+/**
  * Dated catalogue license evidence. Every record must be rechecked at intake;
  * the live run refuses to proceed without an explicit review date.
  */
@@ -237,8 +300,15 @@ export function isHttpsUrl(value) {
 }
 
 /** Exact equality against the closed allowlist, not a host or prefix match. */
-export function isAllowlistedUrl(value) {
-  return ASSETS.some((asset) => asset.cdnUrl === value) && isHttpsUrl(value);
+export function isAllowlistedUrl(value, set = ASSETS) {
+  return set.some((asset) => asset.cdnUrl === value) && isHttpsUrl(value);
+}
+
+/** Resolves the selected closed set; an unknown name is a hard failure. */
+export function assetsForSet(setName) {
+  const set = ASSETS_BY_SET[setName];
+  if (!set) fail(`Unknown --set "${setName}". Only task019 and task023 exist.`);
+  return set;
 }
 
 function fail(message) {
@@ -259,6 +329,7 @@ function readU16(buffer, offset) {
 
 export function parseArgs(argv) {
   const args = {
+    set: 'task019',
     cache: null,
     output: 'apps/web/public/assets/models',
     provenance: 'docs/reviews/TASK-019/asset-provenance.json',
@@ -268,7 +339,9 @@ export function parseArgs(argv) {
   };
   for (let index = 0; index < argv.length; index += 1) {
     const value = argv[index];
-    if (value === '--cache') args.cache = argv[++index];
+    if (value === '--set') args.set = argv[++index];
+    else if (value.startsWith('--set=')) args.set = value.slice('--set='.length);
+    else if (value === '--cache') args.cache = argv[++index];
     else if (value.startsWith('--cache=')) args.cache = value.slice('--cache='.length);
     else if (value === '--output') args.output = argv[++index];
     else if (value.startsWith('--output=')) args.output = value.slice('--output='.length);
@@ -287,7 +360,26 @@ export function parseArgs(argv) {
         `Unknown argument "${value}". The allowlist and URLs are embedded; arbitrary URLs are rejected.`,
       );
   }
+  if (!Object.hasOwn(ASSETS_BY_SET, args.set)) {
+    fail(`Unknown --set "${args.set}". Only task019 and task023 exist.`);
+  }
   return args;
+}
+
+/**
+ * Evidence-path protection. A `task023` run may never overwrite TASK-019
+ * evidence, and a `task019` run may never write TASK-023 evidence.
+ */
+export function assertEvidencePathForSet(setName, value, label, root = ROOT) {
+  const absolute = path.isAbsolute(value) ? path.resolve(value) : path.resolve(root, value);
+  const relative = path.relative(root, absolute).split(path.sep).join('/');
+  if (setName === 'task023' && relative.startsWith('docs/reviews/TASK-019/')) {
+    fail(`${label} must not target TASK-019 evidence from a task023 run: ${value}`);
+  }
+  if (setName === 'task019' && relative.startsWith('docs/reviews/TASK-023/')) {
+    fail(`${label} must not target TASK-023 evidence from a task019 run: ${value}`);
+  }
+  return absolute;
 }
 
 function resolveInsideRoot(value, label, root = ROOT) {
@@ -380,8 +472,8 @@ function writeCache(cacheDir, asset, buffer, meta) {
 }
 
 /** Streams a response with a hard cap and no redirects. One attempt only. */
-async function fetchExact(url, fetchImpl = globalThis.fetch) {
-  if (!isAllowlistedUrl(url)) fail(`Refusing non-allowlisted URL: ${url}`);
+async function fetchExact(url, fetchImpl = globalThis.fetch, set = ASSETS) {
+  if (!isAllowlistedUrl(url, set)) fail(`Refusing non-allowlisted URL: ${url}`);
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
@@ -509,6 +601,44 @@ function imageDimensions(buffer) {
     return webp;
   }
   fail('unsupported embedded image codec');
+}
+
+/**
+ * Additive recorded fact, derived from the actual image bytes. PNG: IHDR colour
+ * type 4/6 or a `tRNS` chunk. WebP: a `VP8X` alpha flag or an `ALPH` chunk.
+ * JPEG never carries alpha in this contract.
+ */
+export function imageHasAlpha(buffer) {
+  if (buffer.length >= 26 && buffer.subarray(0, 8).toString('hex') === '89504e470d0a1a0a') {
+    const colourType = buffer[25];
+    if (colourType === 4 || colourType === 6) return true;
+    let offset = 8;
+    while (offset + 12 <= buffer.length) {
+      const length = buffer.readUInt32BE(offset);
+      const type = buffer.toString('ascii', offset + 4, offset + 8);
+      if (type === 'tRNS') return true;
+      offset += 12 + length;
+    }
+    return false;
+  }
+  if (
+    buffer.length >= 12 &&
+    buffer.toString('ascii', 0, 4) === 'RIFF' &&
+    buffer.toString('ascii', 8, 12) === 'WEBP'
+  ) {
+    let offset = 12;
+    while (offset + 8 <= buffer.length) {
+      const fourcc = buffer.toString('ascii', offset, offset + 4);
+      const size = readU32(buffer, offset + 4);
+      const dataStart = offset + 8;
+      if (dataStart + size > buffer.length) return false;
+      if (fourcc === 'VP8X' && (buffer[dataStart] & 0x10) !== 0) return true;
+      if (fourcc === 'ALPH') return true;
+      offset = dataStart + size + (size % 2);
+    }
+    return false;
+  }
+  return false;
 }
 
 function componentCount(type) {
@@ -680,7 +810,7 @@ function findUris(value, at, results) {
  * Fail-closed GLB validation for one allowlist record. Returns the actual
  * structural facts used by provenance, the manifest, and runtime role mapping.
  */
-export function validateGlb(buffer, asset) {
+export function validateGlb(buffer, asset, options = {}) {
   const label = asset.key;
   assert(Buffer.isBuffer(buffer) && buffer.length >= 20, `${label}: too small for a GLB header`);
   assert(buffer.toString('ascii', 0, 4) === 'glTF', `${label}: bad GLB magic`);
@@ -871,6 +1001,7 @@ export function validateGlb(buffer, asset) {
       mimeType: actualMime,
       width: dimensions.width,
       height: dimensions.height,
+      hasAlpha: imageHasAlpha(bytes),
     });
   }
 
@@ -900,6 +1031,36 @@ export function validateGlb(buffer, asset) {
       ),
       `${label}: texture has no image source`,
     );
+  }
+
+  // TASK-023 strengthening gate (never applied to a TASK-019 record): a MASK
+  // material must reference a base-colour image that actually carries alpha.
+  // Otherwise the cutout would render as an opaque card and is a material-role
+  // rejection.
+  if (options.set === 'task023') {
+    const imageSourceOfTexture = (textureIndex) => {
+      const texture = textures[textureIndex];
+      if (!texture) return null;
+      if (texture.extensions?.EXT_texture_webp) return texture.extensions.EXT_texture_webp.source;
+      return texture.source ?? null;
+    };
+    for (const [index, material] of materials.entries()) {
+      if ((material.alphaMode ?? 'OPAQUE') !== 'MASK') continue;
+      const textureIndex = material.pbrMetallicRoughness?.baseColorTexture?.index;
+      assert(
+        Number.isInteger(textureIndex),
+        `${label}: material ${index} is MASK without a base-colour texture`,
+      );
+      const imageIndex = imageSourceOfTexture(textureIndex);
+      assert(
+        Number.isInteger(imageIndex) && imageStats[imageIndex],
+        `${label}: material ${index} is MASK but its base-colour image is missing`,
+      );
+      assert(
+        imageStats[imageIndex].hasAlpha === true,
+        `${label}: material ${index} is MASK but its base-colour image carries no alpha`,
+      );
+    }
   }
 
   const meshes = json.meshes ?? [];
@@ -1169,6 +1330,7 @@ function normaliseReviewDate(value) {
 }
 
 export async function runIntake({
+  set = 'task019',
   cache,
   output,
   provenance,
@@ -1179,10 +1341,11 @@ export async function runIntake({
   now = () => new Date(),
   root = ROOT,
 }) {
+  const assets = assetsForSet(set);
   const cacheDir = assertExternalCachePath(cache, root);
   const outputDir = resolveInsideRoot(output, '--output', root);
-  const provenancePath = resolveInsideRoot(provenance, '--provenance', root);
-  const selectionPath = resolveInsideRoot(selection, '--selection', root);
+  const provenancePath = assertEvidencePathForSet(set, provenance, '--provenance', root);
+  const selectionPath = assertEvidencePathForSet(set, selection, '--selection', root);
   if (!offline) normaliseReviewDate(reviewDate);
 
   // Preserve an existing visual-fit decision when regenerating from the same
@@ -1204,7 +1367,7 @@ export async function runIntake({
 
   const records = [];
   const provenanceRecords = [];
-  for (const asset of ASSETS) {
+  for (const asset of assets) {
     const record = baseSelectionRecord(asset, reviewDate ?? null);
     const priorVisualFit = existingVisualFit.get(asset.key);
     if (priorVisualFit) record.visualFit = priorVisualFit;
@@ -1217,7 +1380,7 @@ export async function runIntake({
         meta = cached.meta;
       } else {
         assert(!offline, `${asset.key}: cache miss in offline mode`);
-        const response = await fetchExact(asset.cdnUrl, fetchImpl);
+        const response = await fetchExact(asset.cdnUrl, fetchImpl, assets);
         buffer = response.buffer;
         const retrievedAt = now().toISOString();
         meta = {
@@ -1240,7 +1403,7 @@ export async function runIntake({
         sha256: sha256(buffer),
       };
 
-      const structural = validateGlb(buffer, asset);
+      const structural = validateGlb(buffer, asset, { set });
       record.structuralStats = structural;
 
       const derivativePath = path.join(
@@ -1317,15 +1480,19 @@ export async function runIntake({
   const selectionPayload = {
     provider: '3DAssets.dev',
     registryClass: 'agent-api',
+    task: set === 'task023' ? 'TASK-023' : 'TASK-019',
     reviewedAt: reviewDate ?? records[0]?.reviewedAt ?? null,
     catalogueStatusCheckedAt: reviewDate ?? null,
-    note: 'Closed seven-candidate TASK-019 selection. Catalogue facts were rechecked with the read-only 3DAssets.dev MCP get_asset tool on the review date; no catalogue page, snippet, or arbitrary URL was executed or followed.',
+    note:
+      set === 'task023'
+        ? 'Closed two-candidate TASK-023 selection. Catalogue facts were rechecked with the read-only 3DAssets.dev MCP get_asset tool on the review date; no catalogue page, snippet, or arbitrary URL was executed or followed.'
+        : 'Closed seven-candidate TASK-019 selection. Catalogue facts were rechecked with the read-only 3DAssets.dev MCP get_asset tool on the review date; no catalogue page, snippet, or arbitrary URL was executed or followed.',
     candidates: records,
   };
   const provenancePayload = {
     provider: '3DAssets.dev',
     registryClass: 'agent-api',
-    task: 'TASK-019',
+    task: set === 'task023' ? 'TASK-023' : 'TASK-019',
     generatedAt: now().toISOString(),
     assets: provenanceRecords,
   };
@@ -1343,18 +1510,20 @@ export async function runIntake({
 }
 
 function printHelp() {
-  console.log(`TASK-019 closed GLB intake
+  console.log(`Closed GLB intake (TASK-019 and TASK-023 sets)
 
 Usage:
-  node scripts/prepare-glb-foliage-props.mjs --cache <external-directory> \\
-    --confirm-cc0-review YYYY-MM-DD [--offline] [--output <dir>] \\
-    [--provenance <file>] [--selection <file>]
+  node scripts/prepare-glb-foliage-props.mjs --set task019|task023 \\
+    --cache <external-directory> --confirm-cc0-review YYYY-MM-DD [--offline] \\
+    [--output <dir>] [--provenance <file>] [--selection <file>]
 
 The cache is required and must be outside the repository/container context.
 --offline validates and regenerates from the populated cache without network.
-Only the seven literal https://cdn.3dassets.dev/assets/<id>/v1/model.glb URLs
-embedded in the allowlist can be fetched. Redirects, extra query parameters,
-other hosts, catalogue searches, accounts, uploads, and retries are rejected.`);
+Only the literal https://cdn.3dassets.dev/assets/<id>/v1/model.glb URLs embedded
+in the selected set's allowlist can be fetched. A task023 run refuses every
+task019 URL and every TASK-019 evidence path, and vice versa. Redirects, extra
+query parameters, other hosts, catalogue searches, accounts, uploads, and
+retries are rejected.`);
 }
 
 async function main() {
@@ -1372,7 +1541,7 @@ async function main() {
     process.exit(2);
   }
   const result = await runIntake(args);
-  console.log('TASK-019 GLB intake');
+  console.log(`${args.set === 'task023' ? 'TASK-023' : 'TASK-019'} GLB intake`);
   console.log('===================');
   for (const record of result.records) {
     console.log(
