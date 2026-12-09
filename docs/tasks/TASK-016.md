@@ -5,8 +5,8 @@
 approved — Reviewer round 1 **APPROVED** (2026-12-08, `qwen3.7-plus#max`, `5b30bdd`): all 21 ACs
 pass from raw evidence, zero Critical/High. The review's Medium/Low doc findings (M1/L1/L2 stale
 inventory claims) were closed on-branch (`b53c305`, `6cced3c`) and the full gate re-passed
-(`corepack pnpm check` exit 0). Branch `feature/visual-fidelity` pushed; PR against `main` opened
-for the user's final review.
+(`corepack pnpm check` exit 0). Branch pushed; **MERGED** — PR #4 (`ea06691`), 2026-12-08; feature
+branch and worktrees cleaned after merge.
 
 ## Goal
 
