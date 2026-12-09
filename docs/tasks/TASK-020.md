@@ -2,7 +2,12 @@
 
 ## Status
 
-specified — Orchestrator audit completed 2026-12-09 against the live OpenCode Go catalog (31 chat
+in-review — Spec approved and implemented 2026-12-09: Implementer ran `opencode-go/minimax-m4#high`
+(the new pin itself); commit `da249e0` on `feature/agent-model-refresh` (base `84855a8`), 9 files,
+1059+/21−, tree clean. Orchestrator sanity re-check confirmed all four `model:` frontmatter lines and
+the nine-file scope. Reviewer dispatched with `opencode-go/qwen3.8-flash#xhigh` (the new pin itself;
+independent of the Implementer's model). Full `npx pnpm check` not runnable in the dependency-free
+worktree — CI covers it on the PR (recorded blocker per AC-15). — originally: Orchestrator audit completed 2026-12-09 against the live OpenCode Go catalog (31 chat
 models), the official Go Plus allowance mechanics, and independent benchmark data. User approved the
 recommended lineup in-session. Spec approved by the Orchestrator 2026-12-09:
 `docs/specs/TASK-020-agent-model-refresh.md` (15 acceptance criteria, 6 test scenarios, §14
