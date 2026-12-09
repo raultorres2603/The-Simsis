@@ -2,7 +2,7 @@
 
 > **Status:** living
 > **Owner:** docs
-> **Last reviewed:** 2026-12-08
+> **Last reviewed:** 2026-12-09
 > **Source of truth:** `docs/adr/README.md`, `docs/templates/adr.md`
 > **Related spec:** `docs/specs/TASK-004-documentation-system.md`
 > **Related code:** `docs/adr/`
@@ -40,6 +40,7 @@ The canonical template is [`docs/templates/adr.md`](../templates/adr.md). The
 | [ADR-0003](ADR-0003-local-postgres-auth-shim.md)      | Supabase-native production migration plus a local-only plain-Postgres shim.   | accepted | 2026-12-05 | engineering |
 | [ADR-0004](ADR-0004-debian-slim-workerd.md)           | Debian slim app image because Cloudflare `workerd` is glibc-only.             | accepted | 2026-12-05 | engineering |
 | [ADR-0005](ADR-0005-sharetextures-manual-intake.md)   | ShareTextures manual named-page intake with transformation-only distribution. | accepted | 2026-12-08 | product     |
+| [ADR-0006](ADR-0006-asset-source-registry.md)         | Approved asset-source registry, zero-cost per-asset intake, and agent hook.   | accepted | 2026-12-08 | product     |
 
 ## Creating an ADR
 
