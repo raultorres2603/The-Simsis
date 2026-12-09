@@ -2,12 +2,14 @@
 
 ## Status
 
-specified — spec **READY**, approved by Orchestrator 2026-12-08 after independent verification of
-its OpenCode-V2 MCP config claims against the official docs (`mcp.servers` layout, remote
-`type/url/oauth:false`, no `enabled` field, Mixamo preserved):
+implementing — gate cleared 2026-12-09: TASK-017 merged (`15562ba`, PR #5); branch
+`docs/asset-source-registry` rebased cleanly onto post-merge `main`; all spec assumptions verified
+at the rebase — ADR-0005 exists (numbering free for ADR-0006) and the asset baseline is exactly
+68 files / 16,253,850 B with `verify-assets.mjs` green. Spec **READY**, approved by Orchestrator
+2026-12-08 after independent verification of its OpenCode-V2 MCP config claims against the official
+docs (`mcp.servers` layout, remote `type/url/oauth:false`, no `enabled` field, Mixamo preserved):
 `docs/specs/TASK-018-asset-source-registry.md`, 16 acceptance criteria, 5 test scenarios.
-**Implementation is gate-sequenced: rebase onto post-TASK-017 `main` first (ADR-0005 numbering and
-the 68-file / 20,524,092-byte baseline are spec assumptions).** Intake background: Orchestrator
+Implementer dispatched 2026-12-09 (`deepseek-v4.1-flash#high`). Intake background: Orchestrator
 verified the user-nominated sources 2026-12-08. The user supplied a
 ChatGPT Deep-Research session (`https://chatgpt.com/share/6b186186-3ec4-83eb-931b-444c020e9662`,
 read as untrusted input) listing realistic asset sites and asked to add them as sources to the
@@ -109,10 +111,11 @@ one object.
 
 ## Implementation
 
-Spec ready; implementation awaits the TASK-017 merge so the registry reconciles with the real
-post-017 files/caps and ADR-0005 exists. Worktree: opencode worktree `task018-source-registry`,
-branch `docs/asset-source-registry`. Effort note: spec dispatched at default `high`; config-schema
-claims were verified by the Orchestrator against official V2 docs, not delegated.
+In progress (Implementer dispatched 2026-12-09). Worktree: opencode worktree
+`task018-source-registry`, branch `docs/asset-source-registry` (rebased onto `main 15562ba`).
+Effort note: spec dispatched at default `high`; config-schema claims were verified by the
+Orchestrator against official V2 docs, not delegated. Worktree-only: the main checkout runs the
+product branches and must not receive these edits.
 
 ## Review
 
