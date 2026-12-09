@@ -12,11 +12,7 @@
   this commit and passed with **68 files / 16,253,850 bytes**.
 - **Dependencies:** merged TASK-016/017 rendering, loader, material, evidence, and verifier
   infrastructure; merged TASK-018 source registry and ADR-0006; TASK-017 §11.1 Amendment 1 for the
-<<<<<<< HEAD
   frame-time bounds. TASK-021 and TASK-022 are later phases, not dependencies.
-=======
-  frame-time bounds. TASK-020 and TASK-021 are later phases, not dependencies.
->>>>>>> 7b7096d3c8bb784a68aa1a3a74c569c447abbe24
 - **Readiness:** no blocking product, architecture, cost, or security decisions. The two hero-tree
   models are mandatory. The five stylized pack models have deterministic per-model visual-fit
   outcomes: accept and ship, or retain the existing procedural subsystem and record the rejection.
@@ -543,11 +539,7 @@ optional prop savings. The hard caps in §5 allow the full +18 foliage calls on 
 
 ## 6. Out of scope
 
-<<<<<<< HEAD
 - TASK-021 ground/road geometry or surface replacement and TASK-022 buildings, building models, and
-=======
-- TASK-020 ground/road geometry or surface replacement and TASK-021 buildings, building models, and
->>>>>>> 7b7096d3c8bb784a68aa1a3a74c569c447abbe24
   any plaza re-layout.
 - New object placements, bins, picnic tables, pergolas, fences, play towers, slides, climbing frames,
   monkey bars, roundabouts, rockers, duck ponds, bandstands, kiosks, path/lawn tiles, or the pack
@@ -1061,13 +1053,8 @@ the Implementer.
     ACES/HDRI consistency. Preserve the photoreal-character prohibition and link to, rather than edit,
     `docs/art-direction.md`. Update current-build/prototype notes and metadata.
   - `docs/game/roadmap.md` — update the **Asset pipeline** row with the actual accepted 70–75-file and
-<<<<<<< HEAD
     byte result, link `docs/reviews/TASK-019/evidence.md`, and identify TASK-021 ground/roads and
     TASK-022 buildings/re-layout as separate later phases without promising their completion. Add this
-=======
-    byte result, link `docs/reviews/TASK-019/evidence.md`, and identify TASK-020 ground/roads and
-    TASK-021 buildings/re-layout as separate later phases without promising their completion. Add this
->>>>>>> 7b7096d3c8bb784a68aa1a3a74c569c447abbe24
     spec to metadata.
   - `docs/game/README.md`, `docs/game/vision.md`, `docs/game/characters.md`,
     `docs/game/systems.md`, `docs/game/controls.md`, `docs/game/hud.md`, and
@@ -1118,11 +1105,7 @@ the Implementer.
   - `docs/tasks/TASK-019.md` — Orchestrator updates the spec link/status/dependencies, copies this
     documentation-impact list and the **27-criterion** count, and later records implementation,
     review, documentation evidence, and final outcome. The Implementer does not independently change
-<<<<<<< HEAD
     scope or completion status. `docs/tasks/TASK-021.md` and `docs/tasks/TASK-022.md` remain
-=======
-    scope or completion status. `docs/tasks/TASK-020.md` and `docs/tasks/TASK-021.md` remain
->>>>>>> 7b7096d3c8bb784a68aa1a3a74c569c447abbe24
     later-phase records and are not implemented here.
   - `docs/reviews/TASK-019/evidence.md`, `source-selection.json`, `asset-provenance.json`,
     `verify-assets.txt`, `intake-tests.txt`, `lifecycle.json`, `probe-cycles.json`, `transient.json`,

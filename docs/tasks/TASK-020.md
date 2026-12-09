@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # TASK-020: Agent framework model lineup refresh (OpenCode Go, December 2026)
 
 ## Status
@@ -104,59 +103,10 @@ Audit evidence (independent unless labeled vendor; AA = Artificial Analysis):
 
 - Path: `docs/specs/TASK-020-agent-model-refresh.md`
 - §14 Documentation impact: complete; approved by the Orchestrator 2026-12-09.
-=======
-# TASK-020 — Realistic ground and road modules (visual realism, phase 2 of 3)
-
-## Status
-
-draft — queued behind TASK-019 (spec not yet written).
-
-## Goal
-
-Second phase of the user-approved 2026-12-09 visual-realism direction: replace flat plane-based
-ground detailing (grass plane, plaza discs/rings, `PathSegment` strips, ±19.2 roads in
-`DistantScene.tsx`) with realistic curated modules — kerbed road sections, sidewalks, paving
-tiles with real curbs/level breaks — from the 3dassets.dev CC0 catalogue, keeping photographic
-WebP tiling where planes stay.
-
-## Scope
-
-- Curated GLB ground/road/sidewalk modules (example candidates from discovery: Japanese Street
-  Road Section 512 tris / 4×8 m, with-gully variant, park path/lawn tiles 72–180 tris) with the
-  same intake pipeline established in TASK-019.
-- Plaza apron, curb lines, sidewalk ring, and the two roads rebuilt from validated modules;
-  UV/tiling and decal rules for seams; drainage/gully details where visible.
-- Walkability unchanged: colliders and `isWalkable()` semantics must not change; visual level
-  breaks are cosmetic unless the spec proves otherwise.
-
-## Out of scope
-
-- Building replacement and plaza re-layout (TASK-021). Terrain heightmap/displacement (none —
-  the plaza stays flat). Characters, props, foliage (TASK-019).
-
-## Constraints
-
-- Zero cost; same intake/license/verifier rules as TASK-019 (`agent-api` class, per-asset CC0,
-  published-only, quantization/webp extensions only, same-origin derivatives).
-- Shipped-asset budget: shares the TASK-019 raised cap family — this task must record its own
-  +4 MiB request or run inside TASK-019 leftover headroom; the spec decides with measurements.
-- Ground is the largest on-screen surface: texture steady/transient caps re-derived; draw calls
-  must not grow linearly with tile count (batching/merging required).
-- All artifacts in English; no gameplay/protocol changes.
-
-## Dependencies
-
-- TASK-019 (intake utility, verifier support for quantized GLBs, LOD/benchmark methodology).
-
-## Spec
-
-- `docs/specs/TASK-020-ground-modules.md` — not yet written.
->>>>>>> 7b7096d3c8bb784a68aa1a3a74c569c447abbe24
 
 ## Documentation impact
 
 - Required: yes
-<<<<<<< HEAD
 - Spec section: `docs/specs/TASK-020-agent-model-refresh.md` §14
 - Docs updated/verified (per §14; changed files in this task):
   - `AGENTS.md` — Four-role workflow table + adjacent override prose only.
@@ -279,26 +229,3 @@ Commands run from the worktree root on 2026-12-09, with exact results:
   Orchestrator/user). Carry the Reviewer's advisory Low-1/Low-2/Low-3 wording fixes and a live-catalog
   re-check (prices, variant ladders, allowance tiers; Reviewer "could not verify" item 3) into that
   re-review.
-=======
-- Spec section: `docs/specs/TASK-020-ground-modules.md` §14 (pending)
-- Docs updated/verified: pending
-- Evidence: pending
-- Reviewer result: pending
-
-## Implementation
-
-Pending assignment.
-
-## Review
-
-Pending.
-
-## Verification
-
-Pending.
-
-## Open questions / blockers
-
-- Whether curb height breaks conflict with the existing pathfinding grid (±13.5 bounds, 54×54) —
-  spec decision.
->>>>>>> 7b7096d3c8bb784a68aa1a3a74c569c447abbe24
