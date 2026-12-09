@@ -22,7 +22,7 @@
 > TASK-016/017 approved: photographic PBR surfaces and prop fidelity. TASK-018 approved: asset-source
 > registry and the 3DAssets.dev read-only route. TASK-019 is implemented: seven validated CC0 GLBs
 > now provide the realistic near-LOD trees, bushes, lamps, flower beds, swing set, and seesaw, with
-> procedural fallbacks and a procedural-only Low tier. TASK-020 (ground/roads) and TASK-021
+> procedural fallbacks and a procedural-only Low tier. TASK-021 (ground/roads) and TASK-022
 > (buildings/re-layout) are later visual phases, not completed here.
 
 ## Where the build stands

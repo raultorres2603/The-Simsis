@@ -13,7 +13,11 @@ live verifier passed at 68 files / 16,253,850 B at the cut).
 
 User request (2026-12-09): "proceed to update our game's look to have more realistic textures,
 models, assets… trees need to have realistic foliage, also ground and buildings… everything must
+<<<<<<< HEAD
 have realistic looking." Phases 2 and 3 are tracked as TASK-021 (ground/roads) and TASK-022
+=======
+have realistic looking." Phases 2 and 3 are tracked as TASK-020 (ground/roads) and TASK-021
+>>>>>>> 7b7096d3c8bb784a68aa1a3a74c569c447abbe24
 (buildings). This phase replaces the procedural primitives used for trees, bushes, and selected
 park furniture with curated CC0 GLB models from 3dassets.dev (the approved `agent-api` intake
 class, ADR-0006), while keeping the warm late-afternoon palette, readable proportions, staged
@@ -36,7 +40,11 @@ fallbacks, and the existing LOD pipeline.
 
 ## Out of scope
 
+<<<<<<< HEAD
 - Ground/road geometry modules (TASK-021). Building replacement and re-layout (TASK-022).
+=======
+- Ground/road geometry modules (TASK-020). Building replacement and re-layout (TASK-021).
+>>>>>>> 7b7096d3c8bb784a68aa1a3a74c569c447abbe24
 - Character models/materials (canonical "Avoid"), avatars stay Mixamo.
 - Runtime third-party URL loading (forbidden by policy); CDN mirroring; catalogue writes;
   account/upload tools on the MCP.
@@ -68,7 +76,11 @@ fallbacks, and the existing LOD pipeline.
 
 - TASK-016/017 merged infrastructure (loader lifetime, verifier group caps, `propMaterials.ts`).
 - TASK-018 asset-source registry (`agent-api` class for 3dassets.dev, ADR-0006).
+<<<<<<< HEAD
 - No blockers. Schedules the start of the phase-3 re-layout decisions in TASK-022.
+=======
+- No blockers. Schedules the start of the phase-3 re-layout decisions in TASK-021.
+>>>>>>> 7b7096d3c8bb784a68aa1a3a74c569c447abbe24
 
 ## Spec
 

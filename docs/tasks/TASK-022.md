@@ -35,7 +35,7 @@ them**.
   quantization/webp only, same-origin, no runtime CDN calls).
 - Biggest geometry jump of the three phases: its own explicit per-phase budget request (asset
   bytes, triangles, draw calls, texture memory) approved by the user before implementation —
-  the TASK-019/020 +4 MiB raises do not automatically cover this task.
+  the TASK-019/021 +4 MiB raises do not automatically cover this task.
 - Server authority unchanged: DO movement clamps/colliders must stay consistent with the new
   `world.ts`; client colliders remain derived from shared config, never browser-authored.
 - i18n keys and HUD contracts unchanged; positions of interactive objects may move but their ids
@@ -76,5 +76,5 @@ café table, menu board, playground zone), matched benchmark.
 
 ## Open questions / blockers
 
-- Which building kit family best matches the Sims-like warm plaza after TASK-019/020 land.
+- Which building kit family best matches the Sims-like warm plaza after TASK-019/021 land.
 - Whether DO-side collider data needs a version bump when the layout changes.
