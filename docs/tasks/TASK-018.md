@@ -2,7 +2,11 @@
 
 ## Status
 
-implementing — gate cleared 2026-12-09: TASK-017 merged (`15562ba`, PR #5); branch
+approved — Reviewer round 1 **APPROVED** (2026-12-09, `qwen3.7-plus#high`, `docs/reviews/TASK-018/review.md`
+`4268b4e`): all 16 ACs, zero Critical/High/Medium; two informational Lows. Full gate, verifier,
+live REST smoke, and `opencode mcp list` (`3dassets connected`) independently re-run by the
+Reviewer; config delta verified as a pure 5-line addition with Mixamo byte-preserved. Branch
+pushed; PR open for the user's final review. — originally: gate cleared 2026-12-09: TASK-017 merged (`15562ba`, PR #5); branch
 `docs/asset-source-registry` rebased cleanly onto post-merge `main`; all spec assumptions verified
 at the rebase — ADR-0005 exists (numbering free for ADR-0006) and the asset baseline is exactly
 68 files / 16,253,850 B with `verify-assets.mjs` green. Spec **READY**, approved by Orchestrator
@@ -105,9 +109,12 @@ one object.
   `opencode.json` (single `mcp.servers.3dassets` object), `docs/reviews/TASK-018/evidence.md` +
   `review.md`; Orchestrator maintains this record. Game Codex, `AGENTS.md`, role prompts, handbook,
   art direction, `docs/reference/**`, product/runtime code, manifests, CI: **none**.
-- Docs updated/verified: pending implementation
-- Evidence: pending
-- Reviewer result: pending
+- Docs updated/verified: `docs/technical/assets-licensing.md` (registry, rejections, agent guide),
+  `docs/adr/ADR-0006-asset-source-registry.md`, `docs/adr/README.md`, `opencode.json`,
+  `docs/reviews/TASK-018/{evidence,review}.md` — Reviewer re-verified all
+- Evidence: `corepack pnpm check` exit 0 (re-run by Reviewer); `docs:check` 98 docs / 0 warnings;
+  verifier unchanged at 68 / 16,253,850 B; live smoke 2026-12-09 recorded
+- Reviewer result: **approved** (round 1, 2026-12-09)
 
 ## Implementation
 
@@ -119,7 +126,8 @@ product branches and must not receive these edits.
 
 ## Review
 
-Pending.
+Round 1 (2026-12-09): **APPROVED** — 16/16 ACs from independent inspection + re-runs. L1/L2
+informational only (global MCP list; review-date metadata convention).
 
 ## Verification
 
