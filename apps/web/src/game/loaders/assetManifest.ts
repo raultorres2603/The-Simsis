@@ -15,9 +15,10 @@ export type TextureResolution = '512' | '1k' | '2k';
 /** Canonical wrapping for a shared texture URL. */
 export type TextureWrap = 'repeat' | 'clamp';
 
-export type AssetProvider = 'ShareTextures' | 'Poly Haven' | 'ambientCG';
+export type AssetProvider = 'ShareTextures' | 'Poly Haven' | 'ambientCG' | '3DAssets.dev';
 
-export type AssetIntakeMethod = 'manual-browser' | 'scripted-download' | 'repository-derived';
+export type AssetIntakeMethod =
+  'manual-browser' | 'scripted-download' | 'repository-derived' | 'agent-api';
 
 /** Sanitized received-source inventory for a manual-browser intake. */
 export interface ReceivedAssetFile {
@@ -58,6 +59,10 @@ export interface AssetAttribution {
   readonly fallbackFrom?: string;
   /** Specific reason the fallback was selected. */
   readonly fallbackReason?: string;
+  /** Exact nullable attribution text returned by the provider. */
+  readonly attributionText?: string | null;
+  /** TASK-019 structured provenance for the agent-api intake route. */
+  readonly agentApi?: AgentApiProvenance;
 }
 
 export type CharacterClipRole =
@@ -96,6 +101,60 @@ export interface TextureAsset extends AssetAttribution {
 export interface HdriAsset extends AssetAttribution {
   readonly kind: 'hdri';
   readonly path: string;
+}
+
+/** 3DAssets.dev contributor object copied from the returned asset record. */
+export interface AgentApiContributor {
+  readonly username: string;
+  readonly name: string;
+  readonly url: string;
+}
+
+export interface AgentApiDerivative {
+  readonly path: string;
+  readonly bytes: number;
+  readonly sha256: string;
+}
+
+export interface AgentApiBoundingBox {
+  readonly min: readonly [number, number, number];
+  readonly max: readonly [number, number, number];
+}
+
+/**
+ * TASK-019 provenance for the approved `agent-api` intake route. Provider
+ * URLs are inert attribution data; no loader ever receives them.
+ */
+export interface AgentApiProvenance {
+  readonly provider: '3DAssets.dev';
+  readonly intakeMethod: 'agent-api';
+  readonly slug: string;
+  readonly assetId: string;
+  readonly sourceUrl: string;
+  readonly downloadUrls: readonly [string];
+  readonly status: 'published';
+  readonly license: 'CC0 1.0';
+  readonly licenseSlug: 'cc0-1.0';
+  readonly licenseUrl: string;
+  readonly attributionText: string | null;
+  readonly contributor: AgentApiContributor;
+  readonly aiGenerated: boolean;
+  readonly aiModel?: string;
+  readonly retrievedAt: string;
+  readonly reviewedAt: string;
+  readonly downloaderNote: string;
+  readonly receivedFiles: readonly ReceivedAssetFile[];
+  readonly derivative: AgentApiDerivative;
+  readonly modifications: string;
+  readonly extensionsUsed: readonly string[];
+  readonly extensionsRequired: readonly string[];
+  readonly triangles: number;
+  readonly meshes: number;
+  readonly materials: number;
+  readonly textures: number;
+  readonly animations: readonly string[];
+  readonly boundingBox: AgentApiBoundingBox;
+  readonly visualFitEvidence: string;
 }
 
 export type AssetEntry = ModelAsset | TextureAsset | HdriAsset;
@@ -867,6 +926,268 @@ const LATE_AFTERNOON_HDRI: HdriAsset = {
   path: '/assets/hdri/kiara_7_late-afternoon_1k.hdr',
 };
 
+/** TASK-019 closed agent-api intake metadata. */
+const TASK_019_DATE = '2026-12-09';
+const TASK_019_DOWNLOADER_NOTE =
+  'Credential-free HTTPS download of the exact immutable 3DAssets.dev CDN URL by scripts/prepare-glb-foliage-props.mjs; one request per source, no redirects, external cache only.';
+const TASK_019_MODIFICATIONS =
+  'None. The structurally validated source GLB is shipped byte-identical under a same-origin static path.';
+const TASK_019_CONTRIBUTOR = {
+  username: '3dassets',
+  name: '3D Assets',
+  url: 'https://3dassets.dev/u/3dassets',
+} as const;
+
+interface Task019Definition {
+  readonly key: string;
+  readonly title: string;
+  readonly slug: string;
+  readonly assetId: string;
+  readonly pageUrl: string;
+  readonly cdnUrl: string;
+  readonly path: string;
+  readonly aiModel: string;
+  readonly bytes: number;
+  readonly sha256: string;
+  readonly triangles: number;
+  readonly meshes: number;
+  readonly materials: number;
+  readonly textures: number;
+  readonly animations: readonly string[];
+  readonly extensionsUsed: readonly string[];
+  readonly extensionsRequired: readonly string[];
+  readonly boundingBox: AgentApiBoundingBox;
+}
+
+function createTask019Model(definition: Task019Definition): ModelAsset {
+  const received = {
+    basename: 'model.glb',
+    bytes: definition.bytes,
+    sha256: definition.sha256,
+  };
+  return {
+    id: `3dassets-${definition.key}`,
+    kind: 'model',
+    title: definition.title,
+    author: TASK_019_CONTRIBUTOR.name,
+    sourceUrl: definition.pageUrl,
+    license: 'CC0 1.0',
+    licenseUrl: CC0_URL,
+    modifications: TASK_019_MODIFICATIONS,
+    path: definition.path,
+    retrievedAt: TASK_019_DATE,
+    provider: '3DAssets.dev',
+    intakeMethod: 'agent-api',
+    downloaderNote: TASK_019_DOWNLOADER_NOTE,
+    receivedFiles: [received],
+    attributionText: null,
+    agentApi: {
+      provider: '3DAssets.dev',
+      intakeMethod: 'agent-api',
+      slug: definition.slug,
+      assetId: definition.assetId,
+      sourceUrl: definition.pageUrl,
+      downloadUrls: [definition.cdnUrl],
+      status: 'published',
+      license: 'CC0 1.0',
+      licenseSlug: 'cc0-1.0',
+      licenseUrl: CC0_URL,
+      attributionText: null,
+      contributor: TASK_019_CONTRIBUTOR,
+      aiGenerated: true,
+      aiModel: definition.aiModel,
+      retrievedAt: TASK_019_DATE,
+      reviewedAt: TASK_019_DATE,
+      downloaderNote: TASK_019_DOWNLOADER_NOTE,
+      receivedFiles: [received],
+      derivative: {
+        path: definition.path,
+        bytes: definition.bytes,
+        sha256: definition.sha256,
+      },
+      modifications: TASK_019_MODIFICATIONS,
+      extensionsUsed: definition.extensionsUsed,
+      extensionsRequired: definition.extensionsRequired,
+      triangles: definition.triangles,
+      meshes: definition.meshes,
+      materials: definition.materials,
+      textures: definition.textures,
+      animations: definition.animations,
+      boundingBox: definition.boundingBox,
+      visualFitEvidence: `docs/reviews/TASK-019/source-selection.json#${definition.key}`,
+    },
+  };
+}
+
+const CHERRY_BLOSSOM = createTask019Model({
+  key: 'cherryBlossom',
+  title: 'Cherry Tree in Blossom (Japanese School and City Street)',
+  slug: 'japanese-school-and-city-street-cherry-tree-blossom-618a9f6d',
+  assetId: '30082',
+  pageUrl:
+    'https://3dassets.dev/assets/japanese-school-and-city-street-cherry-tree-blossom-618a9f6d',
+  cdnUrl: 'https://cdn.3dassets.dev/assets/30082/v1/model.glb',
+  path: '/assets/models/foliage/cherry-tree-blossom.glb',
+  aiModel: 'Claude Fable 5.1',
+  bytes: 152_156,
+  sha256: '6849354119783e02cee85b585efe9fdf0ceca6c6791a502896f20f595de7aa0f',
+  triangles: 2_294,
+  meshes: 3,
+  materials: 3,
+  textures: 2,
+  animations: [],
+  extensionsUsed: ['EXT_texture_webp', 'KHR_mesh_quantization'],
+  extensionsRequired: ['EXT_texture_webp', 'KHR_mesh_quantization'],
+  boundingBox: {
+    min: [-2.106354, 0, -1.952176],
+    max: [1.984564, 4.560078, 2.136246],
+  },
+});
+
+const PADDOCK_TREE = createTask019Model({
+  key: 'paddockTree',
+  title: 'Paddock Tree (Racecourse and Parade Ring)',
+  slug: 'racecourse-and-parade-ring-paddock-tree-91f358c4',
+  assetId: '38655',
+  pageUrl: 'https://3dassets.dev/assets/racecourse-and-parade-ring-paddock-tree-91f358c4',
+  cdnUrl: 'https://cdn.3dassets.dev/assets/38655/v1/model.glb',
+  path: '/assets/models/foliage/paddock-tree.glb',
+  aiModel: 'Claude Opus 5',
+  bytes: 19_572,
+  sha256: '06a456b54cea48d67dd6e5dac8878e1849bb4acfcf5f0babb74dd4f9390681df',
+  triangles: 348,
+  meshes: 3,
+  materials: 3,
+  textures: 0,
+  animations: [],
+  extensionsUsed: ['KHR_mesh_quantization'],
+  extensionsRequired: ['KHR_mesh_quantization'],
+  boundingBox: {
+    min: [-2.041268, 0, -1.688967],
+    max: [1.988821, 4.680008, 1.616943],
+  },
+});
+
+const SHRUB_CLUMP = createTask019Model({
+  key: 'shrubClump',
+  title: 'Shrub Clump (City Park and Playground)',
+  slug: 'city-park-and-playground-shrub-clump-6f521139',
+  assetId: '33685',
+  pageUrl: 'https://3dassets.dev/assets/city-park-and-playground-shrub-clump-6f521139',
+  cdnUrl: 'https://cdn.3dassets.dev/assets/33685/v1/model.glb',
+  path: '/assets/models/foliage/shrub-clump.glb',
+  aiModel: 'Claude Opus 5',
+  bytes: 11_480,
+  sha256: 'aa1eb6f4ff778e9efa3be775de45e7f34cda131aa602dc756d25cb62944df006',
+  triangles: 202,
+  meshes: 2,
+  materials: 2,
+  textures: 0,
+  animations: [],
+  extensionsUsed: ['KHR_mesh_quantization'],
+  extensionsRequired: ['KHR_mesh_quantization'],
+  boundingBox: {
+    min: [-0.747052, 0.000005, -0.744901],
+    max: [0.896, 0.972973, 0.586057],
+  },
+});
+
+const PARK_SWING_SET = createTask019Model({
+  key: 'parkSwingSet',
+  title: 'Two Bay Swing Set (City Park and Playground)',
+  slug: 'city-park-and-playground-swing-set-7056310c',
+  assetId: '33652',
+  pageUrl: 'https://3dassets.dev/assets/city-park-and-playground-swing-set-7056310c',
+  cdnUrl: 'https://cdn.3dassets.dev/assets/33652/v1/model.glb',
+  path: '/assets/models/props/park-swing-set.glb',
+  aiModel: 'Claude Opus 5',
+  bytes: 17_760,
+  sha256: 'ec479d400a8c5f7387fc5766ede3a3093f839956ce9f1f7a67f25783d08fb230',
+  triangles: 356,
+  meshes: 6,
+  materials: 4,
+  textures: 0,
+  animations: ['swing'],
+  extensionsUsed: ['KHR_mesh_quantization'],
+  extensionsRequired: ['KHR_mesh_quantization'],
+  boundingBox: {
+    min: [-1.88, 0.000059, -0.845158],
+    max: [1.88, 2.474962, 0.845158],
+  },
+});
+
+const PARK_SEESAW = createTask019Model({
+  key: 'parkSeesaw',
+  title: 'Two Seat Seesaw (City Park and Playground)',
+  slug: 'city-park-and-playground-seesaw-4c3cc471',
+  assetId: '33655',
+  pageUrl: 'https://3dassets.dev/assets/city-park-and-playground-seesaw-4c3cc471',
+  cdnUrl: 'https://cdn.3dassets.dev/assets/33655/v1/model.glb',
+  path: '/assets/models/props/park-seesaw.glb',
+  aiModel: 'Claude Opus 5',
+  bytes: 17_184,
+  sha256: '50fd11b3bbfc7d364a00175ce6ec286138357fd1b89fdf5d1b170baaa3e7bd62',
+  triangles: 272,
+  meshes: 6,
+  materials: 4,
+  textures: 0,
+  animations: ['tilt'],
+  extensionsUsed: ['KHR_mesh_quantization'],
+  extensionsRequired: ['KHR_mesh_quantization'],
+  boundingBox: {
+    min: [-0.45, 0.000004, -1.6],
+    max: [0.45, 0.944306, 1.6],
+  },
+});
+
+const PARK_LAMP_POST = createTask019Model({
+  key: 'parkLampPost',
+  title: 'Park Lamp Post (City Park and Playground)',
+  slug: 'city-park-and-playground-park-lamp-post-6771a338',
+  assetId: '33677',
+  pageUrl: 'https://3dassets.dev/assets/city-park-and-playground-park-lamp-post-6771a338',
+  cdnUrl: 'https://cdn.3dassets.dev/assets/33677/v1/model.glb',
+  path: '/assets/models/props/park-lamp-post.glb',
+  aiModel: 'Claude Opus 5',
+  bytes: 10_816,
+  sha256: '7bf3904e5ce27e2c50a23fc310da197ed8cac994b9f8c6287ddef47eeb43e962',
+  triangles: 188,
+  meshes: 2,
+  materials: 2,
+  textures: 0,
+  animations: [],
+  extensionsUsed: ['KHR_mesh_quantization'],
+  extensionsRequired: ['KHR_mesh_quantization'],
+  boundingBox: {
+    min: [-0.24, 0, -0.21999],
+    max: [0.24, 4.97, 0.21999],
+  },
+});
+
+const CIRCULAR_FLOWER_BED = createTask019Model({
+  key: 'circularFlowerBed',
+  title: 'Circular Flower Bed (City Park and Playground)',
+  slug: 'city-park-and-playground-flower-bed-70ea69ff',
+  assetId: '33682',
+  pageUrl: 'https://3dassets.dev/assets/city-park-and-playground-flower-bed-70ea69ff',
+  cdnUrl: 'https://cdn.3dassets.dev/assets/33682/v1/model.glb',
+  path: '/assets/models/props/circular-flower-bed.glb',
+  aiModel: 'Claude Opus 5',
+  bytes: 42_060,
+  sha256: '14992f02e4dbf72564be07a753bdbb87c6978232dc261df56c42d7efd9ba6304',
+  triangles: 560,
+  meshes: 6,
+  materials: 6,
+  textures: 1,
+  animations: [],
+  extensionsUsed: ['EXT_texture_webp', 'KHR_mesh_quantization'],
+  extensionsRequired: ['EXT_texture_webp', 'KHR_mesh_quantization'],
+  boundingBox: {
+    min: [-1.5, -0.000069, -1.5],
+    max: [1.5, 0.736035, 1.5],
+  },
+});
+
 /** Flat, typed inventory used by loaders, tests, and the verification script. */
 export const ASSET_ENTRIES = {
   humanoid: HUMANOID,
@@ -900,6 +1221,13 @@ export const ASSET_ENTRIES = {
   soil: SOIL,
   sand: SAND,
   garden: GARDEN,
+  cherryBlossom: CHERRY_BLOSSOM,
+  paddockTree: PADDOCK_TREE,
+  shrubClump: SHRUB_CLUMP,
+  parkSwingSet: PARK_SWING_SET,
+  parkSeesaw: PARK_SEESAW,
+  parkLampPost: PARK_LAMP_POST,
+  circularFlowerBed: CIRCULAR_FLOWER_BED,
   environment: LATE_AFTERNOON_HDRI,
 } as const;
 
@@ -936,6 +1264,13 @@ export const ALL_ASSET_ENTRIES: readonly AssetEntry[] = [
   SOIL,
   SAND,
   GARDEN,
+  CHERRY_BLOSSOM,
+  PADDOCK_TREE,
+  SHRUB_CLUMP,
+  PARK_SWING_SET,
+  PARK_SEESAW,
+  PARK_LAMP_POST,
+  CIRCULAR_FLOWER_BED,
   LATE_AFTERNOON_HDRI,
 ];
 
@@ -960,6 +1295,17 @@ export const ASSET_MANIFEST = {
     sittingTalking: SITTING_TALKING,
   },
   props: { bench: BENCH },
+  foliage: {
+    cherryBlossom: CHERRY_BLOSSOM,
+    paddockTree: PADDOCK_TREE,
+    shrubClump: SHRUB_CLUMP,
+  },
+  parkProps: {
+    parkSwingSet: PARK_SWING_SET,
+    parkSeesaw: PARK_SEESAW,
+    parkLampPost: PARK_LAMP_POST,
+    circularFlowerBed: CIRCULAR_FLOWER_BED,
+  },
   textures: {
     grass: GRASS,
     road: ROAD,
@@ -998,6 +1344,13 @@ export const ASSET_PATHS = {
   talking: TALKING.path,
   sittingTalking: SITTING_TALKING.path,
   bench: BENCH.path,
+  cherryBlossom: CHERRY_BLOSSOM.path,
+  paddockTree: PADDOCK_TREE.path,
+  shrubClump: SHRUB_CLUMP.path,
+  parkSwingSet: PARK_SWING_SET.path,
+  parkSeesaw: PARK_SEESAW.path,
+  parkLampPost: PARK_LAMP_POST.path,
+  circularFlowerBed: CIRCULAR_FLOWER_BED.path,
   grass: GRASS_1K,
   environment1k: LATE_AFTERNOON_HDRI.path,
 } as const;

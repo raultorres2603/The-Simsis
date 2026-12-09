@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-09",
+  "url": "http://localhost:5174/?assetProbe=1",
+  "viewer": "Chrome on the reference host via the browse MCP; device viewport 1248x681 CSS",
+  "note": "Probe overlay reported loaded 150/150 resources, 100%. The production GLB factories for all seven TASK-019 models were mounted; no probe error was shown.",
+  "stats": {
+    "calls": 99,
+    "decodeAllEstimatedBytes": 88080416,
+    "decodeAllEstimatedMiB": 84,
+    "estimatedTextureBytes": 76546076,
+    "estimatedTextureMiB": 73,
+    "geometries": 53,
+    "renderer": null,
+    "scope": "probe-decode-all",
+    "selectedResolutions": {
+      "bark": "512",
+      "carPaint": "512",
+      "fabric": "512",
+      "facade": "512",
+      "foliage": "512",
+      "garden": "512",
+      "grass": "512",
+      "masonry": "512",
+      "metal": "512",
+      "pavement": "512",
+      "road": "512",
+      "roof": "512",
+      "sand": "512",
+      "soil": "512",
+      "wood": "512"
+    },
+    "task017DecodedBytes": 41943056,
+    "task017DecodedMiB": 40,
+    "task017DecodedTextures": 24,
+    "task019Glbs": 7,
+    "textures": 122,
+    "tier": "low",
+    "totalWebpFiles": 48,
+    "traffic": [],
+    "triangles": 15242,
+    "uniqueTextureDimensions": [
+      { "count": 4, "height": 1024, "width": 1024 },
+      { "count": 1, "height": 512, "width": 1024 },
+      { "count": 37, "height": 512, "width": 512 },
+      { "count": 1, "height": 256, "width": 256 }
+    ]
+  }
+}

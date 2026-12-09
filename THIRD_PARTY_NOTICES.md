@@ -6,7 +6,7 @@ modifications. The canonical machine-readable inventory is
 `apps/web/src/game/loaders/assetManifest.ts`; `scripts/verify-assets.mjs` checks that every manifest
 file exists, has the expected signature, and is referenced in this document.
 
-Last updated: 2026-12-08 for TASK-017.
+Last updated: 2026-12-09 for TASK-019.
 
 ## 3D Models
 
@@ -39,6 +39,38 @@ The character GLBs use `EXT_texture_webp` as a required extension and also list
 by the verifier when a future asset needs it. No Draco or Meshopt compression is used, so the runtime
 never downloads a third-party decoder. Raw Mixamo FBX files stay in the git-ignored, container-ignored
 `assets-src/` tree and are not shipped.
+
+### TASK-019 GLB foliage and park props
+
+All seven models were obtained from 3DAssets.dev through the approved `agent-api` route on
+2026-12-09: a credential-free read of the exact asset record, then one HTTPS download of the immutable
+`cdn.3dassets.dev` URL into an external cache, structural validation, and a byte-identical same-origin
+derivative. The contributor is **3D Assets** (`3dassets`). The returned license is
+**CC0 1.0 Universal** — <https://creativecommons.org/publicdomain/zero/1.0/>; `attributionText` is
+absent, so none is invented. All seven records are `published` and `aiGenerated: true`. Runtime and
+builds never contact 3DAssets.dev.
+
+| Asset                                                    | Slug / canonical page                                                                                                                                       | Approved CDN URL                                     | AI model         | File / bytes / SHA-256                                                                                     | Extensions / stats / bounds                                                                                                |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Cherry Tree in Blossom (Japanese School and City Street) | `japanese-school-and-city-street-cherry-tree-blossom-618a9f6d` — <https://3dassets.dev/assets/japanese-school-and-city-street-cherry-tree-blossom-618a9f6d> | <https://cdn.3dassets.dev/assets/30082/v1/model.glb> | Claude Fable 5.1 | `cherry-tree-blossom.glb` / 152,156 B / `6849354119783e02cee85b585efe9fdf0ceca6c6791a502896f20f595de7aa0f` | `KHR_mesh_quantization`, `EXT_texture_webp`; 2,294 tri; 3 meshes/materials; 2×512² WebP; 4.091×4.560×4.088 m               |
+| Paddock Tree (Racecourse and Parade Ring)                | `racecourse-and-parade-ring-paddock-tree-91f358c4` — <https://3dassets.dev/assets/racecourse-and-parade-ring-paddock-tree-91f358c4>                         | <https://cdn.3dassets.dev/assets/38655/v1/model.glb> | Claude Opus 5    | `paddock-tree.glb` / 19,572 B / `06a456b54cea48d67dd6e5dac8878e1849bb4acfcf5f0babb74dd4f9390681df`         | `KHR_mesh_quantization`; 348 tri; 3 meshes/materials; no textures; 4.030×4.680×3.306 m                                     |
+| Shrub Clump (City Park and Playground)                   | `city-park-and-playground-shrub-clump-6f521139` — <https://3dassets.dev/assets/city-park-and-playground-shrub-clump-6f521139>                               | <https://cdn.3dassets.dev/assets/33685/v1/model.glb> | Claude Opus 5    | `shrub-clump.glb` / 11,480 B / `aa1eb6f4ff778e9efa3be775de45e7f34cda131aa602dc756d25cb62944df006`          | `KHR_mesh_quantization`; 202 tri; 2 meshes/materials; no textures; 1.643×0.973×1.331 m                                     |
+| Two Bay Swing Set (City Park and Playground)             | `city-park-and-playground-swing-set-7056310c` — <https://3dassets.dev/assets/city-park-and-playground-swing-set-7056310c>                                   | <https://cdn.3dassets.dev/assets/33652/v1/model.glb> | Claude Opus 5    | `park-swing-set.glb` / 17,760 B / `ec479d400a8c5f7387fc5766ede3a3093f839956ce9f1f7a67f25783d08fb230`       | `KHR_mesh_quantization`; 356 tri; 6 meshes/4 materials; no textures; `swing` clip ignored; `seat-left`/`seat-right` pivots |
+| Two Seat Seesaw (City Park and Playground)               | `city-park-and-playground-seesaw-4c3cc471` — <https://3dassets.dev/assets/city-park-and-playground-seesaw-4c3cc471>                                         | <https://cdn.3dassets.dev/assets/33655/v1/model.glb> | Claude Opus 5    | `park-seesaw.glb` / 17,184 B / `50fd11b3bbfc7d364a00175ce6ec286138357fd1b89fdf5d1b170baaa3e7bd62`          | `KHR_mesh_quantization`; 272 tri; 6 meshes/4 materials; no textures; `tilt` clip ignored; `beam` pivot                     |
+| Park Lamp Post (City Park and Playground)                | `city-park-and-playground-park-lamp-post-6771a338` — <https://3dassets.dev/assets/city-park-and-playground-park-lamp-post-6771a338>                         | <https://cdn.3dassets.dev/assets/33677/v1/model.glb> | Claude Opus 5    | `park-lamp-post.glb` / 10,816 B / `7bf3904e5ce27e2c50a23fc310da197ed8cac994b9f8c6287ddef47eeb43e962`       | `KHR_mesh_quantization`; 188 tri; 2 meshes/materials; no textures; 0.480×4.970×0.440 m                                     |
+| Circular Flower Bed (City Park and Playground)           | `city-park-and-playground-flower-bed-70ea69ff` — <https://3dassets.dev/assets/city-park-and-playground-flower-bed-70ea69ff>                                 | <https://cdn.3dassets.dev/assets/33682/v1/model.glb> | Claude Opus 5    | `circular-flower-bed.glb` / 42,060 B / `14992f02e4dbf72564be07a753bdbb87c6978232dc261df56c42d7efd9ba6304`  | `KHR_mesh_quantization`, `EXT_texture_webp`; 560 tri; 6 meshes/materials; 1×256² WebP; 3.000×0.736×3.000 m                 |
+
+Modifications for every row: **none**. The validated received bytes are shipped byte-identical under
+`apps/web/public/assets/models/`; palette tints, emissive lens values, uniform fits, source-node
+pivots, and instancing are runtime scene settings, not edits to the GLB. The swing `seat-left` and
+`seat-right` nodes preserve the existing sine motion by direct rotation; no TASK-019
+`AnimationMixer` is created, and the `swing`/`tilt` clips are not played. The batch is 7 files /
+271,028 bytes; foliage totals 183,208 B and props 87,820 B. The full tree is **75 files /
+16,524,878 bytes**, under the effective 20,448,154-byte ceiling and the 24,718,396-byte absolute cap.
+The machine-readable record is
+[`docs/reviews/TASK-019/asset-provenance.json`](docs/reviews/TASK-019/asset-provenance.json) and the
+closed decision record is
+[`docs/reviews/TASK-019/source-selection.json`](docs/reviews/TASK-019/source-selection.json).
 
 ## Textures
 
@@ -137,9 +169,10 @@ download files:
 | `/assets/textures/foliage/leaf_cluster_roughness_512.webp`    | 512×512    |   6612 | `8527ac7d8b79e983189e438410d98a205b1c1d04a634eec77ff57db743dab7ee` |
 
 Total new committed texture payload: **2125734 bytes** (24 files, TASK-016) plus
-**1992632 bytes** (24 files, TASK-017). The full shipped tree is **68 files and 16253850 bytes**.
-The absolute cap is **20,524,092 bytes**, a net increase of at most 4,194,304 bytes over the
-14,261,218-byte post-TASK-016 baseline, so the effective ceiling is 18,455,522 bytes.
+**1992632 bytes** (24 files, TASK-017). TASK-019 adds 7 GLB files and **271028 bytes**. The full
+shipped tree is **75 files and 16524878 bytes**. The effective ceiling is the verified 16,253,850-byte
+baseline plus 4,194,304 bytes = **20,448,154 bytes**; the absolute cap is **24,718,396 bytes**. The
+TASK-019 foliage group is 183,208 B (cap 183,208 B) and the props group is 87,820 B (cap 87,820 B).
 
 ### TASK-017 derived texture inventory
 
@@ -207,12 +240,16 @@ downloaded.
   2026-12-08; their received-file SHA-256 values are recorded in the manifest, the sanitized
   source-selection record, and the TASK-017 provenance report. Their normal maps were measured as
   DirectX −Y and inverted once so every shipped normal is OpenGL +Y.
-- All GLB files are valid glTF 2.0 binary containers; the WebPs are power-of-two 512 or 1024 images,
-  with real alpha only for the foliage albedo and an opaque RGB garden albedo; the HDRI is a
-  Radiance HDR image.
-- The verifier checks the exact 20,524,092-byte absolute cap, the 4 MiB net increase, exactly 68
-  unique files, every TASK-016 and TASK-017 group cap, filesystem/manifest coverage, per-provider
-  provenance, and every notice row. It also rejects any direct ShareTextures asset-file URL in the
-  manifest, notices, or TASK-017 provenance records. The 2026-12-08 run reports 68 files and
-  16,253,850 bytes with `All checks passed.` See `scripts/verify-assets.mjs` and
-  [`docs/reviews/TASK-017/evidence.md`](docs/reviews/TASK-017/evidence.md).
+- The seven TASK-019 GLBs were downloaded once each from the exact immutable
+  `https://cdn.3dassets.dev/assets/<id>/v1/model.glb` URL on 2026-12-09 after a read-only
+  `get_asset` recheck recorded `status: published` and `license.slug: cc0-1.0`; raw sources stayed in
+  an external cache. The verifier reads the full accepted selection, matches the exact 70–75-file
+  count and hashes, and applies strict used-extension, external-URI, embedded-image (≤1024²), and
+  OPAQUE/MASK validation to TASK-019 entries without retro-rejecting the legacy character extensions.
+- The verifier checks the exact 24,718,396-byte absolute cap, the 20,448,154-byte effective
+  baseline+4 MiB ceiling, the 4 MiB net increase, the 68+N file count, every TASK-016/TASK-017/
+  TASK-019 group cap, filesystem/manifest coverage, per-provider provenance, and every notice row. It
+  also rejects any direct ShareTextures asset-file URL in the manifest, notices, or TASK-017
+  provenance records. The 2026-12-09 TASK-019 run reports **75 files and 16,524,878 bytes** with
+  `All checks passed.` See `scripts/verify-assets.mjs` and
+  [`docs/reviews/TASK-019/evidence.md`](docs/reviews/TASK-019/evidence.md).

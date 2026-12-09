@@ -11,9 +11,12 @@
  *   sizes, the filename-implied 512/1024 dimension, a real alpha channel for
  *   the foliage albedo, and an opaque RGB garden albedo;
  * - the HDR is a Radiance file;
- * - the shipped tree is exactly 68 unique files, under the TASK-017 absolute cap
- *   (20,524,092 bytes, at most 4,194,304 bytes over the 14,261,218-byte
- *   post-TASK-016 baseline) and every group cap holds;
+ * - the shipped tree is 68 + N unique files (N = 2 heroes + accepted
+ *   conditionals), under the TASK-019 absolute cap (24,718,396 bytes) and the
+ *   effective baseline + 4 MiB ceiling (20,448,154 bytes);
+ * - TASK-019 foliage/props group and per-file caps hold, accepted paths match
+ *   source-selection.json, and TASK-019 GLBs pass strict used-extension,
+ *   external-URI, embedded-image, and alpha-mode validation;
  * - every photographic entry carries retrieval/licence provenance, ShareTextures
  *   entries use the exact asset page with received-file hashes and no direct
  *   file URLs, scripted entries carry the exact §4.4 URLs, and the garden entry
@@ -38,14 +41,59 @@ import {
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC_ROOT = path.join(ROOT, 'apps', 'web', 'public');
 const NOTICE_PATH = path.join(ROOT, 'THIRD_PARTY_NOTICES.md');
-const MAX_TOTAL_BYTES = 20_524_092;
-const BASELINE_BYTES = 14_261_218;
+const TASK_019_SELECTION_PATH = path.join(
+  ROOT,
+  'docs',
+  'reviews',
+  'TASK-019',
+  'source-selection.json',
+);
+const TASK_019_PROVENANCE_PATH = path.join(
+  ROOT,
+  'docs',
+  'reviews',
+  'TASK-019',
+  'asset-provenance.json',
+);
+const MAX_TOTAL_BYTES = 24_718_396;
+const BASELINE_BYTES = 16_253_850;
 const MAX_NET_INCREASE_BYTES = 4 * 1024 * 1024;
+const EFFECTIVE_TOTAL_BYTES = 20_448_154;
+const BASE_FILE_COUNT = 68;
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
-const EXPECTED_FILE_COUNT = 68;
 // These extensions are decoded by Three.js itself. Anything else (notably
 // Draco or Meshopt) would require fetching a third-party decoder.
 const ALLOWED_REQUIRED_EXTENSIONS = new Set(['KHR_mesh_quantization', 'EXT_texture_webp']);
+const TASK_019_ALLOWED_EXTENSIONS = new Set(['KHR_mesh_quantization', 'EXT_texture_webp']);
+const TASK_019_FOLIAGE_CAP = 183_208;
+const TASK_019_PROPS_CAP = 87_820;
+const TASK_019_ORDER = [
+  'cherryBlossom',
+  'paddockTree',
+  'shrubClump',
+  'parkSwingSet',
+  'parkSeesaw',
+  'parkLampPost',
+  'circularFlowerBed',
+];
+/** Exact §4.1 output path and per-file byte cap per model key. */
+const TASK_019_LIMITS = {
+  cherryBlossom: { path: '/assets/models/foliage/cherry-tree-blossom.glb', bytes: 152_156 },
+  paddockTree: { path: '/assets/models/foliage/paddock-tree.glb', bytes: 19_572 },
+  shrubClump: { path: '/assets/models/foliage/shrub-clump.glb', bytes: 11_480 },
+  parkSwingSet: { path: '/assets/models/props/park-swing-set.glb', bytes: 17_760 },
+  parkSeesaw: { path: '/assets/models/props/park-seesaw.glb', bytes: 17_184 },
+  parkLampPost: { path: '/assets/models/props/park-lamp-post.glb', bytes: 10_816 },
+  circularFlowerBed: { path: '/assets/models/props/circular-flower-bed.glb', bytes: 42_060 },
+};
+const TASK_019_ALLOWED_REJECTION_REASONS = new Set([
+  'license/status',
+  'transport',
+  'structure/budget',
+  'material-role',
+  'fit/transform',
+  'visual-fit',
+]);
 
 /** TASK-017 §4.6 group caps; they must sum to the approved 4,194,304 bytes. */
 const TASK_017_GROUP_CAPS = {
@@ -271,6 +319,7 @@ function parseGlb(buffer, label) {
 
   let offset = 12;
   let json = null;
+  let bin = null;
   const chunks = [];
   while (offset + 8 <= buffer.length) {
     const length = buffer.readUInt32LE(offset);
@@ -286,6 +335,8 @@ function parseGlb(buffer, label) {
       } catch (error) {
         fail(`${label}: JSON chunk is invalid (${error.message})`);
       }
+    } else if (type === 0x004e4942 && bin === null) {
+      bin = buffer.subarray(offset + 8, offset + 8 + length);
     }
     offset += 8 + length;
   }
@@ -311,7 +362,112 @@ function parseGlb(buffer, label) {
     extensionsUsed,
     meshes: json.meshes?.length ?? 0,
     skins: json.skins?.length ?? 0,
+    json,
+    bin,
+    version,
+    chunks,
   };
+}
+
+function collectUris(value, at, results) {
+  if (value === null || typeof value !== 'object') return;
+  if (Array.isArray(value)) {
+    value.forEach((item, index) => collectUris(item, `${at}[${index}]`, results));
+    return;
+  }
+  for (const [key, child] of Object.entries(value)) {
+    if (key === 'uri') results.push(at);
+    collectUris(child, `${at}.${key}`, results);
+  }
+}
+
+function pngDimensions(buffer) {
+  if (buffer.length < 24 || buffer.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') {
+    return null;
+  }
+  return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) };
+}
+
+function embeddedImageInfo(buffer, label, index) {
+  if (buffer.length >= 8 && buffer.subarray(0, 8).toString('hex') === '89504e470d0a1a0a') {
+    const dimensions = pngDimensions(buffer);
+    return { mime: 'image/png', ...dimensions };
+  }
+  if (buffer.length >= 2 && buffer[0] === 0xff && buffer[1] === 0xd8) {
+    const dimensions = jpegDimensions(buffer);
+    if (!dimensions) fail(`${label}: image ${index} is an invalid JPEG`);
+    return { mime: 'image/jpeg', ...dimensions };
+  }
+  if (
+    buffer.length >= 12 &&
+    buffer.toString('ascii', 0, 4) === 'RIFF' &&
+    buffer.toString('ascii', 8, 12) === 'WEBP'
+  ) {
+    const info = webpInfo(buffer, `${label} image ${index}`);
+    if (!info) fail(`${label}: image ${index} is an invalid WebP`);
+    return { mime: 'image/webp', width: info.width, height: info.height };
+  }
+  fail(`${label}: image ${index} uses an unsupported codec`);
+  return null;
+}
+
+/**
+ * Strict TASK-019 structural checks. Legacy character extensions are
+ * intentionally outside this function.
+ */
+function validateTask019Glb(buffer, label) {
+  const parsed = parseGlb(buffer, label);
+  if (!parsed?.json) return null;
+  const json = parsed.json;
+  if (!parsed.bin) {
+    fail(`${label}: missing BIN chunk`);
+    return parsed;
+  }
+  for (const extension of [...(json.extensionsUsed ?? []), ...(json.extensionsRequired ?? [])]) {
+    if (!TASK_019_ALLOWED_EXTENSIONS.has(extension)) {
+      fail(`${label}: unsupported TASK-019 extension ${extension}`);
+    }
+  }
+  const uriLocations = [];
+  collectUris(json, '$', uriLocations);
+  if (uriLocations.length > 0) {
+    fail(`${label}: external URI reference at ${uriLocations.join(', ')}`);
+  }
+  if ((json.cameras?.length ?? 0) > 0) fail(`${label}: cameras are not allowed`);
+  if ((json.skins?.length ?? 0) > 0) fail(`${label}: skins are not allowed`);
+  if (json.extensions?.KHR_lights_punctual) fail(`${label}: embedded lights are not allowed`);
+
+  const views = json.bufferViews ?? [];
+  for (const [index, image] of (json.images ?? []).entries()) {
+    if (image.bufferView === undefined) {
+      fail(`${label}: image ${index} is not embedded`);
+      continue;
+    }
+    const view = views[image.bufferView];
+    if (!view) {
+      fail(`${label}: image ${index} references a missing bufferView`);
+      continue;
+    }
+    const bytes = parsed.bin.subarray(
+      view.byteOffset ?? 0,
+      (view.byteOffset ?? 0) + view.byteLength,
+    );
+    const info = embeddedImageInfo(bytes, label, index);
+    if (!info) continue;
+    if (info.mime !== image.mimeType) {
+      fail(`${label}: image ${index} mimeType ${image.mimeType} != ${info.mime}`);
+    }
+    if (info.width > 1024 || info.height > 1024) {
+      fail(`${label}: image ${index} is ${info.width}x${info.height}, above 1024`);
+    }
+  }
+  for (const [index, material] of (json.materials ?? []).entries()) {
+    const mode = material.alphaMode ?? 'OPAQUE';
+    if (mode !== 'OPAQUE' && mode !== 'MASK') {
+      fail(`${label}: material ${index} uses ${mode}`);
+    }
+  }
+  return parsed;
 }
 
 function jpegDimensions(buffer) {
@@ -660,6 +816,172 @@ function checkGardenAttribution(entry) {
   }
 }
 
+function readJson(filePath, label) {
+  const content = readRequired(filePath, label);
+  if (!content) return null;
+  try {
+    return JSON.parse(content.toString('utf8'));
+  } catch (error) {
+    fail(`${label}: invalid JSON (${error.message})`);
+    return null;
+  }
+}
+
+/**
+ * Loads the closed seven-candidate decision record and its provenance. Returns
+ * the accepted set that drives the 70–75-file and group-cap expectations.
+ */
+function loadTask019Decision() {
+  const selection = readJson(TASK_019_SELECTION_PATH, 'TASK-019 source-selection.json');
+  const provenance = readJson(TASK_019_PROVENANCE_PATH, 'TASK-019 asset-provenance.json');
+  const candidates = selection?.candidates;
+  if (!Array.isArray(candidates) || candidates.length !== TASK_019_ORDER.length) {
+    fail(`TASK-019 selection must contain exactly ${TASK_019_ORDER.length} candidates`);
+    return null;
+  }
+  const provenanceByKey = new Map((provenance?.assets ?? []).map((asset) => [asset.key, asset]));
+  const acceptedByKey = new Map();
+  const acceptedByPath = new Map();
+  for (let index = 0; index < TASK_019_ORDER.length; index += 1) {
+    const key = TASK_019_ORDER[index];
+    const record = candidates[index];
+    const limit = TASK_019_LIMITS[key];
+    if (!record || record.key !== key) {
+      fail(`TASK-019 selection candidate ${index} must be "${key}"`);
+      continue;
+    }
+    if (record.status !== 'published') fail(`TASK-019 ${key}: status is not published`);
+    if (record.license?.slug !== 'cc0-1.0') fail(`TASK-019 ${key}: license is not cc0-1.0`);
+    if (record.license?.url !== 'https://creativecommons.org/publicdomain/zero/1.0/') {
+      fail(`TASK-019 ${key}: license URL is not the CC0 deed`);
+    }
+    if (!record.contributor?.username || !record.contributor?.name) {
+      fail(`TASK-019 ${key}: contributor is missing`);
+    }
+    if (record.aiGenerated !== true) fail(`TASK-019 ${key}: aiGenerated must be true`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(record.reviewedAt ?? '')) {
+      fail(`TASK-019 ${key}: reviewedAt is not a YYYY-MM-DD date`);
+    }
+    if (record.outcome === 'accepted') {
+      const { received, derivative, visualFit } = record;
+      if (
+        !received ||
+        !Number.isInteger(received.bytes) ||
+        !/^[0-9a-f]{64}$/.test(received.sha256 ?? '')
+      ) {
+        fail(`TASK-019 ${key}: accepted record lacks received hash/bytes`);
+      }
+      if (!derivative || derivative.path !== limit.path) {
+        fail(`TASK-019 ${key}: derivative path must be ${limit.path}`);
+      }
+      if (
+        !Number.isInteger(derivative?.bytes) ||
+        !/^[0-9a-f]{64}$/.test(derivative?.sha256 ?? '')
+      ) {
+        fail(`TASK-019 ${key}: accepted record lacks derivative hash/bytes`);
+      }
+      if (visualFit?.status !== 'accepted') {
+        fail(`TASK-019 ${key}: accepted model needs an explicit accepted visual-fit decision`);
+      }
+      if (!visualFit?.evidence) fail(`TASK-019 ${key}: visual-fit evidence is missing`);
+      const provenanceRecord = provenanceByKey.get(key);
+      if (!provenanceRecord) {
+        fail(`TASK-019 ${key}: accepted model is missing from asset-provenance.json`);
+      } else {
+        if (provenanceRecord.receivedFiles?.[0]?.sha256 !== received.sha256) {
+          fail(`TASK-019 ${key}: provenance received SHA-256 does not match the selection`);
+        }
+        if (provenanceRecord.derivative?.sha256 !== derivative.sha256) {
+          fail(`TASK-019 ${key}: provenance derivative SHA-256 does not match the selection`);
+        }
+        if (provenanceRecord.derivative?.bytes !== derivative.bytes) {
+          fail(`TASK-019 ${key}: provenance derivative bytes do not match the selection`);
+        }
+        if (provenanceRecord.derivative?.path !== derivative.path) {
+          fail(`TASK-019 ${key}: provenance derivative path does not match the selection`);
+        }
+      }
+      acceptedByKey.set(key, { record, limit, provenance: provenanceByKey.get(key) ?? null });
+      acceptedByPath.set(limit.path, key);
+    } else if (record.outcome === 'rejected') {
+      if (!TASK_019_ALLOWED_REJECTION_REASONS.has(record.rejectionReason)) {
+        fail(`TASK-019 ${key}: rejected record has an invalid reason ${record.rejectionReason}`);
+      }
+      if (record.visualFit?.status === 'rejected' && record.rejectionReason !== 'visual-fit') {
+        fail(`TASK-019 ${key}: visual-fit rejection must use reason "visual-fit"`);
+      }
+    } else {
+      fail(`TASK-019 ${key}: outcome must be accepted or rejected, found "${record.outcome}"`);
+    }
+  }
+  for (const hero of ['cherryBlossom', 'paddockTree']) {
+    if (!acceptedByKey.has(hero)) fail(`TASK-019 hero ${hero} is mandatory and must be accepted`);
+  }
+  const expectedFileCount = BASE_FILE_COUNT + acceptedByKey.size;
+  if (expectedFileCount < 70 || expectedFileCount > 75) {
+    fail(`TASK-019 accepted inventory yields ${expectedFileCount} files, expected 70–75`);
+  }
+  return { acceptedByKey, acceptedByPath, expectedFileCount, selection, provenance };
+}
+
+function checkTask019ManifestEntry(entry, accepted) {
+  const key = entry.id.replace(/^3dassets-/, '');
+  const { record, limit, provenance } = accepted;
+  if (entry.path !== limit.path) fail(`TASK-019 ${key}: manifest path must be ${limit.path}`);
+  if (entry.provider !== '3DAssets.dev') fail(`TASK-019 ${key}: provider must be 3DAssets.dev`);
+  if (entry.intakeMethod !== 'agent-api') fail(`TASK-019 ${key}: intakeMethod must be agent-api`);
+  if (entry.license !== 'CC0 1.0') fail(`TASK-019 ${key}: license must be CC0 1.0`);
+  if (entry.licenseUrl !== 'https://creativecommons.org/publicdomain/zero/1.0/') {
+    fail(`TASK-019 ${key}: license URL must be the CC0 deed`);
+  }
+  if (entry.attributionText !== null) {
+    fail(`TASK-019 ${key}: attributionText must be null when the provider returns none`);
+  }
+  if (!entry.agentApi) fail(`TASK-019 ${key}: agentApi provenance object is missing`);
+  const api = entry.agentApi;
+  if (!api) return;
+  if (api.provider !== '3DAssets.dev' || api.intakeMethod !== 'agent-api') {
+    fail(`TASK-019 ${key}: agentApi provider/intakeMethod mismatch`);
+  }
+  if (api.slug !== record.slug || api.assetId !== record.assetId) {
+    fail(`TASK-019 ${key}: agentApi slug/assetId does not match the selection`);
+  }
+  if (api.status !== 'published') fail(`TASK-019 ${key}: agentApi status must be published`);
+  if (api.licenseSlug !== 'cc0-1.0') fail(`TASK-019 ${key}: agentApi licenseSlug must be cc0-1.0`);
+  if (api.attributionText !== null) fail(`TASK-019 ${key}: attributionText must stay null`);
+  if (api.downloadUrls.length !== 1 || api.downloadUrls[0] !== record.cdnUrl) {
+    fail(`TASK-019 ${key}: downloadUrls must contain exactly the approved CDN URL`);
+  }
+  if (!api.downloadUrls[0].startsWith('https://cdn.3dassets.dev/assets/')) {
+    fail(`TASK-019 ${key}: provider URL is not the approved CDN host`);
+  }
+  for (const extension of [...api.extensionsUsed, ...api.extensionsRequired]) {
+    if (!TASK_019_ALLOWED_EXTENSIONS.has(extension)) {
+      fail(`TASK-019 ${key}: manifest declares unsupported extension ${extension}`);
+    }
+  }
+  if (api.receivedFiles.length !== 1) fail(`TASK-019 ${key}: expected one received file`);
+  if (api.receivedFiles[0]?.sha256 !== record.received.sha256) {
+    fail(`TASK-019 ${key}: manifest received hash does not match the selection`);
+  }
+  if (
+    api.derivative.sha256 !== record.derivative.sha256 ||
+    api.derivative.bytes !== record.derivative.bytes
+  ) {
+    fail(`TASK-019 ${key}: manifest derivative hash/bytes do not match the selection`);
+  }
+  if (provenance) {
+    for (const field of ['triangles', 'meshes', 'materials', 'textures']) {
+      if (api[field] !== provenance[field]) {
+        fail(`TASK-019 ${key}: manifest ${field} does not match provenance`);
+      }
+    }
+    if (JSON.stringify(api.animations) !== JSON.stringify(provenance.animations)) {
+      fail(`TASK-019 ${key}: manifest animations do not match provenance`);
+    }
+  }
+}
+
 function main() {
   const notice = (readRequired(NOTICE_PATH, 'notices') ?? Buffer.alloc(0)).toString('utf8');
   if (!notice.includes('Mixamo')) {
@@ -669,6 +991,41 @@ function main() {
     fail('THIRD_PARTY_NOTICES.md is missing the CC0 character choice');
   }
   checkNoDirectShareTexturesUrl(notice, 'THIRD_PARTY_NOTICES.md');
+
+  const task019 = loadTask019Decision();
+  const expectedFileCount = task019?.expectedFileCount ?? BASE_FILE_COUNT;
+
+  if (task019) {
+    const manifestTask019 = ALL_ASSET_ENTRIES.filter((entry) => entry.agentApi);
+    for (const entry of manifestTask019) {
+      const key = entry.id.replace(/^3dassets-/, '');
+      const accepted = task019.acceptedByKey.get(key);
+      if (!accepted) {
+        fail(`TASK-019 manifest contains rejected/unknown model "${key}"`);
+        continue;
+      }
+      checkTask019ManifestEntry(entry, accepted);
+      if (!notice.includes(entry.title)) {
+        fail(`THIRD_PARTY_NOTICES.md does not mention TASK-019 title "${entry.title}"`);
+      }
+      if (!notice.includes(entry.agentApi.slug)) {
+        fail(`THIRD_PARTY_NOTICES.md does not mention slug ${entry.agentApi.slug}`);
+      }
+      if (!notice.includes(entry.agentApi.contributor.name)) {
+        fail(
+          `THIRD_PARTY_NOTICES.md does not mention contributor ${entry.agentApi.contributor.name}`,
+        );
+      }
+      if (!notice.includes(entry.agentApi.downloadUrls[0])) {
+        fail(`THIRD_PARTY_NOTICES.md does not mention the approved CDN URL for ${key}`);
+      }
+    }
+    for (const [pathKey, key] of task019.acceptedByPath) {
+      if (!manifestTask019.some((entry) => entry.path === pathKey)) {
+        fail(`TASK-019 accepted model ${key} is missing from the manifest`);
+      }
+    }
+  }
 
   for (const key of PROVENANCE_TEXTURE_KEYS) {
     const entry = ASSET_MANIFEST.textures[key];
@@ -702,10 +1059,8 @@ function main() {
   if (uniqueManifestPaths.size !== manifestPaths.length) {
     fail('getAllAssetPaths() returned duplicate paths');
   }
-  if (manifestPaths.length !== EXPECTED_FILE_COUNT) {
-    fail(
-      `getAllAssetPaths() returns ${manifestPaths.length} paths, expected ${EXPECTED_FILE_COUNT}`,
-    );
+  if (manifestPaths.length !== expectedFileCount) {
+    fail(`getAllAssetPaths() returns ${manifestPaths.length} paths, expected ${expectedFileCount}`);
   }
   for (const taskPath of TASK_017_PATHS) {
     if (!uniqueManifestPaths.has(taskPath)) {
@@ -715,6 +1070,8 @@ function main() {
 
   let totalBytes = 0;
   let fileCount = 0;
+  let task019FoliageBytes = 0;
+  let task019PropsBytes = 0;
   const inspected = new Set();
   const groupBytes = Object.fromEntries(Object.keys(GROUP_CAPS).map((group) => [group, 0]));
 
@@ -738,6 +1095,35 @@ function main() {
         fail(`${label}: ${size} bytes exceeds the ${MAX_FILE_BYTES} byte per-file budget`);
       }
 
+      const task019Key = task019?.acceptedByPath.get(assetPath) ?? null;
+      let task019Detail;
+      if (task019Key) {
+        const accepted = task019.acceptedByKey.get(task019Key);
+        const limit = TASK_019_LIMITS[task019Key];
+        if (entry.id !== `3dassets-${task019Key}`) {
+          fail(`TASK-019 ${task019Key}: manifest entry id must be 3dassets-${task019Key}`);
+        }
+        if (size > limit.bytes) {
+          fail(`TASK-019 ${task019Key}: ${size} bytes exceeds its ${limit.bytes}-byte cap`);
+        }
+        if (accepted) {
+          if (size !== accepted.record.derivative.bytes) {
+            fail(`TASK-019 ${task019Key}: file size does not match the selection`);
+          }
+          if (assetPath.startsWith('/assets/models/foliage/')) task019FoliageBytes += size;
+          else if (assetPath.startsWith('/assets/models/props/')) task019PropsBytes += size;
+        }
+        task019Detail = validateTask019Glb(buffer, label);
+        if (task019Detail && accepted) {
+          if (
+            JSON.stringify([...(task019Detail.extensionsUsed ?? [])].sort()) !==
+            JSON.stringify([...(accepted.provenance?.extensionsUsed ?? [])].sort())
+          ) {
+            fail(`TASK-019 ${task019Key}: extension set does not match provenance`);
+          }
+        }
+      }
+
       if (assetPath.startsWith('/assets/textures/')) {
         const relative = assetPath.slice('/assets/textures/'.length);
         const group = relative.split('/')[0];
@@ -750,6 +1136,15 @@ function main() {
 
       const inspection = inspectBuffer(buffer, filePath, label);
       const sha256 = createHash('sha256').update(buffer).digest('hex');
+      if (task019Key) {
+        const accepted = task019?.acceptedByKey.get(task019Key);
+        if (accepted && sha256 !== accepted.record.derivative.sha256) {
+          fail(`TASK-019 ${task019Key}: SHA-256 does not match the selection/provenance`);
+        }
+        if (accepted && entry.agentApi?.derivative.sha256 !== sha256) {
+          fail(`TASK-019 ${task019Key}: manifest derivative SHA-256 does not match the file`);
+        }
+      }
       rows.push({
         path: assetPath,
         size,
@@ -794,14 +1189,20 @@ function main() {
   if (filesOnDisk.length !== fileCount) {
     fail(`manifest lists ${fileCount} files but the filesystem contains ${filesOnDisk.length}`);
   }
-  if (filesOnDisk.length !== EXPECTED_FILE_COUNT) {
-    fail(`filesystem contains ${filesOnDisk.length} files, expected ${EXPECTED_FILE_COUNT}`);
+  if (filesOnDisk.length !== expectedFileCount) {
+    fail(`filesystem contains ${filesOnDisk.length} files, expected ${expectedFileCount}`);
   }
 
   for (const [group, cap] of Object.entries(GROUP_CAPS)) {
     if (groupBytes[group] > cap) {
       fail(`texture group "${group}" is ${groupBytes[group]} bytes, cap is ${cap}`);
     }
+  }
+  if (task019FoliageBytes > TASK_019_FOLIAGE_CAP) {
+    fail(`TASK-019 foliage group is ${task019FoliageBytes} bytes, cap is ${TASK_019_FOLIAGE_CAP}`);
+  }
+  if (task019PropsBytes > TASK_019_PROPS_CAP) {
+    fail(`TASK-019 props group is ${task019PropsBytes} bytes, cap is ${TASK_019_PROPS_CAP}`);
   }
   const groupCapSum = Object.values(TASK_017_GROUP_CAPS).reduce((sum, cap) => sum + cap, 0);
   if (groupCapSum !== 4_194_304) {
@@ -821,7 +1222,12 @@ function main() {
   const netIncrease = totalBytes - BASELINE_BYTES;
   if (totalBytes > MAX_TOTAL_BYTES) {
     fail(
-      `total asset size ${totalBytes} bytes exceeds the TASK-017 cap of ${MAX_TOTAL_BYTES} bytes`,
+      `total asset size ${totalBytes} bytes exceeds the TASK-019 absolute cap of ${MAX_TOTAL_BYTES} bytes`,
+    );
+  }
+  if (totalBytes > EFFECTIVE_TOTAL_BYTES) {
+    fail(
+      `total asset size ${totalBytes} bytes exceeds the effective TASK-019 ceiling of ${EFFECTIVE_TOTAL_BYTES} bytes`,
     );
   }
   if (netIncrease > MAX_NET_INCREASE_BYTES) {
@@ -845,7 +1251,8 @@ function main() {
   }
   console.log(
     `\n${fileCount} files, ${totalBytes} bytes total ` +
-      `(cap ${MAX_TOTAL_BYTES} B; net +${netIncrease} B of 4 MiB)`,
+      `(effective cap ${EFFECTIVE_TOTAL_BYTES} B; absolute cap ${MAX_TOTAL_BYTES} B; ` +
+      `net +${netIncrease} B of 4 MiB)`,
   );
   for (const [group, bytes] of Object.entries(groupBytes)) {
     console.log(
@@ -853,6 +1260,8 @@ function main() {
     );
   }
   console.log(`    group caps total ${groupCapSum} B`);
+  console.log(`    TASK-019 foliage ${task019FoliageBytes} B / cap ${TASK_019_FOLIAGE_CAP}`);
+  console.log(`    TASK-019 props   ${task019PropsBytes} B / cap ${TASK_019_PROPS_CAP}`);
 
   for (const warning of warnings) console.warn(`WARN ${warning}`);
   for (const failure of failures) console.error(`FAIL ${failure}`);

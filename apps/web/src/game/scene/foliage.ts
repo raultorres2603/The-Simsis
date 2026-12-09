@@ -386,6 +386,55 @@ export function assignFoliageLevels(
   return { levels, changed };
 }
 
+/** Resolution and resource partition for the near GLB replacements. */
+export interface FoliagePartition {
+  /** Placement indices whose procedural geometry is replaced by a ready GLB. */
+  readonly hiddenPlacements: ReadonlySet<number>;
+  /** Trunk instances that remain procedural, in authored order. */
+  readonly trunks: readonly FoliageInstance[];
+  /** Branch instances that remain procedural, in authored order. */
+  readonly branches: readonly FoliageInstance[];
+  /** Clusters whose placement remains procedural (mid/far/loading/error). */
+  readonly clusters: readonly FoliageClusterInstance[];
+}
+
+/**
+ * Removes the procedural instances of near placements whose GLB is ready.
+ * Authored placements, cluster order, and every non-hidden instance stay
+ * byte-for-byte identical; only the compacted active arrays change.
+ */
+export function partitionFoliageInstances(
+  layout: FoliageLayout,
+  levels: readonly FoliageLevel[],
+  readyNearPlacementIndices: readonly number[],
+): FoliagePartition {
+  const hidden = new Set<number>();
+  for (const index of readyNearPlacementIndices) {
+    if (levels[index] === 'near') hidden.add(index);
+  }
+
+  const trunks: FoliageInstance[] = [];
+  const branches: FoliageInstance[] = [];
+  layout.placements.forEach((placement, placementIndex) => {
+    if (hidden.has(placementIndex)) return;
+    if (placement.kind === 'tree') {
+      const trunk = layout.trunks[placementIndex];
+      if (trunk) trunks.push(trunk);
+      for (let branch = 0; branch < 3; branch += 1) {
+        const value = layout.branches[placementIndex * 3 + branch];
+        if (value) branches.push(value);
+      }
+    }
+  });
+
+  return {
+    hiddenPlacements: hidden,
+    trunks,
+    branches,
+    clusters: layout.clusters.filter((cluster) => !hidden.has(cluster.placementIndex)),
+  };
+}
+
 /** Deterministic card selection: all, even cluster indices, or none. */
 export function selectCardClusters(
   clusters: readonly FoliageClusterInstance[],

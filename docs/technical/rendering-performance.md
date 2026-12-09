@@ -2,10 +2,10 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-08
+> **Last reviewed:** 2026-12-09
 > **Source of truth:** `apps/web/src/game/GameCanvas.tsx`, `apps/web/src/game/settings/GraphicsConfig.ts`
-> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`
-> **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/settings/GraphicsEffects.tsx`, `apps/web/src/game/settings/WebGLContextGuard.tsx`, `apps/web/src/game/settings/contextLoss.ts`, `apps/web/src/game/settings/rendererInfo.ts`, `apps/web/src/game/dev/RenderStabilityProbe.tsx`, `scripts/render-stability-check.mjs`, `apps/web/src/ui/hud/useFullscreen.ts`, `apps/web/src/game/scene/TrafficCars.tsx`, `apps/web/src/game/scene/trafficGeometry.ts`, `apps/web/src/game/scene/Foliage.tsx`, `apps/web/src/game/scene/foliage.ts`, `apps/web/src/game/loaders/ParkedPBRMaterial.tsx`, `apps/web/src/game/loaders/pbrTextureLifetime.ts`, `apps/web/src/game/dev/renderStats.ts`, `apps/web/src/game/dev/FpsCounter.tsx`, `apps/web/src/game/scene/propMaterials.ts`, `apps/web/src/game/scene/geometryUV.ts`, `apps/web/src/game/dev/AssetProbe.tsx`
+> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`
+> **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/settings/GraphicsEffects.tsx`, `apps/web/src/game/settings/WebGLContextGuard.tsx`, `apps/web/src/game/settings/contextLoss.ts`, `apps/web/src/game/settings/rendererInfo.ts`, `apps/web/src/game/dev/RenderStabilityProbe.tsx`, `apps/web/src/game/dev/AssetProbe.tsx`, `apps/web/src/game/dev/renderStats.ts`, `apps/web/src/game/dev/FpsCounter.tsx`, `apps/web/src/game/scene/Foliage.tsx`, `apps/web/src/game/scene/foliage.ts`, `apps/web/src/game/scene/glbModels.ts`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/scene/GLBFoliage.tsx`, `apps/web/src/game/scene/GLBProps.tsx`, `apps/web/src/game/loaders/StagedGLB.tsx`, `apps/web/src/game/loaders/useAssetGLTF.ts`, `apps/web/src/game/loaders/ParkedPBRMaterial.tsx`, `apps/web/src/game/loaders/pbrTextureLifetime.ts`, `apps/web/src/game/scene/propMaterials.ts`, `apps/web/src/game/scene/geometryUV.ts`, `scripts/benchmark-fps.mjs`, `scripts/render-stability-check.mjs`, `scripts/verify-assets.mjs`
 
 ## Purpose
 
@@ -441,7 +441,8 @@ loading or has failed; it is not the Low-tier lighting.
   café sign.
 
 The 1K HDRI is the only environment map shipped. No 2K map, new environment map, post-processing
-change, or new model is part of this build.
+change, new building/ground model, or plaza re-layout is part of this build; TASK-019 adds only the
+seven validated foliage/park GLBs described below.
 
 ### TASK-017 payload and counters
 
@@ -497,13 +498,116 @@ required photographic coverage costs roughly 2–4 ms on this iGPU, and no spec-
 coverage-preserving subset was found that meets the gate. The existing absolute High/Ultra misses
 (22.8/18.6 FPS) remain the TASK-005/TASK-014 limitation and are not fixed here.
 
+## TASK-019 GLB foliage and park props
+
+TASK-019 replaces the near-LOD geometry of the nine authored trees and the seven bushes, and four
+procedural prop subsystems, with the seven validated CC0 GLBs. It does not change placements,
+colliders, seats, point-light counts/settings, camera, DPR, effects, shadow bias/normal bias/map
+size/frustum, or gameplay. Low is deliberately procedural-only with **zero TASK-019 requests**.
+
+### Partition and fit
+
+- `TREES`/`BUSHES` remain the source for authored placement. Medium/High/Ultra near placements show
+  the GLB; mid/far/loading/error placements keep the existing trunk, branch, opaque core, and
+  leaf-card implementation. The 4 Hz sampler and two-unit hysteresis are unchanged.
+- At the spawn follow target `(0.256,1.728)`, the frozen fixture is Medium 3 near trees (2 cherry /
+  1 broadleaf) + 6 mid, High 8 near (2 cherry / 6 broadleaf) + `south-west` mid, Ultra 9 near, and
+  seven near bushes on every Medium+ tier. Low keeps its existing procedural near count (0 near
+  trees, 2 near bushes) and never mounts the loader.
+- Base target heights before authored scale are cherry `3.6185`, broadleaf `3.3825`, and shrub
+  `0.915`. Uniform fits centre the source XZ footprint at the authored anchor and ground the lowest
+  point at local Y=0. The exact final heights are `4.884975`/`3.720750`/`4.228125`/`4.059`/`3.551625`/
+  `3.889875`/`4.228125`/`3.618500`/`4.059` for the nine trees and
+  `0.777750`/`0.915`/`0.658800`/`0.823500`/`0.732`/`0.686250`/`0.594750` for the bushes.
+- Props: lamps fit to 3.93 high with local +Z facing the plaza centre; the swing fits to 2.645 and
+  keeps its existing seat sine (`sin(elapsed×1.25+phase)×0.3`, phases 0/1.6); the seesaw fits to
+  0.675 with rotation `π/2+0.25` and stays static; the circular beds use
+  `2.48/max(sourceSizeX,sourceSizeZ)` and are grounded. The unchanged lamp point lights stay at
+  Y=3.3; the fitted lens centre is Y=3.55 (within 0.25).
+
+### Instancing, materials, and shadows
+
+- One parsed source per model. Static models use `InstancedGLB` batches keyed by source geometry +
+  material + palette variant + shadow role. Swing/seesaw use one `cloneAssetScene` hierarchy each.
+  Clones share geometry/materials/textures. Max capacity is exactly 73 matrices × 64 B = **4,672 B**:
+  cherry 6, paddock 21, shrub 14 (shared wood 7 + green leaves 6 + pink leaves 1), lamps 8, beds 24.
+  There is no instance-color buffer.
+- Source geometry/material/texture ceilings are **28 / 25 / 3**, and the accepted set uses exactly
+  28 unique source geometries, 24 source materials plus the shared pink shrub leaf variant, and
+  three textures (two 512² cherry WebPs and one 256² bed WebP). The pink shrub leaf material is
+  shared by the one pink placement; shrub wood is shared by both variants.
+- All seven sources are OPAQUE. There is no MASK/BLEND material in the accepted set, so the §4.6
+  alpha-cutout depth path is implemented but not exercised; cherry concrete pits, the paddock turf
+  collar, and lamp lenses receive but do not cast. Foliage bark/leaves use metalness 0, roughness
+  0.85–1.0, and environment intensity 0.2–0.25. Palette roles are `#7b5a43` bark, `#f2a9bd`/`#f7c2cf`
+  blossom, `#6fa564`/`#7fb36f` broadleaf, `#8cb873` collar grass, `#d8c5aa` pit pavement, `#6fa564`
+  green shrub, `#f2a9bd` pink shrub, and the lamp lens `#ffe5ae` / emissive `#ffc76a` at 1.6.
+- `StagedGLB` keeps the procedural subtree attached until every source texture is uploaded through
+  `gl.initTexture`, then hides that model's procedural near instances. A failure restores that exact
+  local subtree; it does not blank the plaza, duplicate the GLB, or retry per frame. `disposeAssetCache`
+  remains a retirement operation, not an LOD transition.
+
+### Measured counters and texture payload
+
+Fresh page per tier, `?debugFps=1`, clock 26.944444, 1440×900 CSS, DPR 1, HUD hidden. Baseline is
+the branch-cut `84855a8`; after is the final branch.
+
+| Tier   | Baseline calls / triangles | After calls / triangles |  Call cap |  Triangle cap |
+| ------ | -------------------------- | ----------------------- | --------: | ------------: |
+| Low    | 942 / 177,654              | **942 / 177,654**       | 942 exact | 177,654 exact |
+| Medium | 1,631 / 1,021,453          | **1,513 / 1,020,307**   |     1,649 |     1,028,193 |
+| High   | 1,632 / 1,022,433          | **1,506 / 1,018,319**   |     1,650 |     1,029,753 |
+| Ultra  | 1,632 / 1,022,469          | **1,503 / 1,019,235**   |     1,650 |     1,029,749 |
+
+The conservative all-selected expectations were 942 / 1,557 / 1,558 / 1,558 calls and
+177,654 / 1,021,749 / 1,023,393 / 1,023,389 triangles. Measured counts are lower because the actual
+procedural lamp/bed/swing geometry exceeds the §4.8 conservative table and the three receive-only
+roles remove shadow triangles; no hard cap is exceeded. Scene-attached RGBA8+mip estimates are Low
+144,354,004 B, Medium/High/Ultra 178,957,012 B (cap 196,782,804 B); the new 3 textures replace the
+old bed's 512² soil texture in the scene estimate, so the steady total is actually lower than the
+baseline. Instance matrices remain 4,672 B.
+
+### Matched Intel frame-time matrix
+
+Final production builds (`index-QuBlWMy8.js` baseline, `index-DiuBvLUU.js` after), all tiers, 30 s
+walk/chat/zoom, 1440×900 CSS, DPR 2, `--adapter integrated`, `--require-hardware`. Medians of three
+runs; raw JSON under [`docs/reviews/TASK-019/`](../reviews/TASK-019/evidence.md).
+
+| Tier   | Baseline avg / p50 / p95 | After avg / p50 / p95     | Δ avg frame | Δ p50 | Δ p95 | Result        |
+| ------ | ------------------------ | ------------------------- | ----------: | ----: | ----: | ------------- |
+| Low    | 53.0 / 18.2 / 23.3 ms    | **54.5 / 17.5 / 22.8 ms** |    −0.52 ms |  −0.7 |  −0.5 | pass          |
+| Medium | 34.9 / 28.5 / 32.4 ms    | **35.0 / 28.5 / 32.5 ms** |    −0.08 ms |   0.0 |  +0.1 | pass; ≥30 FPS |
+| High   | 22.8 / 43.7 / 49.1 ms    | **22.6 / 43.8 / 49.9 ms** |    +0.39 ms |  +0.1 |  +0.8 | pass          |
+| Ultra  | 18.8 / 52.8 / 58.3 ms    | **19.0 / 52.5 / 59.4 ms** |    −0.56 ms |  −0.3 |  +1.1 | pass          |
+
+Low uses the isolated matched pair; the all-tier Low samples were thermally contaminated by the
+interactive host session and are preserved as excluded runs. The High/Ultra absolute FPS limits
+(22.6/19.0 FPS on this iGPU) are unchanged in kind and are reported, not claimed as 60 fps. No
+production run logged a console error. The benchmark harness does not implement `--tier all`; the
+equivalent four explicit `--tier` flags were used.
+
+### Lifecycle and limitations
+
+- Twenty Low↔Ultra swaps leave the scene-attached estimate constant (144,354,004 B Low /
+  178,957,012 B Ultra) and the calls/triangles stable. Raw `gl.info.memory.textures` grows by one
+  object per swap in both baseline and after runs (the pre-existing ParkedPBR cache artifact); the
+  settled after count is +3 over baseline, exactly the three new GLB textures.
+- Ten probe cycles each report 24/24 TASK-017 WebPs, 7/7 TASK-019 GLBs, 48 total WebPs, and zero
+  probe errors. Two render-stability runs each pass 107/107 checks; six adapter remounts and four
+  forced context-loss/restoration cycles return the same visible canvas. The transient Low→Ultra
+  sampler peaks at 156 raw texture objects and 178,957,012 B scene estimate, then settles back.
+- The accepted sources are opaque geometry, so the spec's MASK alpha-cutout shadow rule is not
+  exercised; there are no opaque-card rectangles or double-darkened canopy shadows in the
+  two-direction probe captures.
+
 ## Character runtime
 
 `CharacterModel` loads a character GLB plus separate idle, walk, and run GLBs through the Phase 3.1
 loader cache. The character GLB's embedded character clip (source name `mixamo.com`, renamed `Idle`)
 is a seated pose and is not played; idle comes from `remy-idle.glb` / `kate-idle.glb`. Five shared
-animation-only GLBs add SitDown, Sitting, StandUp, Talking, and SittingTalking; the full shipped
-inventory is 68 files / 15.50 MiB, including 14 character/animation GLBs.
+animation-only GLBs add SitDown, Sitting, StandUp, Talking, and SittingTalking; the current shipped
+inventory is 75 files / 16,524,878 bytes, including 14 character/animation GLBs and the seven
+TASK-019 foliage/park models.
 
 - **Fit:** every preset is fitted to `1.75` world units with `computeModelFit`; Diego's `0.82` scale
   is applied outside the fit group.
@@ -619,7 +723,7 @@ and are not the current inventory or test totals:
 | Production bundle search for `debugFps`   | 0 matches; the dev FPS overlay is excluded                     |
 | Production bundle search for `assetProbe` | 0 matches; the dev probe is excluded                           |
 
-The current verifier (2026-12-08, TASK-017) reports **68 files, 16,253,850 bytes (15.50 MiB)** and
+The current verifier (2026-12-09, TASK-019) reports **75 files, 16,524,878 bytes (15.76 MiB)** and
 all checks passing; the current
 TASK-009 interaction check adds sit/stand/talk/speech coverage, and TASK-011 adds remote Wave/Talk
 mixer checks plus source-window motion traces. TASK-011's keyed character debug registry is guarded by
@@ -630,12 +734,13 @@ the evidence. The detailed baseline, final, and ablation matrices are in
 Other current limits:
 
 - Foliage now consumes environment `lodDistances`; fog and the distant scene still provide the
-  horizon treatment. The far foliage LOD keeps the opaque core only.
+  horizon treatment. The far procedural foliage LOD keeps the opaque core only; Medium+ near
+  placements use the staged GLBs described above.
 - The 2K HDRI is not shipped; High/Ultra use the 1K file at the stronger intensity.
 - The character GLBs are shipped at float precision with WebP textures, not
   `KHR_mesh_quantization`; the animation GLBs keep float keyframes and use no geometry/texture
   compression. This was a recorded deviation to keep bind-pose fitting correct. The files remain
-  inside the 5 MiB per-file cap and the 20,524,092-byte total asset cap.
+  inside the 5 MiB per-file cap and the 20,448,154-byte effective total cap.
 - Raw Mixamo sources remain in prior Git history (about 124 MB) even though the current tree and
   container context exclude them; removing history requires an unauthorized destructive rewrite.
 - A pre-existing drei `Html` StrictMode development warning remains. It is dev-only and independent

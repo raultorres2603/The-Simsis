@@ -2,10 +2,10 @@
 
 > **Status:** living
 > **Owner:** qa
-> **Last reviewed:** 2026-12-08
+> **Last reviewed:** 2026-12-09
 > **Source of truth:** `package.json`, `turbo.json`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`
-> **Related code:** `packages/game-config/src/world.test.ts`, `packages/game-config/src/interactables.test.ts`, `apps/web/src/game/scene/actionStateMachine.test.ts`, `apps/web/src/game/interactions/actionExecutor.test.ts`, `apps/web/src/game/scene/characterAnimation.test.ts`, `apps/web/src/state/speechBubbles.test.ts`, `apps/web/src/game/settings/GraphicsConfig.test.ts`, `apps/web/src/game/settings/rendererInfo.test.ts`, `apps/web/src/game/settings/contextLoss.test.ts`, `scripts/render-stability-check.mjs`, `apps/web/src/game/systems/sceneContextMenu.test.ts`, `apps/web/src/ui/hud/useFullscreen.test.ts`, `apps/web/src/game/scene/trafficGeometry.test.ts`, `apps/web/src/game/scene/foliage.test.ts`, `apps/web/src/game/loaders/pbrTextureLifetime.test.ts`, `apps/web/src/game/dev/renderStats.test.ts`, `scripts/verify-assets.mjs`, `apps/web/src/game/scene/propMaterials.test.ts`, `apps/web/src/game/scene/geometryUV.test.ts`, `scripts/test_prepare_prop_fidelity_assets.py`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`
+> **Related code:** `scripts/prepare-glb-foliage-props.mjs`, `scripts/test-prepare-glb-foliage-props.mjs`, `apps/web/src/game/scene/glbModels.test.ts`, `apps/web/src/game/scene/foliage.test.ts`, `apps/web/src/game/loaders/assetManifest.test.ts`, `apps/web/src/game/dev/renderStats.test.ts`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/loaders/StagedGLB.tsx`, `scripts/verify-assets.mjs`, `packages/game-config/src/world.test.ts`, `packages/game-config/src/interactables.test.ts`, `apps/web/src/game/scene/actionStateMachine.test.ts`, `apps/web/src/game/interactions/actionExecutor.test.ts`, `apps/web/src/game/scene/characterAnimation.test.ts`, `apps/web/src/state/speechBubbles.test.ts`, `apps/web/src/game/settings/GraphicsConfig.test.ts`, `apps/web/src/game/settings/rendererInfo.test.ts`, `apps/web/src/game/settings/contextLoss.test.ts`, `scripts/render-stability-check.mjs`, `apps/web/src/game/systems/sceneContextMenu.test.ts`, `apps/web/src/ui/hud/useFullscreen.test.ts`, `apps/web/src/game/scene/trafficGeometry.test.ts`, `apps/web/src/game/loaders/pbrTextureLifetime.test.ts`, `apps/web/src/game/scene/propMaterials.test.ts`, `apps/web/src/game/scene/geometryUV.test.ts`, `scripts/test_prepare_prop_fidelity_assets.py`
 
 ## Purpose
 
@@ -75,8 +75,8 @@ The 2026-12-07 run is the dated source for these counts; do not treat them as a 
 | [`sceneContextMenu.test.ts`](../../apps/web/src/game/systems/sceneContextMenu.test.ts)              | Scene ancestry, null/non-element, editable/HUD exclusions, default prevention, no propagation.                                              | 14    |
 | [`useFullscreen.test.ts`](../../apps/web/src/ui/hud/useFullscreen.test.ts)                          | Enter/exit, external Esc event, unsupported/missing/rejected paths, pending sharing, cleanup, locale keys.                                  | 15    |
 
-The totals from the latest run are web 192, game-config 77, and validation 21 (290 total). The
-command output remains the source of truth.
+The latest recorded run is web 283, game-config 77, and validation 21. The command output remains the
+source of truth.
 
 ## Commands
 
@@ -325,11 +325,12 @@ Expected results:
   `1.186 ≤ 1.75`.
 - The lifetime suite proves shared 512 normal/roughness URLs survive 1K↔512 swaps and are evicted
   only when the last user releases them; TASK-017 adds the garden/foliage shared-data-map cases.
-- The asset manifest suite proves exactly 68 unique paths, the fifteen provenance entries, shared
-  roof/wood variant data maps, the opaque garden reuse, the resolution selector, and the absence of
-  any 2K/KTX2 file.
-- `verify-assets.mjs` currently prints 68 files and 16,253,850 bytes, every group cap, and
-  `All checks passed.` (The TASK-016 cut printed 44 files and 14,261,218 bytes.)
+- The asset manifest suite proved exactly 68 unique paths at the TASK-017 cut (the fifteen
+  provenance entries, shared roof/wood variant data maps, opaque garden reuse, resolution selector,
+  and absence of any 2K/KTX2 file). The current TASK-019 suite proves 75 unique paths.
+- `verify-assets.mjs` printed 68 files and 16,253,850 bytes at the TASK-017 cut and prints **75 files
+  and 16,524,878 bytes** after TASK-019, with every group cap and `All checks passed.` (The TASK-016
+  cut printed 44 files and 14,261,218 bytes.)
 
 Development evidence (2026-12-08) is under [`docs/reviews/TASK-016/`](../reviews/TASK-016/evidence.md):
 the probe decodes all 24 new files with zero errors; each blocked map falls back locally without a
@@ -372,7 +373,8 @@ Expected results:
 - `renderStats.test.ts` reproduces the §4.9 arithmetic: 1,398,102 B per 512 texture, 4,194,306 B per
   512 set, 8,388,610 B per 1024-albedo set, 30,758,244 B expected Low, 39,146,852 B expected
   Medium+, and the 32/40/76 MiB caps.
-- `verify-assets.mjs` prints exactly 68 files, 16,253,850 bytes, every TASK-016/TASK-017 group cap,
+- `verify-assets.mjs` printed exactly 68 files and 16,253,850 bytes at the TASK-017 cut; after
+  TASK-019 it prints **75 files and 16,524,878 bytes**, every TASK-016/TASK-017/TASK-019 group cap,
   the net increase, and `All checks passed.` It also rejects any direct ShareTextures file URL and
   any missing provenance field.
 - `test_prepare_prop_fidelity_assets.py` runs 24 standard-library `unittest` cases: a valid local
@@ -386,6 +388,55 @@ WebPs), the per-subsystem blocked-map matrix, 20 Low↔Ultra swaps, 10 probe cyc
 forced context loss/restoration, the matched three-run benchmark matrix against the merged TASK-016
 baseline, and the container cold start. Development FPS or screenshots are not a substitute for the
 production benchmark.
+
+## TASK-019 GLB foliage and prop checks
+
+The narrow commands added or extended by TASK-019:
+
+```sh
+node --test scripts/test-prepare-glb-foliage-props.mjs
+node scripts/verify-assets.mjs
+npx pnpm --filter @the-simsis/web exec vitest run src/game/scene/foliage.test.ts \
+  src/game/scene/glbModels.test.ts src/game/loaders/assetManifest.test.ts \
+  src/game/dev/renderStats.test.ts
+```
+
+Expected/actual results (2026-12-09):
+
+- The 15 `node:test` cases use synthetic GLBs and an injected fake fetch; no socket is opened by the
+  offline conversion path. They prove the seven-literal URL allowlist, external cache, HTTPS/redirect
+  rejection, SHA/size checks, atomic output, cache reuse with preserved `retrievedAt`, closed
+  structure, recursive-URI rejection, extension allowlist, embedded-image MIME/1024² checks,
+  OPAQUE/MASK-only, required pivots/animations, catalogue-stat drift, and per-file cap failures.
+- `glbModels.test.ts` pins the nine-tree/seven-bush mapping, all final heights, the ground/centre
+  transform, the forward target, the Medium/High/Ultra near counts, the 4,672 B matrix arithmetic,
+  the 28/25/3 resource ceilings, the 3-texture/16 MiB bound, the no-mixer constant, the palette
+  roles, and the receive-only shadow roles.
+- `foliage.test.ts` preserves the 90-cluster/90-45-0 invariants and adds the near-GLB partition:
+  no-ready keeps 9 trunks/27 branches/90 clusters; ready near placements are removed from main and
+  shadow lists; non-near ready placements stay procedural; mid/far card selection survives.
+- `assetManifest.test.ts` proves 75 unique paths, the seven exact same-origin model paths, agent-api
+  provenance, attribution/null rules, CC0, hashes, extensions, and the shared legacy entries.
+- `renderStats.test.ts` adds the TASK-019 three-texture/16 MiB and 4,672 B matrix arithmetic.
+- `verify-assets.mjs` prints **75 files / 16,524,878 bytes**, both totals, the foliage 183,208 B and
+  props 87,820 B caps, and `All checks passed.` It reads the accepted selection, enforces the
+  `68 + N` count, compares hashes to provenance, rejects rejected-but-present files, and applies
+  strict extensionsUsed/URI/image/alpha validation only to TASK-019 entries.
+- The full web suite is **25 files / 283 tests**; the workspace test task passes.
+
+The visual-fit gate captured matched 1440×900 High before/candidate pairs, per-candidate crops, and a
+390×844 mobile pair; all seven candidates were accepted. The blocked drill has nine cases (seven
+cold, one mid-play Low→High cherry, one corrupt swing) with local procedural fallback and live
+HUD/canvas. The lifecycle run covers 20 Low↔Ultra swaps, ten probe cycles, six adapter remounts across
+two render-stability runs, and four forced context-loss restorations. The matched benchmark uses
+three 30-second production runs per tier with `--require-hardware`; `--tier all` is not implemented
+by the committed harness, so Low/Medium/High/Ultra are passed as four explicit `--tier` values. The
+Low verdict uses the isolated pair because the all-tier Low samples were host-contaminated; every
+excluded run is preserved under `docs/reviews/TASK-019/excluded-runs/`.
+
+Manual matrix: desktop 1440×900 ES all tiers, desktop 1440×900 EN High, mobile 390×844 ES/EN High,
+near/mid/far follow positions, and two-direction probe shadow captures. Screenshots prove layout,
+composition, locale, and fallback; they are not FPS evidence.
 
 ## What is not automated
 

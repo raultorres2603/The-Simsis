@@ -15,7 +15,7 @@ describe('asset manifest', () => {
   it('lists every published file under /assets with no duplicates', () => {
     const paths = getAllAssetPaths();
 
-    expect(paths).toHaveLength(68);
+    expect(paths).toHaveLength(75);
     expect(new Set(paths).size).toBe(paths.length);
     for (const path of paths) {
       expect(path.startsWith('/assets/')).toBe(true);
@@ -137,7 +137,7 @@ describe('asset manifest', () => {
     expect(garden.wrap).toBe('clamp');
     expect(getAssetFilePaths(garden)).toHaveLength(3);
     // Only the opaque albedo is a new file; both data URLs are counted once.
-    expect(getAllAssetPaths()).toHaveLength(68);
+    expect(getAllAssetPaths()).toHaveLength(75);
   });
 
   it('ships only 512 variants for the 512-only TASK-017 groups', () => {
@@ -303,6 +303,63 @@ describe('asset manifest', () => {
     expect(resolutionForTextureScale(0.5)).toBe('512');
     expect(resolutionForTextureScale(1)).toBe('1k');
     expect(resolutionForTextureScale(1.5)).toBe('1k');
+  });
+
+  it('registers the seven TASK-019 agent-api models under exact same-origin paths', () => {
+    const expected = {
+      cherryBlossom: '/assets/models/foliage/cherry-tree-blossom.glb',
+      paddockTree: '/assets/models/foliage/paddock-tree.glb',
+      shrubClump: '/assets/models/foliage/shrub-clump.glb',
+      parkSwingSet: '/assets/models/props/park-swing-set.glb',
+      parkSeesaw: '/assets/models/props/park-seesaw.glb',
+      parkLampPost: '/assets/models/props/park-lamp-post.glb',
+      circularFlowerBed: '/assets/models/props/circular-flower-bed.glb',
+    } as const;
+    const entries = [
+      ASSET_MANIFEST.foliage.cherryBlossom,
+      ASSET_MANIFEST.foliage.paddockTree,
+      ASSET_MANIFEST.foliage.shrubClump,
+      ASSET_MANIFEST.parkProps.parkSwingSet,
+      ASSET_MANIFEST.parkProps.parkSeesaw,
+      ASSET_MANIFEST.parkProps.parkLampPost,
+      ASSET_MANIFEST.parkProps.circularFlowerBed,
+    ];
+    expect(entries).toHaveLength(7);
+    for (const [key, entry] of Object.entries(expected)) {
+      expect(ASSET_PATHS[key as keyof typeof expected]).toBe(entry);
+      const manifestEntry = entries.find((candidate) => candidate.path === entry);
+      expect(manifestEntry).toBeDefined();
+      expect(manifestEntry?.provider).toBe('3DAssets.dev');
+      expect(manifestEntry?.intakeMethod).toBe('agent-api');
+      expect(manifestEntry?.license).toBe('CC0 1.0');
+      expect(manifestEntry?.licenseUrl).toBe('https://creativecommons.org/publicdomain/zero/1.0/');
+      expect(manifestEntry?.attributionText).toBeNull();
+      expect(manifestEntry?.modifications).toMatch(/byte-identical/);
+      expect(manifestEntry?.downloaderNote).toMatch(/Credential-free HTTPS/);
+      expect(manifestEntry?.receivedFiles).toHaveLength(1);
+      expect(manifestEntry?.agentApi?.provider).toBe('3DAssets.dev');
+      expect(manifestEntry?.agentApi?.intakeMethod).toBe('agent-api');
+      expect(manifestEntry?.agentApi?.status).toBe('published');
+      expect(manifestEntry?.agentApi?.licenseSlug).toBe('cc0-1.0');
+      expect(manifestEntry?.agentApi?.attributionText).toBeNull();
+      expect(manifestEntry?.agentApi?.aiGenerated).toBe(true);
+      expect(manifestEntry?.agentApi?.retrievedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(manifestEntry?.agentApi?.reviewedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(manifestEntry?.agentApi?.downloadUrls).toHaveLength(1);
+      for (const url of manifestEntry?.agentApi?.downloadUrls ?? []) {
+        expect(url).toMatch(/^https:\/\/cdn\.3dassets\.dev\/assets\/\d+\/v1\/model\.glb$/);
+      }
+      for (const extension of [
+        ...(manifestEntry?.agentApi?.extensionsUsed ?? []),
+        ...(manifestEntry?.agentApi?.extensionsRequired ?? []),
+      ]) {
+        expect(['KHR_mesh_quantization', 'EXT_texture_webp']).toContain(extension);
+      }
+      expect(manifestEntry?.agentApi?.derivative.path).toBe(entry);
+      expect(manifestEntry?.agentApi?.derivative.sha256).toMatch(/^[0-9a-f]{64}$/);
+      expect(manifestEntry?.agentApi?.derivative.bytes).toBeGreaterThan(0);
+    }
+    for (const entry of entries) expect(getAssetFilePaths(entry)).toEqual([entry.path]);
   });
 
   it('contains no 2K texture file or KTX2/Basis asset', () => {

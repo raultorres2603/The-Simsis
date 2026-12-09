@@ -1,0 +1,153 @@
+{
+  "date": "2026-12-09",
+  "url": "http://localhost:5174/?debugFps=1",
+  "samples": [
+    {
+      "t": 733,
+      "textures": 156,
+      "estimatedBytes": 178957012
+    },
+    {
+      "t": 838,
+      "textures": 156,
+      "estimatedBytes": 178957012
+    },
+    {
+      "t": 941,
+      "textures": 156,
+      "estimatedBytes": 178957012
+    },
+    {
+      "t": 1048,
+      "textures": 156,
+      "estimatedBytes": 178957012
+    },
+    {
+      "t": 1152,
+      "textures": 156,
+      "estimatedBytes": 178957012
+    },
+    {
+      "t": 1256,
+      "textures": 156,
+      "estimatedBytes": 178957012
+    },
+    {
+      "t": 1360,
+      "textures": 156,
+      "estimatedBytes": 178957012
+    },
+    {
+      "t": 1472,
+      "textures": 156,
+      "estimatedBytes": 178957012
+    },
+    {
+      "t": 1576,
+      "textures": 156,
+      "estimatedBytes": 178957012
+    },
+    {
+      "t": 1682,
+      "textures": 156,
+      "estimatedBytes": 178957012
+    },
+    {
+      "t": 1794,
+      "textures": 156,
+      "estimatedBytes": 178957012
+    },
+    {
+      "t": 1899,
+      "textures": 156,
+      "estimatedBytes": 178957012
+    },
+    {
+      "t": 2010,
+      "textures": 156,
+      "estimatedBytes": 178957012
+    },
+    {
+      "t": 2114,
+      "textures": 156,
+      "estimatedBytes": 178957012
+    },
+    {
+      "t": 2217,
+      "textures": 156,
+      "estimatedBytes": 178957012
+    },
+    {
+      "t": 2321,
+      "textures": 156,
+      "estimatedBytes": 178957012
+    },
+    {
+      "t": 2424,
+      "textures": 156,
+      "estimatedBytes": 178957012
+    },
+    {
+      "t": 2531,
+      "textures": 156,
+      "estimatedBytes": 178957012
+    },
+    {
+      "t": 2634,
+      "textures": 156,
+      "estimatedBytes": 178957012
+    },
+    {
+      "t": 2738,
+      "textures": 156,
+      "estimatedBytes": 178957012
+    },
+    {
+      "t": 2849,
+      "textures": 156,
+      "estimatedBytes": 178957012
+    },
+    {
+      "t": 2954,
+      "textures": 156,
+      "estimatedBytes": 178957012
+    },
+    {
+      "t": 3058,
+      "textures": 156,
+      "estimatedBytes": 178957012
+    },
+    {
+      "t": 3161,
+      "textures": 156,
+      "estimatedBytes": 178957012
+    },
+    {
+      "t": 3264,
+      "textures": 156,
+      "estimatedBytes": 178957012
+    },
+    {
+      "t": 3371,
+      "textures": 156,
+      "estimatedBytes": 178957012
+    },
+    {
+      "t": 3486,
+      "textures": 156,
+      "estimatedBytes": 178957012
+    }
+  ],
+  "maxTextures": 156,
+  "maxEstimatedBytes": 178957012,
+  "settled": {
+    "tier": "ultra",
+    "calls": 1498,
+    "triangles": 1017027,
+    "textures": 156,
+    "estimatedBytes": 178957012,
+    "estimatedMiB": 170.67,
+    "geometries": 566,
+    "models": 7
+  }
+}

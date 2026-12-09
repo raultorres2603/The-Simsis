@@ -1,0 +1,106 @@
+{
+  "date": "2026-12-09",
+  "url": "http://localhost:5174/?debugFps=1",
+  "cycles": [
+    {
+      "cycle": 1,
+      "ready": true,
+      "calls": 35,
+      "triangles": 2526,
+      "task017DecodedTextures": 24,
+      "task019Glbs": 7,
+      "totalWebpFiles": 48,
+      "errors": null
+    },
+    {
+      "cycle": 2,
+      "ready": true,
+      "calls": 97,
+      "triangles": 15218,
+      "task017DecodedTextures": 24,
+      "task019Glbs": 7,
+      "totalWebpFiles": 48,
+      "errors": null
+    },
+    {
+      "cycle": 3,
+      "ready": true,
+      "calls": 97,
+      "triangles": 15218,
+      "task017DecodedTextures": 24,
+      "task019Glbs": 7,
+      "totalWebpFiles": 48,
+      "errors": null
+    },
+    {
+      "cycle": 4,
+      "ready": true,
+      "calls": 97,
+      "triangles": 15218,
+      "task017DecodedTextures": 24,
+      "task019Glbs": 7,
+      "totalWebpFiles": 48,
+      "errors": null
+    },
+    {
+      "cycle": 5,
+      "ready": true,
+      "calls": 97,
+      "triangles": 15218,
+      "task017DecodedTextures": 24,
+      "task019Glbs": 7,
+      "totalWebpFiles": 48,
+      "errors": null
+    },
+    {
+      "cycle": 6,
+      "ready": true,
+      "calls": 97,
+      "triangles": 15218,
+      "task017DecodedTextures": 24,
+      "task019Glbs": 7,
+      "totalWebpFiles": 48,
+      "errors": null
+    },
+    {
+      "cycle": 7,
+      "ready": true,
+      "calls": 97,
+      "triangles": 15218,
+      "task017DecodedTextures": 24,
+      "task019Glbs": 7,
+      "totalWebpFiles": 48,
+      "errors": null
+    },
+    {
+      "cycle": 8,
+      "ready": true,
+      "calls": 97,
+      "triangles": 15218,
+      "task017DecodedTextures": 24,
+      "task019Glbs": 7,
+      "totalWebpFiles": 48,
+      "errors": null
+    },
+    {
+      "cycle": 9,
+      "ready": true,
+      "calls": 97,
+      "triangles": 15218,
+      "task017DecodedTextures": 24,
+      "task019Glbs": 7,
+      "totalWebpFiles": 48,
+      "errors": null
+    },
+    {
+      "cycle": 10,
+      "ready": true,
+      "calls": 97,
+      "triangles": 15218,
+      "task017DecodedTextures": 24,
+      "task019Glbs": 7,
+      "totalWebpFiles": 48,
+      "errors": null
+    }
+  ]
+}

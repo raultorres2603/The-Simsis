@@ -1,10 +1,11 @@
 import { useFrame } from '@react-three/fiber';
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type * as THREE from 'three';
 import { useGameStore } from '../../state/useGameStore';
 import { ParkedPBRMaterial } from '../loaders/ParkedPBRMaterial';
 import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManifest';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
+import { GLBSeesaw, GLBSwingSet } from './GLBProps';
 import { propMaterialOptions, useFlatMaterial, useStagedTint } from './propMaterials';
 
 interface SwingMaterials {
@@ -145,6 +146,16 @@ export function Playground() {
   const config = getGraphicsConfig(graphics);
   const resolution = resolutionForTextureScale(config.textureScale);
   const anisotropy = config.anisotropy;
+  const useGlbProps = graphics !== 'low';
+  const [swingReadyTier, setSwingReadyTier] = useState<string | null>(null);
+  const [seesawReadyTier, setSeesawReadyTier] = useState<string | null>(null);
+  const swingReady = useGlbProps && swingReadyTier === graphics;
+  const seesawReady = useGlbProps && seesawReadyTier === graphics;
+
+  const handleSwingReady = useCallback(() => setSwingReadyTier(graphics), [graphics]);
+  const handleSwingError = useCallback(() => setSwingReadyTier(null), []);
+  const handleSeesawReady = useCallback(() => setSeesawReadyTier(graphics), [graphics]);
+  const handleSeesawError = useCallback(() => setSeesawReadyTier(null), []);
 
   const [sand, setSand] = useState<THREE.MeshStandardMaterial | null>(null);
   const [wood, setWood] = useState<THREE.MeshStandardMaterial | null>(null);
@@ -271,16 +282,34 @@ export function Playground() {
         );
       })}
 
-      <SwingSet frame={frame} cap={cap} joint={joint} rope={rope} seat={seat} bolt={bolt} />
-      <Seesaw
-        plank={plank}
-        fulcrum={fulcrum}
-        pivot={pivot}
-        handle={handle}
-        grip={grip}
-        footrest={footrest}
-        strip={strip}
-      />
+      {!useGlbProps || !swingReady ? (
+        <SwingSet frame={frame} cap={cap} joint={joint} rope={rope} seat={seat} bolt={bolt} />
+      ) : null}
+      {!useGlbProps || !seesawReady ? (
+        <Seesaw
+          plank={plank}
+          fulcrum={fulcrum}
+          pivot={pivot}
+          handle={handle}
+          grip={grip}
+          footrest={footrest}
+          strip={strip}
+        />
+      ) : null}
+      {useGlbProps ? (
+        <>
+          <GLBSwingSet
+            key={`swing-${graphics}`}
+            onReady={handleSwingReady}
+            onError={handleSwingError}
+          />
+          <GLBSeesaw
+            key={`seesaw-${graphics}`}
+            onReady={handleSeesawReady}
+            onError={handleSeesawError}
+          />
+        </>
+      ) : null}
     </group>
   );
 }

@@ -7,6 +7,13 @@ import {
   summarizeTextureInventory,
 } from './renderStats';
 import { sampleTrafficSnapshot } from '../scene/trafficGeometry';
+import {
+  GLB_TEXTURE_BUDGET_BYTES,
+  INSTANCE_MATRIX_BYTES,
+  LOW_TEXTURE_BASELINE_BYTES,
+  RESOURCE_BUDGET,
+  TEXTURE_STEADY_BOUND_BYTES,
+} from '../scene/glbModels';
 
 function dataTexture(width: number, height: number, generateMipmaps = true): THREE.DataTexture {
   const texture = new THREE.DataTexture(new Uint8Array(4), width, height);
@@ -49,6 +56,20 @@ describe('render statistics', () => {
     expect(low).toBeLessThanOrEqual(32 * 1024 * 1024);
     expect(mediumPlus).toBeLessThanOrEqual(40 * 1024 * 1024);
     expect(2 * mediumPlus).toBeLessThanOrEqual(76 * 1024 * 1024);
+  });
+
+  it('reproduces the TASK-019 three-texture and matrix budgets', () => {
+    expect(GLB_TEXTURE_BUDGET_BYTES).toBe(16_777_216);
+    expect(GLB_TEXTURE_BUDGET_BYTES).toBe(3 * 1024 * 1024 * 4 * (4 / 3));
+    expect(TEXTURE_STEADY_BOUND_BYTES).toBe(196_782_804);
+    expect(LOW_TEXTURE_BASELINE_BYTES).toBe(144_354_004);
+    expect(INSTANCE_MATRIX_BYTES).toBe(4_672);
+    expect(RESOURCE_BUDGET).toEqual({
+      sourceGeometries: 28,
+      nonDepthMaterialVariants: 25,
+      uniqueTextures: 3,
+      instanceMatrixBytes: 4_672,
+    });
   });
 
   it('counts six faces for cube textures', () => {

@@ -112,6 +112,7 @@ services:
       - ./Containerfile:/app/Containerfile:ro,z
       - ./.containerignore:/app/.containerignore:ro,z
       - ./.env.example:/app/.env.example:ro,z
+      - ./opencode.json:/app/opencode.json:ro,z
 
   smoke:
     <<: *app-image
