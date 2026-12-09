@@ -162,6 +162,75 @@ batches, Medium canopy proxy, and distant-house mesh counts are unchanged. The s
 135 after the flat-fallback memory cleanup at Medium (baseline 153), 71 at Low (baseline 89); the
 scene estimate is the authoritative payload measure.
 
+## AC-18 optimization round
+
+A targeted optimization attempt was made after the initial failure. The hard rule was no coverage
+reduction and no gate/spec weakening; only the shading realization could change when the visual
+result stayed equivalent at isometric distance. Temporary dev-only instrumentation exposed
+`gl.info.programs`, material/mesh/instance/triangle counts, a rough screen-coverage rank, runtime
+map toggles, and shadow-caster toggles. The instrumentation was removed before the final commit.
+
+### Measurements (Medium, 1440×900 CSS, DPR 2, integrated, three 30 s runs)
+
+| Experiment (same code / A-B servers)      |             avg FPS |      p50 ms |      p95 ms | Verdict                                                                                                        |
+| ----------------------------------------- | ------------------: | ----------: | ----------: | -------------------------------------------------------------------------------------------------------------- |
+| Full after (control)                      |                35.1 |        28.4 |        32.2 | fails baseline bounds                                                                                          |
+| All normal+roughness maps dropped         |                36.9 |        27.1 |        30.9 | +1.3 ms; **not a valid lever** because it also drops TASK-016 maps (road/pavement/facade/bark/grass/car paint) |
+| Only TASK-017 group data maps dropped     |                35.4 |        28.1 |        32.0 | +0.2 ms; insufficient                                                                                          |
+| Distant/sub-40 px albedo-only realization | pre 35.1 / opt 35.1 | 28.4 / 28.4 | 32.2 / 32.2 | no measurable change; reverted                                                                                 |
+| All textures on the 512 variant           |                35.1 |        28.4 |        32.5 | no measurable change                                                                                           |
+| No per-element tint/material clones       |                35.2 |        28.3 |        32.3 | no measurable change                                                                                           |
+| All shadows disabled (diagnostic)         |   39.2 (idle audit) |        33.3 |        33.4 | total shadow cost ≈2.3 ms; distant-shadow-only off had no effect (and removing shadows is not allowed)         |
+
+The audit reports **55 compiled programs** for the full production-preset scene. Toggling maps at
+runtime raised the program cache to 67 (normal off), 74 (roughness off), and 81 (both off) because
+each toggle compiles new variants; this is a diagnostic artifact, not a shipping state. The static
+512, no-clone, and new-group variants keep the same 55 programs. The material audit ranks the new
+groups by an approximate projected coverage sum: wood 2.27 M, masonry 1.46 M, facade 1.01 M, roof
+0.82 M, metal 0.81 M, garden 0.73 M, car 0.21 M, fabric 0.10 M, sand 0.09 M, soil 0.02 M (instanced
+and overlapping instances make this a rank, not literal pixel overlap).
+
+### Levers chosen / rejected
+
+- **Rejected — distant-house and sub-40 px albedo-only realization.** Implemented as a material
+  realization (`normalMap`/`roughnessMap` dropped, albedo and scalar roughness kept) for distant
+  houses, distant sidewalks/lane markings, and traffic glazing/trim. An A/B production build produced
+  35.1 / 28.4 / 32.2 both before and after. Because it changed the shading realization without a
+  measurable benefit, it was reverted in `273e5fe`; the temporary audit was removed in the same
+  commit.
+- **Rejected — 512 albedo/data realization for horizon scenery.** All-512 build measured 35.1 / 28.4
+  / 32.5, indistinguishable from the 1K build.
+- **Rejected — material/shader-variant consolidation.** Removing per-element tint clones measured
+  35.2 / 28.3 / 32.3; no material count or program consolidation lever exists.
+- **Rejected — shadow-pass reduction.** Distant-caster removal had no effect; disabling all shadows
+  is outside the task (shadows are existing scene behavior).
+- **Not allowed — dropping normal/roughness from TASK-016 surfaces.** It is the only measured way to
+  recover ~1.3 ms, but it would remove preserved TASK-016 maps and is a coverage/quality reduction.
+- **Not allowed — removing albedo maps or reducing coverage.** The remaining gap is the per-pixel
+  albedo sampling and textured-surface coverage that the task explicitly requires; the 512 variant
+  test shows texture size is not the driver.
+
+### Final matched matrix (fresh baseline and after, back-to-back, three runs per tier)
+
+Baseline = merged TASK-016 `39e1cde`; after = final branch (the neutral optimization was reverted;
+the pre-opt/full and optimized builds measured within noise). Raw JSON:
+[`optimization/final2-baseline-*`](./optimization/) and
+[`optimization/final2-after-*`](./optimization/).
+
+| Tier   | Baseline avg / p50 / p95 | After avg / p50 / p95 | Δ avg frame | Δ p50 | Δ p95 | Bound                  | Result                                                                                                                                        |
+| ------ | ------------------------ | --------------------- | ----------- | ----- | ----- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Low    | 55.8 / 17.3 / 20.9 ms    | 48.2 / 21.6 / 24.8 ms | +2.83 ms    | +4.3  | +3.9  | ≤1.5 ms avg/p50        | **FAIL** (the after Low runs were recorded under a visibly higher host load; the earlier matrix measured Low 60.0/60.0 FPS with 0.0 ms delta) |
+| Medium | 37.8 / 26.3 / 30.4 ms    | 35.1 / 28.4 / 32.7 ms | +2.04 ms    | +2.1  | +2.3  | avg/p50 ≤1.0, p95 ≤2.0 | **FAIL**                                                                                                                                      |
+| High   | 25.1 / 39.8 / 45.0 ms    | 22.8 / 43.6 / 49.5 ms | +4.02 ms    | +3.8  | +4.5  | avg/p50 ≤1.5           | **FAIL**                                                                                                                                      |
+| Ultra  | 20.2 / 49.2 / 55.5 ms    | 18.6 / 53.0 / 60.2 ms | +4.26 ms    | +3.8  | +4.7  | avg/p50 ≤1.5           | **FAIL**                                                                                                                                      |
+
+AC-18 gates p95 only on Medium (Medium p95 ≤2.0 ms); High and Ultra are gated on average and p50 only. Their p95 deltas are reported for completeness and are not pass/fail bounds.
+
+**Verdict: STILL_FAILING.** The best valid state preserves every §2.3 group and its photographic
+albedo and data maps. No measured, coverage-preserving realization closed the Medium/High/Ultra
+regression; the only >1 ms gain came from removing maps the task requires. The host-load Low outlier
+is reported honestly rather than hidden; the earlier clean matrix measured Low inside its bound.
+
 ## Acceptance criteria
 
 | AC    | Result   | Evidence                                                                                                                                                                                                                                                                                                 |

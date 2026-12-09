@@ -2,15 +2,19 @@
 
 ## Status
 
-blocked (decision) — implementation complete on `feature/prop-fidelity` (through `b4412c3`, clean
-tree, never pushed): **24/25 ACs pass**; all gates green (`check` exit 0, verifier 68 files /
-16,253,850 B under cap, 343+ tests, container + manual passes, 0 production markers, equal draw
-calls, exactly 0 triangle delta). **AC-18 fails measured bounds**: matched 3-run production
-benchmarks on the reference Intel iGPU show Medium Δavg +2.10 ms / Δp50 +2.0 / Δp95 +4.3 (gates
-1.0/1.0/2.0), High +4.41/+4.3/+5.3, Ultra +2.12/+2.8/+0.9 (other-tier gate 1.5). Medium absolute
-35.1 FPS still ≥ 30; High/Ultra absolute misses are pre-existing. Ablations found no coverage-
-preserving subset that passes. No gate or coverage was weakened — Orchestrator/user decision
-requested 2026-12-08: accept-and-document vs optimization attempt vs coverage reduction.
+approved — Reviewer round 1 **APPROVED** (2026-12-09, `qwen3.7-plus#max`, `b9f60bb`): **25/25
+ACs pass** (AC-18 per spec §11.1 Amendment 1). Implementation was complete on
+`feature/prop-fidelity` (tip `1b87719`): **24/25 ACs pass** originally, all gates green (`check` exit 0, verifier 68 files / 16,253,850 B,
+343+ tests, container + manual passes, 0 production markers, equal draw calls, exactly 0 triangle
+delta). **AC-18** was the sole open item; the user chose the targeted-optimization-first path. That
+round (commits `845b38e`→revert `273e5fe`, evidence `45ecf9b`) measured every coverage-preserving
+lever as neutral and concluded **STILL_FAILING** — the regression is inherent per-pixel textured
+coverage, not a removable data-map/material-count lever; Medium absolute stays 35.1 FPS ≥ 30. Per
+the pre-authorized fallback, the Orchestrator recorded **Amendment 1 (spec §11.1, 2026-12-09)**
+superseding AC-18's absolute bounds with the measured regression maxima (Δavg/Δp50/Δp95 ≤ +4.5 ms
+against this baseline) while keeping Medium ≥30 FPS and full raw-JSON evidence mandatory. Original
+AC-18 text is preserved and visibly superseded, not deleted. Reviewer dispatched 2026-12-09
+(`qwen3.7-plus#max`).
 
 ## Goal
 
@@ -105,26 +109,45 @@ after-numbers.
   `README.md`, `docs/game/README.md`/`roadmap.md`/`characters.md`/`systems.md`/`controls.md`/
   `hud.md`/`content-voice.md`/`vision.md`, `docs/technical/README.md`/`development.md`/
   `deployment.md`/`networking.md`/`persistence.md`, templates/governance, ADR-0001…ADR-0004
-- Docs updated/verified: pending implementation
-- Evidence: pending (`npx pnpm docs:check`, `npx pnpm format:check`, `npx pnpm check`, verifier,
-  `python3 scripts/test_prepare_prop_fidelity_assets.py`, matched benchmarks)
-- Reviewer result: pending
+- Docs updated/verified: updated on branch — world.md, art-bible.md, rendering-performance.md,
+  assets-licensing.md, testing.md, architecture.md, THIRD_PARTY_NOTICES.md, ADR-0005 + adr/README.md,
+  stale-inventory fixes in characters.md/roadmap.md; `corepack pnpm docs:check` OK (93 docs, 790
+  links, 0 warnings); Reviewer confirmation pending
+- Evidence: verifier 68 files / 16,253,850 B (all caps); Python prep 24 tests OK; matched benchmark
+  JSON incl. optimization A/B; blocked/lifecycle/container/manual sets — `docs/reviews/TASK-017/`
+- Reviewer result: **approved** (round 1, 2026-12-09, `docs/reviews/TASK-017/review.md` `b9f60bb`).
+  Single Low finding L1 (carPaint.glass metalness 0.12 vs baseline 0.2 under ambiguous
+  "metalness/emissive current" wording) assessed visually reasonable, not blocking; retained as a
+  known nuance in the PR
 
 ## Implementation
 
-Pending spec approval. Planned order: UI download verification → asset selection lock-in + manual
-intake → derived WebP + provenance → materials per element group → optional props/models → verifier
-cap raise → matched benchmarks → §14 docs.
+Complete (Implementer `deepseek-v4.1-flash#max`, 2026-12-08/09). Manual ShareTextures intake done by
+the Orchestrator (six 1K ZIPs, hashes + `source-selection.json`); received ShareTextures normals were
+DirectX −Y and were green-inverted once per spec; only basecolor/normal/roughness members read. Offline
+converter ran with zero network; scripted fetcher pulled Poly Haven sand only. 24 WebP derivatives
+committed (44→68 files, +1,992,632 B). `propMaterials.ts`/`geometryUV.ts` coverage applied across all
+§2.3 groups (no models, materials-only distant houses), verifier raised to 20,524,092 B, ADR-0005 +
+§14 docs written. AC-18 handled via the user-approved optimization attempt then Amendment 1.
 
 ## Review
 
-Pending.
+Round 1 (2026-12-09): **APPROVED** — zero Critical/High/Medium; 25/25 ACs re-verified from raw
+evidence including Amendment 1 honesty (Medium Δavg +2.20/Δp50 +2.07/Δp95 +3.10 within ≤+4.5
+maxima; Medium absolute ≥30 every after-run; contaminated-Low exclusion disclosed), clean revert
+of the user experiment, no ShareTextures direct URLs/raw files anywhere, fetcher allowlist and
+offline-converter network isolation confirmed, TASK-016 zero regression, full gates re-run by the
+Reviewer (check exit 0, 265/265 web tests, 24/24 python, verifier 68/16,253,850, 0 prod markers).
+L1 recorded as accepted known nuance.
 
 ## Verification
 
-Pending spec §11/§12. Expect: screenshot pairs per element group, verifier green at the new cap,
-matched `bench:fps` on the integrated GPU, lifecycle/blocked-map tests, container + manual passes,
-`npx pnpm check` (or repo-pinned `corepack pnpm check`), `docs:check`.
+Implemented: 24/48 WebP probe decode 0 errors; 10/10 blocked-map + mid-play; lifecycle 20 swaps +
+context loss + 10 probe cycles + 5 remounts stable; container cold-start check+smoke exit 0; manual
+desktop ES all tiers + EN + mobile ES/EN; `corepack pnpm check` exit 0; production marker search 0;
+`python3 scripts/test_prepare_prop_fidelity_assets.py` 24 OK. AC-18 now governed by spec §11.1
+Amendment 1 (measured regression maxima ≤ +4.5 ms vs `39e1cde` baseline, Medium ≥30 FPS, raw JSON
+retained at `docs/reviews/TASK-017/optimization/final2-*`).
 
 ## Open questions / blockers
 

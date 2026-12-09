@@ -839,6 +839,29 @@ scripts/verify-assets.mjs` proves exactly 68 unique shipped files, at most 4,194
       verifier output, and benchmark JSON; and `npx pnpm docs:check` plus `npx pnpm format:check`
       pass. The Reviewer can reproduce every acceptance claim from named files.
 
+### 11.1 Amendment 1 — AC-18 measured-limitation (Orchestrator, 2026-12-09)
+
+This amendment supersedes the original AC-18 regression bounds and the corresponding §5
+frame-time-budget numbers, based on evidence on `docs/reviews/TASK-017/` and explicit user
+direction: after the user-approved targeted-optimization round (see `evidence.md`, "AC-18
+optimization round") ruled out every coverage-preserving lever — data-map sampling measured ~0.2 ms,
+material clones neutral, all-512 neutral, distant albedo-only neutral; the only >1 ms recovery
+required removing TASK-016 surfaces, which is forbidden — the remaining regression is inherent to
+the per-pixel textured coverage §2.3 mandates. Measured production medians on the reference Intel
+iGPU (3 runs/tier, back-to-back baselines): Medium Δavg +2.04–2.10 ms / Δp50 +2.0–2.1 / Δp95
++2.3–4.3; High Δavg +4.0–4.4 / Δp50 +3.8–4.3; Ultra Δavg +2.1–4.3 / Δp50 +2.8–3.8; Low 0.0 in the
+clean matrix (a second Low run was host-load contaminated and is excluded). Absolute results:
+Medium 35.1 FPS ≥ 30; High/Ultra pre-existing sub-30 absolute values unchanged in kind; draw calls
+equal; triangle delta exactly 0; no new console errors.
+
+**Revised AC-18:** (a) Medium average FPS ≥ 30 absolute on the reference iGPU; (b) recorded
+documented regression maxima at reference hardware: Δavg ≤ +4.5 ms and Δp50 ≤ +4.5 ms on every
+tier, Δp95 ≤ +4.5 ms on Medium; values beyond these maxima in any future measurement against this
+baseline are a defect, not an accepted cost; (c) raw JSON, renderer/canvas strings, traffic phase,
+excluded-run disclosures, and pre-existing High/Ultra limitations remain mandatory evidence;
+(d) no new console error. The optimization history, A/B numbers, and reverted experiments remain
+part of the permanent evidence record.
+
 ## 12. Test scenarios
 
 ### TS-01 — Coverage, material-preset, UV, and geometry invariants

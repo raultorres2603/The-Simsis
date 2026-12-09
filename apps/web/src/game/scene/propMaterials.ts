@@ -416,7 +416,6 @@ export function useTintedMaterial(
   emissive?: ColorRepresentation,
   emissiveIntensity?: number,
   enabled = true,
-  albedoOnly = false,
 ): MeshStandardMaterial | null {
   const material = useMemo(() => {
     if (!base || !enabled) return null;
@@ -424,16 +423,8 @@ export function useTintedMaterial(
     clone.color.set(color);
     if (emissive !== undefined) clone.emissive.set(emissive);
     if (emissiveIntensity !== undefined) clone.emissiveIntensity = emissiveIntensity;
-    if (albedoOnly) {
-      // Scenery realization: keep the photographic albedo and the preset's
-      // scalar roughness/metalness, but drop the two remaining samplers. The
-      // staged base keeps the data maps for every full-detail consumer.
-      clone.normalMap = null;
-      clone.roughnessMap = null;
-      clone.needsUpdate = true;
-    }
     return clone;
-  }, [base, color, emissive, emissiveIntensity, enabled, albedoOnly]);
+  }, [base, color, emissive, emissiveIntensity, enabled]);
 
   useEffect(() => () => material?.dispose(), [material]);
   return material;
@@ -443,11 +434,6 @@ export function useTintedMaterial(
  * Resolves one element's material: the staged preset tint when ready, otherwise
  * the previous flat/procedural tint. The unused side is not cloned, and a color
  * that already matches a base color reuses that base instead of cloning it.
- *
- * `albedoOnly` is the scenery realization used at isometric distance: the
- * photographic albedo and palette stay, while normal/roughness sampling is
- * dropped and the preset's scalar roughness remains. The staged base keeps its
- * data maps for full-detail consumers.
  */
 export function useStagedTint(
   staged: MeshStandardMaterial | null,
@@ -455,26 +441,16 @@ export function useStagedTint(
   color: ColorRepresentation,
   emissive?: ColorRepresentation,
   emissiveIntensity?: number,
-  albedoOnly = false,
 ): MeshStandardMaterial {
-  const stagedMatches = !albedoOnly && sameTint(staged, color, emissive, emissiveIntensity);
+  const stagedMatches = sameTint(staged, color, emissive, emissiveIntensity);
   const fallbackMatches = sameTint(fallbackBase, color, emissive, emissiveIntensity);
-  const fallbackHasDataMaps = Boolean(fallbackBase.normalMap || fallbackBase.roughnessMap);
-  const stagedTint = useTintedMaterial(
-    staged,
-    color,
-    emissive,
-    emissiveIntensity,
-    !stagedMatches,
-    albedoOnly,
-  );
+  const stagedTint = useTintedMaterial(staged, color, emissive, emissiveIntensity, !stagedMatches);
   const fallbackTint = useTintedMaterial(
     fallbackBase,
     color,
     emissive,
     emissiveIntensity,
-    staged === null && (!fallbackMatches || (albedoOnly && fallbackHasDataMaps)),
-    albedoOnly,
+    staged === null && !fallbackMatches,
   );
   if (stagedTint) return stagedTint;
   if (stagedMatches && staged) return staged;
