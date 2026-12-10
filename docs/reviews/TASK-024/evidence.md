@@ -631,3 +631,15 @@ In addition to the §4.11 numbers already recorded in §3 and §6:
 - The composite stays inside each model's canopy bounds (§5), which is what keeps the G1/G2 numbers
   valid; the new caps, the three-pass model, and the 76-file / 16,750,970-byte inventory are the
   values the TASK-021 baseline amendment must consume.
+
+## 13. Round-2 Low findings disposition (2026-12-10, orchestrator polish commit)
+
+- Untextured staging quads: during the staged-materials window, composite card batches can
+  appear for a few frames before their leaf texture upload completes; they render as quiet
+  untextured quads inside the hidden procedural transition. Accepted behavior (same contract
+  as photographic surfaces); documented here per review round 2.
+- Double `writeFoliage` pass per readiness flip: two committed-state transitions can coalesce
+  to two matrix rewrites per flip; correctness is unaffected (idempotent writers) and
+  steady-state counters are unchanged. Logged as a future micro-optimization candidate next
+  to TASK-026; the approved production delta is not altered.
+- `readyModelsRef`: comment added marking the committed state as the only authoritative gate.

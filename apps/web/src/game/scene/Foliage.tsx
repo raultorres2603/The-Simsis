@@ -224,6 +224,9 @@ export function Foliage({
   );
   const [readyModels, setReadyModels] = useState<ReadonlySet<GLBFoliageModelKey>>(() => new Set());
   const readyModelsRef = useRef<ReadonlySet<GLBFoliageModelKey>>(readyModels);
+  // Non-authoritative mirror. Gating and rendering MUST read the committed
+  // `readyModels` state; this ref exists only to compare identity across
+  // readiness flips without re-triggering committed-state writers.
 
   const scratch = useMemo(
     () => ({

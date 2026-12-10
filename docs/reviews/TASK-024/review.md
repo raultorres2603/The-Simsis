@@ -172,3 +172,208 @@ the seven broadleaf placements render textured olive/fig trunks with determinist
 LeafSet001 leaf-card composites, and the reviewer confirmed the leaf read in committed close-up
 captures and in a live capture of the container-served app. Approval is withheld solely for the
 evidence/documentation gaps above.
+
+---
+
+# Re-review round 2 — fix round and production-code delta
+
+> **Reviewer:** `qwen3.8-flash#xhigh` (independent re-review)
+> **Head reviewed:** `7d85545` (branch `feature/glb-broadleaf-hero`, worktree `/tmp/opencode/task024`)
+> **Range:** `ce1bd33..7d85545` (review commit `2f295d0`, `318bdee` tests, `5eacd5a` production
+> fixes, `c2e78c5` evidence, `9766398` records, `7d85545` §16 correction + TASK-026 record)
+> **Date:** 2026-12-10
+
+## Verdict
+
+**APPROVED.** The round-1 blocking items are genuinely closed, and — the actual gate — **the
+production-code delta is safe to ship**. The delta is small, local, and strictly improves the
+section 4.10 readiness semantics that TASK-014/TASK-019 established; I verified it by reading the
+code, by re-running the TASK-014 render-stability harness with `--adapter-cycle` on the final build,
+and by re-measuring the frozen counters myself. No new findings at High or Medium. Three Low
+observations and two Orchestrator-owned follow-ups are listed at the end; none blocks.
+
+## A. Production-code delta (`ce1bd33..7d85545`, 8 files)
+
+### A.1 Trunk gating, committed-state readiness, no synchronous hide — **verified**
+
+- `GLBFoliage.tsx:105` gates tree trunk placements with
+  `nearTrees.has(key) && (!isCompositeModel(model) || readyModels.has(model))`; bushes with
+  `nearBushes.has(index) && readyModels.has(BUSH_MODEL_KEY)` (`:124`). The cherry keeps its
+  pre-existing `near`-only semantics (`isCompositeModel` is false for it), so mid/far, the two
+  cherry placements, and every procedural path behave exactly as before.
+- `Foliage.tsx:333-355` now reads the **committed** `readyModels` state inside `writeFoliage`
+  (dependency added at `:355`) instead of the mutable ref, and `handleModelReady`
+  (`Foliage.tsx:363-374`) no longer rewrites the procedural batches synchronously — the removal
+  happens in the `readyModels` layout effect (`:427-432`) in the same commit that activates the
+  trunk placements and writes the composite instances. That closes the round-1 gap: previously the
+  procedural canopy could be hidden one commit before its replacement existed (a canopyless-trunk
+  window), and before the gating a trunk could be painted one passive effect before its canopy.
+- **Hot path:** `useFrame` (`Foliage.tsx:419-443`) is unchanged in shape — 4 Hz sampling,
+  `levelsRef` write, guarded `setNearSelection` (identity-preserving when unchanged), and instance
+  writes only. No state write was added to the render loop; `writeFoliage` identity changes only on
+  readiness/tier/material changes, and the new layout effect (`:418-421`) fires at that rate, not
+  per frame. Each readiness flip now performs at most two bounded batch rewrites (the
+  `[writeFoliage]` effect and the `[readyModels, writeFoliage]` effect) — a few hundred matrix
+  writes, no allocation growth.
+- The `readyModelsRef` remains only for the `handleModelReady` dedupe and the effect's sync, and is
+  no longer read for any render decision (see L-2).
+
+### A.2 Mounted-children signal, no mount-time level reset, TASK-014 contract — **verified**
+
+- `ModelPresence` (`GLBFoliage.tsx:52-77`) is a null-rendering child inside the staged subtree; its
+  effect publishes mount/unmount into a separate `mounted` set, and readiness requires
+  `parsed && mounted && (!composite || materialsReady)` (`:194-203`). This is the correct
+  StrictMode-safe design: two `useState` sets (`parsed`, `mounted`) with idempotent
+  has-guarded updaters mean the dev double-invoke converges to mounted, and there is **no
+  infinite-suspense path** — nothing in the mount/unmount chain re-arms a fetch or re-suspends;
+  unmount only demotes readiness (procedural restored, trunk inactive, composite cleared).
+- `Foliage.tsx:410-421` splits the old combined effect: mount-only assignment of
+  `initialLevels` (guarded by the stable `initialLevels` identity, using `writeFoliageRef`) versus
+  a rewrite on writer change using the **current** `levelsRef`. This removes the real defect the
+  drills exposed: re-running the old effect on a `writeFoliage` identity change reset sampled LOD
+  to the mount-time tier for up to one 4 Hz sample, submitting stale procedural instances alongside
+  ready trunks and composites. No new oscillation is introduced — the 4 Hz sampler and the
+  two-unit hysteresis are untouched and `glbModels.test.ts`/`foliage.test.ts` still pin
+  `[10,20]/[15,30]/[20,40]/[25,50]`, the cadence, and the no-oscillation property.
+- **TASK-014 contract re-run by me on the final build:**
+  `node scripts/render-stability-check.mjs --url http://localhost:5173/ --soak-minutes 0
+--require-hardware --adapter-cycle` → **107/107 checks passed, 0 failed, 0 page errors**,
+  exit 1 solely because the harness fails on any browser exception. The 3 exceptions are the
+  documented pre-existing React 19/R3F `removeChild` exception on the deliberate adapter remount
+  path (`docs/technical/rendering-performance.md:762`; TASK-019's own committed
+  `docs/reviews/TASK-019/lifecycle.json` records the identical signature — 107 checks, 107 passed,
+  3 browser exceptions). Per-tier context loss/restore checks (`loss-hidden`,
+  `loss-non-black`, `loss-sky-fallback`, `loss-hud-live`, `context-restore-available`), the three
+  adapter remount checks, and the re-suspension checks all passed with canvas identity advancing
+  `check-canvas-1 → 2 → 3 → 4`. The committed lifecycle run additionally records
+  6/6 remounts, 28 re-suspension samples, and context restoration with **zero** per-placement
+  invariant violations, and its `consoleErrors` list contains the same `removeChild` exception, so
+  the pre-existing condition is disclosed in the evidence rather than hidden.
+
+### A.3 `forgetFailedAsset` — **verified, cannot create a retry storm**
+
+- `useAssetGLTF.ts:189-198` clears only the suspense-cache entry for the failed path; it is called
+  exclusively from `handleError` (`GLBFoliage.tsx:127-140`), which is `AssetBoundary`'s
+  `onError`/`componentDidCatch` — i.e. after the boundary has already caught and rendered its
+  `null` fallback. No timer, no per-frame call, no effect that re-arms a fetch: the entry is
+  merely no longer poisoned, so the **next explicit remount** (tier crossing, `resetKey` change,
+  page reload) fetches once.
+- Blocked-asset guarantees preserved: the committed drill report records exactly
+  `requests.total = 2` with one failed/blocked attempt per model per drill (initial success plus
+  the blocked attempt) and no further requests during restore crossings; the corrupt-response
+  frames remain; the LOD/tier drills show the placement on its whole procedural subtree for the
+  entire blocked window, then re-staging after the explicit remount. My own live measurement on the
+  final build confirms the Low contract: zero foliage/prop GLB requests (`glbRequests` at Low =
+  bench/characters/animations only).
+
+### A.4 DEV probe changes — **DEV-only, no production impact**
+
+`AssetProbe.tsx` adds `shrubCompositePlacement` and moves `PROBE_FIG_ANCHOR` to `[6.6, -0.4]` so the
+fig no longer overlaps the shrub and lamp probes, and the probe readiness set now includes
+`shrubClump`. The file is reachable only through `App.tsx`'s
+`import.meta.env.DEV && ?assetProbe=1` lazy branch; the production bundle scan in the container gate
+shows no `assetProbe`/`debugFps`/registry markers. One DEV-only nuance (documented in evidence §9
+item 8): the probe scene has no procedural fallback, so during the material-staging window a probe
+trunk can appear without its canopy; it does not touch the plaza contract.
+
+### A.5 "Steady-state counters unchanged" — **verified by my own fresh-page measurement**
+
+Final container build, fresh page per tier, `?debugFps=1`, clock frozen at 26.944444 s, 1440×900
+CSS, DPR 1, renderer `ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`, `1 en línea`:
+
+| Tier   | calls | triangles | geometries | textures | scene-attached bytes | Recorded snapshot      | Match |
+| ------ | ----: | --------: | ---------: | -------: | -------------------: | ---------------------- | ----- |
+| Low    |   942 |   177,654 |        627 |       71 |          144,354,004 | 942 / 177,654 / same B | exact |
+| Medium | 1,507 | 1,026,143 |        564 |      141 |          181,753,216 | 1,507 / 1,026,143      | exact |
+| High   | 1,503 | 1,034,949 |        564 |      141 |          181,753,216 | 1,503 / 1,034,949      | exact |
+| Ultra  | 1,500 | 1,041,475 |        564 |      141 |          181,753,216 | 1,500 / 1,041,475      | exact |
+
+Console during measurement: only the two pre-existing dev-harness warnings (duplicate-key with the
+tier name, synchronous-unmount) that the baseline snapshots already contain. No new error class.
+
+## B. Round-1 blocking items — closure check
+
+| Item      | Round-1 finding                                          | Round-2 status                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| --------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D-1       | Shipped-state records contradicted the build             | **Closed.** No `PENDING Phase B`/`deferred` prose remains in the touched docs; `evidence.md` §2.2 shows olive visible 150 / hidden `leaf` 1,580 + `stone` 252; §2.4 now records the wasted `concrete` upload as a **finding**; `asset-provenance.json` `visualFit` blocks are `accepted` with captures/references/remedy copied from the selection; `rendering-performance.md:508` reconciles the TASK-025 interim note to the shipped state, `:938-940` carries the §16 three-pass caps **with** measured counters, `:948` marks the two-pass table superseded, `:953` states the durable three-pass counting lesson, `:969-974` the TASK-019 delta and zero-headroom notes; `assets-licensing.md:230` lists `stone` as hidden; `art-bible.md:93` records the shrub composite and `:96` the six-texture reality; `roadmap.md:34` adds the grouped PR row; `grep -rn 7,626 docs` now yields only withdrawal contexts (spec §16 Correction, evidence §8.2, §9). |
+| E-1       | AC-14 drills incomplete                                  | **Closed.** `blocked/report.json`: 9 drills — per model a mid-play **tier** crossing (Low→tier with the URL blocked) and a mid-play **LOD** crossing (real crossing recorded via `nearAtOut`/`nearAtIn`/`crossedIn`, e.g. fig `south-west`, olive `west-2`/`east-2`), plus a delayed-staged-materials run, each with restore sequences; **9/9 PASS, 0 violations, 0 staging-overlap**, 1 cherry `glb-overlap` sample; 26 frames committed (my round-1 note said 21 — the JSON records 26, immaterial). I viewed `oliveTree-tiercross-block-2.png` (blocked olives procedural while fig/cherry/bushes stay GLB+composite) and `delayed-materials-staging.png` (all composite placements procedural, no trunk ahead of canopy).                                                                                                                                                                                                                                  |
+| E-2       | Lifecycle evidence missing while the record claimed PASS | **Closed.** `counters/lifecycle.json` (20 swaps, 6/6 remounts, re-suspension, context loss/restore; **0 violations**, `rosterIndependentStable: true`, `sameCanvasVisible: true`, caps table), `probe-cycles.json` (10 cycles, 0 violations), `transient.json` (peak 181,753,216 B within bounds). Whole-frame per-swap growth is disclosed rather than smoothed (see the TASK-026 judgment below).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| M-1       | AC-05 batch test absent                                  | **Closed.** `InstancedGLB.test.ts` has the 6 claimed cases (zero batches/clones/depth for hidden, the fig/shrub rule, non-composite models have no hidden set, exactly one batch per geometry+material+role with the shadow-role and dedupe checks, preserve role keeps the raw source, MASK gets one shared depth material); `buildResources` export is documented as test-only. Targeted Vitest: 6 files / **91 tests pass**.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| M-2       | Zero-headroom caps + uncited −7,626                      | **Closed.** `counters/composite-disabled-diagnostic.json` measures cards ×3 / cores ×2 passes with −10,480 / −24,256 / −30,520 per tier and "before" values equal to the recorded snapshots; spec §16 now carries a dated Correction withdrawing the −7,626 citation and pointing at that artifact; evidence §9 item 4 states the same. The zero-headroom rationale is in evidence §8.2 and rendering-performance's honest notes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| M-3       | Post-remedy re-captures                                  | **Closed.** `recapture-report.json` records the four default-zoom frames (HUD hidden, frozen 26.944444) and seven manual frames **with `hudVisible: true`**; I inspected `desktop-en-high.png` (English copy, no kerb rings) and cropped `after-default-high.png` (no stones at the north-east trunk base); md5 uniqueness sweep shows no duplicate among `after-default-high` / `shadow-default-high` / `closeup-west-1` (the round-1 duplicate is gone). `framing-report.json` records the camera override (framing, zoom, avatar position) for the four shadow captures and `mid10m-shrub`.                                                                                                                                                                                                                                                                                                                                                                 |
+| M-4       | Raw probe JSON                                           | **Closed.** `probe/raw-probe.json`: I compared all six files against §2.3/§2.4 — every median/p90/max/over-0.5 value matches exactly (e.g. olive `leaf` 0.504/0.705/0.796/828; paddock `green` 0.706/0.961/1.073/240; shrub `grass` 0.345/0.415/0.466/0), with honest `pass: false` canopy verdicts for all six.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| M-5       | TASK-025 follow-ups                                      | **Closed.** evidence §11 dispositions all four, including the paddock-reachability item now moot by retirement.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| L-1 … L-8 | Hygiene items                                            | **Closed** as reported (duplicate replaced; AC-28 values in §12; TASK-023 record prose now "Complete"; roadmap row; golden-angle coupling test guarding the duplicated literal; probe close-ups + shrub 10 m crop; console-error disclosure in §8.2).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+
+## C. Gates re-run on the final tree
+
+- `node scripts/verify-assets.mjs` → exit 0, **76 files / 16,750,970 B**, net +226,092 B, foliage
+  409,300/409,300, props 87,820/87,820.
+- `node --test scripts/test-prepare-glb-foliage-props.mjs scripts/test-canopy-probe.mjs` →
+  **39/39**.
+- Targeted Vitest (foliage, glbModels, canopyComposite, **InstancedGLB**, assetManifest,
+  renderStats) → **6 files / 91 tests** pass; full web suite 27 files pass.
+- `npx pnpm check` → **exit 0**; `docs:check` **OK (120 docs, 934 internal links, 27 external links
+  skipped, 0 warnings)**; Prettier "All matched files use Prettier code style!".
+- `node scripts/check-docs.mjs` directly → same 120/0.
+- Container: `up --build -d` (web 200, API/game-server health 200) → `--profile test run --rm
+check` **exit 0** → `--profile test run --rm smoke` **exit 0** (seat, collision, action
+  rate-limits) → `podman compose down` (no `-v`), exit 0.
+- Render-stability harness with `--adapter-cycle` → 107/107 checks (exit 1 only on the documented
+  pre-existing 3 `removeChild` exceptions, same signature as TASK-019's committed record).
+- My own live counter measurement (§A.5) and swap attribution run (§D).
+
+## D. Disclosed non-blocking items — judgment
+
+- **Pre-existing per-swap growth → TASK-026.** Record exists (`docs/tasks/TASK-026.md`, draft,
+  queued) and is honestly scoped: it names the measured steps (+3/+5 calls, +1,456/+2,208 triangles,
+  +1 texture), attributes them to the tier-keyed lamp remount, keeps foliage behavior out of scope,
+  and openly asks whether TASK-019's flat numbers were measured differently. I re-verified the
+  attribution independently with my own plain driver (no monkeypatch): branch HEAD and base
+  `6a1991e` produce **identical** steps (`948/180,566 → 951/182,022 → 954/183,478` on Low, +1
+  texture per swap), while each build's idle High equals its own recorded snapshot
+  (branch 1,503/1,034,949/181,753,216; base 1,506/1,018,319/178,957,012). So the growth is
+  genuinely not a TASK-024 regression, and TASK-024's evidence reports rather than smooths it.
+- **Olive `concrete` wasted upload after the remedy.** Correctly recorded as a finding (evidence
+  §2.4, §9 item 6; rendering-performance honest notes; assets-licensing pointer). Fixing it needs
+  shared-loader work that §7 explicitly keeps untouched; deferral is the right call.
+- **Cherry `glb-overlap`.** 1 sample across the drill matrix; pre-existing non-composite behavior,
+  correctly classified separately rather than as a violation.
+
+## Findings (all Low; none blocks)
+
+- **L-1** `Foliage.tsx:418-421` + `:427-432`: a readiness flip now triggers two bounded
+  `writeFoliage` passes (the writer-identity effect and the readiness effect). Correct and cheap,
+  but the duplication is invisible to a future reader; a comment noting the intended double-write
+  (or dropping the writer-identity effect's write when `readyModels` changed in the same commit)
+  would be tidier.
+- **L-2** `readyModelsRef` (`Foliage.tsx:226`) is now bookkeeping only for the dedupe guard. Since
+  it is updated ahead of committed state, a future edit that reads it for a render decision would
+  silently reintroduce the round-1 window. Consider a comment marking it as non-authoritative.
+- **L-3** During the staged-material delay the procedural cards render with the fallback opaque
+  material (visible as pale cross quads in `delayed-materials-staging.png`), a pre-existing
+  TASK-019 staging appearance that the drill frames now expose. Worth one sentence in evidence §8.4
+  so a later reader does not misread it as a composite defect.
+- **O-1 (Orchestrator)** `docs/tasks/TASK-024.md:124` and `docs/tasks/TASK-023.md:142` still say
+  "Pending" in the `## Review` sections; round 2 is now complete (APPROVED) and those
+  Orchestrator-owned sections need finalizing, together with the PR body.
+- **O-2 (Orchestrator)** TASK-021's baseline amendment must consume the §16 three-pass caps, the
+  measured counters, and the 76-file inventory; `docs/specs/TASK-024-hybrid-foliage.md:1813-1818`
+  and evidence §12 are the hand-off source.
+
+## Round-1 blocking items — explicit statement
+
+Every round-1 blocking item (**D-1**, **E-1**, **E-2**) is genuinely closed, verified by reading
+the committed artifacts and by re-running the gates, not by accepting the fix report. The
+Medium/Low items (M-1…M-5, L-1…L-8) are closed as well.
+
+## Production-code delta — explicit shipping statement
+
+**Safe to ship.** The delta changes only _when_ things become visible so that trunk batch,
+composite instances, and procedural removal commit together; it removes two real invariant windows
+(canopyless trunk, stale-level double geometry) and one permanent-stickiness bug (cached failed
+load). It preserves the TASK-014 render-stability contract (107/107 checks with adapter cycling,
+identical pre-existing exception signature to TASK-019), the Low zero-request contract, the LOD
+thresholds/cadence/hysteresis, and the steady-state counters to the unit. No security, licensing,
+cost, or server-authority surface is touched. The grouped PR is ready for your final review and
+merge; nothing was committed or merged by this re-review.

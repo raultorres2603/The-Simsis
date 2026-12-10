@@ -2,7 +2,7 @@
 
 ## Status
 
-in-review (grouped with TASK-024; single PR) — shipping scope completed insideTASK-024: olive/fig shipped as trunk sources with hidden flat canopies, paddock retired, 76files / 16,750,970 B, canopy probe + pre-screen tooling retained as durable intakeinstruments. Rejection history and findings (§15/§15.6, pre-screen.json) are the record ofwhy the catalogue cannot supply textured canopies. Reviewer dispatched 2026-12-10.
+approved (grouped with TASK-024; single PR) — shipping scope completed insideTASK-024: olive/fig shipped as trunk sources with hidden flat canopies, paddock retired, 76files / 16,750,970 B, canopy probe + pre-screen tooling retained as durable intakeinstruments. Rejection history and findings (§15/§15.6, pre-screen.json) are the record ofwhy the catalogue cannot supply textured canopies. Reviewer dispatched 2026-12-10.
 
 ## Goal
 
@@ -139,9 +139,11 @@ documented as shipped. The shipping half moved to TASK-024 on the same branch. E
 
 ## Review
 
-Pending. Reviewer: `qwen3.8-flash#xhigh` (lineup default) with special attention to the MASK
-depth-material change in shared `InstancedGLB`, the guard/remedy application honesty, and the
-close-up gate images.
+Reviewed within the TASK-023/024 group (`docs/reviews/TASK-024/review.md`:
+round 1 CHANGES_REQUESTED → round 2 **APPROVED** 2026-12-10, `qwen3.8-flash#xhigh`).
+TASK-023-scoped items verified: probe instrument integrity (geometric; falsified control
+reported honestly), pre-screen containment (no cache files in Git/manifest), verifier
+mutations fail closed, retained tooling tests 39/39.
 
 ## Verification
 

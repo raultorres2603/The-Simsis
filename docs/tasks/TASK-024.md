@@ -2,7 +2,7 @@
 
 ## Status
 
-in-review — Phase A + Phase B complete 2026-12-10 on `feature/glb-broadleaf-hero`(rebased over main; 11 commits). Close-up gate PASS after the pre-authorized §13.6 remedy(olive `stone` hidden — walk-under fix, full capture set re-run). AC-15 not met as originallywritten: §4.11's 2-pass model omitted the Medium+ composer pass; Phase B proved a 3-pass modelreproducing measurements to the unit, and **§16 Amendment 2** re-derives the hard caps(1,026,143 / 1,034,949 / 1,041,475; Low exact). All frame-time gates pass worst Δ +0.40 ms;drills, lifecycle, container check+smoke exit 0, production cleanliness, manual ES/EN desktop/mobile — all PASS. 76 files / 16,750,970 B. Reviewer dispatched 2026-12-10(`qwen3.8-flash#xhigh`, grouped with TASK-023).
+approved — grouped PR open. Phase A + Phase B complete 2026-12-10 on `feature/glb-broadleaf-hero`(rebased over main; 11 commits). Close-up gate PASS after the pre-authorized §13.6 remedy(olive `stone` hidden — walk-under fix, full capture set re-run). AC-15 not met as originallywritten: §4.11's 2-pass model omitted the Medium+ composer pass; Phase B proved a 3-pass modelreproducing measurements to the unit, and **§16 Amendment 2** re-derives the hard caps(1,026,143 / 1,034,949 / 1,041,475; Low exact). All frame-time gates pass worst Δ +0.40 ms;drills, lifecycle, container check+smoke exit 0, production cleanliness, manual ES/EN desktop/mobile — all PASS. 76 files / 16,750,970 B. Reviewer dispatched 2026-12-10(`qwen3.8-flash#xhigh`, grouped with TASK-023).
 
 ## Goal
 
@@ -121,8 +121,14 @@ Fix round (2026-12-10, after the independent review):
 
 ## Review
 
-Pending. Reviewer `qwen3.8-flash#xhigh`: close-up gate images, probe honesty, budget
-arithmetic, grouped-PR scope (023 tooling + 024 hybrid).
+Round 1 CHANGES_REQUESTED (D-1/E-1/E-2 + mediums). Fix round also changed
+production lifecycle code, so round 2 received full scrutiny: **APPROVED** 2026-12-10
+(`qwen3.8-flash#xhigh`, `docs/reviews/TASK-024/review.md` Re-review round 2): production
+delta certified safe (committed-state gating closes both round-1 windows; TASK-014 stability
+re-run 107/107 with the documented pre-existing 3-exception harness signature;
+`forgetFailedAsset` has no retry-storm path; steady counters matched to the byte by the
+reviewer's own fresh-page measurements); all round-1 items genuinely closed; round-2 Lows
+dispositioned in evidence §13. Carry-forward: TASK-021 must consume §16 caps/inventory.
 
 ## Verification
 
