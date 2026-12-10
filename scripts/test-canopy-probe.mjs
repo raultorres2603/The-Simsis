@@ -384,3 +384,63 @@ test('locks the recorded cherry control finding: its canopy is untextured', () =
   // Section 15.2 expects this control to be textured; the bytes say otherwise.
   assert.equal(control.canopy.pass, false);
 });
+
+/**
+ * TASK-024 section 4.5 item 2: the hidden set is probe-derived, so the probe's
+ * canopy material names for the four shipped foliage GLBs are the contract.
+ */
+test('shipped foliage GLBs classify exactly the TASK-024 hidden canopy material names', () => {
+  const expected = {
+    'olive-tree.glb': ['leaf'],
+    'fig-tree.glb': ['leaf'],
+    'shrub-clump.glb': ['grass'],
+    'cherry-tree-blossom.glb': ['blossom'],
+  };
+  for (const [fileName, materialNames] of Object.entries(expected)) {
+    const report = probeCanopy(
+      readFileSync(path.join(ROOT, 'apps/web/public/assets/models/foliage', fileName)),
+    );
+    assert.deepEqual(
+      report.canopy.materialNames,
+      materialNames,
+      `${fileName} canopy material names`,
+    );
+  }
+});
+
+test('the TASK-024 composite envelopes equal the probe canopy bounds', () => {
+  const expected = {
+    'olive-tree.glb': {
+      min: [-1.7565334187158024, 1.6563794440220778, -1.8971693515777588],
+      max: [1.6974182472833073, 3.6004204922724776, 1.9884225130081177],
+    },
+    'fig-tree.glb': {
+      min: [-1.7643359641543923, 1.1989427161659854, -1.7270232439041138],
+      max: [1.2660234908572732, 2.90365332837442, 1.6038206815719604],
+    },
+    'shrub-clump.glb': {
+      min: [-0.7470517158508301, 0.013326937112502768, -0.7449014465191193],
+      max: [0.8960000276565552, 0.9729730526325181, 0.5860572139599152],
+    },
+  };
+  for (const [fileName, bounds] of Object.entries(expected)) {
+    const report = probeCanopy(
+      readFileSync(path.join(ROOT, 'apps/web/public/assets/models/foliage', fileName)),
+    );
+    const canopyMeshes = report.meshes.filter((mesh) =>
+      report.canopy.meshNames.includes(mesh.meshName),
+    );
+    const min = [Infinity, Infinity, Infinity];
+    const max = [-Infinity, -Infinity, -Infinity];
+    for (const mesh of canopyMeshes) {
+      for (let axis = 0; axis < 3; axis += 1) {
+        min[axis] = Math.min(min[axis], mesh.bounds.min[axis]);
+        max[axis] = Math.max(max[axis], mesh.bounds.max[axis]);
+      }
+    }
+    for (let axis = 0; axis < 3; axis += 1) {
+      assert.ok(Math.abs(min[axis] - bounds.min[axis]) < 1e-9, `${fileName} canopy min[${axis}]`);
+      assert.ok(Math.abs(max[axis] - bounds.max[axis]) < 1e-9, `${fileName} canopy max[${axis}]`);
+    }
+  }
+});

@@ -17,6 +17,7 @@ import {
   ASSETS,
   ASSETS_BY_SET,
   TASK_023_ASSETS,
+  TASK_024_ASSETS,
   assertEvidencePathForSet,
   assertExternalCachePath,
   imageHasAlpha,
@@ -868,8 +869,12 @@ test('refuses cross-set URLs in both directions', () => {
 test('parseArgs gates --set and rejects an unknown set name', () => {
   assert.equal(parseArgs(['--cache', '/tmp/opencode/x']).set, 'task019');
   assert.equal(parseArgs(['--set', 'task023', '--cache', '/tmp/opencode/x']).set, 'task023');
-  assert.equal(parseArgs(['--set=task023', '--cache', '/tmp/opencode/x']).set, 'task023');
-  assert.throws(() => parseArgs(['--set', 'task099', '--cache', '/x']), /Only task019 and task023/);
+  assert.equal(parseArgs(['--set', 'task024', '--cache', '/tmp/opencode/x']).set, 'task024');
+  assert.equal(parseArgs(['--set=task024', '--cache', '/tmp/opencode/x']).set, 'task024');
+  assert.throws(
+    () => parseArgs(['--set', 'task099', '--cache', '/x']),
+    /Only task019, task023 and task024 exist/,
+  );
 });
 
 test('a task023 run refuses TASK-019 evidence paths and vice versa', async () => {
@@ -1021,7 +1026,7 @@ test('a task023 run downloads only the two new sources and never the paddock mod
     );
     const selection = JSON.parse(readFileSync(path.join(root, 'out/selection.json'), 'utf8'));
     assert.equal(selection.task, 'TASK-023');
-    assert.match(selection.note, /two-candidate TASK-023/);
+    assert.match(selection.note, /Closed 2-candidate TASK-023/);
     assert.deepEqual(
       selection.candidates.map((candidate) => candidate.key),
       ['oliveTree', 'figTree'],
@@ -1059,6 +1064,172 @@ test('a task023 MASK material without alpha is rejected as material-role', async
     assert.equal(olive.outcome, 'rejected');
     assert.equal(olive.rejectionReason, 'material-role');
     assert.match(olive.rejectionDetail, /Hero intake failure/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+    rmSync(cache, { recursive: true, force: true });
+  }
+});
+
+/* ------------------------------------------------------------------ *
+ * TASK-024 trunk-composite set: allowlist, parity, evidence paths.
+ * ------------------------------------------------------------------ */
+
+test('declares exactly the two TASK-024 trunk-composite records in table order', () => {
+  assert.equal(TASK_024_ASSETS.length, 2);
+  assert.deepEqual(
+    TASK_024_ASSETS.map((asset) => asset.key),
+    ['oliveTree', 'figTree'],
+  );
+  assert.deepEqual(
+    TASK_024_ASSETS.map((asset) => asset.modelClass),
+    ['trunk-composite', 'trunk-composite'],
+  );
+  assert.deepEqual(
+    TASK_024_ASSETS.map((asset) => asset.outputPath),
+    ['/assets/models/foliage/olive-tree.glb', '/assets/models/foliage/fig-tree.glb'],
+  );
+  assert.equal(ASSETS_BY_SET.task024, TASK_024_ASSETS);
+  assert.equal(ASSETS_BY_SET.task019, ASSETS);
+  assert.equal(ASSETS_BY_SET.task023, TASK_023_ASSETS);
+});
+
+test('TASK_023_ASSETS and TASK_024_ASSETS agree field by field except modelClass', () => {
+  assert.equal(TASK_023_ASSETS.length, TASK_024_ASSETS.length);
+  TASK_024_ASSETS.forEach((task024, index) => {
+    const task023 = TASK_023_ASSETS[index];
+    assert.equal(task024.key, task023.key);
+    assert.equal(task024.slug, task023.slug);
+    assert.equal(task024.assetId, task023.assetId);
+    assert.equal(task024.title, task023.title);
+    assert.equal(task024.aiModel, task023.aiModel);
+    assert.equal(task024.pageUrl, task023.pageUrl);
+    assert.equal(task024.cdnUrl, task023.cdnUrl);
+    assert.equal(task024.outputPath, task023.outputPath);
+    assert.equal(task024.capBytes, task023.capBytes);
+    assert.deepEqual(task024.stats, task023.stats);
+    assert.deepEqual(task024.requiredNodes, task023.requiredNodes);
+    assert.notEqual(task024.modelClass, task023.modelClass);
+  });
+});
+
+test('refuses cross-set URLs in all three directions for the task024 set', () => {
+  // The task023 and task024 sets deliberately reference the same two immutable
+  // CDN URLs (they are field-identical apart from modelClass), so URL refusal
+  // is asserted against the TASK-019 set; the task023/task024 boundary is
+  // enforced on evidence paths instead.
+  for (const asset of TASK_024_ASSETS) {
+    assert.equal(isAllowlistedUrl(asset.cdnUrl, TASK_024_ASSETS), true);
+    assert.equal(isAllowlistedUrl(asset.cdnUrl, ASSETS), false);
+    assert.equal(isAllowlistedUrl(asset.cdnUrl, TASK_023_ASSETS), true);
+  }
+  for (const asset of ASSETS) {
+    assert.equal(isAllowlistedUrl(asset.cdnUrl, TASK_024_ASSETS), false);
+  }
+  const paddock = ASSETS.find((asset) => asset.key === 'paddockTree');
+  assert.equal(isAllowlistedUrl(paddock.cdnUrl, TASK_024_ASSETS), false);
+  assert.equal(isAllowlistedUrl('https://cdn.3dassets.dev/assets/99999/v1/model.glb'), false);
+});
+
+test('a task024 run refuses TASK-019 and TASK-023 evidence paths and vice versa', () => {
+  const root = makeTempRoot();
+  try {
+    assert.doesNotThrow(() =>
+      assertEvidencePathForSet('task024', 'docs/reviews/TASK-024/x.json', '--selection', root),
+    );
+    for (const [setName, target] of [
+      ['task024', 'docs/reviews/TASK-019/asset-provenance.json'],
+      ['task024', 'docs/reviews/TASK-023/asset-provenance.json'],
+      ['task023', 'docs/reviews/TASK-024/source-selection.json'],
+      ['task019', 'docs/reviews/TASK-024/source-selection.json'],
+      ['task019', 'docs/reviews/TASK-023/source-selection.json'],
+      ['task023', 'docs/reviews/TASK-019/source-selection.json'],
+    ]) {
+      assert.throws(
+        () => assertEvidencePathForSet(setName, target, '--selection', root),
+        /must not target/,
+        `${setName} must refuse ${target}`,
+      );
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+function buildRealisticTask024Buffers() {
+  const buffers = new Map();
+  for (const asset of TASK_024_ASSETS) {
+    const raw = buildGlb({
+      triangles: asset.stats.triangles,
+      meshes: asset.stats.meshes,
+      materials: asset.stats.materials,
+      textures: asset.stats.textures,
+      animations: asset.stats.animations,
+      extensionsUsed: asset.stats.extensionsUsed,
+      sizeMeters: asset.stats.sizeMeters,
+      requiredNodes: asset.requiredNodes,
+    });
+    buffers.set(asset.cdnUrl, padGlbToSize(raw, asset.capBytes));
+  }
+  return buffers;
+}
+
+test('a task024 run downloads only the two trunks, never the paddock, and records the hidden set', async () => {
+  const root = makeTempRoot();
+  const cache = mkdtempSync(path.join(tmpdir(), 'task024-cache-'));
+  try {
+    const buffers = buildRealisticTask024Buffers();
+    const calls = [];
+    const fetchImpl = async (url) => {
+      calls.push(url);
+      if (!buffers.has(url)) throw new Error(`unexpected URL ${url}`);
+      return fakeResponse(buffers.get(url), 200, {
+        'ratelimit-limit': '2500',
+        'ratelimit-remaining': '2498',
+      });
+    };
+    const result = await runIntake({
+      set: 'task024',
+      cache,
+      output: 'out',
+      provenance: 'out/provenance.json',
+      selection: 'out/selection.json',
+      reviewDate: '2026-12-10',
+      fetchImpl,
+      root,
+    });
+    assert.equal(result.accepted, 2);
+    assert.equal(result.rejected, 0);
+    assert.deepEqual(
+      calls,
+      TASK_024_ASSETS.map((asset) => asset.cdnUrl),
+    );
+    assert.ok(!calls.some((url) => url.includes('/38655/')), 'the paddock is never fetched');
+    assert.equal(
+      readdirSync(cache).filter((name) => name.endsWith('-model.glb')).length,
+      2,
+      'the cache holds only the two TASK-024 sources',
+    );
+
+    const selection = JSON.parse(readFileSync(path.join(root, 'out/selection.json'), 'utf8'));
+    assert.equal(selection.task, 'TASK-024');
+    assert.match(selection.note, /Closed 2-candidate TASK-024/);
+    assert.deepEqual(
+      selection.candidates.map((candidate) => candidate.modelClass),
+      ['trunk-composite', 'trunk-composite'],
+    );
+
+    const provenance = JSON.parse(readFileSync(path.join(root, 'out/provenance.json'), 'utf8'));
+    assert.equal(provenance.task, 'TASK-024');
+    for (const asset of provenance.assets) {
+      assert.deepEqual(asset.hiddenMaterials, ['leaf']);
+      assert.equal(asset.compositeCanopyBounds.min.length, 3);
+      assert.equal(asset.compositeCanopyBounds.max.length, 3);
+      assert.ok(asset.compositeCanopyBounds.max[1] > asset.compositeCanopyBounds.min[1]);
+      // The derivative is byte-identical to the received source: the canopy
+      // mesh is hidden at render, never stripped from the file.
+      assert.equal(asset.derivative.sha256, asset.receivedFiles[0].sha256);
+      assert.equal(asset.derivative.bytes, asset.receivedFiles[0].bytes);
+    }
   } finally {
     rmSync(root, { recursive: true, force: true });
     rmSync(cache, { recursive: true, force: true });

@@ -258,11 +258,109 @@ export const TASK_023_ASSETS = Object.freeze([
   },
 ]);
 
-/** The two closed intake sets. Nothing outside these records is downloadable. */
+/**
+ * TASK-024 closed two-asset trunk-source allowlist (spec section 4.1).
+ *
+ * Order is the section 4.1 table order. The records are field-identical to
+ * `TASK_023_ASSETS` except for `modelClass`, `hiddenMaterials`, and
+ * `compositeCanopyBounds`; `scripts/test-prepare-glb-foliage-props.mjs` pins
+ * that parity field by field so a future edit to one set that is not mirrored
+ * in the other fails the suite.
+ *
+ * `hiddenMaterials` is the section 4.5 canopy material-name set and
+ * `compositeCanopyBounds` is the section 4.4 canopy envelope; both are proven
+ * against the received bytes by `scripts/test-canopy-probe.mjs`.
+ */
+export const TASK_024_ASSETS = Object.freeze([
+  {
+    key: 'oliveTree',
+    modelClass: 'trunk-composite',
+    slug: 'greek-island-village-and-harbour-olive-tree-b7baf3c7',
+    assetId: '37095',
+    title: 'Olive Tree (Greek Island Village and Harbour)',
+    aiModel: 'Claude Opus 5',
+    pageUrl: 'https://3dassets.dev/assets/greek-island-village-and-harbour-olive-tree-b7baf3c7',
+    cdnUrl: 'https://cdn.3dassets.dev/assets/37095/v1/model.glb',
+    outputPath: '/assets/models/foliage/olive-tree.glb',
+    capBytes: 166_084,
+    stats: {
+      fileSize: 166_084,
+      triangles: 1_982,
+      meshes: 3,
+      materials: 3,
+      textures: 2,
+      animations: [],
+      sizeMeters: [3.454, 3.6, 3.886],
+      extensionsUsed: ['KHR_mesh_quantization', 'EXT_texture_webp'],
+    },
+    requiredNodes: [],
+    hiddenMaterials: ['leaf'],
+    compositeCanopyBounds: {
+      min: [-1.7565334187158024, 1.6563794440220778, -1.8971693515777588],
+      max: [1.6974182472833073, 3.6004204922724776, 1.9884225130081177],
+    },
+  },
+  {
+    key: 'figTree',
+    modelClass: 'trunk-composite',
+    slug: 'greek-island-village-and-harbour-fig-tree-15e48fe1',
+    assetId: '37096',
+    title: 'Fig Tree (Greek Island Village and Harbour)',
+    aiModel: 'Claude Opus 5',
+    pageUrl: 'https://3dassets.dev/assets/greek-island-village-and-harbour-fig-tree-15e48fe1',
+    cdnUrl: 'https://cdn.3dassets.dev/assets/37096/v1/model.glb',
+    outputPath: '/assets/models/foliage/fig-tree.glb',
+    capBytes: 79_580,
+    stats: {
+      fileSize: 79_580,
+      triangles: 1_264,
+      meshes: 2,
+      materials: 2,
+      textures: 1,
+      animations: [],
+      sizeMeters: [3.03, 2.904, 3.331],
+      extensionsUsed: ['KHR_mesh_quantization', 'EXT_texture_webp'],
+    },
+    requiredNodes: [],
+    hiddenMaterials: ['leaf'],
+    compositeCanopyBounds: {
+      min: [-1.7643359641543923, 1.1989427161659854, -1.7270232439041138],
+      max: [1.2660234908572732, 2.90365332837442, 1.6038206815719604],
+    },
+  },
+]);
+
+/** The closed intake sets. Nothing outside these records is downloadable. */
 export const ASSETS_BY_SET = Object.freeze({
   task019: ASSETS,
   task023: TASK_023_ASSETS,
+  task024: TASK_024_ASSETS,
 });
+
+/**
+ * TASK-024 retirement record (spec section 4.3 item 2). It is emitted only for
+ * a `task024` run, because the retirement is true only when the replacement
+ * trunks actually ship.
+ */
+export const TASK_024_RETIREMENTS = Object.freeze([
+  {
+    key: 'paddockTree',
+    slug: 'racecourse-and-parade-ring-paddock-tree-91f358c4',
+    assetId: '38655',
+    reason: 'User-reported flat faceted canopy at close zoom.',
+    replacedBy: ['oliveTree', 'figTree'],
+    previousEvidence: 'docs/reviews/TASK-019/asset-provenance.json',
+  },
+]);
+
+/** Human-readable list of the closed set names, for the generic CLI errors. */
+const SET_NAMES = ['task019', 'task023', 'task024'];
+const SET_ERROR = `Only ${SET_NAMES.slice(0, -1).join(', ')} and ${SET_NAMES.at(-1)} exist.`;
+
+/** `task019` -> `docs/reviews/TASK-019/`, and so on. */
+function evidenceDirForSet(setName) {
+  return `docs/reviews/${setName.replace(/^task(\d+)$/, 'TASK-$1')}/`;
+}
 
 /**
  * Dated catalogue license evidence. Every record must be rechecked at intake;
@@ -306,7 +404,7 @@ export function isAllowlistedUrl(value, set = ASSETS) {
 /** Resolves the selected closed set; an unknown name is a hard failure. */
 export function assetsForSet(setName) {
   const set = ASSETS_BY_SET[setName];
-  if (!set) fail(`Unknown --set "${setName}". Only task019 and task023 exist.`);
+  if (!set) fail(`Unknown --set "${setName}". ${SET_ERROR}`);
   return set;
 }
 
@@ -360,23 +458,22 @@ export function parseArgs(argv) {
       );
   }
   if (!Object.hasOwn(ASSETS_BY_SET, args.set)) {
-    fail(`Unknown --set "${args.set}". Only task019 and task023 exist.`);
+    fail(`Unknown --set "${args.set}". ${SET_ERROR}`);
   }
   return args;
 }
 
 /**
- * Evidence-path protection. A `task023` run may never overwrite TASK-019
- * evidence, and a `task019` run may never write TASK-023 evidence.
+ * Evidence-path protection. Each set may write only its own
+ * `docs/reviews/TASK-0xx/**` evidence directory, so a run can never overwrite
+ * another task's records.
  */
 export function assertEvidencePathForSet(setName, value, label, root = ROOT) {
   const absolute = path.isAbsolute(value) ? path.resolve(value) : path.resolve(root, value);
   const relative = path.relative(root, absolute).split(path.sep).join('/');
-  if (setName === 'task023' && relative.startsWith('docs/reviews/TASK-019/')) {
-    fail(`${label} must not target TASK-019 evidence from a task023 run: ${value}`);
-  }
-  if (setName === 'task019' && relative.startsWith('docs/reviews/TASK-023/')) {
-    fail(`${label} must not target TASK-023 evidence from a task019 run: ${value}`);
+  if (relative.startsWith('docs/reviews/') && !relative.startsWith(evidenceDirForSet(setName))) {
+    const owner = relative.slice('docs/reviews/'.length).split('/')[0];
+    fail(`${label} must not target ${owner} evidence from a ${setName} run: ${value}`);
   }
   return absolute;
 }
@@ -1444,7 +1541,9 @@ export async function runIntake({
         receivedFiles: [record.received],
         derivative: record.derivative,
         modifications:
-          'None. The validated source bytes are shipped byte-identical under a same-origin static path.',
+          set === 'task024'
+            ? 'None; shipped byte-identical; the canopy mesh is hidden at render, not removed from the file.'
+            : 'None. The validated source bytes are shipped byte-identical under a same-origin static path.',
         extensionsUsed: structural.extensionsUsed,
         extensionsRequired: structural.extensionsRequired,
         triangles: structural.triangles,
@@ -1458,6 +1557,15 @@ export async function runIntake({
         nodes: structural.nodes,
         meshesDetail: structural.meshesDetail,
         visualFit: record.visualFit,
+        ...(asset.hiddenMaterials ? { hiddenMaterials: [...asset.hiddenMaterials] } : {}),
+        ...(asset.compositeCanopyBounds
+          ? {
+              compositeCanopyBounds: {
+                min: [...asset.compositeCanopyBounds.min],
+                max: [...asset.compositeCanopyBounds.max],
+              },
+            }
+          : {}),
       });
     } catch (error) {
       record.outcome = 'rejected';
@@ -1476,24 +1584,29 @@ export async function runIntake({
     records.push(record);
   }
 
+  const retirements =
+    set === 'task024'
+      ? TASK_024_RETIREMENTS.map((entry) => ({ ...entry, retiredAt: reviewDate ?? null }))
+      : undefined;
+
+  const taskId = set === 'task024' ? 'TASK-024' : set === 'task023' ? 'TASK-023' : 'TASK-019';
   const selectionPayload = {
     provider: '3DAssets.dev',
     registryClass: 'agent-api',
-    task: set === 'task023' ? 'TASK-023' : 'TASK-019',
+    task: taskId,
     reviewedAt: reviewDate ?? records[0]?.reviewedAt ?? null,
     catalogueStatusCheckedAt: reviewDate ?? null,
-    note:
-      set === 'task023'
-        ? 'Closed two-candidate TASK-023 selection. Catalogue facts were rechecked with the read-only 3DAssets.dev MCP get_asset tool on the review date; no catalogue page, snippet, or arbitrary URL was executed or followed.'
-        : 'Closed seven-candidate TASK-019 selection. Catalogue facts were rechecked with the read-only 3DAssets.dev MCP get_asset tool on the review date; no catalogue page, snippet, or arbitrary URL was executed or followed.',
+    note: `Closed ${records.length}-candidate ${taskId} selection. Catalogue facts were rechecked with the read-only 3DAssets.dev MCP get_asset tool on the review date; no catalogue page, snippet, or arbitrary URL was executed or followed.`,
     candidates: records,
+    ...(retirements ? { retirements } : {}),
   };
   const provenancePayload = {
     provider: '3DAssets.dev',
     registryClass: 'agent-api',
-    task: set === 'task023' ? 'TASK-023' : 'TASK-019',
+    task: taskId,
     generatedAt: now().toISOString(),
     assets: provenanceRecords,
+    ...(retirements ? { retirements } : {}),
   };
   writeFileAtomic(selectionPath, `${JSON.stringify(selectionPayload, null, 2)}\n`);
   writeFileAtomic(provenancePath, `${JSON.stringify(provenancePayload, null, 2)}\n`);
@@ -1512,15 +1625,15 @@ function printHelp() {
   console.log(`Closed GLB intake (TASK-019 and TASK-023 sets)
 
 Usage:
-  node scripts/prepare-glb-foliage-props.mjs --set task019|task023 \\
+  node scripts/prepare-glb-foliage-props.mjs --set task019|task023|task024 \\
     --cache <external-directory> --confirm-cc0-review YYYY-MM-DD [--offline] \\
     [--output <dir>] [--provenance <file>] [--selection <file>]
 
 The cache is required and must be outside the repository/container context.
 --offline validates and regenerates from the populated cache without network.
 Only the literal https://cdn.3dassets.dev/assets/<id>/v1/model.glb URLs embedded
-in the selected set's allowlist can be fetched. A task023 run refuses every
-task019 URL and every TASK-019 evidence path, and vice versa. Redirects, extra
+in the selected set's allowlist can be fetched. Each set refuses every other
+set's URLs and every other task's evidence directory. Redirects, extra
 query parameters, other hosts, catalogue searches, accounts, uploads, and
 retries are rejected.`);
 }
@@ -1540,7 +1653,9 @@ async function main() {
     process.exit(2);
   }
   const result = await runIntake(args);
-  console.log(`${args.set === 'task023' ? 'TASK-023' : 'TASK-019'} GLB intake`);
+  const taskId =
+    args.set === 'task024' ? 'TASK-024' : args.set === 'task023' ? 'TASK-023' : 'TASK-019';
+  console.log(`${taskId} GLB intake`);
   console.log('===================');
   for (const record of result.records) {
     console.log(
