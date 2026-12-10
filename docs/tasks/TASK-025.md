@@ -2,7 +2,11 @@
 
 ## Status
 
-in-review — Implementation complete (5fba1f3; mechanical batch at deepseek-v4.1-flash#low). Independent Reviewer dispatched 2026-12-10 (qwen3.8-flash#xhigh, code/tests/evidence only; environment stays with the TASK-024 Phase-B agent).
+approved — Review round 1 APPROVED 2026-12-10 (qwen3.8-flash#xhigh, docs/reviews/TASK-025/review.md): zero
+Critical/High/Medium; four Lows recorded as TASK-024 follow-ups (recorded link-count staleness,
+explained-safe Medium call variance vs TASK-019-after, dev-server sanity-FPS protocol + 8
+benchmark console messages, dev-only paddock reachability). PR open against main; awaiting user
+merge BEFORE the TASK-023/024 group PR rebases over it.
 
 ## Goal
 
