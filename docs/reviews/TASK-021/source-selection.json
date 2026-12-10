@@ -53,7 +53,71 @@
       "derivative": {
         "path": "/assets/models/ground/street-road-section.glb",
         "bytes": 120200,
-        "sha256": "ee30dbf256b365bc1dc6c08526e9acf2c9d515afa0c75b57cfd2e90b0da54b73"
+        "sha256": "59533be36fd55880a3d726ac8141f36b29dbbc52931b505650610f71f4407b6b",
+        "transformation": {
+          "kind": "amendment-2-palette",
+          "spec": "docs/specs/TASK-021-ground-modules.md#159-amendment-2",
+          "appliedAt": "2026-12-10",
+          "material": "concrete",
+          "field": "pbrMetallicRoughness.baseColorFactor",
+          "from": [0.64, 0.63, 0.6, 1],
+          "to": [0.69, 0.57, 0.4, 1],
+          "fromHex": "#d1d0cb",
+          "toHex": "#d8c7aa",
+          "targetHex": "#d8c5aa",
+          "paletteDelta": {
+            "note": "sRGB of the factor; the embedded concrete image is unchanged and multiplies the factor at render time.",
+            "before": "#d1d0cb",
+            "after": "#d8c7aa"
+          },
+          "originalMaterials": [
+            {
+              "name": "tarmac",
+              "baseColorFactor": [0.21, 0.21, 0.22, 1],
+              "roughnessFactor": 0.98,
+              "metallicFactor": 0
+            },
+            {
+              "name": "render",
+              "baseColorFactor": [0.9, 0.88, 0.82, 1],
+              "roughnessFactor": 0.9,
+              "metallicFactor": 0
+            },
+            {
+              "name": "concrete",
+              "baseColorFactor": [0.64, 0.63, 0.6, 1],
+              "roughnessFactor": 0.96,
+              "metallicFactor": 0
+            }
+          ],
+          "derivedImages": [
+            {
+              "index": 0,
+              "name": "concrete",
+              "mimeType": "image/webp",
+              "bufferView": 0,
+              "byteLength": 46514,
+              "sha256": "51825674a9da5e98eba6d518488e168c9184056dbaf5a3f8f35ee37b423a89c7"
+            },
+            {
+              "index": 1,
+              "name": "panel",
+              "mimeType": "image/webp",
+              "bufferView": 1,
+              "byteLength": 43650,
+              "sha256": "393e161705994d6c769476e0483b58ff91bdad83da1c049aec5a7ee05a32f64a"
+            }
+          ],
+          "imagesReencoded": false,
+          "uvChanged": false,
+          "normalChanged": false,
+          "byteCountPreserved": true,
+          "sourceSha256": "ee30dbf256b365bc1dc6c08526e9acf2c9d515afa0c75b57cfd2e90b0da54b73",
+          "derivedSha256": "59533be36fd55880a3d726ac8141f36b29dbbc52931b505650610f71f4407b6b",
+          "derivedBytes": 120200,
+          "key": "streetRoadSection"
+        },
+        "shipped": false
       },
       "structuralStats": {
         "assetVersion": "2.0",
@@ -182,14 +246,14 @@
           }
         ],
         "bounds": {
-          "min": [-2.00030518509476, -0.00005035479557733563, -4],
+          "min": [-2.00030518509476, -5.035479557733563e-5, -4],
           "max": [2.00030518509476, 0.37004410118334374, 4]
         },
         "sizeMeters": [4.00061, 0.370094, 8]
       },
       "gateEvidence": {
         "crossAxis": "z",
-        "moduleLowestY": -0.00005,
+        "moduleLowestY": -5e-5,
         "carriagewayTopY": 0.10005,
         "carriagewayHalfWidth": 2.5,
         "raisedHalfWidth": 4,
@@ -275,7 +339,7 @@
             "meshIndex": 0,
             "meshName": "street-road-section_0",
             "materialName": "tarmac",
-            "minY": -0.00005,
+            "minY": -5e-5,
             "maxY": 0.10005,
             "minCross": -2.5,
             "maxCross": 2.5,
@@ -375,7 +439,7 @@
             "meshName": "street-road-section_0",
             "materialIndex": 0,
             "materialName": "tarmac",
-            "min": [-2.000106814783166, -0.00005035479557733563, -2.5],
+            "min": [-2.000106814783166, -5.035479557733563e-5, -2.5],
             "max": [2.000106814783166, 0.10005035628569345, 2.5],
             "upFaces": [
               {
@@ -727,7 +791,7 @@
               },
               {
                 "level": 0.06702497686106051,
-                "area": 0.0000013268889395393459,
+                "area": 1.3268889395393459e-6,
                 "tri": [
                   [1.9471537800483076, -2.229879684057075],
                   [1.9471537800483076, -2.233292874045108],
@@ -777,7 +841,7 @@
               },
               {
                 "level": 0.06702497686106051,
-                "area": 0.0000013268889395396307,
+                "area": 1.3268889395396307e-6,
                 "tri": [
                   [-1.9471537800483076, -2.3299999237060547],
                   [-1.9471537800483076, -2.3265867337180213],
@@ -907,7 +971,7 @@
               },
               {
                 "level": 0.06702497686106051,
-                "area": 0.0000013268889395396307,
+                "area": 1.3268889395396307e-6,
                 "tri": [
                   [1.9471537800483076, 2.3299999237060547],
                   [1.9471537800483076, 2.3265867337180213],
@@ -957,7 +1021,7 @@
               },
               {
                 "level": 0.06702497686106051,
-                "area": 0.0000013268889395393459,
+                "area": 1.3268889395393459e-6,
                 "tri": [
                   [-1.9471537800483076, 2.229879684057075],
                   [-1.9471537800483076, 2.233292874045108],
@@ -1673,46 +1737,44 @@
       "visualFit": {
         "status": "rejected",
         "decidedAt": "2026-12-10",
+        "amendment": "docs/specs/TASK-021-ground-modules.md#159-amendment-2",
         "evidence": [
-          "docs/reviews/TASK-021/screenshots/desktop-high-before-default.png",
-          "docs/reviews/TASK-021/screenshots/desktop-high-after-default.png",
-          "docs/reviews/TASK-021/screenshots/mobile-high-before-default.png",
-          "docs/reviews/TASK-021/screenshots/mobile-high-after-default.png",
-          "docs/reviews/TASK-021/screenshots/close-kerb-before.png",
-          "docs/reviews/TASK-021/screenshots/close-kerb-after.png",
-          "docs/reviews/TASK-021/screenshots/close-junction-before.png",
-          "docs/reviews/TASK-021/screenshots/close-junction-after.png",
-          "docs/reviews/TASK-021/screenshots/close-seam-before.png",
-          "docs/reviews/TASK-021/screenshots/close-seam-after.png",
-          "docs/reviews/TASK-021/screenshots/close-gully-before.png",
-          "docs/reviews/TASK-021/screenshots/close-gully-after.png",
-          "docs/reviews/TASK-021/screenshots/close-runend-before.png",
-          "docs/reviews/TASK-021/screenshots/close-runend-after.png",
-          "docs/reviews/TASK-021/screenshots/crop-kerb-before-default.png",
-          "docs/reviews/TASK-021/screenshots/crop-kerb-after-default.png",
-          "docs/reviews/TASK-021/screenshots/crop-gully-before-default.png",
-          "docs/reviews/TASK-021/screenshots/crop-gully-after-default.png",
-          "docs/reviews/TASK-021/screenshots/capture-report.json"
+          "docs/reviews/TASK-021/screenshots/amendment2/desktop-high-amendment2-default.png",
+          "docs/reviews/TASK-021/screenshots/amendment2/mobile-high-amendment2-default.png",
+          "docs/reviews/TASK-021/screenshots/amendment2/close-kerb-amendment2.png",
+          "docs/reviews/TASK-021/screenshots/amendment2/close-junction-amendment2.png",
+          "docs/reviews/TASK-021/screenshots/amendment2/close-seam-amendment2.png",
+          "docs/reviews/TASK-021/screenshots/amendment2/close-seam-zoom600-amendment2.png",
+          "docs/reviews/TASK-021/screenshots/amendment2/close-gully-amendment2.png",
+          "docs/reviews/TASK-021/screenshots/amendment2/close-runend-amendment2.png",
+          "docs/reviews/TASK-021/screenshots/amendment2/crop-left-road-amendment2-default-2x.png",
+          "docs/reviews/TASK-021/screenshots/amendment2/crop-right-road-amendment2-default-2x.png",
+          "docs/reviews/TASK-021/screenshots/amendment2/diagnostic-overlap-10mm/close-seam-10mm.png",
+          "docs/reviews/TASK-021/screenshots/amendment2/capture-report-amendment2.json",
+          "docs/reviews/TASK-021/evidence.md"
         ],
-        "reason": "AC-23 fail: visible module seams at the default-zoom crops, a junction-corner gap where grass shows between the two module pavements (close-junction-after.png), loss of the retained lane dashes on the module carriageway (desktop/mobile before vs after), and a cool light-gray pavement against the warm plaza paving. Kerb/level-break and no-intersection checks pass; the listed failures reject the hero.",
+        "reason": "Amendment 2 A-D fixed the palette, markings, corner gap, and z-fight. The seam check still fails: the source module ends carry a ~4.6 mm chamfer, so a 2 mm butt overlap leaves a 1 px bright ridge at every joint (close-seam-zoom600-amendment2.png). A 10 mm diagnostic overlap removes the ridge but exceeds the Amendment 2 C cap, so it cannot ship. Under section 15.9 F the modules are reverted to the retained flat roads.",
         "checklist": {
-          "kerb-level-break": "pass",
-          "junction-cut-end": "fail: green corner gap between the two module pavements",
-          "seam": "fail: hairline seam visible on the carriageway and pavement at close crop",
-          "artifact": "fail: corner gap; no magenta, z-fight, missing texture, or double shadow observed",
-          "palette": "fail: cool gray pavement reads against the warm #d8c5aa plaza paving",
+          "kerb-level-break": "pass: raised kerb and pavement read on desktop and mobile",
+          "junction-cut-end": "pass: concrete corner infill closes the grass notch at all four quadrants",
+          "seam": "fail: the source end-chamfer still forms a 1 px bright ridge at 2 mm overlap; the 10 mm diagnostic capture removes it, but 10 mm is outside Amendment 2 C",
+          "artifact": "pass: no magenta, missing texture, double-darkened shadow, or floating geometry; the remaining seam ridge is not a z-fight",
+          "palette": "pass: concrete factor 0.69/0.57/0.4 (#d8c7aa) reads with the warm plaza",
           "no-intersection": "pass: no module edge cuts a tree pit, tuft, prop, or building",
-          "markings": "fail: retained lane dashes are absent on the module carriageway",
-          "default-zoom-readability": "pass: raised kerb and level break are readable on desktop and mobile"
+          "markings": "pass: dash instances at +0.002 world Y align with the junction dashes and are clipped to the corridor",
+          "default-zoom-readability": "pass: kerb, level break, markings, and warm pavement read at default isometric zoom"
         },
-        "verdict": "REJECTED at visual-fit; hero is mandatory, so AC-23 fails and the task is BLOCKED."
+        "verdict": "REJECTED at visual-fit after Amendment 2; ground modules reverted, flat-road composition retained."
       },
       "rateLimit": {
         "limit": null,
         "remaining": null,
         "reset": null,
         "retryAfter": null
-      }
+      },
+      "taskOutcome": "rejected-visual-fit",
+      "shipped": false,
+      "revertedAt": "2026-12-10"
     },
     {
       "key": "streetRoadGully",
@@ -1761,7 +1823,83 @@
       "derivative": {
         "path": "/assets/models/ground/street-road-gully.glb",
         "bytes": 132796,
-        "sha256": "bffefde2877aa64c9d3b0bdec0e850f1b87c6cd2b325dda2017b71b08d318449"
+        "sha256": "abb74adaacfb27b5de8aa2315cf30e1c0dd4e1b3d94b7383921d0968bbd029e8",
+        "transformation": {
+          "kind": "amendment-2-palette",
+          "spec": "docs/specs/TASK-021-ground-modules.md#159-amendment-2",
+          "appliedAt": "2026-12-10",
+          "material": "concrete",
+          "field": "pbrMetallicRoughness.baseColorFactor",
+          "from": [0.64, 0.63, 0.6, 1],
+          "to": [0.69, 0.57, 0.4, 1],
+          "fromHex": "#d1d0cb",
+          "toHex": "#d8c7aa",
+          "targetHex": "#d8c5aa",
+          "paletteDelta": {
+            "note": "sRGB of the factor; the embedded concrete image is unchanged and multiplies the factor at render time.",
+            "before": "#d1d0cb",
+            "after": "#d8c7aa"
+          },
+          "originalMaterials": [
+            {
+              "name": "tarmac",
+              "baseColorFactor": [0.21, 0.21, 0.22, 1],
+              "roughnessFactor": 0.98,
+              "metallicFactor": 0
+            },
+            {
+              "name": "render",
+              "baseColorFactor": [0.9, 0.88, 0.82, 1],
+              "roughnessFactor": 0.9,
+              "metallicFactor": 0
+            },
+            {
+              "name": "concrete",
+              "baseColorFactor": [0.64, 0.63, 0.6, 1],
+              "roughnessFactor": 0.96,
+              "metallicFactor": 0
+            },
+            {
+              "name": "tile",
+              "baseColorFactor": [0.19, 0.21, 0.24, 1],
+              "roughnessFactor": 0.68,
+              "metallicFactor": 0
+            },
+            {
+              "name": "steel",
+              "baseColorFactor": [0.58, 0.6, 0.62, 1],
+              "roughnessFactor": 0.58,
+              "metallicFactor": 0.9
+            }
+          ],
+          "derivedImages": [
+            {
+              "index": 0,
+              "name": "concrete",
+              "mimeType": "image/webp",
+              "bufferView": 0,
+              "byteLength": 46514,
+              "sha256": "51825674a9da5e98eba6d518488e168c9184056dbaf5a3f8f35ee37b423a89c7"
+            },
+            {
+              "index": 1,
+              "name": "panel",
+              "mimeType": "image/webp",
+              "bufferView": 1,
+              "byteLength": 43650,
+              "sha256": "393e161705994d6c769476e0483b58ff91bdad83da1c049aec5a7ee05a32f64a"
+            }
+          ],
+          "imagesReencoded": false,
+          "uvChanged": false,
+          "normalChanged": false,
+          "byteCountPreserved": true,
+          "sourceSha256": "bffefde2877aa64c9d3b0bdec0e850f1b87c6cd2b325dda2017b71b08d318449",
+          "derivedSha256": "abb74adaacfb27b5de8aa2315cf30e1c0dd4e1b3d94b7383921d0968bbd029e8",
+          "derivedBytes": 132796,
+          "key": "streetRoadGully"
+        },
+        "shipped": false
       },
       "structuralStats": {
         "assetVersion": "2.0",
@@ -1946,14 +2084,14 @@
           }
         ],
         "bounds": {
-          "min": [-2.00030518509476, -0.00005035479557733563, -4],
+          "min": [-2.00030518509476, -5.035479557733563e-5, -4],
           "max": [2.00030518509476, 0.37004410118334374, 4]
         },
         "sizeMeters": [4.00061, 0.370094, 8]
       },
       "gateEvidence": {
         "crossAxis": "z",
-        "moduleLowestY": -0.00005,
+        "moduleLowestY": -5e-5,
         "carriagewayTopY": 0.10005,
         "carriagewayHalfWidth": 2.5,
         "raisedHalfWidth": 4,
@@ -2081,7 +2219,7 @@
             "meshIndex": 0,
             "meshName": "street-road-drain-section_0",
             "materialName": "tarmac",
-            "minY": -0.00005,
+            "minY": -5e-5,
             "maxY": 0.10005,
             "minCross": -2.5,
             "maxCross": 2.5,
@@ -2245,7 +2383,7 @@
             "meshName": "street-road-drain-section_0",
             "materialIndex": 0,
             "materialName": "tarmac",
-            "min": [-2.000106814783166, -0.00005035479557733563, -2.5],
+            "min": [-2.000106814783166, -5.035479557733563e-5, -2.5],
             "max": [2.000106814783166, 0.10005035628569345, 2.5],
             "upFaces": [
               {
@@ -2597,7 +2735,7 @@
               },
               {
                 "level": 0.06702497686106051,
-                "area": 0.0000013268889395393459,
+                "area": 1.3268889395393459e-6,
                 "tri": [
                   [1.9471537800483076, -2.229879684057075],
                   [1.9471537800483076, -2.233292874045108],
@@ -2647,7 +2785,7 @@
               },
               {
                 "level": 0.06702497686106051,
-                "area": 0.0000013268889395396307,
+                "area": 1.3268889395396307e-6,
                 "tri": [
                   [-1.9471537800483076, -2.3299999237060547],
                   [-1.9471537800483076, -2.3265867337180213],
@@ -2777,7 +2915,7 @@
               },
               {
                 "level": 0.06702497686106051,
-                "area": 0.0000013268889395396307,
+                "area": 1.3268889395396307e-6,
                 "tri": [
                   [1.9471537800483076, 2.3299999237060547],
                   [1.9471537800483076, 2.3265867337180213],
@@ -2827,7 +2965,7 @@
               },
               {
                 "level": 0.06702497686106051,
-                "area": 0.0000013268889395393459,
+                "area": 1.3268889395393459e-6,
                 "tri": [
                   [-1.9471537800483076, 2.229879684057075],
                   [-1.9471537800483076, 2.233292874045108],
@@ -3626,13 +3764,13 @@
               },
               {
                 "level": 0.13999145319622525,
-                "area": 0.00007128708196764075,
+                "area": 7.128708196764075e-5,
                 "tri": [
                   [0, 2.3100000619888306],
                   [0.2035911066536246, 2.454007748157085],
                   [0.20400127540817595, 2.4535975794025338]
                 ],
-                "exposedArea": 0.00007128708196764075
+                "exposedArea": 7.128708196764075e-5
               },
               {
                 "level": 0.13999145319622525,
@@ -3646,13 +3784,13 @@
               },
               {
                 "level": 0.13999145319622525,
-                "area": 0.00007128708196764075,
+                "area": 7.128708196764075e-5,
                 "tri": [
                   [0, 2.3100000619888306],
                   [-0.20400127540817595, 2.4535975794025338],
                   [-0.2035911066536246, 2.454007748157085]
                 ],
-                "exposedArea": 0.00007128708196764075
+                "exposedArea": 7.128708196764075e-5
               },
               {
                 "level": 0.13999145319622525,
@@ -3666,13 +3804,13 @@
               },
               {
                 "level": 0.13999145319622525,
-                "area": 0.00007128708196764075,
+                "area": 7.128708196764075e-5,
                 "tri": [
                   [0, 2.3100000619888306],
                   [-0.2035911066536246, 2.165992375820576],
                   [-0.20400127540817595, 2.1664025445751274]
                 ],
-                "exposedArea": 0.00007128708196764075
+                "exposedArea": 7.128708196764075e-5
               },
               {
                 "level": 0.13999145319622525,
@@ -3686,13 +3824,13 @@
               },
               {
                 "level": 0.13999145319622525,
-                "area": 0.00007128708196764075,
+                "area": 7.128708196764075e-5,
                 "tri": [
                   [0, 2.3100000619888306],
                   [0.20400127540817595, 2.1664025445751274],
                   [0.2035911066536246, 2.165992375820576]
                 ],
-                "exposedArea": 0.00007128708196764075
+                "exposedArea": 7.128708196764075e-5
               },
               {
                 "level": 0.13999145319622525,
@@ -3833,13 +3971,13 @@
               },
               {
                 "level": 0.15495747150197567,
-                "area": 0.00009921298374424362,
+                "area": 9.921298374424362e-5,
                 "tri": [
                   [0, -2.2800473510485952],
                   [0.2436597801220371, -2.1158815741913726],
                   [0.24396435484718962, -2.1164907236416775]
                 ],
-                "exposedArea": 0.00009921298374424362
+                "exposedArea": 9.921298374424362e-5
               },
               {
                 "level": 0.15495747150197567,
@@ -3853,13 +3991,13 @@
               },
               {
                 "level": 0.15495747150197567,
-                "area": 0.00009921298374424362,
+                "area": 9.921298374424362e-5,
                 "tri": [
                   [0, -2.2800473510485952],
                   [-0.24396435484718962, -2.1164907236416775],
                   [-0.2436597801220371, -2.1158815741913726]
                 ],
-                "exposedArea": 0.00009921298374424362
+                "exposedArea": 9.921298374424362e-5
               },
               {
                 "level": 0.15495747150197567,
@@ -3873,13 +4011,13 @@
               },
               {
                 "level": 0.15495747150197567,
-                "area": 0.0000620602955819817,
+                "area": 6.20602955819817e-5,
                 "tri": [
                   [0, -2.2800473510485952],
                   [-0.2436597801220371, -2.443908553180665],
                   [-0.24396435484718962, -2.443603978455512]
                 ],
-                "exposedArea": 0.0000620602955819817
+                "exposedArea": 6.20602955819817e-5
               },
               {
                 "level": 0.15495747150197567,
@@ -3893,13 +4031,13 @@
               },
               {
                 "level": 0.15495747150197567,
-                "area": 0.0000620602955819817,
+                "area": 6.20602955819817e-5,
                 "tri": [
                   [0, -2.2800473510485952],
                   [0.24396435484718962, -2.443603978455512],
                   [0.2436597801220371, -2.443908553180665]
                 ],
-                "exposedArea": 0.0000620602955819817
+                "exposedArea": 6.20602955819817e-5
               },
               {
                 "level": 0.15495747150197567,
@@ -3947,46 +4085,46 @@
       "visualFit": {
         "status": "rejected",
         "decidedAt": "2026-12-10",
+        "amendment": "docs/specs/TASK-021-ground-modules.md#159-amendment-2",
         "evidence": [
-          "docs/reviews/TASK-021/screenshots/desktop-high-before-default.png",
-          "docs/reviews/TASK-021/screenshots/desktop-high-after-default.png",
-          "docs/reviews/TASK-021/screenshots/mobile-high-before-default.png",
-          "docs/reviews/TASK-021/screenshots/mobile-high-after-default.png",
-          "docs/reviews/TASK-021/screenshots/close-kerb-before.png",
-          "docs/reviews/TASK-021/screenshots/close-kerb-after.png",
-          "docs/reviews/TASK-021/screenshots/close-junction-before.png",
-          "docs/reviews/TASK-021/screenshots/close-junction-after.png",
-          "docs/reviews/TASK-021/screenshots/close-seam-before.png",
-          "docs/reviews/TASK-021/screenshots/close-seam-after.png",
-          "docs/reviews/TASK-021/screenshots/close-gully-before.png",
-          "docs/reviews/TASK-021/screenshots/close-gully-after.png",
-          "docs/reviews/TASK-021/screenshots/close-runend-before.png",
-          "docs/reviews/TASK-021/screenshots/close-runend-after.png",
-          "docs/reviews/TASK-021/screenshots/crop-kerb-before-default.png",
-          "docs/reviews/TASK-021/screenshots/crop-kerb-after-default.png",
-          "docs/reviews/TASK-021/screenshots/crop-gully-before-default.png",
-          "docs/reviews/TASK-021/screenshots/crop-gully-after-default.png",
-          "docs/reviews/TASK-021/screenshots/capture-report.json"
+          "docs/reviews/TASK-021/screenshots/amendment2/desktop-high-amendment2-default.png",
+          "docs/reviews/TASK-021/screenshots/amendment2/mobile-high-amendment2-default.png",
+          "docs/reviews/TASK-021/screenshots/amendment2/close-kerb-amendment2.png",
+          "docs/reviews/TASK-021/screenshots/amendment2/close-junction-amendment2.png",
+          "docs/reviews/TASK-021/screenshots/amendment2/close-seam-amendment2.png",
+          "docs/reviews/TASK-021/screenshots/amendment2/close-seam-zoom600-amendment2.png",
+          "docs/reviews/TASK-021/screenshots/amendment2/close-gully-amendment2.png",
+          "docs/reviews/TASK-021/screenshots/amendment2/close-runend-amendment2.png",
+          "docs/reviews/TASK-021/screenshots/amendment2/crop-left-road-amendment2-default-2x.png",
+          "docs/reviews/TASK-021/screenshots/amendment2/crop-right-road-amendment2-default-2x.png",
+          "docs/reviews/TASK-021/screenshots/amendment2/diagnostic-overlap-10mm/close-seam-10mm.png",
+          "docs/reviews/TASK-021/screenshots/amendment2/capture-report-amendment2.json",
+          "docs/reviews/TASK-021/evidence.md"
         ],
-        "reason": "Conditional model: the drain cover and level break read correctly in close-gully-after.png, but the model shares the hero pavement/kerb seams, junction-corner gap, lost markings, and cool palette and cannot ship without the rejected hero.",
+        "reason": "Amendment 2 A-D fixed the palette, markings, corner gap, and z-fight. The seam check still fails: the source module ends carry a ~4.6 mm chamfer, so a 2 mm butt overlap leaves a 1 px bright ridge at every joint (close-seam-zoom600-amendment2.png). A 10 mm diagnostic overlap removes the ridge but exceeds the Amendment 2 C cap, so it cannot ship. Under section 15.9 F the modules are reverted to the retained flat roads.",
         "checklist": {
-          "kerb-level-break": "pass",
-          "gully-detail": "pass: the drain cover reads as a small flush utility cover",
-          "junction-cut-end": "fail: same corner gap as the hero",
-          "seam": "fail: same visible hairline seams as the hero",
-          "artifact": "fail: same corner gap; no magenta, z-fight, or double shadow observed",
-          "palette": "fail: same cool pavement against the warm plaza",
-          "no-intersection": "pass",
-          "default-zoom-readability": "pass: kerb reads on desktop and mobile"
+          "kerb-level-break": "pass: raised kerb and pavement read on desktop and mobile",
+          "junction-cut-end": "pass: concrete corner infill closes the grass notch at all four quadrants",
+          "seam": "fail: the source end-chamfer still forms a 1 px bright ridge at 2 mm overlap; the 10 mm diagnostic capture removes it, but 10 mm is outside Amendment 2 C",
+          "artifact": "pass: no magenta, missing texture, double-darkened shadow, or floating geometry; the remaining seam ridge is not a z-fight",
+          "palette": "pass: concrete factor 0.69/0.57/0.4 (#d8c7aa) reads with the warm plaza",
+          "no-intersection": "pass: no module edge cuts a tree pit, tuft, prop, or building",
+          "markings": "pass: dash instances at +0.002 world Y align with the junction dashes and are clipped to the corridor",
+          "default-zoom-readability": "pass: kerb, level break, markings, and warm pavement read at default isometric zoom"
         },
-        "verdict": "REJECTED (conditional) at visual-fit; the plain corridor cannot ship without the rejected hero."
+        "verdict": "REJECTED at visual-fit after Amendment 2; ground modules reverted, flat-road composition retained."
       },
       "rateLimit": {
         "limit": null,
         "remaining": null,
         "reset": null,
         "retryAfter": null
-      }
+      },
+      "taskOutcome": "rejected-visual-fit",
+      "shipped": false,
+      "revertedAt": "2026-12-10"
     }
-  ]
+  ],
+  "finalOutcome": "rejected-visual-fit",
+  "finalOutcomeNote": "Amendment 2 A-D improved the palette, markings, and junction corner; the source end-chamfer seam remained, so section 15.9 F reverted the ground modules and retained the flat roads. No derivative is shipped."
 }

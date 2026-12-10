@@ -207,67 +207,14 @@ role, handoff, permission, or artifact contract changes.
 
 ## Current inventory
 
-The shipped set is **78 files totalling 17,003,966 bytes (16.22 MiB)** under
-`apps/web/public/assets/`. The verifier's 2026-12-10 TASK-021 run is the source for the sizes and
+The shipped set is **76 files totalling 16,750,970 bytes (15.98 MiB)** under
+`apps/web/public/assets/`. The verifier's 2026-12-10 TASK-024 run is the source for the sizes and
 hashes below. The absolute cap is **24,718,396 bytes**; the effective ceiling is the verified
-post-TASK-023/024 branch-cut baseline 16,750,970 bytes plus 4,194,304 = **20,945,274 bytes**, and the
-verifier enforces the smaller of the two. The current tree leaves 3,941,308 bytes under the
-effective ceiling and 7,714,430 bytes under the absolute cap. TASK-021 adds the two ground modules
-(120,200 B + 132,796 B = **252,996 B**, cap 252,996), so the ground group is **252,996 B**, the
-foliage group stays **409,300 B** (cap 409,300), and the props group stays 87,820 B (cap 87,820).
-
-### TASK-021 ground-module intake (2026-12-10)
-
-Both records were rechecked on 2026-12-10 through the read-only 3DAssets.dev agent-api JSON endpoint
-(`https://3dassets.dev/api/v1/assets/<slug>`) and the canonical asset pages, then shipped through
-`node scripts/prepare-glb-ground-modules.mjs --cache <external> --confirm-cc0-review 2026-12-10`.
-The utility (`scripts/prepare-glb-ground-modules.mjs`) reuses the fail-closed TASK-019 validator,
-embeds a closed two-asset allowlist (exact §4.1 CDN URLs, no query strings, no redirects, no retry),
-requires an external cache outside the repository, caps responses at 5 MiB, records rate-limit
-headers, and evaluates the four §4.4.4 intake-time geometric gates on the received bytes before any
-derivative is written. An offline rerun with the populated cache made no network request and
-preserved `retrievedAt`. Both assets were accepted at the locked scale **s = 0.92**; no scale
-adjustment was needed (gate 1 is exactly at its boundary: carriageway half-width 2.5 × 0.92 =
-2.30).
-
-| Asset                                                                          | Slug / id                                                                   |   Bytes | SHA-256                                                            | Gate evidence                                                                                                                                                           |
-| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------- | ------: | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Street Road Section (Japanese School and City Street) — hero                   | `japanese-school-and-city-street-street-road-section-d126bf32` / `30065`    | 120,200 | `ee30dbf256b365bc1dc6c08526e9acf2c9d515afa0c75b57cfd2e90b0da54b73` | Cross-section axis source Z; carriageway top y=0.10005 (flat 19.93 m² top face); half-width 2.5; gates 1-4 pass; roles: `tarmac` receive-only, `render`/`concrete` cast |
-| Street Road Section with Gully (Japanese School and City Street) — conditional | `japanese-school-and-city-street-street-road-drain-sect-571c8fed` / `30064` | 132,796 | `bffefde2877aa64c9d3b0bdec0e850f1b87c6cd2b325dda2017b71b08d318449` | Same cross-section as the hero plus `tile` (inspection cover, top 0.14) and `steel` (gully grate, top 0.155); all cast except `tarmac`                                  |
-
-**Measured deviations from the planning assumptions, recorded per §15 discipline** (never silently
-substituted):
-
-- The carriageway surface sits at source y = **0.10005**, not at y = 0. The instance offset is
-  therefore `offsetY = −0.10005 × 0.92 = −0.092046`, and the kerb top lands at world y = **0.24839**
-  and the pavement top at **0.11048** (the planning text expected 0.3404/0 for these).
-- The `render` marking band (y 0.056–0.068) is buried inside the tarmac slab, so the module road
-  carries **no visible painted markings**; the official product render shows the same plain asphalt.
-  The gate classifier treats it as a covered (non-exposed) surface rather than a carriageway mesh.
-- The pavement band (15.52–16.7528 world units from each road centre) is 0.11048 units high, so the
-  §4.9.5 claim "pavement-band grass tufts are fully buried" does **not** hold: tuft tops reach 0.29.
-  The visual-fit captures record this; no module edge cuts through any tuft, pit, or collar.
-- Both models embed the **same two 512² WebP images** (fine diagonal asphalt, concrete tiles), so the
-  combined RGBA8+mip texture bound is 2,796,204 B, inside the §15.4 headroom of 13,981,012 B under
-  the enforced 195,734,228 B steady ceiling.
-
-Machine-readable records:
-[`docs/reviews/TASK-021/source-selection.json`](../reviews/TASK-021/source-selection.json) and
-[`docs/reviews/TASK-021/asset-provenance.json`](../reviews/TASK-021/asset-provenance.json).
-
-**Rejected candidates** (spec §2.3 selection boundary; none is downloadable or shipped):
-
-| Candidate (slug)                                                  | Dated facts                                                                   | Rejection reason                                                                                      |
-| ----------------------------------------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `pocket-borough-crosswalk-module` / `pocket-borough-road-module`  | 6,368 B / 84 tris and 5,796 B / 72 tris; 2 × 0.25 × 2 m; tags `modern, voxel` | Voxel style is excluded by the style rule; 12.5 cm voxel grid cannot sit beside photographic surfaces |
-| `city-park-and-playground-park-path-tile-straight-ead6247c`       | 17,184 B / 72 tris; 2 × 0.12 × 2 m; tags `modern, stylized`                   | Stylized; rectangular 2 m tile cannot compose the circular plaza without geometry authoring           |
-| `city-park-and-playground-park-path-tile-curve-89d024ac`          | 24,172 B / 172 tris; 2 × 0.12 × 2 m; `stylized`                               | Same as above                                                                                         |
-| `city-park-and-playground-park-lawn-tile-d8261076`                | 11,124 B / 180 tris; 4 × 0.324 × 4 m; `stylized`                              | Stylized turf module; the grass field keeps its photographic tiling                                   |
-| `theme-park-rides-and-coasters-theme-park-rides-and-coa-c40c9e38` | 80,132 B / 676 tris; 8 × 0.142 × 8 m; tags `cute, stylized`                   | Cute/stylized theme-park palette; square 8 m tile cannot express the circular plaza                   |
-| `izakaya-alley-and-ramen-shop-alley-kerb-and-drain-sect-bfcc714e` | 56,892 B / 144 tris; 4.001 × 0.27 × 0.9 m; `realistic`                        | Straight kerb run only; no circular kerb exists, so the plaza rings stay procedural                   |
-| `bus-station-and-city-transit-kerb-section-raised-board-f3a2600a` | 16,068 B / 36 tris; 4 × 0.172 × 0.62 m; `stylized`                            | Stylized; straight run only                                                                           |
-| `indian-bazaar-street-and-temple-pavement-module-c7306e0a`        | 53,172 B / 96 tris; 4 × 0.265 × 2.4 m; `realistic`                            | Theme-specific pack; would add a second road language beside the chosen module                        |
-| `pixel-modern-city-street-road-junction-26ca5f61`                 | 8,868 B / 108 tris; 4 × 0.14 × 4 m; tags `modern, pixel`                      | Pixel style; the only junction geometry in the catalogue is non-realistic                             |
+branch-cut baseline 16,524,878 bytes plus 4,194,304 = **20,719,182 bytes**, and the verifier enforces
+the smaller of the two. The current tree leaves 3,968,212 bytes under the effective ceiling and
+7,967,426 bytes under the absolute cap. TASK-024 retires the 19,572-byte paddock model and adds the
+olive (166,084 B) and fig (79,580 B) trunk models, so the foliage group is **409,300 B**
+(cap 409,300) and the props group stays 87,820 B (cap 87,820).
 
 ### TASK-024 trunk-source intake (2026-12-10)
 
@@ -679,36 +626,6 @@ python3 scripts/prepare-visual-fidelity-assets.py \
   --output apps/web/public/assets/textures \
   --provenance docs/reviews/TASK-016/asset-provenance.json \
   --confirm-cc0-review 2026-12-08
-```
-
-## TASK-021 preparation utility and intake record
-
-`scripts/prepare-glb-ground-modules.mjs` is an opt-in Node 24 built-ins utility for the two approved
-ground modules. It imports and reuses `validateGlb`, `sha256`, `isHttpsUrl`, and
-`assertExternalCachePath` from the TASK-019 utility (the fail-closed validator is the same code, not
-a second implementation), re-declares the download/cache rule constants with exactly the TASK-019
-values (parity-pinned by its test suite), and embeds exactly the two §4.1 slugs, canonical pages,
-HTTPS CDN URLs, output paths, expected stats, and per-file caps (120,200 / 132,796 B). It has no
-arbitrary-URL, catalogue-search, provider-write, redirect, or retry capability: HTTP 429 or any
-transport error stops the intake with a recorded rejection. It requires an external `--cache`
-outside the repository and `/app`, requires `--confirm-cc0-review YYYY-MM-DD` for a live download,
-and additionally measures the four §4.4.4 geometric gates (carriageway width, tree clearance,
-envelope, flat-carriageway separation) from the received bytes before any derivative is written.
-The live command and the deterministic offline rerun are:
-
-```sh
-node scripts/prepare-glb-ground-modules.mjs \
-  --cache /tmp/opencode/task021-glb-cache \
-  --confirm-cc0-review 2026-12-10
-
-node scripts/prepare-glb-ground-modules.mjs \
-  --cache /tmp/opencode/task021-glb-cache --offline
-```
-
-The offline tests use synthetic GLBs, an injected fake fetch, and no network:
-
-```sh
-node --test scripts/test-prepare-glb-ground-modules.mjs
 ```
 
 ## TASK-019 preparation utility and intake record

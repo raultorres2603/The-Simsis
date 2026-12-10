@@ -5,7 +5,6 @@ import { ParkedPBRMaterial } from '../loaders/ParkedPBRMaterial';
 import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManifest';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
 import { propMaterialOptions, useTintedMaterial } from './propMaterials';
-import { GroundModules } from './GroundModules';
 import { TrafficCars } from './TrafficCars';
 
 const ROAD_X = 19.2;
@@ -297,12 +296,6 @@ export function DistantScene() {
         })}
         onMaterial={setLanePaint}
       />
-
-      {/*
-        TASK-021 ground modules: mounted after the retained road/sidewalk/lane
-        meshes and purely additive over them. Nothing mounts on Low.
-      */}
-      <GroundModules tier={graphics} />
 
       <ParkedPBRMaterial
         asset={ASSET_ENTRIES.facade}

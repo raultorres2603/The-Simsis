@@ -71,38 +71,13 @@ Modifications for every row: **none**. The validated received bytes are shipped 
 pivots, and instancing are runtime scene settings, not edits to the GLB. The swing `seat-left` and
 `seat-right` nodes preserve the existing sine motion by direct rotation; no TASK-019
 `AnimationMixer` is created, and the `swing`/`tilt` clips are not played. TASK-019 ships 5 files / 251,456 bytes after the retirement; the two TASK-024 trunks add
-245,664 B, so the foliage group totals **409,300 B** and props 87,820 B.
-
-### TASK-021 GLB ground modules
-
-The two TASK-021 kerbed road modules were obtained from 3DAssets.dev through the approved
-`agent-api` route on 2026-12-10: a credential-free read of the exact asset record through the
-read-only `api/v1/assets/<slug>` endpoint and canonical page, then one HTTPS download of the
-immutable `cdn.3dassets.dev` URL into an external cache, fail-closed structural validation, the
-four §4.4.4 intake geometric gates, and a byte-identical same-origin derivative. The contributor is
-**3D Assets** (`3dassets`). The returned license is **CC0 1.0 Universal** —
-<https://creativecommons.org/publicdomain/zero/1.0/>; `attributionText` is absent, so none is
-invented. Both records are `published` and `aiGenerated: true`. Runtime and builds never contact
-3DAssets.dev.
-
-| Asset                                                            | Slug / canonical page                                                                                                                                             | Approved CDN URL                                     | AI model         | File / bytes / SHA-256                                                                                     | Extensions / stats / bounds                                                                                |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Street Road Section (Japanese School and City Street)            | `japanese-school-and-city-street-street-road-section-d126bf32` — <https://3dassets.dev/assets/japanese-school-and-city-street-street-road-section-d126bf32>       | <https://cdn.3dassets.dev/assets/30065/v1/model.glb> | Claude Fable 5.1 | `street-road-section.glb` / 120,200 B / `ee30dbf256b365bc1dc6c08526e9acf2c9d515afa0c75b57cfd2e90b0da54b73` | `KHR_mesh_quantization`, `EXT_texture_webp`; 512 tri; 3 meshes/materials; 2×512² WebP; 4.001×0.370×8.000 m |
-| Street Road Section with Gully (Japanese School and City Street) | `japanese-school-and-city-street-street-road-drain-sect-571c8fed` — <https://3dassets.dev/assets/japanese-school-and-city-street-street-road-drain-sect-571c8fed> | <https://cdn.3dassets.dev/assets/30064/v1/model.glb> | Claude Fable 5.1 | `street-road-gully.glb` / 132,796 B / `bffefde2877aa64c9d3b0bdec0e850f1b87c6cd2b325dda2017b71b08d318449`   | `KHR_mesh_quantization`, `EXT_texture_webp`; 768 tri; 5 meshes/materials; 2×512² WebP; 4.001×0.370×8.000 m |
-
-Modifications for both rows: **none**. The validated received bytes are shipped byte-identical under
-`apps/web/public/assets/models/ground/`; the locked 0.92 scale, placement, and shadow roles are
-runtime scene settings, not edits to the GLB. The ground group totals **252,996 B** under its
-252,996-byte cap (120,200 / 132,796 per file). The full tree is **78 files / 17,003,966 bytes**,
-under the effective **20,945,274-byte** ceiling and the 24,718,396-byte absolute cap. The
-machine-readable records are
-The machine-readable records are
+245,664 B, so the foliage group totals **409,300 B** and props 87,820 B. The full tree is
+**76 files / 16,750,970 bytes**, under the effective **20,719,182-byte** ceiling and the
+24,718,396-byte absolute cap. The machine-readable records are
 [`docs/reviews/TASK-019/asset-provenance.json`](docs/reviews/TASK-019/asset-provenance.json),
 [`docs/reviews/TASK-019/source-selection.json`](docs/reviews/TASK-019/source-selection.json),
-[`docs/reviews/TASK-024/asset-provenance.json`](docs/reviews/TASK-024/asset-provenance.json),
-[`docs/reviews/TASK-024/source-selection.json`](docs/reviews/TASK-024/source-selection.json),
-[`docs/reviews/TASK-021/asset-provenance.json`](docs/reviews/TASK-021/asset-provenance.json), and
-[`docs/reviews/TASK-021/source-selection.json`](docs/reviews/TASK-021/source-selection.json).
+[`docs/reviews/TASK-024/asset-provenance.json`](docs/reviews/TASK-024/asset-provenance.json), and
+[`docs/reviews/TASK-024/source-selection.json`](docs/reviews/TASK-024/source-selection.json).
 
 ## Textures
 
@@ -201,12 +176,10 @@ download files:
 | `/assets/textures/foliage/leaf_cluster_roughness_512.webp`    | 512×512    |   6612 | `8527ac7d8b79e983189e438410d98a205b1c1d04a634eec77ff57db743dab7ee` |
 
 Total new committed texture payload: **2125734 bytes** (24 files, TASK-016) plus
-**1992632 bytes** (24 files, TASK-017). TASK-024 adds 2 GLB files and **245664 bytes** and retires one; TASK-021 adds 2 ground-module GLB files and
-**252996 bytes**. The full
-shipped tree is **78 files and 17003966 bytes**. The effective ceiling is the verified 16,750,970-byte
-baseline plus 4,194,304 bytes = **20,945,274 bytes**; the absolute cap is **24,718,396 bytes**. The
-TASK-024 foliage group is 409,300 B (cap 409,300 B), the props group is 87,820 B (cap 87,820 B), and
-the TASK-021 ground group is 252,996 B (cap 252,996 B).
+**1992632 bytes** (24 files, TASK-017). TASK-024 adds 2 GLB files and **245664 bytes** and retires one. The full
+shipped tree is **76 files and 16750970 bytes**. The effective ceiling is the verified 16,524,878-byte
+baseline plus 4,194,304 bytes = **20,719,182 bytes**; the absolute cap is **24,718,396 bytes**. The
+TASK-024 foliage group is 409,300 B (cap 409,300 B) and the props group is 87,820 B (cap 87,820 B).
 
 ### TASK-017 derived texture inventory
 

@@ -15,7 +15,7 @@ describe('asset manifest', () => {
   it('lists every published file under /assets with no duplicates', () => {
     const paths = getAllAssetPaths();
 
-    expect(paths).toHaveLength(78);
+    expect(paths).toHaveLength(76);
     expect(new Set(paths).size).toBe(paths.length);
     for (const path of paths) {
       expect(path.startsWith('/assets/')).toBe(true);
@@ -137,7 +137,7 @@ describe('asset manifest', () => {
     expect(garden.wrap).toBe('clamp');
     expect(getAssetFilePaths(garden)).toHaveLength(3);
     // Only the opaque albedo is a new file; both data URLs are counted once.
-    expect(getAllAssetPaths()).toHaveLength(78);
+    expect(getAllAssetPaths()).toHaveLength(76);
   });
 
   it('ships only 512 variants for the 512-only TASK-017 groups', () => {
@@ -305,7 +305,7 @@ describe('asset manifest', () => {
     expect(resolutionForTextureScale(1.5)).toBe('1k');
   });
 
-  it('registers the ten agent-api models under exact same-origin paths', () => {
+  it('registers the eight agent-api models under exact same-origin paths', () => {
     const expected = {
       cherryBlossom: '/assets/models/foliage/cherry-tree-blossom.glb',
       oliveTree: '/assets/models/foliage/olive-tree.glb',
@@ -315,8 +315,6 @@ describe('asset manifest', () => {
       parkSeesaw: '/assets/models/props/park-seesaw.glb',
       parkLampPost: '/assets/models/props/park-lamp-post.glb',
       circularFlowerBed: '/assets/models/props/circular-flower-bed.glb',
-      streetRoadSection: '/assets/models/ground/street-road-section.glb',
-      streetRoadGully: '/assets/models/ground/street-road-gully.glb',
     } as const;
     const entries = [
       ASSET_MANIFEST.foliage.cherryBlossom,
@@ -327,10 +325,8 @@ describe('asset manifest', () => {
       ASSET_MANIFEST.parkProps.parkSeesaw,
       ASSET_MANIFEST.parkProps.parkLampPost,
       ASSET_MANIFEST.parkProps.circularFlowerBed,
-      ASSET_MANIFEST.ground.streetRoadSection,
-      ASSET_MANIFEST.ground.streetRoadGully,
     ];
-    expect(entries).toHaveLength(10);
+    expect(entries).toHaveLength(8);
     for (const [key, entry] of Object.entries(expected)) {
       expect(ASSET_PATHS[key as keyof typeof expected]).toBe(entry);
       const manifestEntry = entries.find((candidate) => candidate.path === entry);
@@ -399,43 +395,6 @@ describe('asset manifest', () => {
     expect(ASSET_MANIFEST.foliage.cherryBlossom.agentApi?.visualFitEvidence).toBe(
       'docs/reviews/TASK-019/source-selection.json#cherryBlossom',
     );
-  });
-
-  it('points the two ground modules at the TASK-021 visual-fit evidence', () => {
-    for (const [key, assetId, slug, bytes] of [
-      [
-        'streetRoadSection',
-        '30065',
-        'japanese-school-and-city-street-street-road-section-d126bf32',
-        120_200,
-      ],
-      [
-        'streetRoadGully',
-        '30064',
-        'japanese-school-and-city-street-street-road-drain-sect-571c8fed',
-        132_796,
-      ],
-    ] as const) {
-      const entry = ASSET_MANIFEST.ground[key];
-      expect(entry.path).toBe(
-        `/assets/models/ground/${key === 'streetRoadSection' ? 'street-road-section' : 'street-road-gully'}.glb`,
-      );
-      expect(entry.agentApi?.assetId).toBe(assetId);
-      expect(entry.agentApi?.slug).toBe(slug);
-      expect(entry.agentApi?.visualFitEvidence).toBe(
-        `docs/reviews/TASK-021/source-selection.json#${key}`,
-      );
-      expect(entry.agentApi?.reviewedAt).toBe('2026-12-10');
-      expect(entry.agentApi?.derivative.sha256).toBe(entry.agentApi?.receivedFiles[0]?.sha256);
-      expect(entry.agentApi?.derivative.bytes).toBe(bytes);
-      expect(entry.agentApi?.aiModel).toBe('Claude Fable 5.1');
-      expect(entry.agentApi?.boundingBox.min[2]).toBe(-4);
-      expect(entry.agentApi?.boundingBox.max[2]).toBe(4);
-    }
-    expect(ASSET_PATHS.streetRoadSection).toBe('/assets/models/ground/street-road-section.glb');
-    expect(ASSET_PATHS.streetRoadGully).toBe('/assets/models/ground/street-road-gully.glb');
-    expect(ASSET_ENTRIES.streetRoadSection.agentApi?.triangles).toBe(512);
-    expect(ASSET_ENTRIES.streetRoadGully.agentApi?.triangles).toBe(768);
   });
 
   it('resolves the single 512 foliage and garden variant at every texture scale', () => {

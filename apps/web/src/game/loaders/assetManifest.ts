@@ -942,7 +942,7 @@ const AGENT_API_CONTRIBUTOR = {
 
 interface AgentApiDefinition {
   readonly key: string;
-  readonly taskId: 'TASK-019' | 'TASK-021' | 'TASK-024';
+  readonly taskId: 'TASK-019' | 'TASK-024';
   readonly reviewDate: string;
   readonly visualFitEvidenceBase: string;
   readonly title: string;
@@ -1030,7 +1030,6 @@ function createAgentApiModel(definition: AgentApiDefinition): ModelAsset {
 }
 
 const TASK_019_EVIDENCE = 'docs/reviews/TASK-019/source-selection.json';
-const TASK_021_EVIDENCE = 'docs/reviews/TASK-021/source-selection.json';
 const TASK_024_EVIDENCE = 'docs/reviews/TASK-024/source-selection.json';
 
 const CHERRY_BLOSSOM = createAgentApiModel({
@@ -1250,65 +1249,6 @@ const CIRCULAR_FLOWER_BED = createAgentApiModel({
   },
 });
 
-/** TASK-021 kerbed ground-module intake metadata (2026-12-10). */
-const TASK_021_DATE = '2026-12-10';
-
-const STREET_ROAD_SECTION = createAgentApiModel({
-  key: 'streetRoadSection',
-  taskId: 'TASK-021',
-  reviewDate: TASK_021_DATE,
-  visualFitEvidenceBase: TASK_021_EVIDENCE,
-  title: 'Street Road Section (Japanese School and City Street)',
-  slug: 'japanese-school-and-city-street-street-road-section-d126bf32',
-  assetId: '30065',
-  pageUrl:
-    'https://3dassets.dev/assets/japanese-school-and-city-street-street-road-section-d126bf32',
-  cdnUrl: 'https://cdn.3dassets.dev/assets/30065/v1/model.glb',
-  path: '/assets/models/ground/street-road-section.glb',
-  aiModel: 'Claude Fable 5.1',
-  bytes: 120_200,
-  sha256: 'ee30dbf256b365bc1dc6c08526e9acf2c9d515afa0c75b57cfd2e90b0da54b73',
-  triangles: 512,
-  meshes: 3,
-  materials: 3,
-  textures: 2,
-  animations: [],
-  extensionsUsed: ['EXT_texture_webp', 'KHR_mesh_quantization'],
-  extensionsRequired: ['EXT_texture_webp', 'KHR_mesh_quantization'],
-  boundingBox: {
-    min: [-2.000305, -0.00005, -4],
-    max: [2.000305, 0.370044, 4],
-  },
-});
-
-const STREET_ROAD_GULLY = createAgentApiModel({
-  key: 'streetRoadGully',
-  taskId: 'TASK-021',
-  reviewDate: TASK_021_DATE,
-  visualFitEvidenceBase: TASK_021_EVIDENCE,
-  title: 'Street Road Section with Gully (Japanese School and City Street)',
-  slug: 'japanese-school-and-city-street-street-road-drain-sect-571c8fed',
-  assetId: '30064',
-  pageUrl:
-    'https://3dassets.dev/assets/japanese-school-and-city-street-street-road-drain-sect-571c8fed',
-  cdnUrl: 'https://cdn.3dassets.dev/assets/30064/v1/model.glb',
-  path: '/assets/models/ground/street-road-gully.glb',
-  aiModel: 'Claude Fable 5.1',
-  bytes: 132_796,
-  sha256: 'bffefde2877aa64c9d3b0bdec0e850f1b87c6cd2b325dda2017b71b08d318449',
-  triangles: 768,
-  meshes: 5,
-  materials: 5,
-  textures: 2,
-  animations: [],
-  extensionsUsed: ['EXT_texture_webp', 'KHR_mesh_quantization'],
-  extensionsRequired: ['EXT_texture_webp', 'KHR_mesh_quantization'],
-  boundingBox: {
-    min: [-2.000305, -0.00005, -4],
-    max: [2.000305, 0.370044, 4],
-  },
-});
-
 /** Flat, typed inventory used by loaders, tests, and the verification script. */
 export const ASSET_ENTRIES = {
   humanoid: HUMANOID,
@@ -1350,8 +1290,6 @@ export const ASSET_ENTRIES = {
   parkSeesaw: PARK_SEESAW,
   parkLampPost: PARK_LAMP_POST,
   circularFlowerBed: CIRCULAR_FLOWER_BED,
-  streetRoadSection: STREET_ROAD_SECTION,
-  streetRoadGully: STREET_ROAD_GULLY,
   environment: LATE_AFTERNOON_HDRI,
 } as const;
 
@@ -1396,8 +1334,6 @@ export const ALL_ASSET_ENTRIES: readonly AssetEntry[] = [
   PARK_SEESAW,
   PARK_LAMP_POST,
   CIRCULAR_FLOWER_BED,
-  STREET_ROAD_SECTION,
-  STREET_ROAD_GULLY,
   LATE_AFTERNOON_HDRI,
 ];
 
@@ -1433,10 +1369,6 @@ export const ASSET_MANIFEST = {
     parkSeesaw: PARK_SEESAW,
     parkLampPost: PARK_LAMP_POST,
     circularFlowerBed: CIRCULAR_FLOWER_BED,
-  },
-  ground: {
-    streetRoadSection: STREET_ROAD_SECTION,
-    streetRoadGully: STREET_ROAD_GULLY,
   },
   textures: {
     grass: GRASS,
@@ -1484,8 +1416,6 @@ export const ASSET_PATHS = {
   parkSeesaw: PARK_SEESAW.path,
   parkLampPost: PARK_LAMP_POST.path,
   circularFlowerBed: CIRCULAR_FLOWER_BED.path,
-  streetRoadSection: STREET_ROAD_SECTION.path,
-  streetRoadGully: STREET_ROAD_GULLY.path,
   grass: GRASS_1K,
   environment1k: LATE_AFTERNOON_HDRI.path,
 } as const;

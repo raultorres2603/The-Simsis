@@ -2,9 +2,9 @@
 
 > **Status:** living
 > **Owner:** art
-> **Last reviewed:** 2026-12-10
+> **Last reviewed:** 2026-12-09
 > **Source of truth:** `docs/art-direction.md`
-> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`, `docs/specs/TASK-021-ground-modules.md`
+> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`
 > **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Ground.tsx`, `apps/web/src/game/scene/CharacterModel.tsx`, `apps/web/src/game/scene/TrafficCars.tsx`, `apps/web/src/game/scene/Foliage.tsx`, `apps/web/src/game/scene/glbModels.ts`, `apps/web/src/game/scene/GLBFoliage.tsx`, `apps/web/src/game/scene/GLBProps.tsx`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/loaders/StagedGLB.tsx`, `apps/web/src/game/scene/Cafe.tsx`, `apps/web/src/game/scene/Residence.tsx`, `apps/web/src/game/scene/House.tsx`, `apps/web/src/game/scene/Fountain.tsx`, `apps/web/src/game/scene/Playground.tsx`, `apps/web/src/game/scene/StreetFurniture.tsx`, `apps/web/src/game/scene/propMaterials.ts`
 
 > **Player question:** What does the game look and feel like, and what must not be copied?
@@ -99,26 +99,6 @@ HDRI, ACES pipeline, palette tinting, readable proportions, and the photoreal-ch
 The new models are same-origin derivatives only; the provider CDN is an intake-time URL, not a
 runtime dependency. `docs/reviews/TASK-019/evidence.md` records the intake, matched visual pairs,
 counter caps, lifecycle, blocked-model drills, and the frame-time limitations.
-
-## Applying TASK-021 inside the existing direction
-
-TASK-021 adds realistic kerbed road modules (phase 2 of the user-approved 2026-12-09
-visual-realism direction) while keeping the canonical stylized-realism direction, the warm
-late-afternoon palette, the 1K HDRI, the ACES pipeline, readable proportions, and the
-photoreal-character prohibition. [`docs/art-direction.md`](../art-direction.md) stays the visual
-authority and is not edited.
-
-| Element              | How it applies the direction                                                                                                                                                                                                                                                                                                                    |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Realistic modules    | The two Japanese-school street-section GLBs bring real kerbs, level breaks, and gully detail to the two outer roads inside the stylized-realism frame. The circular plaza rings, paths, and junction stay procedural because no circular or junction module exists.                                                                             |
-| No-tint rule         | All module materials resolve to the `preserve` role: source base colour, source UVs, source normals, and glTF colour handling are kept. Inventing a tint on an unknown atlas is the ambiguous-role risk TASK-019 rejects. The modules' baked palette reads beside the `#d8c5aa` pavement and `#8cb873` grass roles without a new palette entry. |
-| Additive composition | The modules mount over the retained flat road, sidewalk, and lane surfaces; nothing is removed, hidden, or re-transformed. A blocked module leaves the exact flat road, and the junction square keeps its retained composition and lane dashes.                                                                                                 |
-| Data-driven shadows  | The flat carriageway mesh is receive-only; kerbs, pavements, and gully details cast, per the intake role table. No palette-driven heuristic applies.                                                                                                                                                                                            |
-| Palette coherence    | The measured module heights (kerb top 0.2484, pavement top 0.1105 world units above the carriageway at the locked `0.92` scale) keep the readable, slightly oversized stylized-realism proportions of the plaza. The junction cut end and run-end cut faces are stated prototype edges evaluated by the visual-fit gate, not defects to hide.   |
-
-The modules are same-origin derivatives; the provider CDN is an intake-time URL only.
-`docs/reviews/TASK-021/evidence.md` records the intake, gates, matched visual pairs, counters, and
-benchmarks.
 
 ## Palette summary
 

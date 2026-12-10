@@ -613,29 +613,13 @@ export function roleForMaterial(
   materialName: string | null,
   variant: 'green' | 'pink' = 'green',
 ): MaterialPaletteRole {
-  return roleForMaterialIn(MODEL_ROLES[model], materialName, variant);
-}
-
-export function shadowRoleForMaterial(model: GLBModelKey, materialName: string | null): ShadowRole {
-  return shadowRoleForMaterialIn(MODEL_ROLES[model], materialName);
-}
-
-/** TASK-021 additive form: resolve roles from any explicit role table. */
-export function roleForMaterialIn(
-  table: { readonly materials: Readonly<Record<string, MaterialPaletteRole>> },
-  materialName: string | null,
-  variant: 'green' | 'pink' = 'green',
-): MaterialPaletteRole {
-  const role = table.materials[materialName ?? ''] ?? 'preserve';
+  const role = MODEL_ROLES[model].materials[materialName ?? ''] ?? 'preserve';
   if (role === 'shrubGreen' && variant === 'pink') return 'shrubPink';
   return role;
 }
 
-export function shadowRoleForMaterialIn(
-  table: { readonly shadows: Readonly<Record<string, ShadowRole>> },
-  materialName: string | null,
-): ShadowRole {
-  return table.shadows[materialName ?? ''] ?? 'cast';
+export function shadowRoleForMaterial(model: GLBModelKey, materialName: string | null): ShadowRole {
+  return MODEL_ROLES[model].shadows[materialName ?? ''] ?? 'cast';
 }
 
 /** Every accepted source mesh casts or receives according to its model role. */

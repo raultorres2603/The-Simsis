@@ -4,8 +4,8 @@
 > **Owner:** engineering
 > **Last reviewed:** 2026-12-10
 > **Source of truth:** `apps/web/src/game/GameCanvas.tsx`, `apps/web/src/game/settings/GraphicsConfig.ts`
-> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`, `docs/specs/TASK-021-ground-modules.md`
-> **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/settings/GraphicsEffects.tsx`, `apps/web/src/game/settings/WebGLContextGuard.tsx`, `apps/web/src/game/settings/contextLoss.ts`, `apps/web/src/game/settings/rendererInfo.ts`, `apps/web/src/game/dev/RenderStabilityProbe.tsx`, `apps/web/src/game/dev/AssetProbe.tsx`, `apps/web/src/game/dev/renderStats.ts`, `apps/web/src/game/dev/FpsCounter.tsx`, `apps/web/src/game/scene/Foliage.tsx`, `apps/web/src/game/scene/foliage.ts`, `apps/web/src/game/scene/glbModels.ts`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/scene/GLBFoliage.tsx`, `apps/web/src/game/scene/GLBProps.tsx`, `apps/web/src/game/loaders/StagedGLB.tsx`, `apps/web/src/game/loaders/useAssetGLTF.ts`, `apps/web/src/game/loaders/ParkedPBRMaterial.tsx`, `apps/web/src/game/loaders/pbrTextureLifetime.ts`, `apps/web/src/game/scene/propMaterials.ts`, `apps/web/src/game/scene/geometryUV.ts`, `apps/web/src/game/scene/groundModules.ts`, `apps/web/src/game/scene/GroundModules.tsx`, `scripts/benchmark-fps.mjs`, `scripts/render-stability-check.mjs`, `scripts/verify-assets.mjs`, `scripts/prepare-glb-ground-modules.mjs`
+> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`
+> **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/settings/GraphicsEffects.tsx`, `apps/web/src/game/settings/WebGLContextGuard.tsx`, `apps/web/src/game/settings/contextLoss.ts`, `apps/web/src/game/settings/rendererInfo.ts`, `apps/web/src/game/dev/RenderStabilityProbe.tsx`, `apps/web/src/game/dev/AssetProbe.tsx`, `apps/web/src/game/dev/renderStats.ts`, `apps/web/src/game/dev/FpsCounter.tsx`, `apps/web/src/game/scene/Foliage.tsx`, `apps/web/src/game/scene/foliage.ts`, `apps/web/src/game/scene/glbModels.ts`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/scene/GLBFoliage.tsx`, `apps/web/src/game/scene/GLBProps.tsx`, `apps/web/src/game/loaders/StagedGLB.tsx`, `apps/web/src/game/loaders/useAssetGLTF.ts`, `apps/web/src/game/loaders/ParkedPBRMaterial.tsx`, `apps/web/src/game/loaders/pbrTextureLifetime.ts`, `apps/web/src/game/scene/propMaterials.ts`, `apps/web/src/game/scene/geometryUV.ts`, `scripts/benchmark-fps.mjs`, `scripts/render-stability-check.mjs`, `scripts/verify-assets.mjs`
 
 ## Purpose
 
@@ -989,55 +989,3 @@ close-up gate, the frozen counter snapshots, the matched benchmarks, the blocked
 (`blocked/report.json`), the lifecycle runs (`counters/lifecycle.json`, `probe-cycles.json`,
 `transient.json`), and the independent review
 ([`review.md`](../reviews/TASK-024/review.md)).
-
-## TASK-021 kerbed road modules (2026-12-10)
-
-The two outer roads carry two validated CC0 kerbed street-section GLBs over the retained flat road,
-sidewalk, and lane meshes. Low keeps the flat roads only.
-
-- **Composition.** 50 instanced placements in four runs (`horizontalA/B`, `verticalA/B`), uniform
-  scale `0.92`, `offsetY = -0.092046` so the carriageway sits at `y = 0`. The gully variant occupies
-  the four locked plaza-facing slots; a failed gully leaves all 50 slots on the plain section.
-- **Batching.** `InstancedGLB` batches by source geometry + material + shadow role: plain 3 + gully
-  5 = 8 batches, with no per-tile draw call. `frustumCulled` is `false`, matching TASK-019.
-- **Materials and shadows.** `preserve` source colour and textures (no palette tint), tier
-  anisotropy `1 / 2 / 4 / 8`, and intake-derived roles: `tarmac` receive-only; `render`, `concrete`,
-  and the gully `tile`/`steel` cast. High and Ultra both use a 2048 shadow map; there is no
-  ultra-only shadow-size change.
-- **Readiness.** `StagedGLB` gates each model; before load, on failure, or on a blocked request the
-  retained flat road is unchanged, with no retry loop and no duplicate submission. Low mounts no
-  loader and issues zero ground-GLB requests.
-
-### Measured counters (fresh page per tier, clock 26.944444 s, DPR 1)
-
-| Tier   | Calls | Triangles | Scene-attached bytes | Re-derived cap (calls / triangles) |
-| ------ | ----: | --------: | -------------------: | ---------------------------------: |
-| Low    |   942 |   177,654 |          144,354,004 |              942 / 177,654 (exact) |
-| Medium | 1,529 | 1,102,815 |          187,345,624 |                  1,529 / 1,102,815 |
-| High   | 1,525 | 1,111,621 |          187,345,624 |                  1,525 / 1,111,621 |
-| Ultra  | 1,522 | 1,118,147 |          187,345,624 |                  1,522 / 1,118,147 |
-
-The module whole-frame delta is **+22 calls / +76,672 triangles**, not the two-pass planning
-`+16 / +53,248`: six cast batches submit three times and the two receive-only `tarmac` batches twice.
-The caps are re-derived to the measured values (zero headroom) under the TASK-021 §15.2 rule. The two
-models each embed their own copy of the two 512² images, so four textures upload (`+5,592,408 B`);
-the steady estimate `187,345,624 B` sits `8,388,604 B` below the `195,734,228 B` ceiling.
-
-### Matched Intel frame-time matrix
-
-Production previews of `e6c3285` (baseline) and the TASK-021 build, 30 s runs, DPR 2, integrated
-adapter, interleaved baseline/after pairs:
-
-| Tier   | Baseline fps / p50 / p95 | After fps / p50 / p95 | Δ frame | Δ p50 | Δ p95 |
-| ------ | -----------------------: | --------------------: | ------: | ----: | ----: |
-| Low    |    60.0 / 16.7 / 18.8 ms | 60.0 / 16.7 / 18.8 ms |    0.00 |  0.00 |  0.00 |
-| Medium |    35.0 / 28.6 / 32.2 ms | 34.2 / 29.2 / 32.8 ms |   +0.67 | +0.60 | +0.60 |
-| High   |    19.1 / 52.3 / 58.6 ms | 18.6 / 53.2 / 62.0 ms |   +1.41 | +0.90 | +3.40 |
-| Ultra  |    18.7 / 53.4 / 59.8 ms | 18.1 / 54.8 / 61.5 ms |   +1.77 | +1.40 | +1.70 |
-
-All Medium/High/Ultra regression bounds pass, Medium after median `34.2 ≥ 30` FPS, and Low is exact
-on frames and counters. The earlier non-interleaved run that showed Low below baseline and Ultra
-`+5.46 ms` was host drift, not a tier cost; the interleaved pairs remove it. High/Ultra absolute FPS
-(18.6 / 18.1) remain the documented iGPU limit. Raw JSON:
-[`docs/reviews/TASK-021/benchmarks/`](../reviews/TASK-021/benchmarks/), full record:
-[`docs/reviews/TASK-021/evidence.md`](../reviews/TASK-021/evidence.md).

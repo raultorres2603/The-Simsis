@@ -1,0 +1,216 @@
+{
+  "date": "2026-12-10T20:34:30.599Z",
+  "player": [0.8, 5.4],
+  "frames": [
+    {
+      "out": "desktop-high-amendment2-default.png",
+      "camera": "default isometric",
+      "note": "default isometric zoom, frozen clock, HUD hidden",
+      "tier": "high",
+      "player": {
+        "x": 0.8,
+        "z": 5.4,
+        "clickTarget": null
+      },
+      "snapshot": {
+        "tier": "high",
+        "calls": 1530,
+        "triangles": 1112205,
+        "textures": 145,
+        "geometries": 574,
+        "estimatedTextureBytes": 187345624
+      },
+      "canvas": [1440, 900],
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+      ]
+    },
+    {
+      "out": "close-kerb-amendment2.png",
+      "camera": {
+        "target": [13.68, 0.16, 17.1],
+        "zoom": 180
+      },
+      "note": "plain section kerb/level break",
+      "tier": "high",
+      "player": {
+        "x": 0.8,
+        "z": 5.4,
+        "clickTarget": null
+      },
+      "snapshot": {
+        "tier": "high",
+        "calls": 502,
+        "triangles": 997697,
+        "textures": 145,
+        "geometries": 575,
+        "estimatedTextureBytes": 187345624
+      },
+      "canvas": [1440, 900],
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+      ]
+    },
+    {
+      "out": "close-junction-amendment2.png",
+      "camera": {
+        "target": [15.52, 0.2, 19.2],
+        "zoom": 150
+      },
+      "note": "junction/run-end cut and corner infill",
+      "tier": "high",
+      "player": {
+        "x": 0.8,
+        "z": 5.4,
+        "clickTarget": null
+      },
+      "snapshot": {
+        "tier": "high",
+        "calls": 510,
+        "triangles": 997713,
+        "textures": 145,
+        "geometries": 579,
+        "estimatedTextureBytes": 187345624
+      },
+      "canvas": [1440, 900],
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+      ]
+    },
+    {
+      "out": "close-seam-amendment2.png",
+      "camera": {
+        "target": [11.84, 0.12, 19.2],
+        "zoom": 220
+      },
+      "note": "seam between module index 0 and 1 at x=11.84",
+      "tier": "high",
+      "player": {
+        "x": 0.8,
+        "z": 5.4,
+        "clickTarget": null
+      },
+      "snapshot": {
+        "tier": "high",
+        "calls": 504,
+        "triangles": 997701,
+        "textures": 145,
+        "geometries": 579,
+        "estimatedTextureBytes": 187345624
+      },
+      "canvas": [1440, 900],
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+      ]
+    },
+    {
+      "out": "close-seam-zoom600-amendment2.png",
+      "camera": {
+        "target": [11.84, 0.05, 19.2],
+        "zoom": 600
+      },
+      "note": "diagnostic seam magnification",
+      "tier": "high",
+      "player": {
+        "x": 0.8,
+        "z": 5.4,
+        "clickTarget": null
+      },
+      "snapshot": {
+        "tier": "high",
+        "calls": 502,
+        "triangles": 997697,
+        "textures": 145,
+        "geometries": 579,
+        "estimatedTextureBytes": 187345624
+      },
+      "canvas": [1440, 900],
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+      ]
+    },
+    {
+      "out": "close-gully-amendment2.png",
+      "camera": {
+        "target": [2.64, 0.1, 17],
+        "zoom": 220
+      },
+      "note": "gully model at horizontal run A index 3",
+      "tier": "high",
+      "player": {
+        "x": 0.8,
+        "z": 5.4,
+        "clickTarget": null
+      },
+      "snapshot": {
+        "tier": "high",
+        "calls": 510,
+        "triangles": 998473,
+        "textures": 145,
+        "geometries": 579,
+        "estimatedTextureBytes": 187345624
+      },
+      "canvas": [1440, 900],
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+      ]
+    },
+    {
+      "out": "close-runend-amendment2.png",
+      "camera": {
+        "target": [-50.73, 0.2, 19.2],
+        "zoom": 150
+      },
+      "note": "far run A cut end",
+      "tier": "high",
+      "player": {
+        "x": 0.8,
+        "z": 5.4,
+        "clickTarget": null
+      },
+      "snapshot": {
+        "tier": "high",
+        "calls": 488,
+        "triangles": 996721,
+        "textures": 145,
+        "geometries": 580,
+        "estimatedTextureBytes": 187345624
+      },
+      "canvas": [1440, 900],
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+      ]
+    },
+    {
+      "out": "mobile-high-amendment2-default.png",
+      "camera": "default isometric",
+      "note": "390x844 mobile default isometric, frozen clock, HUD hidden",
+      "tier": "high",
+      "player": {
+        "x": 0.8,
+        "z": 5.4,
+        "clickTarget": null
+      },
+      "snapshot": {
+        "tier": "high",
+        "calls": 1244,
+        "triangles": 1087881,
+        "textures": 145,
+        "geometries": 499,
+        "estimatedTextureBytes": 187345624
+      },
+      "canvas": [390, 844],
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+      ]
+    }
+  ]
+}

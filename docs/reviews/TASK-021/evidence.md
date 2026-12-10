@@ -1,9 +1,15 @@
 # TASK-021 evidence record — realistic ground and road modules
 
-> **Status:** implementation complete, **AC-23 visual-fit rejected, task BLOCKED** for the
-> Orchestrator on `feature/glb-ground-modules` (branch cut `e6c3285` + spec amendment `d9b5bf4`).
-> This file accumulates the actual commands, results, measured deviations, and limitations. No claim
-> in this file is made without the recorded command output.
+> **Final status: REJECTED — ground modules reverted, flat roads retained (section 15.9 F).**
+> The user-approved Amendment 2 pass (warm pavement, corridor markings, 2 mm butt joints, corner
+> infill) was implemented and recaptured. It fixed three of the four rejection findings, but the
+> source end-chamfer still leaves a 1 px bright ridge at every module joint inside the 2 mm overlap
+> cap. The exit rule therefore reverted the modules on `feature/glb-ground-modules`; the merged
+> canopy work is untouched. This file keeps the full intake, benchmark, counter, and capture record
+> of the rejected line. No derivative ships.
+>
+> **Read sections 4, 6, and 8 as historical evidence of the rejected implementation**, not as the
+> current branch state. Sections 5 and 5.1 hold the final visual-fit verdict.
 
 ## 1. Intake (§4.1–§4.3, AC-01..AC-04)
 
@@ -126,7 +132,10 @@ The remaining verifier failures at this checkpoint are the two pending visual-fi
 (`accepted model needs an explicit accepted visual-fit decision`), which §4.3.6 and AC-05 require
 before the record is complete; they are resolved after the visual gate below.
 
-## 4. Frozen counters (AC-16/17/18) — PASS under re-derived caps
+## 4. Frozen counters (AC-16/17/18) — PASS under re-derived caps (historical, pre-Amendment 2)
+
+> These counters describe the module build that Amendment 2 then changed and section 15.9 F
+> reverted. They are kept as evidence of the rejected line; they are not the branch's final state.
 
 Method is the TASK-024 protocol: freshly restarted game server/room, a fresh page per tier,
 `?debugFps=1`, clock frozen at `26.944444 s`, 1440 × 900 CSS, DPR 1, HUD hidden. Harness:
@@ -185,59 +194,100 @@ Medium/High/Ultra settle at `187,345,624 B`, below the §15.4 ceiling `195,734,2
 **Console notes.** The snapshots embed the pre-existing duplicate-key and synchronous-unmount
 warnings TASK-024 also recorded; no new error class appeared.
 
-## 5. Visual-fit gate (§4.10, AC-23) — HERO REJECTED, task BLOCKED
+## 5. Visual-fit gate (§4.10, AC-23) — REJECTED after Amendment 2
 
-Captured 2026-12-10 from the running dev app: candidate `http://127.0.0.1:5173/`, baseline
-`e6c3285` at `http://127.0.0.1:5198/`, High, 1440 × 900 CSS DPR 1 and 390 × 844 mobile, frozen clock
-`26.944444 s`, player `[0.8, 5.4]`, HUD hidden. The close framings use the out-of-repository harness
-camera override; the default-zoom crops are image crops of the default frame. Every frame, camera,
-and console-error list is in `screenshots/capture-report.json`.
+### 5.1 Original rejection at `91cd26d`
 
-### Verdicts
+The first candidate pair failed AC-23 on visible seams, a junction-corner grass gap, lost lane
+markings, and a cool pavement against the warm plaza. Captures:
+`screenshots/desktop-high-after-default.png`, `close-junction-after.png`,
+`close-seam-after.png`, `crop-gully-after-default.png`. That verdict is kept in
+`screenshots/capture-report.json`.
 
-- **`streetRoadSection` (hero): REJECTED.** The kerb/level-break and no-intersection checks pass, but
-  the seam, junction-cut-end, artifact, palette, and markings checks fail as recorded below. A hero
-  rejection returns the task to the Orchestrator; there is no discretionary substitute and no
-  ship-anyway path.
-- **`streetRoadGully` (conditional): REJECTED (conditional).** Its drain cover and level break read
-  correctly, but it shares the hero pavement/kerb seams, junction-corner gap, lost markings, and
-  cool palette and cannot ship without the rejected hero.
+### 5.2 Amendment 2 pass (§15.9 A–D)
 
-### Checklist (actual screenshots)
+Implemented on the same branch, then recaptured with the same method (1440 × 900 CSS DPR 1 High,
+390 × 844 mobile, frozen clock `26.944444 s`, player `[0.8, 5.4]`, HUD hidden):
 
-| Check                    | `streetRoadSection`                                                                                                                                              | `streetRoadGully`         |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| Kerb/level break         | **pass**: raised kerb and pavement readable on desktop and mobile                                                                                                | **pass**                  |
-| Junction cut end         | **fail**: green corner gap where the two module pavements meet (`close-junction-after.png`)                                                                      | **fail**: same corner gap |
-| Seam                     | **fail**: hairline seam visible on carriageway and pavement at close crop (`close-seam-after.png`) and in the default-zoom crop (`crop-gully-after-default.png`) | **fail**: same seam       |
-| Artifact                 | **fail**: corner gap; no magenta, z-fight, missing texture, or double shadow observed                                                                            | **fail**: same corner gap |
-| Palette                  | **fail**: cool light-gray pavement reads against the warm `#d8c5aa` plaza paving                                                                                 | **fail**: same palette    |
-| No intersection          | **pass**: no module edge cuts a tree pit, tuft, flower, prop, or building                                                                                        | **pass**                  |
-| Markings                 | **fail**: the retained lane dashes are absent on the module carriageway (desktop/mobile before vs after; `close-seam-before.png` vs `close-seam-after.png`)      | **fail**: same            |
-| Default-zoom readability | **pass**: the raised kerb is readable at the default isometric zoom                                                                                              | **pass**                  |
+- **A — warm pavement.** The derived GLBs' `concrete` `baseColorFactor` moved from
+  `[0.64, 0.63, 0.6, 1]` (`#d1d0cb`) to `[0.69, 0.57, 0.4, 1]` (`#d8c7aa`, toward `#d8c5aa`). The
+  patch tool `scripts/apply-ground-module-amendment2.mjs` replaced only that decimal string, so
+  every file stayed the same byte count (`120,200` / `132,796`); embedded images, UVs, normals,
+  `tarmac`/`render`/`tile`/`steel` factors, and meshes are unchanged. New SHA-256:
+  `59533be36fd55880a3d726ac8141f36b29dbbc52931b505650610f71f4407b6b` (section) and
+  `abb74adaacfb27b5de8aa2315cf30e1c0dd4e1b3d94b7383921d0968bbd029e8` (gully). Embedded image hashes:
+  `concrete` 51825674…423a89c7, `panel` 393e1617…a32f64a, identical in both models. The offline
+  tests (`scripts/test-apply-ground-module-amendment2.mjs`, 3/3) rebuilt the pre-patch bytes and
+  reproduced the committed files exactly.
+- **B — markings.** The buried `render` mesh is a wavy buried patch, not authored lane markings, so
+  the runtime path was taken: one merged marking mesh built from the retained 4.2 m offsets,
+  `1.8 × 0.13` quads at `+0.002` world Y, reusing the retained dash material passed down from
+  `DistantScene`. Clipping keeps a dash only when it fits wholly inside run A or run B, so nothing
+  floats over the flat junction or past a run end. 38 dashes, 76 triangles, one draw call.
+- **C — butt joints.** Interior instances stretch 2 mm at the far end (one-sided, so the
+  junction-facing end and the final run end stay on their locked coordinates) and alternate a
+  0.5 mm lift, inside the 1 mm budget.
+- **D — junction corner infill.** One merged concrete mesh at the four junction quadrants: a
+  pavement slab spanning the 1.38 m corner plus two 0.1435 m kerb strips. No carriageway surface,
+  no collider/walkability change, no new material or texture. 12 boxes = 144 triangles; one main
+  draw call plus its shadow pass.
 
-The run-end cut end matches the existing world edge (`close-runend-before.png` vs
-`close-runend-after.png`) and is acceptable as a prototype edge.
+### 5.3 Recaptured verdicts
 
-### Captures
+| Check                    | `streetRoadSection` (hero)                                                                                                       | `streetRoadGully` |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| Kerb/level break         | **pass**: readable on desktop and mobile                                                                                         | **pass**          |
+| Junction cut end         | **pass**: concrete corner infill closes the grass notch (`close-junction-amendment2.png`)                                        | **pass**          |
+| Seam                     | **fail**: 1 px bright ridge at every joint (`close-seam-zoom600-amendment2.png`)                                                 | **fail**          |
+| Artifact                 | **pass**: no magenta, missing texture, double shadow, gap, or z-fight; the ridge is the source end-chamfer, not a depth conflict | **pass**          |
+| Palette                  | **pass**: warm `#d8c7aa` pavement reads with the plaza (`close-kerb-amendment2.png`)                                             | **pass**          |
+| No intersection          | **pass**: no module edge cuts a tree pit, tuft, prop, or building                                                                | **pass**          |
+| Markings                 | **pass**: dashes present, aligned with the junction pattern, clipped to the corridor (`desktop-high-amendment2-default.png`)     | **pass**          |
+| Default-zoom readability | **pass**: kerb, level break, markings, and warm pavement read at default zoom                                                    | **pass**          |
 
-`docs/reviews/TASK-021/screenshots/`:
+**Why the seam still fails.** Both source models end with a measured ~4 mm × 2.6 mm chamfer on the
+carriageway top. A 2 mm overlap leaves the neighbour's rising chamfer exposed, so the joint renders
+as a 1 px bright ridge at any camera. A controlled out-of-scope diagnostic (10 mm one-sided overlap,
+same camera) removes the ridge (`screenshots/amendment2/diagnostic-overlap-10mm/close-seam-10mm.png`),
+which proves the cause and that the cap in §15.9 C is smaller than the source chamfer. The 10 mm
+value is not shipped and is not a recorded deviation.
 
-- Default desktop: `desktop-high-before-default.png`, `desktop-high-after-default.png`.
-- Default mobile 390 × 844: `mobile-high-before-default.png`, `mobile-high-after-default.png`.
-- Default-zoom crops: `crop-kerb-before-default.png`, `crop-kerb-after-default.png`,
-  `crop-gully-before-default.png`, `crop-gully-after-default.png`.
-- Close crops: `close-kerb-{before,after}.png`, `close-junction-{before,after}.png`,
-  `close-seam-{before,after}.png`, `close-gully-{before,after}.png`,
-  `close-runend-{before,after}.png`.
-- Method and per-frame state: `capture-report.json`.
+### 5.4 Captures
 
-The rejection is recorded in `source-selection.json` and `asset-provenance.json`
-(`visualFit.status: "rejected"` with the checklist and evidence paths). Because the hero is
-mandatory, `node scripts/verify-assets.mjs` now reports the two visual-fit failures instead of
-passing; that is the recorded blocker, not a condition to paper over.
+`screenshots/amendment2/`:
 
-## 6. Matched benchmarks (AC-20) — PASS on the recorded matched matrix
+- Desktop High: `desktop-high-amendment2-default.png`; mobile 390 × 844:
+  `mobile-high-amendment2-default.png`.
+- Close crops: `close-kerb-amendment2.png`, `close-junction-amendment2.png`,
+  `close-seam-amendment2.png`, `close-seam-zoom600-amendment2.png`, `close-gully-amendment2.png`,
+  `close-runend-amendment2.png`.
+- Default-zoom 2× crops: `crop-left-road-amendment2-default-2x.png`,
+  `crop-right-road-amendment2-default-2x.png`.
+- Diagnostic (not shippable): `diagnostic-overlap-10mm/close-seam-10mm.png`,
+  `close-junction-10mm.png`, `desktop-high-10mm.png`.
+- Per-frame camera/state/console: `capture-report-amendment2.json`.
+
+The outcome is recorded in `source-selection.json` and `asset-provenance.json`
+(`visualFit.status: "rejected"`, `taskOutcome: "rejected-visual-fit"`, `shipped: false`).
+
+### 5.5 Revert (§15.9 F)
+
+The ground modules were reverted on the branch to the retained flat-road composition: the
+`GroundModules` mount, module helpers/tests, manifest entries, public GLBs, verifier wiring, probe
+staging, and module docs were removed. The merged canopy, foliage, and character work is untouched.
+`node scripts/verify-assets.mjs` now passes on the 76-file baseline tree; the rejected evidence
+stays under this directory.
+
+Post-revert fresh-page High check (`?debugFps=1`, frozen clock, 1440 × 900): **1,503 calls /
+1,034,949 triangles**, exactly the TASK-024 baseline, **zero** ground-GLB requests, and only the two
+pre-existing React warnings (duplicate key, synchronous unmount). Frame:
+`screenshots/amendment2/reverted-flat-roads.png`.
+
+## 6. Matched benchmarks (AC-20) — PASS on the recorded matched matrix (historical, pre-Amendment 2)
+
+> The benchmark matrix measured the original 50-instance module build, before Amendment 2 added
+> markings and corner infill. It is retained as evidence of the rejected implementation, not as a
+> performance claim for the final branch (which mounts no modules).
 
 Method: production previews of the branch-cut build (`e6c3285`, port 4199) and the TASK-021 build
 (port 4189), `scripts/benchmark-fps.mjs --dpr 2 --adapter integrated --require-hardware`, 30 s
@@ -311,46 +361,44 @@ following the TASK-024 practice. Re-run on the idle machine, Medium reproduced t
 The High after median includes one run with a 152.5 ms host hitch; the median is used, and the block
 is recorded rather than discarded.
 
-## 7. Blocked fallback (AC-15), container (AC-27), lifecycle (AC-19) — NOT RUN, blocked by AC-23
+## 7. Blocked fallback (AC-15), container (AC-27), lifecycle (AC-19) — NOT RUN after the revert
 
-- AC-15 blocked/corrupt cold and mid-play fallback captures and `blocked/report.json`: not run. The
-  hero is rejected, so this evidence would describe a configuration that cannot ship.
-- AC-27 container cold start, `podman compose` check, and smoke: DevOps owns the container run in
-  parallel; it is not duplicated here.
-- AC-19 lifecycle (20 Low↔Ultra swaps, ten probe cycles, five canvas remounts, one forced context
-  loss/restoration, 10,112 B matrix return): not run for the same reason. Only the steady-state byte
-  and unique-texture bounds in section 4 are measured.
+- AC-15 and AC-19 drills were not run after Amendment 2. The recaptured hero still failed the seam
+  check, so the exit rule reverted the modules; a blocked/corrupt drill or lifecycle run would
+  describe a configuration that cannot ship.
+- AC-27 container evidence exists at `container/container.md` from the pre-Amendment 2 module build
+  (DevOps, `107c424`). It is superseded by the revert and does not describe the final branch.
 
 ## 8. Limitations
 
-- **Visual-fit rejection.** The hero fails AC-23 on visible seams, the junction-corner gap, lost
-  lane markings, and the cool pavement palette. The task is blocked on an Orchestrator decision:
-  fix those checks, replace the model, or restore the flat roads. No acceptance was recorded.
-- **Host performance swings.** The same iGPU moved from 35.0 to 29.1 FPS on Medium and 18.7 to 15.0
-  FPS on Ultra within one session while OpenBot/Chrome hosted the runs. The interleaved matrix and
-  the excluded contended block make the comparison honest; absolute numbers are only meaningful with
-  the renderer and adapter strings recorded above.
-- **Texture copies.** The two models ship their two shared images separately, so four uploads and
-  `+5,592,408 B` are the measured cost, not the two-upload planning estimate.
-- **Matrix allocation.** Active instance matrices are `158 × 64 = 10,112 B`; the allocated capacity
-  is `170 × 64 = 10,880 B`, because the 50-slot plain model must absorb the four gully slots when the
-  gully is not ready. The 768 B difference is recorded, not hidden.
-- **Prototype edges.** The run-end cut end matches the existing world edge; the junction corner gap
-  is the failing artefact recorded in section 5.
-- **High/Ultra absolute FPS.** 18.6 and 18.1 FPS are the existing integrated-GPU limits, reported,
-  never claimed as 60 fps.
+- **Final visual-fit rejection.** Amendment 2 fixed the palette, markings, and junction-corner gap,
+  but the source end-chamfer still renders as a 1 px ridge at every butt joint under the 2 mm overlap
+  cap. The modules were reverted per section 15.9 F; no acceptance was recorded.
+- **The diagnostic is out of scope.** The 10 mm-overlap captures show the ridge disappears, proving
+  the cause, but 10 mm exceeds §15.9 C and was never shipped or recorded as a pass.
+- **Historical performance data.** Sections 4 and 6 measured the original module build. Amendment 2
+  added two draw calls and ~220 triangles (markings plus corner infill), but no fresh matched matrix
+  was run after the revert decision, so no AC-20 claim is made for the amended build.
+- **Superseded container evidence.** The AC-27 container run at `107c424` served the module build;
+  the final branch serves the flat roads.
+- **Dormant intake tooling.** `scripts/prepare-glb-ground-modules.mjs` and its offline test remain in
+  the repository as the recorded, opt-in intake procedure. They are not imported by the app, build,
+  CI, container, or smoke tests, and the derivatives no longer ship.
 
 ## 9. Evidence index (AC-28)
 
-| Artifact                         | Path                                                                                                                             | Status                                             |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| Intake selection + gate evidence | `source-selection.json`                                                                                                          | complete; visualFit rejected                       |
-| Asset provenance                 | `asset-provenance.json`                                                                                                          | complete; visualFit rejected                       |
-| Intake tests                     | section 2                                                                                                                        | 19/19 pass                                         |
-| Verifier                         | section 3                                                                                                                        | fails the two visual-fit checks (recorded blocker) |
-| Frozen counters                  | `counters/snapshot-after-{low,medium,high,ultra}.json`                                                                           | complete                                           |
-| Matched benchmarks               | `benchmarks/{baseline,after}-{low,medium,high,ultra}-intel-run{1,2,3}.json`, `benchmarks/run-matrix.sh`, `benchmarks/contended/` | complete                                           |
-| Visual-fit captures              | `screenshots/**`, `screenshots/capture-report.json`                                                                              | complete; verdict rejected                         |
-| Blocked fallback                 | `blocked/`                                                                                                                       | not run (AC-23 blocker)                            |
-| Lifecycle                        | `lifecycle.md`, raw snapshots                                                                                                    | not run (AC-23 blocker)                            |
-| Task record                      | `docs/tasks/TASK-021.md`                                                                                                         | verification updated                               |
+| Artifact                         | Path                                                                                                                             | Status                           |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| Intake selection + gate evidence | `source-selection.json`                                                                                                          | complete; final outcome rejected |
+| Asset provenance                 | `asset-provenance.json`                                                                                                          | complete; final outcome rejected |
+| Intake tests                     | section 2; `scripts/test-prepare-glb-ground-modules.mjs`                                                                         | 19/19 pass                       |
+| Verifier (final tree)            | `node scripts/verify-assets.mjs`                                                                                                 | exit 0, 76 files / 16,750,970 B  |
+| Frozen counters (historical)     | `counters/snapshot-after-{low,medium,high,ultra}.json`                                                                           | pre-Amendment 2 build            |
+| Matched benchmarks (historical)  | `benchmarks/{baseline,after}-{low,medium,high,ultra}-intel-run{1,2,3}.json`, `benchmarks/run-matrix.sh`, `benchmarks/contended/` | pre-Amendment 2 build            |
+| Original visual-fit rejection    | `screenshots/*-after*`, `screenshots/capture-report.json`                                                                        | rejected at `91cd26d`            |
+| Amendment 2 captures             | `screenshots/amendment2/**`, `screenshots/amendment2/capture-report-amendment2.json`                                             | recaptured; seam still fails     |
+| Seam diagnostic                  | `screenshots/amendment2/diagnostic-overlap-10mm/`                                                                                | out-of-scope proof of cause      |
+| Blocked fallback (AC-15)         | not run                                                                                                                          | reverted before drills           |
+| Lifecycle (AC-19)                | not run                                                                                                                          | reverted before drills           |
+| Container (AC-27)                | `container/container.md`                                                                                                         | pre-revert, superseded           |
+| Task record                      | `docs/tasks/TASK-021.md`                                                                                                         | final rejected record            |

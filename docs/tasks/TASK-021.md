@@ -2,63 +2,43 @@
 
 ## Status
 
-amended — implementation-ready. Spec approved by the Orchestrator 2026-12-09:
-`docs/specs/TASK-021-ground-modules.md` (READY, 28 acceptance criteria, §14 complete), then
-**§15 Amendment 1** (Orchestrator, 2026-12-10) refreshed the baseline after TASK-023/024 merged
-(PR #11, `e6c3285`): 76 files / 16,750,970 B tree, three-pass frozen counters, recomputed AC-17/AC-18
-caps, the 195,734,228 B enforced texture ceiling with 13,981,012 B headroom, the TASK-023 §4.9
-hand-off (`east-2` fig clearance `0.266`), the `FOLIAGE_GROUND_SINK` rule, and the TASK-026
-per-swap-churn exclusion. **§15 Amendment 2** (Orchestrator, 2026-12-10) records the AC-23 hero
-rejection at `91cd26d` and the user-approved bounded remediation envelope (warm `concrete` material
-factor, corridor lane markings, 1 mm joint stagger, junction corner infill), with a flat-road
-revert as the exit rule if the recaptured hero still fails. Implementation follows §15 as an
-overlay.
-Branch: `feature/glb-ground-modules` (cut fresh from `main` @ `e6c3285`; the earlier PR #11 use of
-that name was merged and its remote branch deleted).
+**REJECTED at visual-fit after the user-approved Amendment 2 pass; ground modules reverted.** The
+branch keeps the retained flat-road composition. Spec:
+`docs/specs/TASK-021-ground-modules.md` (28 acceptance criteria, §14, §15 Amendments 1–2).
+Branch: `feature/glb-ground-modules` (cut fresh from `main` @ `e6c3285`; local only, not pushed).
 
-Depends on TASK-019, **merged** as `6a1991e` (PR #9, CI green 2026-12-09). Baseline at cut: 75
-files / 16,524,878 B; frozen counters Low 942 calls / 177,654 tris, Medium 1,513 / 1,020,307,
-High 1,506 / 1,018,319, Ultra 1,503 / 1,019,235; Medium+ scene-attached texture estimate
-178,957,012 B (`docs/reviews/TASK-019/`).
+The implementation passed intake, unit tests, type checks, builds, frozen counters, and the matched
+AC-20 matrix. It failed the AC-23 visual-fit gate twice: first at `91cd26d`, then after Amendment 2.
+Section 15.9 F therefore reverts the modules and records the rejection; the merged canopy work is
+untouched.
 
 ## Goal
 
 Second phase of the user-approved 2026-12-09 visual-realism direction: replace flat plane-based
-ground detailing (grass plane, plaza discs/rings, `PathSegment` strips, ±19.2 roads in
-`DistantScene.tsx`) with realistic curated modules — kerbed road sections, sidewalks, paving
-tiles with real curbs/level breaks — from the 3dassets.dev CC0 catalogue, keeping photographic
-WebP tiling where planes stay.
+ground detailing with kerbed road/sidewalk modules from the 3dassets.dev CC0 catalogue, keeping
+photographic WebP tiling where planes stay.
 
 ## Scope
 
-- Curated GLB ground/road/sidewalk modules (example candidates from discovery: Japanese Street
-  Road Section 512 tris / 4×8 m, with-gully variant, park path/lawn tiles 72–180 tris) with the
-  same intake pipeline established in TASK-019.
-- Plaza apron, curb lines, sidewalk ring, and the two roads rebuilt from validated modules;
-  UV/tiling and decal rules for seams; drainage/gully details where visible.
-- Walkability unchanged: colliders and `isWalkable()` semantics must not change; visual level
-  breaks are cosmetic unless the spec proves otherwise.
+- Curated GLB ground/road/sidewalk modules through the TASK-019 intake pipeline.
+- Additive mount over the retained roads; walkability and colliders unchanged.
+- No runtime third-party network; same-origin derivatives only.
 
 ## Out of scope
 
-- Building replacement and plaza re-layout (TASK-022). Terrain heightmap/displacement (none —
-  the plaza stays flat). Characters, props, foliage (TASK-019).
+- Building replacement and plaza re-layout (TASK-022), terrain heightmaps, characters and props.
 
 ## Constraints
 
-- Zero cost; same intake/license/verifier rules as TASK-019 (`agent-api` class, per-asset CC0,
-  published-only, quantization/webp extensions only, same-origin derivatives).
-- Shipped-asset budget: shares the TASK-019 raised cap family — this task must record its own
-  +4 MiB request or run inside TASK-019 leftover headroom; the spec decides with measurements.
-- Ground is the largest on-screen surface: texture steady/transient caps re-derived; draw calls
-  must not grow linearly with tile count (batching/merging required).
+- Zero cost, no new dependency, CC0 only, published-only, quantization/WebP extensions only.
+- Zero cost and no runtime third-party request; static same-origin assets.
 - All artifacts in English; no gameplay/protocol changes.
 
 ## Dependencies
 
-- TASK-019 merged (`6a1991e`): agent-api intake pipeline (allowlisted downloader + structural
-  validator), `StagedGLB`/`InstancedGLB` scene patterns, verifier support for quantized GLBs,
-  benchmark methodology, and post-TASK-019 frozen counter baselines.
+- TASK-019 merged (`6a1991e`): intake pipeline, `StagedGLB`/`InstancedGLB`, verifier support,
+  benchmark methodology.
+- TASK-023/024 merged (`e6c3285`): baseline refresh consumed by §15.1.
 
 ## Spec
 
@@ -66,49 +46,36 @@ WebP tiling where planes stay.
 
 ## Documentation impact
 
-- Required: yes
-- Spec section: `docs/specs/TASK-021-ground-modules.md` §14
-- Docs to update (from §14): `docs/technical/assets-licensing.md` (inventory + TASK-021 intake
-  record), `docs/technical/rendering-performance.md` (additive composition, caps, benchmarks),
-  `docs/technical/testing.md` (intake/visual-fit/benchmark commands), `docs/game/world.md`,
-  `docs/game/art-bible.md`, `docs/game/roadmap.md`, `THIRD_PARTY_NOTICES.md`,
-  `docs/tasks/TASK-021.md`, new `docs/reviews/TASK-021/**` evidence.
-- Explicitly untouched: `docs/art-direction.md`, handbook, `docs/reference/**`, ADRs, templates,
-  portal/README, TASK-016/017/018/019 records.
-- Docs updated/verified: `assets-licensing.md`, `rendering-performance.md`, `testing.md`, `world.md`,
-  `art-bible.md`, `roadmap.md`, `THIRD_PARTY_NOTICES.md`, this task record, and
-  `docs/reviews/TASK-021/**`. No update needed: `art-direction.md`, `LIFE_SIMULATOR_AI_ARCHITECTURE.md`,
-  `docs/reference/**`, ADRs, templates, README/portal.
-- Evidence: [`docs/reviews/TASK-021/evidence.md`](../reviews/TASK-021/evidence.md) (intake, gates,
-  counters, requests, benchmarks, limitations); `npx pnpm docs:check` OK (123 docs, 950 internal
-  links, 0 warnings).
-- Reviewer result: pending.
+- Required: yes for the attempted implementation; the revert restores the pre-task game/technical
+  documents to their `e6c3285` state.
+- Final docs changed: `docs/tasks/TASK-021.md` (this record),
+  `docs/reviews/TASK-021/**` (intake, rejection, Amendment 2 captures, benchmarks, counters,
+  container record), `docs/specs/TASK-021-ground-modules.md` (§15 amendments),
+  `scripts/verify-assets.mjs` (branch-cut baseline constants only).
+- Reverted to the pre-task state: `docs/game/world.md`, `docs/game/art-bible.md`,
+  `docs/game/roadmap.md`, `docs/technical/assets-licensing.md`,
+  `docs/technical/rendering-performance.md`, `docs/technical/testing.md`, `THIRD_PARTY_NOTICES.md`.
+- Never touched: `docs/art-direction.md`, `LIFE_SIMULATOR_AI_ARCHITECTURE.md`,
+  `docs/reference/**`, ADRs, templates.
 
 ## Implementation
 
-Implemented on `feature/glb-ground-modules` (cut from `e6c3285`, spec amendment `d9b5bf4`).
+The implementation existed in two local commits and was reverted by the final commit:
 
-- **Intake.** Both approved 3dassets.dev CC0 models accepted at scale `0.92`:
-  `streetRoadSection` 120,200 B (sha256 `ee30dbf2…0bda54b73`) and `streetRoadGully` 132,796 B
-  (sha256 `bffefde2…8d318449`). Derivatives and provenance are in
-  `docs/reviews/TASK-021/{source-selection,asset-provenance}.json`; the downloader is
-  `scripts/prepare-glb-ground-modules.mjs` with an external cache, and the verifier ships them under
-  `apps/web/public/assets/models/ground/`.
-- **Runtime.** New `groundModules.ts` (50 locked placements, gully slots, measured offsets, role
-  table, budgets) and `GroundModules.tsx` (tier-gated `StagedGLB` + `InstancedGLB` per model),
-  mounted in `DistantScene` after the retained road/sidewalk meshes. `InstancedGLB` gained an
-  additive `roles` prop; the TASK-019 default path is unchanged. Manifest entries, verifier
-  re-baseline, `THIRD_PARTY_NOTICES.md`, the frozen walkability fixture, and the DEV probe staging
-  are in the same change.
-- **Composition.** Additive: no retained ground mesh/material/UV/transform is removed, hidden, or
-  changed; a loading, failed, or blocked module leaves the current flat road. Low mounts no loader.
-  Walkability/colliders are untouched.
-- **Tests.** 19 offline intake tests, `groundModules.test.ts` (placements, offsets, roles, caps),
-  manifest and walkability fixtures.
+1. `4987e70` — intake, `groundModules.ts`, `GroundModules.tsx`, `InstancedGLB` roles prop,
+   `DistantScene` mount, manifest/verifier/notices updates, tests, evidence.
+2. `91cd26d` — AC-23 rejection evidence.
+3. Amendment 2 (uncommitted until the revert) — warm `concrete` factor patch, corridor markings,
+   2 mm butt joints, junction corner infill, fresh captures.
+
+**Final branch state:** no module code, no module assets, no manifest entries, no probe staging.
+`DistantScene`, `InstancedGLB`, `glbModels`, and the game/technical docs are restored to `e6c3285`.
+The opt-in intake tooling (`scripts/prepare-glb-ground-modules.mjs` and its offline test) stays as
+the recorded procedure; it is not imported by the app, build, CI, container, or smoke tests.
 
 ## Review
 
-Pending.
+Reviewer to confirm the recorded rejection and the flat-road revert. No acceptance is claimed.
 
 ## Verification
 
@@ -116,43 +83,44 @@ Commands run on 2026-12-10, results read from the actual output:
 
 ```sh
 $ node scripts/verify-assets.mjs
-78 files, 17003966 bytes total ...
-    TASK-021 ground  252996 B / cap 252996
-FAIL TASK-021 streetRoadSection: accepted model needs an explicit accepted visual-fit decision
-FAIL TASK-021 streetRoadGully: accepted model needs an explicit accepted visual-fit decision
-2 failure(s)
+76 files, 16750970 bytes total (effective cap 20945274 B; absolute cap 24718396 B; net +0 B of 4 MiB)
+All checks passed.
 
 $ node --test scripts/test-prepare-glb-ground-modules.mjs
 19 tests, 19 pass, 0 fail
 
 $ npx pnpm check
-format:check: All matched files use Prettier code style
-docs:check: OK (123 docs, 950 internal links, 27 external skipped, 0 warnings)
-lint: eslint . exit 0
-typecheck: 6/6 turbo tasks successful
-test: 332 web + 81 game-config + 21 validation tests passed
-build: 3/3 turbo tasks successful
+format:check, docs:check, lint, typecheck, test, build: all exit 0
 ```
 
-- **Frozen counters:** Low `942 / 177,654 / 144,354,004 B` exact; Medium `1,529 / 1,102,815`,
-  High `1,525 / 1,111,621`, Ultra `1,522 / 1,118,147`, all equal to their re-derived three-pass caps.
-  Bytes `187,345,624 B` below the `195,734,228 B` ceiling. Raw snapshots in
-  `docs/reviews/TASK-021/counters/`.
-- **Requests:** Low sends zero ground-GLB requests; Medium/Ultra request both modules.
-- **Benchmarks:** Medium 34.2 FPS after (baseline 35.0, Δ frame +0.67 ms); High Δ +1.41 ms; Ultra
-  Δ +1.77 ms; Low 60.0 FPS with Δ p50/p95 0.0. All AC-20 bounds pass. Raw JSON in
-  `docs/reviews/TASK-021/benchmarks/`.
-- **Visual-fit (AC-23): REJECTED.** The captured before/candidate pairs and close crops are in
-  `docs/reviews/TASK-021/screenshots/`. The hero fails the seam, junction-cut-end, artifact, palette,
-  and markings checks; the conditional gully shares those failures. The verdict is recorded in
-  `source-selection.json` and `asset-provenance.json` (`visualFit.status: "rejected"`). This is why
-  `verify-assets` still reports the two failures; the hero is mandatory, so the task is blocked.
-- **Not run:** blocked/corrupt fallback drill (AC-15) and lifecycle (AC-19), because the hero
-  rejection blocks the shippable configuration. Container check/smoke (AC-27) is owned by DevOps in
-  parallel.
+### Amendment 2 result (§15.9 A–D)
+
+- **A — palette:** `concrete` baseColorFactor `[0.64,0.63,0.6,1]` → `[0.69,0.57,0.4,1]`
+  (`#d1d0cb` → `#d8c7aa`, toward `#d8c5aa`); same byte count, images/UVs/normals/other factors
+  unchanged. **Pass at capture.**
+- **B — markings:** the buried `render` mesh is not authored lane markings, so the runtime path was
+  taken: one merged dash mesh at `+0.002` world Y reusing the retained dash material, clipped to
+  the corridor. **Pass at capture.**
+- **C — butt joints:** 2 mm one-sided overlap and 0.5 mm alternating lift. **Fail:** the source
+  ends carry a ~4 mm × 2.6 mm chamfer, so the joint still renders as a 1 px bright ridge.
+- **D — corner infill:** concrete pavement and kerb from the accepted material at the four junction
+  quadrants; no carriageway, collider, or walkability change. **Pass at capture.**
+
+A 10 mm diagnostic overlap removes the ridge but exceeds the §15.9 C cap, so it was not shipped.
+
+### Historical evidence of the rejected line
+
+- Intake accepted both models at scale `0.92` (120,200 B / 132,796 B; four §4.4.4 gates pass).
+- Frozen counters: Low exact `942 / 177,654 / 144,354,004 B`; Medium `1,529 / 1,102,815`; High
+  `1,525 / 1,111,621`; Ultra `1,522 / 1,118,147`; bytes `187,345,624 B`.
+- Matched benchmarks: Medium 34.2 FPS after (baseline 35.0, Δ frame +0.67 ms); High Δ +1.41 ms;
+  Ultra Δ +1.77 ms; Low 60.0 FPS with zero regression and zero ground-GLB requests.
+- AC-15 and AC-19 drills were not run after the revert; AC-27 container evidence exists at
+  `docs/reviews/TASK-021/container/container.md` and is superseded.
+
+Full record: [`docs/reviews/TASK-021/evidence.md`](../reviews/TASK-021/evidence.md).
 
 ## Open questions / blockers
 
-- **BLOCKED on AC-23.** The hero fails the visual-fit gate on visible seams, a junction-corner gap,
-  lost lane markings, and a cool pavement palette. The Orchestrator must decide to fix those checks,
-  replace the model, or restore the flat roads; no acceptance was recorded.
+None for the branch: the task is recorded as rejected and reverted. A future attempt needs a new
+user decision, because the source end-chamfer requires more than the 2 mm overlap cap to hide.
