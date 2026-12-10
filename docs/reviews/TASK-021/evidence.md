@@ -211,13 +211,15 @@ Implemented on the same branch, then recaptured with the same method (1440 × 90
 
 - **A — warm pavement.** The derived GLBs' `concrete` `baseColorFactor` moved from
   `[0.64, 0.63, 0.6, 1]` (`#d1d0cb`) to `[0.69, 0.57, 0.4, 1]` (`#d8c7aa`, toward `#d8c5aa`). The
-  patch tool `scripts/apply-ground-module-amendment2.mjs` replaced only that decimal string, so
+  patch tool `scripts/apply-ground-module-amendment2.mjs` (removed by the revert commit `17dfd99`;
+  recoverable from git history at `be0c223`) replaced only that decimal string, so
   every file stayed the same byte count (`120,200` / `132,796`); embedded images, UVs, normals,
   `tarmac`/`render`/`tile`/`steel` factors, and meshes are unchanged. New SHA-256:
   `59533be36fd55880a3d726ac8141f36b29dbbc52931b505650610f71f4407b6b` (section) and
   `abb74adaacfb27b5de8aa2315cf30e1c0dd4e1b3d94b7383921d0968bbd029e8` (gully). Embedded image hashes:
   `concrete` 51825674…423a89c7, `panel` 393e1617…a32f64a, identical in both models. The offline
-  tests (`scripts/test-apply-ground-module-amendment2.mjs`, 3/3) rebuilt the pre-patch bytes and
+  tests (`scripts/test-apply-ground-module-amendment2.mjs`, 3/3; also removed by `17dfd99`, available
+  in git history at `be0c223`) rebuilt the pre-patch bytes and
   reproduced the committed files exactly.
 - **B — markings.** The buried `render` mesh is a wavy buried patch, not authored lane markings, so
   the runtime path was taken: one merged marking mesh built from the retained 4.2 m offsets,

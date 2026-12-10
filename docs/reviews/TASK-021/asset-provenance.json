@@ -112,7 +112,7 @@
         },
         "shipped": false
       },
-      "modifications": "The validated source bytes are shipped byte-identical except for the section 15.9 Amendment 2 palette patch: the concrete baseColorFactor is [0.64,0.63,0.6,1] to [0.69,0.57,0.4,1] (#d1d0cb to #d8c7aa, toward #d8c5aa). Every embedded image, UV, normal, other material factor, mesh, and byte count is unchanged.",
+      "modifications": "Evaluated only during the rejected TASK-021 attempt: section 15.9 Amendment 2 trial-patched the validated source bytes in a derived copy, moving the concrete baseColorFactor from [0.64,0.63,0.6,1] to [0.69,0.57,0.4,1] (#d1d0cb to #d8c7aa, toward #d8c5aa); embedded images, UVs, normals, other material factors, meshes, and byte counts were unchanged. That derivative was rejected on the end-chamfer seam and nothing from it is shipped; the validated source bytes remain untouched.",
       "extensionsUsed": ["EXT_texture_webp", "KHR_mesh_quantization"],
       "extensionsRequired": ["EXT_texture_webp", "KHR_mesh_quantization"],
       "triangles": 512,
@@ -1877,7 +1877,7 @@
         },
         "shipped": false
       },
-      "modifications": "The validated source bytes are shipped byte-identical except for the section 15.9 Amendment 2 palette patch: the concrete baseColorFactor is [0.64,0.63,0.6,1] to [0.69,0.57,0.4,1] (#d1d0cb to #d8c7aa, toward #d8c5aa). Every embedded image, UV, normal, other material factor, mesh, and byte count is unchanged.",
+      "modifications": "Evaluated only during the rejected TASK-021 attempt: section 15.9 Amendment 2 trial-patched the validated source bytes in a derived copy, moving the concrete baseColorFactor from [0.64,0.63,0.6,1] to [0.69,0.57,0.4,1] (#d1d0cb to #d8c7aa, toward #d8c5aa); embedded images, UVs, normals, other material factors, meshes, and byte counts were unchanged. That derivative was rejected on the end-chamfer seam and nothing from it is shipped; the validated source bytes remain untouched.",
       "extensionsUsed": ["EXT_texture_webp", "KHR_mesh_quantization"],
       "extensionsRequired": ["EXT_texture_webp", "KHR_mesh_quantization"],
       "triangles": 768,
