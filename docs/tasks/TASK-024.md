@@ -2,9 +2,20 @@
 
 ## Status
 
-specified — Specifier dispatched 2026-12-10 (`minimax-m4#high`). Grouped with TASK-023 (one
-tightly-coupled feature, one branch `feature/glb-broadleaf-hero`, one PR). Branch tip where
-work continues: `9e5616b` + TASK-023 status/spec commits.
+implementing (phase A) — spec approved by the Orchestrator 2026-12-10:
+`docs/specs/TASK-024-hybrid-foliage.md` (READY, 28 acceptance criteria, 12 test scenarios,
+§14 complete). Evidence-based decisions: olive `37095` primary trunk for the 4 open-grass
+placements + fig `37096` variant for the 3 footprint-constrained ones (trunk mesh quality
+table §4.2: textured `oak/wood` 512², smooth, UV present); vineyard olive `36824` rejected
+(100% flat-shaded coarse trunk); paddock retired at last (superseded in ALL near placements);
+canopies hidden statically, deterministic 4-drift LeafSet001 alpha-card composite per model
+envelope; re-derived hard caps Ultra 1,033,231 tris (explicitly +3,482 over TASK-019's cap,
+supersession recorded for TASK-021's amendment).
+ENVIRONMENT SEQUENCING: phase A (intake/retire/scene/tests/docs draft) runs now; phase B
+(counter snapshots, close-up gates, benchmarks, container, browser QA) is deferred until the
+TASK-025 hotfix PR completes its container/browser usage and merges; the group branch then
+rebases over main and resolves the one shared mapping surface in favor of TASK-024's
+composite. Branch: `feature/glb-broadleaf-hero` (grouped with TASK-023; single PR).
 
 ## Goal
 
@@ -68,7 +79,11 @@ reads as leaves at character-relative close-up, not facets or billboards-at-dist
 
 ## Spec
 
-- `docs/specs/TASK-024-hybrid-foliage.md` — pending (Specifier dispatched 2026-12-10).
+- `docs/specs/TASK-024-hybrid-foliage.md` — **approved 2026-12-10**, 28 acceptance criteria.
+  Binding: §4.2 trunk evidence table + decision; §4.10 retirement branch A (paddock removed
+  from public/manifest/notices; TASK-019 evidence untouched); §4.11 hard caps and the TASK-019
+  supersession note (TASK-021 amendment consumes these numbers); close-up gate as final
+  ship-blocker; "no other species, slug, or model is pre-authorized."
 
 ## Documentation impact
 
@@ -87,8 +102,13 @@ reads as leaves at character-relative close-up, not facets or billboards-at-dist
 
 ## Implementation
 
-Pending. Assigned: Implementer (resume the TASK-023 session for context continuity; effort
-`minimax-m4#max` given composite rendering is new scene work).
+Phase A in progress (2026-12-10): Implementer resumed in the TASK-023 session
+(`minimax-m4#max` — carried context on probe/intake; escalation justified: new composite
+rendering technique, retirement, shared scene files). Phase A = intake ship from the
+already-cached immutable files, paddock retirement, manifest/notices/verifier recompute,
+composite implementation + unit tests, docs draft. Phase B (browser/container/benchmarks/
+gate captures) starts only after the Orchestrator confirms the environment is free and the
+TASK-025 hotfix has merged.
 
 ## Review
 
