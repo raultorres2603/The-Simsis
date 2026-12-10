@@ -2,16 +2,17 @@
 
 ## Status
 
-implementing (amended) — 2026-12-10: original hero candidates (olive `37095`, fig `37096`)
-passed structural intake but FAILED the §4.6 close-up gate — received files proved their
-canopies untextured/flat-shaded (textures belonged to trunk/stone only). The Implementer
-correctly stopped (commit `2eb12ef`, nothing shipped). The user approved the
-**structural-canopy pre-screen path with hybrid fallback**; the Orchestrator recorded
-**Amendment 1 (spec §15, 2026-12-10)**: bounded pre-screen of four CDN candidates (vineyard
-olive 36824, flowering park tree 28703, orchard apple 35167, broadleaf park tree 33684) with a
-canopy probe calibrated against the accepted cherry GLB, deterministic selection rule, and full
-shipping re-validation; zero passers or a failed close-up gate → new hybrid slice, not built
-here. Implementer resumed under the amendment. Branch: `feature/glb-broadleaf-hero`.
+in progress (grouped) — 2026-12-10, the amended pre-screen produced ZERO passers and a
+structural finding: all four candidates' canopies are 100% flat-shaded/untextured, and the
+§15.2 control premise was falsified — even the accepted cherry has an untextured flat-color
+blossom canopy; what reads real there is smooth shading + overlapping drift geometry (spec
+§15.6). Across seven parsed 3DAssets.dev trees, no canopy mesh carries a texture or MASK
+alpha; `stats.textures` always belongs to trunk/ground materials. This closes candidate
+sourcing for now. Per the user's approved fallback, shipping scope moves to the hybrid
+composite slice **TASK-024**; TASK-023 + TASK-024 form one tightly-coupled group on
+`feature/glb-broadleaf-hero`, single PR. Retained: canopy probe + pre-screen tooling
+(`9e5616b`), 32/32 intake/probe tests, full rejection evidence. Paddock NOT retired (no true
+replacement shipped yet); verifier still 75 files / 16,524,878 B; nothing falsely documented.
 
 ## Goal
 

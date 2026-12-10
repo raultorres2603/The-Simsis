@@ -1289,3 +1289,19 @@ parse evidence per candidate into `docs/reviews/TASK-023/`.
 - `docs/tasks/TASK-023.md` status amended accordingly; §14 adds the
   `docs/technical/assets-licensing.md` discovery-guidance canopy-proof sentence.
 - Nothing else in the spec changes; all §11 ACs remain binding where applicable.
+
+### 15.6 Amendment 1 post-verification note (Orchestrator, 2026-12-10)
+
+The §15.2 control premise was falsified by received bytes, and the Implementer correctly
+refused to adjust the instrument: the gate-accepted cherry canopy (`blossom`, 2,000 tris) is
+ALSO untextured flat `baseColorFactor` — its two textures are trunk wood and a concrete slab.
+What separates accepted cherry from rejected olive/fig/paddock at close-up is smooth shading
+plus overlapping foliage-drift geometry, not canopy textures. Across seven parsed
+3DAssets.dev tree models, no canopy mesh carries a base-color texture or MASK alpha;
+`stats.textures` counts always belong to trunk/ground materials. §15.3's texture criterion
+is therefore catalog-impossible, and zero pre-screen passers is a structural finding, not a
+selection miss. Consequences: shipping scope of TASK-023 transfers to the pre-approved hybrid
+slice (TASK-024, same tightly-coupled group, same branch and PR); the durable
+assets-licensing guidance sentence must state the canopy-texture absence pattern and the
+accepted composite technique, per TASK-024 §14. No asset was shipped, retired, or falsely
+documented by this amendment cycle.
