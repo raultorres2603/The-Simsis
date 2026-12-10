@@ -2,7 +2,7 @@
   "provider": "3DAssets.dev",
   "registryClass": "agent-api",
   "task": "TASK-024",
-  "generatedAt": "2026-12-10T08:50:42.128Z",
+  "generatedAt": "2026-12-10T09:23:25.773Z",
   "assets": [
     {
       "key": "oliveTree",
@@ -175,11 +175,24 @@
         }
       ],
       "visualFit": {
-        "status": "not-reached",
+        "status": "pending",
         "evidence": null,
-        "reason": null
+        "reason": "Phase A only: the section 4.9 close-up visual-fit captures for oliveTree are deferred to Phase B, which runs after the TASK-025 hotfix releases the browser/container environment. No shipped-state claim may be made before that gate passes.",
+        "pendingCaptures": [
+          "docs/reviews/TASK-024/visual-fit/closeup-2m-<placement>.png",
+          "docs/reviews/TASK-024/visual-fit/mid-10m-<species>.png",
+          "docs/reviews/TASK-024/visual-fit/default-zoom-<tier>.png",
+          "docs/reviews/TASK-024/visual-fit/mobile-390x844-<locale>.png",
+          "docs/reviews/TASK-024/visual-fit/shadow-direction-<a|b>.png",
+          "docs/reviews/TASK-024/visual-fit/low-sun-judgement.png"
+        ],
+        "references": [
+          "docs/reviews/TASK-023/visual-fit/paddock-closeup-before.png",
+          "docs/reviews/TASK-023/visual-fit/paddock-default-zoom-before.png"
+        ],
+        "model": "oliveTree"
       },
-      "hiddenMaterials": ["leaf"],
+      "hiddenMaterials": ["leaf", "stone"],
       "compositeCanopyBounds": {
         "min": [-1.7565334187158024, 1.6563794440220778, -1.8971693515777588],
         "max": [1.6974182472833073, 3.6004204922724776, 1.9884225130081177]
@@ -321,9 +334,22 @@
         }
       ],
       "visualFit": {
-        "status": "not-reached",
+        "status": "pending",
         "evidence": null,
-        "reason": null
+        "reason": "Phase A only: the section 4.9 close-up visual-fit captures for figTree are deferred to Phase B, which runs after the TASK-025 hotfix releases the browser/container environment. No shipped-state claim may be made before that gate passes.",
+        "pendingCaptures": [
+          "docs/reviews/TASK-024/visual-fit/closeup-2m-<placement>.png",
+          "docs/reviews/TASK-024/visual-fit/mid-10m-<species>.png",
+          "docs/reviews/TASK-024/visual-fit/default-zoom-<tier>.png",
+          "docs/reviews/TASK-024/visual-fit/mobile-390x844-<locale>.png",
+          "docs/reviews/TASK-024/visual-fit/shadow-direction-<a|b>.png",
+          "docs/reviews/TASK-024/visual-fit/low-sun-judgement.png"
+        ],
+        "references": [
+          "docs/reviews/TASK-023/visual-fit/paddock-closeup-before.png",
+          "docs/reviews/TASK-023/visual-fit/paddock-default-zoom-before.png"
+        ],
+        "model": "figTree"
       },
       "hiddenMaterials": ["leaf"],
       "compositeCanopyBounds": {

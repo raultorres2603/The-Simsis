@@ -208,7 +208,7 @@ describe('TASK-024 hidden canopy set and composite models', () => {
   it('pins the probe-derived hidden material names', () => {
     expect(HIDDEN_CANOPY_MATERIALS).toEqual({
       cherryBlossom: [],
-      oliveTree: ['leaf'],
+      oliveTree: ['leaf', 'stone'],
       figTree: ['leaf'],
       shrubClump: ['grass'],
       parkSwingSet: [],
@@ -218,6 +218,7 @@ describe('TASK-024 hidden canopy set and composite models', () => {
     });
     expect(isHiddenCanopyMaterial('oliveTree', 'leaf')).toBe(true);
     expect(isHiddenCanopyMaterial('oliveTree', 'oak')).toBe(false);
+    expect(isHiddenCanopyMaterial('oliveTree', 'stone')).toBe(true);
     expect(isHiddenCanopyMaterial('figTree', 'leaf')).toBe(true);
     expect(isHiddenCanopyMaterial('shrubClump', 'grass')).toBe(true);
     expect(isHiddenCanopyMaterial('shrubClump', 'charcoal')).toBe(false);
@@ -432,6 +433,9 @@ describe('TASK-024 palette and shadow roles', () => {
     expect(PALETTE_MATERIALS.lens.emissiveIntensity).toBe(1.6);
     expect(shadowRoleForMaterial('cherryBlossom', 'concrete')).toBe('receive-only');
     expect(shadowRoleForMaterial('oliveTree', 'stone')).toBe('receive-only');
+    // The kerb is hidden by the section 13 item 6 remedy, so its role is authored
+    // but unexercised.
+    expect(isHiddenCanopyMaterial('oliveTree', 'stone')).toBe(true);
     expect(shadowRoleForMaterial('oliveTree', 'oak')).toBe('cast');
     expect(shadowRoleForMaterial('figTree', 'oak')).toBe('cast');
     expect(shadowRoleForMaterial('parkLampPost', 'sunflower')).toBe('receive-only');

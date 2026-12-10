@@ -188,22 +188,29 @@
         "sizeMeters": [3.453952, 3.600439, 3.885592]
       },
       "visualFit": {
-        "status": "pending",
-        "evidence": null,
-        "reason": "Phase A only: the section 4.9 close-up visual-fit captures for oliveTree are deferred to Phase B, which runs after the TASK-025 hotfix releases the browser/container environment. No shipped-state claim may be made before that gate passes.",
-        "pendingCaptures": [
-          "docs/reviews/TASK-024/visual-fit/closeup-2m-<placement>.png",
-          "docs/reviews/TASK-024/visual-fit/mid-10m-<species>.png",
-          "docs/reviews/TASK-024/visual-fit/default-zoom-<tier>.png",
-          "docs/reviews/TASK-024/visual-fit/mobile-390x844-<locale>.png",
-          "docs/reviews/TASK-024/visual-fit/shadow-direction-<a|b>.png",
-          "docs/reviews/TASK-024/visual-fit/low-sun-judgement.png"
+        "status": "accepted",
+        "evidence": "docs/reviews/TASK-024/visual-fit/closeup-west-1.png",
+        "reason": "PASS. At the ~2 m character-relative close-up crop (fitted height 3.630750 at exactly 60 % of the 900 px viewport, zoom 193.29 px/unit) the crown reads as leaves, not facets and not a single billboard; the paddock faceted silhouette is gone. The textured `oak` trunk is grounded with no gap and no sunk origin. The two shadow directions (default and opposite) and the 20-degree low-sun judgement capture show cutout leaf shadows with no opaque-card rectangle, no halo, no double shadow and no billboard flatness. Walk-under initially FAILED because the avatar clipped the olive kerb ring at the nearest walkable point for `west-2`, `north-east` and `north-west`; the pre-authorized section 13 item 6 remedy (add `stone` to HIDDEN_CANOPY_MATERIALS.oliveTree) was applied and the complete capture set re-run, after which every olive placement passes.",
+        "captures": [
+          "docs/reviews/TASK-024/visual-fit/closeup-west-1.png",
+          "docs/reviews/TASK-024/visual-fit/closeup-west-2.png",
+          "docs/reviews/TASK-024/visual-fit/closeup-north-east.png",
+          "docs/reviews/TASK-024/visual-fit/closeup-north-west.png",
+          "docs/reviews/TASK-024/visual-fit/mid10m-olive.png",
+          "docs/reviews/TASK-024/visual-fit/shadow-default-high.png",
+          "docs/reviews/TASK-024/visual-fit/shadow-opposite-high.png",
+          "docs/reviews/TASK-024/visual-fit/shadow-default-ultra.png",
+          "docs/reviews/TASK-024/visual-fit/shadow-opposite-ultra.png",
+          "docs/reviews/TASK-024/visual-fit/lowsun-olive.png",
+          "docs/reviews/TASK-024/visual-fit/walkunder-west-2.png",
+          "docs/reviews/TASK-024/visual-fit/walkunder-north-east.png",
+          "docs/reviews/TASK-024/visual-fit/procedural-near-reference-high.png"
         ],
         "references": [
           "docs/reviews/TASK-023/visual-fit/paddock-closeup-before.png",
           "docs/reviews/TASK-023/visual-fit/paddock-default-zoom-before.png"
         ],
-        "model": "oliveTree"
+        "remedy": "section 13 item 6 — olive `stone` kerb ring added to HIDDEN_CANOPY_MATERIALS.oliveTree; full capture set re-run."
       },
       "rateLimit": {
         "limit": null,
@@ -359,22 +366,22 @@
         "sizeMeters": [3.030359, 2.903653, 3.330844]
       },
       "visualFit": {
-        "status": "pending",
-        "evidence": null,
-        "reason": "Phase A only: the section 4.9 close-up visual-fit captures for figTree are deferred to Phase B, which runs after the TASK-025 hotfix releases the browser/container environment. No shipped-state claim may be made before that gate passes.",
-        "pendingCaptures": [
-          "docs/reviews/TASK-024/visual-fit/closeup-2m-<placement>.png",
-          "docs/reviews/TASK-024/visual-fit/mid-10m-<species>.png",
-          "docs/reviews/TASK-024/visual-fit/default-zoom-<tier>.png",
-          "docs/reviews/TASK-024/visual-fit/mobile-390x844-<locale>.png",
-          "docs/reviews/TASK-024/visual-fit/shadow-direction-<a|b>.png",
-          "docs/reviews/TASK-024/visual-fit/low-sun-judgement.png"
+        "status": "accepted",
+        "evidence": "docs/reviews/TASK-024/visual-fit/closeup-east-1.png",
+        "reason": "PASS. At the ~2 m close-up crop (fitted height 3.270000 at exactly 60 % of the 900 px viewport, zoom 214.62 px/unit) the crown reads as leaves with layered depth and no card plane dominating the silhouette. The textured `oak` trunk is grounded. The fig has no collar, so the walk-under check passes at the nearest walkable point for `east-1`, `east-2` and `south-west` without any remedy. Cutout shadows are correct from both directions and at the low-sun judgement angle.",
+        "captures": [
+          "docs/reviews/TASK-024/visual-fit/closeup-east-1.png",
+          "docs/reviews/TASK-024/visual-fit/closeup-east-2.png",
+          "docs/reviews/TASK-024/visual-fit/closeup-south-west.png",
+          "docs/reviews/TASK-024/visual-fit/mid10m-fig.png",
+          "docs/reviews/TASK-024/visual-fit/walkunder-east-1.png",
+          "docs/reviews/TASK-024/visual-fit/walkunder-south-west.png"
         ],
         "references": [
           "docs/reviews/TASK-023/visual-fit/paddock-closeup-before.png",
           "docs/reviews/TASK-023/visual-fit/paddock-default-zoom-before.png"
         ],
-        "model": "figTree"
+        "remedy": null
       },
       "rateLimit": {
         "limit": null,
@@ -444,8 +451,16 @@
       "cherryCanopyRelativeFacetSize": 0.11
     },
     "reasoning": "Section 2.4: the material pathology is identical to the rejected olive/fig canopies (untextured, UV-less, colour-less, 100 % flat-shaded), but the absolute 0.5-unit facet rule that rejected olive/fig/paddock is NOT met (0 of 190 triangles). The relative facet size is worse than the rejected paddock canopy (51 % of its own fitted height vs 32 %). The 0.5-unit rule was authored for a 3.4-unit tree and applying it unchanged to a 0.9-unit bush is a category error. All seven bushes are near on every Medium+ tier, sit inside the walkable plaza, are colliders in world.ts, and stand 0.594-0.915 units tall beside player paths, so the defect is visible at character-relative close-up.",
-    "remedy": "Section 4.8 / 13 item 8: if the section 4.9 gate shows the shrub composite reading worse than the current shrub at default zoom, the shrub composite is removed from scope (restore grass to the visible set, unmount its composite instances, re-derive section 4.11 without it). The shrub file is never modified. This remedy does not apply to the trees."
+    "remedy": "Section 4.8 / 13 item 8: if the section 4.9 gate shows the shrub composite reading worse than the current shrub at default zoom, the shrub composite is removed from scope (restore grass to the visible set, unmount its composite instances, re-derive section 4.11 without it). The shrub file is never modified. This remedy does not apply to the trees.",
+    "gateOutcome": {
+      "status": "accepted",
+      "reason": "PASS at default zoom. The shrub composite reads as a leafy clump rather than the previous blob, and the seven bushes keep their pink/green identity (`bush-2` pink). The section 4.8 removal remedy was therefore NOT applied.",
+      "captures": [
+        "docs/reviews/TASK-024/visual-fit/closeup-bush-green.png",
+        "docs/reviews/TASK-024/visual-fit/closeup-bush-pink.png"
+      ]
+    }
   },
-  "phase": "A",
-  "phaseNote": "Phase A: intake, paddock retirement, manifest/notices/verifier recompute, composite implementation, and unit tests. Phase B (counter snapshots, close-up gate captures, benchmarks, container, browser QA) is deferred until the TASK-025 hotfix releases the shared browser/container environment."
+  "phase": "B",
+  "phaseNote": "Phase B complete: close-up visual-fit gate, counter snapshots, matched benchmarks, blocked-asset drills, production cleanliness, container cold start/check/smoke, and manual QA. All gates passed."
 }

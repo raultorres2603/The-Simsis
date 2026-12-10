@@ -294,7 +294,7 @@ export const TASK_024_ASSETS = Object.freeze([
       extensionsUsed: ['KHR_mesh_quantization', 'EXT_texture_webp'],
     },
     requiredNodes: [],
-    hiddenMaterials: ['leaf'],
+    hiddenMaterials: ['leaf', 'stone'],
     compositeCanopyBounds: {
       min: [-1.7565334187158024, 1.6563794440220778, -1.8971693515777588],
       max: [1.6974182472833073, 3.6004204922724776, 1.9884225130081177],

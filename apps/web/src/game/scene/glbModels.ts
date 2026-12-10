@@ -126,12 +126,18 @@ export const CANOPY_ENVELOPE: Readonly<Record<CompositeModelKey, Bounds3>> = {
 
 /**
  * Canopy material names hidden at render. Probe-derived, not heuristic:
- * `scripts/test-canopy-probe.mjs` proves each name is the `materialName` of a
- * mesh the probe classifies as canopy for the shipped file.
+ * `scripts/test-canopy-probe.mjs` proves each canopy name is the `materialName`
+ * of a mesh the probe classifies as canopy for the shipped file.
+ *
+ * `oliveTree.stone` is the section 13 item 6 remedy, applied on 2026-12-10
+ * because the section 4.9 walk-under check failed: at the nearest walkable
+ * point the avatar clipped the olive kerb ring for `west-2`, `north-east`, and
+ * `north-west`, where the fitted kerb radius exceeded the trunk-to-bounds
+ * distance. The hidden set is per model, so `west-1` loses the kerb too.
  */
 export const HIDDEN_CANOPY_MATERIALS: Readonly<Record<GLBModelKey, readonly string[]>> = {
   cherryBlossom: [],
-  oliveTree: ['leaf'],
+  oliveTree: ['leaf', 'stone'],
   figTree: ['leaf'],
   shrubClump: ['grass'],
   parkSwingSet: [],

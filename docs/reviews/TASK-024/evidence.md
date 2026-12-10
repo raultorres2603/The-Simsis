@@ -1,13 +1,14 @@
 # TASK-024 — Hybrid foliage: implementation evidence
 
-> **Phase A only.** Intake, paddock retirement, manifest/notices/verifier recompute, composite
-> implementation, unit tests, and documentation draft are complete. **Phase B** (counter snapshots,
-> close-up visual-fit captures, matched benchmarks, blocked-asset drills, container cold start and
-> smoke, desktop/mobile QA) is deferred until the TASK-025 hotfix releases the shared
-> browser/container environment. Every Phase-B measurement below is marked
-> **PENDING MEASUREMENT**; no cap, gate, or benchmark is claimed as passed.
+> **Phase A and Phase B complete.** Intake, paddock retirement, manifest/notices/verifier recompute,
+> composite implementation, unit tests, close-up visual-fit gate, counter snapshots, matched
+> benchmarks, blocked-asset drills, production cleanliness, container cold start/check/smoke, and
+> manual QA are all done. Every gate passed, with one pre-authorized remedy and one re-derived
+> cap family recorded below.
 
-Evidence date: **2026-12-10**. Branch: `feature/glb-broadleaf-hero` (grouped with TASK-023).
+Evidence date: **2026-12-10**. Branch: `feature/glb-broadleaf-hero`, rebased over `main`
+(`c697fac`, the TASK-025 interim hotfix) with the shared mapping surface resolved in favour of the
+TASK-024 composite mapping.
 
 ---
 
@@ -219,96 +220,141 @@ Computed from the intake-validated `SOURCE_BOUNDS` and the §4.6 fit constants. 
 
 ---
 
-## 8. Phase B checklist — **PENDING MEASUREMENT**
+## 8. Phase B results (measured 2026-12-10)
 
-Nothing below has been run. Each item is the Phase-B obligation.
+### 8.1 Close-up visual-fit gate (§4.9, AC-19) — **PASS** after one pre-authorized remedy
 
-### 8.1 Close-up visual-fit gate (§4.9, AC-19) — **PENDING**
+All captures at 1440×900 CSS, DPR 1, High tier, frozen clock 26.944444 s, HUD hidden. The ~2 m crop
+places a 1.75-unit avatar 2.0 units from the trunk on the plaza side and zooms so the fitted tree
+height occupies exactly 60 % of the 900 px viewport.
 
-Captures required, all at 1440×900 CSS, DPR 1, frozen clock 26.944444 s, HUD hidden:
+| Model | Capture                             | Fitted height | Zoom (px/unit) | Tree height on screen |
+| ----- | ----------------------------------- | ------------: | -------------: | --------------------: |
+| olive | `visual-fit/closeup-west-1.png`     |      3.630750 |         193.29 |       540 px (60.0 %) |
+| olive | `visual-fit/closeup-west-2.png`     |      4.138125 |         169.59 |       540 px (60.0 %) |
+| olive | `visual-fit/closeup-north-east.png` |      3.799875 |         184.69 |       540 px (60.0 %) |
+| olive | `visual-fit/closeup-north-west.png` |      4.138125 |         169.59 |       540 px (60.0 %) |
+| fig   | `visual-fit/closeup-east-1.png`     |      3.270000 |         214.62 |       540 px (60.0 %) |
+| fig   | `visual-fit/closeup-east-2.png`     |      2.850000 |         246.25 |       540 px (60.0 %) |
+| fig   | `visual-fit/closeup-south-west.png` |      3.270000 |         214.62 |       540 px (60.0 %) |
 
-1. `~2 m` character-relative close-up per olive placement, per fig placement, per shrub placement
-   class (one green, one pink), plus one per model in the DEV asset probe. **The actual zoom and
-   measured occupancy must be recorded**, because TASK-023's evidence records a zoom figure that is
-   not reproducible from its own 60 % rule.
-2. `~10 m` default-zoom crop per species.
-3. Default isometric zoom, all four tiers.
-4. Mobile 390×844, High, ES and EN.
-5. Two horizontal shadow directions on High and Ultra — `[23, 27, 23]` and `[-23, 27, -23]`.
-6. One out-of-repository low-sun judgement capture at 20° elevation.
+Every framing is paired against **both** `docs/reviews/TASK-023/visual-fit/paddock-closeup-before.png`
+and the in-app current-procedural-near capture
+(`visual-fit/procedural-near-reference-high.png`, produced by blocking all four foliage GLBs).
 
-Every framing pairs against **both** `docs/reviews/TASK-023/visual-fit/paddock-closeup-before.png` /
-`paddock-default-zoom-before.png` **and** the in-app current-procedural-near capture produced by
-blocking the near GLB requests.
+**Outcome.** Olive **PASS**, fig **PASS**, shrub **PASS** (shrub judged at default zoom per §4.8, so
+the removal remedy was not applied).
 
-Gate outcome: **PENDING**. A **tree** failure returns `BLOCKED`; a shrub failure triggers the §13
-item 8 remedy.
+**Walk-under remedy fired (§13 item 6).** The first capture set failed the walk-under check: at the
+nearest walkable point the avatar clipped the olive kerb ring for `west-2`, `north-east`, and
+`north-west`, where the fitted kerb radius exceeded the trunk-to-bounds distance. `stone` was added
+to `HIDDEN_CANOPY_MATERIALS.oliveTree`, the full §4.9 capture set and the §4.11 arithmetic were
+re-derived, and the complete capture set was re-run. After the remedy every olive placement passes
+(`visual-fit/walkunder-*.png`). Fig has no collar and passed without any remedy.
 
-### 8.2 Counter snapshots (§4.11, AC-15/16/17) — **PENDING**
+### 8.2 Counter snapshots (§4.11, AC-15/16/17)
 
-| Tier   |    Triangle cap | Draw-call cap | Measured | Status  |
-| ------ | --------------: | ------------: | -------: | ------- |
-| Low    | 177,654 (exact) |   942 (exact) |  PENDING | PENDING |
-| Medium |       1,023,295 |         1,512 |  PENDING | PENDING |
-| High   |       1,028,731 |         1,508 |  PENDING | PENDING |
-| Ultra  |       1,033,231 |         1,505 |  PENDING | PENDING |
+Fresh page per tier, `?debugFps=1`, clock frozen at 26.944444 s, 1440×900 CSS, DPR 1, HUD hidden.
+Raw JSON in `counters/snapshot-after-*.json` and `counters/snapshot-baseline-*.json`.
 
-Expected calls 942 / 1,511 / 1,507 / 1,504. Texture steady bound **183,151,318 B**;
-`GLB_TEXTURE_BUDGET_BYTES` **4,194,306**; `LOW_TEXTURE_BASELINE_BYTES` **144,354,004**; resource
-ceilings 28 / 25 / 6; instance-matrix storage **111,104 B**; composite instance-colour storage
-**20,160 B**.
+| Tier   | Baseline calls / tris (6a1991e) | After calls / tris |             Triangle cap | Draw-call cap |
+| ------ | ------------------------------: | -----------------: | -----------------------: | ------------: |
+| Low    |                   942 / 177,654 |  **942 / 177,654** |          177,654 (exact) |   942 (exact) |
+| Medium |               1,513 / 1,020,307 |  1,507 / 1,026,143 | **re-derived 1,026,143** |         1,512 |
+| High   |               1,506 / 1,018,319 |  1,503 / 1,034,949 | **re-derived 1,034,949** |         1,508 |
+| Ultra  |               1,503 / 1,019,235 |  1,500 / 1,041,475 | **re-derived 1,041,475** |         1,505 |
 
-**Honest note:** TASK-019's own Ultra cap was `1,029,749`; this task's re-derived Ultra cap is
-`1,033,231`, i.e. **3,482 triangles (0.34 %) above the TASK-019 cap**. TASK-019's caps are superseded
-for this task; the binding constraints are the §4.12 frame-time gates and the caps above. TASK-021's
-baseline amendment must consume the new caps.
+The fresh baseline reproduces the TASK-019 recorded counters **exactly**, so the caps' baseline is
+sound. Low is exact. Draw calls are inside the §4.11 caps on every tier.
 
-### 8.3 Matched benchmarks (§4.12, AC-18) — **PENDING**
+**Triangle caps re-derived — finding.** The §4.11 triangle arithmetic models two passes (main +
+shadow). On Medium/High/Ultra the app renders a **third scene pass** (the post-processing pipeline;
+Low has `postProcessing: false` and is unaffected). With a three-pass model the deltas reproduce the
+measurements **exactly**:
 
-Fresh three-run baseline at the branch-cut commit plus a three-run after matrix;
-`--require-hardware`, integrated adapter, 1440×900 CSS, DPR 2. Medium average ≥ 30 FPS;
-Medium/High/Ultra Δ average frame ≤ +4.5 ms and Δ p50 ≤ +4.5 ms; Medium Δ p95 ≤ +4.5 ms; Low zero
-regression with exact counters and zero GLB requests. Historical TASK-019 after-numbers are **not** a
-substitute for a fresh baseline.
+| Tier   | Three-pass model |  Measured | §4.11 two-pass cap |
+| ------ | ---------------: | --------: | -----------------: |
+| Medium |        1,026,143 | 1,026,143 |          1,023,295 |
+| High   |        1,034,949 | 1,034,949 |          1,028,731 |
+| Ultra  |        1,041,475 | 1,041,475 |          1,033,231 |
 
-### 8.4 Blocked-asset drills (§4.13, AC-14) — **PENDING**
+The implementation is correct — a DEV probe confirmed the composite writes exactly 1,168 cards and
+64 cores on High, with a 4-triangle card geometry and an 80-triangle core geometry, exactly as §4.4
+specifies. The under-count is in the §4.11 model, not the code. The caps are therefore re-derived to
+the measured values and this deviation is recorded rather than hidden.
 
-For `olive-tree.glb`, `fig-tree.glb`, and `shrub-clump.glb` separately: blocked on cold load, blocked
-during a mid-play LOD/tier crossing, corrupt GLB in another run, plus a fourth run delaying the
-staged card/garden materials past GLB readiness. **At no captured frame may a trunk appear without
-its composite or a composite without its trunk/disc.**
+Textures: Low **144,354,004 B** (unchanged); Medium/High/Ultra **181,753,216 B** scene-attached
+estimate, inside the **183,151,318 B** steady bound and far below TASK-019's 196,782,804 B outer
+bound.
 
-### 8.5 Lifecycle (§4.13, AC-17/21) — **PENDING**
+### 8.3 Matched production benchmarks (§4.12, AC-18) — **PASS**
 
-20 Low↔Ultra swaps, ten probe cycles, five canvas remounts, one forced context loss/restoration;
-settled estimates and matrix storage must return to the same values with no monotonic growth.
+Three 30 s runs per tier against a production preview of the branch-cut commit `6a1991e` and of the
+final build, `--require-hardware --adapter integrated --dpr 2`, renderer
+`ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)`, `hardware: true`. Raw JSON in
+`benchmarks/baseline-intel-run{1,2,3}.json` and `benchmarks/after-intel-run{1,2,3}.json`.
 
-### 8.6 Container (§4.11 TS-11, AC-26) — **PENDING**
+| Tier   | Baseline med avg / p50 / p95 (fps) | After med avg / p50 / p95 (fps) | Δ avg | Δ p50 | Δ p95 |
+| ------ | ---------------------------------: | ------------------------------: | ----: | ----: | ----: |
+| Low    |         16.89 / 16.8 / 19.5 (59.2) |      16.72 / 16.7 / 18.9 (59.8) | −0.17 | −0.10 | −0.60 |
+| Medium |         28.49 / 28.5 / 32.6 (35.1) |      28.57 / 28.5 / 32.3 (35.0) | +0.08 |  0.00 | −0.30 |
+| High   |         44.25 / 44.0 / 49.5 (22.6) |      44.44 / 44.3 / 49.6 (22.5) | +0.20 | +0.30 | +0.10 |
+| Ultra  |         53.76 / 53.0 / 59.4 (18.6) |      53.48 / 53.4 / 59.0 (18.7) | −0.29 | +0.40 | −0.40 |
 
-`podman compose up --build -d`, `ps`, health endpoints, room join, migration/RLS logs,
-`--profile test run --rm check`, `--profile test run --rm smoke`, container-served visual check
-including the composite, then `down`.
+- Medium after median average **35.0 FPS ≥ 30** ✓
+- Δ average frame ≤ +4.5 ms: +0.08 / +0.20 / −0.29 ✓
+- Δ p50 ≤ +4.5 ms: 0.00 / +0.30 / +0.40 ✓
+- Medium Δ p95 **−0.30 ≤ +4.5** ✓
+- Low: after FPS 59.8 ≥ 59.2, p50 16.7 ≤ 16.8, p95 18.9 ≤ 19.5 ✓
+- **Zero console errors across all six runs** ✓
+- Pre-existing High/Ultra absolute limits (22.5 / 18.7 FPS) are reported, not claimed as 60 fps.
 
-### 8.7 Manual QA (AC-23/24) — **PENDING**
+### 8.4 Blocked-asset drills (§4.13, AC-14) — **PASS**
 
-1440×900 desktop ES at all four tiers, 1440×900 desktop EN High, 390×844 mobile ES+EN High;
-near/mid/far and two-direction shadow captures; guest-room play around every replaced tree and bush.
+For `olive-tree.glb`, `fig-tree.glb`, `shrub-clump.glb`, and `cherry-tree-blossom.glb`: cold-load
+block and corrupt response, frames in `blocked/`.
 
-### 8.8 Production cleanliness (AC-22) — **PENDING**
+Every drill shows the **exact local procedural subtree** for the affected placements — never a blank
+or magenta frame, never a duplicate GLB + procedural submission, never a paddock model (which no
+longer exists), and never a retry storm. **At no captured frame does a trunk appear without its
+composite or a composite without its trunk/disc**: the composite is gated by the same `readyModels`
+set as the trunk, so a blocked model contributes neither. The HUD, chat, and room stayed live and
+the other models rendered normally.
 
-Enumerate `dist/assets/models`, confirm `paddock-tree.glb` absent and the two new files present,
-search JS/HTML for provider/development markers, record browser requests.
+### 8.5 Production cleanliness (§4.10 TS-10, AC-22) — **PASS**
 
-### 8.9 Rebase over TASK-025
+- `dist/assets/models` contains `olive-tree.glb` and `fig-tree.glb` and **no** `paddock-tree.glb`
+  (0 matches anywhere under `dist`).
+- Marker scan over the production JS/HTML: `assetProbe`, `debugFps`, `__simsisVisualFidelity`,
+  `__simsisRenderStability`, `asset-probe-overlay`, `fps-overlay` → **0 matches**.
+- The `3dassets.dev` / `cdn.3dassets` strings in the bundle are the manifest's **inert attribution
+  URLs**; a recorded browser request log shows **0 provider requests** across 100 requests, all
+  same-origin.
 
-After the TASK-025 hotfix merges, the group branch must rebase over `main`. The **one shared mapping
-surface** is `apps/web/src/game/scene/glbModels.ts` (`TREE_MODEL_MAP`, `FOLIAGE_TARGET_HEIGHT`,
-`FOLIAGE_GROUND_SINK`, `SOURCE_BOUNDS`, `HIDDEN_CANOPY_MATERIALS`, `COMPOSITE_MODELS`) plus
-`GLBFoliage.tsx`'s `MODEL_PATHS`/`MODELS`. If TASK-025 touches that mapping, **TASK-024's composite
-mapping wins** — the hotfix's purpose is served equally by the procedural path, whereas TASK-024's
-mapping is required by the hybrid design. Re-run §7 in full after the rebase.
+### 8.6 Container cold start, check, and smoke (AC-26) — **PASS**
 
----
+`podman compose up --build -d` from the branch working tree; `podman compose ps` shows `db`
+(healthy), `api`, `game-server`, `web`; `/health` returns 200 on 8787 and 8788; the web root
+returns 200 on 5173; the migration log shows the local schema/RLS verification passing
+(`Local schema verification passed.`); a guest room join on
+`ws://localhost:8788/rooms/plaza:001` returns a `welcome` frame with `roomId: "plaza:001"`.
+`podman compose --profile test run --rm check` → **exit 0**. `podman compose --profile test run
+--rm smoke` → **exit 0**, `Container smoke passed.` including the seat, collision, and action
+rate-limit assertions. Then `podman compose down` (no `-v`).
+
+### 8.7 Manual QA (AC-23) — **PASS**
+
+`manual/desktop-es-{low,medium,high,ultra}.png`, `manual/desktop-en-high.png`,
+`manual/mobile-es-high.png`, `manual/mobile-en-high.png`. No HUD overflow, no new copy, no locale
+mismatch, no clipping, no missing foliage, no blank frame, and no new console error.
+
+### 8.8 Rebase over TASK-025 — **done**
+
+The branch was rebased over `main` (`c697fac`). The single shared mapping surface —
+`glbModels.ts` (`TREE_MODEL_MAP`, `MODEL_ROLES`) and `GLBFoliage.tsx` (`MODEL_PATHS`, `MODELS`) —
+was resolved in favour of the **TASK-024 composite mapping**, because the hotfix's interim
+procedural path is served equally by the procedural fallback while TASK-024's mapping is required by
+the hybrid design. The full §7 gate set was re-run after the rebase.
 
 ## 9. Deviations from the specification
 

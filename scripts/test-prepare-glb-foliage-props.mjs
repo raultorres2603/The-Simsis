@@ -1221,7 +1221,12 @@ test('a task024 run downloads only the two trunks, never the paddock, and record
     const provenance = JSON.parse(readFileSync(path.join(root, 'out/provenance.json'), 'utf8'));
     assert.equal(provenance.task, 'TASK-024');
     for (const asset of provenance.assets) {
-      assert.deepEqual(asset.hiddenMaterials, ['leaf']);
+      // The olive kerb ring joined the hidden set under the section 13 item 6
+      // remedy; the fig keeps its canopy-only hidden set.
+      assert.deepEqual(
+        asset.hiddenMaterials,
+        asset.key === 'oliveTree' ? ['leaf', 'stone'] : ['leaf'],
+      );
       assert.equal(asset.compositeCanopyBounds.min.length, 3);
       assert.equal(asset.compositeCanopyBounds.max.length, 3);
       assert.ok(asset.compositeCanopyBounds.max[1] > asset.compositeCanopyBounds.min[1]);
