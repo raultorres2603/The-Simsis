@@ -15,16 +15,16 @@ this document is a guardrail, not evidence of a live service.
 
 ## Current status
 
-| Area               | Status                                                                              |
-| ------------------ | ----------------------------------------------------------------------------------- |
-| Hosted environment | None. No production URL, account, domain, or provider project is configured.        |
-| Web                | Runs locally through Vite or the Compose web service.                               |
-| API Worker         | Runs locally through Wrangler or Compose.                                           |
-| Game-server Worker | Runs locally through Wrangler or Compose, with a local Durable Object.              |
-| Supabase           | No project linked. The migration was applied only to the local plain-Postgres shim. |
-| CI deployment      | None. CI runs quality gates and container build validation only.                    |
-| Production secrets | None configured or committed.                                                       |
-| Local containers   | The only verified end-to-end stack.                                                 |
+| Area               | Status                                                                                                                                 |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Hosted environment | None. No production URL, account, domain, or provider project is configured.                                                           |
+| Web                | Runs locally through Vite or the Compose web service.                                                                                  |
+| API Worker         | Runs locally through Wrangler or Compose.                                                                                              |
+| Game-server Worker | Runs locally through Wrangler or Compose, with a local Durable Object.                                                                 |
+| Supabase           | No project linked. The migration has run on the local plain-Postgres shim and the real local Supabase stack; no hosted project exists. |
+| CI deployment      | None. CI runs quality gates and container build validation only.                                                                       |
+| Production secrets | None configured or committed.                                                                                                          |
+| Local containers   | The only verified end-to-end stack.                                                                                                    |
 
 The repository contains `deploy:api` and `deploy:game-server` scripts, and the Workers have
 `wrangler.jsonc` files. Their existence is not a deployment claim. Running a deploy command is a

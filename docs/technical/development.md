@@ -100,6 +100,32 @@ podman compose --profile test run --rm smoke
 on the next start. The `migrate` service is one-shot with `restart: "no"`. The stack waits for
 `db` to be healthy, then `migrate` to exit 0, then starts web/API/game-server.
 
+### Real local Supabase stack (auth)
+
+The Compose database is a plain PostgreSQL shim with no Supabase Auth. For real sign-up, sign-in,
+JWT sessions, and email confirmation, run the Supabase CLI stack on Podman instead:
+
+```sh
+supabase start --runtime podman --eager
+supabase status --output-format json   # runtime, endpoints, public keys
+./scripts/verify-local-supabase.sh     # two-user auth and RLS proof
+supabase stop
+```
+
+Prerequisites are Homebrew `supabase/tap/supabase` (verified with `3.6.0`) and Podman. The stack
+uses dynamic ports; read the API, Studio, Mailpit, and database URLs from `supabase status` rather
+than assuming defaults. `supabase db reset` re-applies the migrations and wipes local data.
+
+On Fedora/SELinux, label the CLI data directory once before the first start:
+
+```sh
+chcon -R -t container_file_t "$HOME/.supabase/stacks"
+```
+
+The full runbook, key boundaries, footprint, and current example ports are in
+[Persistence](persistence.md#real-local-supabase-stack-auth-work). The Compose shim remains the
+canonical CI/container path and is unchanged.
+
 ### Source-baked trade-off
 
 The application image copies the source and installed dependencies. Runtime services have no bind

@@ -5,13 +5,13 @@
 > **Last reviewed:** 2026-12-05
 > **Source of truth:** `supabase/migrations/20261204000100_initial_profiles_and_characters.sql`
 > **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-004-documentation-system.md`
-> **Related code:** `supabase/local/apply.sh`, `supabase/local/verify.sql`
+> **Related code:** `supabase/config.jsonc`, `supabase/local/apply.sh`, `supabase/local/verify.sql`, `scripts/verify-local-supabase.sh`
 
 ## Purpose
 
-Explain the production Supabase schema, its RLS and grants, the local-only Postgres shim that makes
-the migration runnable without Supabase Auth, and the current runtime gap. This document does not
-reproduce the migration SQL; the migration is the source of truth.
+Explain the production Supabase schema, its RLS and grants, the two local paths (the real Supabase
+stack for auth work and the plain-Postgres shim for Compose/CI), and the current runtime gap. This
+document does not reproduce the migration SQL; the migration is the source of truth.
 
 ## Current runtime gap
 
@@ -97,9 +97,97 @@ prototype screen easier. Ownership must remain server-enforced.
 - Applying a migration to a hosted Supabase project is a future deployment action and requires
   explicit approval, a backup/recovery plan, and verification of RLS.
 
+## Real local Supabase stack (auth work)
+
+The Compose path below runs a plain PostgreSQL container with an auth shim. That is enough to apply
+and verify the schema, but it is not Supabase Auth. For sign-up, sign-in, JWT sessions, email
+confirmation, and real `auth.users` rows, run the Supabase CLI stack.
+
+Prerequisites: the Supabase CLI (`brew install supabase/tap/supabase`, verified with `3.6.0`) and
+Podman. The stack is configured in `supabase/config.jsonc` (`project_id` `the-simsis`, experimental
+parallel stack enabled). It keeps `auth`, `rest`, `database`, `studio`, and `mail`; it disables
+realtime, storage, the edge runtime, analytics, and seeding.
+
+### Start, inspect, reset, stop
+
+```sh
+supabase start --runtime podman --eager
+supabase status --output-format json
+supabase db reset                 # re-apply migrations; wipes local data
+supabase stop                     # stop and remove project containers
+supabase stack destroy --yes      # remove the stack and its local data
+```
+
+The stack allocates dynamic host ports per stack. Do not hardcode them; read them from
+`supabase status --output-format json`. A current example:
+
+| Service           | URL                                                         |
+| ----------------- | ----------------------------------------------------------- |
+| API / REST / Auth | `http://127.0.0.1:23314`                                    |
+| REST              | `http://127.0.0.1:23314/rest/v1`                            |
+| Auth              | `http://127.0.0.1:23314/auth/v1`                            |
+| Studio            | `http://127.0.0.1:23962`                                    |
+| Mailpit           | `http://127.0.0.1:28110`                                    |
+| Postgres          | `postgresql://postgres:<redacted>@127.0.0.1:32569/postgres` |
+
+`supabase start` applies `supabase/migrations/**` through the normal Supabase migration ledger
+(`supabase_migrations.schema_migrations`). The migration stays Supabase-native; the local shim is
+not involved.
+
+### SELinux on Fedora
+
+Rootless Podman needs a label that lets the container write the CLI's bind-mounted data directory.
+Without it, the first start fails with `chown: /var/lib/postgresql/data: Permission denied`. Run this
+once per host:
+
+```sh
+chcon -R -t container_file_t "$HOME/.supabase/stacks"
+```
+
+### Verify auth and RLS
+
+```sh
+./scripts/verify-local-supabase.sh
+```
+
+The script signs up two throwaway users, confirms both through Mailpit, signs in with passwords,
+inserts a profile and character for each, reads the owner rows, proves the second user cannot read or
+update the first user's rows, and proves anonymous reads fail. It prints one PASS line per step and
+uses only the publishable key.
+
+The read-only schema assertions in `supabase/local/verify.sql` can be reused against the real stack
+if the local ledger check is replaced by a check for `supabase_migrations.schema_migrations`. The
+full TASK-027 run and its deviation note are in
+[`docs/reviews/TASK-027/local-supabase-stack.md`](../reviews/TASK-027/local-supabase-stack.md).
+
+### Keys and secrets
+
+- The local publishable and anon keys are safe development values and may be documented.
+- The JWT secret, secret key, and service-role key are local-only. Do not commit them.
+- The JWT secret lives in the CLI's private state directory and in the gitignored `.env.local` at the
+  repository root for application wiring.
+- Server-side code may verify access tokens with the local JWKS URL
+  `http://127.0.0.1:23314/auth/v1/.well-known/jwks.json` instead of sharing the JWT secret.
+- Never send the service-role key to the browser. The verification script does not use it.
+
+### Footprint
+
+The six enabled images use about 1.3 GB; a seeded data directory used about 66 MB in TASK-027. The
+stack is stopped when idle; its images and data remain for the next start. Enabling storage,
+realtime, functions, or analytics adds images and memory.
+
+### Boundary rules for the real stack
+
+- `supabase/config.jsonc` and `supabase/supabase.lock` are committed; `supabase/.temp/` and any
+  secret file are local-only.
+- The stack is local development only. Production uses a hosted Supabase project with the same
+  migrations and RLS.
+- Do not change the migration to read local-only files or settings.
+
 ## The local-only shim
 
-The local stack uses a pinned plain PostgreSQL container, which has no Supabase Auth. `supabase/local`
+The Compose and CI path uses a pinned plain PostgreSQL container, which has no Supabase Auth. It is
+not the path for auth work; use the real local Supabase stack above for that. `supabase/local`
 provides only the minimum prerequisites for the unmodified production migration:
 
 | File               | Purpose                                                                                                                                                                        |
@@ -172,6 +260,11 @@ the updated-at triggers, the migration marker, and the local `auth.uid()` functi
 
 - [Initial migration](../../supabase/migrations/20261204000100_initial_profiles_and_characters.sql) —
   canonical schema, grants, and policies.
+- [`supabase/config.jsonc`](../../supabase/config.jsonc) — real local Supabase stack configuration.
+- [`scripts/verify-local-supabase.sh`](../../scripts/verify-local-supabase.sh) — auth and RLS proof
+  against the real local stack.
+- [TASK-027 local stack](../reviews/TASK-027/local-supabase-stack.md) — runtime, ports, proof, and
+  grant deviation.
 - [`supabase/local/README.md`](../../supabase/local/README.md) — local shim boundary.
 - [`apply.sh`](../../supabase/local/apply.sh) and [`verify.sql`](../../supabase/local/verify.sql) —
   bootstrap and assertions.
