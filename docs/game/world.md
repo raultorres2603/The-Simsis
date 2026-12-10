@@ -2,22 +2,24 @@
 
 > **Status:** living
 > **Owner:** game-design
-> **Last reviewed:** 2026-12-09
+> **Last reviewed:** 2026-12-10
 > **Source of truth:** `packages/game-config/src/world.ts`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`
-> **Related code:** `apps/web/src/game/scene/PlazaScene.tsx`, `apps/web/src/game/scene/Ground.tsx`, `apps/web/src/game/scene/StreetFurniture.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/DistantScene.tsx`, `apps/web/src/game/scene/TrafficCars.tsx`, `apps/web/src/game/scene/Nature.tsx`, `apps/web/src/game/scene/Foliage.tsx`, `apps/web/src/game/scene/glbModels.ts`, `apps/web/src/game/scene/GLBFoliage.tsx`, `apps/web/src/game/scene/GLBProps.tsx`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/scene/Cafe.tsx`, `apps/web/src/game/scene/Residence.tsx`, `apps/web/src/game/scene/House.tsx`, `apps/web/src/game/scene/Fountain.tsx`, `apps/web/src/game/scene/Playground.tsx`, `apps/web/src/game/scene/propMaterials.ts`, `apps/web/src/game/scene/geometryUV.ts`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`, `docs/specs/TASK-021-ground-modules.md`
+> **Related code:** `apps/web/src/game/scene/PlazaScene.tsx`, `apps/web/src/game/scene/Ground.tsx`, `apps/web/src/game/scene/StreetFurniture.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/DistantScene.tsx`, `apps/web/src/game/scene/GroundModules.tsx`, `apps/web/src/game/scene/groundModules.ts`, `apps/web/src/game/scene/TrafficCars.tsx`, `apps/web/src/game/scene/Nature.tsx`, `apps/web/src/game/scene/Foliage.tsx`, `apps/web/src/game/scene/glbModels.ts`, `apps/web/src/game/scene/GLBFoliage.tsx`, `apps/web/src/game/scene/GLBProps.tsx`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/scene/Cafe.tsx`, `apps/web/src/game/scene/Residence.tsx`, `apps/web/src/game/scene/House.tsx`, `apps/web/src/game/scene/Fountain.tsx`, `apps/web/src/game/scene/Playground.tsx`, `apps/web/src/game/scene/propMaterials.ts`, `apps/web/src/game/scene/geometryUV.ts`
 
 > **Player question:** Where can I go, what is around me, and what is walkable?
 
 > **In this build:** The plaza is one bounded outdoor space with a central fountain, a café to the
 > northwest, an apartment residence to the northeast, a small house to the southwest, a playground
 > to the southeast, trees, flower beds, benches, lamps, paved paths, and a decorative neighborhood
-> beyond the walkable edge. The visuals use PBR materials, a 1K HDRI, and seven validated CC0 GLBs
+> beyond the walkable edge. The visuals use PBR materials, a 1K HDRI, and nine validated CC0 GLBs
 > from 3DAssets.dev. The nine trees and seven bushes use the realistic GLB cherry/broadleaf/shrub
 > models at Medium/High/Ultra near, while mid/far/loading/error placements keep the existing
 > instanced leaf-card foliage over opaque cores; Low stays entirely procedural. The four lamps, four
 > circular flower beds, swing set, and seesaw use the matching City Park GLBs on Medium+ with local
-> procedural fallbacks. The four decorative cars are procedural hatchbacks with shaped bodywork,
+> procedural fallbacks. The two outer roads carry validated kerbed street-section GLBs on
+> Medium/High/Ultra, layered over the retained flat road surfaces; the junction square and Low keep
+> the flat road. The four decorative cars are procedural hatchbacks with shaped bodywork,
 > glazing, lights, and rimmed wheels. Roads, plaza pavement, the three hero walls, bark, leaf cards,
 > car paint, roofs, wood/trim, mineral masonry, brushed metal, fabric, soil, playground sand, and the
 > opaque leaf surface use the TASK-016/TASK-017 photographic PBR sets with the existing palette
@@ -26,18 +28,18 @@
 
 ## The plaza at a glance
 
-| Landmark             | Where it sits                                | What it is for                                               | Current state                                                                                                                                  |
-| -------------------- | -------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Fountain             | Center at `(0, 0)`, radius `3.5`             | The visual anchor of the walkable space                      | Photographic mineral masonry with animated water and ripple normals                                                                            |
-| Café                 | Northwest, around `(-9.4, -7.05)`            | A social landmark with terrace tables and an awning          | Photographic walls, roof, stone, wood trim, fabric awning, glass, and metal hardware                                                           |
-| Residence            | Northeast, around `(10.2, -8.0)`             | A multi-story apartment building                             | Photographic walls, mineral base, wood pergola/trim, metal rails, HVAC, and glass                                                              |
-| House                | Southwest, around `(-10.2, 8.1)`             | A small home with a porch and garden fence                   | Photographic roof, mineral foundation, wood shutters/fence, metal mailbox, glass, and lens                                                     |
-| Playground           | Southeast, around `(10.1, 7.5)`              | Swings and a seesaw on a sand circle                         | Photographic sand, timber border, two-bay swing set and seesaw GLBs with the existing collider                                                 |
-| Flower beds          | Four beds around the central ring            | Color and texture in the plaza                               | Circular flower-bed GLBs on Medium+; procedural pots/soil/leaves/flowers as the local fallback; solid colliders                                |
-| Trees and bushes     | Nine trees and seven bushes around the edge  | Shade, cherry-blossom accents, and skyline framing           | Near GLB cherry/broadleaf/shrub models on Medium+; procedural cards/cores at Low/mid/far/fallback; bushes collide; trees sit beyond the bounds |
-| Benches and lamps    | Three benches and four lamp posts            | Rest points and street detail                                | UV-correct `bench.glb` wood, metal legs/hardware, and park-lamp GLBs with textured emissive lenses and unchanged point lights                  |
-| Paved paths          | Café, house, playground, and plaza entrances | Connect the landmarks and read as walkable routes            | Photographic pavement with the procedural set as fallback                                                                                      |
-| Distant neighborhood | Beyond the plaza, around ±25 units           | Roads, houses, and moving cars that make the edge feel alive | Facade/roof/glass/stoop maps on the existing silhouettes; four decorative hatchbacks                                                           |
+| Landmark             | Where it sits                                | What it is for                                               | Current state                                                                                                                                             |
+| -------------------- | -------------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fountain             | Center at `(0, 0)`, radius `3.5`             | The visual anchor of the walkable space                      | Photographic mineral masonry with animated water and ripple normals                                                                                       |
+| Café                 | Northwest, around `(-9.4, -7.05)`            | A social landmark with terrace tables and an awning          | Photographic walls, roof, stone, wood trim, fabric awning, glass, and metal hardware                                                                      |
+| Residence            | Northeast, around `(10.2, -8.0)`             | A multi-story apartment building                             | Photographic walls, mineral base, wood pergola/trim, metal rails, HVAC, and glass                                                                         |
+| House                | Southwest, around `(-10.2, 8.1)`             | A small home with a porch and garden fence                   | Photographic roof, mineral foundation, wood shutters/fence, metal mailbox, glass, and lens                                                                |
+| Playground           | Southeast, around `(10.1, 7.5)`              | Swings and a seesaw on a sand circle                         | Photographic sand, timber border, two-bay swing set and seesaw GLBs with the existing collider                                                            |
+| Flower beds          | Four beds around the central ring            | Color and texture in the plaza                               | Circular flower-bed GLBs on Medium+; procedural pots/soil/leaves/flowers as the local fallback; solid colliders                                           |
+| Trees and bushes     | Nine trees and seven bushes around the edge  | Shade, cherry-blossom accents, and skyline framing           | Near GLB cherry/broadleaf/shrub models on Medium+; procedural cards/cores at Low/mid/far/fallback; bushes collide; trees sit beyond the bounds            |
+| Benches and lamps    | Three benches and four lamp posts            | Rest points and street detail                                | UV-correct `bench.glb` wood, metal legs/hardware, and park-lamp GLBs with textured emissive lenses and unchanged point lights                             |
+| Paved paths          | Café, house, playground, and plaza entrances | Connect the landmarks and read as walkable routes            | Photographic pavement with the procedural set as fallback                                                                                                 |
+| Distant neighborhood | Beyond the plaza, around ±25 units           | Roads, houses, and moving cars that make the edge feel alive | Facade/roof/glass/stoop maps on the existing silhouettes; four decorative hatchbacks; kerbed street-section road modules on the two outer roads (Medium+) |
 
 ## Decorative traffic and foliage
 
@@ -187,6 +189,12 @@ The scene rebuild changes how the plaza looks, not where you can go:
   and the outer sidewalk ring use the TASK-016 photographic pavement set; long strips and rings use
   geometry-generated UVs so the brick scale stays physical. The small painted ring marker uses the
   masonry set with a low normal scale. The procedural grass/pavement sets remain the local fallbacks.
+- **Roads (TASK-021):** the two outer roads carry validated CC0 kerbed street-section GLBs on
+  Medium/High/Ultra — 50 instanced modules (46 plain sections, 4 gully variants at the locked
+  plaza-facing slots) batched into 8 instanced draws, layered additively over the retained flat
+  road/sidewalk/lane surfaces so a loading or failed module leaves the exact flat road. The junction
+  square keeps the retained flat composition with its lane dashes, and Low mounts nothing and
+  requests no ground GLB.
 - **Lighting:** a 1K late-afternoon HDRI provides ambient light on Medium/High/Ultra. Low disables the
   HDRI and keeps ambient `0.16` + hemisphere `0.32`; the `0.85` hemisphere fallback only appears while
   an enabled HDRI is loading or fails. The warm sun, cool fill, ambient, and shadow map follow the
@@ -250,6 +258,15 @@ make the plaza feel embedded in a larger neighborhood without pretending that th
 playable. Fog and the orthographic framing soften the edge rather than asking the renderer to draw a
 full city.
 
+Since TASK-021, the two outer roads carry real kerbed street sections on Medium/High/Ultra: 50
+instanced modules at the locked `0.92` scale, with kerbs, level breaks, and (at the four
+plaza-facing slots) gully grates. The modules are purely decorative 3D geometry layered above the
+retained flat road, so the walkable area, colliders, and server rules are exactly as before: the
+roads stay outside the `±13.5` bounds and nothing about movement changed. The junction square where
+the roads cross keeps the retained flat composition, and the module corridors end at its boundary as
+a stated prototype edge. If a module model fails to load, the flat road underneath shows through and
+the scene never blanks.
+
 > **Prototype note:** The plaza is a single outdoor room shared by guests. “Neighborhood” describes
 > the visual setting; it is not a second playable zone, a map-travel system, or a persistent world.
 
@@ -268,7 +285,10 @@ full city.
 - [`Nature.tsx`](../../apps/web/src/game/scene/Nature.tsx) and
   [`StreetFurniture.tsx`](../../apps/web/src/game/scene/StreetFurniture.tsx) — vegetation, benches,
   lamps, and flower beds.
-- [`DistantScene.tsx`](../../apps/web/src/game/scene/DistantScene.tsx) — the distant neighborhood.
+- [`DistantScene.tsx`](../../apps/web/src/game/scene/DistantScene.tsx) and
+  [`GroundModules.tsx`](../../apps/web/src/game/scene/GroundModules.tsx) with
+  [`groundModules.ts`](../../apps/web/src/game/scene/groundModules.ts) — the distant neighborhood and
+  its kerbed road modules.
 - [`game-server` room routing](../../apps/game-server/src/index.ts) and
   [`api` instances endpoint](../../apps/api/src/index.ts) — room ID grammar and the prototype
   instance list.

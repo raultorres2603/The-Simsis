@@ -5,10 +5,14 @@ import {
   isHiddenCanopyMaterial,
   preservesSourceColorWhenTextured,
   roleForMaterial,
+  roleForMaterialIn,
   shadowRoleForMaterial,
+  shadowRoleForMaterialIn,
   type GLBModelKey,
   type MaterialPaletteRole,
+  type ShadowRole,
 } from './glbModels';
+import { GROUND_MODULE_ROLES, isGroundModuleKey, type GroundModuleKey } from './groundModules';
 
 export type LeafVariant = 'green' | 'pink';
 
@@ -21,13 +25,25 @@ export interface GLBPlacement {
   readonly active: boolean;
 }
 
+/**
+ * TASK-021 additive role resolvers. When absent, the TASK-019/TASK-024
+ * `MODEL_ROLES[model]` tables apply exactly as before.
+ */
+export interface InstancedRoleOverrides {
+  readonly materialRole: (materialName: string | null, variant: LeafVariant) => MaterialPaletteRole;
+  readonly shadowRole: (materialName: string | null) => ShadowRole;
+  readonly hidden: (materialName: string | null) => boolean;
+}
+
 export interface InstancedGLBProps {
-  readonly model: GLBModelKey;
+  readonly model: GLBModelKey | GroundModuleKey;
   readonly scene: THREE.Object3D;
   /** All authored placements for this model, with the active subset flagged. */
   readonly placements: readonly GLBPlacement[];
   /** Authored capacity per leaf variant; stable across LOD changes. */
   readonly authoredCapacity: { readonly green: number; readonly pink: number };
+  /** Optional explicit role table; defaults to the authored model tables. */
+  readonly roles?: InstancedRoleOverrides;
 }
 
 interface Batch {
@@ -50,6 +66,58 @@ interface Resources {
 
 function isMaskMaterial(material: THREE.Material): boolean {
   return material.alphaTest > 0 && !material.transparent;
+}
+
+/** Default resolvers: the authored per-model tables. */
+function defaultRoles(model: GLBModelKey | GroundModuleKey): InstancedRoleOverrides {
+  if (isGroundModuleKey(model)) {
+    const table = GROUND_MODULE_ROLES[model];
+    return {
+      materialRole: (materialName) => roleForMaterialIn({ materials: {} }, materialName),
+      shadowRole: (materialName) => shadowRoleForMaterialIn(table, materialName),
+      hidden: () => false,
+    };
+  }
+  return {
+    materialRole: (materialName, variant) => roleForMaterial(model, materialName, variant),
+    shadowRole: (materialName) => shadowRoleForMaterial(model, materialName),
+    hidden: (materialName) => isHiddenCanopyMaterial(model, materialName),
+  };
+}
+
+/**
+ * TASK-021 section 4.6.7 MASK rule on the preserve path: a cutout material
+ * keeps its source factors but must test alpha at 0.45, render double-sided,
+ * and carry a shared RGBA-packed depth material for the shadow pass.
+ */
+function maskedPreserveMaterial(
+  source: THREE.MeshStandardMaterial,
+  depthBySource: Map<string, THREE.MeshDepthMaterial>,
+  depthMaterials: THREE.Material[],
+): { material: THREE.MeshStandardMaterial; depthMaterial: THREE.MeshDepthMaterial } {
+  const material = source.clone();
+  material.name = `${source.name || 'material'}::mask`;
+  material.alphaTest = 0.45;
+  material.transparent = false;
+  material.depthWrite = true;
+  material.alphaToCoverage = false;
+  material.side = THREE.DoubleSide;
+  material.shadowSide = THREE.DoubleSide;
+  material.toneMapped = true;
+  let depthMaterial = depthBySource.get(source.uuid) ?? null;
+  if (!depthMaterial) {
+    depthMaterial = new THREE.MeshDepthMaterial({
+      map: source.map,
+      alphaMap: source.alphaMap,
+      alphaTest: 0.45,
+      side: THREE.DoubleSide,
+      shadowSide: THREE.DoubleSide,
+      depthPacking: THREE.RGBADepthPacking,
+    });
+    depthBySource.set(source.uuid, depthMaterial);
+    depthMaterials.push(depthMaterial);
+  }
+  return { material, depthMaterial };
 }
 
 function paletteMaterial(
@@ -97,9 +165,10 @@ function paletteMaterial(
  * calls it.
  */
 export function buildResources(
-  model: GLBModelKey,
+  model: GLBModelKey | GroundModuleKey,
   scene: THREE.Object3D,
   authoredCapacity: { readonly green: number; readonly pink: number },
+  roles: InstancedRoleOverrides = defaultRoles(model),
 ): Resources {
   scene.updateMatrixWorld(true);
   const materials: THREE.Material[] = [];
@@ -122,11 +191,11 @@ export function buildResources(
     // material clone, or depth material is created. The skip is evaluated once
     // per parsed source; there is no per-frame check, no `visible`/`layers`
     // mutation, no geometry swap, and no scale-to-zero trick.
-    if (isHiddenCanopyMaterial(model, materialName)) return;
+    if (roles.hidden(materialName)) return;
 
     const byRole = new Map<MaterialPaletteRole, LeafVariant | 'all'>();
     for (const variant of variants) {
-      const role = roleForMaterial(model, materialName, variant);
+      const role = roles.materialRole(materialName, variant);
       const previous = byRole.get(role);
       if (previous === undefined) byRole.set(role, variant === 'pink' ? 'pink' : variant);
       else if (previous !== variant) byRole.set(role, 'all');
@@ -137,13 +206,21 @@ export function buildResources(
       if (batchKeys.has(batchKey)) continue;
       batchKeys.add(batchKey);
       const capacity = batchVariant === 'all' ? totalCapacity : authoredCapacity[batchVariant];
-      const shadowRole = shadowRoleForMaterial(model, materialName);
+      const shadowRole = roles.shadowRole(materialName);
       if (role === 'preserve') {
+        let material: THREE.Material = source;
+        let depthMaterial: THREE.Material | null = null;
+        if (isMaskMaterial(source)) {
+          const masked = maskedPreserveMaterial(source, depthBySource, depthMaterials);
+          material = masked.material;
+          depthMaterial = masked.depthMaterial;
+          materials.push(masked.material);
+        }
         batches.push({
           key: batchKey,
           geometry: object.geometry,
-          material: source,
-          depthMaterial: null,
+          material,
+          depthMaterial,
           worldMatrix: object.matrixWorld.clone(),
           variant: batchVariant,
           capacity,
@@ -156,7 +233,12 @@ export function buildResources(
       const materialKey = `${source.uuid}:${role}`;
       let material = roleMaterials.get(materialKey);
       if (!material) {
-        material = paletteMaterial(source, role, preservesSourceColorWhenTextured(model));
+        const preserveSource = isGroundModuleKey(model) || preservesSourceColorWhenTextured(model);
+        material = paletteMaterial(
+          source,
+          role as Exclude<MaterialPaletteRole, 'preserve'>,
+          preserveSource,
+        );
         roleMaterials.set(materialKey, material);
         materials.push(material);
       }
@@ -198,10 +280,17 @@ export function buildResources(
  * Static GLB instancing keyed by source geometry + material + palette variant
  * + shadow role. Matrices are written only when readiness/LOD/tier changes.
  */
-export function InstancedGLB({ model, scene, placements, authoredCapacity }: InstancedGLBProps) {
+export function InstancedGLB({
+  model,
+  scene,
+  placements,
+  authoredCapacity,
+  roles,
+}: InstancedGLBProps) {
+  const resolvers = useMemo(() => roles ?? defaultRoles(model), [model, roles]);
   const resources = useMemo(
-    () => buildResources(model, scene, authoredCapacity),
-    [authoredCapacity, model, scene],
+    () => buildResources(model, scene, authoredCapacity, resolvers),
+    [authoredCapacity, model, resolvers, scene],
   );
   const meshes = useRef(new Map<string, THREE.InstancedMesh>());
   const scratch = useMemo(() => new THREE.Matrix4(), []);

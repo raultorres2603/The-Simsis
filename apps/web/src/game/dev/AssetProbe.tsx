@@ -38,6 +38,8 @@ import { Foliage, createFoliageCardGeometry } from '../scene/Foliage';
 import type { GLBFoliageModelKey, NearFoliageSelection } from '../scene/glbModels';
 import { GLBSeesaw, GLBSwingSet } from '../scene/GLBProps';
 import { InstancedGLB, type GLBPlacement } from '../scene/InstancedGLB';
+import { GROUND_ROLE_OVERRIDES } from '../scene/GroundModules';
+import { groundModuleMatrix } from '../scene/groundModules';
 import { CompositeCanopy, type CompositePlacement } from '../scene/CompositeCanopy';
 import {
   FOLIAGE_GROUND_SINK,
@@ -370,6 +372,55 @@ const PROBE_COMPOSITE_NEAR: NearFoliageSelection = {
   treeKeys: ['oliveTree-probe', 'figTree-probe'],
   bushIndices: [0, 1],
 };
+
+/**
+ * TASK-021 ground modules staged at close range for visual-fit evidence. The
+ * plain section and the gully variant sit side by side at the locked 0.92
+ * scale; the DEV-only anisotropy fix is unnecessary here (probe tiers are
+ * fixed by the overlay), so the shared production role resolvers apply.
+ */
+function ProbeGroundModules() {
+  return (
+    <group>
+      <StagedGLB path={ASSET_PATHS.streetRoadSection}>
+        {(gltf) => (
+          <InstancedGLB
+            model="streetRoadSection"
+            scene={gltf.scene}
+            roles={GROUND_ROLE_OVERRIDES.streetRoadSection}
+            authoredCapacity={{ green: 1, pink: 0 }}
+            placements={[
+              {
+                key: 'probe-street-road-section',
+                matrix: groundModuleMatrix(-2.0, 0, 0).elements,
+                variant: 'green',
+                active: true,
+              },
+            ]}
+          />
+        )}
+      </StagedGLB>
+      <StagedGLB path={ASSET_PATHS.streetRoadGully}>
+        {(gltf) => (
+          <InstancedGLB
+            model="streetRoadGully"
+            scene={gltf.scene}
+            roles={GROUND_ROLE_OVERRIDES.streetRoadGully}
+            authoredCapacity={{ green: 1, pink: 0 }}
+            placements={[
+              {
+                key: 'probe-street-road-gully',
+                matrix: groundModuleMatrix(2.0, 0, 0).elements,
+                variant: 'green',
+                active: true,
+              },
+            ]}
+          />
+        )}
+      </StagedGLB>
+    </group>
+  );
+}
 
 /** Production GLB factories at close range for TASK-024 visual-fit evidence. */
 function ProbeTask019() {
@@ -820,6 +871,7 @@ function ProbeScene() {
       <ProbeCar />
       <ProbeTree />
       <ProbeTask019 />
+      <ProbeGroundModules />
       <ProbeComposite />
       {PROBE_MATERIAL_CUBES.map((cube) => (
         <AssetBoundary key={cube.preset} resetKey={cube.preset} errorFallback={null}>

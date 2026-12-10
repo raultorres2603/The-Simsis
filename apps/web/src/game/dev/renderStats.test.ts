@@ -15,6 +15,13 @@ import {
   RESOURCE_BUDGET,
   TEXTURE_STEADY_BOUND_BYTES,
 } from '../scene/glbModels';
+import {
+  GROUND_INSTANCE_MATRIX_BYTES,
+  GROUND_TEXTURE_BOUND_BYTES,
+  TASK_021_TEXTURE_BASELINE_BYTES,
+  TASK_021_TEXTURE_HEADROOM_BYTES,
+  TASK_021_TEXTURE_STEADY_BOUND_BYTES,
+} from '../scene/groundModules';
 
 function dataTexture(width: number, height: number, generateMipmaps = true): THREE.DataTexture {
   const texture = new THREE.DataTexture(new Uint8Array(4), width, height);
@@ -74,6 +81,20 @@ describe('render statistics', () => {
       uniqueTextures: 6,
       instanceMatrixBytes: 111_104,
     });
+  });
+
+  it('reproduces the TASK-021 section 15.4 texture and matrix budgets', () => {
+    // The approved amendment supersedes the pre-TASK-021 planning bound with
+    // the enforced 195,734,228 B steady ceiling and leaves 13,981,012 B of
+    // headroom above the measured post-TASK-023/024 baseline.
+    expect(TASK_021_TEXTURE_STEADY_BOUND_BYTES).toBe(195_734_228);
+    expect(TASK_021_TEXTURE_BASELINE_BYTES).toBe(181_753_216);
+    expect(TASK_021_TEXTURE_HEADROOM_BYTES).toBe(13_981_012);
+    // Both module models share the same two validated 512² images.
+    expect(GROUND_TEXTURE_BOUND_BYTES).toBe(2 * 1_398_102);
+    expect(GROUND_TEXTURE_BOUND_BYTES).toBeLessThanOrEqual(TASK_021_TEXTURE_HEADROOM_BYTES);
+    expect(GROUND_INSTANCE_MATRIX_BYTES).toBe(10_112);
+    expect(LOW_TEXTURE_BASELINE_BYTES).toBe(144_354_004);
   });
 
   it('counts six faces for cube textures', () => {

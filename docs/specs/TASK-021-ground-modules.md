@@ -1167,15 +1167,15 @@ this spec stands. The Implementer must not silently reset any baseline.
 
 ### 15.1 Inventory and byte constants
 
-| Constant                  | Superseded value            | New value                          |
-| ------------------------- | --------------------------- | ---------------------------------- |
-| Branch-cut commit         | `6a1991e` (post-TASK-019)   | `e6c3285` (post-TASK-023/024)      |
-| Verified tree             | 75 files / 16,524,878 B     | 76 files / 16,750,970 B            |
-| `BASELINE_BYTES`          | 16,524,878                  | **16,750,970**                     |
-| `EFFECTIVE_TOTAL_BYTES`   | 20,719,182                  | **20,945,274** (`+ 4,194,304`)     |
-| `MAX_NET_INCREASE_BYTES`  | 4,194,304                   | unchanged (4,194,304)              |
-| `MAX_TOTAL_BYTES`         | 24,718,396                  | unchanged (24,718,396)             |
-| Per-file cap              | 5 MiB                       | unchanged (5 MiB)                  |
+| Constant                 | Superseded value          | New value                      |
+| ------------------------ | ------------------------- | ------------------------------ |
+| Branch-cut commit        | `6a1991e` (post-TASK-019) | `e6c3285` (post-TASK-023/024)  |
+| Verified tree            | 75 files / 16,524,878 B   | 76 files / 16,750,970 B        |
+| `BASELINE_BYTES`         | 16,524,878                | **16,750,970**                 |
+| `EFFECTIVE_TOTAL_BYTES`  | 20,719,182                | **20,945,274** (`+ 4,194,304`) |
+| `MAX_NET_INCREASE_BYTES` | 4,194,304                 | unchanged (4,194,304)          |
+| `MAX_TOTAL_BYTES`        | 24,718,396                | unchanged (24,718,396)         |
+| Per-file cap             | 5 MiB                     | unchanged (5 MiB)              |
 
 The ground group caps (`252,996` B total, `120,200` / `132,796` per file) are unchanged. The §10
 "76–77 total files" row and AC-06's expected print become **77–78 files / at most 16,750,970 +
@@ -1188,12 +1188,12 @@ passes (main + shadow + composer) and Low renders two; TASK-024's caps were inde
 re-derived to the unit on that model. This spec adopts the three-pass frame model for its own
 arithmetic. The §2.1 frozen counters are superseded by the measured post-TASK-023/024 baselines:
 
-| Tier   | Calls (was)    | Calls (now)     | Triangles (was)  | Triangles (now)   | Scene-attached RGBA8+mip estimate (now)        |
-| ------ | -------------- | --------------- | ---------------- | ----------------- | --------------------------------------------- |
-| Low    | 942            | **942** (exact) | 177,654          | **177,654** (exact) | 144,354,004 B (unchanged)                   |
-| Medium | 1,513          | **1,507**       | 1,020,307        | **1,026,143**     | 181,753,216 B (was 178,957,012, planned)       |
-| High   | 1,506          | **1,503**       | 1,018,319        | **1,034,949**     | 181,753,216 B                                  |
-| Ultra  | 1,503          | **1,500**       | 1,019,235        | **1,041,475**     | 181,753,216 B                                  |
+| Tier   | Calls (was) | Calls (now)     | Triangles (was) | Triangles (now)     | Scene-attached RGBA8+mip estimate (now)  |
+| ------ | ----------- | --------------- | --------------- | ------------------- | ---------------------------------------- |
+| Low    | 942         | **942** (exact) | 177,654         | **177,654** (exact) | 144,354,004 B (unchanged)                |
+| Medium | 1,513       | **1,507**       | 1,020,307       | **1,026,143**       | 181,753,216 B (was 178,957,012, planned) |
+| High   | 1,506       | **1,503**       | 1,018,319       | **1,034,949**       | 181,753,216 B                            |
+| Ultra  | 1,503       | **1,500**       | 1,019,235       | **1,041,475**       | 181,753,216 B                            |
 
 Source: `docs/reviews/TASK-024/evidence.md` §8.2 (fresh-page snapshots at the frozen clock,
 freshly restarted room) and §8.3; `docs/reviews/TASK-024/counters/snapshot-*.json`.
@@ -1203,12 +1203,12 @@ freshly restarted room) and §8.3; `docs/reviews/TASK-024/counters/snapshot-*.js
 The §4.8 planning deltas (conservative whole-frame `53,248` triangles, `16` draw calls) are
 unchanged and are applied to the new measured baselines. AC-17 and AC-18 caps are superseded:
 
-| Tier   | Triangle cap (was)                        | Triangle cap (now)                            | Draw-call cap (was)      | Draw-call cap (now)      |
-| ------ | ----------------------------------------- | --------------------------------------------- | ------------------------ | ------------------------ |
-| Low    | 177,654 exact                             | 177,654 exact (unchanged)                     | 942 exact                | 942 exact (unchanged)    |
-| Medium | 1,073,555                                 | **1,079,391** (`1,026,143 + 53,248`)          | 1,529                    | **1,523** (`1,507 + 16`) |
-| High   | 1,071,567                                 | **1,088,197** (`1,034,949 + 53,248`)          | 1,522                    | **1,519** (`1,503 + 16`) |
-| Ultra  | 1,072,483                                 | **1,094,723** (`1,041,475 + 53,248`)          | 1,519                    | **1,516** (`1,500 + 16`) |
+| Tier   | Triangle cap (was) | Triangle cap (now)                   | Draw-call cap (was) | Draw-call cap (now)      |
+| ------ | ------------------ | ------------------------------------ | ------------------- | ------------------------ |
+| Low    | 177,654 exact      | 177,654 exact (unchanged)            | 942 exact           | 942 exact (unchanged)    |
+| Medium | 1,073,555          | **1,079,391** (`1,026,143 + 53,248`) | 1,529               | **1,523** (`1,507 + 16`) |
+| High   | 1,071,567          | **1,088,197** (`1,034,949 + 53,248`) | 1,522               | **1,519** (`1,503 + 16`) |
+| Ultra  | 1,072,483          | **1,094,723** (`1,041,475 + 53,248`) | 1,519               | **1,516** (`1,500 + 16`) |
 
 Two conditions ride along from TASK-024 §16:
 

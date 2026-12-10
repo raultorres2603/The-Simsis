@@ -4,7 +4,7 @@
 > **Owner:** qa
 > **Last reviewed:** 2026-12-10
 > **Source of truth:** `package.json`, `turbo.json`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`, `docs/specs/TASK-021-ground-modules.md`
 > **Related code:** `scripts/prepare-glb-foliage-props.mjs`, `scripts/test-prepare-glb-foliage-props.mjs`, `apps/web/src/game/scene/glbModels.test.ts`, `apps/web/src/game/scene/foliage.test.ts`, `apps/web/src/game/loaders/assetManifest.test.ts`, `apps/web/src/game/dev/renderStats.test.ts`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/loaders/StagedGLB.tsx`, `scripts/verify-assets.mjs`, `packages/game-config/src/world.test.ts`, `packages/game-config/src/interactables.test.ts`, `apps/web/src/game/scene/actionStateMachine.test.ts`, `apps/web/src/game/interactions/actionExecutor.test.ts`, `apps/web/src/game/scene/characterAnimation.test.ts`, `apps/web/src/state/speechBubbles.test.ts`, `apps/web/src/game/settings/GraphicsConfig.test.ts`, `apps/web/src/game/settings/rendererInfo.test.ts`, `apps/web/src/game/settings/contextLoss.test.ts`, `scripts/render-stability-check.mjs`, `apps/web/src/game/systems/sceneContextMenu.test.ts`, `apps/web/src/ui/hud/useFullscreen.test.ts`, `apps/web/src/game/scene/trafficGeometry.test.ts`, `apps/web/src/game/loaders/pbrTextureLifetime.test.ts`, `apps/web/src/game/scene/propMaterials.test.ts`, `apps/web/src/game/scene/geometryUV.test.ts`, `scripts/test_prepare_prop_fidelity_assets.py`
 
 ## Purpose
@@ -628,3 +628,27 @@ All of it is indexed in [`docs/reviews/TASK-024/evidence.md`](../reviews/TASK-02
 --dpr 2`).
 - **Container.** Cold start, `/health` on 8787 and 8788, web root on 5173, a guest room join,
   migration/RLS logs, `podman compose --profile test run --rm check`, and `smoke`.
+
+## TASK-021 ground-module checks (2026-12-10)
+
+- **Intake tests.** `node --test scripts/test-prepare-glb-ground-modules.mjs` (19 tests, sockets
+  disabled) covers the allowlisted download URL, 5 MiB cap, structural gates, scale window, cache
+  reuse, and rejection reasons. `node scripts/verify-assets.mjs` re-baselines the tree to
+  `78 files / 17,003,966 B` (ground group `252,996 B`).
+- **Unit tests.** `apps/web/src/game/scene/groundModules.test.ts` locks the 50 placements, the gully
+  slots, the offset/kerb/pavement arithmetic, the role table, and the re-derived call caps;
+  `packages/game-config/src/walkability.test.ts` freezes the walkability fixture.
+- **Frozen counters.** Fresh page per tier, `?debugFps=1`, clock `26.944444 s`, 1440×900 CSS, DPR 1,
+  HUD hidden, freshly restarted room:
+  `node /tmp/opencode/task024-harness/counters.mjs --tier=<tier> --out=... --wait=16000`.
+  Low must stay exactly `942 / 177,654 / 144,354,004 B`; Medium/High/Ultra use the re-derived caps
+  in `docs/reviews/TASK-021/evidence.md` §4. Also log network requests to prove Low sends zero
+  ground-GLB requests.
+- **Matched benchmarks.** `docs/reviews/TASK-021/benchmarks/run-matrix.sh` runs three baseline and
+  three after runs per tier against production previews, interleaved and with alternating side
+  order, `--dpr 2 --adapter integrated --require-hardware`. The script refuses to start unless both
+  preview URLs answer 200. Do not run it while the host is busy; an idle Medium baseline should
+  reproduce ~35 FPS, and a baseline below 30 FPS invalidates the absolute gate for that block.
+- **Still manual.** The visual-fit before/candidate pairs, blocked/corrupt cold and mid-play
+  fallback captures, AC-19 lifecycle, and the AC-27 container check/smoke are not yet recorded for
+  this task; see `docs/reviews/TASK-021/evidence.md` §5 and §7.

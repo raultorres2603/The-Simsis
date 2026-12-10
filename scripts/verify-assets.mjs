@@ -69,10 +69,26 @@ const TASK_024_PROVENANCE_PATH = path.join(
   'TASK-024',
   'asset-provenance.json',
 );
+const TASK_021_SELECTION_PATH = path.join(
+  ROOT,
+  'docs',
+  'reviews',
+  'TASK-021',
+  'source-selection.json',
+);
+const TASK_021_PROVENANCE_PATH = path.join(
+  ROOT,
+  'docs',
+  'reviews',
+  'TASK-021',
+  'asset-provenance.json',
+);
 const MAX_TOTAL_BYTES = 24_718_396;
-const BASELINE_BYTES = 16_524_878;
+// TASK-021 section 15.1 baseline refresh: the verified post-TASK-023/024 tree
+// is 76 files / 16,750,970 B; the +4 MiB per-phase approval is unchanged.
+const BASELINE_BYTES = 16_750_970;
 const MAX_NET_INCREASE_BYTES = 4 * 1024 * 1024;
-const EFFECTIVE_TOTAL_BYTES = 20_719_182;
+const EFFECTIVE_TOTAL_BYTES = 20_945_274;
 const BASE_FILE_COUNT = 68;
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 // These extensions are decoded by Three.js itself. Anything else (notably
@@ -81,6 +97,22 @@ const ALLOWED_REQUIRED_EXTENSIONS = new Set(['KHR_mesh_quantization', 'EXT_textu
 const TASK_019_ALLOWED_EXTENSIONS = new Set(['KHR_mesh_quantization', 'EXT_texture_webp']);
 const TASK_024_FOLIAGE_CAP = 409_300;
 const TASK_019_PROPS_CAP = 87_820;
+/** TASK-021 section 4.3: the ground group cap and §4.1 per-file byte caps. */
+const TASK_021_GROUND_CAP = 252_996;
+const TASK_021_ORDER = ['streetRoadSection', 'streetRoadGully'];
+const TASK_021_LIMITS = {
+  streetRoadSection: { path: '/assets/models/ground/street-road-section.glb', bytes: 120_200 },
+  streetRoadGully: { path: '/assets/models/ground/street-road-gully.glb', bytes: 132_796 },
+};
+const TASK_021_HEROES = ['streetRoadSection'];
+const TASK_021_ALLOWED_REJECTION_REASONS = new Set([
+  'license/status',
+  'transport',
+  'structure/budget',
+  'material-role',
+  'fit/transform',
+  'visual-fit',
+]);
 const TASK_024_ORDER = ['oliveTree', 'figTree'];
 /** Exact section 4.1 output path and per-file byte cap per model key. */
 const TASK_024_LIMITS = {
@@ -1168,6 +1200,162 @@ function checkTask024ManifestEntry(entry, accepted) {
   }
 }
 
+/**
+ * Loads the TASK-021 ground-module decision record and its provenance.
+ * The hero `streetRoadSection` is mandatory; the conditional gully may carry
+ * one of the allowed rejection reasons.
+ */
+function loadTask021Decision() {
+  const selection = readJson(TASK_021_SELECTION_PATH, 'TASK-021 source-selection.json');
+  const provenance = readJson(TASK_021_PROVENANCE_PATH, 'TASK-021 asset-provenance.json');
+  const candidates = selection?.candidates;
+  if (!Array.isArray(candidates) || candidates.length !== TASK_021_ORDER.length) {
+    fail(`TASK-021 selection must contain exactly ${TASK_021_ORDER.length} candidates`);
+    return null;
+  }
+  const provenanceByKey = new Map((provenance?.assets ?? []).map((asset) => [asset.key, asset]));
+  const acceptedByKey = new Map();
+  const acceptedByPath = new Map();
+  for (let index = 0; index < TASK_021_ORDER.length; index += 1) {
+    const key = TASK_021_ORDER[index];
+    const record = candidates[index];
+    const limit = TASK_021_LIMITS[key];
+    if (!record || record.key !== key) {
+      fail(`TASK-021 selection candidate ${index} must be "${key}"`);
+      continue;
+    }
+    if (record.status !== 'published') fail(`TASK-021 ${key}: status is not published`);
+    if (record.license?.slug !== 'cc0-1.0') fail(`TASK-021 ${key}: license is not cc0-1.0`);
+    if (record.license?.url !== 'https://creativecommons.org/publicdomain/zero/1.0/') {
+      fail(`TASK-021 ${key}: license URL is not the CC0 deed`);
+    }
+    if (!record.contributor?.username || !record.contributor?.name) {
+      fail(`TASK-021 ${key}: contributor is missing`);
+    }
+    if (record.aiGenerated !== true) fail(`TASK-021 ${key}: aiGenerated must be true`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(record.reviewedAt ?? '')) {
+      fail(`TASK-021 ${key}: reviewedAt is not a YYYY-MM-DD date`);
+    }
+    if (record.outcome === 'accepted') {
+      const { received, derivative, gateEvidence } = record;
+      if (
+        !received ||
+        !Number.isInteger(received.bytes) ||
+        !/^[0-9a-f]{64}$/.test(received.sha256 ?? '')
+      ) {
+        fail(`TASK-021 ${key}: accepted record lacks received hash/bytes`);
+      }
+      if (received.bytes !== limit.bytes) {
+        fail(
+          `TASK-021 ${key}: received bytes ${received.bytes} do not match the cap ${limit.bytes}`,
+        );
+      }
+      if (!derivative || derivative.path !== limit.path) {
+        fail(`TASK-021 ${key}: derivative path must be ${limit.path}`);
+      }
+      if (
+        !Number.isInteger(derivative?.bytes) ||
+        !/^[0-9a-f]{64}$/.test(derivative?.sha256 ?? '')
+      ) {
+        fail(`TASK-021 ${key}: accepted record lacks derivative hash/bytes`);
+      }
+      if (derivative?.sha256 !== received?.sha256) {
+        fail(`TASK-021 ${key}: derivative SHA-256 must equal the received SHA-256`);
+      }
+      if (!gateEvidence || gateEvidence.passed !== true || !Array.isArray(gateEvidence.meshFacts)) {
+        fail(`TASK-021 ${key}: accepted record lacks the section 4.4.4 gate evidence`);
+      }
+      if (record.visualFit?.status !== 'accepted') {
+        fail(`TASK-021 ${key}: accepted model needs an explicit accepted visual-fit decision`);
+      }
+      const provenanceRecord = provenanceByKey.get(key);
+      if (!provenanceRecord) {
+        fail(`TASK-021 ${key}: accepted model is missing from asset-provenance.json`);
+      } else {
+        if (provenanceRecord.derivative?.sha256 !== derivative.sha256) {
+          fail(`TASK-021 ${key}: provenance derivative SHA-256 does not match the selection`);
+        }
+        if (provenanceRecord.derivative?.bytes !== derivative.bytes) {
+          fail(`TASK-021 ${key}: provenance derivative bytes do not match the selection`);
+        }
+      }
+      acceptedByKey.set(key, { record, limit, provenance: provenanceRecord ?? null });
+      acceptedByPath.set(limit.path, key);
+    } else if (record.outcome === 'rejected') {
+      if (TASK_021_HEROES.includes(key)) {
+        fail(`TASK-021 hero ${key} is mandatory and must be accepted`);
+      }
+      if (!TASK_021_ALLOWED_REJECTION_REASONS.has(record.rejectionReason)) {
+        fail(`TASK-021 ${key}: rejected record has an invalid reason ${record.rejectionReason}`);
+      }
+      if (record.visualFit?.status === 'rejected' && record.rejectionReason !== 'visual-fit') {
+        fail(`TASK-021 ${key}: visual-fit rejection must use reason "visual-fit"`);
+      }
+    } else {
+      fail(`TASK-021 ${key}: outcome must be accepted or rejected, found "${record.outcome}"`);
+    }
+  }
+  return { acceptedByKey, acceptedByPath, selection, provenance };
+}
+
+function checkTask021ManifestEntry(entry, accepted) {
+  const key = entry.id.replace(/^3dassets-/, '');
+  const { record, limit, provenance } = accepted;
+  if (entry.path !== limit.path) fail(`TASK-021 ${key}: manifest path must be ${limit.path}`);
+  if (entry.provider !== '3DAssets.dev') fail(`TASK-021 ${key}: provider must be 3DAssets.dev`);
+  if (entry.intakeMethod !== 'agent-api') fail(`TASK-021 ${key}: intakeMethod must be agent-api`);
+  if (entry.license !== 'CC0 1.0') fail(`TASK-021 ${key}: license must be CC0 1.0`);
+  if (entry.licenseUrl !== 'https://creativecommons.org/publicdomain/zero/1.0/') {
+    fail(`TASK-021 ${key}: license URL must be the CC0 deed`);
+  }
+  if (entry.attributionText !== null) {
+    fail(`TASK-021 ${key}: attributionText must be null when the provider returns none`);
+  }
+  if (!entry.agentApi) fail(`TASK-021 ${key}: agentApi provenance object is missing`);
+  const api = entry.agentApi;
+  if (!api) return;
+  if (api.provider !== '3DAssets.dev' || api.intakeMethod !== 'agent-api') {
+    fail(`TASK-021 ${key}: agentApi provider/intakeMethod mismatch`);
+  }
+  if (api.slug !== record.slug || api.assetId !== record.assetId) {
+    fail(`TASK-021 ${key}: agentApi slug/assetId does not match the selection`);
+  }
+  if (api.status !== 'published') fail(`TASK-021 ${key}: agentApi status must be published`);
+  if (api.licenseSlug !== 'cc0-1.0') fail(`TASK-021 ${key}: agentApi licenseSlug must be cc0-1.0`);
+  if (api.attributionText !== null) fail(`TASK-021 ${key}: attributionText must stay null`);
+  if (api.downloadUrls.length !== 1 || api.downloadUrls[0] !== record.cdnUrl) {
+    fail(`TASK-021 ${key}: downloadUrls must contain exactly the approved CDN URL`);
+  }
+  if (!api.downloadUrls[0].startsWith('https://cdn.3dassets.dev/assets/')) {
+    fail(`TASK-021 ${key}: provider URL is not the approved CDN host`);
+  }
+  for (const extension of [...api.extensionsUsed, ...api.extensionsRequired]) {
+    if (!TASK_019_ALLOWED_EXTENSIONS.has(extension)) {
+      fail(`TASK-021 ${key}: manifest declares unsupported extension ${extension}`);
+    }
+  }
+  if (api.receivedFiles.length !== 1) fail(`TASK-021 ${key}: expected one received file`);
+  if (api.receivedFiles[0]?.sha256 !== record.received.sha256) {
+    fail(`TASK-021 ${key}: manifest received hash does not match the selection`);
+  }
+  if (
+    api.derivative.sha256 !== record.derivative.sha256 ||
+    api.derivative.bytes !== record.derivative.bytes
+  ) {
+    fail(`TASK-021 ${key}: manifest derivative hash/bytes do not match the selection`);
+  }
+  if (provenance) {
+    for (const field of ['triangles', 'meshes', 'materials', 'textures']) {
+      if (api[field] !== provenance[field]) {
+        fail(`TASK-021 ${key}: manifest ${field} does not match provenance`);
+      }
+    }
+    if (JSON.stringify(api.animations) !== JSON.stringify(provenance.animations)) {
+      fail(`TASK-021 ${key}: manifest animations do not match provenance`);
+    }
+  }
+}
+
 function main() {
   const notice = (readRequired(NOTICE_PATH, 'notices') ?? Buffer.alloc(0)).toString('utf8');
   if (!notice.includes('Mixamo')) {
@@ -1180,17 +1368,24 @@ function main() {
 
   const task019 = loadTask019Decision();
   const task024 = loadTask024Decision();
+  const task021 = loadTask021Decision();
   const retiredKeys = new Set(Object.keys(RETIRED_KEYS));
   const expectedFileCount =
     BASE_FILE_COUNT +
     (task019?.acceptedByKey.size ?? 0) -
     retiredKeys.size +
-    (task024?.acceptedByKey.size ?? 0);
-  if (expectedFileCount !== 76) {
-    fail(`accepted inventory yields ${expectedFileCount} files, expected exactly 76`);
+    (task024?.acceptedByKey.size ?? 0) +
+    (task021?.acceptedByKey.size ?? 0);
+  // Section 15.1: the all-accepted run is exactly 78 files / 17,003,966 B;
+  // the hero-only result is 77 files / 16,871,170 B.
+  if (task021?.acceptedByKey.size === 2 && expectedFileCount !== 78) {
+    fail(`accepted inventory yields ${expectedFileCount} files, expected exactly 78`);
+  }
+  if (task021?.acceptedByKey.size === 1 && expectedFileCount !== 77) {
+    fail(`accepted inventory yields ${expectedFileCount} files, expected exactly 77`);
   }
 
-  if (task019 || task024) {
+  if (task019 || task024 || task021) {
     const manifestAgentApi = ALL_ASSET_ENTRIES.filter((entry) => entry.agentApi);
     for (const entry of manifestAgentApi) {
       const key = entry.id.replace(/^3dassets-/, '');
@@ -1203,6 +1398,25 @@ function main() {
         checkTask024ManifestEntry(entry, acceptedTask024);
         if (!notice.includes(entry.title)) {
           fail(`THIRD_PARTY_NOTICES.md does not mention TASK-024 title "${entry.title}"`);
+        }
+        if (!notice.includes(entry.agentApi.slug)) {
+          fail(`THIRD_PARTY_NOTICES.md does not mention slug ${entry.agentApi.slug}`);
+        }
+        if (!notice.includes(entry.agentApi.contributor.name)) {
+          fail(
+            `THIRD_PARTY_NOTICES.md does not mention contributor ${entry.agentApi.contributor.name}`,
+          );
+        }
+        if (!notice.includes(entry.agentApi.downloadUrls[0])) {
+          fail(`THIRD_PARTY_NOTICES.md does not mention the approved CDN URL for ${key}`);
+        }
+        continue;
+      }
+      const acceptedTask021 = task021?.acceptedByKey.get(key);
+      if (acceptedTask021) {
+        checkTask021ManifestEntry(entry, acceptedTask021);
+        if (!notice.includes(entry.title)) {
+          fail(`THIRD_PARTY_NOTICES.md does not mention TASK-021 title "${entry.title}"`);
         }
         if (!notice.includes(entry.agentApi.slug)) {
           fail(`THIRD_PARTY_NOTICES.md does not mention slug ${entry.agentApi.slug}`);
@@ -1247,6 +1461,11 @@ function main() {
     for (const [pathKey, key] of task024.acceptedByPath) {
       if (!manifestAgentApi.some((entry) => entry.path === pathKey)) {
         fail(`TASK-024 accepted model ${key} is missing from the manifest`);
+      }
+    }
+    for (const [pathKey, key] of task021.acceptedByPath) {
+      if (!manifestAgentApi.some((entry) => entry.path === pathKey)) {
+        fail(`TASK-021 accepted model ${key} is missing from the manifest`);
       }
     }
   }
@@ -1296,6 +1515,7 @@ function main() {
   let fileCount = 0;
   let task024FoliageBytes = 0;
   let task019PropsBytes = 0;
+  let task021GroundBytes = 0;
   const inspected = new Set();
   const groupBytes = Object.fromEntries(Object.keys(GROUP_CAPS).map((group) => [group, 0]));
 
@@ -1321,13 +1541,19 @@ function main() {
 
       const task024Key = task024?.acceptedByPath.get(assetPath) ?? null;
       const task019Key = task019?.acceptedByPath.get(assetPath) ?? null;
-      const agentApiKey = task024Key ?? task019Key;
+      const task021Key = task021?.acceptedByPath.get(assetPath) ?? null;
+      const agentApiKey = task021Key ?? task024Key ?? task019Key;
       if (agentApiKey) {
         const accepted =
+          (task021Key ? task021.acceptedByKey.get(task021Key) : null) ??
           (task024Key ? task024.acceptedByKey.get(task024Key) : null) ??
           (task019Key ? task019.acceptedByKey.get(task019Key) : null);
-        const limit = task024Key ? TASK_024_LIMITS[task024Key] : TASK_019_LIMITS[task019Key];
-        const label2 = task024Key ? 'TASK-024' : 'TASK-019';
+        const limit = task021Key
+          ? TASK_021_LIMITS[task021Key]
+          : task024Key
+            ? TASK_024_LIMITS[task024Key]
+            : TASK_019_LIMITS[task019Key];
+        const label2 = task021Key ? 'TASK-021' : task024Key ? 'TASK-024' : 'TASK-019';
         if (entry.id !== `3dassets-${agentApiKey}`) {
           fail(`${label2} ${agentApiKey}: manifest entry id must be 3dassets-${agentApiKey}`);
         }
@@ -1340,6 +1566,7 @@ function main() {
           }
           if (assetPath.startsWith('/assets/models/foliage/')) task024FoliageBytes += size;
           else if (assetPath.startsWith('/assets/models/props/')) task019PropsBytes += size;
+          else if (assetPath.startsWith('/assets/models/ground/')) task021GroundBytes += size;
         }
         const detail = validateTask019Glb(buffer, label);
         if (detail && accepted) {
@@ -1366,9 +1593,10 @@ function main() {
       const sha256 = createHash('sha256').update(buffer).digest('hex');
       if (agentApiKey) {
         const accepted =
+          (task021Key ? task021?.acceptedByKey.get(task021Key) : null) ??
           (task024Key ? task024?.acceptedByKey.get(task024Key) : null) ??
           (task019Key ? task019?.acceptedByKey.get(task019Key) : null);
-        const label2 = task024Key ? 'TASK-024' : 'TASK-019';
+        const label2 = task021Key ? 'TASK-021' : task024Key ? 'TASK-024' : 'TASK-019';
         if (accepted && sha256 !== accepted.record.derivative.sha256) {
           fail(`${label2} ${agentApiKey}: SHA-256 does not match the selection/provenance`);
         }
@@ -1460,6 +1688,9 @@ function main() {
   if (task019PropsBytes > TASK_019_PROPS_CAP) {
     fail(`TASK-019 props group is ${task019PropsBytes} bytes, cap is ${TASK_019_PROPS_CAP}`);
   }
+  if (task021GroundBytes > TASK_021_GROUND_CAP) {
+    fail(`TASK-021 ground group is ${task021GroundBytes} bytes, cap is ${TASK_021_GROUND_CAP}`);
+  }
   const groupCapSum = Object.values(TASK_017_GROUP_CAPS).reduce((sum, cap) => sum + cap, 0);
   if (groupCapSum !== 4_194_304) {
     fail(`TASK-017 group caps sum to ${groupCapSum}, expected 4,194,304`);
@@ -1518,6 +1749,7 @@ function main() {
   console.log(`    group caps total ${groupCapSum} B`);
   console.log(`    TASK-024 foliage ${task024FoliageBytes} B / cap ${TASK_024_FOLIAGE_CAP}`);
   console.log(`    TASK-019 props   ${task019PropsBytes} B / cap ${TASK_019_PROPS_CAP}`);
+  console.log(`    TASK-021 ground  ${task021GroundBytes} B / cap ${TASK_021_GROUND_CAP}`);
 
   for (const warning of warnings) console.warn(`WARN ${warning}`);
   for (const failure of failures) console.error(`FAIL ${failure}`);
