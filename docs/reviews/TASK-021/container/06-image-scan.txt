@@ -1,0 +1,4 @@
+== env/dev-vars files ==
+== secret-like content ==
+== provider host refs in shipped source ==
+/app/apps/web/src/game/loaders/assetManifest.ts

@@ -1,0 +1,13 @@
+[4m>>>> Executing external compose provider "/usr/local/bin/docker-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0mcharacters|t
+profiles|t
+[4m>>>> Executing external compose provider "/usr/local/bin/docker-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0mcharacters|characters_delete_own|DELETE|{authenticated}
+characters|characters_insert_own|INSERT|{authenticated}
+characters|characters_select_own|SELECT|{authenticated}
+characters|characters_update_own|UPDATE|{authenticated}
+profiles|profiles_insert_own|INSERT|{authenticated}
+profiles|profiles_select_own|SELECT|{authenticated}
+profiles|profiles_update_own|UPDATE|{authenticated}

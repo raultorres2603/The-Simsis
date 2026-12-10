@@ -1,0 +1,29 @@
+total 260
+drwxr-xr-x. 1 node node    484 Dec 10 19:04 .
+drwxr-xr-x. 1 root root     12 Dec 10 19:08 ..
+-rw-r--r--. 1 node node    188 Dec 10 19:03 .editorconfig
+-rw-r--r--. 1 node node     66 Dec 10 19:03 .gitattributes
+-rw-r--r--. 1 node node    506 Dec 10 19:03 .gitignore
+-rw-r--r--. 1 node node     55 Dec 10 19:03 .npmrc
+-rw-r--r--. 1 node node    121 Dec 10 19:03 .prettierignore
+-rw-r--r--. 1 node node    106 Dec 10 19:03 .prettierrc.json
+-rw-r--r--. 1 node node  15466 Dec 10 19:03 AGENTS.md
+-rw-r--r--. 1 node node   1068 Dec 10 19:03 LICENSE
+-rw-r--r--. 1 node node   1702 Dec 10 19:03 README.md
+-rw-r--r--. 1 node node  57836 Dec 10 19:03 THIRD_PARTY_NOTICES.md
+drwxr-xr-x. 1 node node     34 Dec 10 19:03 apps
+-rw-r--r--. 1 node node   1278 Dec 10 19:03 eslint.config.mjs
+drwxr-xr-x. 1 node node    284 Dec  7 20:17 node_modules
+-rw-r--r--. 1 node node   1207 Dec 10 19:03 package.json
+drwxr-xr-x. 1 node node     62 Dec 10 19:03 packages
+-rw-r--r--. 1 node node 134884 Dec 10 19:03 pnpm-lock.yaml
+-rw-r--r--. 1 node node    271 Dec 10 19:03 pnpm-workspace.yaml
+-- ground assets:
+total 252
+-rw-r--r--. 1 node node 132796 Dec 10 19:03 street-road-gully.glb
+-rw-r--r--. 1 node node 120200 Dec 10 19:03 street-road-section.glb
+-- env/dev-vars files:
+-- docs excluded:
+docs-absent
+-- git excluded:
+git-absent
