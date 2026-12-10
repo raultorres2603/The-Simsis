@@ -54,13 +54,19 @@ function levelsFor(tier: GraphicsSetting) {
   return assignFoliageLevels(layout, FOLLOW.x, FOLLOW.z, config.lodDistances, null);
 }
 
+/** Near keys that actually mount a GLB source (broadleaf is procedural now). */
+function glbNearTrees(selection: { readonly treeKeys: readonly string[] }): readonly string[] {
+  return selection.treeKeys.filter((key) => modelForTree(key) !== null);
+}
+
 describe('TASK-019 authored tree and bush mapping', () => {
-  it('maps only the two cherry placements to the blossoming source', () => {
+  it('maps only the two cherry placements to a near GLB source', () => {
     expect(TREE_MODEL_MAP['cherry-west']).toBe('cherryBlossom');
     expect(TREE_MODEL_MAP['south-center']).toBe('cherryBlossom');
+    expect(Object.keys(TREE_MODEL_MAP).sort()).toEqual(['cherry-west', 'south-center']);
     for (const key of TREES.map((tree) => tree.key)) {
       if (key === 'cherry-west' || key === 'south-center') continue;
-      expect(modelForTree(key)).toBe('paddockTree');
+      expect(modelForTree(key)).toBeNull();
     }
     expect(TREES.filter((tree) => tree.pink).map((tree) => tree.key)).toEqual([
       'cherry-west',
@@ -68,23 +74,19 @@ describe('TASK-019 authored tree and bush mapping', () => {
     ]);
   });
 
-  it('computes every §4.4 final height exactly', () => {
-    const expected = {
+  it('computes the cherry §4.4 final heights and leaves broadleaf without a GLB fit', () => {
+    const cherryHeights = {
       'cherry-west': 4.884975,
-      'west-1': 3.72075,
-      'west-2': 4.228125,
-      'east-1': 4.059,
-      'east-2': 3.551625,
-      'north-east': 3.889875,
-      'north-west': 4.228125,
       'south-center': 3.6185,
-      'south-west': 4.059,
     } as const;
     for (const tree of TREES) {
-      expect(treeFinalHeight(tree.key, tree.scale ?? 1)).toBeCloseTo(
-        expected[tree.key as keyof typeof expected],
-        6,
-      );
+      const height = treeFinalHeight(tree.key, tree.scale ?? 1);
+      if (tree.key === 'cherry-west' || tree.key === 'south-center') {
+        expect(height).toBeCloseTo(cherryHeights[tree.key], 6);
+      } else {
+        // Broadleaf keeps the procedural leaf-card + core path until TASK-024.
+        expect(height).toBe(0);
+      }
     }
     const bushHeights = [0.77775, 0.915, 0.6588, 0.8235, 0.732, 0.68625, 0.59475];
     BUSHES.forEach((bush, index) => {
@@ -161,12 +163,13 @@ describe('TASK-019 near LOD partitions', () => {
     const medium = levelsFor('medium');
     const mediumSelection = nearFoliageSelection(layout.placements, medium.levels);
     expect(mediumSelection.treeKeys).toHaveLength(3);
+    expect(glbNearTrees(mediumSelection)).toHaveLength(2);
     expect(
-      mediumSelection.treeKeys.filter((key) => modelForTree(key) === 'cherryBlossom'),
-    ).toHaveLength(2);
+      glbNearTrees(mediumSelection).every((key) => modelForTree(key) === 'cherryBlossom'),
+    ).toBe(true);
     expect(
       mediumSelection.treeKeys.filter((key) => modelForTree(key) === 'paddockTree'),
-    ).toHaveLength(1);
+    ).toHaveLength(0);
     expect(medium.levels.filter((level) => level === 'mid')).toHaveLength(6);
     expect(medium.levels.filter((level) => level === 'far')).toHaveLength(0);
     expect(mediumSelection.bushIndices).toHaveLength(7);
@@ -174,6 +177,10 @@ describe('TASK-019 near LOD partitions', () => {
     const high = levelsFor('high');
     const highSelection = nearFoliageSelection(layout.placements, high.levels);
     expect(highSelection.treeKeys).toHaveLength(8);
+    expect(glbNearTrees(highSelection)).toHaveLength(2);
+    expect(glbNearTrees(highSelection).every((key) => modelForTree(key) === 'cherryBlossom')).toBe(
+      true,
+    );
     const highMid = high.levels
       .map((level, index) => ({ level, placement: layout.placements[index]! }))
       .filter((entry) => entry.level === 'mid');
@@ -184,6 +191,10 @@ describe('TASK-019 near LOD partitions', () => {
     const ultra = levelsFor('ultra');
     const ultraSelection = nearFoliageSelection(layout.placements, ultra.levels);
     expect(ultraSelection.treeKeys).toHaveLength(9);
+    expect(glbNearTrees(ultraSelection)).toHaveLength(2);
+    expect(glbNearTrees(ultraSelection).every((key) => modelForTree(key) === 'cherryBlossom')).toBe(
+      true,
+    );
     expect(ultra.levels.filter((level) => level === 'mid')).toHaveLength(0);
     expect(ultraSelection.bushIndices).toHaveLength(7);
   });

@@ -98,17 +98,16 @@ export const FOLIAGE_TARGET_HEIGHT: Readonly<Record<GLBFoliageModelKey, number>>
   shrubClump: 0.915,
 };
 
-/** The exact nine-tree mapping from the approved specification. */
+/**
+ * Near-LOD GLB substitution. Only the two cherry placements mount a GLB near
+ * tier; the seven broadleaf placements deliberately keep the procedural
+ * textured leaf-card + core path until the TASK-024 hybrid foliage ships.
+ * The `paddockTree` source, fit, palette roles, and capacity stay authored for
+ * that follow-up, but it is never substituted at runtime here.
+ */
 export const TREE_MODEL_MAP: Readonly<Record<string, GLBFoliageModelKey>> = {
   'cherry-west': 'cherryBlossom',
-  'west-1': 'paddockTree',
-  'west-2': 'paddockTree',
-  'east-1': 'paddockTree',
-  'east-2': 'paddockTree',
-  'north-east': 'paddockTree',
-  'north-west': 'paddockTree',
   'south-center': 'cherryBlossom',
-  'south-west': 'paddockTree',
 };
 
 /** Every bush uses the same source; bush-2 uses the pink leaf variant. */

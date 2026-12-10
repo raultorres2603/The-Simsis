@@ -49,14 +49,16 @@ tires and dark trim, rims, headlights, taillights), so the whole set costs six d
 tier.
 
 The nine trees and seven bushes keep their original positions, scales, rotations, palette colors,
-and colliders. On Medium/High/Ultra, near placements use the two validated realistic GLB trees (the
-blossoming cherry for `cherry-west` and `south-center`; the broadleaf paddock tree for the other
-seven) and the shrub clump for the seven bushes. Mid, far, loading, and failed placements keep the
+and colliders. On Medium/High/Ultra, the two cherry placements (`cherry-west` and `south-center`)
+use the blossoming cherry GLB and the seven bushes use the shrub clump GLB. The other seven
+broadleaf trees keep the procedural textured leaf-card and opaque-core path at every tier
+(current-build interim until TASK-024's hybrid foliage); the paddock GLB stays authored in the
+manifest but is not requested. Mid, far, loading, and failed placements keep the
 existing instanced trunks, branches, opaque canopy cores, and alpha-tested leaf cards. Low stays
 entirely procedural and makes zero TASK-019 model requests. The near/mid/far choice follows the
 camera's follow target at 4 Hz with two world units of hysteresis, so walking across a threshold does
 not flicker. Cherry placements keep their pink identity at mid/far; the other seven remain
-broadleaf, never a recolored cherry or conifer. The GLB replacement removes the near placement's old
+broadleaf, never a recolored cherry or conifer. A GLB replacement removes the near placement's old
 trunk/branch/core/card instances from both the main and shadow passes, so a placement is never
 submitted twice.
 

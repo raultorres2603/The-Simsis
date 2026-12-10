@@ -22,13 +22,19 @@ export interface GLBFoliageProps {
   readonly onModelReady: (model: GLBFoliageModelKey, ready: boolean) => void;
 }
 
-const MODEL_PATHS: Readonly<Record<GLBFoliageModelKey, string>> = {
+/**
+ * Near-LOD models this component mounts. The broadleaf `paddockTree` source is
+ * deliberately absent until TASK-024 ships its hybrid foliage, so its asset is
+ * never requested at runtime; the asset/manifest entries remain authored.
+ */
+type MountedFoliageModelKey = Exclude<GLBFoliageModelKey, 'paddockTree'>;
+
+const MODEL_PATHS: Readonly<Record<MountedFoliageModelKey, string>> = {
   cherryBlossom: ASSET_PATHS.cherryBlossom,
-  paddockTree: ASSET_PATHS.paddockTree,
   shrubClump: ASSET_PATHS.shrubClump,
 };
 
-const MODELS: readonly GLBFoliageModelKey[] = ['cherryBlossom', 'paddockTree', 'shrubClump'];
+const MODELS: readonly MountedFoliageModelKey[] = ['cherryBlossom', 'shrubClump'];
 
 export function GLBFoliage({ tier, near, onModelReady }: GLBFoliageProps) {
   const nearTrees = useMemo(() => new Set(near.treeKeys), [near.treeKeys]);
