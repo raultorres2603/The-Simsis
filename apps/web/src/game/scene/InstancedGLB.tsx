@@ -89,7 +89,14 @@ function paletteMaterial(
   return material;
 }
 
-function buildResources(
+/**
+ * Builds the batches for one parsed source. Exported only so the TASK-024
+ * section 4.5 item 4 batch invariant (a hidden canopy material yields zero
+ * batches, a visible one exactly one per geometry + material + role) can be
+ * asserted without mounting React; nothing outside this module and its test
+ * calls it.
+ */
+export function buildResources(
   model: GLBModelKey,
   scene: THREE.Object3D,
   authoredCapacity: { readonly green: number; readonly pink: number },

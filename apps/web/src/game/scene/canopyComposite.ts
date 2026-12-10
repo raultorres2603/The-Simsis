@@ -41,7 +41,12 @@ export {
   MODEL_SEED,
 } from './glbModels';
 
-/** Golden-angle rotation step; the existing `CARD_ROTATION_STEP` value. */
+/**
+ * Golden-angle rotation step. `foliage.ts` keeps the same literal as a
+ * module-private `CARD_ROTATION_STEP` (it is not exported, so the authored
+ * procedural path stays byte-identical); a unit test reads that source and
+ * fails if the two literals ever drift apart.
+ */
 const CARD_ROTATION_STEP = 2.399963229728653;
 /** Second, independent golden-ratio sequence for the yaw. */
 const YAW_SEQUENCE = 0.7548776662466927;

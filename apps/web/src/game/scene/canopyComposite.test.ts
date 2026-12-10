@@ -1,3 +1,4 @@
+import foliageSource from './foliage.ts?raw';
 import { describe, expect, it } from 'vitest';
 import { GREEN_CANOPIES, PINK_CANOPIES } from './foliage';
 import {
@@ -248,5 +249,32 @@ describe('TASK-024 palette roles (section 4.7 / AC-09)', () => {
         expect(card.color).toBe(shellIndex === 0 ? GREEN_CANOPIES[1] : GREEN_CANOPIES[0]);
       });
     }
+  });
+});
+
+describe('TASK-024 golden-angle coupling with the procedural path', () => {
+  it('keeps the card rotation step identical to the foliage.ts literal', () => {
+    // `foliage.ts` keeps `CARD_ROTATION_STEP` module-private, so the composite
+    // repeats the literal. Reading the source turns the comment-level coupling
+    // into a checked one: editing either file alone fails this test.
+    expect(foliageSource).toContain('const CARD_ROTATION_STEP = 2.399963229728653;');
+
+    // Card 1 sits on cluster 1's outermost shell, so its azimuth is the step.
+    const envelope = canopyEnvelope(CANOPY_ENVELOPE.oliveTree, CANOPY_CARD_EDGE_RATIO.oliveTree);
+    const cluster = CANOPY_CLUSTER_LAYOUT.tree[1]!;
+    const center = [
+      envelope.center[0] + cluster.u[0] * envelope.innerRadii[0],
+      envelope.center[1] + cluster.u[1] * envelope.innerRadii[1],
+      envelope.center[2] + cluster.u[2] * envelope.innerRadii[2],
+    ];
+    const radii = [
+      cluster.s[0] * envelope.innerRadii[0],
+      cluster.s[1] * envelope.innerRadii[1],
+      cluster.s[2] * envelope.innerRadii[2],
+    ];
+    const card = canopyClusterInstances('oliveTree', 'medium', 'green').cards[1]!;
+    const dx = (card.position[0] - center[0]!) / radii[0]!;
+    const dz = (card.position[2] - center[2]!) / radii[2]!;
+    expect(Math.atan2(dz, dx)).toBeCloseTo(2.399963229728653, 9);
   });
 });
