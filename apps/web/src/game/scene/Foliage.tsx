@@ -8,6 +8,7 @@ import { getGraphicsConfig, type GraphicsSetting } from '../settings/GraphicsCon
 import { localPlayerRuntime } from '../systems/localPlayer';
 import { propMaterialOptions, useStagedTint } from './propMaterials';
 import { GLBFoliage } from './GLBFoliage';
+import { CompositeCanopy } from './CompositeCanopy';
 import {
   modelForTree,
   nearFoliageSelection,
@@ -182,6 +183,8 @@ export function Foliage({
   const [cardMaterial, setCardMaterial] = useState<THREE.MeshStandardMaterial | null>(null);
   const [gardenMaterial, setGardenMaterial] = useState<THREE.MeshStandardMaterial | null>(null);
   const coreSurfaceMaterial = useStagedTint(gardenMaterial, coreMaterial, '#ffffff');
+  /** The composite needs both staged materials before any trunk is shown. */
+  const compositeMaterialsReady = cardMaterial !== null && gardenMaterial !== null;
 
   /** Alpha-matched depth material for the leaf cards; disposed with them. */
   const cardDepthMaterial = useMemo(() => {
@@ -515,13 +518,34 @@ export function Foliage({
         onMaterial={setCardMaterial}
       />
       {tier !== 'low' ? (
-        <GLBFoliage tier={tier} near={nearSelection} onModelReady={handleModelReady} />
+        <>
+          <GLBFoliage
+            tier={tier}
+            near={nearSelection}
+            onModelReady={handleModelReady}
+            compositeMaterialsReady={compositeMaterialsReady}
+          />
+          {compositeMaterialsReady ? (
+            <CompositeCanopy
+              tier={tier}
+              near={nearSelection}
+              readyModels={readyModels}
+              cardGeometry={cardGeometry}
+              coreGeometry={coreGeometry}
+              cardMaterial={cardMaterial}
+              coreMaterial={coreSurfaceMaterial}
+              cardDepthMaterial={cardDepthMaterial}
+            />
+          ) : null}
+        </>
       ) : null}
     </group>
   );
 }
 
 /** Probe helper: expands one tree definition for the development probe. */
+export { createFoliageCardGeometry };
+
 export function createProbeTree(
   key: string,
   position: readonly [number, number],

@@ -2,7 +2,7 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-09
+> **Last reviewed:** 2026-12-10
 > **Source of truth:** `apps/web/src/game/GameCanvas.tsx`, `apps/web/src/game/settings/GraphicsConfig.ts`
 > **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`
 > **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/settings/GraphicsEffects.tsx`, `apps/web/src/game/settings/WebGLContextGuard.tsx`, `apps/web/src/game/settings/contextLoss.ts`, `apps/web/src/game/settings/rendererInfo.ts`, `apps/web/src/game/dev/RenderStabilityProbe.tsx`, `apps/web/src/game/dev/AssetProbe.tsx`, `apps/web/src/game/dev/renderStats.ts`, `apps/web/src/game/dev/FpsCounter.tsx`, `apps/web/src/game/scene/Foliage.tsx`, `apps/web/src/game/scene/foliage.ts`, `apps/web/src/game/scene/glbModels.ts`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/scene/GLBFoliage.tsx`, `apps/web/src/game/scene/GLBProps.tsx`, `apps/web/src/game/loaders/StagedGLB.tsx`, `apps/web/src/game/loaders/useAssetGLTF.ts`, `apps/web/src/game/loaders/ParkedPBRMaterial.tsx`, `apps/web/src/game/loaders/pbrTextureLifetime.ts`, `apps/web/src/game/scene/propMaterials.ts`, `apps/web/src/game/scene/geometryUV.ts`, `scripts/benchmark-fps.mjs`, `scripts/render-stability-check.mjs`, `scripts/verify-assets.mjs`
@@ -886,3 +886,60 @@ DPR, LOD, adapter, recovery, and data-flow claims above.
 - [TASK-015 evidence](../reviews/TASK-015/evidence.md) — measured fullscreen viewport, canvas, and
   click-alignment results.
 - [Assets and licensing](assets-licensing.md) — asset budget and verification.
+
+## TASK-024 hybrid foliage (2026-12-10)
+
+The seven broadleaf near placements and the seven near bushes now render a **hybrid composite**: the
+textured trunk (and kerb/disc) meshes of two validated CC0 GLB models, with their flat canopy meshes
+**hidden at render** and replaced by a deterministic procedural leaf-card canopy.
+
+- **Mapping.** `TREE_MODEL_MAP` sends `west-1`, `west-2`, `north-east`, `north-west` to `oliveTree`
+  and `east-1`, `east-2`, `south-west` to `figTree`; the two cherry placements are unchanged.
+  `FOLIAGE_TARGET_HEIGHT` is `3.6185 / 3.3825 / 2.80 / 0.915` and `FOLIAGE_GROUND_SINK` is
+  `0 / 0.09 / 0.09 / 0`, so the two new models land on the grass plane at `Y = -0.09`.
+- **Hidden canopy meshes.** `HIDDEN_CANOPY_MATERIALS` is probe-derived
+  (`oliveTree: ['leaf']`, `figTree: ['leaf']`, `shrubClump: ['grass']`). `InstancedGLB.buildResources`
+  skips them before any batch, material clone, or depth material is created — no runtime `visible`,
+  `layers`, or `scale` mutation, no geometry swap, no per-frame check.
+- **Static envelopes.** `CANOPY_ENVELOPE` holds canopy-mesh bounds in source units as literals; no
+  `Box3`, no geometry traversal, no per-frame work.
+- **Composite shape.** Four shells (`[1.0, 0.78, 0.56, 0.36]`), six clusters per tree and four per
+  shrub, opaque smooth cores at `COMPOSITE_CORE_SCALE 0.62`, card edge
+  `CANOPY_CARD_EDGE_RATIO * meanRadius`, and a deterministic `Math.imul` hash for the tilt. Card
+  direction, yaw, and tilt depend only on the card index, so a higher tier adds outer cards without
+  moving inner ones.
+- **Batching.** One `InstancedMesh` for every composite card and one for every core lump, both
+  reusing the existing card/core geometry and the existing staged materials. Capacity is allocated
+  at the Ultra maximum on every Medium+ tier (`1,610` cards, `70` cores) so a tier switch only
+  changes `count`. The composite adds exactly **three draw calls** to a fully active frame.
+- **Cutout shadows.** The card batch casts through the shared `cardDepthMaterial` (`alphaTest 0.45`,
+  `DoubleSide`, `RGBADepthPacking`); cores receive and do **not** cast. Both new GLBs are all-`OPAQUE`,
+  so the GLB MASK path stays implemented-but-unexercised and the exercised cutout path is the **card**
+  path. In `three@0.187.0` `WebGLShadowMap.getDepthMaterial` overwrites the custom depth material's
+  `side`, `alphaMap`, `alphaTest`, and `map` from the visible material, so adding `shadowSide` to the
+  depth material alone would be inert — no change was made.
+
+### Re-derived budgets (caps are hard maxima; measured counters are Phase B)
+
+| Tier   |    Triangle cap | Draw-call cap | Expected calls |
+| ------ | --------------: | ------------: | -------------: |
+| Low    | 177,654 (exact) |   942 (exact) |            942 |
+| Medium |       1,023,295 |         1,512 |          1,511 |
+| High   |       1,028,731 |         1,508 |          1,507 |
+| Ultra  |       1,033,231 |         1,505 |          1,504 |
+
+Textures: `GLB_TEXTURE_BUDGET_BYTES` **4,194,306** (three 512² RGBA8+mip), steady bound
+**183,151,318 B** (below TASK-019's 196,782,804 B outer bound), Low baseline **144,354,004 B**
+unchanged, **6** unique GLB textures, and **no new foliage/garden texture** — both resolve to their
+single `512` variant at every tier.
+
+Resources: 28 source geometries, 25 non-depth material variants, 6 unique GLB textures,
+**111,104 B** instance-matrix storage, and **20,160 B** composite instance-colour storage.
+
+**Honest note.** TASK-019's own Ultra cap was `1,029,749`; the re-derived Ultra cap is `1,033,231`,
+i.e. **3,482 triangles (0.34 %) above it**. The composite's card and core triangles are new geometry
+that did not exist when the TASK-019 caps were derived, so those caps are superseded for this task.
+The binding constraints are the frame-time gates and the caps above; TASK-021's amendment must consume
+the new caps.
+
+**Measured counters, close-up gate captures, and matched benchmark results are PENDING Phase B.**

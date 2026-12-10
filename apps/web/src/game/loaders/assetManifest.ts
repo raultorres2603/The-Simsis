@@ -928,18 +928,23 @@ const LATE_AFTERNOON_HDRI: HdriAsset = {
 
 /** TASK-019 closed agent-api intake metadata. */
 const TASK_019_DATE = '2026-12-09';
-const TASK_019_DOWNLOADER_NOTE =
+/** TASK-024 trunk-composite intake metadata. */
+const TASK_024_DATE = '2026-12-10';
+const AGENT_API_DOWNLOADER_NOTE =
   'Credential-free HTTPS download of the exact immutable 3DAssets.dev CDN URL by scripts/prepare-glb-foliage-props.mjs; one request per source, no redirects, external cache only.';
-const TASK_019_MODIFICATIONS =
+const AGENT_API_MODIFICATIONS =
   'None. The structurally validated source GLB is shipped byte-identical under a same-origin static path.';
-const TASK_019_CONTRIBUTOR = {
+const AGENT_API_CONTRIBUTOR = {
   username: '3dassets',
   name: '3D Assets',
   url: 'https://3dassets.dev/u/3dassets',
 } as const;
 
-interface Task019Definition {
+interface AgentApiDefinition {
   readonly key: string;
+  readonly taskId: 'TASK-019' | 'TASK-024';
+  readonly reviewDate: string;
+  readonly visualFitEvidenceBase: string;
   readonly title: string;
   readonly slug: string;
   readonly assetId: string;
@@ -959,7 +964,12 @@ interface Task019Definition {
   readonly boundingBox: AgentApiBoundingBox;
 }
 
-function createTask019Model(definition: Task019Definition): ModelAsset {
+/**
+ * Task-parameterized agent-api model factory. TASK-019 entries keep their
+ * 2026-12-09 review date and TASK-019 visual-fit evidence; the TASK-024 trunk
+ * models carry the TASK-024 date and evidence base.
+ */
+function createAgentApiModel(definition: AgentApiDefinition): ModelAsset {
   const received = {
     basename: 'model.glb',
     bytes: definition.bytes,
@@ -969,16 +979,16 @@ function createTask019Model(definition: Task019Definition): ModelAsset {
     id: `3dassets-${definition.key}`,
     kind: 'model',
     title: definition.title,
-    author: TASK_019_CONTRIBUTOR.name,
+    author: AGENT_API_CONTRIBUTOR.name,
     sourceUrl: definition.pageUrl,
     license: 'CC0 1.0',
     licenseUrl: CC0_URL,
-    modifications: TASK_019_MODIFICATIONS,
+    modifications: AGENT_API_MODIFICATIONS,
     path: definition.path,
-    retrievedAt: TASK_019_DATE,
+    retrievedAt: definition.reviewDate,
     provider: '3DAssets.dev',
     intakeMethod: 'agent-api',
-    downloaderNote: TASK_019_DOWNLOADER_NOTE,
+    downloaderNote: AGENT_API_DOWNLOADER_NOTE,
     receivedFiles: [received],
     attributionText: null,
     agentApi: {
@@ -993,19 +1003,19 @@ function createTask019Model(definition: Task019Definition): ModelAsset {
       licenseSlug: 'cc0-1.0',
       licenseUrl: CC0_URL,
       attributionText: null,
-      contributor: TASK_019_CONTRIBUTOR,
+      contributor: AGENT_API_CONTRIBUTOR,
       aiGenerated: true,
       aiModel: definition.aiModel,
-      retrievedAt: TASK_019_DATE,
-      reviewedAt: TASK_019_DATE,
-      downloaderNote: TASK_019_DOWNLOADER_NOTE,
+      retrievedAt: definition.reviewDate,
+      reviewedAt: definition.reviewDate,
+      downloaderNote: AGENT_API_DOWNLOADER_NOTE,
       receivedFiles: [received],
       derivative: {
         path: definition.path,
         bytes: definition.bytes,
         sha256: definition.sha256,
       },
-      modifications: TASK_019_MODIFICATIONS,
+      modifications: AGENT_API_MODIFICATIONS,
       extensionsUsed: definition.extensionsUsed,
       extensionsRequired: definition.extensionsRequired,
       triangles: definition.triangles,
@@ -1014,13 +1024,19 @@ function createTask019Model(definition: Task019Definition): ModelAsset {
       textures: definition.textures,
       animations: definition.animations,
       boundingBox: definition.boundingBox,
-      visualFitEvidence: `docs/reviews/TASK-019/source-selection.json#${definition.key}`,
+      visualFitEvidence: `${definition.visualFitEvidenceBase}#${definition.key}`,
     },
   };
 }
 
-const CHERRY_BLOSSOM = createTask019Model({
+const TASK_019_EVIDENCE = 'docs/reviews/TASK-019/source-selection.json';
+const TASK_024_EVIDENCE = 'docs/reviews/TASK-024/source-selection.json';
+
+const CHERRY_BLOSSOM = createAgentApiModel({
   key: 'cherryBlossom',
+  taskId: 'TASK-019',
+  reviewDate: TASK_019_DATE,
+  visualFitEvidenceBase: TASK_019_EVIDENCE,
   title: 'Cherry Tree in Blossom (Japanese School and City Street)',
   slug: 'japanese-school-and-city-street-cherry-tree-blossom-618a9f6d',
   assetId: '30082',
@@ -1044,32 +1060,65 @@ const CHERRY_BLOSSOM = createTask019Model({
   },
 });
 
-const PADDOCK_TREE = createTask019Model({
-  key: 'paddockTree',
-  title: 'Paddock Tree (Racecourse and Parade Ring)',
-  slug: 'racecourse-and-parade-ring-paddock-tree-91f358c4',
-  assetId: '38655',
-  pageUrl: 'https://3dassets.dev/assets/racecourse-and-parade-ring-paddock-tree-91f358c4',
-  cdnUrl: 'https://cdn.3dassets.dev/assets/38655/v1/model.glb',
-  path: '/assets/models/foliage/paddock-tree.glb',
+const OLIVE_TREE = createAgentApiModel({
+  key: 'oliveTree',
+  taskId: 'TASK-024',
+  reviewDate: TASK_024_DATE,
+  visualFitEvidenceBase: TASK_024_EVIDENCE,
+  title: 'Olive Tree (Greek Island Village and Harbour)',
+  slug: 'greek-island-village-and-harbour-olive-tree-b7baf3c7',
+  assetId: '37095',
+  pageUrl: 'https://3dassets.dev/assets/greek-island-village-and-harbour-olive-tree-b7baf3c7',
+  cdnUrl: 'https://cdn.3dassets.dev/assets/37095/v1/model.glb',
+  path: '/assets/models/foliage/olive-tree.glb',
   aiModel: 'Claude Opus 5',
-  bytes: 19_572,
-  sha256: '06a456b54cea48d67dd6e5dac8878e1849bb4acfcf5f0babb74dd4f9390681df',
-  triangles: 348,
+  bytes: 166_084,
+  sha256: '98e313be40c11e2b419845cd4a1ddd2b6708fae2ab8108c17a3b049d03111d76',
+  triangles: 1_982,
   meshes: 3,
   materials: 3,
-  textures: 0,
+  textures: 2,
   animations: [],
-  extensionsUsed: ['KHR_mesh_quantization'],
-  extensionsRequired: ['KHR_mesh_quantization'],
+  extensionsUsed: ['EXT_texture_webp', 'KHR_mesh_quantization'],
+  extensionsRequired: ['EXT_texture_webp', 'KHR_mesh_quantization'],
   boundingBox: {
-    min: [-2.041268, 0, -1.688967],
-    max: [1.988821, 4.680008, 1.616943],
+    min: [-1.756533, -0.000018, -1.897169],
+    max: [1.697418, 3.60042, 1.988423],
   },
 });
 
-const SHRUB_CLUMP = createTask019Model({
+const FIG_TREE = createAgentApiModel({
+  key: 'figTree',
+  taskId: 'TASK-024',
+  reviewDate: TASK_024_DATE,
+  visualFitEvidenceBase: TASK_024_EVIDENCE,
+  title: 'Fig Tree (Greek Island Village and Harbour)',
+  slug: 'greek-island-village-and-harbour-fig-tree-15e48fe1',
+  assetId: '37096',
+  pageUrl: 'https://3dassets.dev/assets/greek-island-village-and-harbour-fig-tree-15e48fe1',
+  cdnUrl: 'https://cdn.3dassets.dev/assets/37096/v1/model.glb',
+  path: '/assets/models/foliage/fig-tree.glb',
+  aiModel: 'Claude Opus 5',
+  bytes: 79_580,
+  sha256: '054c6922106287be47ee8ec653704c2895b6a81c4b5eff0d384c049e70fc575d',
+  triangles: 1_264,
+  meshes: 2,
+  materials: 2,
+  textures: 1,
+  animations: [],
+  extensionsUsed: ['EXT_texture_webp', 'KHR_mesh_quantization'],
+  extensionsRequired: ['EXT_texture_webp', 'KHR_mesh_quantization'],
+  boundingBox: {
+    min: [-1.764336, 0, -1.727023],
+    max: [1.266023, 2.903653, 1.603821],
+  },
+});
+
+const SHRUB_CLUMP = createAgentApiModel({
   key: 'shrubClump',
+  taskId: 'TASK-019',
+  reviewDate: TASK_019_DATE,
+  visualFitEvidenceBase: TASK_019_EVIDENCE,
   title: 'Shrub Clump (City Park and Playground)',
   slug: 'city-park-and-playground-shrub-clump-6f521139',
   assetId: '33685',
@@ -1092,8 +1141,11 @@ const SHRUB_CLUMP = createTask019Model({
   },
 });
 
-const PARK_SWING_SET = createTask019Model({
+const PARK_SWING_SET = createAgentApiModel({
   key: 'parkSwingSet',
+  taskId: 'TASK-019',
+  reviewDate: TASK_019_DATE,
+  visualFitEvidenceBase: TASK_019_EVIDENCE,
   title: 'Two Bay Swing Set (City Park and Playground)',
   slug: 'city-park-and-playground-swing-set-7056310c',
   assetId: '33652',
@@ -1116,8 +1168,11 @@ const PARK_SWING_SET = createTask019Model({
   },
 });
 
-const PARK_SEESAW = createTask019Model({
+const PARK_SEESAW = createAgentApiModel({
   key: 'parkSeesaw',
+  taskId: 'TASK-019',
+  reviewDate: TASK_019_DATE,
+  visualFitEvidenceBase: TASK_019_EVIDENCE,
   title: 'Two Seat Seesaw (City Park and Playground)',
   slug: 'city-park-and-playground-seesaw-4c3cc471',
   assetId: '33655',
@@ -1140,8 +1195,11 @@ const PARK_SEESAW = createTask019Model({
   },
 });
 
-const PARK_LAMP_POST = createTask019Model({
+const PARK_LAMP_POST = createAgentApiModel({
   key: 'parkLampPost',
+  taskId: 'TASK-019',
+  reviewDate: TASK_019_DATE,
+  visualFitEvidenceBase: TASK_019_EVIDENCE,
   title: 'Park Lamp Post (City Park and Playground)',
   slug: 'city-park-and-playground-park-lamp-post-6771a338',
   assetId: '33677',
@@ -1164,8 +1222,11 @@ const PARK_LAMP_POST = createTask019Model({
   },
 });
 
-const CIRCULAR_FLOWER_BED = createTask019Model({
+const CIRCULAR_FLOWER_BED = createAgentApiModel({
   key: 'circularFlowerBed',
+  taskId: 'TASK-019',
+  reviewDate: TASK_019_DATE,
+  visualFitEvidenceBase: TASK_019_EVIDENCE,
   title: 'Circular Flower Bed (City Park and Playground)',
   slug: 'city-park-and-playground-flower-bed-70ea69ff',
   assetId: '33682',
@@ -1222,7 +1283,8 @@ export const ASSET_ENTRIES = {
   sand: SAND,
   garden: GARDEN,
   cherryBlossom: CHERRY_BLOSSOM,
-  paddockTree: PADDOCK_TREE,
+  oliveTree: OLIVE_TREE,
+  figTree: FIG_TREE,
   shrubClump: SHRUB_CLUMP,
   parkSwingSet: PARK_SWING_SET,
   parkSeesaw: PARK_SEESAW,
@@ -1265,7 +1327,8 @@ export const ALL_ASSET_ENTRIES: readonly AssetEntry[] = [
   SAND,
   GARDEN,
   CHERRY_BLOSSOM,
-  PADDOCK_TREE,
+  OLIVE_TREE,
+  FIG_TREE,
   SHRUB_CLUMP,
   PARK_SWING_SET,
   PARK_SEESAW,
@@ -1297,7 +1360,8 @@ export const ASSET_MANIFEST = {
   props: { bench: BENCH },
   foliage: {
     cherryBlossom: CHERRY_BLOSSOM,
-    paddockTree: PADDOCK_TREE,
+    oliveTree: OLIVE_TREE,
+    figTree: FIG_TREE,
     shrubClump: SHRUB_CLUMP,
   },
   parkProps: {
@@ -1345,7 +1409,8 @@ export const ASSET_PATHS = {
   sittingTalking: SITTING_TALKING.path,
   bench: BENCH.path,
   cherryBlossom: CHERRY_BLOSSOM.path,
-  paddockTree: PADDOCK_TREE.path,
+  oliveTree: OLIVE_TREE.path,
+  figTree: FIG_TREE.path,
   shrubClump: SHRUB_CLUMP.path,
   parkSwingSet: PARK_SWING_SET.path,
   parkSeesaw: PARK_SEESAW.path,

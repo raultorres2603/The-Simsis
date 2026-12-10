@@ -2,7 +2,7 @@
 
 > **Status:** living
 > **Owner:** qa
-> **Last reviewed:** 2026-12-09
+> **Last reviewed:** 2026-12-10
 > **Source of truth:** `package.json`, `turbo.json`
 > **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`
 > **Related code:** `scripts/prepare-glb-foliage-props.mjs`, `scripts/test-prepare-glb-foliage-props.mjs`, `apps/web/src/game/scene/glbModels.test.ts`, `apps/web/src/game/scene/foliage.test.ts`, `apps/web/src/game/loaders/assetManifest.test.ts`, `apps/web/src/game/dev/renderStats.test.ts`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/loaders/StagedGLB.tsx`, `scripts/verify-assets.mjs`, `packages/game-config/src/world.test.ts`, `packages/game-config/src/interactables.test.ts`, `apps/web/src/game/scene/actionStateMachine.test.ts`, `apps/web/src/game/interactions/actionExecutor.test.ts`, `apps/web/src/game/scene/characterAnimation.test.ts`, `apps/web/src/state/speechBubbles.test.ts`, `apps/web/src/game/settings/GraphicsConfig.test.ts`, `apps/web/src/game/settings/rendererInfo.test.ts`, `apps/web/src/game/settings/contextLoss.test.ts`, `scripts/render-stability-check.mjs`, `apps/web/src/game/systems/sceneContextMenu.test.ts`, `apps/web/src/ui/hud/useFullscreen.test.ts`, `apps/web/src/game/scene/trafficGeometry.test.ts`, `apps/web/src/game/loaders/pbrTextureLifetime.test.ts`, `apps/web/src/game/scene/propMaterials.test.ts`, `apps/web/src/game/scene/geometryUV.test.ts`, `scripts/test_prepare_prop_fidelity_assets.py`
@@ -556,3 +556,38 @@ If a suite or script is unavailable, record the exact blocker instead of claimin
 - [TASK-015 evidence](../reviews/TASK-015/evidence.md) — actual focused/full-gate results, browser
   matrix, measurements, and limitations.
 - [Development](development.md) — prerequisites and container commands.
+
+## TASK-024 hybrid foliage commands (2026-12-10)
+
+```sh
+# Intake (cache reuse; no new model-byte GET when the SHA-256-verified cache entry exists)
+node scripts/prepare-glb-foliage-props.mjs --set task024 \
+  --cache /tmp/opencode/task023-glb-cache --confirm-cc0-review 2026-12-10 \
+  --selection docs/reviews/TASK-024/source-selection.json \
+  --provenance docs/reviews/TASK-024/asset-provenance.json
+
+# Set gating, rule parity, and the hidden-set contract
+node --test scripts/test-prepare-glb-foliage-props.mjs
+node --test scripts/test-canopy-probe.mjs
+
+# Inventory, bytes, group caps, retirement absence, and hidden-set assertions
+node scripts/verify-assets.mjs
+
+# Composite geometry, determinism, containment, mapping, guards, and budgets
+npx pnpm --filter @the-simsis/web exec vitest run \
+  src/game/scene/foliage.test.ts src/game/scene/glbModels.test.ts \
+  src/game/scene/canopyComposite.test.ts src/game/loaders/assetManifest.test.ts \
+  src/game/dev/renderStats.test.ts
+```
+
+`scripts/test-canopy-probe.mjs` is the **hidden-set contract**: it reads the shipped
+`olive-tree.glb`, `fig-tree.glb`, `shrub-clump.glb`, and `cherry-tree-blossom.glb` and asserts the
+probe's `canopy.materialNames` equal `['leaf']`, `['leaf']`, `['grass']`, and `['blossom']`, and that
+the §4.4 envelope literals equal the probe's canopy bounds.
+
+Verifier totals for this task: **76 files / 16,750,970 bytes**, net **+226,092 B**, effective cap
+**20,719,182 B**, absolute cap **24,718,396 B**, foliage group **409,300 B**, props group **87,820 B**.
+
+**Phase B (deferred):** close-up visual-fit captures, frozen counter snapshots, matched production
+benchmarks, blocked-asset drills with the trunkless/canopyless invariant, container cold start and
+smoke, and the desktop/mobile manual matrix.

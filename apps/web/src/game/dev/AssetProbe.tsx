@@ -23,6 +23,7 @@ import {
 } from '../loaders/assetManifest';
 import { computeModelFit, findAnimationClip, useGLTFInstance } from '../loaders/useAssetGLTF';
 import { StagedGLB } from '../loaders/StagedGLB';
+import { ParkedPBRMaterial } from '../loaders/ParkedPBRMaterial';
 import { usePBRMaterial } from '../loaders/usePBRMaterial';
 import { useGameStore } from '../../state/useGameStore';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
@@ -33,10 +34,13 @@ import {
   type VisualFidelitySnapshot,
 } from './renderStats';
 import { TrafficCarBatch } from '../scene/TrafficCars';
-import { Foliage } from '../scene/Foliage';
+import { Foliage, createFoliageCardGeometry } from '../scene/Foliage';
+import type { GLBFoliageModelKey, NearFoliageSelection } from '../scene/glbModels';
 import { GLBSeesaw, GLBSwingSet } from '../scene/GLBProps';
 import { InstancedGLB, type GLBPlacement } from '../scene/InstancedGLB';
+import { CompositeCanopy, type CompositePlacement } from '../scene/CompositeCanopy';
 import {
+  FOLIAGE_GROUND_SINK,
   FOLIAGE_TARGET_HEIGHT,
   PLACEMENT_CAPACITY,
   PROP_FITS,
@@ -227,18 +231,46 @@ function ProbeTree() {
 }
 
 function foliagePlacements(
-  model: 'cherryBlossom' | 'paddockTree' | 'shrubClump',
+  model: 'cherryBlossom' | 'oliveTree' | 'figTree' | 'shrubClump',
   position: readonly [number, number],
   rotation: number,
   scale = 1,
 ): readonly GLBPlacement[] {
-  const fit = computeFit(SOURCE_BOUNDS[model], FOLIAGE_TARGET_HEIGHT[model], scale);
+  const fit = computeFit(
+    SOURCE_BOUNDS[model],
+    FOLIAGE_TARGET_HEIGHT[model],
+    scale,
+    FOLIAGE_GROUND_SINK[model],
+  );
   return [
     {
       key: `${model}-probe`,
       matrix: placementMatrix(fit, position, rotation, scale).elements,
       variant: 'green',
       active: true,
+    },
+  ];
+}
+
+/** Matching composite placements for the probe's GLB factories. */
+function compositePlacements(
+  model: 'oliveTree' | 'figTree' | 'shrubClump',
+  position: readonly [number, number],
+  rotation: number,
+  scale = 1,
+): readonly CompositePlacement[] {
+  const fit = computeFit(
+    SOURCE_BOUNDS[model],
+    FOLIAGE_TARGET_HEIGHT[model],
+    scale,
+    FOLIAGE_GROUND_SINK[model],
+  );
+  return [
+    {
+      key: `${model}-probe`,
+      model,
+      matrix: placementMatrix(fit, position, rotation, scale).elements,
+      variant: 'green',
     },
   ];
 }
@@ -293,9 +325,23 @@ const PROBE_FLOWER_BED_PLACEMENTS: readonly GLBPlacement[] = [
 ];
 
 const PROBE_CHERRY_PLACEMENTS = foliagePlacements('cherryBlossom', [-3.5, -0.4], 0.4);
-const PROBE_PADDOCK_PLACEMENTS = foliagePlacements('paddockTree', [-0.2, -0.4], 1.8);
+const PROBE_OLIVE_PLACEMENTS = foliagePlacements('oliveTree', [-0.2, -0.4], 1.8);
+const PROBE_FIG_PLACEMENTS = foliagePlacements('figTree', [2.6, -0.4], 2.3);
 
-/** Production GLB factories at close range for TASK-019 visual-fit evidence. */
+const PROBE_COMPOSITE_PLACEMENTS: readonly CompositePlacement[] = [
+  ...compositePlacements('oliveTree', [-0.2, -0.4], 1.8),
+  ...compositePlacements('figTree', [2.6, -0.4], 2.3),
+];
+const PROBE_COMPOSITE_READY: ReadonlySet<GLBFoliageModelKey> = new Set<GLBFoliageModelKey>([
+  'oliveTree',
+  'figTree',
+]);
+const PROBE_COMPOSITE_NEAR: NearFoliageSelection = {
+  treeKeys: ['oliveTree-probe', 'figTree-probe'],
+  bushIndices: [],
+};
+
+/** Production GLB factories at close range for TASK-024 visual-fit evidence. */
 function ProbeTask019() {
   return (
     <group>
@@ -309,13 +355,23 @@ function ProbeTask019() {
           />
         )}
       </StagedGLB>
-      <StagedGLB path={ASSET_PATHS.paddockTree}>
+      <StagedGLB path={ASSET_PATHS.oliveTree}>
         {(gltf) => (
           <InstancedGLB
-            model="paddockTree"
+            model="oliveTree"
             scene={gltf.scene}
-            authoredCapacity={PLACEMENT_CAPACITY.paddockTree}
-            placements={PROBE_PADDOCK_PLACEMENTS}
+            authoredCapacity={PLACEMENT_CAPACITY.oliveTree}
+            placements={PROBE_OLIVE_PLACEMENTS}
+          />
+        )}
+      </StagedGLB>
+      <StagedGLB path={ASSET_PATHS.figTree}>
+        {(gltf) => (
+          <InstancedGLB
+            model="figTree"
+            scene={gltf.scene}
+            authoredCapacity={PLACEMENT_CAPACITY.figTree}
+            placements={PROBE_FIG_PLACEMENTS}
           />
         )}
       </StagedGLB>
@@ -355,6 +411,68 @@ function ProbeTask019() {
       <group position={[3.9, 0, 3.2]}>
         <GLBSeesaw />
       </group>
+    </group>
+  );
+}
+
+/** The TASK-024 composite over the probe's olive and fig trunk factories. */
+function ProbeComposite() {
+  const cardGeometry = useMemo(() => createFoliageCardGeometry(), []);
+  const coreGeometry = useMemo(() => new THREE.IcosahedronGeometry(1, 1), []);
+  const [cardMaterial, setCardMaterial] = useState<THREE.MeshStandardMaterial | null>(null);
+  const [gardenMaterial, setGardenMaterial] = useState<THREE.MeshStandardMaterial | null>(null);
+  const cardDepthMaterial = useMemo(() => {
+    if (!cardMaterial) return null;
+    return new THREE.MeshDepthMaterial({
+      map: cardMaterial.map,
+      alphaTest: 0.45,
+      side: THREE.DoubleSide,
+      depthPacking: THREE.RGBADepthPacking,
+    });
+  }, [cardMaterial]);
+
+  useEffect(
+    () => () => {
+      cardGeometry.dispose();
+      coreGeometry.dispose();
+    },
+    [cardGeometry, coreGeometry],
+  );
+  useEffect(() => () => cardDepthMaterial?.dispose(), [cardDepthMaterial]);
+
+  return (
+    <group>
+      <ParkedPBRMaterial
+        asset={ASSET_ENTRIES.foliage}
+        options={propMaterialOptions('foliageCard', {
+          resolution: '512',
+          anisotropy: 8,
+          color: '#ffffff',
+        })}
+        onMaterial={setCardMaterial}
+      />
+      <ParkedPBRMaterial
+        asset={ASSET_ENTRIES.garden}
+        options={propMaterialOptions('garden', {
+          resolution: '512',
+          anisotropy: 8,
+          color: '#ffffff',
+        })}
+        onMaterial={setGardenMaterial}
+      />
+      {cardMaterial && gardenMaterial ? (
+        <CompositeCanopy
+          tier="high"
+          near={PROBE_COMPOSITE_NEAR}
+          readyModels={PROBE_COMPOSITE_READY}
+          cardGeometry={cardGeometry}
+          coreGeometry={coreGeometry}
+          cardMaterial={cardMaterial}
+          coreMaterial={gardenMaterial}
+          cardDepthMaterial={cardDepthMaterial}
+          extraPlacements={PROBE_COMPOSITE_PLACEMENTS}
+        />
+      ) : null}
     </group>
   );
 }
@@ -571,7 +689,7 @@ function ProbeDevApi() {
           task017DecodedMiB: Number(task017Inventory.estimatedMiB.toFixed(2)),
           totalWebpFiles: getAllAssetPaths().filter((assetPath) => assetPath.endsWith('.webp'))
             .length,
-          task019Glbs: 7,
+          task019Glbs: 8,
         };
       },
     };
@@ -672,6 +790,7 @@ function ProbeScene() {
       <ProbeCar />
       <ProbeTree />
       <ProbeTask019 />
+      <ProbeComposite />
       {PROBE_MATERIAL_CUBES.map((cube) => (
         <AssetBoundary key={cube.preset} resetKey={cube.preset} errorFallback={null}>
           <ProbeMaterialCube preset={cube.preset} position={cube.position} color={cube.color} />
@@ -727,7 +846,7 @@ function AssetProbeOverlay() {
         presets drive every swatch
       </div>
       <div>
-        TASK-019: 7 production GLB factories · foliage + park props ·{' '}
+        TASK-024: 8 production GLB factories · olive/fig trunk + composite ·{' '}
         <code>setView('task019')</code>
       </div>
       {stats && (
@@ -740,8 +859,9 @@ function AssetProbeOverlay() {
       {stats && (
         <div>
           TASK-017 subset: {stats.task017DecodedTextures} decoded · {stats.task017DecodedMiB} MiB
-          RGBA8+mip · full WebP set {stats.totalWebpFiles} files · TASK-019 GLBs {stats.task019Glbs}
-          /7
+          RGBA8+mip · full WebP set {stats.totalWebpFiles} files · agent-api GLBs{' '}
+          {stats.task019Glbs}
+          /8
         </div>
       )}
       <a href="/" style={linkStyle}>

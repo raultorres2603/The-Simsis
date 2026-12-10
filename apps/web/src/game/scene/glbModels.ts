@@ -1,23 +1,32 @@
 /**
- * TASK-019 GLB foliage/prop model keys, fits, palette roles, and budgets.
+ * TASK-024 GLB foliage/prop model keys, fits, envelopes, palette roles, and
+ * budgets.
  *
  * Pure data and arithmetic only: no React, no loader, no network. The scene
  * consumes these values; tests pin the authored mapping, target heights,
- * instance-matrix storage, and resource ceilings.
+ * hidden canopy sets, composite envelopes, instance-matrix storage, and
+ * resource ceilings.
  */
 
 import { GREEN_CANOPIES, PINK_CANOPIES } from './foliage';
 
 export type GLBModelKey =
   | 'cherryBlossom'
-  | 'paddockTree'
+  | 'oliveTree'
+  | 'figTree'
   | 'shrubClump'
   | 'parkSwingSet'
   | 'parkSeesaw'
   | 'parkLampPost'
   | 'circularFlowerBed';
 
-export type GLBFoliageModelKey = 'cherryBlossom' | 'paddockTree' | 'shrubClump';
+export type GLBFoliageModelKey = 'cherryBlossom' | 'oliveTree' | 'figTree' | 'shrubClump';
+
+/** Models whose canopy mesh is hidden at render and replaced by the composite. */
+export type CompositeModelKey = 'oliveTree' | 'figTree' | 'shrubClump';
+
+/** Tiers that mount the composite; Low stays fully procedural. */
+export type CanopyTier = 'medium' | 'high' | 'ultra';
 
 export interface Bounds3 {
   readonly min: readonly [number, number, number];
@@ -31,7 +40,7 @@ export interface FitTransform {
   readonly offsetX: number;
   readonly offsetY: number;
   readonly offsetZ: number;
-  /** Final height after the authored placement scale. */
+  /** Final height after the authored placement scale and the world sink. */
   readonly finalHeight: number;
 }
 
@@ -65,9 +74,13 @@ export const SOURCE_BOUNDS: Readonly<Record<GLBModelKey, Bounds3>> = {
     min: [-2.1063544750213623, 0, -1.9521758470907238],
     max: [1.9845643043518066, 4.560077512042692, 2.1362459574117687],
   },
-  paddockTree: {
-    min: [-2.0412678718566895, 0, -1.688967186545243],
-    max: [1.9888206720352173, 4.6800084654294665, 1.6169427219380041],
+  oliveTree: {
+    min: [-1.7565334187158024, -0.00001801289901104397, -1.8971693515777588],
+    max: [1.6974182472833073, 3.6004204922724776, 1.9884225130081177],
+  },
+  figTree: {
+    min: [-1.7643359641543923, 0, -1.7270232439041138],
+    max: [1.2660234908572732, 2.90365332837442, 1.6038206815719604],
   },
   shrubClump: {
     min: [-0.7470517158508301, 0.00000534224677135875, -0.7449014465191193],
@@ -91,23 +104,95 @@ export const SOURCE_BOUNDS: Readonly<Record<GLBModelKey, Bounds3>> = {
   },
 };
 
+/**
+ * Canopy-mesh bounds in source units, exactly as classified by
+ * `scripts/canopy-probe.mjs`. Literals only: no Box3, no geometry traversal,
+ * and no per-frame work. The cherry has no composite and no entry.
+ */
+export const CANOPY_ENVELOPE: Readonly<Record<CompositeModelKey, Bounds3>> = {
+  oliveTree: {
+    min: [-1.7565334187158024, 1.6563794440220778, -1.8971693515777588],
+    max: [1.6974182472833073, 3.6004204922724776, 1.9884225130081177],
+  },
+  figTree: {
+    min: [-1.7643359641543923, 1.1989427161659854, -1.7270232439041138],
+    max: [1.2660234908572732, 2.90365332837442, 1.6038206815719604],
+  },
+  shrubClump: {
+    min: [-0.7470517158508301, 0.013326937112502768, -0.7449014465191193],
+    max: [0.8960000276565552, 0.9729730526325181, 0.5860572139599152],
+  },
+};
+
+/**
+ * Canopy material names hidden at render. Probe-derived, not heuristic:
+ * `scripts/test-canopy-probe.mjs` proves each name is the `materialName` of a
+ * mesh the probe classifies as canopy for the shipped file.
+ */
+export const HIDDEN_CANOPY_MATERIALS: Readonly<Record<GLBModelKey, readonly string[]>> = {
+  cherryBlossom: [],
+  oliveTree: ['leaf'],
+  figTree: ['leaf'],
+  shrubClump: ['grass'],
+  parkSwingSet: [],
+  parkSeesaw: [],
+  parkLampPost: [],
+  circularFlowerBed: [],
+};
+
+export function isHiddenCanopyMaterial(model: GLBModelKey, materialName: string | null): boolean {
+  return HIDDEN_CANOPY_MATERIALS[model].includes(materialName ?? '');
+}
+
+/** Models whose readiness also requires the staged composite materials. */
+export const COMPOSITE_MODELS: ReadonlySet<GLBModelKey> = new Set<GLBModelKey>([
+  'oliveTree',
+  'figTree',
+  'shrubClump',
+]);
+
+export function isCompositeModel(model: GLBModelKey): model is CompositeModelKey {
+  return COMPOSITE_MODELS.has(model);
+}
+
+/** Composite cluster/card shape family per model. */
+export const COMPOSITE_KIND: Readonly<Record<CompositeModelKey, 'tree' | 'shrub'>> = {
+  oliveTree: 'tree',
+  figTree: 'tree',
+  shrubClump: 'shrub',
+};
+
 /** Base target heights before the authored placement scale. */
 export const FOLIAGE_TARGET_HEIGHT: Readonly<Record<GLBFoliageModelKey, number>> = {
   cherryBlossom: 3.6185,
-  paddockTree: 3.3825,
+  oliveTree: 3.3825,
+  figTree: 2.8,
   shrubClump: 0.915,
 };
 
 /**
- * Near-LOD GLB substitution. Only the two cherry placements mount a GLB near
- * tier; the seven broadleaf placements deliberately keep the procedural
- * textured leaf-card + core path until the TASK-024 hybrid foliage ships.
- * The `paddockTree` source, fit, palette roles, and capacity stay authored for
- * that follow-up, but it is never substituted at runtime here.
+ * World-space ground sink per model. The grass plane sits at `Y = -0.09`, so
+ * without a sink a new model would hover above the ground. Cherry and shrub
+ * stay at `0` so their accepted grounding does not regress.
  */
+export const FOLIAGE_GROUND_SINK: Readonly<Record<GLBFoliageModelKey, number>> = {
+  cherryBlossom: 0,
+  oliveTree: 0.09,
+  figTree: 0.09,
+  shrubClump: 0,
+};
+
+/** The exact nine-tree mapping from the approved specification. */
 export const TREE_MODEL_MAP: Readonly<Record<string, GLBFoliageModelKey>> = {
   'cherry-west': 'cherryBlossom',
+  'west-1': 'oliveTree',
+  'west-2': 'oliveTree',
+  'east-1': 'figTree',
+  'east-2': 'figTree',
+  'north-east': 'oliveTree',
+  'north-west': 'oliveTree',
   'south-center': 'cherryBlossom',
+  'south-west': 'figTree',
 };
 
 /** Every bush uses the same source; bush-2 uses the pink leaf variant. */
@@ -121,8 +206,16 @@ export function bushLeafVariant(index: number, pink: boolean): 'green' | 'pink' 
   return pink || index === 2 ? 'pink' : 'green';
 }
 
-/** Uniform fit: target height, XZ centring, and Y grounding. */
-export function computeFit(bounds: Bounds3, targetHeight: number, authoredScale = 1): FitTransform {
+/**
+ * Uniform fit: target height, XZ centring, Y grounding, and an optional
+ * world-space sink. With `sink = 0` the behaviour is the pre-TASK-024 one.
+ */
+export function computeFit(
+  bounds: Bounds3,
+  targetHeight: number,
+  authoredScale = 1,
+  sink = 0,
+): FitTransform {
   const sourceHeight = bounds.max[1] - bounds.min[1];
   if (!(sourceHeight > 0.0001) || !(targetHeight > 0) || !(authoredScale > 0)) {
     return { scale: 1, offsetX: 0, offsetY: 0, offsetZ: 0, finalHeight: 0 };
@@ -133,9 +226,9 @@ export function computeFit(bounds: Bounds3, targetHeight: number, authoredScale 
   return {
     scale,
     offsetX: -centerX * scale,
-    offsetY: -bounds.min[1] * scale,
+    offsetY: -bounds.min[1] * scale - sink / authoredScale,
     offsetZ: -centerZ * scale,
-    finalHeight: targetHeight * authoredScale,
+    finalHeight: targetHeight * authoredScale - sink,
   };
 }
 
@@ -196,11 +289,12 @@ export function placementMatrix(
 
 export function treeFinalHeight(key: string, authoredScale: number): number {
   const model = modelForTree(key);
-  return model ? FOLIAGE_TARGET_HEIGHT[model] * authoredScale : 0;
+  if (!model) return 0;
+  return FOLIAGE_TARGET_HEIGHT[model] * authoredScale - FOLIAGE_GROUND_SINK[model];
 }
 
 export function bushFinalHeight(authoredScale: number): number {
-  return FOLIAGE_TARGET_HEIGHT.shrubClump * authoredScale;
+  return FOLIAGE_TARGET_HEIGHT.shrubClump * authoredScale - FOLIAGE_GROUND_SINK.shrubClump;
 }
 
 export interface NearFoliageSelection {
@@ -265,17 +359,73 @@ export const SWING_SEAT_PHASES = [0, 1.6] as const;
 export const SEESAW_BEAM_PIVOT = 'beam';
 export const TASK_019_ANIMATION_MIXER_COUNT = 0;
 
+/* ------------------------------------------------------------------ *
+ * Composite canopy constants (spec section 4.4, locked).
+ * ------------------------------------------------------------------ */
+
+/** Card edge as a fraction of the envelope mean radius. */
+export const CANOPY_CARD_EDGE_RATIO: Readonly<Record<CompositeModelKey, number>> = {
+  oliveTree: 0.32,
+  figTree: 0.32,
+  shrubClump: 0.4,
+};
+
+/** Deterministic tilt bound about a horizontal axis, in radians. */
+export const CARD_TILT_MAX = 0.35;
+
 /**
- * Maximum instance-matrix storage at authored capacity:
- * cherry 2x3, paddock 7x3, shrub 7x2 (wood + one leaf variant per placement),
- * lamps 4x2, flower beds 4x6; 16 floats per 4x4 matrix.
+ * `1 + sin(CARD_TILT_MAX)` as a literal so the derived geometry is bit-identical
+ * across engines. A unit test asserts the two agree within `1e-3`.
+ */
+export const CANOPY_CARD_REACH_FACTOR = 1.3429;
+
+/** Mass shells per cluster. */
+export const CANOPY_SHELL_COUNT = 4;
+
+/** Shell radius factors, outermost first. */
+export const CANOPY_SHELL_RADIUS_FACTORS: readonly number[] = [1.0, 0.78, 0.56, 0.36];
+
+/** Core lump radius as a fraction of its cluster radius. */
+export const COMPOSITE_CORE_SCALE = 0.62;
+
+/** Cards per placement per tier, by composite shape family. */
+export const CANOPY_CARD_COUNTS: Readonly<
+  Record<'tree' | 'shrub', Readonly<Record<CanopyTier, number>>>
+> = {
+  tree: { medium: 84, high: 120, ultra: 150 },
+  shrub: { medium: 48, high: 64, ultra: 80 },
+};
+
+/** Clusters per placement, by composite shape family. */
+export const CANOPY_CLUSTER_COUNT: Readonly<Record<'tree' | 'shrub', number>> = {
+  tree: 6,
+  shrub: 4,
+};
+
+/** Allowed authored coverage ratio band. */
+export const CANOPY_COVERAGE_BAND: readonly [number, number] = [1.0, 2.6];
+
+/** Per-model 32-bit hash seed; the only model-specific hash input. */
+export const MODEL_SEED: Readonly<Record<CompositeModelKey, number>> = {
+  oliveTree: 0x0240_0001,
+  figTree: 0x0240_0002,
+  shrubClump: 0x0240_0003,
+};
+
+/**
+ * Maximum instance-matrix storage at authored capacity: cherry 2x3, olive
+ * 4x2, fig 3x1, shrub 7x1, lamps 4x2, flower beds 4x6, composite cards
+ * 7x150 + 7x80, composite cores 7x6 + 7x4; 16 floats per 4x4 matrix.
  */
 export const INSTANCE_CAPACITY = {
   cherryBlossom: 2 * 3,
-  paddockTree: 7 * 3,
-  shrubClump: 7 * 2,
+  oliveTree: 4 * 2,
+  figTree: 3 * 1,
+  shrubClump: 7 * 1,
   parkLampPost: 4 * 2,
   circularFlowerBed: 4 * 6,
+  compositeCards: 7 * 150 + 7 * 80,
+  compositeCores: 7 * 6 + 7 * 4,
 } as const;
 
 /** Authored placement counts per leaf variant, used for batch capacities. */
@@ -283,7 +433,8 @@ export const PLACEMENT_CAPACITY: Readonly<
   Record<GLBModelKey, { readonly green: number; readonly pink: number }>
 > = {
   cherryBlossom: { green: 2, pink: 0 },
-  paddockTree: { green: 7, pink: 0 },
+  oliveTree: { green: 4, pink: 0 },
+  figTree: { green: 3, pink: 0 },
   shrubClump: { green: 6, pink: 1 },
   parkSwingSet: { green: 1, pink: 0 },
   parkSeesaw: { green: 1, pink: 0 },
@@ -297,15 +448,20 @@ export const INSTANCE_MATRIX_BYTES =
   INSTANCE_MATRIX_FLOATS *
   Float32Array.BYTES_PER_ELEMENT;
 
+/** Per-instance colour storage for the two composite batches. */
+export const COMPOSITE_INSTANCE_COLOR_BYTES =
+  (INSTANCE_CAPACITY.compositeCards + INSTANCE_CAPACITY.compositeCores) * 12;
+
 export const RESOURCE_BUDGET = {
   sourceGeometries: 28,
   nonDepthMaterialVariants: 25,
-  uniqueTextures: 3,
-  instanceMatrixBytes: 4_672,
+  uniqueTextures: 6,
+  instanceMatrixBytes: 111_104,
 } as const;
 
-export const GLB_TEXTURE_BUDGET_BYTES = 3 * 1024 * 1024 * 4 * (4 / 3);
-export const TEXTURE_STEADY_BOUND_BYTES = 196_782_804;
+/** Three 512x512 RGBA8+mip textures added by the two new models. */
+export const GLB_TEXTURE_BUDGET_BYTES = 3 * Math.ceil(512 * 512 * 4 * (4 / 3));
+export const TEXTURE_STEADY_BOUND_BYTES = 183_151_318;
 export const LOW_TEXTURE_BASELINE_BYTES = 144_354_004;
 
 export type MaterialPaletteRole =
@@ -368,6 +524,12 @@ export type ShadowRole = 'cast' | 'receive-only';
 interface ModelRoleTable {
   readonly materials: Readonly<Record<string, MaterialPaletteRole>>;
   readonly shadows: Readonly<Record<string, ShadowRole>>;
+  /**
+   * When true a material that already carries a base-colour texture keeps its
+   * source `color` factor and `map`; only untextured materials take the role
+   * colour. False for every pre-existing model.
+   */
+  readonly preserveSourceColorWhenTextured: boolean;
 }
 
 /** Material-name role maps from the validated intake, not heuristics. */
@@ -375,14 +537,24 @@ export const MODEL_ROLES: Readonly<Record<GLBModelKey, ModelRoleTable>> = {
   cherryBlossom: {
     materials: { timber: 'bark', blossom: 'blossomPrimary', concrete: 'pavement' },
     shadows: { timber: 'cast', blossom: 'cast', concrete: 'receive-only' },
+    preserveSourceColorWhenTextured: false,
   },
-  paddockTree: {
-    materials: { timber: 'bark', green: 'broadleaf', turfDark: 'grassCollar' },
-    shadows: { timber: 'cast', green: 'cast', turfDark: 'receive-only' },
+  oliveTree: {
+    // `leaf` is hidden at render (HIDDEN_CANOPY_MATERIALS); its role is kept so
+    // the section 13 remedy that un-hides a mesh stays a one-line change.
+    materials: { oak: 'bark', stone: 'pavement', leaf: 'broadleaf' },
+    shadows: { oak: 'cast', stone: 'receive-only', leaf: 'cast' },
+    preserveSourceColorWhenTextured: true,
+  },
+  figTree: {
+    materials: { oak: 'bark', leaf: 'broadleaf' },
+    shadows: { oak: 'cast', leaf: 'cast' },
+    preserveSourceColorWhenTextured: true,
   },
   shrubClump: {
     materials: { grass: 'shrubGreen', charcoal: 'shrubWoody' },
     shadows: { grass: 'cast', charcoal: 'cast' },
+    preserveSourceColorWhenTextured: false,
   },
   parkSwingSet: {
     materials: {
@@ -392,6 +564,7 @@ export const MODEL_ROLES: Readonly<Record<GLBModelKey, ModelRoleTable>> = {
       charcoal: 'preserve',
     },
     shadows: { azure: 'cast', steel: 'cast', sunflower: 'cast', charcoal: 'cast' },
+    preserveSourceColorWhenTextured: false,
   },
   parkSeesaw: {
     materials: {
@@ -401,10 +574,12 @@ export const MODEL_ROLES: Readonly<Record<GLBModelKey, ModelRoleTable>> = {
       poppy: 'preserve',
     },
     shadows: { charcoal: 'cast', steel: 'cast', sunflower: 'cast', poppy: 'cast' },
+    preserveSourceColorWhenTextured: false,
   },
   parkLampPost: {
     materials: { charcoal: 'preserve', sunflower: 'lens' },
     shadows: { charcoal: 'cast', sunflower: 'receive-only' },
+    preserveSourceColorWhenTextured: false,
   },
   circularFlowerBed: {
     materials: {
@@ -423,6 +598,7 @@ export const MODEL_ROLES: Readonly<Record<GLBModelKey, ModelRoleTable>> = {
       sunflower: 'cast',
       azure: 'cast',
     },
+    preserveSourceColorWhenTextured: false,
   },
 };
 
@@ -443,4 +619,9 @@ export function shadowRoleForMaterial(model: GLBModelKey, materialName: string |
 /** Every accepted source mesh casts or receives according to its model role. */
 export function isReceiveOnly(model: GLBModelKey, materialName: string | null): boolean {
   return shadowRoleForMaterial(model, materialName) === 'receive-only';
+}
+
+/** Whether a textured material keeps its source colour instead of a role tint. */
+export function preservesSourceColorWhenTextured(model: GLBModelKey): boolean {
+  return MODEL_ROLES[model].preserveSourceColorWhenTextured;
 }
