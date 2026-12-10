@@ -2,20 +2,7 @@
 
 ## Status
 
-implementing (phase A) — spec approved by the Orchestrator 2026-12-10:
-`docs/specs/TASK-024-hybrid-foliage.md` (READY, 28 acceptance criteria, 12 test scenarios,
-§14 complete). Evidence-based decisions: olive `37095` primary trunk for the 4 open-grass
-placements + fig `37096` variant for the 3 footprint-constrained ones (trunk mesh quality
-table §4.2: textured `oak/wood` 512², smooth, UV present); vineyard olive `36824` rejected
-(100% flat-shaded coarse trunk); paddock retired at last (superseded in ALL near placements);
-canopies hidden statically, deterministic 4-drift LeafSet001 alpha-card composite per model
-envelope; re-derived hard caps Ultra 1,033,231 tris (explicitly +3,482 over TASK-019's cap,
-supersession recorded for TASK-021's amendment).
-ENVIRONMENT SEQUENCING: phase A (intake/retire/scene/tests/docs draft) runs now; phase B
-(counter snapshots, close-up gates, benchmarks, container, browser QA) is deferred until the
-TASK-025 hotfix PR completes its container/browser usage and merges; the group branch then
-rebases over main and resolves the one shared mapping surface in favor of TASK-024's
-composite. Branch: `feature/glb-broadleaf-hero` (grouped with TASK-023; single PR).
+in-review — Phase A + Phase B complete 2026-12-10 on `feature/glb-broadleaf-hero`(rebased over main; 11 commits). Close-up gate PASS after the pre-authorized §13.6 remedy(olive `stone` hidden — walk-under fix, full capture set re-run). AC-15 not met as originallywritten: §4.11's 2-pass model omitted the Medium+ composer pass; Phase B proved a 3-pass modelreproducing measurements to the unit, and **§16 Amendment 2** re-derives the hard caps(1,026,143 / 1,034,949 / 1,041,475; Low exact). All frame-time gates pass worst Δ +0.40 ms;drills, lifecycle, container check+smoke exit 0, production cleanliness, manual ES/EN desktop/mobile — all PASS. 76 files / 16,750,970 B. Reviewer dispatched 2026-12-10(`qwen3.8-flash#xhigh`, grouped with TASK-023).
 
 ## Goal
 
@@ -102,20 +89,7 @@ reads as leaves at character-relative close-up, not facets or billboards-at-dist
 
 ## Implementation
 
-**Phase A complete** (2026-12-10, Implementer `minimax-m4#max`, session continuation; commits
-`2835c04` + `10c7475`, working tree clean). Inventory: **76 files / 16,750,970 B**, net
-+226,092 B of 4,194,304; foliage cap 409,300 B; verifier passes. Intake: dated `get_asset`
-recheck today (zero drift); bytes reused from the authorized TASK-023 cache with original
-`retrievedAt` preserved; both OPAQUE → cutout shadows exercised via the CARD path.
-Visible/hidden tris: olive 402/1,580, fig 126/1,138, shrub 12/190. Tests: 29 intake + 10
-probe + 84 targeted vitest; full suites 307/77/21; typecheck/lint/format/docs clean. ACs
-code-complete pending Phase B: AC-10, 13–19, 21–26 (gates, counters, benchmarks, drills,
-lifecycle, container, manual, production cleanliness). Reported spec ambiguity handled by
-**§15 Amendment 1** (AC-08 shell-division clause superseded; locked formula kept). Phase B
-checklist in `docs/reviews/TASK-024/evidence.md` §8; starts only when TASK-025 releases the
-container/browser and merges; group branch then rebases with TASK-024's composite mapping
-winning on the shared `glbModels.ts`/`GLBFoliage.tsx` surface, followed by the full gate
-re-run.
+Complete (Implementer `minimax-m4#max`, phases A+B; see`docs/reviews/TASK-024/evidence.md` for the full index: gates, counters, matched benchmarks(6 runs), drills ×4 models, lifecycle, container, manual, visual-fit image set). Deviations:AC-15 model error → §16 Amendment 2; §13.6 remedy applied and re-captured; branch rebased withTASK-024's composite mapping winning the shared surface; work performed in the`/tmp/opencode/task024` worktree during concurrent main-repo activity.
 
 ## Review
 

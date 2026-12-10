@@ -2,17 +2,7 @@
 
 ## Status
 
-in progress (grouped) — 2026-12-10, the amended pre-screen produced ZERO passers and a
-structural finding: all four candidates' canopies are 100% flat-shaded/untextured, and the
-§15.2 control premise was falsified — even the accepted cherry has an untextured flat-color
-blossom canopy; what reads real there is smooth shading + overlapping drift geometry (spec
-§15.6). Across seven parsed 3DAssets.dev trees, no canopy mesh carries a texture or MASK
-alpha; `stats.textures` always belongs to trunk/ground materials. This closes candidate
-sourcing for now. Per the user's approved fallback, shipping scope moves to the hybrid
-composite slice **TASK-024**; TASK-023 + TASK-024 form one tightly-coupled group on
-`feature/glb-broadleaf-hero`, single PR. Retained: canopy probe + pre-screen tooling
-(`9e5616b`), 32/32 intake/probe tests, full rejection evidence. Paddock NOT retired (no true
-replacement shipped yet); verifier still 75 files / 16,524,878 B; nothing falsely documented.
+in-review (grouped with TASK-024; single PR) — shipping scope completed insideTASK-024: olive/fig shipped as trunk sources with hidden flat canopies, paddock retired, 76files / 16,750,970 B, canopy probe + pre-screen tooling retained as durable intakeinstruments. Rejection history and findings (§15/§15.6, pre-screen.json) are the record ofwhy the catalogue cannot supply textured canopies. Reviewer dispatched 2026-12-10.
 
 ## Goal
 

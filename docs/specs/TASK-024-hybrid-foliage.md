@@ -1781,3 +1781,31 @@ first `count mod 24` shells non-empty and the full distribution reproducible by 
 hash._ All other AC-08 requirements (counts, coverage, containment) are unchanged and
 binding. Recorded 2026-12-10 following the Phase A report; the Reviewer verifies against
 this text.
+
+## 16. Amendment 2 — AC-15 triangle caps: three-pass frame model (Orchestrator, 2026-12-10)
+
+**Fact established by Phase B evidence:** §4.11's whole-frame arithmetic modeled main + one
+directional shadow pass, but Medium/High/Ultra render a third scene pass (post-processing;
+Low runs with the composer off). The corrected three-pass model reproduces every measured
+triangle total **to the unit** (independently confirmed by a composite-disabled diagnostic:
+−7,626 triangles exactly, and a DEV probe confirming the locked 1,168 cards / 64 cores on
+High with the fixed 4- and 80-triangle geometries). The code implements §4.4 correctly; the
+spec's _model_ was wrong.
+
+**Supersession:** §4.11's triangle caps are superseded, visibly, by the measured re-derived
+hard caps (three-pass model): Low exactly **177,654** (unchanged); Medium **1,026,143**;
+High **1,034,949**; Ultra **1,041,475**. Draw-call caps, texture bounds (measured
+181,753,216 B ≤ 183,151,318 B), and every frame-time gate (§5) are unchanged and binding —
+Medium ≥ 30 FPS and TASK-017 §11.1 Amendment 1 bounds; measured worst Δ = +0.40 ms, all
+tiers, zero console errors across six matched runs.
+
+**Acceptance rationale:** triangle ceilings are a proxy; the program's binding performance
+contract is the matched frame-time matrix, which passes with large margin against a baseline
+reproduced exactly (TASK-019 counters re-measured at `6a1991e`). These caps are honest
+maxima: any future increase requires re-measurement and re-derivation. TASK-021's pending
+baseline amendment must consume the post-TASK-024 counters, caps, and 76-file inventory, and
+adopt the three-pass frame model for its own arithmetic.
+
+**Recorded process lesson (to `docs/technical/rendering-performance.md`):** whole-frame
+counter models for Medium/High/Ultra must count three scene passes (main + shadow +
+composer); Low counts two. Recorded here rather than silently fixing §4.11.
