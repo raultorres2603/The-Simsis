@@ -1,0 +1,5 @@
+["PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+"NODE_VERSION=24.23.0"
+"YARN_VERSION=1.22.22"
+"COREPACK_ENABLE_DOWNLOAD_PROMPT=0"
+"COREPACK_HOME=/usr/local/share/corepack"]

@@ -1155,3 +1155,178 @@ scripts/test-prepare-glb-foliage-props.mjs`, `npx pnpm docs:check`, `npx pnpm fo
   `docs/LIFE_SIMULATOR_AI_ARCHITECTURE.md`, `docs/reference/**`, ADRs, `Ground.tsx`,
   `world.ts`, `pathfinding.ts`, the TASK-019 intake scripts, and prior historical records are absent
   from the diff.
+
+## 15. Amendment 1 — post-TASK-023/024 baseline refresh (Orchestrator, 2026-12-10)
+
+PR #11 (TASK-023/024, hybrid canopies) merged into `main` as `e6c3285` before this task's
+implementation began. The §13 assumption "the branch-cut production scene still matches the
+inspected 75-file and frozen counter baselines" no longer holds, and
+`docs/specs/TASK-023-broadleaf-hero-upgrade.md` §4.9 requires this dated amendment to consume the
+hand-off numbers. This amendment supersedes the superseded values below; every unamended part of
+this spec stands. The Implementer must not silently reset any baseline.
+
+### 15.1 Inventory and byte constants
+
+| Constant                 | Superseded value          | New value                      |
+| ------------------------ | ------------------------- | ------------------------------ |
+| Branch-cut commit        | `6a1991e` (post-TASK-019) | `e6c3285` (post-TASK-023/024)  |
+| Verified tree            | 75 files / 16,524,878 B   | 76 files / 16,750,970 B        |
+| `BASELINE_BYTES`         | 16,524,878                | **16,750,970**                 |
+| `EFFECTIVE_TOTAL_BYTES`  | 20,719,182                | **20,945,274** (`+ 4,194,304`) |
+| `MAX_NET_INCREASE_BYTES` | 4,194,304                 | unchanged (4,194,304)          |
+| `MAX_TOTAL_BYTES`        | 24,718,396                | unchanged (24,718,396)         |
+| Per-file cap             | 5 MiB                     | unchanged (5 MiB)              |
+
+The ground group caps (`252,996` B total, `120,200` / `132,796` per file) are unchanged. The §10
+"76–77 total files" row and AC-06's expected print become **77–78 files / at most 16,750,970 +
+252,996 = 17,003,966 B** (the all-accepted run prints exactly 78 files / 17,003,966 B).
+
+### 15.2 Frozen whole-frame counters — three-pass model adopted
+
+`docs/specs/TASK-024-hybrid-foliage.md` §16 established that Medium/High/Ultra render three scene
+passes (main + shadow + composer) and Low renders two; TASK-024's caps were independently
+re-derived to the unit on that model. This spec adopts the three-pass frame model for its own
+arithmetic. The §2.1 frozen counters are superseded by the measured post-TASK-023/024 baselines:
+
+| Tier   | Calls (was) | Calls (now)     | Triangles (was) | Triangles (now)     | Scene-attached RGBA8+mip estimate (now)  |
+| ------ | ----------- | --------------- | --------------- | ------------------- | ---------------------------------------- |
+| Low    | 942         | **942** (exact) | 177,654         | **177,654** (exact) | 144,354,004 B (unchanged)                |
+| Medium | 1,513       | **1,507**       | 1,020,307       | **1,026,143**       | 181,753,216 B (was 178,957,012, planned) |
+| High   | 1,506       | **1,503**       | 1,018,319       | **1,034,949**       | 181,753,216 B                            |
+| Ultra  | 1,503       | **1,500**       | 1,019,235       | **1,041,475**       | 181,753,216 B                            |
+
+Source: `docs/reviews/TASK-024/evidence.md` §8.2 (fresh-page snapshots at the frozen clock,
+freshly restarted room) and §8.3; `docs/reviews/TASK-024/counters/snapshot-*.json`.
+
+### 15.3 Per-tier caps recomputed
+
+The §4.8 planning deltas (conservative whole-frame `53,248` triangles, `16` draw calls) are
+unchanged and are applied to the new measured baselines. AC-17 and AC-18 caps are superseded:
+
+| Tier   | Triangle cap (was) | Triangle cap (now)                   | Draw-call cap (was) | Draw-call cap (now)      |
+| ------ | ------------------ | ------------------------------------ | ------------------- | ------------------------ |
+| Low    | 177,654 exact      | 177,654 exact (unchanged)            | 942 exact           | 942 exact (unchanged)    |
+| Medium | 1,073,555          | **1,079,391** (`1,026,143 + 53,248`) | 1,529               | **1,523** (`1,507 + 16`) |
+| High   | 1,071,567          | **1,088,197** (`1,034,949 + 53,248`) | 1,522               | **1,519** (`1,503 + 16`) |
+| Ultra  | 1,072,483          | **1,094,723** (`1,041,475 + 53,248`) | 1,519               | **1,516** (`1,500 + 16`) |
+
+Two conditions ride along from TASK-024 §16:
+
+- **Zero headroom and room-state sensitivity.** The new baselines equal the measured values at the
+  reference room state; verification snapshots are taken against a freshly loaded page in a freshly
+  restarted room. One extra visible guest measured `+296` triangles and `+30` calls on Medium with
+  identical scene-attached bytes; evidence must record the room state used.
+- **Measured re-derivation over planning arithmetic.** If the modules' actual per-pass participation
+  differs from the conservative two-pass planning model (TASK-024 precedent: composite cards ×3,
+  cores ×2 passes), the operative caps are re-derived from fresh measurement with the three-pass
+  model, and the derivation plus the deviation are recorded in the evidence — never silently
+  substituted. The §5 frame-time gates (Medium ≥ 30 FPS, TASK-017 §11.1 Amendment 1 bounds) remain
+  the binding performance contract in either case.
+
+### 15.4 Texture ceiling
+
+The steady scene-attached bound is now
+`181,753,216 + Σ(validated embedded-image bytes at RGBA8+mip)`. The worst-case planning arithmetic
+(`181,753,216 + 22,369,621 = 204,122,837` B) exceeds both TASK-019's 196,782,804 B outer bound and
+the enforced TASK-023 steady ceiling, so the smaller enforced ceiling governs:
+
+- `TEXTURE_STEADY_BOUND_BYTES` stays **195,734,228 B**; `LOW_TEXTURE_BASELINE_BYTES` stays
+  **144,354,004 B**; `GLB_TEXTURE_BUDGET_BYTES` stays **16,777,216 B** as the recorded TASK-023
+  three-texture increment.
+- Remaining headroom is `195,734,228 − 181,753,216 = 13,981,012` B. The accepted ground modules'
+  combined RGBA8+mip texture bound must fit within **13,981,012 B**; four worst-case 1024² textures
+  (`22,369,621` B) do **not** fit, so if intake accepts four 1024² textures the outcome is
+  **BLOCKED** with a budget re-request to the user, not a silent cap breach. Fewer or smaller
+  validated textures are the expected path.
+- The transient cap is the steady ceiling plus the matched baseline at the same transition point;
+  after each swap settles, the estimate must return to the steady value.
+
+### 15.5 TASK-023 §4.9 hand-off consumed (visual-fit gate input)
+
+- `east-2` is now `figTree` (TASK-023 swapped the paddock away): fitted half-width `1.534` at total
+  scale `1.012518`, leaving **0.266 units** to the east road inner edge (`x = 16.9`) versus the
+  paddock's `0.270` — a `0.004` reduction. `east-1` leaves `0.547`. The olive placements (`west-1`,
+  `west-2`, `north-east`, `north-west`) all sit ≥ `2.219` units from any road band.
+- `south-west` keeps its pre-existing authored overlap with the south road band, now with a smaller,
+  collar-free footprint.
+- The §4.10 visual-fit gate therefore evaluates the pavement edge against the `south-center` cherry
+  pit and the collar-free `east-2` fig trunk with the numbers above; a gate failure still returns
+  `BLOCKED` with no substitute provider, pack, or model.
+
+### 15.6 Grounding rule carried into this task
+
+`FOLIAGE_GROUND_SINK` (TASK-023: `cherryBlossom 0`, `shrubClump 0`, `oliveTree 0.09`,
+`figTree 0.09`) is a single world-space constant per species. TASK-021 may change ground heights
+under olive/fig within that rule; it must not convert the sink into a per-placement table and must
+not change its values. The plaza remains flat — no terrain heightmap or displacement.
+
+### 15.7 Known pre-existing churn excluded from cap verification
+
+TASK-026 (draft, queued) documents a pre-existing per-Low↔Ultra-swap growth (`+3`/`+5` calls,
+`+1,456`/`+2,208` triangles, `+1` texture per swap, duplicate lamp batches on tier remount),
+reproduced identically at base `6a1991e` — it is not caused by TASK-019/023/024 and is not a
+TASK-021 regression. Counter-snapshot evidence for AC-17/AC-18 uses fresh-page snapshots at the
+reference room state; lifecycle and drill evidence records the fixed per-swap step as the TASK-026
+signature rather than a new defect.
+
+### 15.8 Branch
+
+The recorded branch name `feature/glb-ground-modules` was consumed by merged PR #11's history and
+the remote branch was deleted. TASK-021's implementation branch is cut fresh from `e6c3285` under
+the same name; the §2 header branch note above is superseded by this section.
+
+## 15.9 Amendment 2 — bounded visual-fit remediation (Orchestrator, 2026-12-10)
+
+**Trigger.** AC-23 rejected the hero at `91cd26d`: visible module seams, a grass gap at the
+junction corner where the two module pavements meet, the retained lane dashes missing from the
+module carriageway, and a cool light-gray pavement against the warm plaza. The user approved one
+bounded fix pass on 2026-12-10; if it still fails, the modules are reverted to the flat roads.
+
+**Scope.** This amendment supersedes only the clauses named below. Everything else stands,
+including AC-23 and §4.10 as the accepting gate, AC-20, the gameplay contract, and the no-runtime-
+third-party rule.
+
+**A. Warm pavement and kerb material.** The validated `concrete` material (mesh 2, `cast` role) may
+have its `baseColorFactor` changed in the derived GLB toward the warm plaza family (`#d8c5aa`). The
+`tarmac`, `render`, `tile`, and `steel` factors, every embedded image, every UV and normal, and the
+glTF sRGB/linear handling stay unchanged; no image is re-encoded, no runtime tint, shader, HDRI,
+exposure, or post-processing change is introduced. Provenance records the old and new factors, the
+new SHA-256, and the measured palette delta. §4.6.5's "no palette tint" is superseded for this
+factor only; AC-13's runtime-tint, shader, and environment prohibitions still hold.
+
+**B. Lane markings on the module corridor.** The retained dash pattern must reappear on the module
+carriageway, aligned with the junction dashes, at `+0.002` world Y (2 mm above the carriageway,
+still far above the 24-bit depth resolution), and clipped to the module corridor so nothing floats
+above the flat junction or the run ends. Reuse the existing dash material and prefer instances in
+an existing batch over new draw calls. If the buried `render` mesh is authored lane markings,
+exposing it correctly is preferred over duplicating dashes; the intake evidence records which
+path was taken. §4.4.3's "-0.012 under the module" is superseded inside the corridor only. No
+`polygonOffset` and no `renderOrder` change.
+
+**C. Butt-joint treatment.** Adjacent instances of the same batch may take a vertical stagger of at
+most 1 mm and a horizontal overlap of at most 2 mm to hide texture-edge hairlines. The visible
+top must stay within 1 mm of `y = 0`, with no z-fight, no visible step at the default or close
+crop, and no double-darkened shadow. §4.4.3's "no gap, overlap" is superseded for this treatment
+only; no end cap is added.
+
+**D. Junction corner infill.** At the four inner corners where module pavement runs terminate and
+grass shows, a pavement and kerb infill built from the accepted `concrete` material may close the
+gap. No carriageway surface, no collider or walkability change, no new unique texture, and no new
+material. Prefer instances in the existing batch; report any added calls and triangles. §4.5's "no
+new procedural patch" is superseded for these corner fills only.
+
+**E. Counters, payload, and performance.** Because B and D add geometry, the AC-17 and AC-18 caps
+are re-derived from a fresh measured snapshot under §15.2 and recorded with the derivation, never
+exceeded silently. The AC-20 Medium/High/Ultra frame-time gates (`≤ +4.5 ms`), Medium `≥ 30 FPS`,
+and Low zero-regression remain binding and are re-measured after the fix. The derived GLBs keep
+their existing slots and byte caps; re-run `verify-assets` and record every byte delta.
+
+**F. Exit rule.** If the recaptured hero still fails any AC-23 check after A–D, the ground modules
+are reverted from the branch to the retained flat-road composition (the merged canopy work stays),
+TASK-021 is recorded as rejected, and no further pass runs without a new user decision. The
+Reviewer confirms every recorded outcome; no self-accept and no "ship anyway" path.
+
+**G. Evidence.** Update `docs/reviews/TASK-021/evidence.md` and the capture report with the
+amendment, derived factors and hashes, the new before/after captures (desktop High and mobile,
+default zoom and close crops), the fresh counters, benchmarks, `verify-assets`, and `pnpm check`
+output.

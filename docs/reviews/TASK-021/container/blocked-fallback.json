@@ -1,0 +1,78 @@
+{
+  "generatedAt": "2026-12-10T19:08:31.650Z",
+  "url": "http://localhost:15173/?renderStability=1&debugFps=1",
+  "blockPattern": "street-road-section.glb",
+  "tier": "high",
+  "elapsedMs": 15033,
+  "runtime": {
+    "hasCanvas": true,
+    "canvasWidth": 1440,
+    "canvasHeight": 900,
+    "hud": true,
+    "chat": true,
+    "sceneLayer": "rgba(0, 0, 0, 0)",
+    "probe": true,
+    "snapshot": {
+      "timestamp": 1796929707847,
+      "graphics": "high",
+      "graphicsAdapter": "integrated",
+      "controlMode": "click",
+      "contextLost": false,
+      "canvasVisibility": "visible",
+      "canvasId": "canvas-1",
+      "contextLostEvents": 0,
+      "contextRestoredEvents": 0,
+      "projectionUpdates": 0,
+      "minimapWrites": 0,
+      "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)"
+    },
+    "rooms": 1
+  },
+  "groundRequests": [
+    {
+      "phase": "request",
+      "url": "http://localhost:15173/assets/models/ground/street-road-section.glb",
+      "method": "GET"
+    },
+    {
+      "phase": "request",
+      "url": "http://localhost:15173/assets/models/ground/street-road-gully.glb",
+      "method": "GET"
+    },
+    {
+      "phase": "response",
+      "url": "http://localhost:15173/assets/models/ground/street-road-gully.glb",
+      "status": 200,
+      "mimeType": "model/gltf-binary",
+      "fromDiskCache": false
+    }
+  ],
+  "blocked": [
+    {
+      "type": "blocked",
+      "url": "http://localhost:15173/assets/models/ground/street-road-section.glb",
+      "pattern": "street-road-section.glb"
+    },
+    {
+      "type": "loadingFailed",
+      "errorText": "net::ERR_FAILED",
+      "canceled": false
+    }
+  ],
+  "consoleErrors": [
+    "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. high",
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+    "Failed to load resource: net::ERR_FAILED",
+    "[asset] failed to load Error: Could not load /assets/models/ground/street-road-section.glb: Failed to fetch\n    at http://localhost:15173/node_modules/.vite/deps/react-three-fiber.esm-BNxYvn3M.js?v=5a6ef0ce:1385:52\n    at Object._onError [as onError] (http://localhost:15173/node_modules/.vite/deps/@react-three_drei.js?v=970c36ab:15457:17)\n    at http://localhost:15173/node_modules/.vite/deps/three.module-CeTeN_xH.js?v=5a6ef0ce:32209:36",
+    "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. high",
+    "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. high"
+  ],
+  "pageErrors": [
+    "Error: Could not load /assets/models/ground/street-road-section.glb: Failed to fetch\n    at http://localhost:15173/node_modules/.vite/deps/react-three-fiber.esm-BNxYvn3M.js?v=5a6ef0ce:1385:52\n    at Object._onError [as onError] (http://localhost:15173/node_modules/.vite/deps/@react-three_drei.js?v=970c36ab:15457:17)\n    at http://localhost:15173/node_modules/.vite/deps/three.module-CeTeN_xH.js?v=5a6ef0ce:32209:36"
+  ],
+  "screenshots": ["blocked-high-1.png", "blocked-high-2.png", "blocked-high-3.png"]
+}

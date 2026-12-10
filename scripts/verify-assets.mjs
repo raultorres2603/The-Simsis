@@ -70,9 +70,10 @@ const TASK_024_PROVENANCE_PATH = path.join(
   'asset-provenance.json',
 );
 const MAX_TOTAL_BYTES = 24_718_396;
-const BASELINE_BYTES = 16_524_878;
+// TASK-021 section 15.1: the verified post-TASK-023/024 branch-cut baseline.
+const BASELINE_BYTES = 16_750_970;
 const MAX_NET_INCREASE_BYTES = 4 * 1024 * 1024;
-const EFFECTIVE_TOTAL_BYTES = 20_719_182;
+const EFFECTIVE_TOTAL_BYTES = 20_945_274;
 const BASE_FILE_COUNT = 68;
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 // These extensions are decoded by Three.js itself. Anything else (notably

@@ -1,0 +1,318 @@
+{
+  "date": "2026-12-10T19:04:54.400Z",
+  "player": [0.8, 5.4],
+  "frames": [
+    {
+      "out": "desktop-high-before-default.png",
+      "camera": "default isometric",
+      "note": "default isometric zoom, frozen clock, HUD hidden",
+      "tier": "high",
+      "player": {
+        "x": 0.8,
+        "z": 5.4,
+        "clickTarget": null
+      },
+      "snapshot": {
+        "tier": "high",
+        "calls": 1503,
+        "triangles": 1034949,
+        "textures": 141,
+        "geometries": 564,
+        "estimatedTextureBytes": 181753216
+      },
+      "canvas": [1440, 900],
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+      ]
+    },
+    {
+      "out": "mobile-high-before-default.png",
+      "camera": "default isometric",
+      "note": "390x844 mobile, default isometric zoom, frozen clock, HUD hidden",
+      "tier": "high",
+      "player": {
+        "x": 0.8,
+        "z": 5.4,
+        "clickTarget": null
+      },
+      "snapshot": {
+        "tier": "high",
+        "calls": 1217,
+        "triangles": 1010625,
+        "textures": 141,
+        "geometries": 489,
+        "estimatedTextureBytes": 181753216
+      },
+      "canvas": [390, 844],
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+      ]
+    },
+    {
+      "out": "close-kerb-before.png",
+      "camera": {
+        "target": [13.68, 0.16, 17.1],
+        "zoom": 180
+      },
+      "note": "plain section kerb/level break, horizontal run A index 0",
+      "tier": "high",
+      "player": {
+        "x": 0.8,
+        "z": 5.4,
+        "clickTarget": null
+      },
+      "snapshot": {
+        "tier": "high",
+        "calls": 475,
+        "triangles": 920441,
+        "textures": 141,
+        "geometries": 565,
+        "estimatedTextureBytes": 181753216
+      },
+      "canvas": [1440, 900],
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+      ]
+    },
+    {
+      "out": "close-junction-before.png",
+      "camera": {
+        "target": [15.52, 0.2, 19.2],
+        "zoom": 150
+      },
+      "note": "junction/run-end cut at x=15.52",
+      "tier": "high",
+      "player": {
+        "x": 0.8,
+        "z": 5.4,
+        "clickTarget": null
+      },
+      "snapshot": {
+        "tier": "high",
+        "calls": 483,
+        "triangles": 920457,
+        "textures": 141,
+        "geometries": 569,
+        "estimatedTextureBytes": 181753216
+      },
+      "canvas": [1440, 900],
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+      ]
+    },
+    {
+      "out": "close-seam-before.png",
+      "camera": {
+        "target": [11.84, 0.12, 19.2],
+        "zoom": 220
+      },
+      "note": "seam between module index 0 and 1 at x=11.84",
+      "tier": "high",
+      "player": {
+        "x": 0.8,
+        "z": 5.4,
+        "clickTarget": null
+      },
+      "snapshot": {
+        "tier": "high",
+        "calls": 477,
+        "triangles": 920445,
+        "textures": 141,
+        "geometries": 569,
+        "estimatedTextureBytes": 181753216
+      },
+      "canvas": [1440, 900],
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+      ]
+    },
+    {
+      "out": "close-gully-before.png",
+      "camera": {
+        "target": [2.64, 0.1, 17],
+        "zoom": 220
+      },
+      "note": "gully model at horizontal run A index 3 (x=2.64), plaza-facing kerb",
+      "tier": "high",
+      "player": {
+        "x": 0.8,
+        "z": 5.4,
+        "clickTarget": null
+      },
+      "snapshot": {
+        "tier": "high",
+        "calls": 483,
+        "triangles": 921217,
+        "textures": 141,
+        "geometries": 569,
+        "estimatedTextureBytes": 181753216
+      },
+      "canvas": [1440, 900],
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+      ]
+    },
+    {
+      "out": "desktop-high-after-default.png",
+      "camera": "default isometric",
+      "note": "default isometric zoom, frozen clock, HUD hidden",
+      "tier": "high",
+      "player": {
+        "x": 0.8,
+        "z": 5.4,
+        "clickTarget": null
+      },
+      "snapshot": {
+        "tier": "high",
+        "calls": 1525,
+        "triangles": 1111621,
+        "textures": 145,
+        "geometries": 572,
+        "estimatedTextureBytes": 187345624
+      },
+      "canvas": [1440, 900],
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+      ]
+    },
+    {
+      "out": "mobile-high-after-default.png",
+      "camera": "default isometric",
+      "note": "390x844 mobile, default isometric zoom, frozen clock, HUD hidden",
+      "tier": "high",
+      "player": {
+        "x": 0.8,
+        "z": 5.4,
+        "clickTarget": null
+      },
+      "snapshot": {
+        "tier": "high",
+        "calls": 1239,
+        "triangles": 1087297,
+        "textures": 145,
+        "geometries": 497,
+        "estimatedTextureBytes": 187345624
+      },
+      "canvas": [390, 844],
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+      ]
+    },
+    {
+      "out": "close-kerb-after.png",
+      "camera": {
+        "target": [13.68, 0.16, 17.1],
+        "zoom": 180
+      },
+      "note": "plain section kerb/level break, horizontal run A index 0",
+      "tier": "high",
+      "player": {
+        "x": 0.8,
+        "z": 5.4,
+        "clickTarget": null
+      },
+      "snapshot": {
+        "tier": "high",
+        "calls": 497,
+        "triangles": 997113,
+        "textures": 145,
+        "geometries": 573,
+        "estimatedTextureBytes": 187345624
+      },
+      "canvas": [1440, 900],
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+      ]
+    },
+    {
+      "out": "close-junction-after.png",
+      "camera": {
+        "target": [15.52, 0.2, 19.2],
+        "zoom": 150
+      },
+      "note": "junction/run-end cut at x=15.52",
+      "tier": "high",
+      "player": {
+        "x": 0.8,
+        "z": 5.4,
+        "clickTarget": null
+      },
+      "snapshot": {
+        "tier": "high",
+        "calls": 505,
+        "triangles": 997129,
+        "textures": 145,
+        "geometries": 577,
+        "estimatedTextureBytes": 187345624
+      },
+      "canvas": [1440, 900],
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+      ]
+    },
+    {
+      "out": "close-seam-after.png",
+      "camera": {
+        "target": [11.84, 0.12, 19.2],
+        "zoom": 220
+      },
+      "note": "seam between module index 0 and 1 at x=11.84",
+      "tier": "high",
+      "player": {
+        "x": 0.8,
+        "z": 5.4,
+        "clickTarget": null
+      },
+      "snapshot": {
+        "tier": "high",
+        "calls": 499,
+        "triangles": 997117,
+        "textures": 145,
+        "geometries": 577,
+        "estimatedTextureBytes": 187345624
+      },
+      "canvas": [1440, 900],
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+      ]
+    },
+    {
+      "out": "close-gully-after.png",
+      "camera": {
+        "target": [2.64, 0.1, 17],
+        "zoom": 220
+      },
+      "note": "gully model at horizontal run A index 3 (x=2.64), plaza-facing kerb",
+      "tier": "high",
+      "player": {
+        "x": 0.8,
+        "z": 5.4,
+        "clickTarget": null
+      },
+      "snapshot": {
+        "tier": "high",
+        "calls": 505,
+        "triangles": 997889,
+        "textures": 145,
+        "geometries": 577,
+        "estimatedTextureBytes": 187345624
+      },
+      "canvas": [1440, 900],
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+      ]
+    }
+  ]
+}
