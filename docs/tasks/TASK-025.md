@@ -65,12 +65,28 @@ no cherry changes, no new intake, no hybrid work.
 - Spec section: this record (Scope + Constraints)
 - Docs updated/verified: rendering-performance, roadmap, world.md, art-bible.md, this record,
   `docs/reviews/TASK-025/`
-- Evidence: `npx pnpm docs:check` pending
+- Evidence: `npx pnpm docs:check` passed; see
+  [`docs/reviews/TASK-025/evidence.md`](../reviews/TASK-025/evidence.md)
 - Reviewer result: pending
 
 ## Implementation
 
-Pending dispatch evidence.
+Implemented on `fix/paddock-procedural-interim` (worktree
+`/var/home/raultorraco/.local/share/opencode/worktree/4b30af/simsis-hotfix`).
+
+- `apps/web/src/game/scene/glbModels.ts`: `TREE_MODEL_MAP` keeps only `cherry-west` and
+  `south-center`; every broadleaf key now resolves to no near GLB. The `paddockTree` source
+  bounds, fit, palette roles, and capacity stay authored for TASK-024.
+- `apps/web/src/game/scene/GLBFoliage.tsx`: mounts only `cherryBlossom` and `shrubClump`; the
+  paddock path is not in `MODEL_PATHS`/`MODELS`, so `StagedGLB` never requests it. No LOD,
+  hysteresis, cadence, cherry, shrub, prop, asset, manifest, notice, or verifier change.
+- `apps/web/src/game/scene/glbModels.test.ts`: fixtures assert two cherry GLB near trees on
+  Medium/High/Ultra, zero on Low, and broadleaf near = procedural everywhere; cherry §4.4
+  heights retained and broadleaf has no GLB height.
+- Docs: rendering-performance interim note, roadmap asset-pipeline row, world.md and
+  art-bible.md current-build broadleaf wording.
+
+Evidence: [`docs/reviews/TASK-025/evidence.md`](../reviews/TASK-025/evidence.md).
 
 ## Review
 
@@ -78,10 +94,12 @@ Pending. Light independent pass (mapping diff + fixtures + counters + one screen
 
 ## Verification
 
-Pending. Required: targeted vitest (glbModels/foliage/assetManifest), `node
-scripts/verify-assets.mjs` (75 files unchanged), counter snapshots vs caps, Medium sanity FPS
-capture, close-up screenshot, `npx pnpm check`, container smoke, network log proving zero
-`paddock-tree.glb` requests.
+Passed. Targeted vitest 3 files / 53 tests; `node scripts/verify-assets.mjs` still 75 files /
+16,524,878 B; `npx pnpm check` green; container smoke green; frozen counters inside the TASK-019
+caps (Low exactly 942 / 177,654, Medium 1,293 / 1,013,447, High 1,484 / 1,021,187, Ultra 1,501 /
+1,019,211 with no remote guest); Medium 30 s sanity 46.6 avg FPS; network log shows zero
+`paddock-tree.glb` requests. Details and captures in
+[`docs/reviews/TASK-025/evidence.md`](../reviews/TASK-025/evidence.md).
 
 ## Open questions / blockers
 

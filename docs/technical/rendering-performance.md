@@ -505,6 +505,15 @@ procedural prop subsystems, with the seven validated CC0 GLBs. It does not chang
 colliders, seats, point-light counts/settings, camera, DPR, effects, shadow bias/normal bias/map
 size/frustum, or gameplay. Low is deliberately procedural-only with **zero TASK-019 requests**.
 
+> **Interim note (TASK-025, 2026-12-10):** only the two cherry placements still mount a near GLB.
+> The seven broadleaf near placements intentionally keep the procedural textured leaf-card + core
+> path at every tier until the TASK-024 hybrid foliage ships, because the flat-facet paddock canopy
+> read as an untextured blob. `paddock-tree.glb` stays authored in the manifest, notices, and
+> verifier inventory (75 files / 16,524,878 B) but is never requested at runtime. The TASK-019
+> partition bullets below describe the original GLB substitution; cherry, shrub, prop, threshold,
+> hysteresis, and cadence behavior are unchanged. Near counters therefore return to the already
+> measured TASK-016-era procedural numbers, inside the TASK-019 hard caps.
+
 ### Partition and fit
 
 - `TREES`/`BUSHES` remain the source for authored placement. Medium/High/Ultra near placements show

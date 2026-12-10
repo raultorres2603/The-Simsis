@@ -1,0 +1,30 @@
+{
+  "method": "browse network capture in the container web (http://localhost:5173/?debugFps=1, High tier), filtered to /assets/models/ across a fresh page load.",
+  "capturedAt": "2026-12-10",
+  "paddockTreeRequests": 0,
+  "cherryTreeRequests": 1,
+  "note": "The single cherry GLB request serves both cherry placements; the new mapping mounts one source per model, not one request per placement.",
+  "requests": [
+    { "url": "/assets/models/props/park-swing-set.glb", "status": 200 },
+    { "url": "/assets/models/props/park-seesaw.glb", "status": 200 },
+    { "url": "/assets/models/foliage/cherry-tree-blossom.glb", "status": 200 },
+    { "url": "/assets/models/foliage/shrub-clump.glb", "status": 200 },
+    { "url": "/assets/models/props/bench.glb", "status": 200 },
+    { "url": "/assets/models/props/park-lamp-post.glb", "status": 200 },
+    { "url": "/assets/models/props/circular-flower-bed.glb", "status": 200 },
+    { "url": "/assets/models/characters/kate.glb", "status": 200 },
+    { "url": "/assets/models/characters/remy.glb", "status": 200 },
+    { "url": "/assets/models/animations/kate-idle.glb", "status": 200 },
+    { "url": "/assets/models/animations/remy-idle.glb", "status": 200 },
+    { "url": "/assets/models/animations/kate-walk.glb", "status": 200 },
+    { "url": "/assets/models/animations/remy-walk.glb", "status": 200 },
+    { "url": "/assets/models/animations/kate-run.glb", "status": 200 },
+    { "url": "/assets/models/animations/remy-run.glb", "status": 200 },
+    { "url": "/assets/models/animations/wave.glb", "status": 200 },
+    { "url": "/assets/models/animations/sit-down.glb", "status": 200 },
+    { "url": "/assets/models/animations/sitting.glb", "status": 200 },
+    { "url": "/assets/models/animations/stand-up.glb", "status": 200 },
+    { "url": "/assets/models/animations/talking.glb", "status": 200 },
+    { "url": "/assets/models/animations/sitting-talking.glb", "status": 200 }
+  ]
+}

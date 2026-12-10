@@ -1,0 +1,17 @@
+{
+  "method": "Fresh page per tier booted directly at that tier (?debugFps=1, 1440x900 CSS, DPR 1, HUD hidden, clock frozen at 26.944444 s, snapshot read inside requestAnimationFrame after a completed frame). The game-server container was stopped for the capture so no remote guest avatar inflated the single-client baseline; the local player, NPCs, and scene remained.",
+  "capturedAt": "2026-12-10",
+  "tiers": {
+    "low": { "calls": 942, "triangles": 177654, "geometries": 627, "textures": 71 },
+    "medium": { "calls": 1293, "triangles": 1013447, "geometries": 568, "textures": 138 },
+    "high": { "calls": 1484, "triangles": 1021187, "geometries": 596, "textures": 138 },
+    "ultra": { "calls": 1501, "triangles": 1019211, "geometries": 563, "textures": 134 }
+  },
+  "caps": {
+    "low": { "calls": 942, "triangles": 177654, "exact": true },
+    "medium": { "calls": 1649, "triangles": 1028193 },
+    "high": { "calls": 1650, "triangles": 1029753 },
+    "ultra": { "calls": 1650, "triangles": 1029749 }
+  },
+  "result": "All four tiers are within the TASK-019 hard caps; Low matches the exact procedural baseline."
+}
