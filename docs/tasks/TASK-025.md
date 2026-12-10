@@ -2,12 +2,7 @@
 
 ## Status
 
-implementing — user-approved 2026-12-10 as an interim fix while TASK-024 (hybrid foliage) is
-specced/built. Mechanical, fully specified change → Implementer dispatched directly from this
-record (no separate spec file; this record's scope IS the spec) at `deepseek-v4.1-flash#low`
-per the approved mechanical-batch fallback. Worktree:
-`/var/home/raultorraco/.local/share/opencode/worktree/4b30af/simsis-hotfix`, branch
-`fix/paddock-procedural-interim` from `main` @ `6a1991e`.
+in-review — Implementation complete (5fba1f3; mechanical batch at deepseek-v4.1-flash#low). Independent Reviewer dispatched 2026-12-10 (qwen3.8-flash#xhigh, code/tests/evidence only; environment stays with the TASK-024 Phase-B agent).
 
 ## Goal
 
