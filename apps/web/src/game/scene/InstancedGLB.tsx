@@ -2,6 +2,8 @@ import { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import {
   PALETTE_MATERIALS,
+  isHiddenCanopyMaterial,
+  preservesSourceColorWhenTextured,
   roleForMaterial,
   shadowRoleForMaterial,
   type GLBModelKey,
@@ -53,12 +55,19 @@ function isMaskMaterial(material: THREE.Material): boolean {
 function paletteMaterial(
   source: THREE.MeshStandardMaterial,
   role: Exclude<MaterialPaletteRole, 'preserve'>,
+  preserveSourceColorWhenTextured: boolean,
 ): THREE.MeshStandardMaterial {
   const spec = PALETTE_MATERIALS[role];
   const material = source.clone();
   material.name = `${source.name || 'material'}::${role}`;
-  material.color.set(spec.color);
-  material.roughness = spec.roughness;
+  // TASK-024 section 4.7: only the two new trunk models preserve their source
+  // colour and source roughness factor. Every pre-existing model keeps its
+  // exact current behaviour (role colour, role roughness).
+  const preserve = preserveSourceColorWhenTextured;
+  if (!(preserve && source.map)) {
+    material.color.set(spec.color);
+  }
+  material.roughness = preserve && source.roughnessMap ? source.roughness : spec.roughness;
   material.metalness = spec.metalness;
   material.envMapIntensity = spec.envMapIntensity;
   if (spec.emissive) {
@@ -80,7 +89,14 @@ function paletteMaterial(
   return material;
 }
 
-function buildResources(
+/**
+ * Builds the batches for one parsed source. Exported only so the TASK-024
+ * section 4.5 item 4 batch invariant (a hidden canopy material yields zero
+ * batches, a visible one exactly one per geometry + material + role) can be
+ * asserted without mounting React; nothing outside this module and its test
+ * calls it.
+ */
+export function buildResources(
   model: GLBModelKey,
   scene: THREE.Object3D,
   authoredCapacity: { readonly green: number; readonly pink: number },
@@ -101,6 +117,12 @@ function buildResources(
     const source = Array.isArray(object.material) ? object.material[0] : object.material;
     if (!(source instanceof THREE.MeshStandardMaterial)) return;
     const materialName = source.name || null;
+
+    // TASK-024 section 4.5: a hidden canopy mesh is skipped before any batch,
+    // material clone, or depth material is created. The skip is evaluated once
+    // per parsed source; there is no per-frame check, no `visible`/`layers`
+    // mutation, no geometry swap, and no scale-to-zero trick.
+    if (isHiddenCanopyMaterial(model, materialName)) return;
 
     const byRole = new Map<MaterialPaletteRole, LeafVariant | 'all'>();
     for (const variant of variants) {
@@ -134,7 +156,7 @@ function buildResources(
       const materialKey = `${source.uuid}:${role}`;
       let material = roleMaterials.get(materialKey);
       if (!material) {
-        material = paletteMaterial(source, role);
+        material = paletteMaterial(source, role, preservesSourceColorWhenTextured(model));
         roleMaterials.set(materialKey, material);
         materials.push(material);
       }

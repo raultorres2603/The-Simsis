@@ -1,0 +1,73 @@
+{
+  "date": "2026-12-10T13:35:37.123Z",
+  "app": "http://127.0.0.1:5173/?assetProbe=1",
+  "frames": [
+    {
+      "out": "docs/reviews/TASK-024/visual-fit/probe-olive.png",
+      "model": "olive",
+      "anchor": [-0.2, -0.4],
+      "fittedHeight": 3.2925,
+      "camera": {
+        "position": [5.131834941903287, 3.7422654577926844, 4.59524851802417],
+        "target": [-0.2, 1.64625, -0.4],
+        "fov": 38
+      },
+      "requestedDistance": 7.649691451798117,
+      "appliedDistance": 7.649691451798117,
+      "occupancy": 0.6,
+      "applied": true,
+      "probeStats": {
+        "calls": 89,
+        "triangles": 18630,
+        "textures": 125,
+        "geometries": 53,
+        "estimatedTextureBytes": 79342280
+      }
+    },
+    {
+      "out": "docs/reviews/TASK-024/visual-fit/probe-fig.png",
+      "model": "fig",
+      "anchor": [6.6, -0.4],
+      "fittedHeight": 2.71,
+      "camera": {
+        "position": [10.988541440412424, 3.0801941960875245, 3.711502956369173],
+        "target": [6.6, 1.355, -0.4],
+        "fov": 38
+      },
+      "requestedDistance": 6.296329182801183,
+      "appliedDistance": 6.296329182801183,
+      "occupancy": 0.6,
+      "applied": true,
+      "probeStats": {
+        "calls": 91,
+        "triangles": 18622,
+        "textures": 125,
+        "geometries": 53,
+        "estimatedTextureBytes": 79342280
+      }
+    },
+    {
+      "out": "docs/reviews/TASK-024/visual-fit/probe-shrub.png",
+      "model": "shrub",
+      "anchor": [2.7, -0.5],
+      "fittedHeight": 0.915,
+      "camera": {
+        "position": [5.1395, 1.4165, 1.7854999999999999],
+        "target": [2.7, 0.4575, -0.5],
+        "fov": 38
+      },
+      "requestedDistance": 2.125882362458702,
+      "appliedDistance": 3.5,
+      "occupancy": 0.364,
+      "applied": true,
+      "probeStats": {
+        "calls": 89,
+        "triangles": 18502,
+        "textures": 125,
+        "geometries": 53,
+        "estimatedTextureBytes": 79342280
+      }
+    }
+  ],
+  "consoleErrors": []
+}

@@ -8,6 +8,7 @@ import { getGraphicsConfig, type GraphicsSetting } from '../settings/GraphicsCon
 import { localPlayerRuntime } from '../systems/localPlayer';
 import { propMaterialOptions, useStagedTint } from './propMaterials';
 import { GLBFoliage } from './GLBFoliage';
+import { CompositeCanopy } from './CompositeCanopy';
 import {
   modelForTree,
   nearFoliageSelection,
@@ -182,6 +183,8 @@ export function Foliage({
   const [cardMaterial, setCardMaterial] = useState<THREE.MeshStandardMaterial | null>(null);
   const [gardenMaterial, setGardenMaterial] = useState<THREE.MeshStandardMaterial | null>(null);
   const coreSurfaceMaterial = useStagedTint(gardenMaterial, coreMaterial, '#ffffff');
+  /** The composite needs both staged materials before any trunk is shown. */
+  const compositeMaterialsReady = cardMaterial !== null && gardenMaterial !== null;
 
   /** Alpha-matched depth material for the leaf cards; disposed with them. */
   const cardDepthMaterial = useMemo(() => {
@@ -221,6 +224,9 @@ export function Foliage({
   );
   const [readyModels, setReadyModels] = useState<ReadonlySet<GLBFoliageModelKey>>(() => new Set());
   const readyModelsRef = useRef<ReadonlySet<GLBFoliageModelKey>>(readyModels);
+  // Non-authoritative mirror. Gating and rendering MUST read the committed
+  // `readyModels` state; this ref exists only to compare identity across
+  // readiness flips without re-triggering committed-state writers.
 
   const scratch = useMemo(
     () => ({
@@ -330,13 +336,16 @@ export function Foliage({
         writeCards(levels, layout.clusters);
         return;
       }
+      // The committed readiness set, not the ref: the trunk placements and the
+      // composite instances read the same state, so a placement's procedural
+      // canopy can never be removed before its replacement is committed.
       const readyNear: number[] = [];
       layout.placements.forEach((placement, placementIndex) => {
         if (levels[placementIndex] !== 'near') return;
         if (placement.kind === 'tree') {
           const model = modelForTree(placement.key);
-          if (model && readyModelsRef.current.has(model)) readyNear.push(placementIndex);
-        } else if (readyModelsRef.current.has('shrubClump')) {
+          if (model && readyModels.has(model)) readyNear.push(placementIndex);
+        } else if (readyModels.has('shrubClump')) {
           readyNear.push(placementIndex);
         }
       });
@@ -346,7 +355,7 @@ export function Foliage({
       writeCores(levels, partition.clusters);
       writeCards(levels, partition.clusters);
     },
-    [layout, tier, writeCards, writeCores, writeStatic],
+    [layout, readyModels, tier, writeCards, writeCores, writeStatic],
   );
 
   const writeFoliageRef = useRef(writeFoliage);
@@ -362,7 +371,10 @@ export function Foliage({
     else next.delete(model);
     readyModelsRef.current = next;
     setReadyModels(next);
-    writeFoliageRef.current(levelsRef.current);
+    // The procedural rewrite is deliberately left to the `readyModels` layout
+    // effect: it runs in the same commit that activates the trunk placements
+    // and writes the composite instances, so no commit can hide the procedural
+    // canopy before its replacement exists (section 4.10).
   }, []);
 
   const attachTrunk = useCallback(
@@ -401,12 +413,25 @@ export function Foliage({
     [writeFoliage],
   );
 
+  // Mount-only initial assignment. `writeFoliage` changes identity whenever the
+  // tier or the staged card material changes; re-running this effect then would
+  // reset the sampled levels to the mount-time tiers and submit the old
+  // procedural instances next to a ready trunk and composite for up to one 4 Hz
+  // sample. The next effect re-writes the batches with the current levels.
   useLayoutEffect(() => {
     levelsRef.current = initialLevels;
-    writeFoliage(initialLevels);
-  }, [initialLevels, writeFoliage]);
+    writeFoliageRef.current(initialLevels);
+  }, [initialLevels]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    writeFoliage(levelsRef.current);
+  }, [writeFoliage]);
+
+  // A layout effect, not a passive one: the trunk batches and the composite
+  // instances are written in this same commit, so the procedural instances of
+  // the ready placements must be removed before the browser can paint a frame
+  // that submits both (section 4.10).
+  useLayoutEffect(() => {
     readyModelsRef.current = readyModels;
     writeFoliage(levelsRef.current);
   }, [readyModels, writeFoliage]);
@@ -515,13 +540,35 @@ export function Foliage({
         onMaterial={setCardMaterial}
       />
       {tier !== 'low' ? (
-        <GLBFoliage tier={tier} near={nearSelection} onModelReady={handleModelReady} />
+        <>
+          <GLBFoliage
+            tier={tier}
+            near={nearSelection}
+            onModelReady={handleModelReady}
+            compositeMaterialsReady={compositeMaterialsReady}
+            readyModels={readyModels}
+          />
+          {compositeMaterialsReady ? (
+            <CompositeCanopy
+              tier={tier}
+              near={nearSelection}
+              readyModels={readyModels}
+              cardGeometry={cardGeometry}
+              coreGeometry={coreGeometry}
+              cardMaterial={cardMaterial}
+              coreMaterial={coreSurfaceMaterial}
+              cardDepthMaterial={cardDepthMaterial}
+            />
+          ) : null}
+        </>
       ) : null}
     </group>
   );
 }
 
 /** Probe helper: expands one tree definition for the development probe. */
+export { createFoliageCardGeometry };
+
 export function createProbeTree(
   key: string,
   position: readonly [number, number],

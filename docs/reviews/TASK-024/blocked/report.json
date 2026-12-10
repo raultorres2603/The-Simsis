@@ -1,0 +1,3963 @@
+{
+  "date": "2026-12-10T12:49:55.000Z",
+  "app": "http://127.0.0.1:5173/",
+  "sampler": "in-page classifier every 250 ms; timeline entries are state transitions",
+  "stateDefinitions": {
+    "procedural-only": "no trunk batch, no composite instance, procedural instances present",
+    "hybrid": "trunk batch + composite cards + composite cores, no procedural instance",
+    "trunk-only": "cherry control: trunk batch, no procedural instance",
+    "staging-overlap": "trunk batch + procedural instances, no composite instance (must never occur)",
+    "glb-overlap": "cherry control only: trunk batch + procedural instances for one passive-effect delay (pre-existing TASK-019 behavior, not part of the composite invariant)",
+    "violation": "double geometry, trunkless canopy, canopyless trunk, or empty placement"
+  },
+  "drills": [
+    {
+      "id": "oliveTree/tier-crossing",
+      "model": "oliveTree",
+      "target": "/assets/models/foliage/olive-tree.glb",
+      "mode": "mid-play tier crossing Low -> high with the URL blocked, then restore and cross again",
+      "frames": [
+        {
+          "path": "docs/reviews/TASK-024/blocked/oliveTree-tiercross-block-1.png",
+          "t": 1796907007185
+        },
+        {
+          "path": "docs/reviews/TASK-024/blocked/oliveTree-tiercross-block-2.png",
+          "t": 1796907012172
+        },
+        {
+          "path": "docs/reviews/TASK-024/blocked/oliveTree-tiercross-restore.png",
+          "t": 1796907024065
+        }
+      ],
+      "checks": [
+        {
+          "phase": "blocked",
+          "expected": "procedural-only",
+          "nearPlacements": ["west-1", "west-2", "north-east", "north-west"],
+          "observed": {
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only"
+          },
+          "ok": true,
+          "wrong": []
+        },
+        {
+          "phase": "restored",
+          "expected": "hybrid for near placements, procedural-only otherwise",
+          "nearPlacements": ["west-1", "west-2", "north-east", "north-west"],
+          "observed": {
+            "west-1": "hybrid",
+            "west-2": "hybrid",
+            "north-east": "hybrid",
+            "north-west": "hybrid"
+          },
+          "ok": true,
+          "wrong": []
+        },
+        {
+          "phase": "restored-again",
+          "expected": "hybrid for near placements, procedural-only otherwise",
+          "nearPlacements": ["west-1", "west-2", "north-east", "north-west"],
+          "observed": {
+            "west-1": "hybrid",
+            "west-2": "hybrid",
+            "north-east": "hybrid",
+            "north-west": "hybrid"
+          },
+          "ok": true,
+          "wrong": []
+        }
+      ],
+      "requests": {
+        "total": 2,
+        "failedOrBlocked": 1
+      },
+      "consoleErrors": [
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Error: Could not load /assets/models/foliage/olive-tree.glb: Failed to fetch\n    at http://127.0.0.1:5173/node_modules/.vite/deps/react-three-fiber.esm-BNxYvn3M.js?v=4e3d76ee:1385:52\n    at Object._onError [as onError] (http://127.0.0.1:517",
+        "[asset] failed to load Error: Could not load /assets/models/foliage/olive-tree.glb: Failed to fetch\n    at http://127.0.0.1:5173/node_modules/.vite/deps/react-three-fiber.esm-BNxYvn3M.js?v=4e3d76ee:1385:52\n    at Object._onError [as onError"
+      ],
+      "online": 1,
+      "hudVisible": true,
+      "samples": 99,
+      "timeline": [
+        {
+          "t": 6,
+          "tier": "low",
+          "summary": {
+            "procedural-only": 16
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 1934,
+          "tier": "high",
+          "summary": {
+            "procedural-only": 16
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 3797,
+          "tier": "high",
+          "summary": {
+            "glb-overlap": 2,
+            "procedural-only": 7,
+            "hybrid": 7
+          },
+          "states": {
+            "cherry-west": "glb-overlap",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "glb-overlap",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 4188,
+          "tier": "high",
+          "summary": {
+            "trunk-only": 2,
+            "procedural-only": 5,
+            "hybrid": 9
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "hybrid",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 9599,
+          "tier": "low",
+          "summary": {
+            "procedural-only": 16
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 13412,
+          "tier": "high",
+          "summary": {
+            "procedural-only": 16
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 13675,
+          "tier": "high",
+          "summary": {
+            "trunk-only": 2,
+            "procedural-only": 5,
+            "hybrid": 9
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "hybrid",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 13929,
+          "tier": "high",
+          "summary": {
+            "trunk-only": 2,
+            "hybrid": 13,
+            "procedural-only": 1
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "hybrid",
+            "west-2": "hybrid",
+            "east-1": "hybrid",
+            "east-2": "hybrid",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 21456,
+          "tier": "low",
+          "summary": {
+            "procedural-only": 16
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 24029,
+          "tier": "high",
+          "summary": {
+            "procedural-only": 16
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 24286,
+          "tier": "high",
+          "summary": {
+            "trunk-only": 2,
+            "hybrid": 13,
+            "procedural-only": 1
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "hybrid",
+            "west-2": "hybrid",
+            "east-1": "hybrid",
+            "east-2": "hybrid",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        }
+      ],
+      "violations": [],
+      "violationCount": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "figTree/tier-crossing",
+      "model": "figTree",
+      "target": "/assets/models/foliage/fig-tree.glb",
+      "mode": "mid-play tier crossing Low -> high with the URL blocked, then restore and cross again",
+      "frames": [
+        {
+          "path": "docs/reviews/TASK-024/blocked/figTree-tiercross-block-1.png",
+          "t": 1796907045683
+        },
+        {
+          "path": "docs/reviews/TASK-024/blocked/figTree-tiercross-block-2.png",
+          "t": 1796907050626
+        },
+        {
+          "path": "docs/reviews/TASK-024/blocked/figTree-tiercross-restore.png",
+          "t": 1796907062482
+        }
+      ],
+      "checks": [
+        {
+          "phase": "blocked",
+          "expected": "procedural-only",
+          "nearPlacements": ["east-1", "east-2"],
+          "observed": {
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "south-west": "procedural-only"
+          },
+          "ok": true,
+          "wrong": []
+        },
+        {
+          "phase": "restored",
+          "expected": "hybrid for near placements, procedural-only otherwise",
+          "nearPlacements": ["east-1", "east-2"],
+          "observed": {
+            "east-1": "hybrid",
+            "east-2": "hybrid",
+            "south-west": "procedural-only"
+          },
+          "ok": true,
+          "wrong": []
+        },
+        {
+          "phase": "restored-again",
+          "expected": "hybrid for near placements, procedural-only otherwise",
+          "nearPlacements": ["east-1", "east-2"],
+          "observed": {
+            "east-1": "hybrid",
+            "east-2": "hybrid",
+            "south-west": "procedural-only"
+          },
+          "ok": true,
+          "wrong": []
+        }
+      ],
+      "requests": {
+        "total": 2,
+        "failedOrBlocked": 1
+      },
+      "consoleErrors": [
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Error: Could not load /assets/models/foliage/fig-tree.glb: Failed to fetch\n    at http://127.0.0.1:5173/node_modules/.vite/deps/react-three-fiber.esm-BNxYvn3M.js?v=4e3d76ee:1385:52\n    at Object._onError [as onError] (http://127.0.0.1:5173/",
+        "[asset] failed to load Error: Could not load /assets/models/foliage/fig-tree.glb: Failed to fetch\n    at http://127.0.0.1:5173/node_modules/.vite/deps/react-three-fiber.esm-BNxYvn3M.js?v=4e3d76ee:1385:52\n    at Object._onError [as onError] "
+      ],
+      "online": 1,
+      "hudVisible": true,
+      "samples": 98,
+      "timeline": [
+        {
+          "t": 6,
+          "tier": "low",
+          "summary": {
+            "procedural-only": 16
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 1925,
+          "tier": "high",
+          "summary": {
+            "procedural-only": 16
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 3743,
+          "tier": "high",
+          "summary": {
+            "procedural-only": 9,
+            "hybrid": 7
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 4124,
+          "tier": "high",
+          "summary": {
+            "trunk-only": 2,
+            "hybrid": 11,
+            "procedural-only": 3
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "hybrid",
+            "west-2": "hybrid",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 9476,
+          "tier": "low",
+          "summary": {
+            "procedural-only": 16
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 13291,
+          "tier": "high",
+          "summary": {
+            "procedural-only": 16
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 13563,
+          "tier": "high",
+          "summary": {
+            "trunk-only": 2,
+            "hybrid": 11,
+            "procedural-only": 3
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "hybrid",
+            "west-2": "hybrid",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 13823,
+          "tier": "high",
+          "summary": {
+            "trunk-only": 2,
+            "hybrid": 13,
+            "procedural-only": 1
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "hybrid",
+            "west-2": "hybrid",
+            "east-1": "hybrid",
+            "east-2": "hybrid",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 21321,
+          "tier": "low",
+          "summary": {
+            "procedural-only": 16
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 23920,
+          "tier": "high",
+          "summary": {
+            "procedural-only": 16
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 24173,
+          "tier": "high",
+          "summary": {
+            "trunk-only": 2,
+            "hybrid": 13,
+            "procedural-only": 1
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "hybrid",
+            "west-2": "hybrid",
+            "east-1": "hybrid",
+            "east-2": "hybrid",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        }
+      ],
+      "violations": [],
+      "violationCount": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "cherryBlossom/tier-crossing",
+      "model": "cherryBlossom",
+      "target": "/assets/models/foliage/cherry-tree-blossom.glb",
+      "mode": "mid-play tier crossing Low -> medium with the URL blocked, then restore and cross again",
+      "frames": [
+        {
+          "path": "docs/reviews/TASK-024/blocked/cherryBlossom-tiercross-block-1.png",
+          "t": 1796907083586
+        },
+        {
+          "path": "docs/reviews/TASK-024/blocked/cherryBlossom-tiercross-block-2.png",
+          "t": 1796907088540
+        },
+        {
+          "path": "docs/reviews/TASK-024/blocked/cherryBlossom-tiercross-restore.png",
+          "t": 1796907100410
+        }
+      ],
+      "checks": [
+        {
+          "phase": "blocked",
+          "expected": "procedural-only",
+          "nearPlacements": ["cherry-west", "south-center"],
+          "observed": {
+            "cherry-west": "procedural-only",
+            "south-center": "procedural-only"
+          },
+          "ok": true,
+          "wrong": []
+        },
+        {
+          "phase": "restored",
+          "expected": "trunk-only for near placements, procedural-only otherwise",
+          "nearPlacements": ["cherry-west", "south-center"],
+          "observed": {
+            "cherry-west": "trunk-only",
+            "south-center": "trunk-only"
+          },
+          "ok": true,
+          "wrong": []
+        },
+        {
+          "phase": "restored-again",
+          "expected": "trunk-only for near placements, procedural-only otherwise",
+          "nearPlacements": ["cherry-west", "south-center"],
+          "observed": {
+            "cherry-west": "trunk-only",
+            "south-center": "trunk-only"
+          },
+          "ok": true,
+          "wrong": []
+        }
+      ],
+      "requests": {
+        "total": 2,
+        "failedOrBlocked": 1
+      },
+      "consoleErrors": [
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Error: Could not load /assets/models/foliage/cherry-tree-blossom.glb: Failed to fetch\n    at http://127.0.0.1:5173/node_modules/.vite/deps/react-three-fiber.esm-BNxYvn3M.js?v=4e3d76ee:1385:52\n    at Object._onError [as onError] (http://127.",
+        "[asset] failed to load Error: Could not load /assets/models/foliage/cherry-tree-blossom.glb: Failed to fetch\n    at http://127.0.0.1:5173/node_modules/.vite/deps/react-three-fiber.esm-BNxYvn3M.js?v=4e3d76ee:1385:52\n    at Object._onError [a"
+      ],
+      "online": 1,
+      "hudVisible": true,
+      "samples": 99,
+      "timeline": [
+        {
+          "t": 10,
+          "tier": "low",
+          "summary": {
+            "procedural-only": 16
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 1726,
+          "tier": "medium",
+          "summary": {
+            "procedural-only": 16
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 3503,
+          "tier": "medium",
+          "summary": {
+            "procedural-only": 8,
+            "hybrid": 8
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 9233,
+          "tier": "low",
+          "summary": {
+            "procedural-only": 16
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 12981,
+          "tier": "medium",
+          "summary": {
+            "procedural-only": 16
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 13234,
+          "tier": "medium",
+          "summary": {
+            "procedural-only": 8,
+            "hybrid": 8
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 13491,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 2,
+            "procedural-only": 6,
+            "hybrid": 8
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 21071,
+          "tier": "low",
+          "summary": {
+            "procedural-only": 16
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 23638,
+          "tier": "medium",
+          "summary": {
+            "procedural-only": 16
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 23895,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 2,
+            "procedural-only": 6,
+            "hybrid": 8
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        }
+      ],
+      "violations": [],
+      "violationCount": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "shrubClump/tier-crossing",
+      "model": "shrubClump",
+      "target": "/assets/models/foliage/shrub-clump.glb",
+      "mode": "mid-play tier crossing Low -> medium with the URL blocked, then restore and cross again",
+      "frames": [
+        {
+          "path": "docs/reviews/TASK-024/blocked/shrubClump-tiercross-block-1.png",
+          "t": 1796907121581
+        },
+        {
+          "path": "docs/reviews/TASK-024/blocked/shrubClump-tiercross-block-2.png",
+          "t": 1796907126552
+        },
+        {
+          "path": "docs/reviews/TASK-024/blocked/shrubClump-tiercross-restore.png",
+          "t": 1796907138437
+        }
+      ],
+      "checks": [
+        {
+          "phase": "blocked",
+          "expected": "procedural-only",
+          "nearPlacements": ["bush-0", "bush-1", "bush-2", "bush-3", "bush-4", "bush-5", "bush-6"],
+          "observed": {
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          },
+          "ok": true,
+          "wrong": []
+        },
+        {
+          "phase": "restored",
+          "expected": "hybrid for near placements, procedural-only otherwise",
+          "nearPlacements": ["bush-0", "bush-1", "bush-2", "bush-3", "bush-4", "bush-5", "bush-6"],
+          "observed": {
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          },
+          "ok": true,
+          "wrong": []
+        },
+        {
+          "phase": "restored-again",
+          "expected": "hybrid for near placements, procedural-only otherwise",
+          "nearPlacements": ["bush-0", "bush-1", "bush-2", "bush-3", "bush-4", "bush-5", "bush-6"],
+          "observed": {
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          },
+          "ok": true,
+          "wrong": []
+        }
+      ],
+      "requests": {
+        "total": 2,
+        "failedOrBlocked": 1
+      },
+      "consoleErrors": [
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Error: Could not load /assets/models/foliage/shrub-clump.glb: Failed to fetch\n    at http://127.0.0.1:5173/node_modules/.vite/deps/react-three-fiber.esm-BNxYvn3M.js?v=4e3d76ee:1385:52\n    at Object._onError [as onError] (http://127.0.0.1:51",
+        "[asset] failed to load Error: Could not load /assets/models/foliage/shrub-clump.glb: Failed to fetch\n    at http://127.0.0.1:5173/node_modules/.vite/deps/react-three-fiber.esm-BNxYvn3M.js?v=4e3d76ee:1385:52\n    at Object._onError [as onErro"
+      ],
+      "online": 1,
+      "hudVisible": true,
+      "samples": 99,
+      "timeline": [
+        {
+          "t": 15,
+          "tier": "low",
+          "summary": {
+            "procedural-only": 16
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 1729,
+          "tier": "medium",
+          "summary": {
+            "procedural-only": 16
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 3260,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 2,
+            "procedural-only": 13,
+            "hybrid": 1
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 9132,
+          "tier": "low",
+          "summary": {
+            "procedural-only": 16
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 12898,
+          "tier": "medium",
+          "summary": {
+            "procedural-only": 16
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 13156,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 2,
+            "procedural-only": 13,
+            "hybrid": 1
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 13423,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 2,
+            "procedural-only": 6,
+            "hybrid": 8
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 21023,
+          "tier": "low",
+          "summary": {
+            "procedural-only": 16
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 23600,
+          "tier": "medium",
+          "summary": {
+            "procedural-only": 16
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 23866,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 2,
+            "procedural-only": 6,
+            "hybrid": 8
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        }
+      ],
+      "violations": [],
+      "violationCount": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "figTree/lod-crossing",
+      "nearAtSpawn": [
+        "cherry-west",
+        "west-1",
+        "west-2",
+        "east-1",
+        "east-2",
+        "north-east",
+        "north-west",
+        "south-center",
+        "bush-0",
+        "bush-1",
+        "bush-2",
+        "bush-3",
+        "bush-4",
+        "bush-5",
+        "bush-6"
+      ],
+      "nearAtOut": [
+        "cherry-west",
+        "west-1",
+        "west-2",
+        "east-1",
+        "east-2",
+        "north-east",
+        "north-west",
+        "south-center",
+        "bush-0",
+        "bush-1",
+        "bush-2",
+        "bush-3",
+        "bush-4",
+        "bush-5",
+        "bush-6"
+      ],
+      "nearAtIn": [
+        "cherry-west",
+        "west-1",
+        "west-2",
+        "east-1",
+        "east-2",
+        "north-east",
+        "north-west",
+        "south-center",
+        "south-west",
+        "bush-0",
+        "bush-1",
+        "bush-2",
+        "bush-3",
+        "bush-4",
+        "bush-5",
+        "bush-6"
+      ],
+      "nearAtEnd": [
+        "cherry-west",
+        "west-1",
+        "west-2",
+        "east-1",
+        "east-2",
+        "north-east",
+        "north-west",
+        "south-center",
+        "south-west",
+        "bush-0",
+        "bush-1",
+        "bush-2",
+        "bush-3",
+        "bush-4",
+        "bush-5",
+        "bush-6"
+      ],
+      "crossedIn": ["south-west"],
+      "crossedOut": [],
+      "crossingConfirmed": true,
+      "model": "figTree",
+      "target": "/assets/models/foliage/fig-tree.glb",
+      "mode": "mid-play LOD crossing at high: optional crossing out, block the URL, force an asset re-suspension, cross in while blocked, then restore and cross out/in again",
+      "outTarget": null,
+      "inTarget": [-4.2, 10.6],
+      "frames": [
+        {
+          "path": "docs/reviews/TASK-024/blocked/figTree-lodcross-block.png",
+          "t": 1796907172812
+        },
+        {
+          "path": "docs/reviews/TASK-024/blocked/figTree-lodcross-restore.png",
+          "t": 1796907199816
+        }
+      ],
+      "checks": [
+        {
+          "phase": "blocked",
+          "expected": "procedural-only",
+          "nearPlacements": ["east-1", "east-2"],
+          "observed": {
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "south-west": "procedural-only"
+          },
+          "ok": true,
+          "wrong": []
+        },
+        {
+          "phase": "blocked-after-crossing-in",
+          "expected": "procedural-only",
+          "nearPlacements": ["east-1", "east-2", "south-west"],
+          "observed": {
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "south-west": "procedural-only"
+          },
+          "ok": true,
+          "wrong": []
+        },
+        {
+          "phase": "restored",
+          "expected": "hybrid for near placements, procedural-only otherwise",
+          "nearPlacements": ["east-1", "east-2", "south-west"],
+          "observed": {
+            "east-1": "hybrid",
+            "east-2": "hybrid",
+            "south-west": "hybrid"
+          },
+          "ok": true,
+          "wrong": []
+        },
+        {
+          "phase": "restored-after-crossing-again",
+          "expected": "hybrid for near placements, procedural-only otherwise",
+          "nearPlacements": ["east-1", "east-2", "south-west"],
+          "observed": {
+            "east-1": "hybrid",
+            "east-2": "hybrid",
+            "south-west": "hybrid"
+          },
+          "ok": true,
+          "wrong": []
+        }
+      ],
+      "requests": {
+        "total": 3,
+        "failedOrBlocked": 1
+      },
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "Error: Could not load /assets/models/foliage/fig-tree.glb: Failed to fetch\n    at http://127.0.0.1:5173/node_modules/.vite/deps/react-three-fiber.esm-BNxYvn3M.js?v=4e3d76ee:1385:52\n    at Object._onError [as onError] (http://127.0.0.1:5173/",
+        "[asset] failed to load Error: Could not load /assets/models/foliage/fig-tree.glb: Failed to fetch\n    at http://127.0.0.1:5173/node_modules/.vite/deps/react-three-fiber.esm-BNxYvn3M.js?v=4e3d76ee:1385:52\n    at Object._onError [as onError] "
+      ],
+      "online": 1,
+      "hudVisible": true,
+      "samples": 161,
+      "timeline": [
+        {
+          "t": 12,
+          "tier": "high",
+          "summary": {
+            "trunk-only": 2,
+            "hybrid": 13,
+            "procedural-only": 1
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "hybrid",
+            "west-2": "hybrid",
+            "east-1": "hybrid",
+            "east-2": "hybrid",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 1733,
+          "tier": "high",
+          "summary": {
+            "trunk-only": 2,
+            "hybrid": 11,
+            "procedural-only": 3
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "hybrid",
+            "west-2": "hybrid",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 17373,
+          "tier": "low",
+          "summary": {
+            "procedural-only": 16
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 20651,
+          "tier": "high",
+          "summary": {
+            "procedural-only": 16
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 20919,
+          "tier": "high",
+          "summary": {
+            "trunk-only": 2,
+            "hybrid": 11,
+            "procedural-only": 3
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "hybrid",
+            "west-2": "hybrid",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 21176,
+          "tier": "high",
+          "summary": {
+            "trunk-only": 2,
+            "hybrid": 14
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "hybrid",
+            "west-2": "hybrid",
+            "east-1": "hybrid",
+            "east-2": "hybrid",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "trunk-only",
+            "south-west": "hybrid",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 32497,
+          "tier": "high",
+          "summary": {
+            "trunk-only": 2,
+            "hybrid": 13,
+            "procedural-only": 1
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "hybrid",
+            "west-2": "hybrid",
+            "east-1": "hybrid",
+            "east-2": "hybrid",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 39163,
+          "tier": "high",
+          "summary": {
+            "trunk-only": 2,
+            "hybrid": 14
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "hybrid",
+            "west-2": "hybrid",
+            "east-1": "hybrid",
+            "east-2": "hybrid",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "trunk-only",
+            "south-west": "hybrid",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        }
+      ],
+      "violations": [],
+      "violationCount": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "oliveTree/lod-crossing",
+      "nearAtSpawn": [
+        "cherry-west",
+        "west-1",
+        "west-2",
+        "east-1",
+        "east-2",
+        "north-east",
+        "north-west",
+        "south-center",
+        "bush-0",
+        "bush-1",
+        "bush-2",
+        "bush-3",
+        "bush-4",
+        "bush-5",
+        "bush-6"
+      ],
+      "nearAtOut": [
+        "cherry-west",
+        "west-1",
+        "east-1",
+        "north-east",
+        "north-west",
+        "south-center",
+        "bush-0",
+        "bush-1",
+        "bush-2",
+        "bush-3",
+        "bush-4",
+        "bush-5",
+        "bush-6"
+      ],
+      "nearAtIn": [
+        "cherry-west",
+        "west-1",
+        "west-2",
+        "east-1",
+        "east-2",
+        "north-east",
+        "north-west",
+        "south-center",
+        "bush-0",
+        "bush-1",
+        "bush-2",
+        "bush-3",
+        "bush-4",
+        "bush-5",
+        "bush-6"
+      ],
+      "nearAtEnd": [
+        "cherry-west",
+        "west-1",
+        "west-2",
+        "east-1",
+        "east-2",
+        "north-east",
+        "north-west",
+        "south-center",
+        "bush-0",
+        "bush-1",
+        "bush-2",
+        "bush-3",
+        "bush-4",
+        "bush-5",
+        "bush-6"
+      ],
+      "crossedIn": ["west-2", "east-2"],
+      "crossedOut": [],
+      "crossingConfirmed": true,
+      "model": "oliveTree",
+      "target": "/assets/models/foliage/olive-tree.glb",
+      "mode": "mid-play LOD crossing at high: optional crossing out, block the URL, force an asset re-suspension, cross in while blocked, then restore and cross out/in again",
+      "outTarget": [0.8, -13.2],
+      "inTarget": [0.8, 5.4],
+      "frames": [
+        {
+          "path": "docs/reviews/TASK-024/blocked/oliveTree-lodcross-out.png",
+          "t": 1796907223015
+        },
+        {
+          "path": "docs/reviews/TASK-024/blocked/oliveTree-lodcross-block.png",
+          "t": 1796907244398
+        },
+        {
+          "path": "docs/reviews/TASK-024/blocked/oliveTree-lodcross-restore.png",
+          "t": 1796907283282
+        }
+      ],
+      "checks": [
+        {
+          "phase": "blocked",
+          "expected": "procedural-only",
+          "nearPlacements": ["west-1", "north-east", "north-west"],
+          "observed": {
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only"
+          },
+          "ok": true,
+          "wrong": []
+        },
+        {
+          "phase": "blocked-after-crossing-in",
+          "expected": "procedural-only",
+          "nearPlacements": ["west-1", "west-2", "north-east", "north-west"],
+          "observed": {
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only"
+          },
+          "ok": true,
+          "wrong": []
+        },
+        {
+          "phase": "restored",
+          "expected": "hybrid for near placements, procedural-only otherwise",
+          "nearPlacements": ["west-1", "west-2", "north-east", "north-west"],
+          "observed": {
+            "west-1": "hybrid",
+            "west-2": "hybrid",
+            "north-east": "hybrid",
+            "north-west": "hybrid"
+          },
+          "ok": true,
+          "wrong": []
+        },
+        {
+          "phase": "restored-after-crossing-again",
+          "expected": "hybrid for near placements, procedural-only otherwise",
+          "nearPlacements": ["west-1", "west-2", "north-east", "north-west"],
+          "observed": {
+            "west-1": "hybrid",
+            "west-2": "hybrid",
+            "north-east": "hybrid",
+            "north-west": "hybrid"
+          },
+          "ok": true,
+          "wrong": []
+        }
+      ],
+      "requests": {
+        "total": 3,
+        "failedOrBlocked": 1
+      },
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "Error: Could not load /assets/models/foliage/olive-tree.glb: Failed to fetch\n    at http://127.0.0.1:5173/node_modules/.vite/deps/react-three-fiber.esm-BNxYvn3M.js?v=4e3d76ee:1385:52\n    at Object._onError [as onError] (http://127.0.0.1:517",
+        "[asset] failed to load Error: Could not load /assets/models/foliage/olive-tree.glb: Failed to fetch\n    at http://127.0.0.1:5173/node_modules/.vite/deps/react-three-fiber.esm-BNxYvn3M.js?v=4e3d76ee:1385:52\n    at Object._onError [as onError"
+      ],
+      "online": 1,
+      "hudVisible": true,
+      "samples": 281,
+      "timeline": [
+        {
+          "t": 8,
+          "tier": "high",
+          "summary": {
+            "trunk-only": 2,
+            "hybrid": 13,
+            "procedural-only": 1
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "hybrid",
+            "west-2": "hybrid",
+            "east-1": "hybrid",
+            "east-2": "hybrid",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 10009,
+          "tier": "high",
+          "summary": {
+            "trunk-only": 2,
+            "hybrid": 12,
+            "procedural-only": 2
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "hybrid",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "hybrid",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 10519,
+          "tier": "high",
+          "summary": {
+            "trunk-only": 2,
+            "hybrid": 11,
+            "procedural-only": 3
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "hybrid",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 14968,
+          "tier": "high",
+          "summary": {
+            "trunk-only": 2,
+            "procedural-only": 6,
+            "hybrid": 8
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 26319,
+          "tier": "high",
+          "summary": {
+            "trunk-only": 2,
+            "procedural-only": 5,
+            "hybrid": 9
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "hybrid",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 36402,
+          "tier": "low",
+          "summary": {
+            "procedural-only": 16
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 39678,
+          "tier": "high",
+          "summary": {
+            "procedural-only": 16
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 39952,
+          "tier": "high",
+          "summary": {
+            "trunk-only": 2,
+            "procedural-only": 5,
+            "hybrid": 9
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "hybrid",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 40205,
+          "tier": "high",
+          "summary": {
+            "trunk-only": 2,
+            "hybrid": 13,
+            "procedural-only": 1
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "hybrid",
+            "west-2": "hybrid",
+            "east-1": "hybrid",
+            "east-2": "hybrid",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 57089,
+          "tier": "high",
+          "summary": {
+            "trunk-only": 2,
+            "hybrid": 12,
+            "procedural-only": 2
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "hybrid",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "hybrid",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 57604,
+          "tier": "high",
+          "summary": {
+            "trunk-only": 2,
+            "hybrid": 11,
+            "procedural-only": 3
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "hybrid",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 65304,
+          "tier": "high",
+          "summary": {
+            "trunk-only": 2,
+            "hybrid": 12,
+            "procedural-only": 2
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "hybrid",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "hybrid",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 65565,
+          "tier": "high",
+          "summary": {
+            "trunk-only": 2,
+            "hybrid": 13,
+            "procedural-only": 1
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "hybrid",
+            "west-2": "hybrid",
+            "east-1": "hybrid",
+            "east-2": "hybrid",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        }
+      ],
+      "violations": [],
+      "violationCount": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "cherryBlossom/lod-crossing",
+      "nearAtSpawn": [
+        "cherry-west",
+        "east-1",
+        "south-center",
+        "bush-0",
+        "bush-1",
+        "bush-2",
+        "bush-3",
+        "bush-4",
+        "bush-5",
+        "bush-6"
+      ],
+      "nearAtOut": [
+        "cherry-west",
+        "north-east",
+        "north-west",
+        "bush-0",
+        "bush-1",
+        "bush-2",
+        "bush-6"
+      ],
+      "nearAtIn": [
+        "cherry-west",
+        "east-1",
+        "south-center",
+        "bush-0",
+        "bush-1",
+        "bush-2",
+        "bush-3",
+        "bush-4",
+        "bush-5",
+        "bush-6"
+      ],
+      "nearAtEnd": [
+        "cherry-west",
+        "east-1",
+        "south-center",
+        "bush-0",
+        "bush-1",
+        "bush-2",
+        "bush-3",
+        "bush-4",
+        "bush-5",
+        "bush-6"
+      ],
+      "crossedIn": ["east-1", "south-center", "bush-3", "bush-4", "bush-5"],
+      "crossedOut": ["north-east", "north-west"],
+      "crossingConfirmed": true,
+      "model": "cherryBlossom",
+      "target": "/assets/models/foliage/cherry-tree-blossom.glb",
+      "mode": "mid-play LOD crossing at medium: optional crossing out, block the URL, force an asset re-suspension, cross in while blocked, then restore and cross out/in again",
+      "outTarget": [0.8, -13.2],
+      "inTarget": [0.8, 5.4],
+      "frames": [
+        {
+          "path": "docs/reviews/TASK-024/blocked/cherryBlossom-lodcross-out.png",
+          "t": 1796907306345
+        },
+        {
+          "path": "docs/reviews/TASK-024/blocked/cherryBlossom-lodcross-block.png",
+          "t": 1796907327751
+        },
+        {
+          "path": "docs/reviews/TASK-024/blocked/cherryBlossom-lodcross-restore.png",
+          "t": 1796907366479
+        }
+      ],
+      "checks": [
+        {
+          "phase": "blocked",
+          "expected": "procedural-only",
+          "nearPlacements": ["cherry-west"],
+          "observed": {
+            "cherry-west": "procedural-only",
+            "south-center": "procedural-only"
+          },
+          "ok": true,
+          "wrong": []
+        },
+        {
+          "phase": "blocked-after-crossing-in",
+          "expected": "procedural-only",
+          "nearPlacements": ["cherry-west", "south-center"],
+          "observed": {
+            "cherry-west": "procedural-only",
+            "south-center": "procedural-only"
+          },
+          "ok": true,
+          "wrong": []
+        },
+        {
+          "phase": "restored",
+          "expected": "trunk-only for near placements, procedural-only otherwise",
+          "nearPlacements": ["cherry-west", "south-center"],
+          "observed": {
+            "cherry-west": "trunk-only",
+            "south-center": "trunk-only"
+          },
+          "ok": true,
+          "wrong": []
+        },
+        {
+          "phase": "restored-after-crossing-again",
+          "expected": "trunk-only for near placements, procedural-only otherwise",
+          "nearPlacements": ["cherry-west", "south-center"],
+          "observed": {
+            "cherry-west": "trunk-only",
+            "south-center": "trunk-only"
+          },
+          "ok": true,
+          "wrong": []
+        }
+      ],
+      "requests": {
+        "total": 3,
+        "failedOrBlocked": 1
+      },
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "Error: Could not load /assets/models/foliage/cherry-tree-blossom.glb: Failed to fetch\n    at http://127.0.0.1:5173/node_modules/.vite/deps/react-three-fiber.esm-BNxYvn3M.js?v=4e3d76ee:1385:52\n    at Object._onError [as onError] (http://127.",
+        "[asset] failed to load Error: Could not load /assets/models/foliage/cherry-tree-blossom.glb: Failed to fetch\n    at http://127.0.0.1:5173/node_modules/.vite/deps/react-three-fiber.esm-BNxYvn3M.js?v=4e3d76ee:1385:52\n    at Object._onError [a"
+      ],
+      "online": 1,
+      "hudVisible": true,
+      "samples": 282,
+      "timeline": [
+        {
+          "t": 7,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 2,
+            "procedural-only": 6,
+            "hybrid": 8
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 4115,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 2,
+            "procedural-only": 5,
+            "hybrid": 9
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "procedural-only",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 4633,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 2,
+            "procedural-only": 4,
+            "hybrid": 10
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 6434,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 1,
+            "procedural-only": 5,
+            "hybrid": 10
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 9523,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 1,
+            "procedural-only": 6,
+            "hybrid": 9
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "procedural-only",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 9777,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 1,
+            "procedural-only": 7,
+            "hybrid": 8
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 14905,
+          "tier": "medium",
+          "summary": {
+            "procedural-only": 8,
+            "hybrid": 8
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 25935,
+          "tier": "medium",
+          "summary": {
+            "procedural-only": 7,
+            "hybrid": 9
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "procedural-only",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 26444,
+          "tier": "medium",
+          "summary": {
+            "procedural-only": 6,
+            "hybrid": 10
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 31319,
+          "tier": "medium",
+          "summary": {
+            "procedural-only": 7,
+            "hybrid": 9
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 36453,
+          "tier": "low",
+          "summary": {
+            "procedural-only": 16
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 39526,
+          "tier": "medium",
+          "summary": {
+            "procedural-only": 16
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 39779,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 2,
+            "procedural-only": 6,
+            "hybrid": 8
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 51074,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 2,
+            "procedural-only": 5,
+            "hybrid": 9
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "procedural-only",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 51597,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 2,
+            "procedural-only": 4,
+            "hybrid": 10
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 53402,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 1,
+            "procedural-only": 5,
+            "hybrid": 10
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 56469,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 1,
+            "procedural-only": 6,
+            "hybrid": 9
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "procedural-only",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 56724,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 1,
+            "procedural-only": 7,
+            "hybrid": 8
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 64675,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 1,
+            "procedural-only": 6,
+            "hybrid": 9
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "procedural-only",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 64930,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 1,
+            "procedural-only": 5,
+            "hybrid": 10
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 67758,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 2,
+            "procedural-only": 4,
+            "hybrid": 10
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 70074,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 2,
+            "procedural-only": 5,
+            "hybrid": 9
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "procedural-only",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        }
+      ],
+      "violations": [],
+      "violationCount": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "shrubClump/lod-crossing",
+      "nearAtSpawn": [
+        "cherry-west",
+        "east-1",
+        "south-center",
+        "bush-0",
+        "bush-1",
+        "bush-2",
+        "bush-3",
+        "bush-4",
+        "bush-5",
+        "bush-6"
+      ],
+      "nearAtOut": [
+        "cherry-west",
+        "north-east",
+        "north-west",
+        "bush-0",
+        "bush-1",
+        "bush-2",
+        "bush-6"
+      ],
+      "nearAtIn": [
+        "cherry-west",
+        "east-1",
+        "south-center",
+        "bush-0",
+        "bush-1",
+        "bush-2",
+        "bush-3",
+        "bush-4",
+        "bush-5",
+        "bush-6"
+      ],
+      "nearAtEnd": [
+        "cherry-west",
+        "east-1",
+        "south-center",
+        "bush-0",
+        "bush-1",
+        "bush-2",
+        "bush-3",
+        "bush-4",
+        "bush-5",
+        "bush-6"
+      ],
+      "crossedIn": ["east-1", "south-center", "bush-3", "bush-4", "bush-5"],
+      "crossedOut": ["north-east", "north-west"],
+      "crossingConfirmed": true,
+      "model": "shrubClump",
+      "target": "/assets/models/foliage/shrub-clump.glb",
+      "mode": "mid-play LOD crossing at medium: optional crossing out, block the URL, force an asset re-suspension, cross in while blocked, then restore and cross out/in again",
+      "outTarget": [0.8, -13.2],
+      "inTarget": [0.8, 5.4],
+      "frames": [
+        {
+          "path": "docs/reviews/TASK-024/blocked/shrubClump-lodcross-out.png",
+          "t": 1796907389491
+        },
+        {
+          "path": "docs/reviews/TASK-024/blocked/shrubClump-lodcross-block.png",
+          "t": 1796907410961
+        },
+        {
+          "path": "docs/reviews/TASK-024/blocked/shrubClump-lodcross-restore.png",
+          "t": 1796907449775
+        }
+      ],
+      "checks": [
+        {
+          "phase": "blocked",
+          "expected": "procedural-only",
+          "nearPlacements": ["bush-0", "bush-1", "bush-2", "bush-6"],
+          "observed": {
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          },
+          "ok": true,
+          "wrong": []
+        },
+        {
+          "phase": "blocked-after-crossing-in",
+          "expected": "procedural-only",
+          "nearPlacements": ["bush-0", "bush-1", "bush-2", "bush-3", "bush-4", "bush-5", "bush-6"],
+          "observed": {
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          },
+          "ok": true,
+          "wrong": []
+        },
+        {
+          "phase": "restored",
+          "expected": "hybrid for near placements, procedural-only otherwise",
+          "nearPlacements": ["bush-0", "bush-1", "bush-2", "bush-3", "bush-4", "bush-5", "bush-6"],
+          "observed": {
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          },
+          "ok": true,
+          "wrong": []
+        },
+        {
+          "phase": "restored-after-crossing-again",
+          "expected": "hybrid for near placements, procedural-only otherwise",
+          "nearPlacements": ["bush-0", "bush-1", "bush-2", "bush-3", "bush-4", "bush-5", "bush-6"],
+          "observed": {
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          },
+          "ok": true,
+          "wrong": []
+        }
+      ],
+      "requests": {
+        "total": 3,
+        "failedOrBlocked": 1
+      },
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "Error: Could not load /assets/models/foliage/shrub-clump.glb: Failed to fetch\n    at http://127.0.0.1:5173/node_modules/.vite/deps/react-three-fiber.esm-BNxYvn3M.js?v=4e3d76ee:1385:52\n    at Object._onError [as onError] (http://127.0.0.1:51",
+        "[asset] failed to load Error: Could not load /assets/models/foliage/shrub-clump.glb: Failed to fetch\n    at http://127.0.0.1:5173/node_modules/.vite/deps/react-three-fiber.esm-BNxYvn3M.js?v=4e3d76ee:1385:52\n    at Object._onError [as onErro"
+      ],
+      "online": 1,
+      "hudVisible": true,
+      "samples": 284,
+      "timeline": [
+        {
+          "t": 5,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 2,
+            "procedural-only": 6,
+            "hybrid": 8
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 4107,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 2,
+            "procedural-only": 5,
+            "hybrid": 9
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "procedural-only",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 4624,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 2,
+            "procedural-only": 4,
+            "hybrid": 10
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 6412,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 1,
+            "procedural-only": 5,
+            "hybrid": 10
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 9502,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 1,
+            "procedural-only": 6,
+            "hybrid": 9
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "procedural-only",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 9761,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 1,
+            "procedural-only": 7,
+            "hybrid": 8
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 14864,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 1,
+            "procedural-only": 12,
+            "hybrid": 3
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 28963,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 2,
+            "procedural-only": 11,
+            "hybrid": 3
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 31281,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 2,
+            "procedural-only": 12,
+            "hybrid": 2
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "procedural-only",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 36432,
+          "tier": "low",
+          "summary": {
+            "procedural-only": 16
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 39530,
+          "tier": "medium",
+          "summary": {
+            "procedural-only": 16
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 39785,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 2,
+            "procedural-only": 6,
+            "hybrid": 8
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 51064,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 2,
+            "procedural-only": 5,
+            "hybrid": 9
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "procedural-only",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 51574,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 2,
+            "procedural-only": 4,
+            "hybrid": 10
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 53359,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 1,
+            "procedural-only": 5,
+            "hybrid": 10
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 56440,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 1,
+            "procedural-only": 6,
+            "hybrid": 9
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "procedural-only",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 56694,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 1,
+            "procedural-only": 7,
+            "hybrid": 8
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 64878,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 1,
+            "procedural-only": 6,
+            "hybrid": 9
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "procedural-only",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 65132,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 1,
+            "procedural-only": 5,
+            "hybrid": 10
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 67964,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 2,
+            "procedural-only": 4,
+            "hybrid": 10
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 70019,
+          "tier": "medium",
+          "summary": {
+            "trunk-only": 2,
+            "procedural-only": 5,
+            "hybrid": 9
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "hybrid",
+            "east-2": "procedural-only",
+            "north-east": "hybrid",
+            "north-west": "procedural-only",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        }
+      ],
+      "violations": [],
+      "violationCount": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "composite/delayed-materials",
+      "model": "oliveTree, figTree, shrubClump",
+      "target": "*textures/foliage/*, *textures/garden/*",
+      "mode": "staged card and garden materials delayed 6 s past the GLB readiness, then a normal restore crossing",
+      "delayedRequests": 4,
+      "frames": [
+        {
+          "path": "docs/reviews/TASK-024/blocked/delayed-materials-staging.png",
+          "t": 1796907457195
+        },
+        {
+          "path": "docs/reviews/TASK-024/blocked/delayed-materials-ready.png",
+          "t": 1796907466675
+        },
+        {
+          "path": "docs/reviews/TASK-024/blocked/delayed-materials-restore.png",
+          "t": 1796907478477
+        }
+      ],
+      "checks": [
+        {
+          "phase": "during-delay",
+          "expected": "procedural-only for every composite placement (no trunk ahead of its canopy)",
+          "observed": {
+            "west-1": "procedural-only",
+            "east-1": "procedural-only",
+            "bush-0": "procedural-only",
+            "cherry-west": "trunk-only"
+          },
+          "ok": true,
+          "wrong": []
+        },
+        {
+          "phase": "after-delay",
+          "expected": "hybrid for every near composite placement, trunk-only for the cherry",
+          "observed": {
+            "west-1": "hybrid",
+            "east-1": "hybrid",
+            "bush-0": "hybrid",
+            "cherry-west": "trunk-only"
+          },
+          "ok": true,
+          "wrong": []
+        },
+        {
+          "phase": "restored",
+          "expected": "hybrid after a normal Low -> High crossing",
+          "observed": {
+            "west-1": "hybrid",
+            "east-1": "hybrid",
+            "bush-0": "hybrid",
+            "cherry-west": "trunk-only"
+          },
+          "ok": true,
+          "wrong": []
+        }
+      ],
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+      ],
+      "online": 1,
+      "hudVisible": true,
+      "samples": 85,
+      "timeline": [
+        {
+          "t": 78,
+          "tier": null,
+          "summary": {
+            "procedural-only": 16
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 1818,
+          "tier": "high",
+          "summary": {
+            "trunk-only": 2,
+            "procedural-only": 14
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 5506,
+          "tier": "high",
+          "summary": {
+            "trunk-only": 2,
+            "hybrid": 13,
+            "procedural-only": 1
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "hybrid",
+            "west-2": "hybrid",
+            "east-1": "hybrid",
+            "east-2": "hybrid",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        },
+        {
+          "t": 14666,
+          "tier": "low",
+          "summary": {
+            "procedural-only": 16
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 18230,
+          "tier": "high",
+          "summary": {
+            "procedural-only": 16
+          },
+          "states": {
+            "cherry-west": "procedural-only",
+            "west-1": "procedural-only",
+            "west-2": "procedural-only",
+            "east-1": "procedural-only",
+            "east-2": "procedural-only",
+            "north-east": "procedural-only",
+            "north-west": "procedural-only",
+            "south-center": "procedural-only",
+            "south-west": "procedural-only",
+            "bush-0": "procedural-only",
+            "bush-1": "procedural-only",
+            "bush-2": "procedural-only",
+            "bush-3": "procedural-only",
+            "bush-4": "procedural-only",
+            "bush-5": "procedural-only",
+            "bush-6": "procedural-only"
+          }
+        },
+        {
+          "t": 18581,
+          "tier": "high",
+          "summary": {
+            "trunk-only": 2,
+            "hybrid": 13,
+            "procedural-only": 1
+          },
+          "states": {
+            "cherry-west": "trunk-only",
+            "west-1": "hybrid",
+            "west-2": "hybrid",
+            "east-1": "hybrid",
+            "east-2": "hybrid",
+            "north-east": "hybrid",
+            "north-west": "hybrid",
+            "south-center": "trunk-only",
+            "south-west": "procedural-only",
+            "bush-0": "hybrid",
+            "bush-1": "hybrid",
+            "bush-2": "hybrid",
+            "bush-3": "hybrid",
+            "bush-4": "hybrid",
+            "bush-5": "hybrid",
+            "bush-6": "hybrid"
+          }
+        }
+      ],
+      "violations": [],
+      "violationCount": 0,
+      "result": "PASS"
+    }
+  ],
+  "summary": {
+    "drills": 9,
+    "passed": 9,
+    "violations": 0,
+    "stagingOverlapSamples": 0,
+    "cherryGlbOverlapSamples": 1
+  }
+}

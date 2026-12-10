@@ -1,0 +1,814 @@
+{
+  "task": "TASK-023",
+  "amendment": "Amendment 1 (spec section 15)",
+  "reviewedAt": "2026-12-10",
+  "note": "Bounded pre-screen: one-time GET of exactly the four section 15.2 immutable CDN URLs into an external cache, structural parsing only. Pre-screen files are never shipped, never enter Git, apps/web/public, or the manifest.",
+  "probe": {
+    "module": "scripts/canopy-probe.mjs",
+    "canopyRule": "mesh mean triangle-centroid height above the model mean",
+    "passCriterion": ">= 50 % of canopy triangles on a base-colour-textured or MASK-alpha material"
+  },
+  "control": {
+    "path": "/assets/models/foliage/cherry-tree-blossom.glb",
+    "expected": "canopy classified as textured",
+    "canopy": {
+      "canopyRule": "mesh mean triangle-centroid height above the model mean",
+      "modelTriangles": 2294,
+      "bounds": {
+        "min": [-2.1063544750213623, 0, -1.9521758470907238],
+        "max": [1.9845643043518066, 4.560077512042692, 2.1362459574117687]
+      },
+      "images": [
+        {
+          "index": 0,
+          "name": "wood",
+          "mimeType": "image/webp",
+          "width": 512,
+          "height": 512,
+          "hasAlpha": false
+        },
+        {
+          "index": 1,
+          "name": "concrete",
+          "mimeType": "image/webp",
+          "width": 512,
+          "height": 512,
+          "hasAlpha": false
+        }
+      ],
+      "meshes": [
+        {
+          "meshName": "cherry-tree-blossom_0",
+          "materialName": "timber",
+          "triangles": 222,
+          "hasBaseColorTexture": true,
+          "baseColorImage": {
+            "index": 0,
+            "name": "wood",
+            "mimeType": "image/webp",
+            "width": 512,
+            "height": 512,
+            "hasAlpha": false
+          },
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": null,
+          "doubleSided": false,
+          "hasUv": true,
+          "hasColor0": false,
+          "flatShadedFraction": 1,
+          "meanCentroidHeight": 2.057925,
+          "bounds": {
+            "min": [-1.1303958686415239, 0, -1.0317648789027491],
+            "max": [1.2318511994902177, 3.644587516784668, 1.2308224579432765]
+          },
+          "isCanopy": false
+        },
+        {
+          "meshName": "cherry-tree-blossom_1",
+          "materialName": "blossom",
+          "triangles": 2000,
+          "hasBaseColorTexture": false,
+          "baseColorImage": null,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": null,
+          "doubleSided": false,
+          "hasUv": false,
+          "hasColor0": false,
+          "flatShadedFraction": 0,
+          "meanCentroidHeight": 3.641881,
+          "bounds": {
+            "min": [-2.1063544750213623, 2.8934716346095297, -1.9521758470907238],
+            "max": [1.9845643043518066, 4.560077512042692, 2.1362459574117687]
+          },
+          "isCanopy": true
+        },
+        {
+          "meshName": "cherry-tree-blossom_2",
+          "materialName": "concrete",
+          "triangles": 72,
+          "hasBaseColorTexture": true,
+          "baseColorImage": {
+            "index": 1,
+            "name": "concrete",
+            "mimeType": "image/webp",
+            "width": 512,
+            "height": 512,
+            "hasAlpha": false
+          },
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": null,
+          "doubleSided": false,
+          "hasUv": true,
+          "hasColor0": false,
+          "flatShadedFraction": 0.1806,
+          "meanCentroidHeight": 0.085747,
+          "bounds": {
+            "min": [-0.6200000047683716, 0.02905845196622797, -0.6200000047683716],
+            "max": [0.6200000047683716, 0.1291152171633821, 0.6200000047683716]
+          },
+          "isCanopy": false
+        }
+      ],
+      "canopy": {
+        "meshNames": ["cherry-tree-blossom_1"],
+        "materialNames": ["blossom"],
+        "triangles": 2000,
+        "texturedTriangles": 0,
+        "maskAlphaTriangles": 0,
+        "coveredTriangles": 0,
+        "coverage": 0,
+        "threshold": 0.5,
+        "pass": false
+      }
+    },
+    "valid": false,
+    "failureReason": "The section 15.2 control premise does not hold for the shipped file: the cherry canopy mesh carries no baseColorTexture, no TEXCOORD_0 and no COLOR_0. The probe reports what the bytes contain, so the control classifies the cherry canopy as UNTEXTURED. Per section 15.2 a probe that fails the control is invalid."
+  },
+  "candidates": [
+    {
+      "key": "p1-olive-vineyard",
+      "slug": "vineyard-and-winery-olive-tree-dbf0bd4f",
+      "assetId": "36824",
+      "title": "Olive Tree (Vineyard and Winery)",
+      "pageUrl": "https://3dassets.dev/assets/vineyard-and-winery-olive-tree-dbf0bd4f",
+      "cdnUrl": "https://cdn.3dassets.dev/assets/36824/v1/model.glb",
+      "licence": {
+        "reviewedAt": "2026-12-10",
+        "status": "published",
+        "licenseSlug": "cc0-1.0",
+        "licenseName": "CC0 1.0 Universal",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "attributionText": null,
+        "contributor": {
+          "username": "3dassets",
+          "name": "3D Assets",
+          "url": "https://3dassets.dev/u/3dassets"
+        },
+        "aiGenerated": true,
+        "aiModel": "Claude Opus 5",
+        "recheckedAt": "2026-12-10"
+      },
+      "outcome": "rejected",
+      "rejectionReason": "canopy-untextured",
+      "rejectionDetail": null,
+      "received": {
+        "basename": "model.glb",
+        "bytes": 98276,
+        "sha256": "31e40e2158ff23fd148a789a491d07e183cc39d2c66f8870b5da4ebb77c97844"
+      },
+      "retrievedAt": "2026-12-10T07:59:43.726Z",
+      "structural": {
+        "extensionsUsed": ["EXT_texture_webp", "KHR_mesh_quantization"],
+        "extensionsRequired": ["EXT_texture_webp", "KHR_mesh_quantization"],
+        "triangles": 672,
+        "meshes": 3,
+        "materials": 3,
+        "textures": 2,
+        "images": [
+          {
+            "index": 0,
+            "mimeType": "image/webp",
+            "width": 512,
+            "height": 512,
+            "hasAlpha": false
+          },
+          {
+            "index": 1,
+            "mimeType": "image/webp",
+            "width": 512,
+            "height": 512,
+            "hasAlpha": false
+          }
+        ],
+        "sizeMeters": [3.398192, 3.33778, 2.737366],
+        "bounds": {
+          "min": [-1.6656005382537842, 0, -1.2655574097134799],
+          "max": [1.7325916290283203, 3.337779772340948, 1.4718089117505282]
+        }
+      },
+      "canopy": {
+        "canopyRule": "mesh mean triangle-centroid height above the model mean",
+        "modelTriangles": 672,
+        "bounds": {
+          "min": [-1.6656005382537842, 0, -1.2655574097134799],
+          "max": [1.7325916290283203, 3.337779772340948, 1.4718089117505282]
+        },
+        "images": [
+          {
+            "index": 0,
+            "name": "wood",
+            "mimeType": "image/webp",
+            "width": 512,
+            "height": 512,
+            "hasAlpha": false
+          },
+          {
+            "index": 1,
+            "name": "concrete",
+            "mimeType": "image/webp",
+            "width": 512,
+            "height": 512,
+            "hasAlpha": false
+          }
+        ],
+        "meshes": [
+          {
+            "meshName": "olive-tree-oak",
+            "materialName": "oak",
+            "triangles": 104,
+            "hasBaseColorTexture": true,
+            "baseColorImage": {
+              "index": 0,
+              "name": "wood",
+              "mimeType": "image/webp",
+              "width": 512,
+              "height": 512,
+              "hasAlpha": false
+            },
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "hasUv": true,
+            "hasColor0": false,
+            "flatShadedFraction": 1,
+            "meanCentroidHeight": 1.090398,
+            "bounds": {
+              "min": [-0.22956997263626006, 0, -0.24164048488475467],
+              "max": [0.4187977771778479, 1.7401151657104492, 0.19579134042598392]
+            },
+            "isCanopy": false
+          },
+          {
+            "meshName": "olive-tree-leaf",
+            "materialName": "leaf",
+            "triangles": 520,
+            "hasBaseColorTexture": false,
+            "baseColorImage": null,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "hasUv": false,
+            "hasColor0": false,
+            "flatShadedFraction": 1,
+            "meanCentroidHeight": 2.211149,
+            "bounds": {
+              "min": [-1.6656005382537842, 1.1472644686105904, -1.2655574097134799],
+              "max": [1.7325916290283203, 3.337779772340948, 1.4718089117505282]
+            },
+            "isCanopy": true
+          },
+          {
+            "meshName": "olive-tree-soil",
+            "materialName": "soil",
+            "triangles": 48,
+            "hasBaseColorTexture": true,
+            "baseColorImage": {
+              "index": 1,
+              "name": "concrete",
+              "mimeType": "image/webp",
+              "width": 512,
+              "height": 512,
+              "hasAlpha": false
+            },
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "hasUv": true,
+            "hasColor0": false,
+            "flatShadedFraction": 1,
+            "meanCentroidHeight": 0.054622,
+            "bounds": {
+              "min": [-0.8500000238418579, 0.004608419717932397, -0.8500000238418579],
+              "max": [0.8500000238418579, 0.10463588918215568, 0.8500000238418579]
+            },
+            "isCanopy": false
+          }
+        ],
+        "canopy": {
+          "meshNames": ["olive-tree-leaf"],
+          "materialNames": ["leaf"],
+          "triangles": 520,
+          "texturedTriangles": 0,
+          "maskAlphaTriangles": 0,
+          "coveredTriangles": 0,
+          "coverage": 0,
+          "threshold": 0.5,
+          "pass": false
+        }
+      },
+      "prescreen": {
+        "pass": false,
+        "reason": "Only 0 % of canopy triangles are textured or MASK-alpha (threshold 50 %)."
+      },
+      "rateLimit": {
+        "limit": null,
+        "remaining": null,
+        "reset": null,
+        "retryAfter": null
+      }
+    },
+    {
+      "key": "p2-flowering-park-tree",
+      "slug": "theme-park-rides-and-coasters-theme-park-rides-and-coa-0a2475e3",
+      "assetId": "28703",
+      "title": "Flowering Park Tree (Theme Park Rides and Coasters)",
+      "pageUrl": "https://3dassets.dev/assets/theme-park-rides-and-coasters-theme-park-rides-and-coa-0a2475e3",
+      "cdnUrl": "https://cdn.3dassets.dev/assets/28703/v1/model.glb",
+      "licence": {
+        "reviewedAt": "2026-12-10",
+        "status": "published",
+        "licenseSlug": "cc0-1.0",
+        "licenseName": "CC0 1.0 Universal",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "attributionText": null,
+        "contributor": {
+          "username": "3dassets",
+          "name": "3D Assets",
+          "url": "https://3dassets.dev/u/3dassets"
+        },
+        "aiGenerated": true,
+        "aiModel": "Claude Fable 5.1",
+        "recheckedAt": "2026-12-10"
+      },
+      "outcome": "rejected",
+      "rejectionReason": "canopy-untextured",
+      "rejectionDetail": null,
+      "received": {
+        "basename": "model.glb",
+        "bytes": 68020,
+        "sha256": "38957069a75f5a1dcc01c7ec90032be8b106395955f9d643edfe9b3f1090a76e"
+      },
+      "retrievedAt": "2026-12-10T07:59:43.872Z",
+      "structural": {
+        "extensionsUsed": ["EXT_texture_webp", "KHR_mesh_quantization"],
+        "extensionsRequired": ["EXT_texture_webp", "KHR_mesh_quantization"],
+        "triangles": 1132,
+        "meshes": 4,
+        "materials": 4,
+        "textures": 1,
+        "images": [
+          {
+            "index": 0,
+            "mimeType": "image/webp",
+            "width": 512,
+            "height": 512,
+            "hasAlpha": false
+          }
+        ],
+        "sizeMeters": [3.8, 5.050091, 3.445644],
+        "bounds": {
+          "min": [-1.899999976158142, -0.00004028532657798789, -1.7959414720535278],
+          "max": [1.899999976158142, 5.050051182185588, 1.6497023105621338]
+        }
+      },
+      "canopy": {
+        "canopyRule": "mesh mean triangle-centroid height above the model mean",
+        "modelTriangles": 1132,
+        "bounds": {
+          "min": [-1.899999976158142, -0.00004028532657798789, -1.7959414720535278],
+          "max": [1.899999976158142, 5.050051182185588, 1.6497023105621338]
+        },
+        "images": [
+          {
+            "index": 0,
+            "name": "wood",
+            "mimeType": "image/webp",
+            "width": 512,
+            "height": 512,
+            "hasAlpha": false
+          }
+        ],
+        "meshes": [
+          {
+            "meshName": "theme-park-rides-and-coasters-flowering-tree_0",
+            "materialName": "charcoal",
+            "triangles": 56,
+            "hasBaseColorTexture": false,
+            "baseColorImage": null,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "hasUv": false,
+            "hasColor0": false,
+            "flatShadedFraction": 1,
+            "meanCentroidHeight": 0.04,
+            "bounds": {
+              "min": [-1, -0.00004028532657798789, -0.9749748222296823],
+              "max": [1, 0.08004028353843864, 0.9749748222296823]
+            },
+            "isCanopy": false
+          },
+          {
+            "meshName": "theme-park-rides-and-coasters-flowering-tree_1",
+            "materialName": "timber",
+            "triangles": 76,
+            "hasBaseColorTexture": true,
+            "baseColorImage": {
+              "index": 0,
+              "name": "wood",
+              "mimeType": "image/webp",
+              "width": 512,
+              "height": 512,
+              "hasAlpha": false
+            },
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "hasUv": true,
+            "hasColor0": false,
+            "flatShadedFraction": 1,
+            "meanCentroidHeight": 1.894747,
+            "bounds": {
+              "min": [-0.5303898439897387, 0.05999999865889549, -0.8537992008417417],
+              "max": [0.9482552395356981, 3.1434826850891113, 0.8537992008417417]
+            },
+            "isCanopy": false
+          },
+          {
+            "meshName": "theme-park-rides-and-coasters-flowering-tree_2",
+            "materialName": "green",
+            "triangles": 496,
+            "hasBaseColorTexture": false,
+            "baseColorImage": null,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "hasUv": false,
+            "hasColor0": false,
+            "flatShadedFraction": 1,
+            "meanCentroidHeight": 3.189524,
+            "bounds": {
+              "min": [-1.899999976158142, 1.8999489847074174, -1.550001506475518],
+              "max": [1.899999976158142, 5.050051182185588, 1.550001506475518]
+            },
+            "isCanopy": false
+          },
+          {
+            "meshName": "theme-park-rides-and-coasters-flowering-tree_3",
+            "materialName": "red",
+            "triangles": 504,
+            "hasBaseColorTexture": false,
+            "baseColorImage": null,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "hasUv": false,
+            "hasColor0": false,
+            "flatShadedFraction": 1,
+            "meanCentroidHeight": 3.775004,
+            "bounds": {
+              "min": [-1.709911596199509, 3.139961975363426, -1.7959414720535278],
+              "max": [1.5599115008320774, 4.510038358422585, 1.6497023105621338]
+            },
+            "isCanopy": true
+          }
+        ],
+        "canopy": {
+          "meshNames": ["theme-park-rides-and-coasters-flowering-tree_3"],
+          "materialNames": ["red"],
+          "triangles": 504,
+          "texturedTriangles": 0,
+          "maskAlphaTriangles": 0,
+          "coveredTriangles": 0,
+          "coverage": 0,
+          "threshold": 0.5,
+          "pass": false
+        }
+      },
+      "prescreen": {
+        "pass": false,
+        "reason": "Only 0 % of canopy triangles are textured or MASK-alpha (threshold 50 %)."
+      },
+      "rateLimit": {
+        "limit": null,
+        "remaining": null,
+        "reset": null,
+        "retryAfter": null
+      }
+    },
+    {
+      "key": "p3-orchard-apple",
+      "slug": "allotments-and-community-garden-orchard-tree-328296cc",
+      "assetId": "35167",
+      "title": "Orchard Apple Tree (Allotments and Community Garden)",
+      "pageUrl": "https://3dassets.dev/assets/allotments-and-community-garden-orchard-tree-328296cc",
+      "cdnUrl": "https://cdn.3dassets.dev/assets/35167/v1/model.glb",
+      "licence": {
+        "reviewedAt": "2026-12-10",
+        "status": "published",
+        "licenseSlug": "cc0-1.0",
+        "licenseName": "CC0 1.0 Universal",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "attributionText": null,
+        "contributor": {
+          "username": "3dassets",
+          "name": "3D Assets",
+          "url": "https://3dassets.dev/u/3dassets"
+        },
+        "aiGenerated": true,
+        "aiModel": "Claude Opus 5",
+        "recheckedAt": "2026-12-10"
+      },
+      "outcome": "rejected",
+      "rejectionReason": "canopy-untextured",
+      "rejectionDetail": null,
+      "received": {
+        "basename": "model.glb",
+        "bytes": 34320,
+        "sha256": "984b5ac07d6a7e1dd710f0e1576127bd6a16a6ddfe380ff52e8ebc511bcaf816"
+      },
+      "retrievedAt": "2026-12-10T07:59:43.971Z",
+      "structural": {
+        "extensionsUsed": ["EXT_texture_webp", "KHR_mesh_quantization"],
+        "extensionsRequired": ["EXT_texture_webp", "KHR_mesh_quantization"],
+        "triangles": 516,
+        "meshes": 4,
+        "materials": 4,
+        "textures": 1,
+        "images": [
+          {
+            "index": 0,
+            "mimeType": "image/webp",
+            "width": 256,
+            "height": 256,
+            "hasAlpha": false
+          }
+        ],
+        "sizeMeters": [2.738371, 3.247078, 2.427822],
+        "bounds": {
+          "min": [-1.3043714761734009, 0, -1.2141475470610257],
+          "max": [1.434000015258789, 3.24707754046588, 1.21367404776293]
+        }
+      },
+      "canopy": {
+        "canopyRule": "mesh mean triangle-centroid height above the model mean",
+        "modelTriangles": 516,
+        "bounds": {
+          "min": [-1.3043714761734009, 0, -1.2141475470610257],
+          "max": [1.434000015258789, 3.24707754046588, 1.21367404776293]
+        },
+        "images": [
+          {
+            "index": 0,
+            "name": "wood",
+            "mimeType": "image/webp",
+            "width": 256,
+            "height": 256,
+            "hasAlpha": false
+          }
+        ],
+        "meshes": [
+          {
+            "meshName": "orchard-tree-timber",
+            "materialName": "timber",
+            "triangles": 92,
+            "hasBaseColorTexture": true,
+            "baseColorImage": {
+              "index": 0,
+              "name": "wood",
+              "mimeType": "image/webp",
+              "width": 256,
+              "height": 256,
+              "hasAlpha": false
+            },
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "hasUv": true,
+            "hasColor0": false,
+            "flatShadedFraction": 1,
+            "meanCentroidHeight": 1.228253,
+            "bounds": {
+              "min": [-0.6907015565970261, 0, -0.5758866562515749],
+              "max": [0.5244746331312974, 1.997074842453003, 0.6288065209061159]
+            },
+            "isCanopy": false
+          },
+          {
+            "meshName": "orchard-tree-leaf",
+            "materialName": "leaf",
+            "triangles": 232,
+            "hasBaseColorTexture": false,
+            "baseColorImage": null,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "hasUv": false,
+            "hasColor0": false,
+            "flatShadedFraction": 1,
+            "meanCentroidHeight": 2.343435,
+            "bounds": {
+              "min": [-1.3043714761734009, 1.3759224852833265, -1.2141475470610257],
+              "max": [1.434000015258789, 3.24707754046588, 1.21367404776293]
+            },
+            "isCanopy": true
+          },
+          {
+            "meshName": "orchard-tree-terracotta",
+            "materialName": "terracotta",
+            "triangles": 180,
+            "hasBaseColorTexture": false,
+            "baseColorImage": null,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "hasUv": false,
+            "hasColor0": false,
+            "flatShadedFraction": 1,
+            "meanCentroidHeight": 2.439995,
+            "bounds": {
+              "min": [-0.8500000238418579, 1.900026838871202, -0.7066299726351335],
+              "max": [0.8199999928474426, 2.99997313728694, 0.5866300274714067]
+            },
+            "isCanopy": true
+          },
+          {
+            "meshName": "orchard-tree-grass",
+            "materialName": "grass",
+            "triangles": 12,
+            "hasBaseColorTexture": false,
+            "baseColorImage": null,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "hasUv": false,
+            "hasColor0": false,
+            "flatShadedFraction": 1,
+            "meanCentroidHeight": 0.09,
+            "bounds": {
+              "min": [-0.44999998807907104, 0.000019232620925013766, -0.4250053294803617],
+              "max": [0.44999998807907104, 0.17998077453163236, 0.4250053294803617]
+            },
+            "isCanopy": false
+          }
+        ],
+        "canopy": {
+          "meshNames": ["orchard-tree-leaf", "orchard-tree-terracotta"],
+          "materialNames": ["leaf", "terracotta"],
+          "triangles": 412,
+          "texturedTriangles": 0,
+          "maskAlphaTriangles": 0,
+          "coveredTriangles": 0,
+          "coverage": 0,
+          "threshold": 0.5,
+          "pass": false
+        }
+      },
+      "prescreen": {
+        "pass": false,
+        "reason": "Only 0 % of canopy triangles are textured or MASK-alpha (threshold 50 %)."
+      },
+      "rateLimit": {
+        "limit": null,
+        "remaining": null,
+        "reset": null,
+        "retryAfter": null
+      }
+    },
+    {
+      "key": "p4-broadleaf-park-tree",
+      "slug": "city-park-and-playground-park-tree-broadleaf-0d7e2fa1",
+      "assetId": "33684",
+      "title": "Broadleaf Park Tree (City Park and Playground)",
+      "pageUrl": "https://3dassets.dev/assets/city-park-and-playground-park-tree-broadleaf-0d7e2fa1",
+      "cdnUrl": "https://cdn.3dassets.dev/assets/33684/v1/model.glb",
+      "licence": {
+        "reviewedAt": "2026-12-10",
+        "status": "published",
+        "licenseSlug": "cc0-1.0",
+        "licenseName": "CC0 1.0 Universal",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "attributionText": null,
+        "contributor": {
+          "username": "3dassets",
+          "name": "3D Assets",
+          "url": "https://3dassets.dev/u/3dassets"
+        },
+        "aiGenerated": true,
+        "aiModel": "Claude Opus 5",
+        "recheckedAt": "2026-12-10"
+      },
+      "outcome": "rejected",
+      "rejectionReason": "canopy-untextured",
+      "rejectionDetail": null,
+      "received": {
+        "basename": "model.glb",
+        "bytes": 21424,
+        "sha256": "1de43b04552d8c6cb9f8ce9a5b9ee131b95730c77e933ee7ba4e1bf7a8b8d8a8"
+      },
+      "retrievedAt": "2026-12-10T07:59:44.030Z",
+      "structural": {
+        "extensionsUsed": ["EXT_texture_webp", "KHR_mesh_quantization"],
+        "extensionsRequired": ["EXT_texture_webp", "KHR_mesh_quantization"],
+        "triangles": 278,
+        "meshes": 2,
+        "materials": 2,
+        "textures": 1,
+        "images": [
+          {
+            "index": 0,
+            "mimeType": "image/webp",
+            "width": 256,
+            "height": 256,
+            "hasAlpha": false
+          }
+        ],
+        "sizeMeters": [3.189763, 4.068257, 2.707702],
+        "bounds": {
+          "min": [-1.5527632236480713, 0, -1.423829765392877],
+          "max": [1.6369999647140503, 4.068256669262853, 1.2838719797864928]
+        }
+      },
+      "canopy": {
+        "canopyRule": "mesh mean triangle-centroid height above the model mean",
+        "modelTriangles": 278,
+        "bounds": {
+          "min": [-1.5527632236480713, 0, -1.423829765392877],
+          "max": [1.6369999647140503, 4.068256669262853, 1.2838719797864928]
+        },
+        "images": [
+          {
+            "index": 0,
+            "name": "wood",
+            "mimeType": "image/webp",
+            "width": 256,
+            "height": 256,
+            "hasAlpha": false
+          }
+        ],
+        "meshes": [
+          {
+            "meshName": "park-tree-broadleaf-timber",
+            "materialName": "timber",
+            "triangles": 88,
+            "hasBaseColorTexture": true,
+            "baseColorImage": {
+              "index": 0,
+              "name": "wood",
+              "mimeType": "image/webp",
+              "width": 256,
+              "height": 256,
+              "hasAlpha": false
+            },
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "hasUv": true,
+            "hasColor0": false,
+            "flatShadedFraction": 1,
+            "meanCentroidHeight": 1.590911,
+            "bounds": {
+              "min": [-0.6480291256159303, 0, -0.5511737602132208],
+              "max": [0.35214946357903454, 2.2865312099456787, 0.6762832539456732]
+            },
+            "isCanopy": false
+          },
+          {
+            "meshName": "park-tree-broadleaf-grass",
+            "materialName": "grass",
+            "triangles": 190,
+            "hasBaseColorTexture": false,
+            "baseColorImage": null,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "hasUv": false,
+            "hasColor0": false,
+            "flatShadedFraction": 1,
+            "meanCentroidHeight": 2.844733,
+            "bounds": {
+              "min": [-1.5527632236480713, 1.6966934869490002, -1.423829765392877],
+              "max": [1.6369999647140503, 4.068256669262853, 1.2838719797864928]
+            },
+            "isCanopy": true
+          }
+        ],
+        "canopy": {
+          "meshNames": ["park-tree-broadleaf-grass"],
+          "materialNames": ["grass"],
+          "triangles": 190,
+          "texturedTriangles": 0,
+          "maskAlphaTriangles": 0,
+          "coveredTriangles": 0,
+          "coverage": 0,
+          "threshold": 0.5,
+          "pass": false
+        }
+      },
+      "prescreen": {
+        "pass": false,
+        "reason": "Only 0 % of canopy triangles are textured or MASK-alpha (threshold 50 %)."
+      },
+      "rateLimit": {
+        "limit": null,
+        "remaining": null,
+        "reset": null,
+        "retryAfter": null
+      }
+    }
+  ]
+}

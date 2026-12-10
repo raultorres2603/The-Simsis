@@ -187,6 +187,16 @@ export function clearAssetCachePaths(
 }
 
 /**
+ * Forgets one failed load so the next explicit remount stages the file again.
+ * `useGLTF` caches a rejected load, so without this a blocked or corrupt model
+ * would stay on its procedural fallback until a full page reload. Nothing
+ * retries here: the staging boundary stays failed until the caller remounts it.
+ */
+export function forgetFailedAsset(path: string): void {
+  clearAssetCachePaths([path], (target) => useGLTF.clear(target));
+}
+
+/**
  * Releases cached GLBs and clears the suspense cache. Call only after every
  * rendered instance has unmounted; otherwise the next render will reload the
  * file and allocate new GPU resources.

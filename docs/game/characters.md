@@ -229,7 +229,7 @@ The shipped character and animation set is fourteen optimized GLBs: Remy and Kat
 walk, and run clips for each, and the shared `wave.glb`, `sit-down.glb`, `sitting.glb`,
 `stand-up.glb`, `talking.glb`, and `sitting-talking.glb` animations. The raw Mixamo FBX sources remain
 in the ignored `assets-src/` tree and are not tracked or shipped. The current TASK-019 asset tree is
-75 files / 16,524,878 bytes, within its 5 MiB per-file and 20,448,154-byte effective total cap. Raw
+76 files / 16,750,970 bytes, within its 5 MiB per-file and 20,719,182-byte effective total cap. Raw
 source history still contains about 124 MB from earlier commits; removing it would require a
 destructive rewrite that is not authorized.
 

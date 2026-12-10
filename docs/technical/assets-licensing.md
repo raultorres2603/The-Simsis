@@ -2,9 +2,9 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-09
+> **Last reviewed:** 2026-12-10
 > **Source of truth:** `apps/web/src/game/loaders/assetManifest.ts`, `THIRD_PARTY_NOTICES.md`
-> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-018-asset-source-registry.md`, `docs/specs/TASK-019-glb-foliage-props.md`
+> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-018-asset-source-registry.md`, `docs/specs/TASK-019-glb-foliage-props.md`, `docs/specs/TASK-023-broadleaf-hero-upgrade.md`, `docs/specs/TASK-024-hybrid-foliage.md`
 > **Related code:** `scripts/verify-assets.mjs`, `scripts/prepare-glb-foliage-props.mjs`, `scripts/test-prepare-glb-foliage-props.mjs`, `apps/web/src/game/loaders/useAssetGLTF.ts`, `apps/web/src/game/loaders/StagedGLB.tsx`, `apps/web/src/game/scene/CharacterModel.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/loaders/ParkedPBRMaterial.tsx`, `apps/web/src/game/loaders/pbrTextureLifetime.ts`, `scripts/prepare-visual-fidelity-assets.py`, `scripts/prepare-prop-fidelity-assets.py`, `scripts/fetch-prop-fidelity-scripted.py`, `apps/web/src/game/scene/propMaterials.ts`, `apps/web/src/game/scene/glbModels.ts`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/scene/GLBFoliage.tsx`, `apps/web/src/game/scene/GLBProps.tsx`, `opencode.json`
 
 ## Purpose
@@ -207,13 +207,53 @@ role, handoff, permission, or artifact contract changes.
 
 ## Current inventory
 
-The shipped set is **75 files totalling 16,524,878 bytes (15.76 MiB)** under
-`apps/web/public/assets/`. The verifier's 2026-12-09 TASK-019 run is the source for the sizes and
+The shipped set is **76 files totalling 16,750,970 bytes (15.98 MiB)** under
+`apps/web/public/assets/`. The verifier's 2026-12-10 TASK-024 run is the source for the sizes and
 hashes below. The absolute cap is **24,718,396 bytes**; the effective ceiling is the verified
-branch-cut baseline 16,253,850 bytes plus 4,194,304 = **20,448,154 bytes**, and the verifier enforces
-the smaller of the two. The current tree leaves 3,923,276 bytes under the effective ceiling and
-8,193,518 bytes under the absolute cap. TASK-019 adds 7 GLB files / 271,028 bytes: foliage 183,208 B
-(cap 183,208) and props 87,820 B (cap 87,820).
+branch-cut baseline 16,524,878 bytes plus 4,194,304 = **20,719,182 bytes**, and the verifier enforces
+the smaller of the two. The current tree leaves 3,968,212 bytes under the effective ceiling and
+7,967,426 bytes under the absolute cap. TASK-024 retires the 19,572-byte paddock model and adds the
+olive (166,084 B) and fig (79,580 B) trunk models, so the foliage group is **409,300 B**
+(cap 409,300) and the props group stays 87,820 B (cap 87,820).
+
+### TASK-024 trunk-source intake (2026-12-10)
+
+Both records were rechecked with the read-only `get_asset` tool on 2026-12-10 and shipped through
+`node scripts/prepare-glb-foliage-props.mjs --set task024 --cache <external> --confirm-cc0-review
+2026-12-10 --selection docs/reviews/TASK-024/source-selection.json --provenance
+docs/reviews/TASK-024/asset-provenance.json`. The received bytes were already in the external cache
+from the TASK-023 Amendment 1 pre-screen, so the run reused them with SHA-256 verification and
+preserved the original `retrievedAt` values; no new model-byte download was made.
+
+| Asset                                         | Slug / id                                                        |   Bytes | SHA-256                                                            | Visible meshes | Hidden canopy                                                      |
+| --------------------------------------------- | ---------------------------------------------------------------- | ------: | ------------------------------------------------------------------ | -------------- | ------------------------------------------------------------------ |
+| Olive Tree (Greek Island Village and Harbour) | `greek-island-village-and-harbour-olive-tree-b7baf3c7` / `37095` | 166,084 | `98e313be40c11e2b419845cd4a1ddd2b6708fae2ab8108c17a3b049d03111d76` | `oak` 150 tris | `leaf` 1,580 and `stone` 252 (section 13 item 6 walk-under remedy) |
+| Fig Tree (Greek Island Village and Harbour)   | `greek-island-village-and-harbour-fig-tree-15e48fe1` / `37096`   |  79,580 | `054c6922106287be47ee8ec653704c2895b6a81c4b5eff0d384c049e70fc575d` | `oak` 126 tris | `leaf` 1,138                                                       |
+
+The olive file still carries both embedded 512² images. After the remedy the `concrete` image is
+referenced only by the hidden `stone` mesh, so the staged loader uploads it without any batch
+rendering it; that wasted upload is recorded as a finding in
+[`docs/reviews/TASK-024/evidence.md`](../reviews/TASK-024/evidence.md) and in
+[`rendering-performance.md`](rendering-performance.md), not hidden.
+
+**Paddock retirement.** `paddock-tree.glb` (slug
+`racecourse-and-parade-ring-paddock-tree-91f358c4`, asset id `38655`) was retired on 2026-12-10 and is
+superseded in every near broadleaf placement. The TASK-019 evidence keeps recording it as an
+accepted TASK-019 asset; the verifier now asserts its absence from the manifest, path map, notices,
+and filesystem.
+
+### Canopy-texture finding and the accepted technique (durable guidance)
+
+Across the seven 3DAssets.dev tree models parsed on 2026-12-09 and 2026-12-10, **no canopy mesh
+carried a base-colour texture or MASK alpha**; `stats.textures` always belonged to trunk and ground
+materials. A catalogue record can therefore advertise "2 textures" while its foliage is completely
+untextured. Tree candidates must be proven at **canopy** level from the received bytes
+(`scripts/canopy-probe.mjs`), never from aggregate catalogue statistics.
+
+The accepted technique for a broadleaf hero is **trunk GLB + procedural leaf-card composite with the
+canopy mesh hidden at render** — never a textured GLB canopy. The canopy mesh stays in the shipped
+file and is skipped in `InstancedGLB.buildResources` before any batch, material clone, or depth
+material is created.
 
 ### CC0 assets
 

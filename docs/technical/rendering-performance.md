@@ -2,7 +2,7 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-09
+> **Last reviewed:** 2026-12-10
 > **Source of truth:** `apps/web/src/game/GameCanvas.tsx`, `apps/web/src/game/settings/GraphicsConfig.ts`
 > **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`
 > **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/settings/GraphicsEffects.tsx`, `apps/web/src/game/settings/WebGLContextGuard.tsx`, `apps/web/src/game/settings/contextLoss.ts`, `apps/web/src/game/settings/rendererInfo.ts`, `apps/web/src/game/dev/RenderStabilityProbe.tsx`, `apps/web/src/game/dev/AssetProbe.tsx`, `apps/web/src/game/dev/renderStats.ts`, `apps/web/src/game/dev/FpsCounter.tsx`, `apps/web/src/game/scene/Foliage.tsx`, `apps/web/src/game/scene/foliage.ts`, `apps/web/src/game/scene/glbModels.ts`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/scene/GLBFoliage.tsx`, `apps/web/src/game/scene/GLBProps.tsx`, `apps/web/src/game/loaders/StagedGLB.tsx`, `apps/web/src/game/loaders/useAssetGLTF.ts`, `apps/web/src/game/loaders/ParkedPBRMaterial.tsx`, `apps/web/src/game/loaders/pbrTextureLifetime.ts`, `apps/web/src/game/scene/propMaterials.ts`, `apps/web/src/game/scene/geometryUV.ts`, `scripts/benchmark-fps.mjs`, `scripts/render-stability-check.mjs`, `scripts/verify-assets.mjs`
@@ -505,14 +505,12 @@ procedural prop subsystems, with the seven validated CC0 GLBs. It does not chang
 colliders, seats, point-light counts/settings, camera, DPR, effects, shadow bias/normal bias/map
 size/frustum, or gameplay. Low is deliberately procedural-only with **zero TASK-019 requests**.
 
-> **Interim note (TASK-025, 2026-12-10):** only the two cherry placements still mount a near GLB.
-> The seven broadleaf near placements intentionally keep the procedural textured leaf-card + core
-> path at every tier until the TASK-024 hybrid foliage ships, because the flat-facet paddock canopy
-> read as an untextured blob. `paddock-tree.glb` stays authored in the manifest, notices, and
-> verifier inventory (75 files / 16,524,878 B) but is never requested at runtime. The TASK-019
-> partition bullets below describe the original GLB substitution; cherry, shrub, prop, threshold,
-> hysteresis, and cadence behavior are unchanged. Near counters therefore return to the already
-> measured TASK-016-era procedural numbers, inside the TASK-019 hard caps.
+> **Shipped state (TASK-024, 2026-12-10).** The TASK-025 interim posture described below is
+> superseded: the seven broadleaf near placements and the seven near bushes mount the hybrid
+> composite of the [TASK-024 section](#task-024-hybrid-foliage-2026-12-10), and `paddock-tree.glb`
+> is retired from the manifest, notices, verifier inventory, and filesystem (76 files /
+> 16,750,970 B). The TASK-019 bullets in this section describe the original GLB substitution and
+> are historical; cherry, shrub, prop, threshold, hysteresis, and cadence behavior are unchanged.
 
 ### Partition and fit
 
@@ -614,9 +612,9 @@ equivalent four explicit `--tier` flags were used.
 `CharacterModel` loads a character GLB plus separate idle, walk, and run GLBs through the Phase 3.1
 loader cache. The character GLB's embedded character clip (source name `mixamo.com`, renamed `Idle`)
 is a seated pose and is not played; idle comes from `remy-idle.glb` / `kate-idle.glb`. Five shared
-animation-only GLBs add SitDown, Sitting, StandUp, Talking, and SittingTalking; the current shipped
-inventory is 75 files / 16,524,878 bytes, including 14 character/animation GLBs and the seven
-TASK-019 foliage/park models.
+animation-only GLBs add SitDown, Sitting, StandUp, Talking, and SittingTalking; the TASK-019
+inventory was 75 files / 16,524,878 bytes, including 14 character/animation GLBs and the seven
+TASK-019 foliage/park models (superseded by TASK-024: 76 files / 16,750,970 bytes).
 
 - **Fit:** every preset is fitted to `1.75` world units with `computeModelFit`; Diego's `0.82` scale
   is applied outside the fit group.
@@ -886,3 +884,108 @@ DPR, LOD, adapter, recovery, and data-flow claims above.
 - [TASK-015 evidence](../reviews/TASK-015/evidence.md) — measured fullscreen viewport, canvas, and
   click-alignment results.
 - [Assets and licensing](assets-licensing.md) — asset budget and verification.
+
+## TASK-024 hybrid foliage (2026-12-10)
+
+The seven broadleaf near placements and the seven near bushes render a **hybrid composite**: the
+textured trunk (and ground-disc) meshes of two validated CC0 GLB models, with their flat canopy meshes
+**hidden at render** and replaced by a deterministic procedural leaf-card canopy.
+
+- **Mapping.** `TREE_MODEL_MAP` sends `west-1`, `west-2`, `north-east`, `north-west` to `oliveTree`
+  and `east-1`, `east-2`, `south-west` to `figTree`; the two cherry placements are unchanged.
+  `FOLIAGE_TARGET_HEIGHT` is `3.6185 / 3.3825 / 2.80 / 0.915` and `FOLIAGE_GROUND_SINK` is
+  `0 / 0.09 / 0.09 / 0`, so the two new models land on the grass plane at `Y = -0.09`.
+- **Hidden canopy meshes.** `HIDDEN_CANOPY_MATERIALS` is probe-derived
+  (`oliveTree: ['leaf', 'stone']`, `figTree: ['leaf']`, `shrubClump: ['grass']`); the olive `stone`
+  kerb ring joined the hidden set under the section 13 item 6 walk-under remedy.
+  `InstancedGLB.buildResources` skips a hidden material before any batch, material clone, or depth
+  material is created — no runtime `visible`, `layers`, or `scale` mutation, no geometry swap, no
+  per-frame check. `InstancedGLB.test.ts` pins the invariant: a hidden material name yields zero
+  batches, clones, and depth materials; a visible one yields exactly one batch per geometry +
+  material + role.
+- **Static envelopes.** `CANOPY_ENVELOPE` holds canopy-mesh bounds in source units as literals; no
+  `Box3`, no geometry traversal, no per-frame work.
+- **Composite shape.** Four shells (`[1.0, 0.78, 0.56, 0.36]`), six clusters per tree and four per
+  shrub, opaque smooth cores at `COMPOSITE_CORE_SCALE 0.62`, card edge
+  `CANOPY_CARD_EDGE_RATIO * meanRadius`, and a deterministic `Math.imul` hash for the tilt. Card
+  direction, yaw, and tilt depend only on the card index, so a higher tier adds outer cards without
+  moving inner ones.
+- **Batching.** One `InstancedMesh` for every composite card and one for every core lump, both
+  reusing the existing card/core geometry and the existing staged materials. Capacity is allocated
+  at the Ultra maximum on every Medium+ tier (`1,610` cards, `70` cores) so a tier switch only
+  changes `count`. The composite adds exactly **three draw calls** in the main and shadow passes
+  (cards main, cards shadow, cores main); counted whole-frame with the composer's normal pass it is
+  five, which the composite-disabled diagnostic measures directly.
+- **Cutout shadows.** The card batch casts through the shared `cardDepthMaterial` (`alphaTest 0.45`,
+  `DoubleSide`, `RGBADepthPacking`); cores receive and do **not** cast. Both new GLBs are all-`OPAQUE`,
+  so the GLB MASK path stays implemented-but-unexercised and the exercised cutout path is the **card**
+  path. In `three@0.187.0` `WebGLShadowMap.getDepthMaterial` overwrites the custom depth material's
+  `side`, `alphaMap`, `alphaTest`, and `map` from the visible material, so adding `shadowSide` to the
+  depth material alone would be inert — no change was made.
+- **Readiness coupling.** A composite model's trunk placements become active only once the model is in
+  the committed `readyModels` set, and the procedural instances are removed in a layout effect of that
+  same commit, so the trunk batch, the composite instances, and the removal of the procedural canopy
+  happen together. A staged-material delay, a forced asset re-suspension, or a blocked load therefore
+  shows the procedural subtree alone — never a trunk without a canopy and never a canopy without its
+  trunk or ground disc. A failed load is forgotten from the loader cache so the next explicit remount
+  stages the model again; nothing retries on its own.
+
+### Re-derived budgets (caps are hard maxima; counters measured 2026-12-10)
+
+| Tier   |    Triangle cap | Draw-call cap | Measured calls / triangles | Scene-attached bytes |
+| ------ | --------------: | ------------: | -------------------------: | -------------------: |
+| Low    | 177,654 (exact) |   942 (exact) |              942 / 177,654 |          144,354,004 |
+| Medium |       1,026,143 |         1,512 |          1,507 / 1,026,143 |          181,753,216 |
+| High   |       1,034,949 |         1,508 |          1,503 / 1,034,949 |          181,753,216 |
+| Ultra  |       1,041,475 |         1,505 |          1,500 / 1,041,475 |          181,753,216 |
+
+The triangle caps are the section 16 Amendment 2 three-pass maxima. They were re-derived from the
+post-TASK-019 measured baseline (`1,020,307 / 1,018,319 / 1,019,235`) with one main pass, one
+directional shadow pass, and the composer's SSAO normal pass: a caster is submitted three times and a
+receive-only mesh twice. That model reproduces every measured total to the unit, and
+[`counters/composite-disabled-diagnostic.json`](../reviews/TASK-024/counters/composite-disabled-diagnostic.json)
+records the direct measurement of the composite's whole-frame contribution per tier (cards hidden,
+cores hidden, both hidden). The section 4.11 two-pass table (`1,023,295 / 1,028,731 / 1,033,231`) is
+superseded and must not be reused. Draw-call caps are unchanged and the measured counts sit inside
+them; the section 4.11 expected values (`1,511 / 1,507 / 1,504`) were derived on the same two-pass
+model and are reported, not enforced.
+
+**Three-pass counting lesson (durable).** Whole-frame counter models for Medium/High/Ultra must count
+three scene passes (main + shadow + composer normal pass); Low counts two. Any future budget
+arithmetic that omits the composer pass under-counts every caster by one main-pass submission.
+
+Textures: `GLB_TEXTURE_BUDGET_BYTES` **4,194,306** (three 512² RGBA8+mip), steady bound
+**183,151,318 B** (below TASK-019's 196,782,804 B outer bound), Low baseline **144,354,004 B**
+unchanged, **6** unique GLB textures, and **no new foliage/garden texture** — both resolve to their
+single `512` variant at every tier.
+
+Resources: 28 source geometries, 25 non-depth material variants, 6 unique GLB textures,
+**111,104 B** authored instance-matrix storage (the runtime foliage GLB plus composite allocation is
+108,800 B at every Medium+ tier, inside that ceiling), and **20,160 B** composite instance-colour
+storage.
+
+**Honest notes.**
+
+- TASK-019's own Ultra cap was `1,029,749`; the re-derived Ultra cap is `1,041,475`, i.e. **11,726
+  triangles (1.14 %) above it**. The composite's card and core triangles are new geometry that did not
+  exist when the TASK-019 caps were derived, so those caps are superseded for this task. The binding
+  constraints are the frame-time gates and the caps above; TASK-021's amendment must consume the new
+  caps and the three-pass model.
+- The three-pass caps equal the single recorded measurement, so they carry **zero headroom** at the
+  reference room state. A different roster or character LOD state moves the whole-frame counters by a
+  few hundred triangles (the reviewer measured `+296` triangles and `+30` calls on Medium in a session
+  with one extra visible guest). Any future increase requires re-measurement and re-derivation.
+- After the walk-under remedy the olive `stone` mesh is hidden, and its `concrete` 512² image is then
+  referenced only by a hidden mesh. `StagedGLB` still uploads it (about 1,398,102 B estimated), so the
+  section 4.5 item 5 "no wasted texture upload" assertion **fails for olive after the remedy**. This is
+  recorded as a finding, not hidden; no cap is exceeded because the bound was derived with three
+  textures.
+- The cherry is not a composite model. Its trunk batch can appear one passive effect before its
+  procedural canopy is removed (pre-existing TASK-019 behavior, unchanged here); the drill report
+  records those samples as `glb-overlap`.
+
+**Evidence.** [`docs/reviews/TASK-024/evidence.md`](../reviews/TASK-024/evidence.md) indexes the
+close-up gate, the frozen counter snapshots, the matched benchmarks, the blocked-asset drills
+(`blocked/report.json`), the lifecycle runs (`counters/lifecycle.json`, `probe-cycles.json`,
+`transient.json`), and the independent review
+([`review.md`](../reviews/TASK-024/review.md)).

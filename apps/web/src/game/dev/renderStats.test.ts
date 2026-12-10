@@ -8,6 +8,7 @@ import {
 } from './renderStats';
 import { sampleTrafficSnapshot } from '../scene/trafficGeometry';
 import {
+  COMPOSITE_INSTANCE_COLOR_BYTES,
   GLB_TEXTURE_BUDGET_BYTES,
   INSTANCE_MATRIX_BYTES,
   LOW_TEXTURE_BASELINE_BYTES,
@@ -58,17 +59,20 @@ describe('render statistics', () => {
     expect(2 * mediumPlus).toBeLessThanOrEqual(76 * 1024 * 1024);
   });
 
-  it('reproduces the TASK-019 three-texture and matrix budgets', () => {
-    expect(GLB_TEXTURE_BUDGET_BYTES).toBe(16_777_216);
-    expect(GLB_TEXTURE_BUDGET_BYTES).toBe(3 * 1024 * 1024 * 4 * (4 / 3));
-    expect(TEXTURE_STEADY_BOUND_BYTES).toBe(196_782_804);
+  it('reproduces the TASK-024 three-512-texture and matrix budgets', () => {
+    expect(GLB_TEXTURE_BUDGET_BYTES).toBe(4_194_306);
+    expect(GLB_TEXTURE_BUDGET_BYTES).toBe(3 * Math.ceil(512 * 512 * 4 * (4 / 3)));
+    expect(TEXTURE_STEADY_BOUND_BYTES).toBe(183_151_318);
+    expect(TEXTURE_STEADY_BOUND_BYTES).toBe(178_957_012 + GLB_TEXTURE_BUDGET_BYTES);
+    expect(TEXTURE_STEADY_BOUND_BYTES).toBeLessThan(196_782_804);
     expect(LOW_TEXTURE_BASELINE_BYTES).toBe(144_354_004);
-    expect(INSTANCE_MATRIX_BYTES).toBe(4_672);
+    expect(INSTANCE_MATRIX_BYTES).toBe(111_104);
+    expect(COMPOSITE_INSTANCE_COLOR_BYTES).toBe(20_160);
     expect(RESOURCE_BUDGET).toEqual({
       sourceGeometries: 28,
       nonDepthMaterialVariants: 25,
-      uniqueTextures: 3,
-      instanceMatrixBytes: 4_672,
+      uniqueTextures: 6,
+      instanceMatrixBytes: 111_104,
     });
   });
 

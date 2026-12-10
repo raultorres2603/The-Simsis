@@ -15,7 +15,12 @@ import test from 'node:test';
 import { deflateSync } from 'node:zlib';
 import {
   ASSETS,
+  ASSETS_BY_SET,
+  TASK_023_ASSETS,
+  TASK_024_ASSETS,
+  assertEvidencePathForSet,
   assertExternalCachePath,
+  imageHasAlpha,
   isAllowlistedUrl,
   parseArgs,
   runIntake,
@@ -46,13 +51,13 @@ function uint16(values) {
 }
 
 /** Minimal valid 1x1 RGB PNG; dimensions can be overridden for negative tests. */
-function pngBytes(width = 1, height = 1) {
+function pngBytes(width = 1, height = 1, colourType = 2) {
   const signature = Buffer.from('89504e470d0a1a0a', 'hex');
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(width, 0);
   ihdr.writeUInt32BE(height, 4);
   ihdr[8] = 8;
-  ihdr[9] = 2;
+  ihdr[9] = colourType;
   const raw = Buffer.from([0, 255, 0, 0]);
   const idat = deflateSync(raw);
   const chunk = (type, data) => {
@@ -65,6 +70,37 @@ function pngBytes(width = 1, height = 1) {
     chunk('IHDR', ihdr),
     chunk('IDAT', idat),
     chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+/** Minimal extended-format WebP; `alpha` sets the VP8X alpha flag. */
+function webpBytes({ width = 1, height = 1, alpha = false, alphaChunk = false } = {}) {
+  const vp8x = Buffer.alloc(10);
+  vp8x[0] = alpha ? 0x10 : 0x00;
+  vp8x.writeUIntLE(width - 1, 4, 3);
+  vp8x.writeUIntLE(height - 1, 7, 3);
+  const chunk = (fourcc, data) => {
+    const header = Buffer.alloc(8);
+    header.write(fourcc, 0, 'ascii');
+    header.writeUInt32LE(data.length, 4);
+    const padded = data.length % 2 === 0 ? data : Buffer.concat([data, Buffer.alloc(1)]);
+    return Buffer.concat([header, padded]);
+  };
+  const body = Buffer.concat([
+    chunk('VP8X', vp8x),
+    ...(alphaChunk ? [chunk('ALPH', Buffer.from([0x00, 0x00]))] : []),
+  ]);
+  const riff = Buffer.alloc(12);
+  riff.write('RIFF', 0, 'ascii');
+  riff.writeUInt32LE(4 + body.length, 4);
+  riff.write('WEBP', 8, 'ascii');
+  return Buffer.concat([riff, body]);
+}
+
+/** Minimal baseline JPEG header; the alpha contract never accepts one. */
+function jpegBytes() {
+  return Buffer.from([
+    0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x00, 0x01, 0x00, 0x01, 0x01, 0x11, 0x00, 0xff, 0xd9,
   ]);
 }
 
@@ -82,10 +118,12 @@ function buildGlb(options = {}) {
     noNormals = false,
     noUvs = false,
     blend = false,
+    mask = false,
     camera = false,
     skin = false,
     imageWidth = 1,
     imageMime = 'image/png',
+    imageBytesOverride = null,
     extraJson = {},
     positionScale = 1,
     indexOutOfRange = false,
@@ -166,7 +204,8 @@ function buildGlb(options = {}) {
   const images = [];
   const textureDefs = [];
   const imageBytes =
-    imageMime === 'image/gif' ? Buffer.from('GIF89a', 'ascii') : pngBytes(imageWidth, imageWidth);
+    imageBytesOverride ??
+    (imageMime === 'image/gif' ? Buffer.from('GIF89a', 'ascii') : pngBytes(imageWidth, imageWidth));
   for (let index = 0; index < textures; index += 1) {
     const imageView = addView(imageBytes);
     if (externalImageUri) images.push({ uri: 'https://example.invalid/image.png' });
@@ -183,7 +222,7 @@ function buildGlb(options = {}) {
   for (let index = 0; index < materials; index += 1) {
     materialDefs.push({
       name: `material-${index}`,
-      alphaMode: blend && index === 0 ? 'BLEND' : 'OPAQUE',
+      alphaMode: blend && index === 0 ? 'BLEND' : mask && index === 0 ? 'MASK' : 'OPAQUE',
       pbrMetallicRoughness: {
         baseColorFactor: [1, 1, 1, 1],
         metallicFactor: 0,
@@ -767,6 +806,435 @@ test('a valid cached file preserves retrievedAt and is never re-requested', asyn
     assert.equal(calls.length, 6, 'only the six uncached sources are requested');
     assert.equal(result.records[0].retrievedAt, retrievedAt);
     assert.equal(result.records[0].received.sha256, sha256(body));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+    rmSync(cache, { recursive: true, force: true });
+  }
+});
+
+/* ------------------------------------------------------------------ *
+ * TASK-023 set gating, rule parity, and additive alpha recording.
+ * ------------------------------------------------------------------ */
+
+test('declares exactly the two TASK-023 hero records in table order', () => {
+  assert.equal(TASK_023_ASSETS.length, 2);
+  assert.deepEqual(
+    TASK_023_ASSETS.map((asset) => asset.key),
+    ['oliveTree', 'figTree'],
+  );
+  assert.deepEqual(
+    TASK_023_ASSETS.map((asset) => asset.slug),
+    [
+      'greek-island-village-and-harbour-olive-tree-b7baf3c7',
+      'greek-island-village-and-harbour-fig-tree-15e48fe1',
+    ],
+  );
+  assert.deepEqual(
+    TASK_023_ASSETS.map((asset) => asset.assetId),
+    ['37095', '37096'],
+  );
+  assert.deepEqual(
+    TASK_023_ASSETS.map((asset) => asset.capBytes),
+    [166_084, 79_580],
+  );
+  assert.deepEqual(
+    TASK_023_ASSETS.map((asset) => asset.outputPath),
+    ['/assets/models/foliage/olive-tree.glb', '/assets/models/foliage/fig-tree.glb'],
+  );
+  for (const asset of TASK_023_ASSETS) {
+    assert.equal(asset.modelClass, 'hero');
+    assert.equal(asset.aiModel, 'Claude Opus 5');
+    assert.deepEqual(asset.requiredNodes, []);
+    assert.equal(asset.cdnUrl, `https://cdn.3dassets.dev/assets/${asset.assetId}/v1/model.glb`);
+    assert.deepEqual(asset.stats.animations, []);
+    assert.deepEqual(asset.stats.extensionsUsed, ['KHR_mesh_quantization', 'EXT_texture_webp']);
+  }
+  assert.equal(ASSETS_BY_SET.task019, ASSETS);
+  assert.equal(ASSETS_BY_SET.task023, TASK_023_ASSETS);
+  assert.equal(ASSETS.length, 7, 'the TASK-019 record set stays byte-for-byte intact');
+});
+
+test('refuses cross-set URLs in both directions', () => {
+  for (const asset of TASK_023_ASSETS) {
+    assert.equal(isAllowlistedUrl(asset.cdnUrl, TASK_023_ASSETS), true);
+    assert.equal(isAllowlistedUrl(asset.cdnUrl, ASSETS), false);
+  }
+  const paddock = ASSETS.find((asset) => asset.key === 'paddockTree');
+  assert.equal(isAllowlistedUrl(paddock.cdnUrl, ASSETS), true);
+  assert.equal(isAllowlistedUrl(paddock.cdnUrl, TASK_023_ASSETS), false);
+  assert.equal(isAllowlistedUrl('https://cdn.3dassets.dev/assets/99999/v1/model.glb'), false);
+  assert.equal(isAllowlistedUrl('https://evil.example/assets/37095/v1/model.glb'), false);
+});
+
+test('parseArgs gates --set and rejects an unknown set name', () => {
+  assert.equal(parseArgs(['--cache', '/tmp/opencode/x']).set, 'task019');
+  assert.equal(parseArgs(['--set', 'task023', '--cache', '/tmp/opencode/x']).set, 'task023');
+  assert.equal(parseArgs(['--set', 'task024', '--cache', '/tmp/opencode/x']).set, 'task024');
+  assert.equal(parseArgs(['--set=task024', '--cache', '/tmp/opencode/x']).set, 'task024');
+  assert.throws(
+    () => parseArgs(['--set', 'task099', '--cache', '/x']),
+    /Only task019, task023 and task024 exist/,
+  );
+});
+
+test('a task023 run refuses TASK-019 evidence paths and vice versa', async () => {
+  const root = makeTempRoot();
+  const cache = mkdtempSync(path.join(tmpdir(), 'task023-cache-'));
+  try {
+    assert.throws(
+      () =>
+        assertEvidencePathForSet(
+          'task023',
+          'docs/reviews/TASK-019/asset-provenance.json',
+          '--provenance',
+          root,
+        ),
+      /must not target TASK-019 evidence/,
+    );
+    assert.throws(
+      () =>
+        assertEvidencePathForSet(
+          'task019',
+          'docs/reviews/TASK-023/source-selection.json',
+          '--selection',
+          root,
+        ),
+      /must not target TASK-023 evidence/,
+    );
+    await assert.rejects(
+      () =>
+        runIntake({
+          set: 'task023',
+          cache,
+          output: 'out',
+          provenance: 'docs/reviews/TASK-019/asset-provenance.json',
+          selection: 'docs/reviews/TASK-023/source-selection.json',
+          reviewDate: '2026-12-10',
+          root,
+        }),
+      /must not target TASK-019 evidence/,
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+    rmSync(cache, { recursive: true, force: true });
+  }
+});
+
+test('records hasAlpha from the actual image bytes for PNG, WebP, and JPEG', () => {
+  assert.equal(imageHasAlpha(pngBytes(1, 1, 2)), false);
+  assert.equal(imageHasAlpha(pngBytes(1, 1, 6)), true);
+  assert.equal(imageHasAlpha(pngBytes(1, 1, 4)), true);
+  assert.equal(imageHasAlpha(webpBytes({ alpha: false })), false);
+  assert.equal(imageHasAlpha(webpBytes({ alpha: true })), true);
+  assert.equal(imageHasAlpha(webpBytes({ alpha: false, alphaChunk: true })), true);
+  assert.equal(imageHasAlpha(jpegBytes()), false);
+});
+
+test('validateGlb records hasAlpha and keeps TASK-019 rule parity', () => {
+  const opaque = syntheticAsset({
+    build: { textures: 1, imageBytesOverride: pngBytes(1, 1, 2) },
+    textures: 1,
+  });
+  const opaqueResult = validateGlb(opaque.buffer, opaque.asset);
+  assert.equal(opaqueResult.images[0].hasAlpha, false);
+
+  const alpha = syntheticAsset({
+    build: { textures: 1, imageBytesOverride: pngBytes(1, 1, 6) },
+    textures: 1,
+  });
+  const alphaResult = validateGlb(alpha.buffer, alpha.asset);
+  assert.equal(alphaResult.images[0].hasAlpha, true);
+
+  // The TASK-023 MASK gate must not change any TASK-019 validation outcome.
+  const legacy = syntheticAsset({ build: { textures: 1, mask: true }, textures: 1 });
+  assert.doesNotThrow(() => validateGlb(legacy.buffer, legacy.asset));
+});
+
+test('accepts MASK with an alpha image and rejects MASK without one', () => {
+  const accepted = syntheticAsset({
+    build: { textures: 1, mask: true, imageBytesOverride: pngBytes(1, 1, 6) },
+    textures: 1,
+  });
+  const result = validateGlb(accepted.buffer, accepted.asset, { set: 'task023' });
+  assert.equal(result.meshesDetail[0].alphaMode, 'MASK');
+  assert.equal(result.images[0].hasAlpha, true);
+
+  const rejected = syntheticAsset({ build: { textures: 1, mask: true }, textures: 1 });
+  assert.throws(
+    () => validateGlb(rejected.buffer, rejected.asset, { set: 'task023' }),
+    /material 0 is MASK but its base-colour image carries no alpha/,
+  );
+
+  const blend = syntheticAsset({ build: { textures: 1, blend: true }, textures: 1 });
+  assert.throws(() => validateGlb(blend.buffer, blend.asset, { set: 'task023' }), /BLEND/);
+});
+
+function buildRealisticTask023Buffers({ maskWithoutAlpha = false } = {}) {
+  const buffers = new Map();
+  for (const asset of TASK_023_ASSETS) {
+    const raw = buildGlb({
+      triangles: asset.stats.triangles,
+      meshes: asset.stats.meshes,
+      materials: asset.stats.materials,
+      textures: asset.stats.textures,
+      animations: asset.stats.animations,
+      extensionsUsed: asset.stats.extensionsUsed,
+      sizeMeters: asset.stats.sizeMeters,
+      requiredNodes: asset.requiredNodes,
+      ...(maskWithoutAlpha && asset.key === 'oliveTree' ? { mask: true } : {}),
+    });
+    buffers.set(asset.cdnUrl, padGlbToSize(raw, asset.capBytes));
+  }
+  return buffers;
+}
+
+test('a task023 run downloads only the two new sources and never the paddock model', async () => {
+  const root = makeTempRoot();
+  const cache = mkdtempSync(path.join(tmpdir(), 'task023-cache-'));
+  try {
+    const buffers = buildRealisticTask023Buffers();
+    const calls = [];
+    const fetchImpl = async (url) => {
+      calls.push(url);
+      if (!buffers.has(url)) throw new Error(`unexpected URL ${url}`);
+      return fakeResponse(buffers.get(url), 200, {
+        'ratelimit-limit': '2500',
+        'ratelimit-remaining': '2498',
+      });
+    };
+    const result = await runIntake({
+      set: 'task023',
+      cache,
+      output: 'out',
+      provenance: 'out/provenance.json',
+      selection: 'out/selection.json',
+      reviewDate: '2026-12-10',
+      fetchImpl,
+      root,
+    });
+    assert.equal(result.accepted, 2);
+    assert.equal(result.rejected, 0);
+    assert.deepEqual(
+      calls,
+      TASK_023_ASSETS.map((asset) => asset.cdnUrl),
+    );
+    assert.ok(!calls.some((url) => url.includes('/38655/')));
+    assert.equal(
+      readdirSync(cache).filter((name) => name.endsWith('-model.glb')).length,
+      2,
+      'the cache holds only the two TASK-023 sources',
+    );
+    const selection = JSON.parse(readFileSync(path.join(root, 'out/selection.json'), 'utf8'));
+    assert.equal(selection.task, 'TASK-023');
+    assert.match(selection.note, /Closed 2-candidate TASK-023/);
+    assert.deepEqual(
+      selection.candidates.map((candidate) => candidate.key),
+      ['oliveTree', 'figTree'],
+    );
+    // A retirement record is written only when a retirement actually happens.
+    assert.equal(selection.retirements, undefined);
+    const provenance = JSON.parse(readFileSync(path.join(root, 'out/provenance.json'), 'utf8'));
+    assert.equal(provenance.task, 'TASK-023');
+    assert.equal(provenance.retirements, undefined);
+    assert.equal(provenance.assets.length, 2);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+    rmSync(cache, { recursive: true, force: true });
+  }
+});
+
+test('a task023 MASK material without alpha is rejected as material-role', async () => {
+  const root = makeTempRoot();
+  const cache = mkdtempSync(path.join(tmpdir(), 'task023-cache-'));
+  try {
+    const buffers = buildRealisticTask023Buffers({ maskWithoutAlpha: true });
+    const result = await runIntake({
+      set: 'task023',
+      cache,
+      output: 'out',
+      provenance: 'out/provenance.json',
+      selection: 'out/selection.json',
+      reviewDate: '2026-12-10',
+      fetchImpl: async (url) => fakeResponse(buffers.get(url)),
+      root,
+    });
+    assert.equal(result.accepted, 1);
+    assert.equal(result.rejected, 1);
+    const olive = result.records.find((record) => record.key === 'oliveTree');
+    assert.equal(olive.outcome, 'rejected');
+    assert.equal(olive.rejectionReason, 'material-role');
+    assert.match(olive.rejectionDetail, /Hero intake failure/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+    rmSync(cache, { recursive: true, force: true });
+  }
+});
+
+/* ------------------------------------------------------------------ *
+ * TASK-024 trunk-composite set: allowlist, parity, evidence paths.
+ * ------------------------------------------------------------------ */
+
+test('declares exactly the two TASK-024 trunk-composite records in table order', () => {
+  assert.equal(TASK_024_ASSETS.length, 2);
+  assert.deepEqual(
+    TASK_024_ASSETS.map((asset) => asset.key),
+    ['oliveTree', 'figTree'],
+  );
+  assert.deepEqual(
+    TASK_024_ASSETS.map((asset) => asset.modelClass),
+    ['trunk-composite', 'trunk-composite'],
+  );
+  assert.deepEqual(
+    TASK_024_ASSETS.map((asset) => asset.outputPath),
+    ['/assets/models/foliage/olive-tree.glb', '/assets/models/foliage/fig-tree.glb'],
+  );
+  assert.equal(ASSETS_BY_SET.task024, TASK_024_ASSETS);
+  assert.equal(ASSETS_BY_SET.task019, ASSETS);
+  assert.equal(ASSETS_BY_SET.task023, TASK_023_ASSETS);
+});
+
+test('TASK_023_ASSETS and TASK_024_ASSETS agree field by field except modelClass', () => {
+  assert.equal(TASK_023_ASSETS.length, TASK_024_ASSETS.length);
+  TASK_024_ASSETS.forEach((task024, index) => {
+    const task023 = TASK_023_ASSETS[index];
+    assert.equal(task024.key, task023.key);
+    assert.equal(task024.slug, task023.slug);
+    assert.equal(task024.assetId, task023.assetId);
+    assert.equal(task024.title, task023.title);
+    assert.equal(task024.aiModel, task023.aiModel);
+    assert.equal(task024.pageUrl, task023.pageUrl);
+    assert.equal(task024.cdnUrl, task023.cdnUrl);
+    assert.equal(task024.outputPath, task023.outputPath);
+    assert.equal(task024.capBytes, task023.capBytes);
+    assert.deepEqual(task024.stats, task023.stats);
+    assert.deepEqual(task024.requiredNodes, task023.requiredNodes);
+    assert.notEqual(task024.modelClass, task023.modelClass);
+  });
+});
+
+test('refuses cross-set URLs in all three directions for the task024 set', () => {
+  // The task023 and task024 sets deliberately reference the same two immutable
+  // CDN URLs (they are field-identical apart from modelClass), so URL refusal
+  // is asserted against the TASK-019 set; the task023/task024 boundary is
+  // enforced on evidence paths instead.
+  for (const asset of TASK_024_ASSETS) {
+    assert.equal(isAllowlistedUrl(asset.cdnUrl, TASK_024_ASSETS), true);
+    assert.equal(isAllowlistedUrl(asset.cdnUrl, ASSETS), false);
+    assert.equal(isAllowlistedUrl(asset.cdnUrl, TASK_023_ASSETS), true);
+  }
+  for (const asset of ASSETS) {
+    assert.equal(isAllowlistedUrl(asset.cdnUrl, TASK_024_ASSETS), false);
+  }
+  const paddock = ASSETS.find((asset) => asset.key === 'paddockTree');
+  assert.equal(isAllowlistedUrl(paddock.cdnUrl, TASK_024_ASSETS), false);
+  assert.equal(isAllowlistedUrl('https://cdn.3dassets.dev/assets/99999/v1/model.glb'), false);
+});
+
+test('a task024 run refuses TASK-019 and TASK-023 evidence paths and vice versa', () => {
+  const root = makeTempRoot();
+  try {
+    assert.doesNotThrow(() =>
+      assertEvidencePathForSet('task024', 'docs/reviews/TASK-024/x.json', '--selection', root),
+    );
+    for (const [setName, target] of [
+      ['task024', 'docs/reviews/TASK-019/asset-provenance.json'],
+      ['task024', 'docs/reviews/TASK-023/asset-provenance.json'],
+      ['task023', 'docs/reviews/TASK-024/source-selection.json'],
+      ['task019', 'docs/reviews/TASK-024/source-selection.json'],
+      ['task019', 'docs/reviews/TASK-023/source-selection.json'],
+      ['task023', 'docs/reviews/TASK-019/source-selection.json'],
+    ]) {
+      assert.throws(
+        () => assertEvidencePathForSet(setName, target, '--selection', root),
+        /must not target/,
+        `${setName} must refuse ${target}`,
+      );
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+function buildRealisticTask024Buffers() {
+  const buffers = new Map();
+  for (const asset of TASK_024_ASSETS) {
+    const raw = buildGlb({
+      triangles: asset.stats.triangles,
+      meshes: asset.stats.meshes,
+      materials: asset.stats.materials,
+      textures: asset.stats.textures,
+      animations: asset.stats.animations,
+      extensionsUsed: asset.stats.extensionsUsed,
+      sizeMeters: asset.stats.sizeMeters,
+      requiredNodes: asset.requiredNodes,
+    });
+    buffers.set(asset.cdnUrl, padGlbToSize(raw, asset.capBytes));
+  }
+  return buffers;
+}
+
+test('a task024 run downloads only the two trunks, never the paddock, and records the hidden set', async () => {
+  const root = makeTempRoot();
+  const cache = mkdtempSync(path.join(tmpdir(), 'task024-cache-'));
+  try {
+    const buffers = buildRealisticTask024Buffers();
+    const calls = [];
+    const fetchImpl = async (url) => {
+      calls.push(url);
+      if (!buffers.has(url)) throw new Error(`unexpected URL ${url}`);
+      return fakeResponse(buffers.get(url), 200, {
+        'ratelimit-limit': '2500',
+        'ratelimit-remaining': '2498',
+      });
+    };
+    const result = await runIntake({
+      set: 'task024',
+      cache,
+      output: 'out',
+      provenance: 'out/provenance.json',
+      selection: 'out/selection.json',
+      reviewDate: '2026-12-10',
+      fetchImpl,
+      root,
+    });
+    assert.equal(result.accepted, 2);
+    assert.equal(result.rejected, 0);
+    assert.deepEqual(
+      calls,
+      TASK_024_ASSETS.map((asset) => asset.cdnUrl),
+    );
+    assert.ok(!calls.some((url) => url.includes('/38655/')), 'the paddock is never fetched');
+    assert.equal(
+      readdirSync(cache).filter((name) => name.endsWith('-model.glb')).length,
+      2,
+      'the cache holds only the two TASK-024 sources',
+    );
+
+    const selection = JSON.parse(readFileSync(path.join(root, 'out/selection.json'), 'utf8'));
+    assert.equal(selection.task, 'TASK-024');
+    assert.match(selection.note, /Closed 2-candidate TASK-024/);
+    assert.deepEqual(
+      selection.candidates.map((candidate) => candidate.modelClass),
+      ['trunk-composite', 'trunk-composite'],
+    );
+
+    const provenance = JSON.parse(readFileSync(path.join(root, 'out/provenance.json'), 'utf8'));
+    assert.equal(provenance.task, 'TASK-024');
+    for (const asset of provenance.assets) {
+      // The olive kerb ring joined the hidden set under the section 13 item 6
+      // remedy; the fig keeps its canopy-only hidden set.
+      assert.deepEqual(
+        asset.hiddenMaterials,
+        asset.key === 'oliveTree' ? ['leaf', 'stone'] : ['leaf'],
+      );
+      assert.equal(asset.compositeCanopyBounds.min.length, 3);
+      assert.equal(asset.compositeCanopyBounds.max.length, 3);
+      assert.ok(asset.compositeCanopyBounds.max[1] > asset.compositeCanopyBounds.min[1]);
+      // The derivative is byte-identical to the received source: the canopy
+      // mesh is hidden at render, never stripped from the file.
+      assert.equal(asset.derivative.sha256, asset.receivedFiles[0].sha256);
+      assert.equal(asset.derivative.bytes, asset.receivedFiles[0].bytes);
+    }
   } finally {
     rmSync(root, { recursive: true, force: true });
     rmSync(cache, { recursive: true, force: true });

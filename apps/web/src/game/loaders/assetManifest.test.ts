@@ -15,7 +15,7 @@ describe('asset manifest', () => {
   it('lists every published file under /assets with no duplicates', () => {
     const paths = getAllAssetPaths();
 
-    expect(paths).toHaveLength(75);
+    expect(paths).toHaveLength(76);
     expect(new Set(paths).size).toBe(paths.length);
     for (const path of paths) {
       expect(path.startsWith('/assets/')).toBe(true);
@@ -137,7 +137,7 @@ describe('asset manifest', () => {
     expect(garden.wrap).toBe('clamp');
     expect(getAssetFilePaths(garden)).toHaveLength(3);
     // Only the opaque albedo is a new file; both data URLs are counted once.
-    expect(getAllAssetPaths()).toHaveLength(75);
+    expect(getAllAssetPaths()).toHaveLength(76);
   });
 
   it('ships only 512 variants for the 512-only TASK-017 groups', () => {
@@ -305,10 +305,11 @@ describe('asset manifest', () => {
     expect(resolutionForTextureScale(1.5)).toBe('1k');
   });
 
-  it('registers the seven TASK-019 agent-api models under exact same-origin paths', () => {
+  it('registers the eight agent-api models under exact same-origin paths', () => {
     const expected = {
       cherryBlossom: '/assets/models/foliage/cherry-tree-blossom.glb',
-      paddockTree: '/assets/models/foliage/paddock-tree.glb',
+      oliveTree: '/assets/models/foliage/olive-tree.glb',
+      figTree: '/assets/models/foliage/fig-tree.glb',
       shrubClump: '/assets/models/foliage/shrub-clump.glb',
       parkSwingSet: '/assets/models/props/park-swing-set.glb',
       parkSeesaw: '/assets/models/props/park-seesaw.glb',
@@ -317,14 +318,15 @@ describe('asset manifest', () => {
     } as const;
     const entries = [
       ASSET_MANIFEST.foliage.cherryBlossom,
-      ASSET_MANIFEST.foliage.paddockTree,
+      ASSET_MANIFEST.foliage.oliveTree,
+      ASSET_MANIFEST.foliage.figTree,
       ASSET_MANIFEST.foliage.shrubClump,
       ASSET_MANIFEST.parkProps.parkSwingSet,
       ASSET_MANIFEST.parkProps.parkSeesaw,
       ASSET_MANIFEST.parkProps.parkLampPost,
       ASSET_MANIFEST.parkProps.circularFlowerBed,
     ];
-    expect(entries).toHaveLength(7);
+    expect(entries).toHaveLength(8);
     for (const [key, entry] of Object.entries(expected)) {
       expect(ASSET_PATHS[key as keyof typeof expected]).toBe(entry);
       const manifestEntry = entries.find((candidate) => candidate.path === entry);
@@ -360,6 +362,51 @@ describe('asset manifest', () => {
       expect(manifestEntry?.agentApi?.derivative.bytes).toBeGreaterThan(0);
     }
     for (const entry of entries) expect(getAssetFilePaths(entry)).toEqual([entry.path]);
+  });
+
+  it('retires the paddock model from every manifest surface', () => {
+    const paths = getAllAssetPaths();
+    expect(paths).not.toContain('/assets/models/foliage/paddock-tree.glb');
+    expect(Object.keys(ASSET_MANIFEST.foliage).sort()).toEqual([
+      'cherryBlossom',
+      'figTree',
+      'oliveTree',
+      'shrubClump',
+    ]);
+    expect(Object.keys(ASSET_ENTRIES)).not.toContain('paddockTree');
+    expect(Object.keys(ASSET_PATHS)).not.toContain('paddockTree');
+    expect(ALL_ASSET_ENTRIES.some((entry) => entry.id === '3dassets-paddockTree')).toBe(false);
+  });
+
+  it('points the two trunk models at the TASK-024 visual-fit evidence', () => {
+    for (const [key, assetId, slug] of [
+      ['oliveTree', '37095', 'greek-island-village-and-harbour-olive-tree-b7baf3c7'],
+      ['figTree', '37096', 'greek-island-village-and-harbour-fig-tree-15e48fe1'],
+    ] as const) {
+      const entry = ASSET_MANIFEST.foliage[key];
+      expect(entry.agentApi?.assetId).toBe(assetId);
+      expect(entry.agentApi?.slug).toBe(slug);
+      expect(entry.agentApi?.visualFitEvidence).toBe(
+        `docs/reviews/TASK-024/source-selection.json#${key}`,
+      );
+      expect(entry.agentApi?.reviewedAt).toBe('2026-12-10');
+      expect(entry.agentApi?.derivative.sha256).toBe(entry.agentApi?.receivedFiles[0]?.sha256);
+    }
+    expect(ASSET_MANIFEST.foliage.cherryBlossom.agentApi?.visualFitEvidence).toBe(
+      'docs/reviews/TASK-019/source-selection.json#cherryBlossom',
+    );
+  });
+
+  it('resolves the single 512 foliage and garden variant at every texture scale', () => {
+    for (const key of ['foliage', 'garden'] as const) {
+      const asset = ASSET_MANIFEST.textures[key];
+      for (const scale of [0.5, 1]) {
+        expect(selectTextureVariant(asset, resolutionForTextureScale(scale)).resolution).toBe(
+          '512',
+        );
+      }
+      expect(Object.keys(asset.variants)).toEqual(['512']);
+    }
   });
 
   it('contains no 2K texture file or KTX2/Basis asset', () => {
