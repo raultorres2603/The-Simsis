@@ -2,7 +2,7 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-05
+> **Last reviewed:** 2026-12-10
 > **Source of truth:** `supabase/migrations/20261204000100_initial_profiles_and_characters.sql`
 > **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-004-documentation-system.md`
 > **Related code:** `supabase/config.jsonc`, `supabase/local/apply.sh`, `supabase/local/verify.sql`, `scripts/verify-local-supabase.sh`
@@ -83,6 +83,13 @@ The migration:
 - grants select/insert/update/delete on `characters` to `authenticated`;
 - does not create a public read policy;
 - does not create a `profiles` delete policy.
+
+That list is not the complete privilege set on a live Supabase project. Supabase's default table
+privileges for `authenticated` (`delete`, `truncate`, `references`, `trigger`) remain on both
+`public.profiles` and `public.characters` unless a later migration revokes them, because the
+migration grants its list without revoking the defaults Supabase creates for new tables. RLS still
+blocks every cross-user and anonymous attempt, so the gap is privilege breadth, not row access; a
+follow-up revoke migration is planned as the next persistence task.
 
 Do not add a public read policy, a `profiles` delete policy, or a browser service-role key to make a
 prototype screen easier. Ownership must remain server-enforced.
