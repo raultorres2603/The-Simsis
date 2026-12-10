@@ -8,7 +8,11 @@ amended — implementation-ready. Spec approved by the Orchestrator 2026-12-09:
 (PR #11, `e6c3285`): 76 files / 16,750,970 B tree, three-pass frozen counters, recomputed AC-17/AC-18
 caps, the 195,734,228 B enforced texture ceiling with 13,981,012 B headroom, the TASK-023 §4.9
 hand-off (`east-2` fig clearance `0.266`), the `FOLIAGE_GROUND_SINK` rule, and the TASK-026
-per-swap-churn exclusion. Implementation follows §15 as an overlay.
+per-swap-churn exclusion. **§15 Amendment 2** (Orchestrator, 2026-12-10) records the AC-23 hero
+rejection at `91cd26d` and the user-approved bounded remediation envelope (warm `concrete` material
+factor, corridor lane markings, 1 mm joint stagger, junction corner infill), with a flat-road
+revert as the exit rule if the recaptured hero still fails. Implementation follows §15 as an
+overlay.
 Branch: `feature/glb-ground-modules` (cut fresh from `main` @ `e6c3285`; the earlier PR #11 use of
 that name was merged and its remote branch deleted).
 

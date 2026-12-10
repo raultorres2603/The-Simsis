@@ -1274,3 +1274,59 @@ signature rather than a new defect.
 The recorded branch name `feature/glb-ground-modules` was consumed by merged PR #11's history and
 the remote branch was deleted. TASK-021's implementation branch is cut fresh from `e6c3285` under
 the same name; the §2 header branch note above is superseded by this section.
+
+## 15.9 Amendment 2 — bounded visual-fit remediation (Orchestrator, 2026-12-10)
+
+**Trigger.** AC-23 rejected the hero at `91cd26d`: visible module seams, a grass gap at the
+junction corner where the two module pavements meet, the retained lane dashes missing from the
+module carriageway, and a cool light-gray pavement against the warm plaza. The user approved one
+bounded fix pass on 2026-12-10; if it still fails, the modules are reverted to the flat roads.
+
+**Scope.** This amendment supersedes only the clauses named below. Everything else stands,
+including AC-23 and §4.10 as the accepting gate, AC-20, the gameplay contract, and the no-runtime-
+third-party rule.
+
+**A. Warm pavement and kerb material.** The validated `concrete` material (mesh 2, `cast` role) may
+have its `baseColorFactor` changed in the derived GLB toward the warm plaza family (`#d8c5aa`). The
+`tarmac`, `render`, `tile`, and `steel` factors, every embedded image, every UV and normal, and the
+glTF sRGB/linear handling stay unchanged; no image is re-encoded, no runtime tint, shader, HDRI,
+exposure, or post-processing change is introduced. Provenance records the old and new factors, the
+new SHA-256, and the measured palette delta. §4.6.5's "no palette tint" is superseded for this
+factor only; AC-13's runtime-tint, shader, and environment prohibitions still hold.
+
+**B. Lane markings on the module corridor.** The retained dash pattern must reappear on the module
+carriageway, aligned with the junction dashes, at `+0.002` world Y (2 mm above the carriageway,
+still far above the 24-bit depth resolution), and clipped to the module corridor so nothing floats
+above the flat junction or the run ends. Reuse the existing dash material and prefer instances in
+an existing batch over new draw calls. If the buried `render` mesh is authored lane markings,
+exposing it correctly is preferred over duplicating dashes; the intake evidence records which
+path was taken. §4.4.3's "-0.012 under the module" is superseded inside the corridor only. No
+`polygonOffset` and no `renderOrder` change.
+
+**C. Butt-joint treatment.** Adjacent instances of the same batch may take a vertical stagger of at
+most 1 mm and a horizontal overlap of at most 2 mm to hide texture-edge hairlines. The visible
+top must stay within 1 mm of `y = 0`, with no z-fight, no visible step at the default or close
+crop, and no double-darkened shadow. §4.4.3's "no gap, overlap" is superseded for this treatment
+only; no end cap is added.
+
+**D. Junction corner infill.** At the four inner corners where module pavement runs terminate and
+grass shows, a pavement and kerb infill built from the accepted `concrete` material may close the
+gap. No carriageway surface, no collider or walkability change, no new unique texture, and no new
+material. Prefer instances in the existing batch; report any added calls and triangles. §4.5's "no
+new procedural patch" is superseded for these corner fills only.
+
+**E. Counters, payload, and performance.** Because B and D add geometry, the AC-17 and AC-18 caps
+are re-derived from a fresh measured snapshot under §15.2 and recorded with the derivation, never
+exceeded silently. The AC-20 Medium/High/Ultra frame-time gates (`≤ +4.5 ms`), Medium `≥ 30 FPS`,
+and Low zero-regression remain binding and are re-measured after the fix. The derived GLBs keep
+their existing slots and byte caps; re-run `verify-assets` and record every byte delta.
+
+**F. Exit rule.** If the recaptured hero still fails any AC-23 check after A–D, the ground modules
+are reverted from the branch to the retained flat-road composition (the merged canopy work stays),
+TASK-021 is recorded as rejected, and no further pass runs without a new user decision. The
+Reviewer confirms every recorded outcome; no self-accept and no "ship anyway" path.
+
+**G. Evidence.** Update `docs/reviews/TASK-021/evidence.md` and the capture report with the
+amendment, derived factors and hashes, the new before/after captures (desktop High and mobile,
+default zoom and close crops), the fresh counters, benchmarks, `verify-assets`, and `pnpm check`
+output.
