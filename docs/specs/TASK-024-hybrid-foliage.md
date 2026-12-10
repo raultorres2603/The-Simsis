@@ -1787,9 +1787,9 @@ this text.
 **Fact established by Phase B evidence:** §4.11's whole-frame arithmetic modeled main + one
 directional shadow pass, but Medium/High/Ultra render a third scene pass (post-processing;
 Low runs with the composer off). The corrected three-pass model reproduces every measured
-triangle total **to the unit** (independently confirmed by a composite-disabled diagnostic:
-−7,626 triangles exactly, and a DEV probe confirming the locked 1,168 cards / 64 cores on
-High with the fixed 4- and 80-triangle geometries). The code implements §4.4 correctly; the
+triangle total **to the unit** (independently reconstructed by the Reviewer to the unit, and
+corroborated by a DEV probe confirming the locked 1,168 cards / 64 cores on High with the
+fixed 4- and 80-triangle geometries). The code implements §4.4 correctly; the
 spec's _model_ was wrong.
 
 **Supersession:** §4.11's triangle caps are superseded, visibly, by the measured re-derived
@@ -1809,3 +1809,11 @@ adopt the three-pass frame model for its own arithmetic.
 **Recorded process lesson (to `docs/technical/rendering-performance.md`):** whole-frame
 counter models for Medium/High/Ultra must count three scene passes (main + shadow +
 composer); Low counts two. Recorded here rather than silently fixing §4.11.
+
+**Correction 2026-12-10 (fix round):** the originally cited '−7,626 triangles exactly'
+composite-disabled figure could not be reproduced from any committed artifact and is
+withdrawn as a citation. The governing artifact is
+`docs/reviews/TASK-024/counters/composite-disabled-diagnostic.json` (cards ×3 passes,
+cores ×2: −10,480 / −24,256 / −30,520 per tier), and the three-pass model stands on the
+Reviewer's independent unit-exact reconstruction of all three caps from recorded baselines.
+The caps in this amendment are unchanged.
