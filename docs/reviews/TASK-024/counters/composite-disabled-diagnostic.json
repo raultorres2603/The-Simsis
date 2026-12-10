@@ -1,0 +1,163 @@
+{
+  "date": "2026-12-10T13:00:17.370Z",
+  "app": "http://127.0.0.1:5173/",
+  "mechanism": "window.__review.hideComposite() sets the two composite InstancedMesh batches invisible at the frozen 26.944444 s state; no repository file is modified",
+  "tiers": [
+    {
+      "tier": "medium",
+      "cardInstances": 420,
+      "coreInstances": 34,
+      "before": {
+        "tier": "medium",
+        "calls": 1507,
+        "triangles": 1026143,
+        "textures": 141,
+        "geometries": 564,
+        "estimatedTextureBytes": 181753216
+      },
+      "cardsHidden": {
+        "tier": "medium",
+        "calls": 1504,
+        "triangles": 1021103,
+        "textures": 141,
+        "geometries": 564,
+        "estimatedTextureBytes": 181753216
+      },
+      "coresHidden": {
+        "tier": "medium",
+        "calls": 1505,
+        "triangles": 1020703,
+        "textures": 141,
+        "geometries": 564,
+        "estimatedTextureBytes": 181753216
+      },
+      "bothHidden": {
+        "tier": "medium",
+        "calls": 1502,
+        "triangles": 1015663,
+        "textures": 141,
+        "geometries": 564,
+        "estimatedTextureBytes": 181753216
+      },
+      "restored": {
+        "tier": "medium",
+        "calls": 1507,
+        "triangles": 1026143,
+        "textures": 141,
+        "geometries": 564,
+        "estimatedTextureBytes": 181753216
+      },
+      "cardsDelta": -5040,
+      "coresDelta": -5440,
+      "bothDelta": -10480,
+      "restoredDelta": 0,
+      "passesCards": 3,
+      "passesCores": 2,
+      "callsDelta": -5
+    },
+    {
+      "tier": "high",
+      "cardInstances": 1168,
+      "coreInstances": 64,
+      "before": {
+        "tier": "high",
+        "calls": 1503,
+        "triangles": 1034949,
+        "textures": 141,
+        "geometries": 564,
+        "estimatedTextureBytes": 181753216
+      },
+      "cardsHidden": {
+        "tier": "high",
+        "calls": 1500,
+        "triangles": 1020933,
+        "textures": 141,
+        "geometries": 564,
+        "estimatedTextureBytes": 181753216
+      },
+      "coresHidden": {
+        "tier": "high",
+        "calls": 1501,
+        "triangles": 1024709,
+        "textures": 141,
+        "geometries": 564,
+        "estimatedTextureBytes": 181753216
+      },
+      "bothHidden": {
+        "tier": "high",
+        "calls": 1498,
+        "triangles": 1010693,
+        "textures": 141,
+        "geometries": 564,
+        "estimatedTextureBytes": 181753216
+      },
+      "restored": {
+        "tier": "high",
+        "calls": 1503,
+        "triangles": 1034949,
+        "textures": 141,
+        "geometries": 564,
+        "estimatedTextureBytes": 181753216
+      },
+      "cardsDelta": -14016,
+      "coresDelta": -10240,
+      "bothDelta": -24256,
+      "restoredDelta": 0,
+      "passesCards": 3,
+      "passesCores": 2,
+      "callsDelta": -5
+    },
+    {
+      "tier": "ultra",
+      "cardInstances": 1610,
+      "coreInstances": 70,
+      "before": {
+        "tier": "ultra",
+        "calls": 1500,
+        "triangles": 1041475,
+        "textures": 141,
+        "geometries": 564,
+        "estimatedTextureBytes": 181753216
+      },
+      "cardsHidden": {
+        "tier": "ultra",
+        "calls": 1497,
+        "triangles": 1022155,
+        "textures": 141,
+        "geometries": 564,
+        "estimatedTextureBytes": 181753216
+      },
+      "coresHidden": {
+        "tier": "ultra",
+        "calls": 1498,
+        "triangles": 1030275,
+        "textures": 141,
+        "geometries": 564,
+        "estimatedTextureBytes": 181753216
+      },
+      "bothHidden": {
+        "tier": "ultra",
+        "calls": 1495,
+        "triangles": 1010955,
+        "textures": 141,
+        "geometries": 564,
+        "estimatedTextureBytes": 181753216
+      },
+      "restored": {
+        "tier": "ultra",
+        "calls": 1500,
+        "triangles": 1041475,
+        "textures": 141,
+        "geometries": 564,
+        "estimatedTextureBytes": 181753216
+      },
+      "cardsDelta": -19320,
+      "coresDelta": -11200,
+      "bothDelta": -30520,
+      "restoredDelta": 0,
+      "passesCards": 3,
+      "passesCores": 2,
+      "callsDelta": -5
+    }
+  ]
+}

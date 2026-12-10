@@ -1,0 +1,823 @@
+{
+  "date": "2026-12-10T12:50:55.860Z",
+  "command": "node /tmp/opencode/task024-fix/probe-raw.mjs (out of repository; imports scripts/canopy-probe.mjs)",
+  "probeModule": "scripts/canopy-probe.mjs",
+  "note": "Facet statistics are the independent longest-edge parse in fitted world units; the probe itself is geometric and never reads material names for classification.",
+  "files": {
+    "oliveTree": {
+      "source": "apps/web/public/assets/models/foliage/olive-tree.glb",
+      "bytes": 166084,
+      "sha256": "98e313be40c11e2b419845cd4a1ddd2b6708fae2ab8108c17a3b049d03111d76",
+      "fitted": {
+        "targetHeight": 3.3825,
+        "sourceHeight": 3.600439,
+        "fitScale": 0.939469
+      },
+      "probe": {
+        "canopyRule": "mesh mean triangle-centroid height above the model mean",
+        "modelTriangles": 1982,
+        "modelMeanCentroidHeight": 2.095005,
+        "bounds": {
+          "min": [-1.7565334187158024, -0.00001801289901104397, -1.8971693515777588],
+          "max": [1.6974182472833073, 3.6004204922724776, 1.9884225130081177]
+        },
+        "images": [
+          {
+            "index": 0,
+            "name": "wood",
+            "mimeType": "image/webp",
+            "width": 512,
+            "height": 512,
+            "hasAlpha": false
+          },
+          {
+            "index": 1,
+            "name": "concrete",
+            "mimeType": "image/webp",
+            "width": 512,
+            "height": 512,
+            "hasAlpha": false
+          }
+        ],
+        "meshes": [
+          {
+            "meshName": "olive-tree_0",
+            "nodeName": "olive-tree_0",
+            "materialName": "oak",
+            "triangles": 150,
+            "hasUv": true,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "hasBaseColorTexture": true,
+            "baseColorImage": {
+              "index": 0,
+              "name": "wood",
+              "mimeType": "image/webp",
+              "width": 512,
+              "height": 512,
+              "hasAlpha": false
+            },
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false,
+            "flatShadedFraction": 0.64,
+            "meanCentroidHeight": 1.323595,
+            "bounds": {
+              "min": [-0.5507989031078433, 0.09000000357627869, -0.5507989031078433],
+              "max": [0.5507989031078433, 2.0515289306640625, 0.5507989031078433]
+            }
+          },
+          {
+            "meshName": "olive-tree_1",
+            "nodeName": "olive-tree_1",
+            "materialName": "leaf",
+            "triangles": 1580,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "baseColorImage": null,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false,
+            "flatShadedFraction": 1,
+            "meanCentroidHeight": 2.484835,
+            "bounds": {
+              "min": [-1.7565334187158024, 1.6563794440220778, -1.8971693515777588],
+              "max": [1.6974182472833073, 3.6004204922724776, 1.9884225130081177]
+            }
+          },
+          {
+            "meshName": "olive-tree_2",
+            "nodeName": "olive-tree_2",
+            "materialName": "stone",
+            "triangles": 252,
+            "hasUv": true,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "hasBaseColorTexture": true,
+            "baseColorImage": {
+              "index": 1,
+              "name": "concrete",
+              "mimeType": "image/webp",
+              "width": 512,
+              "height": 512,
+              "hasAlpha": false
+            },
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false,
+            "flatShadedFraction": 1,
+            "meanCentroidHeight": 0.11,
+            "bounds": {
+              "min": [-0.8886975646018982, -0.00001801289901104397, -0.8925281772444863],
+              "max": [0.9599999785423279, 0.22001801170691815, 0.8925281772444863]
+            }
+          }
+        ],
+        "canopy": {
+          "meshNames": ["olive-tree_1"],
+          "materialNames": ["leaf"],
+          "triangles": 1580,
+          "texturedTriangles": 0,
+          "maskAlphaTriangles": 0,
+          "coveredTriangles": 0,
+          "coverage": 0,
+          "threshold": 0.5,
+          "pass": false
+        }
+      },
+      "facets": [
+        {
+          "mesh": "olive-tree_0",
+          "material": "oak",
+          "triangles": 150,
+          "isCanopy": false,
+          "medianLongestEdge": 0.459,
+          "p90": 0.927,
+          "max": 0.927,
+          "trianglesOverHalfUnit": 66
+        },
+        {
+          "mesh": "olive-tree_1",
+          "material": "leaf",
+          "triangles": 1580,
+          "isCanopy": true,
+          "medianLongestEdge": 0.504,
+          "p90": 0.705,
+          "max": 0.796,
+          "trianglesOverHalfUnit": 828
+        },
+        {
+          "mesh": "olive-tree_2",
+          "material": "stone",
+          "triangles": 252,
+          "isCanopy": false,
+          "medianLongestEdge": 0.206,
+          "p90": 0.225,
+          "max": 0.226,
+          "trianglesOverHalfUnit": 0
+        }
+      ]
+    },
+    "figTree": {
+      "source": "apps/web/public/assets/models/foliage/fig-tree.glb",
+      "bytes": 79580,
+      "sha256": "054c6922106287be47ee8ec653704c2895b6a81c4b5eff0d384c049e70fc575d",
+      "fitted": {
+        "targetHeight": 2.8,
+        "sourceHeight": 2.903653,
+        "fitScale": 0.964302
+      },
+      "probe": {
+        "canopyRule": "mesh mean triangle-centroid height above the model mean",
+        "modelTriangles": 1264,
+        "modelMeanCentroidHeight": 1.829278,
+        "bounds": {
+          "min": [-1.7643359641543923, 0, -1.7270232439041138],
+          "max": [1.2660234908572732, 2.90365332837442, 1.6038206815719604]
+        },
+        "images": [
+          {
+            "index": 0,
+            "name": "wood",
+            "mimeType": "image/webp",
+            "width": 512,
+            "height": 512,
+            "hasAlpha": false
+          }
+        ],
+        "meshes": [
+          {
+            "meshName": "fig-tree_0",
+            "nodeName": "fig-tree_0",
+            "materialName": "oak",
+            "triangles": 126,
+            "hasUv": true,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "hasBaseColorTexture": true,
+            "baseColorImage": {
+              "index": 0,
+              "name": "wood",
+              "mimeType": "image/webp",
+              "width": 512,
+              "height": 512,
+              "hasAlpha": false
+            },
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false,
+            "flatShadedFraction": 0.5714,
+            "meanCentroidHeight": 0.867437,
+            "bounds": {
+              "min": [-0.36210069849836596, 0, -0.4279641890277882],
+              "max": [0.40710205629217394, 1.4400906562805176, 0.28581834671402173]
+            }
+          },
+          {
+            "meshName": "fig-tree_1",
+            "nodeName": "fig-tree_1",
+            "materialName": "leaf",
+            "triangles": 1138,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "baseColorImage": null,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false,
+            "flatShadedFraction": 1,
+            "meanCentroidHeight": 1.935773,
+            "bounds": {
+              "min": [-1.7643359641543923, 1.1989427161659854, -1.7270232439041138],
+              "max": [1.2660234908572732, 2.90365332837442, 1.6038206815719604]
+            }
+          }
+        ],
+        "canopy": {
+          "meshNames": ["fig-tree_1"],
+          "materialNames": ["leaf"],
+          "triangles": 1138,
+          "texturedTriangles": 0,
+          "maskAlphaTriangles": 0,
+          "coveredTriangles": 0,
+          "coverage": 0,
+          "threshold": 0.5,
+          "pass": false
+        }
+      },
+      "facets": [
+        {
+          "mesh": "fig-tree_0",
+          "material": "oak",
+          "triangles": 126,
+          "isCanopy": false,
+          "medianLongestEdge": 0.349,
+          "p90": 0.698,
+          "max": 0.698,
+          "trianglesOverHalfUnit": 36
+        },
+        {
+          "mesh": "fig-tree_1",
+          "material": "leaf",
+          "triangles": 1138,
+          "isCanopy": true,
+          "medianLongestEdge": 0.512,
+          "p90": 0.631,
+          "max": 0.713,
+          "trianglesOverHalfUnit": 598
+        }
+      ]
+    },
+    "shrubClump": {
+      "source": "apps/web/public/assets/models/foliage/shrub-clump.glb",
+      "bytes": 11480,
+      "sha256": "aa1eb6f4ff778e9efa3be775de45e7f34cda131aa602dc756d25cb62944df006",
+      "fitted": {
+        "targetHeight": 0.915,
+        "sourceHeight": 0.972968,
+        "fitScale": 0.940422
+      },
+      "probe": {
+        "canopyRule": "mesh mean triangle-centroid height above the model mean",
+        "modelTriangles": 202,
+        "modelMeanCentroidHeight": 0.450997,
+        "bounds": {
+          "min": [-0.7470517158508301, 0.00000534224677135875, -0.7449014465191193],
+          "max": [0.8960000276565552, 0.9729730526325181, 0.5860572139599152]
+        },
+        "images": [],
+        "meshes": [
+          {
+            "meshName": "shrub-clump-grass",
+            "nodeName": "shrub-clump-grass",
+            "materialName": "grass",
+            "triangles": 190,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "baseColorImage": null,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false,
+            "flatShadedFraction": 1,
+            "meanCentroidHeight": 0.477902,
+            "bounds": {
+              "min": [-0.7470517158508301, 0.013326937112502768, -0.7449014465191193],
+              "max": [0.8960000276565552, 0.9729730526325181, 0.5860572139599152]
+            }
+          },
+          {
+            "meshName": "shrub-clump-charcoal",
+            "nodeName": "shrub-clump-charcoal",
+            "materialName": "charcoal",
+            "triangles": 12,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "baseColorImage": null,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false,
+            "flatShadedFraction": 1,
+            "meanCentroidHeight": 0.025,
+            "bounds": {
+              "min": [-0.5249999761581421, 0.00000534224677135875, -0.4750106599066268],
+              "max": [0.5249999761581421, 0.0499946584982867, 0.4750106599066268]
+            }
+          }
+        ],
+        "canopy": {
+          "meshNames": ["shrub-clump-grass"],
+          "materialNames": ["grass"],
+          "triangles": 190,
+          "texturedTriangles": 0,
+          "maskAlphaTriangles": 0,
+          "coveredTriangles": 0,
+          "coverage": 0,
+          "threshold": 0.5,
+          "pass": false
+        }
+      },
+      "facets": [
+        {
+          "mesh": "shrub-clump-grass",
+          "material": "grass",
+          "triangles": 190,
+          "isCanopy": true,
+          "medianLongestEdge": 0.345,
+          "p90": 0.415,
+          "max": 0.466,
+          "trianglesOverHalfUnit": 0
+        },
+        {
+          "mesh": "shrub-clump-charcoal",
+          "material": "charcoal",
+          "triangles": 12,
+          "isCanopy": false,
+          "medianLongestEdge": 0.989,
+          "p90": 1.332,
+          "max": 1.332,
+          "trianglesOverHalfUnit": 12
+        }
+      ]
+    },
+    "cherryBlossom": {
+      "source": "apps/web/public/assets/models/foliage/cherry-tree-blossom.glb",
+      "bytes": 152156,
+      "sha256": "6849354119783e02cee85b585efe9fdf0ceca6c6791a502896f20f595de7aa0f",
+      "fitted": {
+        "targetHeight": 3.6185,
+        "sourceHeight": 4.560078,
+        "fitScale": 0.793517
+      },
+      "probe": {
+        "canopyRule": "mesh mean triangle-centroid height above the model mean",
+        "modelTriangles": 2294,
+        "modelMeanCentroidHeight": 3.376982,
+        "bounds": {
+          "min": [-2.1063544750213623, 0, -1.9521758470907238],
+          "max": [1.9845643043518066, 4.560077512042692, 2.1362459574117687]
+        },
+        "images": [
+          {
+            "index": 0,
+            "name": "wood",
+            "mimeType": "image/webp",
+            "width": 512,
+            "height": 512,
+            "hasAlpha": false
+          },
+          {
+            "index": 1,
+            "name": "concrete",
+            "mimeType": "image/webp",
+            "width": 512,
+            "height": 512,
+            "hasAlpha": false
+          }
+        ],
+        "meshes": [
+          {
+            "meshName": "cherry-tree-blossom_0",
+            "nodeName": "cherry-tree-blossom_0",
+            "materialName": "timber",
+            "triangles": 222,
+            "hasUv": true,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "hasBaseColorTexture": true,
+            "baseColorImage": {
+              "index": 0,
+              "name": "wood",
+              "mimeType": "image/webp",
+              "width": 512,
+              "height": 512,
+              "hasAlpha": false
+            },
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false,
+            "flatShadedFraction": 1,
+            "meanCentroidHeight": 2.057925,
+            "bounds": {
+              "min": [-1.1303958686415239, 0, -1.0317648789027491],
+              "max": [1.2318511994902177, 3.644587516784668, 1.2308224579432765]
+            }
+          },
+          {
+            "meshName": "cherry-tree-blossom_1",
+            "nodeName": "cherry-tree-blossom_1",
+            "materialName": "blossom",
+            "triangles": 2000,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "baseColorImage": null,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false,
+            "flatShadedFraction": 0,
+            "meanCentroidHeight": 3.641881,
+            "bounds": {
+              "min": [-2.1063544750213623, 2.8934716346095297, -1.9521758470907238],
+              "max": [1.9845643043518066, 4.560077512042692, 2.1362459574117687]
+            }
+          },
+          {
+            "meshName": "cherry-tree-blossom_2",
+            "nodeName": "cherry-tree-blossom_2",
+            "materialName": "concrete",
+            "triangles": 72,
+            "hasUv": true,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "hasBaseColorTexture": true,
+            "baseColorImage": {
+              "index": 1,
+              "name": "concrete",
+              "mimeType": "image/webp",
+              "width": 512,
+              "height": 512,
+              "hasAlpha": false
+            },
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false,
+            "flatShadedFraction": 0.1806,
+            "meanCentroidHeight": 0.085747,
+            "bounds": {
+              "min": [-0.6200000047683716, 0.02905845196622797, -0.6200000047683716],
+              "max": [0.6200000047683716, 0.1291152171633821, 0.6200000047683716]
+            }
+          }
+        ],
+        "canopy": {
+          "meshNames": ["cherry-tree-blossom_1"],
+          "materialNames": ["blossom"],
+          "triangles": 2000,
+          "texturedTriangles": 0,
+          "maskAlphaTriangles": 0,
+          "coveredTriangles": 0,
+          "coverage": 0,
+          "threshold": 0.5,
+          "pass": false
+        }
+      },
+      "facets": [
+        {
+          "mesh": "cherry-tree-blossom_0",
+          "material": "timber",
+          "triangles": 222,
+          "isCanopy": false,
+          "medianLongestEdge": 0.8,
+          "p90": 1.04,
+          "max": 1.08,
+          "trianglesOverHalfUnit": 130
+        },
+        {
+          "mesh": "cherry-tree-blossom_1",
+          "material": "blossom",
+          "triangles": 2000,
+          "isCanopy": true,
+          "medianLongestEdge": 0.234,
+          "p90": 0.375,
+          "max": 0.415,
+          "trianglesOverHalfUnit": 0
+        },
+        {
+          "mesh": "cherry-tree-blossom_2",
+          "material": "concrete",
+          "triangles": 72,
+          "isCanopy": false,
+          "medianLongestEdge": 0.282,
+          "p90": 0.492,
+          "max": 0.492,
+          "trianglesOverHalfUnit": 0
+        }
+      ]
+    },
+    "paddockTree": {
+      "source": "retired; git object c697fac:apps/web/public/assets/models/foliage/paddock-tree.glb",
+      "bytes": 19572,
+      "sha256": "06a456b54cea48d67dd6e5dac8878e1849bb4acfcf5f0babb74dd4f9390681df",
+      "fitted": {
+        "targetHeight": 3.3825,
+        "sourceHeight": 4.680008,
+        "fitScale": 0.722755
+      },
+      "probe": {
+        "canopyRule": "mesh mean triangle-centroid height above the model mean",
+        "modelTriangles": 348,
+        "modelMeanCentroidHeight": 2.694026,
+        "bounds": {
+          "min": [-2.0412678718566895, 0, -1.688967186545243],
+          "max": [1.9888206720352173, 4.6800084654294665, 1.6169427219380041]
+        },
+        "images": [],
+        "meshes": [
+          {
+            "meshName": "paddock-tree_0",
+            "nodeName": "paddock-tree_0",
+            "materialName": "timber",
+            "triangles": 80,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "baseColorImage": null,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false,
+            "flatShadedFraction": 1,
+            "meanCentroidHeight": 1.869994,
+            "bounds": {
+              "min": [-0.3399316289180453, 0, -0.25997366837807695],
+              "max": [0.29993163726269556, 2.799999952316284, 0.2865762048179726]
+            }
+          },
+          {
+            "meshName": "paddock-tree_1",
+            "nodeName": "paddock-tree_1",
+            "materialName": "green",
+            "triangles": 256,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "baseColorImage": null,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false,
+            "flatShadedFraction": 1,
+            "meanCentroidHeight": 3.075006,
+            "bounds": {
+              "min": [-2.0412678718566895, 1.6639913972414317, -1.688967186545243],
+              "max": [1.9888206720352173, 4.6800084654294665, 1.6169427219380041]
+            }
+          },
+          {
+            "meshName": "paddock-tree_2",
+            "nodeName": "paddock-tree_2",
+            "materialName": "turfDark",
+            "triangles": 12,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "baseColorImage": null,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false,
+            "flatShadedFraction": 1,
+            "meanCentroidHeight": 0.06,
+            "bounds": {
+              "min": [-0.6000000238418579, 0.00001281404919895035, -0.6000000238418579],
+              "max": [0.6000000238418579, 0.11998718326859203, 0.6000000238418579]
+            }
+          }
+        ],
+        "canopy": {
+          "meshNames": ["paddock-tree_1"],
+          "materialNames": ["green"],
+          "triangles": 256,
+          "texturedTriangles": 0,
+          "maskAlphaTriangles": 0,
+          "coveredTriangles": 0,
+          "coverage": 0,
+          "threshold": 0.5,
+          "pass": false
+        }
+      },
+      "facets": [
+        {
+          "mesh": "paddock-tree_0",
+          "material": "timber",
+          "triangles": 80,
+          "isCanopy": false,
+          "medianLongestEdge": 0.654,
+          "p90": 1.668,
+          "max": 1.668,
+          "trianglesOverHalfUnit": 40
+        },
+        {
+          "mesh": "paddock-tree_1",
+          "material": "green",
+          "triangles": 256,
+          "isCanopy": true,
+          "medianLongestEdge": 0.706,
+          "p90": 0.961,
+          "max": 1.073,
+          "trianglesOverHalfUnit": 240
+        },
+        {
+          "mesh": "paddock-tree_2",
+          "material": "turfDark",
+          "triangles": 12,
+          "isCanopy": false,
+          "medianLongestEdge": 0.872,
+          "p90": 1.227,
+          "max": 1.227,
+          "trianglesOverHalfUnit": 12
+        }
+      ]
+    },
+    "oliveTreeVineyard": {
+      "source": "rejected candidate; external cache 36824-model.glb",
+      "bytes": 98276,
+      "sha256": "31e40e2158ff23fd148a789a491d07e183cc39d2c66f8870b5da4ebb77c97844",
+      "fitted": {
+        "targetHeight": 3.3825,
+        "sourceHeight": 3.33778,
+        "fitScale": 1.013398
+      },
+      "probe": {
+        "canopyRule": "mesh mean triangle-centroid height above the model mean",
+        "modelTriangles": 672,
+        "modelMeanCentroidHeight": 1.883662,
+        "bounds": {
+          "min": [-1.6656005382537842, 0, -1.2655574097134799],
+          "max": [1.7325916290283203, 3.337779772340948, 1.4718089117505282]
+        },
+        "images": [
+          {
+            "index": 0,
+            "name": "wood",
+            "mimeType": "image/webp",
+            "width": 512,
+            "height": 512,
+            "hasAlpha": false
+          },
+          {
+            "index": 1,
+            "name": "concrete",
+            "mimeType": "image/webp",
+            "width": 512,
+            "height": 512,
+            "hasAlpha": false
+          }
+        ],
+        "meshes": [
+          {
+            "meshName": "olive-tree-oak",
+            "nodeName": "olive-tree-oak",
+            "materialName": "oak",
+            "triangles": 104,
+            "hasUv": true,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "hasBaseColorTexture": true,
+            "baseColorImage": {
+              "index": 0,
+              "name": "wood",
+              "mimeType": "image/webp",
+              "width": 512,
+              "height": 512,
+              "hasAlpha": false
+            },
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false,
+            "flatShadedFraction": 1,
+            "meanCentroidHeight": 1.090398,
+            "bounds": {
+              "min": [-0.22956997263626006, 0, -0.24164048488475467],
+              "max": [0.4187977771778479, 1.7401151657104492, 0.19579134042598392]
+            }
+          },
+          {
+            "meshName": "olive-tree-leaf",
+            "nodeName": "olive-tree-leaf",
+            "materialName": "leaf",
+            "triangles": 520,
+            "hasUv": false,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "hasBaseColorTexture": false,
+            "baseColorImage": null,
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false,
+            "flatShadedFraction": 1,
+            "meanCentroidHeight": 2.211149,
+            "bounds": {
+              "min": [-1.6656005382537842, 1.1472644686105904, -1.2655574097134799],
+              "max": [1.7325916290283203, 3.337779772340948, 1.4718089117505282]
+            }
+          },
+          {
+            "meshName": "olive-tree-soil",
+            "nodeName": "olive-tree-soil",
+            "materialName": "soil",
+            "triangles": 48,
+            "hasUv": true,
+            "hasColor0": false,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "hasBaseColorTexture": true,
+            "baseColorImage": {
+              "index": 1,
+              "name": "concrete",
+              "mimeType": "image/webp",
+              "width": 512,
+              "height": 512,
+              "hasAlpha": false
+            },
+            "hasNormalTexture": false,
+            "hasRoughnessTexture": false,
+            "flatShadedFraction": 1,
+            "meanCentroidHeight": 0.054622,
+            "bounds": {
+              "min": [-0.8500000238418579, 0.004608419717932397, -0.8500000238418579],
+              "max": [0.8500000238418579, 0.10463588918215568, 0.8500000238418579]
+            }
+          }
+        ],
+        "canopy": {
+          "meshNames": ["olive-tree-leaf"],
+          "materialNames": ["leaf"],
+          "triangles": 520,
+          "texturedTriangles": 0,
+          "maskAlphaTriangles": 0,
+          "coveredTriangles": 0,
+          "coverage": 0,
+          "threshold": 0.5,
+          "pass": false
+        }
+      },
+      "facets": [
+        {
+          "mesh": "olive-tree-oak",
+          "material": "oak",
+          "triangles": 104,
+          "isCanopy": false,
+          "medianLongestEdge": 0.594,
+          "p90": 1.17,
+          "max": 1.175,
+          "trianglesOverHalfUnit": 52
+        },
+        {
+          "mesh": "olive-tree-leaf",
+          "material": "leaf",
+          "triangles": 520,
+          "isCanopy": true,
+          "medianLongestEdge": 0.598,
+          "p90": 0.833,
+          "max": 0.852,
+          "trianglesOverHalfUnit": 404
+        },
+        {
+          "mesh": "olive-tree-soil",
+          "material": "soil",
+          "triangles": 48,
+          "isCanopy": false,
+          "medianLongestEdge": 0.709,
+          "p90": 0.861,
+          "max": 0.861,
+          "trianglesOverHalfUnit": 24
+        }
+      ]
+    }
+  }
+}

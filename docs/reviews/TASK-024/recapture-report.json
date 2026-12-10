@@ -1,0 +1,191 @@
+{
+  "date": "2026-12-10T13:32:25.698Z",
+  "app": "http://127.0.0.1:5173/",
+  "frames": [
+    {
+      "out": "docs/reviews/TASK-024/visual-fit/after-default-low.png",
+      "tier": "low",
+      "locale": "es",
+      "viewport": [1440, 900],
+      "dpr": 1,
+      "hudVisible": false,
+      "online": null,
+      "canvas": [1440, 900],
+      "frozenClockSeconds": 26.944444,
+      "freezeReturned": true,
+      "hudHidden": true,
+      "consoleErrors": [
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+      ]
+    },
+    {
+      "out": "docs/reviews/TASK-024/visual-fit/after-default-medium.png",
+      "tier": "medium",
+      "locale": "es",
+      "viewport": [1440, 900],
+      "dpr": 1,
+      "hudVisible": false,
+      "online": null,
+      "canvas": [1440, 900],
+      "frozenClockSeconds": 26.944444,
+      "freezeReturned": true,
+      "hudHidden": true,
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+      ]
+    },
+    {
+      "out": "docs/reviews/TASK-024/visual-fit/after-default-high.png",
+      "tier": "high",
+      "locale": "es",
+      "viewport": [1440, 900],
+      "dpr": 1,
+      "hudVisible": false,
+      "online": null,
+      "canvas": [1440, 900],
+      "frozenClockSeconds": 26.944444,
+      "freezeReturned": true,
+      "hudHidden": true,
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+      ]
+    },
+    {
+      "out": "docs/reviews/TASK-024/visual-fit/after-default-ultra.png",
+      "tier": "ultra",
+      "locale": "es",
+      "viewport": [1440, 900],
+      "dpr": 1,
+      "hudVisible": false,
+      "online": null,
+      "canvas": [1440, 900],
+      "frozenClockSeconds": 26.944444,
+      "freezeReturned": true,
+      "hudHidden": true,
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+      ]
+    },
+    {
+      "out": "docs/reviews/TASK-024/manual/desktop-es-low.png",
+      "tier": null,
+      "locale": "es",
+      "viewport": [1440, 900],
+      "dpr": 1,
+      "hudVisible": true,
+      "online": 1,
+      "canvas": [1440, 900],
+      "frozenClockSeconds": null,
+      "freezeReturned": null,
+      "hudHidden": false,
+      "consoleErrors": [
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+      ]
+    },
+    {
+      "out": "docs/reviews/TASK-024/manual/desktop-es-medium.png",
+      "tier": null,
+      "locale": "es",
+      "viewport": [1440, 900],
+      "dpr": 1,
+      "hudVisible": true,
+      "online": 1,
+      "canvas": [1440, 900],
+      "frozenClockSeconds": null,
+      "freezeReturned": null,
+      "hudHidden": false,
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+      ]
+    },
+    {
+      "out": "docs/reviews/TASK-024/manual/desktop-es-high.png",
+      "tier": null,
+      "locale": "es",
+      "viewport": [1440, 900],
+      "dpr": 1,
+      "hudVisible": true,
+      "online": 1,
+      "canvas": [1440, 900],
+      "frozenClockSeconds": null,
+      "freezeReturned": null,
+      "hudHidden": false,
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+      ]
+    },
+    {
+      "out": "docs/reviews/TASK-024/manual/desktop-es-ultra.png",
+      "tier": null,
+      "locale": "es",
+      "viewport": [1440, 900],
+      "dpr": 1,
+      "hudVisible": true,
+      "online": 1,
+      "canvas": [1440, 900],
+      "frozenClockSeconds": null,
+      "freezeReturned": null,
+      "hudHidden": false,
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+      ]
+    },
+    {
+      "out": "docs/reviews/TASK-024/manual/desktop-en-high.png",
+      "tier": null,
+      "locale": "en",
+      "viewport": [1440, 900],
+      "dpr": 1,
+      "hudVisible": true,
+      "online": null,
+      "canvas": [1440, 900],
+      "frozenClockSeconds": null,
+      "freezeReturned": null,
+      "hudHidden": false,
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+      ]
+    },
+    {
+      "out": "docs/reviews/TASK-024/manual/mobile-es-high.png",
+      "tier": null,
+      "locale": "es",
+      "viewport": [390, 844],
+      "dpr": 1,
+      "hudVisible": true,
+      "online": 1,
+      "canvas": [390, 844],
+      "frozenClockSeconds": null,
+      "freezeReturned": null,
+      "hudHidden": false,
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+      ]
+    },
+    {
+      "out": "docs/reviews/TASK-024/manual/mobile-en-high.png",
+      "tier": null,
+      "locale": "en",
+      "viewport": [390, 844],
+      "dpr": 1,
+      "hudVisible": true,
+      "online": null,
+      "canvas": [390, 844],
+      "frozenClockSeconds": null,
+      "freezeReturned": null,
+      "hudHidden": false,
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could ch",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+      ]
+    }
+  ]
+}

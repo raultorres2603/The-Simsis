@@ -1,0 +1,161 @@
+{
+  "date": "2026-12-10T13:27:15.157Z",
+  "url": "http://127.0.0.1:5173/?debugFps=1&renderStability=1",
+  "samples": [
+    {
+      "t": 632,
+      "textures": 143,
+      "estimatedTextureBytes": 142256850
+    },
+    {
+      "t": 803,
+      "textures": 159,
+      "estimatedTextureBytes": 181753216
+    },
+    {
+      "t": 919,
+      "textures": 159,
+      "estimatedTextureBytes": 181753216
+    },
+    {
+      "t": 1036,
+      "textures": 159,
+      "estimatedTextureBytes": 181753216
+    },
+    {
+      "t": 1148,
+      "textures": 159,
+      "estimatedTextureBytes": 181753216
+    },
+    {
+      "t": 1264,
+      "textures": 159,
+      "estimatedTextureBytes": 181753216
+    },
+    {
+      "t": 1377,
+      "textures": 159,
+      "estimatedTextureBytes": 181753216
+    },
+    {
+      "t": 1490,
+      "textures": 159,
+      "estimatedTextureBytes": 181753216
+    },
+    {
+      "t": 1602,
+      "textures": 159,
+      "estimatedTextureBytes": 181753216
+    },
+    {
+      "t": 1707,
+      "textures": 159,
+      "estimatedTextureBytes": 181753216
+    },
+    {
+      "t": 1811,
+      "textures": 159,
+      "estimatedTextureBytes": 181753216
+    },
+    {
+      "t": 1918,
+      "textures": 159,
+      "estimatedTextureBytes": 181753216
+    },
+    {
+      "t": 2027,
+      "textures": 159,
+      "estimatedTextureBytes": 181753216
+    },
+    {
+      "t": 2136,
+      "textures": 159,
+      "estimatedTextureBytes": 181753216
+    },
+    {
+      "t": 2247,
+      "textures": 159,
+      "estimatedTextureBytes": 181753216
+    },
+    {
+      "t": 2353,
+      "textures": 159,
+      "estimatedTextureBytes": 181753216
+    },
+    {
+      "t": 2470,
+      "textures": 159,
+      "estimatedTextureBytes": 181753216
+    },
+    {
+      "t": 2583,
+      "textures": 159,
+      "estimatedTextureBytes": 181753216
+    },
+    {
+      "t": 2695,
+      "textures": 159,
+      "estimatedTextureBytes": 181753216
+    },
+    {
+      "t": 2801,
+      "textures": 159,
+      "estimatedTextureBytes": 181753216
+    },
+    {
+      "t": 2905,
+      "textures": 159,
+      "estimatedTextureBytes": 181753216
+    },
+    {
+      "t": 3009,
+      "textures": 159,
+      "estimatedTextureBytes": 181753216
+    },
+    {
+      "t": 3125,
+      "textures": 159,
+      "estimatedTextureBytes": 181753216
+    },
+    {
+      "t": 3236,
+      "textures": 159,
+      "estimatedTextureBytes": 181753216
+    },
+    {
+      "t": 3353,
+      "textures": 159,
+      "estimatedTextureBytes": 181753216
+    },
+    {
+      "t": 3462,
+      "textures": 159,
+      "estimatedTextureBytes": 181753216
+    }
+  ],
+  "maxTextures": 159,
+  "maxEstimatedBytes": 181753216,
+  "settled": {
+    "tier": "ultra",
+    "calls": 1555,
+    "triangles": 1065763,
+    "textures": 159,
+    "geometries": 564,
+    "estimatedTextureBytes": 181753216,
+    "estimatedTextureMiB": 173.33,
+    "foliageAndCompositeMatrixBytes": 108800,
+    "compositeColorBytes": 20160,
+    "canvasId": "canvas-1",
+    "canvasVisibility": "visible",
+    "contextLost": false
+  },
+  "caps": {
+    "lowTextureBaselineBytes": 144354004,
+    "steadyBoundBytes": 183151318,
+    "outerBoundBytes": 196782804,
+    "instanceMatrixBytes": 111104,
+    "compositeColorBytes": 20160,
+    "sourceGeometries": 28,
+    "uniqueGlbTextures": 6
+  }
+}

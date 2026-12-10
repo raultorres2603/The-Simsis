@@ -1,0 +1,103 @@
+{
+  "date": "2026-12-10T13:34:45.661Z",
+  "app": "http://127.0.0.1:5173/",
+  "mechanism": "camera override after freezeAt(26.944444) through the out-of-repository harness",
+  "frames": [
+    {
+      "out": "docs/reviews/TASK-024/visual-fit/shadow-default-high.png",
+      "position": [7.6, 28.8, 26.8],
+      "target": [-15.4, 1.8, 3.8],
+      "zoom": 193.29,
+      "applied": true,
+      "snapshot": {
+        "tier": "high",
+        "calls": 509,
+        "triangles": 648191,
+        "textures": 141,
+        "geometries": 580,
+        "estimatedTextureBytes": 181753216
+      },
+      "note": "default camera direction [23,27,23]; avatar at the nearest walkable point to west-1; close-up zoom",
+      "avatar": {
+        "x": -13.42,
+        "z": 3.8,
+        "clickTarget": null
+      }
+    },
+    {
+      "out": "docs/reviews/TASK-024/visual-fit/shadow-opposite-high.png",
+      "position": [-38.4, 28.8, -19.2],
+      "target": [-15.4, 1.8, 3.8],
+      "zoom": 193.29,
+      "applied": true,
+      "snapshot": {
+        "tier": "high",
+        "calls": 581,
+        "triangles": 652135,
+        "textures": 141,
+        "geometries": 580,
+        "estimatedTextureBytes": 181753216
+      },
+      "note": "opposite corner [-23,27,-23], identical framing and avatar position"
+    },
+    {
+      "out": "docs/reviews/TASK-024/visual-fit/shadow-default-ultra.png",
+      "position": [7.6, 28.8, 26.8],
+      "target": [-15.4, 1.8, 3.8],
+      "zoom": 193.29,
+      "applied": true,
+      "snapshot": {
+        "tier": "ultra",
+        "calls": 536,
+        "triangles": 934759,
+        "textures": 141,
+        "geometries": 572,
+        "estimatedTextureBytes": 181753216
+      },
+      "note": "default camera direction [23,27,23]; avatar at the nearest walkable point to west-1; close-up zoom",
+      "avatar": {
+        "x": -13.42,
+        "z": 3.8,
+        "clickTarget": null
+      }
+    },
+    {
+      "out": "docs/reviews/TASK-024/visual-fit/shadow-opposite-ultra.png",
+      "position": [-38.4, 28.8, -19.2],
+      "target": [-15.4, 1.8, 3.8],
+      "zoom": 193.29,
+      "applied": true,
+      "snapshot": {
+        "tier": "ultra",
+        "calls": 608,
+        "triangles": 938703,
+        "textures": 141,
+        "geometries": 572,
+        "estimatedTextureBytes": 181753216
+      },
+      "note": "opposite corner [-23,27,-23], identical framing and avatar position"
+    },
+    {
+      "out": "docs/reviews/TASK-024/visual-fit/mid10m-shrub.png",
+      "position": [17.8, 27.4, 19.3],
+      "target": [-5.2, 0.4, -3.7],
+      "zoom": 36,
+      "applied": true,
+      "snapshot": {
+        "tier": "high",
+        "calls": 1443,
+        "triangles": 1033693,
+        "textures": 141,
+        "geometries": 568,
+        "estimatedTextureBytes": 181753216
+      },
+      "note": "avatar placed 10.0 units from bush-0 on the plaza side, default production zoom",
+      "avatar": {
+        "x": 2.9499999999999984,
+        "z": 2.0999999999999996,
+        "clickTarget": null
+      },
+      "defaultZoom": 36
+    }
+  ]
+}
