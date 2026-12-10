@@ -102,13 +102,20 @@ reads as leaves at character-relative close-up, not facets or billboards-at-dist
 
 ## Implementation
 
-Phase A in progress (2026-12-10): Implementer resumed in the TASK-023 session
-(`minimax-m4#max` — carried context on probe/intake; escalation justified: new composite
-rendering technique, retirement, shared scene files). Phase A = intake ship from the
-already-cached immutable files, paddock retirement, manifest/notices/verifier recompute,
-composite implementation + unit tests, docs draft. Phase B (browser/container/benchmarks/
-gate captures) starts only after the Orchestrator confirms the environment is free and the
-TASK-025 hotfix has merged.
+**Phase A complete** (2026-12-10, Implementer `minimax-m4#max`, session continuation; commits
+`2835c04` + `10c7475`, working tree clean). Inventory: **76 files / 16,750,970 B**, net
++226,092 B of 4,194,304; foliage cap 409,300 B; verifier passes. Intake: dated `get_asset`
+recheck today (zero drift); bytes reused from the authorized TASK-023 cache with original
+`retrievedAt` preserved; both OPAQUE → cutout shadows exercised via the CARD path.
+Visible/hidden tris: olive 402/1,580, fig 126/1,138, shrub 12/190. Tests: 29 intake + 10
+probe + 84 targeted vitest; full suites 307/77/21; typecheck/lint/format/docs clean. ACs
+code-complete pending Phase B: AC-10, 13–19, 21–26 (gates, counters, benchmarks, drills,
+lifecycle, container, manual, production cleanliness). Reported spec ambiguity handled by
+**§15 Amendment 1** (AC-08 shell-division clause superseded; locked formula kept). Phase B
+checklist in `docs/reviews/TASK-024/evidence.md` §8; starts only when TASK-025 releases the
+container/browser and merges; group branch then rebases with TASK-024's composite mapping
+winning on the shared `glbModels.ts`/`GLBFoliage.tsx` surface, followed by the full gate
+re-run.
 
 ## Review
 

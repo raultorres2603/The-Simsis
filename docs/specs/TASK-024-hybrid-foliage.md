@@ -1764,3 +1764,20 @@ of the paddock model as an accepted asset and TASK-023's BLOCKED outcome with it
   not describe a textured GLB canopy; confirm the canonical handbook, art direction, reference files, and the
   historical TASK-019 and TASK-023 records are untouched; and confirm every §14 path is updated in the same
   change as the code.
+
+## 15. Amendment 1 — AC-08 shell-division wording (Orchestrator, 2026-12-10)
+
+**Fact:** AC-08's clause that cards "divide evenly … across the four shells" is
+arithmetically unsatisfiable under the locked §4.4 formula (`shellIndex = floor(i/K) % 4`)
+and the locked counts: with `K = 6` the shell period is 24, so tree Medium (84) and tree
+Ultra (150) cards cannot divide evenly across four shells; only shrub (`K = 4`, period 16)
+and tree High (120) can. The Implementer implemented the locked formula and counts
+unchanged and asserted the true property; adjusting a locked constant would have been an
+unauthorized deviation.
+
+**Supersession:** this clause is superseded, visibly, by: _cards divide evenly across
+clusters at every tier; shell occupancy follows the locked periodic formula, with the
+first `count mod 24` shells non-empty and the full distribution reproducible by the golden
+hash._ All other AC-08 requirements (counts, coverage, containment) are unchanged and
+binding. Recorded 2026-12-10 following the Phase A report; the Reviewer verifies against
+this text.
