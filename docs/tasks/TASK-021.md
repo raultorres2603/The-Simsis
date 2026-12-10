@@ -2,7 +2,18 @@
 
 ## Status
 
-draft — queued behind TASK-019 (spec not yet written).
+specified — spec approved by the Orchestrator 2026-12-09:
+`docs/specs/TASK-021-ground-modules.md` (READY, 28 acceptance criteria, §14 complete).
+Implementation is deliberately scheduled AFTER TASK-023 (broadleaf hero upgrade) merges, because
+both tasks touch the same manifest/verifier/notices files against the same post-TASK-019
+baseline; the Orchestrator will then issue a dated baseline amendment (file count, bytes, and the
+tree-collar visual-fit expectations at `east-2`) before Implementer handoff.
+Branch: `feature/glb-ground-modules` (cut from `main` @ `6a1991e`).
+
+Depends on TASK-019, **merged** as `6a1991e` (PR #9, CI green 2026-12-09). Baseline at cut: 75
+files / 16,524,878 B; frozen counters Low 942 calls / 177,654 tris, Medium 1,513 / 1,020,307,
+High 1,506 / 1,018,319, Ultra 1,503 / 1,019,235; Medium+ scene-attached texture estimate
+178,957,012 B (`docs/reviews/TASK-019/`).
 
 ## Goal
 
@@ -39,7 +50,9 @@ WebP tiling where planes stay.
 
 ## Dependencies
 
-- TASK-019 (intake utility, verifier support for quantized GLBs, LOD/benchmark methodology).
+- TASK-019 merged (`6a1991e`): agent-api intake pipeline (allowlisted downloader + structural
+  validator), `StagedGLB`/`InstancedGLB` scene patterns, verifier support for quantized GLBs,
+  benchmark methodology, and post-TASK-019 frozen counter baselines.
 
 ## Spec
 
@@ -48,9 +61,16 @@ WebP tiling where planes stay.
 ## Documentation impact
 
 - Required: yes
-- Spec section: `docs/specs/TASK-021-ground-modules.md` §14 (pending)
-- Docs updated/verified: pending
-- Evidence: pending
+- Spec section: `docs/specs/TASK-021-ground-modules.md` §14
+- Docs to update (from §14): `docs/technical/assets-licensing.md` (inventory + TASK-021 intake
+  record), `docs/technical/rendering-performance.md` (additive composition, caps, benchmarks),
+  `docs/technical/testing.md` (intake/visual-fit/benchmark commands), `docs/game/world.md`,
+  `docs/game/art-bible.md`, `docs/game/roadmap.md`, `THIRD_PARTY_NOTICES.md`,
+  `docs/tasks/TASK-021.md`, new `docs/reviews/TASK-021/**` evidence.
+- Explicitly untouched: `docs/art-direction.md`, handbook, `docs/reference/**`, ADRs, templates,
+  portal/README, TASK-016/017/018/019 records.
+- Docs updated/verified: pending implementation
+- Evidence: `npx pnpm docs:check` pending (spec file itself: OK — 110 docs, 0 warnings)
 - Reviewer result: pending
 
 ## Implementation
