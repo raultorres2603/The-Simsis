@@ -2,13 +2,16 @@
 
 ## Status
 
-implementing — spec approved by the Orchestrator 2026-12-09:
-`docs/specs/TASK-023-broadleaf-hero-upgrade.md` (READY, 30 acceptance criteria, 12 test
-scenarios, §14 complete). Implementer dispatched 2026-12-09 (`minimax-m4#max` — escalation
-justified: activates the dormant MASK cutout-shadow path, shared `InstancedGLB` preserve-branch
-fix, numeric guard/remedy ladder, matched-benchmark discipline). Branch:
-`feature/glb-broadleaf-hero` (cut from `main` @ `6a1991e`). Scheduled to merge BEFORE TASK-021
-implementation begins; TASK-021's amendment will consume this task's §4.9 hand-off numbers.
+implementing (amended) — 2026-12-10: original hero candidates (olive `37095`, fig `37096`)
+passed structural intake but FAILED the §4.6 close-up gate — received files proved their
+canopies untextured/flat-shaded (textures belonged to trunk/stone only). The Implementer
+correctly stopped (commit `2eb12ef`, nothing shipped). The user approved the
+**structural-canopy pre-screen path with hybrid fallback**; the Orchestrator recorded
+**Amendment 1 (spec §15, 2026-12-10)**: bounded pre-screen of four CDN candidates (vineyard
+olive 36824, flowering park tree 28703, orchard apple 35167, broadleaf park tree 33684) with a
+canopy probe calibrated against the accepted cherry GLB, deterministic selection rule, and full
+shipping re-validation; zero passers or a failed close-up gate → new hybrid slice, not built
+here. Implementer resumed under the amendment. Branch: `feature/glb-broadleaf-hero`.
 
 ## Goal
 
@@ -72,8 +75,9 @@ baseline.
 - Budgets: branch-cut baseline 75 files / 16,524,878 B; per-task net increase stays inside the
   existing 4,194,304 B allowance (expected ≈ +225 KB); absolute cap 24,718,396 B unchanged;
   effective ceiling re-baselined by the verifier constants for this task; 5 MiB per-file cap.
-- Performance: Medium ≥30 FPS and Amendment-1 bounds (≤+4.5 ms) vs a fresh matched post-TASK-019
-  baseline; Low zero-regression and zero TASK-019/023 GLB requests; texture-estimate ceiling
+- Performance: Medium ≥30 FPS and TASK-017 §11.1 Amendment 1 frame-regression bounds
+  (≤+4.5 ms) vs a fresh matched post-TASK-019 baseline; Low zero-regression and zero
+  TASK-019/023 GLB requests; texture-estimate ceiling
   recomputed (adds ≤3 unique textures; must stay within TASK-019's 196,782,804 B steady bound
   unless re-derived with evidence).
 - Stability: `StagedGLB`/`AssetBoundary` fallback semantics retained; failed olive/fig load
@@ -93,21 +97,23 @@ baseline.
 
 ## Spec
 
-- `docs/specs/TASK-023-broadleaf-hero-upgrade.md` — **approved 2026-12-09**, 30 acceptance
-  criteria. Key locked decisions: closed 2-asset intake (olive id `37095` 166,084 B / 1,982 tris
-  / 2 textures; fig id `37096` 79,580 B / 1,264 tris / 1 texture — both re-verified via
-  `get_asset` 2026-12-09; hero-class, failure blocks, no substitutes), paddock retirement
-  (76 files / 16,750,970 B expected; net +226,092 B; foliage cap 409,300 B; effective ceiling
-  20,719,182 B), species map 4 olive / 3 fig with base targets 3.3825 (olive) and 2.80
-  (fig, guard-derived), `FOLIAGE_GROUND_SINK = 0.09` for the two new models (grass plane sits at
-  Y = −0.09), footprint guards (walkable intrusion ≤ 1.35; east-road clearance ≥ 0.25) with one
-  pre-authorized remedy ladder, source-colour preservation with `preserveSourceColorWhenTextured`,
-  MASK `preserve`-branch depth-material gap fixed and activated, close-up character-relative
-  visual-fit gate versus the reported blob, re-derived caps (triangles 1,022,151 / 1,035,127 /
-  1,037,887; calls 1,519 / 1,512 / 1,509; texture steady 195,734,228 B; 30/27/6 resources,
-  4,480 B matrices), option (a) all-near-GLB with honest caps (option (b) rejected — would
-  re-introduce the blob). Catalogue `description` prose contradicts `stats` for both assets;
-  only `stats` + received structure govern (§2.4/§9).
+- `docs/specs/TASK-023-broadleaf-hero-upgrade.md` — **approved 2026-12-09 (30 ACs); §15
+  Amendment 1 (2026-12-10) governs candidate selection** (closed 4-candidate pre-screen,
+  canopy probe calibrated on the accepted cherry GLB, deterministic selection rule, full
+  re-validation of the selected asset(s) under every other rule). Original olive/fig allowlist
+  superseded for selection; their rejection evidence retained in `docs/reviews/TASK-023/`.
+- Still binding for whichever asset(s) pass: paddock retirement mechanics; verifier constants
+  `BASELINE_BYTES 16_524_878` / net ≤ 4,194,304 / effective 20,719,182 / absolute 24,718,396 /
+  76-file completion with bytes RECOMPUTED for the chosen models (§15.4.4); species map of 4
+  primary + 3 variant placements with base targets re-derived from the chosen sources (the
+  3.3825/2.80 numbers were olive/fig-specific); `FOLIAGE_GROUND_SINK` per received bounds;
+  footprint guards (walkable intrusion ≤ 1.35; east-road clearance ≥ 0.25) with the one
+  pre-authorized remedy ladder; source-colour preservation; MASK `preserve`-branch
+  depth-material fix if the chosen canopy is alpha; close-up visual-fit gate versus the
+  reported blob; honest per-tier caps recomputed from the post-TASK-019 measured baseline;
+  option (a) all-near-GLB posture (option (b) rejected — would re-introduce the blob).
+  Catalogue `description` prose contradicts `stats` on this pack family; only `stats` +
+  received structure govern (§2.4/§9).
 
 ## Documentation impact
 
@@ -115,7 +121,9 @@ baseline.
 - Spec section: `docs/specs/TASK-023-broadleaf-hero-upgrade.md` §14
 - Docs to update (from §14): `docs/game/world.md`, `docs/game/art-bible.md`,
   `docs/game/characters.md` (stale 75-file/20,448,154-byte sentence), `docs/game/roadmap.md`,
-  `docs/technical/assets-licensing.md` (intake record incl. retirement),
+  `docs/technical/assets-licensing.md` (intake record incl. retirement + one-sentence
+  discovery-guidance update: tree candidates require canopy-level texture/MASK proof from
+  received bytes, not aggregate catalogue `stats.textures`),
   `docs/technical/rendering-performance.md` (caps, close-up gate, MASK activation),
   `docs/technical/testing.md`, `THIRD_PARTY_NOTICES.md`, this task record, new
   `docs/reviews/TASK-023/**` evidence. ADRs / templates / governance / root README: none, with

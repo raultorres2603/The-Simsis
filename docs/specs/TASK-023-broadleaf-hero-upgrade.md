@@ -5,7 +5,7 @@
 - **Title:** TASK-023 — Broadleaf hero upgrade (textured olive and fig)
 - **Task ID:** TASK-023
 - **Spec path:** `docs/specs/TASK-023-broadleaf-hero-upgrade.md`
-- **Status:** READY for implementation
+- **Status:** READY for implementation — superseded for candidate selection by §15 Amendment 1 (2026-12-10)
 - **Inspected state:** 2026-12-09; branch `feature/glb-broadleaf-hero` at `78ddbbc`, cut from `main` at
   `6a1991e` (TASK-019 merged). The executable scene/loader/manifest/verifier sources, the TASK-019
   specification and evidence, the TASK-023 task record, `docs/technical/assets-licensing.md`,
@@ -1215,3 +1215,77 @@ unchanged, including the TASK-019 record of the paddock model as an accepted ass
   20,448,154-byte claim; confirm the canonical handbook, art direction, reference files, and
   historical TASK-019 records are untouched; and confirm every §14 path is updated in the same change
   as the code.
+
+## 15. Amendment 1 — structural canopy pre-screen (Orchestrator, 2026-12-10)
+
+**Status:** this amendment supersedes §1 "hero-class candidates" and §4.1 for candidate
+_selection_ only. It does not weaken any intake, validation, budget, guard, or gate rule.
+Recorded by the Orchestrator after the Implementer's correct BLOCKED outcome (2026-12-10):
+received-file parsing proved the two §4.1 heroes' canopy meshes untextured
+(olive textures = trunk + stone; fig texture = trunk; canopies 100% flat-shaded), so the
+close-up gate rejected both. Durable lesson applied: catalogue `stats.textures` is aggregate
+and cannot prove a CANOPY is textured; canopy-level evidence is now required before any tree
+enters a shipping allowlist.
+
+### 15.1 Why downloads at selection time are authorized here
+
+TASK-023 is the approved asset task for broadleaf foliage. This amendment authorizes a
+**bounded pre-screen**: one-time GET of exactly the four immutable CDN URLs in §15.2 into the
+external cache (`/tmp/opencode/task023-glb-cache`), structural parsing only. Pre-screen files
+are NEVER shipped, NEVER enter Git, `apps/web/public`, evidence images as product claims, or
+runtime. They exist to produce the evidence table of §15.3. Rate posture: four small GETs
+(≈342 KB total) against dated documented limits; no crawl, no mirror, no loop. The registry
+`agent-api` guidance in `docs/technical/assets-licensing.md` gains a canopy-proof sentence in
+this task's §14 documentation update (intake guidance, not a new ADR).
+
+### 15.2 Closed pre-screen set (catalogue evidence 2026-12-10, all `published`, `cc0-1.0`,
+
+quantization/webp only, realistic-or-neutral theme fit, <4k tris, <400 KB)
+
+| #   | Candidate                                                                                                               | id    | CDN URL                                              | Catalogue stats                                                           | Why screened                                                              |
+| --- | ----------------------------------------------------------------------------------------------------------------------- | ----- | ---------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| P1  | Olive Tree (Vineyard and Winery) — `vineyard-and-winery-olive-tree-dbf0bd4f`                                            | 36824 | `https://cdn.3dassets.dev/assets/36824/v1/model.glb` | 98,276 B; 672 tris; 3 meshes/3 materials; 2 textures; 3.398×3.338×2.737 m | second olive family; texture/mesh ratio suggests canopy texture           |
+| P2  | Flowering Park Tree (Theme Park Rides and Coasters) — `theme-park-rides-and-coasters-theme-park-rides-and-coa-0a2475e3` | 28703 | `https://cdn.3dassets.dev/assets/28703/v1/model.glb` | 68,020 B; 1,132 tris; 4/4; 1 texture; 3.8×5.05×3.446 m                    | "green canopy dotted with red blossom"; one texture could be the canopy   |
+| P3  | Orchard Apple Tree (Allotments and Community Garden) — `allotments-and-community-garden-orchard-tree-328296cc`          | 35167 | `https://cdn.3dassets.dev/assets/35167/v1/model.glb` | 34,320 B; 516 tris; 4/4; 1 texture; 2.738×3.247×2.428 m                   | garden-pack apple; description truncated mid-crown sentence — needs bytes |
+| P4  | Broadleaf Park Tree (City Park and Playground) — `city-park-and-playground-park-tree-broadleaf-0d7e2fa1`                | 33684 | `https://cdn.3dassets.dev/assets/33684/v1/model.glb` | 21,424 B; 278 tris; 2/2; 1 texture; 3.19×4.068×2.708 m                    | stylized-tag; 2 meshes + 1 webp suggests textured crown; aesthetics risk  |
+
+Calibration control (no download): the ALREADY-RECEIVED, gate-accepted `cherry-tree-blossom.glb`
+— the canopy probe must classify its canopy as textured; a probe that fails the control is
+invalid. Metadata-only rejects recorded with reason `catalogue stats.textures == 0`: plum
+`36195`, courtyard `38135`, autumn orchard `2108`; plus the failed `37095`/`37096`.
+
+### 15.3 Canopy probe (deterministic, evidence-bearing)
+
+For each pre-screen file, extend/reuse the intake validator to emit a per-material canopy
+report: mesh name/triangles; `baseColorTexture` presence + image dimensions + `hasAlpha`;
+`alphaMode`; flat-shaded fraction; `COLOR_0` presence; source bounds. A candidate **passes the
+pre-screen** iff canopy-dominant meshes (≥50% of canopy triangles) carry a base-color texture
+(and ideally MASK/alpha leaf cards) or MASK alpha geometry. Write `pre-screen.json` with raw
+parse evidence per candidate into `docs/reviews/TASK-023/`.
+
+### 15.4 Selection rule (locked; Implementer applies mechanically and records it)
+
+1. Primary hero (placements `west-1`, `west-2`, `north-east`, `north-west`): among passers,
+   maximize (canopy-textured triangle coverage) → tie-break: realistic tag over stylized →
+   tie-break: higher triangle detail → tie-break: smaller bytes. Species identity (olive) is a
+   preference, not a requirement.
+2. Variant (placements `east-1`, `east-2`, `south-west`): best remaining distinct passer; if
+   none, reuse the primary model.
+3. Selected asset(s) replace §4.1's two rows (record the replaced table + supersession in
+   provenance/selection, cite this amendment). All remaining TASK-023 requirements stand:
+   dated per-asset license recheck at shipping intake, full structural validation, 76-file
+   inventory math recomputed for the actual chosen bytes, guards/remedy ladder,
+   `FOLIAGE_GROUND_SINK` handling per received bounds, MASK depth-material fix if the chosen
+   canopy is alpha, close-up visual-fit gate BEFORE shipping, benchmarks, container, docs.
+4. Budget re-derivation: §4.8-style tables recomputed with the chosen models' real triangle
+   counts; caps must stay honest maxima; frame gates unchanged (Medium ≥30 FPS, ≤+4.5 ms,
+   Low zero).
+5. ZERO passers, or a selected asset later fails the close-up gate: STOP, report BLOCKED with
+   evidence; the fallback path (hybrid GLB-trunk + procedural leaf-card composite) is a NEW
+   spec slice requiring its own approval — do not build it under this amendment.
+
+### 15.5 Outcomes recorded by this amendment cycle
+
+- `docs/tasks/TASK-023.md` status amended accordingly; §14 adds the
+  `docs/technical/assets-licensing.md` discovery-guidance canopy-proof sentence.
+- Nothing else in the spec changes; all §11 ACs remain binding where applicable.
