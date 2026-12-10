@@ -351,5 +351,56 @@
     }
   ],
   "taskOutcome": "BLOCKED",
-  "taskOutcomeReason": "Both approved hero candidates fail the section 4.6 character-relative close-up visual-fit gate. The structural intake succeeded; the visual gate did not. No substitute species or model is pre-authorized, and the retired paddock model may not be reintroduced, so the task returns BLOCKED to the Orchestrator. No shipped asset, manifest entry, notice, verifier constant, or scene mapping was changed."
+  "taskOutcomeReason": "Amendment 1 pre-screen produced zero passers (see prescreen.outcomeReason) and the probe failed the section 15.2 calibration control. Per section 15.5 the task returns BLOCKED to the Orchestrator. No shipped asset, manifest entry, notice, verifier constant, scene mapping, or documentation claim was changed; the inventory stays at 75 files / 16,524,878 bytes.",
+  "metadataOnlyRejects": [
+    {
+      "assetId": "36195",
+      "label": "plum",
+      "outcome": "rejected",
+      "rejectionReason": "catalogue stats.textures == 0",
+      "rejectionDetail": "Metadata-only reject recorded by spec section 15.2: the catalogue record advertises zero textures, so no canopy texture can exist. No download was made."
+    },
+    {
+      "assetId": "38135",
+      "label": "courtyard",
+      "outcome": "rejected",
+      "rejectionReason": "catalogue stats.textures == 0",
+      "rejectionDetail": "Metadata-only reject recorded by spec section 15.2: the catalogue record advertises zero textures, so no canopy texture can exist. No download was made."
+    },
+    {
+      "assetId": "2108",
+      "label": "autumn orchard",
+      "outcome": "rejected",
+      "rejectionReason": "catalogue stats.textures == 0",
+      "rejectionDetail": "Metadata-only reject recorded by spec section 15.2: the catalogue record advertises zero textures, so no canopy texture can exist. No download was made."
+    },
+    {
+      "assetId": "37095",
+      "slug": "greek-island-village-and-harbour-olive-tree-b7baf3c7",
+      "label": "Olive Tree (Greek Island Village and Harbour)",
+      "outcome": "rejected",
+      "rejectionReason": "canopy-untextured",
+      "rejectionDetail": "Received and parsed on 2026-12-10. The canopy mesh (material \"leaf\", 1,580 triangles) carries no baseColorTexture, no TEXCOORD_0 and no COLOR_0, and is 100 % flat-shaded. Failed the section 4.6 close-up visual-fit gate; superseded by the section 15 pre-screen."
+    },
+    {
+      "assetId": "37096",
+      "slug": "greek-island-village-and-harbour-fig-tree-15e48fe1",
+      "label": "Fig Tree (Greek Island Village and Harbour)",
+      "outcome": "rejected",
+      "rejectionReason": "canopy-untextured",
+      "rejectionDetail": "Received and parsed on 2026-12-10. The canopy mesh (material \"leaf\", 1,138 triangles) carries no baseColorTexture, no TEXCOORD_0 and no COLOR_0, and is 100 % flat-shaded. Failed the section 4.6 close-up visual-fit gate; superseded by the section 15 pre-screen."
+    }
+  ],
+  "prescreen": {
+    "amendment": "Amendment 1 (spec section 15)",
+    "evidence": "docs/reviews/TASK-023/pre-screen.json",
+    "reviewedAt": "2026-12-10",
+    "candidates": 4,
+    "passers": 0,
+    "controlValid": false,
+    "outcome": "blocked",
+    "outcomeReason": "All four section 15.2 candidates report 0 % canopy-textured coverage: every canopy mesh lacks baseColorTexture, TEXCOORD_0 and COLOR_0, and every canopy mesh is 100 % flat-shaded. Zero passers means section 15.5 requires STOP and BLOCKED; the hybrid GLB-trunk + procedural leaf-card composite is a new spec slice and was not built. The section 15.2 calibration control also fails: the shipped cherry-tree-blossom.glb canopy mesh (\"blossom\", 2,000 triangles) has no baseColorTexture either, so the amendment premise that the accepted cherry canopy is textured does not hold for the shipped bytes.",
+    "selectionApplied": false,
+    "selectionNote": "Section 15.4 was not applied because it operates on passers, and there are none. No asset replaced the section 4.1 rows, no supersession was recorded, and paddock-tree.glb was not retired."
+  }
 }

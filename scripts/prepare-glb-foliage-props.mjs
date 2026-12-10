@@ -287,7 +287,6 @@ const DOWNLOADER_NOTE =
 export function sha256(buffer) {
   return createHash('sha256').update(buffer).digest('hex');
 }
-
 export function isHttpsUrl(value) {
   try {
     const url = new URL(value);
@@ -415,7 +414,7 @@ export function assertExternalCachePath(cachePath, root = ROOT) {
   return resolved;
 }
 
-function assertInsideCache(cacheDir, filePath) {
+export function assertInsideCache(cacheDir, filePath) {
   const resolved = realpathSync(filePath);
   const relative = path.relative(cacheDir, resolved);
   if (relative.startsWith('..') || path.isAbsolute(relative)) {
@@ -431,14 +430,14 @@ function writeFileAtomic(filePath, data) {
   renameSync(temporaryPath, filePath);
 }
 
-function cacheNames(asset) {
+export function cacheNames(asset) {
   return {
     source: `${asset.assetId}-model.glb`,
     meta: `${asset.assetId}-meta.json`,
   };
 }
 
-function readCacheMeta(cacheDir, asset) {
+export function readCacheMeta(cacheDir, asset) {
   const { source, meta } = cacheNames(asset);
   const sourcePath = path.join(cacheDir, source);
   const metaPath = path.join(cacheDir, meta);
@@ -465,14 +464,14 @@ function readCacheMeta(cacheDir, asset) {
   return { buffer, meta: parsed };
 }
 
-function writeCache(cacheDir, asset, buffer, meta) {
+export function writeCache(cacheDir, asset, buffer, meta) {
   const { source, meta: metaName } = cacheNames(asset);
   writeFileAtomic(path.join(cacheDir, source), buffer);
   writeFileAtomic(path.join(cacheDir, metaName), `${JSON.stringify(meta, null, 2)}\n`);
 }
 
 /** Streams a response with a hard cap and no redirects. One attempt only. */
-async function fetchExact(url, fetchImpl = globalThis.fetch, set = ASSETS) {
+export async function fetchExact(url, fetchImpl = globalThis.fetch, set = ASSETS) {
   if (!isAllowlistedUrl(url, set)) fail(`Refusing non-allowlisted URL: ${url}`);
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
@@ -586,7 +585,7 @@ function webpDimensions(buffer) {
   return width && height ? { width, height } : null;
 }
 
-function imageDimensions(buffer) {
+export function imageDimensions(buffer) {
   if (buffer.length >= 24 && buffer.subarray(0, 8).toString('hex') === '89504e470d0a1a0a') {
     return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) };
   }
@@ -653,7 +652,7 @@ function identityMatrix() {
   return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 }
 
-function multiply(a, b) {
+export function multiply(a, b) {
   const out = new Array(16).fill(0);
   for (let column = 0; column < 4; column += 1) {
     for (let row = 0; row < 4; row += 1) {
@@ -665,7 +664,7 @@ function multiply(a, b) {
   return out;
 }
 
-function nodeMatrix(node) {
+export function nodeMatrix(node) {
   if (
     Array.isArray(node.matrix) &&
     node.matrix.length === 16 &&
@@ -708,7 +707,7 @@ function nodeMatrix(node) {
   ];
 }
 
-function transformPoint(matrix, point) {
+export function transformPoint(matrix, point) {
   const [x, y, z] = point;
   return [
     matrix[0] * x + matrix[4] * y + matrix[8] * z + matrix[12],

@@ -188,18 +188,114 @@ rather than silently rounded to the spec's `east-2 0`.
 
 ---
 
-## 5. What changed on this branch
+## 5. Amendment 1 — structural canopy pre-screen (2026-12-10)
 
-### 5.1 Implemented (spec §4.2, additive, ships no asset)
+> **Outcome: `BLOCKED` again.** The bounded §15.2 pre-screen produced **zero passers**, and the
+> §15.2 calibration control is factually invalid for the shipped bytes. §15.5 therefore requires
+> STOP. The hybrid GLB-trunk + procedural leaf-card composite is a **new spec slice requiring its
+> own approval** and was **not built**.
+
+### 5.1 Canopy probe (`scripts/canopy-probe.mjs`)
+
+A pure, network-free module beside the intake validator. It emits the per-material canopy report
+that the aggregate catalogue `stats.textures` count cannot provide: mesh name, triangles,
+`baseColorTexture` presence with image dimensions and `hasAlpha`, `alphaMode`, `alphaCutoff`,
+`doubleSided`, UV presence, `COLOR_0` presence, flat-shaded fraction, mean centroid height, and
+per-mesh plus model bounds.
+
+Canopy classification is **geometric, never name-based** (material names are untrusted):
+
+> `CANOPY_RULE` — a mesh is canopy-classified when the mean height of its triangle centroids is
+> above the mean height of every triangle centroid in the model.
+
+Pass criterion (exactly §15.3): `>= 50 %` of canopy triangles sit on a base-colour-textured or
+MASK-alpha material.
+
+`node --test scripts/test-canopy-probe.mjs` → **8 tests, 8 pass, 0 fail** (offline synthetic
+fixtures: textured canopy passes; untextured canopy fails; MASK-with-alpha vs MASK-without-alpha;
+flat vs smooth detection; name-independent classification; `COLOR_0`/UV/`doubleSided`/image
+dimensions/bounds recording; degenerate fallback; and a regression guard on the shipped cherry
+control).
+
+### 5.2 Calibration control — **the §15.2 premise does not hold**
+
+§15.2 states the probe "must classify its canopy as textured" for the already-received,
+gate-accepted `cherry-tree-blossom.glb`. The shipped bytes say otherwise:
+
+| Mesh                    | Material   | Triangles | `baseColorTexture` | `TEXCOORD_0` | `COLOR_0` | Flat-shaded |
+| ----------------------- | ---------- | --------: | :----------------: | :----------: | :-------: | ----------: |
+| `cherry-tree-blossom_0` | `timber`   |       222 | **yes** (image 0)  |     yes      |    no     |        1.00 |
+| `cherry-tree-blossom_1` | `blossom`  |     2,000 |       **no**       |    **no**    |  **no**   |    **0.00** |
+| `cherry-tree-blossom_2` | `concrete` |        72 | **yes** (image 1)  |     yes      |    no     |        0.18 |
+
+The cherry canopy is **untextured**. Its two textures are `wood` (trunk) and `concrete` (base slab).
+**The probe cannot be "fixed" to classify it as textured without falsifying evidence.** What
+actually distinguishes the gate-accepted cherry from the gate-rejected olive/fig is **shading**:
+the cherry canopy is 100 % **smooth**-shaded (`flatShadedFraction 0.00`), while the olive and fig
+canopies are 100 % **flat**-shaded. The §15.3 texture criterion is therefore not the discriminator
+the amendment assumes.
+
+### 5.3 Pre-screen table — all four §15.2 candidates (raw evidence)
+
+Licence recheck via the read-only `get_asset` tool on **2026-12-10**: all four are `published`,
+`license.slug: cc0-1.0`, `attributionRequired: false`, **no `attributionText` field**, contributor
+`3dassets` / `3D Assets`, `aiGenerated: true`. One-time GET per immutable URL into
+`/tmp/opencode/task023-glb-cache`; full `validateGlb` structural validation passed for all four.
+
+| #   | Candidate                                            | id    |  Bytes | SHA-256 (first 16)  | Extensions                                  |  Tris | Canopy mesh(es) / material                                              | Canopy tris | Textured | MASK-α | Coverage | Flat | **§15.3** |
+| --- | ---------------------------------------------------- | ----- | -----: | ------------------- | ------------------------------------------- | ----: | ----------------------------------------------------------------------- | ----------: | -------: | -----: | -------: | ---: | --------- |
+| P1  | Olive Tree (Vineyard and Winery)                     | 36824 | 98,276 | `31e40e2158ff23fd…` | `EXT_texture_webp`, `KHR_mesh_quantization` |   672 | `olive-tree-leaf` / `leaf`                                              |         520 |        0 |      0 |  **0 %** | 1.00 | **FAIL**  |
+| P2  | Flowering Park Tree (Theme Park Rides and Coasters)  | 28703 | 68,020 | `38957069a75f5a1d…` | same                                        | 1,132 | `…flowering-tree_3` / `red`                                             |         504 |        0 |      0 |  **0 %** | 1.00 | **FAIL**  |
+| P3  | Orchard Apple Tree (Allotments and Community Garden) | 35167 | 34,320 | `984b5ac07d6a7e1d…` | same                                        |   516 | `orchard-tree-leaf` / `leaf` + `orchard-tree-terracotta` / `terracotta` |         412 |        0 |      0 |  **0 %** | 1.00 | **FAIL**  |
+| P4  | Broadleaf Park Tree (City Park and Playground)       | 33684 | 21,424 | `1de43b04552d8c6c…` | same                                        |   278 | `park-tree-broadleaf-grass` / `grass`                                   |         190 |        0 |      0 |  **0 %** | 1.00 | **FAIL**  |
+
+Every candidate's embedded images are `image/webp` with `hasAlpha: false` (P1 2 × 512², P2 1 × 512²,
+P3 1 × 256², P4 1 × 256²), and every material is `OPAQUE`. In every file the only textured material
+is the trunk (`oak` / `timber`, image `wood`) plus P1's `soil` (image `concrete`).
+
+**Zero passers.** §15.4 selection was therefore **not applied**: it operates on passers, and there
+are none. No asset replaced the §4.1 rows, no supersession was recorded, and `paddock-tree.glb`
+was **not** retired — the retirement is only true once a real replacement ships.
+
+### 5.4 The pattern this reveals
+
+Across six independent 3DAssets.dev tree models received and parsed in this task (cherry 30082,
+olive 37095, fig 37096, and pre-screen 36824 / 28703 / 35167 / 33684), **no canopy mesh has ever
+carried a base-colour texture**. Textures are consistently applied to `wood`/`timber`/`oak` and
+`concrete`/`soil` only; the foliage materials (`leaf`, `green`, `blossom`, `grass`, `red`,
+`terracotta`) are always flat `baseColorFactor` with no UVs and no `COLOR_0`.
+
+The catalogue `stats.textures` count therefore cannot distinguish a usable tree from an unusable
+one — which is precisely the durable lesson §15 was written to apply, and it applies to the whole
+catalogue rather than to two assets.
+
+### 5.5 Pre-screen evidence
+
+`docs/reviews/TASK-023/pre-screen.json` holds the full raw parse evidence per candidate: received
+bytes and SHA-256, extensions, dated licence recheck, per-mesh canopy facts, canopy classification,
+coverage, pass/fail, and the control result with its failure reason. `docs/reviews/TASK-023/source-selection.json`
+records the five metadata-only rejects (36195 plum, 38135 courtyard, 2108 autumn orchard with
+`catalogue stats.textures == 0`; 37095 and 37096 from the prior rejection) plus the pre-screen
+outcome block.
+
+---
+
+## 6. What changed on this branch
+
+### 6.1 Implemented (spec §4.2 and §15.3, additive, ships no asset)
 
 | File                                         | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `scripts/prepare-glb-foliage-props.mjs`      | `TASK_023_ASSETS` (two hero records, §4.1 table order), `ASSETS_BY_SET`, `--set task019\|task023` gating in `parseArgs`, `isAllowlistedUrl(value, set)` and `fetchExact(url, fetchImpl, set)` compared against the selected set only, `assertEvidencePathForSet` evidence-path protection in `runIntake({ set })`, set-specific selection `note` and provenance `task`, additive per-image `hasAlpha` derived from the actual bytes, and the TASK-023 MASK/alpha gate (`material-role` rejection). |
+| `scripts/canopy-probe.mjs`                   | New pure canopy probe (§15.3): per-mesh canopy report, geometric canopy classification, coverage, pass/fail. No network, no filesystem.                                                                                                                                                                                                                                                                                                                                                            |
+| `scripts/pre-screen-glb-canopies.mjs`        | New bounded pre-screen driver: closed four-URL §15.2 allowlist (deliberately **not** in the shipping `ASSETS_BY_SET`), one GET per URL, structural validation, canopy probe, `pre-screen.json` only. Writes no derivative and touches no manifest.                                                                                                                                                                                                                                                 |
+| `scripts/test-canopy-probe.mjs`              | Eight offline probe cases.                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `scripts/test-prepare-glb-foliage-props.mjs` | Nine new offline cases: two-record allowlist, cross-set URL refusal both ways, `--set` gating, evidence-path refusal both ways, `hasAlpha` for PNG/WebP/JPEG, TASK-019 rule parity under the new gate, MASK accepted/rejected, no paddock download in a `task023` run, and the `material-role` rejection reason. All **15 pre-existing cases still pass**.                                                                                                                                         |
 
 `node --test scripts/test-prepare-glb-foliage-props.mjs` → **24 tests, 24 pass, 0 fail**.
+`node --test scripts/test-canopy-probe.mjs` → **8 tests, 8 pass, 0 fail**.
 
-### 5.2 Deliberately **not** implemented (blocked by the gate)
+### 6.2 Deliberately **not** implemented (blocked by the gate)
 
 Nothing from §4.3–§4.9 shipped: no paddock retirement, no `assetManifest.ts` / `glbModels.ts` /
 `GLBFoliage.tsx` / `InstancedGLB.tsx` / `AssetProbe.tsx` change, no `verify-assets.mjs` constant
@@ -213,16 +309,21 @@ external cache `/tmp/opencode/task023-glb-cache`, never in Git.
 inventory, species identity, budget, and cap that does not exist. Writing them would have asserted
 a false current state.
 
-### 5.3 Verification actually run
+### 6.3 Verification actually run
 
-| Command                                                  | Result                                                                                                               |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `node --test scripts/test-prepare-glb-foliage-props.mjs` | 24 tests, 24 pass, 0 fail                                                                                            |
-| `node scripts/verify-assets.mjs`                         | `All checks passed.` — 75 files, 16,524,878 B, TASK-019 foliage 183,208 B / cap 183,208, props 87,820 B / cap 87,820 |
+| Command                                                                                                            | Result                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `node --test scripts/test-prepare-glb-foliage-props.mjs`                                                           | 24 tests, 24 pass, 0 fail                                                                                            |
+| `node --test scripts/test-canopy-probe.mjs`                                                                        | 8 tests, 8 pass, 0 fail                                                                                              |
+| `node scripts/pre-screen-glb-canopies.mjs --cache /tmp/opencode/task023-glb-cache --confirm-cc0-review 2026-12-10` | 4 candidates downloaded once and parsed; `control cherry-tree-blossom.glb: INVALID`; 4 × FAIL; exit 1                |
+| `node scripts/verify-assets.mjs`                                                                                   | `All checks passed.` — 75 files, 16,524,878 B, TASK-019 foliage 183,208 B / cap 183,208, props 87,820 B / cap 87,820 |
+| `pnpm docs:check`                                                                                                  | `OK (112 docs, 906 internal links, 27 external links skipped, 0 warnings)`                                           |
+| `pnpm format:check`                                                                                                | `All matched files use Prettier code style!`                                                                         |
+| `pnpm lint` / `pnpm typecheck` / `pnpm test` / `pnpm build` / `pnpm check`                                         | all exit 0; 283 web tests pass                                                                                       |
 
 ---
 
-## 6. Deviations from the specification
+## 7. Deviations from the specification
 
 1. **The task is not completed.** §4.6's close-up gate failed for both hero models; §1/§2.3/§4.6
    require `BLOCKED`. Everything downstream of the gate (§4.3–§4.9, §14) is unexecuted by design.
@@ -245,10 +346,43 @@ a false current state.
 6. **Mobile 390×844 captures, per-tier counters, blocked-asset drills, matched benchmarks, and the
    container cold start were not run.** They belong to a completed swap; running them against an
    unchanged tree would produce evidence for a change that does not exist.
+7. **The §15.2 calibration control was not made to pass.** The amendment requires the probe to
+   classify the cherry canopy as textured; the shipped bytes prove it is not. The probe was
+   corrected only where it was genuinely wrong (the fixture index encoding in its own tests); the
+   pass criterion was **not** adjusted to manufacture a control pass, because that would have
+   destroyed the instrument's purpose.
+8. **The pre-screen allowlist lives outside `ASSETS_BY_SET`.** A pre-screen candidate is not an
+   approved asset, so the four §15.2 URLs are a separate closed list in
+   `scripts/pre-screen-glb-canopies.mjs`. The shipping allowlist still contains exactly the two
+   approved sets, and `parseArgs` still rejects anything else.
+9. **No slugs were fetched for the three metadata-only rejects.** §15.2 supplies ids and short
+   names only (36195 plum, 38135 courtyard, 2108 autumn orchard). Recording them needed no
+   catalogue read, and §15.1 bounds this cycle to four downloads, so no `search_assets` or
+   `get_asset` call was made for them and no slug was invented.
 
 ---
 
-## 7. Known limitations
+## 8. TASK-021 hand-off facts
+
+TASK-021 has **no new hand-off numbers from this task**, because nothing shipped. The facts it must
+consume are unchanged from the merged TASK-019 baseline and remain:
+
+- shipped inventory **75 files / 16,524,878 bytes**; effective ceiling 20,448,154 B; absolute cap
+  24,718,396 B;
+- TASK-019 foliage group 183,208 B (cap 183,208) and props group 87,820 B (cap 87,820);
+- the broadleaf near-LOD placements still use the retired-candidate paddock model, so `east-2`
+  clearance against the east road inner edge is still the **paddock** value, not a new one;
+- the `FOLIAGE_GROUND_SINK` grounding rule was **not** introduced, because no new model ships.
+
+The §4.9 hand-off numbers computed for the original olive/fig candidates (`east-2` 0.266 versus the
+paddock's 0.270, `east-1` 0.547, olive `west-2` 2.219 from the south road inner edge, worst G1
+1.299) are recorded in `§4` for reference only. They are **not** current: they describe a swap that
+did not happen. Any future TASK-021 amendment must re-derive them from whatever model is eventually
+approved.
+
+---
+
+## 9. Known limitations
 
 - The blocker is a **catalogue-metadata gap**: 3DAssets.dev `stats` expose aggregate `textures`,
   `materials`, and `meshes` counts but no per-material texture, UV, or alpha facts. A candidate can
@@ -262,7 +396,7 @@ a false current state.
 
 ---
 
-## 8. Evidence index
+## 10. Evidence index
 
 | Path                                                               | Content                                                                                                          |
 | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
