@@ -83,13 +83,41 @@ reads as leaves at character-relative close-up, not facets or billboards-at-dist
   `rendering-performance.md` hybrid budget; `testing.md` probe/gate commands;
   `THIRD_PARTY_NOTICES.md` if new trunks ship; `docs/game/roadmap.md`; TASK-023/024 records;
   `docs/reviews/TASK-024/**` evidence.
-- Docs updated/verified: pending
-- Evidence: `npx pnpm docs:check` pending
-- Reviewer result: pending
+- Docs updated/verified: `docs/game/world.md`, `docs/game/art-bible.md`,
+  `docs/game/characters.md`, `docs/game/roadmap.md`, `docs/technical/assets-licensing.md`,
+  `docs/technical/rendering-performance.md`, `docs/technical/testing.md`, `THIRD_PARTY_NOTICES.md`,
+  this record, `docs/tasks/TASK-023.md`, and `docs/reviews/TASK-024/**` — updated 2026-12-10,
+  fix round included.
+- Evidence: `npx pnpm docs:check` → `docs:check: OK (119 docs, 934 internal links, 27 external
+links skipped, 0 warnings)` on the final tree; `npx pnpm check` exit 0.
+- Reviewer result: `CHANGES_REQUESTED` (round 1, 2026-12-10,
+  [`docs/reviews/TASK-024/review.md`](../reviews/TASK-024/review.md)); the fix round is delivered on
+  this branch and a re-review is pending.
 
 ## Implementation
 
-Complete (Implementer `minimax-m4#max`, phases A+B; see`docs/reviews/TASK-024/evidence.md` for the full index: gates, counters, matched benchmarks(6 runs), drills ×4 models, lifecycle, container, manual, visual-fit image set). Deviations:AC-15 model error → §16 Amendment 2; §13.6 remedy applied and re-captured; branch rebased withTASK-024's composite mapping winning the shared surface; work performed in the`/tmp/opencode/task024` worktree during concurrent main-repo activity.
+Complete (Implementer `minimax-m4#max`, phases A+B; see `docs/reviews/TASK-024/evidence.md` for the full index: gates, counters, matched benchmarks (6 runs), drills, lifecycle, container, manual, visual-fit image set). Deviations: AC-15 model error → §16 Amendment 2; §13.6 remedy applied and re-captured; branch rebased with TASK-024's composite mapping winning the shared surface; work performed in the `/tmp/opencode/task024` worktree during concurrent main-repo activity.
+
+Fix round (2026-12-10, after the independent review):
+
+- Post-remedy re-captures of the default-zoom set, the manual desktop/mobile ES+EN set (HUD
+  visible), and the four two-direction shadow captures; DEV asset-probe close-ups per model and the
+  ~10 m shrub crop.
+- The full blocked-asset drill matrix in `blocked/report.json`: per model a mid-play tier crossing
+  and a mid-play LOD crossing with the URL blocked, a delayed-staged-materials run, and a restore
+  sequence for each. Nine drills, nine passes, zero invariant violations.
+- Lifecycle evidence in `counters/lifecycle.json`, `counters/probe-cycles.json`, and
+  `counters/transient.json`: twenty Low↔Ultra swaps, ten probe cycles, six canvas remounts, one
+  forced asset re-suspension, and one forced context loss/restoration.
+- `counters/composite-disabled-diagnostic.json`, `probe/raw-probe.json`, `recapture-report.json`,
+  `framing-report.json`, and `probe-capture-report.json`.
+- Tests: `InstancedGLB.test.ts` (AC-05 hidden-set batch invariant) and a golden-angle coupling test
+  in `canopyComposite.test.ts`.
+- Five readiness fixes the drills surfaced: trunk placements gated on the committed readiness set, a
+  mounted-children signal for re-suspension, the procedural rewrite moved to a layout effect on
+  committed state, no mount-time level reset when the writer changes, and forgetting a failed load
+  so the next explicit remount re-stages it. The DEV probe now mounts the shrub composite and the
+  fig probe anchor no longer overlaps the shrub and lamp probes.
 
 ## Review
 
@@ -98,7 +126,12 @@ arithmetic, grouped-PR scope (023 tooling + 024 hybrid).
 
 ## Verification
 
-Pending.
+`node scripts/verify-assets.mjs` exit 0 (76 files / 16,750,970 B, net +226,092 B); `node --test`
+on both intake suites 39/39; targeted Vitest 6 files / 91 tests; `npx pnpm check` exit 0 (format,
+docs, lint, typecheck, test, build); container cold start, `podman compose --profile test run --rm
+check`, and `smoke` exit 0. Drill report 9/9 PASS with zero violations; lifecycle run with zero
+invariant violations. Pre-existing items outside this group are disclosed in
+`docs/reviews/TASK-024/evidence.md` §8.2, §8.9, and §9.
 
 ## Open questions / blockers
 

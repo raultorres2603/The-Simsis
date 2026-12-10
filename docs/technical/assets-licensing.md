@@ -225,10 +225,16 @@ docs/reviews/TASK-024/asset-provenance.json`. The received bytes were already in
 from the TASK-023 Amendment 1 pre-screen, so the run reused them with SHA-256 verification and
 preserved the original `retrievedAt` values; no new model-byte download was made.
 
-| Asset                                         | Slug / id                                                        |   Bytes | SHA-256                                                            | Visible meshes                             | Hidden canopy |
-| --------------------------------------------- | ---------------------------------------------------------------- | ------: | ------------------------------------------------------------------ | ------------------------------------------ | ------------- |
-| Olive Tree (Greek Island Village and Harbour) | `greek-island-village-and-harbour-olive-tree-b7baf3c7` / `37095` | 166,084 | `98e313be40c11e2b419845cd4a1ddd2b6708fae2ab8108c17a3b049d03111d76` | `oak` 150 tris, `stone` 252 (receive-only) | `leaf` 1,580  |
-| Fig Tree (Greek Island Village and Harbour)   | `greek-island-village-and-harbour-fig-tree-15e48fe1` / `37096`   |  79,580 | `054c6922106287be47ee8ec653704c2895b6a81c4b5eff0d384c049e70fc575d` | `oak` 126 tris                             | `leaf` 1,138  |
+| Asset                                         | Slug / id                                                        |   Bytes | SHA-256                                                            | Visible meshes | Hidden canopy                                                      |
+| --------------------------------------------- | ---------------------------------------------------------------- | ------: | ------------------------------------------------------------------ | -------------- | ------------------------------------------------------------------ |
+| Olive Tree (Greek Island Village and Harbour) | `greek-island-village-and-harbour-olive-tree-b7baf3c7` / `37095` | 166,084 | `98e313be40c11e2b419845cd4a1ddd2b6708fae2ab8108c17a3b049d03111d76` | `oak` 150 tris | `leaf` 1,580 and `stone` 252 (section 13 item 6 walk-under remedy) |
+| Fig Tree (Greek Island Village and Harbour)   | `greek-island-village-and-harbour-fig-tree-15e48fe1` / `37096`   |  79,580 | `054c6922106287be47ee8ec653704c2895b6a81c4b5eff0d384c049e70fc575d` | `oak` 126 tris | `leaf` 1,138                                                       |
+
+The olive file still carries both embedded 512² images. After the remedy the `concrete` image is
+referenced only by the hidden `stone` mesh, so the staged loader uploads it without any batch
+rendering it; that wasted upload is recorded as a finding in
+[`docs/reviews/TASK-024/evidence.md`](../reviews/TASK-024/evidence.md) and in
+[`rendering-performance.md`](rendering-performance.md), not hidden.
 
 **Paddock retirement.** `paddock-tree.glb` (slug
 `racecourse-and-parade-ring-paddock-tree-91f358c4`, asset id `38655`) was retired on 2026-12-10 and is

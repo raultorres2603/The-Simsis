@@ -119,14 +119,22 @@ baseline.
   `docs/technical/testing.md`, `THIRD_PARTY_NOTICES.md`, this task record, new
   `docs/reviews/TASK-023/**` evidence. ADRs / templates / governance / root README: none, with
   stated reasons. Canonical handbook, art direction, reference files, TASK-019 records untouched.
-- Docs updated/verified: pending implementation
-- Evidence: `npx pnpm docs:check` pending (spec file itself: OK — 111 docs, 0 warnings)
-- Reviewer result: pending
+- Docs updated/verified: absorbed by TASK-024 §14 — see `docs/tasks/TASK-024.md` and
+  `docs/reviews/TASK-024/evidence.md` §10.
+- Evidence: `npx pnpm docs:check` → `docs:check: OK (119 docs, 0 warnings)` on the final tree (the
+  same run as TASK-024).
+- Reviewer result: `CHANGES_REQUESTED` (round 1, 2026-12-10) for the grouped pull request; the
+  retained tooling itself (set gating, rule parity, geometric probe, bounded pre-screen, honest
+  `BLOCKED` record) passed review — see `docs/reviews/TASK-024/review.md`.
 
 ## Implementation
 
-In progress. Implementer dispatched 2026-12-09 (`minimax-m4#max`; deviation from the `#high`
-default recorded with rationale above) on `feature/glb-broadleaf-hero`. Evidence directory:
+Complete. Implementer dispatched 2026-12-09 (`minimax-m4#max`; deviation from the `#high`
+default recorded with rationale above) on `feature/glb-broadleaf-hero`. The intake set gating, the
+geometric canopy probe, the bounded pre-screen driver, and their offline suites shipped as durable
+tooling; both hero candidates were rejected at the close-up gate, and the §15.2 control premise was
+recorded as falsified (§15.6) instead of being forced to pass. No asset shipped, retired, or was
+documented as shipped. The shipping half moved to TASK-024 on the same branch. Evidence directory:
 `docs/reviews/TASK-023/`.
 
 ## Review
@@ -137,10 +145,10 @@ close-up gate images.
 
 ## Verification
 
-Pending. Required: verify-assets, intake validator tests (rule parity), targeted vitest
-(glbModels/foliage/assetManifest/renderStats), docs:check, format:check, full check, matched
-benchmarks, close-up visual-fit captures (desktop + mobile, before/after of the exact scene in
-the user report), blocked-asset fallback drill for the two new paths.
+`node --test scripts/test-prepare-glb-foliage-props.mjs scripts/test-canopy-probe.mjs` → 39/39
+with sockets disabled; `node scripts/verify-assets.mjs` exit 0 on the final tree; `npx pnpm check`
+exit 0. The §11 criteria that depend on a shipped asset are N/A by design (§15.4 item 5) and their
+substance is judged under TASK-024; the retained tooling criteria pass.
 
 ## Open questions / blockers
 

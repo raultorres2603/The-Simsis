@@ -73,7 +73,7 @@
       ],
       "animations": [],
       "boundingBox": {
-        "min": [-1.7565334187158024, -0.00001801289901104397, -1.8971693515777588],
+        "min": [-1.7565334187158024, -1.801289901104397e-5, -1.8971693515777588],
         "max": [1.6974182472833073, 3.6004204922724776, 1.9884225130081177]
       },
       "sizeMeters": [3.453952, 3.600439, 3.885592],
@@ -175,22 +175,32 @@
         }
       ],
       "visualFit": {
-        "status": "pending",
-        "evidence": null,
-        "reason": "Phase A only: the section 4.9 close-up visual-fit captures for oliveTree are deferred to Phase B, which runs after the TASK-025 hotfix releases the browser/container environment. No shipped-state claim may be made before that gate passes.",
-        "pendingCaptures": [
-          "docs/reviews/TASK-024/visual-fit/closeup-2m-<placement>.png",
-          "docs/reviews/TASK-024/visual-fit/mid-10m-<species>.png",
-          "docs/reviews/TASK-024/visual-fit/default-zoom-<tier>.png",
-          "docs/reviews/TASK-024/visual-fit/mobile-390x844-<locale>.png",
-          "docs/reviews/TASK-024/visual-fit/shadow-direction-<a|b>.png",
-          "docs/reviews/TASK-024/visual-fit/low-sun-judgement.png"
+        "status": "accepted",
+        "evidence": "docs/reviews/TASK-024/visual-fit/closeup-west-1.png",
+        "reason": "PASS. At the ~2 m character-relative close-up crop (fitted height 3.630750 at exactly 60 % of the 900 px viewport, zoom 193.29 px/unit) the crown reads as leaves, not facets and not a single billboard; the paddock faceted silhouette is gone. The textured `oak` trunk is grounded with no gap and no sunk origin. The two shadow directions (default and opposite) and the 20-degree low-sun judgement capture show cutout leaf shadows with no opaque-card rectangle, no halo, no double shadow and no billboard flatness. Walk-under initially FAILED because the avatar clipped the olive kerb ring at the nearest walkable point for `west-2`, `north-east` and `north-west`; the pre-authorized section 13 item 6 remedy (add `stone` to HIDDEN_CANOPY_MATERIALS.oliveTree) was applied. The close-up, walk-under, default-zoom, manual, and two-direction shadow captures listed here were re-captured after the remedy in the 2026-12-10 fix round (the first default-zoom set predated it), after which every olive placement passes.",
+        "captures": [
+          "docs/reviews/TASK-024/visual-fit/closeup-west-1.png",
+          "docs/reviews/TASK-024/visual-fit/closeup-west-2.png",
+          "docs/reviews/TASK-024/visual-fit/closeup-north-east.png",
+          "docs/reviews/TASK-024/visual-fit/closeup-north-west.png",
+          "docs/reviews/TASK-024/visual-fit/mid10m-olive.png",
+          "docs/reviews/TASK-024/visual-fit/shadow-default-high.png",
+          "docs/reviews/TASK-024/visual-fit/shadow-opposite-high.png",
+          "docs/reviews/TASK-024/visual-fit/shadow-default-ultra.png",
+          "docs/reviews/TASK-024/visual-fit/shadow-opposite-ultra.png",
+          "docs/reviews/TASK-024/visual-fit/lowsun-olive.png",
+          "docs/reviews/TASK-024/visual-fit/walkunder-west-2.png",
+          "docs/reviews/TASK-024/visual-fit/walkunder-north-east.png",
+          "docs/reviews/TASK-024/visual-fit/procedural-near-reference-high.png",
+          "docs/reviews/TASK-024/visual-fit/probe-olive.png",
+          "docs/reviews/TASK-024/visual-fit/after-default-high.png",
+          "docs/reviews/TASK-024/visual-fit/after-default-ultra.png"
         ],
         "references": [
           "docs/reviews/TASK-023/visual-fit/paddock-closeup-before.png",
           "docs/reviews/TASK-023/visual-fit/paddock-default-zoom-before.png"
         ],
-        "model": "oliveTree"
+        "remedy": "section 13 item 6 \u2014 olive `stone` kerb ring added to HIDDEN_CANOPY_MATERIALS.oliveTree; full capture set re-run."
       },
       "hiddenMaterials": ["leaf", "stone"],
       "compositeCanopyBounds": {
@@ -334,22 +344,23 @@
         }
       ],
       "visualFit": {
-        "status": "pending",
-        "evidence": null,
-        "reason": "Phase A only: the section 4.9 close-up visual-fit captures for figTree are deferred to Phase B, which runs after the TASK-025 hotfix releases the browser/container environment. No shipped-state claim may be made before that gate passes.",
-        "pendingCaptures": [
-          "docs/reviews/TASK-024/visual-fit/closeup-2m-<placement>.png",
-          "docs/reviews/TASK-024/visual-fit/mid-10m-<species>.png",
-          "docs/reviews/TASK-024/visual-fit/default-zoom-<tier>.png",
-          "docs/reviews/TASK-024/visual-fit/mobile-390x844-<locale>.png",
-          "docs/reviews/TASK-024/visual-fit/shadow-direction-<a|b>.png",
-          "docs/reviews/TASK-024/visual-fit/low-sun-judgement.png"
+        "status": "accepted",
+        "evidence": "docs/reviews/TASK-024/visual-fit/closeup-east-1.png",
+        "reason": "PASS. At the ~2 m close-up crop (fitted height 3.270000 at exactly 60 % of the 900 px viewport, zoom 214.62 px/unit) the crown reads as leaves with layered depth and no card plane dominating the silhouette. The textured `oak` trunk is grounded. The fig has no collar, so the walk-under check passes at the nearest walkable point for `east-1`, `east-2` and `south-west` without any remedy. Cutout shadows are correct from both directions and at the low-sun judgement angle.",
+        "captures": [
+          "docs/reviews/TASK-024/visual-fit/closeup-east-1.png",
+          "docs/reviews/TASK-024/visual-fit/closeup-east-2.png",
+          "docs/reviews/TASK-024/visual-fit/closeup-south-west.png",
+          "docs/reviews/TASK-024/visual-fit/mid10m-fig.png",
+          "docs/reviews/TASK-024/visual-fit/walkunder-east-1.png",
+          "docs/reviews/TASK-024/visual-fit/walkunder-south-west.png",
+          "docs/reviews/TASK-024/visual-fit/probe-fig.png"
         ],
         "references": [
           "docs/reviews/TASK-023/visual-fit/paddock-closeup-before.png",
           "docs/reviews/TASK-023/visual-fit/paddock-default-zoom-before.png"
         ],
-        "model": "figTree"
+        "remedy": null
       },
       "hiddenMaterials": ["leaf"],
       "compositeCanopyBounds": {

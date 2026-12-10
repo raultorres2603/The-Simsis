@@ -419,7 +419,8 @@ Expected/actual results (2026-12-09):
   provenance, attribution/null rules, CC0, hashes, extensions, and the shared legacy entries.
 - `renderStats.test.ts` adds the TASK-019 three-texture/16 MiB and 4,672 B matrix arithmetic.
 - `verify-assets.mjs` prints **75 files / 16,524,878 bytes**, both totals, the foliage 183,208 B and
-  props 87,820 B caps, and `All checks passed.` It reads the accepted selection, enforces the
+  props 87,820 B caps, and `All checks passed.` (the TASK-019 run; the TASK-024 totals are in the
+  section below). It reads the accepted selection, enforces the
   `68 + N` count, compares hashes to provenance, rejects rejected-but-present files, and applies
   strict extensionsUsed/URI/image/alpha validation only to TASK-019 entries.
 - The full web suite is **25 files / 283 tests**; the workspace test task passes.
@@ -585,9 +586,45 @@ npx pnpm --filter @the-simsis/web exec vitest run \
 probe's `canopy.materialNames` equal `['leaf']`, `['leaf']`, `['grass']`, and `['blossom']`, and that
 the §4.4 envelope literals equal the probe's canopy bounds.
 
+```sh
+# Hidden-set batch invariant (zero batches for a hidden material, exactly one per
+# geometry + material + role for a visible one) and the golden-angle coupling
+npx pnpm --filter @the-simsis/web exec vitest run \
+  src/game/scene/InstancedGLB.test.ts src/game/scene/canopyComposite.test.ts
+```
+
 Verifier totals for this task: **76 files / 16,750,970 bytes**, net **+226,092 B**, effective cap
 **20,719,182 B**, absolute cap **24,718,396 B**, foliage group **409,300 B**, props group **87,820 B**.
 
-**Phase B (deferred):** close-up visual-fit captures, frozen counter snapshots, matched production
-benchmarks, blocked-asset drills with the trunkless/canopyless invariant, container cold start and
-smoke, and the desktop/mobile manual matrix.
+### TASK-024 gate, drill, and lifecycle evidence (2026-12-10)
+
+All of it is indexed in [`docs/reviews/TASK-024/evidence.md`](../reviews/TASK-024/evidence.md).
+
+- **Raw probe evidence.** `docs/reviews/TASK-024/probe/raw-probe.json` holds the complete
+  `probeCanopy` output plus the independent longest-edge facet parse for the six §2.3 files (four
+  shipped GLBs, the retired paddock bytes from the branch-base git object, and the cached vineyard
+  olive). It was produced by an out-of-repository script that imports the committed
+  `scripts/canopy-probe.mjs`; re-running that probe reproduces the same classification, material
+  names, triangle counts, bounds, and facet statistics.
+- **Close-up visual-fit gate.** §4.9 framings from the running app and the out-of-repository
+  judgement harness: ~2 m close-ups per placement, ~10 m crops per species, default zoom on four
+  tiers, 390×844 mobile, two shadow directions on High and Ultra, a low-sun judgement frame,
+  walk-under re-captures, and one DEV asset-probe close-up per model. The default-zoom, manual, and
+  two-direction shadow sets were re-captured after the §13 item 6 walk-under remedy.
+- **Blocked-asset drills.** `docs/reviews/TASK-024/blocked/report.json` records, per model (olive,
+  fig, cherry, shrub), a mid-play tier crossing and a mid-play LOD crossing with the URL blocked,
+  each followed by a restore sequence, plus one delayed-staged-materials run. An in-page classifier
+  sampled every placement every 250 ms and recorded the state timeline; the report asserts
+  whole-placement procedural fallback and zero trunkless or canopyless frames. Frames are beside the
+  report.
+- **Lifecycle.** `counters/lifecycle.json`, `counters/probe-cycles.json`, and
+  `counters/transient.json` record twenty Low↔Ultra swaps, ten DEV probe enter/exit cycles, six
+  canvas remounts through the adapter preference, one forced asset re-suspension, and one forced
+  context loss/restoration, with settled counters against the caps, instance-matrix storage,
+  canvas identity, and the same per-placement classifier.
+- **Frozen counters and matched benchmarks.** `counters/snapshot-after-*.json` (fresh page per tier,
+  `?debugFps=1`, clock 26.944444 s, 1440×900 CSS, DPR 1) and
+  `benchmarks/{baseline,after}-intel-run{1,2,3}.json` (`--require-hardware --adapter integrated
+--dpr 2`).
+- **Container.** Cold start, `/health` on 8787 and 8788, web root on 5173, a guest room join,
+  migration/RLS logs, `podman compose --profile test run --rm check`, and `smoke`.

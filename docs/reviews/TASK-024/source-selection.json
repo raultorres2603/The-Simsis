@@ -182,7 +182,7 @@
           }
         ],
         "bounds": {
-          "min": [-1.7565334187158024, -0.00001801289901104397, -1.8971693515777588],
+          "min": [-1.7565334187158024, -1.801289901104397e-5, -1.8971693515777588],
           "max": [1.6974182472833073, 3.6004204922724776, 1.9884225130081177]
         },
         "sizeMeters": [3.453952, 3.600439, 3.885592]
@@ -190,7 +190,7 @@
       "visualFit": {
         "status": "accepted",
         "evidence": "docs/reviews/TASK-024/visual-fit/closeup-west-1.png",
-        "reason": "PASS. At the ~2 m character-relative close-up crop (fitted height 3.630750 at exactly 60 % of the 900 px viewport, zoom 193.29 px/unit) the crown reads as leaves, not facets and not a single billboard; the paddock faceted silhouette is gone. The textured `oak` trunk is grounded with no gap and no sunk origin. The two shadow directions (default and opposite) and the 20-degree low-sun judgement capture show cutout leaf shadows with no opaque-card rectangle, no halo, no double shadow and no billboard flatness. Walk-under initially FAILED because the avatar clipped the olive kerb ring at the nearest walkable point for `west-2`, `north-east` and `north-west`; the pre-authorized section 13 item 6 remedy (add `stone` to HIDDEN_CANOPY_MATERIALS.oliveTree) was applied and the complete capture set re-run, after which every olive placement passes.",
+        "reason": "PASS. At the ~2 m character-relative close-up crop (fitted height 3.630750 at exactly 60 % of the 900 px viewport, zoom 193.29 px/unit) the crown reads as leaves, not facets and not a single billboard; the paddock faceted silhouette is gone. The textured `oak` trunk is grounded with no gap and no sunk origin. The two shadow directions (default and opposite) and the 20-degree low-sun judgement capture show cutout leaf shadows with no opaque-card rectangle, no halo, no double shadow and no billboard flatness. Walk-under initially FAILED because the avatar clipped the olive kerb ring at the nearest walkable point for `west-2`, `north-east` and `north-west`; the pre-authorized section 13 item 6 remedy (add `stone` to HIDDEN_CANOPY_MATERIALS.oliveTree) was applied. The close-up, walk-under, default-zoom, manual, and two-direction shadow captures listed here were re-captured after the remedy in the 2026-12-10 fix round (the first default-zoom set predated it), after which every olive placement passes.",
         "captures": [
           "docs/reviews/TASK-024/visual-fit/closeup-west-1.png",
           "docs/reviews/TASK-024/visual-fit/closeup-west-2.png",
@@ -204,13 +204,16 @@
           "docs/reviews/TASK-024/visual-fit/lowsun-olive.png",
           "docs/reviews/TASK-024/visual-fit/walkunder-west-2.png",
           "docs/reviews/TASK-024/visual-fit/walkunder-north-east.png",
-          "docs/reviews/TASK-024/visual-fit/procedural-near-reference-high.png"
+          "docs/reviews/TASK-024/visual-fit/procedural-near-reference-high.png",
+          "docs/reviews/TASK-024/visual-fit/probe-olive.png",
+          "docs/reviews/TASK-024/visual-fit/after-default-high.png",
+          "docs/reviews/TASK-024/visual-fit/after-default-ultra.png"
         ],
         "references": [
           "docs/reviews/TASK-023/visual-fit/paddock-closeup-before.png",
           "docs/reviews/TASK-023/visual-fit/paddock-default-zoom-before.png"
         ],
-        "remedy": "section 13 item 6 — olive `stone` kerb ring added to HIDDEN_CANOPY_MATERIALS.oliveTree; full capture set re-run."
+        "remedy": "section 13 item 6 \u2014 olive `stone` kerb ring added to HIDDEN_CANOPY_MATERIALS.oliveTree; full capture set re-run."
       },
       "rateLimit": {
         "limit": null,
@@ -375,7 +378,8 @@
           "docs/reviews/TASK-024/visual-fit/closeup-south-west.png",
           "docs/reviews/TASK-024/visual-fit/mid10m-fig.png",
           "docs/reviews/TASK-024/visual-fit/walkunder-east-1.png",
-          "docs/reviews/TASK-024/visual-fit/walkunder-south-west.png"
+          "docs/reviews/TASK-024/visual-fit/walkunder-south-west.png",
+          "docs/reviews/TASK-024/visual-fit/probe-fig.png"
         ],
         "references": [
           "docs/reviews/TASK-023/visual-fit/paddock-closeup-before.png",
@@ -457,10 +461,12 @@
       "reason": "PASS at default zoom. The shrub composite reads as a leafy clump rather than the previous blob, and the seven bushes keep their pink/green identity (`bush-2` pink). The section 4.8 removal remedy was therefore NOT applied.",
       "captures": [
         "docs/reviews/TASK-024/visual-fit/closeup-bush-green.png",
-        "docs/reviews/TASK-024/visual-fit/closeup-bush-pink.png"
+        "docs/reviews/TASK-024/visual-fit/closeup-bush-pink.png",
+        "docs/reviews/TASK-024/visual-fit/probe-shrub.png",
+        "docs/reviews/TASK-024/visual-fit/mid10m-shrub.png"
       ]
     }
   },
   "phase": "B",
-  "phaseNote": "Phase B complete: close-up visual-fit gate, counter snapshots, matched benchmarks, blocked-asset drills, production cleanliness, container cold start/check/smoke, and manual QA. All gates passed."
+  "phaseNote": "Phase B complete: close-up visual-fit gate, counter snapshots, matched benchmarks, blocked-asset drills, production cleanliness, container cold start/check/smoke, and manual QA. Fix round 2026-12-10: post-remedy re-captures, the full drill and lifecycle evidence, and the readiness fixes recorded in evidence sections 8.9 to 8.13."
 }
