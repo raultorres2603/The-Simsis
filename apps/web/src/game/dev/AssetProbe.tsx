@@ -252,9 +252,13 @@ function foliagePlacements(
   ];
 }
 
-/** Matching composite placements for the probe's GLB factories. */
+/**
+ * Matching composite placements for the probe's GLB factories. The shrub uses
+ * `bush-<index>` keys because `CompositeCanopy` resolves shrub activity through
+ * the near selection's `bushIndices`, exactly like the plaza.
+ */
 function compositePlacements(
-  model: 'oliveTree' | 'figTree' | 'shrubClump',
+  model: 'oliveTree' | 'figTree',
   position: readonly [number, number],
   rotation: number,
   scale = 1,
@@ -273,6 +277,26 @@ function compositePlacements(
       variant: 'green',
     },
   ];
+}
+
+function shrubCompositePlacement(
+  index: number,
+  position: readonly [number, number],
+  rotation: number,
+  variant: 'green' | 'pink',
+): CompositePlacement {
+  const fit = computeFit(
+    SOURCE_BOUNDS.shrubClump,
+    FOLIAGE_TARGET_HEIGHT.shrubClump,
+    1,
+    FOLIAGE_GROUND_SINK.shrubClump,
+  );
+  return {
+    key: `bush-${index}`,
+    model: 'shrubClump',
+    matrix: placementMatrix(fit, position, rotation, 1).elements,
+    variant,
+  };
 }
 
 const PROBE_SHRUB_PLACEMENTS: readonly GLBPlacement[] = [
@@ -325,20 +349,26 @@ const PROBE_FLOWER_BED_PLACEMENTS: readonly GLBPlacement[] = [
 ];
 
 const PROBE_CHERRY_PLACEMENTS = foliagePlacements('cherryBlossom', [-3.5, -0.4], 0.4);
+// The fig sits east of the shrub probes and the lamp probe so no canopy or
+// post overlaps it in the probe row.
+const PROBE_FIG_ANCHOR: readonly [number, number] = [6.6, -0.4];
 const PROBE_OLIVE_PLACEMENTS = foliagePlacements('oliveTree', [-0.2, -0.4], 1.8);
-const PROBE_FIG_PLACEMENTS = foliagePlacements('figTree', [2.6, -0.4], 2.3);
+const PROBE_FIG_PLACEMENTS = foliagePlacements('figTree', PROBE_FIG_ANCHOR, 2.3);
 
 const PROBE_COMPOSITE_PLACEMENTS: readonly CompositePlacement[] = [
   ...compositePlacements('oliveTree', [-0.2, -0.4], 1.8),
-  ...compositePlacements('figTree', [2.6, -0.4], 2.3),
+  ...compositePlacements('figTree', PROBE_FIG_ANCHOR, 2.3),
+  shrubCompositePlacement(0, [2.7, -0.5], 0, 'green'),
+  shrubCompositePlacement(1, [2.7, 1.1], 1.8, 'pink'),
 ];
 const PROBE_COMPOSITE_READY: ReadonlySet<GLBFoliageModelKey> = new Set<GLBFoliageModelKey>([
   'oliveTree',
   'figTree',
+  'shrubClump',
 ]);
 const PROBE_COMPOSITE_NEAR: NearFoliageSelection = {
   treeKeys: ['oliveTree-probe', 'figTree-probe'],
-  bushIndices: [],
+  bushIndices: [0, 1],
 };
 
 /** Production GLB factories at close range for TASK-024 visual-fit evidence. */
