@@ -76,7 +76,7 @@ WebP tiling where planes stay.
   `docs/reviews/TASK-021/**`. No update needed: `art-direction.md`, `LIFE_SIMULATOR_AI_ARCHITECTURE.md`,
   `docs/reference/**`, ADRs, templates, README/portal.
 - Evidence: [`docs/reviews/TASK-021/evidence.md`](../reviews/TASK-021/evidence.md) (intake, gates,
-  counters, requests, benchmarks, limitations); `npx pnpm docs:check` OK (122 docs, 945 internal
+  counters, requests, benchmarks, limitations); `npx pnpm docs:check` OK (123 docs, 950 internal
   links, 0 warnings).
 - Reviewer result: pending.
 
@@ -123,7 +123,7 @@ $ node --test scripts/test-prepare-glb-ground-modules.mjs
 
 $ npx pnpm check
 format:check: All matched files use Prettier code style
-docs:check: OK (122 docs, 945 internal links, 27 external skipped, 0 warnings)
+docs:check: OK (123 docs, 950 internal links, 27 external skipped, 0 warnings)
 lint: eslint . exit 0
 typecheck: 6/6 turbo tasks successful
 test: 332 web + 81 game-config + 21 validation tests passed
@@ -138,11 +138,17 @@ build: 3/3 turbo tasks successful
 - **Benchmarks:** Medium 34.2 FPS after (baseline 35.0, Δ frame +0.67 ms); High Δ +1.41 ms; Ultra
   Δ +1.77 ms; Low 60.0 FPS with Δ p50/p95 0.0. All AC-20 bounds pass. Raw JSON in
   `docs/reviews/TASK-021/benchmarks/`.
-- **Not recorded:** visual-fit decisions/captures (AC-23; this is why `verify-assets` still reports
-  the two failures), blocked/corrupt fallback drill (AC-15), lifecycle (AC-19), and the container
-  check/smoke (AC-27).
+- **Visual-fit (AC-23): REJECTED.** The captured before/candidate pairs and close crops are in
+  `docs/reviews/TASK-021/screenshots/`. The hero fails the seam, junction-cut-end, artifact, palette,
+  and markings checks; the conditional gully shares those failures. The verdict is recorded in
+  `source-selection.json` and `asset-provenance.json` (`visualFit.status: "rejected"`). This is why
+  `verify-assets` still reports the two failures; the hero is mandatory, so the task is blocked.
+- **Not run:** blocked/corrupt fallback drill (AC-15) and lifecycle (AC-19), because the hero
+  rejection blocks the shippable configuration. Container check/smoke (AC-27) is owned by DevOps in
+  parallel.
 
 ## Open questions / blockers
 
-- Visual-fit decision is the only verifier failure: it needs the before/candidate captures at the
-  §4.10 framings and the recorded accept/reject decisions for both models.
+- **BLOCKED on AC-23.** The hero fails the visual-fit gate on visible seams, a junction-corner gap,
+  lost lane markings, and a cool pavement palette. The Orchestrator must decide to fix those checks,
+  replace the model, or restore the flat roads; no acceptance was recorded.

@@ -1,8 +1,9 @@
 # TASK-021 evidence record — realistic ground and road modules
 
-> **Status:** implementation in progress on `feature/glb-ground-modules` (branch cut `e6c3285` +
-> spec amendment `d9b5bf4`). This file accumulates the actual commands, results, measured
-> deviations, and limitations. No claim in this file is made without the recorded command output.
+> **Status:** implementation complete, **AC-23 visual-fit rejected, task BLOCKED** for the
+> Orchestrator on `feature/glb-ground-modules` (branch cut `e6c3285` + spec amendment `d9b5bf4`).
+> This file accumulates the actual commands, results, measured deviations, and limitations. No claim
+> in this file is made without the recorded command output.
 
 ## 1. Intake (§4.1–§4.3, AC-01..AC-04)
 
@@ -184,11 +185,57 @@ Medium/High/Ultra settle at `187,345,624 B`, below the §15.4 ceiling `195,734,2
 **Console notes.** The snapshots embed the pre-existing duplicate-key and synchronous-unmount
 warnings TASK-024 also recorded; no new error class appeared.
 
-## 5. Visual-fit gate (§4.10, AC-23) — NOT RECORDED
+## 5. Visual-fit gate (§4.10, AC-23) — HERO REJECTED, task BLOCKED
 
-The frozen-clock before/candidate pairs, kerb/gully crops, junction/run-end captures, and mobile
-1440-wide/390-wide set have not been captured into `docs/reviews/TASK-021/` yet. No visual-fit claim
-is made in this file.
+Captured 2026-12-10 from the running dev app: candidate `http://127.0.0.1:5173/`, baseline
+`e6c3285` at `http://127.0.0.1:5198/`, High, 1440 × 900 CSS DPR 1 and 390 × 844 mobile, frozen clock
+`26.944444 s`, player `[0.8, 5.4]`, HUD hidden. The close framings use the out-of-repository harness
+camera override; the default-zoom crops are image crops of the default frame. Every frame, camera,
+and console-error list is in `screenshots/capture-report.json`.
+
+### Verdicts
+
+- **`streetRoadSection` (hero): REJECTED.** The kerb/level-break and no-intersection checks pass, but
+  the seam, junction-cut-end, artifact, palette, and markings checks fail as recorded below. A hero
+  rejection returns the task to the Orchestrator; there is no discretionary substitute and no
+  ship-anyway path.
+- **`streetRoadGully` (conditional): REJECTED (conditional).** Its drain cover and level break read
+  correctly, but it shares the hero pavement/kerb seams, junction-corner gap, lost markings, and
+  cool palette and cannot ship without the rejected hero.
+
+### Checklist (actual screenshots)
+
+| Check                    | `streetRoadSection`                                                                                                                                              | `streetRoadGully`         |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| Kerb/level break         | **pass**: raised kerb and pavement readable on desktop and mobile                                                                                                | **pass**                  |
+| Junction cut end         | **fail**: green corner gap where the two module pavements meet (`close-junction-after.png`)                                                                      | **fail**: same corner gap |
+| Seam                     | **fail**: hairline seam visible on carriageway and pavement at close crop (`close-seam-after.png`) and in the default-zoom crop (`crop-gully-after-default.png`) | **fail**: same seam       |
+| Artifact                 | **fail**: corner gap; no magenta, z-fight, missing texture, or double shadow observed                                                                            | **fail**: same corner gap |
+| Palette                  | **fail**: cool light-gray pavement reads against the warm `#d8c5aa` plaza paving                                                                                 | **fail**: same palette    |
+| No intersection          | **pass**: no module edge cuts a tree pit, tuft, flower, prop, or building                                                                                        | **pass**                  |
+| Markings                 | **fail**: the retained lane dashes are absent on the module carriageway (desktop/mobile before vs after; `close-seam-before.png` vs `close-seam-after.png`)      | **fail**: same            |
+| Default-zoom readability | **pass**: the raised kerb is readable at the default isometric zoom                                                                                              | **pass**                  |
+
+The run-end cut end matches the existing world edge (`close-runend-before.png` vs
+`close-runend-after.png`) and is acceptable as a prototype edge.
+
+### Captures
+
+`docs/reviews/TASK-021/screenshots/`:
+
+- Default desktop: `desktop-high-before-default.png`, `desktop-high-after-default.png`.
+- Default mobile 390 × 844: `mobile-high-before-default.png`, `mobile-high-after-default.png`.
+- Default-zoom crops: `crop-kerb-before-default.png`, `crop-kerb-after-default.png`,
+  `crop-gully-before-default.png`, `crop-gully-after-default.png`.
+- Close crops: `close-kerb-{before,after}.png`, `close-junction-{before,after}.png`,
+  `close-seam-{before,after}.png`, `close-gully-{before,after}.png`,
+  `close-runend-{before,after}.png`.
+- Method and per-frame state: `capture-report.json`.
+
+The rejection is recorded in `source-selection.json` and `asset-provenance.json`
+(`visualFit.status: "rejected"` with the checklist and evidence paths). Because the hero is
+mandatory, `node scripts/verify-assets.mjs` now reports the two visual-fit failures instead of
+passing; that is the recorded blocker, not a condition to paper over.
 
 ## 6. Matched benchmarks (AC-20) — PASS on the recorded matched matrix
 
@@ -264,23 +311,46 @@ following the TASK-024 practice. Re-run on the idle machine, Medium reproduced t
 The High after median includes one run with a 152.5 ms host hitch; the median is used, and the block
 is recorded rather than discarded.
 
-## 7. Blocked fallback (AC-15), container (AC-27), lifecycle (AC-19) — NOT RECORDED
+## 7. Blocked fallback (AC-15), container (AC-27), lifecycle (AC-19) — NOT RUN, blocked by AC-23
 
-- AC-15 blocked/corrupt cold and mid-play fallback captures and `blocked/report.json`: not recorded.
-- AC-27 container cold start, `podman compose` check, and smoke: not run for TASK-021.
+- AC-15 blocked/corrupt cold and mid-play fallback captures and `blocked/report.json`: not run. The
+  hero is rejected, so this evidence would describe a configuration that cannot ship.
+- AC-27 container cold start, `podman compose` check, and smoke: DevOps owns the container run in
+  parallel; it is not duplicated here.
 - AC-19 lifecycle (20 Low↔Ultra swaps, ten probe cycles, five canvas remounts, one forced context
-  loss/restoration, 10,112 B matrix return): not run. Only the steady-state byte and unique-texture
-  bounds in section 4 are measured.
+  loss/restoration, 10,112 B matrix return): not run for the same reason. Only the steady-state byte
+  and unique-texture bounds in section 4 are measured.
 
 ## 8. Limitations
 
+- **Visual-fit rejection.** The hero fails AC-23 on visible seams, the junction-corner gap, lost
+  lane markings, and the cool pavement palette. The task is blocked on an Orchestrator decision:
+  fix those checks, replace the model, or restore the flat roads. No acceptance was recorded.
 - **Host performance swings.** The same iGPU moved from 35.0 to 29.1 FPS on Medium and 18.7 to 15.0
   FPS on Ultra within one session while OpenBot/Chrome hosted the runs. The interleaved matrix and
   the excluded contended block make the comparison honest; absolute numbers are only meaningful with
   the renderer and adapter strings recorded above.
 - **Texture copies.** The two models ship their two shared images separately, so four uploads and
   `+5,592,408 B` are the measured cost, not the two-upload planning estimate.
-- **Prototype edges.** The junction cut end and the run-end cut end are stated prototype edges; no
-  visual-fit decision has been recorded yet (section 5).
+- **Matrix allocation.** Active instance matrices are `158 × 64 = 10,112 B`; the allocated capacity
+  is `170 × 64 = 10,880 B`, because the 50-slot plain model must absorb the four gully slots when the
+  gully is not ready. The 768 B difference is recorded, not hidden.
+- **Prototype edges.** The run-end cut end matches the existing world edge; the junction corner gap
+  is the failing artefact recorded in section 5.
 - **High/Ultra absolute FPS.** 18.6 and 18.1 FPS are the existing integrated-GPU limits, reported,
   never claimed as 60 fps.
+
+## 9. Evidence index (AC-28)
+
+| Artifact                         | Path                                                                                                                             | Status                                             |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Intake selection + gate evidence | `source-selection.json`                                                                                                          | complete; visualFit rejected                       |
+| Asset provenance                 | `asset-provenance.json`                                                                                                          | complete; visualFit rejected                       |
+| Intake tests                     | section 2                                                                                                                        | 19/19 pass                                         |
+| Verifier                         | section 3                                                                                                                        | fails the two visual-fit checks (recorded blocker) |
+| Frozen counters                  | `counters/snapshot-after-{low,medium,high,ultra}.json`                                                                           | complete                                           |
+| Matched benchmarks               | `benchmarks/{baseline,after}-{low,medium,high,ultra}-intel-run{1,2,3}.json`, `benchmarks/run-matrix.sh`, `benchmarks/contended/` | complete                                           |
+| Visual-fit captures              | `screenshots/**`, `screenshots/capture-report.json`                                                                              | complete; verdict rejected                         |
+| Blocked fallback                 | `blocked/`                                                                                                                       | not run (AC-23 blocker)                            |
+| Lifecycle                        | `lifecycle.md`, raw snapshots                                                                                                    | not run (AC-23 blocker)                            |
+| Task record                      | `docs/tasks/TASK-021.md`                                                                                                         | verification updated                               |

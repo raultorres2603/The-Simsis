@@ -1658,9 +1658,41 @@
         "sourceSize": [4.00061, 0.370094, 8]
       },
       "visualFit": {
-        "status": "not-reached",
-        "evidence": null,
-        "reason": null
+        "status": "rejected",
+        "decidedAt": "2026-12-10",
+        "evidence": [
+          "docs/reviews/TASK-021/screenshots/desktop-high-before-default.png",
+          "docs/reviews/TASK-021/screenshots/desktop-high-after-default.png",
+          "docs/reviews/TASK-021/screenshots/mobile-high-before-default.png",
+          "docs/reviews/TASK-021/screenshots/mobile-high-after-default.png",
+          "docs/reviews/TASK-021/screenshots/close-kerb-before.png",
+          "docs/reviews/TASK-021/screenshots/close-kerb-after.png",
+          "docs/reviews/TASK-021/screenshots/close-junction-before.png",
+          "docs/reviews/TASK-021/screenshots/close-junction-after.png",
+          "docs/reviews/TASK-021/screenshots/close-seam-before.png",
+          "docs/reviews/TASK-021/screenshots/close-seam-after.png",
+          "docs/reviews/TASK-021/screenshots/close-gully-before.png",
+          "docs/reviews/TASK-021/screenshots/close-gully-after.png",
+          "docs/reviews/TASK-021/screenshots/close-runend-before.png",
+          "docs/reviews/TASK-021/screenshots/close-runend-after.png",
+          "docs/reviews/TASK-021/screenshots/crop-kerb-before-default.png",
+          "docs/reviews/TASK-021/screenshots/crop-kerb-after-default.png",
+          "docs/reviews/TASK-021/screenshots/crop-gully-before-default.png",
+          "docs/reviews/TASK-021/screenshots/crop-gully-after-default.png",
+          "docs/reviews/TASK-021/screenshots/capture-report.json"
+        ],
+        "reason": "AC-23 fail: visible module seams at the default-zoom crops, a junction-corner gap where grass shows between the two module pavements (close-junction-after.png), loss of the retained lane dashes on the module carriageway (desktop/mobile before vs after), and a cool light-gray pavement against the warm plaza paving. Kerb/level-break and no-intersection checks pass; the listed failures reject the hero.",
+        "checklist": {
+          "kerb-level-break": "pass",
+          "junction-cut-end": "fail: green corner gap between the two module pavements",
+          "seam": "fail: hairline seam visible on the carriageway and pavement at close crop",
+          "artifact": "fail: corner gap; no magenta, z-fight, missing texture, or double shadow observed",
+          "palette": "fail: cool gray pavement reads against the warm #d8c5aa plaza paving",
+          "no-intersection": "pass: no module edge cuts a tree pit, tuft, prop, or building",
+          "markings": "fail: retained lane dashes are absent on the module carriageway",
+          "default-zoom-readability": "pass: raised kerb and level break are readable on desktop and mobile"
+        },
+        "verdict": "REJECTED at visual-fit; hero is mandatory, so AC-23 fails and the task is BLOCKED."
       }
     },
     {
@@ -3883,9 +3915,41 @@
         "sourceSize": [4.00061, 0.370094, 8]
       },
       "visualFit": {
-        "status": "not-reached",
-        "evidence": null,
-        "reason": null
+        "status": "rejected",
+        "decidedAt": "2026-12-10",
+        "evidence": [
+          "docs/reviews/TASK-021/screenshots/desktop-high-before-default.png",
+          "docs/reviews/TASK-021/screenshots/desktop-high-after-default.png",
+          "docs/reviews/TASK-021/screenshots/mobile-high-before-default.png",
+          "docs/reviews/TASK-021/screenshots/mobile-high-after-default.png",
+          "docs/reviews/TASK-021/screenshots/close-kerb-before.png",
+          "docs/reviews/TASK-021/screenshots/close-kerb-after.png",
+          "docs/reviews/TASK-021/screenshots/close-junction-before.png",
+          "docs/reviews/TASK-021/screenshots/close-junction-after.png",
+          "docs/reviews/TASK-021/screenshots/close-seam-before.png",
+          "docs/reviews/TASK-021/screenshots/close-seam-after.png",
+          "docs/reviews/TASK-021/screenshots/close-gully-before.png",
+          "docs/reviews/TASK-021/screenshots/close-gully-after.png",
+          "docs/reviews/TASK-021/screenshots/close-runend-before.png",
+          "docs/reviews/TASK-021/screenshots/close-runend-after.png",
+          "docs/reviews/TASK-021/screenshots/crop-kerb-before-default.png",
+          "docs/reviews/TASK-021/screenshots/crop-kerb-after-default.png",
+          "docs/reviews/TASK-021/screenshots/crop-gully-before-default.png",
+          "docs/reviews/TASK-021/screenshots/crop-gully-after-default.png",
+          "docs/reviews/TASK-021/screenshots/capture-report.json"
+        ],
+        "reason": "Conditional model: the drain cover and level break read correctly in close-gully-after.png, but the model shares the hero pavement/kerb seams, junction-corner gap, lost markings, and cool palette and cannot ship without the rejected hero.",
+        "checklist": {
+          "kerb-level-break": "pass",
+          "gully-detail": "pass: the drain cover reads as a small flush utility cover",
+          "junction-cut-end": "fail: same corner gap as the hero",
+          "seam": "fail: same visible hairline seams as the hero",
+          "artifact": "fail: same corner gap; no magenta, z-fight, or double shadow observed",
+          "palette": "fail: same cool pavement against the warm plaza",
+          "no-intersection": "pass",
+          "default-zoom-readability": "pass: kerb reads on desktop and mobile"
+        },
+        "verdict": "REJECTED (conditional) at visual-fit; the plain corridor cannot ship without the rejected hero."
       }
     }
   ]
