@@ -81,6 +81,8 @@ const TEMPLATE_DOCUMENTS = [
   'adr.md',
 ];
 
+const SUPABASE_CONFIG = 'supabase/config.jsonc';
+
 const REQUIRED_FILES = [
   'docs/README.md',
   ...GAME_DOCUMENTS.map((name) => `docs/game/${name}`),
@@ -649,6 +651,37 @@ function checkRequiredFiles() {
       addError(relativePath, undefined, 'required file is missing');
     }
   }
+}
+
+// Email templates are wired by path in the Supabase CLI config. Catch a typo
+// before a stack restart silently falls back to the stock Supabase mail.
+function checkSupabaseTemplates() {
+  if (!existsSync(fromRepoRelative(SUPABASE_CONFIG))) {
+    return;
+  }
+  const lines = splitLines(readText(SUPABASE_CONFIG));
+  const contentPathPattern = /"content_path"\s*:\s*"([^"]+)"/;
+  lines.forEach((line, index) => {
+    if (line.trim().startsWith('//')) return;
+    const match = line.match(contentPathPattern);
+    if (!match) return;
+    const target = match[1];
+    if (isAbsolute(target) || /^[a-z][a-z0-9+.-]*:/i.test(target)) {
+      addError(
+        SUPABASE_CONFIG,
+        index + 1,
+        `email template content_path "${target}" must be repository-relative`,
+      );
+      return;
+    }
+    if (!existsSync(join(REPO_ROOT, target))) {
+      addError(
+        SUPABASE_CONFIG,
+        index + 1,
+        `email template content_path "${target}" points at a missing file`,
+      );
+    }
+  });
 }
 
 function checkPortal() {
@@ -1425,6 +1458,7 @@ function main() {
   const scannedFiles = [...documentationFiles, ...rootFiles];
 
   checkRequiredFiles();
+  checkSupabaseTemplates();
   checkPortal();
   checkIndexCoverage();
   checkGameDocuments();

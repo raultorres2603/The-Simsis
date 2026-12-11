@@ -115,7 +115,7 @@
     // "smtp_port": 54325,
     // "pop3_port": 54326,
     // "admin_email": "admin@email.com",
-    // "sender_name": "Admin",
+    "sender_name": "The Simsis",
   },
 
   "storage": {
@@ -270,13 +270,18 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Custom email templates. Server-side paths are relative to the repository
+      // root; a stack restart applies edits. Keep the GoTrue variables intact.
+      "template": {
+        "confirmation": {
+          "subject": "Confirma tu cuenta en The Simsis",
+          "content_path": "./supabase/templates/confirmation.html",
+        },
+        "recovery": {
+          "subject": "Restablece tu contraseña de The Simsis",
+          "content_path": "./supabase/templates/recovery.html",
+        },
+      },
 
       // Uncomment to customize notification email template
       // "notification": {
