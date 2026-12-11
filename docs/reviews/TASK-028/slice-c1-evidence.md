@@ -25,7 +25,7 @@
   labelled inputs, 44 px controls.
 - `apps/web/vite.config.ts`: `envDir: '../..'` so the root `.env.local` written by
   `pnpm supabase:env` reaches Vite.
-- 25 new `account.*` i18n keys in Spanish and English plus `top.account`; the `en` dictionary
+- 23 new `account.*` i18n keys in Spanish and English plus `top.account`; the `en` dictionary
   type-enforces completeness.
 
 ## Offline tests
@@ -53,7 +53,7 @@ server, `pnpm supabase:env` applied. The driver logs and asserts every step.
 | Sign-out clears the session and leaves preferences byte-identical  | PASS   |
 | Wrong password shows the localized error and creates no session    | PASS   |
 | Stack stopped: page reloads, sign-in shows unreachable, no session | PASS   |
-| No console errors during the online run                            | PASS   |
+| No uncaught exceptions; only the two pre-existing React warnings   | PASS   |
 
 Database check for the test account: `auth.users` 1, `public.profiles` 0,
 `public.characters` 0, as expected for C1 (no C2 writes).
@@ -66,13 +66,13 @@ Screenshots and logs are in [`evidence/c1/`](evidence/c1/):
 
 ## Gates
 
-| Command                                   | Exit | Result                                               |
-| ----------------------------------------- | ---- | ---------------------------------------------------- |
-| `pnpm --filter @the-simsis/web typecheck` | 0    | strict TS clean                                      |
-| `pnpm --filter @the-simsis/web test`      | 0    | 339 tests, 31 files                                  |
-| live UI driver (online phase)             | 0    | 12 PASS lines, 0 console errors                      |
-| live UI driver (stack stopped)            | 0    | unreachable state, no session, preferences identical |
-| `pnpm check`                              | 0    | prettier, docs:check, lint, typecheck, tests, build  |
+| Command                                   | Exit | Result                                                              |
+| ----------------------------------------- | ---- | ------------------------------------------------------------------- |
+| `pnpm --filter @the-simsis/web typecheck` | 0    | strict TS clean                                                     |
+| `pnpm --filter @the-simsis/web test`      | 0    | 339 tests, 31 files                                                 |
+| live UI driver (online phase)             | 0    | 12 PASS lines, 0 uncaught exceptions, 2 pre-existing React warnings |
+| live UI driver (stack stopped)            | 0    | unreachable state, no session, preferences identical                |
+| `pnpm check`                              | 0    | prettier, docs:check, lint, typecheck, tests, build                 |
 
 ## Deviations and notes
 

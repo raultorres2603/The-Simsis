@@ -15,7 +15,7 @@ let client: SupabaseClient | null = null;
 // One browser client for the whole app. It is created lazily so an offline
 // checkout without `.env.local` still runs the plaza in guest mode.
 export function getSupabaseClient(): SupabaseClient {
-  if (!isAuthConfigured) {
+  if (!isAuthConfigured()) {
     throw new Error('Supabase auth is not configured. Run `pnpm supabase:env` with the stack up.');
   }
   client ??= createClient(supabaseUrl, supabasePublishableKey, {
