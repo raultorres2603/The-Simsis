@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { consumeAuthRedirect } from './authRedirect';
 import { getSupabaseClient, isAuthConfigured } from './client';
 import { useAuthStore } from './useAuthStore';
 
@@ -9,6 +10,10 @@ export interface AuthSessionLike {
 export interface AuthSessionClient {
   auth: {
     getSession: () => Promise<{ data: { session: AuthSessionLike | null } }>;
+    setSession: (tokens: { access_token: string; refresh_token: string }) => Promise<{
+      data: { session: AuthSessionLike | null };
+      error: { code?: string; message?: string } | null;
+    }>;
     onAuthStateChange: (callback: (event: string, session: AuthSessionLike | null) => void) => {
       data: { subscription: { unsubscribe: () => void } };
     };
@@ -45,22 +50,45 @@ export function startAuthSession(client: AuthSessionClient = getSupabaseClient()
       return;
     }
     if (!settled) {
+      // A confirmation-error redirect sets its message before the stored-session
+      // read. React StrictMode can start a second session pass with the hash
+      // already stripped; keep that visible message instead of clearing it.
+      if (state.error || state.notice) {
+        settled = true;
+        return;
+      }
       state.setSignedOut();
       settled = true;
     }
   };
 
-  void client.auth
-    .getSession()
-    .then(({ data }) => {
-      if (!settled) apply('INITIAL_SESSION', data.session ?? null);
-    })
-    .catch(() => {
-      if (!settled) {
-        useAuthStore.getState().setGuest();
+  void (async () => {
+    // An email confirmation or recovery link lands with the session in the URL
+    // fragment. Consume it before the stored-session read so the freshly
+    // verified identity wins, and strip the tokens from the address bar.
+    if (typeof window !== 'undefined' && window.location.hash) {
+      const consumed = await consumeAuthRedirect(client, window.location.hash, () => {
+        if (typeof window === 'undefined') return;
+        window.history.replaceState(
+          null,
+          '',
+          `${window.location.pathname}${window.location.search}`,
+        );
+      });
+      if (consumed.kind !== 'none') {
         settled = true;
+        return;
       }
-    });
+    }
+
+    const { data } = await client.auth.getSession();
+    if (!settled) apply('INITIAL_SESSION', data.session ?? null);
+  })().catch(() => {
+    if (!settled) {
+      useAuthStore.getState().setGuest();
+      settled = true;
+    }
+  });
 
   const { data } = client.auth.onAuthStateChange((event, session) => {
     if (HANDLED_EVENTS.has(event)) apply(event, session ?? null);

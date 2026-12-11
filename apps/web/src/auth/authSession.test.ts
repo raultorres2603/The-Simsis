@@ -10,6 +10,7 @@ function createFakeClient(initialSession: AuthSessionLike | null) {
   const client: AuthSessionClient = {
     auth: {
       getSession: vi.fn(async () => ({ data: { session: initialSession } })),
+      setSession: vi.fn(async () => ({ data: { session: null }, error: null })),
       onAuthStateChange: vi.fn((callback) => {
         listener = callback;
         return { data: { subscription: { unsubscribe } } };
@@ -62,6 +63,19 @@ describe('startAuthSession', () => {
     expect(useAuthStore.getState()).toMatchObject({
       status: 'signed-in',
       email: 'alice+new@example.test',
+    });
+    stop();
+  });
+
+  it('keeps a redirect error visible when a second bootstrap has no hash', async () => {
+    useAuthStore.getState().setSignedOut();
+    useAuthStore.getState().setError('account.error.authLink');
+    const { client } = createFakeClient(null);
+    const stop = startAuthSession(client);
+    await flush();
+    expect(useAuthStore.getState()).toMatchObject({
+      status: 'signed-out',
+      error: 'account.error.authLink',
     });
     stop();
   });
