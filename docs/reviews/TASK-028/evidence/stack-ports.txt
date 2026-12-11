@@ -1,0 +1,12 @@
+Local stack endpoints observed for TASK-028 Slices A/B (from supabase status --output-format json).
+
+first start:
+  API_URL=http://127.0.0.1:26229
+  DB_URL=postgresql://postgres:<redacted>@127.0.0.1:22112/postgres
+
+after supabase stack destroy + start (fresh stack, new allocation):
+  API_URL=http://127.0.0.1:26229
+  DB_URL=postgresql://postgres:<redacted>@127.0.0.1:24421/postgres
+
+The database port changed; the API port was reallocated to the same value. The stale-file proof
+in supabase-env-stale-file.log shows pnpm supabase:env correcting hand-edited values anyway.
