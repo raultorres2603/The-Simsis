@@ -233,15 +233,15 @@ not a separate game mode; it is what the HUD shows while there is no usable room
 The following screens look like systems but are deliberately inert. They are built from
 [`data.ts`](../../apps/web/src/ui/data.ts) and the HUD copy dictionary.
 
-| Fixture            | What it shows                                                               | What it does not do                                         |
-| ------------------ | --------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| Missions           | Three cards with progress, reward chips, and a disabled claim button.       | No progress tracking, no claim, no currency or XP change.   |
-| Shop               | Six items in three tabs, with owned badges.                                 | No prices, no purchase button, no inventory mutation.       |
-| Home               | Three illustrated rooms, a warm-light badge, and a disabled edit button.    | No furniture, no placement, no saved layout.                |
-| Map                | A schematic neighborhood map, a live player dot, and disabled destinations. | No instance travel, no matchmaking, no permissions.         |
-| Notifications      | Three read-only update cards.                                               | No read state, no reward, no real event schedule.           |
-| Friends            | Demo neighbors merged with connected guests.                                | Invite is local-only; no friendship is stored or sent.      |
-| Profile / currency | Level, XP bar, coins, gems, and a prototype badge.                          | Values are constants; there is no wallet, ledger, or spend. |
+| Fixture            | What it shows                                                               | What it does not do                                                       |
+| ------------------ | --------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Missions           | Three cards with progress, reward chips, and a disabled claim button.       | No progress tracking, no claim, no currency or XP change.                 |
+| Shop               | Six items in three tabs, with owned badges.                                 | No prices, no purchase button, no inventory mutation.                     |
+| Home               | Three illustrated rooms, a warm-light badge, and a disabled edit button.    | No furniture, no placement, no saved layout.                              |
+| Map                | A schematic neighborhood map, a live player dot, and disabled destinations. | No instance travel, no matchmaking, no permissions.                       |
+| Notifications      | Three read-only update cards.                                               | No read state, no reward, no real event schedule.                         |
+| Friends            | Demo neighbors merged with connected guests.                                | Invite is local-only; no friendship is stored or sent.                    |
+| Profile / currency | Level, XP bar, read-only coins and gems, and a prototype badge.             | Level/XP are constants; balances persist per account but cannot be spent. |
 
 The fixture copy may mention a later phase (for example, buying in phase 7 or travel in phase 5).
 That is explanatory UI text inside a prototype, not a launch date or a commitment.
@@ -252,14 +252,17 @@ That is explanatory UI text inside a prototype, not a launch date or a commitmen
 
 ## Economy and progression status
 
-There is no economy in the current build. Coins, gems, XP, and level are hard-coded display values in
-[`gameplay.ts`](../../packages/game-config/src/gameplay.ts). Mission rewards are display-only. The
-shop has no prices. The database schema contains no economy tables yet. Nothing in the HUD can
-create, transfer, or spend value, and nothing in the room protocol carries economy data.
+The current build has a read-only account wallet, not an economy. A fresh account starts with 2000
+coins and 0 gems, stored in `public.wallets` and visible in the HUD. Guests see the same starting
+values in memory. XP and level are still hard-coded display values in
+[`gameplay.ts`](../../packages/game-config/src/gameplay.ts), missions are display-only and the shop
+has no prices.
 
-When an economy is introduced, the handbook requires server-side validation, database transactions
-where appropriate, and RLS. The browser must never be authoritative for currency, inventory,
-ownership, rewards, or purchases.
+Nothing in the HUD can create, transfer, spend or grant value, and the room protocol carries no
+economy data. Authenticated clients can select only their own wallet row; there is no INSERT, UPDATE
+or DELETE grant or policy. Spending and grants must arrive later through a reviewed
+`SECURITY DEFINER` function, with server-side validation and database transactions. The browser must
+never be authoritative for currency, inventory, ownership, rewards, or purchases.
 
 ## Character animation, LOD, and graphics
 

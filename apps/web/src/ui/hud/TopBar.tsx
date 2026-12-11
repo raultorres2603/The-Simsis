@@ -1,4 +1,4 @@
-import { PROFILE_COINS, PROFILE_GEMS, PROFILE_XP } from '@the-simsis/game-config';
+import { PROFILE_XP } from '@the-simsis/game-config';
 import { Bell, Coins, Gem, Mail, Settings, UserRound } from 'lucide-react';
 import { useMemo } from 'react';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
@@ -12,6 +12,8 @@ export function TopBar() {
   const { t, locale } = useTranslation();
   const playerName = useGameStore((state) => state.playerName);
   const appearance = useGameStore((state) => state.appearance);
+  const coins = useGameStore((state) => state.coins);
+  const gems = useGameStore((state) => state.gems);
   const panel = useGameStore((state) => state.panel);
   const chatOpen = useGameStore((state) => state.chatOpen);
   const openPanel = useGameStore((state) => state.openPanel);
@@ -62,12 +64,12 @@ export function TopBar() {
         <div className="currency-chip currency-chip--coins">
           <Coins size={20} aria-hidden="true" />
           <span className="currency-chip__label">{t('top.coins')}</span>
-          <span className="currency-chip__value">{numberFormatter.format(PROFILE_COINS)}</span>
+          <span className="currency-chip__value">{numberFormatter.format(coins)}</span>
         </div>
         <div className="currency-chip currency-chip--gems">
           <Gem size={20} aria-hidden="true" />
           <span className="currency-chip__label">{t('top.gems')}</span>
-          <span className="currency-chip__value">{numberFormatter.format(PROFILE_GEMS)}</span>
+          <span className="currency-chip__value">{numberFormatter.format(gems)}</span>
         </div>
       </div>
 

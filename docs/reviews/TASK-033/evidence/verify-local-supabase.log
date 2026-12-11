@@ -1,0 +1,34 @@
+Local Supabase endpoint: http://127.0.0.1:24263
+Mail catcher: http://127.0.0.1:30809
+PASS signup alice.1797021177@example.test -> HTTP 200 (id b51f30f0-692c-415c-a612-12821b7de26b, confirmation pending)
+PASS confirm alice.1797021177@example.test via mail catcher -> HTTP 303
+PASS signup bob.1797021177@example.test -> HTTP 200 (id b68e8133-e10d-4916-bc6e-28cdfd57b823, confirmation pending)
+PASS confirm bob.1797021177@example.test via mail catcher -> HTTP 303
+PASS Alice profile insert -> HTTP 201
+PASS Alice character insert -> HTTP 201
+PASS Alice own wallet read -> HTTP 200, 1 row at 2000/0
+PASS Bob profile insert -> HTTP 201
+PASS Bob character insert -> HTTP 201
+PASS Alice own profile read -> HTTP 200, 1 row
+PASS Alice own character read -> HTTP 200, 1 row
+PASS Bob cannot read Alice profile -> HTTP 200, 0 rows
+PASS Bob cannot read Alice character -> HTTP 200, 0 rows
+PASS Bob cannot read Alice wallet -> HTTP 200, 0 rows
+PASS authenticated own wallet PATCH -> HTTP 403 (privilege denied)
+PASS authenticated cross-user wallet PATCH -> HTTP 403 (privilege denied)
+PASS authenticated wallet INSERT -> HTTP 403 (privilege denied)
+PASS authenticated wallet DELETE -> HTTP 403 (privilege denied)
+PASS Alice wallet unchanged after refused writes -> 2000/0
+PASS Bob cannot update Alice profile -> HTTP 200, 0 rows
+PASS anon cannot read profiles -> HTTP 401
+PASS anon cannot read wallets -> HTTP 401
+PASS authenticated holds exactly select, insert, update on profiles
+PASS authenticated holds exactly select, insert, update, delete on characters
+PASS authenticated holds exactly select on wallets
+PASS anon holds no table privileges on profiles, characters or wallets
+PASS RLS enabled, seven character policies, one wallet policy and four triggers
+PASS authenticated own profile DELETE -> HTTP 403 (privilege denied)
+PASS authenticated cross-user profile DELETE -> HTTP 403 (privilege denied)
+PASS cross-user character DELETE -> HTTP 200, 0 rows (RLS)
+PASS Alice character still present after blocked cross-user DELETE -> 1 row
+PASS local Supabase auth and RLS verified

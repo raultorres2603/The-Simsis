@@ -1,0 +1,10 @@
+$ vitest run
+
+ RUN  v5.1.2 /var/home/raultorraco/Documents/Projects/The Simsis/packages/game-config
+
+
+ Test Files  8 passed (8)
+      Tests  81 passed (81)
+   Start at  21:33:51
+   Duration  231ms (tests 52%, import 28%, transform 12%, worker 7%)
+

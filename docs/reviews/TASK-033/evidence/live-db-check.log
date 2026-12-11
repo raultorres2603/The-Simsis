@@ -1,0 +1,21 @@
+                 email                 | coins | gems 
+---------------------------------------+-------+------
+ t033-wallet-<timestamp>@example.com |  2000 |    0
+ t033-wallet-<timestamp>@example.com |  2000 |    0
+(2 rows)
+
+ profiles | wallets 
+----------+---------
+        4 |       4
+(1 row)
+
+ duplicate_wallet_rows 
+-----------------------
+                     0
+(1 row)
+
+ missing_wallets 
+-----------------
+               0
+(1 row)
+

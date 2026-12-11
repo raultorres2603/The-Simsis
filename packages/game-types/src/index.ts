@@ -5,6 +5,12 @@ export interface Vec2 {
 
 export type CharacterModel = 'remy' | 'kate';
 
+/** Server-owned account balances. The browser only ever reads these. */
+export interface WalletBalance {
+  coins: number;
+  gems: number;
+}
+
 /**
  * Indexes into the shared palettes exported by `@the-simsis/game-config`.
  * Keeping appearance as numbers makes the network payload small and lets the

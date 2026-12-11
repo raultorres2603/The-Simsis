@@ -451,8 +451,11 @@ composition, locale, and fallback; they are not FPS evidence.
   and integration tested without a DOM.
 - No Durable Object unit harness. Room admission, movement, chat, action rate limits, two-seat
   occupancy, disconnect cleanup, and close behavior are verified by the container smoke.
-- No automated database/RLS test in `pnpm test`. The local migration container runs `verify.sql`;
-  hosted Supabase verification is a future deployment step.
+- No automated database/RLS test in `pnpm test`. The local migration container runs `verify.sql`,
+  which now includes wallet defaults, trigger seed, backfill idempotency, own-row SELECT, refused
+  wallet writes, anon denial and negative-balance checks. `scripts/verify-local-supabase.sh` repeats
+  the HTTP matrix against the real local Supabase stack, including a refused wallet PATCH. Hosted
+  Supabase verification is a future deployment step.
 - No automated performance benchmark in `pnpm test` or CI. The benchmark harness
   (`scripts/benchmark-fps.mjs`) is a local-only tool; it requires a Chromium binary and GPU access.
   Headless screenshots prove layout and composition, not GPU performance.
@@ -482,7 +485,7 @@ composition, locale, and fallback; they are not FPS evidence.
 | Interaction or seats         | Update `interactables.test.ts`, `actionStateMachine.test.ts`, `actionExecutor.test.ts`, `world.test.ts`, `useRoomStore.test.ts`, and the action schemas; run the smoke and `check:browser`. |
 | Speech bubbles or talk       | Update `speechBubbles.test.ts` and `actionStateMachine.test.ts`; check fade, cap, talk-while-seated, and Wave blocking in `check:browser`.                                                  |
 | Assets or loaders            | Update `assetManifest.test.ts`; run `node scripts/verify-assets.mjs` and the web build.                                                                                                     |
-| Database or RLS              | Update `verify.sql` / migration tests; reset the volume and run the migration container.                                                                                                    |
+| Database or RLS              | Update `verify.sql` and `verify-local-supabase.sh`; reset the volume only when the migration needs a clean apply, then run the migration container and the live HTTP matrix.                |
 | Rendering or performance     | Record a browser profile at the target viewports; run the web typecheck/build, the asset verifier, `contextLoss.test.ts`, and `pnpm check:render` for the affected build.                   |
 | Documentation                | Run `npx pnpm docs:check` and `npx pnpm format:check`; verify every changed link.                                                                                                           |
 

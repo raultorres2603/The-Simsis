@@ -1,0 +1,100 @@
+Waiting for PostgreSQL at db:5432...
+Applying local-only auth shim (never deploy supabase/local/)...
+CREATE SCHEMA
+psql:/app/local/00_auth_shim.sql:14: NOTICE:  schema "auth" already exists, skipping
+CREATE TABLE
+psql:/app/local/00_auth_shim.sql:21: NOTICE:  relation "users" already exists, skipping
+DO
+CREATE FUNCTION
+COMMENT
+COMMENT
+GRANT
+GRANT
+psql:/app/local/00_auth_shim.sql:59: NOTICE:  relation "local_schema_migrations" already exists, skipping
+CREATE TABLE
+COMMENT
+Skipping already applied migration: 20261204000100_initial_profiles_and_characters
+Skipping already applied migration: 20261210000100_revoke_authenticated_default_grants
+Applying migration in one transaction: 20261211000100_account_wallets
+CREATE TABLE
+CREATE TRIGGER
+CREATE FUNCTION
+REVOKE
+CREATE TRIGGER
+INSERT 0 0
+ALTER TABLE
+REVOKE
+REVOKE
+GRANT
+CREATE POLICY
+INSERT 0 1
+Running local schema and RLS verification...
+Verifying local schema, RLS, triggers, grants, and auth.uid()...
+psql:/app/local/verify.sql:337: NOTICE:  Local schema verification passed.
+DO
+Verifying wallet defaults, backfill and read-only RLS behavior...
+BEGIN
+INSERT 0 2
+SET
+SET
+INSERT 0 1
+DO
+DO
+RESET
+INSERT 0 1
+DELETE 1
+INSERT 0 1
+INSERT 0 0
+DO
+DO
+SET
+SET
+DO
+RESET
+ROLLBACK
+Wallet verification passed.
+Local database bootstrap complete.
+Waiting for PostgreSQL at db:5432...
+Applying local-only auth shim (never deploy supabase/local/)...
+CREATE SCHEMA
+psql:/app/local/00_auth_shim.sql:14: NOTICE:  schema "auth" already exists, skipping
+CREATE TABLE
+psql:/app/local/00_auth_shim.sql:21: NOTICE:  relation "users" already exists, skipping
+DO
+CREATE FUNCTION
+COMMENT
+COMMENT
+GRANT
+GRANT
+CREATE TABLE
+psql:/app/local/00_auth_shim.sql:59: NOTICE:  relation "local_schema_migrations" already exists, skipping
+COMMENT
+Skipping already applied migration: 20261204000100_initial_profiles_and_characters
+Skipping already applied migration: 20261210000100_revoke_authenticated_default_grants
+Skipping already applied migration: 20261211000100_account_wallets
+Running local schema and RLS verification...
+Verifying local schema, RLS, triggers, grants, and auth.uid()...
+psql:/app/local/verify.sql:337: NOTICE:  Local schema verification passed.
+DO
+Verifying wallet defaults, backfill and read-only RLS behavior...
+BEGIN
+INSERT 0 2
+SET
+SET
+INSERT 0 1
+DO
+DO
+RESET
+INSERT 0 1
+DELETE 1
+INSERT 0 1
+INSERT 0 0
+DO
+DO
+SET
+SET
+DO
+RESET
+ROLLBACK
+Wallet verification passed.
+Local database bootstrap complete.

@@ -1,0 +1,13 @@
+$ vitest run
+
+ RUN  v5.1.2 /var/home/raultorraco/Documents/Projects/The Simsis/apps/web
+
+(node:361809) [THREE_CJS_DEPRECATED] DeprecationWarning: `require("three")` is deprecated and will be removed.
+Replace `const THREE = require("three")` with `import * as THREE from "three"`.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+ Test Files  37 passed (37)
+      Tests  393 passed (393)
+   Start at  21:33:50
+   Duration  568ms (import 48%, transform 30%, tests 17%, worker 5%)
+

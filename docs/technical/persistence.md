@@ -34,16 +34,21 @@ character now persists:
   identity stays the per-socket random `playerId`, so two tabs of one account remain two players.
 - The room's copy of positions, appearance, chat, and roster is transient. It is lost when the room
   empties or the client reloads.
-- The HUD's level, XP, coins, gems, missions, shop, home, and notifications are fixtures, not
-  database-backed data.
+- A signed-in account also reads `public.wallets`: a fresh account starts at 2000 coins and 0 gems
+  from the database defaults. The browser has SELECT only; there is no client write path for a
+  balance. A missing wallet row shows the starting values and never inserts from the browser.
+- Guests see the same starting values in memory, and wallet balances are deliberately absent from
+  `the-simsis-preferences`; the guest key stays byte-identical and guest mode makes no wallet writes.
+- The HUD's level, XP, missions, shop, home, and notifications are fixtures, not database-backed data.
 
-The account and its character now both exist locally; a second browser sees the account values
-after sign-in, while guest play keeps its own local values.
+The account, its character and a read-only wallet now exist locally; a second browser sees the
+account values after sign-in, while guest play keeps its own local values.
 
 ## Production schema
 
 The initial migration is `20261204000100_initial_profiles_and_characters.sql`. It is written against
 the real Supabase `auth` schema and must remain deployable there without the local shim.
+`20261211000100_account_wallets.sql` adds the read-only wallet described below.
 
 ### `public.profiles`
 
@@ -68,15 +73,39 @@ The default appearance mirrors the shared palette default. The schema checks tha
 JSON object; it does not validate every index in the database. Server-side validation must do that
 before a write.
 
+### `public.wallets`
+
+| Column       | Type          | Rules                                                                   |
+| ------------ | ------------- | ----------------------------------------------------------------------- |
+| `user_id`    | `uuid`        | Primary key; references `public.profiles(id)` with `on delete cascade`. |
+| `coins`      | `bigint`      | Not null; default `2000`; check `coins >= 0`.                           |
+| `gems`       | `integer`     | Not null; default `0`; check `gems >= 0`.                               |
+| `created_at` | `timestamptz` | Not null; default `now()`.                                              |
+| `updated_at` | `timestamptz` | Not null; default `now()`; maintained by a trigger.                     |
+
+The SQL defaults are the account starting balances and must match `STARTING_COINS = 2000` and
+`STARTING_GEMS = 0` in `packages/game-config/src/gameplay.ts`. A profile insert seeds exactly one
+wallet through a security-definer trigger, and the migration backfills existing profiles with
+`on conflict (user_id) do nothing`. The trigger is owned by the migration role and has no runtime
+EXECUTE grant for browser roles.
+
+Wallets are intentionally server-only: authenticated has `SELECT` and a single own-row SELECT
+policy. There is no INSERT, UPDATE or DELETE policy and no such grant, so a browser PATCH is refused
+before RLS runs. Spending, grants and any other balance mutation must arrive later through a
+reviewed `SECURITY DEFINER` function with server-side authorization, never through a table write
+from the client.
+
 ### Triggers
 
 `public.set_updated_at()` stamps `updated_at` on update. It uses a fixed empty `search_path` and no
-dynamic SQL. Separate `before update` triggers on `profiles` and `characters` call it.
+dynamic SQL. Separate `before update` triggers on `profiles`, `characters` and `wallets` call it.
+`public.create_wallet_for_profile()` is an `after insert` trigger on `profiles` that inserts the
+default wallet once.
 
 ## RLS, grants, and ownership
 
-Both user-owned tables enable row-level security. Anonymous clients have no table privileges. Only
-`authenticated` receives grants, and every policy derives ownership from `auth.uid()`.
+All three user-owned tables enable row-level security. Anonymous clients have no table privileges.
+Only `authenticated` receives grants, and every policy derives ownership from `auth.uid()`.
 
 | Table        | Policy                  | Command | Rule                   |
 | ------------ | ----------------------- | ------- | ---------------------- |
@@ -87,14 +116,16 @@ Both user-owned tables enable row-level security. Anonymous clients have no tabl
 | `characters` | `characters_insert_own` | INSERT  | `auth.uid() = user_id` |
 | `characters` | `characters_update_own` | UPDATE  | `auth.uid() = user_id` |
 | `characters` | `characters_delete_own` | DELETE  | `auth.uid() = user_id` |
+| `wallets`    | `wallets_select_own`    | SELECT  | `auth.uid() = user_id` |
 
 The migration:
 
 - revokes all privileges on both tables from `anon`;
 - grants select/insert/update on `profiles` to `authenticated`;
 - grants select/insert/update/delete on `characters` to `authenticated`;
+- grants select only on `wallets` to `authenticated` and revokes the platform default write set;
 - does not create a public read policy;
-- does not create a `profiles` delete policy.
+- does not create a `profiles` or `wallets` write policy.
 
 That list is not the complete privilege set that Supabase creates on its own. The initial
 migration grants its list without revoking the platform defaults, so a stack with only
@@ -105,9 +136,11 @@ closes that gap: with both migrations applied, `authenticated` holds exactly
 `public.characters`, and `anon` holds nothing.
 
 `scripts/verify-local-supabase.sh` asserts that matrix directly from the database catalog, together
-with the unchanged seven policies, two triggers, and RLS flags. It also proves the denial behavior:
-an authenticated `DELETE` on `profiles` answers HTTP `403` for own and cross-user rows, while a
-cross-user `DELETE` on `characters` matches zero rows under RLS.
+with the seven profile/character policies, one wallet policy, four triggers, and the RLS flags. It
+also proves the denial behavior: an authenticated `DELETE` on `profiles` answers HTTP `403` for own
+and cross-user rows, a cross-user `DELETE` on `characters` matches zero rows under RLS, and wallet
+PATCH, INSERT and DELETE answer HTTP `403` even for the owner. `supabase/local/verify.sql` checks the
+wallet schema and default/backfill/denial behavior in the migration container.
 
 Do not add a public read policy, a `profiles` delete policy, or a browser service-role key to make a
 prototype screen easier. Ownership must remain server-enforced.
