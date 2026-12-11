@@ -1,0 +1,26 @@
+SIGNUP check-email=PASS
+MAIL subject="Confirma tu cuenta en The Simsis" from={"Name":"The Simsis","Address":"admin@email.com"}
+MAIL confirmation-link=PASS
+MAIL redirect_to=http://localhost:5173/
+MAIL branded=PASS
+MAIL inline-only=PASS
+MAIL url-variable-rendered=PASS
+MAIL sender-name=PASS
+MAIL 375px-horizontal-overflow=PASS
+CONFIRM url-has-token=PASS
+CONFIRM url-has-error=PASS
+CONFIRM session-stored=PASS
+CONFIRM panel-email=PASS
+CONFIRM panel-signout=PASS
+CONFIRM panel-no-tabs=PASS
+RELOAD keeps-session=PASS
+SIGNOUT forms-return=PASS
+SIGNOUT storage-cleared=PASS
+BROKEN url-cleared=PASS
+BROKEN localized-message=PASS
+BROKEN no-crash=PASS
+RECOVERY request-http=200
+RECOVERY subject="Restablece tu contraseña de The Simsis"
+RECOVERY branded=PASS
+UNCAUGHT total=0
+EMAIL=t030.1796992189819@example.test

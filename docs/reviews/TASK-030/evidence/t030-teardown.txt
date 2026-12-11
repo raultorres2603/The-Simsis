@@ -1,0 +1,7 @@
+date=2026-12-11T13:34:16+01:00
+podman_containers=0
+task_processes=0
+port_5173=0
+port_8788=0
+port_22470=0
+volume=the-simsis-db-data

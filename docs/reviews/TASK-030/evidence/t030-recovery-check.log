@@ -1,0 +1,9 @@
+RECOVERY2 request-http=200
+RECOVERY2 subject="Restablece tu contraseña de The Simsis"
+RECOVERY2 from={"Name":"The Simsis","Address":"admin@email.com"}
+RECOVERY2 link-count=2
+RECOVERY2 link-has-token=PASS
+RECOVERY2 variables-rendered=PASS
+RECOVERY2 branded=PASS
+RECOVERY2 375px-overflow=PASS
+RECOVERY2_DONE

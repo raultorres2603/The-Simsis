@@ -137,6 +137,24 @@ The full runbook, key boundaries, footprint, and current example ports are in
 [Persistence](persistence.md#real-local-supabase-stack-auth-work). The Compose shim remains the
 canonical CI/container path and is unchanged.
 
+### Email templates
+
+The confirmation and password-recovery mails are repository files:
+`supabase/templates/confirmation.html` and `supabase/templates/recovery.html`. The Supabase CLI
+config (`supabase/config.jsonc`, `auth.email.template.<type>.content_path`) points at them, so a
+clean checkout gets the branded Spanish mail with no dashboard step. The templates are table-based
+with inline CSS, no external fonts or images, a 600px card that shrinks to phone width, and the GoTrue
+variables left intact. Both links use `{{ .ConfirmationURL }}`: GoTrue renders the recovery link
+through that variable too, while `{{ .RecoveryURL }}` comes out empty.
+
+A template or `config.jsonc` edit is applied by restarting the CLI stack (`supabase stop` then
+`supabase start --runtime podman --eager`); a running Auth container keeps the old HTML. Local mail
+still goes to Mailpit, and `local_smtp.sender_name` sets the friendly sender name without touching
+the sender address. Hosted Supabase does not read this repository: when production email is
+configured, paste the same HTML into the Auth email templates in the Supabase dashboard and set the
+same subjects there. `docs:check` fails when a `content_path` in `supabase/config.jsonc` points at a
+missing file.
+
 ### Source-baked trade-off
 
 The application image copies the source and installed dependencies. Runtime services have no bind

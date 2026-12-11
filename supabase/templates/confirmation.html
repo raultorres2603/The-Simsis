@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="supported-color-schemes" content="light dark" />
+    <title>Confirma tu cuenta en The Simsis</title>
+  </head>
+  <body style="margin: 0; padding: 0; background-color: #20293c">
+    <div
+      style="
+        display: none;
+        max-height: 0;
+        overflow: hidden;
+        mso-hide: all;
+        font-size: 1px;
+        line-height: 1px;
+        color: #f1e2cc;
+      "
+    >
+      Confirma tu correo para activar tu cuenta de The Simsis.
+    </div>
+    <table
+      role="presentation"
+      width="100%"
+      cellpadding="0"
+      cellspacing="0"
+      border="0"
+      style="background-color: #20293c; padding: 32px 12px"
+    >
+      <tr>
+        <td align="center">
+          <table
+            role="presentation"
+            width="100%"
+            cellpadding="0"
+            cellspacing="0"
+            border="0"
+            style="
+              width: 100%;
+              max-width: 600px;
+              background-color: #f1e2cc;
+              border-radius: 16px;
+              border-top: 6px solid #f0c75e;
+            "
+          >
+            <tr>
+              <td
+                style="padding: 32px 24px 8px 24px; font-family: Georgia, 'Times New Roman', serif"
+              >
+                <p
+                  style="
+                    margin: 0;
+                    font-size: 28px;
+                    line-height: 34px;
+                    font-weight: 700;
+                    color: #20293c;
+                  "
+                >
+                  The Simsis
+                </p>
+                <p style="margin: 4px 0 0 0; font-size: 13px; line-height: 18px; color: #d95f56">
+                  Plaza central
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 8px 24px 0 24px; font-family: Helvetica, Arial, sans-serif">
+                <h1 style="margin: 16px 0 0 0; font-size: 24px; line-height: 32px; color: #20293c">
+                  Confirma tu cuenta
+                </h1>
+                <p style="margin: 16px 0 0 0; font-size: 16px; line-height: 25px; color: #20293c">
+                  Has creado una cuenta en The Simsis con
+                  <strong style="color: #20293c">{{ .Email }}</strong>. Confirma tu correo para
+                  entrar en la plaza y guardar tu personaje.
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td align="left" style="padding: 28px 24px 8px 24px">
+                <a
+                  href="{{ .ConfirmationURL }}"
+                  style="
+                    display: inline-block;
+                    padding: 14px 28px;
+                    background-color: #d95f56;
+                    color: #f1e2cc;
+                    font-family: Helvetica, Arial, sans-serif;
+                    font-size: 16px;
+                    line-height: 20px;
+                    font-weight: 700;
+                    text-decoration: none;
+                    border-radius: 999px;
+                  "
+                  >Confirmar mi cuenta</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 12px 24px 0 24px; font-family: Helvetica, Arial, sans-serif">
+                <p style="margin: 0; font-size: 13px; line-height: 20px; color: #20293c">
+                  Si el botón no funciona, copia este enlace en tu navegador:
+                </p>
+                <p style="margin: 6px 0 0 0; font-size: 12px; line-height: 18px">
+                  <a
+                    href="{{ .ConfirmationURL }}"
+                    style="color: #20293c; text-decoration: underline; word-break: break-all"
+                    >{{ .ConfirmationURL }}</a
+                  >
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 24px 24px 32px 24px">
+                <p
+                  style="
+                    margin: 0;
+                    padding-top: 16px;
+                    border-top: 1px solid #f0c75e;
+                    font-family: Helvetica, Arial, sans-serif;
+                    font-size: 12px;
+                    line-height: 18px;
+                    color: #20293c;
+                  "
+                >
+                  Si no has creado esta cuenta, ignora este correo y no se activará nada.
+                </p>
+                <p
+                  style="
+                    margin: 8px 0 0 0;
+                    font-family: Helvetica, Arial, sans-serif;
+                    font-size: 12px;
+                    line-height: 18px;
+                    color: #20293c;
+                  "
+                >
+                  The Simsis · Plaza central · {{ .SiteURL }}
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
