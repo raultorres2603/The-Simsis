@@ -29,6 +29,8 @@ const es = {
   'account.error.sessionExpired': 'Tu sesión ha caducado. Vuelve a entrar.',
   'account.error.generic': 'No se pudo completar la operación. Inténtalo otra vez.',
   'account.error.authLink': 'El enlace no es válido o ha caducado. Solicita uno nuevo.',
+  'account.error.saveFailed':
+    'No se pudo guardar tu personaje. Tus cambios siguen en este dispositivo.',
   'profile.level': 'Nivel {level}',
   'profile.xp': '{current} / {total} XP',
   'top.coins': 'Monedas',
@@ -256,6 +258,8 @@ const en: Record<MessageKey, string> = {
   'account.error.sessionExpired': 'Your session expired. Sign in again.',
   'account.error.generic': 'That did not work. Try again.',
   'account.error.authLink': 'That link is invalid or has expired. Request a new one.',
+  'account.error.saveFailed':
+    'Could not save your character. Your changes are still on this device.',
   'profile.level': 'Level {level}',
   'profile.xp': '{current} / {total} XP',
   'top.coins': 'Coins',

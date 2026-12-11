@@ -1,0 +1,320 @@
+import {
+  DEFAULT_APPEARANCE,
+  DEFAULT_LOCALE,
+  DEFAULT_PLAYER_NAME,
+  type Locale,
+} from '@the-simsis/game-config';
+import type { AvatarAppearance } from '@the-simsis/game-types';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  AccountPersistence,
+  buildMigrationPayload,
+  buildSavePayload,
+  type AccountCharacter,
+  type AccountRepository,
+  type AccountSnapshot,
+  type LocalCharacter,
+} from './accountPersistence';
+
+const GUEST: LocalCharacter = {
+  playerName: '  Invitada  ',
+  locale: 'en',
+  appearance: { ...DEFAULT_APPEARANCE, skinTone: 3, topColor: 4 },
+};
+
+interface Harness {
+  controller: AccountPersistence;
+  local: LocalCharacter;
+  applied: AccountCharacter[];
+  guestRestores: number;
+  saveErrors: number;
+  pauses: boolean[];
+  repo: {
+    load: ReturnType<typeof vi.fn>;
+    createProfile: ReturnType<typeof vi.fn>;
+    createCharacter: ReturnType<typeof vi.fn>;
+    updateProfile: ReturnType<typeof vi.fn>;
+    updateCharacter: ReturnType<typeof vi.fn>;
+  };
+}
+
+function createHarness(
+  options: { snapshot?: AccountSnapshot; guest?: LocalCharacter } = {},
+): Harness {
+  const local: LocalCharacter = {
+    ...(options.guest ?? GUEST),
+    appearance: { ...(options.guest ?? GUEST).appearance },
+  };
+  const applied: AccountCharacter[] = [];
+  const pauses: boolean[] = [];
+  let guestRestores = 0;
+  let saveErrors = 0;
+
+  const repo = {
+    load: vi.fn(async () => options.snapshot ?? { profile: null, character: null }),
+    createProfile: vi.fn(async () => undefined),
+    createCharacter: vi.fn(async () => undefined),
+    updateProfile: vi.fn(async () => undefined),
+    updateCharacter: vi.fn(async () => undefined),
+  };
+
+  const controller = new AccountPersistence({
+    repo: repo as AccountRepository,
+    readLocal: () => ({ ...local, appearance: { ...local.appearance } }),
+    applyAccount: (character) => {
+      applied.push(character);
+      local.playerName = character.displayName;
+      local.locale = character.locale;
+      local.appearance = { ...character.appearance };
+    },
+    applyGuest: () => {
+      guestRestores += 1;
+      local.playerName = GUEST.playerName;
+      local.locale = GUEST.locale;
+      local.appearance = { ...GUEST.appearance };
+    },
+    setGuestWritesPaused: (paused) => pauses.push(paused),
+    showSaveError: () => {
+      saveErrors += 1;
+    },
+  });
+
+  return {
+    controller,
+    local,
+    applied,
+    get guestRestores() {
+      return guestRestores;
+    },
+    get saveErrors() {
+      return saveErrors;
+    },
+    pauses,
+    repo,
+  } as Harness;
+}
+
+function snapshot(
+  displayName: string,
+  locale: Locale,
+  appearance: Partial<AvatarAppearance>,
+): AccountSnapshot {
+  return {
+    profile: { displayName, locale },
+    character: { appearance },
+  };
+}
+
+describe('account payload builders', () => {
+  it('trims the guest name and normalizes locale and appearance for migration', () => {
+    const payload = buildMigrationPayload(GUEST);
+    expect(payload.profile).toEqual({ displayName: 'Invitada', locale: 'en' });
+    expect(payload.character.appearance).toEqual({
+      ...DEFAULT_APPEARANCE,
+      skinTone: 3,
+      topColor: 4,
+    });
+  });
+
+  it('falls back to the shipped name when the guest name cannot satisfy the DB rule', () => {
+    const payload = buildMigrationPayload({ ...GUEST, playerName: ' A ' });
+    expect(payload.profile.displayName).toBe(DEFAULT_PLAYER_NAME);
+  });
+
+  it('rejects an invalid name on save instead of writing it', () => {
+    expect(buildSavePayload({ ...GUEST, playerName: 'A' })).toBeNull();
+    expect(buildSavePayload({ ...GUEST, playerName: 'Ana' })?.profile).toEqual({
+      displayName: 'Ana',
+      locale: 'en',
+    });
+  });
+});
+
+describe('AccountPersistence', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('migrates guest state on the first sign-in and creates both rows', async () => {
+    const harness = createHarness();
+    await harness.controller.signIn('user-a');
+
+    expect(harness.pauses[0]).toBe(true);
+    expect(harness.repo.load).toHaveBeenCalledWith('user-a');
+    expect(harness.repo.createProfile).toHaveBeenCalledWith('user-a', {
+      displayName: 'Invitada',
+      locale: 'en',
+    });
+    expect(harness.repo.createCharacter).toHaveBeenCalledWith('user-a', {
+      appearance: { ...DEFAULT_APPEARANCE, skinTone: 3, topColor: 4 },
+    });
+    expect(harness.applied).toHaveLength(0);
+  });
+
+  it('hydrates account values when rows already exist and skips the migration', async () => {
+    const harness = createHarness({
+      snapshot: snapshot('Cuenta', 'es', { characterModel: 'kate', hairColor: 4 }),
+    });
+    await harness.controller.signIn('user-a');
+
+    expect(harness.applied).toHaveLength(1);
+    expect(harness.applied[0]).toMatchObject({ displayName: 'Cuenta', locale: 'es' });
+    expect(harness.applied[0]?.appearance.characterModel).toBe('kate');
+    expect(harness.repo.createProfile).not.toHaveBeenCalled();
+    expect(harness.repo.createCharacter).not.toHaveBeenCalled();
+  });
+
+  it('creates a missing character row from local appearance when the profile exists', async () => {
+    const harness = createHarness({
+      snapshot: { profile: { displayName: 'Cuenta', locale: 'es' }, character: null },
+    });
+    await harness.controller.signIn('user-a');
+
+    expect(harness.repo.createCharacter).toHaveBeenCalledWith('user-a', {
+      appearance: { ...DEFAULT_APPEARANCE, skinTone: 3, topColor: 4 },
+    });
+    expect(harness.applied[0]?.displayName).toBe('Cuenta');
+  });
+
+  it('saves once after the 1.5 s debounce, not on every change', async () => {
+    const harness = createHarness();
+    await harness.controller.signIn('user-a');
+
+    harness.local.playerName = 'Ana';
+    harness.controller.gameChanged();
+    await vi.advanceTimersByTimeAsync(1000);
+    harness.local.locale = 'es';
+    harness.controller.gameChanged();
+    await vi.advanceTimersByTimeAsync(1400);
+    expect(harness.repo.updateProfile).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(100);
+    expect(harness.repo.updateProfile).toHaveBeenCalledTimes(1);
+    expect(harness.repo.updateProfile).toHaveBeenCalledWith('user-a', {
+      displayName: 'Ana',
+      locale: 'es',
+    });
+  });
+
+  it('keeps one save in flight and follows with the latest pending value', async () => {
+    const harness = createHarness();
+    await harness.controller.signIn('user-a');
+
+    let release: () => void = () => undefined;
+    const firstSave = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    harness.repo.updateProfile.mockImplementationOnce(async () => firstSave);
+
+    harness.local.playerName = 'First';
+    harness.controller.gameChanged();
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(harness.repo.updateProfile).toHaveBeenCalledTimes(1);
+
+    harness.local.playerName = 'Second';
+    harness.controller.gameChanged();
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(harness.repo.updateProfile).toHaveBeenCalledTimes(1);
+
+    release();
+    await harness.controller.flush();
+    expect(harness.repo.updateProfile).toHaveBeenCalledTimes(2);
+    expect(harness.repo.updateProfile).toHaveBeenLastCalledWith('user-a', {
+      displayName: 'Second',
+      locale: 'en',
+    });
+  });
+
+  it('flushes pending changes before a user-initiated sign-out and restores guest values', async () => {
+    const harness = createHarness();
+    await harness.controller.signIn('user-a');
+    harness.local.playerName = 'Pendiente';
+    harness.controller.gameChanged();
+
+    await harness.controller.signOut();
+
+    expect(harness.repo.updateProfile).toHaveBeenCalledWith('user-a', {
+      displayName: 'Pendiente',
+      locale: 'en',
+    });
+    expect(harness.guestRestores).toBe(1);
+    expect(harness.pauses.at(-1)).toBe(false);
+    expect(harness.local.playerName).toBe(GUEST.playerName);
+  });
+
+  it('drops a pending save on an external sign-out but keeps the local value', async () => {
+    const harness = createHarness();
+    await harness.controller.signIn('user-a');
+    harness.local.playerName = 'Sin token';
+    harness.controller.gameChanged();
+
+    await harness.controller.signOut({ flush: false });
+
+    expect(harness.repo.updateProfile).not.toHaveBeenCalled();
+    expect(harness.guestRestores).toBe(1);
+  });
+
+  it('shows the save error and keeps the local value when the write fails', async () => {
+    const harness = createHarness();
+    await harness.controller.signIn('user-a');
+    harness.repo.updateProfile.mockRejectedValueOnce(new Error('offline'));
+
+    harness.local.playerName = 'Guardada localmente';
+    harness.controller.gameChanged();
+    await vi.advanceTimersByTimeAsync(1500);
+
+    expect(harness.saveErrors).toBe(1);
+    expect(harness.local.playerName).toBe('Guardada localmente');
+    expect(harness.controller.userId).toBe('user-a');
+  });
+
+  it('falls back to local values when restore fails', async () => {
+    const harness = createHarness();
+    harness.repo.load.mockRejectedValueOnce(new Error('offline'));
+
+    await harness.controller.signIn('user-a');
+
+    expect(harness.applied).toHaveLength(0);
+    expect(harness.local.playerName).toBe(GUEST.playerName);
+    expect(harness.pauses[0]).toBe(true);
+  });
+
+  it('never carries account A values into account B or guest state', async () => {
+    const harness = createHarness({
+      snapshot: snapshot('Cuenta A', 'es', { topColor: 5 }),
+    });
+    await harness.controller.signIn('user-a');
+    expect(harness.local.playerName).toBe('Cuenta A');
+
+    harness.repo.load.mockResolvedValueOnce(snapshot('Cuenta B', 'en', { topColor: 2 }));
+    await harness.controller.signOut();
+    expect(harness.local.playerName).toBe(GUEST.playerName);
+
+    await harness.controller.signIn('user-b');
+    expect(harness.local.playerName).toBe('Cuenta B');
+    expect(harness.local.appearance.topColor).toBe(2);
+    expect(harness.applied.map((entry) => entry.displayName)).toEqual(['Cuenta A', 'Cuenta B']);
+  });
+
+  it('writes nothing in guest mode', async () => {
+    const harness = createHarness();
+    harness.local.playerName = 'Solo invitada';
+    harness.controller.gameChanged();
+    await vi.advanceTimersByTimeAsync(5000);
+    await harness.controller.flush();
+
+    expect(harness.repo.updateProfile).not.toHaveBeenCalled();
+    expect(harness.repo.updateCharacter).not.toHaveBeenCalled();
+    expect(harness.repo.createProfile).not.toHaveBeenCalled();
+    expect(harness.pauses).toHaveLength(0);
+  });
+
+  it('uses the default locale when the stored locale is unknown', async () => {
+    const payload = buildSavePayload({ ...GUEST, locale: 'fr' as Locale });
+    expect(payload?.profile.locale).toBe(DEFAULT_LOCALE);
+  });
+});

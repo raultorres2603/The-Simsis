@@ -1,4 +1,5 @@
 import type { Session } from '@supabase/supabase-js';
+import { flushAccountPersistence } from '../account/accountPersistence';
 import { authErrorKey } from './authErrors';
 import { getSupabaseClient, isAuthConfigured } from './client';
 import { useAuthStore, type AuthUser } from './useAuthStore';
@@ -68,6 +69,8 @@ export async function signUp(email: string, password: string): Promise<void> {
 // Clear the local session. The server revoke is best effort: the browser returns
 // to guest mode even when the stack is already down.
 export async function signOut(): Promise<void> {
+  // Flush the pending character save while the session token is still valid.
+  await flushAccountPersistence();
   try {
     if (isAuthConfigured()) {
       await getSupabaseClient().auth.signOut({ scope: 'local' });

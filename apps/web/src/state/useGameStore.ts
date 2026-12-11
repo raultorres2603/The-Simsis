@@ -12,7 +12,7 @@ import {
 } from '@the-simsis/game-config';
 import type { AvatarAppearance } from '@the-simsis/game-types';
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
 import {
   isGraphicsAdapterPreference,
   isGraphicsSetting,
@@ -113,6 +113,41 @@ const clampZoom = (value: number) =>
   Math.min(Math.max(value, CAMERA_LIMITS.minZoomMultiplier), CAMERA_LIMITS.maxZoomMultiplier);
 
 const MAX_CHAT_ENTRIES = 80;
+
+// While an account session owns the character, the browser-local guest values
+// are frozen instead of being overwritten by account values. Sign-out resumes
+// writes and rehydrates the untouched guest key.
+let guestWritesPaused = false;
+
+export function setGuestWritesPaused(paused: boolean): void {
+  guestWritesPaused = paused;
+}
+
+const guestStorage = createJSONStorage(() => ({
+  getItem: (name: string) => {
+    try {
+      return globalThis.localStorage?.getItem(name) ?? null;
+    } catch {
+      return null;
+    }
+  },
+  setItem: (name: string, value: string) => {
+    if (guestWritesPaused) return;
+    try {
+      globalThis.localStorage?.setItem(name, value);
+    } catch {
+      // Storage can be unavailable in private mode; the in-memory store still works.
+    }
+  },
+  removeItem: (name: string) => {
+    if (guestWritesPaused) return;
+    try {
+      globalThis.localStorage?.removeItem(name);
+    } catch {
+      // Ignore: nothing else depends on a removable guest key.
+    }
+  },
+}));
 
 function makeId(): string {
   return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
@@ -216,6 +251,7 @@ export const useGameStore = create<GameState>()(
     }),
     {
       name: 'the-simsis-preferences',
+      storage: guestStorage,
       version: 1,
       partialize: (state) => ({
         locale: state.locale,
