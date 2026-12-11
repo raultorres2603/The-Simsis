@@ -14,6 +14,11 @@ export type VerifyResult = { ok: true; uid: string } | { ok: false; reason: Toke
 export interface VerifyOptions {
   /** Supabase API base URL, for example `http://127.0.0.1:54321`. */
   supabaseUrl: string;
+  /**
+   * Full JWKS endpoint override for a network where the public issuer URL is
+   * not reachable (containers). The issuer check still uses `supabaseUrl`.
+   */
+  jwksUrl?: string;
   /** Injectable for tests; defaults to the platform `fetch`. */
   fetchImpl?: typeof fetch;
   /** Injectable clock in milliseconds; defaults to `Date.now`. */
@@ -201,7 +206,7 @@ export async function verifySupabaseToken(
   }
 
   const baseUrl = normalizeBaseUrl(options.supabaseUrl);
-  const jwksUrl = `${baseUrl}/auth/v1/.well-known/jwks.json`;
+  const jwksUrl = options.jwksUrl?.trim() || `${baseUrl}/auth/v1/.well-known/jwks.json`;
   const fetchImpl = options.fetchImpl ?? fetch;
   const now = options.now?.() ?? Date.now();
 

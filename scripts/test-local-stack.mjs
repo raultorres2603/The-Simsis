@@ -1,0 +1,79 @@
+#!/usr/bin/env node
+// Offline unit tests for scripts/local-stack.mjs. No CLI, container, or stack is
+// started; only the pure derivation helpers are covered.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { buildComposeEnv, deriveJwksUrl, parseEnvFile, serviceUrls } from './local-stack.mjs';
+
+test('parseEnvFile reads plain, quoted, exported, and unrelated lines', () => {
+  const values = parseEnvFile(
+    [
+      '# comment',
+      'VITE_SUPABASE_URL="http://127.0.0.1:23314"',
+      "SUPABASE_JWKS_URL='http://host.containers.internal:23314/jwks'",
+      'export A=1',
+      'EMPTY=',
+    ].join('\n'),
+  );
+
+  assert.equal(values.get('VITE_SUPABASE_URL'), 'http://127.0.0.1:23314');
+  assert.equal(values.get('SUPABASE_JWKS_URL'), 'http://host.containers.internal:23314/jwks');
+  assert.equal(values.get('A'), '1');
+  assert.equal(values.get('EMPTY'), '');
+  assert.equal(values.has('# comment'), false);
+});
+
+test('deriveJwksUrl moves loopback hosts to the container gateway and keeps the port', () => {
+  assert.equal(
+    deriveJwksUrl('http://127.0.0.1:23314'),
+    'http://host.containers.internal:23314/auth/v1/.well-known/jwks.json',
+  );
+  assert.equal(
+    deriveJwksUrl('http://0.0.0.0:54321'),
+    'http://host.containers.internal:54321/auth/v1/.well-known/jwks.json',
+  );
+  assert.equal(
+    deriveJwksUrl('http://localhost'),
+    'http://host.containers.internal/auth/v1/.well-known/jwks.json',
+  );
+});
+
+test('deriveJwksUrl keeps a non-loopback API host', () => {
+  assert.equal(
+    deriveJwksUrl('https://example.supabase.co'),
+    'https://example.supabase.co/auth/v1/.well-known/jwks.json',
+  );
+});
+
+test('buildComposeEnv exports only the public values the apps need', () => {
+  const env = buildComposeEnv({
+    apiUrl: 'http://127.0.0.1:23314',
+    publishableKey: 'sb_publishable_example',
+  });
+
+  assert.deepEqual(env, {
+    VITE_SUPABASE_URL: 'http://127.0.0.1:23314',
+    VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_example',
+    SUPABASE_URL: 'http://127.0.0.1:23314',
+    SUPABASE_JWKS_URL: 'http://host.containers.internal:23314/auth/v1/.well-known/jwks.json',
+  });
+  assert.equal(
+    Object.keys(env).some((key) => /SERVICE_ROLE|JWT_SECRET|SECRET_KEY/.test(key)),
+    false,
+  );
+});
+
+test('serviceUrls always lists the web app and optional stack endpoints', () => {
+  assert.deepEqual(serviceUrls({}), [['Web', 'http://localhost:5173/']]);
+  assert.deepEqual(
+    serviceUrls({
+      MAILPIT_URL: 'http://127.0.0.1:28110',
+      API_URL: 'http://127.0.0.1:23314',
+    }),
+    [
+      ['Web', 'http://localhost:5173/'],
+      ['Mailpit', 'http://127.0.0.1:28110'],
+      ['Supabase API', 'http://127.0.0.1:23314'],
+    ],
+  );
+});

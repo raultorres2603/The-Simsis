@@ -114,6 +114,22 @@ describe('authorizeSocket', () => {
     expect(result).toEqual({ kind: 'rejected', reason: 'malformed' });
   });
 
+  it('uses the JWKS override while verifying against the public issuer', async () => {
+    const keys = await createKeys();
+    const token = await signToken(keys.privateKey);
+    const override = 'http://host.containers.internal:23314/auth/v1/.well-known/jwks.json';
+    const fetchImpl = jwksFetch(keys.jwk);
+    await expect(
+      authorizeSocket(upgradeRequest(`access-token, ${token}`), {
+        supabaseUrl: SUPABASE_URL,
+        supabaseJwksUrl: override,
+        fetchImpl,
+        now: () => NOW,
+      }),
+    ).resolves.toEqual({ kind: 'authenticated', uid: 'user-123' });
+    expect(fetchImpl).toHaveBeenCalledWith(override);
+  });
+
   it('rejects expired tokens', async () => {
     const keys = await createKeys();
     const token = await signToken(keys.privateKey, { exp: Math.floor(NOW / 1000) - 1 });

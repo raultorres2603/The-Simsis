@@ -1,0 +1,31 @@
+$ node scripts/local-stack.mjs up
+local-stack: starting the Supabase CLI stack (supabase start --runtime podman --eager)
+.env.local
+  VITE_SUPABASE_URL=http://127.0.0.1:26043 (unchanged)
+  VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishab…xAaH (unchanged)
+apps/game-server/.dev.vars
+  SUPABASE_URL=http://127.0.0.1:26043 (unchanged)
+Supabase env files are current.
+[4m>>>> Executing external compose provider "/usr/local/bin/docker-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0m Container the-simsis-game-server-1 Running 
+ Container the-simsis-db-1 Running 
+ Container the-simsis-web-1 Running 
+ Container the-simsis-api-1 Running 
+ Container the-simsis-db-1 Waiting 
+ Container the-simsis-db-1 Healthy 
+ Container the-simsis-migrate-1 Starting 
+ Container the-simsis-migrate-1 Started 
+ Container the-simsis-migrate-1 Waiting 
+ Container the-simsis-migrate-1 Waiting 
+ Container the-simsis-migrate-1 Waiting 
+ Container the-simsis-migrate-1 Exited 
+ Container the-simsis-migrate-1 Exited 
+ Container the-simsis-migrate-1 Exited 
+local-stack: up
+  Web: http://localhost:5173/
+  Mailpit: http://127.0.0.1:28081
+  Supabase API: http://127.0.0.1:26043
+  Studio: http://127.0.0.1:23954
+  The account panel uses the generated publishable Supabase values.
+  Stop everything with: pnpm local:down

@@ -1,0 +1,27 @@
+$ node scripts/local-stack.mjs down
+[4m>>>> Executing external compose provider "/usr/local/bin/docker-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0m Container the-simsis-game-server-1 Stopping 
+ Container the-simsis-web-1 Stopping 
+ Container the-simsis-api-1 Stopping 
+ Container the-simsis-game-server-1 Stopped 
+ Container the-simsis-game-server-1 Removing 
+ Container the-simsis-api-1 Stopped 
+ Container the-simsis-api-1 Removing 
+ Container the-simsis-web-1 Stopped 
+ Container the-simsis-web-1 Removing 
+ Container the-simsis-game-server-1 Removed 
+ Container the-simsis-api-1 Removed 
+ Container the-simsis-web-1 Removed 
+ Container the-simsis-migrate-1 Stopping 
+ Container the-simsis-migrate-1 Stopped 
+ Container the-simsis-migrate-1 Removing 
+ Container the-simsis-migrate-1 Removed 
+ Container the-simsis-db-1 Stopping 
+ Container the-simsis-db-1 Stopped 
+ Container the-simsis-db-1 Removing 
+ Container the-simsis-db-1 Removed 
+ Network the-simsis_default Removing 
+ Network the-simsis_default Removed 
+{"stopped":["518c44ce52405e560b3931d610f129cf4ae45962fe53b036debc957e02e1c078"],"not_running":[],"message":""}
+local-stack: down

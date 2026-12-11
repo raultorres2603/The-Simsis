@@ -1,0 +1,2 @@
+$ node scripts/check-docs.mjs
+docs:check: OK (131 docs, 954 internal links, 27 external links skipped, 0 warnings)

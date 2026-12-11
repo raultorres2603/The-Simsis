@@ -109,6 +109,17 @@ const REQUIRED_FILES = [
   'THIRD_PARTY_NOTICES.md',
 ];
 
+// Local services guard (TASK-029). Every compose service and every documented
+// CLI-stack service must appear in the development Local services table, and every
+// web VITE variable must be passed by the compose web service. A host-only
+// variable can be allowlisted here with a short reason comment.
+const COMPOSE_CONFIG = 'compose.yaml';
+const LOCAL_SERVICES_DOC = 'docs/technical/development.md';
+const CLI_STACK_SERVICES = ['Auth', 'REST', 'Studio', 'Mailpit', 'Postgres (CLI stack)'];
+const HOST_ONLY_VITE_VARS = new Map([
+  // Example: ['VITE_LOCAL_ONLY', 'Only used by a documented host-only probe.'],
+]);
+
 const PORTAL_REQUIRED_LINKS = [
   'docs/game/README.md',
   'docs/technical/README.md',
@@ -939,6 +950,195 @@ function checkFutureSpecs() {
   }
 }
 
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function composeServiceNames(text) {
+  const lines = splitLines(text);
+  const start = lines.findIndex((line) => /^services:\s*$/.test(line));
+  if (start === -1) {
+    return [];
+  }
+  const names = [];
+  for (let index = start + 1; index < lines.length; index += 1) {
+    const line = lines[index];
+    if (line.trim() !== '' && /^\S/.test(line)) {
+      break;
+    }
+    const match = line.match(/^ {2}([A-Za-z0-9_-]+):\s*$/);
+    if (match) {
+      names.push(match[1]);
+    }
+  }
+  return names;
+}
+
+function composeWebEnvKeys(text) {
+  const lines = splitLines(text);
+  const start = lines.findIndex((line) => /^ {2}web:\s*$/.test(line));
+  if (start === -1) {
+    return [];
+  }
+  const keys = [];
+  let inEnvironment = false;
+  for (let index = start + 1; index < lines.length; index += 1) {
+    const line = lines[index];
+    if (/^ {2}\S/.test(line)) {
+      break;
+    }
+    if (/^ {4}environment:\s*$/.test(line)) {
+      inEnvironment = true;
+      continue;
+    }
+    if (!inEnvironment) {
+      continue;
+    }
+    const match = line.match(/^ {6}([A-Za-z_][A-Za-z0-9_]*):/);
+    if (match) {
+      keys.push(match[1]);
+      continue;
+    }
+    if (/^ {4}\S/.test(line)) {
+      inEnvironment = false;
+    }
+  }
+  return keys;
+}
+
+function localServicesRows() {
+  const lines = unfencedLines(readText(LOCAL_SERVICES_DOC));
+  const start = lines.findIndex((line) => line.text.trim() === '## Local services');
+  if (start === -1) {
+    return null;
+  }
+  const rows = [];
+  for (let index = start + 1; index < lines.length; index += 1) {
+    const line = lines[index];
+    if (/^##\s+/.test(line.text)) {
+      break;
+    }
+    const text = line.text.trim();
+    if (!text.startsWith('|')) {
+      continue;
+    }
+    const cells = text
+      .split('|')
+      .slice(1, -1)
+      .map((cell) => cell.trim());
+    if (cells.length < 3) {
+      continue;
+    }
+    if (cells.every((cell) => /^:?-{3,}:?$/.test(cell))) {
+      continue;
+    }
+    if (cells[0].toLowerCase() === 'service') {
+      continue;
+    }
+    rows.push({
+      line: line.number,
+      name: cells[0].replace(/`/g, '').trim(),
+      startedBy: cells[1],
+      absent: cells[2],
+    });
+  }
+  return rows;
+}
+
+function webSourceFiles(directory) {
+  const results = [];
+  if (!existsSync(directory)) {
+    return results;
+  }
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const absolutePath = join(directory, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name === 'node_modules' || entry.name === 'dist') {
+        continue;
+      }
+      results.push(...webSourceFiles(absolutePath));
+    } else if (entry.isFile() && /\.(?:ts|tsx)$/.test(entry.name)) {
+      results.push(absolutePath);
+    }
+  }
+  return results;
+}
+
+function usedWebViteVariables() {
+  const names = new Set();
+  const pattern = /import\.meta\.env\.(VITE_[A-Z0-9_]+)/g;
+  for (const absolutePath of webSourceFiles(fromRepoRelative('apps/web/src'))) {
+    const content = readFileSync(absolutePath, 'utf8');
+    for (const match of content.matchAll(pattern)) {
+      names.add(match[1]);
+    }
+  }
+  return [...names].sort();
+}
+
+function checkLocalServices() {
+  if (!existsSync(fromRepoRelative(COMPOSE_CONFIG))) {
+    return;
+  }
+  const rows = localServicesRows();
+  if (!rows) {
+    addError(LOCAL_SERVICES_DOC, undefined, 'missing "## Local services" table');
+    return;
+  }
+  const services = composeServiceNames(readText(COMPOSE_CONFIG));
+  const rowNames = new Map(rows.map((row) => [row.name.toLowerCase(), row]));
+  for (const service of services) {
+    if (!rowNames.has(service.toLowerCase())) {
+      addError(
+        LOCAL_SERVICES_DOC,
+        undefined,
+        `Local services table is missing compose service "${service}"`,
+      );
+    }
+  }
+  for (const service of CLI_STACK_SERVICES) {
+    if (!rowNames.has(service.toLowerCase())) {
+      addError(
+        LOCAL_SERVICES_DOC,
+        undefined,
+        `Local services table is missing CLI-stack service "${service}"`,
+      );
+    }
+  }
+  for (const row of rows) {
+    if (!row.absent) {
+      addError(LOCAL_SERVICES_DOC, row.line, `row "${row.name}" has no absent behavior`);
+    }
+    const namesCompose = services.some((service) =>
+      new RegExp(`\\b${escapeRegExp(service)}\\b`, 'i').test(row.startedBy),
+    );
+    const namesCli =
+      CLI_STACK_SERVICES.some((service) => service.toLowerCase() === row.name.toLowerCase()) &&
+      /`supabase start[^`]*`/.test(row.startedBy);
+    if (!namesCompose && !namesCli) {
+      addError(
+        LOCAL_SERVICES_DOC,
+        row.line,
+        `row "${row.name}" names no compose service or documented CLI-stack starter`,
+      );
+    }
+  }
+}
+
+function checkWebVitePassthrough() {
+  const passed = new Set(composeWebEnvKeys(readText(COMPOSE_CONFIG)));
+  for (const name of usedWebViteVariables()) {
+    if (passed.has(name) || HOST_ONLY_VITE_VARS.has(name)) {
+      continue;
+    }
+    addError(
+      COMPOSE_CONFIG,
+      undefined,
+      `web VITE variable "${name}" is not passed by the compose web service; pass it or allowlist it as host-only in scripts/check-docs.mjs`,
+    );
+  }
+}
+
 function checkInternalLinks(relativePath) {
   if (relativePath.startsWith('docs/templates/')) {
     return;
@@ -1231,6 +1431,8 @@ function main() {
   checkTechnicalDocuments();
   checkTemplates();
   checkFutureSpecs();
+  checkLocalServices();
+  checkWebVitePassthrough();
 
   for (const relativePath of scannedFiles) {
     if (isMetadataDocument(relativePath) && existsSync(fromRepoRelative(relativePath))) {

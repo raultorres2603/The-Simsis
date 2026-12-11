@@ -11,6 +11,8 @@ export type SocketAuthorization =
 
 export interface AuthorizeSocketOptions {
   supabaseUrl: string | undefined;
+  /** Optional JWKS endpoint override for containers; issuer still uses supabaseUrl. */
+  supabaseJwksUrl?: string | undefined;
   fetchImpl?: typeof fetch;
   now?: () => number;
   onMissingConfig?: () => void;
@@ -46,6 +48,7 @@ export async function authorizeSocket(
 
   const result = await verifySupabaseToken(token, {
     supabaseUrl,
+    ...(options.supabaseJwksUrl?.trim() ? { jwksUrl: options.supabaseJwksUrl } : {}),
     ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
     ...(options.now ? { now: options.now } : {}),
   });

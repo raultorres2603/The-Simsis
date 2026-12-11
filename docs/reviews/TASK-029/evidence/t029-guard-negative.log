@@ -1,0 +1,5 @@
+$ node scripts/check-docs.mjs
+docs:check: 2 error(s), 0 warning(s)
+compose.yaml: web VITE variable "VITE_SUPABASE_URL" is not passed by the compose web service; pass it or allowlist it as host-only in scripts/check-docs.mjs
+docs/technical/development.md: Local services table is missing compose service "api"
+[ELIFECYCLE] Command failed with exit code 1.

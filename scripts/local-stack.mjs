@@ -1,0 +1,249 @@
+#!/usr/bin/env node
+// One local start path for TASK-029: the Supabase CLI stack plus the Compose app
+// stack. `pnpm local:up` starts both and exports the generated publishable values
+// for Compose interpolation; `pnpm local:down` stops both. No secrets are printed.
+import { execFileSync, spawnSync } from 'node:child_process';
+import { dirname, join, resolve } from 'node:path';
+import process from 'node:process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { readStatus } from './supabase-env.mjs';
+
+const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
+
+export const REPO_ROOT = resolve(SCRIPT_DIR, '..');
+export const SUPABASE_START = 'supabase start --runtime podman --eager';
+export const SELINUX_HINT = 'chcon -R -t container_file_t "$HOME/.supabase/stacks"';
+const SUPABASE_ENV_SCRIPT = join(SCRIPT_DIR, 'supabase-env.mjs');
+
+export function parseEnvFile(text) {
+  const values = new Map();
+  for (const line of text.split(/\r?\n/)) {
+    const match = line.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/);
+    if (!match) continue;
+    let value = match[2].trim();
+    if (
+      value.length >= 2 &&
+      ((value.startsWith('"') && value.endsWith('"')) ||
+        (value.startsWith("'") && value.endsWith("'")))
+    ) {
+      value = value.slice(1, -1);
+    }
+    values.set(match[1], value);
+  }
+  return values;
+}
+
+// The token issuer must stay the browser-facing loopback URL, but a container
+// cannot reach the host loopback. Only the JWKS fetch moves to the host gateway.
+export function deriveJwksUrl(apiUrl) {
+  const url = new URL(apiUrl);
+  const loopback = new Set(['127.0.0.1', '0.0.0.0', 'localhost', '::1']);
+  const host = loopback.has(url.hostname) ? 'host.containers.internal' : url.hostname;
+  const port = url.port ? `:${url.port}` : '';
+  return `${url.protocol}//${host}${port}/auth/v1/.well-known/jwks.json`;
+}
+
+export function buildComposeEnv(status) {
+  return {
+    VITE_SUPABASE_URL: status.apiUrl,
+    VITE_SUPABASE_PUBLISHABLE_KEY: status.publishableKey,
+    SUPABASE_URL: status.apiUrl,
+    SUPABASE_JWKS_URL: deriveJwksUrl(status.apiUrl),
+  };
+}
+
+export function serviceUrls(statusEnv = {}) {
+  const rows = [['Web', 'http://localhost:5173/']];
+  if (statusEnv.MAILPIT_URL) rows.push(['Mailpit', statusEnv.MAILPIT_URL]);
+  if (statusEnv.API_URL) rows.push(['Supabase API', statusEnv.API_URL]);
+  if (statusEnv.STUDIO_URL) rows.push(['Studio', statusEnv.STUDIO_URL]);
+  return rows;
+}
+
+function fail(message) {
+  console.error(`local-stack: ${message}`);
+  process.exitCode = 1;
+}
+
+function ensureCommand(command, installHint) {
+  const probe = spawnSync(command, ['--version'], { encoding: 'utf8' });
+  if (probe.error?.code === 'ENOENT') {
+    fail(`${command} is not installed. ${installHint}`);
+    return false;
+  }
+  return true;
+}
+
+function run(command, args, options = {}) {
+  execFileSync(command, args, {
+    cwd: REPO_ROOT,
+    stdio: 'inherit',
+    ...options,
+  });
+}
+
+const SECRET_LINE = /SECRET|SERVICE_ROLE|JWT_SECRET|ANON_KEY/i;
+
+function sanitizeOutput(text) {
+  return String(text ?? '')
+    .split(/\r?\n/)
+    .filter((line) => !SECRET_LINE.test(line))
+    .join('\n')
+    .trim();
+}
+
+// The CLI prints a machine-readable status payload on success that includes
+// local-only secret keys. Capture it, keep only sanitized diagnostics, and never
+// forward the success payload to the terminal.
+function runCaptured(command, args) {
+  const result = spawnSync(command, args, {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    maxBuffer: 10 * 1024 * 1024,
+  });
+  if (result.error) {
+    throw result.error;
+  }
+  const stdout = sanitizeOutput(result.stdout);
+  const stderr = sanitizeOutput(result.stderr);
+  if (result.status !== 0) {
+    const detail = `${stdout}\n${stderr}`.trim().split('\n').filter(Boolean).slice(-15).join('\n');
+    const error = new Error(detail || `${command} exited with status ${result.status}`);
+    error.stdout = stdout;
+    error.stderr = stderr;
+    throw error;
+  }
+  return { stdout, stderr };
+}
+
+function startCommandHint() {
+  return `${SUPABASE_START}\nOn Fedora/SELinux, label the CLI data directory once:\n  ${SELINUX_HINT}`;
+}
+
+function statusOrStart() {
+  try {
+    return { status: readStatus(), started: false };
+  } catch {
+    console.log(`local-stack: starting the Supabase CLI stack (${SUPABASE_START})`);
+    try {
+      runCaptured('supabase', ['start', '--runtime', 'podman', '--eager']);
+    } catch (error) {
+      const output = `${error?.stdout ?? ''}\n${error?.stderr ?? ''}\n${error?.message ?? ''}`;
+      if (/Permission denied|chown:/i.test(output)) {
+        fail(`the Supabase CLI could not write its data directory.\nRun once:\n  ${SELINUX_HINT}`);
+      } else {
+        const detail = sanitizeOutput(error?.message ?? '');
+        if (detail) console.error(detail);
+        fail(`Supabase stack did not start. Retry with:\n  ${SUPABASE_START}`);
+      }
+      throw error;
+    }
+    return { status: readStatus(), started: true };
+  }
+}
+
+function serviceUrlsFromStatus() {
+  try {
+    const raw = execFileSync('supabase', ['status', '--output-format', 'json'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    const env = JSON.parse(raw)?.env ?? {};
+    // serviceUrls only selects display URLs and never exposes keys.
+    return serviceUrls(env);
+  } catch {
+    return serviceUrls({});
+  }
+}
+
+function up() {
+  if (!ensureCommand('supabase', 'Install it with: brew install supabase/tap/supabase')) return;
+  if (!ensureCommand('podman', 'Install Podman and a Compose provider.')) return;
+
+  let status;
+  try {
+    ({ status } = statusOrStart());
+  } catch {
+    return;
+  }
+
+  // Regenerate both gitignored env files from the live stack before Compose
+  // starts, so a restarted stack never keeps stale ports.
+  try {
+    run(process.execPath, [SUPABASE_ENV_SCRIPT]);
+  } catch {
+    fail(`could not write the generated env files. Start the stack with:\n  ${startCommandHint()}`);
+    return;
+  }
+
+  const composeEnv = buildComposeEnv(status);
+  try {
+    run('podman', ['compose', 'up', '-d'], {
+      env: { ...process.env, ...composeEnv },
+    });
+  } catch {
+    fail(`podman compose up failed. Check the compose provider and logs:\n  podman compose logs`);
+    return;
+  }
+
+  console.log('local-stack: up');
+  for (const [label, url] of serviceUrlsFromStatus()) {
+    console.log(`  ${label}: ${url}`);
+  }
+  console.log('  The account panel uses the generated publishable Supabase values.');
+  console.log('  Stop everything with: pnpm local:down');
+}
+
+function down() {
+  if (!ensureCommand('podman', 'Install Podman and a Compose provider.')) return;
+  try {
+    run('podman', ['compose', 'down']);
+  } catch {
+    console.error(
+      'local-stack: podman compose down reported a failure; continuing to stop Supabase.',
+    );
+  }
+  if (ensureCommand('supabase', 'Install it with: brew install supabase/tap/supabase')) {
+    try {
+      run('supabase', ['stop']);
+    } catch {
+      console.error(
+        'local-stack: supabase stop reported a failure; the stack may already be stopped.',
+      );
+    }
+  }
+  console.log('local-stack: down');
+}
+
+function printHelp() {
+  console.log(`Usage: node scripts/local-stack.mjs <up|down>
+
+  up    Start the Supabase CLI stack if needed, regenerate .env.local and
+        apps/game-server/.dev.vars, then start the Compose app stack with the
+        generated publishable values.
+  down  Stop the Compose app stack, then stop the Supabase CLI stack.
+        The named database volume is preserved.`);
+}
+
+export function main(argv = process.argv.slice(2)) {
+  const command = argv[0];
+  if (command === 'up') {
+    up();
+    return;
+  }
+  if (command === 'down') {
+    down();
+    return;
+  }
+  if (command === '--help' || command === '-h' || command === 'help') {
+    printHelp();
+    return;
+  }
+  console.error(`local-stack: unknown command "${command ?? ''}"`);
+  printHelp();
+  process.exitCode = 1;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main();
+}

@@ -1,0 +1,4 @@
+RESULT guest HTTP 101 welcome selfId=4eba54e2-d9bb-44ff-bf70-d3933cafcf60
+RESULT valid HTTP 101 welcome selfId=0cf7e9b8-de7c-4ad2-b239-940fd7f14e9e
+RESULT malformed HTTP 401 Unauthorized
+SUMMARY guest=101 valid=101 malformed=401

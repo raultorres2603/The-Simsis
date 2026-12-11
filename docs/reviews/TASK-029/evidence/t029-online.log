@@ -1,0 +1,10 @@
+PASS account panel opens with auth configured
+PASS sign-up returns the localized check-email notice
+PASS Mailpit received the confirmation email (subject: Confirm your email address)
+PASS confirmation link fetched (HTTP 200)
+PASS confirmed sign-in shows the signed-in identity line
+PASS confirmed sign-in persists the session in the-simsis-auth
+PASS full reload keeps the signed-in session
+PASS 0 uncaught page exceptions
+EMAIL t029.1796988261660@example.test
+UNCAUGHT 0
