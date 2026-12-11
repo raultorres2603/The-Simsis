@@ -49,6 +49,7 @@ export default {
     // upgrade reaches the Durable Object, and a bad one is rejected with 401.
     const authorization = await authorizeSocket(request, {
       supabaseUrl: env.SUPABASE_URL,
+      supabaseJwksUrl: env.SUPABASE_JWKS_URL,
       onMissingConfig: () => {
         if (missingConfigWarned) return;
         missingConfigWarned = true;

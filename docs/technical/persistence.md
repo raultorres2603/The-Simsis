@@ -121,7 +121,9 @@ prototype screen easier. Ownership must remain server-enforced.
 
 The Compose path below runs a plain PostgreSQL container with an auth shim. That is enough to apply
 and verify the schema, but it is not Supabase Auth. For sign-up, sign-in, JWT sessions, email
-confirmation, and real `auth.users` rows, run the Supabase CLI stack.
+confirmation, and real `auth.users` rows, run the Supabase CLI stack. TASK-029 lets the Compose web
+and game-server containers take the generated publishable values from `pnpm local:up`; plain
+`podman compose up` still runs without accounts and stays honestly in guest mode.
 
 Prerequisites: the Supabase CLI (`brew install supabase/tap/supabase`, verified with `3.6.0`) and
 Podman. The stack is configured in `supabase/config.jsonc` (`project_id` `the-simsis`, experimental
@@ -129,6 +131,11 @@ parallel stack enabled). It keeps `auth`, `rest`, `database`, `studio`, and `mai
 realtime, storage, the edge runtime, analytics, and seeding.
 
 ### Start, inspect, reset, stop
+
+The preferred one-command path is `pnpm local:up` (TASK-029). It reuses a running stack instead of
+starting a second one, regenerates both gitignored env files, and starts the Compose app stack with
+the publishable values. `pnpm local:down` stops both and keeps the database volume. The manual steps
+remain:
 
 ```sh
 supabase start --runtime podman --eager
@@ -196,6 +203,9 @@ full TASK-027 run and its deviation note are in
 - The game server receives only `SUPABASE_URL` and derives the issuer (`/auth/v1`) and JWKS URL
   (`/auth/v1/.well-known/jwks.json`) from it, reading `SUPABASE_URL` from the gitignored
   `apps/game-server/.dev.vars` locally and a plain Worker var when hosted. No JWT secret is shared.
+  Inside Compose, `pnpm local:up` also exports `SUPABASE_JWKS_URL` at `host.containers.internal`
+  because the public issuer stays on the host loopback; the issuer check still uses `SUPABASE_URL`.
+  Without the override the derivation above is unchanged.
 - The verifier supports the algorithms the local and hosted stacks publish (`ES256` locally on CLI
   3.6.0, `RS256` when configured) and enforces signature, `iss`, `aud: authenticated`, and `exp`.
 - Never send the service-role key to the browser. The verification script does not use it.

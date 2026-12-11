@@ -136,6 +136,21 @@ describe('verifySupabaseToken', () => {
     });
   });
 
+  it('fetches an explicit JWKS override while keeping the public issuer check', async () => {
+    const token = await signToken({ keys });
+    const override = 'http://host.containers.internal:23314/auth/v1/.well-known/jwks.json';
+    const fetchImpl = jwksFetch([keys]);
+    await expect(
+      verifySupabaseToken(token, {
+        supabaseUrl: SUPABASE_URL,
+        jwksUrl: override,
+        fetchImpl,
+        now: () => NOW,
+      }),
+    ).resolves.toEqual({ ok: true, uid: 'user-123' });
+    expect(fetchImpl).toHaveBeenCalledWith(override);
+  });
+
   it('rejects an expired token', async () => {
     const token = await signToken({ keys, payload: { exp: Math.floor(NOW / 1000) - 1 } });
     await expect(verify(token, jwksFetch([keys]))).resolves.toEqual({

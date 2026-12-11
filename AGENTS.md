@@ -129,6 +129,13 @@ podman compose down
 podman compose down -v
 ```
 
+One local start path for accounts (Supabase CLI stack plus Compose app stack):
+
+```sh
+npx pnpm local:up
+npx pnpm local:down
+```
+
 `down` keeps the named database volume; `down -v` removes it and forces a clean bootstrap. Source is
 baked into the images, so host edits require `podman compose up --build -d`.
 
@@ -210,6 +217,11 @@ configuration without approval.
 
 ## Container rules
 
+- **One local start path.** `pnpm local:up` starts the Supabase CLI stack, regenerates the
+  gitignored env files, and starts Compose with the publishable values; `pnpm local:down` stops both.
+  A new local-only service must be added to the main `compose.yaml` entry point (or to the wrapper
+  when it is a CLI/host process) and to the development Local services table, so it cannot become an
+  undocumented second start path.
 - Pinned public base images only: `node:24.23.0-bookworm-slim` and
   `postgres:17.6-alpine`. Debian slim is required because Cloudflare's `workerd`
   binary is glibc-only; do not switch the app base back to Alpine without a
