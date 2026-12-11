@@ -15,10 +15,13 @@ document does not reproduce the migration SQL; the migration is the source of tr
 
 ## Current runtime gap
 
-The schema exists, but the application does not use it yet:
+The schema exists and accounts are wired, but character persistence is not:
 
-- No web, API, or game-server code imports a Supabase client.
-- No account, login, session, profile row, or character row is created at runtime.
+- The web app has a Supabase browser client and an HUD account panel: email/password sign-up,
+  sign-in, sign-out, and persisted sessions with automatic token refresh. Only Supabase Auth is
+  used; no `profiles` or `characters` row is written yet (Slice C2).
+- The game server does not verify access tokens yet, so a room join is still an anonymous guest
+  even when the browser has a session (Slice D).
 - The room's copy of positions, appearance, chat, and roster is transient. It is lost when the room
   empties or the client reloads.
 - The browser separately persists locale, display name, and appearance in local storage as a
@@ -26,7 +29,7 @@ The schema exists, but the application does not use it yet:
 - The HUD's level, XP, coins, gems, missions, shop, home, and notifications are fixtures, not
   database-backed data.
 
-The migration is therefore infrastructure for a later accounts phase, not a live persistence path.
+So the account exists locally, but the account's character is not stored yet.
 
 ## Production schema
 

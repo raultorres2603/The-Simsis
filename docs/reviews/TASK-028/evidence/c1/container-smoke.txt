@@ -1,0 +1,69 @@
+[4m>>>> Executing external compose provider "/usr/local/bin/docker-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0m Container the-simsis-db-1 Creating 
+ Container the-simsis-db-1 Created 
+ Container the-simsis-migrate-1 Creating 
+ Container the-simsis-migrate-1 Created 
+ Container the-simsis-web-1 Creating 
+ Container the-simsis-game-server-1 Creating 
+ Container the-simsis-api-1 Creating 
+ Container the-simsis-game-server-1 Created 
+ Container the-simsis-api-1 Created 
+ Container the-simsis-web-1 Created 
+ Container the-simsis-db-1 Starting 
+ Container the-simsis-db-1 Started 
+ Container the-simsis-db-1 Waiting 
+ Container the-simsis-db-1 Healthy 
+ Container the-simsis-migrate-1 Starting 
+ Container the-simsis-migrate-1 Started 
+ Container the-simsis-migrate-1 Waiting 
+ Container the-simsis-migrate-1 Waiting 
+ Container the-simsis-migrate-1 Waiting 
+ Container the-simsis-migrate-1 Exited 
+ Container the-simsis-game-server-1 Starting 
+ Container the-simsis-migrate-1 Exited 
+ Container the-simsis-web-1 Starting 
+ Container the-simsis-migrate-1 Exited 
+ Container the-simsis-api-1 Starting 
+ Container the-simsis-game-server-1 Started 
+ Container the-simsis-web-1 Started 
+ Container the-simsis-api-1 Started 
+ Container the-simsis-api-1 Waiting 
+ Container the-simsis-game-server-1 Waiting 
+ Container the-simsis-migrate-1 Waiting 
+ Container the-simsis-web-1 Waiting 
+ Container the-simsis-migrate-1 Exited 
+ Container the-simsis-api-1 Healthy 
+ Container the-simsis-game-server-1 Healthy 
+ Container the-simsis-web-1 Healthy 
+ Container the-simsis-smoke-run-242c15b0b1e3 Creating 
+ Container the-simsis-smoke-run-242c15b0b1e3 Created 
+Checking web root: http://web:5173/
+Checking API health: http://api:8787/health
+Checking game-server health: http://game-server:8788/health
+Joining room: ws://game-server:8788/rooms/plaza:001
+Received welcome for room plaza:001 as 0a8259ed-1072-460c-976d-64e8638ce289
+Probing emote broadcast, rate limit, unjoined, and invalid emote...
+  broadcast OK
+  rate limit OK
+  unjoined rejection OK
+  invalid emote rejection OK
+  late join OK
+Probing sit broadcast, seat occupancy, stand, and seated collision...
+  movement to bench OK
+  sit broadcast OK
+  immediate stand after sit OK
+  late-join approach state after stand OK
+  post-stand move OK
+  re-sit after stand OK
+  late-join seat-centre state OK
+  seated movement lock OK
+  seat-occupied rejection OK
+  seated-player collision rejection OK
+  seated leg-area blocking OK
+  two-seat occupancy OK
+  stand broadcast OK
+  second stand OK
+  disconnect frees the seat OK
+  action rate limit OK (talk, wave, cheer, clap)
+Container smoke passed.

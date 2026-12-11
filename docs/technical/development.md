@@ -119,6 +119,10 @@ derives the values the app consumes from the live stack, so a restart never need
 port; with the stack down it exits non-zero and names the start command. `supabase db reset`
 re-applies the migrations and wipes local data.
 
+The web app reads those values through Vite's `envDir`, which points at the repository root. Open
+the account panel from the top bar, sign up, and confirm the email in Mailpit to get a session; with
+the stack down the panel shows the localized "service unavailable" state and guest play continues.
+
 On Fedora/SELinux, label the CLI data directory once before the first start:
 
 ```sh
