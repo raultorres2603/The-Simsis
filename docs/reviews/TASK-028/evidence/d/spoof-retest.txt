@@ -1,0 +1,53 @@
+# Slice D spoof re-test after the trust-boundary fix
+
+Date: 2026-12-11. Single stack window, then stopped. Raw HTTP/1.1 upgrade client
+(`/tmp/opencode/c1drev-attack.mjs`, Reviewer's harness), no browser, Wrangler dev on `8788`
+with `AUTH_DEBUG=1`.
+
+## Before the fix (Reviewer, at `68ebcb5`)
+
+A raw client sent `x-simsis-auth-uid: <chosen uid>` with no token:
+
+```text
+[auth] authenticated join uid=deadbeef-...
+```
+
+The room trusted the client-supplied header.
+
+## After the fix (this branch)
+
+```text
+$ node c1drev-attack.mjs http://127.0.0.1:8788 guest-spoof deadbeef-dead-4dea-9dea-deadbeefdead
+RESULT guest-spoof -> HTTP 101 welcome selfId=edb9b21b-2fff-4e6c-b6c5-770a566656e4 players=1
+
+$ node c1drev-attack.mjs http://127.0.0.1:8788 guest
+RESULT guest -> HTTP 101 welcome selfId=7fd62668-d587-4212-bd96-08f606b0086c players=1
+
+$ node c1drev-attack.mjs http://127.0.0.1:8788 token "$FRESH_TOKEN"
+RESULT token -> HTTP 101 welcome selfId=64121b73-ecd6-48f9-b191-2f6aae7d61bd players=1
+
+$ node c1drev-attack.mjs http://127.0.0.1:8788 marker
+RESULT marker -> HTTP 401 (normal response, no upgrade)
+```
+
+Wrangler log for the same window:
+
+```text
+[auth] authenticated join room=plaza:001 uid=936cff6b-6da6-4957-be2e-eca2f2d9cffd player=64121b73-ecd6-48f9-b191-2f6aae7d61bd
+[wrangler:info] GET /rooms/plaza:001 101 Switching Protocols
+[wrangler:info] GET /rooms/plaza:001 401 Unauthorized
+```
+
+Spoof checks on the full log:
+
+```text
+grep -c "deadbeef-dead" d2-wrangler.log        -> 0
+grep -c "uid=936cff6b-" d2-wrangler.log        -> 1
+```
+
+The spoofed request joins as a guest, no `[auth] authenticated join` line is written, and the
+attacker-chosen uid never reaches the room. The valid token still binds its verified `sub`.
+
+The fresh token was minted from the running local stack for a throwaway confirmed user; the token
+itself is not stored in the repo. The earlier full matrix (`curl-matrix.txt`) covers malformed,
+tampered signature, marker-without-token and disallowed origin.

@@ -2,7 +2,7 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-05
+> **Last reviewed:** 2026-12-11
 > **Source of truth:** `apps/api/wrangler.jsonc`, `apps/game-server/wrangler.jsonc`
 > **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-004-documentation-system.md`
 > **Related code:** `apps/api/wrangler.jsonc`, `apps/game-server/wrangler.jsonc`, `.github/workflows/ci.yml`
@@ -71,14 +71,21 @@ record the date of the check.
 | `VITE_GAME_SERVER_URL`          | Web build                       | Hosted `wss://` URL for the game-server. Production has no localhost fallback. |
 | `VITE_MULTIPLAYER`              | Web build                       | Leave `on` for multiplayer; `off` disables the room client.                    |
 | `ALLOWED_ORIGINS`               | API and game-server Worker vars | Comma-separated hosted browser origins; remove localhost from production.      |
-| `VITE_SUPABASE_URL`             | Web build                       | Future: Supabase project URL, if the browser needs it.                         |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | Web build                       | Future: publishable/anon key only, with RLS. Never a service-role key.         |
+| `VITE_SUPABASE_URL`             | Web build                       | Supabase project URL. Locally written by `pnpm supabase:env`.                  |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Web build                       | Publishable/anon key only, with RLS. Never a service-role key.                 |
+| `SUPABASE_URL`                  | Game-server Worker var          | Supabase project URL; issuer and JWKS URL are derived from it.                 |
 | `SUPABASE_SERVICE_ROLE_KEY`     | Server-side secret store only   | Never in the browser, a `VITE_*` variable, a commit, a log, or a prompt.       |
 | Custom domain / DNS             | Provider dashboard              | Future. No domain is configured in the repository.                             |
 
 The browser must receive only `VITE_*` values and the publishable/anon Supabase key. The
 service-role key is server-side only. Do not add a production URL or a real key to `.env.example`,
 docs, tests, or prompts.
+
+The local-to-production switch is environment values only: the two web `VITE_SUPABASE_*` values and
+the game-server `SUPABASE_URL`. No code path branches on environment. The game server verifies
+room-join access tokens against `${SUPABASE_URL}/auth/v1/.well-known/jwks.json` with WebCrypto and
+does not receive a JWT secret, service-role key, or database credential; when `SUPABASE_URL` is
+unset it logs once and serves every join as a guest so a deploy cannot crash on missing auth config.
 
 ### Origin allowlists
 

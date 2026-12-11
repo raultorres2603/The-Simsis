@@ -22,6 +22,7 @@ interface AuthState {
   setSignedIn: (user: AuthUser) => void;
   setSignedOut: (options?: { notice?: MessageKey }) => void;
   setError: (error: MessageKey) => void;
+  setNotice: (notice: MessageKey) => void;
   clearFeedback: () => void;
   reset: () => void;
 }
@@ -56,6 +57,7 @@ export const useAuthStore = create<AuthState>()((set) => ({
       notice: options?.notice ?? null,
     }),
   setError: (error) => set({ error }),
+  setNotice: (notice) => set({ error: null, notice }),
   clearFeedback: () => set({ error: null, notice: null }),
   reset: () => set({ ...initial }),
 }));
