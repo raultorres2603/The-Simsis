@@ -1,0 +1,8 @@
+OFFLINE restore-name="Guest Ana"
+OFFLINE restore-falls-back=PASS
+OFFLINE local-name="Offline Name"
+OFFLINE toast="Could not save your character. Your changes are still on this device."
+OFFLINE local-kept=PASS
+OFFLINE localized-toast=PASS
+OFFLINE no-crash=PASS
+WINDOW_B_DONE
