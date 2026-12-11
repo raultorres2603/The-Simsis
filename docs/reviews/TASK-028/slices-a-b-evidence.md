@@ -1,7 +1,7 @@
 # TASK-028 Slices A and B — evidence
 
 > **Status:** implemented (local stack proof complete; C1/C2/D not started)
-> **Branch:** `feature/task-028-grants-env`, cut from `chore/local-supabase-stack` at `483498c`
+> **Branch:** `feature/task-028-grants-env`, rebased onto `origin/main` at `7fca8a0` (PR #13 merged)
 > **Date:** 2026-12-11
 > **Scope:** local development only. No hosted project, no deploy, no push, no merge, no cost.
 
@@ -94,6 +94,10 @@ generator overwrites stale values instead of trusting them. Record:
 | AC-20 literal-port grep                     | –    | no hits in `apps`, `packages`, `scripts`                                  |
 
 Stack left stopped: `supabase stop` exit 0, zero TASK-028 containers running.
+
+All commands above were re-run after the branch was rebased onto `origin/main` at `7fca8a0`
+(fresh `supabase db reset`, 23 PASS lines, env up/down, 8/8 unit tests, `pnpm check` exit 0).
+The logs in `evidence/` are from that rebased run.
 
 ## Deviations and notes
 
