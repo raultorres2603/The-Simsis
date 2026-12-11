@@ -5,11 +5,13 @@
 - **Title:** TASK-028 — Supabase Auth and Character Persistence (Local-First, Production-Switchable)
 - **Task ID:** TASK-028
 - **Spec path:** `docs/specs/TASK-028-supabase-auth-persistence.md`
-- **Status:** READY for implementation. OQ-1 (`@supabase/supabase-js`) approved by the user on
-  2026-12-11; Slices A and B are the first implementation batch.
+- **Status:** Implemented through Slice D. OQ-1 (`@supabase/supabase-js`) was approved by the user
+  on 2026-12-11. Slices A/B are on `feature/task-028-grants-env`, C1 on `feature/task-028-auth-ui`,
+  and D on `feature/task-028-server-auth`; C2 remains.
 - **Inspected state:** 2026-12-10, branch `chore/local-supabase-stack` at `7c4df0e` (`main` at `71a2f62`). Inspected `AGENTS.md`, `README.md`, `docs/technical/persistence.md`, `docs/technical/development.md`, `docs/technical/deployment.md`, `docs/reviews/TASK-027/local-supabase-stack.md`, `supabase/config.jsonc`, `supabase/migrations/20261204000100_initial_profiles_and_characters.sql`, `scripts/verify-local-supabase.sh`, `apps/web/src/state/useGameStore.ts`, `apps/web/src/net/roomClient.ts`, `apps/game-server/src/index.ts`, `apps/game-server/src/rooms/PlazaRoom.ts`, `apps/game-server/wrangler.jsonc`, `scripts/container-smoke.mjs`, `.env.example`, `package.json`, and the documentation portal and templates.
 - **Dependencies:** TASK-027 (real local Supabase stack, proven on this branch). Slices A and B have no other dependency; Slices C1/C2 are gated on OQ-1.
-- **Readiness:** One open decision only the user can make (OQ-1: approve the `@supabase/supabase-js` dependency). Everything else is decided below. Slice A (revoke migration) and Slice B (env tooling) can start immediately.
+- **Readiness:** OQ-1 is resolved. Slices A, B, C1, and D are implemented and verified locally; C2
+  (character persistence) remains.
 
 ## 2. Context
 
@@ -545,13 +547,15 @@ scripts supabase docs` (excluding `.env.example` comments and this spec) finds n
 
 ### Assumptions
 
-- The local GoTrue access token's `iss` is exactly `${SUPABASE_URL}/auth/v1` and `aud` is
-  `authenticated`. Impact if false: adjust the derivation constants in the verifier (one line)
-  and record the observed value in evidence; TS-03 includes decoding one real local token to
-  pin this before wiring the client.
-- `workerd` echoes `Sec-WebSocket-Protocol` on the `101` through `new Response(..., { headers })`.
-  Impact if false: the pre-authorized query-param fallback (4.5.2) applies, recorded as a
-  deviation.
+- **Confirmed:** the local GoTrue access token's `iss` is `${SUPABASE_URL}/auth/v1` and `aud` is
+  `authenticated`; the verifier derives both from `SUPABASE_URL` and the refusal matrix covers
+  wrong issuer and audience.
+- **Deviation (Slice D):** the local CLI 3.6.0 stack signs access tokens with **ES256** (EC P-256),
+  not RS256. The verifier therefore accepts `ES256` and `RS256`, selecting the key type from the
+  token header and matching it in the JWKS. The RS256 matrix remains covered by unit tests; the
+  live round trip proves ES256. Supporting only RS256 would reject every real local token.
+- **Confirmed:** `workerd` echoes `Sec-WebSocket-Protocol` on the `101`; the subprotocol transport
+  shipped and the query-parameter fallback was not used.
 - Signed-in users accept that account values override per-browser guest values on restore
   (4.4.1). Impact if false: a per-browser "keep local" prompt would be needed; flagged in the
   runbook so the user can veto after trying it.

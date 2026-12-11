@@ -1,0 +1,6 @@
+guest=101
+valid=101
+malformed=401
+tampered-signature=401
+marker-without-token=401
+disallowed-origin=403

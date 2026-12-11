@@ -122,6 +122,10 @@ re-applies the migrations and wipes local data.
 The web app reads those values through Vite's `envDir`, which points at the repository root. Open
 the account panel from the top bar, sign up, and confirm the email in Mailpit to get a session; with
 the stack down the panel shows the localized "service unavailable" state and guest play continues.
+The game server reads `SUPABASE_URL` from its generated `.dev.vars` and verifies each offered room
+token against the stack's JWKS, so it must be restarted after `pnpm supabase:env` changes that value.
+Add `AUTH_DEBUG=1` to the same file for one local log line per verified join; it never prints the
+token and is off by default.
 
 On Fedora/SELinux, label the CLI data directory once before the first start:
 

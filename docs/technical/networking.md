@@ -2,7 +2,7 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-07
+> **Last reviewed:** 2026-12-11
 > **Source of truth:** `packages/game-types/src/index.ts`, `packages/validation/src/index.ts`
 > **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`
 > **Related code:** `apps/game-server/src/rooms/PlazaRoom.ts`, `apps/web/src/net/roomClient.ts`, `packages/game-config/src/interactables.ts`, `apps/web/src/game/scene/Characters.tsx`
@@ -40,9 +40,19 @@ capacity and is not called by the current web client.
 | Invalid room path           | Any        | `404`.                                               |
 | Disallowed `Origin`         | Room path  | `403`; checked after the room path matches.          |
 | Valid room path, no upgrade | Room path  | `426`.                                               |
+| Invalid access token        | Room path  | `401` before any WebSocket is accepted.              |
 
 The origin check applies when an `Origin` header is present. Browsers always send one; a non-browser
-client without the header is not blocked by this check. The Worker does not authenticate users.
+client without the header is not blocked by this check. Admission and authentication are orthogonal:
+a disallowed origin is `403` even with a valid token, and a token is never an origin pass.
+
+A session token is optional and travels as a WebSocket subprotocol because browsers cannot set
+headers on `WebSocket`. The client offers `['access-token', <jwt>]`; the server selects and echoes
+only the `access-token` marker on the `101`, reads the second entry, and verifies it against
+`${SUPABASE_URL}/auth/v1/.well-known/jwks.json` before the upgrade reaches the Durable Object. With
+no token the join is exactly the guest path. With a valid token the socket attachment records
+`authUid`, while `playerId` stays the server-minted per-socket UUID; the wire messages and join
+fields are unchanged.
 
 ## Room ID grammar
 

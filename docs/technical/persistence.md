@@ -13,15 +13,18 @@ Explain the production Supabase schema, its RLS and grants, the two local paths 
 stack for auth work and the plain-Postgres shim for Compose/CI), and the current runtime gap. This
 document does not reproduce the migration SQL; the migration is the source of truth.
 
-## Current runtime gap
+## Current runtime state
 
-The schema exists and accounts are wired, but character persistence is not:
+The schema exists, accounts are wired, and the game server verifies sessions, but character
+persistence is not implemented:
 
 - The web app has a Supabase browser client and an HUD account panel: email/password sign-up,
   sign-in, sign-out, and persisted sessions with automatic token refresh. Only Supabase Auth is
   used; no `profiles` or `characters` row is written yet (Slice C2).
-- The game server does not verify access tokens yet, so a room join is still an anonymous guest
-  even when the browser has a session (Slice D).
+- The game server verifies an optional access token against the project's public JWKS before the
+  WebSocket upgrade. A valid token records `authUid` on the socket attachment; a missing token keeps
+  the guest path; an invalid token is rejected with `401` and never downgraded silently. The room
+  identity stays the per-socket random `playerId`, so two tabs of one account remain two players.
 - The room's copy of positions, appearance, chat, and roster is transient. It is lost when the room
   empties or the client reloads.
 - The browser separately persists locale, display name, and appearance in local storage as a
@@ -189,9 +192,11 @@ full TASK-027 run and its deviation note are in
 - The JWT secret lives in the CLI's private state directory. `pnpm supabase:env` copies only the API
   URL and publishable key into the gitignored `.env.local`, and only the API URL into the gitignored
   `apps/game-server/.dev.vars`.
-- Server-side code may verify access tokens with the local JWKS URL
-  `<API_URL>/auth/v1/.well-known/jwks.json`, taking `API_URL` from `supabase status`, instead of
-  sharing the JWT secret.
+- The game server receives only `SUPABASE_URL` and derives the issuer (`/auth/v1`) and JWKS URL
+  (`/auth/v1/.well-known/jwks.json`) from it, reading `SUPABASE_URL` from the gitignored
+  `apps/game-server/.dev.vars` locally and a plain Worker var when hosted. No JWT secret is shared.
+- The verifier supports the algorithms the local and hosted stacks publish (`ES256` locally on CLI
+  3.6.0, `RS256` when configured) and enforces signature, `iss`, `aud: authenticated`, and `exp`.
 - Never send the service-role key to the browser. The verification script does not use it.
 
 ### Footprint

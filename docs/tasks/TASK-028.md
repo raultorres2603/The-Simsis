@@ -2,10 +2,10 @@
 
 ## Status
 
-in progress — Slices A (revoke migration) and B (`pnpm supabase:env`) are implemented, and Slice C1
-(account panel, sessions, sign-out) is implemented on `feature/task-028-auth-ui`. OQ-1
+in progress — Slices A (revoke migration), B (`pnpm supabase:env`), C1 (account panel, sessions,
+sign-out), and D (server-side token verification) are implemented on their branches. OQ-1
 (`@supabase/supabase-js`) was approved by the user on 2026-12-11 and the SDK is installed in
-`apps/web`. Slice C2 (character persistence) and Slice D (token verification) remain.
+`apps/web`. Slice C2 (character persistence) remains.
 
 ## Goal
 
@@ -112,13 +112,34 @@ Slice C1 is implemented on `feature/task-028-auth-ui`:
   Spanish and English; the panel has no untranslated copy.
 - `apps/web/vite.config.ts` sets `envDir: '../..'` so the root `.env.local` from
   `pnpm supabase:env` reaches Vite.
-- `@supabase/supabase-js@^2.120.0` is the only new dependency (OQ-1). C2 writes and Slice D token
-  verification are not implemented.
+- `@supabase/supabase-js@^2.120.0` is the only new dependency (OQ-1). C2 writes are not implemented.
+
+Slice D is implemented on `feature/task-028-server-auth`, cut from `feature/task-028-auth-ui` at
+`b63ac4f`:
+
+- `apps/game-server/src/auth/verifySupabaseToken.ts` verifies JWTs with WebCrypto against the
+  project JWKS (module-scope cache with TTL, one refetch on an unknown `kid`), enforcing signature,
+  `iss`, `aud: authenticated`, `exp`, and a non-empty `sub`. It accepts `ES256` (the local CLI
+  stack's actual signing algorithm) and `RS256`, selecting the key type from the header.
+- `auth/socketAuth.ts` reads the optional `['access-token', <jwt>]` subprotocol, maps a missing
+  token to the guest path, and returns a fail-closed rejection for a claimed but invalid token.
+- `index.ts` rejects an invalid token with `401` before `acceptWebSocket`, then forwards the
+  verified `sub` to the Durable Object as an internal header. `PlazaRoom` records `authUid` in the
+  socket attachment, echoes only the `access-token` marker on the `101`, and logs verified joins
+  only when `AUTH_DEBUG=1`.
+- `apps/web/src/net/roomClient.ts` offers the current access token as the subprotocol, retries once
+  after a silent session refresh, falls back to guest with the localized session-expired notice,
+  and reconnects on sign-in/sign-out. The guest path, wire protocol, `playerId`, and origin
+  allowlist are unchanged.
+- The server-side unit matrix lives in `apps/game-server/src/auth/*.test.ts` and
+  `rooms/attachment.test.ts`; `apps/game-server` gains `vitest` as a dev dependency (already used
+  repo-wide; no runtime dependency) and a `test` script.
 
 ## Review
 
 Pending. Reviewer focus per spec §13: the WebCrypto verifier matrix (TS-01), the fail-closed
-behavior matrix, the revoke grant assertions, and the restart-stability loop (TS-04).
+behavior matrix (including the ES256 deviation), the revoke grant assertions, and the
+restart-stability loop (TS-04).
 
 ## Verification
 
@@ -157,12 +178,31 @@ Slice C1, run on 2026-12-11 with the same stack plus a headless Chromium driver:
 Evidence: [`docs/reviews/TASK-028/slice-c1-evidence.md`](../reviews/TASK-028/slice-c1-evidence.md)
 and `docs/reviews/TASK-028/evidence/c1/` (six screenshots, driver logs, database row counts).
 
+Slice D, run on 2026-12-11 with the real local stack and a browser session:
+
+| Command/check                                     | Result                                                        |
+| ------------------------------------------------- | ------------------------------------------------------------- |
+| `pnpm --filter @the-simsis/game-server test`      | exit 0, 24 tests in 3 files (verifier, admission, attachment) |
+| `pnpm --filter @the-simsis/game-server typecheck` | exit 0                                                        |
+| `pnpm --filter @the-simsis/web test`              | exit 0, 345 tests in 32 files                                 |
+| browser sign-in → room join                       | PASS, `[auth] authenticated join uid=<sub>` logged            |
+| second tab, same account                          | PASS, same `uid`, distinct `playerId`                         |
+| sign-out → room reconnect                         | PASS, guest join, no `authUid`, 101 with no auth log          |
+| curl matrix: guest / valid / malformed / bad sig  | 101 / 101 / 401 / 401                                         |
+| curl: marker without token                        | 401                                                           |
+| curl: disallowed origin with valid token          | 403                                                           |
+| `pnpm check` (stack stopped)                      | exit 0                                                        |
+
+Evidence: [`docs/reviews/TASK-028/slice-d-evidence.md`](../reviews/TASK-028/slice-d-evidence.md)
+and `docs/reviews/TASK-028/evidence/d/`.
+
 ## Open questions / blockers
 
 - OQ-1 (user): approved on 2026-12-11. `@supabase/supabase-js` may be added to `apps/web` when
   Slice C1 starts; it is not installed by Slices A/B.
 - OQ-2 (user, non-blocking, future deploy phase): hosted email confirmation needs a real SMTP
   provider decision; assumed confirmations stay on.
-- Assumptions to pin during implementation: local token `iss`/`aud` derivation (TS-03 decodes
-  one real token first) and workerd's `Sec-WebSocket-Protocol` echo (query-param fallback
-  pre-authorized with a recorded trade-off).
+- Pinned during Slice D: the local token `iss` is `${SUPABASE_URL}/auth/v1` and `aud` is
+  `authenticated`; the CLI 3.6.0 stack signs `ES256`, so the verifier supports ES256 and RS256;
+  workerd echoes `Sec-WebSocket-Protocol` on the `101`, so the subprotocol transport shipped and
+  the query-parameter fallback was not used.
