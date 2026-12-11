@@ -15,12 +15,18 @@ document does not reproduce the migration SQL; the migration is the source of tr
 
 ## Current runtime state
 
-The schema exists, accounts are wired, and the game server verifies sessions, but character
-persistence is not implemented:
+The schema exists, accounts are wired, the game server verifies sessions, and a signed-in
+character now persists:
 
 - The web app has a Supabase browser client and an HUD account panel: email/password sign-up,
-  sign-in, sign-out, and persisted sessions with automatic token refresh. Only Supabase Auth is
-  used; no `profiles` or `characters` row is written yet (Slice C2).
+  sign-in, sign-out, and persisted sessions with automatic token refresh. Slice C2 keeps the
+  signed-in account's display name, locale, and appearance in `profiles` and `characters`.
+- A first sign-in with no profile row migrates the current guest values into both tables without
+  deleting `the-simsis-preferences`. An account that already has rows wins over the browser's guest
+  values. Later changes save with a 1.5 s debounce and flush before a user-initiated sign-out.
+- The browser still persists locale, display name, and appearance in local storage for guest play.
+  Writes to that guest key are paused while an account session owns the character, so signing out
+  returns the guest's own values and never leaks one account into another.
 - The game server verifies an optional access token against the project's public JWKS before the
   WebSocket upgrade. A valid token records `authUid` on the socket attachment; a missing token keeps
   the guest path; an invalid token is rejected with `401` and never downgraded silently. The room
@@ -28,12 +34,11 @@ persistence is not implemented:
   identity stays the per-socket random `playerId`, so two tabs of one account remain two players.
 - The room's copy of positions, appearance, chat, and roster is transient. It is lost when the room
   empties or the client reloads.
-- The browser separately persists locale, display name, and appearance in local storage as a
-  convenience. That is not a database record and does not follow the user across devices.
 - The HUD's level, XP, coins, gems, missions, shop, home, and notifications are fixtures, not
   database-backed data.
 
-So the account exists locally, but the account's character is not stored yet.
+The account and its character now both exist locally; a second browser sees the account values
+after sign-in, while guest play keeps its own local values.
 
 ## Production schema
 

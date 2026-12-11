@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { startAccountPersistence } from '../account/accountPersistence';
 import { consumeAuthRedirect } from './authRedirect';
 import { getSupabaseClient, isAuthConfigured } from './client';
 import { useAuthStore } from './useAuthStore';
@@ -104,11 +105,16 @@ export function useAuthBootstrap(): void {
       return;
     }
     let cleanup: (() => void) | undefined;
+    let stopAccount: (() => void) | undefined;
     try {
       cleanup = startAuthSession();
+      stopAccount = startAccountPersistence();
     } catch {
       useAuthStore.getState().setGuest();
     }
-    return cleanup;
+    return () => {
+      cleanup?.();
+      stopAccount?.();
+    };
   }, []);
 }

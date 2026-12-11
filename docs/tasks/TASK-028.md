@@ -5,7 +5,7 @@
 in progress — Slices A (revoke migration), B (`pnpm supabase:env`), C1 (account panel, sessions,
 sign-out), and D (server-side token verification) are implemented on their branches. OQ-1
 (`@supabase/supabase-js`) was approved by the user on 2026-12-11 and the SDK is installed in
-`apps/web`. Slice C2 (character persistence) remains.
+`apps/web`. Slice C2 (character persistence) is delivered separately under TASK-031.
 
 ## Goal
 
@@ -98,7 +98,7 @@ Slices A and B are implemented on `feature/task-028-grants-env` (commit history 
   non-zero naming `supabase start --runtime podman --eager` when the stack is down. Offline unit
   tests: `scripts/test-supabase-env.mjs` (8 cases).
 
-Slice C2 and Slice D remain pending; `@supabase/supabase-js` is installed for Slice C1 below.
+Slice C2 is delivered under TASK-031; `@supabase/supabase-js` is installed for Slice C1 below.
 
 Slice C1 is implemented on `feature/task-028-auth-ui`:
 

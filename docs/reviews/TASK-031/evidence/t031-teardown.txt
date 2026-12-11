@@ -1,0 +1,7 @@
+date=2026-12-11T14:31:11+01:00
+running_containers=0
+task_processes=0
+port_5173=0
+port_8788=0
+port_24229=0
+volume=the-simsis-db-data

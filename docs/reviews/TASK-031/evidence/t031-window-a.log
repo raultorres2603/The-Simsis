@@ -1,0 +1,20 @@
+GUEST_A name=Guest Ana lang=en
+MIGRATION guest-key-identical=PASS
+MIGRATION profile-status=200 character-status=200
+MIGRATION name="Guest Ana" locale="en"
+MIGRATION appearance={"skinTone":4,"topColor":5,"hairColor":3,"hairStyle":1,"shoeColor":2,"bottomColor":1,"characterModel":"kate"}
+MIGRATION values=PASS
+SAVE name="Ana Saved" locale="es"
+SAVE values=PASS
+RELOAD name="Ana Saved" lang=es
+PROFILE_A errors=0
+GUEST_B name=Other Guest lang=es
+PROFILE_B name="Ana Saved" lang=es
+PROFILE_B account-wins=PASS
+PROFILE_B signout-name="Other Guest"
+PROFILE_B guest-returns=PASS
+PROFILE_B errors=0
+GUEST_C writes=0 local-name="Solo Guest Edited" auth-key=absent
+GUEST_C unchanged=PASS
+GUEST_C errors=0
+WINDOW_A_DONE

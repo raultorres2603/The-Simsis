@@ -153,6 +153,10 @@ re-applies the migrations and wipes local data.
 The web app reads those values through Vite's `envDir`, which points at the repository root. Open
 the account panel from the top bar, sign up, and confirm the email in Mailpit to get a session; with
 the stack down the panel shows the localized "service unavailable" state and guest play continues.
+A signed-in account saves display name, locale, and appearance to `profiles` and `characters`;
+the first sign-in migrates the current guest values, and later changes save after a 1.5 s debounce
+or immediately before a user-initiated sign-out. Guest play keeps its local values untouched.
+
 The game server reads `SUPABASE_URL` from its generated `.dev.vars` and verifies each offered room
 token against the stack's JWKS, so it must be restarted after `pnpm supabase:env` changes that value.
 Inside Compose the public issuer stays the host URL, while `pnpm local:up` also exports
