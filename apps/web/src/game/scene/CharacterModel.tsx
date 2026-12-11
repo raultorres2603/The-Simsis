@@ -57,6 +57,8 @@ export interface CharacterModelProps {
   motion?: MutableRefObject<MotionState>;
   scale?: number;
   lod?: CharacterLod;
+  /** When false the idle clip holds a still frame (reduced-motion previews). */
+  animated?: boolean;
   emote?: CharacterEmoteTrigger | null;
   action?: CharacterActionTrigger | null;
   seated?: boolean;
@@ -153,6 +155,7 @@ interface CharacterModelContentProps {
   scale: number;
   active: boolean;
   lod: CharacterLod;
+  animated: boolean;
   paths: CharacterModelAssets;
   emote?: CharacterEmoteTrigger | null;
   action?: CharacterActionTrigger | null;
@@ -170,6 +173,7 @@ function CharacterModelContent({
   scale,
   active,
   lod,
+  animated,
   paths,
   emote,
   action,
@@ -324,13 +328,18 @@ function CharacterModelContent({
     idle?.reset().play();
     currentClip.current = 'Idle';
     decision.current = { clip: 'Idle', runHold: 0 };
+    if (!animated) {
+      // A still idle frame reads as a natural pose, unlike the bind pose.
+      mixer.setTime(0.45);
+    }
 
     return () => {
       mixer.stopAllAction();
     };
-  }, [actions, mixer]);
+  }, [actions, animated, mixer]);
 
   useFrame((_, delta) => {
+    if (!animated) return;
     const safeDelta = Math.min(delta, 0.05);
     const moving = activeMotion.current.moving;
 
@@ -625,6 +634,7 @@ export function CharacterModel({
   motion,
   scale = 1,
   lod = 'full',
+  animated = true,
   emote,
   action,
   seated = false,
@@ -651,6 +661,7 @@ export function CharacterModel({
             scale={scale}
             active={lod === 'full'}
             lod={lod}
+            animated={animated}
             paths={paths}
             emote={emote}
             action={action}

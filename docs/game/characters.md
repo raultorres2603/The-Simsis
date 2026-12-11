@@ -51,10 +51,16 @@ does not change the GLB geometry. The hair color control still tints the native 
 
 ### Preview and saving
 
-The Avatar panel keeps a local draft. Selecting Remy or Kate updates the inline SVG silhouette
-immediately (short hair for Remy, long hair for Kate), and the five color controls update its colors.
-Nothing reaches the scene or the room until you choose Save. Saving also validates the display name,
-writes the look to local storage, and sends the updated profile to the room.
+The Avatar panel is a character creator with a studio preview: the actual Remy or Kate GLB, lit by a
+neutral stage with a soft ground shadow and a gentle idle animation. Selecting the model or any
+colour updates that 3D character immediately, and dragging turns the view within a narrow orbit. A
+sun/moon toggle swaps a light or dark studio and is remembered as a local UI preference.
+
+The panel keeps a local draft. Nothing reaches the plaza, the room, local preferences, or a signed-in
+account until you choose Save. Discard, the close button, and Escape drop the draft and write
+nothing. Save validates the display name, applies the look through the existing store setters, and
+lets TASK-031 persistence save it to the account when signed in; guests keep writing their local
+preferences. If the GLB or WebGL is unavailable, a themed 2D stage stands in without blocking Save.
 
 ## Animation and tinting
 

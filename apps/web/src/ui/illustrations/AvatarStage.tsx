@@ -11,6 +11,8 @@ import { useId } from 'react';
 
 export interface AvatarStageProps {
   appearance: AvatarAppearance;
+  /** Matches the 3D studio stage; the 2D drawing is the no-WebGL fallback. */
+  stage?: 'light' | 'dark';
 }
 
 function StageHairBack({
@@ -61,7 +63,7 @@ function StageHairFront({
   );
 }
 
-export function AvatarStage({ appearance }: AvatarStageProps) {
+export function AvatarStage({ appearance, stage = 'light' }: AvatarStageProps) {
   const reactId = useId();
   const uid = reactId.replace(/[^a-zA-Z0-9_-]/g, '');
   const clipId = `avatar-stage-clip-${uid}`;
@@ -81,9 +83,19 @@ export function AvatarStage({ appearance }: AvatarStageProps) {
           <rect x="20" y="18" width="200" height="318" rx="98" />
         </clipPath>
         <linearGradient id={skyId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#cfe6f3" />
-          <stop offset="0.55" stopColor="#e7dff2" />
-          <stop offset="1" stopColor="#f1e2cc" />
+          {stage === 'dark' ? (
+            <>
+              <stop offset="0" stopColor="#2b3852" />
+              <stop offset="0.55" stopColor="#20293c" />
+              <stop offset="1" stopColor="#111722" />
+            </>
+          ) : (
+            <>
+              <stop offset="0" stopColor="#e8f3f8" />
+              <stop offset="0.55" stopColor="#f6ecdc" />
+              <stop offset="1" stopColor="#f1e2cc" />
+            </>
+          )}
         </linearGradient>
         <radialGradient id={floorId} cx="0.5" cy="0.5" r="0.5">
           <stop offset="0" stopColor="#d8c5aa" stopOpacity="0.85" />
@@ -93,11 +105,25 @@ export function AvatarStage({ appearance }: AvatarStageProps) {
 
       <g clipPath={`url(#${clipId})`}>
         <rect x="20" y="18" width="200" height="318" fill={`url(#${skyId})`} />
-        <circle cx="178" cy="70" r="28" fill="#f0c75e" opacity="0.45" />
+        <circle
+          cx="178"
+          cy="70"
+          r="28"
+          fill={stage === 'dark' ? '#cfe6f3' : '#f0c75e'}
+          opacity={stage === 'dark' ? 0.22 : 0.45}
+        />
         <circle cx="58" cy="112" r="7" fill="#ffffff" opacity="0.65" />
         <circle cx="72" cy="96" r="4" fill="#ffffff" opacity="0.5" />
         <ellipse cx="120" cy="322" rx="98" ry="42" fill={`url(#${floorId})`} />
-        <rect x="36" y="296" width="168" height="10" rx="5" fill="#d8c5aa" opacity="0.4" />
+        <rect
+          x="36"
+          y="296"
+          width="168"
+          height="10"
+          rx="5"
+          fill={stage === 'dark' ? '#cfe6f3' : '#d8c5aa'}
+          opacity={stage === 'dark' ? 0.14 : 0.4}
+        />
 
         <StageHairBack characterModel={appearance.characterModel} color={hair} />
 

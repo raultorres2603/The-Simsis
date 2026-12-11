@@ -230,7 +230,11 @@ export class AccountPersistence {
     while (this.activeUserId && this.dirty) {
       this.dirty = false;
       const userId = this.activeUserId;
-      const payload = buildSavePayload(this.deps.readLocal());
+      // Capture the snapshot the payload is built from. Re-baselining from it
+      // after the write keeps an unchanged character from saving again when a
+      // later unrelated store change (toast, panel, chat) reaches gameChanged.
+      const local = this.deps.readLocal();
+      const payload = buildSavePayload(local);
       if (!payload) {
         this.deps.showSaveError();
         return;
@@ -242,6 +246,9 @@ export class AccountPersistence {
         this.deps.showSaveError();
         return;
       }
+      // This is the snapshot that was written, not a later re-read. An edit
+      // that landed mid-flush already set dirty, so the loop still saves it.
+      this.lastObserved = snapshotKey(local);
     }
   }
 

@@ -45,7 +45,8 @@ const PANEL_COMPONENTS: Record<PanelId, ComponentType> = {
   account: AccountPanel,
 };
 
-const WIDE_PANELS: ReadonlySet<PanelId> = new Set(['avatar', 'map', 'shop', 'home']);
+const CREATOR_PANELS: ReadonlySet<PanelId> = new Set(['avatar']);
+const WIDE_PANELS: ReadonlySet<PanelId> = new Set(['map', 'shop', 'home']);
 
 export function PanelHost() {
   const { t } = useTranslation();
@@ -60,7 +61,7 @@ export function PanelHost() {
     <PanelShell
       title={t(meta.titleKey)}
       subtitle={meta.subtitleKey ? t(meta.subtitleKey) : undefined}
-      size={WIDE_PANELS.has(panel) ? 'wide' : 'default'}
+      size={CREATOR_PANELS.has(panel) ? 'creator' : WIDE_PANELS.has(panel) ? 'wide' : 'default'}
     >
       <PanelContent />
     </PanelShell>

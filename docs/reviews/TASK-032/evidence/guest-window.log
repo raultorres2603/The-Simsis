@@ -1,0 +1,88 @@
+PASS fps closed 0.6
+PASS initial guest panel closed 
+PASS desktop creator fps sampled { closed: 0.6, creator: 16.1 }
+PASS opening state untouched 
+PASS desktop preview about 58% 0.580
+PASS desktop page does not scroll { scrollHeight: 686, clientHeight: 686 }
+PASS controls scroll independently { scrollHeight: 901, clientHeight: 613, overflowY: 'auto' }
+PASS footer disabled at opening state [
+  { text: 'Descartar', disabled: true },
+  { text: 'Guardar estilo', disabled: true }
+]
+PASS draft changed {
+  name: 'Invitada Creadora',
+  model: 'Kate',
+  buttons: [
+    { text: 'Descartar', disabled: false },
+    { text: 'Guardar estilo', disabled: false }
+  ],
+  dirtySummary: 'Vista previa de Kate. Piel Caramelo, pelo Castaño oscuro, parte de arriba Mostaza, parte de abajo Gris y zapatillas Crema.'
+}
+PASS footer enabled after change [
+  { text: 'Descartar', disabled: false },
+  { text: 'Guardar estilo', disabled: false }
+]
+PASS draft wrote nothing to the store RaulPlay
+PASS draft wrote nothing to localStorage preferences true
+PASS dark stage remembered locally dark
+PASS dark stage survives reload and stays local { stage: 'dark', pref: 'dark' }
+PASS discard closed the window 
+PASS discard kept store values RaulPlay
+PASS discard kept preferences true
+PASS save applied the name Invitada Creadora
+PASS save applied Kate and colours {
+  characterModel: 'kate',
+  skinTone: 4,
+  hairStyle: 1,
+  hairColor: 1,
+  topColor: 4,
+  bottomColor: 4,
+  shoeColor: 0
+}
+PASS save wrote guest preferences true
+PASS saved values reopen and footer starts disabled {
+  name: 'Invitada Creadora',
+  model: 'Kate',
+  buttons: [
+    { text: 'Descartar', disabled: true },
+    { text: 'Guardar estilo', disabled: true }
+  ]
+}
+PASS X discards draft kate
+PASS Escape discards draft kate
+PASS reduced motion media honoured true
+PASS mobile preview on top at about 40vh {
+  dialog: { x: 0, y: 67.53125, width: 390, height: 776.46875 },
+  preview: { x: 0, y: 140.078125, width: 390, height: 303.828125 },
+  controls: { x: 0, y: 443.90625, width: 390, height: 1043.84375 },
+  previewPosition: 'sticky',
+  contentOverflow: 'auto',
+  bodyWidth: 390,
+  bodyScrollWidth: 390
+}
+PASS mobile preview sticks while scrolling sticky
+PASS mobile content scrolls auto
+PASS mobile has no horizontal overflow {
+  dialog: { x: 0, y: 67.53125, width: 390, height: 776.46875 },
+  preview: { x: 0, y: 140.078125, width: 390, height: 303.828125 },
+  controls: { x: 0, y: 443.90625, width: 390, height: 1043.84375 },
+  previewPosition: 'sticky',
+  contentOverflow: 'auto',
+  bodyWidth: 390,
+  bodyScrollWidth: 390
+}
+PASS fps sampled {
+  desktopClosed: 0.6,
+  desktopCreator: 16.1,
+  mobileClosed: 3.6,
+  mobileCreator: 32.6
+}
+PASS one preview canvas while open {
+  previewCanvasCount: 1,
+  canvases: { count: 2, contexts: [ [Object], [Object] ], reducedMotion: false }
+}
+PASS preview canvas disposed on close 0
+PASS no console or runtime errors []
+stderr-tail 
+DevTools listening on ws://127.0.0.1:37797/devtools/browser/efcef771-4a0e-4425-8de2-4ab909f13b6b
+

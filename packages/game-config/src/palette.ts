@@ -1,5 +1,6 @@
 import type { AvatarAppearance } from '@the-simsis/game-types';
 import { CHARACTER_MODELS, DEFAULT_CHARACTER_MODEL, isCharacterModel } from './characters';
+import type { MessageKey } from './i18n';
 
 export const SKIN_TONES = [
   '#f6d3b5',
@@ -40,6 +41,54 @@ export const BOTTOM_COLORS = [
 ] as const;
 
 export const SHOE_COLORS = ['#f7f3ea', '#24262e', '#7c5c48', '#d6d9e0', '#c96f5b'] as const;
+
+// Human-readable names keep swatches from relying on colour alone. Each array
+// mirrors the palette above and is exhausted by the i18n dictionary.
+export const SKIN_TONE_LABELS: readonly MessageKey[] = [
+  'avatar.color.skin.ivory',
+  'avatar.color.skin.peach',
+  'avatar.color.skin.amber',
+  'avatar.color.skin.cinnamon',
+  'avatar.color.skin.caramel',
+  'avatar.color.skin.ebony',
+];
+
+export const HAIR_COLOR_LABELS: readonly MessageKey[] = [
+  'avatar.color.hair.jet',
+  'avatar.color.hair.darkBrown',
+  'avatar.color.hair.brown',
+  'avatar.color.hair.lightBrown',
+  'avatar.color.hair.blonde',
+  'avatar.color.hair.midnight',
+  'avatar.color.hair.burgundy',
+];
+
+export const TOP_COLOR_LABELS: readonly MessageKey[] = [
+  'avatar.color.top.ocean',
+  'avatar.color.top.slate',
+  'avatar.color.top.coral',
+  'avatar.color.top.sage',
+  'avatar.color.top.mustard',
+  'avatar.color.top.lavender',
+  'avatar.color.top.quartz',
+];
+
+export const BOTTOM_COLOR_LABELS: readonly MessageKey[] = [
+  'avatar.color.bottom.navy',
+  'avatar.color.bottom.smoke',
+  'avatar.color.bottom.brown',
+  'avatar.color.bottom.forest',
+  'avatar.color.bottom.grey',
+  'avatar.color.bottom.khaki',
+];
+
+export const SHOE_COLOR_LABELS: readonly MessageKey[] = [
+  'avatar.color.shoe.cream',
+  'avatar.color.shoe.black',
+  'avatar.color.shoe.leather',
+  'avatar.color.shoe.silver',
+  'avatar.color.shoe.coral',
+];
 
 export const HAIR_STYLE_LABELS = [
   'avatar.hairStyle.short',

@@ -1,0 +1,203 @@
+$ pnpm format:check && pnpm docs:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build
+$ prettier --check .
+Checking formatting...
+All matched files use Prettier code style!
+$ node scripts/check-docs.mjs
+docs:check: OK (137 docs, 979 internal links, 27 external links skipped, 0 warnings)
+$ eslint .
+$ turbo run typecheck
+
+   • turbo 2.11.13
+   • Packages in scope: @the-simsis/api, @the-simsis/game-config, @the-simsis/game-server, @the-simsis/game-types, @the-simsis/validation, @the-simsis/web
+   • Running typecheck in 6 packages
+   • Remote caching disabled
+
+@the-simsis/api:typecheck: cache hit, replaying logs cd1239264e35b46b
+@the-simsis/api:typecheck: $ tsc --noEmit
+@the-simsis/game-types:typecheck: cache hit, replaying logs ac12578ab7e012c8
+@the-simsis/game-types:typecheck: $ tsc --noEmit
+@the-simsis/game-config:typecheck: cache hit, replaying logs 8437c6de16a925d4
+@the-simsis/game-config:typecheck: $ tsc --noEmit
+@the-simsis/validation:typecheck: cache hit, replaying logs 22e8ae8aae515ceb
+@the-simsis/validation:typecheck: $ tsc --noEmit
+@the-simsis/web:typecheck: cache miss, executing a7d21344fc271822
+@the-simsis/game-server:typecheck: cache hit, replaying logs 0b6db19967248668
+@the-simsis/game-server:typecheck: $ tsc --noEmit
+@the-simsis/web:typecheck: $ tsc --noEmit
+
+ Tasks:    6 successful, 6 total
+Cached:    5 cached, 6 total
+  Time:    3.731s 
+
+$ turbo run test
+
+   • turbo 2.11.13
+   • Packages in scope: @the-simsis/api, @the-simsis/game-config, @the-simsis/game-server, @the-simsis/game-types, @the-simsis/validation, @the-simsis/web
+   • Running test in 6 packages
+   • Remote caching disabled
+
+@the-simsis/web:test: cache miss, executing 140282a85d04bdd4
+@the-simsis/validation:test: cache hit, replaying logs 04e908a75913fdb7
+@the-simsis/validation:test: $ vitest run
+@the-simsis/validation:test: 
+@the-simsis/validation:test:  RUN  v5.1.2 /tmp/opencode/task028c1-wt/packages/validation
+@the-simsis/validation:test: 
+@the-simsis/validation:test:  ✓ src/index.test.ts (21 tests) 38ms
+@the-simsis/validation:test: 
+@the-simsis/validation:test:  Test Files  1 passed (1)
+@the-simsis/validation:test:       Tests  21 passed (21)
+@the-simsis/validation:test:    Start at  09:36:12
+@the-simsis/validation:test:    Duration  365ms (import 54%, transform 28%, tests 15%, worker 3%)
+@the-simsis/validation:test: 
+@the-simsis/game-config:test: cache hit, replaying logs a90d5b39ee4df2c2
+@the-simsis/game-config:test: $ vitest run
+@the-simsis/game-config:test: 
+@the-simsis/game-config:test:  RUN  v5.1.2 /var/home/raultorraco/Documents/Projects/The Simsis/packages/game-config
+@the-simsis/game-config:test: 
+@the-simsis/game-config:test:  ✓ src/gameplay.test.ts (13 tests) 9ms
+@the-simsis/game-config:test:  ✓ src/world.test.ts (11 tests) 11ms
+@the-simsis/game-config:test:  ✓ src/actions.test.ts (8 tests) 9ms
+@the-simsis/game-config:test:  ✓ src/walkability.test.ts (4 tests) 25ms
+@the-simsis/game-config:test:  ✓ src/interactables.test.ts (20 tests) 28ms
+@the-simsis/game-config:test:  ✓ src/palette.test.ts (6 tests) 6ms
+@the-simsis/game-config:test:  ✓ src/characters.test.ts (4 tests) 6ms
+@the-simsis/game-config:test: stdout | src/pathfinding.test.ts > benchmark > worst-case diagonal path stays inside the p95 budget over 200 runs
+@the-simsis/game-config:test: benchmark: median=0.177ms p95=0.303ms budget(median=5, p95=5) pathLength=6 cells=2916 ci=false
+@the-simsis/game-config:test: 
+@the-simsis/game-config:test:  ✓ src/pathfinding.test.ts (15 tests) 147ms
+@the-simsis/game-config:test: 
+@the-simsis/game-config:test:  Test Files  8 passed (8)
+@the-simsis/game-config:test:       Tests  81 passed (81)
+@the-simsis/game-config:test:    Start at  15:49:39
+@the-simsis/game-config:test:    Duration  357ms (transform 49%, tests 23%, import 21%, worker 7%)
+@the-simsis/game-config:test: 
+@the-simsis/game-server:test: cache hit, replaying logs 22a1f5266d3f23b5
+@the-simsis/game-server:test: $ vitest run
+@the-simsis/game-server:test: 
+@the-simsis/game-server:test:  RUN  v5.1.2 /var/home/raultorraco/Documents/Projects/The Simsis/apps/game-server
+@the-simsis/game-server:test: 
+@the-simsis/game-server:test:  ✓ src/auth/roomHeaders.test.ts (3 tests) 19ms
+@the-simsis/game-server:test:  ✓ src/rooms/attachment.test.ts (2 tests) 4ms
+@the-simsis/game-server:test:  ✓ src/auth/socketAuth.test.ts (11 tests) 173ms
+@the-simsis/game-server:test:  ✓ src/auth/verifySupabaseToken.test.ts (13 tests) 601ms
+@the-simsis/game-server:test: 
+@the-simsis/game-server:test:  Test Files  4 passed (4)
+@the-simsis/game-server:test:       Tests  29 passed (29)
+@the-simsis/game-server:test:    Start at  12:14:45
+@the-simsis/game-server:test:    Duration  748ms (tests 73%, transform 21%, import 5%, worker 1%)
+@the-simsis/game-server:test: 
+@the-simsis/web:test: $ vitest run
+@the-simsis/web:test: 
+@the-simsis/web:test:  RUN  v5.1.2 /var/home/raultorraco/Documents/Projects/The Simsis/apps/web
+@the-simsis/web:test: 
+@the-simsis/web:test:  ✓ src/state/speechBubbles.test.ts (5 tests) 6ms
+@the-simsis/web:test:  ✓ src/net/authProtocol.test.ts (6 tests) 4ms
+@the-simsis/web:test:  ✓ src/game/settings/contextLoss.test.ts (7 tests) 6ms
+@the-simsis/web:test:  ✓ src/game/loaders/pbrTextureLifetime.test.ts (7 tests) 10ms
+@the-simsis/web:test:  ✓ src/game/systems/sceneContextMenu.test.ts (14 tests) 9ms
+@the-simsis/web:test:  ✓ src/game/settings/rendererInfo.test.ts (11 tests) 6ms
+@the-simsis/web:test:  ✓ src/game/settings/GraphicsConfig.test.ts (14 tests) 10ms
+@the-simsis/web:test:  ✓ src/ui/illustrations/avatarStudioPreference.test.ts (6 tests) 5ms
+@the-simsis/web:test:  ✓ src/auth/authRedirect.test.ts (7 tests) 10ms
+@the-simsis/web:test:  ✓ src/game/loaders/assetManifest.test.ts (26 tests) 32ms
+@the-simsis/web:test:  ✓ src/game/scene/propMaterials.test.ts (7 tests) 10ms
+@the-simsis/web:test:  ✓ src/game/systems/clickToMove.test.ts (12 tests) 11ms
+@the-simsis/web:test:  ✓ src/game/scene/geometryUV.test.ts (8 tests) 13ms
+@the-simsis/web:test:  ✓ src/game/scene/foliage.test.ts (18 tests) 20ms
+@the-simsis/web:test:  ✓ src/game/dev/renderStats.test.ts (7 tests) 11ms
+@the-simsis/web:test:  ✓ src/game/scene/glbModels.test.ts (19 tests) 21ms
+@the-simsis/web:test:  ✓ src/game/scene/InstancedGLB.test.ts (6 tests) 20ms
+@the-simsis/web:test:  ✓ src/game/scene/characterAnimation.test.ts (34 tests) 10ms
+@the-simsis/web:test:  ✓ src/state/useRoomStore.test.ts (14 tests) 10ms
+@the-simsis/web:test:  ✓ src/game/scene/characterTint.test.ts (8 tests) 13ms
+@the-simsis/web:test:  ✓ src/ui/data.test.ts (5 tests) 5ms
+@the-simsis/web:test:  ✓ src/game/interactions/remoteActionTriggers.test.ts (8 tests) 8ms
+@the-simsis/web:test:  ✓ src/game/scene/actionStateMachine.test.ts (25 tests) 10ms
+@the-simsis/web:test:  ✓ src/game/interactions/actionExecutor.test.ts (6 tests) 13ms
+@the-simsis/web:test:  ✓ src/ui/hud/useFullscreen.test.ts (15 tests) 27ms
+@the-simsis/web:test:  ✓ src/game/scene/canopyComposite.test.ts (15 tests) 71ms
+@the-simsis/web:test:  ✓ src/ui/panels/avatarDraft.test.ts (8 tests) 6ms
+@the-simsis/web:test:  ✓ src/game/scene/trafficGeometry.test.ts (14 tests) 108ms
+@the-simsis/web:test:  ✓ src/auth/authActions.test.ts (9 tests) 8ms
+@the-simsis/web:test:  ✓ src/auth/useAuthStore.test.ts (4 tests) 4ms
+@the-simsis/web:test:  ✓ src/auth/authErrors.test.ts (6 tests) 5ms
+@the-simsis/web:test:  ✓ src/auth/authSession.test.ts (7 tests) 15ms
+@the-simsis/web:test:  ✓ src/game/systems/seatedObstacles.test.ts (3 tests) 5ms
+@the-simsis/web:test:  ✓ src/account/accountPersistence.test.ts (18 tests) 23ms
+@the-simsis/web:test:  ✓ src/game/interactions/localActions.test.ts (4 tests) 4ms
+@the-simsis/web:test: (node:171524) [THREE_CJS_DEPRECATED] DeprecationWarning: `require("three")` is deprecated and will be removed.
+@the-simsis/web:test: Replace `const THREE = require("three")` with `import * as THREE from "three"`.
+@the-simsis/web:test: (Use `node --trace-deprecation ...` to show where the warning was created)
+@the-simsis/web:test:  ✓ src/game/loaders/assetCache.test.ts (2 tests) 4ms
+@the-simsis/web:test: 
+@the-simsis/web:test:  Test Files  36 passed (36)
+@the-simsis/web:test:       Tests  385 passed (385)
+@the-simsis/web:test:    Start at  16:27:31
+@the-simsis/web:test:    Duration  626ms (import 45%, transform 38%, tests 13%, worker 4%)
+@the-simsis/web:test: 
+
+ Tasks:    4 successful, 4 total
+Cached:    3 cached, 4 total
+  Time:    920ms 
+
+ WARNING  no output files found for task @the-simsis/web#test. Please check your `outputs` key in `turbo.json`
+$ turbo run build
+
+   • turbo 2.11.13
+   • Packages in scope: @the-simsis/api, @the-simsis/game-config, @the-simsis/game-server, @the-simsis/game-types, @the-simsis/validation, @the-simsis/web
+   • Running build in 6 packages
+   • Remote caching disabled
+
+@the-simsis/web:build: cache miss, executing 6353284ac0c40cc4
+@the-simsis/api:build: cache hit, replaying logs 4f2c185b77c6599f
+@the-simsis/api:build: $ wrangler deploy --dry-run --outdir dist
+@the-simsis/api:build: 
+@the-simsis/api:build:  ⛅️ wrangler 4.171.0 (update available 4.173.1)
+@the-simsis/api:build: ───────────────────────────────────────────────
+@the-simsis/api:build: Total Upload: 2.46 KiB / gzip: 1.03 KiB
+@the-simsis/api:build: Your Worker has access to the following bindings:
+@the-simsis/api:build: Binding                                                               Resource                  
+@the-simsis/api:build: env.ALLOWED_ORIGINS ("http://localhost:5173,http://127.0.0....")      Environment Variable      
+@the-simsis/api:build: 
+@the-simsis/api:build: --dry-run: exiting now.
+@the-simsis/game-server:build: cache hit, replaying logs a9dac445d108562c
+@the-simsis/game-server:build: $ wrangler deploy --dry-run --outdir dist
+@the-simsis/game-server:build: 
+@the-simsis/game-server:build:  ⛅️ wrangler 4.171.0
+@the-simsis/game-server:build: ────────────────────
+@the-simsis/game-server:build: Total Upload: 820.53 KiB / gzip: 132.38 KiB
+@the-simsis/game-server:build: Your Worker has access to the following bindings:
+@the-simsis/game-server:build: Binding                                                               Resource                  
+@the-simsis/game-server:build: env.PLAZA_ROOM (PlazaRoom)                                            Durable Object            
+@the-simsis/game-server:build: env.ALLOWED_ORIGINS ("http://localhost:5173,http://127.0.0....")      Environment Variable      
+@the-simsis/game-server:build: 
+@the-simsis/game-server:build: --dry-run: exiting now.
+@the-simsis/web:build: $ tsc --noEmit && vite build
+@the-simsis/web:build: vite v8.4.1 building client environment for production...
+@the-simsis/web:build: transforming...
+@the-simsis/web:build: ✓ 3023 modules transformed.
+@the-simsis/web:build: rendering chunks...
+@the-simsis/web:build: computing gzip size...
+@the-simsis/web:build: dist/index.html                                                 0.67 kB │ gzip:   0.39 kB
+@the-simsis/web:build: dist/assets/fredoka-latin-ext-wght-normal-CYrqKuxd.woff2        4.57 kB
+@the-simsis/web:build: dist/assets/fredoka-hebrew-wght-normal-DdnsCkLr.woff2           8.85 kB
+@the-simsis/web:build: dist/assets/nunito-vietnamese-wght-normal-U01xdrZh.woff2       13.09 kB
+@the-simsis/web:build: dist/assets/nunito-cyrillic-wght-normal-CY6AOgYE.woff2         20.77 kB
+@the-simsis/web:build: dist/assets/nunito-cyrillic-ext-wght-normal-D4X5GqEv.woff2     28.92 kB
+@the-simsis/web:build: dist/assets/fredoka-latin-wght-normal-DM6njrJ3.woff2           29.73 kB
+@the-simsis/web:build: dist/assets/nunito-latin-ext-wght-normal-CXYtwYOx.woff2        35.58 kB
+@the-simsis/web:build: dist/assets/nunito-latin-wght-normal-BzFMHfZw.woff2            39.12 kB
+@the-simsis/web:build: dist/assets/index-CJme9zBo.css                                 45.18 kB │ gzip:   8.85 kB
+@the-simsis/web:build: dist/assets/index-BvDGj9DA.js                               2,102.31 kB │ gzip: 584.25 kB
+@the-simsis/web:build: 
+@the-simsis/web:build: [plugin builtin:vite-reporter] 
+@the-simsis/web:build: (!) Some chunks are larger than 1800 kB after minification. Consider:
+@the-simsis/web:build: - Using dynamic import() to code-split the application
+@the-simsis/web:build: - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+@the-simsis/web:build: - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+@the-simsis/web:build: ✓ built in 428ms
+
+ Tasks:    3 successful, 3 total
+Cached:    2 cached, 3 total
+  Time:    4.234s 
+

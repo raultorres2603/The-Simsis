@@ -218,6 +218,10 @@ export function GameCanvas() {
   const graphics = useGameStore((state) => state.graphics);
   const graphicsAdapter = useGameStore((state) => state.graphicsAdapter);
   const controlMode = useGameStore((state) => state.controlMode);
+  // The character creator mounts its own preview canvas. Pausing the plaza loop
+  // keeps exactly one R3F scene rendering while that modal is open; the last
+  // plaza frame stays visible behind the blurred backdrop.
+  const creatorOpen = useGameStore((state) => state.panel === 'avatar');
   const [contextRestoreRevision, setContextRestoreRevision] = useState(0);
   const config = getGraphicsConfig(graphics);
   const debugFps = isDebugFpsRequested();
@@ -236,6 +240,7 @@ export function GameCanvas() {
         // supported PCFShadowMap while "basic" keeps the hard tier distinct.
         shadows={config.shadowType === 'hard' ? 'basic' : 'percentage'}
         dpr={[1, config.dprCap]}
+        frameloop={creatorOpen ? 'never' : 'always'}
         gl={{ antialias: true, powerPreference }}
       >
         <color attach="background" args={[SKY_COLOR]} />

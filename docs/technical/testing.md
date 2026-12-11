@@ -275,7 +275,11 @@ Also check:
 - opening and closing every panel with the close button, `Escape`, and a backdrop click;
 - focus restoration to the opener;
 - movement disabled while a panel is open and while typing in a field;
-- the Avatar panel's Remy/Kate selector, five color groups, hairstyle note, preview, save, and reset;
+- the Avatar panel's split creator layout, live 3D preview, light/dark stage toggle, Remy/Kate
+  segmented control, five labelled colour groups, name validation, Save, Discard, and the X/Escape
+  discard path, at desktop 1440 and mobile 390;
+- changing a creator value keeps `the-simsis-preferences` byte-identical until Save, and Discard
+  leaves the store and storage unchanged;
 - the Settings panel's Low/Medium/High/Ultra buttons, both locales, immediate switching, and
   persistence after reload;
 - character and graphics behavior: standing Idle, walking Walk, a profile update swapping Remy/Kate,
