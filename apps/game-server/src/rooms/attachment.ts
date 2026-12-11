@@ -1,0 +1,50 @@
+import { ROOM_LIMITS } from '@the-simsis/game-config';
+import type { PlayerState } from '@the-simsis/game-types';
+import type { ActionId } from '@the-simsis/game-types';
+import type { Vec2 } from '@the-simsis/game-types';
+
+export interface SeatedState {
+  /** Original anchored action that owns this seat. */
+  actionId: ActionId;
+  objectId: string;
+  seatIndex: number;
+  position: Vec2;
+  rotation: number;
+}
+
+export interface SocketAttachment {
+  playerId: string;
+  roomId: string;
+  /** Verified Supabase account id; absent for guest sockets. */
+  authUid?: string;
+  player: PlayerState | null;
+  lastMoveAt: number;
+  lastChatAt: number;
+  lastEmoteAt: number;
+  lastActionAt: number;
+  moveTokens: number;
+  moveTokensUpdatedAt: number;
+  seat: SeatedState | null;
+}
+
+// `playerId` stays the per-socket random identity, so two tabs of one account
+// remain two players. `authUid` is the verified account behind the socket.
+export function createSocketAttachment(
+  roomId: string,
+  playerId: string,
+  authUid?: string,
+): SocketAttachment {
+  return {
+    playerId,
+    roomId,
+    ...(authUid ? { authUid } : {}),
+    player: null,
+    lastMoveAt: 0,
+    lastChatAt: 0,
+    lastEmoteAt: 0,
+    lastActionAt: 0,
+    moveTokens: ROOM_LIMITS.maxMoveMessagesPerSecond,
+    moveTokensUpdatedAt: 0,
+    seat: null,
+  };
+}

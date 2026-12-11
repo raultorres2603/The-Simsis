@@ -20,11 +20,14 @@ import type {
 } from '@the-simsis/game-types';
 import { PROTOCOL_VERSION } from '@the-simsis/game-types';
 import { parseServerMessage } from '@the-simsis/validation';
+import { getSupabaseClient, isAuthConfigured } from '../auth/client';
+import { useAuthStore } from '../auth/useAuthStore';
 import { handleActionError } from '../game/interactions/actionErrors';
 import { receiveChatMessage } from '../game/interactions/chatReactions';
 import { resetLocalActionState } from '../game/interactions/localActions';
 import { useGameStore } from '../state/useGameStore';
 import { useRoomStore, type ActionSeatInput } from '../state/useRoomStore';
+import { authRecoveryDecision, tokenProtocols } from './authProtocol';
 import {
   beginRemoteTransition,
   clearRemoteRuntime,
@@ -71,6 +74,11 @@ class RoomClient {
   private reconnectAttempts = 0;
   private joined = false;
   private manualClose = false;
+  private generation = 0;
+  private useToken = true;
+  private hadToken = false;
+  private opened = false;
+  private authRecoveries = 0;
 
   get enabled(): boolean {
     return MULTIPLAYER_ENABLED;
@@ -85,12 +93,13 @@ class RoomClient {
       return;
     }
 
-    this.openSocket();
+    void this.openSocket();
   }
 
   disconnect(): void {
     this.manualClose = true;
     this.joined = false;
+    this.generation += 1;
     this.clearTimers();
 
     const socket = this.socket;
@@ -147,7 +156,7 @@ class RoomClient {
     return true;
   }
 
-  private openSocket(): void {
+  private async openSocket(): Promise<void> {
     if (!MULTIPLAYER_ENABLED || !this.identity) return;
 
     this.clearTimers();
@@ -159,12 +168,20 @@ class RoomClient {
     const roomStore = useRoomStore.getState();
     roomStore.setStatus(this.reconnectAttempts > 0 ? 'reconnecting' : 'connecting');
 
-    const socket = new WebSocket(`${GAME_SERVER_URL}/rooms/${ROOM_ID}`);
+    const generation = ++this.generation;
+    const token = await this.readAccessToken();
+    if (generation !== this.generation || !this.identity || this.manualClose) return;
+
+    const socket = new WebSocket(`${GAME_SERVER_URL}/rooms/${ROOM_ID}`, tokenProtocols(token));
     this.socket = socket;
+    this.hadToken = Boolean(token);
+    this.opened = false;
 
     socket.addEventListener('open', () => {
       if (socket !== this.socket || !this.identity) return;
       this.joined = false;
+      this.opened = true;
+      this.authRecoveries = 0;
       this.send({
         type: 'join',
         protocolVersion: PROTOCOL_VERSION,
@@ -202,6 +219,26 @@ class RoomClient {
       if (this.manualClose) {
         useRoomStore.getState().setStatus('offline');
         return;
+      }
+
+      if (!this.opened) {
+        const decision = authRecoveryDecision({
+          opened: false,
+          hadToken: this.hadToken,
+          recoveries: this.authRecoveries,
+        });
+        if (decision === 'refresh') {
+          this.authRecoveries = 1;
+          void this.refreshSessionAndReconnect();
+          return;
+        }
+        if (decision === 'guest') {
+          this.authRecoveries = 0;
+          this.useToken = false;
+          this.showSessionExpired();
+          void this.openSocket();
+          return;
+        }
       }
 
       if (event.code === 4004 || event.code === 4001) {
@@ -442,6 +479,62 @@ class RoomClient {
     }
   }
 
+  private async readAccessToken(): Promise<string | null> {
+    if (!this.useToken || !isAuthConfigured()) return null;
+    try {
+      const { data } = await getSupabaseClient().auth.getSession();
+      return data.session?.access_token ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  private async refreshSessionAndReconnect(): Promise<void> {
+    let refreshed = false;
+    try {
+      if (isAuthConfigured()) {
+        const { data, error } = await getSupabaseClient().auth.refreshSession();
+        refreshed = !error && Boolean(data.session?.access_token);
+      }
+    } catch {
+      refreshed = false;
+    }
+    if (!this.identity || this.manualClose) return;
+
+    if (!refreshed) {
+      this.authRecoveries = 0;
+      this.useToken = false;
+      this.showSessionExpired();
+      void this.openSocket();
+      return;
+    }
+
+    this.useToken = true;
+    this.authRecoveries = 1;
+    void this.openSocket();
+  }
+
+  private showSessionExpired(): void {
+    useAuthStore.getState().setNotice('account.error.sessionExpired');
+  }
+
+  // A sign-in or sign-out changes the identity offered on the socket. Reconnect
+  // once so the room reflects the new account state without touching the
+  // protocol or the guest path.
+  handleAuthChange(): void {
+    if (!this.identity || this.manualClose) return;
+    this.useToken = true;
+    this.authRecoveries = 0;
+    this.clearTimers();
+    const socket = this.socket;
+    this.socket = null;
+    this.joined = false;
+    if (socket && socket.readyState < WebSocket.CLOSING) {
+      socket.close(1000, 'Auth changed');
+    }
+    void this.openSocket();
+  }
+
   private scheduleReconnect(): void {
     this.stopPing();
     this.reconnectAttempts += 1;
@@ -482,6 +575,13 @@ class RoomClient {
 }
 
 export const roomClient = new RoomClient();
+
+useAuthStore.subscribe((state, previous) => {
+  if (state.status === previous.status) return;
+  if (state.status === 'signed-in' || state.status === 'signed-out') {
+    roomClient.handleAuthChange();
+  }
+});
 
 export function playersForRender(players: PlayerState[], selfId: string | null): PlayerState[] {
   return players.filter((player) => player.id !== selfId);

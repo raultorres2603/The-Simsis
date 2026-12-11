@@ -13,33 +13,13 @@ import {
   seatedObstacleCircles,
   stepEntersSeatedCircle,
 } from '@the-simsis/game-config';
-import type { ActionId, PlayerState, ServerMessage, Vec2 } from '@the-simsis/game-types';
+import type { PlayerState, ServerMessage } from '@the-simsis/game-types';
 import { PROTOCOL_VERSION } from '@the-simsis/game-types';
 import { parseClientMessage } from '@the-simsis/validation';
 import { DurableObject } from 'cloudflare:workers';
+import { AUTH_UID_HEADER, ACCEPTED_SUBPROTOCOL } from '../auth/socketAuth';
 import type { GameServerEnv } from '../env';
-
-interface SeatedState {
-  /** Original anchored action that owns this seat. */
-  actionId: ActionId;
-  objectId: string;
-  seatIndex: number;
-  position: Vec2;
-  rotation: number;
-}
-
-interface SocketAttachment {
-  playerId: string;
-  roomId: string;
-  player: PlayerState | null;
-  lastMoveAt: number;
-  lastChatAt: number;
-  lastEmoteAt: number;
-  lastActionAt: number;
-  moveTokens: number;
-  moveTokensUpdatedAt: number;
-  seat: SeatedState | null;
-}
+import { createSocketAttachment, type SeatedState, type SocketAttachment } from './attachment';
 
 const MAX_WIRE_MESSAGE_BYTES = 8 * 1024;
 const textEncoder = new TextEncoder();
@@ -61,26 +41,32 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
       return new Response('Too many pending connections', { status: 429 });
     }
 
+    const authUid = request.headers.get(AUTH_UID_HEADER) ?? undefined;
     const pair = new WebSocketPair();
     const client = pair[0];
     const server = pair[1];
     this.ctx.acceptWebSocket(server);
 
-    const attachment: SocketAttachment = {
-      playerId: crypto.randomUUID(),
-      roomId,
-      player: null,
-      lastMoveAt: 0,
-      lastChatAt: 0,
-      lastEmoteAt: 0,
-      lastActionAt: 0,
-      moveTokens: ROOM_LIMITS.maxMoveMessagesPerSecond,
-      moveTokensUpdatedAt: 0,
-      seat: null,
-    };
+    const attachment = createSocketAttachment(roomId, crypto.randomUUID(), authUid);
     server.serializeAttachment(attachment);
 
-    return new Response(null, { status: 101, webSocket: client });
+    if (authUid && this.env.AUTH_DEBUG === '1') {
+      console.log(
+        `[auth] authenticated join room=${roomId} uid=${authUid} player=${attachment.playerId}`,
+      );
+    }
+
+    const offeredProtocol = request.headers.get('Sec-WebSocket-Protocol') ?? '';
+    const tokenAttempted = offeredProtocol
+      .split(',')
+      .map((value) => value.trim())
+      .includes(ACCEPTED_SUBPROTOCOL);
+
+    return new Response(null, {
+      status: 101,
+      webSocket: client,
+      headers: tokenAttempted ? { 'Sec-WebSocket-Protocol': ACCEPTED_SUBPROTOCOL } : undefined,
+    });
   }
 
   override async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
