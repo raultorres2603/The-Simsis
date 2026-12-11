@@ -3,7 +3,8 @@
 ## Status
 
 in progress — implementation, database checks and the live window are complete on
-`feature/task-033-account-wallet`; reviewer result pending.
+`feature/task-033-account-wallet`. The reviewer's duplicate-save regression is fixed and reverified on
+the same branch; PR and merge remain with Lead.
 
 ## Goal
 
@@ -65,7 +66,9 @@ TASK-028 auth/persistence, TASK-031 character persistence and the TASK-032 creat
   intentionally absent from `partialize`.
 - `apps/web/src/account/accountPersistence.ts` loads the wallet with the account, applies it on
   sign-in, falls back to the starting values when the row is missing or malformed, and resets on
-  sign-out without a write.
+  sign-out without a write. Wallet hydration and reset run inside the no-save guard, and the
+  observed character key is baselined before the async account load, so a wallet-only or movement
+  store update cannot arm a character save.
 - `apps/web/src/ui/hud/TopBar.tsx` reads the store while keeping Intl formatting, labels and the
   existing XP/level fixtures.
 - `supabase/local/verify.sql` now checks the wallet schema plus behavioral defaults, trigger seed,
@@ -73,8 +76,26 @@ TASK-028 auth/persistence, TASK-031 character persistence and the TASK-032 creat
 - `scripts/verify-local-supabase.sh` extends the live HTTP matrix with wallet read, RLS isolation,
   refused PATCH/INSERT/DELETE, anon denial and grant assertions.
 
+## Review fix: duplicate character save
+
+Reviewer found an identical-value `profiles` + `characters` PATCH pair about 1.5 s after the first
+sign-in adoption and after every signed-in reload. Two paths could arm a save while
+`AccountPersistence.lastObserved` was still empty:
+
+1. wallet hydration ran before `applyAccount`, outside the existing `applying` guard;
+2. any unrelated store write during the async account load, in practice the game loop's
+   `setLocalPosition`, reached `gameChanged` with an empty baseline.
+
+The fix wraps wallet hydration and reset in `runWithoutGameChanges`, and baselines `lastObserved`
+from the current character snapshot before `loadAccount` starts. A real character edit after the
+baseline still differs from the key and saves normally. Regression tests use a harness whose wallet
+callbacks fire `gameChanged` like the real store setter, plus a deferred account load with an
+unrelated store write in flight.
+
 ## Verification
 
 Recorded in `docs/reviews/TASK-033/evidence.md`: fresh-account 2000/0, reload, second browser,
 guest at 2000/0 with zero wallet REST requests, a signed-in raw PATCH refused with the DB unchanged,
-and the migration/verification logs.
+and the migration/verification logs. The review window adds timestamped request logs proving
+adoption POSTs only and zero character PATCH pairs through sign-in, two 20 s quiet periods, reload,
+sign-out and sign-in again.

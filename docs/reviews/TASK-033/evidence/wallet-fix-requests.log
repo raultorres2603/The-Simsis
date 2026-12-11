@@ -1,0 +1,22 @@
+2026-12-11T21:09:18.888Z [adoption] GET /rest/v1/profiles
+2026-12-11T21:09:18.889Z [adoption] GET /rest/v1/characters
+2026-12-11T21:09:18.889Z [adoption] GET /rest/v1/wallets
+2026-12-11T21:09:18.890Z [adoption] OPTIONS /rest/v1/profiles
+2026-12-11T21:09:18.890Z [adoption] OPTIONS /rest/v1/characters
+2026-12-11T21:09:18.890Z [adoption] OPTIONS /rest/v1/wallets
+2026-12-11T21:09:20.606Z [adoption] POST /rest/v1/profiles body={"id":"<user-id>","display_name":"RaulPlay","locale":"es"}
+2026-12-11T21:09:20.606Z [adoption] OPTIONS /rest/v1/profiles
+2026-12-11T21:09:21.912Z [adoption] POST /rest/v1/characters body={"user_id":"<user-id>","appearance":{"characterModel":"remy","skinTone":2,"hairStyle":1,"hairColor":1,"topColor":1,"bottomColor":0,"shoeColor":0}}
+2026-12-11T21:09:21.912Z [adoption] OPTIONS /rest/v1/characters
+2026-12-11T21:09:51.580Z [reload] GET /rest/v1/profiles
+2026-12-11T21:09:51.580Z [reload] GET /rest/v1/characters
+2026-12-11T21:09:51.580Z [reload] GET /rest/v1/wallets
+2026-12-11T21:09:51.582Z [reload] OPTIONS /rest/v1/profiles
+2026-12-11T21:09:51.583Z [reload] OPTIONS /rest/v1/characters
+2026-12-11T21:09:51.583Z [reload] OPTIONS /rest/v1/wallets
+2026-12-11T21:10:25.174Z [signin] GET /rest/v1/profiles
+2026-12-11T21:10:25.174Z [signin] GET /rest/v1/characters
+2026-12-11T21:10:25.174Z [signin] GET /rest/v1/wallets
+2026-12-11T21:10:25.174Z [signin] OPTIONS /rest/v1/profiles
+2026-12-11T21:10:25.175Z [signin] OPTIONS /rest/v1/characters
+2026-12-11T21:10:25.175Z [signin] OPTIONS /rest/v1/wallets

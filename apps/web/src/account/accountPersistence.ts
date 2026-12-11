@@ -181,6 +181,10 @@ export class AccountPersistence {
 
     this.activeUserId = userId;
     this.applyTimerReset();
+    // Baseline before the async load. The game loop and wallet hydration keep
+    // updating the store; with an empty baseline any such write would arm a
+    // save of the old values before the account hydrate has even landed.
+    this.lastObserved = snapshotKey(this.deps.readLocal());
     this.deps.setGuestWritesPaused(true);
 
     const work = this.loadAccount(userId);
@@ -193,7 +197,9 @@ export class AccountPersistence {
     try {
       const snapshot = await this.deps.repo.load(userId);
       if (this.activeUserId !== userId) return;
-      this.deps.applyWallet(normalizeWallet(snapshot.wallet));
+      // Wallet state lives in the same store as the character. Applying it
+      // must not look like a character edit while lastObserved is still stale.
+      this.runWithoutGameChanges(() => this.deps.applyWallet(normalizeWallet(snapshot.wallet)));
 
       if (snapshot.profile) {
         let appearance = snapshot.character
@@ -219,20 +225,24 @@ export class AccountPersistence {
     } catch {
       // Restore failed: keep the local character values already in the store
       // and show the starting balances rather than another account's wallet.
-      this.deps.resetWallet();
+      this.runWithoutGameChanges(() => this.deps.resetWallet());
     }
     this.lastObserved = snapshotKey(this.deps.readLocal());
   }
 
   private lastObserved = '';
 
-  private applyAccount(character: AccountCharacter): void {
+  private runWithoutGameChanges<T>(action: () => T): T {
     this.applying = true;
     try {
-      this.deps.applyAccount(character);
+      return action();
     } finally {
       this.applying = false;
     }
+  }
+
+  private applyAccount(character: AccountCharacter): void {
+    this.runWithoutGameChanges(() => this.deps.applyAccount(character));
     this.lastObserved = snapshotKey(this.deps.readLocal());
   }
 
@@ -301,7 +311,7 @@ export class AccountPersistence {
     this.applyTimerReset();
     this.loading = null;
     this.lastObserved = '';
-    this.deps.resetWallet();
+    this.runWithoutGameChanges(() => this.deps.resetWallet());
     this.deps.setGuestWritesPaused(false);
     this.deps.applyGuest();
   }

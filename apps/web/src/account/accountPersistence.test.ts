@@ -55,6 +55,10 @@ function createHarness(
   const pauses: boolean[] = [];
   let guestRestores = 0;
   let saveErrors = 0;
+  // The production wallet setters live in the game store, so each write fires
+  // the same subscription that calls gameChanged. Model that emission here so
+  // a wallet-only change cannot quietly pass the harness.
+  let fireGameChange: () => void = () => undefined;
 
   const repo = {
     load: vi.fn(async () => options.snapshot ?? { profile: null, character: null, wallet: null }),
@@ -75,9 +79,11 @@ function createHarness(
     },
     applyWallet: (wallet) => {
       wallets.push(wallet);
+      fireGameChange();
     },
     resetWallet: () => {
       walletResets += 1;
+      fireGameChange();
     },
     applyGuest: () => {
       guestRestores += 1;
@@ -90,6 +96,7 @@ function createHarness(
       saveErrors += 1;
     },
   });
+  fireGameChange = () => controller.gameChanged();
 
   return {
     controller,
@@ -440,6 +447,87 @@ describe('AccountPersistence', () => {
     expect(harness.repo.createCharacter).not.toHaveBeenCalled();
     expect(harness.repo.updateProfile).not.toHaveBeenCalled();
     expect(harness.repo.updateCharacter).not.toHaveBeenCalled();
+  });
+
+  it('does not arm a character save when wallet hydration fires the store', async () => {
+    const harness = createHarness({
+      snapshot: {
+        ...snapshot('Cuenta', 'es', { topColor: 2 }),
+        wallet: { coins: 2500, gems: 1 },
+      },
+    });
+    await harness.controller.signIn('user-a');
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(harness.repo.updateProfile).not.toHaveBeenCalled();
+    expect(harness.repo.updateCharacter).not.toHaveBeenCalled();
+  });
+
+  it('does not patch migrated guest values when first-sign-in wallet hydration fires the store', async () => {
+    const harness = createHarness({
+      snapshot: { profile: null, character: null, wallet: { coins: 2000, gems: 0 } },
+    });
+    await harness.controller.signIn('user-a');
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(harness.repo.createProfile).toHaveBeenCalledTimes(1);
+    expect(harness.repo.createCharacter).toHaveBeenCalledTimes(1);
+    expect(harness.repo.updateProfile).not.toHaveBeenCalled();
+    expect(harness.repo.updateCharacter).not.toHaveBeenCalled();
+  });
+
+  it('does not write character rows when a wallet-only change lands mid-session', async () => {
+    const harness = createHarness({
+      snapshot: {
+        ...snapshot('Cuenta', 'es', { topColor: 2 }),
+        wallet: { coins: 2500, gems: 1 },
+      },
+    });
+    await harness.controller.signIn('user-a');
+
+    // A wallet-only store update fires the subscription without changing the
+    // character snapshot. It must not arm a save.
+    harness.controller.gameChanged();
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(harness.repo.updateProfile).not.toHaveBeenCalled();
+    expect(harness.repo.updateCharacter).not.toHaveBeenCalled();
+  });
+
+  it('does not arm a save when an unrelated store change lands during the account load', async () => {
+    const harness = createHarness();
+    let release: () => void = () => undefined;
+    harness.repo.load.mockImplementationOnce(
+      () =>
+        new Promise<AccountSnapshot>((resolve) => {
+          release = () => resolve(snapshot('Cuenta', 'es', { topColor: 2 }));
+        }),
+    );
+
+    const signingIn = harness.controller.signIn('user-a');
+    // The game loop writes local position many times a second. It is not part
+    // of the character key, but it used to arm a save while the load was in
+    // flight and lastObserved was still empty.
+    harness.controller.gameChanged();
+    release();
+    await signingIn;
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(harness.repo.updateProfile).not.toHaveBeenCalled();
+    expect(harness.repo.updateCharacter).not.toHaveBeenCalled();
+    expect(harness.applied[0]?.displayName).toBe('Cuenta');
+  });
+
+  it('does not arm a character save when a failed restore resets the wallet', async () => {
+    const harness = createHarness();
+    harness.repo.load.mockRejectedValueOnce(new Error('offline'));
+
+    await harness.controller.signIn('user-a');
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(harness.repo.updateProfile).not.toHaveBeenCalled();
+    expect(harness.repo.updateCharacter).not.toHaveBeenCalled();
+    expect(harness.walletResets).toBe(1);
   });
 
   it('writes nothing in guest mode', async () => {

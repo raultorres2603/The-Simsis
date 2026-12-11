@@ -37,6 +37,10 @@ character now persists:
 - A signed-in account also reads `public.wallets`: a fresh account starts at 2000 coins and 0 gems
   from the database defaults. The browser has SELECT only; there is no client write path for a
   balance. A missing wallet row shows the starting values and never inserts from the browser.
+  Wallet hydration and reset are applied inside the same no-save guard as account hydration, so a
+  wallet-only store change never arms a character write at sign-in, reload or sign-out. The observed
+  character snapshot is also baselined before the async account load, so movement or other
+  non-character store updates during load do not arm a write.
 - Guests see the same starting values in memory, and wallet balances are deliberately absent from
   `the-simsis-preferences`; the guest key stays byte-identical and guest mode makes no wallet writes.
 - The HUD's level, XP, missions, shop, home, and notifications are fixtures, not database-backed data.
