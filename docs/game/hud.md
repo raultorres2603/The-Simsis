@@ -13,8 +13,8 @@
 > four navigation buttons, a chat dock, three dock cards, zoom controls, a toast, and eight modal
 > panels. The right stack also has a dedicated browser-fullscreen button. Clicking a bench adds a
 > radial action menu. Chat messages also appear as glass speech bubbles above the author in the 3D
-> scene. The Avatar panel has a Remy/Kate selector and five color groups; the Settings panel has the
-> four graphics tiers. Several other elements are clearly labeled fixtures.
+> scene. The Avatar panel is a split character creator with a 3D studio preview and five colour groups; the
+> Settings panel has the four graphics tiers. Several other elements are clearly labeled fixtures.
 
 ## HUD regions
 
@@ -124,16 +124,16 @@ Chat messages appear above the author's head for five seconds:
 
 ## The eight panels
 
-| Panel         | What it shows                                                                                                            | Status           | What is live                                                        |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------- | ------------------------------------------------------------------- |
-| Missions      | Three mission cards with progress bars and reward chips.                                                                 | `PROTOTYPE ONLY` | Nothing; claim is disabled.                                         |
-| Friends       | Demo neighbors merged with connected guests, with location and status.                                                   | Hybrid           | Guest rows and the online count; invites are local.                 |
-| Shop          | Six items across clothing, furniture, and accessories.                                                                   | `PROTOTYPE ONLY` | Nothing; no prices or purchase action.                              |
-| Map           | Schematic map with a player dot and disabled destinations.                                                               | `PROTOTYPE ONLY` | The player dot follows the local position.                          |
-| Home          | Three illustrated rooms with a warm-light badge.                                                                         | `PROTOTYPE ONLY` | Room tabs only; edit is disabled.                                   |
-| Avatar        | Remy/Kate selector, five color groups, hairstyle note, name, and preview.                                                | In this build    | Draft editing, SVG preview, saved look, name, and profile.          |
-| Settings      | Language, graphics tiers, adapter preference with detected renderer, controls help, camera reset, connection, and about. | In this build    | Language, graphics, adapter, camera reset; connection is read-only. |
-| Notifications | Three read-only update cards.                                                                                            | `PROTOTYPE ONLY` | Nothing; no read state or actions.                                  |
+| Panel         | What it shows                                                                                                            | Status           | What is live                                                           |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------- | ---------------------------------------------------------------------- |
+| Missions      | Three mission cards with progress bars and reward chips.                                                                 | `PROTOTYPE ONLY` | Nothing; claim is disabled.                                            |
+| Friends       | Demo neighbors merged with connected guests, with location and status.                                                   | Hybrid           | Guest rows and the online count; invites are local.                    |
+| Shop          | Six items across clothing, furniture, and accessories.                                                                   | `PROTOTYPE ONLY` | Nothing; no prices or purchase action.                                 |
+| Map           | Schematic map with a player dot and disabled destinations.                                                               | `PROTOTYPE ONLY` | The player dot follows the local position.                             |
+| Home          | Three illustrated rooms with a warm-light badge.                                                                         | `PROTOTYPE ONLY` | Room tabs only; edit is disabled.                                      |
+| Avatar        | Split creator: 3D studio preview with light/dark stage, Remy/Kate selector, five colour groups, name, Save and Discard.  | In this build    | Draft editing, live preview, saved look and name, account persistence. |
+| Settings      | Language, graphics tiers, adapter preference with detected renderer, controls help, camera reset, connection, and about. | In this build    | Language, graphics, adapter, camera reset; connection is read-only.    |
+| Notifications | Three read-only update cards.                                                                                            | `PROTOTYPE ONLY` | Nothing; no read state or actions.                                     |
 
 The friends panel is the only hybrid: it always shows five demo neighbors, and it adds real connected
 guests (excluding you). The online count reflects the merged rows. Inviting a row toggles a local
@@ -146,22 +146,35 @@ label and shows a toast; it sends nothing over the network and stores nothing.
 
 ## Avatar panel
 
-The Avatar panel is a native dialog with a live inline SVG preview and a draft/save workflow:
+The Avatar panel is a character creator window: a native dialog with a studio preview on the left and
+grouped controls on the right.
 
-- **Character:** two buttons, Remy and Kate, in a labeled fieldset. The selected button uses
-  `aria-pressed`; keyboard focus and 44 × 44 px targets are preserved. The SVG silhouette changes with
-  the preset: Remy has short hair, Kate has long hair.
-- **Colors:** skin tone, hair color, top, bottom, and shoes keep their palette swatches, labels,
-  selection check, and `aria-pressed` state. Selecting a swatch updates only the draft.
+- **Preview:** the real Remy or Kate GLB stands in a studio with a soft ground shadow and a gentle
+  idle animation. Drag horizontally to turn the view. A sun/moon button switches the studio between
+  light and dark; the choice is remembered as a local UI preference and defaults to light. Narrow
+  screens keep the preview pinned at the top while the controls scroll below it.
+- **Live draft:** the preview renders only from the panel's local draft. Changing the model, name or
+  any colour updates the character immediately, but nothing reaches the scene, the account, or
+  `the-simsis-preferences` until Save.
+- **Character and name:** a segmented Remy/Kate control with `aria-pressed`, plus the name field.
+  Names keep the shared 2–20 character and allowed-character rule.
+- **Colours:** skin tone, hair colour, top, bottom, and shoes keep their palette swatches, selected
+  ring, and `aria-pressed` state. Every swatch has a localized colour name, and the group heading
+  repeats the current value, so selection is never colour-only.
 - **Hairstyle limitation:** the five hairstyle buttons are replaced by the localized note
   `avatar.hair.note` (“The hairstyle is included with the character.”). The saved `hairStyle` index is
   retained for compatibility but does not change the GLB mesh.
-- **Name:** trimmed to 2–20 characters; Save is disabled outside that range.
-- **Save and reset:** Save commits the name and appearance to the scene, local storage, and the room
-  profile; Reset restores the default Remy look in the draft. Closing without saving discards the
-  draft.
+- **Save and Discard:** the sticky footer makes Save primary and Discard secondary. Save validates
+  the draft, applies name and appearance through the existing store setters (so a signed-in account
+  saves through TASK-031 persistence), shows the saved toast, and closes. Discard, the close button,
+  and Escape write nothing and close; both footer buttons are disabled while the draft equals the
+  opening state.
+- **Performance:** the panel mounts one preview WebGL canvas and disposes it on close; the plaza
+  render loop pauses while the creator is open. The preview loop also stops while the document is
+  hidden, and `prefers-reduced-motion` holds a still idle pose.
 
-The panel uses the existing option-group and panel styles; no second WebGL canvas is created.
+If WebGL or the character GLB is unavailable, the preview falls back to the themed 2D stage instead of
+leaving an empty frame.
 
 ## Settings panel
 

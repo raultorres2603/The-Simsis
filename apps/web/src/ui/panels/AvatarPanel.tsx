@@ -1,49 +1,85 @@
 import {
   BOTTOM_COLORS,
+  BOTTOM_COLOR_LABELS,
   CHARACTER_MODELS,
   CHARACTER_MODEL_LABELS,
-  DEFAULT_APPEARANCE,
   HAIR_COLORS,
+  HAIR_COLOR_LABELS,
   SHOE_COLORS,
+  SHOE_COLOR_LABELS,
   SKIN_TONES,
+  SKIN_TONE_LABELS,
   TOP_COLORS,
+  TOP_COLOR_LABELS,
 } from '@the-simsis/game-config';
+import type { MessageKey } from '@the-simsis/game-config';
 import type { AvatarAppearance } from '@the-simsis/game-types';
-import { Check } from 'lucide-react';
+import { Check, Moon, Sun } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
 import { usePanelClose } from '../components/PanelShell';
+import { AssetBoundary } from '../../game/loaders/AssetErrorBoundary';
 import { AvatarStage } from '../illustrations/AvatarStage';
+import { CharacterStudio } from '../illustrations/CharacterStudio';
+import {
+  createAvatarDraft,
+  buildAvatarSavePayload,
+  isAvatarDraftDirty,
+  isValidAvatarName,
+  updateDraftAppearance,
+  updateDraftName,
+  type AvatarOpening,
+} from './avatarDraft';
+import {
+  readStudioStage,
+  writeStudioStage,
+  type StudioStage,
+} from '../illustrations/avatarStudioPreference';
 
 interface ColorSwatchesProps {
   label: string;
+  labels: readonly MessageKey[];
   palette: readonly string[];
   selected: number;
   onSelect: (index: number) => void;
 }
 
-function ColorSwatches({ label, palette, selected, onSelect }: ColorSwatchesProps) {
+function ColorSwatches({ label, labels, palette, selected, onSelect }: ColorSwatchesProps) {
+  const { t } = useTranslation();
+
   return (
-    <fieldset className="option-group">
-      <legend className="option-group__label">{label}</legend>
-      <div className="swatch-row">
-        {palette.map((color, index) => (
+    <div className="swatch-row" role="group" aria-label={label}>
+      {palette.map((color, index) => {
+        const name = labels[index] ? t(labels[index]) : `${label} ${index + 1}`;
+        return (
           <button
             key={color}
             type="button"
             className="swatch"
             style={{ backgroundColor: color }}
-            aria-label={`${label} ${index + 1}`}
+            aria-label={name}
             aria-pressed={selected === index}
+            title={name}
             onClick={() => onSelect(index)}
           >
             {selected === index ? (
               <Check size={16} aria-hidden="true" className="swatch__check" />
             ) : null}
           </button>
-        ))}
-      </div>
-    </fieldset>
+        );
+      })}
+    </div>
+  );
+}
+
+function GroupHeader({ id, title, value }: { id: string; title: string; value?: string }) {
+  return (
+    <header className="creator-group__header">
+      <h3 id={id} className="creator-group__title">
+        {title}
+      </h3>
+      {value ? <span className="creator-group__value">{value}</span> : null}
+    </header>
   );
 }
 
@@ -51,120 +87,230 @@ export function AvatarPanel() {
   const { t } = useTranslation();
   const appearance = useGameStore((state) => state.appearance);
   const playerName = useGameStore((state) => state.playerName);
+  const locale = useGameStore((state) => state.locale);
   const setPlayerName = useGameStore((state) => state.setPlayerName);
+  const setLocale = useGameStore((state) => state.setLocale);
   const updateAppearance = useGameStore((state) => state.updateAppearance);
   const showToast = useGameStore((state) => state.showToast);
   const close = usePanelClose();
 
-  const [draft, setDraft] = useState<AvatarAppearance>(appearance);
-  const [draftName, setDraftName] = useState(playerName);
-  const nameId = useId();
-
-  const trimmedName = draftName.trim();
-  const canSave = trimmedName.length >= 2 && trimmedName.length <= 20;
-
-  const updateDraft = (patch: Partial<AvatarAppearance>) => {
-    setDraft((current) => ({ ...current, ...patch }));
+  const [opening] = useState<AvatarOpening>(() => ({
+    playerName,
+    locale,
+    appearance: { ...appearance },
+  }));
+  const [draft, setDraft] = useState(() => createAvatarDraft(opening));
+  const [stage, setStage] = useState<StudioStage>(readStudioStage);
+  const ids = {
+    character: useId(),
+    skin: useId(),
+    hair: useId(),
+    outfit: useId(),
+    shoes: useId(),
+    name: useId(),
+    nameHint: useId(),
   };
 
-  const handleReset = () => {
-    setDraft({ ...DEFAULT_APPEARANCE });
+  const dirty = isAvatarDraftDirty(draft, opening);
+  const canSave = dirty && isValidAvatarName(draft.playerName);
+
+  const updateDraft = (patch: Partial<AvatarAppearance>) => {
+    setDraft((current) => updateDraftAppearance(current, patch));
+  };
+
+  const toggleStage = () => {
+    setStage((current) => {
+      const next: StudioStage = current === 'light' ? 'dark' : 'light';
+      writeStudioStage(next);
+      return next;
+    });
+  };
+
+  const handleDiscard = () => {
+    // The store was never touched: resetting the local draft and closing is the
+    // whole discard path. X and Escape take this same path by unmounting.
+    setDraft(createAvatarDraft(opening));
+    close();
   };
 
   const handleSave = () => {
-    if (!canSave) return;
-    setPlayerName(trimmedName);
-    updateAppearance(draft);
+    const payload = buildAvatarSavePayload(draft, opening);
+    if (!payload) return;
+    setPlayerName(payload.playerName);
+    setLocale(payload.locale);
+    updateAppearance(payload.appearance);
     showToast(t('avatar.saved'));
     close();
   };
 
-  return (
-    <div className="avatar-layout">
-      <div className="avatar-preview-pane">
-        <h3 className="panel-section-title">{t('avatar.preview')}</h3>
-        <AvatarStage appearance={draft} />
-      </div>
+  const modelLabel = t(CHARACTER_MODEL_LABELS[draft.appearance.characterModel]);
+  const skinLabel = t(SKIN_TONE_LABELS[draft.appearance.skinTone] ?? 'avatar.skin');
+  const hairLabel = t(HAIR_COLOR_LABELS[draft.appearance.hairColor] ?? 'avatar.hairColor');
+  const topLabel = t(TOP_COLOR_LABELS[draft.appearance.topColor] ?? 'avatar.top');
+  const bottomLabel = t(BOTTOM_COLOR_LABELS[draft.appearance.bottomColor] ?? 'avatar.bottom');
+  const shoeLabel = t(SHOE_COLOR_LABELS[draft.appearance.shoeColor] ?? 'avatar.shoes');
+  const summary = t('avatar.preview.summary', {
+    model: modelLabel,
+    skin: skinLabel,
+    hair: hairLabel,
+    top: topLabel,
+    bottom: bottomLabel,
+    shoes: shoeLabel,
+  });
 
-      <div className="avatar-controls">
-        <div className="name-field">
-          <label className="option-group__label" htmlFor={nameId}>
-            {t('avatar.name')}
-          </label>
-          <input
-            id={nameId}
-            className="text-input"
-            type="text"
-            value={draftName}
-            minLength={2}
-            maxLength={20}
-            autoComplete="off"
-            onChange={(event) => setDraftName(event.target.value.slice(0, 20))}
-          />
+  return (
+    <div className="creator-layout">
+      <section className="creator-preview" aria-label={t('avatar.preview')}>
+        <div className="creator-preview__stage" data-stage={stage}>
+          <AssetBoundary
+            resetKey={`creator-studio-${stage}`}
+            loadingFallback={<AvatarStage appearance={draft.appearance} stage={stage} />}
+            errorFallback={<AvatarStage appearance={draft.appearance} stage={stage} />}
+          >
+            <CharacterStudio appearance={draft.appearance} stage={stage} />
+          </AssetBoundary>
+          <button
+            type="button"
+            className="creator-stage-toggle"
+            aria-label={`${t('avatar.stage.toggle')}: ${
+              stage === 'light' ? t('avatar.stage.dark') : t('avatar.stage.light')
+            }`}
+            aria-pressed={stage === 'dark'}
+            title={stage === 'light' ? t('avatar.stage.dark') : t('avatar.stage.light')}
+            onClick={toggleStage}
+          >
+            {stage === 'light' ? (
+              <Sun size={18} aria-hidden="true" />
+            ) : (
+              <Moon size={18} aria-hidden="true" />
+            )}
+          </button>
+          <span className="creator-preview__badge">{modelLabel}</span>
+        </div>
+        <p className="creator-preview__hint">{t('avatar.preview.hint')}</p>
+        <p className="sr-only" aria-live="polite">
+          {summary}
+        </p>
+      </section>
+
+      <div className="creator-controls">
+        <div className="creator-controls__scroll">
+          <section className="creator-group" aria-labelledby={ids.character}>
+            <GroupHeader
+              id={ids.character}
+              title={t('avatar.group.character')}
+              value={modelLabel}
+            />
+            <div className="creator-field">
+              <label className="creator-field__label" htmlFor={ids.name}>
+                {t('avatar.name')}
+              </label>
+              <input
+                id={ids.name}
+                className="text-input"
+                type="text"
+                value={draft.playerName}
+                minLength={2}
+                maxLength={20}
+                autoComplete="off"
+                aria-describedby={ids.nameHint}
+                aria-invalid={!isValidAvatarName(draft.playerName)}
+                onChange={(event) =>
+                  setDraft((current) => updateDraftName(current, event.target.value))
+                }
+              />
+              <p id={ids.nameHint} className="creator-field__hint">
+                {t('avatar.name.hint')}
+              </p>
+            </div>
+            <div className="segmented" role="group" aria-label={t('avatar.character')}>
+              {CHARACTER_MODELS.map((model) => (
+                <button
+                  key={model}
+                  type="button"
+                  className="segmented__option"
+                  aria-pressed={draft.appearance.characterModel === model}
+                  onClick={() => updateDraft({ characterModel: model })}
+                >
+                  {t(CHARACTER_MODEL_LABELS[model])}
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <section className="creator-group" aria-labelledby={ids.skin}>
+            <GroupHeader id={ids.skin} title={t('avatar.group.skin')} value={skinLabel} />
+            <ColorSwatches
+              label={t('avatar.skin')}
+              labels={SKIN_TONE_LABELS}
+              palette={SKIN_TONES}
+              selected={draft.appearance.skinTone}
+              onSelect={(index) => updateDraft({ skinTone: index })}
+            />
+          </section>
+
+          <section className="creator-group" aria-labelledby={ids.hair}>
+            <GroupHeader id={ids.hair} title={t('avatar.group.hair')} value={hairLabel} />
+            <ColorSwatches
+              label={t('avatar.hairColor')}
+              labels={HAIR_COLOR_LABELS}
+              palette={HAIR_COLORS}
+              selected={draft.appearance.hairColor}
+              onSelect={(index) => updateDraft({ hairColor: index })}
+            />
+            <p className="panel-notice" role="note">
+              {t('avatar.hair.note')}
+            </p>
+          </section>
+
+          <section className="creator-group" aria-labelledby={ids.outfit}>
+            <GroupHeader
+              id={ids.outfit}
+              title={t('avatar.group.outfit')}
+              value={`${topLabel} · ${bottomLabel}`}
+            />
+            <div className="creator-subgroup">
+              <span className="creator-field__label">{t('avatar.top')}</span>
+              <ColorSwatches
+                label={t('avatar.top')}
+                labels={TOP_COLOR_LABELS}
+                palette={TOP_COLORS}
+                selected={draft.appearance.topColor}
+                onSelect={(index) => updateDraft({ topColor: index })}
+              />
+            </div>
+            <div className="creator-subgroup">
+              <span className="creator-field__label">{t('avatar.bottom')}</span>
+              <ColorSwatches
+                label={t('avatar.bottom')}
+                labels={BOTTOM_COLOR_LABELS}
+                palette={BOTTOM_COLORS}
+                selected={draft.appearance.bottomColor}
+                onSelect={(index) => updateDraft({ bottomColor: index })}
+              />
+            </div>
+          </section>
+
+          <section className="creator-group" aria-labelledby={ids.shoes}>
+            <GroupHeader id={ids.shoes} title={t('avatar.group.shoes')} value={shoeLabel} />
+            <ColorSwatches
+              label={t('avatar.shoes')}
+              labels={SHOE_COLOR_LABELS}
+              palette={SHOE_COLORS}
+              selected={draft.appearance.shoeColor}
+              onSelect={(index) => updateDraft({ shoeColor: index })}
+            />
+          </section>
         </div>
 
-        <fieldset className="option-group option-group--wide">
-          <legend className="option-group__label">{t('avatar.character')}</legend>
-          <div className="hair-options">
-            {CHARACTER_MODELS.map((model) => (
-              <button
-                key={model}
-                type="button"
-                className="option-button"
-                aria-pressed={draft.characterModel === model}
-                onClick={() => updateDraft({ characterModel: model })}
-              >
-                {t(CHARACTER_MODEL_LABELS[model])}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-
-        <ColorSwatches
-          label={t('avatar.skin')}
-          palette={SKIN_TONES}
-          selected={draft.skinTone}
-          onSelect={(index) => updateDraft({ skinTone: index })}
-        />
-
-        <fieldset className="option-group option-group--wide">
-          <legend className="option-group__label">{t('avatar.hair')}</legend>
-          <p className="panel-notice" role="note">
-            {t('avatar.hair.note')}
-          </p>
-        </fieldset>
-
-        <ColorSwatches
-          label={t('avatar.hairColor')}
-          palette={HAIR_COLORS}
-          selected={draft.hairColor}
-          onSelect={(index) => updateDraft({ hairColor: index })}
-        />
-
-        <ColorSwatches
-          label={t('avatar.top')}
-          palette={TOP_COLORS}
-          selected={draft.topColor}
-          onSelect={(index) => updateDraft({ topColor: index })}
-        />
-
-        <ColorSwatches
-          label={t('avatar.bottom')}
-          palette={BOTTOM_COLORS}
-          selected={draft.bottomColor}
-          onSelect={(index) => updateDraft({ bottomColor: index })}
-        />
-
-        <ColorSwatches
-          label={t('avatar.shoes')}
-          palette={SHOE_COLORS}
-          selected={draft.shoeColor}
-          onSelect={(index) => updateDraft({ shoeColor: index })}
-        />
-
-        <div className="panel-actions">
-          <button type="button" className="button button--ghost" onClick={handleReset}>
-            {t('avatar.reset')}
+        <footer className="creator-actions">
+          <button
+            type="button"
+            className="button button--ghost"
+            disabled={!dirty}
+            onClick={handleDiscard}
+          >
+            {t('avatar.discard')}
           </button>
           <button
             type="button"
@@ -174,7 +320,7 @@ export function AvatarPanel() {
           >
             {t('avatar.save')}
           </button>
-        </div>
+        </footer>
       </div>
     </div>
   );

@@ -1,0 +1,300 @@
+{
+  "steps": [
+    {
+      "name": "fps closed",
+      "pass": true,
+      "detail": 0.6
+    },
+    {
+      "name": "initial guest panel closed",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "desktop creator fps sampled",
+      "pass": true,
+      "detail": {
+        "closed": 0.6,
+        "creator": 16.1
+      }
+    },
+    {
+      "name": "opening state untouched",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "desktop preview about 58%",
+      "pass": true,
+      "detail": "0.580"
+    },
+    {
+      "name": "desktop page does not scroll",
+      "pass": true,
+      "detail": {
+        "scrollHeight": 686,
+        "clientHeight": 686
+      }
+    },
+    {
+      "name": "controls scroll independently",
+      "pass": true,
+      "detail": {
+        "scrollHeight": 901,
+        "clientHeight": 613,
+        "overflowY": "auto"
+      }
+    },
+    {
+      "name": "footer disabled at opening state",
+      "pass": true,
+      "detail": [
+        {
+          "text": "Descartar",
+          "disabled": true
+        },
+        {
+          "text": "Guardar estilo",
+          "disabled": true
+        }
+      ]
+    },
+    {
+      "name": "draft changed",
+      "pass": true,
+      "detail": {
+        "name": "Invitada Creadora",
+        "model": "Kate",
+        "buttons": [
+          {
+            "text": "Descartar",
+            "disabled": false
+          },
+          {
+            "text": "Guardar estilo",
+            "disabled": false
+          }
+        ],
+        "dirtySummary": "Vista previa de Kate. Piel Caramelo, pelo Castaño oscuro, parte de arriba Mostaza, parte de abajo Gris y zapatillas Crema."
+      }
+    },
+    {
+      "name": "footer enabled after change",
+      "pass": true,
+      "detail": [
+        {
+          "text": "Descartar",
+          "disabled": false
+        },
+        {
+          "text": "Guardar estilo",
+          "disabled": false
+        }
+      ]
+    },
+    {
+      "name": "draft wrote nothing to the store",
+      "pass": true,
+      "detail": "RaulPlay"
+    },
+    {
+      "name": "draft wrote nothing to localStorage preferences",
+      "pass": true,
+      "detail": true
+    },
+    {
+      "name": "dark stage remembered locally",
+      "pass": true,
+      "detail": "dark"
+    },
+    {
+      "name": "dark stage survives reload and stays local",
+      "pass": true,
+      "detail": {
+        "stage": "dark",
+        "pref": "dark"
+      }
+    },
+    {
+      "name": "discard closed the window",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "discard kept store values",
+      "pass": true,
+      "detail": "RaulPlay"
+    },
+    {
+      "name": "discard kept preferences",
+      "pass": true,
+      "detail": true
+    },
+    {
+      "name": "save applied the name",
+      "pass": true,
+      "detail": "Invitada Creadora"
+    },
+    {
+      "name": "save applied Kate and colours",
+      "pass": true,
+      "detail": {
+        "characterModel": "kate",
+        "skinTone": 4,
+        "hairStyle": 1,
+        "hairColor": 1,
+        "topColor": 4,
+        "bottomColor": 4,
+        "shoeColor": 0
+      }
+    },
+    {
+      "name": "save wrote guest preferences",
+      "pass": true,
+      "detail": true
+    },
+    {
+      "name": "saved values reopen and footer starts disabled",
+      "pass": true,
+      "detail": {
+        "name": "Invitada Creadora",
+        "model": "Kate",
+        "buttons": [
+          {
+            "text": "Descartar",
+            "disabled": true
+          },
+          {
+            "text": "Guardar estilo",
+            "disabled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "X discards draft",
+      "pass": true,
+      "detail": "kate"
+    },
+    {
+      "name": "Escape discards draft",
+      "pass": true,
+      "detail": "kate"
+    },
+    {
+      "name": "reduced motion media honoured",
+      "pass": true,
+      "detail": true
+    },
+    {
+      "name": "mobile preview on top at about 40vh",
+      "pass": true,
+      "detail": {
+        "dialog": {
+          "x": 0,
+          "y": 67.53125,
+          "width": 390,
+          "height": 776.46875
+        },
+        "preview": {
+          "x": 0,
+          "y": 140.078125,
+          "width": 390,
+          "height": 303.828125
+        },
+        "controls": {
+          "x": 0,
+          "y": 443.90625,
+          "width": 390,
+          "height": 1043.84375
+        },
+        "previewPosition": "sticky",
+        "contentOverflow": "auto",
+        "bodyWidth": 390,
+        "bodyScrollWidth": 390
+      }
+    },
+    {
+      "name": "mobile preview sticks while scrolling",
+      "pass": true,
+      "detail": "sticky"
+    },
+    {
+      "name": "mobile content scrolls",
+      "pass": true,
+      "detail": "auto"
+    },
+    {
+      "name": "mobile has no horizontal overflow",
+      "pass": true,
+      "detail": {
+        "dialog": {
+          "x": 0,
+          "y": 67.53125,
+          "width": 390,
+          "height": 776.46875
+        },
+        "preview": {
+          "x": 0,
+          "y": 140.078125,
+          "width": 390,
+          "height": 303.828125
+        },
+        "controls": {
+          "x": 0,
+          "y": 443.90625,
+          "width": 390,
+          "height": 1043.84375
+        },
+        "previewPosition": "sticky",
+        "contentOverflow": "auto",
+        "bodyWidth": 390,
+        "bodyScrollWidth": 390
+      }
+    },
+    {
+      "name": "fps sampled",
+      "pass": true,
+      "detail": {
+        "desktopClosed": 0.6,
+        "desktopCreator": 16.1,
+        "mobileClosed": 3.6,
+        "mobileCreator": 32.6
+      }
+    },
+    {
+      "name": "one preview canvas while open",
+      "pass": true,
+      "detail": {
+        "previewCanvasCount": 1,
+        "canvases": {
+          "count": 2,
+          "contexts": [
+            {
+              "cls": "",
+              "parent": "",
+              "alive": true
+            },
+            {
+              "cls": "",
+              "parent": "",
+              "alive": true
+            }
+          ],
+          "reducedMotion": false
+        }
+      }
+    },
+    {
+      "name": "preview canvas disposed on close",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "no console or runtime errors",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "failures": []
+}

@@ -26,7 +26,7 @@ export function usePanelClose(): () => void {
 export interface PanelShellProps {
   title: string;
   subtitle?: string;
-  size?: 'default' | 'wide';
+  size?: 'default' | 'wide' | 'creator';
   children: ReactNode;
   footer?: ReactNode;
 }
@@ -66,7 +66,9 @@ export function PanelShell({
   return (
     <dialog
       ref={dialogRef}
-      className={size === 'wide' ? 'panel-dialog panel-dialog--wide' : 'panel-dialog'}
+      className={`panel-dialog${
+        size === 'wide' ? ' panel-dialog--wide' : size === 'creator' ? ' panel-dialog--creator' : ''
+      }`}
       aria-labelledby={titleId}
       aria-describedby={subtitle ? subtitleId : undefined}
       onClick={(event) => {

@@ -1,0 +1,13 @@
+## After pnpm local:down
+containers: 0
+volumes:
+the-simsis-db-data
+test processes:
+0
+ports:
+5173 free
+8787 free
+8788 free
+5432 free
+28282 free
+32220 free

@@ -1,0 +1,87 @@
+{
+  "email": "t032-creator-<timestamp>@example.com",
+  "steps": [
+    {
+      "name": "branded mail arrives",
+      "pass": true,
+      "detail": {
+        "subject": "Confirma tu cuenta en The Simsis",
+        "from": {
+          "Name": "The Simsis",
+          "Address": "admin@email.com"
+        }
+      }
+    },
+    {
+      "name": "confirmation consumed the fragment",
+      "pass": true,
+      "detail": "http://localhost:5173/"
+    },
+    {
+      "name": "signed in after confirmation",
+      "pass": true,
+      "detail": "Sesión iniciada como t032-creator-<timestamp>@example.com"
+    },
+    {
+      "name": "signed-in draft is still local",
+      "pass": true,
+      "detail": "RaulPlay"
+    },
+    {
+      "name": "signed-in save applied locally",
+      "pass": true,
+      "detail": {
+        "panel": null,
+        "playerName": "Cuenta Creadora",
+        "locale": "es",
+        "appearance": {
+          "characterModel": "kate",
+          "skinTone": 2,
+          "hairStyle": 1,
+          "hairColor": 1,
+          "topColor": 4,
+          "bottomColor": 0,
+          "shoeColor": 0
+        },
+        "prefs": "{\"state\":{\"locale\":\"es\",\"playerName\":\"RaulPlay\",\"appearance\":{\"characterModel\":\"remy\",\"skinTone\":2,\"hairStyle\":1,\"hairColor\":1,\"topColor\":1,\"bottomColor\":0,\"shoeColor\":0},\"graphics\":\"medium\",\"graphicsAdapter\":\"auto\",\"controlMode\":\"click\"},\"version\":1}",
+        "stage": null
+      }
+    },
+    {
+      "name": "second profile restores the account character",
+      "pass": true,
+      "detail": {
+        "panel": "account",
+        "playerName": "Cuenta Creadora",
+        "locale": "es",
+        "appearance": {
+          "characterModel": "kate",
+          "skinTone": 2,
+          "hairStyle": 1,
+          "hairColor": 1,
+          "topColor": 4,
+          "bottomColor": 0,
+          "shoeColor": 0
+        },
+        "prefs": "{\"state\":{\"locale\":\"es\",\"playerName\":\"RaulPlay\",\"appearance\":{\"characterModel\":\"remy\",\"skinTone\":2,\"hairStyle\":1,\"hairColor\":1,\"topColor\":1,\"bottomColor\":0,\"shoeColor\":0},\"graphics\":\"medium\",\"graphicsAdapter\":\"auto\",\"controlMode\":\"click\"},\"version\":1}",
+        "stage": null
+      }
+    },
+    {
+      "name": "second profile opens the saved draft",
+      "pass": true,
+      "detail": {
+        "name": "Cuenta Creadora",
+        "model": "Kate",
+        "top": "Mostaza",
+        "footerDisabled": true
+      }
+    },
+    {
+      "name": "no console or runtime errors",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "failures": []
+}
