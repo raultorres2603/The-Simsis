@@ -1,6 +1,7 @@
 import type { GameServerEnv } from './env';
 import { PlazaRoom } from './rooms/PlazaRoom';
-import { AUTH_UID_HEADER, authorizeSocket } from './auth/socketAuth';
+import { authorizeSocket } from './auth/socketAuth';
+import { roomHeaders } from './auth/roomHeaders';
 
 export { PlazaRoom };
 
@@ -59,14 +60,7 @@ export default {
     }
 
     const room = env.PLAZA_ROOM.getByName(roomId);
-    if (authorization.kind === 'authenticated') {
-      // The verified account id is passed to the Durable Object as an internal
-      // header; the browser can never set it because verification happens first.
-      const headers = new Headers(request.headers);
-      headers.set(AUTH_UID_HEADER, authorization.uid);
-      return room.fetch(new Request(request, { headers }));
-    }
-
-    return room.fetch(request);
+    const uid = authorization.kind === 'authenticated' ? authorization.uid : undefined;
+    return room.fetch(new Request(request, { headers: roomHeaders(request.headers, uid) }));
   },
 } satisfies ExportedHandler<GameServerEnv>;
