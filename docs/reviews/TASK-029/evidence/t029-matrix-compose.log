@@ -1,0 +1,3 @@
+RESULT guest HTTP 101 welcome selfId=cb08209e-86ed-4a5e-bcf7-bf53e00a4b6e
+RESULT malformed HTTP 101 welcome selfId=f90b06a3-3ff6-40f2-baf4-6696520e5c61
+SUMMARY guest=101 valid=skipped malformed=101
