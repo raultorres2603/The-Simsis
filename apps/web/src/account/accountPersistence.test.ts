@@ -229,6 +229,69 @@ describe('AccountPersistence', () => {
     });
   });
 
+  it('does not re-save after an unrelated store change follows a completed save', async () => {
+    const harness = createHarness();
+    await harness.controller.signIn('user-a');
+
+    harness.local.playerName = 'Ana';
+    harness.controller.gameChanged();
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(harness.repo.updateProfile).toHaveBeenCalledTimes(1);
+
+    // A toast, panel close or chat toggle can fire the store subscription with
+    // the same character. It must not look like a new save.
+    harness.controller.gameChanged();
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(harness.repo.updateProfile).toHaveBeenCalledTimes(1);
+    expect(harness.repo.updateCharacter).toHaveBeenCalledTimes(1);
+  });
+
+  it('re-baselines after a flush that saved a value the subscription did not observe', async () => {
+    const harness = createHarness();
+    await harness.controller.signIn('user-a');
+
+    harness.local.playerName = 'Ana';
+    harness.controller.gameChanged();
+    // Model a missed store notification while a save is already pending: the
+    // flush writes the newer value, so its observed key must move with it.
+    harness.local.playerName = 'Bea';
+    await harness.controller.flush();
+    expect(harness.repo.updateProfile).toHaveBeenCalledTimes(1);
+    expect(harness.repo.updateProfile).toHaveBeenLastCalledWith('user-a', {
+      displayName: 'Bea',
+      locale: 'en',
+    });
+
+    harness.controller.gameChanged();
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(harness.repo.updateProfile).toHaveBeenCalledTimes(1);
+  });
+
+  it('saves a genuine edit after a completed save exactly once', async () => {
+    const harness = createHarness();
+    await harness.controller.signIn('user-a');
+
+    harness.local.playerName = 'Ana';
+    harness.controller.gameChanged();
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(harness.repo.updateProfile).toHaveBeenCalledTimes(1);
+
+    harness.local.playerName = 'Bea';
+    harness.controller.gameChanged();
+    await vi.advanceTimersByTimeAsync(1500);
+
+    expect(harness.repo.updateProfile).toHaveBeenCalledTimes(2);
+    expect(harness.repo.updateProfile).toHaveBeenLastCalledWith('user-a', {
+      displayName: 'Bea',
+      locale: 'en',
+    });
+
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(harness.repo.updateProfile).toHaveBeenCalledTimes(2);
+  });
+
   it('flushes pending changes before a user-initiated sign-out and restores guest values', async () => {
     const harness = createHarness();
     await harness.controller.signIn('user-a');

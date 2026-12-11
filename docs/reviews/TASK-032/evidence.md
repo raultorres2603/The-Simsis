@@ -138,6 +138,26 @@ processes, and ports 5173, 8787, 8788, 5432, 28282 and 32220 free.
 
 - [teardown.log](evidence/teardown.log)
 
+## Reviewer follow-up: duplicate PATCH pair
+
+Reviewer observed two identical PATCH pairs about 7 seconds apart for one Save in 2 of 4 runs. The
+cause is the observed character key: `gameChanged` baselines it when an edit arrives, but a flush
+that writes a value the subscription did not observe (for example after a missed notification or a
+programmatic flush) left the baseline on the older value. The next unrelated store change, such as a
+toast appearing or hiding, then looked like a new character and armed a second save.
+
+`AccountPersistence.flushOnce` now captures the exact local snapshot used to build the payload and,
+after both writes succeed, sets `lastObserved` from that snapshot. It is not a later re-read, so an
+edit that lands mid-flush already set `dirty` and the while-loop saves it next.
+
+Regression tests in `apps/web/src/account/accountPersistence.test.ts`:
+
+- `does not re-save after an unrelated store change follows a completed save`
+- `re-baselines after a flush that saved a value the subscription did not observe`
+- `saves a genuine edit after a completed save exactly once`
+
+The middle test fails on the previous code with `expected 1 call, got 2` and passes after the fix.
+
 ## Limitations
 
 - Headless SwiftShader cannot report production GPU frame time. The window proves that one preview

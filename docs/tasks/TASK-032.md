@@ -80,6 +80,10 @@ and the Remy/Kate GLB runtime with the TASK-003 appearance contract.
   actions, and mobile sticky preview.
 - New localized keys cover group titles, stage labels, hints, the preview summary, and 31 colour
   names in Spanish and English.
+- Reviewer follow-up: `AccountPersistence` re-baselines its observed character key from the exact
+  snapshot it wrote after every successful save, so an unrelated store change cannot repeat an
+  identical PATCH pair. Three regression tests cover the no-re-save path, the missed-notification
+  flush and a genuine edit after a completed save.
 
 ## Verification
 
