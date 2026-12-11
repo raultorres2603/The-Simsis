@@ -1,0 +1,4 @@
+api Up 35 seconds
+db Up 37 seconds
+game-server Up 35 seconds
+web Up 35 seconds

@@ -2,8 +2,8 @@
 
 ## Status
 
-in progress — implementation on `feature/task-029-local-start`; verification window and reviewer
-result pending.
+in progress — implementation and the single verification window are complete on
+`feature/task-029-local-start`; reviewer result pending.
 
 ## Goal
 
@@ -75,8 +75,24 @@ Pending.
 
 ## Verification
 
-Filled by the TASK-029 verification window; see `docs/reviews/TASK-029/evidence.md` for commands,
-exit codes, live lines, and limitations.
+Run on 2026-12-11 in one window with Supabase CLI `3.6.0` and Podman:
+
+| Check                                                       | Result                                                                   |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `podman compose up --build -d` (env files moved aside)      | exit 0, services healthy, localized unavailable panel, guest 101         |
+| Container `check` profile                                   | exit 0, docs 131, web 345, game-server 29, validation 21, game-config 81 |
+| Container `smoke` profile                                   | exit 0, `Container smoke passed.`                                        |
+| `pnpm local:up` (first)                                     | exit 0, migrations applied, env files written, containers recreated      |
+| Web sign-up → Mailpit → confirm → sign-in → reload          | all PASS, session kept                                                   |
+| `podman compose exec game-server wget "$SUPABASE_JWKS_URL"` | exit 0, JWKS through `host.containers.internal`                          |
+| Raw matrix guest / valid / malformed                        | 101 / 101 with verified-uid log / 401                                    |
+| `supabase stop` → reload → guest join                       | unavailable panel shown, guest 101                                       |
+| `pnpm local:up` (second)                                    | exit 0, env regenerated, no secret-like output                           |
+| Guard negative proof / restored                             | exit 1 with the two intended errors / exit 0                             |
+| `pnpm check` and `pnpm docs:check` (stack stopped)          | exit 0                                                                   |
+| `pnpm local:down`                                           | exit 0, zero containers, stack stopped, ports free                       |
+
+Evidence and the exact output lines: [`docs/reviews/TASK-029/evidence.md`](../reviews/TASK-029/evidence.md).
 
 ## Open questions / blockers
 

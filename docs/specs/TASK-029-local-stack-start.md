@@ -5,7 +5,7 @@
 - **Title:** TASK-029 — One Local Start Path (Local Stack Parity)
 - **Task ID:** TASK-029
 - **Spec path:** `docs/specs/TASK-029-local-stack-start.md`
-- **Status:** READY for implementation
+- **Status:** IMPLEMENTED — verification window complete; review pending
 - **Inspected state:** 2026-12-11, `main` at `c127f61` after TASK-028 Slices A, B, C1, and D merged
 - **Dependencies:** TASK-027 real local Supabase stack, TASK-028 auth work
 - **Readiness:** none blocking; Planner approved option B+ on 2026-12-11
@@ -164,37 +164,37 @@ character persistence (Slice C2).
 
 ## 11. Acceptance criteria (testable)
 
-- [ ] **AC-01 — Optional override.** A verifier test proves `jwksUrl` changes the fetch URL while a
+- [x] **AC-01 — Optional override.** A verifier test proves `jwksUrl` changes the fetch URL while a
       token signed for the public issuer still passes.
-- [ ] **AC-02 — Default unchanged.** Without `jwksUrl`, the derived JWKS URL and all existing tests
+- [x] **AC-02 — Default unchanged.** Without `jwksUrl`, the derived JWKS URL and all existing tests
       stay unchanged.
-- [ ] **AC-03 — Compose web values.** `compose.yaml` passes both browser publishable values to the
+- [x] **AC-03 — Compose web values.** `compose.yaml` passes both browser publishable values to the
       `web` service through `${VAR:-}`; no secret variable appears for `web`.
-- [ ] **AC-04 — Compose game-server values.** `game-server` receives `SUPABASE_URL` and
+- [x] **AC-04 — Compose game-server values.** `game-server` receives `SUPABASE_URL` and
       `SUPABASE_JWKS_URL`, and `--var` flags appear only when the values are non-empty.
-- [ ] **AC-05 — Wrapper contract.** `pnpm local:up` reuses a running stack, regenerates the two
+- [x] **AC-05 — Wrapper contract.** `pnpm local:up` reuses a running stack, regenerates the two
       gitignored env files, exports the four values to `podman compose up -d`, and prints the URLs;
       `pnpm local:down` stops Compose and Supabase without removing the volume.
-- [ ] **AC-06 — Wrapper tests.** Offline `node --test scripts/test-local-stack.mjs` passes and needs
+- [x] **AC-06 — Wrapper tests.** Offline `node --test scripts/test-local-stack.mjs` passes and needs
       no CLI, container, or network.
-- [ ] **AC-07 — Docs completeness.** The development Local services table covers every compose
+- [x] **AC-07 — Docs completeness.** The development Local services table covers every compose
       service and every documented CLI-stack service with started-by and absent behavior.
-- [ ] **AC-08 — Guard negative proof.** Removing one service row and one VITE passthrough makes
+- [x] **AC-08 — Guard negative proof.** Removing one service row and one VITE passthrough makes
       `pnpm docs:check` fail; restoring both returns it to green.
-- [ ] **AC-09 — Compose-only guest.** With `.env.local` and `.dev.vars` absent, a fresh
+- [x] **AC-09 — Compose-only guest.** With `.env.local` and `.dev.vars` absent, a fresh
       `podman compose up --build -d` shows the localized unavailable account state, guest join works,
       and the check and smoke profiles pass.
-- [ ] **AC-10 — Local start with accounts.** From that same state, `pnpm local:up` produces healthy
+- [x] **AC-10 — Local start with accounts.** From that same state, `pnpm local:up` produces healthy
       containers and regenerated env files; the web app completes sign-up, Mailpit confirmation,
       sign-in, and keeps the session after reload.
-- [ ] **AC-11 — Container JWKS reachability.** From inside `game-server`,
+- [x] **AC-11 — Container JWKS reachability.** From inside `game-server`,
       `wget "$SUPABASE_JWKS_URL"` returns the JWKS document on the single existing stack window.
-- [ ] **AC-12 — Admission matrix.** Raw-client guest and valid-token joins answer `101`; the valid
+- [x] **AC-12 — Admission matrix.** Raw-client guest and valid-token joins answer `101`; the valid
       token logs the verified uid; a malformed token answers `401` on the current API port.
-- [ ] **AC-13 — Guest fallback.** After `supabase stop`, reload shows the unavailable state, guest
+- [x] **AC-13 — Guest fallback.** After `supabase stop`, reload shows the unavailable state, guest
       join still works, and `pnpm local:up` starts again idempotently with regenerated values.
-- [ ] **AC-14 — Offline gate.** `pnpm check` and `pnpm docs:check` exit 0 with the stack stopped.
-- [ ] **AC-15 — Teardown.** After `pnpm local:down`, `podman ps` is empty, `supabase status` reports
+- [x] **AC-14 — Offline gate.** `pnpm check` and `pnpm docs:check` exit 0 with the stack stopped.
+- [x] **AC-15 — Teardown.** After `pnpm local:down`, `podman ps` is empty, `supabase status` reports
       stopped, no Wrangler/workerd/Vite/Playwright processes remain, and host ports are free.
 
 ## 12. Test scenarios

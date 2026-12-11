@@ -82,6 +82,40 @@ function run(command, args, options = {}) {
   });
 }
 
+const SECRET_LINE = /SECRET|SERVICE_ROLE|JWT_SECRET|ANON_KEY/i;
+
+function sanitizeOutput(text) {
+  return String(text ?? '')
+    .split(/\r?\n/)
+    .filter((line) => !SECRET_LINE.test(line))
+    .join('\n')
+    .trim();
+}
+
+// The CLI prints a machine-readable status payload on success that includes
+// local-only secret keys. Capture it, keep only sanitized diagnostics, and never
+// forward the success payload to the terminal.
+function runCaptured(command, args) {
+  const result = spawnSync(command, args, {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    maxBuffer: 10 * 1024 * 1024,
+  });
+  if (result.error) {
+    throw result.error;
+  }
+  const stdout = sanitizeOutput(result.stdout);
+  const stderr = sanitizeOutput(result.stderr);
+  if (result.status !== 0) {
+    const detail = `${stdout}\n${stderr}`.trim().split('\n').filter(Boolean).slice(-15).join('\n');
+    const error = new Error(detail || `${command} exited with status ${result.status}`);
+    error.stdout = stdout;
+    error.stderr = stderr;
+    throw error;
+  }
+  return { stdout, stderr };
+}
+
 function startCommandHint() {
   return `${SUPABASE_START}\nOn Fedora/SELinux, label the CLI data directory once:\n  ${SELINUX_HINT}`;
 }
@@ -92,12 +126,14 @@ function statusOrStart() {
   } catch {
     console.log(`local-stack: starting the Supabase CLI stack (${SUPABASE_START})`);
     try {
-      run('supabase', ['start', '--runtime', 'podman', '--eager']);
+      runCaptured('supabase', ['start', '--runtime', 'podman', '--eager']);
     } catch (error) {
       const output = `${error?.stdout ?? ''}\n${error?.stderr ?? ''}\n${error?.message ?? ''}`;
       if (/Permission denied|chown:/i.test(output)) {
         fail(`the Supabase CLI could not write its data directory.\nRun once:\n  ${SELINUX_HINT}`);
       } else {
+        const detail = sanitizeOutput(error?.message ?? '');
+        if (detail) console.error(detail);
         fail(`Supabase stack did not start. Retry with:\n  ${SUPABASE_START}`);
       }
       throw error;
