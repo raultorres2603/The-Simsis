@@ -3,8 +3,13 @@
 **This directory is not production code. It is not Supabase Auth. Never deploy
 it, and never copy any file from this directory into `supabase/migrations/`.**
 
+**For real sign-up, sign-in, JWT sessions, and email confirmation, use the
+Supabase CLI stack documented in
+[`docs/technical/persistence.md`](../../docs/technical/persistence.md#real-local-supabase-stack-auth-work),
+not this shim.** The shim is the Compose/CI path only.
+
 The production schema lives in `supabase/migrations/` and is written against
-Supabase's real `auth.users` table and `auth.uid()` function. The local stack
+Supabase's real `auth.users` table and `auth.uid()` function. The Compose stack
 uses a pinned plain PostgreSQL container, which does not have Supabase Auth.
 This directory provides only the minimum local prerequisites needed to execute
 the unmodified production migration and verify its RLS policies.

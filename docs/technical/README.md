@@ -38,7 +38,7 @@ as a defect: fix the manual, or escalate if the handbook itself would need to ch
 | [Architecture](architecture.md)                       | What are the modules, trust boundaries, and shared-package rules?                         |
 | [Development](development.md)                         | How do I set up, run, and troubleshoot the host or container stack?                       |
 | [Networking](networking.md)                           | What are the HTTP/WebSocket endpoints, protocol messages, limits, and close codes?        |
-| [Persistence](persistence.md)                         | What is the Supabase schema, RLS policy, local shim, and current runtime gap?             |
+| [Persistence](persistence.md)                         | What is the Supabase schema, RLS policy, local stack/shim, and current runtime gap?       |
 | [Rendering and performance](rendering-performance.md) | What does the R3F scene render, how is high-frequency state handled, and what is planned? |
 | [Assets and licensing](assets-licensing.md)           | Which assets exist, how are they licensed, and how does asset intake work?                |
 | [Testing](testing.md)                                 | Which test layers and commands exist, and what is not automated?                          |

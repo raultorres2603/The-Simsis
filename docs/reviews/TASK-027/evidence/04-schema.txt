@@ -1,0 +1,52 @@
+# Schema verification against the real local Supabase Postgres
+
+Database container: supabase-The-Simsis-database-52df6d66139e
+
+$ podman exec -i "$DB" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f - < evidence/verify-supabase-stack.sql
+Verifying local schema, RLS, triggers, grants, and auth.uid()...
+psql:<stdin>:217: NOTICE:  Supabase stack schema verification passed.
+DO
+
+$ psql -c "select version, name from supabase_migrations.schema_migrations order by version;"
+    version     |              name               
+----------------+---------------------------------
+ 20261204000100 | initial_profiles_and_characters
+(1 row)
+
+$ psql -c "select relname, relrowsecurity from pg_class where relname in ('profiles','characters');"
+  relname   | relrowsecurity 
+------------+----------------
+ profiles   | t
+ characters | t
+(2 rows)
+
+$ psql -c "select tablename, policyname, cmd, roles from pg_policies where schemaname = 'public' order by tablename, policyname;"
+ tablename  |      policyname       |  cmd   |      roles      
+------------+-----------------------+--------+-----------------
+ characters | characters_delete_own | DELETE | {authenticated}
+ characters | characters_insert_own | INSERT | {authenticated}
+ characters | characters_select_own | SELECT | {authenticated}
+ characters | characters_update_own | UPDATE | {authenticated}
+ profiles   | profiles_insert_own   | INSERT | {authenticated}
+ profiles   | profiles_select_own   | SELECT | {authenticated}
+ profiles   | profiles_update_own   | UPDATE | {authenticated}
+(7 rows)
+
+$ psql -c "select event_object_table, trigger_name, action_timing, event_manipulation from information_schema.triggers where trigger_schema = 'public';"
+ event_object_table |       trigger_name        | action_timing | event_manipulation 
+--------------------+---------------------------+---------------+--------------------
+ profiles           | profiles_set_updated_at   | BEFORE        | UPDATE
+ characters         | characters_set_updated_at | BEFORE        | UPDATE
+(2 rows)
+
+$ psql -c "select table_name, grantee, string_agg(privilege_type, ', ' order by privilege_type) from information_schema.role_table_grants where table_schema = 'public' and table_name in ('profiles','characters') group by table_name, grantee;"
+ table_name |    grantee    |                          privileges                           
+------------+---------------+---------------------------------------------------------------
+ characters | authenticated | DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ characters | postgres      | DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ characters | service_role  | DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ profiles   | authenticated | DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ profiles   | postgres      | DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ profiles   | service_role  | DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+(6 rows)
+

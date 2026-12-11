@@ -1,0 +1,30 @@
+# Real auth and RLS proof
+
+Throwaway users, real GoTrue, real PostgREST. The script never uses the service-role key.
+
+$ ./scripts/verify-local-supabase.sh
+Local Supabase endpoint: http://127.0.0.1:23314
+Mail catcher: http://127.0.0.1:28110
+PASS signup alice.1796939425@example.test -> HTTP 200 (id 958796aa-dd7e-483d-a61f-85a5476c1dd6, confirmation pending)
+PASS confirm alice.1796939425@example.test via mail catcher -> HTTP 303
+PASS signup bob.1796939425@example.test -> HTTP 200 (id e708986a-5133-46d3-879e-aef1d923892e, confirmation pending)
+PASS confirm bob.1796939425@example.test via mail catcher -> HTTP 303
+PASS Alice profile insert -> HTTP 201
+PASS Alice character insert -> HTTP 201
+PASS Bob profile insert -> HTTP 201
+PASS Bob character insert -> HTTP 201
+PASS Alice own profile read -> HTTP 200, 1 row
+PASS Alice own character read -> HTTP 200, 1 row
+PASS Bob cannot read Alice profile -> HTTP 200, 0 rows
+PASS Bob cannot read Alice character -> HTTP 200, 0 rows
+PASS Bob cannot update Alice profile -> HTTP 200, 0 rows
+PASS anon cannot read profiles -> HTTP 401
+PASS local Supabase auth and RLS verified
+
+Database row counts after the run:
+$ podman exec -i "$DB" psql -U postgres -d postgres -c "select (select count(*) from auth.users) as auth_users, (select count(*) from public.profiles) as profiles, (select count(*) from public.characters) as characters;"
+ auth_users | profiles | characters 
+------------+----------+------------
+          4 |        4 |          4
+(1 row)
+

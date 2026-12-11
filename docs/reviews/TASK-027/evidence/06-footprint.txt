@@ -1,0 +1,24 @@
+# Image and disk footprint (running stack)
+
+Stack data directory: /home/raultorraco/.supabase/stacks/605d791ebb98200be7f58ac98455215003d82cec379b3e1f0725f5e710a5c144
+
+$ podman images --format "{{.Repository}}:{{.Tag}} {{.Size}}" | grep -i supabase
+ghcr.io/supabase/cli/auth:<none> 40.8 MB
+ghcr.io/supabase/cli/mailpit:<none> 35.3 MB
+ghcr.io/supabase/cli/pgmeta:<none> 194 MB
+ghcr.io/supabase/cli/postgres:<none> 399 MB
+ghcr.io/supabase/cli/postgrest:<none> 21.9 MB
+ghcr.io/supabase/cli/studio:<none> 610 MB
+
+$ du -sh /home/raultorraco/.supabase/stacks/605d791ebb98200be7f58ac98455215003d82cec379b3e1f0725f5e710a5c144
+du: cannot read directory '/home/raultorraco/.supabase/stacks/605d791ebb98200be7f58ac98455215003d82cec379b3e1f0725f5e710a5c144/data/ade61ac1-4c75-4804-a5d5-d7b99b678f43/data': Permission denied
+536K	/home/raultorraco/.supabase/stacks/605d791ebb98200be7f58ac98455215003d82cec379b3e1f0725f5e710a5c144
+
+$ podman system df
+TYPE           TOTAL       ACTIVE      SIZE        RECLAIMABLE
+Images         1823        11          113.3GB     111.5GB (98%)
+Containers     12          7           3.783MB     2.605MB (69%)
+Local Volumes  540         1           24.85GB     24.81GB (100%)
+
+$ podman unshare du -sh /home/raultorraco/.supabase/stacks/605d791ebb98200be7f58ac98455215003d82cec379b3e1f0725f5e710a5c144
+66M	/home/raultorraco/.supabase/stacks/605d791ebb98200be7f58ac98455215003d82cec379b3e1f0725f5e710a5c144
