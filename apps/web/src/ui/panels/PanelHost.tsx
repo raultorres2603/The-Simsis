@@ -3,6 +3,7 @@ import type { MessageKey } from '@the-simsis/game-config';
 import type { PanelId } from '../../state/useGameStore';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
 import { PanelShell } from '../components/PanelShell';
+import { AccountPanel } from '../../auth/AccountPanel';
 import { AvatarPanel } from './AvatarPanel';
 import { FriendsPanel } from './FriendsPanel';
 import { HomePanel } from './HomePanel';
@@ -29,6 +30,7 @@ export const PANEL_META: Record<PanelId, PanelMeta> = {
     titleKey: 'notifications.title',
     subtitleKey: 'notifications.subtitle',
   },
+  account: { titleKey: 'account.title', subtitleKey: 'account.subtitle' },
 };
 
 const PANEL_COMPONENTS: Record<PanelId, ComponentType> = {
@@ -40,6 +42,7 @@ const PANEL_COMPONENTS: Record<PanelId, ComponentType> = {
   avatar: AvatarPanel,
   settings: SettingsPanel,
   notifications: NotificationsPanel,
+  account: AccountPanel,
 };
 
 const WIDE_PANELS: ReadonlySet<PanelId> = new Set(['avatar', 'map', 'shop', 'home']);
