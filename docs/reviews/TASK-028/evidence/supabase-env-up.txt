@@ -1,0 +1,7 @@
+$ node scripts/supabase-env.mjs
+.env.local
+  VITE_SUPABASE_URL=http://127.0.0.1:26229 (unchanged)
+  VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishab…xAaH (unchanged)
+apps/game-server/.dev.vars
+  SUPABASE_URL=http://127.0.0.1:26229 (unchanged)
+Supabase env files are current.

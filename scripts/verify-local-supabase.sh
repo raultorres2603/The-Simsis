@@ -33,6 +33,22 @@ fail() {
   exit 1
 }
 
+# sql_json <sql> -> one compact JSON object from `supabase db query`, parsed from the
+# CLI output (it prefixes a "Target:" line). Used only for read-only schema assertions.
+sql_json() {
+  local raw
+  raw=$(supabase db query --output-format json "$1" 2>/dev/null) ||
+    fail "schema assertion query failed: $1"
+  python3 -c '
+import json, sys
+text = sys.stdin.read()
+start = text.find("{")
+if start < 0:
+    raise SystemExit("no JSON in supabase db query output")
+print(json.dumps(json.loads(text[start:])))
+' <<<"$raw"
+}
+
 # curl_split <method> <path> [curl args...] -> sets BODY and CODE
 curl_split() {
   local method=$1 path=$2
@@ -159,5 +175,97 @@ case "$CODE" in
   401|403) echo "PASS anon cannot read profiles -> HTTP $CODE" ;;
   *) fail "anon profiles read returned $CODE (expected 401 or 403)" ;;
 esac
+
+# Schema assertions (TASK-028 Slice A): the applied migrations leave authenticated holding
+# exactly the documented grant set, anon holding none, and RLS/policies/triggers unchanged.
+grants_sql=$(cat <<'SQL'
+select json_build_object(
+  'profiles_authenticated', (
+    select coalesce(json_agg(privilege_type order by privilege_type), '[]'::json)
+    from information_schema.role_table_grants
+    where grantee = 'authenticated' and table_schema = 'public' and table_name = 'profiles'
+  ),
+  'characters_authenticated', (
+    select coalesce(json_agg(privilege_type order by privilege_type), '[]'::json)
+    from information_schema.role_table_grants
+    where grantee = 'authenticated' and table_schema = 'public' and table_name = 'characters'
+  ),
+  'profiles_anon', (
+    select coalesce(json_agg(privilege_type order by privilege_type), '[]'::json)
+    from information_schema.role_table_grants
+    where grantee = 'anon' and table_schema = 'public' and table_name = 'profiles'
+  ),
+  'characters_anon', (
+    select coalesce(json_agg(privilege_type order by privilege_type), '[]'::json)
+    from information_schema.role_table_grants
+    where grantee = 'anon' and table_schema = 'public' and table_name = 'characters'
+  ),
+  'profiles_rls', (select relrowsecurity from pg_class where oid = 'public.profiles'::regclass),
+  'characters_rls', (select relrowsecurity from pg_class where oid = 'public.characters'::regclass),
+  'policy_count', (
+    select count(*) from pg_policies
+    where schemaname = 'public' and tablename in ('profiles', 'characters')
+  ),
+  'trigger_count', (
+    select count(*) from pg_trigger
+    where not tgisinternal
+      and tgrelid in ('public.profiles'::regclass, 'public.characters'::regclass)
+  )
+) as result
+SQL
+)
+GRANTS=$(sql_json "$grants_sql" | python3 -c '
+import json, sys
+print(json.dumps(json.load(sys.stdin)["rows"][0]["result"]))
+')
+python3 - "$GRANTS" <<'PY' || fail "grant/RLS matrix assertion failed"
+import json, sys
+data = json.loads(sys.argv[1])
+expected = {
+    "profiles_authenticated": ["INSERT", "SELECT", "UPDATE"],
+    "characters_authenticated": ["DELETE", "INSERT", "SELECT", "UPDATE"],
+    "profiles_anon": [],
+    "characters_anon": [],
+}
+for key, want in expected.items():
+    got = sorted(data.get(key) or [])
+    if got != want:
+        raise SystemExit(f"FAIL: {key} is {got}, expected {want}")
+if not data.get("profiles_rls") or not data.get("characters_rls"):
+    raise SystemExit("FAIL: row level security is not enabled on both tables")
+if data.get("policy_count") != 7:
+    raise SystemExit(f"FAIL: expected 7 policies, found {data.get('policy_count')}")
+if data.get("trigger_count") != 2:
+    raise SystemExit(f"FAIL: expected 2 updated_at triggers, found {data.get('trigger_count')}")
+print("PASS authenticated holds exactly select, insert, update on profiles")
+print("PASS authenticated holds exactly select, insert, update, delete on characters")
+print("PASS anon holds no table privileges on profiles or characters")
+print("PASS RLS enabled, seven own-row policies and two triggers unchanged")
+PY
+
+# AC-16 least-privilege denial: profiles has no DELETE grant for authenticated, so PostgREST
+# returns 403 before RLS runs, for own and cross-user rows alike.
+curl_split DELETE "/rest/v1/profiles?id=eq.$ALICE_ID" \
+  -H "Authorization: Bearer $ALICE_TOKEN"
+[ "$CODE" = 403 ] || fail "Alice own profile DELETE returned $CODE (expected 403): $BODY"
+echo "PASS authenticated own profile DELETE -> HTTP 403 (privilege denied)"
+
+curl_split DELETE "/rest/v1/profiles?id=eq.$ALICE_ID" \
+  -H "Authorization: Bearer $BOB_TOKEN"
+[ "$CODE" = 403 ] || fail "Bob cross-user profile DELETE returned $CODE (expected 403): $BODY"
+echo "PASS authenticated cross-user profile DELETE -> HTTP 403 (privilege denied)"
+
+# characters keeps its documented DELETE grant, but RLS still limits it to own rows.
+curl_split DELETE "/rest/v1/characters?user_id=eq.$ALICE_ID" \
+  -H "Authorization: Bearer $BOB_TOKEN" -H 'Prefer: return=representation'
+[ "$CODE" = 200 ] || fail "Bob cross-user character DELETE returned $CODE: $BODY"
+python3 -c 'import json,sys; assert json.load(sys.stdin)==[], "RLS leak: cross-user delete removed rows"' <<<"$BODY"
+echo "PASS cross-user character DELETE -> HTTP 200, 0 rows (RLS)"
+
+curl_split GET "/rest/v1/characters?select=user_id&user_id=eq.$ALICE_ID" \
+  -H "Authorization: Bearer $ALICE_TOKEN"
+[ "$CODE" = 200 ] || fail "Alice character re-read returned $CODE: $BODY"
+python3 -c 'import json,sys; rows=json.load(sys.stdin); assert len(rows)==1, rows' <<<"$BODY"
+echo "PASS Alice character still present after blocked cross-user DELETE -> 1 row"
 
 echo "PASS local Supabase auth and RLS verified"

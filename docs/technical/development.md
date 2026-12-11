@@ -2,7 +2,7 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-07
+> **Last reviewed:** 2026-12-11
 > **Source of truth:** `package.json`, `compose.yaml`, `Containerfile`, `.env.example`
 > **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-014-render-stability.md`
 > **Related code:** `package.json`, `compose.yaml`, `Containerfile`, `scripts/render-stability-check.mjs`
@@ -107,14 +107,17 @@ JWT sessions, and email confirmation, run the Supabase CLI stack on Podman inste
 
 ```sh
 supabase start --runtime podman --eager
-supabase status --output-format json   # runtime, endpoints, public keys
-./scripts/verify-local-supabase.sh     # two-user auth and RLS proof
+pnpm supabase:env                      # write .env.local and apps/game-server/.dev.vars
+./scripts/verify-local-supabase.sh     # two-user auth, RLS, and grant proof
 supabase stop
 ```
 
 Prerequisites are Homebrew `supabase/tap/supabase` (verified with `3.6.0`) and Podman. The stack
 uses dynamic ports; read the API, Studio, Mailpit, and database URLs from `supabase status` rather
-than assuming defaults. `supabase db reset` re-applies the migrations and wipes local data.
+than assuming defaults. `pnpm supabase:env` (`scripts/supabase-env.mjs`, Node built-ins only)
+derives the values the app consumes from the live stack, so a restart never needs a hand-edited
+port; with the stack down it exits non-zero and names the start command. `supabase db reset`
+re-applies the migrations and wipes local data.
 
 On Fedora/SELinux, label the CLI data directory once before the first start:
 

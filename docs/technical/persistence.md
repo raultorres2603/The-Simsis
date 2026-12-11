@@ -2,10 +2,10 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-10
-> **Source of truth:** `supabase/migrations/20261204000100_initial_profiles_and_characters.sql`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-004-documentation-system.md`
-> **Related code:** `supabase/config.jsonc`, `supabase/local/apply.sh`, `supabase/local/verify.sql`, `scripts/verify-local-supabase.sh`
+> **Last reviewed:** 2026-12-11
+> **Source of truth:** `supabase/migrations/`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-028-supabase-auth-persistence.md`
+> **Related code:** `supabase/config.jsonc`, `supabase/local/apply.sh`, `supabase/local/verify.sql`, `scripts/verify-local-supabase.sh`, `scripts/supabase-env.mjs`
 
 ## Purpose
 
@@ -84,12 +84,18 @@ The migration:
 - does not create a public read policy;
 - does not create a `profiles` delete policy.
 
-That list is not the complete privilege set on a live Supabase project. Supabase's default table
-privileges for `authenticated` (`delete`, `truncate`, `references`, `trigger`) remain on both
-`public.profiles` and `public.characters` unless a later migration revokes them, because the
-migration grants its list without revoking the defaults Supabase creates for new tables. RLS still
-blocks every cross-user and anonymous attempt, so the gap is privilege breadth, not row access; a
-follow-up revoke migration is planned as the next persistence task.
+That list is not the complete privilege set that Supabase creates on its own. The initial
+migration grants its list without revoking the platform defaults, so a stack with only
+`20261204000100` leaves `authenticated` holding `DELETE`, `TRUNCATE`, `REFERENCES`, and `TRIGGER`
+beyond the documented contract. `supabase/migrations/20261210000100_revoke_authenticated_default_grants.sql`
+closes that gap: with both migrations applied, `authenticated` holds exactly
+`SELECT, INSERT, UPDATE` on `public.profiles` and exactly `SELECT, INSERT, UPDATE, DELETE` on
+`public.characters`, and `anon` holds nothing.
+
+`scripts/verify-local-supabase.sh` asserts that matrix directly from the database catalog, together
+with the unchanged seven policies, two triggers, and RLS flags. It also proves the denial behavior:
+an authenticated `DELETE` on `profiles` answers HTTP `403` for own and cross-user rows, while a
+cross-user `DELETE` on `characters` matches zero rows under RLS.
 
 Do not add a public read policy, a `profiles` delete policy, or a browser service-role key to make a
 prototype screen easier. Ownership must remain server-enforced.
@@ -119,14 +125,19 @@ realtime, storage, the edge runtime, analytics, and seeding.
 
 ```sh
 supabase start --runtime podman --eager
+pnpm supabase:env                 # write .env.local and apps/game-server/.dev.vars
 supabase status --output-format json
 supabase db reset                 # re-apply migrations; wipes local data
 supabase stop                     # stop and remove project containers
 supabase stack destroy --yes      # remove the stack and its local data
 ```
 
-The stack allocates dynamic host ports per stack. Do not hardcode them; read them from
-`supabase status --output-format json`. A current example:
+The stack allocates dynamic host ports per stack, so do not hand-edit or hardcode them. After every
+start or reset, `pnpm supabase:env` reads `supabase status --output-format json` and writes the
+gitignored root `.env.local` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`) and
+`apps/game-server/.dev.vars` (`SUPABASE_URL`). It keeps unrelated keys, prints only a masked summary,
+and fails with one clear line naming the start command when the stack is down. Read other endpoints
+from status. A current example:
 
 | Service           | URL                                                         |
 | ----------------- | ----------------------------------------------------------- |
@@ -159,8 +170,9 @@ chcon -R -t container_file_t "$HOME/.supabase/stacks"
 
 The script signs up two throwaway users, confirms both through Mailpit, signs in with passwords,
 inserts a profile and character for each, reads the owner rows, proves the second user cannot read or
-update the first user's rows, and proves anonymous reads fail. It prints one PASS line per step and
-uses only the publishable key.
+update the first user's rows, and proves anonymous reads fail. It then asserts the post-revoke grant
+matrix from the database catalog and the denial behavior described above. It prints one PASS line
+per step and uses only the publishable key.
 
 The read-only schema assertions in `supabase/local/verify.sql` can be reused against the real stack
 if the local ledger check is replaced by a check for `supabase_migrations.schema_migrations`. The
@@ -171,10 +183,12 @@ full TASK-027 run and its deviation note are in
 
 - The local publishable and anon keys are safe development values and may be documented.
 - The JWT secret, secret key, and service-role key are local-only. Do not commit them.
-- The JWT secret lives in the CLI's private state directory and in the gitignored `.env.local` at the
-  repository root for application wiring.
+- The JWT secret lives in the CLI's private state directory. `pnpm supabase:env` copies only the API
+  URL and publishable key into the gitignored `.env.local`, and only the API URL into the gitignored
+  `apps/game-server/.dev.vars`.
 - Server-side code may verify access tokens with the local JWKS URL
-  `http://127.0.0.1:23314/auth/v1/.well-known/jwks.json` instead of sharing the JWT secret.
+  `<API_URL>/auth/v1/.well-known/jwks.json`, taking `API_URL` from `supabase status`, instead of
+  sharing the JWT secret.
 - Never send the service-role key to the browser. The verification script does not use it.
 
 ### Footprint

@@ -24,6 +24,7 @@ apps/*/dist/
 # Supabase local state
 supabase/.temp/
 supabase/.branches/
+supabase/.supabase.lock.lease
 
 # Editors and OS
 .DS_Store

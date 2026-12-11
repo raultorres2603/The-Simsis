@@ -2,8 +2,9 @@
 
 ## Status
 
-specified — awaiting user decision on OQ-1 (`@supabase/supabase-js` dependency) for Slices
-C1/C2; Slices A, B, D are ready now.
+in progress — OQ-1 (`@supabase/supabase-js`) approved by the user on 2026-12-11. Slices A (revoke
+migration) and B (`pnpm supabase:env`) land first; C1/C2 stay gated on the dependency install and D
+on its verifier work.
 
 ## Goal
 
@@ -45,8 +46,8 @@ password reset flows; OAuth/MFA/magic links; new socket message types or join fi
   game-server gets no DB credential.
 - Server authority: `playerId` stays server-assigned; verified identity only from a
   signature-checked token; invalid tokens fail closed, never silently downgraded.
-- No new dependencies except OQ-1 (`@supabase/supabase-js`, free, MIT) — user approval required
-  by AGENTS.md.
+- No new dependencies except OQ-1 (`@supabase/supabase-js`, free, MIT), approved by the user on
+  2026-12-11 and installed only when Slice C1 starts.
 - Offline `pnpm check` stays green; stack-dependent proof isolated in
   `verify-local-supabase.sh` and the manual runbook.
 - Branch cut from `main` per repo policy when implementation starts (this spec was drafted on
@@ -66,17 +67,34 @@ password reset flows; OAuth/MFA/magic links; new socket message types or join fi
 
 - Required: yes
 - Spec section: `docs/specs/TASK-028-supabase-auth-persistence.md` §14
-- Docs updated/verified: persistence.md, development.md, deployment.md, networking.md,
-  game/roadmap.md, README.md, this record, `docs/reviews/TASK-028/`
-- Evidence: `npx pnpm docs:check` result (pending implementation)
-- Reviewer result: pending
+- Docs updated for Slices A/B: `docs/technical/persistence.md` (post-revoke grant matrix, verifier
+  assertions, `pnpm supabase:env`, key-file generation), `docs/technical/development.md`
+  (`pnpm supabase:env` in the real-stack loop), `.env.example` (generated Supabase keys comment),
+  this record, and `docs/reviews/TASK-028/slices-a-b-evidence.md`.
+- Docs still pending for later slices: deployment.md and networking.md (Slice D), README and roadmap
+  (Slice C), `docs/tasks/TASK-027.md` backfill (documentation slice).
+- Evidence: `pnpm check` exit 0 and 23 verifier PASS lines, both logged in the evidence file.
+- Reviewer result: pending.
 
 ## Implementation
 
-Pending. Slice order: A (revoke migration + verify-script extension) → B (`pnpm supabase:env`)
-→ C1 (auth UI/session/guest migration, gated on OQ-1) → C2 (character save/restore) → D
-(game-server verification + client token send). Each slice updates its own docs and stays
-green on `pnpm check`.
+Slices A and B are implemented on `feature/task-028-grants-env` (commit history in the branch):
+
+- Slice A: `supabase/migrations/20261210000100_revoke_authenticated_default_grants.sql` revokes
+  `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER` on `public.profiles` and `TRUNCATE`, `REFERENCES`,
+  `TRIGGER` on `public.characters` from `authenticated`, leaving the documented contract. Plain,
+  idempotent `REVOKE`s; policies, triggers, RLS flags, and the applied `20261204000100` migration
+  are untouched. `scripts/verify-local-supabase.sh` gained catalog assertions (grant matrix, RLS,
+  seven policies, two triggers) and HTTP assertions (authenticated `DELETE` on profiles `403` own
+  and cross-user, cross-user character `DELETE` 0 rows).
+- Slice B: `scripts/supabase-env.mjs` (Node built-ins only) plus `pnpm supabase:env`. It reads
+  `supabase status --output-format json`, writes only `VITE_SUPABASE_URL`,
+  `VITE_SUPABASE_PUBLISHABLE_KEY` into `.env.local` and `SUPABASE_URL` into
+  `apps/game-server/.dev.vars`, preserves unrelated lines, masks key-like values, and exits
+  non-zero naming `supabase start --runtime podman --eager` when the stack is down. Offline unit
+  tests: `scripts/test-supabase-env.mjs` (8 cases).
+
+C1/C2 and D remain pending; `@supabase/supabase-js` is approved but not installed by this batch.
 
 ## Review
 
@@ -85,14 +103,29 @@ behavior matrix, the revoke grant assertions, and the restart-stability loop (TS
 
 ## Verification
 
-Pending implementation. Commands defined by the spec: `pnpm check` (offline),
-`supabase start --runtime podman --eager && ./scripts/verify-local-supabase.sh` (extended),
-`pnpm supabase:env` (stack up and down variants), `podman compose --profile test run --rm
-smoke`, `npx pnpm docs:check`, plus the AC-23 browser runbook recorded as evidence.
+Slices A and B, run on 2026-12-11 with Supabase CLI `3.6.0` and Podman `6.2.1`:
+
+| Command                                             | Result                                                                           |
+| --------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `supabase start --runtime podman --eager`           | exit 0, both migrations applied                                                  |
+| `supabase db reset`                                 | exit 0, `20261204000100` then `20261210000100` applied                           |
+| `./scripts/verify-local-supabase.sh`                | exit 0, 23 PASS lines (15 original + 8 new grants/denial lines)                  |
+| `pnpm supabase:env` (stack up)                      | exit 0, `.env.local` and `.dev.vars` written                                     |
+| `pnpm supabase:env` (stack stopped)                 | exit 1, `local Supabase stack is not running. Start it with: supabase start ...` |
+| `pnpm supabase:env` (stale hand-edited file)        | exit 0, stale URL/key corrected, unrelated `VITE_GAME_SERVER_URL` kept           |
+| `node --test scripts/test-supabase-env.mjs`         | exit 0, 8/8 tests pass                                                           |
+| `pnpm check` (stack stopped)                        | exit 0, format, docs:check (127 docs), lint, typecheck, tests, build all green   |
+| `git grep "sb_secret_\|service_role"` (AC-19)       | no secret values; hits are role names in existing shim/docs/specs                |
+| `git grep "127.0.0.1:233\|localhost:23314\|:32569"` | no hits in `apps`, `packages`, or `scripts`                                      |
+
+Evidence, logs, and the endpoint record are in
+[`docs/reviews/TASK-028/slices-a-b-evidence.md`](../reviews/TASK-028/slices-a-b-evidence.md).
+The stack was stopped afterwards (`supabase stop`, zero TASK-028 containers left).
 
 ## Open questions / blockers
 
-- OQ-1 (user): approve `@supabase/supabase-js` in `apps/web`. Blocks Slices C1/C2 only.
+- OQ-1 (user): approved on 2026-12-11. `@supabase/supabase-js` may be added to `apps/web` when
+  Slice C1 starts; it is not installed by Slices A/B.
 - OQ-2 (user, non-blocking, future deploy phase): hosted email confirmation needs a real SMTP
   provider decision; assumed confirmations stay on.
 - Assumptions to pin during implementation: local token `iss`/`aud` derivation (TS-03 decodes
