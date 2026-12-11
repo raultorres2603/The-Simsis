@@ -1,0 +1,4 @@
+PASS account panel opens from the top-bar button
+PASS localized unavailable state shown: El servicio de cuentas no está disponible. Sigues jugando como invitado.
+PASS 0 uncaught page exceptions
+UNCAUGHT 0

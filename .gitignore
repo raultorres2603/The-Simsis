@@ -32,4 +32,6 @@ supabase/.supabase.lock.lease
 .vscode/*
 !.vscode/extensions.json
 *.log
+# Verification evidence logs are committed on purpose, even though ad-hoc logs are ignored.
+!docs/reviews/**/evidence/**/*.log
 /chrome
