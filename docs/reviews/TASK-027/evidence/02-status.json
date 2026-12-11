@@ -1,0 +1,236 @@
+{
+  "linked_project": null,
+  "identity": {
+    "id": "605d791ebb98200be7f58ac98455215003d82cec379b3e1f0725f5e710a5c144",
+    "name": "default",
+    "project_root": "/var/home/raultorraco/Documents/Projects/The Simsis",
+    "branch_context": "refs/heads/chore/local-supabase-stack"
+  },
+  "runtime": "podman",
+  "owner": "reachable",
+  "lifecycle": "running",
+  "readiness": "ready",
+  "composition": {
+    "members": [
+      {
+        "id": "ade61ac1-4c75-4804-a5d5-d7b99b678f43",
+        "service": "database",
+        "activation": "eager",
+        "state": "running",
+        "lifecycle": "running",
+        "health": "healthy"
+      },
+      {
+        "id": "2fddb647-3bb5-4b29-aef5-0d518db8dfd2",
+        "service": "pgmeta",
+        "activation": "eager",
+        "state": "running",
+        "lifecycle": "running",
+        "health": "healthy"
+      },
+      {
+        "id": "e465f1d9-8621-4ce8-bd54-822d5ba8c202",
+        "service": "rest",
+        "activation": "eager",
+        "state": "running",
+        "lifecycle": "running",
+        "health": "healthy"
+      },
+      {
+        "id": "81996da1-98ff-4f7d-95f0-0f2f26b08c52",
+        "service": "auth",
+        "activation": "eager",
+        "state": "running",
+        "lifecycle": "running",
+        "health": "healthy"
+      },
+      {
+        "id": "a9716458-91f3-4136-8721-d100fa58f667",
+        "service": "studio",
+        "activation": "eager",
+        "state": "running",
+        "lifecycle": "running",
+        "health": "healthy"
+      },
+      {
+        "id": "c0593b35-3cba-4686-b305-a03767ed4d44",
+        "service": "mail",
+        "activation": "eager",
+        "state": "running",
+        "lifecycle": "running",
+        "health": "healthy"
+      }
+    ]
+  },
+  "services": [
+    {
+      "id": "ade61ac1-4c75-4804-a5d5-d7b99b678f43",
+      "service": "database",
+      "state": "running",
+      "lifecycle": "running",
+      "health": "healthy",
+      "endpoints": {
+        "sql": {
+          "protocol": "tcp",
+          "address": "127.0.0.1",
+          "port": 32569,
+          "url": "tcp://127.0.0.1:32569"
+        }
+      }
+    },
+    {
+      "id": "2fddb647-3bb5-4b29-aef5-0d518db8dfd2",
+      "service": "pgmeta",
+      "state": "running",
+      "lifecycle": "running",
+      "health": "healthy",
+      "endpoints": {
+        "http": {
+          "protocol": "http",
+          "address": "127.0.0.1",
+          "port": 25029,
+          "url": "http://127.0.0.1:25029"
+        }
+      }
+    },
+    {
+      "id": "e465f1d9-8621-4ce8-bd54-822d5ba8c202",
+      "service": "rest",
+      "state": "running",
+      "lifecycle": "running",
+      "health": "healthy",
+      "endpoints": {
+        "http": {
+          "protocol": "http",
+          "address": "127.0.0.1",
+          "port": 23314,
+          "url": "http://127.0.0.1:23314"
+        }
+      }
+    },
+    {
+      "id": "81996da1-98ff-4f7d-95f0-0f2f26b08c52",
+      "service": "auth",
+      "state": "running",
+      "lifecycle": "running",
+      "health": "healthy",
+      "endpoints": {
+        "http": {
+          "protocol": "http",
+          "address": "127.0.0.1",
+          "port": 23314,
+          "url": "http://127.0.0.1:23314"
+        }
+      }
+    },
+    {
+      "id": "a9716458-91f3-4136-8721-d100fa58f667",
+      "service": "studio",
+      "state": "running",
+      "lifecycle": "running",
+      "health": "healthy",
+      "endpoints": {
+        "http": {
+          "protocol": "http",
+          "address": "127.0.0.1",
+          "port": 23962,
+          "url": "http://127.0.0.1:23962"
+        }
+      }
+    },
+    {
+      "id": "c0593b35-3cba-4686-b305-a03767ed4d44",
+      "service": "mail",
+      "state": "running",
+      "lifecycle": "running",
+      "health": "healthy",
+      "endpoints": {
+        "http": {
+          "protocol": "http",
+          "address": "127.0.0.1",
+          "port": 28110,
+          "url": "http://127.0.0.1:28110"
+        },
+        "smtp": {
+          "protocol": "tcp",
+          "address": "127.0.0.1",
+          "port": 28180,
+          "url": "tcp://127.0.0.1:28180"
+        },
+        "pop3": {
+          "protocol": "tcp",
+          "address": "127.0.0.1",
+          "port": 20662,
+          "url": "tcp://127.0.0.1:20662"
+        }
+      }
+    }
+  ],
+  "endpoints": {
+    "database.sql": {
+      "protocol": "tcp",
+      "address": "127.0.0.1",
+      "port": 32569,
+      "url": "tcp://127.0.0.1:32569"
+    },
+    "pgmeta.http": {
+      "protocol": "http",
+      "address": "127.0.0.1",
+      "port": 25029,
+      "url": "http://127.0.0.1:25029"
+    },
+    "rest.http": {
+      "protocol": "http",
+      "address": "127.0.0.1",
+      "port": 23314,
+      "url": "http://127.0.0.1:23314"
+    },
+    "auth.http": {
+      "protocol": "http",
+      "address": "127.0.0.1",
+      "port": 23314,
+      "url": "http://127.0.0.1:23314"
+    },
+    "studio.http": {
+      "protocol": "http",
+      "address": "127.0.0.1",
+      "port": 23962,
+      "url": "http://127.0.0.1:23962"
+    },
+    "mail.http": {
+      "protocol": "http",
+      "address": "127.0.0.1",
+      "port": 28110,
+      "url": "http://127.0.0.1:28110"
+    },
+    "mail.smtp": {
+      "protocol": "tcp",
+      "address": "127.0.0.1",
+      "port": 28180,
+      "url": "tcp://127.0.0.1:28180"
+    },
+    "mail.pop3": {
+      "protocol": "tcp",
+      "address": "127.0.0.1",
+      "port": 20662,
+      "url": "tcp://127.0.0.1:20662"
+    }
+  },
+  "config_drift": {
+    "status": "unchanged",
+    "message": "Project configuration matches the saved composition members."
+  },
+  "env": {
+    "API_URL": "http://127.0.0.1:23314",
+    "REST_URL": "http://127.0.0.1:23314/rest/v1",
+    "DB_URL": "postgresql://postgres:<redacted>@127.0.0.1:32569/postgres",
+    "STUDIO_URL": "http://127.0.0.1:23962",
+    "MCP_URL": "http://127.0.0.1:23314/mcp",
+    "MAILPIT_URL": "http://127.0.0.1:28110",
+    "PUBLISHABLE_KEY": "<redacted>",
+    "SECRET_KEY": "<redacted>",
+    "ANON_KEY": "<redacted>",
+    "SERVICE_ROLE_KEY": "<redacted>"
+  },
+  "message": ""
+}

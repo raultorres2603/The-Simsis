@@ -1,0 +1,23 @@
+# Lifecycle and persistence
+
+$ supabase stop
+{"stopped":["605d791ebb98200be7f58ac98455215003d82cec379b3e1f0725f5e710a5c144"],"not_running":[],"message":""}
+
+$ podman ps -a --format "{{.Names}}" | grep -i supabase || echo "(no supabase containers)"
+(no supabase containers)
+
+$ supabase start --eager --runtime podman
+[task] start: Starting local Supabase stack...
+[task] done: Stack is ready.
+{"id":"605d791ebb98200be7f58ac98455215003d82cec379b3e1f0725f5e710a5c144","runtime":"podman","endpoints":{"database.sql":{"protocol":"tcp","address":"127.0.0.1","port":32569,"url":"tcp://127.0.0.1:32569"},"pgmeta.http":{"protocol":"http","address":"127.0.0.1","port":25029,"url":"http://127.0.0.1:25029"},"rest.http":{"protocol":"http","address":"127.0.0.1","port":23314,"url":"http://127.0.0.1:23314"},"auth.http":{"protocol":"http","address":"127.0.0.1","port":23314,"url":"http://127.0.0.1:23314"},"studio.http":{"protocol":"http","address":"127.0.0.1","port":23962,"url":"http://127.0.0.1:23962"},"mail.http":{"protocol":"http","address":"127.0.0.1","port":28110,"url":"http://127.0.0.1:28110"},"mail.smtp":{"protocol":"tcp","address":"127.0.0.1","port":28180,"url":"tcp://127.0.0.1:28180"},"mail.pop3":{"protocol":"tcp","address":"127.0.0.1","port":20662,"url":"tcp://127.0.0.1:20662"}},"lazy_services":[],"env":{"API_URL":"http://127.0.0.1:23314","REST_URL":"http://127.0.0.1:23314/rest/v1","DB_URL":"postgresql://postgres:<redacted>@127.0.0.1:32569/postgres","STUDIO_URL":"http://127.0.0.1:23962","MCP_URL":"http://127.0.0.1:23314/mcp","MAILPIT_URL":"http://127.0.0.1:28110","PUBLISHABLE_KEY":"<redacted>","SECRET_KEY":"<redacted>","ANON_KEY":"<redacted>","SERVICE_ROLE_KEY":"<redacted>"},"message":""}
+
+Sign in as the first throwaway user after restart and read the stored profile:
+POST /auth/v1/token -> HTTP 200
+[{"display_name":"Alice","locale":"en"}]
+HTTP=200
+
+$ supabase stop
+{"stopped":["605d791ebb98200be7f58ac98455215003d82cec379b3e1f0725f5e710a5c144"],"not_running":[],"message":""}
+
+$ podman ps -a --format "{{.Names}}" | grep -i supabase || echo "(no supabase containers)"
+(no supabase containers)
