@@ -2,8 +2,9 @@
 
 ## Status
 
-specified — awaiting user decision on OQ-1 (`@supabase/supabase-js` dependency) for Slices
-C1/C2; Slices A, B, D are ready now.
+in progress — OQ-1 (`@supabase/supabase-js`) approved by the user on 2026-12-11. Slices A (revoke
+migration) and B (`pnpm supabase:env`) land first; C1/C2 stay gated on the dependency install and D
+on its verifier work.
 
 ## Goal
 
@@ -45,8 +46,8 @@ password reset flows; OAuth/MFA/magic links; new socket message types or join fi
   game-server gets no DB credential.
 - Server authority: `playerId` stays server-assigned; verified identity only from a
   signature-checked token; invalid tokens fail closed, never silently downgraded.
-- No new dependencies except OQ-1 (`@supabase/supabase-js`, free, MIT) — user approval required
-  by AGENTS.md.
+- No new dependencies except OQ-1 (`@supabase/supabase-js`, free, MIT), approved by the user on
+  2026-12-11 and installed only when Slice C1 starts.
 - Offline `pnpm check` stays green; stack-dependent proof isolated in
   `verify-local-supabase.sh` and the manual runbook.
 - Branch cut from `main` per repo policy when implementation starts (this spec was drafted on
@@ -123,7 +124,8 @@ The stack was stopped afterwards (`supabase stop`, zero TASK-028 containers left
 
 ## Open questions / blockers
 
-- OQ-1 (user): approve `@supabase/supabase-js` in `apps/web`. Blocks Slices C1/C2 only.
+- OQ-1 (user): approved on 2026-12-11. `@supabase/supabase-js` may be added to `apps/web` when
+  Slice C1 starts; it is not installed by Slices A/B.
 - OQ-2 (user, non-blocking, future deploy phase): hosted email confirmation needs a real SMTP
   provider decision; assumed confirmations stay on.
 - Assumptions to pin during implementation: local token `iss`/`aud` derivation (TS-03 decodes

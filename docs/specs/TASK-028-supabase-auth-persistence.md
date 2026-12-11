@@ -5,7 +5,8 @@
 - **Title:** TASK-028 — Supabase Auth and Character Persistence (Local-First, Production-Switchable)
 - **Task ID:** TASK-028
 - **Spec path:** `docs/specs/TASK-028-supabase-auth-persistence.md`
-- **Status:** READY for implementation, gated on one user decision (OQ-1, `@supabase/supabase-js`)
+- **Status:** READY for implementation. OQ-1 (`@supabase/supabase-js`) approved by the user on
+  2026-12-11; Slices A and B are the first implementation batch.
 - **Inspected state:** 2026-12-10, branch `chore/local-supabase-stack` at `7c4df0e` (`main` at `71a2f62`). Inspected `AGENTS.md`, `README.md`, `docs/technical/persistence.md`, `docs/technical/development.md`, `docs/technical/deployment.md`, `docs/reviews/TASK-027/local-supabase-stack.md`, `supabase/config.jsonc`, `supabase/migrations/20261204000100_initial_profiles_and_characters.sql`, `scripts/verify-local-supabase.sh`, `apps/web/src/state/useGameStore.ts`, `apps/web/src/net/roomClient.ts`, `apps/game-server/src/index.ts`, `apps/game-server/src/rooms/PlazaRoom.ts`, `apps/game-server/wrangler.jsonc`, `scripts/container-smoke.mjs`, `.env.example`, `package.json`, and the documentation portal and templates.
 - **Dependencies:** TASK-027 (real local Supabase stack, proven on this branch). Slices A and B have no other dependency; Slices C1/C2 are gated on OQ-1.
 - **Readiness:** One open decision only the user can make (OQ-1: approve the `@supabase/supabase-js` dependency). Everything else is decided below. Slice A (revoke migration) and Slice B (env tooling) can start immediately.
@@ -241,8 +242,9 @@ signed-in`, user id/email, error string). This is session/account domain state, 
 
 ## 5. Non-functional requirements
 
-- **Zero cost and no new dependencies.** One approved exception requested: `@supabase/supabase-js`
-  in `apps/web` (OQ-1). Nothing else is added; the server verifier uses built-in WebCrypto.
+- **Zero cost and no new dependencies.** One approved exception: `@supabase/supabase-js` in
+  `apps/web` (OQ-1, approved by the user on 2026-12-11). Nothing else is added; the server verifier
+  uses built-in WebCrypto.
 - **No network in tests.** The offline gate (`pnpm check`) never talks to Supabase: the client is
   mocked in unit tests; token fixtures are locally generated; the stack-dependent proof stays in
   `scripts/verify-local-supabase.sh` and the manual runbook.
@@ -534,9 +536,9 @@ scripts supabase docs` (excluding `.env.example` comments and this spec) finds n
 
 ### Open questions
 
-- **OQ-1 (user, blocking Slices C1/C2):** approve adding `@supabase/supabase-js` to `apps/web`
-  (free, MIT, no card). `AGENTS.md` requires explicit approval for dependencies. Without it,
-  Slices A, B, and D still deliver the grants fix, env tooling, and server verification.
+- **OQ-1 (resolved 2026-12-11):** the user approved adding `@supabase/supabase-js` to `apps/web`
+  (free, MIT, no card). `AGENTS.md` requires explicit approval for dependencies; the dependency is
+  recorded here and installed only when Slice C1 starts.
 - **OQ-2 (user, non-blocking, future):** when a hosted project is created later, keep email
   confirmations (requires choosing a real SMTP provider, a deployment-phase decision) or disable
   them on hosted. This task assumes confirmations stay on, as locally.
