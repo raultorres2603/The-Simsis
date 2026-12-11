@@ -1,0 +1,1 @@
+{'auth_users': 1, 'characters': 0, 'profiles': 0}

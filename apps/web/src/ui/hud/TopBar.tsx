@@ -1,5 +1,5 @@
 import { PROFILE_COINS, PROFILE_GEMS, PROFILE_XP } from '@the-simsis/game-config';
-import { Bell, Coins, Gem, Mail, Settings } from 'lucide-react';
+import { Bell, Coins, Gem, Mail, Settings, UserRound } from 'lucide-react';
 import { useMemo } from 'react';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
 import { useRoomStore } from '../../state/useRoomStore';
@@ -101,6 +101,15 @@ export function TopBar() {
             onClick={toggleChat}
           >
             <Mail size={20} aria-hidden="true" />
+          </IconButton>
+
+          <IconButton
+            label={t('top.account')}
+            className="utility-button"
+            pressed={panel === 'account'}
+            onClick={() => openPanel('account')}
+          >
+            <UserRound size={20} aria-hidden="true" />
           </IconButton>
 
           <IconButton

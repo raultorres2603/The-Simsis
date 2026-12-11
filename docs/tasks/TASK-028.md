@@ -2,9 +2,10 @@
 
 ## Status
 
-in progress — OQ-1 (`@supabase/supabase-js`) approved by the user on 2026-12-11. Slices A (revoke
-migration) and B (`pnpm supabase:env`) land first; C1/C2 stay gated on the dependency install and D
-on its verifier work.
+in progress — Slices A (revoke migration) and B (`pnpm supabase:env`) are implemented, and Slice C1
+(account panel, sessions, sign-out) is implemented on `feature/task-028-auth-ui`. OQ-1
+(`@supabase/supabase-js`) was approved by the user on 2026-12-11 and the SDK is installed in
+`apps/web`. Slice C2 (character persistence) and Slice D (token verification) remain.
 
 ## Goal
 
@@ -71,8 +72,11 @@ password reset flows; OAuth/MFA/magic links; new socket message types or join fi
   assertions, `pnpm supabase:env`, key-file generation), `docs/technical/development.md`
   (`pnpm supabase:env` in the real-stack loop), `.env.example` (generated Supabase keys comment),
   this record, and `docs/reviews/TASK-028/slices-a-b-evidence.md`.
+- Docs updated for Slice C1: `docs/technical/persistence.md` (runtime gap now says accounts exist
+  but characters do not persist), `docs/technical/development.md` (account panel and Mailpit
+  confirmation in the local stack), this record, and `docs/reviews/TASK-028/slice-c1-evidence.md`.
 - Docs still pending for later slices: deployment.md and networking.md (Slice D), README and roadmap
-  (Slice C), `docs/tasks/TASK-027.md` backfill (documentation slice).
+  (after C2), `docs/tasks/TASK-027.md` backfill (documentation slice).
 - Evidence: `pnpm check` exit 0 and 23 verifier PASS lines, both logged in the evidence file.
 - Reviewer result: pending.
 
@@ -94,7 +98,22 @@ Slices A and B are implemented on `feature/task-028-grants-env` (commit history 
   non-zero naming `supabase start --runtime podman --eager` when the stack is down. Offline unit
   tests: `scripts/test-supabase-env.mjs` (8 cases).
 
-C1/C2 and D remain pending; `@supabase/supabase-js` is approved but not installed by this batch.
+Slice C2 and Slice D remain pending; `@supabase/supabase-js` is installed for Slice C1 below.
+
+Slice C1 is implemented on `feature/task-028-auth-ui`:
+
+- `apps/web/src/auth/` adds the lazy Supabase browser client (publishable values only, storage key
+  `the-simsis-auth`), the `guest | signed-out | pending | signed-in` session store, localized error
+  mapping, password sign-in / sign-up / local sign-out actions, and `onAuthStateChange` wiring with
+  refresh handling.
+- `AccountPanel` lives in the existing HUD panel host (top-bar account button): tabs, email and
+  password with show/hide, 44 px controls, check-email and error states, identity line, sign-out.
+- 25 `account.*` keys plus `top.account` were added to `packages/game-config/src/i18n.ts` in
+  Spanish and English; the panel has no untranslated copy.
+- `apps/web/vite.config.ts` sets `envDir: '../..'` so the root `.env.local` from
+  `pnpm supabase:env` reaches Vite.
+- `@supabase/supabase-js@^2.120.0` is the only new dependency (OQ-1). C2 writes and Slice D token
+  verification are not implemented.
 
 ## Review
 
@@ -121,6 +140,22 @@ Slices A and B, run on 2026-12-11 with Supabase CLI `3.6.0` and Podman `6.2.1`:
 Evidence, logs, and the endpoint record are in
 [`docs/reviews/TASK-028/slices-a-b-evidence.md`](../reviews/TASK-028/slices-a-b-evidence.md).
 The stack was stopped afterwards (`supabase stop`, zero TASK-028 containers left).
+
+Slice C1, run on 2026-12-11 with the same stack plus a headless Chromium driver:
+
+| Command/check                                    | Result                                                      |
+| ------------------------------------------------ | ----------------------------------------------------------- |
+| `pnpm --filter @the-simsis/web typecheck`        | exit 0                                                      |
+| `pnpm --filter @the-simsis/web test`             | exit 0, 339 tests in 31 files (25 new auth cases)           |
+| live driver: guest → sign-up → Mailpit → confirm | PASS, auth.users row 1, no profile/character rows yet       |
+| live driver: unconfirmed sign-in, wrong password | PASS, localized errors, no session                          |
+| live driver: reload and forced token refresh     | PASS, session kept, new access token minted                 |
+| live driver: sign-out                            | PASS, session cleared, guest preferences byte-identical     |
+| live driver: stack stopped                       | PASS, localized unreachable state, no session               |
+| `pnpm check` (stack stopped)                     | exit 0, prettier, docs:check, lint, typecheck, tests, build |
+
+Evidence: [`docs/reviews/TASK-028/slice-c1-evidence.md`](../reviews/TASK-028/slice-c1-evidence.md)
+and `docs/reviews/TASK-028/evidence/c1/` (six screenshots, driver logs, database row counts).
 
 ## Open questions / blockers
 

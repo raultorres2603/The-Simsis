@@ -26,7 +26,15 @@ import {
 } from './speechBubbles';
 
 export type PanelId =
-  'missions' | 'friends' | 'shop' | 'map' | 'home' | 'avatar' | 'settings' | 'notifications';
+  | 'missions'
+  | 'friends'
+  | 'shop'
+  | 'map'
+  | 'home'
+  | 'avatar'
+  | 'settings'
+  | 'notifications'
+  | 'account';
 
 export type ControlMode = 'click' | 'keyboard';
 
