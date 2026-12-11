@@ -1,7 +1,7 @@
 # TASK-028 Slice D — server-side token verification evidence
 
 > **Status:** implemented (token verification; C2 character persistence remains)
-> **Branch:** `feature/task-028-server-auth`, cut from `feature/task-028-auth-ui` at `b63ac4f`
+> **Branch:** `feature/task-028-server-auth`, cut from `feature/task-028-auth-ui` at `d7c3c9e`
 > **Date:** 2026-12-11
 > **Scope:** local Supabase stack only. No hosted project, deploy, push, merge, or cost.
 
@@ -17,8 +17,8 @@
   subprotocol, returns the guest path when no marker is offered, rejects a marker without a token or
   any verification failure, and degrades to guest with a one-time log when `SUPABASE_URL` is unset.
 - `apps/game-server/src/index.ts`: authorization runs before the Durable Object; a rejected token is
-  `401` before any WebSocket is accepted. The verified `sub` reaches the room as an internal header
-  that a browser cannot supply.
+  `401` before any WebSocket is accepted. The router strips any client-supplied internal header and
+  sets it only from the verified token `sub`, so the room never trusts a client value.
 - `apps/game-server/src/rooms/attachment.ts` + `PlazaRoom.ts`: the socket attachment gains `authUid`;
   `playerId` stays the per-socket random UUID. The `101` echoes only the `access-token` marker.
   `AUTH_DEBUG=1` prints one local line with the room, `authUid`, and `playerId`, never the token.
@@ -32,9 +32,13 @@
 No secret is used or shipped: the server reads only `SUPABASE_URL` and fetches the public JWKS. No
 service-role key, JWT secret, or database credential is added to the game server.
 
+JWKS caching is fail-open only inside the cached TTL: with a warm cache the verifier still accepts a
+validly signed token while the stack is down (the signature is checked against the cached keys),
+while the cold path fails closed with `401`.
+
 ## Offline tests
 
-`pnpm --filter @the-simsis/game-server test` exit 0, 24 tests in 3 files:
+`pnpm --filter @the-simsis/game-server test` exit 0, 27 tests in 4 files:
 
 - Valid RS256, expired, wrong issuer, wrong audience, bad signature, unknown `kid` (refetch once),
   key rotation after refetch, malformed (three shapes, no fetch), JWKS cache reuse, unreachable JWKS,
@@ -42,6 +46,8 @@ service-role key, JWT secret, or database credential is added to the game server
 - Subprotocol parsing, guest with no token, other subprotocol as guest, marker without token,
   malformed/expired/valid admission, unset `SUPABASE_URL` degradation.
 - Attachment records `authUid` for a verified account and omits it for a guest.
+- `roomHeaders` strips a client-supplied auth uid on the guest path, overwrites it with the verified
+  uid on the authenticated path, and leaves unrelated headers untouched.
 
 `pnpm --filter @the-simsis/web test` exit 0, 345 tests in 32 files, including the token subprotocol
 and one-refresh-then-guest decision table.
@@ -58,6 +64,7 @@ gitignored `.dev.vars`.
 | Second tab, same account             | PASS, same `uid`, distinct `playerId` (`98bde9e2…`, `852335c6…`) |
 | Sign out → room reconnect            | PASS, new `101` with no auth log; guest join, panel notice shown |
 | Guest room join                      | PASS, unchanged, no token offered                                |
+| Raw spoof: uid header, no token      | 101 guest, no auth log, attacker uid absent from the room        |
 | Disallowed origin with a valid token | `403`, origin check still independent of auth                    |
 
 HTTP upgrade matrix against the running Worker (`curl`, exact output in `curl-matrix.txt`):
@@ -72,7 +79,7 @@ disallowed-origin=403
 ```
 
 Files in this directory: `curl-matrix.txt`, `server-auth.log` (verified joins and boundary
-responses), `signed-in-panel.png`.
+responses), `spoof-retest.txt` (before/after header spoof), `signed-in-panel.png`.
 
 ## Deviation from the spec
 

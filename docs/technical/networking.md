@@ -52,7 +52,9 @@ only the `access-token` marker on the `101`, reads the second entry, and verifie
 `${SUPABASE_URL}/auth/v1/.well-known/jwks.json` before the upgrade reaches the Durable Object. With
 no token the join is exactly the guest path. With a valid token the socket attachment records
 `authUid`, while `playerId` stays the server-minted per-socket UUID; the wire messages and join
-fields are unchanged.
+fields are unchanged. The router sets the internal identity header only from the verified `sub` and
+strips any client-supplied value on the guest path, because non-browser clients can set arbitrary
+headers.
 
 ## Room ID grammar
 

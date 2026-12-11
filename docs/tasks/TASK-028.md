@@ -115,7 +115,7 @@ Slice C1 is implemented on `feature/task-028-auth-ui`:
 - `@supabase/supabase-js@^2.120.0` is the only new dependency (OQ-1). C2 writes are not implemented.
 
 Slice D is implemented on `feature/task-028-server-auth`, cut from `feature/task-028-auth-ui` at
-`b63ac4f`:
+`d7c3c9e`:
 
 - `apps/game-server/src/auth/verifySupabaseToken.ts` verifies JWTs with WebCrypto against the
   project JWKS (module-scope cache with TTL, one refetch on an unknown `kid`), enforcing signature,
@@ -123,10 +123,10 @@ Slice D is implemented on `feature/task-028-server-auth`, cut from `feature/task
   stack's actual signing algorithm) and `RS256`, selecting the key type from the header.
 - `auth/socketAuth.ts` reads the optional `['access-token', <jwt>]` subprotocol, maps a missing
   token to the guest path, and returns a fail-closed rejection for a claimed but invalid token.
-- `index.ts` rejects an invalid token with `401` before `acceptWebSocket`, then forwards the
-  verified `sub` to the Durable Object as an internal header. `PlazaRoom` records `authUid` in the
-  socket attachment, echoes only the `access-token` marker on the `101`, and logs verified joins
-  only when `AUTH_DEBUG=1`.
+- `index.ts` rejects an invalid token with `401` before `acceptWebSocket`, strips any
+  client-supplied identity header, and forwards the verified `sub` to the Durable Object as an
+  internal header only. `PlazaRoom` records `authUid` in the socket attachment, echoes only the
+  `access-token` marker on the `101`, and logs verified joins only when `AUTH_DEBUG=1`.
 - `apps/web/src/net/roomClient.ts` offers the current access token as the subprotocol, retries once
   after a silent session refresh, falls back to guest with the localized session-expired notice,
   and reconnects on sign-in/sign-out. The guest path, wire protocol, `playerId`, and origin
@@ -180,18 +180,19 @@ and `docs/reviews/TASK-028/evidence/c1/` (six screenshots, driver logs, database
 
 Slice D, run on 2026-12-11 with the real local stack and a browser session:
 
-| Command/check                                     | Result                                                        |
-| ------------------------------------------------- | ------------------------------------------------------------- |
-| `pnpm --filter @the-simsis/game-server test`      | exit 0, 24 tests in 3 files (verifier, admission, attachment) |
-| `pnpm --filter @the-simsis/game-server typecheck` | exit 0                                                        |
-| `pnpm --filter @the-simsis/web test`              | exit 0, 345 tests in 32 files                                 |
-| browser sign-in → room join                       | PASS, `[auth] authenticated join uid=<sub>` logged            |
-| second tab, same account                          | PASS, same `uid`, distinct `playerId`                         |
-| sign-out → room reconnect                         | PASS, guest join, no `authUid`, 101 with no auth log          |
-| curl matrix: guest / valid / malformed / bad sig  | 101 / 101 / 401 / 401                                         |
-| curl: marker without token                        | 401                                                           |
-| curl: disallowed origin with valid token          | 403                                                           |
-| `pnpm check` (stack stopped)                      | exit 0                                                        |
+| Command/check                                     | Result                                                                      |
+| ------------------------------------------------- | --------------------------------------------------------------------------- |
+| `pnpm --filter @the-simsis/game-server test`      | exit 0, 27 tests in 4 files (verifier, admission, attachment, room headers) |
+| `pnpm --filter @the-simsis/game-server typecheck` | exit 0                                                                      |
+| `pnpm --filter @the-simsis/web test`              | exit 0, 345 tests in 32 files                                               |
+| browser sign-in → room join                       | PASS, `[auth] authenticated join uid=<sub>` logged                          |
+| second tab, same account                          | PASS, same `uid`, distinct `playerId`                                       |
+| sign-out → room reconnect                         | PASS, guest join, no `authUid`, 101 with no auth log                        |
+| curl matrix: guest / valid / malformed / bad sig  | 101 / 101 / 401 / 401                                                       |
+| curl: marker without token                        | 401                                                                         |
+| raw spoof: uid header, no token                   | 101 guest, no auth log, attacker uid absent                                 |
+| curl: disallowed origin with valid token          | 403                                                                         |
+| `pnpm check` (stack stopped)                      | exit 0                                                                      |
 
 Evidence: [`docs/reviews/TASK-028/slice-d-evidence.md`](../reviews/TASK-028/slice-d-evidence.md)
 and `docs/reviews/TASK-028/evidence/d/`.

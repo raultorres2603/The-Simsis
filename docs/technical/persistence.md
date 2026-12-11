@@ -24,6 +24,7 @@ persistence is not implemented:
 - The game server verifies an optional access token against the project's public JWKS before the
   WebSocket upgrade. A valid token records `authUid` on the socket attachment; a missing token keeps
   the guest path; an invalid token is rejected with `401` and never downgraded silently. The room
+  only sees a server-set `authUid`: the router strips any client-supplied identity header. The room
   identity stays the per-socket random `playerId`, so two tabs of one account remain two players.
 - The room's copy of positions, appearance, chat, and roster is transient. It is lost when the room
   empties or the client reloads.
