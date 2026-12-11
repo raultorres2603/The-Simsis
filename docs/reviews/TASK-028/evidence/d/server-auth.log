@@ -1,0 +1,40 @@
+[wrangler:info] GET /rooms/plaza:001 101 Switching Protocols (6ms)
+[wrangler:info] GET /rooms/plaza:001 101 Switching Protocols (6ms)
+[wrangler:info] GET /rooms/plaza:001 101 Switching Protocols (15ms)
+[wrangler:info] GET /rooms/plaza:001 101 Switching Protocols (6ms)
+[auth] authenticated join room=plaza:001 uid=c7ce33cb-22eb-450d-a22f-a0b01450fd81
+[wrangler:info] GET /rooms/plaza:001 101 Switching Protocols (123ms)
+[wrangler:info] GET /rooms/plaza:001 101 Switching Protocols (4ms)
+[wrangler:info] GET /rooms/plaza:001 101 Switching Protocols (10ms)
+[wrangler:info] GET /rooms/plaza:001 101 Switching Protocols (5ms)
+[auth] authenticated join room=plaza:001 uid=c7ce33cb-22eb-450d-a22f-a0b01450fd81
+[wrangler:info] GET /rooms/plaza:001 101 Switching Protocols (5ms)
+[wrangler:info] GET /rooms/plaza:001 401 Unauthorized (4ms)
+[wrangler:info] GET /rooms/plaza:001 401 Unauthorized (4ms)
+[wrangler:info] GET /rooms/plaza:001 401 Unauthorized (4ms)
+[wrangler:info] GET /rooms/plaza:001 403 Forbidden (4ms)
+[wrangler:info] GET /rooms/plaza:001 101 Switching Protocols (7ms)
+[auth] authenticated join room=plaza:001 uid=c7ce33cb-22eb-450d-a22f-a0b01450fd81
+[wrangler:info] GET /rooms/plaza:001 101 Switching Protocols (32ms)
+[wrangler:info] GET /rooms/plaza:001 101 Switching Protocols (9ms)
+[auth] authenticated join room=plaza:001 uid=c7ce33cb-22eb-450d-a22f-a0b01450fd81
+[wrangler:info] GET /rooms/plaza:001 101 Switching Protocols (6ms)
+[auth] authenticated join room=plaza:001 uid=c7ce33cb-22eb-450d-a22f-a0b01450fd81
+[wrangler:info] GET /rooms/plaza:001 101 Switching Protocols (11ms)
+[wrangler:info] GET /rooms/plaza:001 101 Switching Protocols (4ms)
+[wrangler:info] GET /rooms/plaza:001 101 Switching Protocols (5ms)
+[wrangler:info] GET /rooms/plaza:001 101 Switching Protocols (18ms)
+[wrangler:info] GET /rooms/plaza:001 101 Switching Protocols (15ms)
+[wrangler:info] GET /rooms/plaza:001 101 Switching Protocols (34ms)
+[wrangler:info] GET /rooms/plaza:001 101 Switching Protocols (32ms)
+[wrangler:info] GET /rooms/plaza:001 101 Switching Protocols (37ms)
+[wrangler:info] GET /rooms/plaza:001 101 Switching Protocols (28ms)
+[auth] authenticated join room=plaza:001 uid=c7ce33cb-22eb-450d-a22f-a0b01450fd81 player=98bde9e2-91cb-4036-8893-939c2d0a87dd
+[wrangler:info] GET /rooms/plaza:001 101 Switching Protocols (67ms)
+[auth] authenticated join room=plaza:001 uid=c7ce33cb-22eb-450d-a22f-a0b01450fd81 player=852335c6-06a3-41d7-b482-1a2797200c07
+[wrangler:info] GET /rooms/plaza:001 101 Switching Protocols (8ms)
+[wrangler:info] GET /rooms/plaza:001 101 Switching Protocols (8ms)
+[wrangler:info] GET /rooms/plaza:001 101 Switching Protocols (11ms)
+[wrangler:info] GET /rooms/plaza:001 101 Switching Protocols (6ms)
+[wrangler:info] GET /rooms/plaza:001 101 Switching Protocols (7ms)
+[wrangler:info] GET /rooms/plaza:001 101 Switching Protocols (5ms)
