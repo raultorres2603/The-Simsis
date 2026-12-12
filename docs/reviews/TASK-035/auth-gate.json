@@ -1,0 +1,623 @@
+{
+  "date": "2026-12-12T12:01:57.450Z",
+  "url": "http://127.0.0.1:5173/",
+  "headed": true,
+  "mailpit": "http://127.0.0.1:38179",
+  "phases": {
+    "fresh": {
+      "waitMs": 593,
+      "audit": {
+        "bootAt": 502.69999998807907,
+        "loginAt": 530.5,
+        "hudAt": null,
+        "loginRemovedAt": null,
+        "ws": [
+          {
+            "url": "ws://127.0.0.1:5173/?token=KY17jJvnS9AJ",
+            "protocols": "vite-hmr",
+            "at": 32.5
+          }
+        ],
+        "exceptions": []
+      },
+      "sockets": {
+        "fromAudit": [],
+        "fromNetwork": []
+      },
+      "requestCount": 312,
+      "gameRequests": [],
+      "visibleText": "☕\nCAFÉ\n👋\n😎\n☕\nRaulPlay\n\nThe Simsis\nPLAZA CENTRAL\n\nES\nEN\nLa Plaza te espera\n\nEntra con tu cuenta para jugar y guardar tu personaje.\n\nEntrar\nCrear cuenta\nCorreo electrónico\nContraseña\nEntrar\n¿Olvidaste tu contraseña?",
+      "exceptions": [],
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. medium",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. medium",
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. medium",
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. medium",
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. medium",
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. medium",
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. medium",
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. medium",
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. medium",
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. medium",
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. medium",
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. medium",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. medium",
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. medium",
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. medium",
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. medium",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. medium",
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. medium",
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. medium"
+      ]
+    },
+    "widths": {
+      "375": {
+        "innerWidth": 375,
+        "innerHeight": 812,
+        "scrollWidth": 375,
+        "panel": {
+          "width": 343,
+          "height": 534,
+          "top": 137,
+          "left": 16,
+          "right": 359,
+          "bottom": 671
+        },
+        "targets": [
+          {
+            "className": "login-locale__button",
+            "width": 44,
+            "height": 44,
+            "top": 161,
+            "left": 243,
+            "right": 287,
+            "bottom": 205
+          },
+          {
+            "className": "login-locale__button",
+            "width": 44,
+            "height": 44,
+            "top": 161,
+            "left": 291,
+            "right": 335,
+            "bottom": 205
+          },
+          {
+            "className": "login-tab",
+            "width": 143,
+            "height": 44,
+            "top": 323,
+            "left": 41,
+            "right": 185,
+            "bottom": 367
+          },
+          {
+            "className": "login-tab",
+            "width": 143,
+            "height": 44,
+            "top": 323,
+            "left": 191,
+            "right": 334,
+            "bottom": 367
+          },
+          {
+            "className": "login-input",
+            "width": 302,
+            "height": 46,
+            "top": 414,
+            "left": 37,
+            "right": 339,
+            "bottom": 460
+          },
+          {
+            "className": "login-input",
+            "width": 302,
+            "height": 46,
+            "top": 498,
+            "left": 37,
+            "right": 339,
+            "bottom": 544
+          },
+          {
+            "className": "login-password__toggle",
+            "width": 44,
+            "height": 44,
+            "top": 499,
+            "left": 294,
+            "right": 338,
+            "bottom": 543
+          },
+          {
+            "className": "login-submit",
+            "width": 302,
+            "height": 48,
+            "top": 560,
+            "left": 37,
+            "right": 339,
+            "bottom": 608
+          },
+          {
+            "className": "login-forgot",
+            "width": 171,
+            "height": 44,
+            "top": 612,
+            "left": 102,
+            "right": 273,
+            "bottom": 656
+          }
+        ],
+        "visibleText": "☕\nCAFÉ\n👋\n😎\n☕\nRaulPlay\n\nThe Simsis\nPLAZA CENTRAL\n\nES\nEN\nLa Plaza te espera\n\nEntra con tu cuenta para jugar y guardar tu personaje.\n\nEntrar\nCrear cuenta\nCorreo electrónico\nContraseña\nEntrar\n¿Olvidaste tu contraseña?",
+        "loginPresent": true,
+        "hudPresent": false,
+        "tooSmall": []
+      },
+      "390": {
+        "innerWidth": 390,
+        "innerHeight": 844,
+        "scrollWidth": 390,
+        "panel": {
+          "width": 358,
+          "height": 534,
+          "top": 153,
+          "left": 16,
+          "right": 374,
+          "bottom": 687
+        },
+        "targets": [
+          {
+            "className": "login-locale__button",
+            "width": 44,
+            "height": 44,
+            "top": 177,
+            "left": 258,
+            "right": 302,
+            "bottom": 221
+          },
+          {
+            "className": "login-locale__button",
+            "width": 44,
+            "height": 44,
+            "top": 177,
+            "left": 306,
+            "right": 350,
+            "bottom": 221
+          },
+          {
+            "className": "login-tab",
+            "width": 151,
+            "height": 44,
+            "top": 339,
+            "left": 41,
+            "right": 192,
+            "bottom": 383
+          },
+          {
+            "className": "login-tab",
+            "width": 151,
+            "height": 44,
+            "top": 339,
+            "left": 198,
+            "right": 349,
+            "bottom": 383
+          },
+          {
+            "className": "login-input",
+            "width": 317,
+            "height": 46,
+            "top": 430,
+            "left": 37,
+            "right": 353,
+            "bottom": 476
+          },
+          {
+            "className": "login-input",
+            "width": 317,
+            "height": 46,
+            "top": 514,
+            "left": 37,
+            "right": 353,
+            "bottom": 560
+          },
+          {
+            "className": "login-password__toggle",
+            "width": 44,
+            "height": 44,
+            "top": 515,
+            "left": 308,
+            "right": 352,
+            "bottom": 559
+          },
+          {
+            "className": "login-submit",
+            "width": 317,
+            "height": 48,
+            "top": 576,
+            "left": 37,
+            "right": 353,
+            "bottom": 624
+          },
+          {
+            "className": "login-forgot",
+            "width": 171,
+            "height": 44,
+            "top": 628,
+            "left": 110,
+            "right": 280,
+            "bottom": 672
+          }
+        ],
+        "visibleText": "☕\nCAFÉ\n👋\n😎\n☕\nRaulPlay\n\nThe Simsis\nPLAZA CENTRAL\n\nES\nEN\nLa Plaza te espera\n\nEntra con tu cuenta para jugar y guardar tu personaje.\n\nEntrar\nCrear cuenta\nCorreo electrónico\nContraseña\nEntrar\n¿Olvidaste tu contraseña?",
+        "loginPresent": true,
+        "hudPresent": false,
+        "tooSmall": []
+      },
+      "1024": {
+        "innerWidth": 1024,
+        "innerHeight": 768,
+        "scrollWidth": 1024,
+        "panel": {
+          "width": 420,
+          "height": 530,
+          "top": 119,
+          "left": 302,
+          "right": 722,
+          "bottom": 649
+        },
+        "targets": [
+          {
+            "className": "login-locale__button",
+            "width": 44,
+            "height": 44,
+            "top": 149,
+            "left": 590,
+            "right": 634,
+            "bottom": 193
+          },
+          {
+            "className": "login-locale__button",
+            "width": 44,
+            "height": 44,
+            "top": 149,
+            "left": 638,
+            "right": 682,
+            "bottom": 193
+          },
+          {
+            "className": "login-tab",
+            "width": 171,
+            "height": 44,
+            "top": 295,
+            "left": 333,
+            "right": 504,
+            "bottom": 339
+          },
+          {
+            "className": "login-tab",
+            "width": 171,
+            "height": 44,
+            "top": 295,
+            "left": 510,
+            "right": 681,
+            "bottom": 339
+          },
+          {
+            "className": "login-input",
+            "width": 357,
+            "height": 46,
+            "top": 386,
+            "left": 329,
+            "right": 685,
+            "bottom": 432
+          },
+          {
+            "className": "login-input",
+            "width": 357,
+            "height": 46,
+            "top": 470,
+            "left": 329,
+            "right": 685,
+            "bottom": 516
+          },
+          {
+            "className": "login-password__toggle",
+            "width": 44,
+            "height": 44,
+            "top": 471,
+            "left": 640,
+            "right": 684,
+            "bottom": 515
+          },
+          {
+            "className": "login-submit",
+            "width": 357,
+            "height": 48,
+            "top": 532,
+            "left": 329,
+            "right": 685,
+            "bottom": 580
+          },
+          {
+            "className": "login-forgot",
+            "width": 171,
+            "height": 44,
+            "top": 584,
+            "left": 422,
+            "right": 592,
+            "bottom": 628
+          }
+        ],
+        "visibleText": "☕\nCAFÉ\n👋\n😎\n☕\nRaulPlay\n\nThe Simsis\nPLAZA CENTRAL\n\nES\nEN\nLa Plaza te espera\n\nEntra con tu cuenta para jugar y guardar tu personaje.\n\nEntrar\nCrear cuenta\nCorreo electrónico\nContraseña\nEntrar\n¿Olvidaste tu contraseña?",
+        "loginPresent": true,
+        "hudPresent": false,
+        "tooSmall": []
+      },
+      "1440": {
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "scrollWidth": 1440,
+        "panel": {
+          "width": 420,
+          "height": 530,
+          "top": 185,
+          "left": 510,
+          "right": 930,
+          "bottom": 715
+        },
+        "targets": [
+          {
+            "className": "login-locale__button",
+            "width": 44,
+            "height": 44,
+            "top": 215,
+            "left": 798,
+            "right": 842,
+            "bottom": 259
+          },
+          {
+            "className": "login-locale__button",
+            "width": 44,
+            "height": 44,
+            "top": 215,
+            "left": 846,
+            "right": 890,
+            "bottom": 259
+          },
+          {
+            "className": "login-tab",
+            "width": 171,
+            "height": 44,
+            "top": 361,
+            "left": 541,
+            "right": 712,
+            "bottom": 405
+          },
+          {
+            "className": "login-tab",
+            "width": 171,
+            "height": 44,
+            "top": 361,
+            "left": 718,
+            "right": 889,
+            "bottom": 405
+          },
+          {
+            "className": "login-input",
+            "width": 357,
+            "height": 46,
+            "top": 452,
+            "left": 537,
+            "right": 893,
+            "bottom": 498
+          },
+          {
+            "className": "login-input",
+            "width": 357,
+            "height": 46,
+            "top": 536,
+            "left": 537,
+            "right": 893,
+            "bottom": 582
+          },
+          {
+            "className": "login-password__toggle",
+            "width": 44,
+            "height": 44,
+            "top": 537,
+            "left": 848,
+            "right": 892,
+            "bottom": 581
+          },
+          {
+            "className": "login-submit",
+            "width": 357,
+            "height": 48,
+            "top": 598,
+            "left": 537,
+            "right": 893,
+            "bottom": 646
+          },
+          {
+            "className": "login-forgot",
+            "width": 171,
+            "height": 44,
+            "top": 650,
+            "left": 630,
+            "right": 800,
+            "bottom": 694
+          }
+        ],
+        "visibleText": "☕\nCAFÉ\n👋\n😎\n☕\nRaulPlay\n\nThe Simsis\nPLAZA CENTRAL\n\nES\nEN\nLa Plaza te espera\n\nEntra con tu cuenta para jugar y guardar tu personaje.\n\nEntrar\nCrear cuenta\nCorreo electrónico\nContraseña\nEntrar\n¿Olvidaste tu contraseña?",
+        "loginPresent": true,
+        "hudPresent": false,
+        "tooSmall": []
+      }
+    },
+    "reducedMotion": {
+      "mediaMatches": true,
+      "panelAnimation": "none",
+      "panelTransition": "1e-05s",
+      "canvasFilter": "blur(14px) saturate(1.05)",
+      "canvasTransition": "1e-05s"
+    },
+    "signUp": {
+      "email": "gate+1797076917450@example.test",
+      "notice": "Te hemos enviado un correo de confirmación. Ábrelo para activar tu cuenta.",
+      "waitMs": 1385
+    },
+    "signIn": {
+      "waitMs": 4024,
+      "audit": {
+        "bootAt": 510.69999998807907,
+        "loginAt": 541.0999999642372,
+        "hudAt": 6968,
+        "loginRemovedAt": 3601.199999988079,
+        "ws": [
+          {
+            "url": "ws://127.0.0.1:5173/?token=KY17jJvnS9AJ",
+            "protocols": "vite-hmr",
+            "at": 28
+          },
+          {
+            "url": "ws://localhost:8788/rooms/plaza:001",
+            "protocols": ["access-token", "<redacted>"],
+            "at": 6968.099999964237
+          }
+        ],
+        "exceptions": []
+      },
+      "persistence": {
+        "characters": false,
+        "wallets": false,
+        "coins": "2000",
+        "hudPresent": true,
+        "authStored": true
+      },
+      "apiRequests": [
+        "/rest/v1/profiles?select=display_name%2Clocale&id=eq.7f481b86-ef20-4e49-956d-4c475d47066e",
+        "/rest/v1/characters?select=appearance&user_id=eq.7f481b86-ef20-4e49-956d-4c475d47066e",
+        "/rest/v1/wallets?select=coins%2Cgems&user_id=eq.7f481b86-ef20-4e49-956d-4c475d47066e",
+        "/rest/v1/profiles?select=display_name%2Clocale&id=eq.7f481b86-ef20-4e49-956d-4c475d47066e",
+        "/rest/v1/characters?select=appearance&user_id=eq.7f481b86-ef20-4e49-956d-4c475d47066e",
+        "/rest/v1/wallets?select=coins%2Cgems&user_id=eq.7f481b86-ef20-4e49-956d-4c475d47066e"
+      ],
+      "sockets": {
+        "fromAudit": [
+          {
+            "url": "ws://localhost:8788/rooms/plaza:001",
+            "protocols": ["access-token", "<redacted>"],
+            "at": 6968.099999964237
+          }
+        ],
+        "fromNetwork": [
+          {
+            "url": "ws://localhost:8788/rooms/plaza:001",
+            "initiator": "script"
+          }
+        ]
+      },
+      "exceptions": [],
+      "consoleErrors": [
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. medium",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. medium",
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. medium",
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. medium",
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. medium",
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. medium",
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. medium",
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. medium",
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. medium",
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. medium",
+        "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. medium"
+      ]
+    },
+    "validStoredSession": {
+      "waitMs": 2417,
+      "audit": {
+        "bootAt": 507.5,
+        "loginAt": null,
+        "hudAt": 6328.799999952316,
+        "loginRemovedAt": null,
+        "ws": [
+          {
+            "url": "ws://127.0.0.1:5173/?token=KY17jJvnS9AJ",
+            "protocols": "vite-hmr",
+            "at": 39.799999952316284
+          },
+          {
+            "url": "ws://localhost:8788/rooms/plaza:001",
+            "protocols": ["access-token", "<redacted>"],
+            "at": 6328.899999976158
+          }
+        ],
+        "exceptions": []
+      },
+      "sockets": {
+        "fromAudit": [
+          {
+            "url": "ws://localhost:8788/rooms/plaza:001",
+            "protocols": ["access-token", "<redacted>"],
+            "at": 6328.899999976158
+          }
+        ],
+        "fromNetwork": [
+          {
+            "url": "ws://localhost:8788/rooms/plaza:001",
+            "initiator": "script"
+          }
+        ]
+      }
+    },
+    "expiredSession": {
+      "waitMs": 615,
+      "audit": {
+        "bootAt": 521.6000000238419,
+        "loginAt": 602.1999999880791,
+        "hudAt": null,
+        "loginRemovedAt": null,
+        "ws": [
+          {
+            "url": "ws://127.0.0.1:5173/?token=KY17jJvnS9AJ",
+            "protocols": "vite-hmr",
+            "at": 30.69999998807907
+          }
+        ],
+        "exceptions": []
+      },
+      "feedback": "Tu sesión ha caducado. Vuelve a entrar.",
+      "sockets": {
+        "fromAudit": [],
+        "fromNetwork": []
+      }
+    }
+  },
+  "screenshots": [
+    "login-desktop-1440.png",
+    "login-mobile-390.png",
+    "login-reduced-motion-390.png",
+    "plaza-signed-in-1440.png",
+    "boot-loading-1440.png"
+  ],
+  "failures": [],
+  "renderer": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 5070 Laptop GPU/PCIe/SSE2, OpenGL 4.5.0)",
+  "finishedAt": "2026-12-12T12:02:32.145Z"
+}

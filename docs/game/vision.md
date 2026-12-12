@@ -28,12 +28,12 @@ interface.
 
 ## The four pillars
 
-| Pillar                       | What it means                                                                                                                     | Where it shows up today                                                  |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Walk in and belong           | The first screen is the world, not a form. A guest can move, look around, and chat without creating an account.                   | The app shell, the plaza, the guest room, and local/demo mode.           |
-| A readable, stylized world   | The neighborhood should look warm and specific at a glance: an isometric plaza with a fountain, café, and trees.                  | The procedural scene and the approved art direction.                     |
-| A character that is yours    | A Remy/Kate preset plus six appearance indexes and a display name are enough to make the avatar feel chosen rather than assigned. | The avatar panel, the 3D avatar, name tags, and room profile broadcasts. |
-| Social play without pressure | Seeing other people and chatting is the core loop. There is no score, timer, purchase, or failure state.                          | The room roster, chat, presence messages, and friendly fixture panels.   |
+| Pillar                       | What it means                                                                                                                                     | Where it shows up today                                                  |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Walk in and belong           | The first screen is the world behind a light account gate; one short sign-in keeps the character and lets the player move, look around, and chat. | The session gate, live plaza backdrop, shared room, and saved character. |
+| A readable, stylized world   | The neighborhood should look warm and specific at a glance: an isometric plaza with a fountain, café, and trees.                                  | The procedural scene and the approved art direction.                     |
+| A character that is yours    | A Remy/Kate preset plus six appearance indexes and a display name are enough to make the avatar feel chosen rather than assigned.                 | The avatar panel, the 3D avatar, name tags, and room profile broadcasts. |
+| Social play without pressure | Seeing other people and chatting is the core loop. There is no score, timer, purchase, or failure state.                                          | The room roster, chat, presence messages, and friendly fixture panels.   |
 
 These pillars summarize the approved vision in the handbook. They are not a new product decision,
 and they do not add features beyond the current build or the approved specs.

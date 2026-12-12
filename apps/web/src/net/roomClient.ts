@@ -75,7 +75,6 @@ class RoomClient {
   private joined = false;
   private manualClose = false;
   private generation = 0;
-  private useToken = true;
   private hadToken = false;
   private opened = false;
   private authRecoveries = 0;
@@ -171,10 +170,15 @@ class RoomClient {
     const generation = ++this.generation;
     const token = await this.readAccessToken();
     if (generation !== this.generation || !this.identity || this.manualClose) return;
+    if (!token) {
+      // Never upgrade a missing session into an anonymous connection.
+      this.expireSession();
+      return;
+    }
 
     const socket = new WebSocket(`${GAME_SERVER_URL}/rooms/${ROOM_ID}`, tokenProtocols(token));
     this.socket = socket;
-    this.hadToken = Boolean(token);
+    this.hadToken = true;
     this.opened = false;
 
     socket.addEventListener('open', () => {
@@ -232,11 +236,8 @@ class RoomClient {
           void this.refreshSessionAndReconnect();
           return;
         }
-        if (decision === 'guest') {
-          this.authRecoveries = 0;
-          this.useToken = false;
-          this.showSessionExpired();
-          void this.openSocket();
+        if (decision === 'expire') {
+          this.expireSession();
           return;
         }
       }
@@ -480,7 +481,7 @@ class RoomClient {
   }
 
   private async readAccessToken(): Promise<string | null> {
-    if (!this.useToken || !isAuthConfigured()) return null;
+    if (!isAuthConfigured()) return null;
     try {
       const { data } = await getSupabaseClient().auth.getSession();
       return data.session?.access_token ?? null;
@@ -502,28 +503,35 @@ class RoomClient {
     if (!this.identity || this.manualClose) return;
 
     if (!refreshed) {
-      this.authRecoveries = 0;
-      this.useToken = false;
-      this.showSessionExpired();
-      void this.openSocket();
+      this.expireSession();
       return;
     }
 
-    this.useToken = true;
     this.authRecoveries = 1;
     void this.openSocket();
   }
 
-  private showSessionExpired(): void {
-    useAuthStore.getState().setNotice('account.error.sessionExpired');
+  /**
+   * Ends the session locally and returns to the login gate. There is no
+   * anonymous reconnect: the store subscription disconnects the socket and the
+   * gate renders the login panel with the session-expired notice.
+   */
+  private expireSession(): void {
+    this.authRecoveries = 0;
+    useAuthStore.getState().setSignedOut({ notice: 'account.error.sessionExpired' });
+    this.disconnect();
   }
 
-  // A sign-in or sign-out changes the identity offered on the socket. Reconnect
-  // once so the room reflects the new account state without touching the
-  // protocol or the guest path.
+  // A sign-in changes the identity offered on the socket. Reconnect once so the
+  // room reflects the new account. Signing out closes the socket and leaves the
+  // gate to show the login screen.
   handleAuthChange(): void {
-    if (!this.identity || this.manualClose) return;
-    this.useToken = true;
+    if (useAuthStore.getState().status !== 'signed-in') {
+      this.disconnect();
+      return;
+    }
+    if (!this.identity) return;
+    this.manualClose = false;
     this.authRecoveries = 0;
     this.clearTimers();
     const socket = this.socket;

@@ -12,6 +12,7 @@
  *     [--out docs/reviews/TASK-005/bench-intel.json] \
  *     [--idle] \
  *     [--require-hardware] \
+ *     [--session <json>] \
  *     [--chrome-arg=--no-sandbox]
  *
  * Environment variables:
@@ -25,7 +26,7 @@
  */
 
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { tmpdir, homedir } from 'node:os';
@@ -101,7 +102,9 @@ function parseArgs(argv) {
     out: null,
     idle: false,
     requireHardware: false,
+    headed: false,
     extraChromeArgs: [],
+    session: null,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -117,6 +120,9 @@ function parseArgs(argv) {
     else if (a.startsWith('--out=')) args.out = a.slice('--out='.length);
     else if (a === '--idle') args.idle = true;
     else if (a === '--require-hardware') args.requireHardware = true;
+    else if (a === '--headed') args.headed = true;
+    else if (a === '--session') args.session = argv[++i];
+    else if (a.startsWith('--session=')) args.session = a.slice('--session='.length);
     else if (a.startsWith('--chrome-arg='))
       args.extraChromeArgs.push(a.slice('--chrome-arg='.length));
   }
@@ -323,8 +329,10 @@ async function main() {
         adapter: rawArgs.adapter,
         idle: rawArgs.idle,
         requireHardware: rawArgs.requireHardware,
+        headed: rawArgs.headed,
         chromiumBin,
         extraChromeArgs: rawArgs.extraChromeArgs,
+        session: rawArgs.session,
       });
       results.push(result);
       if (result.exitCode !== 0) {
@@ -363,7 +371,18 @@ async function writeOutput(outPath, results) {
 }
 
 async function runScenario(opts) {
-  const { url, tier, dpr, adapter, idle, requireHardware, chromiumBin, extraChromeArgs } = opts;
+  const {
+    url,
+    tier,
+    dpr,
+    adapter,
+    idle,
+    requireHardware,
+    headed,
+    chromiumBin,
+    extraChromeArgs,
+    session,
+  } = opts;
 
   const powerPreference = adapter === 'integrated' ? 'low-power' : 'high-performance';
 
@@ -372,7 +391,7 @@ async function runScenario(opts) {
   );
 
   const chromeFlags = [
-    '--headless=new',
+    ...(headed ? [] : ['--headless=new']),
     '--window-size=1440,900',
     '--hide-scrollbars',
     '--use-angle=gl',
@@ -507,6 +526,15 @@ async function runScenario(opts) {
     }
   })();`;
   await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: seedSource });
+  if (session) {
+    const stored = readFileSync(resolve(session), 'utf8');
+    const sessionSource = `(() => {
+      try {
+        localStorage.setItem('the-simsis-auth', ${JSON.stringify(stored)});
+      } catch {}
+    })();`;
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: sessionSource });
+  }
   await cdp.send('Page.navigate', { url });
 
   // Wait for canvas
@@ -786,6 +814,7 @@ async function runScenario(opts) {
     hardware,
     adapter,
     requestedPowerPreference: powerPreference,
+    headed,
     tier,
     css: [1440, 900],
     deviceScaleFactor: dpr,

@@ -3,6 +3,7 @@ import '@fontsource-variable/nunito';
 import './styles/base.css';
 import './styles/hud.css';
 import './styles/panels.css';
+import './styles/entry.css';
 
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

@@ -85,7 +85,8 @@ The local-to-production switch is environment values only: the two web `VITE_SUP
 the game-server `SUPABASE_URL`. No code path branches on environment. The game server verifies
 room-join access tokens against `${SUPABASE_URL}/auth/v1/.well-known/jwks.json` with WebCrypto and
 does not receive a JWT secret, service-role key, or database credential; when `SUPABASE_URL` is
-unset it logs once and serves every join as a guest so a deploy cannot crash on missing auth config.
+unset it logs once and keeps the deploy alive. The web client never opens an anonymous socket, so
+the login gate stays the only entry even in that degraded server state.
 
 ### Origin allowlists
 

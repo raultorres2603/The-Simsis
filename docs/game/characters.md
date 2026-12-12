@@ -59,7 +59,7 @@ sun/moon toggle swaps a light or dark studio and is remembered as a local UI pre
 The panel keeps a local draft. Nothing reaches the plaza, the room, local preferences, or a signed-in
 account until you choose Save. Discard, the close button, and Escape drop the draft and write
 nothing. Save validates the display name, applies the look through the existing store setters, and
-lets TASK-031 persistence save it to the account when signed in; guests keep writing their local
+lets TASK-031 persistence save it to the account when signed in; signed-out values stay in the local
 preferences. If the GLB or WebGL is unavailable, a themed 2D stage stands in without blocking Save.
 
 ## Animation and tinting

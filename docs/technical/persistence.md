@@ -2,10 +2,10 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-11
+> **Last reviewed:** 2026-12-12
 > **Source of truth:** `supabase/migrations/`
 > **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-028-supabase-auth-persistence.md`
-> **Related code:** `supabase/config.jsonc`, `supabase/local/apply.sh`, `supabase/local/verify.sql`, `scripts/verify-local-supabase.sh`, `scripts/supabase-env.mjs`
+> **Related code:** `apps/web/src/auth/authSession.ts`, `apps/web/src/net/authProtocol.ts`, `apps/web/src/net/roomClient.ts`, `apps/web/src/account/accountPersistence.ts`, `supabase/config.jsonc`, `supabase/local/apply.sh`, `supabase/local/verify.sql`, `scripts/verify-local-supabase.sh`, `scripts/supabase-env.mjs`
 
 ## Purpose
 
@@ -21,17 +21,20 @@ character now persists:
 - The web app has a Supabase browser client and an HUD account panel: email/password sign-up,
   sign-in, sign-out, and persisted sessions with automatic token refresh. Slice C2 keeps the
   signed-in account's display name, locale, and appearance in `profiles` and `characters`.
-- A first sign-in with no profile row migrates the current guest values into both tables without
-  deleting `the-simsis-preferences`. An account that already has rows wins over the browser's guest
+- There is no guest entry path. On boot the app reads the stored Supabase session; a valid session
+  enters the plaza through the loading screen, and a missing, expired, or revoked session shows the
+  login gate with the session-expired notice. The game socket never opens without a token.
+- A first sign-in with no profile row migrates the browser's local character values into both tables
+  without deleting `the-simsis-preferences`. An account that already has rows wins over the local
   values. Later changes save with a 1.5 s debounce and flush before a user-initiated sign-out.
-- The browser still persists locale, display name, and appearance in local storage for guest play.
-  Writes to that guest key are paused while an account session owns the character, so signing out
-  returns the guest's own values and never leaks one account into another.
-- The game server verifies an optional access token against the project's public JWKS before the
-  WebSocket upgrade. A valid token records `authUid` on the socket attachment; a missing token keeps
-  the guest path; an invalid token is rejected with `401` and never downgraded silently. The room
-  only sees a server-set `authUid`: the router strips any client-supplied identity header. The room
-  identity stays the per-socket random `playerId`, so two tabs of one account remain two players.
+- The browser keeps locale, display name, and appearance in local storage as the pre-account source
+  for that first-sign-in adoption. Writes to the local key are paused while an account session owns
+  the character, so signing out never leaks one account into another.
+- The game server verifies the access token against the project's public JWKS before the WebSocket
+  upgrade. A valid token records `authUid` on the socket attachment; a missing or invalid token is
+  rejected and never downgraded to an anonymous connection. The room only sees a server-set
+  `authUid`: the router strips any client-supplied identity header. The room identity stays the
+  per-socket random `playerId`, so two tabs of one account remain two players.
 - The room's copy of positions, appearance, chat, and roster is transient. It is lost when the room
   empties or the client reloads.
 - A signed-in account also reads `public.wallets`: a fresh account starts at 2000 coins and 0 gems
@@ -41,12 +44,13 @@ character now persists:
   wallet-only store change never arms a character write at sign-in, reload or sign-out. The observed
   character snapshot is also baselined before the async account load, so movement or other
   non-character store updates during load do not arm a write.
-- Guests see the same starting values in memory, and wallet balances are deliberately absent from
-  `the-simsis-preferences`; the guest key stays byte-identical and guest mode makes no wallet writes.
+- Wallet balances are deliberately absent from `the-simsis-preferences`; the local key stays
+  byte-identical and no signed-out path writes a wallet.
 - The HUD's level, XP, missions, shop, home, and notifications are fixtures, not database-backed data.
 
 The account, its character and a read-only wallet now exist locally; a second browser sees the
-account values after sign-in, while guest play keeps its own local values.
+account values after sign-in. Signed-out browsing is limited to the login gate, while the local key
+retains the values a first sign-in would adopt.
 
 ## Production schema
 
@@ -165,7 +169,8 @@ The Compose path below runs a plain PostgreSQL container with an auth shim. That
 and verify the schema, but it is not Supabase Auth. For sign-up, sign-in, JWT sessions, email
 confirmation, and real `auth.users` rows, run the Supabase CLI stack. TASK-029 lets the Compose web
 and game-server containers take the generated publishable values from `pnpm local:up`; plain
-`podman compose up` still runs without accounts and stays honestly in guest mode.
+`podman compose up` still runs without accounts, so the login gate cannot authenticate and gameplay
+stays closed.
 
 Prerequisites: the Supabase CLI (`brew install supabase/tap/supabase`, verified with `3.6.0`) and
 Podman. The stack is configured in `supabase/config.jsonc` (`project_id` `the-simsis`, experimental

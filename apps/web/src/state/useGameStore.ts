@@ -121,9 +121,9 @@ const clampZoom = (value: number) =>
 
 const MAX_CHAT_ENTRIES = 80;
 
-// While an account session owns the character, the browser-local guest values
+// While an account session owns the character, the browser-local fallback values
 // are frozen instead of being overwritten by account values. Sign-out resumes
-// writes and rehydrates the untouched guest key.
+// writes and rehydrates the untouched local key.
 let guestWritesPaused = false;
 
 export function setGuestWritesPaused(paused: boolean): void {

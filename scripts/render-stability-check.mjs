@@ -27,6 +27,8 @@
  *                          exercises the deliberate Canvas remount and records
  *                          the existing React 19/R3F removeChild exception.
  *   --chrome-arg=<flag>    Extra Chrome flag (may repeat).
+ *   --session <path>       JSON session injected into `the-simsis-auth` before
+ *                          load. Required once the login gate is enforced.
  *
  * Environment:
  *   CHROMIUM_BIN  Override the Chromium/Chrome binary path.
@@ -39,7 +41,7 @@
  */
 
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -113,6 +115,7 @@ function parseArgs(argv) {
     requireHardware: false,
     adapterCycle: false,
     extraChromeArgs: [],
+    session: null,
   };
   for (let index = 0; index < argv.length; index += 1) {
     const value = argv[index];
@@ -129,6 +132,8 @@ function parseArgs(argv) {
     else if (value.startsWith('--chrome=')) args.chrome = value.slice('--chrome='.length);
     else if (value === '--require-hardware') args.requireHardware = true;
     else if (value === '--adapter-cycle') args.adapterCycle = true;
+    else if (value === '--session') args.session = argv[++index];
+    else if (value.startsWith('--session=')) args.session = value.slice('--session='.length);
     else if (value.startsWith('--chrome-arg='))
       args.extraChromeArgs.push(value.slice('--chrome-arg='.length));
     else {
@@ -712,6 +717,19 @@ async function applyDeviceMetrics(cdp, viewport) {
     deviceScaleFactor: viewport.dpr,
     mobile: viewport.mobile,
   });
+}
+
+async function seedSession(cdp, sessionPath) {
+  if (!sessionPath) return;
+  const stored = readFileSync(resolve(sessionPath), 'utf8');
+  const source = `(() => {
+    try {
+      localStorage.setItem('the-simsis-auth', ${JSON.stringify(stored)});
+    } catch {
+      // The HUD wait fails loudly if the session could not be seeded.
+    }
+  })();`;
+  await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source });
 }
 
 async function seedPreferences(cdp, tier, adapter) {
@@ -2058,6 +2076,7 @@ async function main() {
   // Seed a deterministic adapter preference; the soak leaves the tier at the
   // detected default so the organic run matches first-load behavior.
   await seedPreferences(cdp, null, ADAPTER);
+  await seedSession(cdp, args.session);
   await navigate(cdp, devUrl, DEFAULT_VIEWPORT);
   await waitForValue(cdp, `Boolean(document.querySelector('.hud-layer'))`, 20000, 'the HUD shell');
   const rendererInfo = await readRenderer(cdp);

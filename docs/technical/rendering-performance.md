@@ -2,10 +2,10 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-10
-> **Source of truth:** `apps/web/src/game/GameCanvas.tsx`, `apps/web/src/game/settings/GraphicsConfig.ts`
+> **Last reviewed:** 2026-12-12
+> **Source of truth:** `apps/web/src/game/GameCanvas.tsx`, `apps/web/src/game/settings/GraphicsConfig.ts`, `apps/web/src/game/loaders/mapPreload.ts`, `apps/web/src/game/maps/registry.ts`
 > **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`
-> **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/settings/GraphicsEffects.tsx`, `apps/web/src/game/settings/WebGLContextGuard.tsx`, `apps/web/src/game/settings/contextLoss.ts`, `apps/web/src/game/settings/rendererInfo.ts`, `apps/web/src/game/dev/RenderStabilityProbe.tsx`, `apps/web/src/game/dev/AssetProbe.tsx`, `apps/web/src/game/dev/renderStats.ts`, `apps/web/src/game/dev/FpsCounter.tsx`, `apps/web/src/game/scene/Foliage.tsx`, `apps/web/src/game/scene/foliage.ts`, `apps/web/src/game/scene/glbModels.ts`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/scene/GLBFoliage.tsx`, `apps/web/src/game/scene/GLBProps.tsx`, `apps/web/src/game/loaders/StagedGLB.tsx`, `apps/web/src/game/loaders/useAssetGLTF.ts`, `apps/web/src/game/loaders/ParkedPBRMaterial.tsx`, `apps/web/src/game/loaders/pbrTextureLifetime.ts`, `apps/web/src/game/scene/propMaterials.ts`, `apps/web/src/game/scene/geometryUV.ts`, `scripts/benchmark-fps.mjs`, `scripts/render-stability-check.mjs`, `scripts/verify-assets.mjs`
+> **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/settings/GraphicsEffects.tsx`, `apps/web/src/game/settings/WebGLContextGuard.tsx`, `apps/web/src/game/settings/contextLoss.ts`, `apps/web/src/game/settings/rendererInfo.ts`, `apps/web/src/game/dev/RenderStabilityProbe.tsx`, `apps/web/src/game/dev/AssetProbe.tsx`, `apps/web/src/game/dev/renderStats.ts`, `apps/web/src/game/dev/FpsCounter.tsx`, `apps/web/src/game/scene/Foliage.tsx`, `apps/web/src/game/scene/foliage.ts`, `apps/web/src/game/scene/glbModels.ts`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/scene/GLBFoliage.tsx`, `apps/web/src/game/scene/GLBProps.tsx`, `apps/web/src/game/loaders/StagedGLB.tsx`, `apps/web/src/game/loaders/useAssetGLTF.ts`, `apps/web/src/game/loaders/ParkedPBRMaterial.tsx`, `apps/web/src/game/loaders/pbrTextureLifetime.ts`, `apps/web/src/game/scene/propMaterials.ts`, `apps/web/src/game/scene/geometryUV.ts`, `scripts/benchmark-fps.mjs`, `scripts/measure-entry.mjs`, `scripts/render-stability-check.mjs`, `scripts/verify-assets.mjs`
 
 ## Purpose
 
@@ -761,6 +761,36 @@ Other current limits:
 - Deliberate adapter changes still remount the Canvas as designed. That path raises a pre-existing
   React 19/R3F `removeChild` console exception in Chromium; it exists before and after TASK-014 and is
   outside the remount contract.
+
+## Adding a map to preload (TASK-034)
+
+Boot preloading is map-generic. One runner (`apps/web/src/game/loaders/mapPreload.ts`) owns the
+worker pool, byte progress and the progress channel; a map only contributes a descriptor. The
+session gate in `App.tsx` never reads the descriptor, so login and the map backdrop stay configured
+rather than assumed.
+
+A descriptor (`MapDescriptor`) declares:
+
+- `id` and `labelKey` (the loading-screen label, a `MessageKey`);
+- `assets`: PBR texture maps, GLTF/scene files, environment maps, audio or other heavy files, each
+  with a stable `id`, a same-origin `url` and a `group`;
+- optional `procedural` generator ids from `game/textures.ts` to warm.
+
+To add a map:
+
+1. Create `apps/web/src/game/maps/<map>.ts` and export its descriptor. Reuse the manifest helpers
+   (`ALL_ASSET_ENTRIES`, `selectTextureVariant`) when the map uses the shared asset system; a map
+   with its own files just lists URLs.
+2. Import it in `apps/web/src/game/maps/registry.ts` and add it to `MAP_REGISTRY`. Add a translation
+   key for `labelKey` in `packages/game-config/src/i18n.ts`.
+3. Nothing else changes. `App.tsx` resolves the boot map with `resolveBootMapId` (default `plaza`,
+   `?map=<id>` to exercise a new one), `preloadBootMap` streams it, and `BootScreen` binds its label
+   to the descriptor. The same descriptor drives the runner's `preloadMapGroup`, the hook point a
+   future real-time player/asset streaming caller can use without a new code path.
+
+The test `apps/web/src/game/loaders/mapPreload.test.ts` proves a synthetic second map (`harbour`)
+preloads through the same boot adapter, reports monotonic progress to 100 %, loads only one group on
+request, and records a failed asset without aborting the run.
 
 ## Debug FPS overlay
 

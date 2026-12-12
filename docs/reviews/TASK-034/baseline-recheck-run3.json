@@ -1,0 +1,214 @@
+{
+  "exitCode": 0,
+  "date": "2026-12-12T11:48:39.515Z",
+  "url": "http://127.0.0.1:4174/",
+  "renderer": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 5070 Laptop GPU/PCIe/SSE2, OpenGL 4.5.0)",
+  "vendor": "Google Inc. (NVIDIA Corporation)",
+  "hardware": true,
+  "headed": true,
+  "cold": true,
+  "warmReload": false,
+  "chromeVersion": "Chrome/159.0.8154.6",
+  "flags": [
+    "--window-size=1440,900",
+    "--hide-scrollbars",
+    "--use-angle=gl",
+    "--enable-gpu",
+    "--ignore-gpu-blocklist",
+    "--disable-background-timer-throttling",
+    "--disable-renderer-backgrounding",
+    "--disable-backgrounding-occluded-windows",
+    "--disable-dev-shm-usage",
+    "--user-data-dir=/tmp/simsis-entry-1797076089263-ym2ax8xrlw",
+    "--remote-debugging-port=0",
+    "--ozone-platform=x11"
+  ],
+  "textureProbe": null,
+  "viewport": {
+    "css": [1440, 900],
+    "deviceScaleFactor": 1
+  },
+  "tier": "high",
+  "bootMs": 15000,
+  "totalMs": 30000,
+  "canvasAtMs": 181,
+  "hudAtMs": 181,
+  "paints": [
+    {
+      "name": "first-paint",
+      "startTime": 156
+    },
+    {
+      "name": "first-contentful-paint",
+      "startTime": 700
+    }
+  ],
+  "navigation": {
+    "domContentLoaded": 146,
+    "loadEventEnd": 146,
+    "responseEnd": 2,
+    "transferSize": 970,
+    "encodedBodySize": 670
+  },
+  "resources": {
+    "count": 71,
+    "transferBytes": 15827743,
+    "decodedBytes": 17665156,
+    "lastResponseEndMs": 4782,
+    "slowest": [
+      {
+        "name": "/assets/models/characters/remy.glb",
+        "startTime": 1115,
+        "responseEnd": 2535,
+        "duration": 1420,
+        "transferSize": 2443248,
+        "decodedBodySize": 2442948
+      },
+      {
+        "name": "/assets/models/characters/kate.glb",
+        "startTime": 1114,
+        "responseEnd": 2531,
+        "duration": 1417,
+        "transferSize": 3250584,
+        "decodedBodySize": 3250284
+      },
+      {
+        "name": "/assets/index-DwnTHiSq.js",
+        "startTime": 6,
+        "responseEnd": 56,
+        "duration": 51,
+        "transferSize": 580519,
+        "decodedBodySize": 2103103
+      },
+      {
+        "name": "/assets/hdri/kiara_7_late-afternoon_1k.hdr",
+        "startTime": 1003,
+        "responseEnd": 1046,
+        "duration": 42,
+        "transferSize": 1211325,
+        "decodedBodySize": 1510522
+      },
+      {
+        "name": "/assets/textures/soil/brown_soil_normal_512.webp",
+        "startTime": 1293,
+        "responseEnd": 1317,
+        "duration": 24,
+        "transferSize": 84748,
+        "decodedBodySize": 84448
+      },
+      {
+        "name": "/assets/textures/soil/brown_soil_albedo_512.webp",
+        "startTime": 1293,
+        "responseEnd": 1317,
+        "duration": 24,
+        "transferSize": 83724,
+        "decodedBodySize": 83424
+      },
+      {
+        "name": "/assets/textures/soil/brown_soil_roughness_512.webp",
+        "startTime": 1293,
+        "responseEnd": 1317,
+        "duration": 24,
+        "transferSize": 15128,
+        "decodedBodySize": 14828
+      },
+      {
+        "name": "/assets/textures/bark/bark_brown_02_albedo_512.webp",
+        "startTime": 1293,
+        "responseEnd": 1315,
+        "duration": 23,
+        "transferSize": 95086,
+        "decodedBodySize": 94786
+      },
+      {
+        "name": "/assets/textures/bark/bark_brown_02_normal_512.webp",
+        "startTime": 1293,
+        "responseEnd": 1316,
+        "duration": 23,
+        "transferSize": 156966,
+        "decodedBodySize": 156666
+      },
+      {
+        "name": "/assets/textures/bark/bark_brown_02_roughness_512.webp",
+        "startTime": 1293,
+        "responseEnd": 1316,
+        "duration": 23,
+        "transferSize": 56998,
+        "decodedBodySize": 56698
+      },
+      {
+        "name": "/assets/textures/foliage/leaf_cluster_albedo_alpha_512.webp",
+        "startTime": 1293,
+        "responseEnd": 1316,
+        "duration": 23,
+        "transferSize": 29050,
+        "decodedBodySize": 28750
+      },
+      {
+        "name": "/assets/textures/sand/playground_sand_normal_512.webp",
+        "startTime": 1293,
+        "responseEnd": 1314,
+        "duration": 22,
+        "transferSize": 147786,
+        "decodedBodySize": 147486
+      }
+    ]
+  },
+  "longTasks": {
+    "count": 8,
+    "totalMs": 4730,
+    "longestMs": 1172,
+    "top": [
+      {
+        "start": 1313,
+        "duration": 1172
+      },
+      {
+        "start": 284,
+        "duration": 1018
+      },
+      {
+        "start": 3543,
+        "duration": 964
+      },
+      {
+        "start": 4832,
+        "duration": 552
+      },
+      {
+        "start": 2958,
+        "duration": 531
+      },
+      {
+        "start": 2597,
+        "duration": 330
+      },
+      {
+        "start": 4559,
+        "duration": 84
+      },
+      {
+        "start": 70,
+        "duration": 79
+      }
+    ]
+  },
+  "boot": {
+    "frames": 1414,
+    "durationMs": 14947,
+    "avgFps": 94.6,
+    "p50Ms": 5.6,
+    "p95Ms": 11.2,
+    "maxMs": 1784.4
+  },
+  "steady": {
+    "frames": 2141,
+    "durationMs": 15004,
+    "avgFps": 142.7,
+    "p50Ms": 5.6,
+    "p95Ms": 11.2,
+    "maxMs": 16.7
+  },
+  "sampledWallMs": 30049,
+  "consoleErrors": []
+}

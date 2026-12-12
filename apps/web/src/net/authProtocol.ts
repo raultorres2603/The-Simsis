@@ -6,7 +6,7 @@ export function tokenProtocols(token: string | null | undefined): string[] | und
   return token ? [ACCESS_TOKEN_PROTOCOL, token] : undefined;
 }
 
-export type AuthRecoveryDecision = 'refresh' | 'guest' | 'schedule';
+export type AuthRecoveryDecision = 'refresh' | 'expire' | 'schedule';
 
 export interface AuthRecoveryInput {
   /** True once the socket reached OPEN; later drops are ordinary reconnects. */
@@ -17,12 +17,17 @@ export interface AuthRecoveryInput {
   recoveries: number;
 }
 
-// One silent session refresh after a rejected token, then guest fallback.
+// One silent session refresh after a rejected token. A successful refresh
+// proves the session is alive, so later pre-open drops use ordinary backoff
+// instead of signing the player out during a game-server outage. A connection
+// without a token, or a refresh that fails, ends the session: the client
+// returns to the login gate and never opens an anonymous socket.
 export function authRecoveryDecision({
   opened,
   hadToken,
   recoveries,
 }: AuthRecoveryInput): AuthRecoveryDecision {
-  if (opened || !hadToken) return 'schedule';
-  return recoveries === 0 ? 'refresh' : 'guest';
+  if (opened) return 'schedule';
+  if (!hadToken) return 'expire';
+  return recoveries === 0 ? 'refresh' : 'schedule';
 }

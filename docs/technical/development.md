@@ -42,9 +42,9 @@ npx pnpm local:up
 npx pnpm local:down
 ```
 
-A plain `podman compose up --build -d` stays valid: it is the guest/shim path with the plain
-Postgres database and no accounts. Do not run a second Supabase stack while one is running; the
-wrapper checks `supabase status` first for that reason.
+A plain `podman compose up --build -d` stays valid: it runs the plain Postgres shim with no
+accounts, so the login gate reports unavailable and gameplay stays closed. Do not run a second
+Supabase stack while one is running; the wrapper checks `supabase status` first for that reason.
 
 ## Host path
 
@@ -120,8 +120,8 @@ podman compose --profile test run --rm smoke
 on the next start. The `migrate` service is one-shot with `restart: "no"`. The stack waits for
 `db` to be healthy, then `migrate` to exit 0, then starts web/API/game-server.
 
-Plain Compose is the guest/shim path: there is no Supabase Auth there, and an empty
-`VITE_SUPABASE_URL` makes the account panel show the localized unavailable state. For accounts, run
+Plain Compose is the shim path: there is no Supabase Auth there, and an empty `VITE_SUPABASE_URL`
+makes the login gate show the localized unavailable state, so no one enters the plaza. For accounts, run
 `pnpm local:up`; it exports the generated publishable values while leaving the Compose services and
 ports unchanged. Compose never receives a JWT secret, secret key, or service-role key.
 
@@ -150,12 +150,13 @@ derives the values the app consumes from the live stack, so a restart never need
 port; with the stack down it exits non-zero and names the start command. `supabase db reset`
 re-applies the migrations and wipes local data.
 
-The web app reads those values through Vite's `envDir`, which points at the repository root. Open
-the account panel from the top bar, sign up, and confirm the email in Mailpit to get a session; with
-the stack down the panel shows the localized "service unavailable" state and guest play continues.
-A signed-in account saves display name, locale, and appearance to `profiles` and `characters`;
-the first sign-in migrates the current guest values, and later changes save after a 1.5 s debounce
-or immediately before a user-initiated sign-out. Guest play keeps its local values untouched.
+The web app reads those values through Vite's `envDir`, which points at the repository root. The
+login gate is the only entry: sign up and confirm the email in Mailpit to get a session. With the
+stack down the gate shows the localized "service unavailable" state and gameplay stays closed; there
+is no guest entry. A signed-in account saves display name, locale, and appearance to `profiles` and
+`characters`; the first sign-in adopts the current local values, and later changes save after a 1.5 s
+debounce or immediately before a user-initiated sign-out. The local key stays untouched for that
+first adoption.
 
 The game server reads `SUPABASE_URL` from its generated `.dev.vars` and verifies each offered room
 token against the stack's JWKS, so it must be restarted after `pnpm supabase:env` changes that value.
@@ -178,23 +179,24 @@ canonical CI/container path and still has no auth of its own.
 
 Every local service has one documented owner. `pnpm local:up` starts the Supabase CLI services,
 regenerates the gitignored env files, and starts the Compose app stack. Plain `podman compose up`
-starts only the Compose shim and keeps guest mode. A new local-only service must be added to the main
+starts only the Compose shim; without the auth stack the login gate cannot authenticate. A new
+local-only service must be added to the main
 `compose.yaml` entry point, or to the wrapper when it is a CLI/host process, and to this table.
 
-| Service                | Started by                                                                 | Absent behavior                                                        |
-| ---------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `db`                   | `podman compose up` (`db`)                                                 | No Compose database; web/API/game-server wait on `migrate`.            |
-| `migrate`              | `podman compose up` (`migrate`, one-shot)                                  | Compose startup fails; the logs name the SQL error.                    |
-| `web`                  | `podman compose up` (`web`) or `pnpm local:up`                             | No web UI at `http://localhost:5173/`.                                 |
-| `api`                  | `podman compose up` (`api`)                                                | No health endpoint at `http://localhost:8787/health`.                  |
-| `game-server`          | `podman compose up` (`game-server`) or `pnpm local:up`                     | The web app falls back to the local demo; no room join.                |
-| `check`                | `podman compose --profile test run --rm check` (`check`)                   | No container gate run; host `pnpm check` still works.                  |
-| `smoke`                | `podman compose --profile test run --rm smoke` (`smoke`)                   | No container smoke run.                                                |
-| `Auth`                 | `supabase start --runtime podman --eager`, normally inside `pnpm local:up` | Account panel shows the localized unavailable state; guest play works. |
-| `REST`                 | `supabase start --runtime podman --eager`, normally inside `pnpm local:up` | No REST API; auth and RLS checks cannot run.                           |
-| `Studio`               | `supabase start --runtime podman --eager`, normally inside `pnpm local:up` | No local database UI; SQL through `psql` still works.                  |
-| `Mailpit`              | `supabase start --runtime podman --eager`, normally inside `pnpm local:up` | No local email UI; sign-up confirmation cannot be completed.           |
-| `Postgres (CLI stack)` | `supabase start --runtime podman --eager`, normally inside `pnpm local:up` | No real `auth.users`; the Compose shim database is a separate service. |
+| Service                | Started by                                                                 | Absent behavior                                                          |
+| ---------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `db`                   | `podman compose up` (`db`)                                                 | No Compose database; web/API/game-server wait on `migrate`.              |
+| `migrate`              | `podman compose up` (`migrate`, one-shot)                                  | Compose startup fails; the logs name the SQL error.                      |
+| `web`                  | `podman compose up` (`web`) or `pnpm local:up`                             | No web UI at `http://localhost:5173/`.                                   |
+| `api`                  | `podman compose up` (`api`)                                                | No health endpoint at `http://localhost:8787/health`.                    |
+| `game-server`          | `podman compose up` (`game-server`) or `pnpm local:up`                     | The web app falls back to the local demo; no room join.                  |
+| `check`                | `podman compose --profile test run --rm check` (`check`)                   | No container gate run; host `pnpm check` still works.                    |
+| `smoke`                | `podman compose --profile test run --rm smoke` (`smoke`)                   | No container smoke run.                                                  |
+| `Auth`                 | `supabase start --runtime podman --eager`, normally inside `pnpm local:up` | Login gate shows the localized unavailable state; gameplay stays closed. |
+| `REST`                 | `supabase start --runtime podman --eager`, normally inside `pnpm local:up` | No REST API; auth and RLS checks cannot run.                             |
+| `Studio`               | `supabase start --runtime podman --eager`, normally inside `pnpm local:up` | No local database UI; SQL through `psql` still works.                    |
+| `Mailpit`              | `supabase start --runtime podman --eager`, normally inside `pnpm local:up` | No local email UI; sign-up confirmation cannot be completed.             |
+| `Postgres (CLI stack)` | `supabase start --runtime podman --eager`, normally inside `pnpm local:up` | No real `auth.users`; the Compose shim database is a separate service.   |
 
 The guard in `scripts/check-docs.mjs` fails when a compose service is missing from this table, when a
 row names neither a compose service nor a documented CLI-stack starter, or when a `VITE_*` variable

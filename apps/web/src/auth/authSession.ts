@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { startAccountPersistence } from '../account/accountPersistence';
 import { consumeAuthRedirect } from './authRedirect';
-import { getSupabaseClient, isAuthConfigured } from './client';
+import { AUTH_STORAGE_KEY, getSupabaseClient, isAuthConfigured } from './client';
 import { useAuthStore } from './useAuthStore';
 
 export interface AuthSessionLike {
@@ -82,11 +82,27 @@ export function startAuthSession(client: AuthSessionClient = getSupabaseClient()
       }
     }
 
+    let hadStoredSession = false;
+    try {
+      hadStoredSession =
+        typeof localStorage !== 'undefined' && localStorage.getItem(AUTH_STORAGE_KEY) !== null;
+    } catch {
+      // Storage can be unavailable (private mode). Treat it as no session.
+    }
     const { data } = await client.auth.getSession();
-    if (!settled) apply('INITIAL_SESSION', data.session ?? null);
+    if (settled) return;
+    if (!data.session && hadStoredSession) {
+      // The browser held credentials but the SDK could not recover a session:
+      // expired or revoked. The gate must show login with the expired notice
+      // rather than silently dropping to an anonymous plaza.
+      useAuthStore.getState().setSignedOut({ notice: 'account.error.sessionExpired' });
+      settled = true;
+      return;
+    }
+    apply('INITIAL_SESSION', data.session ?? null);
   })().catch(() => {
     if (!settled) {
-      useAuthStore.getState().setGuest();
+      useAuthStore.getState().setSignedOut();
       settled = true;
     }
   });
@@ -101,7 +117,10 @@ export function startAuthSession(client: AuthSessionClient = getSupabaseClient()
 export function useAuthBootstrap(): void {
   useEffect(() => {
     if (!isAuthConfigured()) {
-      useAuthStore.getState().setGuest();
+      // Without auth configuration there is no account to sign in to. The gate
+      // shows the login panel with the unreachable notice instead of silently
+      // entering an anonymous session.
+      useAuthStore.getState().setSignedOut();
       return;
     }
     let cleanup: (() => void) | undefined;
@@ -110,7 +129,7 @@ export function useAuthBootstrap(): void {
       cleanup = startAuthSession();
       stopAccount = startAccountPersistence();
     } catch {
-      useAuthStore.getState().setGuest();
+      useAuthStore.getState().setSignedOut();
     }
     return () => {
       cleanup?.();

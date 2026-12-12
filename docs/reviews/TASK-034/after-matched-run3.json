@@ -1,0 +1,222 @@
+{
+  "exitCode": 0,
+  "date": "2026-12-12T11:46:49.384Z",
+  "url": "http://127.0.0.1:4173/",
+  "renderer": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 5070 Laptop GPU/PCIe/SSE2, OpenGL 4.5.0)",
+  "vendor": "Google Inc. (NVIDIA Corporation)",
+  "hardware": true,
+  "headed": true,
+  "cold": true,
+  "warmReload": false,
+  "chromeVersion": "Chrome/159.0.8154.6",
+  "flags": [
+    "--window-size=1440,900",
+    "--hide-scrollbars",
+    "--use-angle=gl",
+    "--enable-gpu",
+    "--ignore-gpu-blocklist",
+    "--disable-background-timer-throttling",
+    "--disable-renderer-backgrounding",
+    "--disable-backgrounding-occluded-windows",
+    "--disable-dev-shm-usage",
+    "--user-data-dir=/tmp/simsis-entry-1797075979128-ux1i257liq",
+    "--remote-debugging-port=0",
+    "--ozone-platform=x11"
+  ],
+  "textureProbe": null,
+  "viewport": {
+    "css": [1440, 900],
+    "deviceScaleFactor": 1
+  },
+  "tier": "high",
+  "bootMs": 15000,
+  "totalMs": 30000,
+  "canvasAtMs": 172,
+  "hudAtMs": 5547,
+  "paints": [
+    {
+      "name": "first-paint",
+      "startTime": 152
+    },
+    {
+      "name": "first-contentful-paint",
+      "startTime": 1808
+    }
+  ],
+  "navigation": {
+    "domContentLoaded": 143,
+    "loadEventEnd": 143,
+    "responseEnd": 3,
+    "transferSize": 970,
+    "encodedBodySize": 670
+  },
+  "resources": {
+    "count": 141,
+    "transferBytes": 16548709,
+    "decodedBytes": 33856733,
+    "lastResponseEndMs": 4463,
+    "slowest": [
+      {
+        "name": "/assets/models/characters/remy.glb",
+        "startTime": 388,
+        "responseEnd": 1864,
+        "duration": 1476,
+        "transferSize": 300,
+        "decodedBodySize": 2442948
+      },
+      {
+        "name": "/assets/models/characters/kate.glb",
+        "startTime": 387,
+        "responseEnd": 1861,
+        "duration": 1474,
+        "transferSize": 300,
+        "decodedBodySize": 3250284
+      },
+      {
+        "name": "/assets/index-DVufZqkO.js",
+        "startTime": 7,
+        "responseEnd": 56,
+        "duration": 49,
+        "transferSize": 584189,
+        "decodedBodySize": 2114695
+      },
+      {
+        "name": "/assets/hdri/kiara_7_late-afternoon_1k.hdr",
+        "startTime": 287,
+        "responseEnd": 326,
+        "duration": 39,
+        "transferSize": 1211325,
+        "decodedBodySize": 1510522
+      },
+      {
+        "name": "/assets/textures/soil/brown_soil_normal_512.webp",
+        "startTime": 585,
+        "responseEnd": 604,
+        "duration": 19,
+        "transferSize": 84748,
+        "decodedBodySize": 84448
+      },
+      {
+        "name": "/assets/textures/soil/brown_soil_roughness_512.webp",
+        "startTime": 585,
+        "responseEnd": 604,
+        "duration": 19,
+        "transferSize": 15128,
+        "decodedBodySize": 14828
+      },
+      {
+        "name": "/assets/textures/bark/bark_brown_02_normal_512.webp",
+        "startTime": 585,
+        "responseEnd": 603,
+        "duration": 18,
+        "transferSize": 300,
+        "decodedBodySize": 156666
+      },
+      {
+        "name": "/assets/textures/bark/bark_brown_02_roughness_512.webp",
+        "startTime": 585,
+        "responseEnd": 603,
+        "duration": 18,
+        "transferSize": 300,
+        "decodedBodySize": 56698
+      },
+      {
+        "name": "/assets/textures/foliage/leaf_cluster_albedo_alpha_512.webp",
+        "startTime": 585,
+        "responseEnd": 603,
+        "duration": 18,
+        "transferSize": 300,
+        "decodedBodySize": 28750
+      },
+      {
+        "name": "/assets/textures/soil/brown_soil_albedo_512.webp",
+        "startTime": 585,
+        "responseEnd": 603,
+        "duration": 18,
+        "transferSize": 83724,
+        "decodedBodySize": 83424
+      },
+      {
+        "name": "/assets/models/characters/kate.glb",
+        "startTime": 189,
+        "responseEnd": 205,
+        "duration": 17,
+        "transferSize": 3250584,
+        "decodedBodySize": 3250284
+      },
+      {
+        "name": "/assets/textures/sand/playground_sand_albedo_512.webp",
+        "startTime": 585,
+        "responseEnd": 602,
+        "duration": 17,
+        "transferSize": 94596,
+        "decodedBodySize": 94296
+      }
+    ]
+  },
+  "longTasks": {
+    "count": 10,
+    "totalMs": 4409,
+    "longestMs": 1091,
+    "top": [
+      {
+        "start": 586,
+        "duration": 1091
+      },
+      {
+        "start": 2482,
+        "duration": 766
+      },
+      {
+        "start": 3376,
+        "duration": 580
+      },
+      {
+        "start": 4498,
+        "duration": 545
+      },
+      {
+        "start": 1970,
+        "duration": 511
+      },
+      {
+        "start": 248,
+        "duration": 337
+      },
+      {
+        "start": 3989,
+        "duration": 272
+      },
+      {
+        "start": 1709,
+        "duration": 140
+      },
+      {
+        "start": 4292,
+        "duration": 90
+      },
+      {
+        "start": 68,
+        "duration": 77
+      }
+    ]
+  },
+  "boot": {
+    "frames": 1321,
+    "durationMs": 14969,
+    "avgFps": 88.3,
+    "p50Ms": 5.6,
+    "p95Ms": 11.2,
+    "maxMs": 1423.1
+  },
+  "steady": {
+    "frames": 2084,
+    "durationMs": 14998,
+    "avgFps": 139,
+    "p50Ms": 5.6,
+    "p95Ms": 11.2,
+    "maxMs": 16.7
+  },
+  "sampledWallMs": 30047,
+  "consoleErrors": []
+}

@@ -166,8 +166,6 @@ export function AccountPanel() {
           {t(error ?? notice ?? 'account.error.generic')}
         </p>
       ) : null}
-
-      <p className="account-hint">{t('account.guestHint')}</p>
     </div>
   );
 }

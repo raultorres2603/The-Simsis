@@ -2,10 +2,10 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-08
+> **Last reviewed:** 2026-12-12
 > **Source of truth:** `docs/LIFE_SIMULATOR_AI_ARCHITECTURE.md`, `compose.yaml`
 > **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-010-smooth-object-animations.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`
-> **Related code:** `apps/web/src/App.tsx`, `apps/web/src/game/GameCanvas.tsx`, `apps/web/src/game/interactions/actionExecutor.ts`, `apps/web/src/game/scene/actionStateMachine.ts`, `apps/web/src/game/transitions.ts`, `apps/game-server/src/rooms/PlazaRoom.ts`, `apps/web/src/game/loaders/assetManifest.ts`, `apps/web/src/game/scene/propMaterials.ts`, `scripts/prepare-prop-fidelity-assets.py`
+> **Related code:** `apps/web/src/App.tsx`, `apps/web/src/boot/bootView.ts`, `apps/web/src/auth/LoginScreen.tsx`, `apps/web/src/game/maps/registry.ts`, `apps/web/src/game/loaders/mapPreload.ts`, `apps/web/src/game/GameCanvas.tsx`, `apps/web/src/game/interactions/actionExecutor.ts`, `apps/web/src/game/scene/actionStateMachine.ts`, `apps/web/src/game/transitions.ts`, `apps/game-server/src/rooms/PlazaRoom.ts`, `apps/web/src/game/loaders/assetManifest.ts`, `apps/web/src/game/scene/propMaterials.ts`, `scripts/prepare-prop-fidelity-assets.py`
 
 ## Purpose
 
@@ -61,18 +61,29 @@ call the API. Multiplayer is a direct WebSocket connection from the browser to t
 
 ## Trust boundaries
 
-| Boundary                 | Trust level          | What crosses it                                                           | Enforcement                                                                          |
-| ------------------------ | -------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Browser → game-server    | Untrusted            | Join identity, profile edits, claimed positions, chat text, emote, pings. | Zod validation, origin allowlist, 8 KiB UTF-8 cap, rate limits, collision, room cap. |
-| Browser → API            | Untrusted            | Read-only health and prototype instance requests.                         | Method check, CORS origin allowlist, no user data, no mutation.                      |
-| Worker → Durable Object  | Trusted              | Room path and upgrade request.                                            | Route grammar, origin check, socket-count guards.                                    |
-| Durable Object → browser | Server-authoritative | Authoritative roster, accepted positions, chat, errors.                   | Server-generated IDs, server-stamped author, validated payloads.                     |
-| App → Supabase           | Not connected        | No runtime query path exists yet.                                         | Migration applies RLS; no client or Worker uses it today.                            |
-| Local shim → migration   | Local only           | A minimal `auth` schema so the production migration can run locally.      | Shim is outside migrations and never deployed.                                       |
+| Boundary                 | Trust level          | What crosses it                                                               | Enforcement                                                                          |
+| ------------------------ | -------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Browser → game-server    | Untrusted            | Join identity, profile edits, claimed positions, chat text, emote, pings.     | Zod validation, origin allowlist, 8 KiB UTF-8 cap, rate limits, collision, room cap. |
+| Browser → API            | Untrusted            | Read-only health and prototype instance requests.                             | Method check, CORS origin allowlist, no user data, no mutation.                      |
+| Worker → Durable Object  | Trusted              | Room path and upgrade request.                                                | Route grammar, origin check, socket-count guards.                                    |
+| Durable Object → browser | Server-authoritative | Authoritative roster, accepted positions, chat, errors.                       | Server-generated IDs, server-stamped author, validated payloads.                     |
+| App → Supabase           | Untrusted            | Email/password session, profile/character reads and writes, read-only wallet. | Supabase Auth + RLS; the browser never writes a wallet balance.                      |
+| Local shim → migration   | Local only           | A minimal `auth` schema so the production migration can run locally.          | Shim is outside migrations and never deployed.                                       |
 
 The browser is never authoritative for positions, currency, inventory, ownership, rewards, or user
-IDs. The current room has no authenticated user; the server assigns a random player ID per socket and
-treats the name and appearance as untrusted input.
+IDs. Every gameplay socket now carries a Supabase access token; the server verifies it and records
+the account id on the socket attachment, while the in-room identity stays a random per-socket
+`playerId` and the name and appearance remain untrusted input. A missing, expired, or rejected
+session returns the browser to the login gate: the client never opens an anonymous socket and there
+is no guest entry path.
+
+The entry screen is a session gate in front of the live plaza. On boot the app reads the stored
+Supabase session: a valid session mounts the plaza after the loading screen only, while a missing,
+expired, or revoked session shows the login panel over the same three.js backdrop. The plaza canvas
+starts once and is blurred with CSS on the login view, so there is no second renderer and no login
+flash for a stored session. Preloading is map-generic: `App.tsx` resolves a map descriptor from
+`game/maps/registry.ts`, streams it through `game/loaders/mapPreload.ts`, and the loading screen binds
+its label to that descriptor. The session gate does not depend on which map is configured.
 
 ## Data flow
 
