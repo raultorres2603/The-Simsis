@@ -1,12 +1,14 @@
 import {
   DEFAULT_LOCALE,
   DEFAULT_PLAYER_NAME,
+  STARTING_COINS,
+  STARTING_GEMS,
   isLocale,
   normalizeAppearance,
   translate,
   type Locale,
 } from '@the-simsis/game-config';
-import type { AvatarAppearance } from '@the-simsis/game-types';
+import type { AvatarAppearance, WalletBalance } from '@the-simsis/game-types';
 import { displayNameSchema } from '@the-simsis/validation';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getSupabaseClient } from '../auth/client';
@@ -37,6 +39,7 @@ export interface CharacterPayload {
 export interface AccountSnapshot {
   profile: { displayName: string; locale: string } | null;
   character: { appearance: unknown } | null;
+  wallet: { coins: unknown; gems: unknown } | null;
 }
 
 export interface AccountRepository {
@@ -56,6 +59,32 @@ export function normalizeDisplayName(value: string): string | null {
 
 export function normalizeLocale(value: unknown): Locale {
   return isLocale(value) ? value : DEFAULT_LOCALE;
+}
+
+function normalizeBalance(value: unknown, fallback: number): number {
+  const numeric =
+    typeof value === 'string' && value.trim() !== ''
+      ? Number(value)
+      : typeof value === 'number'
+        ? value
+        : Number.NaN;
+  return Number.isSafeInteger(numeric) && numeric >= 0 ? numeric : fallback;
+}
+
+/**
+ * Account balances are read-only. A missing wallet row (an old account) or a
+ * malformed value shows the shared starting balances instead of failing the
+ * account load. The client never inserts a wallet.
+ */
+export function normalizeWallet(value: unknown): WalletBalance {
+  const record =
+    value && typeof value === 'object'
+      ? (value as { coins?: unknown; gems?: unknown })
+      : { coins: undefined, gems: undefined };
+  return {
+    coins: normalizeBalance(record.coins, STARTING_COINS),
+    gems: normalizeBalance(record.gems, STARTING_GEMS),
+  };
 }
 
 export function buildMigrationPayload(local: LocalCharacter): {
@@ -89,6 +118,8 @@ export interface AccountPersistenceDeps {
   repo: AccountRepository;
   readLocal: () => LocalCharacter;
   applyAccount: (character: AccountCharacter) => void;
+  applyWallet: (wallet: WalletBalance) => void;
+  resetWallet: () => void;
   applyGuest: () => void;
   setGuestWritesPaused: (paused: boolean) => void;
   showSaveError: () => void;
@@ -150,6 +181,10 @@ export class AccountPersistence {
 
     this.activeUserId = userId;
     this.applyTimerReset();
+    // Baseline before the async load. The game loop and wallet hydration keep
+    // updating the store; with an empty baseline any such write would arm a
+    // save of the old values before the account hydrate has even landed.
+    this.lastObserved = snapshotKey(this.deps.readLocal());
     this.deps.setGuestWritesPaused(true);
 
     const work = this.loadAccount(userId);
@@ -162,6 +197,9 @@ export class AccountPersistence {
     try {
       const snapshot = await this.deps.repo.load(userId);
       if (this.activeUserId !== userId) return;
+      // Wallet state lives in the same store as the character. Applying it
+      // must not look like a character edit while lastObserved is still stale.
+      this.runWithoutGameChanges(() => this.deps.applyWallet(normalizeWallet(snapshot.wallet)));
 
       if (snapshot.profile) {
         let appearance = snapshot.character
@@ -185,21 +223,26 @@ export class AccountPersistence {
       if (this.activeUserId !== userId) return;
       await this.deps.repo.createCharacter(userId, migration.character);
     } catch {
-      // Restore failed: keep the local values already in the store. Writes stay
-      // paused for the session, so the guest key is not overwritten.
+      // Restore failed: keep the local character values already in the store
+      // and show the starting balances rather than another account's wallet.
+      this.runWithoutGameChanges(() => this.deps.resetWallet());
     }
     this.lastObserved = snapshotKey(this.deps.readLocal());
   }
 
   private lastObserved = '';
 
-  private applyAccount(character: AccountCharacter): void {
+  private runWithoutGameChanges<T>(action: () => T): T {
     this.applying = true;
     try {
-      this.deps.applyAccount(character);
+      return action();
     } finally {
       this.applying = false;
     }
+  }
+
+  private applyAccount(character: AccountCharacter): void {
+    this.runWithoutGameChanges(() => this.deps.applyAccount(character));
     this.lastObserved = snapshotKey(this.deps.readLocal());
   }
 
@@ -268,6 +311,7 @@ export class AccountPersistence {
     this.applyTimerReset();
     this.loading = null;
     this.lastObserved = '';
+    this.runWithoutGameChanges(() => this.deps.resetWallet());
     this.deps.setGuestWritesPaused(false);
     this.deps.applyGuest();
   }
@@ -282,17 +326,21 @@ export class AccountPersistence {
 export function createSupabaseAccountRepository(client: SupabaseClient): AccountRepository {
   return {
     async load(userId) {
-      const [profileResult, characterResult] = await Promise.all([
+      const [profileResult, characterResult, walletResult] = await Promise.all([
         client.from('profiles').select('display_name, locale').eq('id', userId).maybeSingle(),
         client.from('characters').select('appearance').eq('user_id', userId).maybeSingle(),
+        client.from('wallets').select('coins, gems').eq('user_id', userId).maybeSingle(),
       ]);
       if (profileResult.error) throw profileResult.error;
       if (characterResult.error) throw characterResult.error;
+      if (walletResult.error) throw walletResult.error;
       const profile = profileResult.data as { display_name: string; locale: string } | null;
       const character = characterResult.data as { appearance: unknown } | null;
+      const wallet = walletResult.data as { coins: unknown; gems: unknown } | null;
       return {
         profile: profile ? { displayName: profile.display_name, locale: profile.locale } : null,
         character,
+        wallet,
       };
     },
     async createProfile(userId, profile) {
@@ -346,6 +394,12 @@ function getProduction(): AccountPersistence {
       state.setPlayerName(character.displayName);
       state.setLocale(character.locale);
       state.updateAppearance(character.appearance);
+    },
+    applyWallet: (wallet) => {
+      useGameStore.getState().setWallet(wallet);
+    },
+    resetWallet: () => {
+      useGameStore.getState().resetWallet();
     },
     applyGuest: () => {
       void useGameStore.persist.rehydrate();

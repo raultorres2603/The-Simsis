@@ -1,0 +1,101 @@
+{
+  "email": "t033-wallet-<timestamp>@example.com",
+  "steps": [
+    {
+      "name": "guest sees 2000 coins and 0 gems",
+      "pass": true,
+      "detail": {
+        "coins": 2000,
+        "gems": 0,
+        "coinsText": "2000",
+        "gemsText": "0",
+        "coinsExpected": "2000",
+        "gemsExpected": "0",
+        "locale": "es",
+        "panel": null
+      }
+    },
+    {
+      "name": "guest makes no wallet REST requests",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "confirmation mail arrives",
+      "pass": true,
+      "detail": {
+        "subject": "Confirma tu cuenta en The Simsis"
+      }
+    },
+    {
+      "name": "fresh account starts at 2000/0",
+      "pass": true,
+      "detail": {
+        "coins": 2000,
+        "gems": 0,
+        "coinsText": "2000",
+        "gemsText": "0",
+        "coinsExpected": "2000",
+        "gemsExpected": "0",
+        "locale": "es",
+        "panel": null
+      }
+    },
+    {
+      "name": "reload keeps 2000/0",
+      "pass": true,
+      "detail": {
+        "coins": 2000,
+        "gems": 0,
+        "coinsText": "2000",
+        "gemsText": "0",
+        "coinsExpected": "2000",
+        "gemsExpected": "0",
+        "locale": "es",
+        "panel": null
+      }
+    },
+    {
+      "name": "signed-in raw wallet PATCH is refused",
+      "pass": true,
+      "detail": {
+        "status": 403,
+        "body": "{\"code\":\"42501\",\"details\":null,\"hint\":\"Grant the required privileges to the current role with: GRANT UPDATE ON public.wallets TO authenticated;\",\"message\":\"permission denied for table wallets\"}"
+      }
+    },
+    {
+      "name": "wallet is unchanged after the refused PATCH",
+      "pass": true,
+      "detail": {
+        "coins": 2000,
+        "gems": 0,
+        "coinsText": "2000",
+        "gemsText": "0",
+        "coinsExpected": "2000",
+        "gemsExpected": "0",
+        "locale": "es",
+        "panel": null
+      }
+    },
+    {
+      "name": "second profile sees the same 2000/0",
+      "pass": true,
+      "detail": {
+        "coins": 2000,
+        "gems": 0,
+        "coinsText": "2000",
+        "gemsText": "0",
+        "coinsExpected": "2000",
+        "gemsExpected": "0",
+        "locale": "es",
+        "panel": "account"
+      }
+    },
+    {
+      "name": "no console errors beyond the refused PATCH",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "failures": []
+}

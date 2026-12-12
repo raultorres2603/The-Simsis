@@ -1,0 +1,50 @@
+PASS confirmation mail arrives { subject: 'Confirma tu cuenta en The Simsis' }
+PASS fresh account starts at 2000/0 after adoption {
+  coins: 2000,
+  gems: 0,
+  coinsText: '2000',
+  gemsText: '0',
+  coinsExpected: '2000',
+  gemsExpected: '0',
+  locale: 'es',
+  panel: null
+}
+PASS first sign-in adoption sends only the profile and character POSTs [ 'POST /rest/v1/profiles', 'POST /rest/v1/characters' ]
+PASS 20 s after adoption sends zero mutations []
+PASS reload keeps 2000/0 {
+  coins: 2000,
+  gems: 0,
+  coinsText: '2000',
+  gemsText: '0',
+  coinsExpected: '2000',
+  gemsExpected: '0',
+  locale: 'es',
+  panel: null
+}
+PASS reload sends zero mutations []
+PASS 20 s after reload sends zero mutations []
+PASS sign-out returns to guest 2000/0 {
+  coins: 2000,
+  gems: 0,
+  coinsText: '2000',
+  gemsText: '0',
+  coinsExpected: '2000',
+  gemsExpected: '0',
+  locale: 'es',
+  panel: 'account'
+}
+PASS sign-out sends zero profile/character mutations []
+PASS sign-in again keeps 2000/0 {
+  coins: 2000,
+  gems: 0,
+  coinsText: '2000',
+  gemsText: '0',
+  coinsExpected: '2000',
+  gemsExpected: '0',
+  locale: 'es',
+  panel: 'account'
+}
+PASS sign-in again sends zero profile/character mutations []
+PASS 20 s after sign-in again sends zero mutations []
+PASS zero character PATCH pairs anywhere []
+PASS no unexpected console errors []

@@ -2,9 +2,11 @@ import {
   DEFAULT_APPEARANCE,
   DEFAULT_LOCALE,
   DEFAULT_PLAYER_NAME,
+  STARTING_COINS,
+  STARTING_GEMS,
   type Locale,
 } from '@the-simsis/game-config';
-import type { AvatarAppearance } from '@the-simsis/game-types';
+import type { AvatarAppearance, WalletBalance } from '@the-simsis/game-types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   AccountPersistence,
@@ -26,6 +28,8 @@ interface Harness {
   controller: AccountPersistence;
   local: LocalCharacter;
   applied: AccountCharacter[];
+  wallets: WalletBalance[];
+  walletResets: number;
   guestRestores: number;
   saveErrors: number;
   pauses: boolean[];
@@ -46,12 +50,18 @@ function createHarness(
     appearance: { ...(options.guest ?? GUEST).appearance },
   };
   const applied: AccountCharacter[] = [];
+  const wallets: WalletBalance[] = [];
+  let walletResets = 0;
   const pauses: boolean[] = [];
   let guestRestores = 0;
   let saveErrors = 0;
+  // The production wallet setters live in the game store, so each write fires
+  // the same subscription that calls gameChanged. Model that emission here so
+  // a wallet-only change cannot quietly pass the harness.
+  let fireGameChange: () => void = () => undefined;
 
   const repo = {
-    load: vi.fn(async () => options.snapshot ?? { profile: null, character: null }),
+    load: vi.fn(async () => options.snapshot ?? { profile: null, character: null, wallet: null }),
     createProfile: vi.fn(async () => undefined),
     createCharacter: vi.fn(async () => undefined),
     updateProfile: vi.fn(async () => undefined),
@@ -67,6 +77,14 @@ function createHarness(
       local.locale = character.locale;
       local.appearance = { ...character.appearance };
     },
+    applyWallet: (wallet) => {
+      wallets.push(wallet);
+      fireGameChange();
+    },
+    resetWallet: () => {
+      walletResets += 1;
+      fireGameChange();
+    },
     applyGuest: () => {
       guestRestores += 1;
       local.playerName = GUEST.playerName;
@@ -78,11 +96,16 @@ function createHarness(
       saveErrors += 1;
     },
   });
+  fireGameChange = () => controller.gameChanged();
 
   return {
     controller,
     local,
     applied,
+    wallets,
+    get walletResets() {
+      return walletResets;
+    },
     get guestRestores() {
       return guestRestores;
     },
@@ -102,6 +125,7 @@ function snapshot(
   return {
     profile: { displayName, locale },
     character: { appearance },
+    wallet: null,
   };
 }
 
@@ -170,7 +194,7 @@ describe('AccountPersistence', () => {
 
   it('creates a missing character row from local appearance when the profile exists', async () => {
     const harness = createHarness({
-      snapshot: { profile: { displayName: 'Cuenta', locale: 'es' }, character: null },
+      snapshot: { profile: { displayName: 'Cuenta', locale: 'es' }, character: null, wallet: null },
     });
     await harness.controller.signIn('user-a');
 
@@ -361,6 +385,149 @@ describe('AccountPersistence', () => {
     expect(harness.local.playerName).toBe('Cuenta B');
     expect(harness.local.appearance.topColor).toBe(2);
     expect(harness.applied.map((entry) => entry.displayName)).toEqual(['Cuenta A', 'Cuenta B']);
+  });
+
+  it('hydrates the wallet from the signed-in account row', async () => {
+    const harness = createHarness({
+      snapshot: {
+        ...snapshot('Cuenta', 'es', { topColor: 2 }),
+        wallet: { coins: 4321, gems: 17 },
+      },
+    });
+    await harness.controller.signIn('user-a');
+
+    expect(harness.wallets).toEqual([{ coins: 4321, gems: 17 }]);
+  });
+
+  it('falls back to the starting balances when the wallet row is missing', async () => {
+    const harness = createHarness({
+      snapshot: snapshot('Cuenta', 'es', { topColor: 2 }),
+    });
+    await harness.controller.signIn('user-a');
+
+    expect(harness.wallets).toEqual([{ coins: STARTING_COINS, gems: STARTING_GEMS }]);
+  });
+
+  it('rejects malformed wallet values instead of writing or clamping them', async () => {
+    const harness = createHarness({
+      snapshot: {
+        ...snapshot('Cuenta', 'es', { topColor: 2 }),
+        wallet: { coins: -5, gems: 'not-a-number' },
+      },
+    });
+    await harness.controller.signIn('user-a');
+
+    expect(harness.wallets).toEqual([{ coins: STARTING_COINS, gems: STARTING_GEMS }]);
+  });
+
+  it('resets the wallet to starting balances on sign-out', async () => {
+    const harness = createHarness({
+      snapshot: {
+        ...snapshot('Cuenta', 'es', { topColor: 2 }),
+        wallet: { coins: 900, gems: 4 },
+      },
+    });
+    await harness.controller.signIn('user-a');
+    await harness.controller.signOut();
+
+    expect(harness.walletResets).toBe(1);
+  });
+
+  it('loads an existing wallet without writing any account rows', async () => {
+    const harness = createHarness({
+      snapshot: {
+        ...snapshot('Cuenta', 'es', { topColor: 2 }),
+        wallet: { coins: 2500, gems: 1 },
+      },
+    });
+    await harness.controller.signIn('user-a');
+    await harness.controller.signOut();
+
+    expect(harness.repo.createProfile).not.toHaveBeenCalled();
+    expect(harness.repo.createCharacter).not.toHaveBeenCalled();
+    expect(harness.repo.updateProfile).not.toHaveBeenCalled();
+    expect(harness.repo.updateCharacter).not.toHaveBeenCalled();
+  });
+
+  it('does not arm a character save when wallet hydration fires the store', async () => {
+    const harness = createHarness({
+      snapshot: {
+        ...snapshot('Cuenta', 'es', { topColor: 2 }),
+        wallet: { coins: 2500, gems: 1 },
+      },
+    });
+    await harness.controller.signIn('user-a');
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(harness.repo.updateProfile).not.toHaveBeenCalled();
+    expect(harness.repo.updateCharacter).not.toHaveBeenCalled();
+  });
+
+  it('does not patch migrated guest values when first-sign-in wallet hydration fires the store', async () => {
+    const harness = createHarness({
+      snapshot: { profile: null, character: null, wallet: { coins: 2000, gems: 0 } },
+    });
+    await harness.controller.signIn('user-a');
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(harness.repo.createProfile).toHaveBeenCalledTimes(1);
+    expect(harness.repo.createCharacter).toHaveBeenCalledTimes(1);
+    expect(harness.repo.updateProfile).not.toHaveBeenCalled();
+    expect(harness.repo.updateCharacter).not.toHaveBeenCalled();
+  });
+
+  it('does not write character rows when a wallet-only change lands mid-session', async () => {
+    const harness = createHarness({
+      snapshot: {
+        ...snapshot('Cuenta', 'es', { topColor: 2 }),
+        wallet: { coins: 2500, gems: 1 },
+      },
+    });
+    await harness.controller.signIn('user-a');
+
+    // A wallet-only store update fires the subscription without changing the
+    // character snapshot. It must not arm a save.
+    harness.controller.gameChanged();
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(harness.repo.updateProfile).not.toHaveBeenCalled();
+    expect(harness.repo.updateCharacter).not.toHaveBeenCalled();
+  });
+
+  it('does not arm a save when an unrelated store change lands during the account load', async () => {
+    const harness = createHarness();
+    let release: () => void = () => undefined;
+    harness.repo.load.mockImplementationOnce(
+      () =>
+        new Promise<AccountSnapshot>((resolve) => {
+          release = () => resolve(snapshot('Cuenta', 'es', { topColor: 2 }));
+        }),
+    );
+
+    const signingIn = harness.controller.signIn('user-a');
+    // The game loop writes local position many times a second. It is not part
+    // of the character key, but it used to arm a save while the load was in
+    // flight and lastObserved was still empty.
+    harness.controller.gameChanged();
+    release();
+    await signingIn;
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(harness.repo.updateProfile).not.toHaveBeenCalled();
+    expect(harness.repo.updateCharacter).not.toHaveBeenCalled();
+    expect(harness.applied[0]?.displayName).toBe('Cuenta');
+  });
+
+  it('does not arm a character save when a failed restore resets the wallet', async () => {
+    const harness = createHarness();
+    harness.repo.load.mockRejectedValueOnce(new Error('offline'));
+
+    await harness.controller.signIn('user-a');
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(harness.repo.updateProfile).not.toHaveBeenCalled();
+    expect(harness.repo.updateCharacter).not.toHaveBeenCalled();
+    expect(harness.walletResets).toBe(1);
   });
 
   it('writes nothing in guest mode', async () => {

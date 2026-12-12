@@ -1,0 +1,270 @@
+{
+  "email": "t033-wallet-fix-<timestamp>@example.com",
+  "steps": [
+    {
+      "name": "confirmation mail arrives",
+      "pass": true,
+      "detail": {
+        "subject": "Confirma tu cuenta en The Simsis"
+      }
+    },
+    {
+      "name": "fresh account starts at 2000/0 after adoption",
+      "pass": true,
+      "detail": {
+        "coins": 2000,
+        "gems": 0,
+        "coinsText": "2000",
+        "gemsText": "0",
+        "coinsExpected": "2000",
+        "gemsExpected": "0",
+        "locale": "es",
+        "panel": null
+      }
+    },
+    {
+      "name": "first sign-in adoption sends only the profile and character POSTs",
+      "pass": true,
+      "detail": ["POST /rest/v1/profiles", "POST /rest/v1/characters"]
+    },
+    {
+      "name": "20 s after adoption sends zero mutations",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "reload keeps 2000/0",
+      "pass": true,
+      "detail": {
+        "coins": 2000,
+        "gems": 0,
+        "coinsText": "2000",
+        "gemsText": "0",
+        "coinsExpected": "2000",
+        "gemsExpected": "0",
+        "locale": "es",
+        "panel": null
+      }
+    },
+    {
+      "name": "reload sends zero mutations",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "20 s after reload sends zero mutations",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "sign-out returns to guest 2000/0",
+      "pass": true,
+      "detail": {
+        "coins": 2000,
+        "gems": 0,
+        "coinsText": "2000",
+        "gemsText": "0",
+        "coinsExpected": "2000",
+        "gemsExpected": "0",
+        "locale": "es",
+        "panel": "account"
+      }
+    },
+    {
+      "name": "sign-out sends zero profile/character mutations",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "sign-in again keeps 2000/0",
+      "pass": true,
+      "detail": {
+        "coins": 2000,
+        "gems": 0,
+        "coinsText": "2000",
+        "gemsText": "0",
+        "coinsExpected": "2000",
+        "gemsExpected": "0",
+        "locale": "es",
+        "panel": "account"
+      }
+    },
+    {
+      "name": "sign-in again sends zero profile/character mutations",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "20 s after sign-in again sends zero mutations",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "zero character PATCH pairs anywhere",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "no unexpected console errors",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "requests": [
+    {
+      "phase": "adoption",
+      "at": "2026-12-11T21:09:18.888Z",
+      "method": "GET",
+      "path": "/rest/v1/profiles",
+      "body": null
+    },
+    {
+      "phase": "adoption",
+      "at": "2026-12-11T21:09:18.889Z",
+      "method": "GET",
+      "path": "/rest/v1/characters",
+      "body": null
+    },
+    {
+      "phase": "adoption",
+      "at": "2026-12-11T21:09:18.889Z",
+      "method": "GET",
+      "path": "/rest/v1/wallets",
+      "body": null
+    },
+    {
+      "phase": "adoption",
+      "at": "2026-12-11T21:09:18.890Z",
+      "method": "OPTIONS",
+      "path": "/rest/v1/profiles",
+      "body": null
+    },
+    {
+      "phase": "adoption",
+      "at": "2026-12-11T21:09:18.890Z",
+      "method": "OPTIONS",
+      "path": "/rest/v1/characters",
+      "body": null
+    },
+    {
+      "phase": "adoption",
+      "at": "2026-12-11T21:09:18.890Z",
+      "method": "OPTIONS",
+      "path": "/rest/v1/wallets",
+      "body": null
+    },
+    {
+      "phase": "adoption",
+      "at": "2026-12-11T21:09:20.606Z",
+      "method": "POST",
+      "path": "/rest/v1/profiles",
+      "body": "{\"id\":\"<user-id>\",\"display_name\":\"RaulPlay\",\"locale\":\"es\"}"
+    },
+    {
+      "phase": "adoption",
+      "at": "2026-12-11T21:09:20.606Z",
+      "method": "OPTIONS",
+      "path": "/rest/v1/profiles",
+      "body": null
+    },
+    {
+      "phase": "adoption",
+      "at": "2026-12-11T21:09:21.912Z",
+      "method": "POST",
+      "path": "/rest/v1/characters",
+      "body": "{\"user_id\":\"<user-id>\",\"appearance\":{\"characterModel\":\"remy\",\"skinTone\":2,\"hairStyle\":1,\"hairColor\":1,\"topColor\":1,\"bottomColor\":0,\"shoeColor\":0}}"
+    },
+    {
+      "phase": "adoption",
+      "at": "2026-12-11T21:09:21.912Z",
+      "method": "OPTIONS",
+      "path": "/rest/v1/characters",
+      "body": null
+    },
+    {
+      "phase": "reload",
+      "at": "2026-12-11T21:09:51.580Z",
+      "method": "GET",
+      "path": "/rest/v1/profiles",
+      "body": null
+    },
+    {
+      "phase": "reload",
+      "at": "2026-12-11T21:09:51.580Z",
+      "method": "GET",
+      "path": "/rest/v1/characters",
+      "body": null
+    },
+    {
+      "phase": "reload",
+      "at": "2026-12-11T21:09:51.580Z",
+      "method": "GET",
+      "path": "/rest/v1/wallets",
+      "body": null
+    },
+    {
+      "phase": "reload",
+      "at": "2026-12-11T21:09:51.582Z",
+      "method": "OPTIONS",
+      "path": "/rest/v1/profiles",
+      "body": null
+    },
+    {
+      "phase": "reload",
+      "at": "2026-12-11T21:09:51.583Z",
+      "method": "OPTIONS",
+      "path": "/rest/v1/characters",
+      "body": null
+    },
+    {
+      "phase": "reload",
+      "at": "2026-12-11T21:09:51.583Z",
+      "method": "OPTIONS",
+      "path": "/rest/v1/wallets",
+      "body": null
+    },
+    {
+      "phase": "signin",
+      "at": "2026-12-11T21:10:25.174Z",
+      "method": "GET",
+      "path": "/rest/v1/profiles",
+      "body": null
+    },
+    {
+      "phase": "signin",
+      "at": "2026-12-11T21:10:25.174Z",
+      "method": "GET",
+      "path": "/rest/v1/characters",
+      "body": null
+    },
+    {
+      "phase": "signin",
+      "at": "2026-12-11T21:10:25.174Z",
+      "method": "GET",
+      "path": "/rest/v1/wallets",
+      "body": null
+    },
+    {
+      "phase": "signin",
+      "at": "2026-12-11T21:10:25.174Z",
+      "method": "OPTIONS",
+      "path": "/rest/v1/profiles",
+      "body": null
+    },
+    {
+      "phase": "signin",
+      "at": "2026-12-11T21:10:25.175Z",
+      "method": "OPTIONS",
+      "path": "/rest/v1/characters",
+      "body": null
+    },
+    {
+      "phase": "signin",
+      "at": "2026-12-11T21:10:25.175Z",
+      "method": "OPTIONS",
+      "path": "/rest/v1/wallets",
+      "body": null
+    }
+  ],
+  "failures": []
+}

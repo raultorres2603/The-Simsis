@@ -3,6 +3,8 @@ import {
   DEFAULT_APPEARANCE,
   DEFAULT_LOCALE,
   DEFAULT_PLAYER_NAME,
+  STARTING_COINS,
+  STARTING_GEMS,
   type Locale,
   type MessageKey,
   type TranslationParams,
@@ -10,7 +12,7 @@ import {
   normalizeAppearance,
   translate,
 } from '@the-simsis/game-config';
-import type { AvatarAppearance } from '@the-simsis/game-types';
+import type { AvatarAppearance, WalletBalance } from '@the-simsis/game-types';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import {
@@ -70,6 +72,9 @@ interface GameState {
   locale: Locale;
   playerName: string;
   appearance: AvatarAppearance;
+  /** Server-owned account balance; guests see the starting values. */
+  coins: number;
+  gems: number;
   chatMessages: ChatEntry[];
   toast: string | null;
   zoomMultiplier: number;
@@ -89,6 +94,8 @@ interface GameState {
   setGraphicsAdapter: (preference: GraphicsAdapterPreference) => void;
   setControlMode: (mode: ControlMode) => void;
   setPlayerName: (name: string) => void;
+  setWallet: (wallet: WalletBalance) => void;
+  resetWallet: () => void;
   updateAppearance: (patch: Partial<AvatarAppearance>) => void;
   resetAppearance: () => void;
   appendChat: (entry: Omit<ChatEntry, 'id' | 'sentAt'>) => void;
@@ -168,6 +175,8 @@ export const useGameStore = create<GameState>()(
       locale: DEFAULT_LOCALE,
       playerName: DEFAULT_PLAYER_NAME,
       appearance: DEFAULT_APPEARANCE,
+      coins: STARTING_COINS,
+      gems: STARTING_GEMS,
       chatMessages: [],
       toast: null,
       zoomMultiplier: CAMERA_LIMITS.defaultZoomMultiplier,
@@ -187,6 +196,8 @@ export const useGameStore = create<GameState>()(
       setGraphicsAdapter: (graphicsAdapter) => set({ graphicsAdapter }),
       setControlMode: (controlMode) => set({ controlMode }),
       setPlayerName: (name) => set({ playerName: name.slice(0, 20) }),
+      setWallet: (wallet) => set({ coins: wallet.coins, gems: wallet.gems }),
+      resetWallet: () => set({ coins: STARTING_COINS, gems: STARTING_GEMS }),
       updateAppearance: (patch) =>
         set((state) => ({
           appearance: normalizeAppearance({ ...state.appearance, ...patch }),

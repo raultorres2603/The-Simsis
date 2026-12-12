@@ -1,0 +1,57 @@
+PASS guest sees 2000 coins and 0 gems {
+  coins: 2000,
+  gems: 0,
+  coinsText: '2000',
+  gemsText: '0',
+  coinsExpected: '2000',
+  gemsExpected: '0',
+  locale: 'es',
+  panel: null
+}
+PASS guest makes no wallet REST requests []
+PASS confirmation mail arrives { subject: 'Confirma tu cuenta en The Simsis' }
+PASS fresh account starts at 2000/0 {
+  coins: 2000,
+  gems: 0,
+  coinsText: '2000',
+  gemsText: '0',
+  coinsExpected: '2000',
+  gemsExpected: '0',
+  locale: 'es',
+  panel: null
+}
+PASS reload keeps 2000/0 {
+  coins: 2000,
+  gems: 0,
+  coinsText: '2000',
+  gemsText: '0',
+  coinsExpected: '2000',
+  gemsExpected: '0',
+  locale: 'es',
+  panel: null
+}
+PASS signed-in raw wallet PATCH is refused {
+  status: 403,
+  body: '{"code":"42501","details":null,"hint":"Grant the required privileges to the current role with: GRANT UPDATE ON public.wallets TO authenticated;","message":"permission denied for table wallets"}'
+}
+PASS wallet is unchanged after the refused PATCH {
+  coins: 2000,
+  gems: 0,
+  coinsText: '2000',
+  gemsText: '0',
+  coinsExpected: '2000',
+  gemsExpected: '0',
+  locale: 'es',
+  panel: null
+}
+PASS second profile sees the same 2000/0 {
+  coins: 2000,
+  gems: 0,
+  coinsText: '2000',
+  gemsText: '0',
+  coinsExpected: '2000',
+  gemsExpected: '0',
+  locale: 'es',
+  panel: 'account'
+}
+PASS no console errors beyond the refused PATCH []

@@ -38,17 +38,19 @@ scene layer is presentational and hidden from assistive technology; the HUD is t
 | Element            | Meaning                                                                | State                                              |
 | ------------------ | ---------------------------------------------------------------------- | -------------------------------------------------- |
 | Profile chip       | Your name, prototype badge, level, and XP bar. Opens the avatar panel. | Live for the local profile; level/XP are fixtures. |
-| Coins              | A formatted coin count.                                                | `PROTOTYPE ONLY`; a display constant.              |
-| Gems               | A formatted gem count.                                                 | `PROTOTYPE ONLY`; a display constant.              |
+| Coins              | The account's formatted coin balance; guests see the starting 2000.    | Live read-only.                                    |
+| Gems               | The account's formatted gem balance; guests see the starting 0.        | Live read-only.                                    |
 | Status chip        | Room connection state and player count.                                | Live.                                              |
 | Latency            | Round-trip time when online and available.                             | Live when the room reports it.                     |
 | Notifications bell | Opens the notifications panel; shows a static `3` badge.               | Fixture panel; badge is a constant.                |
 | Messages button    | Shows or hides the chat dock.                                          | Live.                                              |
 | Settings gear      | Opens the settings panel.                                              | Live.                                              |
 
-The profile chip's level, XP, coin, and gem values come from shared constants in
-[`gameplay.ts`](../../packages/game-config/src/gameplay.ts). They are not a wallet, a level system, or
-a progression record. The bell badge is the same story: it is a static count, not unread state.
+The profile chip's level and XP come from shared constants in
+[`gameplay.ts`](../../packages/game-config/src/gameplay.ts); they remain fixtures. Coins and gems read
+the store, which is filled from the signed-in account's `wallets` row (2000 coins and 0 gems on a
+fresh account) or from the same starting values for a guest. The browser can read a balance but has
+no write path. The bell badge is still a static count, not unread state.
 
 ### Status mapping
 
@@ -140,9 +142,9 @@ guests (excluding you). The online count reflects the merged rows. Inviting a ro
 label and shows a toast; it sends nothing over the network and stores nothing.
 
 > **Prototype note:** Mission progress, reward amounts, shop ownership, home rooms, map destinations,
-> notifications, and the currency values are fixtures. They are not connected to a backend, an
-> economy, an inventory, or a persistence layer. The copy may mention later phases; those mentions
-> are not launch promises.
+> notifications, missions, shop and home are fixtures. Coins and gems are read-only account balances,
+> not an economy: nothing can spend, grant or transfer them yet. The copy may mention later phases;
+> those mentions are not launch promises.
 
 ## Avatar panel
 

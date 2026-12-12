@@ -122,6 +122,13 @@ curl_split POST '/rest/v1/characters' \
 [ "$CODE" = 201 ] || fail "Alice character insert returned $CODE: $BODY"
 echo "PASS Alice character insert -> HTTP 201"
 
+# The profile insert trigger seeds a read-only wallet with the starting balances.
+curl_split GET "/rest/v1/wallets?select=coins,gems&user_id=eq.$ALICE_ID" \
+  -H "Authorization: Bearer $ALICE_TOKEN"
+[ "$CODE" = 200 ] || fail "Alice own wallet read returned $CODE: $BODY"
+python3 -c 'import json,sys; rows=json.load(sys.stdin); assert len(rows)==1 and rows[0]["coins"]==2000 and rows[0]["gems"]==0, rows' <<<"$BODY"
+echo "PASS Alice own wallet read -> HTTP 200, 1 row at 2000/0"
+
 curl_split POST '/rest/v1/profiles' \
   -H "Authorization: Bearer $BOB_TOKEN" -H 'Prefer: return=representation' \
   -d "{\"id\":\"$BOB_ID\",\"display_name\":\"Bob\",\"locale\":\"es\"}"
@@ -160,6 +167,42 @@ curl_split GET "/rest/v1/characters?select=user_id&user_id=eq.$ALICE_ID" \
 python3 -c 'import json,sys; assert json.load(sys.stdin)==[], "RLS leak"' <<<"$BODY"
 echo "PASS Bob cannot read Alice character -> HTTP 200, 0 rows"
 
+curl_split GET "/rest/v1/wallets?select=coins,gems&user_id=eq.$ALICE_ID" \
+  -H "Authorization: Bearer $BOB_TOKEN"
+[ "$CODE" = 200 ] || fail "Bob cross-user wallet read returned $CODE: $BODY"
+python3 -c 'import json,sys; assert json.load(sys.stdin)==[], "RLS leak"' <<<"$BODY"
+echo "PASS Bob cannot read Alice wallet -> HTTP 200, 0 rows"
+
+# No wallet INSERT, UPDATE or DELETE grant exists for authenticated, own row included.
+curl_split PATCH "/rest/v1/wallets?user_id=eq.$ALICE_ID" \
+  -H "Authorization: Bearer $ALICE_TOKEN" -H 'Prefer: return=representation' \
+  -d '{"coins":999999}'
+[ "$CODE" = 403 ] || fail "Alice own wallet PATCH returned $CODE (expected 403): $BODY"
+echo "PASS authenticated own wallet PATCH -> HTTP 403 (privilege denied)"
+
+curl_split PATCH "/rest/v1/wallets?user_id=eq.$ALICE_ID" \
+  -H "Authorization: Bearer $BOB_TOKEN" -H 'Prefer: return=representation' \
+  -d '{"coins":999999}'
+[ "$CODE" = 403 ] || fail "Bob cross-user wallet PATCH returned $CODE (expected 403): $BODY"
+echo "PASS authenticated cross-user wallet PATCH -> HTTP 403 (privilege denied)"
+
+curl_split POST '/rest/v1/wallets' \
+  -H "Authorization: Bearer $ALICE_TOKEN" -H 'Prefer: return=representation' \
+  -d "{\"user_id\":\"$ALICE_ID\",\"coins\":1,\"gems\":1}"
+[ "$CODE" = 403 ] || fail "Alice wallet INSERT returned $CODE (expected 403): $BODY"
+echo "PASS authenticated wallet INSERT -> HTTP 403 (privilege denied)"
+
+curl_split DELETE "/rest/v1/wallets?user_id=eq.$ALICE_ID" \
+  -H "Authorization: Bearer $ALICE_TOKEN"
+[ "$CODE" = 403 ] || fail "Alice wallet DELETE returned $CODE (expected 403): $BODY"
+echo "PASS authenticated wallet DELETE -> HTTP 403 (privilege denied)"
+
+curl_split GET "/rest/v1/wallets?select=coins,gems&user_id=eq.$ALICE_ID" \
+  -H "Authorization: Bearer $ALICE_TOKEN"
+[ "$CODE" = 200 ] || fail "Alice wallet re-read returned $CODE: $BODY"
+python3 -c 'import json,sys; rows=json.load(sys.stdin); assert len(rows)==1 and rows[0]["coins"]==2000 and rows[0]["gems"]==0, rows' <<<"$BODY"
+echo "PASS Alice wallet unchanged after refused writes -> 2000/0"
+
 curl_split PATCH "/rest/v1/profiles?id=eq.$ALICE_ID" \
   -H "Authorization: Bearer $BOB_TOKEN" -H 'Prefer: return=representation' \
   -d '{"display_name":"Hacked"}'
@@ -174,6 +217,14 @@ rm -f "/tmp/supabase-anon-read.$$"
 case "$CODE" in
   401|403) echo "PASS anon cannot read profiles -> HTTP $CODE" ;;
   *) fail "anon profiles read returned $CODE (expected 401 or 403)" ;;
+esac
+
+CODE=$(curl -sS -o /tmp/supabase-anon-wallet.$$ -w '%{http_code}' \
+  "$API_URL/rest/v1/wallets?select=coins" -H "apikey: $PK")
+rm -f "/tmp/supabase-anon-wallet.$$"
+case "$CODE" in
+  401|403) echo "PASS anon cannot read wallets -> HTTP $CODE" ;;
+  *) fail "anon wallet read returned $CODE (expected 401 or 403)" ;;
 esac
 
 # Schema assertions (TASK-028 Slice A): the applied migrations leave authenticated holding
@@ -195,6 +246,16 @@ select json_build_object(
     from information_schema.role_table_grants
     where grantee = 'anon' and table_schema = 'public' and table_name = 'profiles'
   ),
+  'wallets_authenticated', (
+    select coalesce(json_agg(privilege_type order by privilege_type), '[]'::json)
+    from information_schema.role_table_grants
+    where grantee = 'authenticated' and table_schema = 'public' and table_name = 'wallets'
+  ),
+  'wallets_anon', (
+    select coalesce(json_agg(privilege_type order by privilege_type), '[]'::json)
+    from information_schema.role_table_grants
+    where grantee = 'anon' and table_schema = 'public' and table_name = 'wallets'
+  ),
   'characters_anon', (
     select coalesce(json_agg(privilege_type order by privilege_type), '[]'::json)
     from information_schema.role_table_grants
@@ -202,14 +263,23 @@ select json_build_object(
   ),
   'profiles_rls', (select relrowsecurity from pg_class where oid = 'public.profiles'::regclass),
   'characters_rls', (select relrowsecurity from pg_class where oid = 'public.characters'::regclass),
+  'wallets_rls', (select relrowsecurity from pg_class where oid = 'public.wallets'::regclass),
   'policy_count', (
     select count(*) from pg_policies
     where schemaname = 'public' and tablename in ('profiles', 'characters')
   ),
+  'wallet_policy_count', (
+    select count(*) from pg_policies
+    where schemaname = 'public' and tablename = 'wallets'
+  ),
   'trigger_count', (
     select count(*) from pg_trigger
     where not tgisinternal
-      and tgrelid in ('public.profiles'::regclass, 'public.characters'::regclass)
+      and tgrelid in ('public.profiles'::regclass, 'public.characters'::regclass, 'public.wallets'::regclass)
+  ),
+  'wallet_seed_trigger', (
+    select count(*) from pg_trigger
+    where not tgisinternal and tgname = 'profiles_create_wallet'
   )
 ) as result
 SQL
@@ -226,21 +296,28 @@ expected = {
     "characters_authenticated": ["DELETE", "INSERT", "SELECT", "UPDATE"],
     "profiles_anon": [],
     "characters_anon": [],
+    "wallets_authenticated": ["SELECT"],
+    "wallets_anon": [],
 }
 for key, want in expected.items():
     got = sorted(data.get(key) or [])
     if got != want:
         raise SystemExit(f"FAIL: {key} is {got}, expected {want}")
-if not data.get("profiles_rls") or not data.get("characters_rls"):
-    raise SystemExit("FAIL: row level security is not enabled on both tables")
+if not data.get("profiles_rls") or not data.get("characters_rls") or not data.get("wallets_rls"):
+    raise SystemExit("FAIL: row level security is not enabled on all three tables")
 if data.get("policy_count") != 7:
     raise SystemExit(f"FAIL: expected 7 policies, found {data.get('policy_count')}")
-if data.get("trigger_count") != 2:
-    raise SystemExit(f"FAIL: expected 2 updated_at triggers, found {data.get('trigger_count')}")
+if data.get("wallet_policy_count") != 1:
+    raise SystemExit(f"FAIL: expected 1 wallet policy, found {data.get('wallet_policy_count')}")
+if data.get("trigger_count") != 4:
+    raise SystemExit(f"FAIL: expected 4 triggers, found {data.get('trigger_count')}")
+if data.get("wallet_seed_trigger") != 1:
+    raise SystemExit(f"FAIL: expected the profile wallet seed trigger, found {data.get('wallet_seed_trigger')}")
 print("PASS authenticated holds exactly select, insert, update on profiles")
 print("PASS authenticated holds exactly select, insert, update, delete on characters")
-print("PASS anon holds no table privileges on profiles or characters")
-print("PASS RLS enabled, seven own-row policies and two triggers unchanged")
+print("PASS authenticated holds exactly select on wallets")
+print("PASS anon holds no table privileges on profiles, characters or wallets")
+print("PASS RLS enabled, seven character policies, one wallet policy and four triggers")
 PY
 
 # AC-16 least-privilege denial: profiles has no DELETE grant for authenticated, so PostgREST
