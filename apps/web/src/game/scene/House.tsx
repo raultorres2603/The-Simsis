@@ -5,6 +5,7 @@ import { useGameStore } from '../../state/useGameStore';
 import { ParkedPBRMaterial } from '../loaders/ParkedPBRMaterial';
 import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManifest';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
+import { buildingSurfaceLevel, useBuildingSurface } from './buildingSurface';
 import { propMaterialOptions, useFlatMaterial, useStagedTint } from './propMaterials';
 
 interface HouseWindowProps {
@@ -92,10 +93,10 @@ export function House() {
   const graphicsConfig = getGraphicsConfig(graphics);
   const resolution = resolutionForTextureScale(graphicsConfig.textureScale);
   const anisotropy = graphicsConfig.anisotropy;
+  const surfaceLevel = buildingSurfaceLevel(graphics);
 
   const [facadeMaterial, setFacadeMaterial] = useState<THREE.MeshStandardMaterial | null>(null);
   const [roof, setRoof] = useState<THREE.MeshStandardMaterial | null>(null);
-  const [masonry, setMasonry] = useState<THREE.MeshStandardMaterial | null>(null);
   const [woodRaw, setWoodRaw] = useState<THREE.MeshStandardMaterial | null>(null);
   const [woodTrim, setWoodTrim] = useState<THREE.MeshStandardMaterial | null>(null);
   const [metalStructural, setMetalStructural] = useState<THREE.MeshStandardMaterial | null>(null);
@@ -142,12 +143,32 @@ export function House() {
   });
   const flatLeaf = useFlatMaterial('#ffffff', { roughness: 0.9, envMapIntensity: 0.2 });
 
-  const wall = facadeMaterial ?? wallMaterial;
-  const stone = useStagedTint(masonry, stoneFallback, '#d8c3b4');
-  const roofMaterial = useStagedTint(roof, roofFallback, '#6d4c45');
-  const trim = useStagedTint(woodTrim, trimFallback, '#f7f1e8');
-  const frame = useStagedTint(woodTrim, trimFallback, '#f8f0e3');
-  const sill = useStagedTint(woodTrim, trimFallback, '#e7d4c4');
+  const wall = useBuildingSurface(facadeMaterial ?? wallMaterial, 'wall', surfaceLevel);
+  const stone = useBuildingSurface(
+    useStagedTint(facadeMaterial, stoneFallback, '#d8c3b4'),
+    'plinth',
+    surfaceLevel,
+  );
+  const roofMaterial = useBuildingSurface(
+    useStagedTint(roof, roofFallback, '#6d4c45'),
+    'roof',
+    surfaceLevel,
+  );
+  const trim = useBuildingSurface(
+    useStagedTint(woodTrim, trimFallback, '#f7f1e8'),
+    'trim',
+    surfaceLevel,
+  );
+  const frame = useBuildingSurface(
+    useStagedTint(woodTrim, trimFallback, '#f8f0e3'),
+    'trim',
+    surfaceLevel,
+  );
+  const sill = useBuildingSurface(
+    useStagedTint(woodTrim, trimFallback, '#e7d4c4'),
+    'trim',
+    surfaceLevel,
+  );
   const door = useStagedTint(woodRaw, flatWood, '#7f513f');
   const shutter = useStagedTint(woodRaw, flatWood, '#8f5e4a');
   const shutterSlat = useStagedTint(woodRaw, flatWood, '#a26c55');
@@ -157,7 +178,7 @@ export function House() {
   const handle = useStagedTint(metalHandle, flatMetal, '#d7b15d');
   const lampHardware = useStagedTint(metalStructural, flatMetal, '#3b424b');
   const lampLens = useStagedTint(lens, flatLens, '#ffe5ae', '#ffc76a', 1.2);
-  const glassMaterial = useStagedTint(glass, flatGlass, '#a4dcec', '#ffd79a', 0.18);
+  const glassMaterial = useStagedTint(glass, flatGlass, '#7aaabd', '#ffd79a', 0.18);
   const leafDark = useStagedTint(garden, flatLeaf, '#7aa86d');
   const leafMid = useStagedTint(garden, flatLeaf, '#88b878');
   const leafLight = useStagedTint(garden, flatLeaf, '#6d9d5c');
@@ -177,8 +198,8 @@ export function House() {
       />
 
       <ParkedPBRMaterial
-        asset={ASSET_ENTRIES.facade}
-        options={propMaterialOptions('facade', {
+        asset={ASSET_ENTRIES.buildingStucco}
+        options={propMaterialOptions('building.stucco', {
           resolution,
           anisotropy,
           color: '#f1d8cf',
@@ -193,15 +214,6 @@ export function House() {
           color: '#6d4c45',
         })}
         onMaterial={setRoof}
-      />
-      <ParkedPBRMaterial
-        asset={ASSET_ENTRIES.masonry}
-        options={propMaterialOptions('masonry.mineral', {
-          resolution,
-          anisotropy,
-          color: '#d8c3b4',
-        })}
-        onMaterial={setMasonry}
       />
       <ParkedPBRMaterial
         asset={ASSET_ENTRIES.wood}
@@ -241,10 +253,10 @@ export function House() {
       />
       <ParkedPBRMaterial
         asset={ASSET_ENTRIES.carPaint}
-        options={propMaterialOptions('carPaint.glass', {
+        options={propMaterialOptions('building.glass', {
           resolution,
           anisotropy,
-          color: '#a4dcec',
+          color: '#7aaabd',
           emissive: '#ffd79a',
           emissiveIntensity: 0.18,
         })}
