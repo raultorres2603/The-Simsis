@@ -1,9 +1,15 @@
 #!/usr/bin/env node
 // Offline unit tests for scripts/local-stack.mjs. No CLI, container, or stack is
-// started; only the pure derivation helpers are covered.
+// started; only the pure derivation helpers and the command sequence are covered.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildComposeEnv, deriveJwksUrl, parseEnvFile, serviceUrls } from './local-stack.mjs';
+import {
+  buildComposeEnv,
+  COMPOSE_UP_STEPS,
+  deriveJwksUrl,
+  parseEnvFile,
+  serviceUrls,
+} from './local-stack.mjs';
 
 test('parseEnvFile reads plain, quoted, exported, and unrelated lines', () => {
   const values = parseEnvFile(
@@ -76,4 +82,16 @@ test('serviceUrls always lists the web app and optional stack endpoints', () => 
       ['Supabase API', 'http://127.0.0.1:23314'],
     ],
   );
+});
+
+test('up builds fresh images before starting Compose, with retry hints', () => {
+  assert.deepEqual(
+    COMPOSE_UP_STEPS.map((step) => step.args),
+    [
+      ['compose', 'build'],
+      ['compose', 'up', '-d'],
+    ],
+  );
+  for (const step of COMPOSE_UP_STEPS) assert.match(step.failure, /failed\./);
+  assert.match(COMPOSE_UP_STEPS[0].failure, /pnpm local:up/);
 });
