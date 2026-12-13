@@ -50,8 +50,9 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.lang = locale;
-    document.title = `${translate(locale, 'brand.name')} — ${translate(locale, 'brand.area')}`;
-  }, [locale]);
+    const area = mapId === 'mall' ? 'map.mall' : 'brand.area';
+    document.title = `${translate(locale, 'brand.name')} — ${translate(locale, area)}`;
+  }, [locale, mapId]);
 
   // The module set makes the boot preload idempotent under React StrictMode
   // and across a Canvas remount: each map visit is fetched exactly once.

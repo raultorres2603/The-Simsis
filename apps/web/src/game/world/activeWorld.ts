@@ -14,7 +14,8 @@ const navGrids = new Map<MapId, WalkabilityGrid>([['plaza', walkabilityGrid]]);
 export function getNavGrid(map: MapId): WalkabilityGrid {
   let grid = navGrids.get(map);
   if (!grid) {
-    grid = createNavGrid(getWorld(map).geometry);
+    const world = getWorld(map);
+    grid = createNavGrid(world.geometry, { bodyAware: world.bodyAwareNav });
     navGrids.set(map, grid);
   }
   return grid;

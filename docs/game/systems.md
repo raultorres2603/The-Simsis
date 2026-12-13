@@ -218,7 +218,8 @@ through each other.
   counter. Travelling covers the screen (`travelThroughPortal`), resets the boot store so the loading
   view and preload run for the new map, unmounts and remounts the room connection (a new socket to
   `<map>:001` with the entry), and uncovers the screen once the plaza view is ready (`finishTravel`).
-- **Per-map rules.** Movement bounds, colliders, the nav grid (`createNavGrid(world)` per world) and
+- **Per-map rules.** Movement bounds, colliders, the nav grid (`createNavGrid(world, { bodyAware })` per world; the mall's is body-aware, see
+  `rendering-performance.md`) and
   NPCs come from the active world definition; seats and interactables exist only in the plaza.
 - **Place targets.** Portals and shop counters are "world targets" (`getWorldTargetAt`). A click stores a
   pending place; the avatar walks the nearest reachable approach point and `completePendingPlace`

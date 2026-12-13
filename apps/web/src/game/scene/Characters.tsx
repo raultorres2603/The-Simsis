@@ -7,6 +7,7 @@ import {
   RUN_SPEED,
   type MapId,
   clampToWorld,
+  easeBodyRotation,
   findPathWithTarget,
   moveBodyWithCollision,
   snapToNearestReachable,
@@ -818,12 +819,15 @@ export function PlayerAvatar() {
         localPlayerRuntime.position.z,
       );
       if (moving) {
-        const desiredRotation = Math.atan2(directionX, directionZ);
-        const difference = Math.atan2(
-          Math.sin(desiredRotation - localPlayerRuntime.rotation),
-          Math.cos(desiredRotation - localPlayerRuntime.rotation),
+        const world = getActiveWorld();
+        localPlayerRuntime.rotation = easeBodyRotation(
+          localPlayerRuntime.position,
+          localPlayerRuntime.rotation,
+          Math.atan2(directionX, directionZ),
+          safeDelta,
+          world.geometry,
+          world.bodyAwareNav,
         );
-        localPlayerRuntime.rotation += difference * Math.min(1, safeDelta * 12);
       }
       // Seat and stand transitions set an exact rotation while stationary.
       group.current.rotation.y = localPlayerRuntime.rotation;

@@ -368,6 +368,33 @@ export function moveBodyWithCollision(
 }
 
 /**
+ * Eases a walking body's rotation toward `desired` (rad/s rate 12). With
+ * `holdIfBlocked` the turn is skipped on a frame where it would turn a free
+ * body into one that overlaps a prop: `moveBodyWithCollision` refuses every
+ * step from an overlapping pose, so such a turn next to a corner would freeze
+ * the avatar for good. The turn resumes as soon as the body has moved on.
+ */
+export function easeBodyRotation(
+  position: { x: number; z: number },
+  rotation: number,
+  desired: number,
+  deltaSeconds: number,
+  world: WorldGeometry = PLAZA_GEOMETRY,
+  holdIfBlocked = false,
+): number {
+  const difference = Math.atan2(Math.sin(desired - rotation), Math.cos(desired - rotation));
+  const next = rotation + difference * Math.min(1, deltaSeconds * 12);
+  if (
+    holdIfBlocked &&
+    isBodyWalkable(position, rotation, PLAYER_RADIUS, world) &&
+    !isBodyWalkable(position, next, PLAYER_RADIUS, world)
+  ) {
+    return rotation;
+  }
+  return next;
+}
+
+/**
  * Seated blocking shape: the body circle at the seat plus a forward leg circle.
  * The seated clip reaches forward about `CHARACTER_SEATED_LEG_REACH` from the
  * hip; another player cannot walk through the shins.

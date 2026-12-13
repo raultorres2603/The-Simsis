@@ -53,6 +53,12 @@ export interface WorldDefinition {
   readonly entries: readonly WorldEntry[];
   readonly portals: readonly WorldPortal[];
   readonly shops: readonly WorldShop[];
+  /**
+   * Build the nav grid with body clearance (cells and shortcuts use the full standing
+   * body) and hold turns that would overlap a prop. The plaza keeps
+   * it off so its paths stay identical; new maps turn it on.
+   */
+  readonly bodyAwareNav: boolean;
   /** Share of the player offset the camera follows; large maps follow closer. */
   readonly cameraFollow: number;
 }

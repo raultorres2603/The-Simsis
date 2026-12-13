@@ -109,7 +109,7 @@ maxSpeed = running ? RUN_SPEED : PLAYER_SPEED  // 5.8 or 3.4 units/s
 target   = clampMoveStep(current, desired, elapsed, maxSpeed)
 ```
 
-`PROTOCOL_VERSION` stays at `1` because the change adds an optional field without altering message
+`PROTOCOL_VERSION` stays at `1` (at the time) because the change adds an optional field without altering message
 semantics. The `running` flag does not unlock new actions; it only relaxes the per-message distance
 budget. A malicious client that always sends `running: true` is still clamped to `5.8` units/s, which
 is the fastest speed the server will accept.
@@ -129,7 +129,7 @@ six existing palette indexes (`skinTone`, `hairStyle`, `hairColor`, `topColor`, 
 
 `characterModel` travels inside the existing appearance object on `join`, `profile`, `welcome`,
 `player-joined`, and `player-profile`. `player-moved` stays unchanged and carries no appearance. No
-message variant is added, `PROTOCOL_VERSION` remains `1`, and `apps/game-server/src/**` has no
+message variant is added, `PROTOCOL_VERSION` remains `1` (at the time), and `apps/game-server/src/**` has no
 change: `PlazaRoom` stores and broadcasts the parsed appearance. The renderer maps the closed union
 through `CHARACTER_MODEL_ASSETS`; it never builds an asset URL from the browser-supplied value.
 
@@ -252,7 +252,7 @@ first, then the web client.
 ## Action messages
 
 An `action` client message requests an interaction. `sit` is the only anchored object action shipped
-today; `stand` is its release. The message is additive and `PROTOCOL_VERSION` stays at `1`:
+today; `stand` is its release. The message is additive and `PROTOCOL_VERSION` stays at `1` (at the time):
 
 ```json
 { "type": "action", "actionId": "sit", "objectId": "bench-0", "seatIndex": 1 }

@@ -196,5 +196,6 @@ export const MALL_WORLD: WorldDefinition = {
     },
   ],
   shops: MALL_SHOPS,
+  bodyAwareNav: true,
   cameraFollow: 0.9,
 };

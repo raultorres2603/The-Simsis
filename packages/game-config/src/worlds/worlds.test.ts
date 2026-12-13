@@ -68,7 +68,7 @@ describe.each(MAP_IDS)('%s world catalog', (mapId) => {
 
 describe('mall layout', () => {
   const world = MALL_WORLD;
-  const grid = createNavGrid(world.geometry);
+  const grid = createNavGrid(world.geometry, { bodyAware: world.bodyAwareNav });
 
   it('has four clothing shops and one barber, each once', () => {
     expect(world.shops.map((shop) => shop.id).sort()).toEqual([...SHOP_IDS].sort());

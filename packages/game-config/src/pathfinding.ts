@@ -1,5 +1,6 @@
 import type { Vec2 } from '@the-simsis/game-types';
 import {
+  CHARACTER_STANDING_HALF_WIDTH,
   PLAYER_RADIUS,
   PLAZA_GEOMETRY,
   WORLD_BOUNDS,
@@ -46,12 +47,32 @@ export interface WalkabilityGrid {
   readonly minZ: number;
   /** Geometry the grid was rasterised from; used for exact-target checks. */
   readonly world: WorldGeometry;
+  /**
+   * Radius the cells were rasterised with and shortcuts are checked against:
+   * `PLAYER_RADIUS` by default, the full standing body when `bodyAware`.
+   */
+  readonly clearance: number;
+}
+
+export interface NavGridOptions {
+  /**
+   * Cells are rasterised with `PLAYER_RADIUS`, but the walker is the wider
+   * facing-aware body (`isBodyWalkable`). On a map with narrow props this lets
+   * a path clip a corner the body cannot pass (a shortcut past a kiosk corner,
+   * or a hop across a thin wall between two cell centres), and the follower
+   * then re-plans the same path for ever. With `bodyAware` the cells and the
+   * line-of-sight shortcuts use `CHARACTER_STANDING_HALF_WIDTH`, a superset of
+   * the body whatever its facing, so every path point has body clearance.
+   * Off by default so the plaza keeps byte-identical paths.
+   */
+  readonly bodyAware?: boolean;
 }
 
 /** Rasterises one map into a walkability grid. Build once per map and reuse. */
-export function createNavGrid(world: WorldGeometry): WalkabilityGrid {
+export function createNavGrid(world: WorldGeometry, options: NavGridOptions = {}): WalkabilityGrid {
   const columns = Math.ceil((world.bounds.maxX - world.bounds.minX) / CELL_SIZE);
   const rows = Math.ceil((world.bounds.maxZ - world.bounds.minZ) / CELL_SIZE);
+  const clearance = options.bodyAware === true ? CHARACTER_STANDING_HALF_WIDTH : PLAYER_RADIUS;
   const cells = new Uint8Array(columns * rows);
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < columns; col++) {
@@ -59,10 +80,18 @@ export function createNavGrid(world: WorldGeometry): WalkabilityGrid {
         x: world.bounds.minX + (col + 0.5) * CELL_SIZE,
         z: world.bounds.minZ + (row + 0.5) * CELL_SIZE,
       };
-      cells[row * columns + col] = isWalkable(center, PLAYER_RADIUS, world) ? 1 : 0;
+      cells[row * columns + col] = isWalkable(center, clearance, world) ? 1 : 0;
     }
   }
-  return { cells, columns, rows, minX: world.bounds.minX, minZ: world.bounds.minZ, world };
+  return {
+    cells,
+    columns,
+    rows,
+    minX: world.bounds.minX,
+    minZ: world.bounds.minZ,
+    world,
+    clearance,
+  };
 }
 
 /** Plaza grid. Built once at import time; the default for every function. */
@@ -336,7 +365,11 @@ function lineOfSightSimplify(indices: number[], grid: WalkabilityGrid): number[]
     let farthestVisible = anchor + 1;
 
     for (let candidate = indices.length - 1; candidate > anchor + 1; candidate--) {
-      if (hasLineOfSight(indices[anchor]!, indices[candidate]!, grid)) {
+      if (
+        hasLineOfSight(indices[anchor]!, indices[candidate]!, grid) &&
+        (grid.clearance === PLAYER_RADIUS ||
+          clearsAlong(indices[anchor]!, indices[candidate]!, grid))
+      ) {
         farthestVisible = candidate;
         break;
       }
@@ -347,6 +380,29 @@ function lineOfSightSimplify(indices: number[], grid: WalkabilityGrid): number[]
   }
 
   return result;
+}
+
+/** Sampling step along a shortcut, well under the body radius. */
+const BODY_SAMPLE_STEP = 0.05;
+
+/**
+ * True when a circle of the grid's clearance stays walkable at every sampled
+ * point of the straight segment between two cell centres. Bresenham only
+ * tests cell centres, so a thin obstacle between them needs this.
+ */
+function clearsAlong(a: number, b: number, grid: WalkabilityGrid): boolean {
+  const aCol = a % grid.columns;
+  const bCol = b % grid.columns;
+  const from = cellToWorld(aCol, (a - aCol) / grid.columns, grid);
+  const to = cellToWorld(bCol, (b - bCol) / grid.columns, grid);
+  const length = Math.hypot(to.x - from.x, to.z - from.z);
+  const steps = Math.max(1, Math.ceil(length / BODY_SAMPLE_STEP));
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const point = { x: from.x + (to.x - from.x) * t, z: from.z + (to.z - from.z) * t };
+    if (!isWalkable(point, grid.clearance, grid.world)) return false;
+  }
+  return true;
 }
 
 /** Check if two cell indices have a clear line-of-sight via Bresenham walk. */

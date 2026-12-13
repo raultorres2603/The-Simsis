@@ -338,9 +338,16 @@ class RoomClient {
           rotation: message.player.rotation,
           moving: message.player.moving,
         });
-        useGameStore
-          .getState()
-          .appendSystemChat(t('chat.notice.joined', { name: message.player.name }));
+        useGameStore.getState().appendSystemChat(
+          t(
+            useWorldStore.getState().mapId === 'mall'
+              ? 'chat.notice.joinedMall'
+              : 'chat.notice.joined',
+            {
+              name: message.player.name,
+            },
+          ),
+        );
         return;
       }
 
