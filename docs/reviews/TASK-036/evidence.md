@@ -60,6 +60,17 @@ All matched files use Prettier code style!
 
 Every changed or new internal link was also resolved locally; no missing targets.
 
+## Known harness differences
+
+- OpenCode's declarative permission rules scope edits to `docs/**` and `AGENTS.md` for the
+  Orchestrator and to `docs/specs/**` for the Specifier. Claude Code subagent frontmatter has no
+  path-scoped edit field, so those limits are stated in the role prompts; the enforced layers are the
+  `tools` allowlist and `.claude/settings.json` secret-file rules. A Reviewer with `Bash` can still
+  write through the shell, as the official docs note, so the “must not edit” rule remains a role
+  boundary rather than a sandbox.
+- The Claude roles omit `model`; the OpenCode model pins and effort variants have no verified Claude
+  alias mapping.
+
 ## Unverified at runtime
 
 - The `claude` CLI is not installed in this environment, so Claude Code loading `CLAUDE.md`,
