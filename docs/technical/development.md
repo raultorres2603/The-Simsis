@@ -2,7 +2,7 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-11
+> **Last reviewed:** 2026-12-13
 > **Source of truth:** `package.json`, `compose.yaml`, `Containerfile`, `.env.example`
 > **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-014-render-stability.md`
 > **Related code:** `package.json`, `compose.yaml`, `Containerfile`, `scripts/render-stability-check.mjs`
@@ -61,7 +61,7 @@ path has no database or auth; use the one local start path for accounts.
 | Web         | `http://localhost:5173/`                                         | Vite dev server.                                                                       |
 | API         | `http://localhost:8787/health`                                   | Wrangler local runtime.                                                                |
 | Game server | `http://localhost:8788/health`                                   | Wrangler local runtime with the `PlazaRoom` Durable Object.                            |
-| Room        | `ws://localhost:8788/rooms/plaza:001`                            | Guest WebSocket path.                                                                  |
+| Room        | `ws://localhost:8788/rooms/plaza:001`                            | Authenticated WebSocket path.                                                          |
 | Database    | `postgresql://simsis:simsis_local_dev@localhost:5432/the_simsis` | Local-only; the host path does not start it. Use the container stack for the database. |
 
 The browser must use `http://localhost:5173` or `http://127.0.0.1:5173`; both are in the Worker origin
@@ -89,6 +89,13 @@ so a clean checkout does not need an `.env` file.
 
 The local database credentials (`simsis` / `simsis_local_dev` / `the_simsis`) are development-only
 values. They are not production credentials.
+
+### MCP servers (Claude Code)
+
+Claude Code keeps project-shared MCP servers in `.mcp.json` and personal servers in `~/.claude.json`;
+add one with `claude mcp add <name> -- <command>`. Keep machine-specific interpreter paths, tokens,
+and local adapter URLs out of committed config — the Mixamo MCP path used by OpenCode is
+machine-specific and must not be committed.
 
 ## Container path
 
@@ -241,9 +248,10 @@ a rebuild for every source change.
 
 - `check` runs `pnpm check` inside the application image: formatting, lint, typecheck, tests, build,
   and the documentation check. It read-only mounts `docs`, `AGENTS.md`, `.github`, `.opencode`,
-  `supabase`, and the container/config files so the gate validates the checkout. `.containerignore`
-  keeps most of those paths out of the runtime image, but `AGENTS.md` and `README.md` are baked in by
-  `COPY . .`; this is a test-profile exception, not a runtime bind mount.
+  `.claude`, `supabase`, and the container/config files so the gate validates the checkout.
+  `.containerignore` keeps `docs`, `.opencode`, `.claude`, and most repository metadata out of the
+  runtime image, but `AGENTS.md`, `CLAUDE.md`, and `README.md` are baked in by `COPY . .`; this is a
+  test-profile exception, not a runtime bind mount.
 - `smoke` runs `scripts/container-smoke.mjs` against the Compose network: web root, API health,
   game-server health, and a room join. It exits non-zero on failure.
 

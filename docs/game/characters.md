@@ -2,7 +2,7 @@
 
 > **Status:** living
 > **Owner:** game-design
-> **Last reviewed:** 2026-12-08
+> **Last reviewed:** 2026-12-13
 > **Source of truth:** `packages/game-config/src/palette.ts`, `packages/game-config/src/characters.ts`, `packages/game-types/src/index.ts`
 > **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-010-smooth-object-animations.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`
 > **Related code:** `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/CharacterModel.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/scene/characterAnimation.ts`, `apps/web/src/game/scene/characterTint.ts`, `apps/web/src/game/scene/SpeechBubbles.tsx`, `apps/web/src/ui/panels/AvatarPanel.tsx`
@@ -12,8 +12,8 @@
 > **In this build:** Your avatar is a rigged Remy or Kate GLB with seven appearance fields: the
 > character preset plus six indexes. You can pick 33 options in the Avatar panel: two character
 > presets and five color groups. The hairstyle index is retained in the saved look but has no
-> selector. Five named neighbors use the same runtime, and other guests appear with the preset and
-> colors they sent. Remy, Kate, and remote guests can sit, stand, and talk; each chat message also
+> selector. Five named neighbors use the same runtime, and other players appear with the preset and
+> colors they sent. Remy, Kate, and remote players can sit, stand, and talk; each chat message also
 > shows a speech bubble over the author. TASK-003 Phases 3.2–3.5 are implemented and approved by
 > independent review (2026-12-05).
 

@@ -2,7 +2,7 @@
 
 > **Status:** living
 > **Owner:** game-design
-> **Last reviewed:** 2026-12-07
+> **Last reviewed:** 2026-12-13
 > **Source of truth:** `packages/game-config/src/gameplay.ts`, `packages/game-config/src/palette.ts`, `packages/game-config/src/interactables.ts`, `apps/web/src/game/settings/GraphicsConfig.ts`
 > **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`
 > **Related code:** `apps/game-server/src/rooms/PlazaRoom.ts`, `apps/web/src/net/roomClient.ts`, `apps/web/src/game/interactions/actionExecutor.ts`, `apps/web/src/game/scene/Characters.tsx`
@@ -24,9 +24,9 @@
    save. The 3D character, name tag, and room profile update.
 4. Open the settings panel and choose a graphics tier. The renderer reconfigure without a page
    reload; the choice persists in local storage.
-5. When the room server is available, join `plaza:001`. Other guests appear with their own names,
+5. When the room server is available, join `plaza:001`. Other players appear with their own names,
    presets, colors, and movement.
-6. Send a chat message. The room broadcasts it to every joined guest; the sender does not append a
+6. Send a chat message. The room broadcasts it to every joined player; the sender does not append a
    local copy when the server accepts it.
 7. Open the fixture panels to inspect the intended UI. They do not spend, unlock, travel, or persist.
 
@@ -341,7 +341,7 @@ The Mixamo animation status is now:
 ## Presence, latency, and reconnection
 
 - Joining produces a `welcome` with the current roster; joining also broadcasts `player-joined` to
-  the other guests.
+  the other players.
 - Leaving or closing the socket broadcasts `player-left` for joined players only.
 - Profile edits are debounced by 350 ms on the client and broadcast as `player-profile`.
 - The client pings every 5 seconds while joined; the server replies with `pong`, and the client

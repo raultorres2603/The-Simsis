@@ -2,10 +2,10 @@
 
 > **Status:** living
 > **Owner:** agent-workflow
-> **Last reviewed:** 2026-12-05
-> **Source of truth:** `AGENTS.md`, `.opencode/agents/orchestrator.md`
+> **Last reviewed:** 2026-12-13
+> **Source of truth:** `AGENTS.md`, `CLAUDE.md`, `.opencode/agents/orchestrator.md`, `.claude/agents/orchestrator.md`
 > **Related spec:** `docs/specs/TASK-004-documentation-system.md`
-> **Related code:** `.opencode/agents`, `docs/tasks/TASK-004.md`
+> **Related code:** `.opencode/agents`, `.claude/agents`, `docs/tasks/TASK-004.md`
 
 ## Purpose
 
@@ -24,13 +24,44 @@ canonical for repository behavior.
 
 Role definitions:
 
-- [Orchestrator](../../.opencode/agents/orchestrator.md)
-- [Specifier](../../.opencode/agents/specifier.md)
-- [Implementer](../../.opencode/agents/implementer.md)
-- [Reviewer](../../.opencode/agents/reviewer.md)
+- Orchestrator — [OpenCode](../../.opencode/agents/orchestrator.md) ·
+  [Claude Code](../../.claude/agents/orchestrator.md)
+- Specifier — [OpenCode](../../.opencode/agents/specifier.md) ·
+  [Claude Code](../../.claude/agents/specifier.md)
+- Implementer — [OpenCode](../../.opencode/agents/implementer.md) ·
+  [Claude Code](../../.claude/agents/implementer.md)
+- Reviewer — [OpenCode](../../.opencode/agents/reviewer.md) ·
+  [Claude Code](../../.claude/agents/reviewer.md)
 
 The handbook's section 7 is the canonical description of the roles and their authority. This document
 does not add a fifth role or a parallel approval path.
+
+## Instruction files
+
+| File                | Read by                                      | Purpose                                                                                                      |
+| ------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `CLAUDE.md`         | Claude Code                                  | Entry point. Its first line imports `@AGENTS.md`; the rest adds plan-mode, command, and subagent notes only. |
+| `AGENTS.md`         | OpenCode, Claude Code, and other agent tools | Canonical repository rules: stack, security, workflow, commands, and definition of done.                     |
+| `.opencode/agents/` | OpenCode                                     | OpenCode implementation of the four role prompts, with model pins and declarative permission rules.          |
+| `.claude/agents/`   | Claude Code                                  | Claude Code implementation of the same four roles as subagents, with tool allowlists and no model pins.      |
+
+`CLAUDE.md` and `AGENTS.md` both exist because Claude Code reads `CLAUDE.md` when one is present and
+then ignores a sibling `AGENTS.md`, while other tools read `AGENTS.md` directly. Keeping `AGENTS.md`
+canonical and making `CLAUDE.md` a two-part file — an `@AGENTS.md` import plus Claude-specific notes —
+gives every harness one rulebook without a second copy that can drift. Edit the rules in `AGENTS.md`;
+put only harness behavior in `CLAUDE.md`.
+
+## Switching harnesses
+
+OpenCode reads `AGENTS.md`, `opencode.json`, and `.opencode/agents/`; role models, effort variants, and
+permissions are pinned in that frontmatter. Claude Code reads `CLAUDE.md` (which imports
+`AGENTS.md`), `.claude/agents/`, and the optional least-privilege `.claude/settings.json`. The Claude
+role definitions omit `model`, so each role inherits the session model, and they rely on the `tools`
+allowlist (including `Agent(...)` for the Orchestrator) plus the settings deny/ask rules.
+
+The role boundaries, handoff sequence, evidence rules, and definition of done are identical on both
+harnesses. A harness switch changes which files implement the roles, not the workflow. Adding a third
+harness means adding an implementation directory and an entry file; do not fork `AGENTS.md`.
 
 ## Handoff sequence
 
