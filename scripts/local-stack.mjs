@@ -3,6 +3,7 @@
 // stack. `pnpm local:up` starts both and exports the generated publishable values
 // for Compose interpolation (building fresh images first); `pnpm local:down` stops both. No secrets are printed.
 import { execFileSync, spawnSync } from 'node:child_process';
+import { realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -64,6 +65,30 @@ export function buildComposeEnv(status) {
     SUPABASE_URL: status.apiUrl,
     SUPABASE_JWKS_URL: deriveJwksUrl(status.apiUrl),
   };
+}
+
+// The Supabase CLI keys a stack by project directory AND git branch, so switching
+// branches in one checkout creates a second stack and leaves the first one running.
+// `supabase stack list` is JSON: {"stacks":[{id, project_root, branch_context, owner}]}.
+// Returns [] on any unexpected output so the guard can never block `up` or `down`.
+export function parseStackList(text) {
+  try {
+    const stacks = JSON.parse(String(text ?? '')).stacks;
+    return Array.isArray(stacks) ? stacks : [];
+  } catch {
+    return [];
+  }
+}
+
+// Running stacks of the same project directory other than the current one. Stopped
+// stacks report owner "unavailable". Other directories (worktrees) are never touched.
+export function findStrayStacks(stacks, projectRoot, currentId = null) {
+  return stacks.filter(
+    (stack) =>
+      stack?.project_root === projectRoot &&
+      stack.id !== currentId &&
+      stack.owner !== 'unavailable',
+  );
 }
 
 export function serviceUrls(statusEnv = {}) {
@@ -170,6 +195,48 @@ function serviceUrlsFromStatus() {
   }
 }
 
+function readStackIdentity() {
+  try {
+    const raw = execFileSync('supabase', ['status', '--output-format', 'json'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    const identity = JSON.parse(raw)?.identity;
+    if (identity?.id && identity.project_root) {
+      return { id: identity.id, projectRoot: identity.project_root };
+    }
+  } catch {
+    // Fall through: the guard is best effort.
+  }
+  return null;
+}
+
+// Stop (not destroy) stacks that an earlier branch of this checkout left running, so
+// one checkout keeps exactly one Supabase stack. Data is preserved.
+function stopStrayStacks({ id, projectRoot }) {
+  let stacks;
+  try {
+    const raw = execFileSync('supabase', ['stack', 'list'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    stacks = parseStackList(raw);
+  } catch {
+    return;
+  }
+  for (const stray of findStrayStacks(stacks, projectRoot, id)) {
+    const command = `supabase stop --stack ${stray.id}`;
+    console.log(
+      `local-stack: stopping the stack left running by ${stray.branch_context ?? 'another branch'}`,
+    );
+    try {
+      runCaptured('supabase', ['stop', '--stack', stray.id]);
+    } catch {
+      console.error(`local-stack: could not stop it. Stop it manually with:\n  ${command}`);
+    }
+  }
+}
+
 function up() {
   if (!ensureCommand('supabase', 'Install it with: brew install supabase/tap/supabase')) return;
   if (!ensureCommand('podman', 'Install Podman and a Compose provider.')) return;
@@ -180,6 +247,10 @@ function up() {
   } catch {
     return;
   }
+
+  // A branch switch in this checkout makes the CLI open a new stack; stop the old one.
+  const identity = readStackIdentity();
+  if (identity) stopStrayStacks(identity);
 
   // Regenerate both gitignored env files from the live stack before Compose
   // starts, so a restarted stack never keeps stale ports.
@@ -226,6 +297,12 @@ function down() {
       );
     }
   }
+  // Also stop stacks that other branches of this checkout left running.
+  try {
+    stopStrayStacks({ id: null, projectRoot: realpathSync(REPO_ROOT) });
+  } catch {
+    // The guard is best effort.
+  }
   console.log('local-stack: down');
 }
 
@@ -235,8 +312,12 @@ function printHelp() {
   up    Start the Supabase CLI stack if needed, regenerate .env.local and
         apps/game-server/.dev.vars, rebuild the Compose images, then start the
         Compose app stack. Both steps receive the generated publishable values.
-  down  Stop the Compose app stack, then stop the Supabase CLI stack.
-        The named database volume is preserved.`);
+  down  Stop the Compose app stack, then the Supabase CLI stack.
+        The named database volume is preserved.
+
+The Supabase CLI keeps one stack per checkout directory and git branch. Both
+commands stop running stacks that another branch of this checkout left behind
+(supabase stop --stack <id>); stacks of other worktrees are left alone.`);
 }
 
 export function main(argv = process.argv.slice(2)) {
