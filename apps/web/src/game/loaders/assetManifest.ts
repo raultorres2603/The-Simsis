@@ -551,6 +551,74 @@ const FACADE: TextureAsset = {
   wrap: 'repeat',
 };
 
+const BUILDING_STUCCO: TextureAsset = {
+  id: 'polyhaven-white-stucco-02',
+  kind: 'texture',
+  title: 'White Stucco 02',
+  author: 'Dimitrios Savva',
+  sourceUrl: 'https://polyhaven.com/a/white_stucco_02',
+  license: CC0_LICENSE,
+  licenseUrl: CC0_URL,
+  modifications:
+    'Lanczos resize to WebP (1024 albedo, 512 OpenGL +Y normal, 512 roughness; quality 88/95/90, method 6). Albedo converted to Rec.709 luma, mean-shifted to 0.86 and contrast-scaled 1.3 about the mean, written with equal R/G/B so each building keeps its runtime tint; data maps stay linear; metadata stripped. Mapped by world-space box projection (2.2 m per tile) with normalScale 0.7.',
+  retrievedAt: '2026-12-13',
+  provider: 'Poly Haven',
+  intakeMethod: 'scripted-download',
+  downloadUrls: [
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_stucco_02/white_stucco_02_diff_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_stucco_02/white_stucco_02_nor_gl_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_stucco_02/white_stucco_02_rough_1k.jpg',
+  ],
+  variants: {
+    '1k': {
+      albedo: '/assets/textures/building/stucco_albedo_1024.webp',
+      normal: '/assets/textures/building/stucco_normal_512.webp',
+      roughness: '/assets/textures/building/stucco_roughness_512.webp',
+    },
+    '512': {
+      albedo: '/assets/textures/building/stucco_albedo_512.webp',
+      normal: '/assets/textures/building/stucco_normal_512.webp',
+      roughness: '/assets/textures/building/stucco_roughness_512.webp',
+    },
+  },
+  repeat: [1, 1],
+  wrap: 'repeat',
+};
+
+const BUILDING_RENDER: TextureAsset = {
+  id: 'polyhaven-plastered-wall-02',
+  kind: 'texture',
+  title: 'Plastered Wall 02',
+  author: 'Charlotte Baglioni',
+  sourceUrl: 'https://polyhaven.com/a/plastered_wall_02',
+  license: CC0_LICENSE,
+  licenseUrl: CC0_URL,
+  modifications:
+    'Lanczos resize to WebP (1024 albedo, 512 OpenGL +Y normal, 512 roughness; quality 88/95/90, method 6). Albedo converted to Rec.709 luma and mean-shifted to 0.88 with equal R/G/B so each building keeps its runtime tint; roughness converted to single-channel luma; data maps stay linear; metadata stripped. Mapped by world-space box projection (2.2 m per tile) with normalScale 0.8.',
+  retrievedAt: '2026-12-13',
+  provider: 'Poly Haven',
+  intakeMethod: 'scripted-download',
+  downloadUrls: [
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plastered_wall_02/plastered_wall_02_diff_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plastered_wall_02/plastered_wall_02_nor_gl_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plastered_wall_02/plastered_wall_02_rough_1k.jpg',
+  ],
+  variants: {
+    '1k': {
+      albedo: '/assets/textures/building/render_albedo_1024.webp',
+      normal: '/assets/textures/building/render_normal_512.webp',
+      roughness: '/assets/textures/building/render_roughness_512.webp',
+    },
+    '512': {
+      albedo: '/assets/textures/building/render_albedo_512.webp',
+      normal: '/assets/textures/building/render_normal_512.webp',
+      roughness: '/assets/textures/building/render_roughness_512.webp',
+    },
+  },
+  repeat: [1, 1],
+  wrap: 'repeat',
+};
+
 const BARK: TextureAsset = {
   id: 'polyhaven-bark-brown-02',
   kind: 'texture',
@@ -1271,6 +1339,8 @@ export const ASSET_ENTRIES = {
   road: ROAD,
   pavement: PAVEMENT,
   facade: FACADE,
+  buildingStucco: BUILDING_STUCCO,
+  buildingRender: BUILDING_RENDER,
   bark: BARK,
   carPaint: CAR_PAINT,
   foliage: FOLIAGE,
@@ -1315,6 +1385,8 @@ export const ALL_ASSET_ENTRIES: readonly AssetEntry[] = [
   ROAD,
   PAVEMENT,
   FACADE,
+  BUILDING_STUCCO,
+  BUILDING_RENDER,
   BARK,
   CAR_PAINT,
   FOLIAGE,
@@ -1375,6 +1447,8 @@ export const ASSET_MANIFEST = {
     road: ROAD,
     pavement: PAVEMENT,
     facade: FACADE,
+    buildingStucco: BUILDING_STUCCO,
+    buildingRender: BUILDING_RENDER,
     bark: BARK,
     carPaint: CAR_PAINT,
     foliage: FOLIAGE,

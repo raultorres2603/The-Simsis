@@ -207,14 +207,21 @@ role, handoff, permission, or artifact contract changes.
 
 ## Current inventory
 
-The shipped set is **76 files totalling 16,750,970 bytes (15.98 MiB)** under
+The shipped set is **84 files totalling 17,350,378 bytes (16.55 MiB)** under
 `apps/web/public/assets/`. The verifier's 2026-12-10 TASK-024 run is the source for the sizes and
 hashes below. The absolute cap is **24,718,396 bytes**; the effective ceiling is the verified
 branch-cut baseline 16,524,878 bytes plus 4,194,304 = **20,719,182 bytes**, and the verifier enforces
-the smaller of the two. The current tree leaves 3,968,212 bytes under the effective ceiling and
-7,967,426 bytes under the absolute cap. TASK-024 retires the 19,572-byte paddock model and adds the
+the smaller of the two. The current tree leaves 3,368,804 bytes under the effective ceiling and
+7,368,018 bytes under the absolute cap. TASK-024 retires the 19,572-byte paddock model and adds the
 olive (166,084 B) and fig (79,580 B) trunk models, so the foliage group is **409,300 B**
 (cap 409,300) and the props group stays 87,820 B (cap 87,820).
+
+TASK-038 adds the `building` group: 8 WebP derivatives of Poly Haven `White Stucco 02` and
+`Plastered Wall 02` (both CC0 1.0), **599,408 B** (cap 655,360 B), produced by
+`scripts/prepare-building-textures.py` from the exact 1K URLs recorded in
+`docs/reviews/TASK-038/asset-provenance.json` (raw bytes and sha256 are recorded there; raw JPEGs
+stay outside the repository). No ambient-occlusion map ships; cavity and grime shading is computed in
+the shader (see `docs/technical/rendering-performance.md`).
 
 ### TASK-024 trunk-source intake (2026-12-10)
 
@@ -281,15 +288,17 @@ Lanczos resizing; WebP quality 88/95/90 with method 6; Rec.709 luma normalizatio
 grayscale range for palette-controlled albedo; the exact car-paint crop; foliage alpha composition
 with four-pixel RGB dilation; and metadata stripping.
 
-| Asset            | Author                                                       | Source page                                | License                                                        | Retrieved (UTC)                     | Files                                                                                                                                                                                    |
-| ---------------- | ------------------------------------------------------------ | ------------------------------------------ | -------------------------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Asphalt Floor    | eye-candy.xyz                                                | <https://polyhaven.com/a/asphalt_floor>    | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | 2026-12-08                          | `asphalt_floor_albedo_1024.webp`, `asphalt_floor_albedo_512.webp`, `asphalt_floor_normal_512.webp`, `asphalt_floor_roughness_512.webp`                                                   |
-| Pavement 01      | Rob Tuytel                                                   | <https://polyhaven.com/a/pavement_01>      | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | 2026-12-08                          | `pavement_01_albedo_1024.webp`, `pavement_01_albedo_512.webp`, `pavement_01_normal_512.webp`, `pavement_01_roughness_512.webp`                                                           |
-| Beige Wall 001   | Dimitrios Savva (photography) and Rico Cilliers (processing) | <https://polyhaven.com/a/beige_wall_001>   | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | 2026-12-08                          | `beige_wall_001_albedo_1024.webp`, `beige_wall_001_albedo_512.webp`, `beige_wall_001_normal_512.webp`, `beige_wall_001_roughness_512.webp`                                               |
-| Bark Brown 02    | Rob Tuytel                                                   | <https://polyhaven.com/a/bark_brown_02>    | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | 2026-12-08                          | `bark_brown_02_albedo_512.webp`, `bark_brown_02_normal_512.webp`, `bark_brown_02_roughness_512.webp`                                                                                     |
-| Blue Metal Plate | Rob Tuytel                                                   | <https://polyhaven.com/a/blue_metal_plate> | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | 2026-12-08                          | `car_paint_albedo_512.webp`, `car_paint_normal_512.webp`, `car_paint_roughness_512.webp`                                                                                                 |
-| Leaf Set 001     | ambientCG                                                    | <https://ambientcg.com/a/LeafSet001>       | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | 2026-12-08                          | `leaf_cluster_albedo_alpha_512.webp`, `leaf_cluster_normal_512.webp`, `leaf_cluster_roughness_512.webp`                                                                                  |
-| Grass Ground     | Charlotte Baglioni                                           | <https://polyhaven.com/a/grass_ground>     | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | 2026-12-06 (JPG), 2026-12-08 (WebP) | `grass_ground_diff_1k.jpg`, `grass_ground_nor_gl_1k.jpg`, `grass_ground_rough_1k.jpg`, `grass_ground_albedo_512.webp`, `grass_ground_normal_512.webp`, `grass_ground_roughness_512.webp` |
+| Asset             | Author                                                       | Source page                                 | License                                                        | Retrieved (UTC)                     | Files                                                                                                                                                                                    |
+| ----------------- | ------------------------------------------------------------ | ------------------------------------------- | -------------------------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Asphalt Floor     | eye-candy.xyz                                                | <https://polyhaven.com/a/asphalt_floor>     | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | 2026-12-08                          | `asphalt_floor_albedo_1024.webp`, `asphalt_floor_albedo_512.webp`, `asphalt_floor_normal_512.webp`, `asphalt_floor_roughness_512.webp`                                                   |
+| Pavement 01       | Rob Tuytel                                                   | <https://polyhaven.com/a/pavement_01>       | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | 2026-12-08                          | `pavement_01_albedo_1024.webp`, `pavement_01_albedo_512.webp`, `pavement_01_normal_512.webp`, `pavement_01_roughness_512.webp`                                                           |
+| Beige Wall 001    | Dimitrios Savva (photography) and Rico Cilliers (processing) | <https://polyhaven.com/a/beige_wall_001>    | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | 2026-12-08                          | `beige_wall_001_albedo_1024.webp`, `beige_wall_001_albedo_512.webp`, `beige_wall_001_normal_512.webp`, `beige_wall_001_roughness_512.webp`                                               |
+| White Stucco 02   | Dimitrios Savva                                              | <https://polyhaven.com/a/white_stucco_02>   | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | 2026-12-13                          | `stucco_albedo_1024.webp`, `stucco_albedo_512.webp`, `stucco_normal_512.webp`, `stucco_roughness_512.webp`                                                                               |
+| Plastered Wall 02 | Charlotte Baglioni                                           | <https://polyhaven.com/a/plastered_wall_02> | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | 2026-12-13                          | `render_albedo_1024.webp`, `render_albedo_512.webp`, `render_normal_512.webp`, `render_roughness_512.webp`                                                                               |
+| Bark Brown 02     | Rob Tuytel                                                   | <https://polyhaven.com/a/bark_brown_02>     | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | 2026-12-08                          | `bark_brown_02_albedo_512.webp`, `bark_brown_02_normal_512.webp`, `bark_brown_02_roughness_512.webp`                                                                                     |
+| Blue Metal Plate  | Rob Tuytel                                                   | <https://polyhaven.com/a/blue_metal_plate>  | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | 2026-12-08                          | `car_paint_albedo_512.webp`, `car_paint_normal_512.webp`, `car_paint_roughness_512.webp`                                                                                                 |
+| Leaf Set 001      | ambientCG                                                    | <https://ambientcg.com/a/LeafSet001>        | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | 2026-12-08                          | `leaf_cluster_albedo_alpha_512.webp`, `leaf_cluster_normal_512.webp`, `leaf_cluster_roughness_512.webp`                                                                                  |
+| Grass Ground      | Charlotte Baglioni                                           | <https://polyhaven.com/a/grass_ground>      | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | 2026-12-06 (JPG), 2026-12-08 (WebP) | `grass_ground_diff_1k.jpg`, `grass_ground_nor_gl_1k.jpg`, `grass_ground_rough_1k.jpg`, `grass_ground_albedo_512.webp`, `grass_ground_normal_512.webp`, `grass_ground_roughness_512.webp` |
 
 Exact download URLs are recorded per asset in
 [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md) and
@@ -311,6 +320,14 @@ Exact download URLs are recorded per asset in
 | `/assets/textures/facade/beige_wall_001_albedo_512.webp`      | 512×512    |  41694 | `1ea11dc1a67c4728273ef34e1d2b6d1e32e29d34c98a45f6f75ca5edb700adf9` |
 | `/assets/textures/facade/beige_wall_001_normal_512.webp`      | 512×512    |  40992 | `cd14b3f217742cfb63f83d70708391372dbf5fc4342c0a6e6a8768128899fa41` |
 | `/assets/textures/facade/beige_wall_001_roughness_512.webp`   | 512×512    |  29394 | `dce307eeeae588b930ebfba74172c8316780e726a3345b5f49a1dfe87f9ec6f5` |
+| `/assets/textures/building/stucco_albedo_1024.webp`           | 1024×1024  | 234530 | `a8d2b141075ad1fff56c74058309545b1124285bdc7a5a953a68d9e6563dc83f` |
+| `/assets/textures/building/stucco_albedo_512.webp`            | 512×512    |  52138 | `9e8a36e69ff25a0ab25ee0ad217e4e172e2be595c356532c664a430e86af57c4` |
+| `/assets/textures/building/stucco_normal_512.webp`            | 512×512    | 152510 | `8aec0b10849dc9ac4acdbfea0457b5b969ff3403a8b9e950e4838df6f0531d55` |
+| `/assets/textures/building/stucco_roughness_512.webp`         | 512×512    |  15608 | `36e7341a792297eeb585a3d37a892bc1b8fd4903f2bcb8ce9ccfc7d982de8aeb` |
+| `/assets/textures/building/render_albedo_1024.webp`           | 1024×1024  |  28632 | `f84efbba4d986e8bc3ab933f88783189c100e241c39ae1d1d0660453d34d64ea` |
+| `/assets/textures/building/render_albedo_512.webp`            | 512×512    |   1854 | `c666dddaed8fb437a1a29efcd505bc76e55883dd1b0fcfddd41af0b655f035b9` |
+| `/assets/textures/building/render_normal_512.webp`            | 512×512    | 113608 | `eac9c3dd67c4b3206d18bb7fa0ab6bc0f3060b21b16d734270086f6f58d50d50` |
+| `/assets/textures/building/render_roughness_512.webp`         | 512×512    |    528 | `346c8578f69927021442701e87638621c3fee9dd4a161aa3999a12358e71921b` |
 | `/assets/textures/grass/grass_ground_albedo_512.webp`         | 512×512    |  56298 | `f8ef3a8906953549348a687380001f6aaff2c22288b8d18157867f25a7252cf3` |
 | `/assets/textures/grass/grass_ground_normal_512.webp`         | 512×512    | 141334 | `e33456240287e32088c3600219c31b29b392d2e703fdec910dc5c903ff7ecbab` |
 | `/assets/textures/grass/grass_ground_roughness_512.webp`      | 512×512    |   1758 | `787e5be80e6b0722b850a0f7e78b5c8ffec68ff4b7d6e85a253507e307a6f718` |
@@ -335,16 +352,18 @@ the literal Poly Haven URLs in spec §4.4. The garden albedo is derived from the
 Leaf Set 001 albedo. Every source was checked with the exact received-file hashes recorded in the
 manifest and [`asset-provenance.json`](../reviews/TASK-017/asset-provenance.json).
 
-| Asset            | Author                                                          | Source page                                                 | Intake method      | Retrieved  | License                                                        |
-| ---------------- | --------------------------------------------------------------- | ----------------------------------------------------------- | ------------------ | ---------- | -------------------------------------------------------------- |
-| Roof 10          | M.Tolga Arslan (processing), Ozgen Karagol Arslan (photography) | <https://www.sharetextures.com/textures/roof/roof-10>       | manual-browser     | 2026-12-08 | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> |
-| Anigre 1         | M.Tolga Arslan (processing), Ozgen Karagol Arslan (photography) | <https://www.sharetextures.com/textures/wood/anigre-1>      | manual-browser     | 2026-12-08 | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> |
-| Plaster 51       | M.Tolga Arslan (processing)                                     | <https://www.sharetextures.com/textures/plaster/plaster-51> | manual-browser     | 2026-12-08 | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> |
-| Iron 1           | M.Tolga Arslan (processing)                                     | <https://www.sharetextures.com/textures/metal/iron-1>       | manual-browser     | 2026-12-08 | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> |
-| Fabric 175       | M.Tolga Arslan (processing), Ozgen Karagol Arslan (photography) | <https://www.sharetextures.com/textures/fabric/fabric-175>  | manual-browser     | 2026-12-08 | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> |
-| Ground 18        | M.Tolga Arslan (processing)                                     | <https://www.sharetextures.com/textures/ground/ground-18>   | manual-browser     | 2026-12-08 | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> |
-| Playground Sand  | eye-candy.xyz                                                   | <https://polyhaven.com/a/playground_sand>                   | scripted-download  | 2026-12-08 | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> |
-| Leaf Surface 512 | ambientCG                                                       | <https://ambientcg.com/a/LeafSet001>                        | repository-derived | 2026-12-08 | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> |
+| Asset             | Author                                                          | Source page                                                 | Intake method      | Retrieved  | License                                                        |
+| ----------------- | --------------------------------------------------------------- | ----------------------------------------------------------- | ------------------ | ---------- | -------------------------------------------------------------- |
+| Roof 10           | M.Tolga Arslan (processing), Ozgen Karagol Arslan (photography) | <https://www.sharetextures.com/textures/roof/roof-10>       | manual-browser     | 2026-12-08 | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> |
+| Anigre 1          | M.Tolga Arslan (processing), Ozgen Karagol Arslan (photography) | <https://www.sharetextures.com/textures/wood/anigre-1>      | manual-browser     | 2026-12-08 | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> |
+| Plaster 51        | M.Tolga Arslan (processing)                                     | <https://www.sharetextures.com/textures/plaster/plaster-51> | manual-browser     | 2026-12-08 | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> |
+| Iron 1            | M.Tolga Arslan (processing)                                     | <https://www.sharetextures.com/textures/metal/iron-1>       | manual-browser     | 2026-12-08 | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> |
+| Fabric 175        | M.Tolga Arslan (processing), Ozgen Karagol Arslan (photography) | <https://www.sharetextures.com/textures/fabric/fabric-175>  | manual-browser     | 2026-12-08 | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> |
+| Ground 18         | M.Tolga Arslan (processing)                                     | <https://www.sharetextures.com/textures/ground/ground-18>   | manual-browser     | 2026-12-08 | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> |
+| Playground Sand   | eye-candy.xyz                                                   | <https://polyhaven.com/a/playground_sand>                   | scripted-download  | 2026-12-08 | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> |
+| White Stucco 02   | Dimitrios Savva                                                 | <https://polyhaven.com/a/white_stucco_02>                   | scripted-download  | 2026-12-13 | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> |
+| Plastered Wall 02 | Charlotte Baglioni                                              | <https://polyhaven.com/a/plastered_wall_02>                 | scripted-download  | 2026-12-13 | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> |
+| Leaf Surface 512  | ambientCG                                                       | <https://ambientcg.com/a/LeafSet001>                        | repository-derived | 2026-12-08 | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> |
 
 The ShareTextures terms and license pages were reviewed on 2026-12-08. Terms §1 dedicates the
 downloadable assets under CC0 1.0 and permits modification and distribution; the same terms prohibit

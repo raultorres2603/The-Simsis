@@ -29,6 +29,9 @@ export type PropPresetId =
   | 'road'
   | 'pavement'
   | 'facade'
+  | 'building.stucco'
+  | 'building.render'
+  | 'building.glass'
   | 'bark'
   | 'foliageCard'
   | 'carPaint'
@@ -103,6 +106,29 @@ export const PROP_MATERIAL_PRESETS: Readonly<Record<PropPresetId, PropMaterialPr
     metalness: 0,
     envMapIntensity: 1,
     flatShading: false,
+  }),
+  // TASK-038 building surfaces (mapped in metres by `buildingSurface.ts`).
+  'building.stucco': preset('building.stucco', ASSET_ENTRIES.buildingStucco, {
+    normalScale: 0.7,
+    roughness: 1,
+    metalness: 0,
+    envMapIntensity: 0.6,
+    flatShading: false,
+  }),
+  'building.render': preset('building.render', ASSET_ENTRIES.buildingRender, {
+    normalScale: 0.8,
+    roughness: 1,
+    metalness: 0,
+    envMapIntensity: 0.6,
+    flatShading: false,
+  }),
+  'building.glass': preset('building.glass', ASSET_ENTRIES.carPaint, {
+    normalScale: 0.02,
+    roughness: 0.2,
+    metalness: 0.55,
+    envMapIntensity: 1.35,
+    flatShading: false,
+    side: DoubleSide,
   }),
   bark: preset('bark', ASSET_ENTRIES.bark, {
     normalScale: 0.9,
@@ -319,7 +345,7 @@ export const PROP_COVERAGE = [
   { key: 'ground-borders', presets: ['pavement', 'masonry.paint'] },
   { key: 'road-markings', presets: ['masonry.paint'] },
   { key: 'distant-houses', presets: ['facade', 'roof', 'carPaint.glass', 'masonry.mineral'] },
-  { key: 'cafe-shell', presets: ['facade', 'roof', 'masonry.mineral'] },
+  { key: 'cafe-shell', presets: ['building.render', 'building.stucco', 'roof', 'masonry.mineral'] },
   { key: 'cafe-trim', presets: ['wood.trim', 'wood.raw'] },
   { key: 'cafe-awning', presets: ['fabric', 'metal.structural', 'carPaint.lens'] },
   {
@@ -334,17 +360,17 @@ export const PROP_COVERAGE = [
     ],
   },
   { key: 'menu-board', presets: ['wood.raw', 'masonry.ceramic'] },
-  { key: 'residence-masonry', presets: ['masonry.mineral'] },
+  { key: 'residence-masonry', presets: ['building.stucco', 'masonry.mineral'] },
   {
     key: 'residence-trim',
-    presets: ['wood.trim', 'wood.raw', 'carPaint.glass', 'metal.structural'],
+    presets: ['wood.trim', 'wood.raw', 'building.glass', 'metal.structural'],
   },
   { key: 'residence-metal', presets: ['metal.structural', 'metal.handle', 'metal.chrome'] },
-  { key: 'house-masonry', presets: ['masonry.mineral'] },
+  { key: 'house-masonry', presets: ['building.stucco', 'masonry.mineral'] },
   { key: 'house-roofs', presets: ['roof'] },
   {
     key: 'house-trim',
-    presets: ['wood.trim', 'wood.raw', 'metal.handle', 'carPaint.glass', 'carPaint.lens'],
+    presets: ['wood.trim', 'wood.raw', 'metal.handle', 'building.glass', 'carPaint.lens'],
   },
   { key: 'fountain-stone', presets: ['masonry.mineral'] },
   { key: 'fountain-water', presets: [] },

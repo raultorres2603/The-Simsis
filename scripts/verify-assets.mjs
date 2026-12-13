@@ -74,7 +74,9 @@ const MAX_TOTAL_BYTES = 24_718_396;
 const BASELINE_BYTES = 16_750_970;
 const MAX_NET_INCREASE_BYTES = 4 * 1024 * 1024;
 const EFFECTIVE_TOTAL_BYTES = 20_945_274;
-const BASE_FILE_COUNT = 68;
+// TASK-038 adds the 8 `building` WebP derivatives on top of the TASK-024 inventory (68 + 8).
+const BASE_FILE_COUNT = 76;
+const EXPECTED_FILE_COUNT = 84;
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 // These extensions are decoded by Three.js itself. Anything else (notably
 // Draco or Meshopt) would require fetching a third-party decoder.
@@ -136,6 +138,11 @@ const TASK_017_GROUP_CAPS = {
   garden: 262_144,
 };
 
+/** TASK-038 building wall set (White Stucco 02 + Plastered Wall 02, 8 WebP derivatives). */
+const TASK_038_GROUP_CAPS = {
+  building: 655_360,
+};
+
 /** TASK-016 and TASK-017 §4.6 group caps, keyed by the texture directory. */
 const GROUP_CAPS = {
   road: 1_310_720,
@@ -146,6 +153,7 @@ const GROUP_CAPS = {
   car: 131_072,
   foliage: 262_144,
   ...TASK_017_GROUP_CAPS,
+  ...TASK_038_GROUP_CAPS,
 };
 
 /** Texture entries that must carry provenance fields. */
@@ -154,6 +162,8 @@ const PROVENANCE_TEXTURE_KEYS = [
   'road',
   'pavement',
   'facade',
+  'buildingStucco',
+  'buildingRender',
   'bark',
   'carPaint',
   'foliage',
@@ -200,6 +210,16 @@ const SCRIPTED_URLS = {
     `${POLYHAVEN_BASE}/beige_wall_001/beige_wall_001_diff_1k.jpg`,
     `${POLYHAVEN_BASE}/beige_wall_001/beige_wall_001_nor_gl_1k.jpg`,
     `${POLYHAVEN_BASE}/beige_wall_001/beige_wall_001_rough_1k.jpg`,
+  ],
+  buildingStucco: [
+    `${POLYHAVEN_BASE}/white_stucco_02/white_stucco_02_diff_1k.jpg`,
+    `${POLYHAVEN_BASE}/white_stucco_02/white_stucco_02_nor_gl_1k.jpg`,
+    `${POLYHAVEN_BASE}/white_stucco_02/white_stucco_02_rough_1k.jpg`,
+  ],
+  buildingRender: [
+    `${POLYHAVEN_BASE}/plastered_wall_02/plastered_wall_02_diff_1k.jpg`,
+    `${POLYHAVEN_BASE}/plastered_wall_02/plastered_wall_02_nor_gl_1k.jpg`,
+    `${POLYHAVEN_BASE}/plastered_wall_02/plastered_wall_02_rough_1k.jpg`,
   ],
   bark: [
     `${POLYHAVEN_BASE}/bark_brown_02/bark_brown_02_diff_1k.jpg`,
@@ -263,6 +283,8 @@ const APPROVED_SCRIPTED_PAGES = {
   road: 'https://polyhaven.com/a/asphalt_floor',
   pavement: 'https://polyhaven.com/a/pavement_01',
   facade: 'https://polyhaven.com/a/beige_wall_001',
+  buildingStucco: 'https://polyhaven.com/a/white_stucco_02',
+  buildingRender: 'https://polyhaven.com/a/plastered_wall_02',
   bark: 'https://polyhaven.com/a/bark_brown_02',
   carPaint: 'https://polyhaven.com/a/blue_metal_plate',
   foliage: 'https://ambientcg.com/a/LeafSet001',
@@ -1187,8 +1209,10 @@ function main() {
     (task019?.acceptedByKey.size ?? 0) -
     retiredKeys.size +
     (task024?.acceptedByKey.size ?? 0);
-  if (expectedFileCount !== 76) {
-    fail(`accepted inventory yields ${expectedFileCount} files, expected exactly 76`);
+  if (expectedFileCount !== EXPECTED_FILE_COUNT) {
+    fail(
+      `accepted inventory yields ${expectedFileCount} files, expected exactly ${EXPECTED_FILE_COUNT}`,
+    );
   }
 
   if (task019 || task024) {

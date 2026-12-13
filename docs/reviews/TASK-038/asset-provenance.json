@@ -1,0 +1,95 @@
+{
+  "task": "TASK-038",
+  "generatedAt": "2026-12-13",
+  "license": "CC0 1.0",
+  "sets": {
+    "stucco": {
+      "title": "White Stucco 02",
+      "author": "Dimitrios Savva",
+      "sourcePage": "https://polyhaven.com/a/white_stucco_02",
+      "rawFiles": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_stucco_02/white_stucco_02_diff_1k.jpg",
+          "bytes": 704132,
+          "sha256": "1bd4c13b65d5a56615ef14d077f39b8907a71ea7cea6c2414cf55f900d03adbc"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_stucco_02/white_stucco_02_nor_gl_1k.jpg",
+          "bytes": 1223733,
+          "sha256": "539f968b2e74f111e5c4624151c1313725f9e2234b87462f8c0793513bdee669"
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_stucco_02/white_stucco_02_rough_1k.jpg",
+          "bytes": 453400,
+          "sha256": "2c147915ad5afaa1f43109c05a3a2bb1dfb685813829662706578d33f3b17a43"
+        }
+      },
+      "outputs": [
+        {
+          "file": "stucco_albedo_1024.webp",
+          "bytes": 234530,
+          "sha256": "a8d2b141075ad1fff56c74058309545b1124285bdc7a5a953a68d9e6563dc83f"
+        },
+        {
+          "file": "stucco_albedo_512.webp",
+          "bytes": 52138,
+          "sha256": "9e8a36e69ff25a0ab25ee0ad217e4e172e2be595c356532c664a430e86af57c4"
+        },
+        {
+          "file": "stucco_normal_512.webp",
+          "bytes": 152510,
+          "sha256": "8aec0b10849dc9ac4acdbfea0457b5b969ff3403a8b9e950e4838df6f0531d55"
+        },
+        {
+          "file": "stucco_roughness_512.webp",
+          "bytes": 15608,
+          "sha256": "36e7341a792297eeb585a3d37a892bc1b8fd4903f2bcb8ce9ccfc7d982de8aeb"
+        }
+      ]
+    },
+    "render": {
+      "title": "Plastered Wall 02",
+      "author": "Charlotte Baglioni",
+      "sourcePage": "https://polyhaven.com/a/plastered_wall_02",
+      "rawFiles": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plastered_wall_02/plastered_wall_02_diff_1k.jpg",
+          "bytes": 436395,
+          "sha256": "0a316ffd3f953a902325c06afb5a5863bbf71d13a353f9d85378562adca79603"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plastered_wall_02/plastered_wall_02_nor_gl_1k.jpg",
+          "bytes": 960241,
+          "sha256": "0f1b4ea0c4707ea133f133c020923bddd8610a43a153281dad15d49f39ad9624"
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plastered_wall_02/plastered_wall_02_rough_1k.jpg",
+          "bytes": 173930,
+          "sha256": "6c317c0e647b02259601690bd33501bbc825858c6d1715cd0f8f46a5b51f6db4"
+        }
+      },
+      "outputs": [
+        {
+          "file": "render_albedo_1024.webp",
+          "bytes": 28632,
+          "sha256": "f84efbba4d986e8bc3ab933f88783189c100e241c39ae1d1d0660453d34d64ea"
+        },
+        {
+          "file": "render_albedo_512.webp",
+          "bytes": 1854,
+          "sha256": "c666dddaed8fb437a1a29efcd505bc76e55883dd1b0fcfddd41af0b655f035b9"
+        },
+        {
+          "file": "render_normal_512.webp",
+          "bytes": 113608,
+          "sha256": "eac9c3dd67c4b3206d18bb7fa0ab6bc0f3060b21b16d734270086f6f58d50d50"
+        },
+        {
+          "file": "render_roughness_512.webp",
+          "bytes": 528,
+          "sha256": "346c8578f69927021442701e87638621c3fee9dd4a161aa3999a12358e71921b"
+        }
+      ]
+    }
+  }
+}

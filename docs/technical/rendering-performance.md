@@ -1068,3 +1068,44 @@ trend.
 All tiers are inside the project's average <= 10 % and p95 <= 15 % regression bounds. Single-frame
 maxima are first-use shader compile and texture-upload stalls on this host and appear in the
 baseline as well.
+## TASK-038 building surfaces (2026-12-13)
+
+Buildings now sample physical-size PBR surfaces instead of per-face 0..1 UVs.
+[`buildingSurface.ts`](../../apps/web/src/game/scene/buildingSurface.ts) patches a per-consumer
+material clone (three.js `Material.clone()` does not copy `onBeforeCompile`) so the albedo, normal,
+and roughness lookups use one metre-based projection: walls 2.2 m, plinth 1.6 m, roof 2.0 m on a
+slope-aligned frame, trim 1.6 m. Dominant-axis box projection picks the face, so a tile is the same
+size on every face and nothing stretches. Geometry, draw calls, and shadow casters are unchanged.
+
+| Level | Tiers        | Adds                                                               |
+| ----- | ------------ | ------------------------------------------------------------------ |
+| 0     | Low          | World projection only (no extra texture lookups or noise)          |
+| 1     | Medium       | Value-noise tint variation, ground grime gradient, roughness drift |
+| 2     | High / Ultra | Faint rain streaks on walls                                        |
+
+- **Programs:** one per surface kind and level, keyed `building-surface:<kind>:<level>` through
+  `customProgramCacheKey`; clones are disposed with their consumer.
+- **Textures:** `building.stucco` and `building.render` (CC0 Poly Haven `White Stucco 02` and
+  `Plastered Wall 02`) ship as 1024 albedo plus 512 normal/roughness; Low loads the 512 albedo.
+  `building.glass` reuses the existing car-paint maps. 8 new files, 599,408 B, group cap 655,360 B.
+- **Not done:** no baked AO map (cavity/grime is shader-computed), and no edge-wear pass (an
+  edge mask produced artifacts on smooth cone normals and fillets). `DistantScene` houses are
+  unchanged.
+- **Tools:** `scripts/prepare-building-textures.py` regenerates the maps;
+  `scripts/capture-plaza.mjs` captures the plaza at any tier for before/after review.
+
+Matched host benchmark (headless Chromium, Intel RPL-S integrated via ANGLE, DPR 1, 30 s per tier,
+raw files in `docs/reviews/TASK-038/`; baseline is `main` at `3d9f151`):
+
+| Tier   | Baseline FPS / p95 ms | After run 1 | After run 2 |
+| ------ | --------------------- | ----------- | ----------- |
+| Low    | 59.7 / 20.0           | 59.6 / 19.8 | 59.5 / 20.1 |
+| Medium | 34.3 / 37.6           | 33.0 / 38.3 | 33.3 / 35.6 |
+| High   | 29.5 / 39.8           | 28.7 / 40.1 | 28.1 / 40.9 |
+| Ultra  | 26.2 / 45.5           | 25.3 / 46.2 | 27.6 / 42.6 |
+
+Worst average change is -4.7 % (High run 2), worst p95 change is +2.8 %: inside the project's
+average ≤ 10 % and p95 ≤ 15 % regression bounds. Single-frame maxima (up to 1.3 s on Medium+) also
+appear in the baseline (804 ms High) and are first-use shader compile and texture upload stalls on
+this host; they are not part of the average or p95 bounds. Absolute FPS on the headless iGPU
+stays the known TASK-005/014 limitation.
