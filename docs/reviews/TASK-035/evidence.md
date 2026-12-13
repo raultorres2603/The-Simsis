@@ -8,7 +8,7 @@ Result: **auth gate check passed** (exit 0). Raw data is `auth-gate.json`.
 
 | Check           | Evidence                                                                    |
 | --------------- | --------------------------------------------------------------------------- |
-| Fresh visitor   | `login-gate` at 531 ms, `hudAt: null`, 0 game requests, no guest copy       |
+| Fresh visitor   | `login-gate` at 531 ms, `hudAt: null`, 0 requests to 8788, no guest copy    |
 | Valid session   | `loginAt: null` (no flash), `bootAt: 508 ms`, `hudAt: 6.33 s`, token sent   |
 | Expired session | login at 602 ms, “Tu sesión ha caducado”, 0 game sockets, `hudAt: null`     |
 | Sign-up         | real Supabase confirmation notice, no fake success                          |
@@ -29,6 +29,11 @@ Result: **auth gate check passed** (exit 0). Raw data is `auth-gate.json`.
   `['access-token', '<redacted>']`.
 - No phase contains a game socket without the token protocol.
 
+Assets do preload behind the login screen because the blurred moving plaza has to render. The
+reviewer counted 147 asset requests on a fresh visit; the committed JSON records 312 total requests
+across dev modules and assets. Those requests warm the cache and make sign-in entry faster. None is
+a game-server request or a guest join: the `8788` count is zero.
+
 ## Screenshots
 
 - `login-desktop-1440.png` — dark glass panel over the live blurred plaza.
@@ -40,5 +45,5 @@ Result: **auth gate check passed** (exit 0). Raw data is `auth-gate.json`.
 ## Gates
 
 `pnpm check` exit 0 and `pnpm docs:check` exit 0 with 143 docs, 1004 internal links and 0 warnings.
-Test totals: web 40 files/419 tests, game-config 8/81, game-server 4/29, validation 1/21; all passed.
+Test totals: web 41 files/421 tests, game-config 8/81, game-server 4/29, validation 1/21; all passed.
 `pnpm-check.log` is the exact output.

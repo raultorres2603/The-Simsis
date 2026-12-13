@@ -1,0 +1,5 @@
+Using Chromium: /home/raultorraco/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome
+Mode: dev (renderStability=1&debugFps=1)
+URL: http://127.0.0.1:5173/?renderStability=1&debugFps=1
+Wrote /tmp/opencode/t034/render-dev-after.json
+Stability checks: 104/104 passed; browser exceptions=0; page errors=0.

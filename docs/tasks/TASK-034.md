@@ -60,6 +60,9 @@ channel. A map contributes only a `MapDescriptor`:
 - `preloadMapGroup` is the per-group entry point a future streaming caller can use.
 - `apps/web/src/game/loaders/mapPreload.test.ts` proves a synthetic `harbour` descriptor preloads
   through the same runner with monotonic progress, group-only loading and a failed-asset path.
+- `apps/web/src/game/maps/registry.test.ts` proves `?map=toString`, `constructor`, `__proto__` and
+  `hasOwnProperty` fall back to the default descriptor without throwing; only own registry keys
+  are accepted.
 
 How to add a map is documented in `docs/technical/rendering-performance.md` under “Adding a map to
 preload”.

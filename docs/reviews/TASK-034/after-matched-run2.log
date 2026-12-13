@@ -1,0 +1,6 @@
+Wrote /tmp/opencode/t034/after-matched-run2.json
+entry renderer=ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 5070 Laptop GPU/PCIe/SSE2, OpenGL 4.5.0)
+  canvasAt=180ms hudAt=5904ms lastAsset=4803ms
+  boot avgFps=83.7 p50=5.6 p95=11.2 max=1523.1
+  steady avgFps=134.1 p50=5.6 p95=11.2 max=16.8
+  longTasks=9 total=4824ms longest=1119ms

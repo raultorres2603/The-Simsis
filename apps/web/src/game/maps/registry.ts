@@ -19,7 +19,7 @@ export type MapId = keyof typeof MAP_REGISTRY;
 export const DEFAULT_MAP_ID: MapId = 'plaza';
 
 export function isMapId(value: string | null | undefined): value is MapId {
-  return Boolean(value && value in MAP_REGISTRY);
+  return Boolean(value && Object.hasOwn(MAP_REGISTRY, value));
 }
 
 /**

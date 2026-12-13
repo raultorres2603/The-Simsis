@@ -4,14 +4,18 @@ All numbers are from headed hardware Chromium on the RTX 5070 laptop
 (`ANGLE (NVIDIA GeForce RTX 5070 Laptop GPU/PCIe/SSE2, OpenGL 4.5.0)`), 1440×900, DPR 1, High tier,
 cold HTTP cache, same flags on both sides. Three runs per side.
 
-| File                       | Build              | Content                        |
-| -------------------------- | ------------------ | ------------------------------ |
-| `baseline-recheck-run1..3` | `5ff8edb` (`main`) | before JSON + console log      |
-| `after-matched-run1..3`    | this branch        | after JSON + console log       |
-| `build-baseline.log`       | `5ff8edb`          | production build               |
-| `build-after.log`          | this branch        | production build               |
-| `procedural-texture-probe` | this branch        | per-surface procedural timings |
-| `pnpm-check.log`           | this branch        | full gate output               |
+| File                                                                                     | Build              | Content                        |
+| ---------------------------------------------------------------------------------------- | ------------------ | ------------------------------ |
+| `baseline-recheck-run1.json`, `baseline-recheck-run2.json`, `baseline-recheck-run3.json` | `5ff8edb` (`main`) | before measurements            |
+| `baseline-recheck-run1.log`, `baseline-recheck-run2.log`, `baseline-recheck-run3.log`    | `5ff8edb` (`main`) | before console logs            |
+| `after-matched-run1.json`, `after-matched-run2.json`, `after-matched-run3.json`          | this branch        | after measurements             |
+| `after-matched-run1.log`, `after-matched-run2.log`, `after-matched-run3.log`             | this branch        | after console logs             |
+| `build-baseline.log`                                                                     | `5ff8edb`          | production build               |
+| `build-after.log`                                                                        | this branch        | production build               |
+| `procedural-texture-probe.json`                                                          | this branch        | per-surface procedural timings |
+| `pnpm-check.log`                                                                         | this branch        | full gate output               |
+| `benchmark-after.json`                                                                   | this branch        | steady 30 s benchmark          |
+| `render-dev-after.json`, `render-check.log`                                              | this branch        | render-stability run and log   |
 
 ## Renderer and vsync
 
@@ -38,6 +42,16 @@ compositor state. Both distributions are in the harness logs but are not mixed i
 
 The 141 after entries are 71 unique URLs: the preload stream and the scene loader's cached read both
 emit resource timing. The 0.69 MB extra is cache warm-up, not a second payload.
+
+## Why warm and seeded runs look faster
+
+These after numbers are first-visit cold-cache production runs: 1440×900, DPR 1, High tier, 165 Hz
+panel, and a cold cache where the gate waits for the last of 71 assets (4.51 s) before compile
+stabilization. The reviewer's seeded and warm runs measured time-to-playable at 2.7–3.1 s (3.4 s
+warm) on the same machine. That is the same direction with a shorter wait because assets were already
+in the HTTP cache, so the download phase disappeared and the HUD appeared earlier. Both sets show
+zero post-HUD long tasks. The 5.55–5.90 s figure is the cold first-visit case, not a universal entry
+time.
 
 ## Attribution (before)
 
@@ -74,5 +88,5 @@ the check exercises the gated plaza instead of the login screen.
 ## Gate output
 
 `pnpm check` exit 0: format, `docs:check` (143 docs, 1004 links, 0 warnings), lint, typecheck, tests
-(web 40 files/419 tests, game-config 8/81, game-server 4/29, validation 1/21) and build. Exact output
+(web 41 files/421 tests, game-config 8/81, game-server 4/29, validation 1/21) and build. Exact output
 is `pnpm-check.log`.
