@@ -59,34 +59,39 @@ headers.
 ## Room ID grammar
 
 ```text
-/rooms/(plaza|cafe|park):[0-9]{3}
+/rooms/(plaza|mall|cafe|park):[0-9]{3}
 /rooms/house:<uuid>
 ```
 
-Examples: `plaza:001`, `plaza:002`, `cafe:001`, `park:001`,
+Examples: `plaza:001`, `plaza:002`, `mall:001`, `cafe:001`, `park:001`,
 `house:11111111-2222-3333-4444-555555555555`.
 
 The grammar rejects unknown names, missing numeric suffixes, and malformed UUIDs with `404`. The same
 `PlazaRoom` class handles every valid ID; the room name is the Durable Object name. The shipped web
-client connects to `plaza:001` only. Café, park, and house rooms are routable but have no scene,
-travel UI, or ownership flow.
+client connects to the room of the map the player is in: `plaza:001` or `mall:001` (TASK-040 slice
+40B). The room-id prefix selects the world server-side through `worldForRoom` (`@the-simsis/game-config`):
+`mall` selects the mall geometry, and `plaza`, `cafe`, `park`, `house` and anything unknown select the
+plaza. Café, park, and house rooms are routable but have no scene, travel UI, or ownership flow.
 
-## Protocol v1
+## Protocol v2
 
-`PROTOCOL_VERSION` is `1`. A join with any other version receives an `error` with code
-`protocol-mismatch` and the socket closes with code `4001`.
+`PROTOCOL_VERSION` is `2` (bumped in TASK-040 slice 40B for the additive `join.entry` field and the
+`shop-exit` message; slice 40G bumps it again for outfit messages). A join with any other version
+receives an `error` with code `protocol-mismatch` and the socket closes with code `4001`. The sections
+below that still say "v1" describe fields that are unchanged in v2.
 
 ### Client messages
 
-| Type      | Fields                                             | Validation notes                                                                      |
-| --------- | -------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `join`    | `protocolVersion`, `name`, `appearance`            | Positive integer version; name 2–20; appearance valid (see below).                    |
-| `move`    | `position {x,z}`, `rotation`, `moving`, `running?` | Finite coordinates in `[-1000, 1000]`; finite rotation; booleans; `running` optional. |
-| `profile` | `name`, `appearance`                               | Same name and appearance schemas as join.                                             |
-| `chat`    | `text`                                             | Trimmed, 1–200 characters.                                                            |
-| `ping`    | `timestamp`                                        | Finite number.                                                                        |
-| `emote`   | `emote`                                            | Closed enum: `'wave'`. Strict object, no extra keys.                                  |
-| `action`  | `actionId`, `objectId?`, `seatIndex?`              | Action id enum; object id 1–64 chars; seat index integer 0–15.                        |
+| Type        | Fields                                             | Validation notes                                                                                              |
+| ----------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `join`      | `protocolVersion`, `name`, `appearance`, `entry?`  | Positive integer version; name 2–20; appearance valid; `entry` matches `^[a-z0-9-]+$`, at most 32 characters. |
+| `move`      | `position {x,z}`, `rotation`, `moving`, `running?` | Finite coordinates in `[-1000, 1000]`; finite rotation; booleans; `running` optional.                         |
+| `profile`   | `name`, `appearance`                               | Same name and appearance schemas as join.                                                                     |
+| `chat`      | `text`                                             | Trimmed, 1–200 characters.                                                                                    |
+| `ping`      | `timestamp`                                        | Finite number.                                                                                                |
+| `emote`     | `emote`                                            | Closed enum: `'wave'`. Strict object, no extra keys.                                                          |
+| `action`    | `actionId`, `objectId?`, `seatIndex?`              | Action id enum; object id 1–64 chars; seat index integer 0–15.                                                |
+| `shop-exit` | `shopId`                                           | Closed enum `SHOP_IDS` (shared with the catalog); anything else is `invalid-message`.                         |
 
 The schemas are strict objects: unknown keys fail validation. The full definitions are in
 [`packages/game-types/src/index.ts`](../../packages/game-types/src/index.ts), and the runtime schemas
@@ -127,6 +132,31 @@ six existing palette indexes (`skinTone`, `hairStyle`, `hairColor`, `topColor`, 
 message variant is added, `PROTOCOL_VERSION` remains `1`, and `apps/game-server/src/**` has no
 change: `PlazaRoom` stores and broadcasts the parsed appearance. The renderer maps the closed union
 through `CHARACTER_MODEL_ASSETS`; it never builds an asset URL from the browser-supplied value.
+
+### Entries and shop exit (v2)
+
+Travel between maps is a reconnect, not an in-room message: the client closes its socket, switches the
+map, and opens `/rooms/<map>:001`. Two v2 additions make that safe:
+
+- **`join.entry`** names the spawn the player arrives at (`plaza-gate`, `mall-gate`). The server looks it
+  up in the world definition of the room (`getWorldEntry`). An unknown or missing entry falls back to the
+  world's default spawn (the plaza fountain spawn circle, or the mall gate). The entry never carries a
+  coordinate, so a client cannot choose where it appears. Spawns spread over an 8-position circle around
+  the entry point exactly like the plaza spawn.
+- **`shop-exit {shopId}`** teleports a player standing at a shop counter to that shop's exit anchor on the
+  concourse. The server resolves it with `resolveShopExit(world, shopId, position)`: the shop id must belong
+  to the room's world (`invalid-shop` otherwise, for example any shop id sent from the plaza) and the player's last accepted position must be inside
+  the shop's `interactionRadius` (3.2 units, `shop-too-far` otherwise). At most one `shop-exit` per
+  1000 ms per socket, sharing the `lastActionAt` clock with `action` (`action-rate-limited` inside the
+  cooldown). On success the server sets the player's
+  position and rotation to the anchor and broadcasts `player-moved` to **every** socket, including the
+  sender.
+
+A `player-moved` whose `playerId` equals the client's own `selfId` is an authoritative teleport: the
+client places the local avatar there (`placeLocalPlayer`: position, rotation, cancelled click target,
+path, pending sit) instead of ignoring it as an echo. The wire error codes are `shop-too-far` and
+`invalid-shop`, deliberately not the seat code `too-far`, so the client's seat-recovery handler (which
+sends `stand`) is not triggered.
 
 ### Server messages
 
@@ -310,6 +340,8 @@ unexpected close stops the ping timer before the reconnect attempt is scheduled.
 | `already-seated`      | Error   | A sit request arrived while the player already holds a seat.                                                                       |
 | `not-seated`          | Error   | A stand request arrived without a held seat.                                                                                       |
 | `too-far`             | Error   | The player is more than 2.5 units from the seat or contact.                                                                        |
+| `shop-too-far`        | Error   | `shop-exit` arrived while the player was farther than the shop counter's interaction radius (3.2 units).                           |
+| `invalid-shop`        | Error   | `shop-exit` named a known shop id that is not in the room's world (for example any shop id in the plaza).                          |
 | `1011`                | Close   | Unexpected socket error; the room closes with “Socket error”.                                                                      |
 | `1000`                | Close   | Normal client close.                                                                                                               |
 
@@ -320,7 +352,7 @@ The room does not send a stack trace or internal detail in a protocol error.
 - WebSocket base URL: `VITE_GAME_SERVER_URL`, trimmed; in Vite dev, falls back to
   `ws://localhost:8788`. In production there is no fallback, so an unset URL disables multiplayer.
 - `VITE_MULTIPLAYER=off` also disables the client even when a URL exists.
-- Room ID: `plaza:001` only.
+- Room ID: `<map>:001` for the current map (`plaza` or `mall`, from `roomIdForMap`). The client sends the destination `entry` on join and adopts the server-chosen spawn from `welcome`.
 - Profile edits are debounced by 350 ms; a rejected name is sanitized client-side, then validated
   again by the server.
 - The client parses every server payload with `parseServerMessage`; malformed messages are dropped.

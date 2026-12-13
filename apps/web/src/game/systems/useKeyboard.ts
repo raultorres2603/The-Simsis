@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useGameStore } from '../../state/useGameStore';
+import { useWorldStore } from '../../state/useWorldStore';
+import { cancelPendingPlace, placeRuntime } from '../world/placeState';
 import { requestStandUp } from '../interactions/actionExecutor';
 import { cancelPendingSit } from '../interactions/localActions';
 import { localPlayerRuntime } from './localPlayer';
@@ -56,10 +58,11 @@ export function useKeyboard(): React.MutableRefObject<KeyboardState> {
   });
   const panelOpen = useGameStore((state) => state.panel !== null);
   const actionMenuOpen = useGameStore((state) => state.actionMenu !== null);
+  const shopOpen = useWorldStore((state) => state.shopId !== null || state.busy);
 
   useEffect(() => {
-    if (panelOpen || actionMenuOpen) resetKeys(keys.current);
-  }, [panelOpen, actionMenuOpen]);
+    if (panelOpen || actionMenuOpen || shopOpen) resetKeys(keys.current);
+  }, [panelOpen, actionMenuOpen, shopOpen]);
 
   useEffect(() => {
     const update = (code: string, pressed: boolean) => {
@@ -87,6 +90,8 @@ export function useKeyboard(): React.MutableRefObject<KeyboardState> {
       if (isTypingTarget(event.target)) return;
       const state = useGameStore.getState();
       if (state.panel !== null || state.actionMenu !== null) return;
+      const world = useWorldStore.getState();
+      if (world.shopId !== null || world.busy) return;
       if (!MOVEMENT_KEYS.has(event.code)) return;
       event.preventDefault();
 
@@ -94,6 +99,13 @@ export function useKeyboard(): React.MutableRefObject<KeyboardState> {
       if (localPlayerRuntime.seated) {
         requestStandUp();
         return;
+      }
+
+      // A walk-to-counter or walk-to-portal request is cancelled the same way.
+      if (placeRuntime.pending) {
+        cancelPendingPlace();
+        localPlayerRuntime.clickTarget = null;
+        localPlayerRuntime.activePath = null;
       }
 
       // A walk-to-seat request is cancelled by direct movement input.

@@ -50,6 +50,11 @@ export type ClientMessage =
       protocolVersion: number;
       name: string;
       appearance: AvatarAppearance;
+      /**
+       * Named arrival point of the room's map (v2). The server resolves the
+       * coordinates itself; an unknown id falls back to the map default.
+       */
+      entry?: string;
     }
   | {
       type: 'move';
@@ -80,7 +85,18 @@ export type ClientMessage =
       type: 'emote';
       emote: EmoteKind;
     }
-  | ActionClientMessage;
+  | ActionClientMessage
+  | ShopExitClientMessage;
+
+/**
+ * Leave a shop (v2). The client names the shop only; the server checks the
+ * player is at its counter and picks the landing spot, then answers with a
+ * `player-moved` broadcast that includes the sender.
+ */
+export interface ShopExitClientMessage {
+  type: 'shop-exit';
+  shopId: string;
+}
 
 export type ServerMessage =
   | {
@@ -139,7 +155,11 @@ export interface RoomSnapshot {
   players: PlayerState[];
 }
 
-export const PROTOCOL_VERSION = 1;
+/**
+ * v2 (TASK-040): multi-map rooms. Adds `join.entry` and `shop-exit`, and a
+ * `player-moved` addressed to the sender is an authoritative teleport.
+ */
+export const PROTOCOL_VERSION = 2;
 
 export const EMOTE_KINDS = ['wave'] as const;
 export type EmoteKind = (typeof EMOTE_KINDS)[number];

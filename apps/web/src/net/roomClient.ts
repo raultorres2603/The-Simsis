@@ -3,11 +3,13 @@ import {
   DEFAULT_PLAYER_NAME,
   ROOM_LIMITS,
   findSeatAtPosition,
+  roomIdForMap,
   getActionAnchor,
   getAnchoredExecution,
   getInteractableById,
   getSeatPose,
   translate,
+  type ShopId,
 } from '@the-simsis/game-config';
 import type {
   ActionClientMessage,
@@ -25,7 +27,10 @@ import { useAuthStore } from '../auth/useAuthStore';
 import { handleActionError } from '../game/interactions/actionErrors';
 import { receiveChatMessage } from '../game/interactions/chatReactions';
 import { resetLocalActionState } from '../game/interactions/localActions';
+import { placeLocalPlayer } from '../game/world/placeLocalPlayer';
+import { emitWorldEvent } from '../game/world/worldEvents';
 import { useGameStore } from '../state/useGameStore';
+import { useWorldStore } from '../state/useWorldStore';
 import { useRoomStore, type ActionSeatInput } from '../state/useRoomStore';
 import { authRecoveryDecision, tokenProtocols } from './authProtocol';
 import {
@@ -43,12 +48,23 @@ const GAME_SERVER_URL = (configuredUrl || fallbackUrl).trim().replace(/\/+$/, ''
 const MULTIPLAYER_ENABLED =
   import.meta.env.VITE_MULTIPLAYER !== 'off' && GAME_SERVER_URL.length > 0;
 
-const ROOM_ID = 'plaza:001';
 const PING_INTERVAL_MS = 5000;
 
 interface Identity {
   name: string;
   appearance: AvatarAppearance;
+}
+
+/** Where this connection goes: the room of the map the player is in. */
+interface Destination {
+  roomId: string;
+  /** Named arrival point sent on join; `null` keeps the map default. */
+  entry: string | null;
+}
+
+function currentDestination(): Destination {
+  const { mapId, entryId } = useWorldStore.getState();
+  return { roomId: roomIdForMap(mapId), entry: entryId };
 }
 
 export function safeDisplayName(name: string): string {
@@ -78,6 +94,7 @@ class RoomClient {
   private hadToken = false;
   private opened = false;
   private authRecoveries = 0;
+  private destination: Destination = currentDestination();
 
   get enabled(): boolean {
     return MULTIPLAYER_ENABLED;
@@ -86,6 +103,7 @@ class RoomClient {
   connect(identity: Identity): void {
     this.identity = identity;
     this.manualClose = false;
+    this.destination = currentDestination();
 
     if (!MULTIPLAYER_ENABLED) {
       useRoomStore.getState().setStatus('offline');
@@ -155,6 +173,12 @@ class RoomClient {
     return true;
   }
 
+  sendShopExit(shopId: ShopId): boolean {
+    if (!this.joined || !this.socket || this.socket.readyState !== WebSocket.OPEN) return false;
+    this.send({ type: 'shop-exit', shopId });
+    return true;
+  }
+
   private async openSocket(): Promise<void> {
     if (!MULTIPLAYER_ENABLED || !this.identity) return;
 
@@ -176,7 +200,10 @@ class RoomClient {
       return;
     }
 
-    const socket = new WebSocket(`${GAME_SERVER_URL}/rooms/${ROOM_ID}`, tokenProtocols(token));
+    const socket = new WebSocket(
+      `${GAME_SERVER_URL}/rooms/${this.destination.roomId}`,
+      tokenProtocols(token),
+    );
     this.socket = socket;
     this.hadToken = true;
     this.opened = false;
@@ -191,6 +218,7 @@ class RoomClient {
         protocolVersion: PROTOCOL_VERSION,
         name: safeDisplayName(this.identity.name),
         appearance: this.identity.appearance,
+        ...(this.destination.entry ? { entry: this.destination.entry } : {}),
       });
       this.startPing();
     });
@@ -265,9 +293,15 @@ class RoomClient {
         this.reconnectAttempts = 0;
         roomStore.setWelcome(message.selfId, message.roomId, message.players);
         clearRemoteRuntime();
+        const isPlaza = this.destination.roomId.startsWith('plaza:');
+        if (this.destination.entry) {
+          // The server picked our spot from the named entry; adopt it.
+          const self = message.players.find((player) => player.id === message.selfId);
+          if (self) placeLocalPlayer(self.position, self.rotation);
+        }
         for (const player of message.players) {
           if (player.id === message.selfId) continue;
-          const seat = findSeatAtPosition(player.position);
+          const seat = isPlaza ? findSeatAtPosition(player.position) : null;
           if (seat) {
             const object = getInteractableById(seat.objectId);
             const actionId =
@@ -321,6 +355,12 @@ class RoomClient {
       }
 
       case 'player-moved': {
+        if (message.playerId === roomStore.selfId) {
+          // Only the server's shop-exit teleport is addressed to ourselves.
+          placeLocalPlayer(message.position, message.rotation);
+          emitWorldEvent({ type: 'self-teleport' });
+          return;
+        }
         updateRemoteRuntime(message.playerId, message.position, message.rotation, message.moving);
         return;
       }
@@ -448,6 +488,10 @@ class RoomClient {
           roomStore.setStatus('error');
           roomStore.setError('room-full');
           useGameStore.getState().appendSystemChat(t('chat.notice.full'));
+          return;
+        }
+        if (message.code === 'shop-too-far' || message.code === 'invalid-shop') {
+          emitWorldEvent({ type: 'shop-exit-error', code: message.code });
           return;
         }
         if (message.code === 'rate-limited') {

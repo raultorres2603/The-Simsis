@@ -1,3 +1,4 @@
+import { PLAZA_WORLD } from '@the-simsis/game-config';
 import { CameraRig } from '../systems/CameraRig';
 import { Cafe } from './Cafe';
 import { Npcs, PlayerAvatar, RemoteAvatars } from './Characters';
@@ -10,6 +11,7 @@ import { Nature } from './Nature';
 import { Playground } from './Playground';
 import { Residence } from './Residence';
 import { StreetFurniture } from './StreetFurniture';
+import { PortalGate } from './world/PortalGate';
 
 export function PlazaScene() {
   return (
@@ -24,6 +26,9 @@ export function PlazaScene() {
       <Playground />
       <Nature />
       <StreetFurniture />
+      {PLAZA_WORLD.portals.map((portal) => (
+        <PortalGate key={portal.id} portal={portal} />
+      ))}
       <Npcs />
       <PlayerAvatar />
       <RemoteAvatars />

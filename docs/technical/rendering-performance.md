@@ -168,6 +168,19 @@ The grid is built once at module load from the canonical collider list and `PLAY
 Pathfinding is a pure CPU computation with no GPU cost. The follower issues movement at the existing
 10 Hz cadence; no new network messages are added. The benchmark test fails if p95 exceeds 5 ms.
 
+### Per-map grids and the mall (TASK-040 slice 40B)
+
+`createNavGrid(world)` rasterises any `WorldGeometry`; the plaza grid is built at module load and each
+other map gets its own grid, cached by `getNavGrid` in `apps/web/src/game/world/activeWorld.ts`.
+
+| Map   | Grid            | Cells | Worst-case benchmark (development host, 2026-12-14)           |
+| ----- | --------------- | ----- | ------------------------------------------------------------- |
+| Plaza | 54 × 54         | 2,916 | median 0.17 ms, p95 0.19 ms                                   |
+| Mall  | 120 × 80, 0.5 u | 9,600 | median 0.06 ms, p95 0.11 ms (back of one unit to the far one) |
+
+The mall benchmark in `pathfinding.test.ts` uses the same budgets as the plaza (p95 under 5 ms locally,
+20 ms CI envelope).
+
 ## Graphics adapter preference
 
 WebGL2 has no adapter enumeration API. The only relevant context attribute is `powerPreference`:
@@ -792,6 +805,25 @@ To add a map:
 The test `apps/web/src/game/loaders/mapPreload.test.ts` proves a synthetic second map (`harbour`)
 preloads through the same boot adapter, reports monotonic progress to 100 %, loads only one group on
 request, and records a failed asset without aborting the run.
+
+## Mall rendering budget (TASK-040 slice 40B)
+
+The mall is fully procedural: `MALL_MAP.assets` is empty, so entering it downloads nothing. Draw cost
+is kept flat by construction:
+
+- Shop racks are two `InstancedMesh` objects for the whole mall (one draw call each); counters,
+  walls and the floor are a handful of plain boxes; signs are small canvas textures (one per shop,
+  generated once).
+- The **Low** tier draws the floor as a flat colour (no tile texture, `textureScale` at most 0.5) and
+  keeps the plaza's other Low-tier limits. Medium and High add the tile texture and shadows.
+- Lighting uses the plaza HDRI only in the plaza; the mall uses a hemisphere fallback and a larger
+  shadow frustum (extent 34 against 24).
+- The camera follows closer in the mall (`cameraFollow` 0.9) so the interior fills the screen.
+- Plaza assets are not purged on entering the mall, so memory stays at the plaza level plus the mall's
+  small buffers. A purge-on-travel step is a later optimisation.
+
+Frame-time measurements for the mall are in
+[`docs/reviews/TASK-040/40B.md`](../reviews/TASK-040/40B.md).
 
 ## Debug FPS overlay
 

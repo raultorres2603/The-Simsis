@@ -1,5 +1,6 @@
 import { useThree } from '@react-three/fiber';
 import { useEffect } from 'react';
+import { useWorldStore } from '../state/useWorldStore';
 import { useBootStore } from './bootStore';
 
 const nextFrame = (): Promise<void> =>
@@ -12,17 +13,17 @@ const wait = (ms: number): Promise<void> =>
     window.setTimeout(resolve, ms);
   });
 
-// One compile loop per renderer. React StrictMode mounts the effect twice and
-// an adapter change deliberately remounts the Canvas; keying by renderer keeps
-// a single compile pass for the live context while allowing a new context to
-// start its own.
-const compilingRenderers = new WeakSet<object>();
+// One compile loop per renderer and map visit. React StrictMode mounts the
+// effect twice and an adapter change deliberately remounts the Canvas; keying
+// by renderer plus the world generation keeps a single compile pass for the
+// live context while allowing a new context, or a new map, to start its own.
+const compiledVisits = new WeakMap<object, number>();
 
 const COMPILE_BUDGET_MS = 8000;
 const SETTLE_STEP_MS = 90;
 
 /**
- * Compiles the mounted plaza before the HUD is revealed.
+ * Compiles the mounted map before the HUD is revealed.
  *
  * The measurement in `docs/reviews/TASK-034` shows the boot stall is shader
  * link/first-use validation, not texture generation. `WebGLRenderer.compileAsync`
@@ -35,10 +36,11 @@ export function SceneCompiler() {
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
   const camera = useThree((state) => state.camera);
+  const generation = useWorldStore((state) => state.generation);
 
   useEffect(() => {
-    if (compilingRenderers.has(gl)) return;
-    compilingRenderers.add(gl);
+    if (compiledVisits.get(gl) === generation) return;
+    compiledVisits.set(gl, generation);
 
     const setSceneProgress = useBootStore.getState().setSceneProgress;
 
@@ -82,7 +84,7 @@ export function SceneCompiler() {
     };
 
     void run();
-  }, [camera, gl, scene]);
+  }, [camera, gl, scene, generation]);
 
   return null;
 }

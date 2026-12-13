@@ -27,9 +27,26 @@ coins in a mall, wear them, and keep them across sessions. The full plan and sli
 - `AGENTS.md` "Security and migrations" lists every user-owned table (it omitted `wallets`) and the
   RPC-only economy write rule.
 
+## Slice 40B scope (multi-map foundation, mall, shop dialog)
+
+Branch `feature/task-040-mall-map`, based on `feat/shop-data`. Two commits: first the plaza is
+parameterised by world geometry with no behaviour change, then the mall is added.
+
+- `packages/game-config`: `maps.ts` (`MAP_IDS`, `mapIdForRoom`, `roomIdForMap`), `worlds/` (plaza and
+  mall `WorldDefinition`, shop table, `resolveShopExit`), world-geometry parameters on `world.ts` and
+  `pathfinding.ts`, es and en keys for portals, loading, travel and the shop dialog.
+- Protocol v2: `join.entry?`, client message `shop-exit {shopId}`, authoritative self `player-moved`,
+  error codes `shop-too-far` and `invalid-shop`; the game server picks the world from the room-id prefix
+  and accepts `mall:NNN`.
+- Web: world store and runtime map switch through the loading screen with a fade (instant under reduced
+  motion), `MallScene` (procedural, no assets), portal gates, per-map NPCs, lighting, camera and
+  pathfinding, and the `ShopDialog` (the try-on buttons are disabled until slice 40D).
+- Brand names for the five shops: Kinetik, Stride Lab, Atelier Norte, Ola Street and Barbería Marea (all
+  invented). Evidence: `docs/reviews/TASK-040/40B.md`.
+
 ## Out of scope
 
-- Slices 40B to 40G: the mall map, cosmetic rendering, wardrobe, fitting room and cart UI, assets,
+- Slices 40C to 40G: cosmetic rendering, wardrobe, fitting room and cart UI, assets,
   the barber UI and multiplayer outfit visibility. Nothing in the HUD calls the new RPCs yet.
 - Gems, real-money purchases, a currency ledger, selling or trading, and rigged garments.
 - Hosted deployment of the migration and any push to `main`.
@@ -67,6 +84,8 @@ TASK-028 auth and own-row RLS, TASK-031/032 character persistence, TASK-033 wall
 - Docs updated: `docs/technical/persistence.md` (tables, RPCs, error codes, grant and RLS matrix,
   idempotency, verification), `docs/technical/testing.md`, `AGENTS.md`, `docs/game/systems.md`,
   `docs/game/roadmap.md`, `supabase/local/README.md`, the spec status, this record and
-  `docs/reviews/TASK-040/40A.md`
+  `docs/reviews/TASK-040/40A.md`. Slice 40B: `docs/game/world.md`, `docs/game/systems.md`,
+  `docs/technical/architecture.md`, `docs/technical/networking.md`,
+  `docs/technical/rendering-performance.md`, the spec status and `docs/reviews/TASK-040/40B.md`
 - Evidence: [`docs/reviews/TASK-040/40A.md`](../reviews/TASK-040/40A.md)
 - Reviewer result: pending (wallet and data migration; Reviewer verifies independently)

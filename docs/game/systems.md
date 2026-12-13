@@ -212,6 +212,25 @@ player's body/leg circles; the previous position is kept and the overlapping ste
 broadcast. The client applies the same check in its prediction. Walking players may still pass
 through each other.
 
+## Maps, portals and shops (TASK-040 slice 40B)
+
+- **Map switch.** `useWorldStore` holds the current `mapId`, the entry spawn and a `generation`
+  counter. Travelling covers the screen (`travelThroughPortal`), resets the boot store so the loading
+  view and preload run for the new map, unmounts and remounts the room connection (a new socket to
+  `<map>:001` with the entry), and uncovers the screen once the plaza view is ready (`finishTravel`).
+- **Per-map rules.** Movement bounds, colliders, the nav grid (`createNavGrid(world)` per world) and
+  NPCs come from the active world definition; seats and interactables exist only in the plaza.
+- **Place targets.** Portals and shop counters are "world targets" (`getWorldTargetAt`). A click stores a
+  pending place; the avatar walks the nearest reachable approach point and `completePendingPlace`
+  fires the travel or opens the dialog when it arrives. Any other click, key press or mode switch
+  cancels the pending place.
+- **Shop dialog.** While it is open (or a travel is running) world input is blocked. Leave sends
+  `shop-exit`; the server validates distance and teleports (see [networking](../technical/networking.md)).
+  If no answer comes within 2.5 s the client falls back to placing the avatar at the exit anchor
+  locally, and the next move message reconciles.
+- **Not yet in this slice.** Fitting room, cart and purchases are slice 40D; the dialog buttons that
+  start them are disabled.
+
 ## Local / demo mode
 
 The client defines local/demo mode as room status `offline`, `connecting`, or `reconnecting`. This is

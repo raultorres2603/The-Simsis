@@ -1,9 +1,11 @@
 import {
   APPROACH_ARRIVAL_TOLERANCE,
   DEFAULT_PLAYER_NAME,
+  MALL_WORLD,
   PLAYER_SPEED,
   ROOM_LIMITS,
   RUN_SPEED,
+  type MapId,
   clampToWorld,
   findPathWithTarget,
   moveBodyWithCollision,
@@ -15,6 +17,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import * as THREE from 'three';
 import { useGameStore } from '../../state/useGameStore';
 import { useRoomStore } from '../../state/useRoomStore';
+import { useWorldStore } from '../../state/useWorldStore';
 import { getSeatedRemoteCircles, remoteRuntime } from '../../net/runtime';
 import { roomClient } from '../../net/roomClient';
 import { cancelSitDown, completePendingSit, requestStandUp } from '../interactions/actionExecutor';
@@ -27,6 +30,9 @@ import {
 import { buildRemoteActionTrigger } from '../interactions/remoteActionTriggers';
 import { getGraphicsConfig, type GraphicsConfig } from '../settings/GraphicsConfig';
 import { localPlayerRuntime } from '../systems/localPlayer';
+import { getActiveNavGrid, getActiveWorld } from '../world/activeWorld';
+import { completePendingPlace } from '../world/placeActions';
+import { cancelPendingPlace } from '../world/placeState';
 import { applySeatedObstacles } from '../systems/seatedObstacles';
 import { resetKeyboardState, useKeyboard } from '../systems/useKeyboard';
 import { NameTag, SpeechBubble, type MotionState } from './Avatar';
@@ -220,6 +226,23 @@ const NPCS: readonly NpcDefinition[] = [
   },
 ];
 
+/** Shop clerks of the mall, built once from the shared world catalog. */
+const MALL_NPCS: readonly NpcDefinition[] = MALL_WORLD.shops.map((shop) => ({
+  name: shop.npc.name,
+  position: [shop.npc.position.x, shop.npc.position.z],
+  rotation: shop.npc.rotation,
+  appearance: shop.npc.appearance,
+}));
+
+const NPCS_BY_MAP: Readonly<Record<MapId, readonly NpcDefinition[]>> = {
+  plaza: NPCS,
+  mall: MALL_NPCS,
+};
+
+function activeNpcs(): readonly NpcDefinition[] {
+  return NPCS_BY_MAP[useWorldStore.getState().mapId];
+}
+
 interface CharacterOrderCandidate {
   key: string;
   kind: 'npc' | 'remote';
@@ -234,7 +257,7 @@ interface CharacterOrderCandidate {
  */
 function buildCharacterOrder(): readonly string[] {
   const local = localPlayerRuntime.position;
-  const candidates: CharacterOrderCandidate[] = NPCS.map((npc) => ({
+  const candidates: CharacterOrderCandidate[] = activeNpcs().map((npc) => ({
     key: `npc:${npc.name}`,
     kind: 'npc',
     x: npc.position[0],
@@ -362,13 +385,15 @@ function npcPosition(npc: NpcDefinition): () => { x: number; z: number } {
 }
 
 export function Npcs() {
+  const mapId = useWorldStore((state) => state.mapId);
+  const npcs = NPCS_BY_MAP[mapId];
   const thresholds = useCharacterLodThresholds();
   const selected = useCharacterSelection();
   useCharacterOrderRefresh();
 
   return (
     <group>
-      {NPCS.map((npc) => (
+      {npcs.map((npc) => (
         <Npc
           key={npc.name}
           npc={npc}
@@ -468,6 +493,7 @@ export function PlayerAvatar() {
   useEffect(() => {
     if (controlMode === 'keyboard') {
       cancelPendingSit();
+      cancelPendingPlace();
       localPlayerRuntime.clickTarget = null;
       localPlayerRuntime.activePath = null;
       localPlayerRuntime.running = false;
@@ -488,7 +514,13 @@ export function PlayerAvatar() {
     const seatedCircles = getSeatedRemoteCircles();
     const applyStep = (dx: number, dz: number): void => {
       const current = localPlayerRuntime.position;
-      const next = moveBodyWithCollision(current, dx, dz, localPlayerRuntime.rotation);
+      const next = moveBodyWithCollision(
+        current,
+        dx,
+        dz,
+        localPlayerRuntime.rotation,
+        getActiveWorld().geometry,
+      );
       localPlayerRuntime.position = applySeatedObstacles(current, next, seatedCircles);
     };
 
@@ -524,10 +556,14 @@ export function PlayerAvatar() {
           localPlayerRuntime.running = recovery.running;
         }
       } else {
-        localPlayerRuntime.position = clampToWorld({
-          x: localPlayerRuntime.position.x + directionX * step,
-          z: localPlayerRuntime.position.z + directionZ * step,
-        });
+        localPlayerRuntime.position = clampToWorld(
+          {
+            x: localPlayerRuntime.position.x + directionX * step,
+            z: localPlayerRuntime.position.z + directionZ * step,
+          },
+          undefined,
+          getActiveWorld().geometry,
+        );
         moving = true;
         speed = PLAYER_SPEED;
       }
@@ -560,6 +596,7 @@ export function PlayerAvatar() {
       // Cancel path if WASD is active (keyboard input interrupts click mode).
       if (anyKey) {
         cancelPendingSit();
+        cancelPendingPlace();
         localPlayerRuntime.clickTarget = null;
         localPlayerRuntime.activePath = null;
         localPlayerRuntime.running = false;
@@ -577,15 +614,15 @@ export function PlayerAvatar() {
           let endPos = { x: target.x, z: target.z };
 
           // Snap unwalkable endpoints to nearest reachable cell.
-          const snappedStart = snapToNearestReachable(startPos);
+          const snappedStart = snapToNearestReachable(startPos, undefined, getActiveNavGrid());
           if (snappedStart) startPos = snappedStart;
 
-          let path = findPathWithTarget(startPos, endPos);
+          let path = findPathWithTarget(startPos, endPos, undefined, getActiveNavGrid());
           if (!path) {
-            const snappedEnd = snapToNearestReachable(endPos);
+            const snappedEnd = snapToNearestReachable(endPos, undefined, getActiveNavGrid());
             if (snappedEnd) {
               endPos = snappedEnd;
-              path = findPathWithTarget(startPos, endPos);
+              path = findPathWithTarget(startPos, endPos, undefined, getActiveNavGrid());
             }
           }
 
@@ -704,10 +741,15 @@ export function PlayerAvatar() {
                 console.warn('[pathfinding] server rejected step (deviation)', { pathDeviation });
               }
               let startPos = { x: localPlayerRuntime.position.x, z: localPlayerRuntime.position.z };
-              const snappedStart = snapToNearestReachable(startPos);
+              const snappedStart = snapToNearestReachable(startPos, undefined, getActiveNavGrid());
               if (snappedStart) startPos = snappedStart;
 
-              const newPath = findPathWithTarget(startPos, currentFollower.target);
+              const newPath = findPathWithTarget(
+                startPos,
+                currentFollower.target,
+                undefined,
+                getActiveNavGrid(),
+              );
               if (newPath && newPath.length >= 2) {
                 currentFollower.waypoints = newPath;
                 currentFollower.index = 1;
@@ -737,6 +779,16 @@ export function PlayerAvatar() {
 
       applyStep(directionX * PLAYER_SPEED * safeDelta, directionZ * PLAYER_SPEED * safeDelta);
       speed = moving ? PLAYER_SPEED : 0;
+    }
+
+    // The walk-to-counter or walk-to-portal follower has stopped.
+    if (
+      !localPlayerRuntime.seated &&
+      !localPlayerRuntime.clickTarget &&
+      !localPlayerRuntime.recovery &&
+      !pathFollowerRef.current
+    ) {
+      completePendingPlace();
     }
 
     // The walk-to-seat follower has stopped: sit if close, explain if not.

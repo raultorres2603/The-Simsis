@@ -1,17 +1,21 @@
 import {
   ACTIONS,
-  PLAYER_START,
   PLAYER_SPEED,
   ROOM_LIMITS,
   RUN_SPEED,
+  SHOP_EXIT_COOLDOWN_MS,
   canSendEmote,
   clampMoveStep,
   getInteractableById,
   getSeatPose,
+  getWorldEntry,
   moveBodyWithCollision,
   moveBudgetSeconds,
+  resolveShopExit,
   seatedObstacleCircles,
   stepEntersSeatedCircle,
+  worldForRoom,
+  type WorldDefinition,
 } from '@the-simsis/game-config';
 import type { PlayerState, ServerMessage } from '@the-simsis/game-types';
 import { PROTOCOL_VERSION } from '@the-simsis/game-types';
@@ -106,6 +110,10 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
       return;
     }
 
+    // The room id picked at upgrade time fixes the map; nothing the client
+    // sends later can change which rules apply.
+    const world = worldForRoom(attachment.roomId);
+
     switch (parsed.type) {
       case 'join': {
         if (attachment.player) {
@@ -125,13 +133,13 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
           return;
         }
 
-        const spawn = this.spawnPoint();
+        const spawn = this.spawnPoint(world, parsed.entry);
         const player: PlayerState = {
           id: attachment.playerId,
           name: parsed.name,
           appearance: parsed.appearance,
           position: spawn,
-          rotation: 0.35,
+          rotation: getWorldEntry(world, parsed.entry).rotation,
           moving: false,
         };
 
@@ -180,6 +188,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
           target.x - current.x,
           target.z - current.z,
           normalizeRotation(parsed.rotation),
+          world.geometry,
         );
 
         const blockedBySeatedPlayer = this.seatedObstacles(attachment.player.id).some((seat) =>
@@ -313,7 +322,8 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
             return;
           }
 
-          const object = getInteractableById(objectId);
+          // Benches exist only in the plaza; no other map has anchored objects.
+          const object = world.id === 'plaza' ? getInteractableById(objectId) : undefined;
           const pose = object ? getSeatPose(object, seatIndex, parsed.actionId) : null;
           if (!object || !pose || !object.actions.includes(parsed.actionId)) {
             this.sendError(ws, 'invalid-object', 'Object or seat not found');
@@ -376,7 +386,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
           }
 
           const seat = attachment.seat;
-          const object = getInteractableById(seat.objectId);
+          const object = world.id === 'plaza' ? getInteractableById(seat.objectId) : undefined;
           const pose = object ? getSeatPose(object, seat.seatIndex, seat.actionId) : null;
           if (pose) {
             attachment.player = {
@@ -414,6 +424,48 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
           ...(parsed.objectId !== undefined ? { objectId: parsed.objectId } : {}),
           ...(parsed.seatIndex !== undefined ? { seatIndex: parsed.seatIndex } : {}),
           at: now,
+        });
+        return;
+      }
+
+      case 'shop-exit': {
+        if (!attachment.player) return;
+        const now = Date.now();
+
+        if (attachment.lastActionAt > 0 && now - attachment.lastActionAt < SHOP_EXIT_COOLDOWN_MS) {
+          this.sendError(ws, 'action-rate-limited', 'Please wait before interacting again');
+          return;
+        }
+
+        const exit = resolveShopExit(world, parsed.shopId, attachment.player.position);
+        if (!exit.ok) {
+          // `shop-too-far`, not `too-far`: the latter makes the client send `stand`.
+          this.sendError(
+            ws,
+            exit.code === 'too-far' ? 'shop-too-far' : 'invalid-shop',
+            exit.code === 'too-far' ? 'Move closer to the shop counter' : 'Shop not found',
+          );
+          return;
+        }
+
+        attachment.player = {
+          ...attachment.player,
+          position: exit.position,
+          rotation: exit.rotation,
+          moving: false,
+        };
+        attachment.lastActionAt = now;
+        attachment.lastMoveAt = now;
+        ws.serializeAttachment(attachment);
+
+        // Sent to every socket including the sender: a `player-moved` for your
+        // own id is the authoritative teleport.
+        this.broadcast({
+          type: 'player-moved',
+          playerId: attachment.player.id,
+          position: exit.position,
+          rotation: exit.rotation,
+          moving: false,
         });
         return;
       }
@@ -494,12 +546,13 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     return seats;
   }
 
-  private spawnPoint(): { x: number; z: number } {
+  private spawnPoint(world: WorldDefinition, entryId?: string): { x: number; z: number } {
+    const entry = getWorldEntry(world, entryId);
     const index = this.ctx.getWebSockets().length;
     const angle = ((index % 8) / 8) * Math.PI * 2;
     return {
-      x: PLAYER_START.x + Math.cos(angle) * 0.8,
-      z: PLAYER_START.z + Math.sin(angle) * 0.8,
+      x: entry.position.x + Math.cos(angle) * 0.8,
+      z: entry.position.z + Math.sin(angle) * 0.8,
     };
   }
 

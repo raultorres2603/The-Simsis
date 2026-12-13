@@ -201,6 +201,19 @@ visible end. Remote avatars derive the same resolved transition and anchor from 
 and run the same window sampling from the `player-action` broadcast. The server remains authoritative
 for the seat, the contact position, and movement rejection.
 
+### Travel between maps (TASK-040 slice 40B)
+
+```text
+click portal -> walk to approach -> fade to black -> useWorldStore.setMap(map, entry)
+  -> boot store reset (loading view, map preload) -> RoomConnection remounts
+  -> join { entry } to /rooms/<map>:001 -> welcome (server-chosen spawn) -> placeLocalPlayer
+  -> finishTravel (uncover)
+```
+
+The server selects the world from the room-id prefix (`worldForRoom`) and validates `shop-exit`; the
+client never sends a coordinate for travel. World geometry lives in `packages/game-config/src/worlds/`
+and is read by both the server (collision, spawns, shop checks) and the client (scenes, nav grids).
+
 ### Persistence gap
 
 No runtime path reads or writes Supabase. The client persists locale, name, appearance, and the

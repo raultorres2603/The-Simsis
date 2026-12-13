@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYER_RADIUS, PLAZA_GEOMETRY, isWalkable } from './world';
+import { MALL_GEOMETRY } from './worlds/mall';
 import {
   CELL_SIZE,
   GRID_CELL_COUNT,
@@ -249,6 +250,37 @@ describe('benchmark', () => {
       `benchmark: median=${median.toFixed(3)}ms p95=${p95.toFixed(3)}ms ` +
         `budget(median=${MEDIAN_BUDGET_MS}, p95=${P95_BUDGET_MS}) ` +
         `pathLength=${resultPath!.length} cells=${GRID_CELL_COUNT} ci=${onCi}`,
+    );
+
+    expect(median).toBeLessThan(MEDIAN_BUDGET_MS);
+    expect(p95).toBeLessThan(P95_BUDGET_MS);
+  });
+});
+
+describe('benchmark (mall grid, TASK-040)', () => {
+  it('worst-case path (back of one shop unit to the back of the far unit) on the 120 x 80 mall grid stays inside the p95 budget', () => {
+    const grid = createNavGrid(MALL_GEOMETRY);
+    const from = { x: -22.9, z: -18.5 };
+    const to = { x: 22.9, z: -18.5 };
+
+    const resultPath = findPath(from, to, undefined, grid);
+    expect(resultPath).not.toBeNull();
+
+    for (let i = 0; i < WARMUP; i++) findPath(from, to, undefined, grid);
+
+    const times = new Float64Array(SAMPLES);
+    for (let i = 0; i < SAMPLES; i++) {
+      const t0 = performance.now();
+      findPath(from, to, undefined, grid);
+      times[i] = performance.now() - t0;
+    }
+    times.sort((a, b) => a - b);
+
+    const median = times[Math.floor(SAMPLES / 2)]!;
+    const p95 = times[Math.floor(SAMPLES * 0.95)]!;
+    console.log(
+      `benchmark mall: median=${median.toFixed(3)}ms p95=${p95.toFixed(3)}ms ` +
+        `cells=${grid.columns * grid.rows} ci=${onCi}`,
     );
 
     expect(median).toBeLessThan(MEDIAN_BUDGET_MS);
