@@ -8,8 +8,9 @@ not rewrite that handbook.
 ## Project purpose and non-negotiables
 
 The Simsis is a browser-based, isometric social life-simulator prototype: a procedural plaza, a
-local avatar, guest WebSocket rooms, chat, and a Spanish-first HUD shell. It is a development
-foundation, not a production game.
+local avatar, account-only Supabase sessions and WebSocket rooms, chat, and a Spanish-first HUD
+shell. There is no guest entry or anonymous play. It is a development foundation, not a production
+game.
 
 - **Stack is fixed:** React, TypeScript, Vite, Three.js, React Three Fiber, Cloudflare Workers,
   Durable Objects, and Supabase. Do not add Redis, Colyseus, Oracle Cloud, a Node game server, or a
@@ -37,31 +38,18 @@ foundation, not a production game.
 The project uses a controlled pipeline:
 
 1. **Orchestrator** — coordinates work, maintains task records, assigns scopes, and owns the user
-   relationship. [`opencode/agents/orchestrator.md`](.opencode/agents/orchestrator.md)
+   relationship.
 2. **Specifier** — turns a task into a testable specification under `docs/specs/`. Does not write
-   production code. [`opencode/agents/specifier.md`](.opencode/agents/specifier.md)
+   production code.
 3. **Implementer** — implements one approved specification, adds tests, and returns evidence.
-   [`opencode/agents/implementer.md`](.opencode/agents/implementer.md)
 4. **Reviewer** — independently reviews the actual diff against the spec. Does not fix code.
-   [`opencode/agents/reviewer.md`](.opencode/agents/reviewer.md)
 
-Each role pins a model and default reasoning effort in its frontmatter `model` variant:
-
-| Role         | Model (OpenCode Go) | Default effort      |
-| ------------ | ------------------- | ------------------- |
-| Orchestrator | `qwen3.8-flash`     | `xhigh` (no `high`) |
-| Specifier    | `minimax-m4`        | `high`              |
-| Implementer  | `minimax-m4`        | `high`              |
-| Reviewer     | `qwen3.8-flash`     | `xhigh` (no `high`) |
-
-The Orchestrator may override the model and effort for a specific subagent run by passing
-`model: "provider/model-id#variant"` to the `subagent` tool — `low` for mechanical fully specified
-work, `high` as the Specifier and Implementer default, and `max`/`xhigh` for ambiguous,
-architectural, security-sensitive, or complex debugging work. Named fallbacks include
-`kimi-k3.1-pro#high` for ambiguous or knowledge-heavy specifications and for security/server-authority
-reviews, and `deepseek-v4.1-flash#low` for mechanical, fully specified implementation batches. See
-the model effort policy in
-[`opencode/agents/orchestrator.md`](.opencode/agents/orchestrator.md).
+Role prompts live in the current harness config: `.opencode/agents/` for OpenCode and
+`.claude/agents/` for Claude Code. Both implement the same four role boundaries; neither adds a
+fifth role. Model and reasoning-effort choices are harness configuration, not repository policy —
+read them from the current harness config and do not hardcode a provider model in the role
+definitions. See [Agents workflow](docs/technical/agents-workflow.md) for which instruction file
+each harness reads.
 
 Handoff sequence: Orchestrator → Specifier → Orchestrator → Implementer → Orchestrator → Reviewer.
 `CHANGES_REQUESTED` findings return to the Implementer through the Orchestrator; work is complete only
@@ -146,7 +134,7 @@ baked into the images, so host edits require `podman compose up --build -d`.
 | Web         | `http://localhost:5173/`                                         | Vite dev server in the container    |
 | API         | `http://localhost:8787/health`                                   | Cloudflare Worker via Wrangler      |
 | Game server | `http://localhost:8788/health`                                   | Worker + `PlazaRoom` Durable Object |
-| Room        | `ws://localhost:8788/rooms/plaza:001`                            | Guest WebSocket path                |
+| Room        | `ws://localhost:8788/rooms/plaza:001`                            | Authenticated WebSocket path        |
 | Database    | `postgresql://simsis:simsis_local_dev@localhost:5432/the_simsis` | Local-only, bound to `127.0.0.1`    |
 
 Inside Compose, use `http://api:8787`, `http://game-server:8788`,
@@ -261,6 +249,6 @@ Never claim a command, test, build, deployment, or review passed without reading
 ## Tool assets
 
 `.agents/skills/**` contains third-party skill assets. It is not application code and is excluded
-from ESLint and Prettier. `.opencode/agents/**` contains the project's role definitions. Do not edit
-tool assets to make a quality gate pass; fix the application code or the ignore configuration
-instead.
+from ESLint and Prettier. `.opencode/agents/**` and `.claude/agents/**` contain the project's role
+definitions for their respective harness. Do not edit tool assets to make a quality gate pass; fix
+the application code or the ignore configuration instead.

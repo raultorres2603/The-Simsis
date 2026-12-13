@@ -2,7 +2,7 @@
 
 > **Status:** living
 > **Owner:** docs
-> **Last reviewed:** 2026-12-05
+> **Last reviewed:** 2026-12-13
 > **Source of truth:** `docs/README.md`, `docs/technical/documentation.md`
 > **Related spec:** `docs/specs/TASK-004-documentation-system.md`
 > **Related code:** `scripts/check-docs.mjs`
@@ -10,8 +10,9 @@
 ## Start here
 
 The Simsis is a browser-based, isometric social life-simulator prototype: a procedural plaza, a
-local avatar, guest WebSocket rooms, chat, and a Spanish-first HUD. This portal routes you to the
-right document and states which source wins when two documents disagree.
+local avatar, account-only Supabase sessions and WebSocket rooms, chat, and a Spanish-first HUD.
+This portal routes you to the right document and states which source wins when two documents
+disagree.
 
 New to the project? Read the [Game Codex](game/README.md) for what the neighborhood is and what is
 in the current build, then the [Engineering Manual](technical/README.md) for how it works and how to
@@ -89,22 +90,24 @@ user approval.
 
 ### Decisions, templates, and records
 
-| Area                   | Entry point                                                |
-| ---------------------- | ---------------------------------------------------------- |
-| Decisions              | [ADR index](adr/README.md)                                 |
-| Spec template          | [Spec template](templates/spec.md)                         |
-| Task template          | [Task template](templates/task.md)                         |
-| Game design template   | [Game design template](templates/game-design-doc.md)       |
-| Technical doc template | [Technical doc template](templates/technical-doc.md)       |
-| ADR template           | [ADR template](templates/adr.md)                           |
-| Task records           | [Task records](tasks/)                                     |
-| Specifications         | [Specifications](specs/)                                   |
-| Review evidence        | [Review evidence](reviews/)                                |
-| Canonical handbook     | [Architecture handbook](LIFE_SIMULATOR_AI_ARCHITECTURE.md) |
-| Visual direction       | [Art direction](art-direction.md)                          |
-| Art reference image    | [Plaza style reference](reference/plaza-style.webp)        |
-| Project README         | [Repository README](../README.md)                          |
-| Repository rules       | [AGENTS.md](../AGENTS.md)                                  |
+| Area                   | Entry point                                                       |
+| ---------------------- | ----------------------------------------------------------------- |
+| Decisions              | [ADR index](adr/README.md)                                        |
+| Spec template          | [Spec template](templates/spec.md)                                |
+| Task template          | [Task template](templates/task.md)                                |
+| Game design template   | [Game design template](templates/game-design-doc.md)              |
+| Technical doc template | [Technical doc template](templates/technical-doc.md)              |
+| ADR template           | [ADR template](templates/adr.md)                                  |
+| Task records           | [Task records](tasks/)                                            |
+| Specifications         | [Specifications](specs/)                                          |
+| Review evidence        | [Review evidence](reviews/)                                       |
+| Canonical handbook     | [Architecture handbook](LIFE_SIMULATOR_AI_ARCHITECTURE.md)        |
+| Visual direction       | [Art direction](art-direction.md)                                 |
+| Art reference image    | [Plaza style reference](reference/plaza-style.webp)               |
+| Project README         | [Repository README](../README.md)                                 |
+| Repository rules       | [AGENTS.md](../AGENTS.md)                                         |
+| Claude Code entry      | [CLAUDE.md](../CLAUDE.md)                                         |
+| Agent roles            | [Agents workflow](technical/agents-workflow.md#instruction-files) |
 
 ## How to contribute
 

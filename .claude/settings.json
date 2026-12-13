@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.local)",
+      "Read(./.dev.vars)",
+      "Read(./apps/game-server/.dev.vars)",
+      "Edit(./.env)",
+      "Edit(./.env.local)",
+      "Edit(./.dev.vars)",
+      "Edit(./apps/game-server/.dev.vars)"
+    ],
+    "ask": ["Bash(git push)", "Bash(git push *)"]
+  }
+}

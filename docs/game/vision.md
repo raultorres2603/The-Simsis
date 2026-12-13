@@ -2,7 +2,7 @@
 
 > **Status:** living
 > **Owner:** product
-> **Last reviewed:** 2026-12-05
+> **Last reviewed:** 2026-12-13
 > **Source of truth:** `docs/LIFE_SIMULATOR_AI_ARCHITECTURE.md`
 > **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-004-documentation-system.md`
 > **Related code:** `packages/game-config/src/gameplay.ts`, `packages/game-config/src/world.ts`
@@ -66,16 +66,16 @@ traffic yet. It is a foundation for learning what the neighborhood should become
 
 ## The current prototype boundary
 
-| In this build                                                                                                            | Not in this build                                                                           |
-| ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| A stylized isometric plaza with PBR materials, HDRI lighting, five NPCs, and Remy/Kate rigged player avatars.            | Accounts, Supabase Auth, persisted positions, persisted characters, and home instances.     |
-| Guest WebSocket movement, chat, presence, and reconnection in `plaza:001`, plus Low/Medium/High/Ultra graphics settings. | Additional animations (sit/wave), more presets, outfits, faces, and accessories.            |
-| A Spanish-first HUD with eight panels, most of them labeled fixtures, plus post-processing on the higher tiers.          | A real shop, inventory, currency ledger, mission rewards, furniture placement, or travel.   |
-| Eight optimized character/animation GLBs with attribution and verification.                                              | A deployment, production URLs, load-tested capacity, or a public beta.                      |
-| Local containers, host commands, tests, CI quality gates, and docs.                                                      | A finished live-service product with guaranteed uptime or performance on specific hardware. |
+| In this build                                                                                                                            | Not in this build                                                                           |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| A stylized isometric plaza with PBR materials, HDRI lighting, five NPCs, and Remy/Kate rigged player avatars.                            | Home instances, instance travel, and persisted room positions.                              |
+| Account-authenticated WebSocket movement, chat, presence, and reconnection in `plaza:001`, plus Low/Medium/High/Ultra graphics settings. | Additional animations (sit/wave), more presets, outfits, faces, and accessories.            |
+| A Spanish-first HUD with eight panels, most of them labeled fixtures, plus post-processing on the higher tiers.                          | A real shop, inventory, currency ledger, mission rewards, furniture placement, or travel.   |
+| Eight optimized character/animation GLBs with attribution and verification.                                                              | A deployment, production URLs, load-tested capacity, or a public beta.                      |
+| Local containers, host commands, tests, CI quality gates, and docs.                                                                      | A finished live-service product with guaranteed uptime or performance on specific hardware. |
 
 > **In this build:** The prototype is deliberately small. Its most important property is that the
-> local loop is real: you can move, see other guests, and chat through the Durable Object.
+> local loop is real: you can move, see other players, and chat through the Durable Object.
 
 > **Future season:** TASK-003 Phases 3.1–3.5 and the Remy/Kate character-selection extension are
 > implemented and approved by independent review (2026-12-05). The approved long-term direction also includes avatar

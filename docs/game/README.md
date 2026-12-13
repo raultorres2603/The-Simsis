@@ -2,7 +2,7 @@
 
 > **Status:** living
 > **Owner:** game-design
-> **Last reviewed:** 2026-12-07
+> **Last reviewed:** 2026-12-13
 > **Source of truth:** `packages/game-config/src/i18n.ts`, `apps/web/src/ui/Hud.tsx`
 > **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`
 > **Related code:** `apps/web/src/game/scene/PlazaScene.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/interactions/actionExecutor.ts`, `apps/web/src/ui/data.ts`
@@ -68,7 +68,7 @@ and the [zero-cost ADR](../adr/ADR-0001-zero-cost-stack.md).
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Neighborhood | Walk a bounded plaza with a PBR-dressed fountain, café, residence, house, playground, vegetation, paths, benches, and a distant skyline.                                                                                                                                     |
 | Avatar       | Choose Remy or Kate and five color groups (33 selectable options), change your display name, and see the rigged 3D character.                                                                                                                                                |
-| Neighbors    | Meet five standing NPCs; three have emoji bubbles. Laura, Marta, and Sofía use Kate; Carlos and Diego use Remy. See other guests in the same room.                                                                                                                           |
+| Neighbors    | Meet five standing NPCs; three have emoji bubbles. Laura, Marta, and Sofía use Kate; Carlos and Diego use Remy. See other players in the same room.                                                                                                                          |
 | Movement     | Click to walk (double-click to run), or switch to WASD/arrows in Settings; the camera follows and zooms with the wheel or the on-screen controls.                                                                                                                            |
 | Rooms        | Join the shared WebSocket room `plaza:001` after sign-in; up to ten players can share it; chat broadcasts to the room.                                                                                                                                                       |
 | Chat         | Send up to 200 characters with a 750 ms cooldown; a local demo transcript appears when the room is offline.                                                                                                                                                                  |

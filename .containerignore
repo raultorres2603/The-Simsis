@@ -13,6 +13,7 @@ coverage
 .github
 .agents
 .opencode
+.claude
 docs
 supabase
 # User-provided raw source assets kept local only; optimized GLBs are shipped.

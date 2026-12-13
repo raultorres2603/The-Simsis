@@ -1,14 +1,14 @@
 # The-Simsis
 
 The Simsis is a browser-based, isometric social life-simulator prototype with a procedural plaza,
-guest WebSocket rooms, chat, and a Spanish-first HUD.
+account-only WebSocket rooms, chat, and a Spanish-first HUD.
 
 ## Current prototype
 
 - Walk a bounded plaza with a PBR/HDRI visual pass, a fountain, café, residence, house, playground,
   vegetation, benches, and paths.
 - Play as Remy or Kate, choose five color groups, and edit your display name.
-- Meet five NPCs and other guests in the `plaza:001` room; chat in Spanish or English.
+- Meet five NPCs and other players in the `plaza:001` room; chat in Spanish or English.
 - Choose Low, Medium, High, or Ultra graphics in Settings; the tier persists on the device. Choose
   an adapter preference (Auto, Dedicated GPU, Integrated GPU); the 3D view restarts with the new
   `powerPreference` hint.
