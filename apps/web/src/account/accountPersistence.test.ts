@@ -14,6 +14,7 @@ import {
   buildSavePayload,
   type AccountCharacter,
   type AccountRepository,
+  type AccountCosmetics,
   type AccountSnapshot,
   type LocalCharacter,
 } from './accountPersistence';
@@ -29,6 +30,8 @@ interface Harness {
   local: LocalCharacter;
   applied: AccountCharacter[];
   wallets: WalletBalance[];
+  cosmetics: AccountCosmetics[];
+  cosmeticResets: number;
   walletResets: number;
   guestRestores: number;
   saveErrors: number;
@@ -51,6 +54,8 @@ function createHarness(
   };
   const applied: AccountCharacter[] = [];
   const wallets: WalletBalance[] = [];
+  const cosmetics: AccountCosmetics[] = [];
+  let cosmeticResets = 0;
   let walletResets = 0;
   const pauses: boolean[] = [];
   let guestRestores = 0;
@@ -85,6 +90,14 @@ function createHarness(
       walletResets += 1;
       fireGameChange();
     },
+    applyCosmetics: (value) => {
+      cosmetics.push(value);
+      fireGameChange();
+    },
+    resetCosmetics: () => {
+      cosmeticResets += 1;
+      fireGameChange();
+    },
     applyGuest: () => {
       guestRestores += 1;
       local.playerName = GUEST.playerName;
@@ -103,6 +116,10 @@ function createHarness(
     local,
     applied,
     wallets,
+    cosmetics,
+    get cosmeticResets() {
+      return cosmeticResets;
+    },
     get walletResets() {
       return walletResets;
     },
@@ -528,6 +545,55 @@ describe('AccountPersistence', () => {
     expect(harness.repo.updateProfile).not.toHaveBeenCalled();
     expect(harness.repo.updateCharacter).not.toHaveBeenCalled();
     expect(harness.walletResets).toBe(1);
+  });
+
+  it('hydrates owned items and equipment from the account', async () => {
+    const cosmetics = {
+      ownedItems: ['top.kinetik.track-tee'],
+      equipment: { top: 'top.kinetik.track-tee' },
+    };
+    const harness = createHarness({
+      snapshot: { ...snapshot('Cuenta', 'es', { topColor: 2 }), cosmetics },
+    });
+    await harness.controller.signIn('user-a');
+
+    expect(harness.cosmetics).toEqual([cosmetics]);
+  });
+
+  it('applies an empty wardrobe when the shop tables could not be read', async () => {
+    const harness = createHarness({
+      snapshot: { ...snapshot('Cuenta', 'es', { topColor: 2 }), cosmetics: null },
+    });
+    await harness.controller.signIn('user-a');
+
+    expect(harness.cosmetics).toEqual([{ ownedItems: [], equipment: null }]);
+    expect(harness.applied).toHaveLength(1);
+  });
+
+  it('clears the wardrobe on sign-out and after a failed restore', async () => {
+    const harness = createHarness({ snapshot: snapshot('Cuenta', 'es', { topColor: 2 }) });
+    await harness.controller.signIn('user-a');
+    await harness.controller.signOut();
+    expect(harness.cosmeticResets).toBe(1);
+
+    const failing = createHarness();
+    failing.repo.load.mockRejectedValueOnce(new Error('offline'));
+    await failing.controller.signIn('user-a');
+    expect(failing.cosmeticResets).toBe(1);
+  });
+
+  it('does not arm a character save when the wardrobe hydrates', async () => {
+    const harness = createHarness({
+      snapshot: {
+        ...snapshot('Cuenta', 'es', { topColor: 2 }),
+        cosmetics: { ownedItems: ['top.kinetik.track-tee'], equipment: {} },
+      },
+    });
+    await harness.controller.signIn('user-a');
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(harness.repo.updateProfile).not.toHaveBeenCalled();
+    expect(harness.repo.updateCharacter).not.toHaveBeenCalled();
   });
 
   it('writes nothing in guest mode', async () => {

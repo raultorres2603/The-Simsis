@@ -792,7 +792,8 @@
   background: rgba(255, 255, 255, 0.07);
 }
 
-.segmented__option[aria-pressed='true'] {
+.segmented__option[aria-pressed='true'],
+.segmented__option[aria-selected='true'] {
   background: linear-gradient(180deg, #f6d889, var(--gold));
   color: var(--navy);
   box-shadow: 0 3px 10px rgba(8, 13, 24, 0.28);
@@ -1292,4 +1293,65 @@
   margin: 0;
   overflow-wrap: anywhere;
   font-size: 14px;
+}
+
+/* Avatar panel tabs and the wardrobe (TASK-040 slice 40C) */
+.creator-controls > .segmented {
+  margin: 14px 22px 0;
+}
+
+.wardrobe {
+  display: grid;
+  gap: 4px;
+  padding-top: 14px;
+}
+
+.wardrobe__header {
+  display: grid;
+  gap: 6px;
+}
+
+.wardrobe__list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wardrobe__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 6px 6px 14px;
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  background: rgba(9, 14, 25, 0.28);
+}
+
+.wardrobe__item[data-worn='true'] {
+  border-color: rgba(246, 216, 137, 0.55);
+}
+
+.wardrobe__name {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.wardrobe__badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(246, 216, 137, 0.2);
+  font-size: 12px;
+}
+
+.wardrobe__item .button {
+  min-width: 96px;
+  min-height: 44px;
 }

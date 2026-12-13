@@ -6,7 +6,8 @@
 - **Task ID:** TASK-040
 - **Spec path:** `docs/specs/TASK-040-shopping-center.md`
 - **Status:** draft (plan). Split into seven Builder slices (40A–40G). Slice 40A (shop data) is
-  implemented on `feat/shop-data` (PR open, review pending); 40B–40G are not started.
+  implemented on `feat/shop-data` (PR #29); slice 40B (mall map) is PR #30; slice 40C (cosmetic
+  rendering and wardrobe tab) is implemented on `feature/task-040-cosmetics`; 40D–40G are not started.
 - **Inspected state:** 2026-12-13, `main` at `c66c63d`. Inspected `AGENTS.md`,
   `docs/technical/persistence.md`, `docs/technical/rendering-performance.md`,
   `docs/technical/assets-licensing.md`, `docs/game/systems.md`, `docs/game/roadmap.md`,
@@ -534,15 +535,15 @@ Run with the repo-pinned `pnpm` (not `npx pnpm`). Local stack: `pnpm local:up` /
 
 ## 15. Slice plan, order, and parallelism
 
-| Slice | Name                                                                    | Depends on                        | Branch                          | Reviewer trigger |
-| ----- | ----------------------------------------------------------------------- | --------------------------------- | ------------------------------- | ---------------- |
-| 40A   | Shop data: catalog, purchases, equipment, RPCs, RLS                     | —                                 | `feat/shop-data` (in review)    | yes (wallet)     |
-| 40B   | Multi-map foundation, mall map, portals, shop NPC + dialog, `shop-exit` | 40A catalog ids (shop ids only)   | `feature/task-040-mall-map`     | yes (protocol)   |
-| 40C   | Cosmetic rendering + wardrobe tab                                       | 40A                               | `feature/task-040-cosmetics`    | no               |
-| 40D   | Fitting room, cart, receipt, pay                                        | 40A, 40C (40B for the real entry) | `feature/task-040-fitting-room` | no               |
-| 40E   | Assets intake (accessories, mall props/textures, patterns)              | 40A ids                           | `feature/task-040-assets`       | asset review     |
-| 40F   | Barber shop                                                             | 40D (+40E if hair styles)         | `feature/task-040-barber`       | no               |
-| 40G   | Multiplayer outfit visibility                                           | 40C, 40B                          | `feature/task-040-outfit-sync`  | yes (auth/token) |
+| Slice | Name                                                                    | Depends on                        | Branch                                   | Reviewer trigger |
+| ----- | ----------------------------------------------------------------------- | --------------------------------- | ---------------------------------------- | ---------------- |
+| 40A   | Shop data: catalog, purchases, equipment, RPCs, RLS                     | —                                 | `feat/shop-data` (in review)             | yes (wallet)     |
+| 40B   | Multi-map foundation, mall map, portals, shop NPC + dialog, `shop-exit` | 40A catalog ids (shop ids only)   | `feature/task-040-mall-map`              | yes (protocol)   |
+| 40C   | Cosmetic rendering + wardrobe tab                                       | 40A                               | `feature/task-040-cosmetics` (in review) | no               |
+| 40D   | Fitting room, cart, receipt, pay                                        | 40A, 40C (40B for the real entry) | `feature/task-040-fitting-room`          | no               |
+| 40E   | Assets intake (accessories, mall props/textures, patterns)              | 40A ids                           | `feature/task-040-assets`                | asset review     |
+| 40F   | Barber shop                                                             | 40D (+40E if hair styles)         | `feature/task-040-barber`                | no               |
+| 40G   | Multiplayer outfit visibility                                           | 40C, 40B                          | `feature/task-040-outfit-sync`           | yes (auth/token) |
 
 Order:
 

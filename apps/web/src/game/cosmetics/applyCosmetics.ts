@@ -1,0 +1,353 @@
+import {
+  EMPTY_EQUIPMENT,
+  HAIR_COLORS,
+  paletteColor,
+  type Equipment,
+} from '@the-simsis/game-config';
+import type { AvatarAppearance } from '@the-simsis/game-types';
+import * as THREE from 'three';
+import {
+  classifyCharacterMesh,
+  type CharacterMeshPart,
+  type OriginalMaterials,
+} from '../scene/characterTint';
+import {
+  HAIR_PART_COLOR,
+  equippedVisual,
+  type AccessoryAnchor,
+  type CosmeticPart,
+  type MaterialVisual,
+  type PatternId,
+} from './cosmeticVisuals';
+
+/**
+ * Cosmetic layer on top of the creator tint.
+ *
+ * - Top/bottom/shoes variants and hair dyes swap a mesh's material for a cached
+ *   variant derived from the shared original material.
+ * - Head, face and bag items are rigid parts parented to a bone, expressed in
+ *   body-height metres through a rest-pose compensation group.
+ * - Everything cached (materials, unit geometries, pattern textures) is shared
+ *   by every character and never disposed per instance, so swapping a preview
+ *   allocates nothing after first use.
+ */
+
+// ---------------------------------------------------------------------------
+// Shared caches
+// ---------------------------------------------------------------------------
+
+const PATTERN_SIZE = 32;
+const patternTextures = new Map<PatternId, THREE.DataTexture>();
+
+function patternValue(pattern: PatternId, x: number, y: number): number {
+  switch (pattern) {
+    case 'stripes':
+      return Math.floor(y / 4) % 2 === 0 ? 255 : 196;
+    case 'checker':
+      return (Math.floor(x / 8) + Math.floor(y / 8)) % 2 === 0 ? 255 : 200;
+    case 'plaid': {
+      const vertical = Math.floor(x / 8) % 2 === 0;
+      const horizontal = Math.floor(y / 8) % 2 === 0;
+      return vertical && horizontal ? 190 : vertical || horizontal ? 225 : 255;
+    }
+    case 'dots': {
+      const dx = (x % 8) - 4;
+      const dy = (y % 8) - 4;
+      return dx * dx + dy * dy < 5 ? 190 : 255;
+    }
+    case 'splatter': {
+      // Deterministic hash so the pattern is identical on every client.
+      const hash = (Math.imul(x + 1, 73856093) ^ Math.imul(y + 1, 19349663)) >>> 0;
+      return hash % 11 < 2 ? 175 : 255;
+    }
+  }
+}
+
+/** A small shared grey map: it darkens the tint colour instead of replacing it. */
+export function getPatternTexture(pattern: PatternId): THREE.DataTexture {
+  const cached = patternTextures.get(pattern);
+  if (cached) return cached;
+
+  const data = new Uint8Array(PATTERN_SIZE * PATTERN_SIZE * 4);
+  for (let y = 0; y < PATTERN_SIZE; y += 1) {
+    for (let x = 0; x < PATTERN_SIZE; x += 1) {
+      const value = patternValue(pattern, x, y);
+      const offset = (y * PATTERN_SIZE + x) * 4;
+      data[offset] = value;
+      data[offset + 1] = value;
+      data[offset + 2] = value;
+      data[offset + 3] = 255;
+    }
+  }
+  const texture = new THREE.DataTexture(data, PATTERN_SIZE, PATTERN_SIZE, THREE.RGBAFormat);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(4, 4);
+  texture.magFilter = THREE.NearestFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.needsUpdate = true;
+  patternTextures.set(pattern, texture);
+  return texture;
+}
+
+const variantMaterials = new WeakMap<THREE.Material, Map<string, THREE.MeshStandardMaterial>>();
+
+function variantFor(
+  source: THREE.Material,
+  key: string,
+  create: (clone: THREE.MeshStandardMaterial) => void,
+): THREE.Material {
+  if (!(source instanceof THREE.MeshStandardMaterial)) return source;
+  let byKey = variantMaterials.get(source);
+  if (!byKey) {
+    byKey = new Map();
+    variantMaterials.set(source, byKey);
+  }
+  let variant = byKey.get(key);
+  if (!variant) {
+    variant = source.clone();
+    create(variant);
+    byKey.set(key, variant);
+  }
+  return variant;
+}
+
+function materialVariant(source: THREE.Material, visual: MaterialVisual): THREE.Material {
+  return variantFor(
+    source,
+    `m:${visual.color}:${visual.pattern ?? '-'}:${visual.roughness ?? ''}`,
+    (m) => {
+      m.color.set(visual.color);
+      m.metalness = 0;
+      m.roughness = visual.roughness ?? 0.85;
+      m.map = visual.pattern ? getPatternTexture(visual.pattern) : null;
+      m.needsUpdate = true;
+    },
+  );
+}
+
+function hairVariant(source: THREE.Material, color: string): THREE.Material {
+  return variantFor(source, `h:${color}`, (m) => {
+    m.color.set(color);
+    m.metalness = 0;
+    m.roughness = 0.65;
+    m.map = null;
+    m.needsUpdate = true;
+  });
+}
+
+const unitGeometries = {
+  box: new THREE.BoxGeometry(1, 1, 1),
+  sphere: new THREE.SphereGeometry(1, 14, 10),
+  cylinder: new THREE.CylinderGeometry(1, 1, 1, 16, 1),
+} as const;
+
+const partMaterials = new Map<string, THREE.MeshStandardMaterial>();
+
+function partMaterial(color: string, roughness: number, metalness: number) {
+  const key = `${color}:${roughness}:${metalness}`;
+  let cached = partMaterials.get(key);
+  if (!cached) {
+    cached = new THREE.MeshStandardMaterial({ color, roughness, metalness });
+    partMaterials.set(key, cached);
+  }
+  return cached;
+}
+
+// ---------------------------------------------------------------------------
+// Bone frames
+// ---------------------------------------------------------------------------
+
+/** Bone name patterns per anchor. `head` must not match `HeadTop_End`. */
+const ANCHOR_BONES: Record<AccessoryAnchor, readonly RegExp[]> = {
+  head: [/head$/i],
+  back: [/spine2$/i, /spine1$/i, /chest$/i],
+};
+
+export interface AttachmentFrame {
+  readonly bone: THREE.Object3D;
+  /** Bone rotation relative to the character root in the rest pose. */
+  readonly restQuaternion: THREE.Quaternion;
+  /** Mean bone scale relative to the character root in the rest pose. */
+  readonly restScale: number;
+}
+
+export type AttachmentFrames = Partial<Record<AccessoryAnchor, AttachmentFrame>>;
+
+/**
+ * Captures the rest-pose frame of every anchor bone. Call once, right after the
+ * scene is cloned and before any animation has been sampled; later (animated)
+ * poses must not be used because the compensation is defined at rest.
+ */
+export function captureAttachmentFrames(root: THREE.Object3D): AttachmentFrames {
+  root.updateMatrixWorld(true);
+  const inverseRoot = new THREE.Matrix4().copy(root.matrixWorld).invert();
+  const bones: THREE.Object3D[] = [];
+  root.traverse((object) => {
+    if ((object as THREE.Bone).isBone) bones.push(object);
+  });
+
+  const frames: AttachmentFrames = {};
+  for (const anchor of Object.keys(ANCHOR_BONES) as AccessoryAnchor[]) {
+    for (const pattern of ANCHOR_BONES[anchor]) {
+      const bone = bones.find((candidate) => pattern.test(candidate.name));
+      if (!bone) continue;
+      const relative = new THREE.Matrix4().multiplyMatrices(inverseRoot, bone.matrixWorld);
+      const position = new THREE.Vector3();
+      const quaternion = new THREE.Quaternion();
+      const scale = new THREE.Vector3();
+      relative.decompose(position, quaternion, scale);
+      const mean = (Math.abs(scale.x) + Math.abs(scale.y) + Math.abs(scale.z)) / 3;
+      if (!(mean > 0)) continue;
+      frames[anchor] = { bone, restQuaternion: quaternion, restScale: mean };
+      break;
+    }
+  }
+  return frames;
+}
+
+// ---------------------------------------------------------------------------
+// Apply
+// ---------------------------------------------------------------------------
+
+export interface CosmeticsContext {
+  readonly originals: OriginalMaterials;
+  readonly frames: AttachmentFrames;
+  /** The uniform scale that fits the GLB to the world height. */
+  readonly fitScale: number;
+  /** Accessories cast shadows only on High and Ultra. */
+  readonly castShadow: boolean;
+  readonly appearance: Pick<AvatarAppearance, 'hairColor'>;
+}
+
+export interface CosmeticsHandle {
+  /** Puts back every swapped material and visibility and removes attached parts. */
+  restore: () => void;
+  /** Number of rigid meshes this application added (for tests and dev tooling). */
+  readonly attachedMeshes: number;
+}
+
+const NOOP_HANDLE: CosmeticsHandle = { restore: () => undefined, attachedMeshes: 0 };
+
+function buildPart(part: CosmeticPart, hairColor: string, castShadow: boolean): THREE.Mesh {
+  const mesh = new THREE.Mesh(
+    unitGeometries[part.shape],
+    partMaterial(
+      part.color === HAIR_PART_COLOR ? hairColor : part.color,
+      part.roughness ?? 0.8,
+      part.metalness ?? 0,
+    ),
+  );
+  mesh.position.set(...part.position);
+  if (part.rotation) mesh.rotation.set(...part.rotation);
+  // Unit geometries: the size is the scale (cylinder: radius X/Z, height Y).
+  mesh.scale.set(...part.size);
+  mesh.castShadow = castShadow;
+  mesh.receiveShadow = false;
+  return mesh;
+}
+
+/**
+ * Applies the worn items to a cloned character scene that already carries the
+ * creator tint. Safe to call repeatedly: call `restore()` on the previous handle
+ * first. With nothing worn it does no work and returns a no-op handle.
+ */
+export function applyCosmetics(
+  root: THREE.Object3D,
+  equipment: Equipment | undefined,
+  context: CosmeticsContext,
+): CosmeticsHandle {
+  const worn = equipment ?? EMPTY_EQUIPMENT;
+  const slotVisual = {
+    top: equippedVisual(worn, 'top'),
+    bottom: equippedVisual(worn, 'bottom'),
+    shoes: equippedVisual(worn, 'shoes'),
+    hairColor: equippedVisual(worn, 'hairColor'),
+    hairStyle: equippedVisual(worn, 'hairStyle'),
+    head: equippedVisual(worn, 'head'),
+    face: equippedVisual(worn, 'face'),
+    bag: equippedVisual(worn, 'bag'),
+  };
+  if (Object.values(slotVisual).every((visual) => visual === null)) return NOOP_HANDLE;
+
+  const swapped: {
+    mesh: THREE.Mesh;
+    material: THREE.Material | THREE.Material[];
+    visible: boolean;
+  }[] = [];
+  const hairDye = slotVisual.hairColor?.kind === 'hairColor' ? slotVisual.hairColor : null;
+  // A hat covers the hair: the rigid hairpiece would poke through the crown, so
+  // with a head item worn the character keeps its own hair under the hat.
+  const hairpieceShown = slotVisual.hairStyle?.kind === 'hairpiece' && slotVisual.head === null;
+  const hidesHair = hairpieceShown;
+  const hairColor = hairDye?.color ?? paletteColor(HAIR_COLORS, context.appearance.hairColor);
+
+  root.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) return;
+    const part: CharacterMeshPart = classifyCharacterMesh(object.name);
+    if (part !== 'top' && part !== 'bottom' && part !== 'shoes' && part !== 'hair') return;
+
+    const source = context.originals.get(object) ?? object.material;
+    if (Array.isArray(source)) return;
+
+    let next: THREE.Material | null = null;
+    if (part === 'hair') {
+      if (hairDye) next = hairVariant(source, hairDye.color);
+    } else {
+      const visual = slotVisual[part];
+      if (visual?.kind === 'material') next = materialVariant(source, visual);
+    }
+
+    const hide = part === 'hair' && hidesHair;
+    if (!next && !hide) return;
+
+    swapped.push({ mesh: object, material: object.material, visible: object.visible });
+    if (next) object.material = next;
+    if (hide) object.visible = false;
+  });
+
+  const anchors = new Map<AccessoryAnchor, THREE.Group>();
+  let attachedMeshes = 0;
+  const attachParts = (anchor: AccessoryAnchor, parts: readonly CosmeticPart[]) => {
+    const frame = context.frames[anchor];
+    if (!frame) return;
+    let group = anchors.get(anchor);
+    if (!group) {
+      group = new THREE.Group();
+      group.name = `cosmetic-${anchor}`;
+      // Cancel the bone's rest rotation/scale so children are in body metres.
+      group.quaternion.copy(frame.restQuaternion).invert();
+      group.scale.setScalar(1 / (frame.restScale * context.fitScale));
+      frame.bone.add(group);
+      anchors.set(anchor, group);
+    }
+    for (const part of parts) {
+      group.add(buildPart(part, hairColor, context.castShadow));
+      attachedMeshes += 1;
+    }
+  };
+
+  for (const slot of ['head', 'face', 'bag', 'hairStyle'] as const) {
+    const visual = slotVisual[slot];
+    if (visual?.kind === 'hairpiece' && !hairpieceShown) continue;
+    if (visual?.kind === 'accessory' || visual?.kind === 'hairpiece') {
+      attachParts(visual.anchor, visual.parts);
+    }
+  }
+
+  return {
+    attachedMeshes,
+    restore: () => {
+      for (const entry of swapped) {
+        entry.mesh.material = entry.material;
+        entry.mesh.visible = entry.visible;
+      }
+      for (const group of anchors.values()) {
+        group.removeFromParent();
+        group.clear();
+      }
+    },
+  };
+}
