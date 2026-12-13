@@ -1,11 +1,18 @@
 import type { Vec2 } from '@the-simsis/game-types';
-import { PLAYER_RADIUS, WORLD_BOUNDS, isWalkable } from './world';
+import {
+  PLAYER_RADIUS,
+  PLAZA_GEOMETRY,
+  WORLD_BOUNDS,
+  isWalkable,
+  type WorldGeometry,
+} from './world';
 
 /**
- * Static 2D nav-grid + A* pathfinding for the plaza.
+ * Static 2D nav-grid + A* pathfinding.
  *
- * The grid is built once at module load from the canonical `WORLD_BOUNDS`,
- * `COLLIDERS`, `FOUNTAIN`, and `PLAYER_RADIUS`. A* uses an inline binary heap,
+ * One grid is built per map from its `WorldGeometry` (bounds, colliders,
+ * fountain, benches) and `PLAYER_RADIUS`. The plaza grid is the default for
+ * every function; other maps pass their own grid as the last argument. A* uses an inline binary heap,
  * an octile heuristic, 8-directional neighbors with corner cutting disabled,
  * and a single-pass line-of-sight simplification.
  *
@@ -34,59 +41,63 @@ export interface WalkabilityGrid {
   readonly cells: Uint8Array;
   readonly columns: number;
   readonly rows: number;
+  /** World-space origin (minimum corner) of cell (0, 0). */
+  readonly minX: number;
+  readonly minZ: number;
+  /** Geometry the grid was rasterised from; used for exact-target checks. */
+  readonly world: WorldGeometry;
 }
 
-function buildWalkabilityGrid(): WalkabilityGrid {
-  const cells = new Uint8Array(GRID_CELL_COUNT);
-  for (let row = 0; row < GRID_ROWS; row++) {
-    for (let col = 0; col < GRID_COLUMNS; col++) {
-      const world = cellToWorldUnsafe(col, row);
-      cells[row * GRID_COLUMNS + col] = isWalkable(world, PLAYER_RADIUS) ? 1 : 0;
+/** Rasterises one map into a walkability grid. Build once per map and reuse. */
+export function createNavGrid(world: WorldGeometry): WalkabilityGrid {
+  const columns = Math.ceil((world.bounds.maxX - world.bounds.minX) / CELL_SIZE);
+  const rows = Math.ceil((world.bounds.maxZ - world.bounds.minZ) / CELL_SIZE);
+  const cells = new Uint8Array(columns * rows);
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < columns; col++) {
+      const center = {
+        x: world.bounds.minX + (col + 0.5) * CELL_SIZE,
+        z: world.bounds.minZ + (row + 0.5) * CELL_SIZE,
+      };
+      cells[row * columns + col] = isWalkable(center, PLAYER_RADIUS, world) ? 1 : 0;
     }
   }
-  return { cells, columns: GRID_COLUMNS, rows: GRID_ROWS };
+  return { cells, columns, rows, minX: world.bounds.minX, minZ: world.bounds.minZ, world };
 }
 
-/** Cell center in world space (no bounds clamp — used during grid construction). */
-function cellToWorldUnsafe(col: number, row: number): Vec2 {
-  return {
-    x: WORLD_BOUNDS.minX + (col + 0.5) * CELL_SIZE,
-    z: WORLD_BOUNDS.minZ + (row + 0.5) * CELL_SIZE,
-  };
-}
-
-/** Module-level singleton. Built once at import time. */
-export const walkabilityGrid: WalkabilityGrid = buildWalkabilityGrid();
+/** Plaza grid. Built once at import time; the default for every function. */
+export const walkabilityGrid: WalkabilityGrid = createNavGrid(PLAZA_GEOMETRY);
 
 // ---------------------------------------------------------------------------
 // Coordinate helpers
 // ---------------------------------------------------------------------------
 
 /** Convert a world position to a grid cell. Clamps to the nearest edge cell. */
-export function worldToCell(x: number, z: number): { col: number; row: number } {
-  const col = Math.min(
-    GRID_COLUMNS - 1,
-    Math.max(0, Math.floor((x - WORLD_BOUNDS.minX) / CELL_SIZE)),
-  );
-  const row = Math.min(GRID_ROWS - 1, Math.max(0, Math.floor((z - WORLD_BOUNDS.minZ) / CELL_SIZE)));
+export function worldToCell(
+  x: number,
+  z: number,
+  grid: WalkabilityGrid = walkabilityGrid,
+): { col: number; row: number } {
+  const col = Math.min(grid.columns - 1, Math.max(0, Math.floor((x - grid.minX) / CELL_SIZE)));
+  const row = Math.min(grid.rows - 1, Math.max(0, Math.floor((z - grid.minZ) / CELL_SIZE)));
   return { col, row };
 }
 
 /** Convert a grid cell to its world-space center. */
-export function cellToWorld(col: number, row: number): Vec2 {
+export function cellToWorld(
+  col: number,
+  row: number,
+  grid: WalkabilityGrid = walkabilityGrid,
+): Vec2 {
   return {
-    x: WORLD_BOUNDS.minX + (col + 0.5) * CELL_SIZE,
-    z: WORLD_BOUNDS.minZ + (row + 0.5) * CELL_SIZE,
+    x: grid.minX + (col + 0.5) * CELL_SIZE,
+    z: grid.minZ + (row + 0.5) * CELL_SIZE,
   };
 }
 
-function cellIndex(col: number, row: number): number {
-  return row * GRID_COLUMNS + col;
-}
-
-function isCellWalkable(col: number, row: number): boolean {
-  if (col < 0 || col >= GRID_COLUMNS || row < 0 || row >= GRID_ROWS) return false;
-  return walkabilityGrid.cells[row * GRID_COLUMNS + col] === 1;
+function isCellWalkable(grid: WalkabilityGrid, col: number, row: number): boolean {
+  if (col < 0 || col >= grid.columns || row < 0 || row >= grid.rows) return false;
+  return grid.cells[row * grid.columns + col] === 1;
 }
 
 // ---------------------------------------------------------------------------
@@ -128,35 +139,42 @@ const DIAGONAL_DIRS: readonly [number, number, number, number, number, number, n
  *
  * `maxPathLength` caps the number of expanded nodes (defaults to cell count).
  */
-export function findPath(from: Vec2, to: Vec2, maxPathLength?: number): Vec2[] | null {
-  const startCell = worldToCell(from.x, from.z);
-  const goalCell = worldToCell(to.x, to.z);
+export function findPath(
+  from: Vec2,
+  to: Vec2,
+  maxPathLength?: number,
+  grid: WalkabilityGrid = walkabilityGrid,
+): Vec2[] | null {
+  const columns = grid.columns;
+  const cellCount = grid.columns * grid.rows;
+  const startCell = worldToCell(from.x, from.z, grid);
+  const goalCell = worldToCell(to.x, to.z, grid);
 
-  if (!isCellWalkable(startCell.col, startCell.row)) return null;
-  if (!isCellWalkable(goalCell.col, goalCell.row)) return null;
+  if (!isCellWalkable(grid, startCell.col, startCell.row)) return null;
+  if (!isCellWalkable(grid, goalCell.col, goalCell.row)) return null;
 
-  const startIdx = cellIndex(startCell.col, startCell.row);
-  const goalIdx = cellIndex(goalCell.col, goalCell.row);
+  const startIdx = startCell.row * columns + startCell.col;
+  const goalIdx = goalCell.row * columns + goalCell.col;
 
   if (startIdx === goalIdx) {
-    return [cellToWorld(startCell.col, startCell.row)];
+    return [cellToWorld(startCell.col, startCell.row, grid)];
   }
 
-  const nodeLimit = maxPathLength ?? GRID_CELL_COUNT;
+  const nodeLimit = maxPathLength ?? cellCount;
 
   // A* data structures.
-  const gScore = new Float64Array(GRID_CELL_COUNT);
+  const gScore = new Float64Array(cellCount);
   gScore.fill(Infinity);
   gScore[startIdx] = 0;
 
-  const fScore = new Float64Array(GRID_CELL_COUNT);
+  const fScore = new Float64Array(cellCount);
   fScore.fill(Infinity);
   fScore[startIdx] = octileHeuristic(startCell.col, startCell.row, goalCell.col, goalCell.row);
 
-  const parent = new Int32Array(GRID_CELL_COUNT);
+  const parent = new Int32Array(cellCount);
   parent.fill(-1);
 
-  const closed = new Uint8Array(GRID_CELL_COUNT);
+  const closed = new Uint8Array(cellCount);
 
   // Inline binary min-heap keyed on fScore, tie-breaking on cell index.
   const heap: number[] = [startIdx];
@@ -218,11 +236,11 @@ export function findPath(from: Vec2, to: Vec2, maxPathLength?: number): Vec2[] |
     expanded++;
 
     if (currentIdx === goalIdx) {
-      return reconstructPath(startIdx, goalIdx, parent);
+      return reconstructPath(startIdx, goalIdx, parent, grid);
     }
 
-    const curCol = currentIdx % GRID_COLUMNS;
-    const curRow = (currentIdx - curCol) / GRID_COLUMNS;
+    const curCol = currentIdx % columns;
+    const curRow = (currentIdx - curCol) / columns;
     const curG = gScore[currentIdx]!;
 
     // Cardinal neighbors (always allowed if walkable).
@@ -232,8 +250,8 @@ export function findPath(from: Vec2, to: Vec2, maxPathLength?: number): Vec2[] |
       const cost = dir[2];
       const nc = curCol + dc;
       const nr = curRow + dr;
-      if (!isCellWalkable(nc, nr)) continue;
-      const nIdx = cellIndex(nc, nr);
+      if (!isCellWalkable(grid, nc, nr)) continue;
+      const nIdx = nr * columns + nc;
       if (closed[nIdx]) continue;
       const tentativeG = curG + cost;
       if (tentativeG < gScore[nIdx]!) {
@@ -255,10 +273,10 @@ export function findPath(from: Vec2, to: Vec2, maxPathLength?: number): Vec2[] |
       const ar2 = dir[6];
       const nc = curCol + dc;
       const nr = curRow + dr;
-      if (!isCellWalkable(nc, nr)) continue;
-      if (!isCellWalkable(curCol + ac1, curRow + ar1)) continue;
-      if (!isCellWalkable(curCol + ac2, curRow + ar2)) continue;
-      const nIdx = cellIndex(nc, nr);
+      if (!isCellWalkable(grid, nc, nr)) continue;
+      if (!isCellWalkable(grid, curCol + ac1, curRow + ar1)) continue;
+      if (!isCellWalkable(grid, curCol + ac2, curRow + ar2)) continue;
+      const nIdx = nr * columns + nc;
       if (closed[nIdx]) continue;
       const tentativeG = curG + cost;
       if (tentativeG < gScore[nIdx]!) {
@@ -274,7 +292,12 @@ export function findPath(from: Vec2, to: Vec2, maxPathLength?: number): Vec2[] |
 }
 
 /** Reconstruct the cell-index path from parent pointers, then convert to world waypoints. */
-function reconstructPath(startIdx: number, goalIdx: number, parent: Int32Array): Vec2[] {
+function reconstructPath(
+  startIdx: number,
+  goalIdx: number,
+  parent: Int32Array,
+  grid: WalkabilityGrid,
+): Vec2[] {
   const indices: number[] = [];
   let idx = goalIdx;
   while (idx !== -1) {
@@ -285,12 +308,12 @@ function reconstructPath(startIdx: number, goalIdx: number, parent: Int32Array):
   indices.reverse();
 
   // Line-of-sight simplification.
-  const simplified = lineOfSightSimplify(indices);
+  const simplified = lineOfSightSimplify(indices, grid);
 
   return simplified.map((i) => {
-    const col = i % GRID_COLUMNS;
-    const row = (i - col) / GRID_COLUMNS;
-    return cellToWorld(col, row);
+    const col = i % grid.columns;
+    const row = (i - col) / grid.columns;
+    return cellToWorld(col, row, grid);
   });
 }
 
@@ -303,7 +326,7 @@ function reconstructPath(startIdx: number, goalIdx: number, parent: Int32Array):
  * from each anchor. Uses a Bresenham-style walk on the grid to check
  * line-of-sight.
  */
-function lineOfSightSimplify(indices: number[]): number[] {
+function lineOfSightSimplify(indices: number[], grid: WalkabilityGrid): number[] {
   if (indices.length <= 2) return indices;
 
   const result: number[] = [indices[0]!];
@@ -313,7 +336,7 @@ function lineOfSightSimplify(indices: number[]): number[] {
     let farthestVisible = anchor + 1;
 
     for (let candidate = indices.length - 1; candidate > anchor + 1; candidate--) {
-      if (hasLineOfSight(indices[anchor]!, indices[candidate]!)) {
+      if (hasLineOfSight(indices[anchor]!, indices[candidate]!, grid)) {
         farthestVisible = candidate;
         break;
       }
@@ -327,11 +350,11 @@ function lineOfSightSimplify(indices: number[]): number[] {
 }
 
 /** Check if two cell indices have a clear line-of-sight via Bresenham walk. */
-function hasLineOfSight(a: number, b: number): boolean {
-  const aCol = a % GRID_COLUMNS;
-  const aRow = (a - aCol) / GRID_COLUMNS;
-  const bCol = b % GRID_COLUMNS;
-  const bRow = (b - bCol) / GRID_COLUMNS;
+function hasLineOfSight(a: number, b: number, grid: WalkabilityGrid): boolean {
+  const aCol = a % grid.columns;
+  const aRow = (a - aCol) / grid.columns;
+  const bCol = b % grid.columns;
+  const bRow = (b - bCol) / grid.columns;
 
   let col = aCol;
   let row = aRow;
@@ -350,7 +373,7 @@ function hasLineOfSight(a: number, b: number): boolean {
         row += stepRow;
         error += dcol;
       }
-      if (!isCellWalkable(col, row)) return false;
+      if (!isCellWalkable(grid, col, row)) return false;
     }
   } else {
     let error = drow / 2;
@@ -361,7 +384,7 @@ function hasLineOfSight(a: number, b: number): boolean {
         col += stepCol;
         error += drow;
       }
-      if (!isCellWalkable(col, row)) return false;
+      if (!isCellWalkable(grid, col, row)) return false;
     }
   }
 
@@ -380,14 +403,19 @@ export const MAX_SNAP_RADIUS = 5;
  * cell centers; appending the requested point lets the follower finish on the
  * precise contact plane instead of stopping at the nearest cell center.
  */
-export function findPathWithTarget(from: Vec2, to: Vec2, maxPathLength?: number): Vec2[] | null {
-  const snapped = snapToNearestReachable(to) ?? to;
-  const path = findPath(from, snapped, maxPathLength);
+export function findPathWithTarget(
+  from: Vec2,
+  to: Vec2,
+  maxPathLength?: number,
+  grid: WalkabilityGrid = walkabilityGrid,
+): Vec2[] | null {
+  const snapped = snapToNearestReachable(to, MAX_SNAP_RADIUS, grid) ?? to;
+  const path = findPath(from, snapped, maxPathLength, grid);
   if (!path) return null;
   const last = path.at(-1);
   if (!last) return path;
   if (Math.abs(last.x - to.x) < 1e-9 && Math.abs(last.z - to.z) < 1e-9) return path;
-  if (!isWalkable(to, PLAYER_RADIUS)) return path;
+  if (!isWalkable(to, PLAYER_RADIUS, grid.world)) return path;
   return [...path, { x: to.x, z: to.z }];
 }
 
@@ -399,12 +427,13 @@ export function findPathWithTarget(from: Vec2, to: Vec2, maxPathLength?: number)
 export function snapToNearestReachable(
   pos: Vec2,
   maxRadius: number = MAX_SNAP_RADIUS,
+  grid: WalkabilityGrid = walkabilityGrid,
 ): Vec2 | null {
-  const center = worldToCell(pos.x, pos.z);
+  const center = worldToCell(pos.x, pos.z, grid);
 
   // If the center is already walkable, return it.
-  if (isCellWalkable(center.col, center.row)) {
-    return cellToWorld(center.col, center.row);
+  if (isCellWalkable(grid, center.col, center.row)) {
+    return cellToWorld(center.col, center.row, grid);
   }
 
   const cellRadius = Math.ceil(maxRadius / CELL_SIZE);
@@ -440,14 +469,14 @@ export function snapToNearestReachable(
     }
 
     if (bestCol >= 0) {
-      return cellToWorld(bestCol, bestRow);
+      return cellToWorld(bestCol, bestRow, grid);
     }
   }
 
   return null;
 
   function checkCell(c: number, r: number): void {
-    if (!isCellWalkable(c, r)) return;
+    if (!isCellWalkable(grid, c, r)) return;
     const dx = c - center.col;
     const dz = r - center.row;
     const dist = dx * dx + dz * dz;

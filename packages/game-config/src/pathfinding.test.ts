@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLAYER_RADIUS, isWalkable } from './world';
+import { PLAYER_RADIUS, PLAZA_GEOMETRY, isWalkable } from './world';
 import {
   CELL_SIZE,
   GRID_CELL_COUNT,
@@ -7,6 +7,7 @@ import {
   GRID_ROWS,
   MAX_SNAP_RADIUS,
   cellToWorld,
+  createNavGrid,
   findPath,
   snapToNearestReachable,
   walkabilityGrid,
@@ -274,5 +275,31 @@ describe('determinism', () => {
       expect(path1![i]!.x).toBe(path2![i]!.x);
       expect(path1![i]!.z).toBe(path2![i]!.z);
     }
+  });
+});
+
+describe('createNavGrid', () => {
+  it('rebuilds the plaza grid cell for cell', () => {
+    const rebuilt = createNavGrid(PLAZA_GEOMETRY);
+    expect(rebuilt.columns).toBe(walkabilityGrid.columns);
+    expect(rebuilt.rows).toBe(walkabilityGrid.rows);
+    expect(Array.from(rebuilt.cells)).toEqual(Array.from(walkabilityGrid.cells));
+  });
+
+  it('routes inside a custom map and snaps to its own cells', () => {
+    const room = {
+      bounds: { minX: 0, maxX: 20, minZ: 0, maxZ: 10 },
+      colliders: [{ minX: 9, maxX: 11, minZ: 0, maxZ: 7, label: 'wall' }],
+      benches: [],
+      fountain: null,
+    };
+    const grid = createNavGrid(room);
+    expect(grid.columns).toBe(40);
+    expect(grid.rows).toBe(20);
+    const path = findPath({ x: 2, z: 2 }, { x: 18, z: 2 }, undefined, grid);
+    expect(path).not.toBeNull();
+    // The wall forces the route around its open end (z > 7).
+    expect(Math.max(...path!.map((point) => point.z))).toBeGreaterThan(7);
+    expect(snapToNearestReachable({ x: 10, z: 3 }, 5, grid)).not.toBeNull();
   });
 });

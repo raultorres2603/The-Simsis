@@ -7,6 +7,7 @@ import {
   FOUNTAIN,
   PLAYER_COLLISION_RADIUS,
   PLAYER_RADIUS,
+  PLAZA_GEOMETRY,
   WORLD_BOUNDS,
   benchColliderFor,
   clampToWorld,
@@ -159,5 +160,35 @@ describe('seated-player collision helpers', () => {
     expect(stepEntersSeatedCircle(inside, { x: -0.9, z: 0 }, seated)).toBe(true);
     expect(stepEntersSeatedCircle(inside, { x: 2, z: 0 }, seated)).toBe(false);
     expect(stepEntersSeatedCircle(inside, { x: inside.x, z: 0.2 }, seated)).toBe(false);
+  });
+});
+
+describe('world geometry parameter', () => {
+  it('defaults to the plaza so explicit plaza geometry is identical', () => {
+    for (let x = -14; x <= 14; x += 0.7) {
+      for (let z = -14; z <= 14; z += 0.7) {
+        expect(isWalkable({ x, z }, PLAYER_RADIUS, PLAZA_GEOMETRY)).toBe(isWalkable({ x, z }));
+      }
+    }
+    expect(clampToWorld({ x: 99, z: -99 }, PLAYER_RADIUS, PLAZA_GEOMETRY)).toEqual(
+      clampToWorld({ x: 99, z: -99 }),
+    );
+  });
+
+  it('applies another geometry instead of the plaza rules', () => {
+    const room = {
+      bounds: { minX: 0, maxX: 10, minZ: 0, maxZ: 10 },
+      colliders: [{ minX: 4, maxX: 6, minZ: 4, maxZ: 6, label: 'pillar' }],
+      benches: [],
+      fountain: null,
+    };
+    expect(isWalkable({ x: 5, z: 5 }, PLAYER_RADIUS, room)).toBe(false);
+    expect(isWalkable({ x: 1, z: 1 }, PLAYER_RADIUS, room)).toBe(true);
+    // The plaza fountain is not part of this room.
+    expect(isWalkable({ x: 0, z: 0.5 }, PLAYER_RADIUS, PLAZA_GEOMETRY)).toBe(false);
+    expect(clampToWorld({ x: 99, z: 99 }, PLAYER_RADIUS, room)).toEqual({
+      x: 10 - PLAYER_RADIUS,
+      z: 10 - PLAYER_RADIUS,
+    });
   });
 });

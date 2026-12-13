@@ -122,28 +122,69 @@ export const COLLIDERS: readonly RectCollider[] = [
   { minX: 11.95, maxX: 12.85, minZ: -3.05, maxZ: -2.15, label: 'bush-6' },
 ] as const;
 
-export function isInsideBounds(position: { x: number; z: number }, radius = 0): boolean {
+/** Axis-aligned world rectangle. */
+export interface WorldBounds {
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minZ: number;
+  readonly maxZ: number;
+}
+
+/**
+ * Everything the movement rules need to know about one map. The plaza is the
+ * default for every function below, so single-map callers keep working; the
+ * mall and the room server pass the geometry of the map they run.
+ */
+export interface WorldGeometry {
+  readonly bounds: WorldBounds;
+  readonly colliders: readonly RectCollider[];
+  /** Oriented bench footprints; collider labels start with `bench-`. */
+  readonly benches: readonly BenchTransform[];
+  /** Round blocker in the middle of a map, or null when there is none. */
+  readonly fountain: { readonly x: number; readonly z: number; readonly radius: number } | null;
+}
+
+export const PLAZA_GEOMETRY: WorldGeometry = {
+  bounds: WORLD_BOUNDS,
+  colliders: COLLIDERS,
+  benches: BENCH_TRANSFORMS,
+  fountain: FOUNTAIN,
+};
+
+export function isInsideBounds(
+  position: { x: number; z: number },
+  radius = 0,
+  world: WorldGeometry = PLAZA_GEOMETRY,
+): boolean {
+  const bounds = world.bounds;
   return (
-    position.x >= WORLD_BOUNDS.minX + radius &&
-    position.x <= WORLD_BOUNDS.maxX - radius &&
-    position.z >= WORLD_BOUNDS.minZ + radius &&
-    position.z <= WORLD_BOUNDS.maxZ - radius
+    position.x >= bounds.minX + radius &&
+    position.x <= bounds.maxX - radius &&
+    position.z >= bounds.minZ + radius &&
+    position.z <= bounds.maxZ - radius
   );
 }
 
-export function isWalkable(position: { x: number; z: number }, radius = PLAYER_RADIUS): boolean {
-  if (!isInsideBounds(position, radius)) return false;
+export function isWalkable(
+  position: { x: number; z: number },
+  radius = PLAYER_RADIUS,
+  world: WorldGeometry = PLAZA_GEOMETRY,
+): boolean {
+  if (!isInsideBounds(position, radius, world)) return false;
 
-  const fountainDx = position.x - FOUNTAIN.x;
-  const fountainDz = position.z - FOUNTAIN.z;
-  if (fountainDx * fountainDx + fountainDz * fountainDz < (FOUNTAIN.radius + radius) ** 2) {
-    return false;
+  const fountain = world.fountain;
+  if (fountain) {
+    const fountainDx = position.x - fountain.x;
+    const fountainDz = position.z - fountain.z;
+    if (fountainDx * fountainDx + fountainDz * fountainDz < (fountain.radius + radius) ** 2) {
+      return false;
+    }
   }
 
   // Rotated benches use their oriented footprint; the AABB is too coarse for
   // the contact plane on the front face. Every other prop keeps its AABB.
   if (
-    COLLIDERS.some(
+    world.colliders.some(
       (box) =>
         !box.label.startsWith('bench-') &&
         position.x > box.minX - radius &&
@@ -155,7 +196,7 @@ export function isWalkable(position: { x: number; z: number }, radius = PLAYER_R
     return false;
   }
 
-  for (const bench of BENCH_TRANSFORMS) {
+  for (const bench of world.benches) {
     if (isInsideBenchFootprint(position, bench, radius)) return false;
   }
 
@@ -185,10 +226,12 @@ function isInsideBenchFootprint(
 export function clampToWorld(
   position: { x: number; z: number },
   radius = PLAYER_RADIUS,
+  world: WorldGeometry = PLAZA_GEOMETRY,
 ): { x: number; z: number } {
+  const bounds = world.bounds;
   return {
-    x: Math.min(Math.max(position.x, WORLD_BOUNDS.minX + radius), WORLD_BOUNDS.maxX - radius),
-    z: Math.min(Math.max(position.z, WORLD_BOUNDS.minZ + radius), WORLD_BOUNDS.maxZ - radius),
+    x: Math.min(Math.max(position.x, bounds.minX + radius), bounds.maxX - radius),
+    z: Math.min(Math.max(position.z, bounds.minZ + radius), bounds.maxZ - radius),
   };
 }
 
@@ -249,16 +292,17 @@ export function moveWithCollision(
   dx: number,
   dz: number,
   radius = PLAYER_RADIUS,
+  world: WorldGeometry = PLAZA_GEOMETRY,
 ): { x: number; z: number } {
-  let next = clampToWorld(current, radius);
+  let next = clampToWorld(current, radius, world);
 
   const nextX = next.x + dx;
-  if (isWalkable({ x: nextX, z: next.z }, radius)) {
+  if (isWalkable({ x: nextX, z: next.z }, radius, world)) {
     next = { x: nextX, z: next.z };
   }
 
   const nextZ = next.z + dz;
-  if (isWalkable({ x: next.x, z: nextZ }, radius)) {
+  if (isWalkable({ x: next.x, z: nextZ }, radius, world)) {
     next = { x: next.x, z: nextZ };
   }
 
@@ -289,8 +333,11 @@ export function isBodyWalkable(
   position: { x: number; z: number },
   rotation: number,
   radius = PLAYER_RADIUS,
+  world: WorldGeometry = PLAZA_GEOMETRY,
 ): boolean {
-  return standingColliderCircles(position, rotation).every((circle) => isWalkable(circle, radius));
+  return standingColliderCircles(position, rotation).every((circle) =>
+    isWalkable(circle, radius, world),
+  );
 }
 
 /**
@@ -303,16 +350,17 @@ export function moveBodyWithCollision(
   dx: number,
   dz: number,
   rotation: number,
+  world: WorldGeometry = PLAZA_GEOMETRY,
 ): { x: number; z: number } {
-  let next = clampToWorld(current, PLAYER_RADIUS);
+  let next = clampToWorld(current, PLAYER_RADIUS, world);
 
   const nextX = { x: next.x + dx, z: next.z };
-  if (isBodyWalkable(nextX, rotation)) {
+  if (isBodyWalkable(nextX, rotation, PLAYER_RADIUS, world)) {
     next = nextX;
   }
 
   const nextZ = { x: next.x, z: next.z + dz };
-  if (isBodyWalkable(nextZ, rotation)) {
+  if (isBodyWalkable(nextZ, rotation, PLAYER_RADIUS, world)) {
     next = nextZ;
   }
 
