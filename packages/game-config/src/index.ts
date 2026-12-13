@@ -5,4 +5,5 @@ export * from './i18n';
 export * from './interactables';
 export * from './palette';
 export * from './pathfinding';
+export * from './shop';
 export * from './world';

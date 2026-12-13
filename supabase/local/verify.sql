@@ -477,3 +477,482 @@ reset role;
 rollback;
 
 \echo 'Wallet verification passed.'
+
+\echo 'Verifying shop schema, grants and function privileges...'
+do $$
+declare
+  shop_table text;
+  shop_policy_count integer;
+  fn text;
+begin
+  foreach shop_table in array array[
+    'shop_items', 'owned_items', 'purchases', 'purchase_lines', 'character_equipment'
+  ] loop
+    if to_regclass('public.' || shop_table) is null then
+      raise exception 'Missing table public.%', shop_table;
+    end if;
+
+    if not (select relrowsecurity from pg_class where oid = ('public.' || shop_table)::regclass) then
+      raise exception 'Row level security is not enabled on public.%', shop_table;
+    end if;
+
+    if not has_table_privilege('authenticated', 'public.' || shop_table, 'SELECT')
+      or has_table_privilege('authenticated', 'public.' || shop_table, 'INSERT')
+      or has_table_privilege('authenticated', 'public.' || shop_table, 'UPDATE')
+      or has_table_privilege('authenticated', 'public.' || shop_table, 'DELETE')
+      or has_table_privilege('authenticated', 'public.' || shop_table, 'TRUNCATE')
+      or has_table_privilege('authenticated', 'public.' || shop_table, 'REFERENCES')
+      or has_table_privilege('authenticated', 'public.' || shop_table, 'TRIGGER')
+    then
+      raise exception 'authenticated must have only SELECT on public.%', shop_table;
+    end if;
+
+    if has_table_privilege('anon', 'public.' || shop_table, 'SELECT')
+      or has_table_privilege('anon', 'public.' || shop_table, 'INSERT')
+      or has_table_privilege('anon', 'public.' || shop_table, 'UPDATE')
+      or has_table_privilege('anon', 'public.' || shop_table, 'DELETE')
+    then
+      raise exception 'anon must have no privileges on public.%', shop_table;
+    end if;
+  end loop;
+
+  select count(*) into shop_policy_count
+    from pg_policies
+   where schemaname = 'public'
+     and policyname in (
+       'shop_items_select_active', 'owned_items_select_own', 'purchases_select_own',
+       'purchase_lines_select_own', 'character_equipment_select_own'
+     )
+     and cmd = 'SELECT';
+  if shop_policy_count <> 5 then
+    raise exception 'Expected 5 shop SELECT policies, found %', shop_policy_count;
+  end if;
+
+  if (select count(*) from pg_policies where schemaname = 'public' and tablename in
+      ('shop_items', 'owned_items', 'purchases', 'purchase_lines', 'character_equipment')) <> 5 then
+    raise exception 'The shop tables must have exactly the five SELECT policies';
+  end if;
+
+  if (select count(*) from public.shop_items) <> 30 then
+    raise exception 'Expected 30 seeded shop items';
+  end if;
+
+  foreach fn in array array[
+    'public.purchase_items(text[],bigint,uuid,boolean)',
+    'public.set_equipment(jsonb)'
+  ] loop
+    if not has_function_privilege('authenticated', fn, 'EXECUTE')
+      or has_function_privilege('anon', fn, 'EXECUTE')
+    then
+      raise exception '% must be executable by authenticated only', fn;
+    end if;
+  end loop;
+
+  foreach fn in array array[
+    'public.shop_equipment_json(uuid)',
+    'public.shop_purchase_receipt(uuid,boolean)'
+  ] loop
+    if has_function_privilege('authenticated', fn, 'EXECUTE')
+      or has_function_privilege('anon', fn, 'EXECUTE')
+    then
+      raise exception 'Helper % must not be executable by browser roles', fn;
+    end if;
+  end loop;
+
+  if exists (
+    select 1
+      from pg_proc p
+     where p.oid in (
+       'public.purchase_items(text[],bigint,uuid,boolean)'::regprocedure,
+       'public.set_equipment(jsonb)'::regprocedure,
+       'public.shop_equipment_json(uuid)'::regprocedure,
+       'public.shop_purchase_receipt(uuid,boolean)'::regprocedure
+     )
+       and (not p.prosecdef or p.proconfig is null or not ('search_path=""' = any (p.proconfig)))
+  ) then
+    raise exception 'Shop functions must be security definer with search_path = ""';
+  end if;
+end
+$$;
+
+\echo 'Verifying shop purchase and equipment behavior...'
+begin;
+
+-- Helper: run a statement and require a specific stable error code.
+create function pg_temp.expect_error(p_sql text, p_code text)
+returns void
+language plpgsql
+as $$
+begin
+  execute p_sql;
+  raise exception 'Expected error % but the statement succeeded: %', p_code, p_sql;
+exception when others then
+  if sqlerrm <> p_code then
+    raise exception 'Expected error % but got "%" for: %', p_code, sqlerrm, p_sql;
+  end if;
+end
+$$;
+grant execute on function pg_temp.expect_error(text, text) to public;
+
+insert into auth.users (id, email, email_confirmed_at)
+values
+  ('00000000-0000-4000-8000-000000000040', 'task040-a@example.test', now()),
+  ('00000000-0000-4000-8000-000000000041', 'task040-b@example.test', now());
+
+-- Account A has a profile, wallet (2000) and character; account B has no character.
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000040';
+insert into public.profiles (id, display_name) values ('00000000-0000-4000-8000-000000000040', 'Task 040 A');
+insert into public.characters (user_id) values ('00000000-0000-4000-8000-000000000040');
+
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000041';
+insert into public.profiles (id, display_name) values ('00000000-0000-4000-8000-000000000041', 'Task 040 B');
+
+-- AC-04 atomic purchase with equip, and AC-05 replay.
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000040';
+do $$
+declare
+  receipt jsonb;
+  replay jsonb;
+begin
+  receipt := public.purchase_items(
+    array['top.kinetik.track-tee', 'shoes.kinetik.pulse-runners'], 1050,
+    '40000000-0000-4000-8000-000000000001', true);
+
+  if (receipt ->> 'total_coins')::bigint <> 1050
+    or (receipt ->> 'coins_after')::bigint <> 950
+    or (receipt ->> 'replayed')::boolean
+    or jsonb_array_length(receipt -> 'items') <> 2
+    or receipt -> 'equipment' ->> 'top' <> 'top.kinetik.track-tee'
+    or receipt -> 'equipment' ->> 'shoes' <> 'shoes.kinetik.pulse-runners'
+    or receipt -> 'equipment' ->> 'bag' is not null
+  then
+    raise exception 'Unexpected purchase receipt: %', receipt;
+  end if;
+
+  if (select coins from public.wallets) <> 950
+    or (select count(*) from public.owned_items) <> 2
+    or (select count(*) from public.purchases) <> 1
+    or (select count(*) from public.purchase_lines) <> 2
+  then
+    raise exception 'Purchase must debit 1050 and write 2 owned rows, 1 purchase, 2 lines';
+  end if;
+
+  replay := public.purchase_items(
+    array['top.kinetik.track-tee', 'shoes.kinetik.pulse-runners'], 1050,
+    '40000000-0000-4000-8000-000000000001', true);
+
+  if not (replay ->> 'replayed')::boolean
+    or replay ->> 'purchase_id' <> receipt ->> 'purchase_id'
+    or (replay ->> 'coins_after')::bigint <> 950
+    or (select coins from public.wallets) <> 950
+    or (select count(*) from public.purchases) <> 1
+  then
+    raise exception 'Replay must return the stored receipt without a second debit: %', replay;
+  end if;
+end
+$$;
+
+-- AC-06: every refusal returns its code and changes nothing.
+select pg_temp.expect_error(
+  $q$select public.purchase_items(array['bag.ateliernorte.leather-satchel','head.ateliernorte.felt-hat','top.ateliernorte.linen-shirt'], 1950, '40000000-0000-4000-8000-000000000010', false)$q$,
+  'insufficient_funds');
+select pg_temp.expect_error(
+  $q$select public.purchase_items(array['top.kinetik.track-tee'], 350, '40000000-0000-4000-8000-000000000011', false)$q$,
+  'already_owned');
+select pg_temp.expect_error(
+  $q$select public.purchase_items(array['top.ateliernorte.linen-shirt'], 1, '40000000-0000-4000-8000-000000000012', false)$q$,
+  'price_changed');
+select pg_temp.expect_error(
+  $q$select public.purchase_items(array['top.ateliernorte.linen-shirt'], null, '40000000-0000-4000-8000-000000000013', false)$q$,
+  'price_changed');
+select pg_temp.expect_error(
+  $q$select public.purchase_items(array['top.nope.nothing'], 100, '40000000-0000-4000-8000-000000000014', false)$q$,
+  'unknown_item');
+select pg_temp.expect_error(
+  $q$select public.purchase_items(array['top.ateliernorte.linen-shirt', null], 550, '40000000-0000-4000-8000-000000000015', false)$q$,
+  'unknown_item');
+select pg_temp.expect_error(
+  $q$select public.purchase_items(array['top.ateliernorte.linen-shirt','top.ateliernorte.wool-sweater'], 1300, '40000000-0000-4000-8000-000000000016', false)$q$,
+  'duplicate_slot');
+select pg_temp.expect_error(
+  $q$select public.purchase_items(array['top.ateliernorte.linen-shirt','top.ateliernorte.linen-shirt'], 1100, '40000000-0000-4000-8000-000000000017', false)$q$,
+  'duplicate_slot');
+select pg_temp.expect_error(
+  $q$select public.purchase_items(array['a','b','c','d','e','f','g','h','i','j','k'], 1, '40000000-0000-4000-8000-000000000018', false)$q$,
+  'cart_too_large');
+select pg_temp.expect_error(
+  $q$select public.purchase_items(array[]::text[], 0, '40000000-0000-4000-8000-000000000019', false)$q$,
+  'empty_cart');
+select pg_temp.expect_error(
+  $q$select public.purchase_items(null, 0, '40000000-0000-4000-8000-00000000001a', false)$q$,
+  'empty_cart');
+select pg_temp.expect_error(
+  $q$select public.purchase_items(array['top.ateliernorte.linen-shirt'], 550, null, false)$q$,
+  'missing_idempotency_key');
+
+do $$
+begin
+  if (select coins from public.wallets) <> 950
+    or (select count(*) from public.owned_items) <> 2
+    or (select count(*) from public.purchases) <> 1
+    or (select count(*) from public.purchase_lines) <> 2
+    or (select top from public.character_equipment) <> 'top.kinetik.track-tee'
+  then
+    raise exception 'Refused purchases must leave wallet, purchases, ownership and equipment unchanged';
+  end if;
+end
+$$;
+
+-- AC-08: equipment authority.
+select pg_temp.expect_error(
+  $q$select public.set_equipment('{"top":"top.ateliernorte.linen-shirt"}'::jsonb)$q$, 'not_owned');
+select pg_temp.expect_error(
+  $q$select public.set_equipment('{"top":"shoes.kinetik.pulse-runners"}'::jsonb)$q$, 'wrong_slot');
+select pg_temp.expect_error(
+  $q$select public.set_equipment('{"cape":null}'::jsonb)$q$, 'unknown_slot');
+select pg_temp.expect_error(
+  $q$select public.set_equipment('[]'::jsonb)$q$, 'invalid_payload');
+select pg_temp.expect_error(
+  $q$select public.set_equipment('{"top":5}'::jsonb)$q$, 'invalid_payload');
+
+do $$
+declare
+  equipment jsonb;
+begin
+  -- A valid slot next to an invalid one must change nothing.
+  begin
+    perform public.set_equipment('{"top":null,"bottom":"bottom.kinetik.sprint-shorts"}'::jsonb);
+    raise exception 'unowned bottom was accepted';
+  exception when others then
+    if sqlerrm <> 'not_owned' then raise; end if;
+  end;
+  if (select top from public.character_equipment) <> 'top.kinetik.track-tee' then
+    raise exception 'A refused set_equipment call must not clear the top';
+  end if;
+
+  equipment := public.set_equipment('{"top":null}'::jsonb);
+  if equipment ->> 'top' is not null or equipment ->> 'shoes' <> 'shoes.kinetik.pulse-runners' then
+    raise exception 'null must clear only the named slot: %', equipment;
+  end if;
+
+  equipment := public.set_equipment('{"top":"top.kinetik.track-tee"}'::jsonb);
+  if equipment ->> 'top' <> 'top.kinetik.track-tee' then
+    raise exception 'An owned item must be equippable: %', equipment;
+  end if;
+end
+$$;
+
+-- Equip-on-purchase with a later purchase keeps slots the cart did not touch.
+do $$
+declare
+  receipt jsonb;
+begin
+  receipt := public.purchase_items(array['head.kinetik.sport-cap'], 200,
+    '40000000-0000-4000-8000-000000000002', true);
+  if receipt -> 'equipment' ->> 'head' <> 'head.kinetik.sport-cap'
+    or receipt -> 'equipment' ->> 'top' <> 'top.kinetik.track-tee'
+    or (receipt ->> 'coins_after')::bigint <> 750
+  then
+    raise exception 'A later equip purchase must keep other slots: %', receipt;
+  end if;
+end
+$$;
+
+-- AC-07: no direct writes on any shop table, and anon cannot even read them.
+do $$
+declare
+  shop_table text;
+begin
+  foreach shop_table in array array[
+    'shop_items', 'owned_items', 'purchases', 'purchase_lines', 'character_equipment'
+  ] loop
+    begin
+      execute format('delete from public.%I', shop_table);
+      raise exception 'authenticated DELETE on % was not refused', shop_table;
+    exception when insufficient_privilege then
+      null;
+    end;
+  end loop;
+
+  begin
+    update public.owned_items set item_id = 'top.kinetik.zip-hoodie';
+    raise exception 'authenticated UPDATE on owned_items was not refused';
+  exception when insufficient_privilege then
+    null;
+  end;
+
+  begin
+    insert into public.owned_items (user_id, item_id, purchase_id)
+    select user_id, 'top.kinetik.zip-hoodie', id from public.purchases limit 1;
+    raise exception 'authenticated INSERT on owned_items was not refused';
+  exception when insufficient_privilege then
+    null;
+  end;
+
+  begin
+    update public.shop_items set price_coins = 1;
+    raise exception 'authenticated UPDATE on shop_items was not refused';
+  exception when insufficient_privilege then
+    null;
+  end;
+
+  begin
+    update public.character_equipment set top = null;
+    raise exception 'authenticated UPDATE on character_equipment was not refused';
+  exception when insufficient_privilege then
+    null;
+  end;
+end
+$$;
+
+-- Account B: sees the catalog, none of A's rows, and cannot equip A's items.
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000041';
+do $$
+begin
+  if (select count(*) from public.shop_items) <> 30 then
+    raise exception 'B must read the 30-item catalog';
+  end if;
+  if (select count(*) from public.owned_items) <> 0
+    or (select count(*) from public.purchases) <> 0
+    or (select count(*) from public.purchase_lines) <> 0
+    or (select count(*) from public.character_equipment) <> 0
+  then
+    raise exception 'B must not read A rows';
+  end if;
+end
+$$;
+
+select pg_temp.expect_error(
+  $q$select public.set_equipment('{"top":"top.kinetik.track-tee"}'::jsonb)$q$, 'not_owned');
+
+-- No character: ownership works, equipping reports no_character and rolls back.
+select pg_temp.expect_error(
+  $q$select public.purchase_items(array['top.olastreet.graffiti-tee'], 280, '40000000-0000-4000-8000-000000000020', true)$q$,
+  'no_character');
+
+do $$
+declare
+  receipt jsonb;
+begin
+  if (select coins from public.wallets) <> 2000 or (select count(*) from public.purchases) <> 0 then
+    raise exception 'A no_character refusal must not debit or leave a purchase';
+  end if;
+
+  receipt := public.purchase_items(array['top.olastreet.graffiti-tee'], 280,
+    '40000000-0000-4000-8000-000000000021', false);
+  if (receipt ->> 'coins_after')::bigint <> 1720 or receipt -> 'equipment' ->> 'top' is not null then
+    raise exception 'Buying without equipping must work without a character: %', receipt;
+  end if;
+end
+$$;
+
+select pg_temp.expect_error(
+  $q$select public.set_equipment('{"top":"top.olastreet.graffiti-tee"}'::jsonb)$q$, 'no_character');
+
+-- Same key, different account: keys are scoped per user.
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000040';
+do $$
+begin
+  if (public.purchase_items(array['top.ateliernorte.linen-shirt'], 550,
+      '40000000-0000-4000-8000-000000000021', false) ->> 'replayed')::boolean
+  then
+    raise exception 'An idempotency key must be scoped to its owner';
+  end if;
+end
+$$;
+
+-- An unauthenticated database role session cannot call the RPCs.
+set local request.jwt.claim.sub = '';
+select pg_temp.expect_error(
+  $q$select public.purchase_items(array['top.kinetik.track-tee'], 350, '40000000-0000-4000-8000-000000000030', false)$q$,
+  'not_authenticated');
+select pg_temp.expect_error(
+  $q$select public.set_equipment('{}'::jsonb)$q$, 'not_authenticated');
+
+set local role anon;
+do $$
+begin
+  begin
+    perform 1 from public.shop_items;
+    raise exception 'anon SELECT on shop_items was not refused';
+  exception when insufficient_privilege then
+    null;
+  end;
+  begin
+    perform public.purchase_items(array['top.kinetik.track-tee'], 350,
+      '40000000-0000-4000-8000-000000000031', false);
+    raise exception 'anon EXECUTE on purchase_items was not refused';
+  exception when insufficient_privilege then
+    null;
+  end;
+end
+$$;
+
+reset role;
+
+-- Catalog changes: an inactive item is refused and hidden; old receipts keep their price.
+update public.shop_items set active = false where id = 'bag.kinetik.gym-sack';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000040';
+do $$
+begin
+  if exists (select 1 from public.shop_items where id = 'bag.kinetik.gym-sack') then
+    raise exception 'An inactive item must be hidden from the catalog read';
+  end if;
+end
+$$;
+select pg_temp.expect_error(
+  $q$select public.purchase_items(array['bag.kinetik.gym-sack'], 250, '40000000-0000-4000-8000-000000000040', false)$q$,
+  'inactive_item');
+reset role;
+update public.shop_items set active = true where id = 'bag.kinetik.gym-sack';
+update public.shop_items set price_coins = 400 where id = 'top.kinetik.track-tee';
+
+set local role authenticated;
+do $$
+begin
+  if (select price_coins from public.purchase_lines where item_id = 'top.kinetik.track-tee') <> 350 then
+    raise exception 'A receipt line must keep its price at purchase time';
+  end if;
+end
+$$;
+select pg_temp.expect_error(
+  $q$select public.purchase_items(array['top.kinetik.zip-hoodie'], 600, '40000000-0000-4000-8000-000000000041', false)$q$,
+  'insufficient_funds');
+reset role;
+
+-- Deleting the character clears equipment and keeps ownership; deleting the
+-- account cascades through every shop table and leaves the catalog intact.
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000040';
+delete from public.characters where user_id = '00000000-0000-4000-8000-000000000040';
+do $$
+begin
+  if (select count(*) from public.character_equipment) <> 0 or (select count(*) from public.owned_items) < 3 then
+    raise exception 'Deleting the character must clear equipment and keep ownership';
+  end if;
+end
+$$;
+reset role;
+
+delete from auth.users where id in (
+  '00000000-0000-4000-8000-000000000040', '00000000-0000-4000-8000-000000000041');
+do $$
+begin
+  if exists (select 1 from public.owned_items)
+    or exists (select 1 from public.purchases)
+    or exists (select 1 from public.purchase_lines)
+    or exists (select 1 from public.character_equipment)
+  then
+    raise exception 'Account deletion must cascade through every shop table';
+  end if;
+  if (select count(*) from public.shop_items) <> 30 then
+    raise exception 'Account deletion must not touch the catalog';
+  end if;
+end
+$$;
+
+rollback;
+
+\echo 'Shop verification passed.'

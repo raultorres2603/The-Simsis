@@ -345,4 +345,281 @@ curl_split GET "/rest/v1/characters?select=user_id&user_id=eq.$ALICE_ID" \
 python3 -c 'import json,sys; rows=json.load(sys.stdin); assert len(rows)==1, rows' <<<"$BODY"
 echo "PASS Alice character still present after blocked cross-user DELETE -> 1 row"
 
+
+# ---------------------------------------------------------------------------
+# TASK-040 slice 40A: shop catalog, purchases and equipment (AC-02, AC-04..08).
+# ---------------------------------------------------------------------------
+
+# rpc <token> <function> <json-body> -> sets BODY and CODE
+rpc() {
+  curl_split POST "/rest/v1/rpc/$2" -H "Authorization: Bearer $1" -d "$3"
+}
+
+# json_check <python-assertion-over-d> <label>; BODY is the JSON under test as `d`.
+json_check() {
+  python3 -c 'import json,sys; d=json.load(sys.stdin); assert '"$1"', d' <<<"$BODY" ||
+    fail "$2: $BODY"
+}
+
+# expect_rpc_error <token> <function> <json-body> <error-code> <label>
+expect_rpc_error() {
+  rpc "$1" "$2" "$3"
+  [ "$CODE" = 400 ] || fail "$5 returned HTTP $CODE (expected 400): $BODY"
+  json_check "d['message']=='$4'" "$5 did not return $4"
+  echo "PASS $5 -> HTTP 400 $4"
+}
+
+count_rows() {
+  # count_rows <token> <table> [filter] -> row count of a REST read
+  curl_split GET "/rest/v1/$2?select=*${3:+&$3}" -H "Authorization: Bearer $1"
+  [ "$CODE" = 200 ] || fail "$2 read returned $CODE: $BODY"
+  python3 -c 'import json,sys; print(len(json.load(sys.stdin)))' <<<"$BODY"
+}
+
+wallet_coins() {
+  curl_split GET "/rest/v1/wallets?select=coins&user_id=eq.$2" -H "Authorization: Bearer $1"
+  [ "$CODE" = 200 ] || fail "wallet read returned $CODE: $BODY"
+  python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["coins"])' <<<"$BODY"
+}
+
+# AC-02 schema contract: grants, RLS, policies and function execute rights.
+shop_sql=$(cat <<'SQL'
+select json_build_object(
+  'grants', (
+    select json_object_agg(t.name, json_build_object(
+      'authenticated', (
+        select coalesce(json_agg(privilege_type order by privilege_type), '[]'::json)
+        from information_schema.role_table_grants g
+        where g.grantee = 'authenticated' and g.table_schema = 'public' and g.table_name = t.name),
+      'anon', (
+        select coalesce(json_agg(privilege_type order by privilege_type), '[]'::json)
+        from information_schema.role_table_grants g
+        where g.grantee = 'anon' and g.table_schema = 'public' and g.table_name = t.name),
+      'rls', (select relrowsecurity from pg_class where oid = format('public.%I', t.name)::regclass)
+    ))
+    from (values ('shop_items'), ('owned_items'), ('purchases'), ('purchase_lines'),
+                 ('character_equipment')) as t(name)
+  ),
+  'policies', (
+    select json_agg(tablename || '.' || policyname || '.' || cmd order by tablename, policyname)
+    from pg_policies
+    where schemaname = 'public'
+      and tablename in ('shop_items', 'owned_items', 'purchases', 'purchase_lines', 'character_equipment')
+  ),
+  'functions', (
+    select json_object_agg(f.sig, json_build_object(
+      'authenticated', has_function_privilege('authenticated', f.sig, 'EXECUTE'),
+      'anon', has_function_privilege('anon', f.sig, 'EXECUTE'),
+      'security_definer', (select prosecdef from pg_proc where oid = f.sig::regprocedure),
+      'config', (select proconfig from pg_proc where oid = f.sig::regprocedure)
+    ))
+    from (values
+      ('public.purchase_items(text[],bigint,uuid,boolean)'),
+      ('public.set_equipment(jsonb)'),
+      ('public.shop_equipment_json(uuid)'),
+      ('public.shop_purchase_receipt(uuid,boolean)')) as f(sig)
+  ),
+  'catalog_rows', (select count(*) from public.shop_items),
+  'catalog_price_range', (select json_build_array(min(price_coins), max(price_coins)) from public.shop_items)
+) as result
+SQL
+)
+SHOP_SCHEMA=$(sql_json "$shop_sql" | python3 -c '
+import json, sys
+print(json.dumps(json.load(sys.stdin)["rows"][0]["result"]))
+')
+python3 - "$SHOP_SCHEMA" <<'PY' || fail "shop schema contract assertion failed"
+import json, sys
+data = json.loads(sys.argv[1])
+for table in ("shop_items", "owned_items", "purchases", "purchase_lines", "character_equipment"):
+    entry = data["grants"][table]
+    if sorted(entry["authenticated"]) != ["SELECT"]:
+        raise SystemExit(f"FAIL: authenticated on {table} is {entry['authenticated']}, expected only SELECT")
+    if entry["anon"]:
+        raise SystemExit(f"FAIL: anon holds {entry['anon']} on {table}")
+    if entry["rls"] is not True:
+        raise SystemExit(f"FAIL: RLS is not enabled on {table}")
+expected_policies = sorted([
+    "character_equipment.character_equipment_select_own.SELECT",
+    "owned_items.owned_items_select_own.SELECT",
+    "purchase_lines.purchase_lines_select_own.SELECT",
+    "purchases.purchases_select_own.SELECT",
+    "shop_items.shop_items_select_active.SELECT",
+])
+if sorted(data["policies"]) != expected_policies:
+    raise SystemExit(f"FAIL: policies are {data['policies']}, expected {expected_policies}")
+for sig in ("public.purchase_items(text[],bigint,uuid,boolean)", "public.set_equipment(jsonb)"):
+    fn = data["functions"][sig]
+    if fn["authenticated"] is not True or fn["anon"] is not False:
+        raise SystemExit(f"FAIL: {sig} must be executable by authenticated only: {fn}")
+for sig in ("public.shop_equipment_json(uuid)", "public.shop_purchase_receipt(uuid,boolean)"):
+    fn = data["functions"][sig]
+    if fn["authenticated"] is not False or fn["anon"] is not False:
+        raise SystemExit(f"FAIL: helper {sig} must not be executable by browser roles: {fn}")
+for sig, fn in data["functions"].items():
+    if fn["security_definer"] is not True or "search_path=" not in "".join(fn["config"] or []):
+        raise SystemExit(f"FAIL: {sig} must be security definer with a fixed search_path: {fn}")
+if data["catalog_rows"] != 30 or data["catalog_price_range"] != [150, 900]:
+    raise SystemExit(f"FAIL: unexpected catalog seed: {data['catalog_rows']} rows, {data['catalog_price_range']}")
+print("PASS five shop tables: RLS on, authenticated SELECT only, anon none")
+print("PASS five shop policies (catalog active read plus four own-row reads)")
+print("PASS purchase_items and set_equipment: authenticated execute only, definer, fixed search_path")
+print("PASS helper functions have no browser EXECUTE")
+print("PASS catalog seed: 30 items priced 150-900")
+PY
+
+# Catalog read: signed in sees 30 active items; anon has no table access.
+[ "$(count_rows "$ALICE_TOKEN" shop_items)" = 30 ] || fail "Alice must read the 30-item catalog"
+echo "PASS authenticated reads the 30-item catalog"
+CODE=$(curl -sS -o /dev/null -w '%{http_code}' "$API_URL/rest/v1/shop_items?select=id" -H "apikey: $PK")
+case "$CODE" in
+  401|403) echo "PASS anon cannot read the catalog -> HTTP $CODE" ;;
+  *) fail "anon catalog read returned $CODE (expected 401 or 403)" ;;
+esac
+CODE=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$API_URL/rest/v1/rpc/purchase_items" \
+  -H "apikey: $PK" -H 'Content-Type: application/json' \
+  -d '{"p_item_ids":["top.kinetik.track-tee"],"p_expected_total":350,"p_idempotency_key":"00000000-0000-4000-8000-000000000001","p_equip":false}')
+case "$CODE" in
+  401|403) echo "PASS anon cannot call purchase_items -> HTTP $CODE" ;;
+  *) fail "anon purchase_items returned $CODE (expected 401 or 403)" ;;
+esac
+
+# AC-04 atomic purchase: 350 + 700 = 1050 coins, two items, equipped in the same call.
+KEY1=$(python3 -c 'import uuid; print(uuid.uuid4())')
+rpc "$ALICE_TOKEN" purchase_items \
+  "{\"p_item_ids\":[\"top.kinetik.track-tee\",\"shoes.kinetik.pulse-runners\"],\"p_expected_total\":1050,\"p_idempotency_key\":\"$KEY1\",\"p_equip\":true}"
+[ "$CODE" = 200 ] || fail "Alice purchase returned $CODE: $BODY"
+json_check "d['total_coins']==1050 and d['coins_after']==950 and d['replayed'] is False and len(d['items'])==2 and d['equipment']['top']=='top.kinetik.track-tee' and d['equipment']['shoes']=='shoes.kinetik.pulse-runners'" \
+  "unexpected purchase receipt"
+PURCHASE1=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["purchase_id"])' <<<"$BODY")
+echo "PASS purchase two items for 1050 coins -> 950 left, both equipped (purchase $PURCHASE1)"
+[ "$(wallet_coins "$ALICE_TOKEN" "$ALICE_ID")" = 950 ] || fail "wallet must read 950 after the purchase"
+[ "$(count_rows "$ALICE_TOKEN" owned_items)" = 2 ] || fail "Alice must own 2 items"
+[ "$(count_rows "$ALICE_TOKEN" purchases)" = 1 ] || fail "Alice must have 1 purchase"
+[ "$(count_rows "$ALICE_TOKEN" purchase_lines)" = 2 ] || fail "Alice must have 2 purchase lines"
+curl_split GET "/rest/v1/character_equipment?select=top,shoes,bag" -H "Authorization: Bearer $ALICE_TOKEN"
+json_check "len(d)==1 and d[0]['top']=='top.kinetik.track-tee' and d[0]['shoes']=='shoes.kinetik.pulse-runners' and d[0]['bag'] is None" \
+  "equipment row mismatch"
+echo "PASS wallet, owned_items, purchases, purchase_lines and equipment agree after the purchase"
+
+# AC-05 idempotency: the same key replays the receipt and never debits twice.
+rpc "$ALICE_TOKEN" purchase_items \
+  "{\"p_item_ids\":[\"top.kinetik.track-tee\",\"shoes.kinetik.pulse-runners\"],\"p_expected_total\":1050,\"p_idempotency_key\":\"$KEY1\",\"p_equip\":true}"
+[ "$CODE" = 200 ] || fail "Alice replay returned $CODE: $BODY"
+json_check "d['replayed'] is True and d['purchase_id']=='$PURCHASE1' and d['coins_after']==950 and d['total_coins']==1050" \
+  "replay must return the stored receipt"
+[ "$(wallet_coins "$ALICE_TOKEN" "$ALICE_ID")" = 950 ] || fail "replay must not debit"
+[ "$(count_rows "$ALICE_TOKEN" purchases)" = 1 ] || fail "replay must not add a purchase"
+echo "PASS same idempotency key replays the receipt, balance unchanged at 950"
+
+# Two concurrent calls with one new key: exactly one debit of 200 coins.
+KEY2=$(python3 -c 'import uuid; print(uuid.uuid4())')
+RACE_DIR=$(mktemp -d)
+RACE_BODY="{\"p_item_ids\":[\"head.kinetik.sport-cap\"],\"p_expected_total\":200,\"p_idempotency_key\":\"$KEY2\",\"p_equip\":false}"
+for n in 1 2; do
+  curl -sS -X POST "$API_URL/rest/v1/rpc/purchase_items" -H "apikey: $PK" \
+    -H "Authorization: Bearer $ALICE_TOKEN" -H 'Content-Type: application/json' \
+    -d "$RACE_BODY" -o "$RACE_DIR/$n.json" -w '%{http_code}' >"$RACE_DIR/$n.code" &
+done
+wait
+python3 - "$RACE_DIR" <<'PY' || fail "concurrent same-key purchases did not collapse to one debit"
+import json, sys
+base = sys.argv[1]
+results = []
+for n in (1, 2):
+    code = open(f"{base}/{n}.code").read().strip()
+    assert code == "200", f"call {n} returned HTTP {code}: {open(f'{base}/{n}.json').read()}"
+    results.append(json.load(open(f"{base}/{n}.json")))
+assert sorted(r["replayed"] for r in results) == [False, True], results
+assert results[0]["purchase_id"] == results[1]["purchase_id"], results
+assert all(r["total_coins"] == 200 for r in results), results
+PY
+rm -rf "$RACE_DIR"
+[ "$(wallet_coins "$ALICE_TOKEN" "$ALICE_ID")" = 750 ] || fail "concurrent same-key calls must debit exactly once (expected 750)"
+[ "$(count_rows "$ALICE_TOKEN" purchases)" = 2 ] || fail "concurrent same-key calls must create one purchase"
+echo "PASS two concurrent same-key calls: one debit of 200, one replay, balance 750"
+
+# AC-06 refusals: each returns a stable code and leaves every table unchanged.
+new_key() { python3 -c 'import uuid; print(uuid.uuid4())'; }
+expect_rpc_error "$ALICE_TOKEN" purchase_items \
+  "{\"p_item_ids\":[\"bag.ateliernorte.leather-satchel\"],\"p_expected_total\":900,\"p_idempotency_key\":\"$(new_key)\",\"p_equip\":false}" \
+  insufficient_funds "purchase above the balance"
+expect_rpc_error "$ALICE_TOKEN" purchase_items \
+  "{\"p_item_ids\":[\"top.kinetik.track-tee\"],\"p_expected_total\":350,\"p_idempotency_key\":\"$(new_key)\",\"p_equip\":false}" \
+  already_owned "purchase of an owned item"
+expect_rpc_error "$ALICE_TOKEN" purchase_items \
+  "{\"p_item_ids\":[\"top.ateliernorte.linen-shirt\"],\"p_expected_total\":1,\"p_idempotency_key\":\"$(new_key)\",\"p_equip\":false}" \
+  price_changed "purchase with a stale expected total"
+expect_rpc_error "$ALICE_TOKEN" purchase_items \
+  "{\"p_item_ids\":[\"top.nope.nothing\"],\"p_expected_total\":100,\"p_idempotency_key\":\"$(new_key)\",\"p_equip\":false}" \
+  unknown_item "purchase of an unknown item"
+expect_rpc_error "$ALICE_TOKEN" purchase_items \
+  "{\"p_item_ids\":[\"top.ateliernorte.linen-shirt\",\"top.ateliernorte.wool-sweater\"],\"p_expected_total\":1300,\"p_idempotency_key\":\"$(new_key)\",\"p_equip\":false}" \
+  duplicate_slot "two items in one slot"
+expect_rpc_error "$ALICE_TOKEN" purchase_items \
+  "{\"p_item_ids\":$(python3 -c 'import json; print(json.dumps(["top.kinetik.track-tee"] + ["x%d" % n for n in range(10)]))'),\"p_expected_total\":1,\"p_idempotency_key\":\"$(new_key)\",\"p_equip\":false}" \
+  cart_too_large "eleven items"
+expect_rpc_error "$ALICE_TOKEN" purchase_items \
+  "{\"p_item_ids\":[],\"p_expected_total\":0,\"p_idempotency_key\":\"$(new_key)\",\"p_equip\":false}" \
+  empty_cart "empty cart"
+expect_rpc_error "$ALICE_TOKEN" purchase_items \
+  '{"p_item_ids":["top.ateliernorte.linen-shirt"],"p_expected_total":550,"p_idempotency_key":null,"p_equip":false}' \
+  missing_idempotency_key "missing idempotency key"
+[ "$(wallet_coins "$ALICE_TOKEN" "$ALICE_ID")" = 750 ] || fail "refusals must not change the wallet"
+[ "$(count_rows "$ALICE_TOKEN" purchases)" = 2 ] || fail "refusals must not leave a purchase row"
+[ "$(count_rows "$ALICE_TOKEN" owned_items)" = 3 ] || fail "refusals must not grant ownership"
+[ "$(count_rows "$ALICE_TOKEN" purchase_lines)" = 3 ] || fail "refusals must not add purchase lines"
+echo "PASS refusals left wallet 750, 2 purchases, 3 owned items and 3 lines"
+
+# AC-07: no direct write on any shop table, own or cross-user; cross-user reads are empty.
+# A body that names a real column, so PostgREST reaches the privilege check.
+declare -A WRITE_BODY=(
+  [shop_items]='{"price_coins":1}'
+  [owned_items]='{"item_id":"top.kinetik.track-tee"}'
+  [purchases]='{"total_coins":0}'
+  [purchase_lines]='{"price_coins":1}'
+  [character_equipment]='{"top":null}'
+)
+declare -A WRITE_FILTER=(
+  [shop_items]='id=not.is.null'
+  [owned_items]='user_id=not.is.null'
+  [purchases]='id=not.is.null'
+  [purchase_lines]='purchase_id=not.is.null'
+  [character_equipment]='user_id=not.is.null'
+)
+for table in shop_items owned_items purchases purchase_lines character_equipment; do
+  body=${WRITE_BODY[$table]}
+  filter=${WRITE_FILTER[$table]}
+  curl_split PATCH "/rest/v1/$table?$filter" -H "Authorization: Bearer $ALICE_TOKEN" \
+    -H 'Prefer: return=representation' -d "$body"
+  [ "$CODE" = 403 ] || fail "$table PATCH returned $CODE (expected 403): $BODY"
+  curl_split POST "/rest/v1/$table" -H "Authorization: Bearer $ALICE_TOKEN" \
+    -H 'Prefer: return=representation' -d "$body"
+  [ "$CODE" = 403 ] || fail "$table POST returned $CODE (expected 403): $BODY"
+  curl_split DELETE "/rest/v1/$table?$filter" -H "Authorization: Bearer $ALICE_TOKEN"
+  [ "$CODE" = 403 ] || fail "$table DELETE returned $CODE (expected 403): $BODY"
+  echo "PASS authenticated PATCH, POST and DELETE on $table -> HTTP 403"
+done
+for table in owned_items purchases purchase_lines character_equipment; do
+  [ "$(count_rows "$BOB_TOKEN" "$table")" = 0 ] || fail "Bob must not read Alice rows in $table"
+done
+echo "PASS Bob reads 0 rows of Alice owned_items, purchases, purchase_lines and equipment"
+[ "$(wallet_coins "$ALICE_TOKEN" "$ALICE_ID")" = 750 ] || fail "refused writes must not change the wallet"
+
+# AC-08 equipment authority.
+expect_rpc_error "$ALICE_TOKEN" set_equipment \
+  '{"p_slots":{"top":"top.ateliernorte.linen-shirt"}}' not_owned "equip an item she does not own"
+expect_rpc_error "$ALICE_TOKEN" set_equipment \
+  '{"p_slots":{"top":"shoes.kinetik.pulse-runners"}}' wrong_slot "equip owned shoes in the top slot"
+expect_rpc_error "$ALICE_TOKEN" set_equipment \
+  '{"p_slots":{"cape":null}}' unknown_slot "unknown slot name"
+expect_rpc_error "$BOB_TOKEN" set_equipment \
+  '{"p_slots":{"top":"top.kinetik.track-tee"}}' not_owned "Bob equips Alice's item"
+rpc "$ALICE_TOKEN" set_equipment '{"p_slots":{"head":"head.kinetik.sport-cap","top":null}}'
+[ "$CODE" = 200 ] || fail "Alice set_equipment returned $CODE: $BODY"
+json_check "d['head']=='head.kinetik.sport-cap' and d['top'] is None and d['shoes']=='shoes.kinetik.pulse-runners'" \
+  "set_equipment must equip the cap, clear the top and keep the shoes"
+echo "PASS set_equipment equips an owned item, null clears a slot, other slots keep their value"
+[ "$(wallet_coins "$ALICE_TOKEN" "$ALICE_ID")" = 750 ] || fail "equipment calls must not touch the wallet"
+
 echo "PASS local Supabase auth and RLS verified"

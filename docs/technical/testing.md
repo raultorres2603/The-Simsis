@@ -2,10 +2,10 @@
 
 > **Status:** living
 > **Owner:** qa
-> **Last reviewed:** 2026-12-10
+> **Last reviewed:** 2026-12-13
 > **Source of truth:** `package.json`, `turbo.json`
 > **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`
-> **Related code:** `scripts/prepare-glb-foliage-props.mjs`, `scripts/test-prepare-glb-foliage-props.mjs`, `apps/web/src/game/scene/glbModels.test.ts`, `apps/web/src/game/scene/foliage.test.ts`, `apps/web/src/game/loaders/assetManifest.test.ts`, `apps/web/src/game/dev/renderStats.test.ts`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/loaders/StagedGLB.tsx`, `scripts/verify-assets.mjs`, `packages/game-config/src/world.test.ts`, `packages/game-config/src/interactables.test.ts`, `apps/web/src/game/scene/actionStateMachine.test.ts`, `apps/web/src/game/interactions/actionExecutor.test.ts`, `apps/web/src/game/scene/characterAnimation.test.ts`, `apps/web/src/state/speechBubbles.test.ts`, `apps/web/src/game/settings/GraphicsConfig.test.ts`, `apps/web/src/game/settings/rendererInfo.test.ts`, `apps/web/src/game/settings/contextLoss.test.ts`, `scripts/render-stability-check.mjs`, `apps/web/src/game/systems/sceneContextMenu.test.ts`, `apps/web/src/ui/hud/useFullscreen.test.ts`, `apps/web/src/game/scene/trafficGeometry.test.ts`, `apps/web/src/game/loaders/pbrTextureLifetime.test.ts`, `apps/web/src/game/scene/propMaterials.test.ts`, `apps/web/src/game/scene/geometryUV.test.ts`, `scripts/test_prepare_prop_fidelity_assets.py`
+> **Related code:** `packages/game-config/src/shop.test.ts`, `apps/web/src/shop/shopApi.test.ts`, `scripts/prepare-glb-foliage-props.mjs`, `scripts/test-prepare-glb-foliage-props.mjs`, `apps/web/src/game/scene/glbModels.test.ts`, `apps/web/src/game/scene/foliage.test.ts`, `apps/web/src/game/loaders/assetManifest.test.ts`, `apps/web/src/game/dev/renderStats.test.ts`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/loaders/StagedGLB.tsx`, `scripts/verify-assets.mjs`, `packages/game-config/src/world.test.ts`, `packages/game-config/src/interactables.test.ts`, `apps/web/src/game/scene/actionStateMachine.test.ts`, `apps/web/src/game/interactions/actionExecutor.test.ts`, `apps/web/src/game/scene/characterAnimation.test.ts`, `apps/web/src/state/speechBubbles.test.ts`, `apps/web/src/game/settings/GraphicsConfig.test.ts`, `apps/web/src/game/settings/rendererInfo.test.ts`, `apps/web/src/game/settings/contextLoss.test.ts`, `scripts/render-stability-check.mjs`, `apps/web/src/game/systems/sceneContextMenu.test.ts`, `apps/web/src/ui/hud/useFullscreen.test.ts`, `apps/web/src/game/scene/trafficGeometry.test.ts`, `apps/web/src/game/loaders/pbrTextureLifetime.test.ts`, `apps/web/src/game/scene/propMaterials.test.ts`, `apps/web/src/game/scene/geometryUV.test.ts`, `scripts/test_prepare_prop_fidelity_assets.py`
 
 ## Purpose
 
@@ -453,9 +453,10 @@ composition, locale, and fallback; they are not FPS evidence.
   occupancy, disconnect cleanup, and close behavior are verified by the container smoke.
 - No automated database/RLS test in `pnpm test`. The local migration container runs `verify.sql`,
   which now includes wallet defaults, trigger seed, backfill idempotency, own-row SELECT, refused
-  wallet writes, anon denial and negative-balance checks. `scripts/verify-local-supabase.sh` repeats
-  the HTTP matrix against the real local Supabase stack, including a refused wallet PATCH. Hosted
-  Supabase verification is a future deployment step.
+  wallet writes, anon denial and negative-balance checks, and the TASK-040 shop schema, grants,
+  purchase, replay, refusal and equipment matrix. `scripts/verify-local-supabase.sh` repeats the HTTP
+  matrix against the real local Supabase stack, including a refused wallet PATCH and the shop
+  purchase flow. Hosted Supabase verification is a future deployment step.
 - No automated performance benchmark in `pnpm test` or CI. The benchmark harness
   (`scripts/benchmark-fps.mjs`) is a local-only tool; it requires a Chromium binary and GPU access.
   Headless screenshots prove layout and composition, not GPU performance.
@@ -635,3 +636,24 @@ All of it is indexed in [`docs/reviews/TASK-024/evidence.md`](../reviews/TASK-02
 --dpr 2`).
 - **Container.** Cold start, `/health` on 8787 and 8788, web root on 5173, a room join,
   migration/RLS logs, `podman compose --profile test run --rm check`, and `smoke`.
+
+## TASK-040 slice 40A shop data checks (2026-12-13)
+
+```sh
+pnpm --filter @the-simsis/game-config test      # shop.test.ts: seed/config drift, ids, prices, brand denylist, i18n
+pnpm --filter @the-simsis/web test              # shopApi.test.ts: RPC arguments, receipt parsing, error mapping
+pnpm local:up                                   # Supabase CLI stack (applies the migration) and Compose
+./scripts/verify-local-supabase.sh              # schema contract and the purchase/replay/refusal/equipment matrix
+podman compose run --rm migrate                 # shim path: applies the migration and runs supabase/local/verify.sql
+pnpm local:down
+```
+
+- `shop.test.ts` reads the migration seed as text, so editing a price, id, slot or shop on only one
+  side fails the test. It also fails when the SQL check lists or the cart limit differ from
+  `SHOP_IDS`, `COSMETIC_SLOTS` and `MAX_CART_ITEMS`, and when a real brand name appears in the seed,
+  ids or names.
+- `verify-local-supabase.sh` covers AC-02 and AC-04 to AC-08 of
+  [`TASK-040`](../specs/TASK-040-shopping-center.md#11-acceptance-criteria-testable). The concurrent
+  idempotency check runs two background `curl` calls with one key and expects exactly one debit.
+- The shim path cannot test concurrency (one session), so that case lives only in the shell script.
+- Evidence and the exact output are in [`docs/reviews/TASK-040/40A.md`](../reviews/TASK-040/40A.md).

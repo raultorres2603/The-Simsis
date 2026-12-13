@@ -193,9 +193,15 @@ configuration without approval.
 - The production migration is Supabase-native: it uses the real `auth.users` and `auth.uid()`.
 - `supabase/local/**` is a local-only shim. It is not Supabase Auth, does not issue JWTs, must never
   be deployed, and must never be copied into `supabase/migrations/`.
-- Both user-owned tables (`profiles`, `characters`) enable RLS, revoke `anon`, grant only
-  `authenticated`, and derive ownership from `auth.uid()`. Do not add public read policies or a
-  `profiles` delete policy.
+- Every user-owned table enables RLS, revokes `anon`, grants only `authenticated`, and derives
+  ownership from `auth.uid()`: `profiles`, `characters`, `wallets`, `owned_items`, `purchases`,
+  `purchase_lines` and `character_equipment`. Do not add public read policies or a `profiles` delete
+  policy. The only non-ownership policy is `shop_items_select_active`: the catalog is reference data.
+- Economy tables are read-only for the browser. `wallets`, `shop_items`, `owned_items`, `purchases`,
+  `purchase_lines` and `character_equipment` have `SELECT` only: no INSERT, UPDATE or DELETE grant or
+  policy. Coins are debited, items granted and outfits changed only by the `SECURITY DEFINER`
+  functions `purchase_items` and `set_equipment` (fixed `search_path`, `auth.uid()` required, execute
+  for `authenticated` only). A new table or function that moves value follows the same rule.
 - Local database credentials (`simsis` / `simsis_local_dev` / `the_simsis`) are local-only and must
   never be reused for a hosted database.
 - Version every schema change. Do not edit a migration that has already been applied locally; reset

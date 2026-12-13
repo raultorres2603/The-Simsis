@@ -25,7 +25,9 @@ the unmodified production migration and verify its RLS policies.
   its version marker in one transaction), then runs `verify.sql`. It exits
   non-zero on any failure and skips already-applied versions.
 - `verify.sql` — asserts the tables, RLS, expected own-row policies, updated-at
-  triggers, grants, and `auth.uid()` exist. It seeds no user data.
+  triggers, grants, and `auth.uid()` exist, then runs the wallet and shop behavior checks
+  (purchase, replay, refusals, equipment, cascades) inside transactions it rolls back. It leaves no
+  user data behind.
 
 ## How it runs
 

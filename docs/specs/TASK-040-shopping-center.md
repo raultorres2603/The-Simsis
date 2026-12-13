@@ -5,7 +5,8 @@
 - **Title:** TASK-040 — Shopping Center, Fitting Room, and Cosmetic Purchases
 - **Task ID:** TASK-040
 - **Spec path:** `docs/specs/TASK-040-shopping-center.md`
-- **Status:** draft (plan). Split into seven Builder slices (40A–40G); no slice is implemented.
+- **Status:** draft (plan). Split into seven Builder slices (40A–40G). Slice 40A (shop data) is
+  implemented on `feat/shop-data` (PR open, review pending); 40B–40G are not started.
 - **Inspected state:** 2026-12-13, `main` at `c66c63d`. Inspected `AGENTS.md`,
   `docs/technical/persistence.md`, `docs/technical/rendering-performance.md`,
   `docs/technical/assets-licensing.md`, `docs/game/systems.md`, `docs/game/roadmap.md`,
@@ -535,7 +536,7 @@ Run with the repo-pinned `pnpm` (not `npx pnpm`). Local stack: `pnpm local:up` /
 
 | Slice | Name                                                                    | Depends on                        | Branch                          | Reviewer trigger |
 | ----- | ----------------------------------------------------------------------- | --------------------------------- | ------------------------------- | ---------------- |
-| 40A   | Shop data: catalog, purchases, equipment, RPCs, RLS                     | —                                 | `feature/task-040-shop-data`    | yes (wallet)     |
+| 40A   | Shop data: catalog, purchases, equipment, RPCs, RLS                     | —                                 | `feat/shop-data` (in review)    | yes (wallet)     |
 | 40B   | Multi-map foundation, mall map, portals, shop NPC + dialog, `shop-exit` | 40A catalog ids (shop ids only)   | `feature/task-040-mall-map`     | yes (protocol)   |
 | 40C   | Cosmetic rendering + wardrobe tab                                       | 40A                               | `feature/task-040-cosmetics`    | no               |
 | 40D   | Fitting room, cart, receipt, pay                                        | 40A, 40C (40B for the real entry) | `feature/task-040-fitting-room` | no               |

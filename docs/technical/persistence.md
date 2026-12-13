@@ -2,10 +2,10 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-12
+> **Last reviewed:** 2026-12-13
 > **Source of truth:** `supabase/migrations/`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-028-supabase-auth-persistence.md`
-> **Related code:** `apps/web/src/auth/authSession.ts`, `apps/web/src/net/authProtocol.ts`, `apps/web/src/net/roomClient.ts`, `apps/web/src/account/accountPersistence.ts`, `supabase/config.jsonc`, `supabase/local/apply.sh`, `supabase/local/verify.sql`, `scripts/verify-local-supabase.sh`, `scripts/supabase-env.mjs`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-028-supabase-auth-persistence.md`, `docs/specs/TASK-040-shopping-center.md`
+> **Related code:** `packages/game-config/src/shop.ts`, `apps/web/src/shop/shopApi.ts`, `apps/web/src/auth/authSession.ts`, `apps/web/src/net/authProtocol.ts`, `apps/web/src/net/roomClient.ts`, `apps/web/src/account/accountPersistence.ts`, `supabase/config.jsonc`, `supabase/local/apply.sh`, `supabase/local/verify.sql`, `scripts/verify-local-supabase.sh`, `scripts/supabase-env.mjs`
 
 ## Purpose
 
@@ -57,6 +57,8 @@ retains the values a first sign-in would adopt.
 The initial migration is `20261204000100_initial_profiles_and_characters.sql`. It is written against
 the real Supabase `auth` schema and must remain deployable there without the local shim.
 `20261211000100_account_wallets.sql` adds the read-only wallet described below.
+`20261213000100_shop_catalog_and_purchases.sql` (TASK-040 slice 40A) adds the shop catalog, ownership,
+receipts, equipment and the two RPCs described in [Shop tables and RPCs](#shop-tables-and-rpcs).
 
 ### `public.profiles`
 
@@ -99,20 +101,106 @@ EXECUTE grant for browser roles.
 
 Wallets are intentionally server-only: authenticated has `SELECT` and a single own-row SELECT
 policy. There is no INSERT, UPDATE or DELETE policy and no such grant, so a browser PATCH is refused
-before RLS runs. Spending, grants and any other balance mutation must arrive later through a
-reviewed `SECURITY DEFINER` function with server-side authorization, never through a table write
-from the client.
+before RLS runs. The only code that debits a wallet is the reviewed `SECURITY DEFINER` function
+`public.purchase_items` (below), which runs a conditional `update ... where coins >= total`. Any
+other spending, grants or balance mutation must likewise arrive through a reviewed
+`SECURITY DEFINER` function with server-side authorization, never through a table write from the
+client.
+
+### Shop tables and RPCs
+
+TASK-040 slice 40A. Every table is server-owned: `authenticated` has `SELECT` and nothing else, and
+the only writers are the two RPCs below. The catalog prices in the migration seed are the price
+authority; `packages/game-config/src/shop.ts` repeats them as display copy and `shop.test.ts` fails
+when ids, shops, slots or prices drift.
+
+| Table                 | Key                           | Columns                                                                                                                                                                                         |
+| --------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shop_items`          | `id text`                     | `shop_id` (one of five invented shops), `slot` (one of eight), `price_coins integer > 0`, `active boolean default true`. Checks: `id` starts with its `slot`. Seed: 30 items, 150 to 900 coins. |
+| `purchases`           | `id uuid`                     | `user_id` → `profiles` cascade, `idempotency_key uuid`, `total_coins bigint >= 0`, `created_at`. `unique (user_id, idempotency_key)`.                                                           |
+| `purchase_lines`      | `(purchase_id, item_id)`      | `price_coins integer`: the price at purchase time, so a later catalog price change never rewrites a receipt. Cascades with its purchase.                                                        |
+| `owned_items`         | `(user_id, item_id)`          | `purchase_id` → `purchases`, `acquired_at`. One row per owned item; a second purchase of the same item is impossible.                                                                           |
+| `character_equipment` | `user_id` → `characters` (PK) | Nullable `top`, `bottom`, `shoes`, `head`, `face`, `bag`, `hair_color`, `hair_style`, each → `shop_items`; `updated_at` trigger. Deleting a character clears equipment and keeps `owned_items`. |
+
+Slots are `top`, `bottom`, `shoes`, `head`, `face`, `bag`, `hairColor`, `hairStyle`. The two hair
+slots are ordinary slots, so hair colours and hairstyles are catalog items like clothes. RPC and
+JSON slot names are camelCase; the equipment columns are snake_case.
+
+| Table                 | anon | authenticated | Policy                                                   |
+| --------------------- | ---- | ------------- | -------------------------------------------------------- |
+| `shop_items`          | none | SELECT        | `shop_items_select_active`: `active` (reference data)    |
+| `owned_items`         | none | SELECT        | `owned_items_select_own`: `auth.uid() = user_id`         |
+| `purchases`           | none | SELECT        | `purchases_select_own`: `auth.uid() = user_id`           |
+| `purchase_lines`      | none | SELECT        | `purchase_lines_select_own`: the parent purchase is own  |
+| `character_equipment` | none | SELECT        | `character_equipment_select_own`: `auth.uid() = user_id` |
+
+`shop_items_select_active` is the only policy that is not an ownership check; it exists because the
+catalog is shared reference data. There is no INSERT, UPDATE or DELETE grant or policy on any shop
+table, so a direct PATCH, POST or DELETE answers HTTP `403`.
+
+Both RPCs are `SECURITY DEFINER` with `set search_path = ''`, revoked from `public`, `anon` and
+`authenticated`, and granted to `authenticated` only. They need `auth.uid()` (`not_authenticated`
+otherwise); an anonymous call answers HTTP `401`. Two internal helpers
+(`shop_equipment_json`, `shop_purchase_receipt`) have no browser EXECUTE at all.
+
+**`purchase_items(p_item_ids text[], p_expected_total bigint, p_idempotency_key uuid, p_equip boolean)`**
+returns `jsonb`: `{ purchase_id, total_coins, coins_after, items: [{ item_id, price_coins }], equipment, replayed }`.
+In one transaction it:
+
+1. rejects an empty cart or more than 10 ids, then claims the key with
+   `insert into purchases ... on conflict (user_id, idempotency_key) do nothing`. A conflict means the
+   purchase already ran (or is running in a concurrent call, which this insert waits for): the stored
+   receipt returns with `replayed = true`, the current balance and no debit;
+2. validates the ids (all exist and are active, at most one per slot, none already owned);
+3. sums the database prices and compares with `p_expected_total` (`price_changed`);
+4. debits with `update wallets set coins = coins - total where user_id = auth.uid() and coins >= total`;
+   zero rows is `insufficient_funds`, so the balance can never go negative and a missing wallet row
+   also refuses;
+5. writes the lines and `owned_items`, and when `p_equip` is true upserts `character_equipment`
+   (slots outside the cart keep their value).
+
+Every refusal raises its stable code as the exception message (SQLSTATE `P0001`, HTTP `400` through
+PostgREST) and rolls back everything, including the step-1 receipt row.
+
+| Code                      | Cause                                                                               |
+| ------------------------- | ----------------------------------------------------------------------------------- |
+| `not_authenticated`       | No `auth.uid()`.                                                                    |
+| `missing_idempotency_key` | `p_idempotency_key` is null.                                                        |
+| `empty_cart`              | Null or empty id list.                                                              |
+| `cart_too_large`          | More than 10 ids (`MAX_CART_ITEMS`).                                                |
+| `unknown_item`            | An id is not in the catalog, or the list contains a null.                           |
+| `inactive_item`           | An item exists but `active = false`.                                                |
+| `duplicate_slot`          | Two items share a slot (a repeated id counts).                                      |
+| `already_owned`           | The account owns an item already, including a concurrent purchase with another key. |
+| `price_changed`           | `p_expected_total` differs from the database total (or is null).                    |
+| `insufficient_funds`      | The wallet is below the total, or has no row.                                       |
+| `no_character`            | `p_equip` is true but the account has no saved character row.                       |
+
+Buying without `p_equip` works for an account that has no character yet; ownership survives.
+
+**`set_equipment(p_slots jsonb)`** returns the full equipment object (all eight slots, `null` when
+empty). Keys must be slot names; a value is `null` (unequip) or an owned item id of that slot; absent
+slots keep their value. Errors: `not_authenticated`, `invalid_payload` (not an object, or a value
+that is neither string nor null), `unknown_slot`, `not_owned` (including an unknown item id),
+`wrong_slot`, `no_character`. One bad entry refuses the whole call and changes nothing.
+
+An idempotency key belongs to its account: the same uuid used by two accounts is two purchases. The
+key is generated once per checkout attempt on the client and reused for every retry of that attempt.
+`apps/web/src/shop/shopApi.ts` wraps both RPCs, validates the receipt shape, and maps every code to a
+`shop.error.*` i18n key.
 
 ### Triggers
 
 `public.set_updated_at()` stamps `updated_at` on update. It uses a fixed empty `search_path` and no
-dynamic SQL. Separate `before update` triggers on `profiles`, `characters` and `wallets` call it.
+dynamic SQL. Separate `before update` triggers on `profiles`, `characters`, `wallets` and
+`character_equipment` call it.
 `public.create_wallet_for_profile()` is an `after insert` trigger on `profiles` that inserts the
 default wallet once.
 
 ## RLS, grants, and ownership
 
-All three user-owned tables enable row-level security. Anonymous clients have no table privileges.
+All user-owned tables (`profiles`, `characters`, `wallets` and the four per-account shop tables) and
+the `shop_items` catalog enable row-level security. Anonymous clients have no table privileges.
 Only `authenticated` receives grants, and every policy derives ownership from `auth.uid()`.
 
 | Table        | Policy                  | Command | Rule                   |
@@ -149,6 +237,14 @@ also proves the denial behavior: an authenticated `DELETE` on `profiles` answers
 and cross-user rows, a cross-user `DELETE` on `characters` matches zero rows under RLS, and wallet
 PATCH, INSERT and DELETE answer HTTP `403` even for the owner. `supabase/local/verify.sql` checks the
 wallet schema and default/backfill/denial behavior in the migration container.
+
+For the shop (TASK-040 slice 40A) the same script also asserts, from the catalog and over HTTP: five
+tables with RLS on and `SELECT` only, exactly five shop policies, both RPCs executable by
+`authenticated` only (anon `401`), the atomic purchase, same-key replay (including two concurrent
+calls that debit once), every refusal code leaving wallet, receipts, ownership and equipment
+unchanged, `403` on direct writes, empty cross-user reads and the `set_equipment` authority checks.
+`verify.sql` runs the same behavior matrix in the migration container, plus `no_character`,
+`inactive_item`, receipt price history and the character and account delete cascades.
 
 Do not add a public read policy, a `profiles` delete policy, or a browser service-role key to make a
 prototype screen easier. Ownership must remain server-enforced.

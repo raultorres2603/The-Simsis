@@ -252,17 +252,23 @@ That is explanatory UI text inside a prototype, not a launch date or a commitmen
 
 ## Economy and progression status
 
-The current build has a read-only account wallet, not an economy. A fresh account starts with 2000
-coins and 0 gems, stored in `public.wallets` and visible in the HUD. Guests see the same starting
-values in memory. XP and level are still hard-coded display values in
-[`gameplay.ts`](../../packages/game-config/src/gameplay.ts), missions are display-only and the shop
-has no prices.
+The current build has a read-only account wallet and the server side of a cosmetic shop, but no
+shopping screen yet. A fresh account starts with 2000 coins and 0 gems, stored in `public.wallets`
+and visible in the HUD. Guests see the same starting values in memory. XP and level are still
+hard-coded display values in [`gameplay.ts`](../../packages/game-config/src/gameplay.ts) and missions
+are display-only.
 
-Nothing in the HUD can create, transfer, spend or grant value, and the room protocol carries no
-economy data. Authenticated clients can select only their own wallet row; there is no INSERT, UPDATE
-or DELETE grant or policy. Spending and grants must arrive later through a reviewed
-`SECURITY DEFINER` function, with server-side validation and database transactions. The browser must
-never be authoritative for currency, inventory, ownership, rewards, or purchases.
+TASK-040 slice 40A added the database half of the Shopping Center: a 30-item catalog across four
+invented clothing shops and one barber (hair colours and hairstyles are catalog slots, 150 to 900
+coins per item, coins only), ownership, receipts, and per-character equipment. Nothing in the HUD can
+call it yet; the HUD shop tab is still the fixture above. The room protocol carries no economy data.
+
+Authenticated clients can select only their own wallet, ownership, receipt and equipment rows and the
+shared catalog; there is no INSERT, UPDATE or DELETE grant or policy on any of them. Coins are spent
+only by the `SECURITY DEFINER` function `purchase_items`, which debits conditionally in one
+transaction, is idempotent per purchase key, and refuses an expected total that no longer matches the
+server prices. The browser is never authoritative for currency, inventory, ownership, rewards, or
+purchases. See [Persistence](../technical/persistence.md#shop-tables-and-rpcs).
 
 ## Character animation, LOD, and graphics
 
