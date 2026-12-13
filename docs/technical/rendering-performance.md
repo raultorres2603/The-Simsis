@@ -418,8 +418,9 @@ loading or has failed; it is not the Low-tier lighting.
   normals, indices, and bounds are untouched. The GLB gets raw wood with metalness 0; the procedural
   fallback gets wood and metal.
 - **Fountain:** the stone tiers use mineral masonry with the existing light/dark tints. The animated
-  water normal remains the same shared 256 texture; the three ripple ring materials now sample it with
-  normalScale `0.10` and keep their per-ring opacity animation, with no additional texture.
+  water normal is the same shared 256 procedural texture; the three ripple ring materials sample it with
+  normalScale `0.10` and keep their per-ring opacity animation. TASK-039 replaced the flat water
+  material with the tier-aware water shader below (the texture is still procedural, no new asset).
 - **Playground:** sand uses the scripted Poly Haven set; timber/top boards use playground wood; frames,
   ropes, caps, and the seesaw use painted metal with per-role metalness; rubber-like seats/grips use
   metalness `0.05`; bolts use the fastener preset.
@@ -1020,6 +1021,53 @@ close-up gate, the frozen counter snapshots, the matched benchmarks, the blocked
 `transient.json`), and the independent review
 ([`review.md`](../reviews/TASK-024/review.md)).
 
+## TASK-039 realistic fountain water (2026-12-13)
+
+The fountain water was one flat blue `MeshStandardMaterial`. It is now a light patch of
+`MeshStandardMaterial` in [`waterSurface.ts`](../../apps/web/src/game/scene/waterSurface.ts); there
+is no planar reflection, refraction pass, render target, or new texture. The shared procedural
+water normal (`createWaterNormalTexture`) now tiles nine integer-frequency waves with slightly
+sharpened crests instead of three smooth ones; it is still 256 px and generated once.
+
+| Level | Tier   | Water shading                                                                                |
+| ----- | ------ | -------------------------------------------------------------------------------------------- |
+| 0     | Low    | One scrolling normal layer, shallow-to-deep tint, sky-colour fresnel tint, no env reflection |
+| 1     | Medium | + second counter-scrolling normal layer, HDRI fresnel reflection, outward ripple rings       |
+| 2     | High   | + soft sun sparkle (emissive), thin rim foam band                                            |
+| 3     | Ultra  | + third fine normal layer, tighter second sparkle lobe                                       |
+
+- **Animation:** every pool reads one shared `uWsTime` uniform that `Fountain.tsx` writes in
+  `useFrame` through `WaterClock.set`; there is no React state per frame and no texture offset
+  animation (the old `waterNormal.offset` write is gone; the ripple-ring meshes now keep a static
+  normal).
+- **Ripples:** concentric rings spread outward from where water falls: from the basin rim on the
+  lower pool (`2.1 m`), the middle lip (`1.0 m`), and the jet (`0.08 m`), computed from the pool-local
+  position in the shader (`wsLocal`), with an exponential falloff.
+- **Programs:** one per level through `customProgramCacheKey` (`water-surface:<level>`); the three
+  pools only differ in uniform values.
+- **Depth tint and foam:** tint and foam use the radius relative to each pool (shallow at the rim,
+  deep at the centre). Foam only exists on High and Ultra.
+- **Jet and droplets:** use a separate plain translucent `MeshStandardMaterial` (no normal map).
+- **Not done:** falling-water curtains and a particle spray; the existing nine animated droplets
+  stay. Edge fade is the rim foam band, not a depth-buffer soft edge.
+
+Matched host benchmark (headless Chromium, Intel RPL-S integrated via ANGLE, DPR 1, 30 s per tier;
+raw files in `docs/reviews/TASK-039/`; baseline is `main` at `3d9f151`):
+
+| Tier   | Baseline FPS / p95 ms | After run 1 | After run 2 |
+| ------ | --------------------- | ----------- | ----------- |
+| Low    | 59.2 / 19.8           | 59.4 / 19.5 | 59.7 / 20.3 |
+| Medium | 37.5 / 34.2           | 40.1 / 32.2 | 34.7 / 36.9 |
+| High   | 30.6 / 38.3           | 29.9 / 39.1 | 30.0 / 38.6 |
+| Ultra  | 26.8 / 44.1           | 26.4 / 45.6 | 26.9 / 43.1 |
+
+Worst average change is -7.5 % (Medium run 2) and worst p95 change is +7.9 % (same run); Medium
+run 1 was +6.9 % faster, so Medium's spread is host noise (single baseline run) rather than a
+trend.
+
+All tiers are inside the project's average <= 10 % and p95 <= 15 % regression bounds. Single-frame
+maxima are first-use shader compile and texture-upload stalls on this host and appear in the
+baseline as well.
 ## TASK-038 building surfaces (2026-12-13)
 
 Buildings now sample physical-size PBR surfaces instead of per-face 0..1 UVs.
