@@ -123,7 +123,6 @@ services:
       - ./README.md:/app/README.md:ro,z
       - ./AGENTS.md:/app/AGENTS.md:ro,z
       - ./.github:/app/.github:ro,z
-      - ./.opencode:/app/.opencode:ro,z
       - ./.claude:/app/.claude:ro,z
       - ./supabase:/app/supabase:ro,z
       - ./compose.yaml:/app/compose.yaml:ro,z

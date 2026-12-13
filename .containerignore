@@ -12,7 +12,6 @@ coverage
 .git
 .github
 .agents
-.opencode
 .claude
 docs
 supabase

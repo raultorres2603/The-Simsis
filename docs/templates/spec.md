@@ -112,7 +112,7 @@ unchanged when they are.>
 - **Game Codex:** `docs/game/<file>.md` — create/update/remove, or `none — <reason>`
 - **Engineering Manual:** `docs/technical/<file>.md` — create/update/remove, or `none — <reason>`
 - **ADRs:** `docs/adr/<file>.md` — new/update/supersede, or `none — <reason>`
-- **Templates/governance:** `docs/templates/<file>.md`, `AGENTS.md`, `.opencode/agents/<file>.md` — create/update, or `none — <reason>`
+- **Templates/governance:** `docs/templates/<file>.md`, `AGENTS.md` — create/update, or `none — <reason>`
 - **Root/project docs:** `README.md`, `THIRD_PARTY_NOTICES.md` — create/update, or `none — <reason>`
 - **Historical records:** `docs/tasks/<id>.md`, `docs/specs/<file>.md`, `docs/reviews/<file>.md` — create/update, or `none — <reason>`
 - **Validation:** `npx pnpm docs:check`; manual checks: <list or none>
