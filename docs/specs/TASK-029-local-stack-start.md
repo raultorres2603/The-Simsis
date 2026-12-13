@@ -56,6 +56,9 @@ character persistence (Slice C2).
   step means `up` never reuses a stale image (`VITE_SUPABASE_*` are build-time values).
 - It prints the web URL and the available Mailpit, API, and Studio URLs.
 - `pnpm local:down` runs `podman compose down` and `supabase stop`, without `-v`.
+- The CLI keys a stack by directory and git branch. After the current stack is up, `local:up` stops
+  (does not destroy) other running stacks of the same directory, and `local:down` does the same, so one
+  checkout keeps one stack after a branch switch. Other worktrees' stacks are not touched.
 - Failures name the fix: missing CLI, SELinux label, stack down, Compose failure.
 
 ### 4.4 Documentation and guard

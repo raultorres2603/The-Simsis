@@ -47,6 +47,12 @@ A plain `podman compose up --build -d` stays valid: it runs the plain Postgres s
 accounts, so the login gate reports unavailable and gameplay stays closed. Do not run a second
 Supabase stack while one is running; the wrapper checks `supabase status` first for that reason.
 
+The Supabase CLI keys a stack by checkout directory **and git branch**, so switching branches in one
+checkout makes the next start open a second stack while the first keeps running (two sets of
+`supabase-*` containers). `pnpm local:up` and `pnpm local:down` therefore stop, never destroy, any
+other running stack of the same checkout directory (data is kept). Stacks of other worktrees are left
+alone; stop one by hand with `supabase stop --stack <id>` (ids: `supabase stack list`).
+
 ## Host path
 
 ```sh

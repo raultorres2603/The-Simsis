@@ -205,6 +205,8 @@ configuration without approval.
 
 - **One local start path.** `pnpm local:up` starts the Supabase CLI stack, regenerates the
   gitignored env files, rebuilds the Compose images, and starts Compose with the publishable values; `pnpm local:down` stops both.
+  Both also stop stacks that another branch of the same checkout left running (the CLI keys stacks by
+  directory and branch).
   A new local-only service must be added to the main `compose.yaml` entry point (or to the wrapper
   when it is a CLI/host process) and to the development Local services table, so it cannot become an
   undocumented second start path.

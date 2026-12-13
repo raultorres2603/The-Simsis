@@ -7,7 +7,9 @@ import {
   buildComposeEnv,
   COMPOSE_UP_STEPS,
   deriveJwksUrl,
+  findStrayStacks,
   parseEnvFile,
+  parseStackList,
   serviceUrls,
 } from './local-stack.mjs';
 
@@ -94,4 +96,32 @@ test('up builds fresh images before starting Compose, with retry hints', () => {
   );
   for (const step of COMPOSE_UP_STEPS) assert.match(step.failure, /failed\./);
   assert.match(COMPOSE_UP_STEPS[0].failure, /pnpm local:up/);
+});
+
+test('findStrayStacks selects only running stacks of the same directory other than the current one', () => {
+  const root = '/work/The Simsis';
+  const stacks = [
+    { id: 'cur', project_root: root, branch_context: 'refs/heads/main', owner: 'reachable' },
+    { id: 'old', project_root: root, branch_context: 'refs/heads/feat/a', owner: 'reachable' },
+    { id: 'off', project_root: root, branch_context: 'refs/heads/feat/b', owner: 'unavailable' },
+    { id: 'wt', project_root: '/work/other-worktree', owner: 'reachable' },
+  ];
+
+  assert.deepEqual(
+    findStrayStacks(stacks, root, 'cur').map((stack) => stack.id),
+    ['old'],
+  );
+  // On `down` the current stack is already stopped, so no id is excluded.
+  assert.deepEqual(
+    findStrayStacks(stacks, root).map((stack) => stack.id),
+    ['cur', 'old'],
+  );
+  assert.deepEqual(findStrayStacks([], root, 'cur'), []);
+});
+
+test('parseStackList tolerates malformed output so the guard never blocks up or down', () => {
+  assert.deepEqual(parseStackList('{"stacks":[{"id":"a"}]}'), [{ id: 'a' }]);
+  assert.deepEqual(parseStackList('not json'), []);
+  assert.deepEqual(parseStackList('{"stacks":"x"}'), []);
+  assert.deepEqual(parseStackList(undefined), []);
 });
