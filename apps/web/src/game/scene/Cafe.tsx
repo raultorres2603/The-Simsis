@@ -5,6 +5,7 @@ import { useGameStore } from '../../state/useGameStore';
 import { ParkedPBRMaterial } from '../loaders/ParkedPBRMaterial';
 import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManifest';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
+import { buildingSurfaceLevel, useBuildingSurface } from './buildingSurface';
 import { propMaterialOptions, useFlatMaterial, useStagedTint } from './propMaterials';
 
 interface WindowProps {
@@ -106,8 +107,10 @@ export function Cafe() {
   const graphicsConfig = getGraphicsConfig(graphics);
   const resolution = resolutionForTextureScale(graphicsConfig.textureScale);
   const anisotropy = graphicsConfig.anisotropy;
+  const surfaceLevel = buildingSurfaceLevel(graphics);
 
   const [facadeMaterial, setFacadeMaterial] = useState<THREE.MeshStandardMaterial | null>(null);
+  const [stucco, setStucco] = useState<THREE.MeshStandardMaterial | null>(null);
   const [roof, setRoof] = useState<THREE.MeshStandardMaterial | null>(null);
   const [masonry, setMasonry] = useState<THREE.MeshStandardMaterial | null>(null);
   const [woodRaw, setWoodRaw] = useState<THREE.MeshStandardMaterial | null>(null);
@@ -158,16 +161,36 @@ export function Cafe() {
   });
   const flatLeaf = useFlatMaterial('#ffffff', { roughness: 0.9, envMapIntensity: 0.2 });
 
-  const wall = facadeMaterial ?? wallMaterial;
-  const foundation = useStagedTint(masonry, foundationFallback, '#e5d3b6');
-  const roofMaterial = useStagedTint(roof, roofFallback, '#57443d');
-  const trim = useStagedTint(woodTrim, trimFallback, '#f6e8d4');
-  const frame = useStagedTint(woodTrim, trimFallback, '#fff8ed');
-  const sill = useStagedTint(woodTrim, trimFallback, '#e7d7c2');
+  const wall = useBuildingSurface(facadeMaterial ?? wallMaterial, 'wall', surfaceLevel);
+  const foundation = useBuildingSurface(
+    useStagedTint(stucco, foundationFallback, '#e5d3b6'),
+    'plinth',
+    surfaceLevel,
+  );
+  const roofMaterial = useBuildingSurface(
+    useStagedTint(roof, roofFallback, '#57443d'),
+    'roof',
+    surfaceLevel,
+  );
+  const trim = useBuildingSurface(
+    useStagedTint(woodTrim, trimFallback, '#f6e8d4'),
+    'trim',
+    surfaceLevel,
+  );
+  const frame = useBuildingSurface(
+    useStagedTint(woodTrim, trimFallback, '#fff8ed'),
+    'trim',
+    surfaceLevel,
+  );
+  const sill = useBuildingSurface(
+    useStagedTint(woodTrim, trimFallback, '#e7d7c2'),
+    'trim',
+    surfaceLevel,
+  );
   const door = useStagedTint(woodRaw, flatWood, '#5d4436');
   const signBacking = useStagedTint(woodRaw, flatWood, '#3f3330');
   const signPanel = useStagedTint(woodRaw, flatWood, '#4a3b36');
-  const glassMaterial = useStagedTint(glass, flatGlass, '#a7dcec', '#ffc97c', 0.22);
+  const glassMaterial = useStagedTint(glass, flatGlass, '#7aaabd', '#ffc97c', 0.22);
   const awningCream = useStagedTint(fabric, flatFabric, '#f7e6cc');
   const awningCoral = useStagedTint(fabric, flatFabric, '#d95f56');
   const awningSupport = useStagedTint(metalStructural, flatMetal, '#8a5b45');
@@ -195,13 +218,22 @@ export function Cafe() {
       />
 
       <ParkedPBRMaterial
-        asset={ASSET_ENTRIES.facade}
-        options={propMaterialOptions('facade', {
+        asset={ASSET_ENTRIES.buildingRender}
+        options={propMaterialOptions('building.render', {
           resolution,
           anisotropy,
           color: '#f1e2cc',
         })}
         onMaterial={setFacadeMaterial}
+      />
+      <ParkedPBRMaterial
+        asset={ASSET_ENTRIES.buildingStucco}
+        options={propMaterialOptions('building.stucco', {
+          resolution,
+          anisotropy,
+          color: '#e5d3b6',
+        })}
+        onMaterial={setStucco}
       />
       <ParkedPBRMaterial
         asset={ASSET_ENTRIES.roof}
@@ -268,10 +300,10 @@ export function Cafe() {
       />
       <ParkedPBRMaterial
         asset={ASSET_ENTRIES.carPaint}
-        options={propMaterialOptions('carPaint.glass', {
+        options={propMaterialOptions('building.glass', {
           resolution,
           anisotropy,
-          color: '#a7dcec',
+          color: '#7aaabd',
           emissive: '#ffc97c',
           emissiveIntensity: 0.22,
         })}
