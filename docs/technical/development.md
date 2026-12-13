@@ -33,8 +33,9 @@ users.
 
 `pnpm local:up` owns the whole local stack. It reuses a running Supabase CLI stack (or starts one),
 regenerates `.env.local` and `apps/game-server/.dev.vars` through `pnpm supabase:env`, then starts
-`podman compose up -d` with the generated publishable values exported for Compose interpolation. It
-prints the web URL plus the available Mailpit, API, and Studio URLs. `pnpm local:down` stops the
+`podman compose build` and then `podman compose up -d`, both with the generated publishable values
+exported for Compose interpolation (they are build-time values, and the build step means a stale
+image is never reused). It prints the web URL plus the available Mailpit, API, and Studio URLs. `pnpm local:down` stops the
 Compose app stack, then the Supabase stack, and keeps the named database volume.
 
 ```sh
@@ -185,7 +186,7 @@ canonical CI/container path and still has no auth of its own.
 ## Local services
 
 Every local service has one documented owner. `pnpm local:up` starts the Supabase CLI services,
-regenerates the gitignored env files, and starts the Compose app stack. Plain `podman compose up`
+regenerates the gitignored env files, rebuilds the Compose images, and starts the Compose app stack. Plain `podman compose up`
 starts only the Compose shim; without the auth stack the login gate cannot authenticate. A new
 local-only service must be added to the main
 `compose.yaml` entry point, or to the wrapper when it is a CLI/host process, and to this table.

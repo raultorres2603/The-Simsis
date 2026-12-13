@@ -51,8 +51,9 @@ character persistence (Slice C2).
 
 - `pnpm local:up` reuses a running Supabase stack, otherwise runs
   `supabase start --runtime podman --eager`.
-- It runs `pnpm supabase:env` after the stack is up, then starts `podman compose up -d` with the
-  four generated values exported for interpolation.
+- It runs `pnpm supabase:env` after the stack is up, then runs `podman compose build` and
+  `podman compose up -d`, both with the four generated values exported for interpolation. The build
+  step means `up` never reuses a stale image (`VITE_SUPABASE_*` are build-time values).
 - It prints the web URL and the available Mailpit, API, and Studio URLs.
 - `pnpm local:down` runs `podman compose down` and `supabase stop`, without `-v`.
 - Failures name the fix: missing CLI, SELinux label, stack down, Compose failure.

@@ -1068,6 +1068,7 @@ trend.
 All tiers are inside the project's average <= 10 % and p95 <= 15 % regression bounds. Single-frame
 maxima are first-use shader compile and texture-upload stalls on this host and appear in the
 baseline as well.
+
 ## TASK-038 building surfaces (2026-12-13)
 
 Buildings now sample physical-size PBR surfaces instead of per-face 0..1 UVs.

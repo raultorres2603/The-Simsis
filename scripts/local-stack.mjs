@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // One local start path for TASK-029: the Supabase CLI stack plus the Compose app
 // stack. `pnpm local:up` starts both and exports the generated publishable values
-// for Compose interpolation; `pnpm local:down` stops both. No secrets are printed.
+// for Compose interpolation (building fresh images first); `pnpm local:down` stops both. No secrets are printed.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import process from 'node:process';
@@ -14,6 +14,20 @@ export const REPO_ROOT = resolve(SCRIPT_DIR, '..');
 export const SUPABASE_START = 'supabase start --runtime podman --eager';
 export const SELINUX_HINT = 'chcon -R -t container_file_t "$HOME/.supabase/stacks"';
 const SUPABASE_ENV_SCRIPT = join(SCRIPT_DIR, 'supabase-env.mjs');
+
+// `up` always rebuilds first so a stale image is never reused. VITE_SUPABASE_* are
+// build-time values, so both steps receive the same generated Compose env.
+export const COMPOSE_UP_STEPS = [
+  {
+    args: ['compose', 'build'],
+    failure: 'podman compose build failed. Fix the build error above, then retry:\n  pnpm local:up',
+  },
+  {
+    args: ['compose', 'up', '-d'],
+    failure:
+      'podman compose up failed. Check the compose provider and logs:\n  podman compose logs',
+  },
+];
 
 export function parseEnvFile(text) {
   const values = new Map();
@@ -176,14 +190,14 @@ function up() {
     return;
   }
 
-  const composeEnv = buildComposeEnv(status);
-  try {
-    run('podman', ['compose', 'up', '-d'], {
-      env: { ...process.env, ...composeEnv },
-    });
-  } catch {
-    fail(`podman compose up failed. Check the compose provider and logs:\n  podman compose logs`);
-    return;
+  const env = { ...process.env, ...buildComposeEnv(status) };
+  for (const step of COMPOSE_UP_STEPS) {
+    try {
+      run('podman', step.args, { env });
+    } catch {
+      fail(step.failure);
+      return;
+    }
   }
 
   console.log('local-stack: up');
@@ -219,8 +233,8 @@ function printHelp() {
   console.log(`Usage: node scripts/local-stack.mjs <up|down>
 
   up    Start the Supabase CLI stack if needed, regenerate .env.local and
-        apps/game-server/.dev.vars, then start the Compose app stack with the
-        generated publishable values.
+        apps/game-server/.dev.vars, rebuild the Compose images, then start the
+        Compose app stack. Both steps receive the generated publishable values.
   down  Stop the Compose app stack, then stop the Supabase CLI stack.
         The named database volume is preserved.`);
 }

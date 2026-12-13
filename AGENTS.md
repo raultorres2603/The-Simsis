@@ -123,7 +123,7 @@ npx pnpm local:down
 ```
 
 `down` keeps the named database volume; `down -v` removes it and forces a clean bootstrap. Source is
-baked into the images, so host edits require `podman compose up --build -d`.
+baked into the images, so host edits require `pnpm local:up` (it rebuilds) or `podman compose up --build -d`.
 
 ## Ports and environment boundaries
 
@@ -204,7 +204,7 @@ configuration without approval.
 ## Container rules
 
 - **One local start path.** `pnpm local:up` starts the Supabase CLI stack, regenerates the
-  gitignored env files, and starts Compose with the publishable values; `pnpm local:down` stops both.
+  gitignored env files, rebuilds the Compose images, and starts Compose with the publishable values; `pnpm local:down` stops both.
   A new local-only service must be added to the main `compose.yaml` entry point (or to the wrapper
   when it is a CLI/host process) and to the development Local services table, so it cannot become an
   undocumented second start path.
