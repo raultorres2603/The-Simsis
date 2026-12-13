@@ -10,7 +10,7 @@ vi.mock('./client', () => ({
   getSupabaseClient: () => mocks.client,
 }));
 
-import { signIn, signOut, signUp } from './authActions';
+import { requestPasswordReset, signIn, signOut, signUp } from './authActions';
 import { useAuthStore } from './useAuthStore';
 
 const SESSION = { user: { id: 'user-1', email: 'alice@example.test' } };
@@ -21,6 +21,7 @@ function createClient(overrides: Record<string, unknown> = {}) {
       signInWithPassword: vi.fn(async () => ({ data: { session: null }, error: null })),
       signUp: vi.fn(async () => ({ data: { session: null, user: null }, error: null })),
       signOut: vi.fn(async () => ({ error: null })),
+      resetPasswordForEmail: vi.fn(async () => ({ data: {}, error: null })),
       ...overrides,
     },
   };
@@ -106,7 +107,7 @@ describe('auth actions', () => {
     });
   });
 
-  it('signs out locally and announces guest mode', async () => {
+  it('signs out locally and announces the signed-out state', async () => {
     useAuthStore.getState().setSignedIn({ id: 'user-1', email: 'alice@example.test' });
     await signOut();
     expect(useAuthStore.getState()).toMatchObject({
@@ -133,6 +134,29 @@ describe('auth actions', () => {
     expect(useAuthStore.getState()).toMatchObject({
       status: 'signed-out',
       error: 'account.error.unreachable',
+    });
+  });
+
+  it('requests a password recovery email and shows the sent notice', async () => {
+    const resetPasswordForEmail = vi.fn(async () => ({ data: {}, error: null }));
+    mocks.client = createClient({ resetPasswordForEmail });
+    await requestPasswordReset('alice@example.test');
+    expect(resetPasswordForEmail).toHaveBeenCalledWith('alice@example.test', undefined);
+    expect(useAuthStore.getState()).toMatchObject({
+      status: 'signed-out',
+      notice: 'account.notice.resetSent',
+      error: null,
+    });
+  });
+
+  it('asks for an email before requesting a recovery link', async () => {
+    const resetPasswordForEmail = vi.fn();
+    mocks.client = createClient({ resetPasswordForEmail });
+    await requestPasswordReset('   ');
+    expect(resetPasswordForEmail).not.toHaveBeenCalled();
+    expect(useAuthStore.getState()).toMatchObject({
+      status: 'signed-out',
+      error: 'account.error.resetEmail',
     });
   });
 

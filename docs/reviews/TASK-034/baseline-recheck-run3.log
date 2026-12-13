@@ -1,0 +1,6 @@
+Wrote /tmp/opencode/t034/baseline-recheck-run3.json
+entry renderer=ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 5070 Laptop GPU/PCIe/SSE2, OpenGL 4.5.0)
+  canvasAt=181ms hudAt=181ms lastAsset=4782ms
+  boot avgFps=94.6 p50=5.6 p95=11.2 max=1784.4
+  steady avgFps=142.7 p50=5.6 p95=11.2 max=16.7
+  longTasks=8 total=4730ms longest=1172ms

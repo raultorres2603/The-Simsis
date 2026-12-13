@@ -51,6 +51,31 @@ describe('startAuthSession', () => {
     stop();
   });
 
+  it('reports an expired stored session instead of dropping to a plaza', async () => {
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => (key === 'the-simsis-auth' ? '{"access_token":"stale"}' : null),
+      setItem: vi.fn(),
+      removeItem: vi.fn(),
+    });
+    const { client } = createFakeClient(null);
+    const stop = startAuthSession(client);
+    await flush();
+    expect(useAuthStore.getState()).toMatchObject({
+      status: 'signed-out',
+      notice: 'account.error.sessionExpired',
+    });
+    stop();
+    vi.unstubAllGlobals();
+  });
+
+  it('settles on plain signed-out when the browser had no stored session', async () => {
+    const { client } = createFakeClient(null);
+    const stop = startAuthSession(client);
+    await flush();
+    expect(useAuthStore.getState()).toMatchObject({ status: 'signed-out', notice: null });
+    stop();
+  });
+
   it('applies SIGNED_IN and TOKEN_REFRESHED events', async () => {
     const { client, emit } = createFakeClient(null);
     const stop = startAuthSession(client);

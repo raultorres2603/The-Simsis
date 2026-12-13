@@ -66,8 +66,41 @@ export async function signUp(email: string, password: string): Promise<void> {
   }
 }
 
+// Request a password recovery email. The link returns through the same
+// fragment exchange as confirmation links; no local shortcut is created.
+export async function requestPasswordReset(email: string): Promise<void> {
+  const cleaned = email.trim();
+  if (!cleaned) {
+    useAuthStore.getState().setSignedOut();
+    useAuthStore.getState().setError('account.error.resetEmail');
+    return;
+  }
+  if (!isAuthConfigured()) {
+    useAuthStore.getState().setSignedOut();
+    useAuthStore.getState().setError('account.error.unreachable');
+    return;
+  }
+  useAuthStore.getState().setPending();
+  try {
+    const redirectTo = typeof window === 'undefined' ? undefined : `${window.location.origin}/`;
+    const { error } = await getSupabaseClient().auth.resetPasswordForEmail(
+      cleaned,
+      redirectTo ? { redirectTo } : undefined,
+    );
+    if (error) {
+      useAuthStore.getState().setSignedOut();
+      useAuthStore.getState().setError(authErrorKey(error));
+      return;
+    }
+    useAuthStore.getState().setSignedOut({ notice: 'account.notice.resetSent' });
+  } catch (error) {
+    useAuthStore.getState().setSignedOut();
+    useAuthStore.getState().setError(authErrorKey(error));
+  }
+}
+
 // Clear the local session. The server revoke is best effort: the browser returns
-// to guest mode even when the stack is already down.
+// to the login gate even when the stack is already down.
 export async function signOut(): Promise<void> {
   // Flush the pending character save while the session token is still valid.
   await flushAccountPersistence();

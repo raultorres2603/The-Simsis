@@ -145,8 +145,8 @@ function snapshotKey(character: LocalCharacter): string {
   ]);
 }
 
-// Owns the signed-in character: first-sign-in migration, account-wins hydrate,
-// debounced save and guest restore. Guest storage writes are paused for the
+// Owns the signed-in character: first-sign-in adoption, account-wins hydrate,
+// debounced save and local restore. Local storage writes are paused for the
 // whole session, so the local key stays byte-identical and returns on sign-out.
 export class AccountPersistence {
   private readonly deps: AccountPersistenceDeps;
@@ -418,8 +418,8 @@ export function flushAccountPersistence(): Promise<void> {
 }
 
 // One subscription for the app session. A signed-in identity loads the account;
-// leaving it restores guest mode without flushing (the sign-out action flushes
-// first while the token is still valid).
+// leaving it closes gameplay and restores the local values without flushing (the
+// sign-out action flushes first while the token is still valid).
 export function startAccountPersistence(): () => void {
   const controller = getProduction();
   const stopAuth = useAuthStore.subscribe((state, previous) => {

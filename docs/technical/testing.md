@@ -633,5 +633,5 @@ All of it is indexed in [`docs/reviews/TASK-024/evidence.md`](../reviews/TASK-02
   `?debugFps=1`, clock 26.944444 s, 1440×900 CSS, DPR 1) and
   `benchmarks/{baseline,after}-intel-run{1,2,3}.json` (`--require-hardware --adapter integrated
 --dpr 2`).
-- **Container.** Cold start, `/health` on 8787 and 8788, web root on 5173, a guest room join,
+- **Container.** Cold start, `/health` on 8787 and 8788, web root on 5173, a room join,
   migration/RLS logs, `podman compose --profile test run --rm check`, and `smoke`.

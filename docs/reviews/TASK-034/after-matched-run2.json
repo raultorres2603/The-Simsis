@@ -1,0 +1,218 @@
+{
+  "exitCode": 0,
+  "date": "2026-12-12T11:46:19.088Z",
+  "url": "http://127.0.0.1:4173/",
+  "renderer": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 5070 Laptop GPU/PCIe/SSE2, OpenGL 4.5.0)",
+  "vendor": "Google Inc. (NVIDIA Corporation)",
+  "hardware": true,
+  "headed": true,
+  "cold": true,
+  "warmReload": false,
+  "chromeVersion": "Chrome/159.0.8154.6",
+  "flags": [
+    "--window-size=1440,900",
+    "--hide-scrollbars",
+    "--use-angle=gl",
+    "--enable-gpu",
+    "--ignore-gpu-blocklist",
+    "--disable-background-timer-throttling",
+    "--disable-renderer-backgrounding",
+    "--disable-backgrounding-occluded-windows",
+    "--disable-dev-shm-usage",
+    "--user-data-dir=/tmp/simsis-entry-1797075948819-7xdlvjkhy3r",
+    "--remote-debugging-port=0",
+    "--ozone-platform=x11"
+  ],
+  "textureProbe": null,
+  "viewport": {
+    "css": [1440, 900],
+    "deviceScaleFactor": 1
+  },
+  "tier": "high",
+  "bootMs": 15000,
+  "totalMs": 30000,
+  "canvasAtMs": 180,
+  "hudAtMs": 5904,
+  "paints": [
+    {
+      "name": "first-paint",
+      "startTime": 164
+    },
+    {
+      "name": "first-contentful-paint",
+      "startTime": 1880
+    }
+  ],
+  "navigation": {
+    "domContentLoaded": 151,
+    "loadEventEnd": 151,
+    "responseEnd": 2,
+    "transferSize": 970,
+    "encodedBodySize": 670
+  },
+  "resources": {
+    "count": 141,
+    "transferBytes": 16548709,
+    "decodedBytes": 33856733,
+    "lastResponseEndMs": 4803,
+    "slowest": [
+      {
+        "name": "/assets/models/characters/remy.glb",
+        "startTime": 594,
+        "responseEnd": 1946,
+        "duration": 1353,
+        "transferSize": 300,
+        "decodedBodySize": 2442948
+      },
+      {
+        "name": "/assets/models/characters/kate.glb",
+        "startTime": 593,
+        "responseEnd": 1942,
+        "duration": 1349,
+        "transferSize": 300,
+        "decodedBodySize": 3250284
+      },
+      {
+        "name": "/assets/index-DVufZqkO.js",
+        "startTime": 5,
+        "responseEnd": 55,
+        "duration": 50,
+        "transferSize": 584189,
+        "decodedBodySize": 2114695
+      },
+      {
+        "name": "/assets/hdri/kiara_7_late-afternoon_1k.hdr",
+        "startTime": 495,
+        "responseEnd": 537,
+        "duration": 42,
+        "transferSize": 1211325,
+        "decodedBodySize": 1510522
+      },
+      {
+        "name": "/assets/textures/soil/brown_soil_albedo_512.webp",
+        "startTime": 771,
+        "responseEnd": 790,
+        "duration": 19,
+        "transferSize": 83724,
+        "decodedBodySize": 83424
+      },
+      {
+        "name": "/assets/textures/soil/brown_soil_normal_512.webp",
+        "startTime": 771,
+        "responseEnd": 790,
+        "duration": 19,
+        "transferSize": 84748,
+        "decodedBodySize": 84448
+      },
+      {
+        "name": "/assets/textures/soil/brown_soil_roughness_512.webp",
+        "startTime": 771,
+        "responseEnd": 790,
+        "duration": 19,
+        "transferSize": 15128,
+        "decodedBodySize": 14828
+      },
+      {
+        "name": "/assets/models/characters/remy.glb",
+        "startTime": 198,
+        "responseEnd": 216,
+        "duration": 18,
+        "transferSize": 2443248,
+        "decodedBodySize": 2442948
+      },
+      {
+        "name": "/assets/textures/bark/bark_brown_02_normal_512.webp",
+        "startTime": 771,
+        "responseEnd": 789,
+        "duration": 18,
+        "transferSize": 300,
+        "decodedBodySize": 156666
+      },
+      {
+        "name": "/assets/textures/bark/bark_brown_02_albedo_512.webp",
+        "startTime": 771,
+        "responseEnd": 789,
+        "duration": 18,
+        "transferSize": 300,
+        "decodedBodySize": 94786
+      },
+      {
+        "name": "/assets/textures/bark/bark_brown_02_roughness_512.webp",
+        "startTime": 771,
+        "responseEnd": 789,
+        "duration": 18,
+        "transferSize": 300,
+        "decodedBodySize": 56698
+      },
+      {
+        "name": "/assets/textures/foliage/leaf_cluster_albedo_alpha_512.webp",
+        "startTime": 771,
+        "responseEnd": 789,
+        "duration": 18,
+        "transferSize": 29050,
+        "decodedBodySize": 28750
+      }
+    ]
+  },
+  "longTasks": {
+    "count": 9,
+    "totalMs": 4824,
+    "longestMs": 1119,
+    "top": [
+      {
+        "start": 3483,
+        "duration": 1119
+      },
+      {
+        "start": 772,
+        "duration": 1010
+      },
+      {
+        "start": 2558,
+        "duration": 756
+      },
+      {
+        "start": 4804,
+        "duration": 623
+      },
+      {
+        "start": 256,
+        "duration": 515
+      },
+      {
+        "start": 2057,
+        "duration": 500
+      },
+      {
+        "start": 1813,
+        "duration": 116
+      },
+      {
+        "start": 4647,
+        "duration": 100
+      },
+      {
+        "start": 69,
+        "duration": 85
+      }
+    ]
+  },
+  "boot": {
+    "frames": 1253,
+    "durationMs": 14965,
+    "avgFps": 83.7,
+    "p50Ms": 5.6,
+    "p95Ms": 11.2,
+    "maxMs": 1523.1
+  },
+  "steady": {
+    "frames": 2011,
+    "durationMs": 14993,
+    "avgFps": 134.1,
+    "p50Ms": 5.6,
+    "p95Ms": 11.2,
+    "maxMs": 16.8
+  },
+  "sampledWallMs": 30054,
+  "consoleErrors": []
+}

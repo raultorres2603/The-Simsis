@@ -12,8 +12,9 @@ export function isAuthConfigured(): boolean {
 
 let client: SupabaseClient | null = null;
 
-// One browser client for the whole app. It is created lazily so an offline
-// checkout without `.env.local` still runs the plaza in guest mode.
+// One browser client for the whole app. It is created lazily; without
+// `.env.local` the login gate reports that accounts are not configured and the
+// client never opens an anonymous game socket.
 export function getSupabaseClient(): SupabaseClient {
   if (!isAuthConfigured()) {
     throw new Error('Supabase auth is not configured. Run `pnpm supabase:env` with the stack up.');

@@ -3,7 +3,7 @@ import { create } from 'zustand';
 
 // Session/account domain state only. Appearance, name, and locale stay in
 // useGameStore; this store never persists and never touches localStorage.
-export type AuthStatus = 'guest' | 'signed-out' | 'pending' | 'signed-in';
+export type AuthStatus = 'booting' | 'signed-out' | 'pending' | 'signed-in';
 
 export interface AuthUser {
   id: string;
@@ -17,7 +17,6 @@ interface AuthState {
   error: MessageKey | null;
   notice: MessageKey | null;
 
-  setGuest: () => void;
   setPending: () => void;
   setSignedIn: (user: AuthUser) => void;
   setSignedOut: (options?: { notice?: MessageKey }) => void;
@@ -28,7 +27,7 @@ interface AuthState {
 }
 
 const initial = {
-  status: 'guest' as AuthStatus,
+  status: 'booting' as AuthStatus,
   userId: null,
   email: null,
   error: null,
@@ -38,7 +37,6 @@ const initial = {
 export const useAuthStore = create<AuthState>()((set) => ({
   ...initial,
 
-  setGuest: () => set({ ...initial }),
   setPending: () => set({ status: 'pending', error: null, notice: null }),
   setSignedIn: (user) =>
     set({

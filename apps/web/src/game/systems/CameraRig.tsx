@@ -3,16 +3,29 @@ import { CAMERA_LIMITS } from '@the-simsis/game-config';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { useAuthStore } from '../../auth/useAuthStore';
+import { useBootStore } from '../../boot/bootStore';
+import { useReducedMotion } from '../../boot/useReducedMotion';
 import { useGameStore } from '../../state/useGameStore';
 import { localPlayerRuntime } from './localPlayer';
 
 const CAMERA_OFFSET = new THREE.Vector3(23, 27, 23);
 const FOLLOW_FACTOR = 0.32;
+const LOGIN_TARGET = new THREE.Vector3(0, 1.2, 0);
+const LOGIN_ORBIT_RADIANS = 0.1;
+const LOGIN_ORBIT_SPEED = 0.07;
+const LOGIN_LIFT = 0.7;
+const LOGIN_LIFT_SPEED = 0.05;
+const LOGIN_ZOOM = 0.94;
 
 export function CameraRig() {
   const { camera, gl, size } = useThree();
   const zoomMultiplier = useGameStore((state) => state.zoomMultiplier);
   const resetToken = useGameStore((state) => state.cameraResetToken);
+  const authLocked = useAuthStore((state) => state.status !== 'signed-in');
+  const worldLocked = useBootStore((state) => state.assetRatio < 1 || state.sceneRatio < 1);
+  const locked = authLocked || worldLocked;
+  const reducedMotion = useReducedMotion();
   const target = useRef(new THREE.Vector3());
   const desiredPosition = useRef(new THREE.Vector3());
   const snap = useRef(true);
@@ -20,6 +33,12 @@ export function CameraRig() {
   useEffect(() => {
     snap.current = true;
   }, [resetToken]);
+
+  // A successful sign-in hands the camera from the gate drift back to the
+  // player follow without a visible glide across the plaza.
+  useEffect(() => {
+    if (!locked) snap.current = true;
+  }, [locked]);
 
   useEffect(() => {
     const canvas = gl.domElement;
@@ -34,9 +53,34 @@ export function CameraRig() {
     return () => canvas.removeEventListener('wheel', onWheel);
   }, [gl]);
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     const safeDelta = Math.min(delta, 0.05);
     if (!(camera instanceof THREE.OrthographicCamera)) return;
+
+    const baseZoom =
+      size.width < 720
+        ? Math.min(size.width / 20, size.height / 24)
+        : Math.min(size.width / 33, size.height / 25);
+
+    // Entry gate: slow orbit over the plaza. Reduced motion keeps the exact
+    // same composition as a static frame (no bobbing, no rotation).
+    if (locked) {
+      const elapsed = state.clock.elapsedTime;
+      const orbit = reducedMotion ? 0 : Math.sin(elapsed * LOGIN_ORBIT_SPEED) * LOGIN_ORBIT_RADIANS;
+      const angle = Math.PI / 4 + orbit;
+      const radius = Math.hypot(CAMERA_OFFSET.x, CAMERA_OFFSET.z);
+      const lift = reducedMotion ? 0 : Math.sin(elapsed * LOGIN_LIFT_SPEED) * LOGIN_LIFT;
+      camera.position.set(
+        Math.sin(angle) * radius,
+        CAMERA_OFFSET.y + lift,
+        Math.cos(angle) * radius,
+      );
+      camera.zoom = baseZoom * zoomMultiplier * LOGIN_ZOOM;
+      camera.lookAt(LOGIN_TARGET);
+      camera.updateProjectionMatrix();
+      snap.current = true;
+      return;
+    }
 
     target.current.set(
       localPlayerRuntime.position.x * FOLLOW_FACTOR,
@@ -45,10 +89,6 @@ export function CameraRig() {
     );
     desiredPosition.current.copy(target.current).add(CAMERA_OFFSET);
 
-    const baseZoom =
-      size.width < 720
-        ? Math.min(size.width / 20, size.height / 24)
-        : Math.min(size.width / 33, size.height / 25);
     const desiredZoom = baseZoom * zoomMultiplier;
 
     if (snap.current) {

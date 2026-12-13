@@ -10,6 +10,7 @@ import { PlazaScene } from './scene/PlazaScene';
 import { getAdapterPowerPreference, getGraphicsConfig } from './settings/GraphicsConfig';
 import { GraphicsEffects } from './settings/GraphicsEffects';
 import { WebGLContextGuard } from './settings/WebGLContextGuard';
+import { SceneCompiler } from '../boot/SceneCompiler';
 import { parseRendererLabel, publishRendererLabel } from './settings/rendererInfo';
 import { localPlayerRuntime } from './systems/localPlayer';
 import { screenToWorld } from './systems/clickToMove';
@@ -247,6 +248,7 @@ export function GameCanvas() {
         <fog attach="fog" args={[SKY_COLOR, FOG_NEAR, config.fogFar]} />
         <WebGLContextGuard onRestored={setContextRestoreRevision} />
         <PlazaScene />
+        <SceneCompiler />
         <GraphicsEffects key={`effects-${contextRestoreRevision}`} />
         <RendererInfoProbe revision={contextRestoreRevision} />
         <ClickToMoveInput />

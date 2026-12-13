@@ -6,9 +6,9 @@ describe('useAuthStore', () => {
     useAuthStore.getState().reset();
   });
 
-  it('starts as a guest with no identity or feedback', () => {
+  it('starts in the booting state with no identity or feedback', () => {
     const state = useAuthStore.getState();
-    expect(state.status).toBe('guest');
+    expect(state.status).toBe('booting');
     expect(state.userId).toBeNull();
     expect(state.email).toBeNull();
     expect(state.error).toBeNull();
@@ -47,11 +47,11 @@ describe('useAuthStore', () => {
     });
   });
 
-  it('guest reset clears everything', () => {
+  it('reset returns to the booting state with no identity', () => {
     useAuthStore.getState().setSignedIn({ id: 'user-1', email: null });
-    useAuthStore.getState().setGuest();
+    useAuthStore.getState().reset();
     expect(useAuthStore.getState()).toMatchObject({
-      status: 'guest',
+      status: 'booting',
       userId: null,
       email: null,
       error: null,

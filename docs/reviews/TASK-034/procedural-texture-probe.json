@@ -1,0 +1,239 @@
+{
+  "exitCode": 0,
+  "date": "2026-12-12T11:14:39.704Z",
+  "url": "http://127.0.0.1:5173/",
+  "renderer": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 5070 Laptop GPU/PCIe/SSE2, OpenGL 4.5.0)",
+  "vendor": "Google Inc. (NVIDIA Corporation)",
+  "hardware": true,
+  "headed": true,
+  "cold": false,
+  "warmReload": false,
+  "chromeVersion": "Chrome/159.0.8154.6",
+  "flags": [
+    "--window-size=1440,900",
+    "--hide-scrollbars",
+    "--use-angle=gl",
+    "--enable-gpu",
+    "--ignore-gpu-blocklist",
+    "--disable-background-timer-throttling",
+    "--disable-renderer-backgrounding",
+    "--disable-backgrounding-occluded-windows",
+    "--disable-dev-shm-usage",
+    "--user-data-dir=/tmp/simsis-entry-1797074073227-vftlto0wi2a",
+    "--remote-debugging-port=0",
+    "--ozone-platform=x11"
+  ],
+  "textureProbe": [
+    {
+      "name": "pavement",
+      "medianMs": 38,
+      "samplesMs": [37.5, 38, 39.3]
+    },
+    {
+      "name": "plaster",
+      "medianMs": 11.1,
+      "samplesMs": [10.7, 11.1, 11.1]
+    },
+    {
+      "name": "shingle",
+      "medianMs": 10.4,
+      "samplesMs": [9.7, 10.4, 10.6]
+    },
+    {
+      "name": "stone",
+      "medianMs": 9.5,
+      "samplesMs": [8.9, 9.5, 9.7]
+    },
+    {
+      "name": "waterNormal",
+      "medianMs": 8,
+      "samplesMs": [8, 8, 8]
+    },
+    {
+      "name": "grass",
+      "medianMs": 0.8,
+      "samplesMs": [0.8, 0.8, 1.3]
+    }
+  ],
+  "viewport": {
+    "css": [1440, 900],
+    "deviceScaleFactor": 1
+  },
+  "tier": "high",
+  "bootMs": 3000,
+  "totalMs": 4000,
+  "canvasAtMs": 522,
+  "hudAtMs": 522,
+  "paints": [
+    {
+      "name": "first-paint",
+      "startTime": 476
+    },
+    {
+      "name": "first-contentful-paint",
+      "startTime": 1132
+    }
+  ],
+  "navigation": {
+    "domContentLoaded": 458,
+    "loadEventEnd": 465,
+    "responseEnd": 4,
+    "transferSize": 1127,
+    "encodedBodySize": 827
+  },
+  "resources": {
+    "count": 55,
+    "transferBytes": 13768580,
+    "decodedBytes": 13752080,
+    "lastResponseEndMs": 3196,
+    "slowest": [
+      {
+        "name": "/assets/models/characters/kate.glb",
+        "startTime": 1737,
+        "responseEnd": 3192,
+        "duration": 1456,
+        "transferSize": 3250584,
+        "decodedBodySize": 3250284
+      },
+      {
+        "name": "/assets/models/characters/remy.glb",
+        "startTime": 1747,
+        "responseEnd": 3196,
+        "duration": 1449,
+        "transferSize": 2443248,
+        "decodedBodySize": 2442948
+      },
+      {
+        "name": "/assets/textures/foliage/leaf_cluster_albedo_alpha_512.webp",
+        "startTime": 1990,
+        "responseEnd": 2011,
+        "duration": 21,
+        "transferSize": 29050,
+        "decodedBodySize": 28750
+      },
+      {
+        "name": "/assets/textures/soil/brown_soil_albedo_512.webp",
+        "startTime": 1990,
+        "responseEnd": 2011,
+        "duration": 21,
+        "transferSize": 83724,
+        "decodedBodySize": 83424
+      },
+      {
+        "name": "/assets/textures/soil/brown_soil_normal_512.webp",
+        "startTime": 1990,
+        "responseEnd": 2011,
+        "duration": 21,
+        "transferSize": 84748,
+        "decodedBodySize": 84448
+      },
+      {
+        "name": "/assets/textures/soil/brown_soil_roughness_512.webp",
+        "startTime": 1990,
+        "responseEnd": 2011,
+        "duration": 21,
+        "transferSize": 15128,
+        "decodedBodySize": 14828
+      },
+      {
+        "name": "/assets/textures/sand/playground_sand_roughness_512.webp",
+        "startTime": 1990,
+        "responseEnd": 2009,
+        "duration": 20,
+        "transferSize": 2506,
+        "decodedBodySize": 2206
+      },
+      {
+        "name": "/assets/textures/bark/bark_brown_02_normal_512.webp",
+        "startTime": 1990,
+        "responseEnd": 2010,
+        "duration": 20,
+        "transferSize": 156966,
+        "decodedBodySize": 156666
+      },
+      {
+        "name": "/assets/textures/bark/bark_brown_02_albedo_512.webp",
+        "startTime": 1990,
+        "responseEnd": 2010,
+        "duration": 20,
+        "transferSize": 95086,
+        "decodedBodySize": 94786
+      },
+      {
+        "name": "/assets/textures/bark/bark_brown_02_roughness_512.webp",
+        "startTime": 1990,
+        "responseEnd": 2010,
+        "duration": 20,
+        "transferSize": 56998,
+        "decodedBodySize": 56698
+      },
+      {
+        "name": "/assets/textures/foliage/leaf_cluster_normal_512.webp",
+        "startTime": 1990,
+        "responseEnd": 2008,
+        "duration": 18,
+        "transferSize": 21536,
+        "decodedBodySize": 21236
+      },
+      {
+        "name": "/assets/textures/sand/playground_sand_albedo_512.webp",
+        "startTime": 1990,
+        "responseEnd": 2008,
+        "duration": 18,
+        "transferSize": 94596,
+        "decodedBodySize": 94296
+      }
+    ]
+  },
+  "longTasks": {
+    "count": 4,
+    "totalMs": 2685,
+    "longestMs": 1363,
+    "top": [
+      {
+        "start": 639,
+        "duration": 1363
+      },
+      {
+        "start": 2013,
+        "duration": 1125
+      },
+      {
+        "start": 325,
+        "duration": 138
+      },
+      {
+        "start": 466,
+        "duration": 59
+      }
+    ]
+  },
+  "boot": {
+    "frames": 35,
+    "durationMs": 1053,
+    "avgFps": 33.2,
+    "p50Ms": 5.6,
+    "p95Ms": 139,
+    "maxMs": 539.3
+  },
+  "steady": {
+    "frames": 8,
+    "durationMs": 806,
+    "avgFps": 9.9,
+    "p50Ms": 27.9,
+    "p95Ms": 366.9,
+    "maxMs": 366.9
+  },
+  "sampledWallMs": 6263,
+  "consoleErrors": [
+    "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. high",
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+    "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. high",
+    "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. high",
+    "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. high"
+  ]
+}

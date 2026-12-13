@@ -15,10 +15,10 @@ the parts that are still sketches. It is written like a game manual because that
 to explain a game, but it is explanatory documentation: it is not a runtime contract, a roadmap
 commitment, or a second translation source.
 
-> **Player promise:** A small, sunlit neighborhood you can enter from a browser tab, shape one
-> avatar to your taste, walk around without a tutorial, meet neighbors and other guests, and chat in
-> Spanish or English — with no account, no purchase, and no pressure to optimize anything. This is
-> the experience the prototype is trying to deliver, not a contractual guarantee.
+> **Player promise:** A small, sunlit neighborhood you can enter from a browser tab with a short
+> account sign-in, shape one avatar to your taste, walk around without a tutorial, meet neighbors and
+> other players, and chat in Spanish or English — with no purchase and no pressure to optimize
+> anything. This is the experience the prototype is trying to deliver, not a contractual guarantee.
 
 ## How to read this codex
 
@@ -70,7 +70,7 @@ and the [zero-cost ADR](../adr/ADR-0001-zero-cost-stack.md).
 | Avatar       | Choose Remy or Kate and five color groups (33 selectable options), change your display name, and see the rigged 3D character.                                                                                                                                                |
 | Neighbors    | Meet five standing NPCs; three have emoji bubbles. Laura, Marta, and Sofía use Kate; Carlos and Diego use Remy. See other guests in the same room.                                                                                                                           |
 | Movement     | Click to walk (double-click to run), or switch to WASD/arrows in Settings; the camera follows and zooms with the wheel or the on-screen controls.                                                                                                                            |
-| Rooms        | Join the guest WebSocket room `plaza:001`; up to ten players can share it; chat broadcasts to the room.                                                                                                                                                                      |
+| Rooms        | Join the shared WebSocket room `plaza:001` after sign-in; up to ten players can share it; chat broadcasts to the room.                                                                                                                                                       |
 | Chat         | Send up to 200 characters with a 750 ms cooldown; a local demo transcript appears when the room is offline.                                                                                                                                                                  |
 | Interactions | Click a bench to open the radial action menu; hover or focus for tooltips, choose Sit, and walk to the seat approach. Stand with any click or movement key. Up to three players can share one bench on different seats.                                                      |
 | Sit and talk | SitDown, Sitting, StandUp, Talking, and SittingTalking are live; a chat message plays a three-second talk overlay and a seated author uses the seated talk clip.                                                                                                             |
@@ -80,8 +80,9 @@ and the [zero-cost ADR](../adr/ADR-0001-zero-cost-stack.md).
 | Graphics     | Choose Low, Medium, High, or Ultra in Settings; the tier changes DPR, shadows, fog, effects, and character detail, and persists on the device. Choose an adapter preference (Auto, Dedicated GPU, Integrated GPU); the 3D view restarts with the new `powerPreference` hint. |
 | Visuals      | The plaza is a hybrid of PBR materials, a 1K HDRI, procedural geometry, and authored GLB characters and benches. TASK-003 Phases 3.2–3.5 and TASK-005 performance optimization are approved by independent review.                                                           |
 
-> **In this build:** The prototype is a local, guest-only foundation. There is no account, no
-> purchased item, no persisted position, and no deployment. Free-tier services are not active.
+> **In this build:** An account is required. The login gate sits over the live plaza, and a valid
+> session enters the shared room; a signed-in account persists its character, while the room's
+> positions and chat stay transient. There is no purchased item and no deployment yet.
 
 ## Future season
 
