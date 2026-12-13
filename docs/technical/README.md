@@ -2,7 +2,7 @@
 
 > **Status:** living
 > **Owner:** docs
-> **Last reviewed:** 2026-12-05
+> **Last reviewed:** 2026-12-13
 > **Source of truth:** `docs/LIFE_SIMULATOR_AI_ARCHITECTURE.md`, `package.json`
 > **Related spec:** `docs/specs/TASK-004-documentation-system.md`
 > **Related code:** `package.json`, `compose.yaml`
@@ -29,7 +29,7 @@ as a defect: fix the manual, or escalate if the handbook itself would need to ch
 | Working on the database or RLS | [Persistence](persistence.md)                         | [Deployment](deployment.md), [Testing](testing.md)                                          |
 | Working on assets or visuals   | [Assets and licensing](assets-licensing.md)           | [Rendering and performance](rendering-performance.md), [Art direction](../art-direction.md) |
 | Preparing a release            | [Deployment](deployment.md)                           | [Testing](testing.md), [Development](development.md)                                        |
-| Acting as an agent in the repo | [Agents workflow](agents-workflow.md)                 | The task spec, `AGENTS.md`, and the role prompt                                             |
+| Acting as an agent in the repo | [Agents workflow](agents-workflow.md)                 | The task spec, `AGENTS.md`, and the task record                                             |
 
 ## Document map
 

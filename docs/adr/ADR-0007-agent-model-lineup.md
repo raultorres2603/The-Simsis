@@ -1,15 +1,19 @@
 # ADR-0007 — OpenCode Go agent model lineup
 
-> **Status:** accepted
+> **Status:** superseded
 > **Date:** 2026-12-09
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-09
-> **Source of truth:** `.opencode/agents/orchestrator.md`, `AGENTS.md`
+> **Last reviewed:** 2026-12-13
+> **Source of truth:** `AGENTS.md`
 > **Related spec:** `docs/specs/TASK-020-agent-model-refresh.md`
-> **Related code:** `.opencode/agents/specifier.md`, `.opencode/agents/implementer.md`, `.opencode/agents/reviewer.md`
+> **Related code:** `docs/tasks/TASK-037.md`
 > **Deciders:** User (lineup approval, 2026-12-09), Orchestrator
 > **Supersedes:** none
 > **Superseded by:** none
+
+> **Superseded 2026-12-13:** The OpenBot agent team replaced the repository role prompts and their
+> model pins; see [TASK-037](../tasks/TASK-037.md). This record is kept as history and no longer
+> governs model choices. No successor ADR exists, so the metadata field stays `none`.
 
 ## Context
 
@@ -147,7 +151,7 @@ ADR-0001 through ADR-0006 remain in force and are not superseded.
 
 - [Canonical handbook](../LIFE_SIMULATOR_AI_ARCHITECTURE.md)
 - [`AGENTS.md`](../../AGENTS.md)
-- [Orchestrator role prompt](../../.opencode/agents/orchestrator.md)
 - [TASK-020 record](../tasks/TASK-020.md)
 - [TASK-020 specification](../specs/TASK-020-agent-model-refresh.md)
+- [TASK-037 record](../tasks/TASK-037.md) — retirement of the repository role prompts
 - [ADR index](README.md)

@@ -35,7 +35,7 @@ game.
 
 ## Four-role workflow
 
-The project uses a controlled pipeline:
+The project uses a controlled pipeline executed by OpenBot agents:
 
 1. **Orchestrator** — coordinates work, maintains task records, assigns scopes, and owns the user
    relationship.
@@ -44,12 +44,10 @@ The project uses a controlled pipeline:
 3. **Implementer** — implements one approved specification, adds tests, and returns evidence.
 4. **Reviewer** — independently reviews the actual diff against the spec. Does not fix code.
 
-Role prompts live in the current harness config: `.opencode/agents/` for OpenCode and
-`.claude/agents/` for Claude Code. Both implement the same four role boundaries; neither adds a
-fifth role. Model and reasoning-effort choices are harness configuration, not repository policy —
-read them from the current harness config and do not hardcode a provider model in the role
-definitions. See [Agents workflow](docs/technical/agents-workflow.md) for which instruction file
-each harness reads.
+The repository carries the shared contract rather than the role prompts: `AGENTS.md`, `CLAUDE.md`,
+`docs/**`, and the task records. Agent definitions and model choices live in OpenBot, not in this
+repository; keep this section harness-neutral and free of provider names, model ids, and prompt-file
+paths.
 
 Handoff sequence: Orchestrator → Specifier → Orchestrator → Implementer → Orchestrator → Reviewer.
 `CHANGES_REQUESTED` findings return to the Implementer through the Orchestrator; work is complete only
@@ -249,6 +247,5 @@ Never claim a command, test, build, deployment, or review passed without reading
 ## Tool assets
 
 `.agents/skills/**` contains third-party skill assets. It is not application code and is excluded
-from ESLint and Prettier. `.opencode/agents/**` and `.claude/agents/**` contain the project's role
-definitions for their respective harness. Do not edit tool assets to make a quality gate pass; fix
-the application code or the ignore configuration instead.
+from ESLint and Prettier. Do not edit tool assets to make a quality gate pass; fix the application
+code or the ignore configuration instead.
