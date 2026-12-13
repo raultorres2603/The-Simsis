@@ -332,6 +332,24 @@ export function createSurfaceTextures(
   return createPlasterTextures(size, anisotropy, seed);
 }
 
+/**
+ * Integer wave vectors (cycles per tile) so the height field tiles exactly.
+ * Mixed directions and 2-14 cycles read as choppy water once two layers at
+ * different scale and direction are blended in the shader (TASK-039).
+ */
+const WATER_WAVES: ReadonlyArray<readonly [number, number, number, number]> = [
+  // kx, ky, amplitude, phase
+  [2, 1, 0.34, 0.4],
+  [-3, 2, 0.28, 1.9],
+  [4, 3, 0.2, 3.3],
+  [-5, 4, 0.16, 0.9],
+  [7, -2, 0.12, 2.6],
+  [6, 8, 0.09, 4.4],
+  [-9, 5, 0.07, 5.2],
+  [11, 7, 0.05, 1.3],
+  [-13, 9, 0.04, 3.9],
+];
+
 /** Tileable ripple normal for the fountain water. */
 export function createWaterNormalTexture(size = 256, anisotropy = 4): THREE.Texture {
   const height = new Float32Array(size * size);
@@ -339,15 +357,16 @@ export function createWaterNormalTexture(size = 256, anisotropy = 4): THREE.Text
     for (let x = 0; x < size; x += 1) {
       const u = x / size;
       const v = y / size;
-      const wave =
-        Math.sin((u * 2 + v * 1) * Math.PI * 2) * 0.32 +
-        Math.sin((u * 3 - v * 2) * Math.PI * 2 + 1.7) * 0.22 +
-        Math.sin((u * 5 + v * 4) * Math.PI * 2 + 0.4) * 0.1;
-      height[y * size + x] = 0.5 + wave;
+      let wave = 0;
+      for (const [kx, ky, amplitude, phase] of WATER_WAVES) {
+        wave += Math.sin((u * kx + v * ky) * Math.PI * 2 + phase) * amplitude;
+      }
+      // Choppy crests: sharpen the positive lobes a little, keep troughs soft.
+      height[y * size + x] = 0.5 + wave + Math.max(0, wave) * wave * 0.6;
     }
   }
 
-  const texture = createLinearTexture(heightToNormalCanvas(height, size, 1.6), anisotropy);
+  const texture = createLinearTexture(heightToNormalCanvas(height, size, 5), anisotropy);
   texture.repeat.set(2, 2);
   return texture;
 }

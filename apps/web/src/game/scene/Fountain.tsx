@@ -7,9 +7,21 @@ import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManife
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
 import { createWaterNormalTexture } from '../textures';
 import { propMaterialOptions, useFlatMaterial, useStagedTint } from './propMaterials';
+import {
+  createWaterClock,
+  createWaterMaterial,
+  waterSurfaceLevel,
+  type WaterPoolSpec,
+} from './waterSurface';
 
 const RINGS = [0, 1, 2];
 const DROPLETS = Array.from({ length: 9 }, (_, index) => index);
+
+// Water falls from the upper basins onto the pool below; ripples spread outward
+// from the basin rim (lower pool), the middle lip (middle pool), and the jet.
+const LOWER_POOL: WaterPoolSpec = { radius: 3.02, rippleOrigin: 2.1, rippleStrength: 0.34 };
+const MIDDLE_POOL: WaterPoolSpec = { radius: 1.86, rippleOrigin: 1.0, rippleStrength: 0.3 };
+const TOP_POOL: WaterPoolSpec = { radius: 0.93, rippleOrigin: 0.08, rippleStrength: 0.26 };
 
 export function Fountain() {
   const rings = useRef<Array<THREE.Mesh | null>>([]);
@@ -33,23 +45,37 @@ export function Fountain() {
   const waterNormal = useMemo(() => createWaterNormalTexture(256, 4), []);
   useEffect(() => () => waterNormal.dispose(), [waterNormal]);
 
-  const waterMaterial = useMemo(
+  // One shared time uniform drives every pool; useFrame writes it once a frame.
+  const waterTime = useMemo(() => createWaterClock(), []);
+  const waterLevel = waterSurfaceLevel(graphics);
+  const [lowerWater, middleWater, topWater] = useMemo(
+    () =>
+      [LOWER_POOL, MIDDLE_POOL, TOP_POOL].map((pool) =>
+        createWaterMaterial({ level: waterLevel, normalMap: waterNormal, time: waterTime, pool }),
+      ) as [THREE.MeshStandardMaterial, THREE.MeshStandardMaterial, THREE.MeshStandardMaterial],
+    [waterLevel, waterNormal, waterTime],
+  );
+  useEffect(
+    () => () => [lowerWater, middleWater, topWater].forEach((material) => material.dispose()),
+    [lowerWater, middleWater, topWater],
+  );
+
+  // Jet and droplets are small and unlit by the pool shading: one plain translucent material.
+  const sprayMaterial = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: '#66c4e6',
-        emissive: '#2a7f9e',
-        emissiveIntensity: 0.1,
-        roughness: 0.08,
-        metalness: 0.12,
-        normalMap: waterNormal,
-        normalScale: new THREE.Vector2(0.22, 0.22),
-        envMapIntensity: 1.15,
+        color: '#e6f7ff',
+        emissive: '#7fc4de',
+        emissiveIntensity: 0.12,
+        roughness: 0.1,
+        metalness: 0,
+        envMapIntensity: waterLevel === 0 ? 0 : 1,
         transparent: true,
-        opacity: 0.74,
+        opacity: 0.7,
       }),
-    [waterNormal],
+    [waterLevel],
   );
-  useEffect(() => () => waterMaterial.dispose(), [waterMaterial]);
+  useEffect(() => () => sprayMaterial.dispose(), [sprayMaterial]);
 
   // One ripple material per ring: each ring animates its own opacity, and each
   // shares the existing water normal map without a second texture.
@@ -77,7 +103,7 @@ export function Fountain() {
 
   useFrame(({ clock }) => {
     const time = clock.getElapsedTime();
-    waterNormal.offset.set(time * 0.014, time * 0.009);
+    waterTime.set(time);
 
     rings.current.forEach((ring, index) => {
       if (!ring) return;
@@ -124,7 +150,7 @@ export function Fountain() {
       >
         <ringGeometry args={[3.0, 3.45, 48]} />
       </mesh>
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0.5, 0]} material={waterMaterial}>
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.5, 0]} material={lowerWater}>
         <circleGeometry args={[3.02, 48]} />
       </mesh>
 
@@ -158,7 +184,7 @@ export function Fountain() {
       <mesh castShadow receiveShadow position={[0, 1.02, 0]} material={stoneMaterial}>
         <cylinderGeometry args={[2.05, 1.55, 0.2, 36]} />
       </mesh>
-      <mesh rotation-x={-Math.PI / 2} position={[0, 1.13, 0]} material={waterMaterial}>
+      <mesh rotation-x={-Math.PI / 2} position={[0, 1.13, 0]} material={middleWater}>
         <circleGeometry args={[1.86, 36]} />
       </mesh>
 
@@ -168,7 +194,7 @@ export function Fountain() {
       <mesh castShadow position={[0, 2.18, 0]} material={stoneMaterial}>
         <cylinderGeometry args={[1.08, 0.72, 0.18, 28]} />
       </mesh>
-      <mesh rotation-x={-Math.PI / 2} position={[0, 2.27, 0]} material={waterMaterial}>
+      <mesh rotation-x={-Math.PI / 2} position={[0, 2.27, 0]} material={topWater}>
         <circleGeometry args={[0.93, 28]} />
       </mesh>
 
@@ -179,7 +205,7 @@ export function Fountain() {
         <sphereGeometry args={[0.2, 16, 12]} />
       </mesh>
 
-      <mesh position={[0, 2.82, 0]} material={waterMaterial}>
+      <mesh position={[0, 2.82, 0]} material={sprayMaterial}>
         <cylinderGeometry args={[0.035, 0.06, 0.9, 8]} />
       </mesh>
 
@@ -190,7 +216,7 @@ export function Fountain() {
             droplets.current[index] = mesh;
           }}
           position={[0, 2.7, 0]}
-          material={waterMaterial}
+          material={sprayMaterial}
         >
           <sphereGeometry args={[0.055, 8, 8]} />
         </mesh>

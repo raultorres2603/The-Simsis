@@ -18,18 +18,18 @@ unique compositions from The Sims, Electronic Arts, or any other game.
 
 ## Palette
 
-| Role             | Value     |
-| ---------------- | --------- |
-| Sky / cool light | `#cfe6f3` |
-| Grass            | `#8cb873` |
-| Pavement         | `#d8c5aa` |
-| Warm cream       | `#f1e2cc` |
-| Coral accent     | `#d95f56` |
-| Gold             | `#f0c75e` |
-| Water            | `#66c4e6` |
-| HUD navy         | `#20293c` |
-| Violet           | `#9b7bd4` |
-| Sage             | `#7a9e7e` |
+| Role             | Value                                                                               |
+| ---------------- | ----------------------------------------------------------------------------------- |
+| Sky / cool light | `#cfe6f3`                                                                           |
+| Grass            | `#8cb873`                                                                           |
+| Pavement         | `#d8c5aa`                                                                           |
+| Warm cream       | `#f1e2cc`                                                                           |
+| Coral accent     | `#d95f56`                                                                           |
+| Gold             | `#f0c75e`                                                                           |
+| Water            | `#66c4e6` (base; shaded shallow `#8fd9ea` to deep `#1f7aa4` in the fountain shader) |
+| HUD navy         | `#20293c`                                                                           |
+| Violet           | `#9b7bd4`                                                                           |
+| Sage             | `#7a9e7e`                                                                           |
 
 ## Interface
 
