@@ -2,9 +2,9 @@
 
 > **Status:** living
 > **Owner:** game-design
-> **Last reviewed:** 2026-12-13
+> **Last reviewed:** 2026-12-14
 > **Source of truth:** `packages/game-config/src/gameplay.ts`, `packages/game-config/src/palette.ts`, `packages/game-config/src/interactables.ts`, `apps/web/src/game/settings/GraphicsConfig.ts`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-041-life-sim-realism.md`
 > **Related code:** `apps/game-server/src/rooms/PlazaRoom.ts`, `apps/web/src/net/roomClient.ts`, `apps/web/src/game/interactions/actionExecutor.ts`, `apps/web/src/game/scene/Characters.tsx`
 
 > **Player question:** What can I actually do today, and what is only a mock?
@@ -220,7 +220,7 @@ through each other.
   `<map>:001` with the entry), and uncovers the screen once the plaza view is ready (`finishTravel`).
 - **Per-map rules.** Movement bounds, colliders, the nav grid (`createNavGrid(world, { bodyAware })` per world; the mall's is body-aware, see
   `rendering-performance.md`) and
-  NPCs come from the active world definition; seats and interactables exist only in the plaza.
+  NPCs come from the active world definition; each map owns its seats and interactables (the plaza benches and the mall seating); the server only accepts a seat on the map that owns it.
 - **Place targets.** Portals and shop counters are "world targets" (`getWorldTargetAt`). A click stores a
   pending place; the avatar walks the nearest reachable approach point and `completePendingPlace`
   fires the travel or opens the dialog when it arrives. Any other click, key press or mode switch
@@ -229,8 +229,22 @@ through each other.
   `shop-exit`; the server validates distance and teleports (see [networking](../technical/networking.md)).
   If no answer comes within 2.5 s the client falls back to placing the avatar at the exit anchor
   locally, and the next move message reconciles.
-- **Not yet in this slice.** Fitting room, cart and purchases are slice 40D; the dialog buttons that
-  start them are disabled.
+- **Maps.** `MAP_IDS` is `plaza`, `mall` (ground floor) and `mall1` (first floor); the escalator
+  portals switch between the floors the same way the gate switches between the plaza and the mall.
+
+## Cafés and drinks (TASK-041)
+
+- Two cafés, **Mercat** (ground floor) and **Terraza** (first floor), sell eight drinks: espresso 35,
+  cortado 45, latte 60, cappuccino 60, iced coffee 70, matcha 75, hot chocolate 65 and orange juice
+  55 coins. The database seed is the price authority; the client list is display copy (a test fails on
+  drift).
+- Click a café counter, walk there, pick a drink and pay. The server debits the wallet with the
+  `order_drink` RPC (idempotency key per attempt, price guard); a refusal changes nothing and shows a
+  localized message.
+- A bought drink is held in the avatar's hand for three minutes (a cup, a glass or a paper cup by drink),
+  including while seated at a terrace table, then it is gone. The cup is presentation only: no
+  stat, hunger or buff exists yet. A drink is a consumable receipt, not an owned item.
+- Signing out clears the held drink.
 
 ## Local / demo mode
 

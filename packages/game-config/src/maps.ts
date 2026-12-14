@@ -1,10 +1,11 @@
 /**
  * Map identifiers shared by the web client and the room server.
  *
+ * `mall` is the ground floor of the shopping center and `mall1` its first floor.
  * A room id is `<map>:<NNN>`. The prefix picks the world the room simulates, so
  * the server never trusts the client about which map a socket is on.
  */
-export const MAP_IDS = ['plaza', 'mall'] as const;
+export const MAP_IDS = ['plaza', 'mall', 'mall1'] as const;
 export type MapId = (typeof MAP_IDS)[number];
 
 export const DEFAULT_MAP: MapId = 'plaza';

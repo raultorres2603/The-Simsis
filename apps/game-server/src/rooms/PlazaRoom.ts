@@ -322,8 +322,9 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
             return;
           }
 
-          // Benches exist only in the plaza; no other map has anchored objects.
-          const object = world.id === 'plaza' ? getInteractableById(objectId) : undefined;
+          // A seat only counts on the map it stands on; ids are unique across maps.
+          const found = getInteractableById(objectId);
+          const object = found?.map === world.id ? found : undefined;
           const pose = object ? getSeatPose(object, seatIndex, parsed.actionId) : null;
           if (!object || !pose || !object.actions.includes(parsed.actionId)) {
             this.sendError(ws, 'invalid-object', 'Object or seat not found');
@@ -386,7 +387,8 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
           }
 
           const seat = attachment.seat;
-          const object = world.id === 'plaza' ? getInteractableById(seat.objectId) : undefined;
+          const found = getInteractableById(seat.objectId);
+          const object = found?.map === world.id ? found : undefined;
           const pose = object ? getSeatPose(object, seat.seatIndex, seat.actionId) : null;
           if (pose) {
             attachment.player = {

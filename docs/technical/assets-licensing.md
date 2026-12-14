@@ -2,9 +2,9 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-10
+> **Last reviewed:** 2026-12-14
 > **Source of truth:** `apps/web/src/game/loaders/assetManifest.ts`, `THIRD_PARTY_NOTICES.md`
-> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-018-asset-source-registry.md`, `docs/specs/TASK-019-glb-foliage-props.md`, `docs/specs/TASK-023-broadleaf-hero-upgrade.md`, `docs/specs/TASK-024-hybrid-foliage.md`
+> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-018-asset-source-registry.md`, `docs/specs/TASK-019-glb-foliage-props.md`, `docs/specs/TASK-023-broadleaf-hero-upgrade.md`, `docs/specs/TASK-024-hybrid-foliage.md`, `docs/specs/TASK-041-life-sim-realism.md`
 > **Related code:** `scripts/verify-assets.mjs`, `scripts/prepare-glb-foliage-props.mjs`, `scripts/test-prepare-glb-foliage-props.mjs`, `apps/web/src/game/loaders/useAssetGLTF.ts`, `apps/web/src/game/loaders/StagedGLB.tsx`, `apps/web/src/game/scene/CharacterModel.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/loaders/ParkedPBRMaterial.tsx`, `apps/web/src/game/loaders/pbrTextureLifetime.ts`, `scripts/prepare-visual-fidelity-assets.py`, `scripts/prepare-prop-fidelity-assets.py`, `scripts/fetch-prop-fidelity-scripted.py`, `apps/web/src/game/scene/propMaterials.ts`, `apps/web/src/game/scene/glbModels.ts`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/scene/GLBFoliage.tsx`, `apps/web/src/game/scene/GLBProps.tsx`, `opencode.json`
 
 ## Purpose
@@ -726,6 +726,15 @@ node scripts/verify-assets.mjs                                  # manifest, noti
 `verify-assets.mjs` checks the four entries (provenance, pinned bytes and hashes, no extension, one
 mesh and material, no texture, triangle cap, notice text, shipped hash). No CC0 rigid hair mesh
 passed intake, so hairpieces stay procedural.
+
+## TASK-041 procedural realism (no new assets)
+
+TASK-041 adds no model, texture, font or audio file. The shopping-center furniture, the café cups, the
+modelled accessories (gym sack, satchel, crossbody bag, cap, felt hat, round spectacles) and every
+fabric, wood, tile and leaf map are generated in code at load time, so there is nothing to attribute
+and no licence to track. The four GLB accessories from TASK-040 slice 40E stay as documented above.
+Real-world inspiration (a Barcelona shopping center) is not copied: names, logos and brands are
+invented, and `shop.test.ts` still rejects real brand names.
 
 ## Repository hygiene
 

@@ -2,9 +2,9 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-12
+> **Last reviewed:** 2026-12-14
 > **Source of truth:** `apps/web/src/game/GameCanvas.tsx`, `apps/web/src/game/settings/GraphicsConfig.ts`, `apps/web/src/game/loaders/mapPreload.ts`, `apps/web/src/game/maps/registry.ts`
-> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`
+> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`, `docs/specs/TASK-041-life-sim-realism.md`
 > **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/settings/GraphicsEffects.tsx`, `apps/web/src/game/settings/WebGLContextGuard.tsx`, `apps/web/src/game/settings/contextLoss.ts`, `apps/web/src/game/settings/rendererInfo.ts`, `apps/web/src/game/dev/RenderStabilityProbe.tsx`, `apps/web/src/game/dev/AssetProbe.tsx`, `apps/web/src/game/dev/renderStats.ts`, `apps/web/src/game/dev/FpsCounter.tsx`, `apps/web/src/game/scene/Foliage.tsx`, `apps/web/src/game/scene/foliage.ts`, `apps/web/src/game/scene/glbModels.ts`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/scene/GLBFoliage.tsx`, `apps/web/src/game/scene/GLBProps.tsx`, `apps/web/src/game/loaders/StagedGLB.tsx`, `apps/web/src/game/loaders/useAssetGLTF.ts`, `apps/web/src/game/loaders/ParkedPBRMaterial.tsx`, `apps/web/src/game/loaders/pbrTextureLifetime.ts`, `apps/web/src/game/scene/propMaterials.ts`, `apps/web/src/game/scene/geometryUV.ts`, `scripts/benchmark-fps.mjs`, `scripts/measure-entry.mjs`, `scripts/render-stability-check.mjs`, `scripts/verify-assets.mjs`
 
 ## Purpose
@@ -45,26 +45,28 @@ The scene composition is `Lighting`, `Ground`, `DistantScene`, `Fountain`, `Cafe
 The frozen table in [`GraphicsConfig.ts`](../../apps/web/src/game/settings/GraphicsConfig.ts) is the
 source of truth. The values below summarize it; code wins if they drift.
 
-| Parameter                | Low     | Medium  | High       | Ultra     |
-| ------------------------ | ------- | ------- | ---------- | --------- |
-| Shadow map               | 512     | 1024    | 2048       | 2048      |
-| Shadow type              | `hard`  | `pcf`   | `pcf`      | `pcf`     |
-| Texture scale            | 0.5     | 1.0     | 1.0        | 1.0       |
-| HDRI enabled             | No      | Yes     | Yes        | Yes       |
-| HDRI resolution config   | 1K      | 1K      | 2K*        | 2K*       |
-| Composer MSAA            | 4**     | 0       | 0          | 0         |
-| SSAO                     | Off     | Low (8) | Medium (8) | High (16) |
-| Bloom                    | Off     | Subtle  | Medium     | Full      |
-| Vignette                 | Off     | Off     | Subtle     | Medium    |
-| Point lights             | 0       | 0       | 4          | 4         |
-| Shadow point lights      | 0       | 0       | 0          | 0         |
-| Fog far                  | 80      | 100     | 115        | 130       |
-| Character LOD (full/low) | 0 / 0** | 16 / 30 | 18 / 32    | 22 / 40   |
-| Character cap            | 5       | 10      | 15         | 20        |
-| DPR cap                  | 1.0     | 1.25    | 1.5        | 1.5       |
-| Anisotropy               | 1       | 2       | 4          | 8         |
-| Post-processing          | Off     | On      | On         | On        |
-| Target FPS               | 30      | 30      | 60         | 60        |
+| Parameter                   | Low     | Medium     | High       | Ultra      |
+| --------------------------- | ------- | ---------- | ---------- | ---------- |
+| Shadow map                  | 512     | 1024       | 2048       | 2048       |
+| Shadow type                 | `hard`  | `pcf`      | `pcf`      | `pcf`      |
+| Texture scale               | 0.5     | 1.0        | 1.0        | 1.0        |
+| HDRI enabled                | No      | Yes        | Yes        | Yes        |
+| HDRI resolution config      | 1K      | 1K         | 2K*        | 2K*        |
+| Composer MSAA               | 4**     | 0          | 0          | 0          |
+| SSAO                        | Off     | Low (8)    | Medium (8) | High (16)  |
+| Bloom                       | Off     | Subtle     | Medium     | Full       |
+| Vignette                    | Off     | Off        | Subtle     | Medium     |
+| Point lights                | 0       | 0          | 4          | 4          |
+| Shadow point lights         | 0       | 0          | 0          | 0          |
+| Fog far                     | 80      | 100        | 115        | 130        |
+| Character LOD (full/low)    | 0 / 0** | 16 / 30    | 18 / 32    | 22 / 40    |
+| Character cap               | 5       | 10         | 15         | 20         |
+| DPR cap                     | 1.0     | 1.25       | 1.5        | 1.5        |
+| Anisotropy                  | 1       | 2          | 4          | 8          |
+| Post-processing             | Off     | On         | On         | On         |
+| Material quality (TASK-041) | `basic` | `standard` | `physical` | `physical` |
+| Scene detail (TASK-041)     | `low`   | `medium`   | `high`     | `ultra`    |
+| Target FPS                  | 30      | 30         | 60         | 60         |
 
 \* The 2K HDRI is not shipped. High/Ultra keep the 2K config label and the stronger environment
 intensity (`0.6`) but load the 1K file; Medium uses `0.55`. Low disables the HDRI.
@@ -857,6 +859,37 @@ is kept flat by construction:
 
 Frame-time measurements for the mall are in
 [`docs/reviews/TASK-040/40B.md`](../reviews/TASK-040/40B.md).
+
+## Shopping-center realism by tier (TASK-041)
+
+`GraphicsConfig` carries two fields that scenes read to decide how much to draw. They are static per
+tier, never React state, and nothing is allocated per frame.
+
+| Field             | Low     | Medium     | High       | Ultra      |
+| ----------------- | ------- | ---------- | ---------- | ---------- |
+| `materialQuality` | `basic` | `standard` | `physical` | `physical` |
+| `detail`          | `low`   | `medium`   | `high`     | `ultra`    |
+
+- **Mall furniture and fixtures** (`apps/web/src/game/scene/mall/`) are built from procedural
+  geometry per kind and `detail` level (`PartBuilder`), cached and shared across instances. Detail
+  raises counts and trim: plants use 2, 4 or 7 leaf lobes on Low, Medium and High/Ultra, flowers
+  appear from Medium up, and the escalator steps use fewer segments on Low. `mallGeometry.test.ts`
+  checks that every kind builds at every level and gains detail on higher tiers.
+- **Mall materials** follow `materialQuality` (`mallMaterials.ts`): `basic` (Low) is flat colour,
+  `standard` (Medium) adds roughness and metalness with grain, weave and tile detail, and `physical`
+  (High, Ultra) adds clearcoat floors and stone, sheen fabric and reflective glass.
+- **Indoor light** on the mall maps is a warm hemisphere light plus one directional light, tuned so
+  tiled floors do not blow out; the plaza keeps its HDRI sun.
+- **Clothes and accessories** (`apps/web/src/game/cosmetics/`): Low keeps the original pattern
+  texture; Medium adds a woven normal map and smoother pattern (a grain map on shoes); High/Ultra
+  switch to physical materials with fabric sheen (clearcoat on shoes). The six modelled accessories
+  (gym sack, satchel, crossbody bag, cap, felt hat, round spectacles) are plain geometry built once,
+  with no new texture file.
+- **No new asset is downloaded.** Every texture is generated at load into a small canvas, and the
+  mall maps still declare no assets.
+
+Not measured yet: frame time per tier for the new mall, and the draw-call count of the first floor.
+Run the matched benchmark (see "Benchmark harness") before relying on any number for TASK-041.
 
 ## Debug FPS overlay
 

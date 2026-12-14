@@ -27,6 +27,9 @@ export const PLAZA_WORLD: WorldDefinition = {
     },
   ],
   shops: [],
+  cafes: [],
+  seating: [],
+  fixtures: [],
   bodyAwareNav: false,
   cameraFollow: 0.32,
 };

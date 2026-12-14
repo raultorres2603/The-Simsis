@@ -135,6 +135,7 @@ describe('click hit testing', () => {
   it('returns the nearest object when interaction radii overlap', () => {
     const makeObject = (id: string, position: { x: number; z: number }): InteractableObject => ({
       id,
+      map: 'plaza',
       type: 'bench',
       position,
       rotation: 0,
@@ -228,6 +229,7 @@ describe('seat occupancy helpers', () => {
 function syntheticChair(overrides: Partial<InteractableObject> = {}): InteractableObject {
   return {
     id: 'synthetic-chair',
+    map: 'plaza',
     type: 'bench',
     position: { x: 2.5, z: 8.5 },
     rotation: 0,

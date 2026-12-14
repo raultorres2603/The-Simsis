@@ -7,22 +7,26 @@ import {
   type Equipment,
 } from '@the-simsis/game-config';
 import type { AvatarAppearance } from '@the-simsis/game-types';
+import type { AccessoryModelId, AccessoryModelSpec } from './accessoryModels';
 
 /**
  * Item id → what the character looks like while wearing it.
  *
  * Pure data: no three.js here, so the catalog can be checked in a node test.
- * Visuals are procedural placeholders (flat colours, a shared grey pattern map,
- * boxes/spheres/cylinders in body-height metres). Slice 40E adds CC0 rigid
- * meshes (`mesh`) for four accessories under the same ids; the procedural
- * `parts` stay as the fallback shown until the GLB has loaded (and for every
- * accessory without a mesh). No real brand, logo or slogan motifs.
+ * Clothes are colour, pattern and fabric variants of the character's own meshes.
+ * Accessories are one of three things, in order of preference:
+ * - `mesh`: a CC0 rigid GLB (slice 40E) for four accessories;
+ * - `model`: a procedural, tier-aware model (TASK-041) with real construction
+ *   (straps, buckles, zips, stitching, panels, hinges) for bags, caps, hats, glasses;
+ * - `parts`: boxes/spheres/cylinders in body-height metres, the fallback shown
+ *   until a GLB has loaded.
+ * No real brand, logo or slogan motifs.
  */
 
 export type PatternId = 'stripes' | 'checker' | 'plaid' | 'dots' | 'splatter';
 
 /** Where an accessory hangs: the rest-pose frame of one bone. */
-export type AccessoryAnchor = 'head' | 'back';
+export type AccessoryAnchor = 'head' | 'back' | 'hand';
 
 export type PartShape = 'box' | 'sphere' | 'cylinder';
 
@@ -81,6 +85,8 @@ export interface AccessoryVisual {
   /** Procedural geometry: the fallback while `mesh` loads, or the only look. */
   readonly parts: readonly CosmeticPart[];
   readonly mesh?: AccessoryMesh;
+  /** Detailed procedural model; used when no `mesh` has loaded. Scales with graphics quality. */
+  readonly model?: AccessoryModelSpec;
 }
 
 /** A rigid hair mesh on the head; the character's own hair is hidden. */
@@ -113,6 +119,24 @@ function accessory(
   return { kind: 'accessory', slot, anchor, parts, mesh };
 }
 
+function modelled(
+  slot: AccessoryVisual['slot'],
+  anchor: AccessoryAnchor,
+  model: AccessoryModelSpec,
+  parts: readonly CosmeticPart[],
+): AccessoryVisual {
+  return { kind: 'accessory', slot, anchor, parts, model };
+}
+
+function model(
+  id: AccessoryModelId,
+  primary: string,
+  secondary: string,
+  trim: string,
+): AccessoryModelSpec {
+  return { id, primary, secondary, trim };
+}
+
 function hairpiece(parts: readonly CosmeticPart[]): HairpieceVisual {
   return { kind: 'hairpiece', slot: 'hairStyle', anchor: 'head', parts };
 }
@@ -137,60 +161,85 @@ const VISUALS: Readonly<Record<string, CosmeticVisual>> = {
   'top.kinetik.zip-hoodie': material('top', '#2f4858', undefined, 0.95),
   'bottom.kinetik.sprint-shorts': material('bottom', '#1b9aaa'),
   'shoes.kinetik.pulse-runners': material('shoes', '#ff5a5f'),
-  'head.kinetik.sport-cap': accessory('head', 'head', [
-    { shape: 'sphere', size: [0.105, 0.08, 0.115], position: [0, 0.15, -0.005], color: '#e4572e' },
-    {
-      shape: 'box',
-      size: [0.15, 0.01, 0.09],
-      position: [0, 0.135, 0.125],
-      rotation: [0.12, 0, 0],
-      color: '#c1431f',
-    },
-  ]),
-  'bag.kinetik.gym-sack': accessory('bag', 'back', [
-    { shape: 'box', size: [0.25, 0.32, 0.1], position: [0, -0.07, -0.095], color: '#2f4858' },
-    { shape: 'box', size: [0.26, 0.04, 0.11], position: [0, 0.11, -0.095], color: '#1b9aaa' },
-  ]),
+  'head.kinetik.sport-cap': modelled(
+    'head',
+    'head',
+    model('sport-cap', '#e4572e', '#c1431f', '#26262a'),
+    [
+      {
+        shape: 'sphere',
+        size: [0.105, 0.08, 0.115],
+        position: [0, 0.15, -0.005],
+        color: '#e4572e',
+      },
+      {
+        shape: 'box',
+        size: [0.15, 0.01, 0.09],
+        position: [0, 0.135, 0.125],
+        rotation: [0.12, 0, 0],
+        color: '#c1431f',
+      },
+    ],
+  ),
+  'bag.kinetik.gym-sack': modelled(
+    'bag',
+    'back',
+    model('gym-sack', '#2f4858', '#1b9aaa', '#e6dfcc'),
+    [
+      { shape: 'box', size: [0.25, 0.32, 0.1], position: [0, -0.07, -0.095], color: '#2f4858' },
+      { shape: 'box', size: [0.26, 0.04, 0.11], position: [0, 0.11, -0.095], color: '#1b9aaa' },
+    ],
+  ),
 
   // Stride Lab
   'shoes.stridelab.canvas-lows': material('shoes', '#f1f1ee', undefined, 0.95),
   'shoes.stridelab.trail-boots': material('shoes', '#7a5c3e', undefined, 0.9),
   'shoes.stridelab.neon-kicks': material('shoes', '#9bff3d'),
-  'bag.stridelab.crossbody': accessory('bag', 'back', [
-    { shape: 'box', size: [0.22, 0.16, 0.08], position: [0.12, -0.22, 0.0], color: '#4361ee' },
-    {
-      shape: 'box',
-      size: [0.03, 0.5, 0.012],
-      position: [0.04, -0.02, -0.045],
-      rotation: [0, 0, 0.55],
-      color: '#2b3a8f',
-    },
-    {
-      shape: 'box',
-      size: [0.035, 0.5, 0.03],
-      position: [0.04, -0.02, 0.115],
-      rotation: [0, 0, 0.55],
-      color: '#2b3a8f',
-    },
-  ]),
+  'bag.stridelab.crossbody': modelled(
+    'bag',
+    'back',
+    model('crossbody', '#3a56c8', '#2b3a8f', '#222a63'),
+    [
+      { shape: 'box', size: [0.22, 0.16, 0.08], position: [0.12, -0.22, 0.0], color: '#4361ee' },
+      {
+        shape: 'box',
+        size: [0.03, 0.5, 0.012],
+        position: [0.04, -0.02, -0.045],
+        rotation: [0, 0, 0.55],
+        color: '#2b3a8f',
+      },
+      {
+        shape: 'box',
+        size: [0.035, 0.5, 0.03],
+        position: [0.04, -0.02, 0.115],
+        rotation: [0, 0, 0.55],
+        color: '#2b3a8f',
+      },
+    ],
+  ),
 
-  'face.stridelab.round-specs': accessory('face', 'head', [
-    {
-      shape: 'cylinder',
-      size: [0.024, 0.008, 0.024],
-      position: [-0.032, 0.085, 0.092],
-      rotation: [HALF_PI, 0, 0],
-      color: '#1d1d1f',
-    },
-    {
-      shape: 'cylinder',
-      size: [0.024, 0.008, 0.024],
-      position: [0.032, 0.085, 0.092],
-      rotation: [HALF_PI, 0, 0],
-      color: '#1d1d1f',
-    },
-    { shape: 'box', size: [0.016, 0.004, 0.004], position: [0, 0.09, 0.094], color: '#1d1d1f' },
-  ]),
+  'face.stridelab.round-specs': modelled(
+    'face',
+    'head',
+    model('round-specs', '#1d1d1f', '#1d1d1f', '#9ec5d8'),
+    [
+      {
+        shape: 'cylinder',
+        size: [0.024, 0.008, 0.024],
+        position: [-0.032, 0.085, 0.092],
+        rotation: [HALF_PI, 0, 0],
+        color: '#1d1d1f',
+      },
+      {
+        shape: 'cylinder',
+        size: [0.024, 0.008, 0.024],
+        position: [0.032, 0.085, 0.092],
+        rotation: [HALF_PI, 0, 0],
+        color: '#1d1d1f',
+      },
+      { shape: 'box', size: [0.016, 0.004, 0.004], position: [0, 0.09, 0.094], color: '#1d1d1f' },
+    ],
+  ),
   'head.stridelab.knit-beanie': accessory(
     'head',
     'head',
@@ -216,25 +265,35 @@ const VISUALS: Readonly<Record<string, CosmeticVisual>> = {
   'top.ateliernorte.wool-sweater': material('top', '#8c3b3b', 'stripes', 0.95),
   'bottom.ateliernorte.tailored-trousers': material('bottom', '#3b3b4f'),
   'bottom.ateliernorte.pleated-skirt': material('bottom', '#b5838d', 'plaid'),
-  'head.ateliernorte.felt-hat': accessory('head', 'head', [
-    {
-      shape: 'cylinder',
-      size: [0.095, 0.075, 0.105],
-      position: [0, 0.19, -0.005],
-      color: '#5c4a3a',
-    },
-    { shape: 'cylinder', size: [0.17, 0.01, 0.18], position: [0, 0.15, 0], color: '#5c4a3a' },
-  ]),
-  'bag.ateliernorte.leather-satchel': accessory('bag', 'back', [
-    {
-      shape: 'box',
-      size: [0.3, 0.2, 0.09],
-      position: [0.0, -0.18, -0.095],
-      color: '#8b5a2b',
-      roughness: 0.6,
-    },
-    { shape: 'box', size: [0.31, 0.05, 0.1], position: [0, -0.1, -0.095], color: '#6d4520' },
-  ]),
+  'head.ateliernorte.felt-hat': modelled(
+    'head',
+    'head',
+    model('felt-hat', '#5c4a3a', '#5c4a3a', '#1f1a16'),
+    [
+      {
+        shape: 'cylinder',
+        size: [0.095, 0.075, 0.105],
+        position: [0, 0.19, -0.005],
+        color: '#5c4a3a',
+      },
+      { shape: 'cylinder', size: [0.17, 0.01, 0.18], position: [0, 0.15, 0], color: '#5c4a3a' },
+    ],
+  ),
+  'bag.ateliernorte.leather-satchel': modelled(
+    'bag',
+    'back',
+    model('leather-satchel', '#8b5a2b', '#6d4520', '#4a2f17'),
+    [
+      {
+        shape: 'box',
+        size: [0.3, 0.2, 0.09],
+        position: [0.0, -0.18, -0.095],
+        color: '#8b5a2b',
+        roughness: 0.6,
+      },
+      { shape: 'box', size: [0.31, 0.05, 0.1], position: [0, -0.1, -0.095], color: '#6d4520' },
+    ],
+  ),
 
   // Ola Street
   'top.olastreet.graffiti-tee': material('top', '#f2c14e', 'splatter'),

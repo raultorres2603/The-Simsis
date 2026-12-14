@@ -961,3 +961,178 @@ $$;
 rollback;
 
 \echo 'Shop verification passed.'
+
+\echo 'Verifying café schema, grants and drink orders (TASK-041)...'
+do $$
+declare
+  cafe_table text;
+begin
+  foreach cafe_table in array array['cafe_drinks', 'drink_orders'] loop
+    if to_regclass('public.' || cafe_table) is null then
+      raise exception 'Missing table public.%', cafe_table;
+    end if;
+    if not (select relrowsecurity from pg_class where oid = ('public.' || cafe_table)::regclass) then
+      raise exception 'Row level security is not enabled on public.%', cafe_table;
+    end if;
+    if not has_table_privilege('authenticated', 'public.' || cafe_table, 'SELECT')
+      or has_table_privilege('authenticated', 'public.' || cafe_table, 'INSERT')
+      or has_table_privilege('authenticated', 'public.' || cafe_table, 'UPDATE')
+      or has_table_privilege('authenticated', 'public.' || cafe_table, 'DELETE')
+      or has_table_privilege('anon', 'public.' || cafe_table, 'SELECT')
+      or has_table_privilege('anon', 'public.' || cafe_table, 'INSERT')
+    then
+      raise exception 'authenticated must have only SELECT and anon nothing on public.%', cafe_table;
+    end if;
+  end loop;
+
+  if (select count(*) from public.cafe_drinks) <> 8 then
+    raise exception 'Expected 8 seeded drinks';
+  end if;
+  if not has_function_privilege('authenticated', 'public.order_drink(text,text,integer,uuid)', 'EXECUTE')
+    or has_function_privilege('anon', 'public.order_drink(text,text,integer,uuid)', 'EXECUTE')
+  then
+    raise exception 'order_drink must be executable by authenticated only';
+  end if;
+  if exists (
+    select 1 from pg_proc p
+     where p.oid = 'public.order_drink(text,text,integer,uuid)'::regprocedure
+       and (not p.prosecdef or p.proconfig is null or not ('search_path=""' = any (p.proconfig)))
+  ) then
+    raise exception 'order_drink must be security definer with search_path = ""';
+  end if;
+end
+$$;
+
+begin;
+
+create function pg_temp.expect_error(p_sql text, p_code text)
+returns void
+language plpgsql
+as $$
+begin
+  execute p_sql;
+  raise exception 'Expected error % but the statement succeeded: %', p_code, p_sql;
+exception when others then
+  if sqlerrm <> p_code then
+    raise exception 'Expected error % but got "%" for: %', p_code, sqlerrm, p_sql;
+  end if;
+end
+$$;
+grant execute on function pg_temp.expect_error(text, text) to public;
+
+insert into auth.users (id, email, email_confirmed_at)
+values ('00000000-0000-4000-8000-000000000050', 'task041-a@example.test', now());
+
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000050';
+insert into public.profiles (id, display_name) values ('00000000-0000-4000-8000-000000000050', 'Task 041 A');
+
+do $$
+declare
+  receipt jsonb;
+  replay jsonb;
+begin
+  -- The wallet starts at 2000. An espresso costs 35.
+  receipt := public.order_drink('mercat', 'espresso', 35, '41000000-0000-4000-8000-000000000001');
+  if (receipt ->> 'price_coins')::int <> 35
+    or (receipt ->> 'coins_after')::bigint <> 1965
+    or (receipt ->> 'replayed')::boolean
+    or (select coins from public.wallets) <> 1965
+    or (select count(*) from public.drink_orders) <> 1
+  then
+    raise exception 'Unexpected drink receipt: %', receipt;
+  end if;
+
+  -- Replaying the same key returns the stored receipt without a second debit.
+  replay := public.order_drink('mercat', 'espresso', 35, '41000000-0000-4000-8000-000000000001');
+  if not (replay ->> 'replayed')::boolean
+    or replay ->> 'order_id' <> receipt ->> 'order_id'
+    or (select coins from public.wallets) <> 1965
+    or (select count(*) from public.drink_orders) <> 1
+  then
+    raise exception 'A replayed order must not debit twice: %', replay;
+  end if;
+
+  -- A second, different order with a new key debits again (drinks are consumable).
+  receipt := public.order_drink('terraza', 'matcha', 75, '41000000-0000-4000-8000-000000000002');
+  if (receipt ->> 'coins_after')::bigint <> 1890 or (select count(*) from public.drink_orders) <> 2 then
+    raise exception 'A second drink must debit again: %', receipt;
+  end if;
+end
+$$;
+
+select pg_temp.expect_error(
+  $q$select public.order_drink('mercat', 'espresso', 1, '41000000-0000-4000-8000-000000000010')$q$,
+  'price_changed');
+select pg_temp.expect_error(
+  $q$select public.order_drink('mercat', 'espresso', null, '41000000-0000-4000-8000-000000000011')$q$,
+  'price_changed');
+select pg_temp.expect_error(
+  $q$select public.order_drink('mercat', 'whisky', 100, '41000000-0000-4000-8000-000000000012')$q$,
+  'unknown_drink');
+select pg_temp.expect_error(
+  $q$select public.order_drink('plaza', 'espresso', 35, '41000000-0000-4000-8000-000000000013')$q$,
+  'unknown_cafe');
+select pg_temp.expect_error(
+  $q$select public.order_drink('mercat', 'espresso', 35, null)$q$,
+  'missing_idempotency_key');
+select pg_temp.expect_error(
+  $q$select public.order_drink('mercat', 'latte', 60, '41000000-0000-4000-8000-000000000001')$q$,
+  'idempotency_key_reused');
+
+-- Funds: drain the wallet through a privileged update, then expect a refusal that changes nothing.
+reset role;
+update public.wallets set coins = 20 where user_id = '00000000-0000-4000-8000-000000000050';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000050';
+select pg_temp.expect_error(
+  $q$select public.order_drink('mercat', 'espresso', 35, '41000000-0000-4000-8000-000000000014')$q$,
+  'insufficient_funds');
+
+do $$
+begin
+  if (select coins from public.wallets) <> 20 or (select count(*) from public.drink_orders) <> 2 then
+    raise exception 'A refused order must leave the wallet and the receipts unchanged';
+  end if;
+end
+$$;
+
+-- No direct writes on the café tables.
+do $$
+declare
+  cafe_table text;
+begin
+  foreach cafe_table in array array['cafe_drinks', 'drink_orders'] loop
+    begin
+      execute format('delete from public.%I', cafe_table);
+      raise exception 'authenticated DELETE on % was not refused', cafe_table;
+    exception when insufficient_privilege then
+      null;
+    end;
+  end loop;
+  begin
+    insert into public.drink_orders (user_id, idempotency_key, cafe_id, drink_id, price_coins)
+    values ('00000000-0000-4000-8000-000000000050', '41000000-0000-4000-8000-000000000099', 'mercat', 'espresso', 1);
+    raise exception 'authenticated INSERT on drink_orders was not refused';
+  exception when insufficient_privilege then
+    null;
+  end;
+end
+$$;
+
+reset role;
+delete from auth.users where id = '00000000-0000-4000-8000-000000000050';
+do $$
+begin
+  if exists (select 1 from public.drink_orders) then
+    raise exception 'Account deletion must cascade through drink_orders';
+  end if;
+  if (select count(*) from public.cafe_drinks) <> 8 then
+    raise exception 'Account deletion must not touch the menu';
+  end if;
+end
+$$;
+
+rollback;
+
+\echo 'Café verification passed.'

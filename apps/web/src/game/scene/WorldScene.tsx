@@ -8,5 +8,5 @@ import { PlazaScene } from './PlazaScene';
  */
 export function WorldScene() {
   const mapId = useWorldStore((state) => state.mapId);
-  return mapId === 'mall' ? <MallScene /> : <PlazaScene />;
+  return mapId === 'plaza' ? <PlazaScene /> : <MallScene floor={mapId === 'mall1' ? 1 : 0} />;
 }

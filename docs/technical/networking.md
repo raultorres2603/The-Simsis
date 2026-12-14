@@ -2,9 +2,9 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-11
+> **Last reviewed:** 2026-12-14
 > **Source of truth:** `packages/game-types/src/index.ts`, `packages/validation/src/index.ts`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-041-life-sim-realism.md`
 > **Related code:** `apps/game-server/src/rooms/PlazaRoom.ts`, `apps/web/src/net/roomClient.ts`, `packages/game-config/src/interactables.ts`, `apps/web/src/game/scene/Characters.tsx`
 
 ## Purpose
@@ -59,19 +59,22 @@ headers.
 ## Room ID grammar
 
 ```text
-/rooms/(plaza|mall|cafe|park):[0-9]{3}
+/rooms/(plaza|mall|mall1|cafe|park):[0-9]{3}
 /rooms/house:<uuid>
 ```
 
-Examples: `plaza:001`, `plaza:002`, `mall:001`, `cafe:001`, `park:001`,
+Examples: `plaza:001`, `plaza:002`, `mall:001`, `mall1:001`, `cafe:001`, `park:001`,
 `house:11111111-2222-3333-4444-555555555555`.
 
 The grammar rejects unknown names, missing numeric suffixes, and malformed UUIDs with `404`. The same
 `PlazaRoom` class handles every valid ID; the room name is the Durable Object name. The shipped web
-client connects to the room of the map the player is in: `plaza:001` or `mall:001` (TASK-040 slice
-40B). The room-id prefix selects the world server-side through `worldForRoom` (`@the-simsis/game-config`):
-`mall` selects the mall geometry, and `plaza`, `cafe`, `park`, `house` and anything unknown select the
-plaza. Café, park, and house rooms are routable but have no scene, travel UI, or ownership flow.
+client connects to the room of the map the player is in: `plaza:001`, `mall:001` (TASK-040 slice
+40B) or `mall1:001`, the mall's first floor (TASK-041). The room-id prefix selects the world server-side through `worldForRoom` (`@the-simsis/game-config`):
+`mall` and `mall1` select their own floor geometry, and `plaza`, `cafe`, `park`, `house` and anything unknown select the
+plaza. Café, park, and house rooms are routable but have no scene, travel UI, or ownership flow (the
+shopping-center cafés are shops inside `mall` and `mall1`, not `cafe` rooms). Seat and interactable
+requests are validated against the room's own map (`found?.map === world.id`): a seat id from another
+map is ignored. TASK-041 changes no message shape; protocol v2 is unchanged.
 
 ## Protocol v2
 

@@ -59,6 +59,8 @@ function context(
     fitScale: FIT_SCALE,
     castShadow: false,
     appearance: { hairColor: 1 },
+    materialQuality: 'basic',
+    detail: 'low',
     ...overrides,
   };
 }
@@ -123,6 +125,36 @@ describe('applyCosmetics', () => {
     const second = applyCosmetics(root, equipment, ctx);
     expect(meshNamed(root, 'Tops').material).toBe(top);
     second.restore();
+  });
+
+  it('adds woven-cloth detail and fabric sheen as the material quality rises', () => {
+    const equipment = worn({
+      top: 'top.kinetik.track-tee',
+      shoes: 'shoes.stridelab.trail-boots',
+    });
+    const top = (quality: 'basic' | 'standard' | 'physical') => {
+      const { root } = createCharacter();
+      const handle = applyCosmetics(root, equipment, context(root, { materialQuality: quality }));
+      const material = meshNamed(root, 'Tops').material as THREE.MeshStandardMaterial;
+      const shoes = meshNamed(root, 'Shoes').material as THREE.MeshStandardMaterial;
+      handle.restore();
+      return { material, shoes };
+    };
+
+    const basic = top('basic');
+    expect(basic.material.normalMap).toBeNull();
+    expect(basic.material.map).toBe(getPatternTexture('stripes'));
+
+    const standard = top('standard');
+    expect(standard.material.normalMap).not.toBeNull();
+    expect(standard.material.map).not.toBe(getPatternTexture('stripes'));
+    expect(standard.material).not.toBeInstanceOf(THREE.MeshPhysicalMaterial);
+    expect(standard.shoes.normalMap).not.toBeNull();
+
+    const physical = top('physical');
+    expect(physical.material).toBeInstanceOf(THREE.MeshPhysicalMaterial);
+    expect((physical.material as THREE.MeshPhysicalMaterial).sheen).toBeGreaterThan(0);
+    expect((physical.shoes as THREE.MeshPhysicalMaterial).clearcoat).toBeGreaterThan(0);
   });
 
   it('leaves a slot on the creator tint when nothing is worn there', () => {
@@ -196,9 +228,13 @@ describe('applyCosmetics', () => {
       }),
       context(root),
     );
-    expect(head.getObjectByName('cosmetic-head')?.children).toHaveLength(5);
-    expect(spine2.getObjectByName('cosmetic-back')?.children).toHaveLength(2);
-    expect(handle.attachedMeshes).toBe(7);
+    // Modelled accessories add one mesh per material slot (cap + specs on the head, sack on the back).
+    const headChildren = head.getObjectByName('cosmetic-head')?.children ?? [];
+    const backChildren = spine2.getObjectByName('cosmetic-back')?.children ?? [];
+    expect(headChildren.length).toBeGreaterThanOrEqual(5);
+    expect(backChildren.length).toBeGreaterThanOrEqual(3);
+    expect(headChildren.every((child) => child instanceof THREE.Mesh)).toBe(true);
+    expect(handle.attachedMeshes).toBe(headChildren.length + backChildren.length);
 
     handle.restore();
     expect(head.getObjectByName('cosmetic-head')).toBeUndefined();
@@ -211,14 +247,14 @@ describe('applyCosmetics', () => {
     root.updateMatrixWorld(true);
     const anchorWorld = head.getWorldPosition(new THREE.Vector3());
 
-    const handle = applyCosmetics(root, worn({ head: 'head.kinetik.sport-cap' }), ctx);
+    const handle = applyCosmetics(root, worn({ head: 'head.olastreet.bucket-hat' }), ctx);
     root.updateMatrixWorld(true);
     const cap = head.getObjectByName('cosmetic-head')!.children[0] as THREE.Mesh;
     const world = cap.getWorldPosition(new THREE.Vector3());
 
     // The anchor cancels the bone's scale, so the part offset (body metres) maps
     // to 1 / FIT_SCALE scene units because this test root has no fit group.
-    const visual = getCosmeticVisual('head.kinetik.sport-cap');
+    const visual = getCosmeticVisual('head.olastreet.bucket-hat');
     if (visual?.kind !== 'accessory') throw new Error('expected an accessory visual');
     const [px, py, pz] = visual.parts[0]!.position;
     expect(world.x - anchorWorld.x).toBeCloseTo(px / FIT_SCALE, 4);

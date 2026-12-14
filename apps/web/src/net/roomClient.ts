@@ -3,6 +3,7 @@ import {
   DEFAULT_PLAYER_NAME,
   ROOM_LIMITS,
   findSeatAtPosition,
+  mapIdForRoom,
   roomIdForMap,
   getActionAnchor,
   getAnchoredExecution,
@@ -293,7 +294,7 @@ class RoomClient {
         this.reconnectAttempts = 0;
         roomStore.setWelcome(message.selfId, message.roomId, message.players);
         clearRemoteRuntime();
-        const isPlaza = this.destination.roomId.startsWith('plaza:');
+        const roomMap = mapIdForRoom(this.destination.roomId);
         if (this.destination.entry) {
           // The server picked our spot from the named entry; adopt it.
           const self = message.players.find((player) => player.id === message.selfId);
@@ -301,7 +302,7 @@ class RoomClient {
         }
         for (const player of message.players) {
           if (player.id === message.selfId) continue;
-          const seat = isPlaza ? findSeatAtPosition(player.position) : null;
+          const seat = findSeatAtPosition(player.position, undefined, roomMap);
           if (seat) {
             const object = getInteractableById(seat.objectId);
             const actionId =
@@ -340,7 +341,7 @@ class RoomClient {
         });
         useGameStore.getState().appendSystemChat(
           t(
-            useWorldStore.getState().mapId === 'mall'
+            useWorldStore.getState().mapId !== 'plaza'
               ? 'chat.notice.joinedMall'
               : 'chat.notice.joined',
             {

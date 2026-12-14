@@ -24,7 +24,22 @@ export type GraphicsSetting = 'low' | 'medium' | 'high' | 'ultra';
  */
 export type GraphicsAdapterPreference = 'auto' | 'discrete' | 'integrated';
 
+/**
+ * How physically based the surfaces of a scene are.
+ * - `basic`: flat-lit stylized materials (Low). Cheapest, readable.
+ * - `standard`: PBR roughness/metalness with weave and grain detail (Medium).
+ * - `physical`: clearcoat floors, glass, sheen fabric, env reflections (High, Ultra).
+ */
+export type MaterialQuality = 'basic' | 'standard' | 'physical';
+
+/** How much clutter and small detail a scene places. Ascending cost. */
+export type DetailLevel = 'low' | 'medium' | 'high' | 'ultra';
+
 export interface GraphicsConfig {
+  /** Surface realism: stylized on Low, photographic-style on High and Ultra. */
+  materialQuality: MaterialQuality;
+  /** Amount of small props, foliage density and furniture parts. */
+  detail: DetailLevel;
   shadowMapSize: number;
   shadowType: 'hard' | 'pcf';
   textureScale: number;
@@ -61,6 +76,8 @@ function lodPair(near: number, far: number): [number, number] {
 }
 
 const LOW: GraphicsConfig = Object.freeze({
+  materialQuality: 'basic',
+  detail: 'low',
   shadowMapSize: 512,
   shadowType: 'hard',
   textureScale: 0.5,
@@ -85,6 +102,8 @@ const LOW: GraphicsConfig = Object.freeze({
 });
 
 const MEDIUM: GraphicsConfig = Object.freeze({
+  materialQuality: 'standard',
+  detail: 'medium',
   shadowMapSize: 1024,
   shadowType: 'pcf',
   textureScale: 1.0,
@@ -108,6 +127,8 @@ const MEDIUM: GraphicsConfig = Object.freeze({
 });
 
 const HIGH: GraphicsConfig = Object.freeze({
+  materialQuality: 'physical',
+  detail: 'high',
   shadowMapSize: 2048,
   shadowType: 'pcf',
   textureScale: 1.0,
@@ -131,6 +152,8 @@ const HIGH: GraphicsConfig = Object.freeze({
 });
 
 const ULTRA: GraphicsConfig = Object.freeze({
+  materialQuality: 'physical',
+  detail: 'ultra',
   shadowMapSize: 2048,
   shadowType: 'pcf',
   textureScale: 1.0,

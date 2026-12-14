@@ -1,0 +1,231 @@
+import {
+  MALL_FLOOR_BOUNDS,
+  MALL_UNIT_CENTERS,
+  type WorldDefinition,
+} from '@the-simsis/game-config';
+import { useEffect, useMemo } from 'react';
+import * as THREE from 'three';
+import type { DetailLevel } from '../../settings/GraphicsConfig';
+import {
+  PartBuilder,
+  disposeSlots,
+  seededRandom,
+  type MallSlot,
+  type SlotGeometries,
+} from './geometryKit';
+import type { MallMaterials } from './mallMaterials';
+
+const { minX, maxX, minZ, maxZ } = MALL_FLOOR_BOUNDS;
+const WIDTH = maxX - minX;
+const DEPTH = maxZ - minZ;
+const WALL_HEIGHT = 4.5;
+const CAFE_FLOOR = { minX, maxX: -26.5, minZ, maxZ: 2 } as const;
+
+/**
+ * Floor slab with openings. Holes follow the atrium void and, on the first floor, the
+ * escalator well, so the first floor really is a floor above the ground floor.
+ */
+function useFloorGeometry(world: WorldDefinition, floor: 0 | 1): THREE.ShapeGeometry {
+  const geometry = useMemo(() => {
+    const shape = new THREE.Shape();
+    // Shape y maps to world -z after the -90 degree turn below.
+    shape.moveTo(minX, -minZ);
+    shape.lineTo(maxX, -minZ);
+    shape.lineTo(maxX, -maxZ);
+    shape.lineTo(minX, -maxZ);
+    shape.closePath();
+    for (const item of world.fixtures) {
+      const opening = item.kind === 'atriumVoid' || (floor === 1 && item.kind === 'escalator');
+      if (!opening) continue;
+      const hole = new THREE.Path();
+      const x0 = item.position.x - item.halfX;
+      const x1 = item.position.x + item.halfX;
+      const z0 = item.position.z - item.halfZ;
+      const z1 = item.position.z + item.halfZ;
+      hole.moveTo(x0, -z0);
+      hole.lineTo(x0, -z1);
+      hole.lineTo(x1, -z1);
+      hole.lineTo(x1, -z0);
+      hole.closePath();
+      shape.holes.push(hole);
+    }
+    const created = new THREE.ShapeGeometry(shape);
+    created.rotateX(-Math.PI / 2);
+    return created;
+  }, [world, floor]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return geometry;
+}
+
+function buildArchitecture(
+  detail: DetailLevel,
+  floor: 0 | 1,
+  world: WorldDefinition,
+): SlotGeometries {
+  const builder = new PartBuilder(detail);
+  const random = seededRandom(97);
+
+  // North and west walls with skirting and a cornice. The south and east edges stay low so
+  // the isometric camera can see in.
+  builder.box('plaster', WIDTH + 0.8, WALL_HEIGHT, 0.4, { y: WALL_HEIGHT / 2, z: minZ - 0.2 });
+  builder.box('plaster', 0.4, WALL_HEIGHT, DEPTH, { x: minX - 0.2, y: WALL_HEIGHT / 2 });
+  builder.box('metal', WIDTH, 0.12, 0.05, { y: 0.06, z: minZ + 0.025 });
+  builder.box('metal', 0.05, 0.12, DEPTH, { x: minX + 0.025, y: 0.06 });
+  builder.box('stone', WIDTH + 0.9, 0.12, 0.5, { y: WALL_HEIGHT - 0.06, z: minZ - 0.1 });
+  builder.box('stone', 0.5, 0.12, DEPTH + 0.5, { x: minX - 0.1, y: WALL_HEIGHT - 0.06 });
+
+  // Glass parapet on the south and east edges, with posts, a brass top rail and a skirting.
+  const rail = 1.1;
+  const edges: [number, number, number, number][] = [
+    [0, maxZ + 0.1, WIDTH, 0],
+    [maxX + 0.1, 0, DEPTH, Math.PI / 2],
+  ];
+  for (const [x, z, length, turn] of edges) {
+    const gap = world.id === 'mall' && turn === 0 ? 4 : 0; // the street gate
+    const spans: [number, number][] =
+      gap > 0
+        ? [
+            [-length / 2, -gap / 2],
+            [gap / 2, length / 2],
+          ]
+        : [[-length / 2, length / 2]];
+    for (const [from, to] of spans) {
+      const span = to - from;
+      const mid = (from + to) / 2;
+      const px = turn === 0 ? x + mid : x;
+      const pz = turn === 0 ? z : z + mid;
+      builder.box('glass', span, rail - 0.12, 0.02, {
+        x: px,
+        y: 0.12 + (rail - 0.12) / 2,
+        z: pz,
+        ry: turn,
+      });
+      builder.box('metal', span, 0.12, 0.08, { x: px, y: 0.06, z: pz, ry: turn });
+      builder.cylinder(
+        'brass',
+        0.022,
+        0.022,
+        span,
+        { x: px, y: rail, z: pz, ry: turn, rz: Math.PI / 2 },
+        12,
+      );
+      const posts = Math.max(1, Math.round(span / 2));
+      for (let index = 0; index <= posts; index += 1) {
+        const offset = from + (span * index) / posts;
+        builder.box('metal', 0.06, rail, 0.06, {
+          x: turn === 0 ? x + offset : x,
+          y: rail / 2,
+          z: turn === 0 ? z : z + offset,
+        });
+      }
+    }
+  }
+
+  if (floor === 0) {
+    // Pilasters on the party walls, a header over each shop entrance and glass vitrines at
+    // the sides, so each shop reads as its own storefront.
+    for (const wallX of [-25, -15, -5, 5, 15, 25]) {
+      builder.box('stone', 0.5, WALL_HEIGHT, 0.34, { x: wallX, y: WALL_HEIGHT / 2, z: -12.08 });
+    }
+    for (const cx of MALL_UNIT_CENTERS) {
+      builder.box('dark', 9.4, 1.4, 0.3, { x: cx, y: 3.8, z: -12.15 });
+      builder.box('brass', 9.4, 0.05, 0.34, { x: cx, y: 3.1, z: -12.15 });
+      if (detail === 'low') continue;
+      for (const side of [-1, 1]) {
+        const x = cx + side * 4.1;
+        builder.box('glass', 1.5, 2.8, 0.02, { x, y: 1.6, z: -12.05 });
+        builder.box('metal', 1.56, 0.06, 0.06, { x, y: 0.2, z: -12.05 });
+        builder.box('metal', 1.56, 0.06, 0.06, { x, y: 3.0, z: -12.05 });
+        builder.box('metal', 0.05, 2.8, 0.06, { x: x - 0.75, y: 1.6, z: -12.05 });
+        builder.box('metal', 0.05, 2.8, 0.06, { x: x + 0.75, y: 1.6, z: -12.05 });
+      }
+    }
+    // Back bar of the cafe: shelves with cups, jars and bottles on the north wall.
+    for (const cafe of world.cafes) {
+      const bar = cafe.counter.x;
+      for (const y of [1.3, 1.85, 2.4]) {
+        builder.box('woodDark', 3.6, 0.04, 0.3, { x: bar + 0.2, y, z: minZ + 0.2 }, 0.01);
+        const items = detail === 'low' ? 5 : 11;
+        for (let index = 0; index < items; index += 1) {
+          const x = bar + 0.2 - 1.6 + (index * 3.2) / Math.max(1, items - 1);
+          const tall = 0.1 + random() * 0.14;
+          const slot: MallSlot = index % 3 === 0 ? 'glass' : index % 3 === 1 ? 'ceramic' : 'cloth3';
+          builder.cylinder(
+            slot,
+            0.035,
+            0.04,
+            tall,
+            { x, y: y + 0.02 + tall / 2, z: minZ + 0.2 },
+            10,
+          );
+        }
+      }
+    }
+  }
+  return builder.build();
+}
+
+/** Floors, walls, parapets, storefronts and the cafe back bar. */
+export function MallShell({
+  world,
+  floor,
+  materials,
+  detail,
+}: {
+  world: WorldDefinition;
+  floor: 0 | 1;
+  materials: MallMaterials;
+  detail: DetailLevel;
+}) {
+  const floorGeometry = useFloorGeometry(world, floor);
+  const architecture = useMemo(
+    () => buildArchitecture(detail, floor, world),
+    [detail, floor, world],
+  );
+  useEffect(() => () => disposeSlots(architecture), [architecture]);
+
+  return (
+    <>
+      <mesh geometry={floorGeometry} material={materials.tileFloor} receiveShadow />
+      {world.cafes.map((cafe) => (
+        <mesh
+          key={cafe.id}
+          position={[
+            (CAFE_FLOOR.minX + CAFE_FLOOR.maxX) / 2,
+            0.008,
+            (CAFE_FLOOR.minZ + CAFE_FLOOR.maxZ) / 2,
+          ]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          material={materials.plankFloor}
+          receiveShadow
+        >
+          <planeGeometry
+            args={[CAFE_FLOOR.maxX - CAFE_FLOOR.minX, CAFE_FLOOR.maxZ - CAFE_FLOOR.minZ]}
+          />
+        </mesh>
+      ))}
+      {floor === 0
+        ? MALL_UNIT_CENTERS.map((cx) => (
+            <mesh
+              key={cx}
+              position={[cx, 0.008, -16]}
+              rotation={[-Math.PI / 2, 0, 0]}
+              material={materials.plankFloor}
+              receiveShadow
+            >
+              <planeGeometry args={[9.7, 8]} />
+            </mesh>
+          ))
+        : null}
+      {(Object.keys(architecture) as MallSlot[]).map((slot) => (
+        <mesh
+          key={slot}
+          geometry={architecture[slot]}
+          material={materials.slots[slot]}
+          castShadow={slot !== 'glass'}
+          receiveShadow={slot !== 'glass'}
+        />
+      ))}
+    </>
+  );
+}

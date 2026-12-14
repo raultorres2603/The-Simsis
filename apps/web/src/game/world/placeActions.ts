@@ -11,7 +11,9 @@ import { travelThroughPortal } from './travel';
 const PLACE_ARRIVAL_TOLERANCE = Math.max(APPROACH_ARRIVAL_TOLERANCE, 0.45);
 
 export function approachOf(target: WorldTarget): Vec2 {
-  return target.kind === 'shop' ? target.shop.approach : target.portal.approach;
+  if (target.kind === 'shop') return target.shop.approach;
+  if (target.kind === 'cafe') return target.cafe.approach;
+  return target.portal.approach;
 }
 
 /**
@@ -42,6 +44,16 @@ export function completePendingPlace(): void {
   if (distance > PLACE_ARRIVAL_TOLERANCE) {
     const locale = useGameStore.getState().locale;
     useGameStore.getState().showToast(translate(locale, 'action.tooFar'));
+    return;
+  }
+
+  if (pending.target.kind === 'cafe') {
+    const { counter, id } = pending.target.cafe;
+    localPlayerRuntime.rotation = Math.atan2(
+      counter.x - localPlayerRuntime.position.x,
+      counter.z - localPlayerRuntime.position.z,
+    );
+    useWorldStore.getState().openCafe(id);
     return;
   }
 

@@ -120,6 +120,8 @@ describe('accessory mesh attachment', () => {
     fitScale: 1,
     castShadow: false,
     appearance: { hairColor: 0 },
+    materialQuality: 'basic' as const,
+    detail: 'low' as const,
   });
 
   it('uses the procedural parts until the GLB geometry has loaded, then the mesh', () => {

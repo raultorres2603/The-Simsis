@@ -2,9 +2,9 @@
 
 > **Status:** living
 > **Owner:** game-design
-> **Last reviewed:** 2026-12-07
+> **Last reviewed:** 2026-12-14
 > **Source of truth:** `apps/web/src/ui/Hud.tsx`, `apps/web/src/ui/panels/AvatarPanel.tsx`, `apps/web/src/ui/panels/SettingsPanel.tsx`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-041-life-sim-realism.md`
 > **Related code:** `apps/web/src/ui/data.ts`, `apps/web/src/ui/hud/ActionMenu.tsx`, `apps/web/src/ui/hud/ZoomControls.tsx`, `apps/web/src/ui/hud/useFullscreen.ts`, `apps/web/src/game/systems/sceneContextMenu.ts`, `apps/web/src/ui/panels/PanelHost.tsx`, `apps/web/src/game/scene/SpeechBubbles.tsx`, `apps/web/src/game/settings/GraphicsConfig.ts`
 
 > **Player question:** What does every screen element mean, and when is it live?
@@ -126,16 +126,16 @@ Chat messages appear above the author's head for five seconds:
 
 ## The eight panels
 
-| Panel         | What it shows                                                                                                            | Status           | What is live                                                           |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------- | ---------------------------------------------------------------------- |
-| Missions      | Three mission cards with progress bars and reward chips.                                                                 | `PROTOTYPE ONLY` | Nothing; claim is disabled.                                            |
-| Friends       | Demo neighbors merged with connected guests, with location and status.                                                   | Hybrid           | Guest rows and the online count; invites are local.                    |
-| Shop          | Six items across clothing, furniture, and accessories.                                                                   | `PROTOTYPE ONLY` | Nothing; no prices or purchase action.                                 |
-| Map           | Schematic map with a player dot and disabled destinations.                                                               | `PROTOTYPE ONLY` | The player dot follows the local position.                             |
-| Home          | Three illustrated rooms with a warm-light badge.                                                                         | `PROTOTYPE ONLY` | Room tabs only; edit is disabled.                                      |
-| Avatar        | Split creator: 3D studio preview with light/dark stage, Remy/Kate selector, five colour groups, name, Save and Discard.  | In this build    | Draft editing, live preview, saved look and name, account persistence. |
-| Settings      | Language, graphics tiers, adapter preference with detected renderer, controls help, camera reset, connection, and about. | In this build    | Language, graphics, adapter, camera reset; connection is read-only.    |
-| Notifications | Three read-only update cards.                                                                                            | `PROTOTYPE ONLY` | Nothing; no read state or actions.                                     |
+| Panel         | What it shows                                                                                                            | Status           | What is live                                                                                                                                            |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Missions      | Three mission cards with progress bars and reward chips.                                                                 | `PROTOTYPE ONLY` | Nothing; claim is disabled.                                                                                                                             |
+| Friends       | Demo neighbors merged with connected guests, with location and status.                                                   | Hybrid           | Guest rows and the online count; invites are local.                                                                                                     |
+| Shop          | Six items across clothing, furniture, and accessories.                                                                   | `PROTOTYPE ONLY` | Nothing; no prices or purchase action.                                                                                                                  |
+| Map           | The map you are on (the plaza diagram, or the mall ground or first-floor plan) and a place list.                         | In this build    | The "you" marker follows the local position; plaza, mall and mall first floor show a current badge; café, park and home stay disabled as "coming soon". |
+| Home          | Three illustrated rooms with a warm-light badge.                                                                         | `PROTOTYPE ONLY` | Room tabs only; edit is disabled.                                                                                                                       |
+| Avatar        | Split creator: 3D studio preview with light/dark stage, Remy/Kate selector, five colour groups, name, Save and Discard.  | In this build    | Draft editing, live preview, saved look and name, account persistence.                                                                                  |
+| Settings      | Language, graphics tiers, adapter preference with detected renderer, controls help, camera reset, connection, and about. | In this build    | Language, graphics, adapter, camera reset; connection is read-only.                                                                                     |
+| Notifications | Three read-only update cards.                                                                                            | `PROTOTYPE ONLY` | Nothing; no read state or actions.                                                                                                                      |
 
 The friends panel is the only hybrid: it always shows five demo neighbors, and it adds real connected
 guests (excluding you). The online count reflects the merged rows. Inviting a row toggles a local
@@ -145,6 +145,15 @@ label and shows a toast; it sends nothing over the network and stores nothing.
 > notifications, missions, shop and home are fixtures. Coins and gems are read-only account balances,
 > not an economy: nothing can spend, grant or transfer them yet. The copy may mention later phases;
 > those mentions are not launch promises.
+
+## Café dialog (TASK-041)
+
+Clicking a café counter walks the avatar to the counter, then opens a modal dialog over the live
+scene: the café name, the clerk, the coin balance, and the eight drinks with their prices and an order
+button each. A button is disabled while an order is in flight or when the balance is below the price.
+A refusal (signed out, price changed, not enough coins, network error) shows a localized message
+and changes nothing. On success the wallet updates, a toast confirms the drink, the dialog closes, and
+the avatar holds the cup for three minutes. Signing out clears the held cup.
 
 ## Avatar panel
 

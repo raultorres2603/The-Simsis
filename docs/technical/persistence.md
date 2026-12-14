@@ -2,9 +2,9 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-13
+> **Last reviewed:** 2026-12-14
 > **Source of truth:** `supabase/migrations/`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-028-supabase-auth-persistence.md`, `docs/specs/TASK-040-shopping-center.md`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-028-supabase-auth-persistence.md`, `docs/specs/TASK-040-shopping-center.md`, `docs/specs/TASK-041-life-sim-realism.md`
 > **Related code:** `packages/game-config/src/shop.ts`, `apps/web/src/shop/shopApi.ts`, `apps/web/src/auth/authSession.ts`, `apps/web/src/net/authProtocol.ts`, `apps/web/src/net/roomClient.ts`, `apps/web/src/account/accountPersistence.ts`, `supabase/config.jsonc`, `supabase/local/apply.sh`, `supabase/local/verify.sql`, `scripts/verify-local-supabase.sh`, `scripts/supabase-env.mjs`
 
 ## Purpose
@@ -59,6 +59,8 @@ the real Supabase `auth` schema and must remain deployable there without the loc
 `20261211000100_account_wallets.sql` adds the read-only wallet described below.
 `20261213000100_shop_catalog_and_purchases.sql` (TASK-040 slice 40A) adds the shop catalog, ownership,
 receipts, equipment and the two RPCs described in [Shop tables and RPCs](#shop-tables-and-rpcs).
+`20261215000100_cafe_drinks.sql` (TASK-041) adds the café menu, drink receipts and the `order_drink`
+RPC described in [Café drinks](#café-drinks).
 
 ### `public.profiles`
 
@@ -192,6 +194,42 @@ An idempotency key belongs to its account: the same uuid used by two accounts is
 key is generated once per checkout attempt on the client and reused for every retry of that attempt.
 `apps/web/src/shop/shopApi.ts` wraps both RPCs, validates the receipt shape, and maps every code to a
 `shop.error.*` i18n key.
+
+### Café drinks
+
+`20261215000100_cafe_drinks.sql` (TASK-041) is the second path that debits `wallets`.
+
+- `public.cafe_drinks (id, price_coins, active)` is the menu, seeded with eight drinks at 35 to 75
+  coins. `DRINKS` in `packages/game-config/src/cafe.ts` must match the seed; `cafe.test.ts` reads the
+  migration as text and fails on drift.
+- `public.drink_orders` is the receipt: user, idempotency key, café (`mercat` or `terraza`), drink and
+  the price paid. A drink is a consumable, so nothing is added to `owned_items`.
+- Both tables enable RLS with `SELECT` only for `authenticated`: the active menu for anyone signed in
+  and the caller's own orders (`drink_orders_select_own`). No write grant or policy exists.
+
+**`order_drink(p_cafe_id text, p_drink_id text, p_expected_price integer, p_idempotency_key uuid)`**
+returns `jsonb` (order id, café, drink, price, `coins_after`, `replayed`). Like `purchase_items`, it
+claims the idempotency key first, so a retry replays the stored receipt with no second debit, then
+checks the price against the database (`price_changed`) and debits with
+`update wallets set coins = coins - price where coins >= price`. Every refusal raises a stable code
+and rolls the whole call back.
+
+| Code                      | Cause                                                   |
+| ------------------------- | ------------------------------------------------------- |
+| `not_authenticated`       | No `auth.uid()`.                                        |
+| `missing_idempotency_key` | `p_idempotency_key` is null.                            |
+| `unknown_cafe`            | The café id is not `mercat` or `terraza`.               |
+| `unknown_drink`           | The drink id is not on the menu.                        |
+| `inactive_drink`          | The drink exists but `active = false`.                  |
+| `idempotency_key_reused`  | The key was already used for a different café or drink. |
+| `price_changed`           | `p_expected_price` differs from the database price.     |
+| `insufficient_funds`      | The wallet is below the price, or has no row.           |
+
+`apps/web/src/shop/cafeApi.ts` wraps the RPC, validates the receipt and maps each code to a
+`cafe.error.*` i18n key. The held cup in the avatar's hand is presentation only and is not stored.
+`supabase/local/verify.sql` carries a café block (purchase, replay, each refusal leaving the wallet
+unchanged, direct-write denial). It passed on the migration-container path on 2026-12-14. The HTTP
+checks of `verify-local-supabase.sh` do not cover the café yet.
 
 ### Triggers
 

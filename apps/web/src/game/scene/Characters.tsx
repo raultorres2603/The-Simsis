@@ -1,11 +1,13 @@
 import {
   APPROACH_ARRIVAL_TOLERANCE,
   DEFAULT_PLAYER_NAME,
+  MALL1_WORLD,
   MALL_WORLD,
   PLAYER_SPEED,
   ROOM_LIMITS,
   RUN_SPEED,
   type MapId,
+  type WorldDefinition,
   clampToWorld,
   easeBodyRotation,
   findPathWithTarget,
@@ -228,16 +230,22 @@ const NPCS: readonly NpcDefinition[] = [
 ];
 
 /** Shop clerks of the mall, built once from the shared world catalog. */
-const MALL_NPCS: readonly NpcDefinition[] = MALL_WORLD.shops.map((shop) => ({
-  name: shop.npc.name,
-  position: [shop.npc.position.x, shop.npc.position.z],
-  rotation: shop.npc.rotation,
-  appearance: shop.npc.appearance,
-}));
+function clerksOf(world: WorldDefinition): readonly NpcDefinition[] {
+  return [...world.shops, ...world.cafes].map(({ npc }) => ({
+    name: npc.name,
+    position: [npc.position.x, npc.position.z],
+    rotation: npc.rotation,
+    appearance: npc.appearance,
+  }));
+}
+
+const MALL_NPCS = clerksOf(MALL_WORLD);
+const MALL1_NPCS = clerksOf(MALL1_WORLD);
 
 const NPCS_BY_MAP: Readonly<Record<MapId, readonly NpcDefinition[]>> = {
   plaza: NPCS,
   mall: MALL_NPCS,
+  mall1: MALL1_NPCS,
 };
 
 function activeNpcs(): readonly NpcDefinition[] {
@@ -413,6 +421,7 @@ export function PlayerAvatar() {
   const equipment = useGameStore((state) => state.equipment);
   const controlMode = useGameStore((state) => state.controlMode);
   const keys = useKeyboard();
+  const heldDrink = useWorldStore((state) => state.heldDrink);
   const motion = useRef<MotionState>({ moving: false, speed: 0 });
   const networkClock = useRef(0);
   const minimapClock = useRef(0);
@@ -888,6 +897,7 @@ export function PlayerAvatar() {
         seatedActionId={localAction.seated?.actionId ?? null}
         onActionFrame={handleActionFrame}
         debugLocal
+        heldDrink={heldDrink}
         debugKey="local"
         getPosition={getLocalPosition}
       />

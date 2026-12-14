@@ -1,13 +1,24 @@
 import type { Vec2 } from '@the-simsis/game-types';
 import { ACTIONS, MAX_SETTLE_DISTANCE, type ActionId, type ClipPhaseProfile } from './actions';
 import { PLAYER_SPEED } from './gameplay';
+import { DEFAULT_MAP, MAP_IDS, type MapId } from './maps';
 import {
   BENCH_FOOTPRINT,
   BENCH_TRANSFORMS,
   CHARACTER_SHIN_DEPTH,
-  COLLIDERS,
+  PLAYER_RADIUS,
+  PLAZA_GEOMETRY,
   isWalkable,
+  type WorldGeometry,
 } from './world';
+import { WORLDS } from './worlds';
+import {
+  SEATING_DEFINITIONS,
+  SEATING_KINDS,
+  seatingApproachDistance,
+  seatingSeatDepthOffset,
+  type SeatingSpec,
+} from './worlds/seating';
 
 /** Local contact distance in front of a seat where the shins touch the object. */
 export const SEAT_APPROACH_DISTANCE = BENCH_FOOTPRINT.halfDepth + CHARACTER_SHIN_DEPTH;
@@ -28,7 +39,7 @@ export const DEFAULT_ACTION_PROFILE: InteractableActionProfile = {
   maxSettleDistance: MAX_SETTLE_DISTANCE,
 };
 
-export const INTERACTABLE_TYPES = ['bench'] as const;
+export const INTERACTABLE_TYPES = ['bench', ...SEATING_KINDS] as const;
 export type InteractableType = (typeof INTERACTABLE_TYPES)[number];
 
 export type ApproachRule = 'seat-front-walkable';
@@ -62,6 +73,8 @@ export interface InteractableActionProfile {
 
 export interface InteractableObject {
   readonly id: string;
+  /** The map this object stands on. Ids are unique across maps. */
+  readonly map: MapId;
   readonly type: InteractableType;
   readonly position: Vec2;
   readonly rotation: number;
@@ -89,6 +102,7 @@ const BENCH_INTERACTION_RADIUS = 1.7;
  */
 export const INTERACTABLES: readonly InteractableObject[] = BENCH_TRANSFORMS.map((bench) => ({
   id: bench.id,
+  map: 'plaza',
   type: 'bench',
   position: bench.position,
   rotation: bench.rotation,
@@ -109,9 +123,59 @@ export const INTERACTABLES: readonly InteractableObject[] = BENCH_TRANSFORMS.map
   },
 }));
 
-const INTERACTABLE_BY_ID: ReadonlyMap<string, InteractableObject> = new Map(
-  INTERACTABLES.map((object) => [object.id, object]),
+function seatingObject(map: MapId, spec: SeatingSpec): InteractableObject {
+  const definition = SEATING_DEFINITIONS[spec.kind];
+  const depthOffset = seatingSeatDepthOffset(spec.kind);
+  return {
+    id: spec.id,
+    map,
+    type: spec.kind,
+    position: spec.position,
+    rotation: spec.rotation,
+    actions: BENCH_ACTIONS,
+    seats: definition.seatOffsets.map((x, index) => ({
+      index,
+      offset: [x, depthOffset] as const,
+      rotation: 0,
+      surfaceHeight: definition.surfaceHeight,
+      hipClearance: 0.06,
+    })),
+    interactionRadius: definition.interactionRadius,
+    actionProfiles: {
+      sit: {
+        approachRule: 'seat-front-walkable',
+        approachDistance: seatingApproachDistance(spec.kind),
+        maxSettleDistance: MAX_SETTLE_DISTANCE,
+      },
+    },
+  };
+}
+
+/** Every sittable object on every map: the plaza benches plus each world's seating specs. */
+export const ALL_INTERACTABLES: readonly InteractableObject[] = [
+  ...INTERACTABLES,
+  ...MAP_IDS.flatMap((map) =>
+    map === DEFAULT_MAP ? [] : WORLDS[map].seating.map((spec) => seatingObject(map, spec)),
+  ),
+];
+
+const INTERACTABLES_BY_MAP: ReadonlyMap<MapId, readonly InteractableObject[]> = new Map(
+  MAP_IDS.map((map) => [map, ALL_INTERACTABLES.filter((object) => object.map === map)]),
 );
+
+const INTERACTABLE_BY_ID: ReadonlyMap<string, InteractableObject> = new Map(
+  ALL_INTERACTABLES.map((object) => [object.id, object]),
+);
+
+/** The sittable objects of one map. */
+export function getInteractablesForMap(map: MapId): readonly InteractableObject[] {
+  return INTERACTABLES_BY_MAP.get(map) ?? [];
+}
+
+/** Walking geometry of the map an object stands on. */
+export function geometryForObject(object: InteractableObject): WorldGeometry {
+  return object.map === DEFAULT_MAP ? PLAZA_GEOMETRY : WORLDS[object.map].geometry;
+}
 
 /**
  * Geometry and catalog metadata for one seat/action pair. It carries enough
@@ -259,7 +323,7 @@ function findWalkableContact(
       const distanceToSeat = Math.hypot(localX - seat.offset[0], localZ - seat.offset[1]);
       if (distanceToSeat > MAX_SETTLE_DISTANCE + 1e-9) continue;
       const candidate = localToWorld(object, localX, localZ);
-      if (isWalkable(candidate)) return candidate;
+      if (isWalkable(candidate, PLAYER_RADIUS, geometryForObject(object))) return candidate;
     }
   }
   return null;
@@ -271,7 +335,9 @@ function findWalkableContact(
  * required before normal walking resumes.
  */
 export function isInsideInteractableFootprint(objectId: string, position: Vec2): boolean {
-  const box = COLLIDERS.find((collider) => collider.label === objectId);
+  const object = INTERACTABLE_BY_ID.get(objectId);
+  if (!object) return false;
+  const box = geometryForObject(object).colliders.find((collider) => collider.label === objectId);
   if (!box) return false;
   return (
     position.x > box.minX && position.x < box.maxX && position.z > box.minZ && position.z < box.maxZ
@@ -304,9 +370,13 @@ export function findNearestInteractable(
   return nearest;
 }
 
-/** Nearest interactable whose click radius contains the world point. */
-export function getInteractableAt(x: number, z: number): InteractableObject | null {
-  return findNearestInteractable(INTERACTABLES, x, z);
+/** Nearest interactable of a map whose click radius contains the world point. */
+export function getInteractableAt(
+  x: number,
+  z: number,
+  map: MapId = DEFAULT_MAP,
+): InteractableObject | null {
+  return findNearestInteractable(getInteractablesForMap(map), x, z);
 }
 
 /**
@@ -316,8 +386,9 @@ export function getInteractableAt(x: number, z: number): InteractableObject | nu
 export function findSeatAtPosition(
   position: Vec2,
   tolerance = SEAT_POSITION_TOLERANCE,
+  map: MapId = DEFAULT_MAP,
 ): { objectId: string; seatIndex: number } | null {
-  for (const object of INTERACTABLES) {
+  for (const object of getInteractablesForMap(map)) {
     for (const seat of object.seats) {
       const pose = getSeatPose(object, seat.index);
       if (!pose) continue;
@@ -441,7 +512,7 @@ export function validateInteractableCatalog(
           errors.push(`${object.id} seat ${seat.index}: could not resolve pose`);
           continue;
         }
-        if (!isWalkable(pose.approach)) {
+        if (!isWalkable(pose.approach, PLAYER_RADIUS, geometryForObject(object))) {
           errors.push(
             `${object.id} seat ${seat.index}: approach ${formatVec(pose.approach)} is not walkable`,
           );
