@@ -15,10 +15,12 @@ import {
   HAIR_PART_COLOR,
   equippedVisual,
   type AccessoryAnchor,
+  type AccessoryMesh,
   type CosmeticPart,
   type MaterialVisual,
   type PatternId,
 } from './cosmeticVisuals';
+import { getAccessoryGeometry } from './accessoryMeshes';
 
 /**
  * Cosmetic layer on top of the creator tint.
@@ -144,6 +146,18 @@ const unitGeometries = {
   cylinder: new THREE.CylinderGeometry(1, 1, 1, 16, 1),
 } as const;
 
+/** One shared vertex-colour material for every accessory GLB (spec 5.2). */
+let meshMaterial: THREE.MeshStandardMaterial | null = null;
+
+function accessoryMeshMaterial(): THREE.MeshStandardMaterial {
+  meshMaterial ??= new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.8,
+    metalness: 0,
+  });
+  return meshMaterial;
+}
+
 const partMaterials = new Map<string, THREE.MeshStandardMaterial>();
 
 function partMaterial(color: string, roughness: number, metalness: number) {
@@ -249,6 +263,20 @@ function buildPart(part: CosmeticPart, hairColor: string, castShadow: boolean): 
   return mesh;
 }
 
+function buildAccessoryMesh(
+  placement: AccessoryMesh,
+  geometry: THREE.BufferGeometry,
+  castShadow: boolean,
+): THREE.Mesh {
+  const mesh = new THREE.Mesh(geometry, accessoryMeshMaterial());
+  mesh.position.set(...placement.position);
+  if (placement.rotation) mesh.rotation.set(...placement.rotation);
+  mesh.scale.setScalar(placement.scale);
+  mesh.castShadow = castShadow;
+  mesh.receiveShadow = false;
+  return mesh;
+}
+
 /**
  * Applies the worn items to a cloned character scene that already carries the
  * creator tint. Safe to call repeatedly: call `restore()` on the previous handle
@@ -310,7 +338,11 @@ export function applyCosmetics(
 
   const anchors = new Map<AccessoryAnchor, THREE.Group>();
   let attachedMeshes = 0;
-  const attachParts = (anchor: AccessoryAnchor, parts: readonly CosmeticPart[]) => {
+  const attachParts = (
+    anchor: AccessoryAnchor,
+    parts: readonly CosmeticPart[],
+    placement?: AccessoryMesh,
+  ) => {
     const frame = context.frames[anchor];
     if (!frame) return;
     let group = anchors.get(anchor);
@@ -323,6 +355,13 @@ export function applyCosmetics(
       frame.bone.add(group);
       anchors.set(anchor, group);
     }
+    const geometry = placement ? getAccessoryGeometry(placement.path) : undefined;
+    if (placement && geometry) {
+      // The CC0 mesh replaces the procedural stand-in once it has loaded.
+      group.add(buildAccessoryMesh(placement, geometry, context.castShadow));
+      attachedMeshes += 1;
+      return;
+    }
     for (const part of parts) {
       group.add(buildPart(part, hairColor, context.castShadow));
       attachedMeshes += 1;
@@ -333,7 +372,11 @@ export function applyCosmetics(
     const visual = slotVisual[slot];
     if (visual?.kind === 'hairpiece' && !hairpieceShown) continue;
     if (visual?.kind === 'accessory' || visual?.kind === 'hairpiece') {
-      attachParts(visual.anchor, visual.parts);
+      attachParts(
+        visual.anchor,
+        visual.parts,
+        visual.kind === 'accessory' ? visual.mesh : undefined,
+      );
     }
   }
 

@@ -79,6 +79,36 @@ pivots, and instancing are runtime scene settings, not edits to the GLB. The swi
 [`docs/reviews/TASK-024/asset-provenance.json`](docs/reviews/TASK-024/asset-provenance.json), and
 [`docs/reviews/TASK-024/source-selection.json`](docs/reviews/TASK-024/source-selection.json).
 
+### TASK-040 accessory GLBs (shopping center slice 40E)
+
+Four accessory meshes were obtained from 3DAssets.dev through the same approved `agent-api` route on
+2026-12-14: a credential-free read of each asset record, then one HTTPS download of the immutable
+`cdn.3dassets.dev` URL into an external directory outside the repository. The contributor is
+**3D Assets** (`3dassets`). Every record is `published`, `aiGenerated: true`, and carries the license
+**CC0 1.0 Universal** — <https://creativecommons.org/publicdomain/zero/1.0/>; `attributionText` is
+absent, so none is invented. Runtime and builds never contact 3DAssets.dev.
+
+Unlike the TASK-019 files, these are **converted, not byte-identical**: `scripts/prepare-accessory-glbs.mjs`
+bakes the node transforms into the vertices, expands the `KHR_mesh_quantization` integers to float32,
+and merges every primitive into one primitive with one vertex-colour material (the source base colours
+become `COLOR_0`; the metalness of the sunglasses hinges is dropped). Geometry is otherwise unchanged, except that the
+fishing hat drops its loose `rubber` ring node, which sticks out in front of the brim.
+No texture, animation, Draco, Meshopt, or KTX2 is involved. The script refuses a source whose SHA-256
+differs from the pinned value below.
+
+| Asset                                               | Slug / canonical page                                                                                                                       | Approved CDN URL                                     | AI model         | Received bytes / SHA-256                                                      | Shipped file / bytes / SHA-256                                                                                    |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ---------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Ribbed Beanie (Snowboard Gear and Freestyle Riders) | `snowboard-gear-and-freestyle-riders-beanie-39bf44ab` — <https://3dassets.dev/assets/snowboard-gear-and-freestyle-riders-beanie-39bf44ab>   | <https://cdn.3dassets.dev/assets/27164/v1/model.glb> | Claude Fable 5.1 | 23,232 B / `36bf2785c0f793b2c54da0047db204da3aa8208fa3d68eda3ff090e6fc3a17fc` | `knit-beanie.glb` / 49,436 B / `c59b53b7966967e3340355c0a4771cfc94b3f65ae88dd7a3ddcc60454a135466`; 448 tri        |
+| Waxed Fishing Hat (Fishing Harbour and Boats)       | `harbor-and-tackle-fishing-hat-05d4dad9` — <https://3dassets.dev/assets/harbor-and-tackle-fishing-hat-05d4dad9>                             | <https://cdn.3dassets.dev/assets/19577/v1/model.glb> | Claude Fable 5.1 | 23,748 B / `76896529a924bd8ac432f9fbd1698f30bd4d79c7c4b293f84877f2c35776f435` | `bucket-hat.glb` / 31,720 B / `bd46ee565dac97093c4f9b3dc6f6422491139f207aab56b7e7d718ce0c6b3eda`; 284 tri         |
+| Sport Sunglasses (Beach Surf and Paddle Kit)        | `beach-surf-and-paddle-kit-sport-sunglasses-b28a0db7` — <https://3dassets.dev/assets/beach-surf-and-paddle-kit-sport-sunglasses-b28a0db7>   | <https://cdn.3dassets.dev/assets/39447/v1/model.glb> | Claude Opus 5.5  | 24,056 B / `b1ad95b5864a76d0895f64ab33dbfd0fb87c4e978f54e531cd1f58bbdec6164d` | `sport-sunglasses.glb` / 39,372 B / `d0b835da45afdcb7a01078c55e2710af64f445e851c7a360a09789e3d9bb53a0`; 1,002 tri |
+| Skate Backpack (Skate Park and Street Sports)       | `skate-park-and-street-sports-skate-backpack-81ef550e` — <https://3dassets.dev/assets/skate-park-and-street-sports-skate-backpack-81ef550e> | <https://cdn.3dassets.dev/assets/33538/v1/model.glb> | Claude Opus 5    | 9,620 B / `ca71a4472c91896a176c59d27ef754a120af0629fd467ff6cd008423fcbaea75`  | `skate-backpack.glb` / 15,288 B / `958a482578a837ab93acd7b7291d8551d3fc50a75f2eba02e54f0e79157f6485`; 132 tri     |
+
+The four shipped files total **135,816 B** (cap 6 MB for all TASK-040 new payload). They back the
+shop items `head.stridelab.knit-beanie`, `head.olastreet.bucket-hat`, `face.olastreet.mirror-shades`
+and `bag.olastreet.mini-backpack`; the other cosmetics stay procedural. No CC0 rigid hair mesh passed
+intake, so the barber hairstyles remain procedural. Evidence:
+[`docs/reviews/TASK-040/40E.md`](docs/reviews/TASK-040/40E.md).
+
 ## Textures
 
 All photographic textures below were prepared offline from the exact CC0 sources named in

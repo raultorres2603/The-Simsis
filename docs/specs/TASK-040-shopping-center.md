@@ -7,7 +7,8 @@
 - **Spec path:** `docs/specs/TASK-040-shopping-center.md`
 - **Status:** draft (plan). Split into seven Builder slices (40A–40G). Slice 40A (shop data) is
   implemented on `feat/shop-data` (PR #29); slice 40B (mall map) is PR #30; slice 40C (cosmetic
-  rendering and wardrobe tab) is implemented on `feature/task-040-cosmetics`; 40D–40G are not started.
+  rendering and wardrobe tab) is implemented on `feature/task-040-cosmetics`; slice 40E (CC0 accessory
+  GLBs; no hair meshes passed intake) is on `feature/task-040-assets`; 40D, 40F and 40G are not started.
 - **Inspected state:** 2026-12-13, `main` at `c66c63d`. Inspected `AGENTS.md`,
   `docs/technical/persistence.md`, `docs/technical/rendering-performance.md`,
   `docs/technical/assets-licensing.md`, `docs/game/systems.md`, `docs/game/roadmap.md`,

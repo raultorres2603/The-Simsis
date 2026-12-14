@@ -4,7 +4,8 @@
 
 Slice 40A (shop data layer) in review: implemented on `feat/shop-data`, all local gates and database
 checks pass. Slice 40B (mall map) is PR #30 and slice 40C (cosmetic rendering and wardrobe) is on
-`feature/task-040-cosmetics`. Merge, deploy and slices 40D to 40G remain with Lead.
+`feature/task-040-cosmetics`; slice 40E (four CC0 accessory GLBs) is on
+`feature/task-040-assets`. Merge, deploy and slices 40D to 40G remain with Lead.
 
 ## Goal
 
@@ -46,6 +47,19 @@ Branch `feature/task-040-cosmetics`, evidence [`docs/reviews/TASK-040/40C.md`](.
 - Scope addition: the studio no longer limits the orbit azimuth, so every accessory (bags) can be
   inspected from behind.
 - Parts are procedural placeholders; slice 40E swaps in CC0 meshes under the same item ids.
+
+## Slice 40E scope
+
+Branch `feature/task-040-assets` (cut from the 40C branch), evidence
+[`docs/reviews/TASK-040/40E.md`](../reviews/TASK-040/40E.md).
+
+- Four CC0 accessory GLBs (beanie, bucket hat, sport sunglasses, skate backpack; 135,816 B, cap 6 MB)
+  through the registry's `agent-api` route, converted by `scripts/prepare-accessory-glbs.mjs`,
+  registered in `assetManifest.ts`, `THIRD_PARTY_NOTICES.md` and `scripts/verify-assets.mjs`.
+- `cosmeticVisuals.ts` points those four item ids at the meshes; `accessoryMeshes.ts` loads and
+  caches the geometry and `applyCosmetics.ts` uses it in place of the procedural parts once loaded.
+- Hair meshes: not done. No CC0 rigid hair mesh passed intake, so the barber hairstyles stay procedural.
+- The brand-name denylist test (`shop.test.ts`) still covers every item and label.
 
 ## Out of scope
 
