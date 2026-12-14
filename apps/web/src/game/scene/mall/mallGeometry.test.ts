@@ -69,6 +69,14 @@ describe('fixture geometry', () => {
         { id: item.id, kind: item.kind, halfX: item.halfX, halfZ: item.halfZ },
         'ultra',
       );
+      // Tree crowns are well above head height and may overhang the planter that holds the
+      // trunk, so only the trunk, base and planter are held to the collider.
+      if (item.kind === 'treePlanter') {
+        slots.leaf?.dispose();
+        slots.leafLight?.dispose();
+        delete slots.leaf;
+        delete slots.leafLight;
+      }
       const box = boundsOf(slots);
       // Counter tops overhang; everything else stays inside.
       const slack = item.kind === 'cafeCounter' ? 0.4 : 0.25;

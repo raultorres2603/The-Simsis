@@ -1,0 +1,58 @@
+import { MALL1_WORLD, MALL_WORLD } from '@the-simsis/game-config';
+import { Canvas } from '@react-three/fiber';
+import { useEffect, useMemo } from 'react';
+import { useGameStore } from '../../state/useGameStore';
+import { Lighting } from '../scene/Lighting';
+import { Fixtures, SeatingInstances, ShopFitouts } from '../scene/mall/MallFurnishing';
+import { MallShell } from '../scene/mall/MallShell';
+import { AtriumSigns, CafeSigns, StoreSigns } from '../scene/mall/MallSigns';
+import { createMallMaterials } from '../scene/mall/mallMaterials';
+import { getGraphicsConfig } from '../settings/GraphicsConfig';
+
+/**
+ * Dev-only static view of a mall floor for visual review and screenshots. Open the dev server
+ * with `?mallProbe=1&map=mall` (or `mall1`). No account, avatars or network: it renders the same
+ * shell, signs, seating, fixtures and fit-outs as the game from the shared world catalog.
+ */
+export default function MallProbe() {
+  const params = new URLSearchParams(window.location.search);
+  const floor = params.get('map') === 'mall1' ? 1 : 0;
+  const world = floor === 0 ? MALL_WORLD : MALL1_WORLD;
+  const view = params.get('view') ?? 'iso';
+  const graphics = useGameStore((state) => state.graphics);
+  const config = getGraphicsConfig(graphics);
+  const materials = useMemo(
+    () => createMallMaterials({ quality: config.materialQuality, anisotropy: config.anisotropy }),
+    [config.materialQuality, config.anisotropy],
+  );
+  useEffect(() => () => materials.dispose(), [materials]);
+
+  const zoom = Number(params.get('zoom') ?? 22);
+  const cx = Number(params.get('cx') ?? 0);
+  const cz = Number(params.get('cz') ?? 0);
+  const position: [number, number, number] =
+    view === 'top' ? [cx, 60, cz + 0.01] : [cx + 23, 27, cz + 23];
+
+  return (
+    <div style={{ position: 'fixed', inset: 0, background: '#9aa6b8' }}>
+      <Canvas
+        orthographic
+        shadows
+        camera={{ position, zoom, near: 0.1, far: 200 }}
+        gl={{ antialias: true, preserveDrawingBuffer: true }}
+        onCreated={({ camera }) => camera.lookAt(cx, 0.4, cz)}
+      >
+        <Lighting />
+        <MallShell world={world} floor={floor} materials={materials} detail={config.detail} />
+        <StoreSigns world={world} floor={floor} />
+        <CafeSigns world={world} />
+        <AtriumSigns world={world} floor={floor} />
+        <SeatingInstances world={world} materials={materials} detail={config.detail} />
+        <Fixtures world={world} materials={materials} detail={config.detail} floor={floor} />
+        {floor === 0 ? (
+          <ShopFitouts world={world} materials={materials} detail={config.detail} />
+        ) : null}
+      </Canvas>
+    </div>
+  );
+}

@@ -191,10 +191,22 @@ export function createMallMaterials(options: MaterialOptions): MallMaterials {
     cloth2: cloth(1),
     cloth3: cloth(2),
     cloth4: cloth(3),
+    chrome: make({ color: '#dfe5ea', roughness: 0.12, metalness: 1, envMapIntensity: 1.8 }),
+    water: make({
+      color: '#4aa8cc',
+      roughness: 0.05,
+      metalness: 0.05,
+      transparent: true,
+      opacity: quality === 'basic' ? 0.78 : 0.68,
+      depthWrite: false,
+      envMapIntensity: 2,
+    }),
+    taupe: make({ color: '#a89a82', roughness: 0.32, clearcoat: 0.8, clearcoatRoughness: 0.1 }),
+    red: make({ color: '#b9252b', roughness: 0.45, clearcoat: 0.5, clearcoatRoughness: 0.25 }),
   };
 
   const tileFloor = make({
-    color: textured ? '#ffffff' : '#c4baa8',
+    color: textured ? '#ffffff' : '#ddd2ba',
     roughness: physical ? 0.32 : 0.55,
     map: tile,
     clearcoat: 1,

@@ -4,6 +4,8 @@ import {
   MALL_CAFE_COUNTER,
   MALL_ESCALATOR,
   MALL_FLOOR_BOUNDS,
+  MALL_PAVILION_TABLES,
+  MALL_TERRACE_TABLES,
   MALL_UNIT_BACK_Z,
   MALL_UNIT_CENTERS,
   MALL_UNIT_FRONT_Z,
@@ -12,6 +14,7 @@ import {
   cafeTerrace,
   loungeCluster,
   mergeFurniture,
+  pavilionColliders,
   restGarden,
 } from './mallLayout';
 import { seatingCollider, type SeatingSpec } from './seating';
@@ -38,12 +41,8 @@ const ATRIUM_VOID = { x: 0, z: 4.5, halfX: 6, halfZ: 5.5 } as const;
 const furniture = mergeFurniture(
   loungeCluster('mall1-lounge-w', -16, 6),
   loungeCluster('mall1-lounge-e', 16, 6),
-  cafeTerrace('mall1-terraza', [
-    [-33, -7],
-    [-29, -7],
-    [-33, -1],
-    [-29, -1],
-  ]),
+  cafeTerrace('mall1-terraza', MALL_PAVILION_TABLES),
+  cafeTerrace('mall1-terraza-out', MALL_TERRACE_TABLES),
   restGarden('mall1-garden', REST_GARDEN_BED, REST_GARDEN_OUTER),
   // Viewing sofas along the railing of the open atrium, backs to the concourse.
   {
@@ -84,10 +83,19 @@ export const MALL1_FIXTURES = [
       (MALL_UNIT_FRONT_Z - MALL_UNIT_BACK_Z) / 2,
     ),
   ),
-  fixture('mall1-planter-1', 'planter', -9, 14, 0.6, 0.6),
-  fixture('mall1-planter-2', 'planter', 9, 14, 0.6, 0.6),
-  fixture('mall1-planter-3', 'planter', -24, 13, 0.6, 0.6),
-  fixture('mall1-planter-4', 'planter', 24, 13, 0.6, 0.6),
+  fixture('mall1-terraza-pavilion', 'pavilion', -30.5, -11.5, 5.5, 8.5),
+  fixture('mall1-tree-1', 'treePlanter', -9, 14, 0.75, 0.75),
+  fixture('mall1-tree-2', 'treePlanter', 9, 14, 0.75, 0.75),
+  fixture('mall1-tree-3', 'treePlanter', -24, 13, 0.75, 0.75),
+  fixture('mall1-tree-4', 'treePlanter', 24, 13, 0.75, 0.75),
+  fixture('mall1-tree-5', 'treePlanter', -8, -7, 0.75, 0.75),
+  fixture('mall1-tree-6', 'treePlanter', 8, -7, 0.75, 0.75),
+  fixture('mall1-lamp-1', 'lampPost', -11, -1.5, 0.15, 0.15),
+  fixture('mall1-lamp-2', 'lampPost', 11, -1.5, 0.15, 0.15),
+  fixture('mall1-lamp-3', 'lampPost', 11, 12, 0.15, 0.15),
+  fixture('mall1-lamp-4', 'lampPost', -11, 12, 0.15, 0.15),
+  fixture('mall1-totem-1', 'totem', 21.5, -9.5, 0.4, 0.15),
+  fixture('mall1-totem-2', 'totem', -4, -7.5, 0.4, 0.15),
 ];
 
 export const MALL1_SEATING: readonly SeatingSpec[] = furniture.seating;
@@ -117,6 +125,7 @@ export const MALL1_CAFES: readonly WorldCafe[] = [
 ];
 
 export const MALL1_COLLIDERS: readonly RectCollider[] = [
+  ...pavilionColliders('mall1-terraza'),
   ...MALL1_FIXTURES.filter((item) => item.solid).map(fixtureCollider),
   ...MALL1_SEATING.map(seatingCollider),
 ];

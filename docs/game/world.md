@@ -279,13 +279,16 @@ can use and a table you see blocks you.
 | Barbería Marea        | 20        | Lola  | Barber (hair colours, hairstyles) |
 
 - Five 10-unit-wide shop units line the back wall, each with a counter (z −16), a clerk (z −17.1),
-  racks, a coloured floor patch and a sign.
-- **Café Mercat** fills the west wing: a counter at x −31, a menu board and a terrace of round tables
-  with a chair on each side.
-- A **garden atrium** (planted bed, tree and grass) sits in the middle with soft benches on all four
-  sides. Two **sofa lounges** (two sofas and two armchairs round a low table on a rug) and a **rest
-  garden** (planted bed ringed by a walkway, wooden benches facing the greenery) fill the rest of the
-  concourse. Planters and display stands dress the edges.
+  racks, a coloured floor patch, a sign, a lit header strip and door jambs.
+- **Café Mercat** is a glass-walled pavilion in the north-west corner (x −36 to −25, z −20 to −3,
+  door in the south glass), with a counter, a menu board and four tables inside plus two on the
+  terrace outside (TASK-042).
+- The **sculpture garden** (planted bed, two shade trees, a chrome ring on a plinth, soft benches on all
+  four sides) sits in the middle, framed by an inlaid floor band. Around it: a **fountain pool** with jets,
+  a round **info desk**, a **burger kiosk** with red-branded tables, three white **tech demo islands**,
+  two **window shops** (Voltio, Casa Brisa) on the west wall, a **fenced playground** in the south-east
+  corner, two **sofa lounges**, a **rest garden**, large tree planters, lamp posts and directory totems.
+  Restroom doors (WC) sit beside the escalator.
 - The **escalator hall** at the east end leads to the first floor. The exit gate on the south wall
   leads back to the plaza.
 
@@ -310,7 +313,8 @@ can use and a table you see blocks you.
 Every seat uses the same sit and stand flow as the plaza benches (click, walk to the approach point,
 sit, stand). The server only accepts a seat on the map that owns it. Non-seat props are fixtures:
 café tables, coffee tables, planters, garden beds, the atrium void, display units, the escalator, café
-counters and rugs.
+counters and rugs, plus the TASK-042 dressing: pavilion, sculpture, info desk, fountain pool, food kiosk,
+tech island, playground, tree planter, lamp post, totem and window shop.
 
 ### Moving around
 
@@ -338,7 +342,7 @@ counters and rugs.
   hair mesh passed intake in 40E.
 - The camera follows closer than in the plaza (`cameraFollow` 0.9 against 0.32) so the interior fills
   the screen.
-- The mall has no fountain. The plaza assets are not purged when entering the mall (they stay cached
+- The plaza assets are not purged when entering the mall (they stay cached
   for the way back).
 
 ### How realistic it looks

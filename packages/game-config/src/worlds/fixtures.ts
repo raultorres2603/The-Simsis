@@ -15,6 +15,20 @@ export const FIXTURE_KINDS = [
   'escalator',
   'cafeCounter',
   'rug',
+  // Atrium dressing (TASK-042): glass café pavilion, sculpture, info desk, fountain pool, food
+  // kiosk, tech demo island, fenced playground, big tree planter, lamp post, directory totem and
+  // a window-shopping facade on a side wall.
+  'pavilion',
+  'sculpture',
+  'infoDesk',
+  'fountainPool',
+  'foodKiosk',
+  'kioskIsland',
+  'playground',
+  'treePlanter',
+  'lampPost',
+  'totem',
+  'shopWindow',
 ] as const;
 export type FixtureKind = (typeof FIXTURE_KINDS)[number];
 
@@ -28,6 +42,9 @@ export interface WorldFixture {
   readonly solid: boolean;
 }
 
+/** Drawn only: floor dressing and pieces whose walls are listed as explicit colliders. */
+const NON_SOLID_KINDS: ReadonlySet<FixtureKind> = new Set(['rug', 'pavilion', 'sculpture']);
+
 export function fixture(
   id: string,
   kind: FixtureKind,
@@ -35,7 +52,7 @@ export function fixture(
   z: number,
   halfX: number,
   halfZ: number,
-  solid = kind !== 'rug',
+  solid = !NON_SOLID_KINDS.has(kind),
 ): WorldFixture {
   return { id, kind, position: { x, z }, halfX, halfZ, solid };
 }

@@ -9,17 +9,18 @@ import { Lighting } from '../Lighting';
 import { PortalGate } from '../world/PortalGate';
 import { Fixtures, SeatingInstances, ShopFitouts } from './MallFurnishing';
 import { MallShell } from './MallShell';
-import { CafeSigns, StoreSigns } from './MallSigns';
+import { AtriumSigns, CafeSigns, StoreSigns } from './MallSigns';
 import { createMallMaterials } from './mallMaterials';
 
 /** Warm point lights that sell the cafe and the atrium on High and Ultra only. */
 function MallLights({ config, floor }: { config: GraphicsConfig; floor: 0 | 1 }) {
   if (!config.pointLights || config.maxPointLights === 0) return null;
   const spots: [number, number, number, string][] = [
-    [-31, 2.6, -14.5, '#ffcf8a'],
-    [0, 3.2, 4.5, '#fff0d4'],
-    [16, 2.8, 6, '#ffd9a0'],
+    [-30.5, 2.8, -9, '#ffcf8a'],
+    [0, 3.4, 4.5, '#fff0d4'],
+    [14, 3, 8, '#ffd9a0'],
     [30.5, 3, 0, '#e8f4d8'],
+    [-8, 2.6, 13.5, '#d8f0ff'],
   ];
   return (
     <>
@@ -98,6 +99,7 @@ export function MallScene({ floor }: { floor: 0 | 1 }) {
       <MallShell world={world} floor={floor} materials={materials} detail={detail} />
       <StoreSigns world={world} floor={floor} />
       <CafeSigns world={world} />
+      <AtriumSigns world={world} floor={floor} />
       <SeatingInstances world={world} materials={materials} detail={detail} />
       <Fixtures world={world} materials={materials} detail={detail} floor={floor} />
       {floor === 0 ? <ShopFitouts world={world} materials={materials} detail={detail} /> : null}

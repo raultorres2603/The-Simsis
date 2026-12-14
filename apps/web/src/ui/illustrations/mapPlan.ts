@@ -72,7 +72,7 @@ export function projectToPlan(bounds: WorldRect, position: Vec2): PlanMarker {
   };
 }
 
-const CAFE_ZONE = { minX: -36, maxX: -26.5, minZ: -20, maxZ: 2 } as const;
+const CAFE_ZONE = { minX: -36, maxX: -25, minZ: -20, maxZ: -3 } as const;
 
 /** Zones of a mall floor, read from the same catalog that builds the scene and the colliders. */
 export function buildMallPlan(world: WorldDefinition): {

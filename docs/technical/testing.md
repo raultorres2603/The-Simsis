@@ -680,3 +680,9 @@ Not automated for TASK-041 as of this date: the per-tier frame rate, how the sho
 cafés look on real GPUs, the held cup in hand, and the escalator ride. Those need a manual pass
 (see the TASK-041 spec, AC-08). The `order_drink` SQL is covered by the `verify.sql` café block on the
 migration container (`podman compose run --rm migrate`).
+
+## Mall probe (TASK-042)
+
+In dev only, `/?mallProbe=1&map=mall|mall1&zoom=24&cx=0&cz=0&view=iso|top` renders a static mall
+floor without login, for screenshots with headless Chromium (`--use-angle=swiftshader`). It is not part
+of `pnpm check` and is not a performance measurement.

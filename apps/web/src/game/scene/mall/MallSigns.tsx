@@ -147,3 +147,123 @@ export function CafeSigns({ world }: { world: WorldDefinition }) {
     </>
   );
 }
+
+/** Invented window-shopping brands. Proper nouns, so they are not translated. */
+const WINDOW_SHOPS: Record<string, { name: string; accent: string }> = {
+  'mall-window-tech': { name: 'VOLTIO', accent: '#35c2f0' },
+  'mall-window-home': { name: 'CASA BRISA', accent: '#e0a21b' },
+};
+
+const WC_DOORS = [
+  { x: 33.4, label: 'WC', accent: '#3f8fd9' },
+  { x: 35.0, label: 'WC', accent: '#d9578f' },
+] as const;
+
+/**
+ * Lettering of the atrium dressing: window-shop fascias, the information desk hoop, the burger
+ * kiosk canopy, the pavilion door plate and the restroom doors by the escalator. Proper nouns
+ * and universal pictogram labels (INFO, WC), so they stay outside the translation tables.
+ */
+export function AtriumSigns({ world, floor }: { world: WorldDefinition; floor: 0 | 1 }) {
+  const locale = useGameStore((state) => state.locale);
+  const cafeName = world.cafes[0] ? translate(locale, CAFE_NAME_KEYS[world.cafes[0].id]) : '';
+  const entries = useMemo(() => {
+    const result: {
+      key: string;
+      position: [number, number, number];
+      rotationY: number;
+      size: [number, number];
+      texture: THREE.CanvasTexture;
+    }[] = [];
+    for (const item of world.fixtures) {
+      const { x, z } = item.position;
+      if (item.kind === 'shopWindow') {
+        const brand = WINDOW_SHOPS[item.id] ?? { name: 'SHOP', accent: '#888888' };
+        result.push({
+          key: item.id,
+          position: [x + item.halfX - 0.04, 4.08, z],
+          rotationY: Math.PI / 2,
+          size: [3.9, 0.97],
+          texture: createSignTexture(brand.name, {
+            background: '#15181c',
+            foreground: '#ffffff',
+            accent: brand.accent,
+          }),
+        });
+      } else if (item.kind === 'infoDesk') {
+        const radius = Math.min(item.halfX, item.halfZ) - 0.1;
+        const texture = createSignTexture('INFO', {
+          background: '#1b4f8a',
+          foreground: '#ffffff',
+          accent: '#ffffff',
+        });
+        result.push({
+          key: `${item.id}-s`,
+          position: [x, 2.75, z + radius * 0.95 + 0.06],
+          rotationY: 0,
+          size: [1.5, 0.37],
+          texture,
+        });
+        result.push({
+          key: `${item.id}-e`,
+          position: [x + radius * 0.95 + 0.06, 2.75, z],
+          rotationY: Math.PI / 2,
+          size: [1.5, 0.37],
+          texture,
+        });
+      } else if (item.kind === 'foodKiosk') {
+        result.push({
+          key: item.id,
+          position: [x, 2.88, z + item.halfZ - 0.1],
+          rotationY: 0,
+          size: [3.2, 0.3],
+          texture: createSignTexture('BURGER', {
+            background: '#b9252b',
+            foreground: '#fff4dc',
+            accent: '#f1c84a',
+          }),
+        });
+      } else if (item.kind === 'pavilion' && cafeName) {
+        result.push({
+          key: item.id,
+          position: [x, 3.1, z + item.halfZ + 0.02],
+          rotationY: 0,
+          size: [2.9, 0.62],
+          texture: createSignTexture(cafeName, {
+            background: '#2b2018',
+            foreground: '#f3e7cf',
+            accent: '#c9a24b',
+          }),
+        });
+      }
+    }
+    if (floor === 0) {
+      for (const door of WC_DOORS) {
+        result.push({
+          key: `wc-${door.x}`,
+          position: [door.x, 2.55, -19.9],
+          rotationY: 0,
+          size: [0.9, 0.225],
+          texture: createSignTexture(door.label, {
+            background: '#1f2933',
+            foreground: '#ffffff',
+            accent: door.accent,
+          }),
+        });
+      }
+    }
+    return result;
+  }, [world, floor, cafeName]);
+  useDisposed(entries.map((entry) => entry.texture));
+
+  return (
+    <>
+      {entries.map((entry) => (
+        <mesh key={entry.key} position={entry.position} rotation={[0, entry.rotationY, 0]}>
+          <planeGeometry args={entry.size} />
+          <meshBasicMaterial map={entry.texture} toneMapped={false} />
+        </mesh>
+      ))}
+    </>
+  );
+}

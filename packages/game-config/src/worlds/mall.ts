@@ -6,21 +6,25 @@ import {
   MALL_CAFE_COUNTER,
   MALL_ESCALATOR,
   MALL_FLOOR_BOUNDS,
+  MALL_PAVILION_TABLES,
+  MALL_TERRACE_TABLES,
   REST_GARDEN_BED,
   REST_GARDEN_OUTER,
   cafeTerrace,
   loungeCluster,
   mergeFurniture,
+  pavilionColliders,
   restGarden,
 } from './mallLayout';
 import { seatingCollider, type SeatingSpec } from './seating';
 import type { WorldCafe, WorldDefinition, WorldShop } from './types';
 
 /**
- * Ground floor of the shopping center: five clothing shops, Café Mercat in the west wing, a
- * garden atrium in the middle, two sofa lounges and a rest garden in the east wing. The
- * escalator hall at the far east leads to the first floor (`mall1`). The shared footprint and
- * the furniture builders live in `mallLayout.ts`.
+ * Ground floor of the shopping center: five shops along the north wall, Café Mercat in a glass
+ * pavilion in the north-west corner, window shops on the west wall, a sculpture garden with soft
+ * benches in the middle, an info desk, a fountain pool, a burger food court, a fenced playground
+ * and a rest garden. The escalator hall at the far east leads to the first floor (`mall1`). The
+ * shared footprint and the furniture builders live in `mallLayout.ts`.
  */
 export const MALL_BOUNDS = MALL_FLOOR_BOUNDS;
 
@@ -185,6 +189,7 @@ function shopColliders(): RectCollider[] {
     });
   }
 
+  boxes.push(...pavilionColliders('mall-mercat'));
   return boxes;
 }
 
@@ -237,15 +242,19 @@ const furniture = mergeFurniture(
     seating: atriumBenches,
     fixtures: [
       fixture('mall-atrium-garden', 'gardenBed', ATRIUM.x, ATRIUM.z, ATRIUM.halfX, ATRIUM.halfZ),
+      fixture('mall-atrium-sculpture', 'sculpture', ATRIUM.x, ATRIUM.z, 1.3, 1.3),
     ],
   },
   loungeCluster('mall-lounge-w', -16, 6),
-  loungeCluster('mall-lounge-e', 16, 6),
-  cafeTerrace('mall-mercat', [
-    [-33, -7],
-    [-29, -7],
-    [-33, -1],
-    [-29, -1],
+  loungeCluster('mall-lounge-e', 20, 7),
+  cafeTerrace('mall-mercat', MALL_PAVILION_TABLES),
+  cafeTerrace('mall-mercat-terrace', MALL_TERRACE_TABLES),
+  // The burger food court: red-framed kiosk with its tables in front of the counter.
+  cafeTerrace('mall-burger', [
+    [10.5, 16],
+    [14, 16],
+    [17.5, 16],
+    [21, 16],
   ]),
   restGarden('mall-garden', REST_GARDEN_BED, REST_GARDEN_OUTER),
 );
@@ -253,11 +262,34 @@ const furniture = mergeFurniture(
 const fixtures = [
   ...furniture.fixtures,
   fixture('mall-mercat-counter', 'cafeCounter', MALL_CAFE_COUNTER.x, MALL_CAFE_COUNTER.z, 2.2, 0.5),
+  fixture('mall-mercat-pavilion', 'pavilion', -30.5, -11.5, 5.5, 8.5),
   fixture('mall-escalator', 'escalator', MALL_ESCALATOR.x, MALL_ESCALATOR.z, 1.3, 3),
-  fixture('mall-planter-1', 'planter', -9, 13, 0.6, 0.6),
-  fixture('mall-planter-2', 'planter', 9, 13, 0.6, 0.6),
-  fixture('mall-planter-3', 'planter', -24, 13, 0.6, 0.6),
-  fixture('mall-planter-4', 'planter', 24, 13, 0.6, 0.6),
+  fixture('mall-info-desk', 'infoDesk', 14, 3.5, 2.2, 2.2),
+  fixture('mall-fountain', 'fountainPool', -8, 13.5, 4.5, 2.4),
+  fixture('mall-burger-kiosk', 'foodKiosk', 15, 12, 3.6, 1.3),
+  fixture('mall-playground', 'playground', 31, 15, 4.8, 4.2),
+  fixture('mall-tech-1', 'kioskIsland', -21, -5, 1.4, 0.75),
+  fixture('mall-tech-2', 'kioskIsland', -17, -5, 1.4, 0.75),
+  fixture('mall-tech-3', 'kioskIsland', -19, -1.5, 1.4, 0.75),
+  fixture('mall-window-tech', 'shopWindow', -35.4, 6.5, 0.6, 3.2),
+  fixture('mall-window-home', 'shopWindow', -35.4, 14, 0.6, 3.2),
+  fixture('mall-tree-1', 'treePlanter', -8, -6, 0.75, 0.75),
+  fixture('mall-tree-2', 'treePlanter', 8, -6, 0.75, 0.75),
+  fixture('mall-tree-3', 'treePlanter', -24, 13, 0.75, 0.75),
+  fixture('mall-tree-4', 'treePlanter', 24, -7, 0.75, 0.75),
+  fixture('mall-tree-5', 'treePlanter', -13.5, 17, 0.75, 0.75),
+  fixture('mall-tree-6', 'treePlanter', 24, 11.5, 0.75, 0.75),
+  fixture('mall-planter-1', 'planter', 5.5, 13, 0.6, 0.6),
+  fixture('mall-planter-2', 'planter', -2.8, 17.6, 0.6, 0.6),
+  fixture('mall-planter-3', 'planter', 2.8, 17.6, 0.6, 0.6),
+  fixture('mall-lamp-1', 'lampPost', -11, -1.5, 0.15, 0.15),
+  fixture('mall-lamp-2', 'lampPost', 8.5, -1.5, 0.15, 0.15),
+  fixture('mall-lamp-3', 'lampPost', 8.5, 9.8, 0.15, 0.15),
+  fixture('mall-lamp-4', 'lampPost', -11, 10, 0.15, 0.15),
+  fixture('mall-totem-1', 'totem', -4.2, -6.4, 0.4, 0.15),
+  fixture('mall-totem-2', 'totem', 3.2, 19.2, 0.4, 0.15),
+  fixture('mall-totem-3', 'totem', -3.2, 19.2, 0.4, 0.15),
+  fixture('mall-totem-4', 'totem', 21.5, -9.5, 0.4, 0.15),
 ];
 
 export const MALL_SEATING: readonly SeatingSpec[] = furniture.seating;

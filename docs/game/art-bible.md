@@ -118,6 +118,11 @@ object, and generate textures in code so no asset needs a licence. See the
 [TASK-041 spec](../specs/TASK-041-life-sim-realism.md) and
 [Rendering and Performance](../technical/rendering-performance.md#shopping-center-realism-by-tier-task-041).
 
+TASK-042 pushed the mall further toward the reference render: cream travertine floors with taupe
+inlay and brass hairlines, black-framed glass pavilions, dark lit shop fascias, chrome and water
+material slots, and big shade trees. Same ladder: Low keeps every object with fewer parts and flat
+materials. See the [TASK-042 spec](../specs/TASK-042-mall-atrium-redesign.md).
+
 ## Palette summary
 
 The palette is organized by role rather than by hue name:

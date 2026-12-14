@@ -118,39 +118,50 @@ export function createWoodGrain(anisotropy: number): THREE.CanvasTexture | null 
   return finish(draw.canvas, { repeatX: 1, repeatY: 1, anisotropy, srgb: true });
 }
 
-/** Large-format porcelain tile with hairline veins and visible grout. */
+/** Large-format travertine slabs: warm cream, soft strata, tiny pits and fine grout. */
 export function createTileFloor(anisotropy: number, repeatX: number, repeatY: number) {
   const size = 512;
   const draw = canvasOf(size);
   if (!draw) return null;
   const random = seededRandom(31);
   const half = size / 2;
-  const tones = ['#c9bfae', '#c0b6a4', '#cec5b4', '#bbb09d'];
+  const tones = ['#e6dcc6', '#dfd4bc', '#eae1cd', '#dcd0b7'];
   for (let row = 0; row < 2; row += 1) {
     for (let column = 0; column < 2; column += 1) {
       draw.ctx.fillStyle = tones[(row * 2 + column) % tones.length]!;
       draw.ctx.fillRect(column * half, row * half, half, half);
-      for (let vein = 0; vein < 7; vein += 1) {
-        draw.ctx.strokeStyle = `rgba(120,108,92,${0.05 + random() * 0.07})`;
-        draw.ctx.lineWidth = 0.5 + random() * 1.2;
+      // Soft horizontal strata, the signature of travertine.
+      for (let band = 0; band < 9; band += 1) {
+        const y = row * half + random() * half;
+        draw.ctx.fillStyle = `rgba(${150 + random() * 30},${128 + random() * 24},${96 + random() * 20},${0.05 + random() * 0.07})`;
+        draw.ctx.fillRect(column * half, y, half, 1 + random() * 5);
+      }
+      for (let vein = 0; vein < 4; vein += 1) {
+        draw.ctx.strokeStyle = `rgba(140,120,92,${0.05 + random() * 0.06})`;
+        draw.ctx.lineWidth = 0.5 + random() * 1.1;
         draw.ctx.beginPath();
         const x = column * half + random() * half;
         const y = row * half + random() * half;
         draw.ctx.moveTo(x, y);
         draw.ctx.bezierCurveTo(
-          x + (random() - 0.5) * 120,
-          y + (random() - 0.5) * 120,
-          x + (random() - 0.5) * 160,
-          y + (random() - 0.5) * 160,
-          x + (random() - 0.5) * 200,
-          y + (random() - 0.5) * 200,
+          x + 60 + random() * 80,
+          y + (random() - 0.5) * 20,
+          x + 120 + random() * 80,
+          y + (random() - 0.5) * 30,
+          x + 160 + random() * 100,
+          y + (random() - 0.5) * 40,
         );
         draw.ctx.stroke();
       }
+      // Tiny pits.
+      for (let pit = 0; pit < 40; pit += 1) {
+        draw.ctx.fillStyle = `rgba(120,102,78,${0.08 + random() * 0.1})`;
+        draw.ctx.fillRect(column * half + random() * half, row * half + random() * half, 1.5, 1);
+      }
     }
   }
-  draw.ctx.strokeStyle = 'rgba(96,88,76,0.85)';
-  draw.ctx.lineWidth = 3;
+  draw.ctx.strokeStyle = 'rgba(150,134,108,0.75)';
+  draw.ctx.lineWidth = 2;
   for (const line of [0, half]) {
     draw.ctx.beginPath();
     draw.ctx.moveTo(line, 0);

@@ -1,5 +1,6 @@
 import {
   MALL_FLOOR_BOUNDS,
+  MALL_PAVILION,
   MALL_UNIT_CENTERS,
   type WorldDefinition,
 } from '@the-simsis/game-config';
@@ -19,7 +20,7 @@ const { minX, maxX, minZ, maxZ } = MALL_FLOOR_BOUNDS;
 const WIDTH = maxX - minX;
 const DEPTH = maxZ - minZ;
 const WALL_HEIGHT = 4.5;
-const CAFE_FLOOR = { minX, maxX: -26.5, minZ, maxZ: 2 } as const;
+const CAFE_FLOOR = MALL_PAVILION;
 
 /**
  * Floor slab with openings. Holes follow the atrium void and, on the first floor, the
@@ -121,7 +122,48 @@ function buildArchitecture(
     }
   }
 
+  // Slab edge: a travertine fascia under the open south and east sides, like a real mezzanine.
+  builder.box('taupe', WIDTH + 0.2, 0.5, 0.34, { y: -0.25, z: maxZ + 0.03 });
+  builder.box('taupe', 0.34, 0.5, DEPTH, { x: maxX + 0.03, y: -0.25 });
+
+  // Floor inlay: a darker band framing the hall, a ring round the atrium and brass hairlines.
+  const band = (cx: number, cz: number, halfX: number, halfZ: number, width: number) => {
+    builder.floorPlane('taupe', halfX * 2 + width, width, { x: cx, y: 0.006, z: cz - halfZ });
+    builder.floorPlane('taupe', halfX * 2 + width, width, { x: cx, y: 0.006, z: cz + halfZ });
+    builder.floorPlane('taupe', width, halfZ * 2 - width, { x: cx - halfX, y: 0.006, z: cz });
+    builder.floorPlane('taupe', width, halfZ * 2 - width, { x: cx + halfX, y: 0.006, z: cz });
+    if (detail === 'low') return;
+    const line = (w: number, d: number, x: number, z: number) =>
+      builder.floorPlane('brass', w, d, { x, y: 0.008, z });
+    const o = width / 2 + 0.12;
+    line(halfX * 2 + width + 0.4, 0.04, cx, cz - halfZ - o);
+    line(halfX * 2 + width + 0.4, 0.04, cx, cz + halfZ + o);
+    line(0.04, halfZ * 2 + width + 0.4, cx - halfX - o, cz);
+    line(0.04, halfZ * 2 + width + 0.4, cx + halfX + o, cz);
+  };
+  band(0, 0, WIDTH / 2 - 2.4, DEPTH / 2 - 2.4, 0.55);
+  for (const item of world.fixtures) {
+    const ringed =
+      item.kind === 'atriumVoid' || (item.kind === 'gardenBed' && item.id.includes('atrium'));
+    if (ringed) band(item.position.x, item.position.z, item.halfX + 2.1, item.halfZ + 2.1, 0.4);
+  }
+
   if (floor === 0) {
+    // Restroom doors on the north wall by the escalator.
+    for (const x of [33.4, 35.0]) {
+      builder.box('taupe', 1.1, 2.4, 0.05, { x, y: 1.2, z: minZ + 0.03 });
+      builder.box('dark', 0.9, 2.2, 0.08, { x, y: 1.1, z: minZ + 0.05 });
+      builder.box('brass', 0.04, 0.3, 0.04, { x: x + 0.32, y: 1.05, z: minZ + 0.1 });
+    }
+    // Storefront detail: warm light strip under each header, door jambs and brass thresholds.
+    for (const cx of MALL_UNIT_CENTERS) {
+      builder.box('light', 8.8, 0.05, 0.06, { x: cx, y: 3.02, z: -12.2 });
+      builder.box('brass', 6.4, 0.02, 0.12, { x: cx, y: 0.012, z: -12.0 });
+      for (const side of [-1, 1]) {
+        builder.box('dark', 0.14, 3.1, 0.16, { x: cx + side * 3.3, y: 1.55, z: -12.1 });
+      }
+      builder.box('dark', 6.74, 0.1, 0.16, { x: cx, y: 3.1, z: -12.1 });
+    }
     // Pilasters on the party walls, a header over each shop entrance and glass vitrines at
     // the sides, so each shop reads as its own storefront.
     for (const wallX of [-25, -15, -5, 5, 15, 25]) {
