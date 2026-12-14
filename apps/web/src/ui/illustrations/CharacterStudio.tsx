@@ -1,5 +1,6 @@
 import { ContactShadows, OrbitControls } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
+import type { Equipment } from '@the-simsis/game-config';
 import type { AvatarAppearance } from '@the-simsis/game-types';
 import { useEffect, useState } from 'react';
 import { AvatarModel } from '../../game/scene/Avatar';
@@ -9,6 +10,8 @@ import type { StudioStage } from './avatarStudioPreference';
 
 export interface CharacterStudioProps {
   appearance: AvatarAppearance;
+  /** Worn shop items to preview next to the creator colours. */
+  equipment?: Equipment;
   stage: StudioStage;
 }
 
@@ -48,7 +51,7 @@ function usePrefersReducedMotion(): boolean {
  * palette mapping as the plaza, inside one dedicated R3F canvas that unmounts
  * with the panel. The canvas stops its loop while the document is hidden.
  */
-export function CharacterStudio({ appearance, stage }: CharacterStudioProps) {
+export function CharacterStudio({ appearance, equipment, stage }: CharacterStudioProps) {
   const visible = useDocumentVisible();
   const reducedMotion = usePrefersReducedMotion();
   const dark = stage === 'dark';
@@ -84,7 +87,7 @@ export function CharacterStudio({ appearance, stage }: CharacterStudioProps) {
         errorFallback={<AvatarModel appearance={appearance} />}
       >
         <group position={[0, 0, 0]}>
-          <CharacterModel appearance={appearance} animated={!reducedMotion} />
+          <CharacterModel appearance={appearance} equipment={equipment} animated={!reducedMotion} />
         </group>
       </AssetBoundary>
 
@@ -106,8 +109,6 @@ export function CharacterStudio({ appearance, stage }: CharacterStudioProps) {
         enableZoom={false}
         minPolarAngle={Math.PI / 3.4}
         maxPolarAngle={Math.PI / 2.02}
-        minAzimuthAngle={-Math.PI / 5}
-        maxAzimuthAngle={Math.PI / 5}
         target={[0, 0.92, 0]}
         enableDamping={!reducedMotion}
         dampingFactor={0.08}

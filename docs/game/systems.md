@@ -212,6 +212,26 @@ player's body/leg circles; the previous position is kept and the overlapping ste
 broadcast. The client applies the same check in its prediction. Walking players may still pass
 through each other.
 
+## Maps, portals and shops (TASK-040 slice 40B)
+
+- **Map switch.** `useWorldStore` holds the current `mapId`, the entry spawn and a `generation`
+  counter. Travelling covers the screen (`travelThroughPortal`), resets the boot store so the loading
+  view and preload run for the new map, unmounts and remounts the room connection (a new socket to
+  `<map>:001` with the entry), and uncovers the screen once the plaza view is ready (`finishTravel`).
+- **Per-map rules.** Movement bounds, colliders, the nav grid (`createNavGrid(world, { bodyAware })` per world; the mall's is body-aware, see
+  `rendering-performance.md`) and
+  NPCs come from the active world definition; seats and interactables exist only in the plaza.
+- **Place targets.** Portals and shop counters are "world targets" (`getWorldTargetAt`). A click stores a
+  pending place; the avatar walks the nearest reachable approach point and `completePendingPlace`
+  fires the travel or opens the dialog when it arrives. Any other click, key press or mode switch
+  cancels the pending place.
+- **Shop dialog.** While it is open (or a travel is running) world input is blocked. Leave sends
+  `shop-exit`; the server validates distance and teleports (see [networking](../technical/networking.md)).
+  If no answer comes within 2.5 s the client falls back to placing the avatar at the exit anchor
+  locally, and the next move message reconciles.
+- **Not yet in this slice.** Fitting room, cart and purchases are slice 40D; the dialog buttons that
+  start them are disabled.
+
 ## Local / demo mode
 
 The client defines local/demo mode as room status `offline`, `connecting`, or `reconnecting`. This is
@@ -252,17 +272,26 @@ That is explanatory UI text inside a prototype, not a launch date or a commitmen
 
 ## Economy and progression status
 
-The current build has a read-only account wallet, not an economy. A fresh account starts with 2000
-coins and 0 gems, stored in `public.wallets` and visible in the HUD. Guests see the same starting
-values in memory. XP and level are still hard-coded display values in
-[`gameplay.ts`](../../packages/game-config/src/gameplay.ts), missions are display-only and the shop
-has no prices.
+The current build has a read-only account wallet and the server side of a cosmetic shop, but no
+shopping screen yet. A fresh account starts with 2000 coins and 0 gems, stored in `public.wallets`
+and visible in the HUD. Guests see the same starting values in memory. XP and level are still
+hard-coded display values in [`gameplay.ts`](../../packages/game-config/src/gameplay.ts) and missions
+are display-only.
 
-Nothing in the HUD can create, transfer, spend or grant value, and the room protocol carries no
-economy data. Authenticated clients can select only their own wallet row; there is no INSERT, UPDATE
-or DELETE grant or policy. Spending and grants must arrive later through a reviewed
-`SECURITY DEFINER` function, with server-side validation and database transactions. The browser must
-never be authoritative for currency, inventory, ownership, rewards, or purchases.
+TASK-040 slice 40A added the database half of the Shopping Center: a 30-item catalog across four
+invented clothing shops and one barber (hair colours and hairstyles are catalog slots, 150 to 900
+coins per item, coins only), ownership, receipts, and per-character equipment. Nothing in the HUD can
+call the purchase function yet; the HUD shop tab is still the fixture above. Slice 40C reads the
+ownership and equipment tables when an account loads, shows the owned items in the Avatar panel's
+wardrobe tab, and equips or unequips through `set_equipment`; worn items render on the local
+avatar only. The room protocol carries no economy data.
+
+Authenticated clients can select only their own wallet, ownership, receipt and equipment rows and the
+shared catalog; there is no INSERT, UPDATE or DELETE grant or policy on any of them. Coins are spent
+only by the `SECURITY DEFINER` function `purchase_items`, which debits conditionally in one
+transaction, is idempotent per purchase key, and refuses an expected total that no longer matches the
+server prices. The browser is never authoritative for currency, inventory, ownership, rewards, or
+purchases. See [Persistence](../technical/persistence.md#shop-tables-and-rpcs).
 
 ## Character animation, LOD, and graphics
 

@@ -1,0 +1,199 @@
+import { describe, expect, it } from 'vitest';
+// The database seed is the price authority; this test reads it as text.
+// If a later migration changes the catalog, extend this test to read it too.
+import migration from '../../../supabase/migrations/20261213000100_shop_catalog_and_purchases.sql?raw';
+import { translations } from './i18n';
+import {
+  COSMETIC_SLOTS,
+  EMPTY_EQUIPMENT,
+  MAX_CART_ITEMS,
+  MAX_ITEM_PRICE_COINS,
+  MIN_ITEM_PRICE_COINS,
+  SHOP_IDS,
+  SHOP_ITEMS,
+  SHOP_NAME_KEYS,
+  cartTotal,
+  getShopItem,
+  isCosmeticSlot,
+  isShopId,
+  shopItemsFor,
+} from './shop';
+
+interface SeedRow {
+  id: string;
+  shopId: string;
+  slot: string;
+  priceCoins: number;
+}
+
+function parseSeed(sql: string): SeedRow[] {
+  const block =
+    /insert into public\.shop_items \(id, shop_id, slot, price_coins\) values([\s\S]*?);/.exec(sql);
+  if (!block?.[1]) throw new Error('shop_items seed insert not found in the migration');
+
+  return [...block[1].matchAll(/\('([^']+)',\s*'([^']+)',\s*'([^']+)',\s*(\d+)\)/g)].map(
+    (match) => ({
+      id: match[1]!,
+      shopId: match[2]!,
+      slot: match[3]!,
+      priceCoins: Number(match[4]),
+    }),
+  );
+}
+
+function parseCheckList(sql: string, constraint: string): string[] {
+  const match = new RegExp(`constraint ${constraint}\\s+check \\(\\w+ in \\(([^)]*)\\)\\)`).exec(
+    sql,
+  );
+  if (!match?.[1]) throw new Error(`${constraint} not found in the migration`);
+  return [...match[1].matchAll(/'([^']+)'/g)].map((entry) => entry[1]!);
+}
+
+describe('shop catalog ↔ migration seed', () => {
+  const seed = parseSeed(migration);
+
+  it('seeds exactly the ids, shops, slots and prices of SHOP_ITEMS', () => {
+    const expected = SHOP_ITEMS.map(({ id, shopId, slot, priceCoins }) => ({
+      id,
+      shopId,
+      slot,
+      priceCoins,
+    }));
+    expect([...seed].sort((a, b) => a.id.localeCompare(b.id))).toEqual(
+      [...expected].sort((a, b) => a.id.localeCompare(b.id)),
+    );
+  });
+
+  it('keeps the SQL check lists equal to SHOP_IDS and COSMETIC_SLOTS', () => {
+    expect(parseCheckList(migration, 'shop_items_shop_id_check')).toEqual([...SHOP_IDS]);
+    expect(parseCheckList(migration, 'shop_items_slot_check')).toEqual([...COSMETIC_SLOTS]);
+  });
+
+  it('keeps the SQL cart size limit equal to MAX_CART_ITEMS', () => {
+    expect(migration).toContain(`if v_count > ${MAX_CART_ITEMS} then`);
+  });
+});
+
+describe('shop catalog shape', () => {
+  it('has about 30 unique items priced within the v1 band', () => {
+    expect(SHOP_ITEMS.length).toBeGreaterThanOrEqual(28);
+    expect(SHOP_ITEMS.length).toBeLessThanOrEqual(32);
+    expect(new Set(SHOP_ITEMS.map((entry) => entry.id)).size).toBe(SHOP_ITEMS.length);
+    for (const entry of SHOP_ITEMS) {
+      expect(Number.isInteger(entry.priceCoins)).toBe(true);
+      expect(entry.priceCoins).toBeGreaterThanOrEqual(MIN_ITEM_PRICE_COINS);
+      expect(entry.priceCoins).toBeLessThanOrEqual(MAX_ITEM_PRICE_COINS);
+    }
+  });
+
+  it('uses <slot>.<shop>.<name> ids that agree with the item fields', () => {
+    for (const entry of SHOP_ITEMS) {
+      expect(entry.id).toMatch(/^[a-zA-Z]+\.[a-z]+\.[a-z0-9]+(-[a-z0-9]+)*$/);
+      const [slot, shop] = entry.id.split('.');
+      expect(slot).toBe(entry.slot);
+      expect(shop).toBe(entry.shopId.toLowerCase());
+    }
+  });
+
+  it('keeps categories consistent with slots and the barber to hair slots', () => {
+    for (const entry of SHOP_ITEMS) {
+      const expected = ['top', 'bottom', 'shoes'].includes(entry.slot)
+        ? 'clothing'
+        : ['head', 'face', 'bag'].includes(entry.slot)
+          ? 'accessory'
+          : 'hair';
+      expect(entry.category).toBe(expected);
+      expect(entry.shopId === 'barber').toBe(entry.category === 'hair');
+    }
+  });
+
+  it('gives every shop at least one item and the barber both colours and styles', () => {
+    for (const shopId of SHOP_IDS) expect(shopItemsFor(shopId).length).toBeGreaterThanOrEqual(6);
+    const barberSlots = new Set(shopItemsFor('barber').map((entry) => entry.slot));
+    expect(barberSlots).toEqual(new Set(['hairColor', 'hairStyle']));
+  });
+
+  it('lets a fresh 2000-coin account afford at least three items', () => {
+    const cheapest = SHOP_ITEMS.map((entry) => entry.priceCoins).sort((a, b) => a - b);
+    expect(cheapest[0]! + cheapest[1]! + cheapest[2]!).toBeLessThanOrEqual(2000);
+  });
+
+  it('translates every shop and item name in both locales', () => {
+    for (const locale of ['es', 'en'] as const) {
+      for (const key of Object.values(SHOP_NAME_KEYS)) {
+        expect(translations[locale][key].length).toBeGreaterThan(0);
+      }
+      for (const entry of SHOP_ITEMS) {
+        expect(translations[locale][entry.nameKey].length).toBeGreaterThan(0);
+        expect(entry.nameKey).toBe(`shop.item.${entry.id}`);
+      }
+    }
+  });
+
+  it('uses invented brands only: no real trademark in ids, names or the seed', () => {
+    const realBrands = [
+      'nike',
+      'adidas',
+      'puma',
+      'reebok',
+      'zara',
+      'gucci',
+      'prada',
+      'levi',
+      'converse',
+      'vans',
+      'gap',
+      'uniqlo',
+      'lacoste',
+      'supreme',
+      'champion',
+      'carhartt',
+      'fila',
+      'diesel',
+      'balenciaga',
+      'versace',
+      'chanel',
+      'hermes',
+      'rayban',
+      'ray-ban',
+      'oakley',
+      'under armour',
+      'new balance',
+      'north face',
+      'h&m',
+    ];
+    const haystacks = [
+      migration.toLowerCase(),
+      ...SHOP_ITEMS.map((entry) => entry.id.toLowerCase()),
+      ...(['es', 'en'] as const).flatMap((locale) => [
+        ...Object.values(SHOP_NAME_KEYS).map((key) => translations[locale][key].toLowerCase()),
+        ...SHOP_ITEMS.map((entry) => translations[locale][entry.nameKey].toLowerCase()),
+      ]),
+    ];
+    for (const brand of realBrands) {
+      const pattern = new RegExp(
+        `(^|[^a-z])${brand.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^a-z])`,
+      );
+      for (const text of haystacks) expect(text, `real brand "${brand}"`).not.toMatch(pattern);
+    }
+  });
+});
+
+describe('shop helpers', () => {
+  it('looks items and slots up and totals a cart', () => {
+    const tee = getShopItem('top.kinetik.track-tee');
+    expect(tee?.priceCoins).toBe(350);
+    expect(getShopItem('top.nope.nothing')).toBeUndefined();
+    expect(isShopId('barber')).toBe(true);
+    expect(isShopId('nope')).toBe(false);
+    expect(isCosmeticSlot('hairStyle')).toBe(true);
+    expect(isCosmeticSlot('hair_style')).toBe(false);
+    expect(cartTotal(['top.kinetik.track-tee', 'bag.kinetik.gym-sack'])).toBe(600);
+    expect(cartTotal([])).toBe(0);
+  });
+
+  it('starts with an empty outfit for every slot', () => {
+    expect(Object.keys(EMPTY_EQUIPMENT).sort()).toEqual([...COSMETIC_SLOTS].sort());
+    expect(Object.values(EMPTY_EQUIPMENT).every((value) => value === null)).toBe(true);
+  });
+});

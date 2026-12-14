@@ -1,0 +1,212 @@
+import {
+  MAX_CART_ITEMS,
+  SHOP_ITEMS,
+  getShopItem,
+  type CosmeticSlot,
+  type Equipment,
+  type ShopCategory,
+  type ShopId,
+  type ShopItem,
+} from '@the-simsis/game-config';
+import { useGameStore } from '../state/useGameStore';
+import {
+  purchaseItems,
+  type PurchaseReceipt,
+  type ShopResult,
+  type ShopRpcClient,
+} from './shopApi';
+
+/**
+ * Pure fitting-room logic (TASK-040 slice 40D): what is previewed, what is in
+ * the cart, what the receipt says, and when Pay is allowed. The component only
+ * renders this. The database stays the price and ownership authority; these
+ * numbers are what the player sees and what is sent as the expected total.
+ */
+
+const CATEGORY_ORDER: readonly ShopCategory[] = ['clothing', 'accessory', 'hair'];
+
+/** Categories a shop actually sells, in display order. */
+export function categoriesForShop(shopId: ShopId): ShopCategory[] {
+  return CATEGORY_ORDER.filter((category) =>
+    SHOP_ITEMS.some((item) => item.shopId === shopId && item.category === category),
+  );
+}
+
+/** Only the current shop's items, grouped by category, in catalog order. */
+export function itemsInCategory(shopId: ShopId, category: ShopCategory): ShopItem[] {
+  return SHOP_ITEMS.filter((item) => item.shopId === shopId && item.category === category);
+}
+
+export interface FittingGroup {
+  slot: CosmeticSlot;
+  items: ShopItem[];
+}
+
+/**
+ * Splits a list into slot sections, keeping catalog order. The barber uses it
+ * to show hair colours and hairstyles under their own headings.
+ */
+export function groupBySlot(items: readonly ShopItem[]): FittingGroup[] {
+  const groups: FittingGroup[] = [];
+  for (const item of items) {
+    const group = groups.find((entry) => entry.slot === item.slot);
+    if (group) group.items.push(item);
+    else groups.push({ slot: item.slot, items: [item] });
+  }
+  return groups;
+}
+
+export interface FittingState {
+  /** Item shown on the character per slot, owned or not. */
+  preview: Readonly<Partial<Record<CosmeticSlot, string>>>;
+  /** Items to buy: at most one per slot, at most MAX_CART_ITEMS. */
+  cart: readonly string[];
+}
+
+export const EMPTY_FITTING: Readonly<FittingState> = Object.freeze({ preview: {}, cart: [] });
+
+/**
+ * Previews an item on the character. Choosing the item already previewed puts
+ * the slot back to what is worn. Unknown ids are ignored.
+ */
+export function togglePreview(state: FittingState, itemId: string): FittingState {
+  const item = getShopItem(itemId);
+  if (!item) return state;
+  const preview = { ...state.preview };
+  if (preview[item.slot] === itemId) delete preview[item.slot];
+  else preview[item.slot] = itemId;
+  return { ...state, preview };
+}
+
+export type AddToCartResult =
+  | { ok: true; state: FittingState; replaced: string | null }
+  | { ok: false; reason: 'unknown' | 'owned' | 'full' };
+
+/**
+ * Adds an unowned item. A cart item in the same slot is replaced (one item per
+ * slot), and the item is previewed so what is bought is what is shown.
+ */
+export function addToCart(
+  state: FittingState,
+  itemId: string,
+  ownedItems: readonly string[],
+): AddToCartResult {
+  const item = getShopItem(itemId);
+  if (!item) return { ok: false, reason: 'unknown' };
+  if (ownedItems.includes(itemId)) return { ok: false, reason: 'owned' };
+
+  const replaced = state.cart.find((id) => getShopItem(id)?.slot === item.slot) ?? null;
+  const rest = state.cart.filter((id) => id !== replaced && id !== itemId);
+  if (rest.length >= MAX_CART_ITEMS) return { ok: false, reason: 'full' };
+
+  return {
+    ok: true,
+    replaced: replaced === itemId ? null : replaced,
+    state: {
+      preview: { ...state.preview, [item.slot]: itemId },
+      cart: [...rest, itemId],
+    },
+  };
+}
+
+/** Removes an item from the cart and puts its slot back to what is worn. */
+export function removeFromCart(state: FittingState, itemId: string): FittingState {
+  const item = getShopItem(itemId);
+  if (!item || !state.cart.includes(itemId)) return state;
+  const preview = { ...state.preview };
+  if (preview[item.slot] === itemId) delete preview[item.slot];
+  return { preview, cart: state.cart.filter((id) => id !== itemId) };
+}
+
+/** What the character wears in the studio: worn items with previewed slots replaced. */
+export function draftEquipment(worn: Equipment, state: FittingState): Equipment {
+  const draft: Equipment = { ...worn };
+  for (const [slot, itemId] of Object.entries(state.preview) as [CosmeticSlot, string][]) {
+    if (getShopItem(itemId)?.slot === slot) draft[slot] = itemId;
+  }
+  return draft;
+}
+
+export interface ReceiptLine {
+  itemId: string;
+  priceCoins: number;
+}
+
+export interface Receipt {
+  lines: ReceiptLine[];
+  total: number;
+  balance: number;
+  balanceAfter: number;
+  /** Coins missing to afford the cart; 0 when affordable. */
+  missing: number;
+}
+
+export function buildReceipt(cart: readonly string[], balance: number): Receipt {
+  const lines: ReceiptLine[] = [];
+  for (const itemId of cart) {
+    const item = getShopItem(itemId);
+    if (item) lines.push({ itemId, priceCoins: item.priceCoins });
+  }
+  const total = lines.reduce((sum, line) => sum + line.priceCoins, 0);
+  return {
+    lines,
+    total,
+    balance,
+    balanceAfter: balance - total,
+    missing: Math.max(0, total - balance),
+  };
+}
+
+export type PayBlock = 'empty' | 'signIn' | 'insufficient';
+
+/** Why Pay is disabled, or `null` when the player can pay. The server still decides. */
+export function payBlockReason(receipt: Receipt, signedIn: boolean): PayBlock | null {
+  if (receipt.lines.length === 0) return 'empty';
+  if (!signedIn) return 'signIn';
+  if (receipt.missing > 0) return 'insufficient';
+  return null;
+}
+
+export interface CheckoutAttempt {
+  key: string;
+  signature: string;
+}
+
+function signatureOf(cart: readonly string[]): string {
+  return [...cart].sort().join('|');
+}
+
+/**
+ * One idempotency key per checkout attempt: the same cart reuses the key (a
+ * retry after a lost reply never double charges), a changed cart gets a new one.
+ */
+export function attemptFor(
+  previous: CheckoutAttempt | null,
+  cart: readonly string[],
+  makeKey: () => string,
+): CheckoutAttempt {
+  const signature = signatureOf(cart);
+  return previous && previous.signature === signature ? previous : { key: makeKey(), signature };
+}
+
+export function newIdempotencyKey(): string {
+  return globalThis.crypto.randomUUID();
+}
+
+/** Applies a successful receipt: wallet, ownership and what is worn come from the server reply. */
+export function applyPurchase(receipt: PurchaseReceipt): void {
+  const state = useGameStore.getState();
+  state.setWallet({ coins: receipt.coinsAfter, gems: state.gems });
+  const owned = [...new Set([...state.ownedItems, ...receipt.items.map((line) => line.itemId)])];
+  state.setCosmetics({ ownedItems: owned, equipment: receipt.equipment });
+}
+
+/** Pays the cart with `equip: true` and applies the receipt. A refusal changes nothing. */
+export async function payCart(
+  client: ShopRpcClient,
+  request: { itemIds: readonly string[]; expectedTotal: number; idempotencyKey: string },
+): Promise<ShopResult<PurchaseReceipt>> {
+  const result = await purchaseItems(client, { ...request, equip: true });
+  if (result.ok) applyPurchase(result.value);
+  return result;
+}

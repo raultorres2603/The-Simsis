@@ -152,7 +152,8 @@ The Avatar panel is a character creator window: a native dialog with a studio pr
 grouped controls on the right.
 
 - **Preview:** the real Remy or Kate GLB stands in a studio with a soft ground shadow and a gentle
-  idle animation. Drag horizontally to turn the view. A sun/moon button switches the studio between
+  idle animation. Drag to turn the view all the way round (TASK-040 slice 40C removed the old
+  azimuth limit so bags can be inspected from behind). The preview also shows the worn shop items. A sun/moon button switches the studio between
   light and dark; the choice is remembered as a local UI preference and defaults to light. Narrow
   screens keep the preview pinned at the top while the controls scroll below it.
 - **Live draft:** the preview renders only from the panel's local draft. Changing the model, name or
@@ -171,6 +172,28 @@ grouped controls on the right.
   saves through TASK-031 persistence), shows the saved toast, and closes. Discard, the close button,
   and Escape write nothing and close; both footer buttons are disabled while the draft equals the
   opening state.
+- **Wardrobe tab (TASK-040 slice 40C):** a `tablist` at the top of the controls switches between
+  Creator and "Mi armario" / "My wardrobe". The wardrobe lists the items the signed-in account owns,
+  grouped by slot (top, bottom, shoes, head, face, bag, hair colour, hairstyle), each with an
+  Equip or Unequip button and a "Worn" badge. Equipping calls the `set_equipment` RPC immediately
+  and updates the preview and the plaza avatar; it is not part of the creator's Save/Discard draft.
+  Unequipping returns the slot to the creator colour. A polite live status line announces the
+  result, and a typed server error shows its localized message. Guests and accounts without
+  purchases see an empty-state hint. The tab does not sell anything: purchases happen in the fitting
+  room (slice 40D), and bought items appear here as soon as the server receipt arrives.
+- **Fitting room (TASK-040 slice 40D):** "Try on clothes" in the clerk dialog fades to black and
+  opens a full-screen studio above the world: the character on the same rotating stage, category
+  tabs (clothing, accessories), the shop catalogue and a cart. An item can be previewed on the
+  character before buying; Add puts at most one item per slot in the cart. Checkout shows the
+  receipt (price per line, total, current balance and balance after paying), blocks Pay with a
+  reason when the cart is empty, the account is signed out or the balance is short, and shows the
+  server's typed refusal (`insufficient_funds`, `already_owned`, `price_changed`, ...) without
+  changing the wallet. Paying sends one idempotency key per cart, applies the returned receipt to
+  the wallet and wardrobe, and shows "Purchase done". "Go out" and Escape fade out and use the
+  shop-exit teleport; the cart is dropped. Reduced motion cuts the fades. At Barbería Marea the
+  same room opens as "Peluquería" / "Salon" with a single "Pelo" / "Hair" listing split into
+  "Color de pelo" and "Peinado" sections; a colour and a hairstyle can be previewed and bought
+  together because they fill different equipment slots.
 - **Performance:** the panel mounts one preview WebGL canvas and disposes it on close; the plaza
   render loop pauses while the creator is open. The preview loop also stops while the document is
   hidden, and `prefers-reduced-motion` holds a still idle pose.

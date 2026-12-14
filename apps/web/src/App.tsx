@@ -9,10 +9,15 @@ import { BootScreen } from './boot/BootScreen';
 import { bootViewFor } from './boot/bootView';
 import { useBootStore } from './boot/bootStore';
 import { preloadBootMap } from './boot/preloadWorld';
-import { getMapDescriptor, resolveBootMapId } from './game/maps/registry';
+import { getMapDescriptor } from './game/maps/registry';
+import { finishTravel } from './game/world/travel';
 import { RoomConnection } from './net/RoomConnection';
 import { useGameStore } from './state/useGameStore';
+import { useWorldStore } from './state/useWorldStore';
 import { Hud } from './ui/Hud';
+import { FittingRoom } from './ui/shop/FittingRoom';
+import { ShopDialog } from './ui/shop/ShopDialog';
+import { TravelFade } from './ui/TravelFade';
 
 // The probe is compiled out of production builds and never replaces the plaza
 // unless the dev server is opened with ?assetProbe=1.
@@ -21,12 +26,10 @@ const AssetProbe = import.meta.env.DEV ? lazy(() => import('./game/dev/AssetProb
 const BOOT_FALLBACK_MS = 15000;
 
 // Page-lifetime guard: StrictMode mounts the effect twice and the canvas can
-// remount after an adapter change, but the world is fetched exactly once.
-let bootPreloadStarted = false;
-
-// The map to boot is configured, not assumed. `?map=` selects another registry
-// entry; the session gate below never reads it.
-const bootMap = getMapDescriptor(resolveBootMapId(window.location.search));
+// remount after an adapter change, but each map visit is fetched exactly once.
+// The key is the map plus its visit counter, so travelling to another map (or
+// back) runs the preload again behind the loading screen.
+const bootPreloadStarted = new Set<string>();
 
 function isAssetProbeRequested(): boolean {
   return (
@@ -39,19 +42,26 @@ export function App() {
   const assetRatio = useBootStore((state) => state.assetRatio);
   const sceneRatio = useBootStore((state) => state.sceneRatio);
   const authStatus = useAuthStore((state) => state.status);
+  // The map to boot is configured, not assumed: `?map=` picks the first one and
+  // portals change it later. The session gate below never reads it.
+  const mapId = useWorldStore((state) => state.mapId);
+  const generation = useWorldStore((state) => state.generation);
+  const bootMap = getMapDescriptor(mapId);
   useAuthBootstrap();
 
   useEffect(() => {
     document.documentElement.lang = locale;
-    document.title = `${translate(locale, 'brand.name')} — ${translate(locale, 'brand.area')}`;
-  }, [locale]);
+    const area = mapId === 'mall' ? 'map.mall' : 'brand.area';
+    document.title = `${translate(locale, 'brand.name')} — ${translate(locale, area)}`;
+  }, [locale, mapId]);
 
-  // The module flag makes the boot preload idempotent under React StrictMode
-  // and across a Canvas remount: the world is fetched exactly once.
+  // The module set makes the boot preload idempotent under React StrictMode
+  // and across a Canvas remount: each map visit is fetched exactly once.
   useEffect(() => {
-    if (bootPreloadStarted) return;
-    bootPreloadStarted = true;
-    void preloadBootMap(bootMap, {
+    const visit = `${mapId}:${generation}`;
+    if (bootPreloadStarted.has(visit)) return;
+    bootPreloadStarted.add(visit);
+    void preloadBootMap(getMapDescriptor(mapId), {
       onProgress: ({ ratio }) => useBootStore.getState().setAssetProgress(ratio),
     }).then((result) => {
       useBootStore.getState().setAssetProgress(1);
@@ -61,14 +71,23 @@ export function App() {
         );
       }
     });
-  }, []);
+  }, [mapId, generation]);
 
   // A lost context or a driver that refuses async compilation must not leave
   // the player on the loading screen forever.
   useEffect(() => {
     const timer = window.setTimeout(() => useBootStore.getState().finish(), BOOT_FALLBACK_MS);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [generation]);
+
+  const ready = assetRatio >= 1 && sceneRatio >= 1;
+  const view = bootViewFor({ ready, authStatus });
+  const loginActive = view === 'login';
+
+  // A map change keeps the screen covered until the new map is playable.
+  useEffect(() => {
+    if (view === 'plaza') finishTravel();
+  }, [view]);
 
   if (AssetProbe && isAssetProbeRequested()) {
     return (
@@ -77,10 +96,6 @@ export function App() {
       </Suspense>
     );
   }
-
-  const ready = assetRatio >= 1 && sceneRatio >= 1;
-  const view = bootViewFor({ ready, authStatus });
-  const loginActive = view === 'login';
 
   return (
     <div className="app-root" onContextMenu={(event) => handleSceneContextMenu(event.nativeEvent)}>
@@ -96,8 +111,11 @@ export function App() {
         <>
           <RoomConnection />
           <Hud />
+          <ShopDialog />
+          <FittingRoom />
         </>
       ) : null}
+      <TravelFade />
     </div>
   );
 }

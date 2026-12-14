@@ -1,0 +1,32 @@
+import { PLAYER_START } from '../gameplay';
+import { PLAZA_GEOMETRY } from '../world';
+import type { WorldDefinition } from './types';
+
+/**
+ * The plaza keeps its legacy rules: the geometry is the global plaza data and
+ * the default entry is the original player start. The only addition is the
+ * north gate that leads to the mall.
+ */
+export const PLAZA_WORLD: WorldDefinition = {
+  id: 'plaza',
+  geometry: PLAZA_GEOMETRY,
+  defaultEntry: 'start',
+  entries: [
+    { id: 'start', position: { x: PLAYER_START.x, z: PLAYER_START.z }, rotation: 0.35 },
+    // Arrival from the mall: just inside the gate, facing the fountain.
+    { id: 'mall-gate', position: { x: 0.8, z: -11.2 }, rotation: 0 },
+  ],
+  portals: [
+    {
+      id: 'mall-gate',
+      labelKey: 'mall.portal.toMall',
+      position: { x: 0.8, z: -12.8 },
+      clickRadius: 1.6,
+      approach: { x: 0.8, z: -11.6 },
+      target: { map: 'mall', entry: 'plaza-gate' },
+    },
+  ],
+  shops: [],
+  bodyAwareNav: false,
+  cameraFollow: 0.32,
+};

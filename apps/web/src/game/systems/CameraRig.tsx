@@ -7,10 +7,11 @@ import { useAuthStore } from '../../auth/useAuthStore';
 import { useBootStore } from '../../boot/bootStore';
 import { useReducedMotion } from '../../boot/useReducedMotion';
 import { useGameStore } from '../../state/useGameStore';
+import { useWorldStore } from '../../state/useWorldStore';
+import { getActiveWorld } from '../world/activeWorld';
 import { localPlayerRuntime } from './localPlayer';
 
 const CAMERA_OFFSET = new THREE.Vector3(23, 27, 23);
-const FOLLOW_FACTOR = 0.32;
 const LOGIN_TARGET = new THREE.Vector3(0, 1.2, 0);
 const LOGIN_ORBIT_RADIANS = 0.1;
 const LOGIN_ORBIT_SPEED = 0.07;
@@ -26,13 +27,14 @@ export function CameraRig() {
   const worldLocked = useBootStore((state) => state.assetRatio < 1 || state.sceneRatio < 1);
   const locked = authLocked || worldLocked;
   const reducedMotion = useReducedMotion();
+  const generation = useWorldStore((state) => state.generation);
   const target = useRef(new THREE.Vector3());
   const desiredPosition = useRef(new THREE.Vector3());
   const snap = useRef(true);
 
   useEffect(() => {
     snap.current = true;
-  }, [resetToken]);
+  }, [resetToken, generation]);
 
   // A successful sign-in hands the camera from the gate drift back to the
   // player follow without a visible glide across the plaza.
@@ -82,10 +84,13 @@ export function CameraRig() {
       return;
     }
 
+    // Each map sets how closely the camera follows: the open plaza pans a
+    // third of the way, the mall (a wide, shallow box) tracks the player.
+    const follow = getActiveWorld().cameraFollow;
     target.current.set(
-      localPlayerRuntime.position.x * FOLLOW_FACTOR,
+      localPlayerRuntime.position.x * follow,
       0.4,
-      localPlayerRuntime.position.z * FOLLOW_FACTOR,
+      localPlayerRuntime.position.z * follow,
     );
     desiredPosition.current.copy(target.current).add(CAMERA_OFFSET);
 

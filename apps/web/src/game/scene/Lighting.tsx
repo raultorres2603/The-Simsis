@@ -1,5 +1,6 @@
 import { Environment } from '@react-three/drei';
 import { useGameStore } from '../../state/useGameStore';
+import { useWorldStore } from '../../state/useWorldStore';
 import { AssetBoundary } from '../loaders/AssetErrorBoundary';
 import { ASSET_PATHS } from '../loaders/assetManifest';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
@@ -8,7 +9,13 @@ function SkyFallback() {
   return <hemisphereLight args={['#e8f6ff', '#6f8f5c', 0.85]} />;
 }
 
+// Half-width of the shadow frustum per map. The plaza value is unchanged; the
+// mall's lit shop fronts sit inside a 30 x 20 box.
+const SHADOW_EXTENT = { plaza: 24, mall: 34 } as const;
+
 export function Lighting() {
+  const mapId = useWorldStore((state) => state.mapId);
+  const extent = SHADOW_EXTENT[mapId];
   const graphics = useGameStore((state) => state.graphics);
   const config = getGraphicsConfig(graphics);
   // Only the 1K HDRI ships. High/Ultra keep the stronger intensity without
@@ -17,7 +24,8 @@ export function Lighting() {
 
   return (
     <>
-      {config.hdrEnabled ? (
+      {mapId === 'mall' ? <SkyFallback /> : null}
+      {config.hdrEnabled && mapId === 'plaza' ? (
         <AssetBoundary
           resetKey={ASSET_PATHS.environment1k}
           errorFallback={<SkyFallback />}
@@ -44,7 +52,10 @@ export function Lighting() {
         shadow-normalBias={0.025}
         shadow-radius={config.shadowType === 'hard' ? 0 : 2}
       >
-        <orthographicCamera attach="shadow-camera" args={[-24, 24, 24, -24, 1, 80]} />
+        <orthographicCamera
+          attach="shadow-camera"
+          args={[-extent, extent, extent, -extent, 1, 80]}
+        />
       </directionalLight>
       <directionalLight color="#bcdcff" intensity={0.24} position={[-12, 10, -10]} />
     </>

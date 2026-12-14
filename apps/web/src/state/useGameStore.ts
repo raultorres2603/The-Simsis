@@ -3,8 +3,10 @@ import {
   DEFAULT_APPEARANCE,
   DEFAULT_LOCALE,
   DEFAULT_PLAYER_NAME,
+  EMPTY_EQUIPMENT,
   STARTING_COINS,
   STARTING_GEMS,
+  type Equipment,
   type Locale,
   type MessageKey,
   type TranslationParams,
@@ -15,6 +17,7 @@ import {
 import type { AvatarAppearance, WalletBalance } from '@the-simsis/game-types';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import { sanitizeEquipment, sanitizeOwnedItems } from '../shop/ownership';
 import {
   isGraphicsAdapterPreference,
   isGraphicsSetting,
@@ -75,6 +78,10 @@ interface GameState {
   /** Server-owned account balance; guests see the starting values. */
   coins: number;
   gems: number;
+  /** Server-owned shop ownership; empty for guests. Never written to the local key. */
+  ownedItems: readonly string[];
+  /** Worn shop items (restored with the account); empty for guests. */
+  equipment: Equipment;
   chatMessages: ChatEntry[];
   toast: string | null;
   zoomMultiplier: number;
@@ -96,6 +103,11 @@ interface GameState {
   setPlayerName: (name: string) => void;
   setWallet: (wallet: WalletBalance) => void;
   resetWallet: () => void;
+  /** Replaces owned items and equipment from the account; unknown ids are dropped. */
+  setCosmetics: (cosmetics: { ownedItems: unknown; equipment: unknown }) => void;
+  /** Replaces what is worn; items must already be owned. */
+  setEquipment: (equipment: unknown) => void;
+  resetCosmetics: () => void;
   updateAppearance: (patch: Partial<AvatarAppearance>) => void;
   resetAppearance: () => void;
   appendChat: (entry: Omit<ChatEntry, 'id' | 'sentAt'>) => void;
@@ -177,6 +189,8 @@ export const useGameStore = create<GameState>()(
       appearance: DEFAULT_APPEARANCE,
       coins: STARTING_COINS,
       gems: STARTING_GEMS,
+      ownedItems: [],
+      equipment: EMPTY_EQUIPMENT,
       chatMessages: [],
       toast: null,
       zoomMultiplier: CAMERA_LIMITS.defaultZoomMultiplier,
@@ -198,6 +212,13 @@ export const useGameStore = create<GameState>()(
       setPlayerName: (name) => set({ playerName: name.slice(0, 20) }),
       setWallet: (wallet) => set({ coins: wallet.coins, gems: wallet.gems }),
       resetWallet: () => set({ coins: STARTING_COINS, gems: STARTING_GEMS }),
+      setCosmetics: ({ ownedItems, equipment }) => {
+        const owned = sanitizeOwnedItems(ownedItems);
+        set({ ownedItems: owned, equipment: sanitizeEquipment(equipment, owned) });
+      },
+      setEquipment: (equipment) =>
+        set((state) => ({ equipment: sanitizeEquipment(equipment, state.ownedItems) })),
+      resetCosmetics: () => set({ ownedItems: [], equipment: EMPTY_EQUIPMENT }),
       updateAppearance: (patch) =>
         set((state) => ({
           appearance: normalizeAppearance({ ...state.appearance, ...patch }),

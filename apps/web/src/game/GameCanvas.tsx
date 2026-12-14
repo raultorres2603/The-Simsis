@@ -1,12 +1,13 @@
-import { getInteractableAt } from '@the-simsis/game-config';
+import { getInteractableAt, getWorldTargetAt } from '@the-simsis/game-config';
 import { useThree } from '@react-three/fiber';
 import { Canvas } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useGameStore } from '../state/useGameStore';
+import { useWorldStore } from '../state/useWorldStore';
 import { requestStandUp } from './interactions/actionExecutor';
 import { cancelPendingSit } from './interactions/localActions';
-import { PlazaScene } from './scene/PlazaScene';
+import { WorldScene } from './scene/WorldScene';
 import { getAdapterPowerPreference, getGraphicsConfig } from './settings/GraphicsConfig';
 import { GraphicsEffects } from './settings/GraphicsEffects';
 import { WebGLContextGuard } from './settings/WebGLContextGuard';
@@ -14,6 +15,9 @@ import { SceneCompiler } from '../boot/SceneCompiler';
 import { parseRendererLabel, publishRendererLabel } from './settings/rendererInfo';
 import { localPlayerRuntime } from './systems/localPlayer';
 import { screenToWorld } from './systems/clickToMove';
+import { getActiveWorld } from './world/activeWorld';
+import { requestWorldTarget } from './world/placeActions';
+import { cancelPendingPlace } from './world/placeState';
 
 const SKY_COLOR = '#cfe6f3';
 const FOG_NEAR = 55;
@@ -81,6 +85,17 @@ function RendererInfoProbe({ revision }: { revision: number }) {
 
 const DOUBLE_CLICK_WINDOW_MS = 300;
 
+/** Plaza furniture lookup. Other maps have their own, separate click targets. */
+function objectAt(x: number, z: number): ReturnType<typeof getInteractableAt> {
+  return useWorldStore.getState().mapId === 'plaza' ? getInteractableAt(x, z) : null;
+}
+
+/** A fade, a travel, or an open shop dialog owns the screen: scene clicks wait. */
+function worldInputBlocked(): boolean {
+  const world = useWorldStore.getState();
+  return world.busy || world.shopId !== null;
+}
+
 /**
  * Click-to-move handler. Subscribes to the store, reads the live camera from
  * the R3F subtree, and writes the target/running flag directly to the mutable
@@ -104,7 +119,7 @@ function ClickToMoveInput() {
   const handleClick = useCallback(
     (event: MouseEvent) => {
       const state = useGameStore.getState();
-      if (state.panel !== null || state.actionMenu !== null) return;
+      if (state.panel !== null || state.actionMenu !== null || worldInputBlocked()) return;
 
       const world = resolveWorldTarget(event);
       if (!world) return;
@@ -113,7 +128,7 @@ function ClickToMoveInput() {
       // or cancels the sit and resumes walking; object clicks are ignored until
       // the character has finished standing.
       if (localPlayerRuntime.transition) {
-        const object = getInteractableAt(world.x, world.z);
+        const object = objectAt(world.x, world.z);
         if (localPlayerRuntime.transition === 'standing-up') {
           if (!object) requestStandUp(world);
         } else {
@@ -124,13 +139,20 @@ function ClickToMoveInput() {
 
       // Seated characters cannot walk; any ground click stands first.
       if (localPlayerRuntime.seated) {
-        const object = getInteractableAt(world.x, world.z);
+        const object = objectAt(world.x, world.z);
         requestStandUp(object ? undefined : world);
         return;
       }
 
-      const object = getInteractableAt(world.x, world.z);
+      const placeTarget = getWorldTargetAt(getActiveWorld(), world.x, world.z);
+      if (placeTarget) {
+        requestWorldTarget(placeTarget);
+        return;
+      }
+
+      const object = objectAt(world.x, world.z);
       if (object) {
+        cancelPendingPlace();
         cancelPendingSit();
         localPlayerRuntime.clickTarget = null;
         localPlayerRuntime.activePath = null;
@@ -144,6 +166,7 @@ function ClickToMoveInput() {
       }
 
       cancelPendingSit();
+      cancelPendingPlace();
       if (state.controlMode !== 'click') return;
 
       const now = event.timeStamp;
@@ -169,28 +192,26 @@ function ClickToMoveInput() {
   const handleDoubleClick = useCallback(
     (event: MouseEvent) => {
       const state = useGameStore.getState();
-      if (state.panel !== null || state.actionMenu !== null) return;
+      if (state.panel !== null || state.actionMenu !== null || worldInputBlocked()) return;
 
       const world = resolveWorldTarget(event);
       if (!world) return;
 
       if (localPlayerRuntime.transition) {
-        if (
-          localPlayerRuntime.transition === 'standing-up' &&
-          !getInteractableAt(world.x, world.z)
-        ) {
+        if (localPlayerRuntime.transition === 'standing-up' && !objectAt(world.x, world.z)) {
           requestStandUp(world, true);
         }
         if (localPlayerRuntime.transition === 'sitting-down') {
-          requestStandUp(getInteractableAt(world.x, world.z) ? undefined : world, true);
+          requestStandUp(objectAt(world.x, world.z) ? undefined : world, true);
         }
         return;
       }
       if (localPlayerRuntime.seated) {
-        requestStandUp(getInteractableAt(world.x, world.z) ? undefined : world, true);
+        requestStandUp(objectAt(world.x, world.z) ? undefined : world, true);
         return;
       }
-      if (getInteractableAt(world.x, world.z)) return;
+      if (objectAt(world.x, world.z)) return;
+      if (getWorldTargetAt(getActiveWorld(), world.x, world.z)) return;
       if (state.controlMode !== 'click') return;
 
       // Browsers fire two `click` events followed by `dblclick`. Reset the
@@ -247,7 +268,7 @@ export function GameCanvas() {
         <color attach="background" args={[SKY_COLOR]} />
         <fog attach="fog" args={[SKY_COLOR, FOG_NEAR, config.fogFar]} />
         <WebGLContextGuard onRestored={setContextRestoreRevision} />
-        <PlazaScene />
+        <WorldScene />
         <SceneCompiler />
         <GraphicsEffects key={`effects-${contextRestoreRevision}`} />
         <RendererInfoProbe revision={contextRestoreRevision} />

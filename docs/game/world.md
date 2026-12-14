@@ -230,17 +230,65 @@ A room is one Durable Object instance with a logical ID. The server accepts thes
 | Shape        | Example                                      | What exists today                                                                     |
 | ------------ | -------------------------------------------- | ------------------------------------------------------------------------------------- |
 | Public plaza | `plaza:001`, `plaza:002`                     | `plaza:001` is the shipped client's room. `plaza:002` is listed by the prototype API. |
+| Mall         | `mall:001`                                   | Playable: reached from the plaza gate, five shop counters with clerks (TASK-040 40B). |
 | Café         | `cafe:001`                                   | The route is accepted by the server; no café scene or travel UI exists.               |
 | Park         | `park:001`                                   | The route is accepted by the server; no park scene or travel UI exists.               |
 | Private home | `house:11111111-2222-3333-4444-555555555555` | The route is accepted by the server; no home instance or permission flow exists.      |
 
-The shipped room client connects to `plaza:001` only. The map panel draws the plaza, café, park, and
+The shipped room client connects to `plaza:001` or, after walking through the plaza gate, `mall:001`.
+See "The mall" below. The map panel draws the plaza, café, park, and
 home as a diagram, marks the plaza as current, and disables the other destinations. The prototype
 API can list two public plaza IDs and return a random matchmaking suggestion, but the web client does
 not call those endpoints yet.
 
 > **Future season:** Café, park, and home interiors are not playable destinations. Instance travel,
 > home ownership, and visit permissions are later roadmap work. The current map is a fixture.
+
+## The mall
+
+A second playable map, added in TASK-040 slice 40B. It is a procedural interior (no downloaded assets,
+`MALL_MAP.assets` is empty), 60 by 40 units (x −30 to 30, z −20 to 20), defined by `MALL_WORLD` in
+[`packages/game-config/src/worlds/mall.ts`](../../packages/game-config/src/worlds/mall.ts). Every map is
+a `WorldDefinition` (bounds, colliders, benches, fountain, entries, portals, shops, camera follow
+factor); the plaza is `PLAZA_WORLD` and its behaviour did not change.
+
+| Shop (invented brand) | Counter x | Clerk | Notes                             |
+| --------------------- | --------- | ----- | --------------------------------- |
+| Kinetik               | −20       | Vera  | Clothing shop                     |
+| Stride Lab            | −10       | Nico  | Clothing shop                     |
+| Atelier Norte         | 0         | Iris  | Clothing shop                     |
+| Ola Street            | 10        | Bruno | Clothing shop                     |
+| Barbería Marea        | 20        | Lola  | Barber (hair colours, hairstyles) |
+
+- Five 10-unit-wide shop units line the back wall. Each has a counter (z −16), a clerk behind it
+  (z −17.1), two instanced rack blocks on its side walls, a coloured floor patch, and a sign.
+- The open concourse in front of the units has two planters, a kiosk and two pillars. Party walls,
+  counters, racks and dressing are solid colliders; the server and the client use the same list.
+- **Travel.** The plaza has a gate sign "Ir al centro comercial" between the café and the residence
+  (portal `mall-gate`, position (0.8, −12.8), approach (0.8, −11.6)). The mall has a gate at (0, 19.1)
+  (portal `plaza-gate`) that leads back to the plaza. Clicking a portal walks the avatar to its approach
+  point, then fades to black, reconnects to the other map's room and arrives at the entry spawn. The
+  fade is instant under `prefers-reduced-motion`.
+- **Shops.** Clicking a counter (or its clerk) walks the avatar to the counter's approach point
+  (`counter z + 1.6`) and opens the shop dialog: shop name, clerk name, a greeting, "Try on clothes"
+  (clothing shops) or "Try on hair" (Barbería Marea) and "Leave".
+  Leave asks the server to teleport the player to the shop's exit anchor on the concourse (z −10.8);
+  Escape only dismisses the dialog.
+- **Fitting room (slice 40D).** "Try on clothes" fades to black and opens a full-screen studio: the
+  character on a rotating stage, category tabs, the shop's catalogue, and a cart. Selecting an item
+  previews it on the character; adding it puts one entry per slot in the cart. Checkout shows a
+  receipt (price per line, total, balance before and after) and Pay sends the cart to the
+  `purchase_items` RPC with an idempotency key, the shown total and `equip=true`, so the server
+  debits the wallet, grants ownership and equips in one transaction. "Go out" fades to black, closes
+  the room and uses the same server-validated `shop-exit` teleport as Leave; Escape does the same.
+  Owned items bought here appear at once in "Mi armario". Reduced motion cuts the fades. At the
+  barber the same room is the salon ("Peluquería" / "Salon"), with hair colours and hairstyles under
+  their own headings; hairstyles are the procedural hairpieces from slice 40C, because no CC0 rigid
+  hair mesh passed intake in 40E.
+- The camera follows closer than in the plaza (`cameraFollow` 0.9 against 0.32) so the interior fills
+  the screen.
+- The mall has no seats, benches or fountain. The plaza assets are not purged when entering the mall
+  (they stay cached for the way back).
 
 ## The neighborhood beyond the fence
 

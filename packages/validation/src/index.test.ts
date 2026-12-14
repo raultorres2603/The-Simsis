@@ -360,3 +360,32 @@ describe('message validation', () => {
     ).toBeNull();
   });
 });
+
+describe('multi-map messages (protocol v2)', () => {
+  it('accepts a join with a named entry and still accepts one without', () => {
+    const base = { type: 'join', protocolVersion: 2, name: 'Rosa', appearance };
+    expect(parseClientMessage({ ...base, entry: 'plaza-gate' })).toMatchObject({
+      entry: 'plaza-gate',
+    });
+    expect(parseClientMessage(base)?.type).toBe('join');
+  });
+
+  it('rejects entries that are not plain ids', () => {
+    const base = { type: 'join', protocolVersion: 2, name: 'Rosa', appearance };
+    expect(parseClientMessage({ ...base, entry: '' })).toBeNull();
+    expect(parseClientMessage({ ...base, entry: '../x' })).toBeNull();
+    expect(parseClientMessage({ ...base, entry: 'A'.repeat(33) })).toBeNull();
+  });
+
+  it('accepts shop-exit for a known shop only and refuses coordinates', () => {
+    expect(parseClientMessage({ type: 'shop-exit', shopId: 'kinetik' })).toEqual({
+      type: 'shop-exit',
+      shopId: 'kinetik',
+    });
+    expect(parseClientMessage({ type: 'shop-exit', shopId: 'bank' })).toBeNull();
+    expect(parseClientMessage({ type: 'shop-exit' })).toBeNull();
+    expect(
+      parseClientMessage({ type: 'shop-exit', shopId: 'kinetik', position: { x: 0, z: 0 } }),
+    ).toBeNull();
+  });
+});

@@ -13,6 +13,7 @@ import { displayNameSchema } from '@the-simsis/validation';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getSupabaseClient } from '../auth/client';
 import { useAuthStore } from '../auth/useAuthStore';
+import { equipmentFromRow, type EquipmentRow } from '../shop/ownership';
 import { setGuestWritesPaused, useGameStore } from '../state/useGameStore';
 
 export interface LocalCharacter {
@@ -40,6 +41,16 @@ export interface AccountSnapshot {
   profile: { displayName: string; locale: string } | null;
   character: { appearance: unknown } | null;
   wallet: { coins: unknown; gems: unknown } | null;
+  /**
+   * Owned shop items and worn items. Absent (or null) when the shop tables
+   * could not be read: the account still loads and the wardrobe stays empty.
+   */
+  cosmetics?: AccountCosmetics | null;
+}
+
+export interface AccountCosmetics {
+  ownedItems: unknown;
+  equipment: unknown;
 }
 
 export interface AccountRepository {
@@ -120,6 +131,8 @@ export interface AccountPersistenceDeps {
   applyAccount: (character: AccountCharacter) => void;
   applyWallet: (wallet: WalletBalance) => void;
   resetWallet: () => void;
+  applyCosmetics: (cosmetics: AccountCosmetics) => void;
+  resetCosmetics: () => void;
   applyGuest: () => void;
   setGuestWritesPaused: (paused: boolean) => void;
   showSaveError: () => void;
@@ -199,7 +212,12 @@ export class AccountPersistence {
       if (this.activeUserId !== userId) return;
       // Wallet state lives in the same store as the character. Applying it
       // must not look like a character edit while lastObserved is still stale.
-      this.runWithoutGameChanges(() => this.deps.applyWallet(normalizeWallet(snapshot.wallet)));
+      this.runWithoutGameChanges(() => {
+        this.deps.applyWallet(normalizeWallet(snapshot.wallet));
+        // Owned items and equipment are server-owned and never part of the
+        // character save, but they live in the same store.
+        this.deps.applyCosmetics(snapshot.cosmetics ?? { ownedItems: [], equipment: null });
+      });
 
       if (snapshot.profile) {
         let appearance = snapshot.character
@@ -225,7 +243,10 @@ export class AccountPersistence {
     } catch {
       // Restore failed: keep the local character values already in the store
       // and show the starting balances rather than another account's wallet.
-      this.runWithoutGameChanges(() => this.deps.resetWallet());
+      this.runWithoutGameChanges(() => {
+        this.deps.resetWallet();
+        this.deps.resetCosmetics();
+      });
     }
     this.lastObserved = snapshotKey(this.deps.readLocal());
   }
@@ -311,7 +332,10 @@ export class AccountPersistence {
     this.applyTimerReset();
     this.loading = null;
     this.lastObserved = '';
-    this.runWithoutGameChanges(() => this.deps.resetWallet());
+    this.runWithoutGameChanges(() => {
+      this.deps.resetWallet();
+      this.deps.resetCosmetics();
+    });
     this.deps.setGuestWritesPaused(false);
     this.deps.applyGuest();
   }
@@ -320,6 +344,30 @@ export class AccountPersistence {
     if (this.timer) this.clearTimer(this.timer);
     this.timer = null;
     this.dirty = false;
+  }
+}
+
+/**
+ * Reads the signed-in user's own ownership and equipment rows (SELECT only).
+ * A failure here must not fail the account load, so it degrades to "no items".
+ */
+async function loadCosmetics(
+  client: SupabaseClient,
+  userId: string,
+): Promise<AccountCosmetics | null> {
+  try {
+    const [ownedResult, equipmentResult] = await Promise.all([
+      client.from('owned_items').select('item_id').eq('user_id', userId),
+      client.from('character_equipment').select('*').eq('user_id', userId).maybeSingle(),
+    ]);
+    if (ownedResult.error || equipmentResult.error) return null;
+    const owned = (ownedResult.data ?? []) as { item_id: unknown }[];
+    return {
+      ownedItems: owned.map((row) => row.item_id),
+      equipment: equipmentFromRow(equipmentResult.data as EquipmentRow | null),
+    };
+  } catch {
+    return null;
   }
 }
 
@@ -341,6 +389,7 @@ export function createSupabaseAccountRepository(client: SupabaseClient): Account
         profile: profile ? { displayName: profile.display_name, locale: profile.locale } : null,
         character,
         wallet,
+        cosmetics: await loadCosmetics(client, userId),
       };
     },
     async createProfile(userId, profile) {
@@ -400,6 +449,12 @@ function getProduction(): AccountPersistence {
     },
     resetWallet: () => {
       useGameStore.getState().resetWallet();
+    },
+    applyCosmetics: (cosmetics) => {
+      useGameStore.getState().setCosmetics(cosmetics);
+    },
+    resetCosmetics: () => {
+      useGameStore.getState().resetCosmetics();
     },
     applyGuest: () => {
       void useGameStore.persist.rehydrate();

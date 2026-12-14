@@ -1097,6 +1097,155 @@ function createAgentApiModel(definition: AgentApiDefinition): ModelAsset {
   };
 }
 
+/** TASK-040 slice 40E accessory intake (converted, not byte-identical). */
+const TASK_040_DATE = '2026-12-14';
+const TASK_040_EVIDENCE = 'docs/reviews/TASK-040/40E.md';
+const ACCESSORY_DOWNLOADER_NOTE =
+  'Credential-free HTTPS download of the exact immutable 3DAssets.dev CDN URL, one request per source (curl, no redirects), into an external directory; scripts/prepare-accessory-glbs.mjs then verifies the pinned SHA-256 and converts it offline.';
+const ACCESSORY_MODIFICATIONS =
+  'Converted by scripts/prepare-accessory-glbs.mjs: node transforms baked into the vertices, KHR_mesh_quantization integers expanded to float32, all primitives merged into one primitive with one vertex-colour material (the source base colours become COLOR_0; the steel metalness of the sunglasses hinges is dropped). Geometry is otherwise unchanged (the fishing hat drops its loose "rubber" ring node that sticks out in front of the brim); no texture, animation, or compression.';
+
+interface AccessoryDefinition {
+  readonly key: string;
+  readonly title: string;
+  readonly slug: string;
+  readonly assetId: string;
+  readonly pageUrl: string;
+  readonly cdnUrl: string;
+  readonly aiModel: string;
+  readonly path: string;
+  readonly receivedBytes: number;
+  readonly receivedSha256: string;
+  readonly bytes: number;
+  readonly sha256: string;
+  readonly triangles: number;
+  readonly boundingBox: AgentApiBoundingBox;
+}
+
+function createAccessoryModel(definition: AccessoryDefinition): ModelAsset {
+  const received = {
+    basename: 'model.glb',
+    bytes: definition.receivedBytes,
+    sha256: definition.receivedSha256,
+  };
+  return {
+    id: `3dassets-${definition.key}`,
+    kind: 'model',
+    title: definition.title,
+    author: AGENT_API_CONTRIBUTOR.name,
+    sourceUrl: definition.pageUrl,
+    license: 'CC0 1.0',
+    licenseUrl: CC0_URL,
+    modifications: ACCESSORY_MODIFICATIONS,
+    path: definition.path,
+    retrievedAt: TASK_040_DATE,
+    provider: '3DAssets.dev',
+    intakeMethod: 'agent-api',
+    downloaderNote: ACCESSORY_DOWNLOADER_NOTE,
+    receivedFiles: [received],
+    attributionText: null,
+    agentApi: {
+      provider: '3DAssets.dev',
+      intakeMethod: 'agent-api',
+      slug: definition.slug,
+      assetId: definition.assetId,
+      sourceUrl: definition.pageUrl,
+      downloadUrls: [definition.cdnUrl],
+      status: 'published',
+      license: 'CC0 1.0',
+      licenseSlug: 'cc0-1.0',
+      licenseUrl: CC0_URL,
+      attributionText: null,
+      contributor: AGENT_API_CONTRIBUTOR,
+      aiGenerated: true,
+      aiModel: definition.aiModel,
+      retrievedAt: TASK_040_DATE,
+      reviewedAt: TASK_040_DATE,
+      downloaderNote: ACCESSORY_DOWNLOADER_NOTE,
+      receivedFiles: [received],
+      derivative: { path: definition.path, bytes: definition.bytes, sha256: definition.sha256 },
+      modifications: ACCESSORY_MODIFICATIONS,
+      extensionsUsed: [],
+      extensionsRequired: [],
+      triangles: definition.triangles,
+      meshes: 1,
+      materials: 1,
+      textures: 0,
+      animations: [],
+      boundingBox: definition.boundingBox,
+      visualFitEvidence: `${TASK_040_EVIDENCE}#${definition.key}`,
+    },
+  };
+}
+
+const KNIT_BEANIE = createAccessoryModel({
+  key: 'knitBeanie',
+  title: 'Ribbed Beanie (Snowboard Gear and Freestyle Riders)',
+  slug: 'snowboard-gear-and-freestyle-riders-beanie-39bf44ab',
+  assetId: '27164',
+  pageUrl: 'https://3dassets.dev/assets/snowboard-gear-and-freestyle-riders-beanie-39bf44ab',
+  cdnUrl: 'https://cdn.3dassets.dev/assets/27164/v1/model.glb',
+  aiModel: 'Claude Fable 5.1',
+  path: '/assets/models/accessories/knit-beanie.glb',
+  receivedBytes: 23_232,
+  receivedSha256: '36bf2785c0f793b2c54da0047db204da3aa8208fa3d68eda3ff090e6fc3a17fc',
+  bytes: 49_436,
+  sha256: 'c59b53b7966967e3340355c0a4771cfc94b3f65ae88dd7a3ddcc60454a135466',
+  triangles: 448,
+  boundingBox: { min: [-0.108, -0.000008, -0.108], max: [0.108, 0.192003, 0.108] },
+});
+
+const BUCKET_HAT = createAccessoryModel({
+  key: 'bucketHat',
+  title: 'Waxed Fishing Hat (Fishing Harbour and Boats)',
+  slug: 'harbor-and-tackle-fishing-hat-05d4dad9',
+  assetId: '19577',
+  pageUrl: 'https://3dassets.dev/assets/harbor-and-tackle-fishing-hat-05d4dad9',
+  cdnUrl: 'https://cdn.3dassets.dev/assets/19577/v1/model.glb',
+  aiModel: 'Claude Fable 5.1',
+  path: '/assets/models/accessories/bucket-hat.glb',
+  receivedBytes: 23_748,
+  receivedSha256: '76896529a924bd8ac432f9fbd1698f30bd4d79c7c4b293f84877f2c35776f435',
+  bytes: 31_720,
+  sha256: 'bd46ee565dac97093c4f9b3dc6f6422491139f207aab56b7e7d718ce0c6b3eda',
+  triangles: 284,
+  boundingBox: { min: [-0.3584, 0.024868, -0.319986], max: [0.3584, 0.289848, 0.319986] },
+});
+
+const SPORT_SUNGLASSES = createAccessoryModel({
+  key: 'sportSunglasses',
+  title: 'Sport Sunglasses (Beach Surf and Paddle Kit)',
+  slug: 'beach-surf-and-paddle-kit-sport-sunglasses-b28a0db7',
+  assetId: '39447',
+  pageUrl: 'https://3dassets.dev/assets/beach-surf-and-paddle-kit-sport-sunglasses-b28a0db7',
+  cdnUrl: 'https://cdn.3dassets.dev/assets/39447/v1/model.glb',
+  aiModel: 'Claude Opus 5.5',
+  path: '/assets/models/accessories/sport-sunglasses.glb',
+  receivedBytes: 24_056,
+  receivedSha256: 'b1ad95b5864a76d0895f64ab33dbfd0fb87c4e978f54e531cd1f58bbdec6164d',
+  bytes: 39_372,
+  sha256: 'd0b835da45afdcb7a01078c55e2710af64f445e851c7a360a09789e3d9bb53a0',
+  triangles: 1_002,
+  boundingBox: { min: [-0.074437, -0.000003, -0.162815], max: [0.075002, 0.053986, 0.003] },
+});
+
+const SKATE_BACKPACK = createAccessoryModel({
+  key: 'skateBackpack',
+  title: 'Skate Backpack (Skate Park and Street Sports)',
+  slug: 'skate-park-and-street-sports-skate-backpack-81ef550e',
+  assetId: '33538',
+  pageUrl: 'https://3dassets.dev/assets/skate-park-and-street-sports-skate-backpack-81ef550e',
+  cdnUrl: 'https://cdn.3dassets.dev/assets/33538/v1/model.glb',
+  aiModel: 'Claude Opus 5',
+  path: '/assets/models/accessories/skate-backpack.glb',
+  receivedBytes: 9_620,
+  receivedSha256: 'ca71a4472c91896a176c59d27ef754a120af0629fd467ff6cd008423fcbaea75',
+  bytes: 15_288,
+  sha256: '958a482578a837ab93acd7b7291d8551d3fc50a75f2eba02e54f0e79157f6485',
+  triangles: 132,
+  boundingBox: { min: [-0.154007, 0, -0.148927], max: [0.154007, 0.450388, 0.170003] },
+});
+
 const TASK_019_EVIDENCE = 'docs/reviews/TASK-019/source-selection.json';
 const TASK_024_EVIDENCE = 'docs/reviews/TASK-024/source-selection.json';
 
@@ -1406,6 +1555,10 @@ export const ALL_ASSET_ENTRIES: readonly AssetEntry[] = [
   PARK_SEESAW,
   PARK_LAMP_POST,
   CIRCULAR_FLOWER_BED,
+  KNIT_BEANIE,
+  BUCKET_HAT,
+  SPORT_SUNGLASSES,
+  SKATE_BACKPACK,
   LATE_AFTERNOON_HDRI,
 ];
 
@@ -1441,6 +1594,12 @@ export const ASSET_MANIFEST = {
     parkSeesaw: PARK_SEESAW,
     parkLampPost: PARK_LAMP_POST,
     circularFlowerBed: CIRCULAR_FLOWER_BED,
+  },
+  accessories: {
+    knitBeanie: KNIT_BEANIE,
+    bucketHat: BUCKET_HAT,
+    sportSunglasses: SPORT_SUNGLASSES,
+    skateBackpack: SKATE_BACKPACK,
   },
   textures: {
     grass: GRASS,
@@ -1490,6 +1649,10 @@ export const ASSET_PATHS = {
   parkSeesaw: PARK_SEESAW.path,
   parkLampPost: PARK_LAMP_POST.path,
   circularFlowerBed: CIRCULAR_FLOWER_BED.path,
+  knitBeanie: KNIT_BEANIE.path,
+  bucketHat: BUCKET_HAT.path,
+  sportSunglasses: SPORT_SUNGLASSES.path,
+  skateBackpack: SKATE_BACKPACK.path,
   grass: GRASS_1K,
   environment1k: LATE_AFTERNOON_HDRI.path,
 } as const;

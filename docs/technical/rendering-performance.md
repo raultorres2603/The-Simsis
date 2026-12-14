@@ -168,6 +168,33 @@ The grid is built once at module load from the canonical collider list and `PLAY
 Pathfinding is a pure CPU computation with no GPU cost. The follower issues movement at the existing
 10 Hz cadence; no new network messages are added. The benchmark test fails if p95 exceeds 5 ms.
 
+### Per-map grids and the mall (TASK-040 slice 40B)
+
+`createNavGrid(world)` rasterises any `WorldGeometry`; the plaza grid is built at module load and each
+other map gets its own grid, cached by `getNavGrid` in `apps/web/src/game/world/activeWorld.ts`.
+
+| Map   | Grid            | Cells | Worst-case benchmark (development host, 2026-12-14)                                                                                     |
+| ----- | --------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Plaza | 54 × 54         | 2,916 | median 0.17 ms, p95 0.19 ms                                                                                                             |
+| Mall  | 120 × 80, 0.5 u | 9,600 | median 0.51 ms, p95 0.56 ms (body-aware grid, back of one unit to the far one; was 0.06 / 0.11 ms before the body-aware shortcut check) |
+
+**Body-aware grids.** Cells are rasterised with `PLAYER_RADIUS`, but the avatar walks with the wider
+facing-aware body (`isBodyWalkable`, about `CHARACTER_STANDING_HALF_WIDTH` = 0.22 across). On a map
+with narrow props that gap froze the avatar: the mall kiosk's corner sat inside a straight shortcut
+between two walkable cell centres, so the follower bumped it, re-planned the same shortcut and bumped
+it again. `createNavGrid(world, { bodyAware: true })` rasterises with the full body half-width and
+checks every line-of-sight shortcut by sampling along it every 0.05 units, so each path point has
+body clearance whatever the facing (it also stops A* hopping across the 0.3 thick party walls
+between two shop units). `WorldDefinition.bodyAwareNav` selects it per map: the mall uses it, the plaza
+does not, so plaza paths stay identical (5,000 random start/target pairs compared against the previous
+implementation, zero differences). The same flag makes the click-to-move follower hold a turn that
+would put the body inside a prop (`easeBodyRotation`), because `moveBodyWithCollision` refuses every
+step from an overlapping pose. The mall grid benchmark is re-measured with the body-aware grid in
+`pathfinding.test.ts`; `worlds/mallPathing.test.ts` replays the follower at 60 and 20 fps.
+
+The mall benchmark in `pathfinding.test.ts` uses the same budgets as the plaza (p95 under 5 ms locally,
+20 ms CI envelope).
+
 ## Graphics adapter preference
 
 WebGL2 has no adapter enumeration API. The only relevant context attribute is `powerPreference`:
@@ -660,6 +687,25 @@ TASK-019 foliage/park models (superseded by TASK-024: 76 files / 16,750,970 byte
   are drawn. The order is sampled at 0.25 s from mutable runtime positions. Cap-excluded characters
   are hidden (no character draw calls), and their tags/bubbles are not rendered. Independently, the
   scene renders at most nine remotes because the room admits ten players.
+- **Cosmetics (TASK-040 slice 40C):** `applyCosmetics` runs in `CharacterModel` after the tint and
+  only for a character that has equipment (the local player and the Avatar studio); with nothing
+  worn it returns a no-op handle and allocates nothing, so every other character and the empty-wardrobe
+  case cost exactly what they did before.
+  - Colour/pattern variants clone the already-tinted source material once per (source material,
+    variant) in a `WeakMap`; the grey pattern textures are generated once (64 px canvas) and shared.
+    No GLB is fetched and no texture ships.
+  - Accessory and hairpiece parts are unit box/sphere/cylinder geometries shared across all
+    characters, scaled per part, with one cached `MeshStandardMaterial` per colour. The worst
+    combination worn at once (hat, glasses, bag, hairpiece) is about a dozen small meshes, a few
+    hundred triangles, and no extra textures.
+  - Attachment frames (bone rest rotation and scale) are captured once per loaded model, never per
+    frame. Re-applying disposes nothing shared; `restore()` removes the anchor groups and puts the
+    original materials and visibility back.
+  - Accessory parts cast shadows only on the High and Ultra tiers; Low and Medium draw them without
+    a shadow pass. The low-LOD silhouette uses the worn colours through `resolveCosmeticColors`
+    instead of mounting the rig.
+  - There is no per-frame React or Zustand write; a layout effect re-runs the layer only when the
+    equipment, the appearance or the shadow setting changes.
 - **Fallback:** every character subtree uses `AssetBoundary` with the procedural `AvatarModel` as both
   the loading and error fallback; the reset key includes the character, idle, walk, and run paths.
 
@@ -792,6 +838,25 @@ To add a map:
 The test `apps/web/src/game/loaders/mapPreload.test.ts` proves a synthetic second map (`harbour`)
 preloads through the same boot adapter, reports monotonic progress to 100 %, loads only one group on
 request, and records a failed asset without aborting the run.
+
+## Mall rendering budget (TASK-040 slice 40B)
+
+The mall is fully procedural: `MALL_MAP.assets` is empty, so entering it downloads nothing. Draw cost
+is kept flat by construction:
+
+- Shop racks are two `InstancedMesh` objects for the whole mall (one draw call each); counters,
+  walls and the floor are a handful of plain boxes; signs are small canvas textures (one per shop,
+  generated once).
+- The **Low** tier draws the floor as a flat colour (no tile texture, `textureScale` at most 0.5) and
+  keeps the plaza's other Low-tier limits. Medium and High add the tile texture and shadows.
+- Lighting uses the plaza HDRI only in the plaza; the mall uses a hemisphere fallback and a larger
+  shadow frustum (extent 34 against 24).
+- The camera follows closer in the mall (`cameraFollow` 0.9) so the interior fills the screen.
+- Plaza assets are not purged on entering the mall, so memory stays at the plaza level plus the mall's
+  small buffers. A purge-on-travel step is a later optimisation.
+
+Frame-time measurements for the mall are in
+[`docs/reviews/TASK-040/40B.md`](../reviews/TASK-040/40B.md).
 
 ## Debug FPS overlay
 

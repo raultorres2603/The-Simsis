@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { PLAYER_RADIUS, isWalkable } from './world';
+import { PLAYER_RADIUS, PLAZA_GEOMETRY, isWalkable } from './world';
+import { MALL_GEOMETRY } from './worlds/mall';
 import {
   CELL_SIZE,
   GRID_CELL_COUNT,
@@ -7,6 +8,7 @@ import {
   GRID_ROWS,
   MAX_SNAP_RADIUS,
   cellToWorld,
+  createNavGrid,
   findPath,
   snapToNearestReachable,
   walkabilityGrid,
@@ -255,6 +257,37 @@ describe('benchmark', () => {
   });
 });
 
+describe('benchmark (mall grid, TASK-040)', () => {
+  it('worst-case path (back of one shop unit to the back of the far unit) on the 120 x 80 mall grid stays inside the p95 budget', () => {
+    const grid = createNavGrid(MALL_GEOMETRY, { bodyAware: true });
+    const from = { x: -22.9, z: -18.5 };
+    const to = { x: 22.9, z: -18.5 };
+
+    const resultPath = findPath(from, to, undefined, grid);
+    expect(resultPath).not.toBeNull();
+
+    for (let i = 0; i < WARMUP; i++) findPath(from, to, undefined, grid);
+
+    const times = new Float64Array(SAMPLES);
+    for (let i = 0; i < SAMPLES; i++) {
+      const t0 = performance.now();
+      findPath(from, to, undefined, grid);
+      times[i] = performance.now() - t0;
+    }
+    times.sort((a, b) => a - b);
+
+    const median = times[Math.floor(SAMPLES / 2)]!;
+    const p95 = times[Math.floor(SAMPLES * 0.95)]!;
+    console.log(
+      `benchmark mall: median=${median.toFixed(3)}ms p95=${p95.toFixed(3)}ms ` +
+        `cells=${grid.columns * grid.rows} ci=${onCi}`,
+    );
+
+    expect(median).toBeLessThan(MEDIAN_BUDGET_MS);
+    expect(p95).toBeLessThan(P95_BUDGET_MS);
+  });
+});
+
 // ---------------------------------------------------------------------------
 // Determinism
 // ---------------------------------------------------------------------------
@@ -274,5 +307,31 @@ describe('determinism', () => {
       expect(path1![i]!.x).toBe(path2![i]!.x);
       expect(path1![i]!.z).toBe(path2![i]!.z);
     }
+  });
+});
+
+describe('createNavGrid', () => {
+  it('rebuilds the plaza grid cell for cell', () => {
+    const rebuilt = createNavGrid(PLAZA_GEOMETRY);
+    expect(rebuilt.columns).toBe(walkabilityGrid.columns);
+    expect(rebuilt.rows).toBe(walkabilityGrid.rows);
+    expect(Array.from(rebuilt.cells)).toEqual(Array.from(walkabilityGrid.cells));
+  });
+
+  it('routes inside a custom map and snaps to its own cells', () => {
+    const room = {
+      bounds: { minX: 0, maxX: 20, minZ: 0, maxZ: 10 },
+      colliders: [{ minX: 9, maxX: 11, minZ: 0, maxZ: 7, label: 'wall' }],
+      benches: [],
+      fountain: null,
+    };
+    const grid = createNavGrid(room);
+    expect(grid.columns).toBe(40);
+    expect(grid.rows).toBe(20);
+    const path = findPath({ x: 2, z: 2 }, { x: 18, z: 2 }, undefined, grid);
+    expect(path).not.toBeNull();
+    // The wall forces the route around its open end (z > 7).
+    expect(Math.max(...path!.map((point) => point.z))).toBeGreaterThan(7);
+    expect(snapToNearestReachable({ x: 10, z: 3 }, 5, grid)).not.toBeNull();
   });
 });

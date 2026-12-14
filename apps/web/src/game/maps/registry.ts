@@ -1,4 +1,5 @@
 import type { MapDescriptor } from '../loaders/mapPreload';
+import { MALL_MAP } from './mallMap';
 import { PLAZA_MAP } from './plazaMap';
 
 /**
@@ -12,6 +13,7 @@ import { PLAZA_MAP } from './plazaMap';
  */
 export const MAP_REGISTRY = {
   plaza: PLAZA_MAP,
+  mall: MALL_MAP,
 } as const satisfies Record<string, MapDescriptor>;
 
 export type MapId = keyof typeof MAP_REGISTRY;

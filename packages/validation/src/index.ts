@@ -1,4 +1,9 @@
-import { AVATAR_OPTION_COUNTS, CHARACTER_MODELS, ROOM_LIMITS } from '@the-simsis/game-config';
+import {
+  AVATAR_OPTION_COUNTS,
+  CHARACTER_MODELS,
+  ROOM_LIMITS,
+  SHOP_IDS,
+} from '@the-simsis/game-config';
 import { ACTION_IDS, EMOTE_KINDS } from '@the-simsis/game-types';
 import type {
   ChatMessage,
@@ -47,6 +52,13 @@ export const joinMessageSchema = z.strictObject({
   protocolVersion: z.number().int().positive(),
   name: displayNameSchema,
   appearance: avatarAppearanceSchema,
+  /** Additive v2 field: named arrival point of the room's map. */
+  entry: z
+    .string()
+    .min(1)
+    .max(32)
+    .regex(/^[a-z0-9-]+$/)
+    .optional(),
 });
 
 export const moveMessageSchema = z.strictObject({
@@ -90,6 +102,11 @@ export const actionMessageSchema = z.strictObject({
   seatIndex: z.number().int().min(0).max(15).optional(),
 });
 
+export const shopExitMessageSchema = z.strictObject({
+  type: z.literal('shop-exit'),
+  shopId: z.enum(SHOP_IDS),
+});
+
 export const clientMessageSchema = z.discriminatedUnion('type', [
   joinMessageSchema,
   moveMessageSchema,
@@ -98,6 +115,7 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
   pingMessageSchema,
   emoteMessageSchema,
   actionMessageSchema,
+  shopExitMessageSchema,
 ]);
 
 export const playerStateSchema = z.strictObject({
