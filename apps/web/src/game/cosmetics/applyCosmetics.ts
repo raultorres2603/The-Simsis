@@ -21,6 +21,9 @@ import {
   type PatternId,
 } from './cosmeticVisuals';
 import { getAccessoryGeometry } from './accessoryMeshes';
+import { instantiateAccessoryModel, type AccessoryModelSpec } from './accessoryModels';
+import { getClothPattern, getGrainNormal, getWeaveNormal } from './surfaceMaps';
+import type { DetailLevel, MaterialQuality } from '../settings/GraphicsConfig';
 
 /**
  * Cosmetic layer on top of the creator tint.
@@ -99,7 +102,7 @@ const variantMaterials = new WeakMap<THREE.Material, Map<string, THREE.MeshStand
 function variantFor(
   source: THREE.Material,
   key: string,
-  create: (clone: THREE.MeshStandardMaterial) => void,
+  create: (source: THREE.MeshStandardMaterial) => THREE.MeshStandardMaterial,
 ): THREE.Material {
   if (!(source instanceof THREE.MeshStandardMaterial)) return source;
   let byKey = variantMaterials.get(source);
@@ -109,34 +112,93 @@ function variantFor(
   }
   let variant = byKey.get(key);
   if (!variant) {
-    variant = source.clone();
-    create(variant);
+    variant = create(source);
     byKey.set(key, variant);
   }
   return variant;
 }
 
-function materialVariant(source: THREE.Material, visual: MaterialVisual): THREE.Material {
+/** A Standard material cloned into a Physical one (for sheen and clearcoat) without losing its maps. */
+function toPhysical(source: THREE.MeshStandardMaterial): THREE.MeshPhysicalMaterial {
+  if (source instanceof THREE.MeshPhysicalMaterial) return source.clone();
+  const physical = new THREE.MeshPhysicalMaterial();
+  THREE.MeshStandardMaterial.prototype.copy.call(physical, source);
+  // `copy` resets the shader defines of a Standard material; Physical needs its own back.
+  physical.defines = { STANDARD: '', PHYSICAL: '' };
+  return physical;
+}
+
+const fabricNormals = new Map<'weave' | 'grain', THREE.Texture>();
+
+/** Shared normal maps with a repeat tuned for the character UV layout (cloth is finer than leather). */
+function clothNormal(kind: 'weave' | 'grain'): THREE.Texture {
+  let texture = fabricNormals.get(kind);
+  if (!texture) {
+    texture = (kind === 'weave' ? getWeaveNormal() : getGrainNormal()).clone();
+    texture.repeat.set(kind === 'weave' ? 20 : 10, kind === 'weave' ? 20 : 10);
+    texture.needsUpdate = true;
+    fabricNormals.set(kind, texture);
+  }
+  return texture;
+}
+
+function lighter(color: string, amount: number): THREE.Color {
+  return new THREE.Color(color).lerp(new THREE.Color('#ffffff'), amount);
+}
+
+/**
+ * A worn garment variant. Surface realism follows the graphics tier:
+ * - basic: tint colour and a coarse pattern, matte (cheapest)
+ * - standard: smooth pattern, woven-cloth or leather normal map, fabric roughness
+ * - physical: adds fabric sheen (cloth) or a light clearcoat (leather shoes)
+ */
+function materialVariant(
+  source: THREE.Material,
+  visual: MaterialVisual,
+  quality: MaterialQuality,
+): THREE.Material {
   return variantFor(
     source,
-    `m:${visual.color}:${visual.pattern ?? '-'}:${visual.roughness ?? ''}`,
-    (m) => {
+    `m:${quality}:${visual.color}:${visual.pattern ?? '-'}:${visual.roughness ?? ''}`,
+    (original) => {
+      const isShoe = visual.slot === 'shoes';
+      const m = quality === 'physical' ? toPhysical(original) : original.clone();
       m.color.set(visual.color);
       m.metalness = 0;
-      m.roughness = visual.roughness ?? 0.85;
-      m.map = visual.pattern ? getPatternTexture(visual.pattern) : null;
+      if (quality === 'basic') {
+        m.roughness = visual.roughness ?? 0.85;
+        m.map = visual.pattern ? getPatternTexture(visual.pattern) : null;
+      } else {
+        m.roughness = visual.roughness ?? (isShoe ? 0.58 : 0.86);
+        m.map = visual.pattern ? getClothPattern(visual.pattern) : null;
+        m.normalMap = clothNormal(isShoe ? 'grain' : 'weave');
+        m.normalScale.set(isShoe ? 0.6 : 0.7, isShoe ? 0.6 : 0.7);
+      }
+      if (m instanceof THREE.MeshPhysicalMaterial) {
+        if (isShoe) {
+          m.clearcoat = 0.2;
+          m.clearcoatRoughness = 0.4;
+        } else {
+          m.sheen = 0.65;
+          m.sheenRoughness = 0.5;
+          m.sheenColor = lighter(visual.color, 0.5);
+        }
+      }
       m.needsUpdate = true;
+      return m;
     },
   );
 }
 
 function hairVariant(source: THREE.Material, color: string): THREE.Material {
-  return variantFor(source, `h:${color}`, (m) => {
+  return variantFor(source, `h:${color}`, (original) => {
+    const m = original.clone();
     m.color.set(color);
     m.metalness = 0;
     m.roughness = 0.65;
     m.map = null;
     m.needsUpdate = true;
+    return m;
   });
 }
 
@@ -178,6 +240,8 @@ function partMaterial(color: string, roughness: number, metalness: number) {
 const ANCHOR_BONES: Record<AccessoryAnchor, readonly RegExp[]> = {
   head: [/head$/i],
   back: [/spine2$/i, /spine1$/i, /chest$/i],
+  /** Right wrist; the held drink rides here. */
+  hand: [/righthand$/i, /hand_?r$/i],
 };
 
 export interface AttachmentFrame {
@@ -234,6 +298,10 @@ export interface CosmeticsContext {
   /** Accessories cast shadows only on High and Ultra. */
   readonly castShadow: boolean;
   readonly appearance: Pick<AvatarAppearance, 'hairColor'>;
+  /** Surface realism of the current graphics tier. */
+  readonly materialQuality: MaterialQuality;
+  /** Geometry detail of the current graphics tier. */
+  readonly detail: DetailLevel;
 }
 
 export interface CosmeticsHandle {
@@ -325,7 +393,8 @@ export function applyCosmetics(
       if (hairDye) next = hairVariant(source, hairDye.color);
     } else {
       const visual = slotVisual[part];
-      if (visual?.kind === 'material') next = materialVariant(source, visual);
+      if (visual?.kind === 'material')
+        next = materialVariant(source, visual, context.materialQuality);
     }
 
     const hide = part === 'hair' && hidesHair;
@@ -342,6 +411,7 @@ export function applyCosmetics(
     anchor: AccessoryAnchor,
     parts: readonly CosmeticPart[],
     placement?: AccessoryMesh,
+    model?: AccessoryModelSpec,
   ) => {
     const frame = context.frames[anchor];
     if (!frame) return;
@@ -362,6 +432,18 @@ export function applyCosmetics(
       attachedMeshes += 1;
       return;
     }
+    if (model) {
+      for (const mesh of instantiateAccessoryModel(
+        model,
+        context.detail,
+        context.materialQuality,
+        context.castShadow,
+      )) {
+        group.add(mesh);
+        attachedMeshes += 1;
+      }
+      return;
+    }
     for (const part of parts) {
       group.add(buildPart(part, hairColor, context.castShadow));
       attachedMeshes += 1;
@@ -376,6 +458,7 @@ export function applyCosmetics(
         visual.anchor,
         visual.parts,
         visual.kind === 'accessory' ? visual.mesh : undefined,
+        visual.kind === 'accessory' ? visual.model : undefined,
       );
     }
   }

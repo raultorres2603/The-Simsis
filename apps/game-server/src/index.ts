@@ -6,7 +6,7 @@ import { roomHeaders } from './auth/roomHeaders';
 export { PlazaRoom };
 
 const ROOM_PATH =
-  /^\/rooms\/((?:plaza|mall|cafe|park):[0-9]{3}|house:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/;
+  /^\/rooms\/((?:plaza|mall1?|cafe|park):[0-9]{3}|house:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/;
 const DEFAULT_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173'];
 
 let missingConfigWarned = false;

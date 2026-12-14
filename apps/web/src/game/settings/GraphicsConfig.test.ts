@@ -14,6 +14,8 @@ import {
 /** Expected table from TASK-005 §4.1; keep it independent of production code. */
 const EXPECTED: Record<GraphicsSetting, GraphicsConfig> = {
   low: {
+    materialQuality: 'basic',
+    detail: 'low',
     shadowMapSize: 512,
     shadowType: 'hard',
     textureScale: 0.5,
@@ -36,6 +38,8 @@ const EXPECTED: Record<GraphicsSetting, GraphicsConfig> = {
     targetFps: 30,
   },
   medium: {
+    materialQuality: 'standard',
+    detail: 'medium',
     shadowMapSize: 1024,
     shadowType: 'pcf',
     textureScale: 1.0,
@@ -58,6 +62,8 @@ const EXPECTED: Record<GraphicsSetting, GraphicsConfig> = {
     targetFps: 30,
   },
   high: {
+    materialQuality: 'physical',
+    detail: 'high',
     shadowMapSize: 2048,
     shadowType: 'pcf',
     textureScale: 1.0,
@@ -80,6 +86,8 @@ const EXPECTED: Record<GraphicsSetting, GraphicsConfig> = {
     targetFps: 60,
   },
   ultra: {
+    materialQuality: 'physical',
+    detail: 'ultra',
     shadowMapSize: 2048,
     shadowType: 'pcf',
     textureScale: 1.0,
@@ -151,6 +159,19 @@ describe('graphics config', () => {
     for (const setting of GRAPHICS_SETTINGS) {
       expect(getGraphicsConfig(setting).shadowCastingPointLights).toBe(0);
     }
+  });
+
+  it('adapts realism to the tier: stylized on Low, physically based on High and Ultra', () => {
+    expect(getGraphicsConfig('low').materialQuality).toBe('basic');
+    expect(getGraphicsConfig('medium').materialQuality).toBe('standard');
+    expect(getGraphicsConfig('high').materialQuality).toBe('physical');
+    expect(getGraphicsConfig('ultra').materialQuality).toBe('physical');
+    expect(GRAPHICS_SETTINGS.map((setting) => getGraphicsConfig(setting).detail)).toEqual([
+      'low',
+      'medium',
+      'high',
+      'ultra',
+    ]);
   });
 
   it('uses pcf shadows on Ultra (pcss removed)', () => {

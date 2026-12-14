@@ -15,49 +15,31 @@ function startRotation(point: Point): number {
 const mallGrid = createNavGrid(MALL_WORLD.geometry, { bodyAware: true });
 
 /**
- * Regression for the mall kiosk freeze: the follower must reach its target from the
- * reported spot at 60 and 20 fps for every start rotation, and from a sweep of starts.
+ * Regression for the original mall kiosk freeze, kept for the new obstacles: the follower
+ * must round the corners of the atrium garden and its benches from the spots next to them at
+ * 60 and 20 fps for every start rotation.
  */
 describe('mall click-to-move follower', () => {
-  it('walks past the kiosk corner from the reported freeze spot at 60 and 20 fps, any facing', () => {
-    // Frozen at about (1.56, 1.35) on the segment (1.75, 1.25) -> (0.75, 16.25).
+  it('walks past the atrium corners at 60 and 20 fps, any facing', () => {
     const target = { x: 0.75, z: 16.25 };
+    const starts = [
+      { x: 6.9, z: -0.6 },
+      { x: 6.6, z: 1.0 },
+      { x: -6.9, z: 0.4 },
+      { x: -6.6, z: 9.8 },
+    ];
     for (const fps of FPS) {
       for (const rotation of ROTATIONS) {
-        for (const start of [
-          { x: 1.75, z: 1.25 },
-          { x: 1.56, z: 1.35 },
-        ]) {
+        for (const start of starts) {
+          if (!isBodyWalkable(start, rotation, PLAYER_RADIUS, MALL_WORLD.geometry)) continue;
           const outcome = simulateFollower(mallGrid, start, rotation, target, fps);
-          expect(outcome.arrived, `fps ${fps} rotation ${rotation.toFixed(2)}`).toBe(true);
+          expect(
+            outcome.arrived,
+            `fps ${fps} rotation ${rotation.toFixed(2)} from ${start.x},${start.z}`,
+          ).toBe(true);
         }
       }
     }
-  });
-
-  it('reproduces the freeze on a grid without body-aware shortcuts (guards this test)', () => {
-    const naive = createNavGrid(MALL_WORLD.geometry);
-    const outcome = simulateFollower(
-      naive,
-      { x: 1.75, z: 1.25 },
-      Math.PI,
-      { x: 0.75, z: 16.25 },
-      60,
-      false,
-    );
-    expect(outcome.arrived).toBe(false);
-  });
-
-  it('also needs the turn hold: easing into an overlapping pose froze the avatar beside the kiosk', () => {
-    const outcome = simulateFollower(
-      mallGrid,
-      { x: 1.56, z: 1.35 },
-      2.36,
-      { x: 0.75, z: 16.25 },
-      60,
-      false,
-    );
-    expect(outcome.arrived).toBe(false);
   });
 
   it('reaches every shop counter and the gate from a sweep of concourse starts', () => {
@@ -66,7 +48,7 @@ describe('mall click-to-move follower', () => {
       ...MALL_WORLD.shops.map((shop) => shop.approach),
       ...MALL_WORLD.portals.map((portal) => portal.approach),
       { x: 0.75, z: 16.25 },
-      { x: -1.75, z: 6.25 },
+      { x: 8.5, z: 4.5 },
     ];
     const starts: Point[] = [];
     for (let x = -12; x <= 12; x += 1.5) {

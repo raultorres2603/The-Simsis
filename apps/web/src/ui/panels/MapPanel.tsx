@@ -1,7 +1,15 @@
-import { Coffee, MapPin, Trees } from 'lucide-react';
-import type { MessageKey } from '@the-simsis/game-config';
+import { Coffee, MapPin, ShoppingBag, Trees } from 'lucide-react';
+import type { MapId, MessageKey } from '@the-simsis/game-config';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
+import { useWorldStore } from '../../state/useWorldStore';
 import { NeighborhoodMap } from '../illustrations/NeighborhoodMap';
+
+/** Places that already exist as maps. Travel between them happens at the doors and stairs. */
+const PLACES: readonly { id: MapId; labelKey: MessageKey; icon: 'plaza' | 'mall' }[] = [
+  { id: 'plaza', labelKey: 'map.plaza', icon: 'plaza' },
+  { id: 'mall', labelKey: 'map.mallGround', icon: 'mall' },
+  { id: 'mall1', labelKey: 'map.mallFirst', icon: 'mall' },
+];
 
 const OTHER_LOCATIONS: readonly {
   id: string;
@@ -22,20 +30,35 @@ function LocationIcon({ kind }: { kind: 'cafe' | 'park' | 'home' }) {
 export function MapPanel() {
   const { t } = useTranslation();
   const localPosition = useGameStore((state) => state.localPosition);
+  const mapId = useWorldStore((state) => state.mapId);
 
   return (
     <div className="map-layout">
       <div className="map-figure">
-        <NeighborhoodMap position={localPosition} current="plaza" />
+        <NeighborhoodMap position={localPosition} current={mapId} />
       </div>
 
       <div className="map-side">
         <ul className="map-list">
-          <li className="map-row map-row--current">
-            <MapPin size={18} aria-hidden="true" />
-            <span className="map-row__name">{t('map.plaza')}</span>
-            <span className="badge badge--gold">{t('map.current')}</span>
-          </li>
+          {PLACES.map((place) => (
+            <li
+              key={place.id}
+              className={place.id === mapId ? 'map-row map-row--current' : 'map-row'}
+              aria-current={place.id === mapId ? 'location' : undefined}
+            >
+              <div className="map-row__button">
+                {place.icon === 'mall' ? (
+                  <ShoppingBag size={18} aria-hidden="true" />
+                ) : (
+                  <MapPin size={18} aria-hidden="true" />
+                )}
+                <span className="map-row__name">{t(place.labelKey)}</span>
+                {place.id === mapId ? (
+                  <span className="badge badge--gold">{t('map.current')}</span>
+                ) : null}
+              </div>
+            </li>
+          ))}
 
           {OTHER_LOCATIONS.map((location) => (
             <li key={location.id} className="map-row">

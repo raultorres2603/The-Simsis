@@ -2,16 +2,22 @@ import type { Vec2 } from '@the-simsis/game-types';
 import { mapIdForRoom, type MapId } from '../maps';
 import { isShopId } from '../shop';
 import { MALL_WORLD } from './mall';
+import { MALL1_WORLD } from './mall1';
 import { PLAZA_WORLD } from './plaza';
-import type { WorldDefinition, WorldEntry, WorldPortal, WorldShop } from './types';
+import type { WorldCafe, WorldDefinition, WorldEntry, WorldPortal, WorldShop } from './types';
 
+export * from './fixtures';
 export * from './mall';
+export * from './mall1';
+export * from './mallLayout';
 export * from './plaza';
+export * from './seating';
 export * from './types';
 
 export const WORLDS: Readonly<Record<MapId, WorldDefinition>> = {
   plaza: PLAZA_WORLD,
   mall: MALL_WORLD,
+  mall1: MALL1_WORLD,
 };
 
 export function getWorld(map: MapId): WorldDefinition {
@@ -34,17 +40,28 @@ export function getWorldShop(world: WorldDefinition, shopId: string): WorldShop 
   return isShopId(shopId) ? world.shops.find((shop) => shop.id === shopId) : undefined;
 }
 
+export function getWorldCafe(world: WorldDefinition, cafeId: string): WorldCafe | undefined {
+  return world.cafes.find((cafe) => cafe.id === cafeId);
+}
+
 export type WorldTarget =
   | { readonly kind: 'shop'; readonly shop: WorldShop }
+  | { readonly kind: 'cafe'; readonly cafe: WorldCafe }
   | { readonly kind: 'portal'; readonly portal: WorldPortal };
 
-/** Click lookup for shop counters and portals, nearest first. */
+/** Click lookup for shop counters, café counters and portals, nearest first. */
 export function getWorldTargetAt(world: WorldDefinition, x: number, z: number): WorldTarget | null {
   let best: { target: WorldTarget; distance: number } | null = null;
   for (const shop of world.shops) {
     const distance = Math.hypot(x - shop.counter.x, z - shop.counter.z);
     if (distance <= shop.clickRadius && (!best || distance < best.distance)) {
       best = { target: { kind: 'shop', shop }, distance };
+    }
+  }
+  for (const cafe of world.cafes) {
+    const distance = Math.hypot(x - cafe.counter.x, z - cafe.counter.z);
+    if (distance <= cafe.clickRadius && (!best || distance < best.distance)) {
+      best = { target: { kind: 'cafe', cafe }, distance };
     }
   }
   for (const portal of world.portals) {

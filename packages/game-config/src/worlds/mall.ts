@@ -1,18 +1,28 @@
 import type { AvatarAppearance } from '@the-simsis/game-types';
 import type { ShopId } from '../shop';
 import type { RectCollider, WorldGeometry } from '../world';
-import type { WorldDefinition, WorldShop } from './types';
+import { fixture, fixtureCollider } from './fixtures';
+import {
+  MALL_CAFE_COUNTER,
+  MALL_ESCALATOR,
+  MALL_FLOOR_BOUNDS,
+  REST_GARDEN_BED,
+  REST_GARDEN_OUTER,
+  cafeTerrace,
+  loungeCluster,
+  mergeFurniture,
+  restGarden,
+} from './mallLayout';
+import { seatingCollider, type SeatingSpec } from './seating';
+import type { WorldCafe, WorldDefinition, WorldShop } from './types';
 
 /**
- * Mall layout (world units, +z is toward the camera/south):
- *
- *   z=-20  back wall ┌────┬────┬────┬────┬────┐
- *                    │ k  │ s  │ a  │ o  │ b  │  five open-front units, 10 wide
- *   z=-12            └─  ─┴─  ─┴─  ─┴─  ─┴─  ─┘  storefronts
- *                    central concourse (planters, kiosk)
- *   z= 20  front edge          [exit gate]
+ * Ground floor of the shopping center: five clothing shops, Café Mercat in the west wing, a
+ * garden atrium in the middle, two sofa lounges and a rest garden in the east wing. The
+ * escalator hall at the far east leads to the first floor (`mall1`). The shared footprint and
+ * the furniture builders live in `mallLayout.ts`.
  */
-export const MALL_BOUNDS = { minX: -30, maxX: 30, minZ: -20, maxZ: 20 } as const;
+export const MALL_BOUNDS = MALL_FLOOR_BOUNDS;
 
 const STORE_BACK_Z = -20;
 const STORE_FRONT_Z = -12;
@@ -119,6 +129,11 @@ export const MALL_SHOPS: readonly WorldShop[] = SHOP_SPECS.map((spec) => ({
   },
 }));
 
+/** Display plinths (mannequins, featured products) either side of each counter. */
+export const SHOP_PLINTH_OFFSET_X = 2.9;
+export const SHOP_PLINTH_Z = -18.7;
+const SHOP_PLINTH_HALF = 0.34;
+
 function shopColliders(): RectCollider[] {
   const boxes: RectCollider[] = [];
 
@@ -143,7 +158,17 @@ function shopColliders(): RectCollider[] {
       maxZ: COUNTER_Z + 0.5,
       label: `counter-${spec.id}`,
     });
-    // Instanced racks along both side walls.
+    // Display plinths with mannequins or featured products.
+    for (const side of [-1, 1]) {
+      boxes.push({
+        minX: cx + side * SHOP_PLINTH_OFFSET_X - SHOP_PLINTH_HALF,
+        maxX: cx + side * SHOP_PLINTH_OFFSET_X + SHOP_PLINTH_HALF,
+        minZ: SHOP_PLINTH_Z - SHOP_PLINTH_HALF,
+        maxZ: SHOP_PLINTH_Z + SHOP_PLINTH_HALF,
+        label: `plinth-${spec.id}-${side < 0 ? 'left' : 'right'}`,
+      });
+    }
+    // Racks along both side walls.
     boxes.push({
       minX: cx - 4.8,
       maxX: cx - 3.6,
@@ -163,14 +188,109 @@ function shopColliders(): RectCollider[] {
   return boxes;
 }
 
+const ATRIUM = { x: 0, z: 4.5, halfX: 5.5, halfZ: 4.5 } as const;
+
+const atriumBenches: SeatingSpec[] = [
+  // Soft benches ring the atrium garden with their backs to the planting.
+  {
+    id: 'mall-atrium-bench-n1',
+    kind: 'softBench',
+    position: { x: -2.6, z: -0.35 },
+    rotation: Math.PI,
+  },
+  {
+    id: 'mall-atrium-bench-n2',
+    kind: 'softBench',
+    position: { x: 2.6, z: -0.35 },
+    rotation: Math.PI,
+  },
+  { id: 'mall-atrium-bench-s1', kind: 'softBench', position: { x: -2.6, z: 9.35 }, rotation: 0 },
+  { id: 'mall-atrium-bench-s2', kind: 'softBench', position: { x: 2.6, z: 9.35 }, rotation: 0 },
+  {
+    id: 'mall-atrium-bench-w1',
+    kind: 'softBench',
+    position: { x: -5.85, z: 2 },
+    rotation: -Math.PI / 2,
+  },
+  {
+    id: 'mall-atrium-bench-w2',
+    kind: 'softBench',
+    position: { x: -5.85, z: 7 },
+    rotation: -Math.PI / 2,
+  },
+  {
+    id: 'mall-atrium-bench-e1',
+    kind: 'softBench',
+    position: { x: 5.85, z: 2 },
+    rotation: Math.PI / 2,
+  },
+  {
+    id: 'mall-atrium-bench-e2',
+    kind: 'softBench',
+    position: { x: 5.85, z: 7 },
+    rotation: Math.PI / 2,
+  },
+];
+
+const furniture = mergeFurniture(
+  {
+    seating: atriumBenches,
+    fixtures: [
+      fixture('mall-atrium-garden', 'gardenBed', ATRIUM.x, ATRIUM.z, ATRIUM.halfX, ATRIUM.halfZ),
+    ],
+  },
+  loungeCluster('mall-lounge-w', -16, 6),
+  loungeCluster('mall-lounge-e', 16, 6),
+  cafeTerrace('mall-mercat', [
+    [-33, -7],
+    [-29, -7],
+    [-33, -1],
+    [-29, -1],
+  ]),
+  restGarden('mall-garden', REST_GARDEN_BED, REST_GARDEN_OUTER),
+);
+
+const fixtures = [
+  ...furniture.fixtures,
+  fixture('mall-mercat-counter', 'cafeCounter', MALL_CAFE_COUNTER.x, MALL_CAFE_COUNTER.z, 2.2, 0.5),
+  fixture('mall-escalator', 'escalator', MALL_ESCALATOR.x, MALL_ESCALATOR.z, 1.3, 3),
+  fixture('mall-planter-1', 'planter', -9, 13, 0.6, 0.6),
+  fixture('mall-planter-2', 'planter', 9, 13, 0.6, 0.6),
+  fixture('mall-planter-3', 'planter', -24, 13, 0.6, 0.6),
+  fixture('mall-planter-4', 'planter', 24, 13, 0.6, 0.6),
+];
+
+export const MALL_SEATING: readonly SeatingSpec[] = furniture.seating;
+export const MALL_FIXTURES = fixtures;
+
+export const MALL_CAFES: readonly WorldCafe[] = [
+  {
+    id: 'mercat',
+    counter: { x: MALL_CAFE_COUNTER.x, z: MALL_CAFE_COUNTER.z },
+    interactionRadius: 3.2,
+    clickRadius: 2.4,
+    approach: { x: MALL_CAFE_COUNTER.x, z: MALL_CAFE_COUNTER.z + 1.6 },
+    npc: {
+      name: 'Marta',
+      position: { x: MALL_CAFE_COUNTER.x, z: MALL_CAFE_COUNTER.z - 1.1 },
+      rotation: 0,
+      appearance: {
+        characterModel: 'kate',
+        skinTone: 1,
+        hairStyle: 2,
+        hairColor: 1,
+        topColor: 5,
+        bottomColor: 4,
+        shoeColor: 0,
+      },
+    },
+  },
+];
+
 export const MALL_COLLIDERS: readonly RectCollider[] = [
   ...shopColliders(),
-  // Concourse dressing.
-  { minX: -10.2, maxX: -7.8, minZ: 1.8, maxZ: 4.2, label: 'planter-w' },
-  { minX: 7.8, maxX: 10.2, minZ: 1.8, maxZ: 4.2, label: 'planter-e' },
-  { minX: -1.5, maxX: 1.5, minZ: 1.5, maxZ: 4.5, label: 'kiosk' },
-  { minX: -20.4, maxX: -19.6, minZ: 0, maxZ: 0.8, label: 'pillar-w' },
-  { minX: 19.6, maxX: 20.4, minZ: 0, maxZ: 0.8, label: 'pillar-e' },
+  ...MALL_FIXTURES.filter((item) => item.solid).map(fixtureCollider),
+  ...MALL_SEATING.map(seatingCollider),
 ];
 
 export const MALL_GEOMETRY: WorldGeometry = {
@@ -184,7 +304,11 @@ export const MALL_WORLD: WorldDefinition = {
   id: 'mall',
   geometry: MALL_GEOMETRY,
   defaultEntry: 'plaza-gate',
-  entries: [{ id: 'plaza-gate', position: { x: 0, z: 17 }, rotation: Math.PI }],
+  entries: [
+    { id: 'plaza-gate', position: { x: 0, z: 17 }, rotation: Math.PI },
+    // Arrival from the first floor: beside the foot of the escalator, facing the concourse.
+    { id: 'escalator-down', position: { x: MALL_ESCALATOR.x, z: -11 }, rotation: 0 },
+  ],
   portals: [
     {
       id: 'plaza-gate',
@@ -194,8 +318,19 @@ export const MALL_WORLD: WorldDefinition = {
       approach: { x: 0, z: 17.8 },
       target: { map: 'plaza', entry: 'mall-gate' },
     },
+    {
+      id: 'escalator-up',
+      labelKey: 'mall.portal.up',
+      position: { x: MALL_ESCALATOR.x, z: -13.2 },
+      clickRadius: 1.8,
+      approach: { x: MALL_ESCALATOR.x, z: MALL_ESCALATOR.approachZ },
+      target: { map: 'mall1', entry: 'escalator-up' },
+    },
   ],
   shops: MALL_SHOPS,
+  cafes: MALL_CAFES,
+  seating: MALL_SEATING,
+  fixtures: MALL_FIXTURES,
   bodyAwareNav: true,
   cameraFollow: 0.9,
 };

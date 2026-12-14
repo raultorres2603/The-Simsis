@@ -2,9 +2,9 @@
 
 > **Status:** living
 > **Owner:** product
-> **Last reviewed:** 2026-12-13
+> **Last reviewed:** 2026-12-14
 > **Source of truth:** `docs/LIFE_SIMULATOR_AI_ARCHITECTURE.md`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-004-documentation-system.md`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-041-life-sim-realism.md`
 > **Related code:** `packages/game-config/src/gameplay.ts`, `packages/game-config/src/world.ts`
 
 > **Player question:** Why does this neighborhood exist, and what will it never become?
@@ -26,12 +26,29 @@ The Sims. The project is independent and is not affiliated with Electronic Arts 
 reference is a target for mood and composition, not a source of protected characters, buildings, or
 interface.
 
+## A real-life simulator
+
+From TASK-041 the product direction is stated plainly: The Simsis is a **real-life simulator**.
+Places, things and routines should feel like the real ones: a shopping centre with several floors,
+soft benches and gardens to rest in, a café where you buy a coffee and sit down to drink it, clothes
+and bags with believable cloth, leather, stitching and hardware. The rule that keeps this honest and
+playable on any laptop is **realism by tier**:
+
+| Tier        | Look                                                                                       |
+| ----------- | ------------------------------------------------------------------------------------------ |
+| Low         | Stylized, flat-lit, cheap. Readable first.                                                 |
+| Medium      | Physically based materials with weave and grain detail.                                    |
+| High, Ultra | Believable surfaces: clearcoat floors, glass, fabric sheen, more props and finer geometry. |
+
+Realism never changes the rules of play or the economy, and a scene must always have a Low version.
+It also does not mean photographic people: characters stay the stylized Mixamo models.
+
 ## The four pillars
 
 | Pillar                       | What it means                                                                                                                                     | Where it shows up today                                                  |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | Walk in and belong           | The first screen is the world behind a light account gate; one short sign-in keeps the character and lets the player move, look around, and chat. | The session gate, live plaza backdrop, shared room, and saved character. |
-| A readable, stylized world   | The neighborhood should look warm and specific at a glance: an isometric plaza with a fountain, café, and trees.                                  | The procedural scene and the approved art direction.                     |
+| A readable, believable world | The neighborhood should look warm, specific and lived-in at a glance, and more realistic the better your hardware: plaza, shopping centre, cafés. | The procedural scenes, tiered materials and the approved art direction.  |
 | A character that is yours    | A Remy/Kate preset plus six appearance indexes and a display name are enough to make the avatar feel chosen rather than assigned.                 | The avatar panel, the 3D avatar, name tags, and room profile broadcasts. |
 | Social play without pressure | Seeing other people and chatting is the core loop. There is no score, timer, purchase, or failure state.                                          | The room roster, chat, presence messages, and friendly fixture panels.   |
 
@@ -53,7 +70,7 @@ traffic yet. It is a foundation for learning what the neighborhood should become
 
 | Anti-pillar                               | Why it is excluded                                                                                                                                                 |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| A photoreal or horror-adjacent Sims clone | The approved direction is stylized realism with readable, expressive characters and a warm mood.                                                                   |
+| A photoreal or horror-adjacent Sims clone | Environments and items scale up to physically based realism on High and Ultra; characters stay readable and expressive, in a warm mood, never uncanny.             |
 | A paid or card-required service           | The project must stay at zero cost with no payment card. Free tiers are quotas, not guarantees.                                                                    |
 | A copy of another game's identity         | No protected characters, logos, buildings, UI, models, fonts, or assets may be copied or traced.                                                                   |
 | One enormous shared world                 | The design uses independent instances with logical room IDs, not one global map.                                                                                   |

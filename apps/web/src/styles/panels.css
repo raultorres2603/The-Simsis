@@ -1604,3 +1604,7 @@
     transition: none;
   }
 }
+
+.map-row--current .map-row__button {
+  color: inherit;
+}

@@ -1,4 +1,5 @@
 export * from './actions';
+export * from './cafe';
 export * from './characters';
 export * from './gameplay';
 export * from './i18n';

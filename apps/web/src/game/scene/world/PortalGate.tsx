@@ -11,7 +11,13 @@ const GATE_HALF_WIDTH = 1.5;
  * floor mat at the approach point. Procedural and tiny, so it is the same on
  * every graphics tier.
  */
-export function PortalGate({ portal }: { portal: WorldPortal }) {
+export function PortalGate({
+  portal,
+  compact = false,
+}: {
+  portal: WorldPortal;
+  compact?: boolean;
+}) {
   const locale = useGameStore((state) => state.locale);
   const label = translate(locale, portal.labelKey);
   const texture = useMemo(
@@ -22,6 +28,21 @@ export function PortalGate({ portal }: { portal: WorldPortal }) {
   useEffect(() => () => texture.dispose(), [texture]);
 
   const { x, z } = portal.position;
+  if (compact) {
+    // Stairs and escalators are drawn by the scene; the portal only adds a floor mat and a label.
+    return (
+      <group position={[x, 0, z]}>
+        <mesh position={[0, 2.6, portal.approach.z - z]}>
+          <planeGeometry args={[GATE_HALF_WIDTH * 2 + 0.3, 0.8]} />
+          <meshBasicMaterial map={texture} toneMapped={false} />
+        </mesh>
+        <mesh position={[0, 0.03, portal.approach.z - z]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[GATE_HALF_WIDTH * 2, 1.2]} />
+          <meshBasicMaterial color="#ffb347" transparent opacity={0.35} />
+        </mesh>
+      </group>
+    );
+  }
   return (
     <group position={[x, 0, z]}>
       <mesh position={[-GATE_HALF_WIDTH, POST_HEIGHT / 2, 0]} castShadow>

@@ -7,9 +7,11 @@ not rewrite that handbook.
 
 ## Project purpose and non-negotiables
 
-The Simsis is a browser-based, isometric social life-simulator prototype: a procedural plaza, a
-local avatar, account-only Supabase sessions and WebSocket rooms, chat, and a Spanish-first HUD
-shell. There is no guest entry or anonymous play. It is a development foundation, not a production
+The Simsis is a browser-based, isometric **real-life simulator** prototype: a procedural plaza and
+two-floor shopping centre, a local avatar, account-only Supabase sessions and WebSocket rooms, chat,
+and a Spanish-first HUD shell. Scenarios, items and graphics aim to be as realistic as the player's
+hardware allows: realism is tier based (stylized on Low and Medium, physically based on High and
+Ultra), so every new scene or item must degrade cleanly down to Low. There is no guest entry or anonymous play. It is a development foundation, not a production
 game.
 
 - **Stack is fixed:** React, TypeScript, Vite, Three.js, React Three Fiber, Cloudflare Workers,
@@ -195,12 +197,13 @@ configuration without approval.
   be deployed, and must never be copied into `supabase/migrations/`.
 - Every user-owned table enables RLS, revokes `anon`, grants only `authenticated`, and derives
   ownership from `auth.uid()`: `profiles`, `characters`, `wallets`, `owned_items`, `purchases`,
-  `purchase_lines` and `character_equipment`. Do not add public read policies or a `profiles` delete
-  policy. The only non-ownership policy is `shop_items_select_active`: the catalog is reference data.
+  `purchase_lines`, `character_equipment` and `drink_orders`. Do not add public read policies or a `profiles` delete
+  policy. The only non-ownership policies are `shop_items_select_active` and `cafe_drinks_select_active`: the
+  catalog and the drink menu are reference data.
 - Economy tables are read-only for the browser. `wallets`, `shop_items`, `owned_items`, `purchases`,
   `purchase_lines` and `character_equipment` have `SELECT` only: no INSERT, UPDATE or DELETE grant or
   policy. Coins are debited, items granted and outfits changed only by the `SECURITY DEFINER`
-  functions `purchase_items` and `set_equipment` (fixed `search_path`, `auth.uid()` required, execute
+  functions `purchase_items`, `order_drink` and `set_equipment` (fixed `search_path`, `auth.uid()` required, execute
   for `authenticated` only). A new table or function that moves value follows the same rule.
 - Local database credentials (`simsis` / `simsis_local_dev` / `the_simsis`) are local-only and must
   never be reused for a hosted database.

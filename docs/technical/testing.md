@@ -2,9 +2,9 @@
 
 > **Status:** living
 > **Owner:** qa
-> **Last reviewed:** 2026-12-13
+> **Last reviewed:** 2026-12-14
 > **Source of truth:** `package.json`, `turbo.json`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`, `docs/specs/TASK-041-life-sim-realism.md`
 > **Related code:** `packages/game-config/src/shop.test.ts`, `apps/web/src/shop/shopApi.test.ts`, `scripts/prepare-glb-foliage-props.mjs`, `scripts/test-prepare-glb-foliage-props.mjs`, `apps/web/src/game/scene/glbModels.test.ts`, `apps/web/src/game/scene/foliage.test.ts`, `apps/web/src/game/loaders/assetManifest.test.ts`, `apps/web/src/game/dev/renderStats.test.ts`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/loaders/StagedGLB.tsx`, `scripts/verify-assets.mjs`, `packages/game-config/src/world.test.ts`, `packages/game-config/src/interactables.test.ts`, `apps/web/src/game/scene/actionStateMachine.test.ts`, `apps/web/src/game/interactions/actionExecutor.test.ts`, `apps/web/src/game/scene/characterAnimation.test.ts`, `apps/web/src/state/speechBubbles.test.ts`, `apps/web/src/game/settings/GraphicsConfig.test.ts`, `apps/web/src/game/settings/rendererInfo.test.ts`, `apps/web/src/game/settings/contextLoss.test.ts`, `scripts/render-stability-check.mjs`, `apps/web/src/game/systems/sceneContextMenu.test.ts`, `apps/web/src/ui/hud/useFullscreen.test.ts`, `apps/web/src/game/scene/trafficGeometry.test.ts`, `apps/web/src/game/loaders/pbrTextureLifetime.test.ts`, `apps/web/src/game/scene/propMaterials.test.ts`, `apps/web/src/game/scene/geometryUV.test.ts`, `scripts/test_prepare_prop_fidelity_assets.py`
 
 ## Purpose
@@ -657,3 +657,26 @@ pnpm local:down
   idempotency check runs two background `curl` calls with one key and expects exactly one debit.
 - The shim path cannot test concurrency (one session), so that case lives only in the shell script.
 - Evidence and the exact output are in [`docs/reviews/TASK-040/40A.md`](../reviews/TASK-040/40A.md).
+
+## TASK-041 realism and café checks (2026-12-14)
+
+```sh
+pnpm --filter @the-simsis/game-config test      # cafe.test.ts, mallPathing, mallSeating, worlds
+pnpm --filter @the-simsis/web test              # cafeApi, mallGeometry, accessoryModels, surfaceMaps, mapPlan, heldDrinkMesh
+```
+
+| Suite                                                                        | Focus                                                                                                                        |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `packages/game-config/src/cafe.test.ts`                                      | Drink list against the migration seed (ids and prices), and the i18n keys.                                                   |
+| `packages/game-config/src/worlds/mallSeating.test.ts`, `mallPathing.test.ts` | Seats and paths on the mall floors, including the follower's route to the seats.                                             |
+| `apps/web/src/game/scene/mall/mallGeometry.test.ts`                          | Procedural furniture, fixtures, plants and shops: fit their footprint at every detail level and gain detail on higher tiers. |
+| `apps/web/src/game/cosmetics/accessoryModels.test.ts`                        | Modelled accessories: envelopes against the body and a bounded geometry size.                                                |
+| `apps/web/src/game/cosmetics/applyCosmetics.test.ts`                         | Cloth detail and sheen by `materialQuality` (basic, standard, physical).                                                     |
+| `apps/web/src/game/cosmetics/surfaceMaps.test.ts`, `heldDrinkMesh.test.ts`   | Procedural fabric maps; the held cup per drink.                                                                              |
+| `apps/web/src/shop/cafeApi.test.ts`                                          | RPC arguments, receipt parsing, error mapping.                                                                               |
+| `apps/web/src/ui/illustrations/mapPlan.test.ts`                              | The map plan corners, the "you" marker direction and clamping, and the zones listed per floor.                               |
+
+Not automated for TASK-041 as of this date: the per-tier frame rate, how the shopping center and the
+cafés look on real GPUs, the held cup in hand, and the escalator ride. Those need a manual pass
+(see the TASK-041 spec, AC-08). The `order_drink` SQL is covered by the `verify.sql` café block on the
+migration container (`podman compose run --rm migrate`).

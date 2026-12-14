@@ -85,9 +85,9 @@ function RendererInfoProbe({ revision }: { revision: number }) {
 
 const DOUBLE_CLICK_WINDOW_MS = 300;
 
-/** Plaza furniture lookup. Other maps have their own, separate click targets. */
+/** Furniture lookup for the map the player is in; each map has its own seating and fixtures. */
 function objectAt(x: number, z: number): ReturnType<typeof getInteractableAt> {
-  return useWorldStore.getState().mapId === 'plaza' ? getInteractableAt(x, z) : null;
+  return getInteractableAt(x, z, useWorldStore.getState().mapId);
 }
 
 /** A fade, a travel, or an open shop dialog owns the screen: scene clicks wait. */

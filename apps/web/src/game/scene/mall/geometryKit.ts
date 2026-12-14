@@ -1,0 +1,202 @@
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type { DetailLevel } from '../../settings/GraphicsConfig';
+
+/**
+ * Material slots of the mall. Every procedural piece is built as one merged geometry per
+ * slot, so a whole sofa, counter or garden costs a handful of draw calls and the material
+ * (flat on Low, physically based on High) is chosen separately from the shape.
+ */
+export const MALL_SLOTS = [
+  'fabric',
+  'wood',
+  'woodDark',
+  'metal',
+  'brass',
+  'stone',
+  'glass',
+  'dark',
+  'leaf',
+  'leafLight',
+  'soil',
+  'lawn',
+  'plaster',
+  'light',
+  'ceramic',
+  'flowerA',
+  'flowerB',
+  'rug',
+  'cloth1',
+  'cloth2',
+  'cloth3',
+  'cloth4',
+] as const;
+export type MallSlot = (typeof MALL_SLOTS)[number];
+export type SlotGeometries = Partial<Record<MallSlot, THREE.BufferGeometry>>;
+
+/** Small deterministic generator so planting and clutter are identical on every load. */
+export function seededRandom(seed: number): () => number {
+  let state = seed >>> 0 || 1;
+  return () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 0x100000000;
+  };
+}
+
+export function hashString(value: string): number {
+  let hash = 2166136261;
+  for (let index = 0; index < value.length; index += 1) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+/** Rounded-box segment count and cylinder sides per detail level. */
+export function roundness(detail: DetailLevel): { segments: number; sides: number } {
+  switch (detail) {
+    case 'low':
+      return { segments: 1, sides: 8 };
+    case 'medium':
+      return { segments: 2, sides: 12 };
+    case 'high':
+      return { segments: 3, sides: 20 };
+    default:
+      return { segments: 4, sides: 28 };
+  }
+}
+
+export interface Placement {
+  x?: number;
+  y?: number;
+  z?: number;
+  rx?: number;
+  ry?: number;
+  rz?: number;
+}
+
+const matrix = new THREE.Matrix4();
+const euler = new THREE.Euler();
+const quaternion = new THREE.Quaternion();
+const position = new THREE.Vector3();
+const unit = new THREE.Vector3(1, 1, 1);
+
+/** Collects primitives per slot and merges them. Disposes every source geometry. */
+/**
+ * `S` is the slot vocabulary: the mall's by default, a smaller one for worn accessories.
+ */
+export class PartBuilder<S extends string = MallSlot> {
+  private readonly parts = new Map<S, THREE.BufferGeometry[]>();
+
+  constructor(private readonly detail: DetailLevel) {}
+
+  get level(): DetailLevel {
+    return this.detail;
+  }
+
+  add(slot: S, geometry: THREE.BufferGeometry, at: Placement = {}): this {
+    euler.set(at.rx ?? 0, at.ry ?? 0, at.rz ?? 0, 'YXZ');
+    quaternion.setFromEuler(euler);
+    position.set(at.x ?? 0, at.y ?? 0, at.z ?? 0);
+    matrix.compose(position, quaternion, unit);
+    geometry.applyMatrix4(matrix);
+    const list = this.parts.get(slot) ?? [];
+    list.push(geometry);
+    this.parts.set(slot, list);
+    return this;
+  }
+
+  /** A box; `radius` > 0 rounds the edges. Position is the centre of the box. */
+  box(slot: S, width: number, height: number, depth: number, at: Placement = {}, radius = 0): this {
+    if (radius > 0) {
+      const safe = Math.min(radius, width / 2, height / 2, depth / 2) * 0.98;
+      return this.add(
+        slot,
+        new RoundedBoxGeometry(width, height, depth, roundness(this.detail).segments, safe),
+        at,
+      );
+    }
+    return this.add(slot, new THREE.BoxGeometry(width, height, depth), at);
+  }
+
+  cylinder(
+    slot: S,
+    radiusTop: number,
+    radiusBottom: number,
+    height: number,
+    at: Placement = {},
+    sides?: number,
+  ): this {
+    return this.add(
+      slot,
+      new THREE.CylinderGeometry(
+        radiusTop,
+        radiusBottom,
+        height,
+        sides ?? roundness(this.detail).sides,
+        1,
+      ),
+      at,
+    );
+  }
+
+  sphere(slot: S, radius: number, at: Placement = {}, scale?: [number, number, number]) {
+    const sides = roundness(this.detail).sides;
+    const geometry = new THREE.SphereGeometry(radius, sides, Math.max(4, Math.round(sides / 2)));
+    if (scale) geometry.scale(scale[0], scale[1], scale[2]);
+    return this.add(slot, geometry, at);
+  }
+
+  /** A horizontal plane facing up (`rx` -90 degrees applied). */
+  floorPlane(slot: S, width: number, depth: number, at: Placement = {}): this {
+    const geometry = new THREE.PlaneGeometry(width, depth);
+    geometry.rotateX(-Math.PI / 2);
+    return this.add(slot, geometry, at);
+  }
+
+  /** A vertical plane facing +z before `ry` is applied. */
+  wallPlane(slot: S, width: number, height: number, at: Placement = {}): this {
+    return this.add(slot, new THREE.PlaneGeometry(width, height), at);
+  }
+
+  /** Merges each slot. Mixed indexed/non-indexed geometry is normalised first. */
+  build(): Partial<Record<S, THREE.BufferGeometry>> {
+    const result: Partial<Record<S, THREE.BufferGeometry>> = {};
+    for (const [slot, list] of this.parts) {
+      const allIndexed = list.every((geometry) => geometry.index !== null);
+      const noneIndexed = list.every((geometry) => geometry.index === null);
+      const uniform =
+        allIndexed || noneIndexed ? list : list.map((g) => (g.index ? g.toNonIndexed() : g));
+      const merged = mergeGeometries(uniform, false);
+      for (const geometry of list) geometry.dispose();
+      if (uniform !== list) for (const geometry of uniform) geometry.dispose();
+      if (merged) result[slot] = merged;
+    }
+    this.parts.clear();
+    return result;
+  }
+}
+
+export function disposeSlots(slots: SlotGeometries): void {
+  for (const geometry of Object.values(slots)) geometry?.dispose();
+}
+
+export function triangleCount(slots: SlotGeometries): number {
+  let total = 0;
+  for (const geometry of Object.values(slots)) {
+    if (!geometry) continue;
+    total += (geometry.index ? geometry.index.count : geometry.getAttribute('position').count) / 3;
+  }
+  return total;
+}
+
+export function boundsOf(slots: SlotGeometries): THREE.Box3 {
+  const box = new THREE.Box3();
+  for (const geometry of Object.values(slots)) {
+    if (!geometry) continue;
+    geometry.computeBoundingBox();
+    if (geometry.boundingBox) box.union(geometry.boundingBox);
+  }
+  return box;
+}

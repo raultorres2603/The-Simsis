@@ -2,9 +2,9 @@
 
 > **Status:** living
 > **Owner:** game-design
-> **Last reviewed:** 2026-12-09
+> **Last reviewed:** 2026-12-14
 > **Source of truth:** `packages/game-config/src/world.ts`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`, `docs/specs/TASK-041-life-sim-realism.md`
 > **Related code:** `apps/web/src/game/scene/PlazaScene.tsx`, `apps/web/src/game/scene/Ground.tsx`, `apps/web/src/game/scene/StreetFurniture.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/DistantScene.tsx`, `apps/web/src/game/scene/TrafficCars.tsx`, `apps/web/src/game/scene/Nature.tsx`, `apps/web/src/game/scene/Foliage.tsx`, `apps/web/src/game/scene/glbModels.ts`, `apps/web/src/game/scene/GLBFoliage.tsx`, `apps/web/src/game/scene/GLBProps.tsx`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/scene/Cafe.tsx`, `apps/web/src/game/scene/Residence.tsx`, `apps/web/src/game/scene/House.tsx`, `apps/web/src/game/scene/Fountain.tsx`, `apps/web/src/game/scene/Playground.tsx`, `apps/web/src/game/scene/propMaterials.ts`, `apps/web/src/game/scene/geometryUV.ts`
 
 > **Player question:** Where can I go, what is around me, and what is walkable?
@@ -227,30 +227,48 @@ exclusions.
 
 A room is one Durable Object instance with a logical ID. The server accepts these shapes:
 
-| Shape        | Example                                      | What exists today                                                                     |
-| ------------ | -------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Public plaza | `plaza:001`, `plaza:002`                     | `plaza:001` is the shipped client's room. `plaza:002` is listed by the prototype API. |
-| Mall         | `mall:001`                                   | Playable: reached from the plaza gate, five shop counters with clerks (TASK-040 40B). |
-| Café         | `cafe:001`                                   | The route is accepted by the server; no café scene or travel UI exists.               |
-| Park         | `park:001`                                   | The route is accepted by the server; no park scene or travel UI exists.               |
-| Private home | `house:11111111-2222-3333-4444-555555555555` | The route is accepted by the server; no home instance or permission flow exists.      |
+| Shape        | Example                                      | What exists today                                                                        |
+| ------------ | -------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Public plaza | `plaza:001`, `plaza:002`                     | `plaza:001` is the shipped client's room. `plaza:002` is listed by the prototype API.    |
+| Mall         | `mall:001`                                   | Playable ground floor: five shops, Café Mercat, atrium, lounges, rest garden (TASK-041). |
+| Mall floor 1 | `mall1:001`                                  | Playable first floor, reached by the escalator: Café Terraza, lounges, roof garden.      |
+| Café         | `cafe:001`                                   | The route is accepted by the server; no café scene or travel UI exists.                  |
+| Park         | `park:001`                                   | The route is accepted by the server; no park scene or travel UI exists.                  |
+| Private home | `house:11111111-2222-3333-4444-555555555555` | The route is accepted by the server; no home instance or permission flow exists.         |
 
-The shipped room client connects to `plaza:001` or, after walking through the plaza gate, `mall:001`.
-See "The mall" below. The map panel draws the plaza, café, park, and
-home as a diagram, marks the plaza as current, and disables the other destinations. The prototype
+The shipped room client connects to `plaza:001` or, after walking through the plaza gate, `mall:001`
+and, by the escalator, `mall1:001`. See "The shopping center" above. The map panel follows the map you
+are on: it draws the plaza, or the floor plan of the ground or first floor with a "you are here"
+marker, marks the current place in the list (plaza, mall ground floor, mall first floor), and keeps
+the café, park and home rows disabled as "coming soon". The prototype
 API can list two public plaza IDs and return a random matchmaking suggestion, but the web client does
 not call those endpoints yet.
 
 > **Future season:** Café, park, and home interiors are not playable destinations. Instance travel,
 > home ownership, and visit permissions are later roadmap work. The current map is a fixture.
 
-## The mall
+## The shopping center
 
-A second playable map, added in TASK-040 slice 40B. It is a procedural interior (no downloaded assets,
-`MALL_MAP.assets` is empty), 60 by 40 units (x −30 to 30, z −20 to 20), defined by `MALL_WORLD` in
-[`packages/game-config/src/worlds/mall.ts`](../../packages/game-config/src/worlds/mall.ts). Every map is
-a `WorldDefinition` (bounds, colliders, benches, fountain, entries, portals, shops, camera follow
-factor); the plaza is `PLAZA_WORLD` and its behaviour did not change.
+A real-life style shopping center with **two floors**, added in TASK-040 (ground floor) and rebuilt
+in TASK-041 after a real Barcelona mall as the reference for feel (names, logos and layout are
+invented). Both floors are procedural interiors (no downloaded assets) sharing one 72 by 40 unit
+footprint (x −36 to 36, z −20 to 20), so the escalators line up. They are `MALL_WORLD` (map `mall`,
+ground floor) and `MALL1_WORLD` (map `mall1`, first floor) in
+[`packages/game-config/src/worlds/`](../../packages/game-config/src/worlds/); the plan, the seating and
+the fixtures come from one shared catalog (`mallLayout.ts`, `seating.ts`, `fixtures.ts`), and the
+scene, the colliders and the pathfinding grid are all built from it, so a seat you see is a seat you
+can use and a table you see blocks you.
+
+```
+        x -36      -25     -15     -5      5      15      25       36
+ z=-20  ┌───────┬───────┬───────┬───────┬───────┬───────┬─────────┐
+        │ café  │ shop  │ shop  │ shop  │ shop  │ shop  │escalator│
+ z=-12  └───────┴───────┴───────┴───────┴───────┴───────┴─────────┘
+        café terrace · lounge · atrium garden / void · lounge · rest garden
+ z= 20                      [exit gate, ground floor]
+```
+
+### Ground floor (`mall`)
 
 | Shop (invented brand) | Counter x | Clerk | Notes                             |
 | --------------------- | --------- | ----- | --------------------------------- |
@@ -260,20 +278,53 @@ factor); the plaza is `PLAZA_WORLD` and its behaviour did not change.
 | Ola Street            | 10        | Bruno | Clothing shop                     |
 | Barbería Marea        | 20        | Lola  | Barber (hair colours, hairstyles) |
 
-- Five 10-unit-wide shop units line the back wall. Each has a counter (z −16), a clerk behind it
-  (z −17.1), two instanced rack blocks on its side walls, a coloured floor patch, and a sign.
-- The open concourse in front of the units has two planters, a kiosk and two pillars. Party walls,
-  counters, racks and dressing are solid colliders; the server and the client use the same list.
-- **Travel.** The plaza has a gate sign "Ir al centro comercial" between the café and the residence
-  (portal `mall-gate`, position (0.8, −12.8), approach (0.8, −11.6)). The mall has a gate at (0, 19.1)
-  (portal `plaza-gate`) that leads back to the plaza. Clicking a portal walks the avatar to its approach
-  point, then fades to black, reconnects to the other map's room and arrives at the entry spawn. The
-  fade is instant under `prefers-reduced-motion`.
+- Five 10-unit-wide shop units line the back wall, each with a counter (z −16), a clerk (z −17.1),
+  racks, a coloured floor patch and a sign.
+- **Café Mercat** fills the west wing: a counter at x −31, a menu board and a terrace of round tables
+  with a chair on each side.
+- A **garden atrium** (planted bed, tree and grass) sits in the middle with soft benches on all four
+  sides. Two **sofa lounges** (two sofas and two armchairs round a low table on a rug) and a **rest
+  garden** (planted bed ringed by a walkway, wooden benches facing the greenery) fill the rest of the
+  concourse. Planters and display stands dress the edges.
+- The **escalator hall** at the east end leads to the first floor. The exit gate on the south wall
+  leads back to the plaza.
+
+### First floor (`mall1`)
+
+- **Café Terraza** in the west wing with its own counter and terrace.
+- Five decorative storefronts (display windows only, no entry; invented names such as Casa Lumbre and
+  Libreria Alba).
+- An open **atrium void** with a railing and viewing sofas, two sofa lounges, and the roof garden
+  **Jardín Mirador** in the east wing. The escalator hall leads back down.
+
+### Seating and fixtures
+
+| Seat kind     | Where                                       |
+| ------------- | ------------------------------------------- |
+| `sofa`        | Lounges (two per lounge)                    |
+| `armchair`    | Lounges (one at each short end)             |
+| `softBench`   | Atrium rim, viewing sofas on the railing    |
+| `chair`       | Café terraces (one at each side of a table) |
+| `gardenBench` | Rest gardens                                |
+
+Every seat uses the same sit and stand flow as the plaza benches (click, walk to the approach point,
+sit, stand). The server only accepts a seat on the map that owns it. Non-seat props are fixtures:
+café tables, coffee tables, planters, garden beds, the atrium void, display units, the escalator, café
+counters and rugs.
+
+### Moving around
+
+- **Travel.** Portals are the exit gate, the escalator up and the escalator down (plus the plaza's
+  "Ir al centro comercial" gate between the café and the residence, portal `mall-gate`). Clicking a
+  portal walks the avatar to its approach point, then fades to black, reconnects to the other map's
+  room and arrives at the entry spawn. The fade is instant under `prefers-reduced-motion`.
 - **Shops.** Clicking a counter (or its clerk) walks the avatar to the counter's approach point
   (`counter z + 1.6`) and opens the shop dialog: shop name, clerk name, a greeting, "Try on clothes"
-  (clothing shops) or "Try on hair" (Barbería Marea) and "Leave".
-  Leave asks the server to teleport the player to the shop's exit anchor on the concourse (z −10.8);
-  Escape only dismisses the dialog.
+  (clothing shops) or "Try on hair" (Barbería Marea) and "Leave". Leave asks the server to teleport the
+  player to the shop's exit anchor on the concourse (z −10.8); Escape only dismisses the dialog.
+- **Cafés.** Clicking a café counter walks to it and opens the café menu (eight drinks, 35 to 75
+  coins). Paying debits coins on the server and puts the drink in your hand for three minutes; you can
+  then walk to a terrace table, sit and drink it. See [04 — Systems](systems.md).
 - **Fitting room (slice 40D).** "Try on clothes" fades to black and opens a full-screen studio: the
   character on a rotating stage, category tabs, the shop's catalogue, and a cart. Selecting an item
   previews it on the character; adding it puts one entry per slot in the cart. Checkout shows a
@@ -287,8 +338,16 @@ factor); the plaza is `PLAZA_WORLD` and its behaviour did not change.
   hair mesh passed intake in 40E.
 - The camera follows closer than in the plaza (`cameraFollow` 0.9 against 0.32) so the interior fills
   the screen.
-- The mall has no seats, benches or fountain. The plaza assets are not purged when entering the mall
-  (they stay cached for the way back).
+- The mall has no fountain. The plaza assets are not purged when entering the mall (they stay cached
+  for the way back).
+
+### How realistic it looks
+
+The mall adapts to the graphics tier ([07 — Art Bible](art-bible.md), [rendering](../technical/rendering-performance.md)):
+Low is flat-lit and stylized, Medium adds PBR surfaces with tile, plank, weave and grain detail, and
+High and Ultra add clearcoat polished floors, glass, fabric sheen, reflections and finer furniture
+(cushion piping, stitching, legs, planter foliage, more props). Indoor light is a warm hemisphere
+fill with skylight-style sun, not the plaza's open sky.
 
 ## The neighborhood beyond the fence
 

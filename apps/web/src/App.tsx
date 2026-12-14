@@ -15,6 +15,7 @@ import { RoomConnection } from './net/RoomConnection';
 import { useGameStore } from './state/useGameStore';
 import { useWorldStore } from './state/useWorldStore';
 import { Hud } from './ui/Hud';
+import { CafeDialog } from './ui/cafe/CafeDialog';
 import { ShopDialog } from './ui/shop/ShopDialog';
 import { TravelFade } from './ui/TravelFade';
 
@@ -57,7 +58,7 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.lang = locale;
-    const area = mapId === 'mall' ? 'map.mall' : 'brand.area';
+    const area = mapId === 'plaza' ? 'brand.area' : 'map.mall';
     document.title = `${translate(locale, 'brand.name')} — ${translate(locale, area)}`;
   }, [locale, mapId]);
 
@@ -118,6 +119,7 @@ export function App() {
           <RoomConnection />
           <Hud />
           <ShopDialog />
+          <CafeDialog />
           {fittingShopId ? (
             <Suspense fallback={null}>
               <FittingRoom />

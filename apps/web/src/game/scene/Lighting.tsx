@@ -5,13 +5,14 @@ import { AssetBoundary } from '../loaders/AssetErrorBoundary';
 import { ASSET_PATHS } from '../loaders/assetManifest';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
 
-function SkyFallback() {
-  return <hemisphereLight args={['#e8f6ff', '#6f8f5c', 0.85]} />;
+function SkyFallback({ indoor = false }: { indoor?: boolean }) {
+  // Indoor maps get a gentler fill: skylights and shop lighting, not an open sky.
+  return <hemisphereLight args={['#f1efe8', '#8a8070', indoor ? 0.42 : 0.85]} />;
 }
 
 // Half-width of the shadow frustum per map. The plaza value is unchanged; the
 // mall's lit shop fronts sit inside a 30 x 20 box.
-const SHADOW_EXTENT = { plaza: 24, mall: 34 } as const;
+const SHADOW_EXTENT = { plaza: 24, mall: 34, mall1: 34 } as const;
 
 export function Lighting() {
   const mapId = useWorldStore((state) => state.mapId);
@@ -24,7 +25,7 @@ export function Lighting() {
 
   return (
     <>
-      {mapId === 'mall' ? <SkyFallback /> : null}
+      {mapId !== 'plaza' ? <SkyFallback indoor /> : null}
       {config.hdrEnabled && mapId === 'plaza' ? (
         <AssetBoundary
           resetKey={ASSET_PATHS.environment1k}
@@ -44,7 +45,7 @@ export function Lighting() {
       <directionalLight
         castShadow
         color="#fff2d8"
-        intensity={2.25}
+        intensity={mapId === 'plaza' ? 2.25 : 1.45}
         position={[14, 22, 10]}
         shadow-mapSize-width={config.shadowMapSize}
         shadow-mapSize-height={config.shadowMapSize}

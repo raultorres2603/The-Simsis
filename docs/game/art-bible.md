@@ -2,9 +2,9 @@
 
 > **Status:** living
 > **Owner:** art
-> **Last reviewed:** 2026-12-09
+> **Last reviewed:** 2026-12-14
 > **Source of truth:** `docs/art-direction.md`
-> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`
+> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`, `docs/specs/TASK-041-life-sim-realism.md`
 > **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Ground.tsx`, `apps/web/src/game/scene/CharacterModel.tsx`, `apps/web/src/game/scene/TrafficCars.tsx`, `apps/web/src/game/scene/Foliage.tsx`, `apps/web/src/game/scene/glbModels.ts`, `apps/web/src/game/scene/GLBFoliage.tsx`, `apps/web/src/game/scene/GLBProps.tsx`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/loaders/StagedGLB.tsx`, `apps/web/src/game/scene/Cafe.tsx`, `apps/web/src/game/scene/Residence.tsx`, `apps/web/src/game/scene/House.tsx`, `apps/web/src/game/scene/Fountain.tsx`, `apps/web/src/game/scene/Playground.tsx`, `apps/web/src/game/scene/StreetFurniture.tsx`, `apps/web/src/game/scene/propMaterials.ts`
 
 > **Player question:** What does the game look and feel like, and what must not be copied?
@@ -99,6 +99,24 @@ HDRI, ACES pipeline, palette tinting, readable proportions, and the photoreal-ch
 The new models are same-origin derivatives only; the provider CDN is an intake-time URL, not a
 runtime dependency. `docs/reviews/TASK-019/evidence.md` records the intake, matched visual pairs,
 counter caps, lifecycle, blocked-model drills, and the frame-time limitations.
+
+## Applying TASK-041 inside the existing direction
+
+The game is a simulator of real life, so places and objects aim at what the real thing looks like, as
+far as the player's graphics tier can afford. The plaza look above does not change. The shopping
+center and the clothes follow a ladder:
+
+| Tier        | Look                                                                                         |
+| ----------- | -------------------------------------------------------------------------------------------- |
+| Low         | Stylized and cheap: flat-lit surfaces, simple silhouettes, no maps. Still readable and fair. |
+| Medium      | Grained wood, woven cloth and tile detail, rounded forms, flowers and plants.                |
+| High, Ultra | Physically based: clearcoat floors, sheen on fabric, leather and felt, trim and stitching.   |
+
+Rules for new work: model real-world proportions (the characters are about 1.75 m, so seats, counters and bags are
+sized against them), invent every name and logo, make the Low tier a clean reduction of the High tier and never a different
+object, and generate textures in code so no asset needs a licence. See the
+[TASK-041 spec](../specs/TASK-041-life-sim-realism.md) and
+[Rendering and Performance](../technical/rendering-performance.md#shopping-center-realism-by-tier-task-041).
 
 ## Palette summary
 

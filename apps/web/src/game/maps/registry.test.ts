@@ -35,5 +35,7 @@ describe('map registry', () => {
   it('boots the mall when asked for it and ships it without downloads', () => {
     expect(resolveBootMapId('?map=mall')).toBe('mall');
     expect(MAP_REGISTRY.mall.assets).toHaveLength(0);
+    expect(resolveBootMapId('?map=mall1')).toBe('mall1');
+    expect(MAP_REGISTRY.mall1.assets).toHaveLength(0);
   });
 });

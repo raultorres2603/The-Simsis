@@ -1,4 +1,4 @@
-import { EMPTY_EQUIPMENT, type Equipment } from '@the-simsis/game-config';
+import { EMPTY_EQUIPMENT, type DrinkId, type Equipment } from '@the-simsis/game-config';
 import type { AvatarAppearance, CharacterEmoteTrigger, Vec2 } from '@the-simsis/game-types';
 import { useFrame } from '@react-three/fiber';
 import {
@@ -11,8 +11,10 @@ import {
 } from 'react';
 import * as THREE from 'three';
 import { useGameStore } from '../../state/useGameStore';
+import { getGraphicsConfig } from '../settings/GraphicsConfig';
 import { useAccessoryMeshes } from '../cosmetics/accessoryMeshes';
 import { applyCosmetics, captureAttachmentFrames } from '../cosmetics/applyCosmetics';
+import { buildHeldDrink } from '../cosmetics/heldDrinkMesh';
 import { wornMeshPaths } from '../cosmetics/cosmeticVisuals';
 import { resolveCosmeticColors } from '../cosmetics/cosmeticVisuals';
 import { AssetBoundary } from '../loaders/AssetErrorBoundary';
@@ -80,6 +82,8 @@ export interface CharacterModelProps {
   debugKey?: string;
   /** Reads the live world position on demand for the DEV registry. */
   getPosition?: () => Vec2;
+  /** A served drink the avatar holds in the right hand. */
+  heldDrink?: DrinkId | null;
 }
 
 /** Every preset is fitted to the same world height regardless of source units. */
@@ -174,6 +178,7 @@ interface CharacterModelContentProps {
   debugLocal: boolean;
   debugKey?: string;
   getPosition?: () => Vec2;
+  heldDrink?: DrinkId | null;
 }
 
 function CharacterModelContent({
@@ -193,6 +198,7 @@ function CharacterModelContent({
   debugLocal,
   debugKey,
   getPosition,
+  heldDrink = null,
 }: CharacterModelContentProps) {
   const characterGltf = useAssetGLTF(paths.character);
   const idleGltf = useAssetGLTF(paths.idle);
@@ -205,6 +211,8 @@ function CharacterModelContent({
   const fit = useMemo(() => computeModelFit(scene, CHARACTER_TARGET_HEIGHT), [scene]);
   // Rest-pose bone frames for rigid accessories, captured before any animation.
   const attachmentFrames = useMemo(() => captureAttachmentFrames(scene), [scene]);
+  const graphicsSetting = useGameStore((state) => state.graphics);
+  const graphicsConfig = useMemo(() => getGraphicsConfig(graphicsSetting), [graphicsSetting]);
   const accessoriesCastShadow = useGameStore(
     (state) => state.graphics === 'high' || state.graphics === 'ultra',
   );
@@ -348,6 +356,8 @@ function CharacterModelContent({
       fitScale: fit.scale,
       castShadow: accessoriesCastShadow,
       appearance,
+      materialQuality: graphicsConfig.materialQuality,
+      detail: graphicsConfig.detail,
     });
     return () => handle.restore();
   }, [
@@ -355,11 +365,33 @@ function CharacterModelContent({
     appearance,
     attachmentFrames,
     equipment,
+    graphicsConfig.detail,
+    graphicsConfig.materialQuality,
     fit.scale,
     meshesVersion,
     originals,
     scene,
   ]);
+
+  // The cup in the right hand. It rides the wrist bone, so it follows walking, sitting and waving.
+  useLayoutEffect(() => {
+    const frame = attachmentFrames.hand;
+    if (!heldDrink || !frame) return;
+    const drink = buildHeldDrink(heldDrink);
+    if (!drink) return;
+    const anchor = new THREE.Group();
+    anchor.name = 'held-drink-anchor';
+    // Cancel the bone's rest rotation and scale so the cup is built in body metres.
+    anchor.quaternion.copy(frame.restQuaternion).invert();
+    anchor.scale.setScalar(1 / (frame.restScale * fit.scale));
+    anchor.position.set(0, 0, 0);
+    drink.position.set(0, -0.03, 0.06);
+    anchor.add(drink);
+    frame.bone.add(anchor);
+    return () => {
+      frame.bone.remove(anchor);
+    };
+  }, [attachmentFrames, fit.scale, heldDrink]);
 
   useEffect(() => {
     const idle = actions.Idle;
@@ -694,6 +726,7 @@ export function CharacterModel({
   debugLocal = false,
   debugKey,
   getPosition,
+  heldDrink = null,
 }: CharacterModelProps) {
   const paths = CHARACTER_MODEL_ASSETS[appearance.characterModel];
   const resetKey = `${paths.character}|${paths.idle}|${paths.walk}|${paths.run}`;
@@ -723,6 +756,7 @@ export function CharacterModel({
             debugLocal={debugLocal}
             debugKey={debugKey}
             getPosition={getPosition}
+            heldDrink={heldDrink}
           />
         </AssetBoundary>
       </group>

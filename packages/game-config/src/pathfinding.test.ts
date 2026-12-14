@@ -260,8 +260,8 @@ describe('benchmark', () => {
 describe('benchmark (mall grid, TASK-040)', () => {
   it('worst-case path (back of one shop unit to the back of the far unit) on the 120 x 80 mall grid stays inside the p95 budget', () => {
     const grid = createNavGrid(MALL_GEOMETRY, { bodyAware: true });
-    const from = { x: -22.9, z: -18.5 };
-    const to = { x: 22.9, z: -18.5 };
+    const from = { x: -21.2, z: -18.5 };
+    const to = { x: 21.2, z: -18.5 };
 
     const resultPath = findPath(from, to, undefined, grid);
     expect(resultPath).not.toBeNull();

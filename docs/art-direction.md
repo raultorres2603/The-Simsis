@@ -8,13 +8,27 @@ unique compositions from The Sims, Electronic Arts, or any other game.
 
 - Isometric 3D neighborhood seen from a high three-quarter angle.
 - Stylized realism: readable proportions, expressive faces, detailed clothes and props, but no
-  photoreal skin or gritty materials. More grounded than Brawl Stars, less childish than a toy game.
+  photoreal skin or gritty materials on characters. More grounded than Brawl Stars, less childish
+  than a toy game. Environments, clothes and accessories follow the realism ladder below.
 - Warm late-afternoon sun, soft long shadows, cool sky bounce, controlled saturation.
 - Dense but tidy environment: central fountain, café terrace, apartment building, small homes,
   cherry trees, flower beds, benches, lamps, playground, sidewalks, distant houses.
 - Characters are roughly 2 units tall against 4–10 unit buildings. Faces must remain readable at
   the default orthographic zoom.
 - The 3D world carries the detail. The interface stays modern, quiet, and legible.
+
+## Realism by graphics tier
+
+The game simulates real life, so environments, furniture, clothes and accessories aim at how the real
+thing looks, as far as the player's tier can afford (TASK-041, approved by the project owner's request
+for a more realistic shopping center and clothes).
+
+- **Low** stays stylized: flat-lit surfaces, clean silhouettes, no texture maps.
+- **Medium** adds material detail: grain, weave, tile, rounded forms, plants.
+- **High and Ultra** are physically based: clearcoat, fabric sheen, trim and stitching, reflective glass.
+- A lower tier is always a clean reduction of the higher one, never a different object.
+- Characters keep the stylized faces and skin; "no photoreal skin" still applies to people.
+- Textures are generated in code or come from licensed sources; no real brand names or logos.
 
 ## Palette
 

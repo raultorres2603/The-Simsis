@@ -1,15 +1,23 @@
 import type { LocalPosition } from '../../state/useGameStore';
 import { useTranslation } from '../../state/useGameStore';
+import type { MapId } from '@the-simsis/game-config';
 import { useId } from 'react';
+import { MallPlan } from './MallPlan';
 
 export interface NeighborhoodMapProps {
   position: LocalPosition;
-  current: 'plaza';
+  /** The map the player is in now; the drawing follows it. */
+  current: MapId;
 }
 
 const clamp = (value: number) => Math.min(1, Math.max(-1, value));
 
 export function NeighborhoodMap({ position, current }: NeighborhoodMapProps) {
+  if (current === 'plaza') return <PlazaMap position={position} />;
+  return <MallPlan floor={current === 'mall1' ? 1 : 0} position={position} />;
+}
+
+function PlazaMap({ position }: { position: LocalPosition }) {
   const { t } = useTranslation();
   const reactId = useId();
   const uid = reactId.replace(/[^a-zA-Z0-9_-]/g, '');
@@ -108,14 +116,12 @@ export function NeighborhoodMap({ position, current }: NeighborhoodMapProps) {
           {t('map.plaza')}
         </text>
 
-        {current === 'plaza' ? (
-          <g>
-            <rect x="198" y="108" width="60" height="22" rx="11" fill="#20293c" opacity="0.92" />
-            <text className="map-current" x="228" y="123" textAnchor="middle">
-              {t('map.current')}
-            </text>
-          </g>
-        ) : null}
+        <g>
+          <rect x="198" y="108" width="60" height="22" rx="11" fill="#20293c" opacity="0.92" />
+          <text className="map-current" x="228" y="123" textAnchor="middle">
+            {t('map.current')}
+          </text>
+        </g>
 
         <g className="map-player" transform={`translate(${dotX} ${dotY})`}>
           <circle r="13" fill="#d95f56" opacity="0.28" />

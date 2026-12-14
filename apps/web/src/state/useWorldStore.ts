@@ -1,4 +1,4 @@
-import type { MapId, ShopId } from '@the-simsis/game-config';
+import type { CafeId, DrinkId, MapId, ShopId } from '@the-simsis/game-config';
 import { create } from 'zustand';
 import { resolveBootMapId } from '../game/maps/registry';
 
@@ -15,6 +15,10 @@ interface WorldState {
   revealPending: boolean;
   /** Shop whose dialog is open, if any. */
   shopId: ShopId | null;
+  /** Café whose menu is open, if any. */
+  cafeId: CafeId | null;
+  /** Drink the local avatar is holding, if any (client-only, expires). */
+  heldDrink: DrinkId | null;
   /** Shop whose fitting room is open, if any. The clerk dialog is closed meanwhile. */
   fittingShopId: ShopId | null;
   /** A fade, travel, or leave is running; new world interactions are ignored. */
@@ -25,6 +29,9 @@ interface WorldState {
   setRevealPending: (pending: boolean) => void;
   openShop: (shopId: ShopId) => void;
   closeShop: () => void;
+  openCafe: (cafeId: CafeId) => void;
+  closeCafe: () => void;
+  setHeldDrink: (drink: DrinkId | null) => void;
   openFittingRoom: (shopId: ShopId) => void;
   closeFittingRoom: () => void;
   setBusy: (busy: boolean) => void;
@@ -41,6 +48,8 @@ export const useWorldStore = create<WorldState>()((set) => ({
   cover: 'clear',
   revealPending: false,
   shopId: null,
+  cafeId: null,
+  heldDrink: null,
   fittingShopId: null,
   busy: false,
 
@@ -50,12 +59,16 @@ export const useWorldStore = create<WorldState>()((set) => ({
       entryId,
       generation: state.generation + 1,
       shopId: null,
+      cafeId: null,
       fittingShopId: null,
     })),
   setCover: (cover) => set({ cover }),
   setRevealPending: (revealPending) => set({ revealPending }),
   openShop: (shopId) => set({ shopId }),
   closeShop: () => set({ shopId: null }),
+  openCafe: (cafeId) => set({ cafeId }),
+  closeCafe: () => set({ cafeId: null }),
+  setHeldDrink: (heldDrink) => set({ heldDrink }),
   openFittingRoom: (shopId) => set({ shopId: null, fittingShopId: shopId }),
   closeFittingRoom: () => set({ fittingShopId: null }),
   setBusy: (busy) => set({ busy }),
