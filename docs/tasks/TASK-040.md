@@ -81,7 +81,7 @@ Branch `feature/task-040-fitting-room`, cut from `feature/task-040-mall-map` wit
   server-validated `shop-exit` teleport; the fades are cut under reduced motion.
 - Entry: `enterFittingRoom(shopId)` in `travel.ts` fades to black and opens the room; `leaveShop`
   closes it behind the cover. `useWorldStore` gains `fittingShopId`. The barber's "Try on
-  hairstyles" stays disabled until slice 40F.
+  hairstyles" is enabled in slice 40F.
 - i18n: es and en keys for the fitting room, cart, receipt, Pay reasons and paid state.
 - Tests: `fittingRoom.test.ts` covers catalogue grouping, preview, one-per-slot cart, receipt and
   block reasons, idempotency, receipt application and the refused-purchase case.
@@ -101,9 +101,28 @@ Branch `feature/task-040-assets` (cut from the 40C branch), evidence
 - Hair meshes: not done. No CC0 rigid hair mesh passed intake, so the barber hairstyles stay procedural.
 - The brand-name denylist test (`shop.test.ts`) still covers every item and label.
 
+## Slice 40F scope
+
+Branch `feature/task-040-barber`, cut from `feature/task-040-fitting-room` (40D) with
+`feature/task-040-assets` (40E) merged in; evidence
+[`docs/reviews/TASK-040/40F.md`](../reviews/TASK-040/40F.md).
+
+- The clerk dialog no longer disables the barber: "Probar pelo" / "Try hair" opens the same fitting
+  room, titled "Peluquería" / "Salon" for that shop. The "coming soon" note and its i18n key are gone.
+- `groupBySlot` in `shop/fittingRoom.ts` splits the barber's single "Pelo" category into
+  "Color de pelo" / "Peinado" sections in catalog order; the item rows are shared with the clothing
+  shops.
+- Hair colours and hairstyles use the existing `hairColor` and `hairStyle` equipment slots, so a
+  player can preview and buy one of each in the same cart and payment. Hairstyles stay the
+  procedural hairpieces from 40C: no CC0 rigid hair mesh passed intake in 40E.
+- Tests: `fittingRoom.test.ts` gains the barber catalogue grouping and a colour-plus-style cart and
+  preview case.
+- Not in this slice: multiplayer outfit visibility (40G), new hair meshes, new catalog items or RPC
+  changes.
+
 ## Out of scope
 
-- Slices 40F and 40G: the barber purchase flow and multiplayer outfit visibility.
+- Slice 40G: multiplayer outfit visibility.
 - Gems, real-money purchases, a currency ledger, selling or trading, and rigged garments.
 - Hosted deployment of the migration and any push to `main`.
 

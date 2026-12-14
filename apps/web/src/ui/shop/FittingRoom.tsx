@@ -3,6 +3,7 @@ import {
   SHOP_NAME_KEYS,
   getShopItem,
   type MessageKey,
+  type ShopItem,
   type ShopCategory,
   type ShopId,
 } from '@the-simsis/game-config';
@@ -19,6 +20,7 @@ import {
   buildReceipt,
   categoriesForShop,
   draftEquipment,
+  groupBySlot,
   itemsInCategory,
   newIdempotencyKey,
   payBlockReason,
@@ -215,9 +217,77 @@ function FittingRoomBody({ shopId }: { shopId: ShopId }) {
   };
 
   const visibleItems = itemsInCategory(shopId, category);
+  const hairGroups = category === 'hair' ? groupBySlot(visibleItems) : null;
   const reasonText = block
     ? t(PAY_BLOCK_KEYS[block], { missing: formatCoins(receipt.missing) })
     : '';
+
+  const renderItem = (item: ShopItem) => {
+    const name = t(item.nameKey);
+    const owned = ownedItems.includes(item.id);
+    const worn = equipment[item.slot] === item.id;
+    const inCart = fitting.cart.includes(item.id);
+    const previewing = draft[item.slot] === item.id && !worn;
+    return (
+      <li key={item.id} className="fitting-item" data-previewing={previewing} data-owned={owned}>
+        <button
+          type="button"
+          className="fitting-item__select"
+          aria-pressed={previewing}
+          aria-label={t('fitting.item.preview.aria', {
+            item: name,
+            price: formatCoins(item.priceCoins),
+          })}
+          onClick={() => choosePreview(item.id)}
+        >
+          <span className="fitting-item__name">{name}</span>
+          <span className="fitting-item__meta">
+            {owned ? (
+              <span className="wardrobe__badge">
+                {worn ? t('wardrobe.equipped') : t('fitting.item.owned')}
+              </span>
+            ) : (
+              t('fitting.item.price', { price: formatCoins(item.priceCoins) })
+            )}
+            {inCart ? <span className="wardrobe__badge">{t('fitting.item.inCart')}</span> : null}
+          </span>
+        </button>
+        {owned ? (
+          worn ? (
+            <Check size={20} aria-hidden="true" className="fitting-item__worn" />
+          ) : (
+            <button
+              type="button"
+              className="button button--ghost"
+              disabled={pendingEquip !== null}
+              aria-label={t('wardrobe.equip.aria', { item: name })}
+              onClick={() => void equipOwned(item.id)}
+            >
+              {t('wardrobe.equip')}
+            </button>
+          )
+        ) : inCart ? (
+          <button
+            type="button"
+            className="button button--ghost"
+            aria-label={t('fitting.cart.remove.aria', { item: name })}
+            onClick={() => removeItem(item.id)}
+          >
+            {t('fitting.cart.remove')}
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="button button--primary"
+            aria-label={t('fitting.cart.add.aria', { item: name })}
+            onClick={() => addItem(item.id)}
+          >
+            {t('fitting.cart.add')}
+          </button>
+        )}
+      </li>
+    );
+  };
 
   return (
     <dialog
@@ -231,7 +301,7 @@ function FittingRoomBody({ shopId }: { shopId: ShopId }) {
         <header className="fitting-room__header">
           <div className="fitting-room__heading">
             <h2 id={titleId} className="fitting-room__title">
-              {t('fitting.title')}
+              {t(shopId === 'barber' ? 'fitting.title.hair' : 'fitting.title')}
             </h2>
             <p className="fitting-room__shop">{shopName}</p>
           </div>
@@ -285,84 +355,28 @@ function FittingRoomBody({ shopId }: { shopId: ShopId }) {
                   </div>
                 ) : null}
 
-                <ul
-                  className="fitting-list"
-                  aria-label={t('fitting.items.label', { shop: shopName })}
-                >
-                  {visibleItems.map((item) => {
-                    const name = t(item.nameKey);
-                    const owned = ownedItems.includes(item.id);
-                    const worn = equipment[item.slot] === item.id;
-                    const inCart = fitting.cart.includes(item.id);
-                    const previewing = draft[item.slot] === item.id && !worn;
-                    return (
-                      <li
-                        key={item.id}
-                        className="fitting-item"
-                        data-previewing={previewing}
-                        data-owned={owned}
-                      >
-                        <button
-                          type="button"
-                          className="fitting-item__select"
-                          aria-pressed={previewing}
-                          aria-label={t('fitting.item.preview.aria', {
-                            item: name,
-                            price: formatCoins(item.priceCoins),
-                          })}
-                          onClick={() => choosePreview(item.id)}
-                        >
-                          <span className="fitting-item__name">{name}</span>
-                          <span className="fitting-item__meta">
-                            {owned ? (
-                              <span className="wardrobe__badge">
-                                {worn ? t('wardrobe.equipped') : t('fitting.item.owned')}
-                              </span>
-                            ) : (
-                              t('fitting.item.price', { price: formatCoins(item.priceCoins) })
-                            )}
-                            {inCart ? (
-                              <span className="wardrobe__badge">{t('fitting.item.inCart')}</span>
-                            ) : null}
-                          </span>
-                        </button>
-                        {owned ? (
-                          worn ? (
-                            <Check size={20} aria-hidden="true" className="fitting-item__worn" />
-                          ) : (
-                            <button
-                              type="button"
-                              className="button button--ghost"
-                              disabled={pendingEquip !== null}
-                              aria-label={t('wardrobe.equip.aria', { item: name })}
-                              onClick={() => void equipOwned(item.id)}
-                            >
-                              {t('wardrobe.equip')}
-                            </button>
-                          )
-                        ) : inCart ? (
-                          <button
-                            type="button"
-                            className="button button--ghost"
-                            aria-label={t('fitting.cart.remove.aria', { item: name })}
-                            onClick={() => removeItem(item.id)}
-                          >
-                            {t('fitting.cart.remove')}
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            className="button button--primary"
-                            aria-label={t('fitting.cart.add.aria', { item: name })}
-                            onClick={() => addItem(item.id)}
-                          >
-                            {t('fitting.cart.add')}
-                          </button>
-                        )}
-                      </li>
+                {hairGroups ? (
+                  hairGroups.map((group) => {
+                    const label = t(
+                      group.slot === 'hairColor'
+                        ? 'fitting.group.hairColor'
+                        : 'fitting.group.hairStyle',
                     );
-                  })}
-                </ul>
+                    return (
+                      <section key={group.slot} className="fitting-group" aria-label={label}>
+                        <h4 className="creator-field__label">{label}</h4>
+                        <ul className="fitting-list">{group.items.map(renderItem)}</ul>
+                      </section>
+                    );
+                  })
+                ) : (
+                  <ul
+                    className="fitting-list"
+                    aria-label={t('fitting.items.label', { shop: shopName })}
+                  >
+                    {visibleItems.map(renderItem)}
+                  </ul>
+                )}
 
                 <div className="fitting-cart" aria-label={t('fitting.cart.title')} role="group">
                   <h3 className="fitting-cart__title">

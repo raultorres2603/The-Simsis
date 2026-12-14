@@ -190,7 +190,10 @@ grouped controls on the right.
   server's typed refusal (`insufficient_funds`, `already_owned`, `price_changed`, ...) without
   changing the wallet. Paying sends one idempotency key per cart, applies the returned receipt to
   the wallet and wardrobe, and shows "Purchase done". "Go out" and Escape fade out and use the
-  shop-exit teleport; the cart is dropped. Reduced motion cuts the fades.
+  shop-exit teleport; the cart is dropped. Reduced motion cuts the fades. At Barbería Marea the
+  same room opens as "Peluquería" / "Salon" with a single "Pelo" / "Hair" listing split into
+  "Color de pelo" and "Peinado" sections; a colour and a hairstyle can be previewed and bought
+  together because they fill different equipment slots.
 - **Performance:** the panel mounts one preview WebGL canvas and disposes it on close; the plaza
   render loop pauses while the creator is open. The preview loop also stops while the document is
   hidden, and `prefers-reduced-motion` holds a still idle pose.

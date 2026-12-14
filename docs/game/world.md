@@ -271,7 +271,7 @@ factor); the plaza is `PLAZA_WORLD` and its behaviour did not change.
   fade is instant under `prefers-reduced-motion`.
 - **Shops.** Clicking a counter (or its clerk) walks the avatar to the counter's approach point
   (`counter z + 1.6`) and opens the shop dialog: shop name, clerk name, a greeting, "Try on clothes"
-  (clothing shops; the barber's "Try on hairstyles" stays disabled until slice 40F) and "Leave".
+  (clothing shops) or "Try on hair" (Barbería Marea) and "Leave".
   Leave asks the server to teleport the player to the shop's exit anchor on the concourse (z −10.8);
   Escape only dismisses the dialog.
 - **Fitting room (slice 40D).** "Try on clothes" fades to black and opens a full-screen studio: the
@@ -281,7 +281,10 @@ factor); the plaza is `PLAZA_WORLD` and its behaviour did not change.
   `purchase_items` RPC with an idempotency key, the shown total and `equip=true`, so the server
   debits the wallet, grants ownership and equips in one transaction. "Go out" fades to black, closes
   the room and uses the same server-validated `shop-exit` teleport as Leave; Escape does the same.
-  Owned items bought here appear at once in "Mi armario". Reduced motion cuts the fades.
+  Owned items bought here appear at once in "Mi armario". Reduced motion cuts the fades. At the
+  barber the same room is the salon ("Peluquería" / "Salon"), with hair colours and hairstyles under
+  their own headings; hairstyles are the procedural hairpieces from slice 40C, because no CC0 rigid
+  hair mesh passed intake in 40E.
 - The camera follows closer than in the plaza (`cameraFollow` 0.9 against 0.32) so the interior fills
   the screen.
 - The mall has no seats, benches or fountain. The plaza assets are not purged when entering the mall

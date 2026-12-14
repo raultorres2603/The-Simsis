@@ -37,6 +37,25 @@ export function itemsInCategory(shopId: ShopId, category: ShopCategory): ShopIte
   return SHOP_ITEMS.filter((item) => item.shopId === shopId && item.category === category);
 }
 
+export interface FittingGroup {
+  slot: CosmeticSlot;
+  items: ShopItem[];
+}
+
+/**
+ * Splits a list into slot sections, keeping catalog order. The barber uses it
+ * to show hair colours and hairstyles under their own headings.
+ */
+export function groupBySlot(items: readonly ShopItem[]): FittingGroup[] {
+  const groups: FittingGroup[] = [];
+  for (const item of items) {
+    const group = groups.find((entry) => entry.slot === item.slot);
+    if (group) group.items.push(item);
+    else groups.push({ slot: item.slot, items: [item] });
+  }
+  return groups;
+}
+
 export interface FittingState {
   /** Item shown on the character per slot, owned or not. */
   preview: Readonly<Partial<Record<CosmeticSlot, string>>>;

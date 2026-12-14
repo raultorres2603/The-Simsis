@@ -17,6 +17,7 @@ import {
   buildReceipt,
   categoriesForShop,
   draftEquipment,
+  groupBySlot,
   itemsInCategory,
   payBlockReason,
   payCart,
@@ -56,6 +57,36 @@ describe('catalog by shop and category', () => {
       'bottom',
       'shoes',
     ]);
+  });
+});
+
+describe('barber shop', () => {
+  it('sells only hair, split into colour and style sections in catalog order', () => {
+    expect(categoriesForShop('barber')).toEqual(['hair']);
+    const groups = groupBySlot(itemsInCategory('barber', 'hair'));
+    expect(groups.map((group) => group.slot)).toEqual(['hairColor', 'hairStyle']);
+    expect(groups[0]?.items.map((item) => item.id)).toEqual([
+      'hairColor.barber.copper',
+      'hairColor.barber.platinum',
+      'hairColor.barber.teal',
+    ]);
+    expect(groups[1]?.items.map((item) => item.id)).toEqual([
+      'hairStyle.barber.crop',
+      'hairStyle.barber.quiff',
+      'hairStyle.barber.bun',
+    ]);
+  });
+
+  it('previews and carts a colour and a style together', () => {
+    let state = expectOk(addToCart(EMPTY_FITTING, 'hairColor.barber.teal', []));
+    state = expectOk(addToCart(state, 'hairStyle.barber.quiff', []));
+    expect(state.cart).toEqual(['hairColor.barber.teal', 'hairStyle.barber.quiff']);
+    expect(draftEquipment(EMPTY_EQUIPMENT, state)).toEqual({
+      ...EMPTY_EQUIPMENT,
+      hairColor: 'hairColor.barber.teal',
+      hairStyle: 'hairStyle.barber.quiff',
+    });
+    expect(buildReceipt(state.cart, 500).total).toBe(700);
   });
 });
 

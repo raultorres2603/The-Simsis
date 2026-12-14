@@ -23,8 +23,6 @@ function ShopDialogBody({ shopId }: { shopId: ShopId }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const textId = useId();
-  const soonId = useId();
-  const hasFittingRoom = shopId !== 'barber';
   const shop = getWorldShop(MALL_WORLD, shopId);
 
   // The native modal dialog traps focus and closes on Escape. Escape only
@@ -62,18 +60,11 @@ function ShopDialogBody({ shopId }: { shopId: ShopId }) {
           <p id={textId} className="shop-dialog__greeting">
             {t(GREETING_KEYS[shopId])}
           </p>
-          {hasFittingRoom ? null : (
-            <p id={soonId} className="shop-dialog__soon">
-              {t('shop.dialog.soon')}
-            </p>
-          )}
         </div>
         <footer className="panel-footer shop-dialog__actions">
           <button
             type="button"
             className="shop-dialog__button"
-            disabled={!hasFittingRoom}
-            aria-describedby={hasFittingRoom ? undefined : soonId}
             onClick={() => {
               dismiss();
               void enterFittingRoom(shopId);
@@ -97,7 +88,7 @@ function ShopDialogBody({ shopId }: { shopId: ShopId }) {
   );
 }
 
-/** Clerk dialog opened by clicking a shop counter. "Try on" opens the fitting room (the barber follows in 40F). */
+/** Clerk dialog opened by clicking a shop counter; "Try on" opens the fitting room. */
 export function ShopDialog() {
   const shopId = useWorldStore((state) => state.shopId);
   return shopId ? <ShopDialogBody key={shopId} shopId={shopId} /> : null;
