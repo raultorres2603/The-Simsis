@@ -746,9 +746,37 @@ invented, and `shop.test.ts` still rejects real brand names.
 - Only optimized files under `apps/web/public/assets/` ship. Do not copy raw FBX, source textures, or
   the entire `assets-src` tree into the public directory or the image build context.
 
+## TASK-043 photoreal 2K tier (High and Ultra)
+
+The owner asked for a photorealistic game with texture size adapted to the quality preset. The
+preset now selects the shipped resolution through `textureScale` (`resolutionForTextureScale`):
+Low 512, Medium 1K, High and Ultra 2K. Materials without a 2K variant keep their largest shipped
+size on High and Ultra (`selectTextureVariant` falls back to the largest available variant).
+
+- **What ships:** 18 files, 10,016,020 bytes, for six Poly Haven CC0 materials (`asphalt_floor`,
+  `pavement_01`, `beige_wall_001`, `white_stucco_02`, `bark_brown_02`, `grass_ground`). Each gets a
+  2048 px albedo plus 1024 px normal and roughness WebP (same tone recipes as the 1K sets).
+- **Reproducible:** `scripts/prepare-photoreal-2k-assets.py` is opt-in, downloads the exact 2K JPG
+  URLs, requires `--confirm-cc0-review YYYY-MM-DD`, and writes
+  `docs/reviews/TASK-043/asset-provenance.json` (URL, bytes, SHA-256 per raw and derived file).
+  `verify-assets.mjs` re-checks that record against the files on disk.
+- **Still manual-only:** ShareTextures-sourced materials (roof, wood, masonry, metal, fabric, soil)
+  stay at their shipped size; the "never a 2K/4K pack" rule for ShareTextures intake is unchanged.
+  No 4K, no KTX2, no paid assets.
+- **New budget:** absolute cap 28,311,552 B, effective ceiling 27,787,264 B, net-increase cap
+  11 MiB, **106** files (88 before TASK-043), plus six per-group cap increases listed in
+  `verify-assets.mjs` (`TASK_043_GROUP_EXTRA`). Current total 27,502,214 B.
+- **Attribution:** `THIRD_PARTY_NOTICES.md` has a TASK-043 section with source URLs and hashes.
+- **TASK-044 mall floors:** two more CC0 Poly Haven materials (`marble_01`, `oak_wood_planks`) ship as 14
+  WebP files in `textures/mall/` (2K/1K/512 albedo, 1K/512 normal and roughness, 1,572,256 B), reproducible
+  with `scripts/prepare-mall-photoreal-assets.py`, recorded in `docs/reviews/TASK-044/asset-provenance.json`.
+  Budget now 30,408,704 B absolute, 29,884,416 B effective, 13 MiB net, **120** files, `mall` group cap 2 MiB.
+  Albedo keeps the photographed colour (no luma normalisation).
+
 ## Scale guardrails
 
-- The verifier enforces the 24,718,396-byte absolute cap, the 20,448,154-byte effective
+- (Historical, TASK-017 era; TASK-043 raised these to 28,311,552 / 27,787,264 B / 11 MiB / 106 files
+  as described above.) The verifier enforces the 24,718,396-byte absolute cap, the 20,448,154-byte effective
   baseline+4 MiB ceiling, the 4,194,304-byte net-increase cap, **68 + N** unique files (70–75),
   the fifteen texture group caps, the TASK-019 foliage/props caps, the §4.1 per-file caps, and the
   5 MiB per-file cap.
@@ -758,9 +786,11 @@ invented, and `shop.test.ts` still rejects real brand names.
   2 × 8,388,610 + 5 × 4,194,306 + 1,398,102 = 39,146,852 B (37.33 MiB). The measured scene estimate
   is lower because the replaced procedural 256×256 maps leave the scene: Low is +21.0 MiB,
   Medium/High/Ultra +29.0 MiB.
-- Only the 1K HDRI and the 1K/512 photographic sets ship. The eight TASK-017 caps sum to exactly
-  4,194,304 bytes; no group may borrow another's cap. No 2K/4K or KTX2 ships; the only new models
-  are the seven validated CC0 GLBs listed above.
+- The 1K HDRI and the 1K/512 photographic sets ship, plus (TASK-043) a High/Ultra 2K tier for six
+  Poly Haven materials only: road, pavement, facade, building stucco, bark and grass (see the
+  TASK-043 section below). The eight TASK-017 caps sum to exactly 4,194,304 bytes; no group may
+  borrow another's cap, and TASK-043 raises only the six named groups. No 4K or KTX2 ships; the only
+  new models are the seven validated CC0 GLBs listed above.
 - The fourteen character/animation GLBs total about 7.05 MiB; the CC0 bench, humanoid, grass, HDRI,
   and the 24 TASK-016 + 24 TASK-017 derivatives account for the rest.
 - Prefer compressed GLB, 1K textures for the working set, and lazy loading. Do not ship an asset just

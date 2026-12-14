@@ -1,8 +1,8 @@
 # The-Simsis
 
 The Simsis is a browser-based, isometric **real-life simulator** prototype: believable places, people
-and things, with realism that adapts to your hardware (stylized on Low and Medium, physically based
-on High and Ultra). It has a procedural plaza, a two-floor shopping centre, account-only WebSocket
+and things, aiming to look photorealistic where your hardware allows (texture size and material
+fidelity adapt to the quality preset: 512 on Low, 1K on Medium, 2K on High and Ultra). It has a procedural plaza, a two-floor shopping centre, account-only WebSocket
 rooms, chat, and a Spanish-first HUD.
 
 ## Current prototype

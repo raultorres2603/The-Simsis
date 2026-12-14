@@ -1,5 +1,6 @@
 import {
   MALL_FLOOR_BOUNDS,
+  MALL_GATE,
   MALL_PAVILION,
   MALL_UNIT_CENTERS,
   type WorldDefinition,
@@ -19,6 +20,7 @@ import type { MallMaterials } from './mallMaterials';
 const { minX, maxX, minZ, maxZ } = MALL_FLOOR_BOUNDS;
 const WIDTH = maxX - minX;
 const DEPTH = maxZ - minZ;
+const CENTER_Z = (minZ + maxZ) / 2;
 const WALL_HEIGHT = 4.5;
 const CAFE_FLOOR = MALL_PAVILION;
 
@@ -58,6 +60,41 @@ function useFloorGeometry(world: WorldDefinition, floor: 0 | 1): THREE.ShapeGeom
   return geometry;
 }
 
+/**
+ * The street entrance of the ground floor: two heavy dark steel piers, a deep beam carrying the
+ * sign, glass panels either side of a wide central opening and a warm light line.
+ */
+function addGateArch(builder: PartBuilder): void {
+  const half = MALL_GATE.halfWidth;
+  const z = maxZ + 0.35;
+  const beamY = 4.2;
+  for (const side of [-1, 1]) {
+    builder.box('dark', 1.1, 4.7, 0.9, { x: side * (half + 0.55), y: 2.35, z });
+    builder.box('metal', 0.12, 4.7, 0.96, { x: side * (half + 1.12), y: 2.35, z });
+  }
+  builder.box('dark', half * 2 + 2.4, 1.2, 0.9, { y: beamY, z });
+  builder.box('metal', half * 2 + 2.6, 0.1, 1.0, { y: beamY + 0.65, z });
+  builder.box('light', half * 2, 0.05, 0.05, { y: beamY - 0.66, z: z - 0.42 });
+  // Glass doors: fixed panels either side of the open centre, steel mullions and a transom.
+  const open = 2.2;
+  for (const side of [-1, 1]) {
+    const from = open / 2;
+    const to = half;
+    const mid = (side * (from + to)) / 2;
+    builder.box('glass', to - from, 3.4, 0.03, { x: mid, y: 1.9, z: z - 0.3 });
+    builder.box('metal', to - from, 0.08, 0.08, { x: mid, y: 3.65, z: z - 0.3 });
+    builder.box('metal', to - from, 0.08, 0.08, { x: mid, y: 0.2, z: z - 0.3 });
+    const panes = Math.max(2, Math.round((to - from) / 1.4));
+    for (let index = 0; index <= panes; index += 1) {
+      builder.box('metal', 0.06, 3.5, 0.08, {
+        x: side * (from + ((to - from) * index) / panes),
+        y: 1.9,
+        z: z - 0.3,
+      });
+    }
+  }
+}
+
 function buildArchitecture(
   detail: DetailLevel,
   floor: 0 | 1,
@@ -69,20 +106,28 @@ function buildArchitecture(
   // North and west walls with skirting and a cornice. The south and east edges stay low so
   // the isometric camera can see in.
   builder.box('plaster', WIDTH + 0.8, WALL_HEIGHT, 0.4, { y: WALL_HEIGHT / 2, z: minZ - 0.2 });
-  builder.box('plaster', 0.4, WALL_HEIGHT, DEPTH, { x: minX - 0.2, y: WALL_HEIGHT / 2 });
+  builder.box('plaster', 0.4, WALL_HEIGHT, DEPTH, {
+    x: minX - 0.2,
+    y: WALL_HEIGHT / 2,
+    z: CENTER_Z,
+  });
   builder.box('metal', WIDTH, 0.12, 0.05, { y: 0.06, z: minZ + 0.025 });
-  builder.box('metal', 0.05, 0.12, DEPTH, { x: minX + 0.025, y: 0.06 });
+  builder.box('metal', 0.05, 0.12, DEPTH, { x: minX + 0.025, y: 0.06, z: CENTER_Z });
   builder.box('stone', WIDTH + 0.9, 0.12, 0.5, { y: WALL_HEIGHT - 0.06, z: minZ - 0.1 });
-  builder.box('stone', 0.5, 0.12, DEPTH + 0.5, { x: minX - 0.1, y: WALL_HEIGHT - 0.06 });
+  builder.box('stone', 0.5, 0.12, DEPTH + 0.5, {
+    x: minX - 0.1,
+    y: WALL_HEIGHT - 0.06,
+    z: CENTER_Z - 0.25,
+  });
 
   // Glass parapet on the south and east edges, with posts, a brass top rail and a skirting.
   const rail = 1.1;
   const edges: [number, number, number, number][] = [
     [0, maxZ + 0.1, WIDTH, 0],
-    [maxX + 0.1, 0, DEPTH, Math.PI / 2],
+    [maxX + 0.1, CENTER_Z, DEPTH, Math.PI / 2],
   ];
   for (const [x, z, length, turn] of edges) {
-    const gap = world.id === 'mall' && turn === 0 ? 4 : 0; // the street gate
+    const gap = world.id === 'mall' && turn === 0 ? MALL_GATE.halfWidth * 2 : 0; // the street gate
     const spans: [number, number][] =
       gap > 0
         ? [
@@ -124,7 +169,7 @@ function buildArchitecture(
 
   // Slab edge: a travertine fascia under the open south and east sides, like a real mezzanine.
   builder.box('taupe', WIDTH + 0.2, 0.5, 0.34, { y: -0.25, z: maxZ + 0.03 });
-  builder.box('taupe', 0.34, 0.5, DEPTH, { x: maxX + 0.03, y: -0.25 });
+  builder.box('taupe', 0.34, 0.5, DEPTH, { x: maxX + 0.03, y: -0.25, z: CENTER_Z });
 
   // Floor inlay: a darker band framing the hall, a ring round the atrium and brass hairlines.
   const band = (cx: number, cz: number, halfX: number, halfZ: number, width: number) => {
@@ -141,7 +186,7 @@ function buildArchitecture(
     line(0.04, halfZ * 2 + width + 0.4, cx - halfX - o, cz);
     line(0.04, halfZ * 2 + width + 0.4, cx + halfX + o, cz);
   };
-  band(0, 0, WIDTH / 2 - 2.4, DEPTH / 2 - 2.4, 0.55);
+  band(0, CENTER_Z, WIDTH / 2 - 2.4, DEPTH / 2 - 2.4, 0.55);
   for (const item of world.fixtures) {
     const ringed =
       item.kind === 'atriumVoid' || (item.kind === 'gardenBed' && item.id.includes('atrium'));
@@ -168,6 +213,9 @@ function buildArchitecture(
     // the sides, so each shop reads as its own storefront.
     for (const wallX of [-25, -15, -5, 5, 15, 25]) {
       builder.box('stone', 0.5, WALL_HEIGHT, 0.34, { x: wallX, y: WALL_HEIGHT / 2, z: -12.08 });
+      // Wall sconce: a dark bracket and a warm lit tube on the face of each pilaster.
+      builder.box('dark', 0.16, 0.7, 0.06, { x: wallX, y: 2.45, z: -11.88 });
+      builder.box('light', 0.08, 0.55, 0.04, { x: wallX, y: 2.45, z: -11.84 });
     }
     for (const cx of MALL_UNIT_CENTERS) {
       builder.box('dark', 9.4, 1.4, 0.3, { x: cx, y: 3.8, z: -12.15 });
@@ -182,25 +230,21 @@ function buildArchitecture(
         builder.box('metal', 0.05, 2.8, 0.06, { x: x + 0.75, y: 1.6, z: -12.05 });
       }
     }
-    // Back bar of the cafe: shelves with cups, jars and bottles on the north wall.
-    for (const cafe of world.cafes) {
-      const bar = cafe.counter.x;
-      for (const y of [1.3, 1.85, 2.4]) {
-        builder.box('woodDark', 3.6, 0.04, 0.3, { x: bar + 0.2, y, z: minZ + 0.2 }, 0.01);
-        const items = detail === 'low' ? 5 : 11;
-        for (let index = 0; index < items; index += 1) {
-          const x = bar + 0.2 - 1.6 + (index * 3.2) / Math.max(1, items - 1);
-          const tall = 0.1 + random() * 0.14;
-          const slot: MallSlot = index % 3 === 0 ? 'glass' : index % 3 === 1 ? 'ceramic' : 'cloth3';
-          builder.cylinder(
-            slot,
-            0.035,
-            0.04,
-            tall,
-            { x, y: y + 0.02 + tall / 2, z: minZ + 0.2 },
-            10,
-          );
-        }
+    addGateArch(builder);
+  }
+  // Back bar of the cafe: shelves with cups, jars and bottles on the back wall behind the
+  // counter, facing the guests.
+  for (const cafe of world.cafes) {
+    const bar = cafe.counter.x;
+    const wallZ = MALL_PAVILION.minZ + 0.35;
+    for (const y of [1.3, 1.85, 2.4]) {
+      builder.box('woodDark', 3.6, 0.04, 0.3, { x: bar + 0.2, y, z: wallZ }, 0.01);
+      const items = detail === 'low' ? 5 : 11;
+      for (let index = 0; index < items; index += 1) {
+        const x = bar + 0.2 - 1.6 + (index * 3.2) / Math.max(1, items - 1);
+        const tall = 0.1 + random() * 0.14;
+        const slot: MallSlot = index % 3 === 0 ? 'glass' : index % 3 === 1 ? 'ceramic' : 'cloth3';
+        builder.cylinder(slot, 0.035, 0.04, tall, { x, y: y + 0.02 + tall / 2, z: wallZ }, 10);
       }
     }
   }

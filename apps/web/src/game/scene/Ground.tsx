@@ -25,11 +25,11 @@ function usePavementMaterial(anisotropy: number, textureScale: number): THREE.Me
       new THREE.MeshStandardMaterial({
         map: textures.map,
         normalMap: textures.normalMap,
-        normalScale: new THREE.Vector2(1.1, 1.1),
+        normalScale: new THREE.Vector2(0.85, 0.85),
         roughnessMap: textures.roughnessMap,
-        roughness: 1,
+        roughness: 0.72,
         metalness: 0.02,
-        envMapIntensity: 0.35,
+        envMapIntensity: 0.55,
       }),
     [textures],
   );
@@ -77,17 +77,21 @@ function useFlatMaterial(
   return material;
 }
 
-function useCircleGeometry(radius: number): THREE.CircleGeometry {
+/** Flat rectangle with physical tile sizing for the pavement texture. */
+function useRectGeometry(width: number, depth: number): THREE.PlaneGeometry {
   const geometry = useMemo(() => {
-    const circle = new THREE.CircleGeometry(radius, 96);
-    const uv = circle.getAttribute('uv');
-    const scale = (radius * 2) / PAVEMENT_TILE;
+    const plane = new THREE.PlaneGeometry(width, depth);
+    const uv = plane.getAttribute('uv');
     for (let index = 0; index < uv.count; index += 1) {
-      uv.setXY(index, uv.getX(index) * scale, uv.getY(index) * scale);
+      uv.setXY(
+        index,
+        (uv.getX(index) * width) / PAVEMENT_TILE,
+        (uv.getY(index) * depth) / PAVEMENT_TILE,
+      );
     }
     uv.needsUpdate = true;
-    return circle;
-  }, [radius]);
+    return plane;
+  }, [depth, width]);
 
   useEffect(() => () => geometry.dispose(), [geometry]);
   return geometry;
@@ -176,6 +180,11 @@ function PathSegment({
   );
 }
 
+/** The walkable square is 27 m wide (WORLD_BOUNDS ±13.5). */
+const PLAZA_SIZE = 26.8;
+/** Paving between the plaza edge and the road kerb on the south and east sides. */
+const ROAD_SIDEWALK_DEPTH = 2.3;
+
 const PLAZA_RING_KEYS = [4.45, 7.2, 10.4] as const;
 
 export function Ground() {
@@ -195,9 +204,13 @@ export function Ground() {
   );
   const [markerMaterial, setMarkerMaterial] = useState<THREE.MeshStandardMaterial | null>(null);
 
-  const circleGeometry = useCircleGeometry(13.4);
-  const curbRingGeometry = useRingGeometry(13.4, 13.9);
-  const sidewalkRingGeometry = useRingGeometry(13.9, 14.8);
+  // TASK-043: the plaza is a paved square (the whole walkable area), edged by a curb band and
+  // a wide sidewalk on the two road sides, like the owner's reference.
+  const squareGeometry = useRectGeometry(PLAZA_SIZE, PLAZA_SIZE);
+  const curbLongGeometry = useRectGeometry(PLAZA_SIZE + 1, 0.5);
+  const curbShortGeometry = useRectGeometry(0.5, PLAZA_SIZE);
+  const roadSideZGeometry = useRectGeometry(PLAZA_SIZE + 3.4, ROAD_SIDEWALK_DEPTH);
+  const roadSideXGeometry = useRectGeometry(ROAD_SIDEWALK_DEPTH, PLAZA_SIZE + 3.4);
   const plazaRing4Geometry = useRingGeometry(4.45, 4.505);
   const plazaRing7Geometry = useRingGeometry(7.2, 7.255);
   const plazaRing10Geometry = useRingGeometry(10.4, 10.455);
@@ -233,27 +246,43 @@ export function Ground() {
       />
 
       <mesh
-        geometry={circleGeometry}
+        geometry={squareGeometry}
         material={pavement}
         receiveShadow
         rotation-x={-Math.PI / 2}
         position={[0, -0.015, 0]}
       />
 
-      <mesh
-        geometry={curbRingGeometry}
-        material={curbMaterial ?? curbFallback}
-        receiveShadow
-        rotation-x={-Math.PI / 2}
-        position={[0, 0, 0]}
-      />
+      {(
+        [
+          ['curb-z-', curbLongGeometry, [-0.25, 0, -PLAZA_SIZE / 2 - 0.25]],
+          ['curb-x-', curbShortGeometry, [-PLAZA_SIZE / 2 - 0.25, 0, 0]],
+        ] as const
+      ).map(([key, geometry, [x, , z]]) => (
+        <mesh
+          key={key}
+          geometry={geometry}
+          material={curbMaterial ?? curbFallback}
+          receiveShadow
+          rotation-x={-Math.PI / 2}
+          position={[x, 0, z]}
+        />
+      ))}
 
+      {/* Road-side sidewalks (south and east): wide paving out to the road kerb. */}
       <mesh
-        geometry={sidewalkRingGeometry}
+        geometry={roadSideZGeometry}
         material={sidewalkMaterial ?? sidewalkFallback}
         receiveShadow
         rotation-x={-Math.PI / 2}
-        position={[0, -0.02, 0]}
+        position={[1.7, -0.012, PLAZA_SIZE / 2 + ROAD_SIDEWALK_DEPTH / 2]}
+      />
+      <mesh
+        geometry={roadSideXGeometry}
+        material={sidewalkMaterial ?? sidewalkFallback}
+        receiveShadow
+        rotation-x={-Math.PI / 2}
+        position={[PLAZA_SIZE / 2 + ROAD_SIDEWALK_DEPTH / 2, -0.012, 1.7]}
       />
 
       {plazaRingGeometries.map((geometry, index) => (
@@ -266,23 +295,6 @@ export function Ground() {
           position={[0, 0.005, 0]}
         />
       ))}
-
-      <PathSegment
-        start={[0, 12.3]}
-        end={[0, 16.9]}
-        width={3.4}
-        material={pavement}
-        borderMaterial={borderPavementMaterial ?? borderFallback}
-        y={-0.005}
-      />
-      <PathSegment
-        start={[12.3, 0]}
-        end={[16.9, 0]}
-        width={3.4}
-        material={pavement}
-        borderMaterial={borderPavementMaterial ?? borderFallback}
-        y={-0.005}
-      />
 
       <PathSegment
         start={[-2.2, -2.4]}
@@ -311,7 +323,7 @@ export function Ground() {
         options={propMaterialOptions('pavement', {
           resolution,
           anisotropy: config.anisotropy,
-          color: '#d8c5aa',
+          color: '#e2d4bd',
         })}
         onMaterial={setPavementMaterial}
       />

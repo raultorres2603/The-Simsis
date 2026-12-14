@@ -6,6 +6,8 @@ import {
   MALL_CAFE_COUNTER,
   MALL_ESCALATOR,
   MALL_FLOOR_BOUNDS,
+  MALL_GATE,
+  MALL_PAVILION,
   MALL_PAVILION_TABLES,
   MALL_TERRACE_TABLES,
   REST_GARDEN_BED,
@@ -20,11 +22,12 @@ import { seatingCollider, type SeatingSpec } from './seating';
 import type { WorldCafe, WorldDefinition, WorldShop } from './types';
 
 /**
- * Ground floor of the shopping center: five shops along the north wall, Café Mercat in a glass
- * pavilion in the north-west corner, window shops on the west wall, a sculpture garden with soft
- * benches in the middle, an info desk, a fountain pool, a burger food court, a fenced playground
- * and a rest garden. The escalator hall at the far east leads to the first floor (`mall1`). The
- * shared footprint and the furniture builders live in `mallLayout.ts`.
+ * Ground floor of the shopping center: five shops along the north wall, window shops on the west
+ * wall, a sculpture garden with wooden benches in the middle, an info desk, a fountain pool, a
+ * burger court, a fenced playground, tech demo islands, Café Mercat in a glass pavilion in the
+ * south-west and a steel entrance arch in the south. The escalator hall at the far east leads to
+ * the first floor (`mall1`). The shared footprint and the furniture builders live in
+ * `mallLayout.ts`.
  */
 export const MALL_BOUNDS = MALL_FLOOR_BOUNDS;
 
@@ -193,46 +196,57 @@ function shopColliders(): RectCollider[] {
   return boxes;
 }
 
-const ATRIUM = { x: 0, z: 4.5, halfX: 5.5, halfZ: 4.5 } as const;
+/** The sculpture garden in the middle of the hall. */
+export const ATRIUM = { x: -7.9, z: 1.4, halfX: 5.3, halfZ: 4.7 } as const;
 
+/** Wooden benches ring the garden with their backs to the planting. */
 const atriumBenches: SeatingSpec[] = [
-  // Soft benches ring the atrium garden with their backs to the planting.
   {
     id: 'mall-atrium-bench-n1',
     kind: 'softBench',
-    position: { x: -2.6, z: -0.35 },
+    position: { x: ATRIUM.x - 2.6, z: ATRIUM.z - ATRIUM.halfZ - 0.35 },
     rotation: Math.PI,
   },
   {
     id: 'mall-atrium-bench-n2',
     kind: 'softBench',
-    position: { x: 2.6, z: -0.35 },
+    position: { x: ATRIUM.x + 2.6, z: ATRIUM.z - ATRIUM.halfZ - 0.35 },
     rotation: Math.PI,
   },
-  { id: 'mall-atrium-bench-s1', kind: 'softBench', position: { x: -2.6, z: 9.35 }, rotation: 0 },
-  { id: 'mall-atrium-bench-s2', kind: 'softBench', position: { x: 2.6, z: 9.35 }, rotation: 0 },
+  {
+    id: 'mall-atrium-bench-s1',
+    kind: 'softBench',
+    position: { x: ATRIUM.x - 2.6, z: ATRIUM.z + ATRIUM.halfZ + 0.35 },
+    rotation: 0,
+  },
+  {
+    id: 'mall-atrium-bench-s2',
+    kind: 'softBench',
+    position: { x: ATRIUM.x + 2.6, z: ATRIUM.z + ATRIUM.halfZ + 0.35 },
+    rotation: 0,
+  },
   {
     id: 'mall-atrium-bench-w1',
     kind: 'softBench',
-    position: { x: -5.85, z: 2 },
+    position: { x: ATRIUM.x - ATRIUM.halfX - 0.35, z: ATRIUM.z - 2 },
     rotation: -Math.PI / 2,
   },
   {
     id: 'mall-atrium-bench-w2',
     kind: 'softBench',
-    position: { x: -5.85, z: 7 },
+    position: { x: ATRIUM.x - ATRIUM.halfX - 0.35, z: ATRIUM.z + 2.2 },
     rotation: -Math.PI / 2,
   },
   {
     id: 'mall-atrium-bench-e1',
     kind: 'softBench',
-    position: { x: 5.85, z: 2 },
+    position: { x: ATRIUM.x + ATRIUM.halfX + 0.35, z: ATRIUM.z - 2 },
     rotation: Math.PI / 2,
   },
   {
     id: 'mall-atrium-bench-e2',
     kind: 'softBench',
-    position: { x: 5.85, z: 7 },
+    position: { x: ATRIUM.x + ATRIUM.halfX + 0.35, z: ATRIUM.z + 2.2 },
     rotation: Math.PI / 2,
   },
 ];
@@ -245,51 +259,94 @@ const furniture = mergeFurniture(
       fixture('mall-atrium-sculpture', 'sculpture', ATRIUM.x, ATRIUM.z, 1.3, 1.3),
     ],
   },
-  loungeCluster('mall-lounge-w', -16, 6),
-  loungeCluster('mall-lounge-e', 20, 7),
+  loungeCluster('mall-lounge-w', -20, -6),
+  loungeCluster('mall-lounge-e', 4.5, 7.5),
   cafeTerrace('mall-mercat', MALL_PAVILION_TABLES),
   cafeTerrace('mall-mercat-terrace', MALL_TERRACE_TABLES),
-  // The burger food court: red-framed kiosk with its tables in front of the counter.
+  // The burger court: red tables with their chairs east of the restaurant.
   cafeTerrace('mall-burger', [
-    [10.5, 16],
-    [14, 16],
-    [17.5, 16],
-    [21, 16],
+    [19.6, -4.4],
+    [19.6, -0.8],
+    [19.6, 2.6],
+    [22.2, -4.4],
+    [22.2, -0.8],
+    [22.2, 2.6],
   ]),
   restGarden('mall-garden', REST_GARDEN_BED, REST_GARDEN_OUTER),
+  // Garden benches facing the south-east planting and the hall.
+  {
+    seating: [
+      { id: 'mall-bench-s1', kind: 'gardenBench', position: { x: 17, z: 20.4 }, rotation: Math.PI },
+      { id: 'mall-bench-s2', kind: 'gardenBench', position: { x: 21, z: 20.4 }, rotation: Math.PI },
+    ] satisfies SeatingSpec[],
+    fixtures: [],
+  },
 );
+
+/** Decorative window shops on the west wall (front plane x -28.5, depth 7.5). */
+const WEST_SHOPS = [
+  ['toys', -16.8, 3.2],
+  ['home', -10, 3.6],
+  ['tech', -2, 3.6],
+  ['fashion', 6, 3.6],
+  ['books', 14, 3.6],
+] as const;
 
 const fixtures = [
   ...furniture.fixtures,
   fixture('mall-mercat-counter', 'cafeCounter', MALL_CAFE_COUNTER.x, MALL_CAFE_COUNTER.z, 2.2, 0.5),
-  fixture('mall-mercat-pavilion', 'pavilion', -30.5, -11.5, 5.5, 8.5),
+  fixture(
+    'mall-mercat-pavilion',
+    'pavilion',
+    (MALL_PAVILION.minX + MALL_PAVILION.maxX) / 2,
+    (MALL_PAVILION.minZ + MALL_PAVILION.maxZ) / 2,
+    (MALL_PAVILION.maxX - MALL_PAVILION.minX) / 2,
+    (MALL_PAVILION.maxZ - MALL_PAVILION.minZ) / 2,
+  ),
   fixture('mall-escalator', 'escalator', MALL_ESCALATOR.x, MALL_ESCALATOR.z, 1.3, 3),
-  fixture('mall-info-desk', 'infoDesk', 14, 3.5, 2.2, 2.2),
-  fixture('mall-fountain', 'fountainPool', -8, 13.5, 4.5, 2.4),
-  fixture('mall-burger-kiosk', 'foodKiosk', 15, 12, 3.6, 1.3),
-  fixture('mall-playground', 'playground', 31, 15, 4.8, 4.2),
-  fixture('mall-tech-1', 'kioskIsland', -21, -5, 1.4, 0.75),
-  fixture('mall-tech-2', 'kioskIsland', -17, -5, 1.4, 0.75),
-  fixture('mall-tech-3', 'kioskIsland', -19, -1.5, 1.4, 0.75),
-  fixture('mall-window-tech', 'shopWindow', -35.4, 6.5, 0.6, 3.2),
-  fixture('mall-window-home', 'shopWindow', -35.4, 14, 0.6, 3.2),
-  fixture('mall-tree-1', 'treePlanter', -8, -6, 0.75, 0.75),
-  fixture('mall-tree-2', 'treePlanter', 8, -6, 0.75, 0.75),
-  fixture('mall-tree-3', 'treePlanter', -24, 13, 0.75, 0.75),
-  fixture('mall-tree-4', 'treePlanter', 24, -7, 0.75, 0.75),
-  fixture('mall-tree-5', 'treePlanter', -13.5, 17, 0.75, 0.75),
-  fixture('mall-tree-6', 'treePlanter', 24, 11.5, 0.75, 0.75),
-  fixture('mall-planter-1', 'planter', 5.5, 13, 0.6, 0.6),
-  fixture('mall-planter-2', 'planter', -2.8, 17.6, 0.6, 0.6),
-  fixture('mall-planter-3', 'planter', 2.8, 17.6, 0.6, 0.6),
-  fixture('mall-lamp-1', 'lampPost', -11, -1.5, 0.15, 0.15),
-  fixture('mall-lamp-2', 'lampPost', 8.5, -1.5, 0.15, 0.15),
-  fixture('mall-lamp-3', 'lampPost', 8.5, 9.8, 0.15, 0.15),
-  fixture('mall-lamp-4', 'lampPost', -11, 10, 0.15, 0.15),
-  fixture('mall-totem-1', 'totem', -4.2, -6.4, 0.4, 0.15),
-  fixture('mall-totem-2', 'totem', 3.2, 19.2, 0.4, 0.15),
-  fixture('mall-totem-3', 'totem', -3.2, 19.2, 0.4, 0.15),
-  fixture('mall-totem-4', 'totem', 21.5, -9.5, 0.4, 0.15),
+  fixture('mall-escalator-well-e', 'escalatorWell', 11.3, -2.2, 2.0, 5),
+  fixture('mall-escalator-well-w', 'escalatorWell', -20.1, 3.6, 1.6, 3.1),
+  fixture('mall-info-desk', 'infoDesk', 5.8, -4.5, 2.9, 2.9),
+  fixture('mall-fountain', 'fountainPool', 13.2, 8, 5.6, 2.8),
+  fixture('mall-burger-kiosk', 'foodKiosk', 15.8, -1.1, 1.7, 5),
+  fixture('mall-playground', 'playground', 27.8, -3.1, 4, 3.6),
+  fixture('mall-terrace-bed', 'gardenBed', 27.8, 3.7, 3.2, 2.2),
+  fixture('mall-planter-garden', 'gardenBed', 10.2, 16.6, 3, 2),
+  fixture('mall-tech-1', 'kioskIsland', -5.6, 12, 1.4, 0.75),
+  fixture('mall-tech-2', 'kioskIsland', -1.4, 12, 1.4, 0.75),
+  fixture('mall-tech-3', 'kioskIsland', -5.6, 15.4, 1.4, 0.75),
+  fixture('mall-tech-4', 'kioskIsland', -1.4, 15.4, 1.4, 0.75),
+  ...WEST_SHOPS.map(([name, z, half]) =>
+    fixture(`mall-shop-${name}`, 'shopWindow', -32.25, z, 3.75, half),
+  ),
+  fixture('mall-tree-1', 'treePlanter', -15.5, -8.6, 0.75, 0.75),
+  fixture('mall-tree-2', 'treePlanter', 1.6, -9, 0.75, 0.75),
+  fixture('mall-tree-3', 'treePlanter', 10.2, -9.6, 0.75, 0.75),
+  fixture('mall-tree-4', 'treePlanter', 26.5, -9.6, 0.75, 0.75),
+  fixture('mall-tree-5', 'treePlanter', -26.4, 21, 0.75, 0.75),
+  fixture('mall-tree-6', 'treePlanter', -26.4, 3.5, 0.75, 0.75),
+  fixture('mall-tree-7', 'treePlanter', 7.5, 11.5, 0.75, 0.75),
+  fixture('mall-tree-8', 'treePlanter', 24.5, 20.5, 0.75, 0.75),
+  fixture('mall-tree-9', 'treePlanter', 33.8, 4.5, 0.75, 0.75),
+  fixture('mall-tree-10', 'treePlanter', -3.5, 20.8, 0.75, 0.75),
+  fixture('mall-tree-11', 'treePlanter', 33.8, 20.5, 0.75, 0.75),
+  fixture('mall-tree-12', 'treePlanter', -3, -9.4, 0.75, 0.75),
+  fixture('mall-planter-1', 'planter', 15.8, 19.2, 0.6, 0.6),
+  fixture('mall-planter-2', 'planter', 18.8, 19.2, 0.6, 0.6),
+  fixture('mall-planter-3', 'planter', 22.6, 19.2, 0.6, 0.6),
+  fixture('mall-planter-4', 'planter', -26.4, 8.5, 0.6, 0.6),
+  fixture('mall-planter-5', 'planter', -26.4, 18.5, 0.6, 0.6),
+  fixture('mall-planter-6', 'planter', 24.5, 6.4, 0.6, 0.6),
+  fixture('mall-lamp-1', 'lampPost', -14.5, -9.6, 0.15, 0.15),
+  fixture('mall-lamp-2', 'lampPost', 14.2, 4.2, 0.15, 0.15),
+  fixture('mall-lamp-3', 'lampPost', 4.2, 19.6, 0.15, 0.15),
+  fixture('mall-lamp-4', 'lampPost', 23.4, 6.2, 0.15, 0.15),
+  fixture('mall-totem-1', 'totem', 2.6, -5.4, 0.4, 0.15),
+  fixture('mall-totem-2', 'totem', 8.6, 3.4, 0.4, 0.15),
+  fixture('mall-totem-3', 'totem', 4.4, 17.4, 0.4, 0.15),
+  fixture('mall-totem-4', 'totem', -13.8, 8.4, 0.4, 0.15),
+  fixture('mall-totem-5', 'totem', 22.6, 5.4, 0.4, 0.15),
+  fixture('mall-totem-6', 'totem', 31.6, -9.5, 0.4, 0.15),
 ];
 
 export const MALL_SEATING: readonly SeatingSpec[] = furniture.seating;
@@ -337,7 +394,7 @@ export const MALL_WORLD: WorldDefinition = {
   geometry: MALL_GEOMETRY,
   defaultEntry: 'plaza-gate',
   entries: [
-    { id: 'plaza-gate', position: { x: 0, z: 17 }, rotation: Math.PI },
+    { id: 'plaza-gate', position: { x: 0, z: MALL_GATE.entryZ }, rotation: Math.PI },
     // Arrival from the first floor: beside the foot of the escalator, facing the concourse.
     { id: 'escalator-down', position: { x: MALL_ESCALATOR.x, z: -11 }, rotation: 0 },
   ],
@@ -345,9 +402,9 @@ export const MALL_WORLD: WorldDefinition = {
     {
       id: 'plaza-gate',
       labelKey: 'mall.portal.toPlaza',
-      position: { x: 0, z: 19.1 },
+      position: { x: 0, z: MALL_GATE.portalZ },
       clickRadius: 1.8,
-      approach: { x: 0, z: 17.8 },
+      approach: { x: 0, z: MALL_GATE.approachZ },
       target: { map: 'plaza', entry: 'mall-gate' },
     },
     {

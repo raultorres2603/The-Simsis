@@ -21,12 +21,12 @@ const mallGrid = createNavGrid(MALL_WORLD.geometry, { bodyAware: true });
  */
 describe('mall click-to-move follower', () => {
   it('walks past the atrium corners at 60 and 20 fps, any facing', () => {
-    const target = { x: 0.75, z: 16.25 };
+    const target = { x: 3.1, z: 19.4 };
     const starts = [
-      { x: 6.9, z: -0.6 },
-      { x: 6.6, z: 1.0 },
+      { x: 2.2, z: -0.6 },
+      { x: 2.0, z: 1.0 },
       { x: -6.9, z: 0.4 },
-      { x: -6.6, z: 9.8 },
+      { x: -2.6, z: 9.2 },
     ];
     for (const fps of FPS) {
       for (const rotation of ROTATIONS) {
@@ -47,12 +47,12 @@ describe('mall click-to-move follower', () => {
     const targets: Point[] = [
       ...MALL_WORLD.shops.map((shop) => shop.approach),
       ...MALL_WORLD.portals.map((portal) => portal.approach),
-      { x: 0.75, z: 16.25 },
+      { x: 3.1, z: 19.4 },
       { x: 8.5, z: 4.5 },
     ];
     const starts: Point[] = [];
     for (let x = -12; x <= 12; x += 1.5) {
-      for (let z = -9; z <= 18; z += 1.5) {
+      for (let z = -9; z <= 21; z += 1.5) {
         const point = { x: x + 0.07, z: z + 0.13 };
         if (isBodyWalkable(point, startRotation(point), PLAYER_RADIUS, geometry))
           starts.push(point);

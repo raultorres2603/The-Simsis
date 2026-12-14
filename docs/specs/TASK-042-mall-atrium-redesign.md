@@ -42,11 +42,47 @@ and totems.
   (dev server only) and a headless screenshot, compared with the reference.
 - Not measured: frame rate on a real GPU.
 
+## 13. Reference-match pass
+
+The owner asked for the shopping centre to look exactly like the reference render, without the people
+(they are online players). Changes: floor depth 40 to 43 m (z −20 to 23), café pavilion moved south-west
+with a solid back bar, 14 m gate arch lettered SHOPPING CENTER, five themed walk-in window shops on the
+west wall, a 10 m burger restaurant facing the east aisle, decorative `escalatorWell` fixtures, a
+planted terrace, more trees, lamps and totems, blue WC pictograms, `neon` material slots and larger shop
+signs (`createSignTexture` now takes a canvas size). Both floors follow the new pavilion and shop bays.
+Decision: the five playable shops keep their brand names (gameplay, i18n and the DB seed depend on
+them); decorative shops use the reference's category words. Limits: a procedural low-poly scene is not
+photoreal, so lighting, floor material and foliage differ from the render; frame rate on a real GPU is
+not measured.
+
+## 13.1 Material, lighting and plaza realism follow-up
+
+The owner asked for a closer match to both reference renders, specifically brighter reflective floors,
+more convincing lights and materials, and denser foliage and decoration. This follow-up keeps the
+existing map geometry, shops, seats, counters and collision rules.
+
+- Mall stone and wood gain procedural relief; the polished floor uses Physical clearcoat and a shared
+  soft-box reflection environment. Local light values are restrained to retain color and surface
+  detail. Trees add alpha-cut leaf cards over smaller cores, and flower beds gain a third colour.
+- La Plaza keeps its layout and receives brighter reflective pavement, shared octagonal timber flower
+  beds with tiered petalled flowers, more grass, curved fountain streams, and a bus shelter, bicycles,
+  bins, flower boxes and two benches beyond the walkable bounds. The four central beds keep their
+  original colliders. No static people are added.
+- `MallAtmosphere` and `GraphicsEffects` are shared between gameplay and the no-login `MallProbe`.
+  The new no-login `PlazaProbe` uses the same scene lighting and effects, so both previews show the
+  real material response without NPCs or avatars.
+- `FlowerInstances` and `GrassTufts` refresh matrices after material or geometry changes, fixing the
+  staged-PBR batch reconstruction that otherwise reset every flower to the origin.
+- Low remains a clean reduction: no maps or leaf cards, simple flower heads and central jet, and fewer
+  plants and decorative details. No dependency, asset download, protocol or gameplay-rule change is
+  introduced. The scenes remain procedural interpretations, not pixel-identical photoreal renders.
+
 ## 14. Documentation impact
 
 - **Documentation required:** yes
 - **Reason:** the ground-floor layout, the fixture catalog and the mall look changed.
 - **Game Codex:** `docs/game/world.md`, `art-bible.md` — update
-- **Engineering Manual:** `docs/technical/testing.md` — update (mall probe)
+- **Engineering Manual:** `docs/technical/testing.md` — update (mall/plaza probes and focused checks);
+  `docs/technical/rendering-performance.md` — update (lighting, materials, geometry and staging)
 - **ADRs:** none — no stack, cost or security-model change
 - **Templates/governance:** none

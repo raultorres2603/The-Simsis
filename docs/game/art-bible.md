@@ -5,7 +5,7 @@
 > **Last reviewed:** 2026-12-14
 > **Source of truth:** `docs/art-direction.md`
 > **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`, `docs/specs/TASK-041-life-sim-realism.md`
-> **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Ground.tsx`, `apps/web/src/game/scene/CharacterModel.tsx`, `apps/web/src/game/scene/TrafficCars.tsx`, `apps/web/src/game/scene/Foliage.tsx`, `apps/web/src/game/scene/glbModels.ts`, `apps/web/src/game/scene/GLBFoliage.tsx`, `apps/web/src/game/scene/GLBProps.tsx`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/loaders/StagedGLB.tsx`, `apps/web/src/game/scene/Cafe.tsx`, `apps/web/src/game/scene/Residence.tsx`, `apps/web/src/game/scene/House.tsx`, `apps/web/src/game/scene/Fountain.tsx`, `apps/web/src/game/scene/Playground.tsx`, `apps/web/src/game/scene/StreetFurniture.tsx`, `apps/web/src/game/scene/propMaterials.ts`
+> **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Ground.tsx`, `apps/web/src/game/scene/CharacterModel.tsx`, `apps/web/src/game/scene/TrafficCars.tsx`, `apps/web/src/game/scene/Foliage.tsx`, `apps/web/src/game/scene/glbModels.ts`, `apps/web/src/game/scene/GLBFoliage.tsx`, `apps/web/src/game/scene/GLBProps.tsx`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/loaders/StagedGLB.tsx`, `apps/web/src/game/scene/Cafe.tsx`, `apps/web/src/game/scene/Residence.tsx`, `apps/web/src/game/scene/House.tsx`, `apps/web/src/game/scene/Fountain.tsx`, `apps/web/src/game/scene/Playground.tsx`, `apps/web/src/game/scene/StreetFurniture.tsx`, `apps/web/src/game/scene/propMaterials.ts`, `apps/web/src/game/scene/NeighborhoodDecor.tsx`, `apps/web/src/game/scene/plazaDetailGeometry.ts`, `apps/web/src/game/scene/mall/MallAtmosphere.tsx`
 
 > **Player question:** What does the game look and feel like, and what must not be copied?
 
@@ -28,14 +28,33 @@
 
 ## The visual pillars
 
-| Pillar                  | What it means here                                                                                             |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Isometric neighborhood  | A high three-quarter orthographic view of a compact plaza, not a roaming third-person camera.                  |
-| Stylized realism        | Readable proportions, expressive faces, detailed clothes and props, warm light, and controlled saturation.     |
-| Dense but tidy          | A fountain, café terrace, homes, cherry trees, flower beds, benches, lamps, and playground in a small space.   |
-| Characters you can read | Characters are roughly 1.75 units tall against 4–10 unit buildings, so faces and silhouettes survive the zoom. |
-| A quiet interface       | The 3D world carries the detail; the HUD is modern, dark, legible, and out of the way.                         |
-| Warmth without clutter  | Late-afternoon sun, soft long shadows, cool sky bounce, and a limited accent palette.                          |
+| Pillar                  | What it means here                                                                                              |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Isometric neighborhood  | A high three-quarter orthographic view of a compact plaza, not a roaming third-person camera.                   |
+| Photoreal environments  | Photographic materials, light and reflections, stylized readable characters, warm light, controlled saturation. |
+| Dense but tidy          | A fountain, café terrace, homes, cherry trees, flower beds, benches, lamps, and playground in a small space.    |
+| Characters you can read | Characters are roughly 1.75 units tall against 4–10 unit buildings, so faces and silhouettes survive the zoom.  |
+| A quiet interface       | The 3D world carries the detail; the HUD is modern, dark, legible, and out of the way.                          |
+| Warmth without clutter  | Late-afternoon sun, soft long shadows, cool sky bounce, and a limited accent palette.                           |
+
+## Photoreal environments by tier (TASK-043)
+
+The project owner asked for a photorealistic game, so environments now target photographic
+materials and the texture size follows the quality preset. Characters stay stylized rigged models.
+
+| Tier   | Texture set                                | Procedural canvases | Anisotropy |
+| ------ | ------------------------------------------ | ------------------- | ---------- |
+| Low    | 512 albedo and data maps                   | no maps (flat-lit)  | 1x         |
+| Medium | 1024 albedo with 512 data maps             | base size (512 px)  | 2x         |
+| High   | 2048 albedo with 1024 normal and roughness | twice the size      | 4x         |
+| Ultra  | 2048 albedo with 1024 normal and roughness | twice the size      | 16x        |
+
+The 2K pack covers the six Poly Haven materials that are visible everywhere: asphalt, plaza
+pavement, facade, building stucco, bark and grass. The ShareTextures-sourced materials (roof, wood,
+masonry, metal, fabric, soil) are manual-intake only, so they stay at their shipped size and fall
+back automatically. Sources, recipe and hashes are in
+[`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md) and
+`docs/reviews/TASK-043/asset-provenance.json`.
 
 ## Applying TASK-016 inside the existing direction
 
@@ -50,7 +69,7 @@ edited; photoreal characters remain explicitly out of scope.
 | Opaque cores          | Palette-colored icosahedron cores sit inside the cards so the canopy never reads as a see-through shell and the far LOD stays a cheap, readable mass. Core scales step 0.70 / 0.85 / 1.0 with the near/mid/far bands.                                                                                                                                                               |
 | Tier shadow treatment | Low keeps the cheap opaque canopy shadow. Medium casts it from a 20-face shadow proxy, keeping the same simplified read with one quarter of the shadow triangles. High/Ultra swap to alpha-matched leaf-card shadows so leaf gaps transmit light without double-darkening the canopy.                                                                                               |
 | Photographic surfaces | Road, plaza pavement, café/residence/house walls, bark, and car paint use prepared CC0 maps. Albedo is normalized to a stated grayscale range and multiplied by the existing palette tint, so the surfaces gain photographic structure while the warm, controlled-saturation palette stays in charge. Normal and roughness maps stay linear; normal scales stay modest (0.18–0.90). |
-| Texture resolution    | Medium and above use 1024 albedo with 512 data maps; Low uses the 512 set. No 2K/4K asset, KTX2 transcoder, environment map, or post-processing effect is added.                                                                                                                                                                                                                    |
+| Texture resolution    | Low uses the 512 set, Medium the 1024 albedo with 512 data maps, and (TASK-043) High and Ultra the 2K set. No 4K asset, KTX2 transcoder, environment map, or post-processing effect is added by TASK-016.                                                                                                                                                                           |
 
 The leaf, bark, pavement, and car-paint palettes are the existing arrays and tints; the CC0
 photographic maps supply structure, not a new color story. Characters and HUD remain excluded and
@@ -121,7 +140,24 @@ object, and generate textures in code so no asset needs a licence. See the
 TASK-042 pushed the mall further toward the reference render: cream travertine floors with taupe
 inlay and brass hairlines, black-framed glass pavilions, dark lit shop fascias, chrome and water
 material slots, and big shade trees. Same ladder: Low keeps every object with fewer parts and flat
-materials. See the [TASK-042 spec](../specs/TASK-042-mall-atrium-redesign.md).
+materials. A later reference-match pass rebuilt the ground floor to the owner's render: dark lit fascias with
+large lettering (shop names are proper-noun signage, not translated), walk-in themed window shops,
+emissive `neon` and `neonPink` material slots for accent strips, a red-roofed burger restaurant and a
+14 m gate arch. The realism follow-up adds subtle stone/wood relief, brighter clear-coated floors,
+soft-box reflections, layered alpha-cut foliage and a shared lighting path between gameplay and the
+no-login probe. People are never part of the set; they are online players. See the
+[TASK-042 spec](../specs/TASK-042-mall-atrium-redesign.md).
+
+TASK-044 gave the mall photographic floors: CC0 Poly Haven marble on the concourse and oak planks in
+the café and shop units, loaded at 1K on Medium and 2K on High and Ultra over the procedural look
+(Low keeps flat procedural floors). Albedo keeps the photographed colour. The first floor also became
+denser with lounges, trees, beds, rugs, lamps and a market kiosk block. See the
+[TASK-044 spec](../specs/TASK-044-mall-density-photoreal-floors.md).
+
+La Plaza receives the same surface-and-decoration pass without changing its walkable layout: brighter
+reflective pavement, octagonal timber flower beds with tiered petalled flowers, curved fountain
+streams, and a bus shelter, bicycles, bins, flower boxes and benches outside the play bounds. The four
+central beds keep their original colliders and no static people are added.
 
 ## Palette summary
 
@@ -161,11 +197,11 @@ The normal plaza now uses:
 
 - a soft sky background, fog from near `55` to a tier-dependent far distance, and a 1K late-afternoon
   HDRI (`kiara_7_late-afternoon_1k.hdr`) that provides ambient light and subtle reflections;
-- environment intensity `0.6` on High/Ultra and `0.55` on Medium; Low disables the HDRI and keeps
+- environment intensity `0.72` on High/Ultra and `0.62` on Medium; Low disables the HDRI and keeps
   ambient `0.16` + hemisphere `0.32`. The `0.85` hemisphere fallback is only for an enabled HDRI that
   is loading or fails to load, not the Low-tier lighting;
-- ambient `0.16`, a hemisphere fill at `0.32` (`#e8f6ff` / `#6f8f5c`), a warm sun at `2.25`
-  (`#fff2d8`, position `[14, 22, 10]`), and a cool fill at `0.24` (`#bcdcff`);
+- ambient `0.16`, a hemisphere fill at `0.38` (`#e8f6ff` / `#6f8f5c`), a warm sun at `2.5`
+  (`#fff2d8`, position `[14, 22, 10]`), and a cool fill at `0.3` (`#bcdcff`);
 - a tiered shadow map (`512`, `1024`, `2048`, or `2048`) with a fixed orthographic shadow frustum;
 - a 1K grass PBR set tinted `#b4f0c4` with a canonical `32 × 32` repeat; pavement, curbs, borders,
   sidewalks, lane paint, and the plaza marker use the photographic pavement and masonry sets with
@@ -174,7 +210,8 @@ The normal plaza now uses:
   on the café, residence, house, fountain, playground, street furniture, distant houses, cars, and
   vegetation; every one of them keeps its previous color and a local procedural/flat fallback;
 - a water material with an animated normal map (shared by the ripple rings at a lower normal scale),
-  instanced flower beds, 160 grass tufts, and garden-textured tree/shrub cores;
+  merged curved fountain streams from Medium up, timber flower beds with tiered petalled flowers,
+  120/220/320/420 grass tufts, and garden-textured tree/shrub cores;
 - three `bench.glb` benches with deterministic box-projected UVs and wood, plus a procedural fallback
   with wood and metal.
 

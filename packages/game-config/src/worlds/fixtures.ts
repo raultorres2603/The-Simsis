@@ -29,6 +29,8 @@ export const FIXTURE_KINDS = [
   'lampPost',
   'totem',
   'shopWindow',
+  // Reference-match pass: a glass-railed decorative escalator deck.
+  'escalatorWell',
 ] as const;
 export type FixtureKind = (typeof FIXTURE_KINDS)[number];
 

@@ -3,11 +3,14 @@ import { Canvas } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import { useGameStore } from '../../state/useGameStore';
 import { Lighting } from '../scene/Lighting';
+import { MallAtmosphere } from '../scene/mall/MallAtmosphere';
 import { Fixtures, SeatingInstances, ShopFitouts } from '../scene/mall/MallFurnishing';
 import { MallShell } from '../scene/mall/MallShell';
 import { AtriumSigns, CafeSigns, StoreSigns } from '../scene/mall/MallSigns';
 import { createMallMaterials } from '../scene/mall/mallMaterials';
+import { applyMallPhotoTextures } from '../scene/mall/mallPhotoTextures';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
+import { GraphicsEffects } from '../settings/GraphicsEffects';
 
 /**
  * Dev-only static view of a mall floor for visual review and screenshots. Open the dev server
@@ -22,10 +25,25 @@ export default function MallProbe() {
   const graphics = useGameStore((state) => state.graphics);
   const config = getGraphicsConfig(graphics);
   const materials = useMemo(
-    () => createMallMaterials({ quality: config.materialQuality, anisotropy: config.anisotropy }),
-    [config.materialQuality, config.anisotropy],
+    () =>
+      createMallMaterials({
+        quality: config.materialQuality,
+        anisotropy: config.anisotropy,
+        textureScale: config.textureScale,
+      }),
+    [config.materialQuality, config.anisotropy, config.textureScale],
   );
-  useEffect(() => () => materials.dispose(), [materials]);
+  useEffect(() => {
+    const stopPhotos = applyMallPhotoTextures(materials, {
+      quality: config.materialQuality,
+      anisotropy: config.anisotropy,
+      textureScale: config.textureScale,
+    });
+    return () => {
+      stopPhotos();
+      materials.dispose();
+    };
+  }, [materials, config.materialQuality, config.anisotropy, config.textureScale]);
 
   const zoom = Number(params.get('zoom') ?? 22);
   const cx = Number(params.get('cx') ?? 0);
@@ -37,12 +55,16 @@ export default function MallProbe() {
     <div style={{ position: 'fixed', inset: 0, background: '#9aa6b8' }}>
       <Canvas
         orthographic
-        shadows
+        shadows={config.shadowType === 'hard' ? 'basic' : 'percentage'}
+        dpr={[1, config.dprCap]}
         camera={{ position, zoom, near: 0.1, far: 200 }}
         gl={{ antialias: true, preserveDrawingBuffer: true }}
         onCreated={({ camera }) => camera.lookAt(cx, 0.4, cz)}
       >
+        <color attach="background" args={['#9aa6b8']} />
+        <fog attach="fog" args={['#9aa6b8', 55, config.fogFar]} />
         <Lighting />
+        <MallAtmosphere config={config} floor={floor} />
         <MallShell world={world} floor={floor} materials={materials} detail={config.detail} />
         <StoreSigns world={world} floor={floor} />
         <CafeSigns world={world} />
@@ -52,6 +74,7 @@ export default function MallProbe() {
         {floor === 0 ? (
           <ShopFitouts world={world} materials={materials} detail={config.detail} />
         ) : null}
+        <GraphicsEffects />
       </Canvas>
     </div>
   );

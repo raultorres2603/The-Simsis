@@ -4,8 +4,8 @@
 > **Owner:** qa
 > **Last reviewed:** 2026-12-14
 > **Source of truth:** `package.json`, `turbo.json`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`, `docs/specs/TASK-041-life-sim-realism.md`
-> **Related code:** `packages/game-config/src/shop.test.ts`, `apps/web/src/shop/shopApi.test.ts`, `scripts/prepare-glb-foliage-props.mjs`, `scripts/test-prepare-glb-foliage-props.mjs`, `apps/web/src/game/scene/glbModels.test.ts`, `apps/web/src/game/scene/foliage.test.ts`, `apps/web/src/game/loaders/assetManifest.test.ts`, `apps/web/src/game/dev/renderStats.test.ts`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/loaders/StagedGLB.tsx`, `scripts/verify-assets.mjs`, `packages/game-config/src/world.test.ts`, `packages/game-config/src/interactables.test.ts`, `apps/web/src/game/scene/actionStateMachine.test.ts`, `apps/web/src/game/interactions/actionExecutor.test.ts`, `apps/web/src/game/scene/characterAnimation.test.ts`, `apps/web/src/state/speechBubbles.test.ts`, `apps/web/src/game/settings/GraphicsConfig.test.ts`, `apps/web/src/game/settings/rendererInfo.test.ts`, `apps/web/src/game/settings/contextLoss.test.ts`, `scripts/render-stability-check.mjs`, `apps/web/src/game/systems/sceneContextMenu.test.ts`, `apps/web/src/ui/hud/useFullscreen.test.ts`, `apps/web/src/game/scene/trafficGeometry.test.ts`, `apps/web/src/game/loaders/pbrTextureLifetime.test.ts`, `apps/web/src/game/scene/propMaterials.test.ts`, `apps/web/src/game/scene/geometryUV.test.ts`, `scripts/test_prepare_prop_fidelity_assets.py`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`, `docs/specs/TASK-041-life-sim-realism.md`, `docs/specs/TASK-042-mall-atrium-redesign.md`, `docs/specs/TASK-043-photoreal-textures-plaza-rebuild.md`
+> **Related code:** `packages/game-config/src/shop.test.ts`, `apps/web/src/shop/shopApi.test.ts`, `scripts/prepare-glb-foliage-props.mjs`, `scripts/test-prepare-glb-foliage-props.mjs`, `apps/web/src/game/scene/glbModels.test.ts`, `apps/web/src/game/scene/foliage.test.ts`, `apps/web/src/game/loaders/assetManifest.test.ts`, `apps/web/src/game/dev/renderStats.test.ts`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/loaders/StagedGLB.tsx`, `scripts/verify-assets.mjs`, `packages/game-config/src/world.test.ts`, `packages/game-config/src/interactables.test.ts`, `apps/web/src/game/scene/actionStateMachine.test.ts`, `apps/web/src/game/interactions/actionExecutor.test.ts`, `apps/web/src/game/scene/characterAnimation.test.ts`, `apps/web/src/state/speechBubbles.test.ts`, `apps/web/src/game/settings/GraphicsConfig.test.ts`, `apps/web/src/game/settings/rendererInfo.test.ts`, `apps/web/src/game/settings/contextLoss.test.ts`, `scripts/render-stability-check.mjs`, `apps/web/src/game/systems/sceneContextMenu.test.ts`, `apps/web/src/ui/hud/useFullscreen.test.ts`, `apps/web/src/game/scene/trafficGeometry.test.ts`, `apps/web/src/game/loaders/pbrTextureLifetime.test.ts`, `apps/web/src/game/scene/propMaterials.test.ts`, `apps/web/src/game/scene/geometryUV.test.ts`, `scripts/test_prepare_prop_fidelity_assets.py`, `apps/web/src/game/scene/mall/mallMaterials.test.ts`, `apps/web/src/game/scene/plazaDetailGeometry.test.ts`, `apps/web/src/game/dev/MallProbe.tsx`, `apps/web/src/game/dev/PlazaProbe.tsx`
 
 ## Purpose
 
@@ -75,8 +75,8 @@ The 2026-12-07 run is the dated source for these counts; do not treat them as a 
 | [`sceneContextMenu.test.ts`](../../apps/web/src/game/systems/sceneContextMenu.test.ts)              | Scene ancestry, null/non-element, editable/HUD exclusions, default prevention, no propagation.                                              | 14    |
 | [`useFullscreen.test.ts`](../../apps/web/src/ui/hud/useFullscreen.test.ts)                          | Enter/exit, external Esc event, unsupported/missing/rejected paths, pending sharing, cleanup, locale keys.                                  | 15    |
 
-The latest recorded run is web 283, game-config 77, and validation 21. The command output remains the
-source of truth.
+The latest recorded run (2026-12-14, TASK-044) is web 567, game-config 155, game-server 35, and
+validation 24. The command output remains the source of truth.
 
 ## Commands
 
@@ -331,7 +331,7 @@ Expected results:
   only when the last user releases them; TASK-017 adds the garden/foliage shared-data-map cases.
 - The asset manifest suite proved exactly 68 unique paths at the TASK-017 cut (the fifteen
   provenance entries, shared roof/wood variant data maps, opaque garden reuse, resolution selector,
-  and absence of any 2K/KTX2 file). The current TASK-019 suite proves 75 unique paths.
+  and 2K files only for the six TASK-043 materials, never KTX2/4K). The current TASK-019 suite proves 75 unique paths.
 - `verify-assets.mjs` printed 68 files and 16,253,850 bytes at the TASK-017 cut and prints **75 files
   and 16,524,878 bytes** after TASK-019, with every group cap and `All checks passed.` (The TASK-016
   cut printed 44 files and 14,261,218 bytes.)
@@ -681,8 +681,30 @@ cafés look on real GPUs, the held cup in hand, and the escalator ride. Those ne
 (see the TASK-041 spec, AC-08). The `order_drink` SQL is covered by the `verify.sql` café block on the
 migration container (`podman compose run --rm migrate`).
 
-## Mall probe (TASK-042)
+## Mall and plaza visual probes (TASK-042)
 
 In dev only, `/?mallProbe=1&map=mall|mall1&zoom=24&cx=0&cz=0&view=iso|top` renders a static mall
-floor without login, for screenshots with headless Chromium (`--use-angle=swiftshader`). It is not part
-of `pnpm check` and is not a performance measurement.
+floor without login or people. It uses the same `MallAtmosphere` and `GraphicsEffects` as gameplay,
+so reflections, local lights, tone mapping, bloom and SSAO are visible in the capture. The ground-floor
+reference render lines up with `map=mall&zoom=24&view=iso&cx=-0.6&cz=3.5`; overlay a screenshot on the
+reference at 50% to check positions.
+
+`/?plazaProbe=1&zoom=38` is the matching no-login, no-people plaza view. It renders the same ground,
+landmarks, foliage, furniture, outer decoration, lighting and effects as gameplay. Neither probe is
+part of `pnpm check` or a performance measurement. High and Low captures are checked for composition,
+color retention, foliage and local fallbacks; screenshots alone never prove frame rate.
+
+Focused checks for this pass:
+
+```sh
+npx pnpm --filter @the-simsis/web exec vitest run \
+  src/game/scene/mall/mallMaterials.test.ts \
+  src/game/scene/mall/mallGeometry.test.ts \
+  src/game/scene/plazaDetailGeometry.test.ts \
+  src/game/scene/propMaterials.test.ts
+```
+
+The material suite pins Low/Medium/Physical behavior, clearcoat and reflection values; the geometry
+suites pin leaf cards, flower petals, planter bounds and fountain streams. A hardware Chromium capture
+also checks that flower instance positions remain non-zero after the photographic material replaces
+the fallback, covering the staged-batch regression fixed in `Nature.tsx`.

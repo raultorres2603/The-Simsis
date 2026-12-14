@@ -9,10 +9,12 @@ not rewrite that handbook.
 
 The Simsis is a browser-based, isometric **real-life simulator** prototype: a procedural plaza and
 two-floor shopping centre, a local avatar, account-only Supabase sessions and WebSocket rooms, chat,
-and a Spanish-first HUD shell. Scenarios, items and graphics aim to be as realistic as the player's
-hardware allows: realism is tier based (stylized on Low and Medium, physically based on High and
-Ultra), so every new scene or item must degrade cleanly down to Low. There is no guest entry or anonymous play. It is a development foundation, not a production
-game.
+and a Spanish-first HUD shell. Scenarios, items and graphics aim to look **photorealistic** as far as
+the player's hardware allows (project owner direction, TASK-043): environments, props and clothes
+target photographic materials, lighting and reflections, and fidelity is tier based. Texture size
+follows the quality preset (Low 512, Medium 1K, High and Ultra 2K; see `docs/art-direction.md`), so
+every new scene or item must degrade cleanly down to Low. Characters stay stylized rigged models.
+There is no guest entry or anonymous play. It is a development foundation, not a production game.
 
 - **Stack is fixed:** React, TypeScript, Vite, Three.js, React Three Fiber, Cloudflare Workers,
   Durable Objects, and Supabase. Do not add Redis, Colyseus, Oracle Cloud, a Node game server, or a
@@ -33,7 +35,8 @@ game.
 - **English artifacts.** Code identifiers, comments, tests, docs, reports, commit messages, and
   agent-to-agent messages are English. In-game copy is localized through the shared dictionary.
 - **No architecture changes.** If a task needs a stack, cost, security, or visual-direction change,
-  stop and escalate to the Orchestrator/user.
+  stop and escalate to the Orchestrator/user. The photoreal-by-tier direction is already approved
+  (TASK-043); anything beyond it, such as photoreal characters, still needs the owner.
 
 ## Four-role workflow
 

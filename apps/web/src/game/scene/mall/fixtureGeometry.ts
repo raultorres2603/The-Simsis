@@ -1,7 +1,13 @@
-import type { FixtureKind } from '@the-simsis/game-config';
+import { MALL_PAVILION, type FixtureKind } from '@the-simsis/game-config';
 import * as THREE from 'three';
 import type { DetailLevel } from '../../settings/GraphicsConfig';
-import { PartBuilder, hashString, seededRandom, type SlotGeometries } from './geometryKit';
+import {
+  PartBuilder,
+  hashString,
+  seededRandom,
+  type MallSlot,
+  type SlotGeometries,
+} from './geometryKit';
 
 /**
  * Shapes of the non-seating fixtures. Local frame: origin at the footprint centre, +Y up,
@@ -24,6 +30,25 @@ const DENSITY: Record<DetailLevel, { shrubs: number; flowers: number; props: num
   ultra: { shrubs: 22, flowers: 140, props: 3 },
 };
 
+/** Crossed alpha-cut leaf cards break the smooth canopy core into individual leaf silhouettes. */
+function leafCards(
+  builder: PartBuilder,
+  x: number,
+  y: number,
+  z: number,
+  radius: number,
+  random: () => number,
+): void {
+  if (builder.level === 'low') return;
+  const size = radius * 2.35;
+  const turn = random() * Math.PI;
+  builder.wallPlane('leafCard', size, size, { x, y, z, ry: turn });
+  builder.wallPlane('leafCard', size, size, { x, y, z, ry: turn + Math.PI / 2 });
+  if (builder.level === 'high' || builder.level === 'ultra') {
+    builder.floorPlane('leafCard', size, size, { x, y: y + radius * 0.12, z });
+  }
+}
+
 function tree(
   builder: PartBuilder,
   x: number,
@@ -37,16 +62,14 @@ function tree(
   for (let index = 0; index < lobes; index += 1) {
     const angle = (index / lobes) * Math.PI * 2 + random();
     const spread = index === 0 ? 0 : 0.35 + random() * 0.25;
-    builder.sphere(
-      index % 2 === 0 ? 'leaf' : 'leafLight',
-      0.55 + random() * 0.25,
-      {
-        x: x + Math.cos(angle) * spread,
-        y: height * 0.7 + random() * 0.35,
-        z: z + Math.sin(angle) * spread,
-      },
-      [1, 0.85, 1],
-    );
+    const radius = 0.55 + random() * 0.25;
+    const center = {
+      x: x + Math.cos(angle) * spread,
+      y: height * 0.7 + random() * 0.35,
+      z: z + Math.sin(angle) * spread,
+    };
+    builder.sphere(index % 2 === 0 ? 'leaf' : 'leafLight', radius * 0.78, center, [1, 0.85, 1]);
+    leafCards(builder, center.x, center.y, center.z, radius, random);
   }
 }
 
@@ -84,16 +107,19 @@ function bigTree(
     const layer = index % 3;
     const angle = (index / lobes) * Math.PI * 2 + random() * 0.8;
     const spread = index === 0 ? 0 : 0.55 + random() * 0.55;
+    const radius = 0.62 + random() * 0.32;
+    const center = {
+      x: x + Math.cos(angle) * spread,
+      y: baseY + height * (0.72 + layer * 0.11) + random() * 0.3,
+      z: z + Math.sin(angle) * spread,
+    };
     builder.sphere(
       index % 2 === 0 ? 'leaf' : 'leafLight',
-      0.62 + random() * 0.32,
-      {
-        x: x + Math.cos(angle) * spread,
-        y: baseY + height * (0.72 + layer * 0.11) + random() * 0.3,
-        z: z + Math.sin(angle) * spread,
-      },
+      radius * 0.76,
+      center,
       [1.05, 0.82, 1.05],
     );
+    leafCards(builder, center.x, center.y, center.z, radius, random);
   }
 }
 
@@ -177,23 +203,31 @@ function buildGardenBed(builder: PartBuilder, shape: FixtureShape): void {
 
   for (let index = 0; index < density.shrubs; index += 1) {
     const radius = 0.2 + random() * 0.22;
-    builder.sphere(
-      index % 3 === 0 ? 'leafLight' : 'leaf',
-      radius,
-      {
-        x: (random() * 2 - 1) * (innerX - 0.2),
-        y: 0.27 + radius * 0.6,
-        z: (random() * 2 - 1) * (innerZ - 0.2),
-      },
-      [1, 0.8, 1],
-    );
+    const center = {
+      x: (random() * 2 - 1) * (innerX - 0.2),
+      y: 0.27 + radius * 0.6,
+      z: (random() * 2 - 1) * (innerZ - 0.2),
+    };
+    builder.sphere(index % 3 === 0 ? 'leafLight' : 'leaf', radius * 0.82, center, [1, 0.8, 1]);
+    if (index % 2 === 0) leafCards(builder, center.x, center.y, center.z, radius * 1.25, random);
   }
 
+  const flowerSlots = ['flowerA', 'flowerB', 'flowerC'] as const;
   for (let index = 0; index < density.flowers; index += 1) {
     const x = (random() * 2 - 1) * innerX;
     const z = (random() * 2 - 1) * innerZ;
-    builder.cylinder('leaf', 0.006, 0.006, 0.18, { x, y: 0.36, z }, 4);
-    builder.sphere(index % 2 === 0 ? 'flowerA' : 'flowerB', 0.045, { x, y: 0.46, z }, [1, 0.7, 1]);
+    const height = 0.16 + random() * 0.1;
+    builder.cylinder('leaf', 0.006, 0.006, height, { x, y: 0.27 + height / 2, z }, 4);
+    builder.sphere(
+      flowerSlots[index % flowerSlots.length]!,
+      0.045 + random() * 0.018,
+      {
+        x,
+        y: 0.29 + height,
+        z,
+      },
+      [1, 0.55, 1],
+    );
   }
 }
 
@@ -204,16 +238,14 @@ function buildPlanter(builder: PartBuilder, shape: FixtureShape): void {
   builder.box('soil', halfX * 2 - 0.12, 0.04, halfZ * 2 - 0.12, { y: 0.72 });
   const leaves = builder.level === 'low' ? 3 : 7;
   for (let index = 0; index < leaves; index += 1) {
-    builder.sphere(
-      index % 2 === 0 ? 'leaf' : 'leafLight',
-      0.22 + random() * 0.14,
-      {
-        x: (random() - 0.5) * halfX * 1.4,
-        y: 0.95 + random() * 0.35,
-        z: (random() - 0.5) * halfZ * 1.4,
-      },
-      [1, 1.2, 1],
-    );
+    const radius = 0.22 + random() * 0.14;
+    const center = {
+      x: (random() - 0.5) * halfX * 1.4,
+      y: 0.95 + random() * 0.35,
+      z: (random() - 0.5) * halfZ * 1.4,
+    };
+    builder.sphere(index % 2 === 0 ? 'leaf' : 'leafLight', radius * 0.82, center, [1, 1.2, 1]);
+    leafCards(builder, center.x, center.y, center.z, radius, random);
   }
   if (builder.level === 'high' || builder.level === 'ultra') {
     builder.cylinder('woodDark', 0.03, 0.04, 0.7, { y: 1.05 }, 8);
@@ -478,6 +510,17 @@ export function buildEscalatorGeometry(
   detail: DetailLevel,
 ): SlotGeometries {
   const builder = new PartBuilder(detail);
+  addEscalator(builder, shape, direction, direction === 'up');
+  return builder.build();
+}
+
+function addEscalator(
+  builder: PartBuilder,
+  shape: FixtureShape,
+  direction: 'up' | 'down',
+  withSlab: boolean,
+): void {
+  const detail = builder.level;
   const { halfX, halfZ } = shape;
   const sign = direction === 'up' ? 1 : -1;
   const steps = detail === 'low' ? 10 : 16;
@@ -534,24 +577,27 @@ export function buildEscalatorGeometry(
       0.03,
     );
   }
-  if (direction === 'up') {
+  if (withSlab) {
     // Slab of the first floor over the top of the escalator.
     builder.box('plaster', halfX * 2 + 0.4, 0.3, 1.6, { y: totalRise + 1.6, z: -halfZ + 0.8 });
   }
-  return builder.build();
 }
 
 // ---------------------------------------------------------------------------------------------
 // TASK-042 atrium dressing
 // ---------------------------------------------------------------------------------------------
 
-/** Glass-walled café pavilion: black steel frame, glass on the street sides, open roof grid. */
+/**
+ * Glass-walled café pavilion: black steel frame, glass on the east, west and south sides, a solid
+ * back bar on the north side and a planted roof rim. The door in the south side sits where
+ * `MALL_PAVILION` says, so the collider and the picture agree.
+ */
 function buildPavilion(builder: PartBuilder, shape: FixtureShape): void {
   const { halfX, halfZ } = shape;
   const height = 3.5;
   const frame = 0.07;
-  const eastStart = -halfZ + 8; // the north 8 m of the east side is the neighbouring shop
-  const doorHalf = 1.6;
+  const doorHalf = MALL_PAVILION.doorHalfWidth;
+  const doorAt = MALL_PAVILION.doorCenterX - (MALL_PAVILION.minX + MALL_PAVILION.maxX) / 2;
 
   const wall = (
     length: number,
@@ -575,42 +621,69 @@ function buildPavilion(builder: PartBuilder, shape: FixtureShape): void {
     }
   };
 
-  // East wall.
-  wall(halfZ - eastStart, { x: halfX - 0.05, z: (halfZ + eastStart) / 2 }, Math.PI / 2);
-  // South wall with a central door gap.
-  const sideLength = halfX - doorHalf;
-  wall(sideLength, { x: -(halfX + doorHalf) / 2, z: halfZ - 0.05 }, 0);
-  wall(sideLength, { x: (halfX + doorHalf) / 2, z: halfZ - 0.05 }, 0);
-  // Door header and its two heavy jambs.
-  builder.box('dark', doorHalf * 2, 0.7, 0.12, { y: height - 0.35, z: halfZ - 0.05 });
+  // East and west walls.
+  wall(halfZ * 2, { x: halfX - 0.05, z: 0 }, Math.PI / 2);
+  wall(halfZ * 2, { x: -halfX + 0.05, z: 0 }, Math.PI / 2);
+  // South wall with the door gap.
+  const gapStart = doorAt - doorHalf;
+  const gapEnd = doorAt + doorHalf;
+  wall(gapStart + halfX, { x: (-halfX + gapStart) / 2, z: halfZ - 0.05 }, 0);
+  wall(halfX - gapEnd, { x: (gapEnd + halfX) / 2, z: halfZ - 0.05 }, 0);
+  builder.box('dark', doorHalf * 2, 0.7, 0.12, { x: doorAt, y: height - 0.35, z: halfZ - 0.05 });
   for (const side of [-1, 1]) {
-    builder.box('dark', 0.1, height, 0.12, { x: side * doorHalf, y: height / 2, z: halfZ - 0.05 });
+    builder.box('dark', 0.1, height, 0.12, {
+      x: doorAt + side * doorHalf,
+      y: height / 2,
+      z: halfZ - 0.05,
+    });
   }
+  // North side: the solid back bar wall with a warm wood face and a steel cap.
+  builder.box('woodDark', halfX * 2, height, 0.2, { y: height / 2, z: -halfZ + 0.1 });
+  builder.box('dark', halfX * 2 + 0.1, 0.1, 0.3, { y: height + 0.05, z: -halfZ + 0.1 });
 
-  // Open roof grid: perimeter beam and rafters, so the camera still sees the interior.
-  builder.box('dark', halfX * 2, 0.1, 0.14, { y: height + 0.05, z: halfZ - 0.05 });
-  builder.box('dark', 0.14, 0.1, halfZ - eastStart, {
-    x: halfX - 0.05,
-    y: height + 0.05,
-    z: (halfZ + eastStart) / 2,
-  });
-  const rafters = builder.level === 'low' ? 3 : 5;
+  // Roof rim: a dark slab all round with a planted strip, so the cafe reads from above.
+  const rim = 0.8;
+  const roofY = height + 0.1;
+  builder.box('dark', halfX * 2 + rim, 0.14, rim, { y: roofY, z: halfZ + rim / 2 - 0.2 });
+  builder.box('dark', rim, 0.14, halfZ * 2 + rim, { x: halfX + rim / 2 - 0.2, y: roofY });
+  builder.box('dark', rim, 0.14, halfZ * 2 + rim, { x: -halfX - rim / 2 + 0.2, y: roofY });
+  const random = seededRandom(hashString(shape.id));
+  const strip = (x: number, z: number, w: number, d: number): void => {
+    builder.box('soil', w, 0.2, d, { x, y: roofY + 0.17, z });
+    const lumps = builder.level === 'low' ? 3 : Math.round((w * d) / 0.18);
+    for (let index = 0; index < lumps; index += 1) {
+      builder.sphere(
+        index % 3 === 0 ? 'leafLight' : 'leaf',
+        0.16 + random() * 0.1,
+        {
+          x: x + (random() - 0.5) * w,
+          y: roofY + 0.36 + random() * 0.08,
+          z: z + (random() - 0.5) * d,
+        },
+        [1.1, 0.8, 1.1],
+      );
+    }
+  };
+  strip(0, halfZ + rim / 2 - 0.2, halfX * 2 + rim - 0.2, 0.5);
+  strip(halfX + rim / 2 - 0.2, 0, 0.5, halfZ * 2 + rim - 0.2);
+  strip(-halfX - rim / 2 + 0.2, 0, 0.5, halfZ * 2 + rim - 0.2);
+  // Sign slab over the door; the lettering comes from the sign layer.
+  builder.box('dark', 4.2, 0.9, 0.16, { x: doorAt, y: height + 0.75, z: halfZ + 0.2 });
+
+  // Open roof grid so the camera still sees the interior.
+  const rafters = builder.level === 'low' ? 3 : 6;
   for (let index = 0; index < rafters; index += 1) {
     const x = -halfX + 0.4 + (index * (halfX * 2 - 0.8)) / (rafters - 1);
     builder.box('dark', 0.07, 0.08, halfZ * 2 - 0.2, { x, y: height + 0.04 });
   }
-  for (const z of [-halfZ * 0.3, halfZ * 0.35]) {
-    builder.box('dark', halfX * 2 - 0.2, 0.08, 0.07, { y: height + 0.04, z });
-  }
   if (builder.level !== 'low') {
-    // Slim warm pendants under the grid and trailing greenery over the door header.
-    for (const x of [-halfX * 0.55, halfX * 0.1]) {
-      for (const z of [halfZ - 2, halfZ - 6]) {
+    for (let index = 0; index < 6; index += 1) {
+      const x = -halfX + 1.2 + (index * (halfX * 2 - 2.4)) / 5;
+      for (const z of [-halfZ + 1.4, halfZ - 1.4]) {
         builder.cylinder('metal', 0.005, 0.005, 0.5, { x, y: height - 0.2, z }, 4);
         builder.sphere('light', 0.11, { x, y: height - 0.55, z });
       }
     }
-    builder.box('leaf', doorHalf * 2 + 0.6, 0.18, 0.3, { y: height + 0.18, z: halfZ - 0.05 }, 0.08);
   }
   // Planters flanking the door outside.
   for (const side of [-1, 1]) {
@@ -619,13 +692,13 @@ function buildPavilion(builder: PartBuilder, shape: FixtureShape): void {
       0.7,
       0.55,
       0.45,
-      { x: side * (doorHalf + 0.85), y: 0.275, z: halfZ + 0.3 },
+      { x: doorAt + side * (doorHalf + 0.85), y: 0.275, z: halfZ + 0.3 },
       0.04,
     );
     builder.sphere(
       'leaf',
       0.3,
-      { x: side * (doorHalf + 0.85), y: 0.8, z: halfZ + 0.3 },
+      { x: doorAt + side * (doorHalf + 0.85), y: 0.8, z: halfZ + 0.3 },
       [1, 1.1, 1],
     );
   }
@@ -744,6 +817,55 @@ function buildFountainPool(builder: PartBuilder, shape: FixtureShape): void {
   }
 }
 
+/**
+ * Decorative escalator deck: a low stone plinth ringed by a glass balustrade with a slim
+ * escalator rising towards -z. Solid, never a floor opening.
+ */
+function buildEscalatorWell(builder: PartBuilder, shape: FixtureShape): void {
+  const { halfX, halfZ } = shape;
+  builder.box('stone', halfX * 2, 0.16, halfZ * 2, { y: 0.08 }, 0.03);
+  const rail = 1.05;
+  const sides: [number, number, number, number][] = [
+    [0, -halfZ + 0.06, halfX * 2, 0],
+    [0, halfZ - 0.06, halfX * 2, 0],
+    [-halfX + 0.06, 0, halfZ * 2, Math.PI / 2],
+    [halfX - 0.06, 0, halfZ * 2, Math.PI / 2],
+  ];
+  for (const [x, z, length, turn] of sides) {
+    builder.box('glass', length, rail - 0.2, 0.02, { x, y: 0.16 + (rail - 0.2) / 2, z, ry: turn });
+    builder.cylinder(
+      'metal',
+      0.022,
+      0.022,
+      length,
+      { x, y: rail, z, ry: turn, rz: Math.PI / 2 },
+      10,
+    );
+    const posts = Math.max(2, Math.round(length / 1.8));
+    for (let index = 0; index <= posts; index += 1) {
+      const offset = -length / 2 + (length * index) / posts;
+      builder.box('metal', 0.05, rail - 0.1, 0.05, {
+        x: x + (turn === 0 ? offset : 0),
+        y: 0.16 + (rail - 0.1) / 2,
+        z: z + (turn === 0 ? 0 : offset),
+      });
+    }
+  }
+  const inner = {
+    id: shape.id,
+    kind: shape.kind,
+    halfX: Math.min(halfX - 0.3, 1.3),
+    halfZ: halfZ - 0.3,
+  };
+  const lift = new PartBuilder(builder.level);
+  addEscalator(lift, inner, 'up', false);
+  const built = lift.build();
+  for (const slot of Object.keys(built) as MallSlot[]) {
+    const geometry = built[slot];
+    if (geometry) builder.add(slot, geometry, { y: 0.16 });
+  }
+}
+
 /** Burger-style food kiosk: red body, canopy, menu board. Front faces +z. */
 function buildFoodKiosk(builder: PartBuilder, shape: FixtureShape): void {
   const { halfX, halfZ } = shape;
@@ -753,7 +875,7 @@ function buildFoodKiosk(builder: PartBuilder, shape: FixtureShape): void {
   // Back wall, canopy and menu panels.
   builder.box('dark', halfX * 2 - 0.1, 2.6, 0.12, { y: 1.3 + 0.05, z: -halfZ + 0.12 });
   builder.box('red', halfX * 2, 0.34, halfZ * 2 - 0.1, { y: 2.85, z: -0.1 }, 0.05);
-  builder.box('cloth4', halfX * 2 - 0.2, 0.06, halfZ * 2 - 0.3, { y: 3.04, z: -0.1 });
+  builder.box('red', halfX * 2 - 0.2, 0.06, halfZ * 2 - 0.3, { y: 3.04, z: -0.1 });
   for (const side of [-1, 1]) {
     builder.cylinder(
       'metal',
@@ -764,9 +886,14 @@ function buildFoodKiosk(builder: PartBuilder, shape: FixtureShape): void {
       8,
     );
   }
-  const panels = 3;
+  const panels = Math.max(3, Math.floor((halfX * 2 - 1) / 1.3));
+  const pitch = (halfX * 2 - 1.4) / Math.max(1, panels - 1);
   for (let index = 0; index < panels; index += 1) {
-    builder.box('light', 0.95, 0.55, 0.04, { x: -1.2 + index * 1.2, y: 1.95, z: -halfZ + 0.22 });
+    builder.box('light', 0.95, 0.55, 0.04, {
+      x: -halfX + 0.7 + index * pitch,
+      y: 1.95,
+      z: -halfZ + 0.22,
+    });
   }
   // Warmers, a fryer basket and trays on the counter.
   builder.box('metal', 0.6, 0.3, 0.4, { x: -halfX + 0.8, y: 1.26, z: -0.15 }, 0.03);
@@ -901,13 +1028,19 @@ function buildTreePlanter(builder: PartBuilder, shape: FixtureShape): void {
   builder.box('soil', halfX * 2 - 0.2, 0.04, halfZ * 2 - 0.2, { y: 0.58 });
   bigTree(builder, 0, 0, 3.1 + random() * 0.5, random, 0.5);
   if (builder.level !== 'low') {
-    for (let index = 0; index < 5; index += 1) {
-      const angle = (index / 5) * Math.PI * 2;
-      builder.sphere(index % 2 ? 'flowerA' : 'flowerB', 0.07, {
-        x: Math.cos(angle) * (halfX - 0.2),
+    for (let index = 0; index < 8; index += 1) {
+      const angle = (index / 8) * Math.PI * 2;
+      const x = Math.cos(angle) * (halfX - 0.2);
+      const z = Math.sin(angle) * (halfZ - 0.2);
+      builder.sphere(index % 3 === 0 ? 'flowerC' : index % 2 ? 'flowerA' : 'flowerB', 0.07, {
+        x,
         y: 0.66,
-        z: Math.sin(angle) * (halfZ - 0.2),
+        z,
       });
+      if (index % 2 === 0) {
+        builder.cylinder('metal', 0.045, 0.055, 0.08, { x: x * 0.72, y: 0.62, z: z * 0.72 }, 8);
+        builder.sphere('light', 0.035, { x: x * 0.72, y: 0.68, z: z * 0.72 });
+      }
     }
   }
 }
@@ -932,15 +1065,27 @@ function buildTotem(builder: PartBuilder, shape: FixtureShape): void {
   builder.box('dark', halfX * 2, 0.08, halfZ * 2, { y: 2.16 });
 }
 
+type ShopTheme = 'tech' | 'fashion' | 'home' | 'books' | 'toys';
+
+function shopTheme(id: string): ShopTheme {
+  for (const theme of ['tech', 'fashion', 'books', 'toys'] as const) {
+    if (id.includes(theme)) return theme;
+  }
+  return 'home';
+}
+
 /**
- * Shop front in a side wall (window shopping). Faces +x; the long axis runs along z. The
- * lettering comes from the sign layer.
+ * Walk-in shop block in a side wall (window shopping, no entry). Faces +x; the long axis runs
+ * along z and the block is `2 * halfX` deep. Dark fascia, glass front and a themed interior
+ * (tech islands under blue neon, fashion rails, sofas and lamps, bookcases, toy bins) so the
+ * hall reads like a real mall. The lettering comes from the sign layer.
  */
 function buildShopWindow(builder: PartBuilder, shape: FixtureShape): void {
   const { halfX, halfZ } = shape;
   const length = halfZ * 2;
   const height = 4.6;
   const front = halfX - 0.05;
+  const theme = shopTheme(shape.id);
   const random = seededRandom(hashString(shape.id));
   const shell =
     (slot: 'dark' | 'plaster' | 'metal' | 'light' | 'glass' | 'woodDark') =>
@@ -951,52 +1096,162 @@ function buildShopWindow(builder: PartBuilder, shape: FixtureShape): void {
   const light = shell('light');
   const metal = shell('metal');
   const wood = shell('woodDark');
+  const plaster = shell('plaster');
+  const cloths = ['cloth1', 'cloth2', 'cloth3', 'cloth4'] as const;
+  const lowDetail = builder.level === 'low';
+  const depth = halfX * 2 - 0.3;
+
   // Dark fascia, kick plate and the pilasters at each end.
-  dark(length, 1.05, 0.2, { x: front - 0.1, y: height - 0.525 });
-  dark(length, 0.8, 0.2, { x: front - 0.1, y: 0.4 });
+  dark(length, 1.3, 0.24, { x: front - 0.1, y: height - 0.65 });
+  dark(length, 0.7, 0.2, { x: front - 0.1, y: 0.35 });
   for (const side of [-1, 1]) {
-    dark(0.5, height, 0.22, { x: front - 0.1, y: height / 2, z: side * (halfZ - 0.25) });
+    dark(0.5, height, 0.26, { x: front - 0.1, y: height / 2, z: side * (halfZ - 0.25) });
   }
-  // Glass, transom and mullions.
-  glass(length - 1.0, height - 1.9, 0.02, { x: front - 0.02, y: 0.8 + (height - 1.9) / 2 });
-  metal(length - 1.0, 0.06, 0.07, { x: front - 0.02, y: 0.8 });
-  metal(length - 1.0, 0.06, 0.07, { x: front - 0.02, y: height - 1.1 });
-  const bays = Math.max(2, Math.round(length / 2));
+  // Glass front with a transom and mullions.
+  const glassTop = height - 1.3;
+  glass(length - 1.0, glassTop - 0.7, 0.02, { x: front - 0.02, y: 0.7 + (glassTop - 0.7) / 2 });
+  metal(length - 1.0, 0.06, 0.07, { x: front - 0.02, y: 0.7 });
+  metal(length - 1.0, 0.06, 0.07, { x: front - 0.02, y: glassTop - 0.05 });
+  const bays = Math.max(2, Math.round(length / 1.8));
   for (let index = 1; index < bays; index += 1) {
-    metal(0.06, height - 1.9, 0.07, {
+    metal(0.06, glassTop - 0.7, 0.07, {
       x: front - 0.02,
-      y: 0.8 + (height - 1.9) / 2,
+      y: 0.7 + (glassTop - 0.7) / 2,
       z: -halfZ + 0.5 + (index * (length - 1.0)) / bays,
     });
   }
-  // Warm interior wall and staged shelves with merchandise.
-  light(length - 1.2, height - 2.2, 0.04, { x: -halfX + 0.1, y: 2.3 });
-  const slots = ['cloth1', 'cloth2', 'cloth3', 'cloth4'] as const;
-  for (const shelfY of [1.15, 2.05]) {
-    wood(length - 1.4, 0.05, 0.4, { x: -halfX + 0.35, y: shelfY });
-    const items = builder.level === 'low' ? 3 : 9;
+
+  // Interior shell: warm floor, side walls and a lit back wall.
+  builder.floorPlane('wood', depth, length - 0.4, { x: -0.05, y: 0.03 });
+  for (const side of [-1, 1]) {
+    plaster(0.16, height, depth, { x: -0.1, y: height / 2, z: side * (halfZ - 0.08) });
+  }
+  light(length - 1.0, height - 1.9, 0.04, { x: -halfX + 0.12, y: 2.55 });
+  for (const lane of [-1, 1]) {
+    builder.box('light', depth - 0.5, 0.06, 0.04, {
+      x: -0.1,
+      y: height - 1.35,
+      z: lane * (halfZ - 0.5),
+    });
+  }
+
+  // Shelving on the back wall with staged goods.
+  const items = lowDetail ? 4 : 11;
+  const shelfRows = theme === 'books' ? [0.55, 1.1, 1.65, 2.2, 2.75] : [1.1, 1.9, 2.7];
+  for (const shelfY of shelfRows) {
+    wood(length - 1.2, 0.05, 0.4, { x: -halfX + 0.35, y: shelfY });
     for (let index = 0; index < items; index += 1) {
+      const slot = cloths[Math.floor(random() * 4)]!;
+      const tall = theme === 'books' ? 0.32 : 0.25 + random() * 0.25;
       builder.box(
-        slots[Math.floor(random() * 4)]!,
-        0.3,
-        0.3 + random() * 0.25,
-        0.24,
+        slot,
+        theme === 'books' ? 0.11 : 0.3,
+        tall,
+        theme === 'books' ? 0.26 : 0.24,
         {
           x: -halfX + 0.35,
-          y: shelfY + 0.18,
-          z: -halfZ + 0.9 + (index * (length - 1.8)) / Math.max(1, items - 1),
+          y: shelfY + 0.03 + tall / 2,
+          z: -halfZ + 0.8 + (index * (length - 1.6)) / Math.max(1, items - 1),
         },
-        0.03,
+        0.02,
       );
     }
   }
+
+  // Themed floor furniture.
+  const lanes = [-halfZ * 0.55, 0, halfZ * 0.55];
+  if (theme === 'tech') {
+    for (const [index, z] of lanes.entries()) {
+      const x = index === 1 ? -0.4 : 0.5;
+      builder.box('ceramic', 2.2, 0.85, 1.0, { x, y: 0.45, z }, 0.06);
+      builder.box('stone', 2.26, 0.04, 1.06, { x, y: 0.9, z });
+      if (lowDetail) continue;
+      for (let device = 0; device < 3; device += 1) {
+        builder.box('dark', 0.28, 0.02, 0.2, { x: x - 0.7 + device * 0.7, y: 0.94, z, rx: -0.15 });
+        builder.box('light', 0.24, 0.005, 0.16, {
+          x: x - 0.7 + device * 0.7,
+          y: 0.955,
+          z: z - 0.002,
+          rx: -0.15,
+        });
+      }
+      builder.box('dark', 0.9, 0.5, 0.04, { x: x - 0.9, y: 1.55, z, ry: 0 }, 0.01);
+      builder.box('neon', 0.82, 0.42, 0.01, { x: x - 0.88, y: 1.55, z });
+    }
+    builder.box('neon', 0.05, 0.05, length - 1.2, { x: front - 0.4, y: height - 1.45 });
+    builder.box('neon', 0.05, 1.5, 0.05, { x: -halfX + 0.14, y: 2.9, z: -halfZ * 0.4 });
+    builder.box('neon', 0.05, 1.5, 0.05, { x: -halfX + 0.14, y: 2.9, z: halfZ * 0.4 });
+  } else if (theme === 'fashion') {
+    for (const [index, z] of lanes.entries()) {
+      const x = index === 1 ? 0 : 0.9;
+      builder.cylinder('metal', 0.02, 0.02, 1.5, { x, y: 0.75, z: z - 0.9 }, 6);
+      builder.cylinder('metal', 0.02, 0.02, 1.5, { x, y: 0.75, z: z + 0.9 }, 6);
+      builder.cylinder('metal', 0.018, 0.018, 1.8, { x, y: 1.5, z, rx: Math.PI / 2 }, 6);
+      const garments = lowDetail ? 4 : 9;
+      for (let garment = 0; garment < garments; garment += 1) {
+        builder.box(
+          cloths[(garment + index) % 4]!,
+          0.08,
+          0.7 + random() * 0.15,
+          0.34,
+          { x, y: 1.1, z: z - 0.8 + (garment * 1.6) / Math.max(1, garments - 1) },
+          0.02,
+        );
+      }
+    }
+    for (const z of [-halfZ * 0.3, halfZ * 0.3]) {
+      builder.cylinder('metal', 0.18, 0.2, 0.05, { x: -1.7, y: 0.05, z }, 12);
+      builder.cylinder('ceramic', 0.1, 0.14, 1.15, { x: -1.7, y: 0.65, z }, 10);
+      builder.sphere('ceramic', 0.1, { x: -1.7, y: 1.35, z });
+    }
+  } else if (theme === 'books') {
+    for (const z of [-halfZ * 0.4, halfZ * 0.4]) {
+      builder.box('woodDark', 3.0, 1.7, 0.5, { x: -0.3, y: 0.85, z }, 0.03);
+      for (let row = 0; row < 3; row += 1) {
+        const spines = lowDetail ? 5 : 14;
+        for (let spine = 0; spine < spines; spine += 1) {
+          builder.box(
+            cloths[Math.floor(random() * 4)]!,
+            0.1,
+            0.3,
+            0.22,
+            { x: -1.7 + (spine * 2.8) / Math.max(1, spines - 1), y: 0.55 + row * 0.5, z },
+            0.01,
+          );
+        }
+      }
+    }
+    builder.box('wood', 1.0, 0.7, 1.6, { x: 1.0, y: 0.35, z: 0 }, 0.04);
+  } else if (theme === 'toys') {
+    for (const z of lanes) {
+      builder.box('cloth1', 1.4, 0.5, 1.0, { x: 0.2, y: 0.27, z }, 0.05);
+      for (let toy = 0; toy < (lowDetail ? 3 : 7); toy += 1) {
+        builder.sphere(cloths[toy % 4]!, 0.14 + random() * 0.08, {
+          x: -0.3 + random() * 1.0,
+          y: 0.6,
+          z: z + (random() - 0.5) * 0.7,
+        });
+      }
+    }
+  } else {
+    // Home & living: a sofa group on a rug, a floor lamp and a sideboard.
+    builder.floorPlane('rug', 3.2, 3.0, { x: 0.5, y: 0.04, z: -halfZ * 0.3 });
+    builder.box('fabric', 0.9, 0.5, 2.4, { x: 1.6, y: 0.32, z: -halfZ * 0.3 }, 0.1);
+    builder.box('fabric', 0.3, 0.7, 2.4, { x: 2.0, y: 0.5, z: -halfZ * 0.3 }, 0.08);
+    builder.box('wood', 0.7, 0.35, 1.0, { x: 0.3, y: 0.18, z: -halfZ * 0.3 }, 0.04);
+    builder.cylinder('metal', 0.02, 0.02, 1.7, { x: 1.4, y: 0.85, z: halfZ * 0.1 }, 6);
+    builder.sphere('light', 0.2, { x: 1.4, y: 1.8, z: halfZ * 0.1 }, [1, 0.8, 1]);
+    builder.box('woodDark', 0.5, 0.8, 2.2, { x: -1.4, y: 0.4, z: halfZ * 0.45 }, 0.03);
+    builder.box('wood', 1.1, 0.4, 1.4, { x: 0.6, y: 0.2, z: halfZ * 0.55 }, 0.04);
+  }
+
   // Pendant downlights.
-  if (builder.level !== 'low') {
-    for (let index = 0; index < 4; index += 1) {
+  if (!lowDetail) {
+    for (let index = 0; index < 5; index += 1) {
       builder.sphere('light', 0.08, {
-        x: -halfX + 0.5,
-        y: height - 1.3,
-        z: -halfZ + 0.9 + (index * (length - 1.8)) / 3,
+        x: front - 0.9,
+        y: height - 1.5,
+        z: -halfZ + 0.9 + (index * (length - 1.8)) / 4,
       });
     }
   }
@@ -1025,6 +1280,7 @@ const BUILDERS: Record<
   lampPost: buildLampPost,
   totem: buildTotem,
   shopWindow: buildShopWindow,
+  escalatorWell: buildEscalatorWell,
 };
 
 /** Builds the merged per-slot geometry of one fixture. The caller owns disposal. */
@@ -1034,6 +1290,14 @@ export function buildFixtureGeometry(
   direction: 'up' | 'down' = 'up',
 ): SlotGeometries {
   if (shape.kind === 'escalator') return buildEscalatorGeometry(shape, direction, detail);
+  if (shape.kind === 'foodKiosk' && shape.halfZ > shape.halfX) {
+    // A restaurant that runs along z faces +x: build it along x and turn it a quarter.
+    const builder = new PartBuilder(detail);
+    buildFoodKiosk(builder, { ...shape, halfX: shape.halfZ, halfZ: shape.halfX });
+    const slots = builder.build();
+    for (const geometry of Object.values(slots)) geometry?.rotateY(Math.PI / 2);
+    return slots;
+  }
   const builder = new PartBuilder(detail);
   BUILDERS[shape.kind](builder, shape);
   return builder.build();

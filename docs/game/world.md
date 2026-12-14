@@ -5,39 +5,43 @@
 > **Last reviewed:** 2026-12-14
 > **Source of truth:** `packages/game-config/src/world.ts`
 > **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`, `docs/specs/TASK-041-life-sim-realism.md`
-> **Related code:** `apps/web/src/game/scene/PlazaScene.tsx`, `apps/web/src/game/scene/Ground.tsx`, `apps/web/src/game/scene/StreetFurniture.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/DistantScene.tsx`, `apps/web/src/game/scene/TrafficCars.tsx`, `apps/web/src/game/scene/Nature.tsx`, `apps/web/src/game/scene/Foliage.tsx`, `apps/web/src/game/scene/glbModels.ts`, `apps/web/src/game/scene/GLBFoliage.tsx`, `apps/web/src/game/scene/GLBProps.tsx`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/scene/Cafe.tsx`, `apps/web/src/game/scene/Residence.tsx`, `apps/web/src/game/scene/House.tsx`, `apps/web/src/game/scene/Fountain.tsx`, `apps/web/src/game/scene/Playground.tsx`, `apps/web/src/game/scene/propMaterials.ts`, `apps/web/src/game/scene/geometryUV.ts`
+> **Related code:** `apps/web/src/game/scene/PlazaScene.tsx`, `apps/web/src/game/scene/Ground.tsx`, `apps/web/src/game/scene/StreetFurniture.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/DistantScene.tsx`, `apps/web/src/game/scene/TrafficCars.tsx`, `apps/web/src/game/scene/Nature.tsx`, `apps/web/src/game/scene/Foliage.tsx`, `apps/web/src/game/scene/glbModels.ts`, `apps/web/src/game/scene/GLBFoliage.tsx`, `apps/web/src/game/scene/GLBProps.tsx`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/scene/Cafe.tsx`, `apps/web/src/game/scene/Residence.tsx`, `apps/web/src/game/scene/House.tsx`, `apps/web/src/game/scene/Fountain.tsx`, `apps/web/src/game/scene/Playground.tsx`, `apps/web/src/game/scene/propMaterials.ts`, `apps/web/src/game/scene/geometryUV.ts`, `apps/web/src/game/scene/NeighborhoodDecor.tsx`, `apps/web/src/game/scene/PlazaEdge.tsx`, `apps/web/src/game/scene/MarketFront.tsx`, `apps/web/src/game/scene/plazaDetailGeometry.ts`, `apps/web/src/game/scene/mall/MallAtmosphere.tsx`
 
 > **Player question:** Where can I go, what is around me, and what is walkable?
 
 > **In this build:** The plaza is one bounded outdoor space with a central fountain, a café to the
 > northwest, an apartment residence to the northeast, a small house to the southwest, a playground
 > to the southeast, trees, flower beds, benches, lamps, paved paths, and a decorative neighborhood
-> beyond the walkable edge. The visuals use PBR materials, a 1K HDRI, and seven validated CC0 GLBs
-> from 3DAssets.dev. The nine trees and seven bushes use the realistic GLB cherry/broadleaf/shrub
-> models at Medium/High/Ultra near, while mid/far/loading/error placements keep the existing
-> instanced leaf-card foliage over opaque cores; Low stays entirely procedural. The four lamps, four
-> circular flower beds, swing set, and seesaw use the matching City Park GLBs on Medium+ with local
-> procedural fallbacks. The four decorative cars are procedural hatchbacks with shaped bodywork,
-> glazing, lights, and rimmed wheels. Roads, plaza pavement, the three hero walls, bark, leaf cards,
-> car paint, roofs, wood/trim, mineral masonry, brushed metal, fabric, soil, playground sand, and the
-> opaque leaf surface use the TASK-016/TASK-017 photographic PBR sets with the existing palette
-> tints. Benches, lamps, flower beds, café tables and chairs, the menu board, and bushes are solid;
-> walking players cannot pass through them, and a seated player blocks other walkers.
+> beyond the walkable edge. The visuals use PBR materials, a 1K HDRI, and validated CC0 GLBs from
+> 3DAssets.dev. The nine trees and seven bushes use the realistic GLB cherry/broadleaf/shrub models at
+> Medium/High/Ultra near, while mid/far/loading/error placements keep the existing instanced leaf-card
+> foliage over opaque cores; Low stays entirely procedural. The four lamps, swing set, and seesaw use
+> matching City Park GLBs on Medium+ with local procedural fallbacks. Four octagonal timber raised beds
+> replace the old circular flower-bed models and stay inside the original colliders. The fountain has
+> merged curved water streams from Medium up. A bus shelter, bicycles, bins, flower boxes and two
+> benches decorate the non-walkable outer edge; no static people are added. Roads, brighter plaza
+> pavement, the three hero walls, bark, leaf cards, car paint, roofs, wood/trim, mineral masonry,
+> brushed metal, fabric, soil, playground sand, and the opaque leaf surface use the TASK-016/TASK-017
+> photographic PBR sets with the existing palette tints. Benches, lamps, flower beds, café tables and
+> chairs, the menu board, and bushes are solid; walking players cannot pass through them, and a seated
+> player blocks other walkers.
 
 ## The plaza at a glance
 
-| Landmark             | Where it sits                                | What it is for                                               | Current state                                                                                                                                  |
-| -------------------- | -------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Fountain             | Center at `(0, 0)`, radius `3.5`             | The visual anchor of the walkable space                      | Photographic mineral masonry with animated water and ripple normals                                                                            |
-| Café                 | Northwest, around `(-9.4, -7.05)`            | A social landmark with terrace tables and an awning          | Photographic walls, roof, stone, wood trim, fabric awning, glass, and metal hardware                                                           |
-| Residence            | Northeast, around `(10.2, -8.0)`             | A multi-story apartment building                             | Photographic walls, mineral base, wood pergola/trim, metal rails, HVAC, and glass                                                              |
-| House                | Southwest, around `(-10.2, 8.1)`             | A small home with a porch and garden fence                   | Photographic roof, mineral foundation, wood shutters/fence, metal mailbox, glass, and lens                                                     |
-| Playground           | Southeast, around `(10.1, 7.5)`              | Swings and a seesaw on a sand circle                         | Photographic sand, timber border, two-bay swing set and seesaw GLBs with the existing collider                                                 |
-| Flower beds          | Four beds around the central ring            | Color and texture in the plaza                               | Circular flower-bed GLBs on Medium+; procedural pots/soil/leaves/flowers as the local fallback; solid colliders                                |
-| Trees and bushes     | Nine trees and seven bushes around the edge  | Shade, cherry-blossom accents, and skyline framing           | Near GLB cherry/broadleaf/shrub models on Medium+; procedural cards/cores at Low/mid/far/fallback; bushes collide; trees sit beyond the bounds |
-| Benches and lamps    | Three benches and four lamp posts            | Rest points and street detail                                | UV-correct `bench.glb` wood, metal legs/hardware, and park-lamp GLBs with textured emissive lenses and unchanged point lights                  |
-| Paved paths          | Café, house, playground, and plaza entrances | Connect the landmarks and read as walkable routes            | Photographic pavement with the procedural set as fallback                                                                                      |
-| Distant neighborhood | Beyond the plaza, around ±25 units           | Roads, houses, and moving cars that make the edge feel alive | Facade/roof/glass/stoop maps on the existing silhouettes; four decorative hatchbacks                                                           |
+| Landmark             | Where it sits                                      | What it is for                                                           | Current state                                                                                                                                  |
+| -------------------- | -------------------------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fountain             | Center at `(0, 0)`, radius `3.5`                   | The visual anchor of the walkable space                                  | Photographic mineral masonry with animated water and ripple normals                                                                            |
+| Café                 | Northwest, around `(-9.4, -7.05)`                  | A social landmark with terrace tables and an awning                      | Photographic walls, roof, stone, wood trim, fabric awning, glass, and metal hardware                                                           |
+| Residence            | Northeast, around `(10.2, -8.0)`                   | A four-storey apartment building with a MARKET shop front                | Photographic walls, lit `MERCADO`/`MARKET` fascia, striped awnings, produce crates, balconies, rooftop pergola, HVAC, and glass                |
+| House                | Southwest, around `(-11.3, 8.1)`, facing the plaza | A small home with a porch and garden fence                               | Photographic roof, mineral foundation, wood shutters/fence, metal mailbox, glass, and lens                                                     |
+| Playground           | Southeast, around `(10.1, 7.5)`                    | Swings, a seesaw and a slide tower on a sand circle                      | Photographic sand, timber border, picket enclosure on the road side, swing set and seesaw GLBs, procedural slide tower; existing collider      |
+| Flower beds          | Four beds around the central ring                  | Color and texture in the plaza                                           | Octagonal timber beds with photographic wood/soil, petalled flowers and leaf clusters on every tier; original solid colliders                  |
+| Trees and bushes     | Nine trees and seven bushes around the edge        | Shade, cherry-blossom accents, and skyline framing                       | Near GLB cherry/broadleaf/shrub models on Medium+; procedural cards/cores at Low/mid/far/fallback; bushes collide; trees sit beyond the bounds |
+| Outer decoration     | Bus shelter, bikes, bins, boxes and benches        | A lived-in neighborhood edge beyond the walkable square                  | Procedural geometry with photographic wood/metal/masonry/glass; no people and no new gameplay blockers                                         |
+| Benches and lamps    | Three benches and four lamp posts                  | Rest points and street detail                                            | UV-correct `bench.glb` wood, metal legs/hardware, and park-lamp GLBs with textured emissive lenses and unchanged point lights                  |
+| Paved paths          | Café, house, playground, and plaza entrances       | Connect the landmarks and read as walkable routes                        | Photographic pavement with the procedural set as fallback                                                                                      |
+| Distant neighborhood | Beyond the plaza, around ±25 units                 | Roads, crosswalks, houses, and moving cars that make the edge feel alive | Detailed cottages (trim, door, chimney) in a west and north row facing the plaza behind picket fences and hedges; four decorative hatchbacks   |
+| Edge and lawns       | Plaza rim, south road side, notice board           | Frames the plaza like the reference                                      | `PlazaEdge`: picket fences, clipped hedges, walkable lawn patches with flowers, notice board; no new colliders                                 |
 
 ## Decorative traffic and foliage
 
@@ -62,12 +66,13 @@ trunk/branch/core/card instances from both the main and shadow passes, so a plac
 submitted twice.
 
 The four lamps use the park-lamp GLB on Medium+ with the same four point lights, color, intensity,
-distance, decay, Y=3.3 lens alignment, and zero shadow-casting point lights. The four circular flower
-beds use the matching GLB (replacing the pot, soil, decorative leaves, and 60 instanced bed flowers
-only when ready); the three wild flower patches in `Nature.tsx` remain. The playground uses the
-two-bay swing set (seat pivots keep the original sine motion) and the static seesaw. Every replaced
-subsystem keeps its local procedural subtree during loading and after an error, so a missing model
-never blanks the plaza.
+distance, decay, Y=3.3 lens alignment, and zero shadow-casting point lights. The four central beds are
+now octagonal timber planters built once and shared across all four placements. Their flower counts
+are 12/30/52/72 per bed at Low/Medium/High/Ultra, with five-petalled heads from Medium up; the original
+2.48 × 2.48 colliders do not move. The three wild patches remain and gain density by tier, while outer
+flower boxes add color beyond the walkable square. The playground uses the two-bay swing set (seat
+pivots keep the original sine motion) and the static seesaw. Every replaced subsystem keeps its local
+procedural subtree during loading and after an error, so a missing model never blanks the plaza.
 
 The four cars keep their six instanced draws. Paint stays photographic; glazing, tires/dark trim,
 rims/chrome, headlights, and taillights are textured with the existing palette and emissive values.
@@ -187,10 +192,11 @@ The scene rebuild changes how the plaza looks, not where you can go:
   and the outer sidewalk ring use the TASK-016 photographic pavement set; long strips and rings use
   geometry-generated UVs so the brick scale stays physical. The small painted ring marker uses the
   masonry set with a low normal scale. The procedural grass/pavement sets remain the local fallbacks.
-- **Lighting:** a 1K late-afternoon HDRI provides ambient light on Medium/High/Ultra. Low disables the
-  HDRI and keeps ambient `0.16` + hemisphere `0.32`; the `0.85` hemisphere fallback only appears while
-  an enabled HDRI is loading or fails. The warm sun, cool fill, ambient, and shadow map follow the
-  graphics tier.
+- **Lighting:** a 1K late-afternoon HDRI provides ambient light and brighter reflections on
+  Medium/High/Ultra (`0.62`/`0.72`). Low disables the HDRI and keeps ambient `0.16` + hemisphere `0.32`;
+  the `0.85` hemisphere fallback only appears while an enabled HDRI is loading or fails. The plaza's
+  warm sun is `2.5`, its hemisphere fill `0.38`, and its cool fill `0.3`; the shadow map still follows
+  the graphics tier.
 - **Buildings and props:** every visible non-character surface now uses a typed preset from
   [`propMaterials.ts`](../../apps/web/src/game/scene/propMaterials.ts). Roofs use clay roof courses;
   café/residence/house trim, doors, shutters, fences, and pergola use wood; foundations, fountain
@@ -204,16 +210,20 @@ The scene rebuild changes how the plaza looks, not where you can go:
   and a wood material; the procedural fallback has wood and metal. The GLB is not replaced or moved.
 - **Vegetation:** nine trees and seven bushes keep the authored layout. Medium+ near placements use
   the realistic GLB cherry/broadleaf/shrub models; Low/mid/far/fallback keep the photographic bark,
-  leaf cards, and opaque leaf-surface cores. Four flower beds use the circular GLB on Medium+ (with
-  the procedural pot/soil/leaf/60-flower fallback), three wild patches add 52 flowers, and 160 grass
-  tufts use one instanced draw; all flower/grass/shrub surfaces share the garden leaf albedo and
-  foliage data maps.
-- **Fountain:** mineral masonry rings/tiers and the existing animated water normal; the ripple rings
-  now share that same normal map with a low normal scale.
+  leaf cards, and opaque leaf-surface cores. Four timber flower beds stay inside their original
+  colliders and carry tiered petalled flowers, three wild patches add 52/104/156/208 flowers, and
+  120/220/320/420 grass tufts use one instanced draw. Flower/grass/shrub surfaces share the garden leaf
+  albedo and foliage data maps, and their instance matrices are refreshed after a staged material
+  swaps the batch.
+- **Fountain:** mineral masonry rings/tiers, animated water normals and ripple rings, plus merged
+  curved streams between all three bowls from Medium up. Low keeps the simpler central jet.
+- **Outer decoration:** a glass-and-metal bus shelter, three bicycles, three bins, three flower boxes
+  and two outer benches sit beyond the walkable bounds. They add reference-style detail without new
+  collision or interaction rules.
 - **Atmosphere:** fog far distance follows the tier (`80`/`100`/`115`/`130`); post-processing adds
   bloom, SSAO, vignette, and ACES tone mapping on the higher tiers.
 
-Only the 1K HDRI ships. The 2K variant is not part of the current build. The seven TASK-019 GLBs are
+Only the 1K HDRI ships; no 2K HDRI is part of the build (TASK-043 added 2K only for six ground/wall/bark/grass materials on High and Ultra). The seven TASK-019 GLBs are
 the only new foliage/prop models; the environment remains authored geometry with photographic
 surfaces plus those same-origin staged models. Animated water is the only intentionally procedural
 surface path; characters, HUD, HDRI lighting, and the permitted café DOM lettering are documented
@@ -252,7 +262,7 @@ not call those endpoints yet.
 A real-life style shopping center with **two floors**, added in TASK-040 (ground floor) and rebuilt
 in TASK-041 after a real Barcelona mall as the reference for feel (names, logos and layout are
 invented). Both floors are procedural interiors (no downloaded assets) sharing one 72 by 40 unit
-footprint (x −36 to 36, z −20 to 20), so the escalators line up. They are `MALL_WORLD` (map `mall`,
+footprint (x −36 to 36, z −20 to 23), so the escalators line up. They are `MALL_WORLD` (map `mall`,
 ground floor) and `MALL1_WORLD` (map `mall1`, first floor) in
 [`packages/game-config/src/worlds/`](../../packages/game-config/src/worlds/); the plan, the seating and
 the fixtures come from one shared catalog (`mallLayout.ts`, `seating.ts`, `fixtures.ts`), and the
@@ -260,12 +270,13 @@ scene, the colliders and the pathfinding grid are all built from it, so a seat y
 can use and a table you see blocks you.
 
 ```
-        x -36      -25     -15     -5      5      15      25       36
- z=-20  ┌───────┬───────┬───────┬───────┬───────┬───────┬─────────┐
-        │ café  │ shop  │ shop  │ shop  │ shop  │ shop  │escalator│
- z=-12  └───────┴───────┴───────┴───────┴───────┴───────┴─────────┘
-        café terrace · lounge · atrium garden / void · lounge · rest garden
- z= 20                      [exit gate, ground floor]
+        x -36   -30   -20   -10    0     10    20     30   36
+ z=-20  ┌─────┬─────┬─────┬─────┬─────┬─────┬─────┬───────┐
+        │west │ five playable shops, north wall │escalator│
+ z=-12  └─────┴─────┴─────┴─────┴─────┴─────┴─────┴───────┘
+        lounge · sculpture garden · info desk · burger court · playground
+        café pavilion (SW) · fountain · rest garden
+ z= 23                  [exit gate arch, ground floor]
 ```
 
 ### Ground floor (`mall`)
@@ -280,25 +291,30 @@ can use and a table you see blocks you.
 
 - Five 10-unit-wide shop units line the back wall, each with a counter (z −16), a clerk (z −17.1),
   racks, a coloured floor patch, a sign, a lit header strip and door jambs.
-- **Café Mercat** is a glass-walled pavilion in the north-west corner (x −36 to −25, z −20 to −3,
-  door in the south glass), with a counter, a menu board and four tables inside plus two on the
-  terrace outside (TASK-042).
+- **Café Mercat** is a glass-walled pavilion in the south-west (x −23.5 to −8.5, z 10.5 to 18.5): glass
+  on three sides, a solid dark back bar on the north, the door in the south glass, a counter, a menu
+  board and four tables inside plus three on the terrace in front (TASK-042 reference-match pass).
 - The **sculpture garden** (planted bed, two shade trees, a chrome ring on a plinth, soft benches on all
   four sides) sits in the middle, framed by an inlaid floor band. Around it: a **fountain pool** with jets,
-  a round **info desk**, a **burger kiosk** with red-branded tables, three white **tech demo islands**,
-  two **window shops** (Voltio, Casa Brisa) on the west wall, a **fenced playground** in the south-east
-  corner, two **sofa lounges**, a **rest garden**, large tree planters, lamp posts and directory totems.
-  Restroom doors (WC) sit beside the escalator.
-- The **escalator hall** at the east end leads to the first floor. The exit gate on the south wall
-  leads back to the plaza.
+  a round **info desk**, a 10 m **burger restaurant** with red roof and tables on the east side, three
+  white **tech demo islands**, five walk-in **window shops** on the west wall (TOYS, HOME & LIVING, TECH,
+  FASHION, BOOKS, each with themed interior), a **fenced playground** in the south-east corner, two
+  **sofa lounges**, a planted terrace, a **rest garden**, large tree planters, lamp posts and directory
+  totems. Two **escalator wells** (glass balustrade, decorative) flank the hall, and restroom doors (WC)
+  carry blue pictograms.
+- The **exit gate** is a 14 m glass-and-steel arch lettered SHOPPING CENTER on the south wall; it leads
+  back to the plaza.
+- The **escalator hall** at the east end leads to the first floor.
 
 ### First floor (`mall1`)
 
 - **Café Terraza** in the west wing with its own counter and terrace.
 - Five decorative storefronts (display windows only, no entry; invented names such as Casa Lumbre and
   Libreria Alba).
-- An open **atrium void** with a railing and viewing sofas, two sofa lounges, and the roof garden
-  **Jardín Mirador** in the east wing. The escalator hall leads back down.
+- An open **atrium void** with a railing and viewing sofas, five sofa lounges, and the roof garden
+  **Jardín Mirador** in the east wing. TASK-044 made the floor denser: thirteen tree planters, garden
+  and terrace beds, a four-island market kiosk block, runner rugs, lamp posts and directory totems, all
+  kept clear of the escalator approach. The escalator hall leads back down.
 
 ### Seating and fixtures
 
@@ -314,7 +330,7 @@ Every seat uses the same sit and stand flow as the plaza benches (click, walk to
 sit, stand). The server only accepts a seat on the map that owns it. Non-seat props are fixtures:
 café tables, coffee tables, planters, garden beds, the atrium void, display units, the escalator, café
 counters and rugs, plus the TASK-042 dressing: pavilion, sculpture, info desk, fountain pool, food kiosk,
-tech island, playground, tree planter, lamp post, totem and window shop.
+tech island, playground, tree planter, lamp post, totem, window shop and escalator well.
 
 ### Moving around
 
@@ -347,11 +363,18 @@ tech island, playground, tree planter, lamp post, totem and window shop.
 
 ### How realistic it looks
 
+Texture size follows the graphics preset (TASK-043): Low 512, Medium 1K, High and Ultra 2K for the
+road, pavement, facade, stucco, bark and grass sets; mall canvas textures and signs are drawn at 2×
+pixel size on High and Ultra. Characters stay stylized.
+
 The mall adapts to the graphics tier ([07 — Art Bible](art-bible.md), [rendering](../technical/rendering-performance.md)):
 Low is flat-lit and stylized, Medium adds PBR surfaces with tile, plank, weave and grain detail, and
 High and Ultra add clearcoat polished floors, glass, fabric sheen, reflections and finer furniture
-(cushion piping, stitching, legs, planter foliage, more props). Indoor light is a warm hemisphere
-fill with skylight-style sun, not the plaza's open sky.
+(cushion piping, stitching, legs, planter foliage, more props). Stone and wood now have subtle relief,
+trees mix smaller opaque cores with alpha-cut leaf cards, and planted beds add purple, pink and yellow
+flowers. Indoor light combines a warm hemisphere and skylight-style sun with a shared procedural
+soft-box environment and tier-capped local lights; the no-login probe uses that same lighting and
+post-processing path, so its screenshots show the real material response.
 
 ## The neighborhood beyond the fence
 

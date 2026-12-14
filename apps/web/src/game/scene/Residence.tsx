@@ -6,7 +6,11 @@ import { ParkedPBRMaterial } from '../loaders/ParkedPBRMaterial';
 import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManifest';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
 import { buildingSurfaceLevel, useBuildingSurface } from './buildingSurface';
+import { MarketFront } from './MarketFront';
 import { propMaterialOptions, useFlatMaterial, useStagedTint } from './propMaterials';
+
+/** Four storeys of 3.15 m plus the plinth: the market block reads as a mid-rise. */
+const HEIGHT = 12.45;
 
 interface ApartmentWindowProps {
   x: number;
@@ -126,7 +130,7 @@ interface RooftopUnitProps {
 
 function RooftopUnit({ x, z, housingMaterial, ventMaterial, knobMaterial }: RooftopUnitProps) {
   return (
-    <group position={[x, 9.74, z]}>
+    <group position={[x, HEIGHT + 0.44, z]}>
       <mesh castShadow receiveShadow material={housingMaterial}>
         <boxGeometry args={[1.15, 0.62, 0.82]} />
       </mesh>
@@ -217,7 +221,6 @@ export function Residence() {
   const hvacHousing = useStagedTint(metalStructural, flatMetal, '#b9c0c7');
   const hvacVent = useStagedTint(metalFastener, flatMetal, '#6e767e');
   const hvacKnob = useStagedTint(metalFastener, flatMetal, '#899099');
-  const canopySupport = useStagedTint(metalStructural, flatMetal, '#4b5666');
   const pergola = useStagedTint(woodTrim, trimFallback, '#8b6b51');
   const pot = useStagedTint(masonry, stoneFallback, '#b77858');
   const leafDark = useStagedTint(garden, flatLeaf, '#6da663');
@@ -229,12 +232,12 @@ export function Residence() {
   return (
     <group position={[10.2, 0, -8.0]}>
       <RoundedBox
-        args={[6.2, 9.3, 5.8]}
+        args={[6.2, HEIGHT, 5.8]}
         radius={0.08}
         smoothness={4}
         castShadow
         receiveShadow
-        position={[0, 4.65, 0]}
+        position={[0, HEIGHT / 2, 0]}
         material={wall}
       />
 
@@ -322,11 +325,11 @@ export function Residence() {
         onMaterial={setGarden}
       />
 
-      <mesh position={[-3.09, 4.65, 0]} material={sideAccent}>
-        <boxGeometry args={[0.16, 9.3, 2.0]} />
+      <mesh position={[-3.09, HEIGHT / 2, 0]} material={sideAccent}>
+        <boxGeometry args={[0.16, HEIGHT, 2.0]} />
       </mesh>
 
-      {[3.2, 6.4].map((y) => (
+      {[3.2, 6.4, 9.6].map((y) => (
         <mesh key={y} receiveShadow position={[0, y, 0]} material={trim}>
           <boxGeometry args={[6.45, 0.16, 6.05]} />
         </mesh>
@@ -341,18 +344,18 @@ export function Residence() {
 
       {(
         [
-          [-3.01, 4.65, -2.86],
-          [3.01, 4.65, -2.86],
-          [-3.01, 4.65, 2.86],
-          [3.01, 4.65, 2.86],
+          [-3.01, HEIGHT / 2, -2.86],
+          [3.01, HEIGHT / 2, -2.86],
+          [-3.01, HEIGHT / 2, 2.86],
+          [3.01, HEIGHT / 2, 2.86],
         ] as const
       ).map(([x, y, z], index) => (
         <mesh key={index} castShadow receiveShadow position={[x, y, z]} material={trim}>
-          <boxGeometry args={[0.14, 9.2, 0.14]} />
+          <boxGeometry args={[0.14, HEIGHT - 0.1, 0.14]} />
         </mesh>
       ))}
 
-      {[1.75, 4.9, 8.05].map((y) => (
+      {[1.75, 4.9, 8.05, 11.2].map((y) => (
         <group key={y}>
           <ApartmentWindow
             x={-1.45}
@@ -381,24 +384,17 @@ export function Residence() {
         </mesh>
       </group>
 
-      <mesh castShadow receiveShadow position={[0, 2.65, 3.12]} material={stone}>
-        <boxGeometry args={[1.75, 0.1, 0.9]} />
-      </mesh>
-      {[-0.72, 0.72].map((x) => (
-        <mesh key={x} position={[x, 2.42, 3.5]} material={canopySupport}>
-          <cylinderGeometry args={[0.035, 0.035, 0.42, 6]} />
-        </mesh>
-      ))}
+      <MarketFront />
       <mesh castShadow position={[0, 0.12, 3.3]} material={stone}>
         <boxGeometry args={[1.5, 0.16, 0.7]} />
       </mesh>
 
       {[-2.98, 2.98].map((x) => (
-        <group key={x} position={[x, 4.7, 2.93]}>
+        <group key={x} position={[x, HEIGHT / 2 + 0.05, 2.93]}>
           <mesh castShadow material={drainpipe}>
-            <cylinderGeometry args={[0.05, 0.05, 8.9, 8]} />
+            <cylinderGeometry args={[0.05, 0.05, HEIGHT - 0.4, 8]} />
           </mesh>
-          {[-3.4, 0, 3.4].map((offset) => (
+          {[-4.6, -1.5, 1.5, 4.6].map((offset) => (
             <mesh key={offset} position={[0, offset, 0]} material={bracket}>
               <boxGeometry args={[0.14, 0.08, 0.12]} />
             </mesh>
@@ -407,7 +403,7 @@ export function Residence() {
       ))}
 
       <Balcony
-        y={3.33}
+        y={9.73}
         slabMaterial={stone}
         railMaterial={railing}
         potMaterial={pot}
@@ -425,7 +421,7 @@ export function Residence() {
         flowerMaterial={flower}
       />
 
-      {[1.8, 5.0].map((y) => (
+      {[1.8, 5.0, 8.2, 11.4].map((y) => (
         <group key={y} position={[3.13, y, 0.4]}>
           <mesh rotation-y={Math.PI / 2} position={[0, 0, 0]} material={glassMaterial}>
             <boxGeometry args={[1.4, 1.5, 0.06]} />
@@ -436,15 +432,15 @@ export function Residence() {
         </group>
       ))}
 
-      <mesh castShadow receiveShadow position={[0, 9.36, 0]} material={stone}>
+      <mesh castShadow receiveShadow position={[0, HEIGHT + 0.06, 0]} material={stone}>
         <boxGeometry args={[6.3, 0.14, 5.9]} />
       </mesh>
       {(
         [
-          [-2.9, 9.45, -2.7, 5.9, 0.4],
-          [-2.9, 9.45, 2.7, 5.9, 0.4],
-          [-2.9, 9.45, 0, 0.4, 5.4],
-          [2.9, 9.45, 0, 0.4, 5.4],
+          [-2.9, HEIGHT + 0.15, -2.7, 5.9, 0.4],
+          [-2.9, HEIGHT + 0.15, 2.7, 5.9, 0.4],
+          [-2.9, HEIGHT + 0.15, 0, 0.4, 5.4],
+          [2.9, HEIGHT + 0.15, 0, 0.4, 5.4],
         ] as const
       ).map(([x, y, z, width, depth], index) => (
         <mesh key={index} position={[x, y, z]} material={trim}>
@@ -452,7 +448,7 @@ export function Residence() {
         </mesh>
       ))}
 
-      <group position={[1.4, 9.5, -0.9]}>
+      <group position={[1.4, HEIGHT + 0.2, -0.9]}>
         {(
           [
             [-1.2, 0, -1.2],
@@ -488,7 +484,7 @@ export function Residence() {
         ventMaterial={hvacVent}
         knobMaterial={hvacKnob}
       />
-      <group position={[2.05, 9.95, 1.55]}>
+      <group position={[2.05, HEIGHT + 0.65, 1.55]}>
         <mesh castShadow material={tank}>
           <cylinderGeometry args={[0.42, 0.42, 1.05, 12]} />
         </mesh>

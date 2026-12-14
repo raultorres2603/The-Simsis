@@ -3,11 +3,18 @@ import type { MaterialQuality } from '../../settings/GraphicsConfig';
 import { MALL_SLOTS, type MallSlot } from './geometryKit';
 import {
   createLawn,
+  createLawnNormal,
+  createLeafCluster,
+  createMineralTexture,
   createPlankFloor,
+  createPlankFloorNormal,
   createRug,
   createTileFloor,
+  createTileFloorNormal,
   createWeaveNormal,
+  withTextureScale,
   createWoodGrain,
+  createWoodGrainNormal,
 } from './proceduralTextures';
 
 /**
@@ -30,10 +37,12 @@ const CLOTH_COLOURS = ['#c8553d', '#3b6ea5', '#d9b44a', '#5d8f6a'] as const;
 export interface MaterialOptions {
   quality: MaterialQuality;
   anisotropy: number;
+  /** GraphicsConfig.textureScale: 2 draws the procedural canvases at twice the pixel size. */
+  textureScale?: number;
 }
 
 export function createMallMaterials(options: MaterialOptions): MallMaterials {
-  const { quality, anisotropy } = options;
+  const { quality, anisotropy, textureScale = 1 } = options;
   const owned: { dispose: () => void }[] = [];
   const track = <T extends { dispose: () => void } | null>(value: T): T => {
     if (value) owned.push(value);
@@ -42,12 +51,33 @@ export function createMallMaterials(options: MaterialOptions): MallMaterials {
 
   const textured = quality !== 'basic';
   const physical = quality === 'physical';
-  const weave = textured ? track(createWeaveNormal(anisotropy)) : null;
-  const grain = textured ? track(createWoodGrain(anisotropy)) : null;
-  const lawn = textured ? track(createLawn(anisotropy)) : null;
-  const rug = textured ? track(createRug(anisotropy)) : null;
-  const tile = textured ? track(createTileFloor(anisotropy, 1 / 2.4, 1 / 2.4)) : null;
-  const planks = textured ? track(createPlankFloor(anisotropy, 4, 3)) : null;
+  const {
+    weave,
+    grain,
+    lawn,
+    lawnNormal,
+    leafCluster,
+    mineral,
+    rug,
+    tile,
+    tileNormal,
+    planks,
+    planksNormal,
+    grainNormal,
+  } = withTextureScale(textureScale, () => ({
+    weave: textured ? track(createWeaveNormal(anisotropy)) : null,
+    grain: textured ? track(createWoodGrain(anisotropy)) : null,
+    lawn: textured ? track(createLawn(anisotropy)) : null,
+    lawnNormal: textured ? track(createLawnNormal(anisotropy)) : null,
+    leafCluster: textured ? track(createLeafCluster(anisotropy)) : null,
+    mineral: textured ? track(createMineralTexture(anisotropy)) : null,
+    rug: textured ? track(createRug(anisotropy)) : null,
+    tile: textured ? track(createTileFloor(anisotropy, 1 / 2.4, 1 / 2.4)) : null,
+    tileNormal: textured ? track(createTileFloorNormal(anisotropy, 1 / 2.4, 1 / 2.4)) : null,
+    planks: textured ? track(createPlankFloor(anisotropy, 4, 3)) : null,
+    planksNormal: textured ? track(createPlankFloorNormal(anisotropy, 4, 3)) : null,
+    grainNormal: textured ? track(createWoodGrainNormal(anisotropy)) : null,
+  }));
 
   type Params = {
     color: string;
@@ -55,6 +85,8 @@ export function createMallMaterials(options: MaterialOptions): MallMaterials {
     metalness?: number;
     map?: THREE.Texture | null;
     normalMap?: THREE.Texture | null;
+    roughnessMap?: THREE.Texture | null;
+    alphaTest?: number;
     transparent?: boolean;
     opacity?: number;
     emissive?: string;
@@ -75,12 +107,13 @@ export function createMallMaterials(options: MaterialOptions): MallMaterials {
       return track(
         new THREE.MeshLambertMaterial({
           color: p.color,
-          transparent: p.transparent,
+          transparent: p.transparent ?? false,
           opacity: p.opacity ?? 1,
           emissive: p.emissive ?? '#000000',
           emissiveIntensity: p.emissiveIntensity ?? 1,
-          depthWrite: p.depthWrite,
-          side: p.side,
+          alphaTest: p.alphaTest ?? 0,
+          depthWrite: p.depthWrite ?? true,
+          side: p.side ?? THREE.FrontSide,
         }),
       );
     }
@@ -90,13 +123,15 @@ export function createMallMaterials(options: MaterialOptions): MallMaterials {
       metalness: p.metalness ?? 0,
       map: p.map ?? null,
       normalMap: p.normalMap ?? null,
+      roughnessMap: p.roughnessMap ?? null,
       normalScale: new THREE.Vector2(p.normalScale ?? 0.6, p.normalScale ?? 0.6),
-      transparent: p.transparent,
+      alphaTest: p.alphaTest ?? 0,
+      transparent: p.transparent ?? false,
       opacity: p.opacity ?? 1,
       emissive: p.emissive ?? '#000000',
       emissiveIntensity: p.emissiveIntensity ?? 1,
-      side: p.side,
-      depthWrite: p.depthWrite,
+      side: p.side ?? THREE.FrontSide,
+      depthWrite: p.depthWrite ?? true,
       envMapIntensity: p.envMapIntensity ?? 1,
     };
     if (!physical) return track(new THREE.MeshStandardMaterial(common));
@@ -123,6 +158,10 @@ export function createMallMaterials(options: MaterialOptions): MallMaterials {
         }),
   );
 
+  /** Lit neon tube: always bright, never tone-mapped. */
+  const glow = (colour: string): THREE.Material =>
+    track(new THREE.MeshBasicMaterial({ color: colour, toneMapped: false }));
+
   const cloth = (index: number): THREE.Material =>
     make({
       color: CLOTH_COLOURS[index]!,
@@ -145,41 +184,84 @@ export function createMallMaterials(options: MaterialOptions): MallMaterials {
     }),
     wood: make({
       color: textured ? '#ffffff' : '#a77b52',
-      roughness: 0.55,
+      roughness: 0.46,
       map: grain,
-      clearcoat: 0.25,
-      clearcoatRoughness: 0.35,
+      normalMap: grainNormal,
+      normalScale: 0.3,
+      clearcoat: 0.32,
+      clearcoatRoughness: 0.28,
     }),
     woodDark: make({
       color: '#8a6a50',
-      roughness: 0.5,
+      roughness: 0.44,
       map: grain,
-      clearcoat: 0.3,
-      clearcoatRoughness: 0.3,
+      normalMap: grainNormal,
+      normalScale: 0.34,
+      clearcoat: 0.35,
+      clearcoatRoughness: 0.26,
     }),
-    metal: make({ color: '#2c2f34', roughness: 0.42, metalness: 0.85, envMapIntensity: 1.4 }),
-    brass: make({ color: '#c9a24b', roughness: 0.28, metalness: 1, envMapIntensity: 1.6 }),
-    stone: make({ color: '#ece7de', roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.12 }),
+    metal: make({ color: '#2c2f34', roughness: 0.3, metalness: 0.85, envMapIntensity: 1.6 }),
+    brass: make({ color: '#c9a24b', roughness: 0.22, metalness: 1, envMapIntensity: 1.8 }),
+    stone: make({
+      color: textured ? '#f7f2e8' : '#ece7de',
+      roughness: 0.34,
+      map: mineral,
+      clearcoat: 0.48,
+      clearcoatRoughness: 0.14,
+      envMapIntensity: 1.15,
+    }),
     glass: make({
       color: '#d4eaf0',
-      roughness: 0.04,
-      metalness: 0.1,
+      roughness: 0.025,
+      metalness: 0.06,
       transparent: true,
-      opacity: quality === 'basic' ? 0.2 : 0.14,
+      opacity: quality === 'basic' ? 0.2 : 0.12,
       depthWrite: false,
-      envMapIntensity: 2.2,
+      envMapIntensity: 2.4,
+      clearcoat: 1,
+      clearcoatRoughness: 0.03,
       side: THREE.DoubleSide,
     }),
-    dark: make({ color: '#1c1e21', roughness: 0.75 }),
-    leaf: make({ color: '#3d7a3a', roughness: 0.8, side: THREE.DoubleSide }),
-    leafLight: make({ color: '#6fa14a', roughness: 0.8, side: THREE.DoubleSide }),
+    dark: make({ color: '#1c1e21', roughness: 0.68 }),
+    leaf: make({ color: '#356d34', roughness: 0.76, side: THREE.DoubleSide, envMapIntensity: 0.5 }),
+    leafLight: make({
+      color: '#78a94f',
+      roughness: 0.74,
+      side: THREE.DoubleSide,
+      envMapIntensity: 0.55,
+    }),
+    leafCard: make({
+      color: '#6d9c4d',
+      roughness: 0.72,
+      map: leafCluster,
+      alphaTest: 0.38,
+      side: THREE.DoubleSide,
+      envMapIntensity: 0.7,
+    }),
     soil: make({ color: '#4a3626', roughness: 1 }),
-    lawn: make({ color: textured ? '#ffffff' : '#5c8f3c', roughness: 1, map: lawn }),
-    plaster: make({ color: '#e0d9cc', roughness: 0.92 }),
+    lawn: make({
+      color: textured ? '#ffffff' : '#5c8f3c',
+      roughness: 0.94,
+      map: lawn,
+      normalMap: lawnNormal,
+      normalScale: 0.42,
+    }),
+    plaster: make({
+      color: textured ? '#f2ede3' : '#e0d9cc',
+      roughness: 0.88,
+      map: mineral,
+    }),
     light,
-    ceramic: make({ color: '#f6f3ec', roughness: 0.2, clearcoat: 0.8, clearcoatRoughness: 0.05 }),
+    ceramic: make({
+      color: textured ? '#ffffff' : '#f6f3ec',
+      roughness: 0.18,
+      map: mineral,
+      clearcoat: 0.85,
+      clearcoatRoughness: 0.05,
+    }),
     flowerA: make({ color: '#e0607e', roughness: 0.7 }),
     flowerB: make({ color: '#f1c84a', roughness: 0.7 }),
+    flowerC: make({ color: '#a982c8', roughness: 0.72 }),
     rug: make({
       color: textured ? '#ffffff' : '#c9b99f',
       roughness: 1,
@@ -191,36 +273,49 @@ export function createMallMaterials(options: MaterialOptions): MallMaterials {
     cloth2: cloth(1),
     cloth3: cloth(2),
     cloth4: cloth(3),
-    chrome: make({ color: '#dfe5ea', roughness: 0.12, metalness: 1, envMapIntensity: 1.8 }),
+    chrome: make({ color: '#dfe5ea', roughness: 0.08, metalness: 1, envMapIntensity: 2.2 }),
     water: make({
-      color: '#4aa8cc',
-      roughness: 0.05,
-      metalness: 0.05,
+      color: '#62bad4',
+      roughness: 0.035,
+      metalness: 0.04,
       transparent: true,
-      opacity: quality === 'basic' ? 0.78 : 0.68,
+      opacity: quality === 'basic' ? 0.78 : 0.64,
       depthWrite: false,
-      envMapIntensity: 2,
+      envMapIntensity: 2.2,
+      clearcoat: 1,
+      clearcoatRoughness: 0.025,
     }),
-    taupe: make({ color: '#a89a82', roughness: 0.32, clearcoat: 0.8, clearcoatRoughness: 0.1 }),
+    taupe: make({ color: '#a89a82', roughness: 0.24, clearcoat: 0.75, clearcoatRoughness: 0.08 }),
     red: make({ color: '#b9252b', roughness: 0.45, clearcoat: 0.5, clearcoatRoughness: 0.25 }),
+    neon: glow('#38c8ff'),
+    neonPink: glow('#ff5fb4'),
   };
 
   const tileFloor = make({
     color: textured ? '#ffffff' : '#ddd2ba',
-    roughness: physical ? 0.32 : 0.55,
+    roughness: physical ? 0.22 : 0.46,
     map: tile,
-    clearcoat: 1,
-    clearcoatRoughness: 0.07,
-    envMapIntensity: 1.2,
+    normalMap: tileNormal,
+    normalScale: physical ? 0.16 : 0.28,
+    clearcoat: 0.92,
+    clearcoatRoughness: 0.055,
+    envMapIntensity: physical ? 1.2 : 0.9,
   });
   const plankFloor = make({
     color: textured ? '#ffffff' : '#a98660',
-    roughness: physical ? 0.42 : 0.6,
+    roughness: physical ? 0.34 : 0.56,
     map: planks,
-    clearcoat: 0.5,
-    clearcoatRoughness: 0.25,
+    normalMap: planksNormal,
+    normalScale: 0.3,
+    clearcoat: 0.58,
+    clearcoatRoughness: 0.2,
+    envMapIntensity: 0.8,
   });
-  const wall = make({ color: '#e3dccf', roughness: 0.93 });
+  const wall = make({
+    color: textured ? '#f0e9dc' : '#e3dccf',
+    roughness: 0.9,
+    map: mineral,
+  });
 
   return {
     slots,

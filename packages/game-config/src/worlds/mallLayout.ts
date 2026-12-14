@@ -5,82 +5,84 @@ import { type SeatingKind, type SeatingSpec } from './seating';
  * Shared floor plan of the shopping center (world units, about one metre; +z is toward the
  * camera/south). Both floors use the same footprint, so the escalators line up. Ground floor:
  *
- *   x -36        -25     -15     -5       5      15      25        36
+ *   x -36   -28.5   -25     -15     -5       5      15      25        36
  *   z=-20  ┌───────┬───────┬───────┬───────┬───────┬───────┬─────────┐
- *          │ glass │ shop  │ shop  │ shop  │ shop  │ shop  │escalator│
- *          │ café  ├───────┴───────┴───────┴───────┴───────┤  + WC   │
- *   z=-12  │pavil. │ shopfront walk                        │         │
- *   z= -3  └──door─┘ tech islands · rest garden E ─────────┴─────────┘
- *   window shops (W wall) · sculpture garden · info desk · lounges
- *   fountain pool · burger food court · fenced playground (SE)
- *   z= 20                        [exit gate on the ground floor]
+ *          │window │ shop  │ shop  │ shop  │ shop  │ shop  │escalator│
+ *          │shops  ├───────┴───────┴───────┴───────┴───────┤  + WC   │
+ *   z=-12  │(W wall) shopfront walk · info desk · escalator well · burger court · playground
+ *          │       lounge · sculpture garden (centre) · fountain pool
+ *   z= 10  │       glass café (SW) · tech demo islands · planter gardens · terrace tables
+ *   z= 23  └──────────────── [steel entrance arch, south] ─────────────────────────┘
  */
-export const MALL_FLOOR_BOUNDS = { minX: -36, maxX: 36, minZ: -20, maxZ: 20 } as const;
+export const MALL_FLOOR_BOUNDS = { minX: -36, maxX: 36, minZ: -20, maxZ: 23 } as const;
 
 export const MALL_UNIT_BACK_Z = -20;
 export const MALL_UNIT_FRONT_Z = -12;
 export const MALL_COUNTER_Z = -16;
-/** Centre x of the five shop units; the west wing is a café and the east wing the escalator. */
+/** Centre x of the five shop units along the north wall. */
 export const MALL_UNIT_CENTERS = [-20, -10, 0, 10, 20] as const;
 /** The escalator hall at the east end of both floors. */
 export const MALL_ESCALATOR = { x: 30, z: -17, approachZ: -12.2 } as const;
-/** The café counter in the west wing of both floors. */
-export const MALL_CAFE_COUNTER = { x: -31, z: MALL_COUNTER_Z } as const;
 
 /**
- * The glass café pavilion in the north-west corner of both floors. The north and west sides are
- * the mall walls; the east and south sides are glass with one door in the south side.
+ * The glass café pavilion south-west of the garden, on both floors. Black steel frame with glass
+ * on every side; one door in the south side faces the terrace. The north side is a solid back
+ * bar with the shelves and the menu board.
  */
 export const MALL_PAVILION = {
-  minX: -36,
-  maxX: -25,
-  minZ: -20,
-  maxZ: -3,
-  doorCenterX: -30.5,
+  minX: -23.5,
+  maxX: -8.5,
+  minZ: 10.5,
+  maxZ: 18.5,
+  doorCenterX: -19.5,
   doorHalfWidth: 1.6,
 } as const;
 
+/** The café counter inside the pavilion; the clerk stands north of it, the guest south. */
+export const MALL_CAFE_COUNTER = { x: -16, z: 12.6 } as const;
+
 /** Café tables inside the pavilion and on the terrace just outside its door. */
 export const MALL_PAVILION_TABLES: readonly (readonly [number, number])[] = [
-  [-34, -9],
-  [-27, -9],
-  [-34, -5.5],
-  [-27, -5.5],
+  [-22, 14.7],
+  [-10, 14.7],
+  [-12.8, 16.5],
+  [-16.8, 16.4],
 ];
 export const MALL_TERRACE_TABLES: readonly (readonly [number, number])[] = [
-  [-33, 0.5],
-  [-28, 0.5],
+  [-22, 21.2],
+  [-17, 21.2],
+  [-12, 21.2],
 ];
+
+/** The street gate: a steel portal arch in the middle of the south edge (ground floor). */
+export const MALL_GATE = { halfWidth: 7, entryZ: 20, approachZ: 20.8, portalZ: 22.1 } as const;
 
 const GLASS_WALL_HALF = 0.06;
 
-/** Colliders of the pavilion glass: the east wall and the south wall either side of the door. */
+/** Colliders of the pavilion glass: four sides, the south side split around the door. */
 export function pavilionColliders(
   prefix: string,
 ): { minX: number; maxX: number; minZ: number; maxZ: number; label: string }[] {
-  const { minX, maxX, maxZ, doorCenterX, doorHalfWidth } = MALL_PAVILION;
+  const { minX, maxX, minZ, maxZ, doorCenterX, doorHalfWidth } = MALL_PAVILION;
+  const h = GLASS_WALL_HALF;
   return [
-    {
-      minX: maxX - GLASS_WALL_HALF,
-      maxX: maxX + GLASS_WALL_HALF,
-      minZ: -12,
-      maxZ,
-      label: `${prefix}-glass-east`,
-    },
+    { minX: maxX - h, maxX: maxX + h, minZ, maxZ, label: `${prefix}-glass-east` },
     {
       minX,
       maxX: doorCenterX - doorHalfWidth,
-      minZ: maxZ - GLASS_WALL_HALF,
-      maxZ: maxZ + GLASS_WALL_HALF,
+      minZ: maxZ - h,
+      maxZ: maxZ + h,
       label: `${prefix}-glass-south-w`,
     },
     {
       minX: doorCenterX + doorHalfWidth,
-      maxX: maxX + GLASS_WALL_HALF,
-      minZ: maxZ - GLASS_WALL_HALF,
-      maxZ: maxZ + GLASS_WALL_HALF,
+      maxX,
+      minZ: maxZ - h,
+      maxZ: maxZ + h,
       label: `${prefix}-glass-south-e`,
     },
+    { minX: minX - h, maxX: minX + h, minZ, maxZ, label: `${prefix}-glass-west` },
+    { minX, maxX, minZ: minZ - h, maxZ: minZ + h, label: `${prefix}-back-bar` },
   ];
 }
 
@@ -169,6 +171,6 @@ export function mergeFurniture(...parts: readonly FloorFurniture[]): FloorFurnit
   };
 }
 
-/** The east rest garden, identical on both floors so the escalators stay readable. */
-export const REST_GARDEN_BED = { x: 30.5, z: 0, halfX: 2.5, halfZ: 5.5 } as const;
-export const REST_GARDEN_OUTER = { minX: 25.5, maxX: 36, minZ: -9, maxZ: 9 } as const;
+/** The south-east rest garden, identical on both floors. */
+export const REST_GARDEN_BED = { x: 29.5, z: 13, halfX: 3, halfZ: 3 } as const;
+export const REST_GARDEN_OUTER = { minX: 24.5, maxX: 35, minZ: 7.5, maxZ: 18.5 } as const;

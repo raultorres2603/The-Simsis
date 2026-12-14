@@ -10,12 +10,13 @@ import {
   resolutionForTextureScale,
   selectTextureVariant,
 } from './assetManifest';
+import { getGraphicsConfig } from '../settings/GraphicsConfig';
 
 describe('asset manifest', () => {
   it('lists every published file under /assets with no duplicates', () => {
     const paths = getAllAssetPaths();
 
-    expect(paths).toHaveLength(88);
+    expect(paths).toHaveLength(120);
     expect(new Set(paths).size).toBe(paths.length);
     for (const path of paths) {
       expect(path.startsWith('/assets/')).toBe(true);
@@ -137,7 +138,7 @@ describe('asset manifest', () => {
     expect(garden.wrap).toBe('clamp');
     expect(getAssetFilePaths(garden)).toHaveLength(3);
     // Only the opaque albedo is a new file; both data URLs are counted once.
-    expect(getAllAssetPaths()).toHaveLength(88);
+    expect(getAllAssetPaths()).toHaveLength(120);
   });
 
   it('ships only 512 variants for the 512-only TASK-017 groups', () => {
@@ -149,7 +150,7 @@ describe('asset manifest', () => {
     }
   });
 
-  it('shares the 512 data maps between the two 1K variants', () => {
+  it('shares the 512 data maps between the 1K and 512 variants', () => {
     for (const key of ['road', 'pavement', 'facade'] as const) {
       const entry = ASSET_MANIFEST.textures[key];
       const oneK = entry.variants['1k'];
@@ -160,18 +161,40 @@ describe('asset manifest', () => {
       expect(oneK?.roughness).toBe(fiveTwelve?.roughness);
       expect(oneK?.albedo).toContain('_1024.webp');
       expect(fiveTwelve?.albedo).toContain('_512.webp');
-      // Both variants plus the two shared maps enumerate four unique files.
-      expect(getAssetFilePaths(entry)).toHaveLength(4);
+      // The 1K and 512 variants share two maps (four unique files); the TASK-043
+      // 2K variant adds three more.
+      expect(getAssetFilePaths(entry)).toHaveLength(7);
     }
   });
 
-  it('ships only 512 variants for bark, car paint, and foliage', () => {
-    for (const key of ['bark', 'carPaint', 'foliage'] as const) {
+  it('ships only 512 variants for car paint and foliage', () => {
+    for (const key of ['carPaint', 'foliage'] as const) {
       const entry = ASSET_MANIFEST.textures[key];
       expect(Object.keys(entry.variants)).toEqual(['512']);
       expect(getAssetFilePaths(entry)).toHaveLength(3);
       expect(selectTextureVariant(entry, '2k').resolution).toBe('512');
     }
+  });
+
+  it('ships the full 512, 1K and 2K ladder for the TASK-044 mall floors', () => {
+    for (const key of ['mallMarble', 'mallOak'] as const) {
+      const entry = ASSET_MANIFEST.textures[key];
+      expect(Object.keys(entry.variants).sort()).toEqual(['1k', '2k', '512']);
+      expect(entry.license).toBe('CC0 1.0');
+      expect(entry.retrievedAt).toBe('2026-12-14');
+      expect(entry.variants['1k']?.normal).toBe(entry.variants['512']?.normal);
+      expect(entry.variants['1k']?.roughness).toBe(entry.variants['512']?.roughness);
+      expect(getAssetFilePaths(entry)).toHaveLength(7);
+      expect(selectTextureVariant(entry, resolutionForTextureScale(2)).resolution).toBe('2k');
+      expect(selectTextureVariant(entry, resolutionForTextureScale(0.5)).resolution).toBe('512');
+    }
+  });
+
+  it('ships 512 and 2K variants for bark', () => {
+    const entry = ASSET_MANIFEST.textures.bark;
+    expect(Object.keys(entry.variants).sort()).toEqual(['2k', '512']);
+    expect(getAssetFilePaths(entry)).toHaveLength(6);
+    expect(selectTextureVariant(entry, '1k').resolution).toBe('2k');
   });
 
   it('requires idle and walk clips on the animated humanoid probe', () => {
@@ -279,8 +302,11 @@ describe('asset manifest', () => {
     }
   });
 
-  it('counts the six maps of the two grass variants', () => {
+  it('counts the nine maps of the three grass variants', () => {
     expect(getAssetFilePaths(ASSET_ENTRIES.grass)).toEqual([
+      '/assets/textures/grass/grass_ground_albedo_2048.webp',
+      '/assets/textures/grass/grass_ground_normal_1024.webp',
+      '/assets/textures/grass/grass_ground_roughness_1024.webp',
       '/assets/textures/grass/grass_ground_diff_1k.jpg',
       '/assets/textures/grass/grass_ground_nor_gl_1k.jpg',
       '/assets/textures/grass/grass_ground_rough_1k.jpg',
@@ -292,17 +318,31 @@ describe('asset manifest', () => {
 
   it('selects the requested texture resolution and falls back safely', () => {
     expect(selectTextureVariant(ASSET_ENTRIES.grass, '1k').resolution).toBe('1k');
-    expect(selectTextureVariant(ASSET_ENTRIES.grass, '2k').resolution).toBe('1k');
+    expect(selectTextureVariant(ASSET_ENTRIES.grass, '2k').resolution).toBe('2k');
     expect(selectTextureVariant(ASSET_ENTRIES.road, '512').resolution).toBe('512');
     expect(selectTextureVariant(ASSET_ENTRIES.road, '1k').resolution).toBe('1k');
-    expect(selectTextureVariant(ASSET_ENTRIES.road, '2k').resolution).toBe('1k');
-    expect(selectTextureVariant(ASSET_ENTRIES.bark, '2k').resolution).toBe('512');
+    expect(selectTextureVariant(ASSET_ENTRIES.road, '2k').resolution).toBe('2k');
+    expect(selectTextureVariant(ASSET_ENTRIES.roof, '2k').resolution).toBe('1k');
+    expect(selectTextureVariant(ASSET_ENTRIES.carPaint, '2k').resolution).toBe('512');
   });
 
-  it('maps texture scale 0.5 to 512 and larger scales to 1K', () => {
+  it('maps texture scale 0.5 to 512, 1 to 1K and 2 to 2K', () => {
     expect(resolutionForTextureScale(0.5)).toBe('512');
     expect(resolutionForTextureScale(1)).toBe('1k');
     expect(resolutionForTextureScale(1.5)).toBe('1k');
+    expect(resolutionForTextureScale(2)).toBe('2k');
+  });
+
+  it('adapts the shipped texture size to each quality tier', () => {
+    const resolved = (['low', 'medium', 'high', 'ultra'] as const).map((setting) =>
+      selectTextureVariant(
+        ASSET_ENTRIES.pavement,
+        resolutionForTextureScale(getGraphicsConfig(setting).textureScale),
+      ),
+    );
+    expect(resolved.map((entry) => entry.resolution)).toEqual(['512', '1k', '2k', '2k']);
+    expect(resolved[2]?.variant.albedo).toContain('_2048.webp');
+    expect(resolved[2]?.variant.normal).toContain('_1024.webp');
   });
 
   it('registers the eight agent-api models under exact same-origin paths', () => {
@@ -409,13 +449,31 @@ describe('asset manifest', () => {
     }
   });
 
-  it('contains no 2K texture file or KTX2/Basis asset', () => {
+  it('ships 2K only for the six TASK-043 and two TASK-044 Poly Haven materials and no KTX2/Basis asset', () => {
     for (const path of getAllAssetPaths()) {
-      expect(path).not.toMatch(/_2k/i);
       expect(path).not.toMatch(/\.(ktx2|basis)$/i);
+      expect(path).not.toMatch(/_4096|_4k/i);
     }
-    for (const asset of Object.values(ASSET_MANIFEST.textures)) {
-      expect(asset.variants['2k']).toBeUndefined();
+    const withTwoK = Object.entries(ASSET_MANIFEST.textures)
+      .filter(([, asset]) => asset.variants['2k'])
+      .map(([key]) => key)
+      .sort();
+    expect(withTwoK).toEqual([
+      'bark',
+      'buildingStucco',
+      'facade',
+      'grass',
+      'mallMarble',
+      'mallOak',
+      'pavement',
+      'road',
+    ]);
+    for (const key of withTwoK) {
+      const variant =
+        ASSET_MANIFEST.textures[key as keyof typeof ASSET_MANIFEST.textures].variants['2k'];
+      expect(variant?.albedo).toMatch(/_2048\.webp$/);
+      expect(variant?.normal).toMatch(/_1024\.webp$/);
+      expect(variant?.roughness).toMatch(/_1024\.webp$/);
     }
   });
 });

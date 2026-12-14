@@ -1,0 +1,160 @@
+{
+  "task": "TASK-044",
+  "license": "CC0 1.0",
+  "licenseReviewedOn": "2026-12-14",
+  "generatedAt": "2026-12-14",
+  "pillowVersion": "12.3.0",
+  "materials": {
+    "mallMarble": {
+      "polyHavenId": "marble_01",
+      "sourcePage": "https://polyhaven.com/a/marble_01",
+      "rawFiles": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/marble_01/marble_01_diff_2k.jpg",
+          "bytes": 1269188,
+          "sha256": "d403786171716f86718bdd67eba923d4fb6125c0636bacef0e6a21dd5d623a48",
+          "downloadedAtUtc": null
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/marble_01/marble_01_nor_gl_2k.jpg",
+          "bytes": 409581,
+          "sha256": "d5e17ccb2913adbf28fcb781fddf0aa711259ddea6c1c918442f9a3589aa4660",
+          "downloadedAtUtc": "2026-12-14"
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/marble_01/marble_01_rough_2k.jpg",
+          "bytes": 281388,
+          "sha256": "1b970e033856c93ee7390d947da5340e101b489fc8c1463354ea9e6655ce039a",
+          "downloadedAtUtc": "2026-12-14"
+        }
+      },
+      "outputs": [
+        {
+          "path": "/assets/textures/mall/marble_01_albedo_2048.webp",
+          "width": 2048,
+          "height": 2048,
+          "bytes": 299856,
+          "sha256": "386e9bc3c55cd72c0eda9b396856637a90932c8fb94b4b8100e18abb6d48ba69"
+        },
+        {
+          "path": "/assets/textures/mall/marble_01_albedo_1024.webp",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 65934,
+          "sha256": "215e12e6e381283d5fa66c1c9a5eef8e1894dcd2dd600ae1d61942224f662a75"
+        },
+        {
+          "path": "/assets/textures/mall/marble_01_albedo_512.webp",
+          "width": 512,
+          "height": 512,
+          "bytes": 14688,
+          "sha256": "71465a781a52c4b79ea64fdd9d2851133c2730520ba15cfd836580fd35d04bff"
+        },
+        {
+          "path": "/assets/textures/mall/marble_01_normal_1024.webp",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 13264,
+          "sha256": "69e62c3c538208c52963a2be243dba648985a0c56b8d4309088fdf3ec41a0a7a"
+        },
+        {
+          "path": "/assets/textures/mall/marble_01_normal_512.webp",
+          "width": 512,
+          "height": 512,
+          "bytes": 3322,
+          "sha256": "86f6d1ca2ca795525ed5d01753d0aeba31c06e350cfbde13136e41a171e949d2"
+        },
+        {
+          "path": "/assets/textures/mall/marble_01_roughness_1024.webp",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 21964,
+          "sha256": "16fb55fbb23fd5b40dead39db9b9ed831051e1fdbb7df11cddd22e1cf998adc8"
+        },
+        {
+          "path": "/assets/textures/mall/marble_01_roughness_512.webp",
+          "width": 512,
+          "height": 512,
+          "bytes": 8310,
+          "sha256": "f87a849497f4df82373f7926023c9a6fda7bacf692baaa1198f3e32d495588d4"
+        }
+      ]
+    },
+    "mallOak": {
+      "polyHavenId": "oak_wood_planks",
+      "sourcePage": "https://polyhaven.com/a/oak_wood_planks",
+      "rawFiles": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/oak_wood_planks/oak_wood_planks_diff_2k.jpg",
+          "bytes": 2736142,
+          "sha256": "ec3d2deb1fe21150ede5f987b48c691b3c7dbffe4183850a9b8717e904917a46",
+          "downloadedAtUtc": null
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/oak_wood_planks/oak_wood_planks_nor_gl_2k.jpg",
+          "bytes": 2125233,
+          "sha256": "340a51d81e5ec2ead28a1c864637375becb00a1e11861e47a72dde4c03950968",
+          "downloadedAtUtc": "2026-12-14"
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/oak_wood_planks/oak_wood_planks_rough_2k.jpg",
+          "bytes": 3396426,
+          "sha256": "18b2a97f44b18e1a794652dbb2ec4bbdfc35869e2f028e4bbb85441258da1018",
+          "downloadedAtUtc": "2026-12-14"
+        }
+      },
+      "outputs": [
+        {
+          "path": "/assets/textures/mall/oak_wood_planks_albedo_2048.webp",
+          "width": 2048,
+          "height": 2048,
+          "bytes": 526978,
+          "sha256": "07d93b0bbb0c0b24b8ff315cc257e496f8f3ae659db16531bef75c7d232258f9"
+        },
+        {
+          "path": "/assets/textures/mall/oak_wood_planks_albedo_1024.webp",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 136132,
+          "sha256": "cc22bd72e4908c884bfeeb4c4713608c5814a213f6dd17bef255453b5733a153"
+        },
+        {
+          "path": "/assets/textures/mall/oak_wood_planks_albedo_512.webp",
+          "width": 512,
+          "height": 512,
+          "bytes": 31854,
+          "sha256": "2a121d9875a263f90bba595788a54f8ed63503afa4ce51b1dd7a649d4febc9bb"
+        },
+        {
+          "path": "/assets/textures/mall/oak_wood_planks_normal_1024.webp",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 12674,
+          "sha256": "bfee436d2951bcad2c9f21bb76131be46608d520672f835ff85bf7df74bb32cc"
+        },
+        {
+          "path": "/assets/textures/mall/oak_wood_planks_normal_512.webp",
+          "width": 512,
+          "height": 512,
+          "bytes": 1248,
+          "sha256": "e65e952921f7acaad827d271cb35e949be0076692c4229e6b2c4429355f49652"
+        },
+        {
+          "path": "/assets/textures/mall/oak_wood_planks_roughness_1024.webp",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 359132,
+          "sha256": "62a50b52f35607f76d73feece9e3ff454686d5cc37dd1a371af4f6a2e8334b9b"
+        },
+        {
+          "path": "/assets/textures/mall/oak_wood_planks_roughness_512.webp",
+          "width": 512,
+          "height": 512,
+          "bytes": 76900,
+          "sha256": "0dba2448572648b5e2d08fdf54d8f5b20fb94c04f9812edab4035474998af8ea"
+        }
+      ]
+    }
+  },
+  "totalBytes": 1572256
+}

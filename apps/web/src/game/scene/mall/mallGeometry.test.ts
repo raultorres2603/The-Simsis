@@ -74,8 +74,10 @@ describe('fixture geometry', () => {
       if (item.kind === 'treePlanter') {
         slots.leaf?.dispose();
         slots.leafLight?.dispose();
+        slots.leafCard?.dispose();
         delete slots.leaf;
         delete slots.leafLight;
+        delete slots.leafCard;
       }
       const box = boundsOf(slots);
       // Counter tops overhang; everything else stays inside.
@@ -106,6 +108,20 @@ describe('fixture geometry', () => {
     const high = buildFixtureGeometry(shape, 'high');
     expect(low.flowerA).toBeUndefined();
     expect(high.flowerA).toBeDefined();
+    expect(high.flowerC).toBeDefined();
+    disposeSlots(low);
+    disposeSlots(high);
+  });
+
+  it('adds alpha-cut leaf cards above Low while keeping the same tree footprint', () => {
+    const shape = { id: 'tree-detail', kind: 'treePlanter' as const, halfX: 0.75, halfZ: 0.75 };
+    const low = buildFixtureGeometry(shape, 'low');
+    const high = buildFixtureGeometry(shape, 'high');
+    expect(low.leafCard).toBeUndefined();
+    expect(high.leafCard).toBeDefined();
+    expect(triangleCount(high)).toBeGreaterThan(triangleCount(low));
+    expect(low.leaf).toBeDefined();
+    expect(high.leaf).toBeDefined();
     disposeSlots(low);
     disposeSlots(high);
   });

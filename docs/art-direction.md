@@ -7,9 +7,11 @@ unique compositions from The Sims, Electronic Arts, or any other game.
 ## The look
 
 - Isometric 3D neighborhood seen from a high three-quarter angle.
-- Stylized realism: readable proportions, expressive faces, detailed clothes and props, but no
-  photoreal skin or gritty materials on characters. More grounded than Brawl Stars, less childish
-  than a toy game. Environments, clothes and accessories follow the realism ladder below.
+- Photoreal environments, stylized people: environments, props, clothes and accessories aim for
+  photographic materials, lighting and reflections (TASK-043, the project owner's direction) and
+  follow the realism ladder below. Characters keep readable proportions and expressive faces on
+  rigged models; photoreal skin is out of scope because no CC0 photoreal rigged humans exist.
+  More grounded than Brawl Stars, less childish than a toy game.
 - Warm late-afternoon sun, soft long shadows, cool sky bounce, controlled saturation.
 - Dense but tidy environment: central fountain, café terrace, apartment building, small homes,
   cherry trees, flower beds, benches, lamps, playground, sidewalks, distant houses.
@@ -23,11 +25,17 @@ The game simulates real life, so environments, furniture, clothes and accessorie
 thing looks, as far as the player's tier can afford (TASK-041, approved by the project owner's request
 for a more realistic shopping center and clothes).
 
-- **Low** stays stylized: flat-lit surfaces, clean silhouettes, no texture maps.
-- **Medium** adds material detail: grain, weave, tile, rounded forms, plants.
-- **High and Ultra** are physically based: clearcoat, fabric sheen, trim and stitching, reflective glass.
+- **Low** stays stylized: flat-lit surfaces, clean silhouettes, 512 textures, no texture maps on procedural surfaces.
+- **Medium** adds material detail: grain, weave, tile, rounded forms, plants, 1K textures.
+- **High and Ultra** are physically based and photographic: clearcoat, fabric sheen, trim and
+  stitching, reflective glass, 2K textures (2048 albedo, 1024 normal and roughness). Ultra adds
+  16x anisotropic filtering, denser detail and stronger post-processing.
+- Texture size is chosen by the quality preset through `GraphicsConfig.textureScale`
+  (0.5 / 1 / 2 / 2 resolves to the 512 / 1K / 2K / 2K set, and procedural canvas textures draw at
+  twice their pixel size at 2). Materials without a 2K file fall back to their largest shipped set.
+  No 4K asset, KTX2 transcoder or other texture format ships.
 - A lower tier is always a clean reduction of the higher one, never a different object.
-- Characters keep the stylized faces and skin; "no photoreal skin" still applies to people.
+- Characters keep the stylized faces and skin; photoreal people stay out of scope until the owner asks for them.
 - Textures are generated in code or come from licensed sources; no real brand names or logos.
 
 ## Palette
@@ -58,7 +66,7 @@ for a more realistic shopping center and clothes).
 
 ## Avoid
 
-- Photoreal or horror-adjacent characters.
+- Photoreal-skin or horror-adjacent characters (environments may be photoreal).
 - Neon cyberpunk, flat minimalism, glassmorphism without contrast, or generic SaaS card grids.
 - Unlicensed textures, logos, fonts, models, or copied UI from another game.
 - HUD text smaller than 12px at a 1280px viewport, or low-contrast white-on-light panels.
