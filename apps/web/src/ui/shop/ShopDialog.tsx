@@ -6,7 +6,7 @@ import {
   type ShopId,
 } from '@the-simsis/game-config';
 import { useCallback, useEffect, useId, useRef } from 'react';
-import { leaveShop } from '../../game/world/travel';
+import { enterFittingRoom, leaveShop } from '../../game/world/travel';
 import { useTranslation } from '../../state/useGameStore';
 import { useWorldStore } from '../../state/useWorldStore';
 
@@ -24,6 +24,7 @@ function ShopDialogBody({ shopId }: { shopId: ShopId }) {
   const titleId = useId();
   const textId = useId();
   const soonId = useId();
+  const hasFittingRoom = shopId !== 'barber';
   const shop = getWorldShop(MALL_WORLD, shopId);
 
   // The native modal dialog traps focus and closes on Escape. Escape only
@@ -61,12 +62,23 @@ function ShopDialogBody({ shopId }: { shopId: ShopId }) {
           <p id={textId} className="shop-dialog__greeting">
             {t(GREETING_KEYS[shopId])}
           </p>
-          <p id={soonId} className="shop-dialog__soon">
-            {t('shop.dialog.soon')}
-          </p>
+          {hasFittingRoom ? null : (
+            <p id={soonId} className="shop-dialog__soon">
+              {t('shop.dialog.soon')}
+            </p>
+          )}
         </div>
         <footer className="panel-footer shop-dialog__actions">
-          <button type="button" className="shop-dialog__button" disabled aria-describedby={soonId}>
+          <button
+            type="button"
+            className="shop-dialog__button"
+            disabled={!hasFittingRoom}
+            aria-describedby={hasFittingRoom ? undefined : soonId}
+            onClick={() => {
+              dismiss();
+              void enterFittingRoom(shopId);
+            }}
+          >
             {t(shopId === 'barber' ? 'shop.dialog.tryHair' : 'shop.dialog.try')}
           </button>
           <button
@@ -85,7 +97,7 @@ function ShopDialogBody({ shopId }: { shopId: ShopId }) {
   );
 }
 
-/** Clerk dialog opened by clicking a shop counter. The fitting room arrives in a later slice. */
+/** Clerk dialog opened by clicking a shop counter. "Try on" opens the fitting room (the barber follows in 40F). */
 export function ShopDialog() {
   const shopId = useWorldStore((state) => state.shopId);
   return shopId ? <ShopDialogBody key={shopId} shopId={shopId} /> : null;

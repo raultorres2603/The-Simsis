@@ -15,6 +15,8 @@ interface WorldState {
   revealPending: boolean;
   /** Shop whose dialog is open, if any. */
   shopId: ShopId | null;
+  /** Shop whose fitting room is open, if any. The clerk dialog is closed meanwhile. */
+  fittingShopId: ShopId | null;
   /** A fade, travel, or leave is running; new world interactions are ignored. */
   busy: boolean;
 
@@ -23,6 +25,8 @@ interface WorldState {
   setRevealPending: (pending: boolean) => void;
   openShop: (shopId: ShopId) => void;
   closeShop: () => void;
+  openFittingRoom: (shopId: ShopId) => void;
+  closeFittingRoom: () => void;
   setBusy: (busy: boolean) => void;
 }
 
@@ -37,13 +41,22 @@ export const useWorldStore = create<WorldState>()((set) => ({
   cover: 'clear',
   revealPending: false,
   shopId: null,
+  fittingShopId: null,
   busy: false,
 
   setMap: (mapId, entryId) =>
-    set((state) => ({ mapId, entryId, generation: state.generation + 1, shopId: null })),
+    set((state) => ({
+      mapId,
+      entryId,
+      generation: state.generation + 1,
+      shopId: null,
+      fittingShopId: null,
+    })),
   setCover: (cover) => set({ cover }),
   setRevealPending: (revealPending) => set({ revealPending }),
   openShop: (shopId) => set({ shopId }),
   closeShop: () => set({ shopId: null }),
+  openFittingRoom: (shopId) => set({ shopId: null, fittingShopId: shopId }),
+  closeFittingRoom: () => set({ fittingShopId: null }),
   setBusy: (busy) => set({ busy }),
 }));

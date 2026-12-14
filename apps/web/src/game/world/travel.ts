@@ -81,6 +81,23 @@ export function finishTravel(): void {
 }
 
 /**
+ * Clerk dialog to fitting room: fade to black, then open the full-screen studio
+ * (it fades in from black on its own, because a modal dialog sits above the
+ * cover). Reduced motion is a cut.
+ */
+export async function enterFittingRoom(shopId: ShopId): Promise<void> {
+  const store = useWorldStore.getState();
+  if (store.busy) return;
+  store.setBusy(true);
+
+  await coverScreen();
+  useWorldStore.getState().openFittingRoom(shopId);
+  uncoverScreen();
+  await wait(fadeDurationMs());
+  useWorldStore.getState().setBusy(false);
+}
+
+/**
  * Leave a shop: fade out, ask the server to place us at the shop exit, then
  * fade in. The client never picks the destination. Without a live room
  * (offline or not joined yet) the same world rule runs locally.
@@ -92,6 +109,8 @@ export async function leaveShop(shopId: ShopId): Promise<void> {
   store.closeShop();
 
   await coverScreen();
+  // The fitting room (if it was open) closes behind the black cover.
+  store.closeFittingRoom();
 
   const world = getActiveWorld();
   const outcome = new Promise<'done' | 'error'>((resolve) => {

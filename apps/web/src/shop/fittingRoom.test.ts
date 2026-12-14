@@ -1,0 +1,243 @@
+import {
+  EMPTY_EQUIPMENT,
+  MAX_CART_ITEMS,
+  SHOP_IDS,
+  SHOP_ITEMS,
+  STARTING_COINS,
+  cartTotal,
+  shopItemsFor,
+} from '@the-simsis/game-config';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useGameStore } from '../state/useGameStore';
+import {
+  EMPTY_FITTING,
+  addToCart,
+  applyPurchase,
+  attemptFor,
+  buildReceipt,
+  categoriesForShop,
+  draftEquipment,
+  itemsInCategory,
+  payBlockReason,
+  payCart,
+  removeFromCart,
+  togglePreview,
+  type FittingState,
+} from './fittingRoom';
+import type { ShopRpcClient } from './shopApi';
+
+const TEE = 'top.kinetik.track-tee';
+const HOODIE = 'top.kinetik.zip-hoodie';
+const SHORTS = 'bottom.kinetik.sprint-shorts';
+const CAP = 'head.kinetik.sport-cap';
+
+function expectOk(result: ReturnType<typeof addToCart>): FittingState {
+  if (!result.ok) throw new Error(`expected ok, got ${result.reason}`);
+  return result.state;
+}
+
+describe('catalog by shop and category', () => {
+  it('lists only the current shop items, split into categories', () => {
+    for (const shopId of SHOP_IDS) {
+      const listed = categoriesForShop(shopId).flatMap((category) =>
+        itemsInCategory(shopId, category).map((item) => item.id),
+      );
+      expect(listed.sort()).toEqual(
+        shopItemsFor(shopId)
+          .map((item) => item.id)
+          .sort(),
+      );
+    }
+    expect(categoriesForShop('kinetik')).toEqual(['clothing', 'accessory']);
+    expect(categoriesForShop('barber')).toEqual(['hair']);
+    expect(itemsInCategory('kinetik', 'clothing').map((item) => item.slot)).toEqual([
+      'top',
+      'top',
+      'bottom',
+      'shoes',
+    ]);
+  });
+});
+
+describe('preview', () => {
+  it('shows the previewed item on its slot and keeps the rest worn', () => {
+    const worn = { ...EMPTY_EQUIPMENT, shoes: 'shoes.stridelab.canvas-lows' };
+    const state = togglePreview(EMPTY_FITTING, TEE);
+    expect(draftEquipment(worn, state)).toEqual({ ...worn, top: TEE });
+  });
+
+  it('replaces the previous preview in the same slot and reverts when chosen again', () => {
+    let state = togglePreview(EMPTY_FITTING, TEE);
+    state = togglePreview(state, HOODIE);
+    expect(draftEquipment(EMPTY_EQUIPMENT, state).top).toBe(HOODIE);
+    state = togglePreview(state, HOODIE);
+    expect(draftEquipment(EMPTY_EQUIPMENT, state)).toEqual(EMPTY_EQUIPMENT);
+  });
+
+  it('ignores unknown ids', () => {
+    expect(togglePreview(EMPTY_FITTING, 'top.nowhere.nothing')).toBe(EMPTY_FITTING);
+  });
+});
+
+describe('cart', () => {
+  it('holds one item per slot: adding another top replaces the first', () => {
+    let state = expectOk(addToCart(EMPTY_FITTING, TEE, []));
+    const second = addToCart(state, HOODIE, []);
+    state = expectOk(second);
+    expect(second.ok && second.replaced).toBe(TEE);
+    expect(state.cart).toEqual([HOODIE]);
+    expect(draftEquipment(EMPTY_EQUIPMENT, state).top).toBe(HOODIE);
+  });
+
+  it('previews what it adds and removes it again without touching other slots', () => {
+    let state = expectOk(addToCart(EMPTY_FITTING, TEE, []));
+    state = expectOk(addToCart(state, CAP, []));
+    expect(state.cart).toEqual([TEE, CAP]);
+    state = removeFromCart(state, TEE);
+    expect(state.cart).toEqual([CAP]);
+    expect(draftEquipment(EMPTY_EQUIPMENT, state)).toEqual({ ...EMPTY_EQUIPMENT, head: CAP });
+  });
+
+  it('refuses owned and unknown items', () => {
+    expect(addToCart(EMPTY_FITTING, TEE, [TEE])).toEqual({ ok: false, reason: 'owned' });
+    expect(addToCart(EMPTY_FITTING, 'top.nowhere.nothing', [])).toEqual({
+      ok: false,
+      reason: 'unknown',
+    });
+  });
+
+  it('never grows past the cart limit', () => {
+    // One item per slot already caps the real catalog below the limit; prove the guard anyway.
+    const slots = new Map(SHOP_ITEMS.map((item) => [item.slot, item.id]));
+    expect(slots.size).toBeLessThanOrEqual(MAX_CART_ITEMS);
+    const fullCart: FittingState = {
+      preview: {},
+      cart: Array.from({ length: MAX_CART_ITEMS }, (_, index) => `x.${index}`),
+    };
+    expect(addToCart(fullCart, TEE, [])).toEqual({ ok: false, reason: 'full' });
+  });
+});
+
+describe('receipt and Pay', () => {
+  it('prices each line, the total, and the balance after', () => {
+    const receipt = buildReceipt([TEE, SHORTS], 2000);
+    expect(receipt.lines).toEqual([
+      { itemId: TEE, priceCoins: 350 },
+      { itemId: SHORTS, priceCoins: 300 },
+    ]);
+    expect(receipt.total).toBe(650);
+    expect(receipt.total).toBe(cartTotal([TEE, SHORTS]));
+    expect(receipt.balanceAfter).toBe(1350);
+    expect(receipt.missing).toBe(0);
+  });
+
+  it('blocks Pay with a reason when empty, signed out, or too expensive', () => {
+    expect(payBlockReason(buildReceipt([], 2000), true)).toBe('empty');
+    expect(payBlockReason(buildReceipt([TEE], 2000), false)).toBe('signIn');
+    const poor = buildReceipt([TEE, SHORTS], 600);
+    expect(poor.missing).toBe(50);
+    expect(payBlockReason(poor, true)).toBe('insufficient');
+    expect(payBlockReason(buildReceipt([TEE], 350), true)).toBeNull();
+  });
+});
+
+describe('idempotency attempt', () => {
+  it('reuses the key for the same cart in any order and renews it when the cart changes', () => {
+    const makeKey = vi.fn().mockReturnValueOnce('key-1').mockReturnValueOnce('key-2');
+    const first = attemptFor(null, [TEE, SHORTS], makeKey);
+    expect(first.key).toBe('key-1');
+    expect(attemptFor(first, [SHORTS, TEE], makeKey)).toBe(first);
+    expect(attemptFor(first, [TEE], makeKey).key).toBe('key-2');
+    expect(makeKey).toHaveBeenCalledTimes(2);
+  });
+});
+
+const RECEIPT = {
+  purchaseId: '8b0a5a3e-0000-4000-8000-000000000001',
+  totalCoins: 650,
+  coinsAfter: STARTING_COINS - 650,
+  items: [
+    { itemId: TEE, priceCoins: 350 },
+    { itemId: SHORTS, priceCoins: 300 },
+  ],
+  equipment: { ...EMPTY_EQUIPMENT, top: TEE, bottom: SHORTS },
+  replayed: false,
+};
+
+function rpcClient(response: unknown): { client: ShopRpcClient; rpc: ReturnType<typeof vi.fn> } {
+  const rpc = vi.fn(async () => response);
+  return { client: { rpc } as unknown as ShopRpcClient, rpc };
+}
+
+describe('paying', () => {
+  beforeEach(() => {
+    useGameStore.getState().resetWallet();
+    useGameStore.getState().resetCosmetics();
+  });
+
+  it('applies the server receipt to wallet, ownership and equipment', () => {
+    useGameStore.getState().setWallet({ coins: STARTING_COINS, gems: 17 });
+    applyPurchase(RECEIPT);
+    const state = useGameStore.getState();
+    expect(state.coins).toBe(STARTING_COINS - 650);
+    expect(state.gems).toBe(17);
+    expect(state.ownedItems).toEqual([TEE, SHORTS]);
+    expect(state.equipment).toEqual(RECEIPT.equipment);
+  });
+
+  it('keeps items bought earlier when a new receipt arrives', () => {
+    useGameStore.getState().setCosmetics({ ownedItems: [CAP], equipment: { head: CAP } });
+    applyPurchase({ ...RECEIPT, equipment: { ...RECEIPT.equipment, head: CAP } });
+    expect(useGameStore.getState().ownedItems).toEqual([CAP, TEE, SHORTS]);
+    expect(useGameStore.getState().equipment.head).toBe(CAP);
+  });
+
+  it('sends equip=true and the shown total, then applies the receipt', async () => {
+    const { client, rpc } = rpcClient({
+      data: {
+        purchase_id: RECEIPT.purchaseId,
+        total_coins: RECEIPT.totalCoins,
+        coins_after: RECEIPT.coinsAfter,
+        items: RECEIPT.items.map((line) => ({
+          item_id: line.itemId,
+          price_coins: line.priceCoins,
+        })),
+        equipment: RECEIPT.equipment,
+        replayed: false,
+      },
+      error: null,
+    });
+    const result = await payCart(client, {
+      itemIds: [TEE, SHORTS],
+      expectedTotal: 650,
+      idempotencyKey: 'key-1',
+    });
+    expect(result.ok).toBe(true);
+    expect(rpc).toHaveBeenCalledWith('purchase_items', {
+      p_item_ids: [TEE, SHORTS],
+      p_expected_total: 650,
+      p_idempotency_key: 'key-1',
+      p_equip: true,
+    });
+    expect(useGameStore.getState().coins).toBe(STARTING_COINS - 650);
+  });
+
+  it('leaves wallet and wardrobe untouched when the server refuses', async () => {
+    const { client } = rpcClient({
+      data: null,
+      error: { code: 'P0001', message: 'insufficient_funds' },
+    });
+    const result = await payCart(client, {
+      itemIds: [TEE],
+      expectedTotal: 350,
+      idempotencyKey: 'key-2',
+    });
+    expect(result).toMatchObject({
+      ok: false,
+      code: 'insufficient_funds',
+      messageKey: 'shop.error.insufficientFunds',
+    });
+    expect(useGameStore.getState().coins).toBe(STARTING_COINS);
+    expect(useGameStore.getState().ownedItems).toEqual([]);
+  });
+});

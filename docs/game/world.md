@@ -270,10 +270,18 @@ factor); the plaza is `PLAZA_WORLD` and its behaviour did not change.
   point, then fades to black, reconnects to the other map's room and arrives at the entry spawn. The
   fade is instant under `prefers-reduced-motion`.
 - **Shops.** Clicking a counter (or its clerk) walks the avatar to the counter's approach point
-  (`counter z + 1.6`) and opens the shop dialog: shop name, clerk name, a greeting, a disabled "Try on
-  clothes" / "Try on hairstyles" button (opens in a later slice) and "Leave". Leave asks the server to
-  teleport the player to the shop's exit anchor on the concourse (z −10.8); Escape only dismisses the
-  dialog.
+  (`counter z + 1.6`) and opens the shop dialog: shop name, clerk name, a greeting, "Try on clothes"
+  (clothing shops; the barber's "Try on hairstyles" stays disabled until slice 40F) and "Leave".
+  Leave asks the server to teleport the player to the shop's exit anchor on the concourse (z −10.8);
+  Escape only dismisses the dialog.
+- **Fitting room (slice 40D).** "Try on clothes" fades to black and opens a full-screen studio: the
+  character on a rotating stage, category tabs, the shop's catalogue, and a cart. Selecting an item
+  previews it on the character; adding it puts one entry per slot in the cart. Checkout shows a
+  receipt (price per line, total, balance before and after) and Pay sends the cart to the
+  `purchase_items` RPC with an idempotency key, the shown total and `equip=true`, so the server
+  debits the wallet, grants ownership and equips in one transaction. "Go out" fades to black, closes
+  the room and uses the same server-validated `shop-exit` teleport as Leave; Escape does the same.
+  Owned items bought here appear at once in "Mi armario". Reduced motion cuts the fades.
 - The camera follows closer than in the plaza (`cameraFollow` 0.9 against 0.32) so the interior fills
   the screen.
 - The mall has no seats, benches or fountain. The plaza assets are not purged when entering the mall

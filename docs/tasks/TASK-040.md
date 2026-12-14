@@ -3,9 +3,9 @@
 ## Status
 
 Slice 40A (shop data layer) in review: implemented on `feat/shop-data`, all local gates and database
-checks pass. Slice 40B (mall map) is PR #30 and slice 40C (cosmetic rendering and wardrobe) is on
-`feature/task-040-cosmetics`; slice 40D (fitting room, cart, receipt, pay) is on
-`feature/task-040-fitting-room`. Merge, deploy and slices 40D to 40G remain with Lead.
+checks pass. Slice 40B (mall map) is PR #30, slice 40C (cosmetic rendering and wardrobe) is PR #31
+and slice 40E (CC0 accessory meshes) is PR #32. Slice 40D (fitting room, cart, receipt, pay) is on
+`feature/task-040-fitting-room`. Merge, deploy, slice 40F (barber) and 40G remain with Lead.
 
 ## Goal
 
@@ -65,11 +65,32 @@ Branch `feature/task-040-cosmetics`, evidence [`docs/reviews/TASK-040/40C.md`](.
   inspected from behind.
 - Parts are procedural placeholders; slice 40E swaps in CC0 meshes under the same item ids.
 
+## Slice 40D scope
+
+Branch `feature/task-040-fitting-room`, cut from `feature/task-040-mall-map` with
+`feature/task-040-cosmetics` merged in; evidence [`docs/reviews/TASK-040/40D.md`](../reviews/TASK-040/40D.md).
+
+- `apps/web/src/shop/fittingRoom.ts`: pure preview, cart, receipt and Pay logic. One item per slot,
+  a cart cap, a total and balance-after receipt, a Pay block reason (empty, signed out, short), and
+  one idempotency key per cart signature (a retry after a lost reply cannot charge twice).
+- `apps/web/src/ui/shop/FittingRoom.tsx`: full-screen modal studio opened by "Try on clothes". It
+  reuses the creator preview stage with the draft equipment, lists the shop's categories and items,
+  previews a chosen item, builds the cart and receipt, pays through `purchase_items` with
+  `equip=true`, applies the returned receipt to the wallet and wardrobe, and shows the server's
+  localized refusal without changing anything. "Go out" and Escape close it and run the existing
+  server-validated `shop-exit` teleport; the fades are cut under reduced motion.
+- Entry: `enterFittingRoom(shopId)` in `travel.ts` fades to black and opens the room; `leaveShop`
+  closes it behind the cover. `useWorldStore` gains `fittingShopId`. The barber's "Try on
+  hairstyles" stays disabled until slice 40F.
+- i18n: es and en keys for the fitting room, cart, receipt, Pay reasons and paid state.
+- Tests: `fittingRoom.test.ts` covers catalogue grouping, preview, one-per-slot cart, receipt and
+  block reasons, idempotency, receipt application and the refused-purchase case.
+- Not in this slice: the barber flow (40F), outfit visibility for other players (40G), and any
+  change to the RPC, the catalog, the mall or the cosmetics layer.
+
 ## Out of scope
 
-- Slices 40B to 40G: the mall map, cosmetic rendering, wardrobe, fitting room and cart UI, assets,
-  the barber UI and multiplayer outfit visibility (40C added rendering and the wardrobe tab; the
-  purchase RPC still has no UI before 40D).
+- Slices 40F and 40G: the barber purchase flow and multiplayer outfit visibility.
 - Gems, real-money purchases, a currency ledger, selling or trading, and rigged garments.
 - Hosted deployment of the migration and any push to `main`.
 
@@ -108,6 +129,10 @@ TASK-028 auth and own-row RLS, TASK-031/032 character persistence, TASK-033 wall
   `docs/game/roadmap.md`, `supabase/local/README.md`, the spec status, this record and
   `docs/reviews/TASK-040/40A.md`. Slice 40B: `docs/game/world.md`, `docs/game/systems.md`,
   `docs/technical/architecture.md`, `docs/technical/networking.md`,
-  `docs/technical/rendering-performance.md`, the spec status and `docs/reviews/TASK-040/40B.md`
+  `docs/technical/rendering-performance.md`, the spec status and `docs/reviews/TASK-040/40B.md`.
+  Slice 40C: `docs/game/hud.md`, `docs/technical/persistence.md`, this record and
+  `docs/reviews/TASK-040/40C.md`. Slice 40D: `docs/game/world.md`, `docs/game/hud.md`, this
+  record and `docs/reviews/TASK-040/40D.md`.
 - Evidence: [`docs/reviews/TASK-040/40A.md`](../reviews/TASK-040/40A.md)
-- Reviewer result: pending (wallet and data migration; Reviewer verifies independently)
+- Reviewer result: 40A approved; 40B approved with follow-ups (done); 40D touches the wallet, so
+  Reviewer verifies it independently.

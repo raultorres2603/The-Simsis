@@ -15,6 +15,7 @@ import { RoomConnection } from './net/RoomConnection';
 import { useGameStore } from './state/useGameStore';
 import { useWorldStore } from './state/useWorldStore';
 import { Hud } from './ui/Hud';
+import { FittingRoom } from './ui/shop/FittingRoom';
 import { ShopDialog } from './ui/shop/ShopDialog';
 import { TravelFade } from './ui/TravelFade';
 
@@ -111,6 +112,7 @@ export function App() {
           <RoomConnection />
           <Hud />
           <ShopDialog />
+          <FittingRoom />
         </>
       ) : null}
       <TravelFade />
