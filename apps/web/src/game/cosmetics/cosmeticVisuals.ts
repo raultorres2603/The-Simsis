@@ -13,9 +13,10 @@ import type { AvatarAppearance } from '@the-simsis/game-types';
  *
  * Pure data: no three.js here, so the catalog can be checked in a node test.
  * Visuals are procedural placeholders (flat colours, a shared grey pattern map,
- * boxes/spheres/cylinders in body-height metres). TASK-040 slice 40E replaces
- * the accessory and hairpiece parts with CC0 rigid meshes under the same ids.
- * No real brand, logo or slogan motifs.
+ * boxes/spheres/cylinders in body-height metres). Slice 40E adds CC0 rigid
+ * meshes (`mesh`) for four accessories under the same ids; the procedural
+ * `parts` stay as the fallback shown until the GLB has loaded (and for every
+ * accessory without a mesh). No real brand, logo or slogan motifs.
  */
 
 export type PatternId = 'stripes' | 'checker' | 'plaid' | 'dots' | 'splatter';
@@ -57,12 +58,29 @@ export interface HairColorVisual {
   readonly color: string;
 }
 
+/**
+ * A CC0 rigid mesh (slice 40E) standing in for `parts`. The GLB origin is the
+ * mesh's resting point; `position`/`rotation`/`scale` place it on the anchor
+ * bone in body metres, like a part.
+ */
+export interface AccessoryMesh {
+  /** Same-origin registry path under `/assets/models/accessories/`. */
+  readonly path: string;
+  readonly position: readonly [number, number, number];
+  /** Euler XYZ, radians. */
+  readonly rotation?: readonly [number, number, number];
+  /** Uniform scale from the GLB's native metres to body metres. */
+  readonly scale: number;
+}
+
 /** A rigid accessory attached to a bone. */
 export interface AccessoryVisual {
   readonly kind: 'accessory';
   readonly slot: 'head' | 'face' | 'bag';
   readonly anchor: AccessoryAnchor;
+  /** Procedural geometry: the fallback while `mesh` loads, or the only look. */
   readonly parts: readonly CosmeticPart[];
+  readonly mesh?: AccessoryMesh;
 }
 
 /** A rigid hair mesh on the head; the character's own hair is hidden. */
@@ -90,8 +108,9 @@ function accessory(
   slot: AccessoryVisual['slot'],
   anchor: AccessoryAnchor,
   parts: readonly CosmeticPart[],
+  mesh?: AccessoryMesh,
 ): AccessoryVisual {
-  return { kind: 'accessory', slot, anchor, parts };
+  return { kind: 'accessory', slot, anchor, parts, mesh };
 }
 
 function hairpiece(parts: readonly CosmeticPart[]): HairpieceVisual {
@@ -99,6 +118,18 @@ function hairpiece(parts: readonly CosmeticPart[]): HairpieceVisual {
 }
 
 const HALF_PI = Math.PI / 2;
+
+/** Registry directory of the slice 40E accessory GLBs. */
+export const ACCESSORY_MODEL_DIR = '/assets/models/accessories';
+
+function accessoryMesh(
+  name: string,
+  position: AccessoryMesh['position'],
+  scale: number,
+  rotation?: AccessoryMesh['rotation'],
+): AccessoryMesh {
+  return { path: `${ACCESSORY_MODEL_DIR}/${name}.glb`, position, rotation, scale };
+}
 
 const VISUALS: Readonly<Record<string, CosmeticVisual>> = {
   // Kinetik Sportswear
@@ -160,10 +191,25 @@ const VISUALS: Readonly<Record<string, CosmeticVisual>> = {
     },
     { shape: 'box', size: [0.016, 0.004, 0.004], position: [0, 0.09, 0.094], color: '#1d1d1f' },
   ]),
-  'head.stridelab.knit-beanie': accessory('head', 'head', [
-    { shape: 'sphere', size: [0.105, 0.09, 0.115], position: [0, 0.15, -0.005], color: '#f2a541' },
-    { shape: 'sphere', size: [0.025, 0.025, 0.025], position: [0, 0.24, -0.005], color: '#f2a541' },
-  ]),
+  'head.stridelab.knit-beanie': accessory(
+    'head',
+    'head',
+    [
+      {
+        shape: 'sphere',
+        size: [0.105, 0.09, 0.115],
+        position: [0, 0.15, -0.005],
+        color: '#f2a541',
+      },
+      {
+        shape: 'sphere',
+        size: [0.025, 0.025, 0.025],
+        position: [0, 0.24, -0.005],
+        color: '#f2a541',
+      },
+    ],
+    accessoryMesh('knit-beanie', [0, 0.09, 0.004], 1.02),
+  ),
 
   // Atelier Norte
   'top.ateliernorte.linen-shirt': material('top', '#e8dcc2', undefined, 0.95),
@@ -194,38 +240,53 @@ const VISUALS: Readonly<Record<string, CosmeticVisual>> = {
   'top.olastreet.graffiti-tee': material('top', '#f2c14e', 'splatter'),
   'top.olastreet.varsity-jacket': material('top', '#1f3a8a', 'stripes', 0.9),
   'bottom.olastreet.cargo-pants': material('bottom', '#6b705c', undefined, 0.95),
-  'face.olastreet.mirror-shades': accessory('face', 'head', [
-    {
-      shape: 'box',
-      size: [0.046, 0.03, 0.006],
-      position: [-0.033, 0.085, 0.094],
-      color: '#b8c4d6',
-      metalness: 0.7,
-      roughness: 0.2,
-    },
-    {
-      shape: 'box',
-      size: [0.046, 0.03, 0.006],
-      position: [0.033, 0.085, 0.094],
-      color: '#b8c4d6',
-      metalness: 0.7,
-      roughness: 0.2,
-    },
-    { shape: 'box', size: [0.13, 0.006, 0.005], position: [0, 0.096, 0.093], color: '#1d1d1f' },
-  ]),
-  'head.olastreet.bucket-hat': accessory('head', 'head', [
-    {
-      shape: 'cylinder',
-      size: [0.095, 0.065, 0.105],
-      position: [0, 0.18, -0.005],
-      color: '#3a86ff',
-    },
-    { shape: 'cylinder', size: [0.15, 0.01, 0.16], position: [0, 0.14, 0], color: '#3a86ff' },
-  ]),
-  'bag.olastreet.mini-backpack': accessory('bag', 'back', [
-    { shape: 'box', size: [0.24, 0.3, 0.1], position: [0, -0.02, -0.095], color: '#ff006e' },
-    { shape: 'box', size: [0.2, 0.1, 0.03], position: [0, -0.07, -0.155], color: '#c4005a' },
-  ]),
+  'face.olastreet.mirror-shades': accessory(
+    'face',
+    'head',
+    [
+      {
+        shape: 'box',
+        size: [0.046, 0.03, 0.006],
+        position: [-0.033, 0.085, 0.094],
+        color: '#b8c4d6',
+        metalness: 0.7,
+        roughness: 0.2,
+      },
+      {
+        shape: 'box',
+        size: [0.046, 0.03, 0.006],
+        position: [0.033, 0.085, 0.094],
+        color: '#b8c4d6',
+        metalness: 0.7,
+        roughness: 0.2,
+      },
+      { shape: 'box', size: [0.13, 0.006, 0.005], position: [0, 0.096, 0.093], color: '#1d1d1f' },
+    ],
+    accessoryMesh('sport-sunglasses', [0, 0.046, 0.095], 1.1),
+  ),
+  'head.olastreet.bucket-hat': accessory(
+    'head',
+    'head',
+    [
+      {
+        shape: 'cylinder',
+        size: [0.095, 0.065, 0.105],
+        position: [0, 0.18, -0.005],
+        color: '#3a86ff',
+      },
+      { shape: 'cylinder', size: [0.15, 0.01, 0.16], position: [0, 0.14, 0], color: '#3a86ff' },
+    ],
+    accessoryMesh('bucket-hat', [0, 0.092, 0.004], 0.5),
+  ),
+  'bag.olastreet.mini-backpack': accessory(
+    'bag',
+    'back',
+    [
+      { shape: 'box', size: [0.24, 0.3, 0.1], position: [0, -0.02, -0.095], color: '#ff006e' },
+      { shape: 'box', size: [0.2, 0.1, 0.03], position: [0, -0.07, -0.155], color: '#c4005a' },
+    ],
+    accessoryMesh('skate-backpack', [0, -0.24, -0.165], 0.7, [0, Math.PI, 0]),
+  ),
 
   // Barbería Marea
   'hairColor.barber.copper': { kind: 'hairColor', color: '#b5651d' },
@@ -306,6 +367,17 @@ export function equippedVisual(equipment: Equipment, slot: CosmeticSlot): Cosmet
   return visual;
 }
 
+/** The accessory GLB paths the worn items need (sorted, de-duplicated). */
+export function wornMeshPaths(equipment: Equipment | undefined): string[] {
+  if (!equipment) return [];
+  const paths = new Set<string>();
+  for (const slot of ['head', 'face', 'bag'] as const) {
+    const visual = equippedVisual(equipment, slot);
+    if (visual?.kind === 'accessory' && visual.mesh) paths.add(visual.mesh.path);
+  }
+  return [...paths].sort();
+}
+
 export interface CosmeticColors {
   readonly hair: string;
   readonly top?: string;
@@ -331,4 +403,13 @@ export function resolveCosmeticColors(
     bottom: bottom?.kind === 'material' ? bottom.color : undefined,
     shoes: shoes?.kind === 'material' ? shoes.color : undefined,
   };
+}
+
+/** Every accessory GLB path the catalog references (for preload and checks). */
+export function accessoryMeshPaths(): string[] {
+  const paths = new Set<string>();
+  for (const visual of Object.values(VISUALS)) {
+    if (visual.kind === 'accessory' && visual.mesh) paths.add(visual.mesh.path);
+  }
+  return [...paths].sort();
 }

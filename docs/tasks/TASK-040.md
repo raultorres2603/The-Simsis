@@ -3,9 +3,9 @@
 ## Status
 
 Slice 40A (shop data layer) in review: implemented on `feat/shop-data`, all local gates and database
-checks pass. Slice 40B (mall map) is PR #30, slice 40C (cosmetic rendering and wardrobe) is PR #31
-and slice 40E (CC0 accessory meshes) is PR #32. Slice 40D (fitting room, cart, receipt, pay) is on
-`feature/task-040-fitting-room`. Merge, deploy, slice 40F (barber) and 40G remain with Lead.
+checks pass. Slice 40B (mall map) is PR #30, slice 40C (cosmetic rendering and wardrobe) is PR #31,
+slice 40D (fitting room, cart, receipt, pay) is PR #33 and slice 40E (four CC0 accessory GLBs) is
+PR #32. Slice 40F (barber) is in progress. Merge, deploy and 40G remain with Lead.
 
 ## Goal
 
@@ -87,6 +87,19 @@ Branch `feature/task-040-fitting-room`, cut from `feature/task-040-mall-map` wit
   block reasons, idempotency, receipt application and the refused-purchase case.
 - Not in this slice: the barber flow (40F), outfit visibility for other players (40G), and any
   change to the RPC, the catalog, the mall or the cosmetics layer.
+
+## Slice 40E scope
+
+Branch `feature/task-040-assets` (cut from the 40C branch), evidence
+[`docs/reviews/TASK-040/40E.md`](../reviews/TASK-040/40E.md).
+
+- Four CC0 accessory GLBs (beanie, bucket hat, sport sunglasses, skate backpack; 135,816 B, cap 6 MB)
+  through the registry's `agent-api` route, converted by `scripts/prepare-accessory-glbs.mjs`,
+  registered in `assetManifest.ts`, `THIRD_PARTY_NOTICES.md` and `scripts/verify-assets.mjs`.
+- `cosmeticVisuals.ts` points those four item ids at the meshes; `accessoryMeshes.ts` loads and
+  caches the geometry and `applyCosmetics.ts` uses it in place of the procedural parts once loaded.
+- Hair meshes: not done. No CC0 rigid hair mesh passed intake, so the barber hairstyles stay procedural.
+- The brand-name denylist test (`shop.test.ts`) still covers every item and label.
 
 ## Out of scope
 

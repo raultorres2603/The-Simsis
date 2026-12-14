@@ -207,8 +207,9 @@ role, handoff, permission, or artifact contract changes.
 
 ## Current inventory
 
-The shipped set is **84 files totalling 17,350,378 bytes (16.55 MiB)** under
-`apps/web/public/assets/`. The verifier's 2026-12-10 TASK-024 run is the source for the sizes and
+The shipped set is **88 files totalling 17,486,194 bytes (16.68 MiB)** under
+`apps/web/public/assets/` (TASK-040 slice 40E added four accessory GLBs, 135,816 B; the sizes and hashes
+below predate them). The verifier's 2026-12-10 TASK-024 run is the source for the sizes and
 hashes below. The absolute cap is **24,718,396 bytes**; the effective ceiling is the verified
 branch-cut baseline 16,524,878 bytes plus 4,194,304 = **20,719,182 bytes**, and the verifier enforces
 the smaller of the two. The current tree leaves 3,368,804 bytes under the effective ceiling and
@@ -697,6 +698,35 @@ no-account, no-write, one-download, no-retry, external-cache, and no-runtime-pro
 documented 2026-12-08 public limits (10,000 reads/min, 2,500 downloads/min) were treated as dated
 observations, not guarantees. No HTTP 429 was received.
 
+## TASK-040 accessory GLBs (slice 40E)
+
+Four rigid CC0 GLBs from 3DAssets.dev (`agent-api` class) back the shop items
+`head.stridelab.knit-beanie`, `head.olastreet.bucket-hat`, `face.olastreet.mirror-shades` and
+`bag.olastreet.mini-backpack`: `apps/web/public/assets/models/accessories/{knit-beanie,bucket-hat,sport-sunglasses,skate-backpack}.glb`,
+**135,816 B** in total (new-payload cap 6 MB, per-file cap 60 KB, at most 3,000 triangles and one
+material each). The records (slug, canonical page, CDN URL, received and shipped bytes and SHA-256,
+AI model) are in [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md) and the manifest; the intake
+evidence and the visual-fit notes are in [`40E.md`](../reviews/TASK-040/40E.md). Each record was read
+credential-free on 2026-12-14 (`status: published`, `license.slug: cc0-1.0`, `attributionText`
+absent, so none is invented), and each file was downloaded once from its returned `cdnUrl` into a
+directory outside the repository. Nothing contacts 3DAssets.dev at build or run time.
+
+Unlike the TASK-019 files these are **converted**: `scripts/prepare-accessory-glbs.mjs` is an opt-in
+Node 24 built-ins script with a closed allowlist (no URL, search or network capability). Given
+`--source <dir outside the repository>` it verifies each source against its pinned SHA-256, bakes
+the node transforms into the vertices, expands `KHR_mesh_quantization` to float32, merges the
+primitives into one primitive with one vertex-colour material, drops the fishing hat's loose
+`rubber` ring node, and enforces the caps. Raw sources never enter Git.
+
+```sh
+node scripts/prepare-accessory-glbs.mjs --source /tmp/a40e/dl   # offline; rewrites the four GLBs
+node scripts/verify-assets.mjs                                  # manifest, notices, caps, hashes
+```
+
+`verify-assets.mjs` checks the four entries (provenance, pinned bytes and hashes, no extension, one
+mesh and material, no texture, triangle cap, notice text, shipped hash). No CC0 rigid hair mesh
+passed intake, so hairpieces stay procedural.
+
 ## Repository hygiene
 
 - `assets-src/` is ignored by `.gitignore` and `.containerignore`; `git ls-files assets-src` returns
@@ -772,6 +802,7 @@ Evidence:
 - [TASK-009 interaction evidence](../reviews/TASK-009/evidence.md)
 - [TASK-017 evidence](../reviews/TASK-017/evidence.md)
 - [TASK-018 asset-source registry evidence](../reviews/TASK-018/evidence.md)
+- [TASK-040 slice 40E accessory intake evidence](../reviews/TASK-040/40E.md)
 
 The registry section itself is validated by `corepack pnpm docs:check`; its provider, license, MCP,
 and API links are audited with implementation-date results in the TASK-018 evidence. External link

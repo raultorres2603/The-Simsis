@@ -31,6 +31,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ACCESSORY_SOURCES } from './prepare-accessory-glbs.mjs';
 import {
   ALL_ASSET_ENTRIES,
   ASSET_MANIFEST,
@@ -40,6 +41,9 @@ import {
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC_ROOT = path.join(ROOT, 'apps', 'web', 'public');
+// TASK-040 spec 5.2: <= 60 KB per accessory GLB, <= 6 MB for all new payload.
+const TASK_040_ACCESSORY_CAP_BYTES = 60 * 1024;
+const TASK_040_TOTAL_CAP_BYTES = 6 * 1024 * 1024;
 const NOTICE_PATH = path.join(ROOT, 'THIRD_PARTY_NOTICES.md');
 const TASK_019_SELECTION_PATH = path.join(
   ROOT,
@@ -76,7 +80,8 @@ const MAX_NET_INCREASE_BYTES = 4 * 1024 * 1024;
 const EFFECTIVE_TOTAL_BYTES = 20_945_274;
 // TASK-038 adds the 8 `building` WebP derivatives on top of the TASK-024 inventory (68 + 8).
 const BASE_FILE_COUNT = 76;
-const EXPECTED_FILE_COUNT = 84;
+// TASK-040 slice 40E adds 4 accessory GLBs (converted CC0 3DAssets.dev meshes).
+const EXPECTED_FILE_COUNT = 88;
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 // These extensions are decoded by Three.js itself. Anything else (notably
 // Draco or Meshopt) would require fetching a third-party decoder.
@@ -1191,6 +1196,68 @@ function checkTask024ManifestEntry(entry, accepted) {
   }
 }
 
+/**
+ * TASK-040 slice 40E: the four converted accessory GLBs. The closed allowlist is
+ * shared with scripts/prepare-accessory-glbs.mjs, so the manifest, the notices,
+ * the shipped bytes, and the intake script cannot drift apart.
+ */
+function checkTask040Accessory(entry, source, notice) {
+  const key = source.key;
+  const api = entry.agentApi;
+  const expectedPath = `/assets/models/accessories/${source.output}`;
+  if (entry.path !== expectedPath) fail(`TASK-040 ${key}: manifest path must be ${expectedPath}`);
+  if (entry.provider !== '3DAssets.dev' || entry.intakeMethod !== 'agent-api') {
+    fail(`TASK-040 ${key}: provider/intakeMethod must be 3DAssets.dev/agent-api`);
+  }
+  if (entry.license !== 'CC0 1.0') fail(`TASK-040 ${key}: license must be CC0 1.0`);
+  if (entry.attributionText !== null) fail(`TASK-040 ${key}: attributionText must stay null`);
+  if (!api) {
+    fail(`TASK-040 ${key}: agentApi provenance object is missing`);
+    return 0;
+  }
+  if (api.slug !== source.slug || api.assetId !== source.assetId) {
+    fail(`TASK-040 ${key}: agentApi slug/assetId does not match the intake allowlist`);
+  }
+  if (api.status !== 'published' || api.licenseSlug !== 'cc0-1.0') {
+    fail(`TASK-040 ${key}: agentApi status/licenseSlug must be published/cc0-1.0`);
+  }
+  if (api.downloadUrls.length !== 1 || api.downloadUrls[0] !== source.cdnUrl) {
+    fail(`TASK-040 ${key}: downloadUrls must contain exactly the approved CDN URL`);
+  }
+  const received = api.receivedFiles[0];
+  if (
+    api.receivedFiles.length !== 1 ||
+    received.sha256 !== source.sourceSha256 ||
+    received.bytes !== source.sourceBytes
+  ) {
+    fail(`TASK-040 ${key}: received file bytes/SHA-256 differ from the pinned CDN record`);
+  }
+  if (api.extensionsUsed.length > 0 || api.extensionsRequired.length > 0) {
+    fail(`TASK-040 ${key}: the converted GLB must use no glTF extension`);
+  }
+  if (api.materials !== 1 || api.textures !== 0 || api.meshes !== 1) {
+    fail(`TASK-040 ${key}: converted GLB must have one mesh, one material, no texture`);
+  }
+  if (api.triangles > 3000) fail(`TASK-040 ${key}: ${api.triangles} triangles exceed 3000`);
+  for (const needle of [entry.title, source.slug, source.cdnUrl, source.output]) {
+    if (!notice.includes(needle)) fail(`THIRD_PARTY_NOTICES.md does not mention ${needle}`);
+  }
+  const file = path.join(PUBLIC_ROOT, expectedPath);
+  if (!existsSync(file)) {
+    fail(`TASK-040 ${key}: shipped file is missing`);
+    return 0;
+  }
+  const bytes = readFileSync(file);
+  if (bytes.length > TASK_040_ACCESSORY_CAP_BYTES) {
+    fail(`TASK-040 ${key}: ${bytes.length} B exceeds the ${TASK_040_ACCESSORY_CAP_BYTES} B cap`);
+  }
+  if (bytes.length !== api.derivative.bytes) fail(`TASK-040 ${key}: derivative bytes mismatch`);
+  if (createHash('sha256').update(bytes).digest('hex') !== api.derivative.sha256) {
+    fail(`TASK-040 ${key}: derivative SHA-256 mismatch`);
+  }
+  return bytes.length;
+}
+
 function main() {
   const notice = (readRequired(NOTICE_PATH, 'notices') ?? Buffer.alloc(0)).toString('utf8');
   if (!notice.includes('Mixamo')) {
@@ -1208,19 +1275,28 @@ function main() {
     BASE_FILE_COUNT +
     (task019?.acceptedByKey.size ?? 0) -
     retiredKeys.size +
-    (task024?.acceptedByKey.size ?? 0);
+    (task024?.acceptedByKey.size ?? 0) +
+    ACCESSORY_SOURCES.length;
   if (expectedFileCount !== EXPECTED_FILE_COUNT) {
     fail(
       `accepted inventory yields ${expectedFileCount} files, expected exactly ${EXPECTED_FILE_COUNT}`,
     );
   }
 
+  let accessoryBytes = 0;
+  let accessoryCount = 0;
   if (task019 || task024) {
     const manifestAgentApi = ALL_ASSET_ENTRIES.filter((entry) => entry.agentApi);
     for (const entry of manifestAgentApi) {
       const key = entry.id.replace(/^3dassets-/, '');
       if (retiredKeys.has(key)) {
         fail(`retired model "${key}" must not appear in the manifest`);
+        continue;
+      }
+      const accessorySource = ACCESSORY_SOURCES.find((source) => source.key === key);
+      if (accessorySource) {
+        accessoryBytes += checkTask040Accessory(entry, accessorySource, notice);
+        accessoryCount += 1;
         continue;
       }
       const acceptedTask024 = task024?.acceptedByKey.get(key);
@@ -1302,6 +1378,18 @@ function main() {
       fail(`THIRD_PARTY_NOTICES.md does not mention license "${entry.license}"`);
     }
   }
+
+  if (accessoryCount !== ACCESSORY_SOURCES.length) {
+    fail(
+      `manifest carries ${accessoryCount} TASK-040 accessory models, expected ${ACCESSORY_SOURCES.length}`,
+    );
+  }
+  if (accessoryBytes > TASK_040_TOTAL_CAP_BYTES) {
+    fail(`TASK-040 new payload ${accessoryBytes} B exceeds ${TASK_040_TOTAL_CAP_BYTES} B`);
+  }
+  console.log(
+    `    TASK-040 accessories ${accessoryBytes} B in ${accessoryCount} GLBs (new payload cap ${TASK_040_TOTAL_CAP_BYTES} B)`,
+  );
 
   const manifestPaths = getAllAssetPaths();
   const uniqueManifestPaths = new Set(manifestPaths);

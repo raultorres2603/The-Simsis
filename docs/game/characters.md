@@ -60,15 +60,17 @@ The look of every item lives in `apps/web/src/game/cosmetics/cosmeticVisuals.ts`
 | top, bottom, shoes | A cached material variant of the existing mesh: a flat colour and, for some items, a shared grey pattern map (stripes, checker, plaid, dots, splatter) multiplied by the colour. The mesh is not replaced. |
 | hairColor          | Recolours the native hair mesh and any hairpiece; it overrides the creator hair colour.                                                                                                                    |
 | hairStyle          | A rigid hairpiece (crop, quiff, bun) on the head bone; the native hair mesh is hidden while it is worn.                                                                                                    |
-| head, face, bag    | Rigid primitive parts (box, sphere, cylinder) attached to the head bone or the Spine2 bone.                                                                                                                |
+| head, face, bag    | Rigid parts attached to the head bone or the Spine2 bone: a CC0 GLB mesh when one exists (beanie, bucket hat, sunglasses, backpack), otherwise primitive parts (box, sphere, cylinder).                    |
 
 Rules: the creator tint runs first and the cosmetic layer second, so an empty slot keeps the creator
 colour. A head item covers the hair, so with a hat worn the hairpiece is not drawn and the native
 hair shows under the hat. Parts are sized in body-height metres and cancel the bone's rest rotation
 and scale, so they fit Remy and Kate alike. Equipment applies to the local player and the studio
-preview only; remote players and NPCs wear nothing until slice 40G. The parts are procedural
-placeholders in invented brand colours with no logos; slice 40E replaces accessories and hairpieces
-with CC0 meshes under the same item ids.
+preview only; remote players and NPCs wear nothing until slice 40G. Four accessories (beanie,
+bucket hat, mirror shades, mini backpack) use CC0 GLBs from slice 40E, loaded once and cached; the
+procedural parts show until a mesh has loaded and stay for every other item. The parts are in
+invented brand colours with no logos. No CC0 rigid hair mesh passed intake, so hairpieces stay
+procedural.
 
 ### Preview and saving
 

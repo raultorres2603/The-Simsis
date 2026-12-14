@@ -11,7 +11,9 @@ import {
 } from 'react';
 import * as THREE from 'three';
 import { useGameStore } from '../../state/useGameStore';
+import { useAccessoryMeshes } from '../cosmetics/accessoryMeshes';
 import { applyCosmetics, captureAttachmentFrames } from '../cosmetics/applyCosmetics';
+import { wornMeshPaths } from '../cosmetics/cosmeticVisuals';
 import { resolveCosmeticColors } from '../cosmetics/cosmeticVisuals';
 import { AssetBoundary } from '../loaders/AssetErrorBoundary';
 import { CHARACTER_MODEL_ASSETS, type CharacterModelAssets } from '../loaders/assetManifest';
@@ -338,6 +340,7 @@ function CharacterModelContent({
 
   // Cosmetic layer on the tint. Declared after the tint effect so it runs after
   // it in the same commit; its cleanup restores the materials the tint assigned.
+  const meshesVersion = useAccessoryMeshes(useMemo(() => wornMeshPaths(equipment), [equipment]));
   useLayoutEffect(() => {
     const handle = applyCosmetics(scene, equipment, {
       originals,
@@ -347,7 +350,16 @@ function CharacterModelContent({
       appearance,
     });
     return () => handle.restore();
-  }, [accessoriesCastShadow, appearance, attachmentFrames, equipment, fit.scale, originals, scene]);
+  }, [
+    accessoriesCastShadow,
+    appearance,
+    attachmentFrames,
+    equipment,
+    fit.scale,
+    meshesVersion,
+    originals,
+    scene,
+  ]);
 
   useEffect(() => {
     const idle = actions.Idle;
