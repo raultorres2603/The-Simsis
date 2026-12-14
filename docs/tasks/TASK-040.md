@@ -3,7 +3,9 @@
 ## Status
 
 Slice 40A (shop data layer) in review: implemented on `feat/shop-data`, all local gates and database
-checks pass, PR open against `main`. Merge, deploy and slices 40B to 40G remain with Lead.
+checks pass. Slice 40B (mall map) is PR #30 and slice 40C (cosmetic rendering and wardrobe) is on
+`feature/task-040-cosmetics`; slice 40D (fitting room, cart, receipt, pay) is on
+`feature/task-040-fitting-room`. Merge, deploy and slices 40D to 40G remain with Lead.
 
 ## Goal
 
@@ -44,10 +46,30 @@ parameterised by world geometry with no behaviour change, then the mall is added
 - Brand names for the five shops: Kinetik, Stride Lab, Atelier Norte, Ola Street and Barbería Marea (all
   invented). Evidence: `docs/reviews/TASK-040/40B.md`.
 
+## Slice 40C scope
+
+Branch `feature/task-040-cosmetics`, evidence [`docs/reviews/TASK-040/40C.md`](../reviews/TASK-040/40C.md).
+
+- `apps/web/src/game/cosmetics/`: `cosmeticVisuals.ts` (item id to look: material colour/pattern
+  variants for top, bottom and shoes, hair dyes, rigid procedural accessories for head, face and
+  bag, rigid hairpieces) and `applyCosmetics.ts` (the cosmetic layer that runs after the creator
+  tint, with cached variant materials, shared geometry and a restore handle).
+- `CharacterModel` applies the layer to the local player and to the Avatar studio preview; remote
+  players and NPCs get no equipment until slice 40G.
+- Store: `ownedItems` and `equipment` in `useGameStore` (not persisted to the local key), loaded
+  with the account in `accountPersistence.ts` and cleared on sign-out.
+- Wardrobe: `WardrobeTab.tsx` ("Mi armario") in the Avatar panel lists owned items per slot and
+  equips or unequips through `set_equipment`. It applies at once and is not part of the creator's
+  Save/Discard draft.
+- Scope addition: the studio no longer limits the orbit azimuth, so every accessory (bags) can be
+  inspected from behind.
+- Parts are procedural placeholders; slice 40E swaps in CC0 meshes under the same item ids.
+
 ## Out of scope
 
-- Slices 40C to 40G: cosmetic rendering, wardrobe, fitting room and cart UI, assets,
-  the barber UI and multiplayer outfit visibility. Nothing in the HUD calls the new RPCs yet.
+- Slices 40B to 40G: the mall map, cosmetic rendering, wardrobe, fitting room and cart UI, assets,
+  the barber UI and multiplayer outfit visibility (40C added rendering and the wardrobe tab; the
+  purchase RPC still has no UI before 40D).
 - Gems, real-money purchases, a currency ledger, selling or trading, and rigged garments.
 - Hosted deployment of the migration and any push to `main`.
 

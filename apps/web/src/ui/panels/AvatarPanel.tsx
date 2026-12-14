@@ -15,10 +15,11 @@ import {
 import type { MessageKey } from '@the-simsis/game-config';
 import type { AvatarAppearance } from '@the-simsis/game-types';
 import { Check, Moon, Sun } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useId, useState, type KeyboardEvent } from 'react';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
 import { usePanelClose } from '../components/PanelShell';
 import { AssetBoundary } from '../../game/loaders/AssetErrorBoundary';
+import { WardrobeTab } from './WardrobeTab';
 import { AvatarStage } from '../illustrations/AvatarStage';
 import { CharacterStudio } from '../illustrations/CharacterStudio';
 import {
@@ -83,6 +84,25 @@ function GroupHeader({ id, title, value }: { id: string; title: string; value?: 
   );
 }
 
+type AvatarTab = 'creator' | 'wardrobe';
+const AVATAR_TABS: readonly AvatarTab[] = ['creator', 'wardrobe'];
+
+/** Arrow keys move between the two tabs (roving tabindex). */
+function moveTab(
+  event: KeyboardEvent<HTMLButtonElement>,
+  current: AvatarTab,
+  set: (tab: AvatarTab) => void,
+) {
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+  event.preventDefault();
+  const next = current === 'creator' ? 'wardrobe' : 'creator';
+  set(next);
+  const sibling = event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(
+    `[role="tab"][id$="-${next}"]`,
+  );
+  sibling?.focus();
+}
+
 export function AvatarPanel() {
   const { t } = useTranslation();
   const appearance = useGameStore((state) => state.appearance);
@@ -92,6 +112,7 @@ export function AvatarPanel() {
   const setLocale = useGameStore((state) => state.setLocale);
   const updateAppearance = useGameStore((state) => state.updateAppearance);
   const showToast = useGameStore((state) => state.showToast);
+  const equipment = useGameStore((state) => state.equipment);
   const close = usePanelClose();
 
   const [opening] = useState<AvatarOpening>(() => ({
@@ -101,6 +122,7 @@ export function AvatarPanel() {
   }));
   const [draft, setDraft] = useState(() => createAvatarDraft(opening));
   const [stage, setStage] = useState<StudioStage>(readStudioStage);
+  const [tab, setTab] = useState<AvatarTab>('creator');
   const ids = {
     character: useId(),
     skin: useId(),
@@ -109,6 +131,7 @@ export function AvatarPanel() {
     shoes: useId(),
     name: useId(),
     nameHint: useId(),
+    tabs: useId(),
   };
 
   const dirty = isAvatarDraftDirty(draft, opening);
@@ -167,7 +190,7 @@ export function AvatarPanel() {
             loadingFallback={<AvatarStage appearance={draft.appearance} stage={stage} />}
             errorFallback={<AvatarStage appearance={draft.appearance} stage={stage} />}
           >
-            <CharacterStudio appearance={draft.appearance} stage={stage} />
+            <CharacterStudio appearance={draft.appearance} equipment={equipment} stage={stage} />
           </AssetBoundary>
           <button
             type="button"
@@ -194,133 +217,163 @@ export function AvatarPanel() {
       </section>
 
       <div className="creator-controls">
-        <div className="creator-controls__scroll">
-          <section className="creator-group" aria-labelledby={ids.character}>
-            <GroupHeader
-              id={ids.character}
-              title={t('avatar.group.character')}
-              value={modelLabel}
-            />
-            <div className="creator-field">
-              <label className="creator-field__label" htmlFor={ids.name}>
-                {t('avatar.name')}
-              </label>
-              <input
-                id={ids.name}
-                className="text-input"
-                type="text"
-                value={draft.playerName}
-                minLength={2}
-                maxLength={20}
-                autoComplete="off"
-                aria-describedby={ids.nameHint}
-                aria-invalid={!isValidAvatarName(draft.playerName)}
-                onChange={(event) =>
-                  setDraft((current) => updateDraftName(current, event.target.value))
-                }
-              />
-              <p id={ids.nameHint} className="creator-field__hint">
-                {t('avatar.name.hint')}
-              </p>
-            </div>
-            <div className="segmented" role="group" aria-label={t('avatar.character')}>
-              {CHARACTER_MODELS.map((model) => (
-                <button
-                  key={model}
-                  type="button"
-                  className="segmented__option"
-                  aria-pressed={draft.appearance.characterModel === model}
-                  onClick={() => updateDraft({ characterModel: model })}
-                >
-                  {t(CHARACTER_MODEL_LABELS[model])}
-                </button>
-              ))}
-            </div>
-          </section>
+        <div className="segmented" role="tablist" aria-label={t('wardrobe.tabs')}>
+          {AVATAR_TABS.map((id) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              id={`${ids.tabs}-${id}`}
+              className="segmented__option"
+              aria-selected={tab === id}
+              aria-controls={`${ids.tabs}-panel`}
+              tabIndex={tab === id ? 0 : -1}
+              onKeyDown={(event) => moveTab(event, tab, setTab)}
+              onClick={() => setTab(id)}
+            >
+              {t(id === 'creator' ? 'wardrobe.tab.creator' : 'wardrobe.tab.wardrobe')}
+            </button>
+          ))}
+        </div>
+        <div
+          className="creator-controls__scroll"
+          role="tabpanel"
+          id={`${ids.tabs}-panel`}
+          aria-labelledby={`${ids.tabs}-${tab}`}
+        >
+          {tab === 'wardrobe' ? <WardrobeTab /> : null}
+          {tab === 'creator' ? (
+            <>
+              <section className="creator-group" aria-labelledby={ids.character}>
+                <GroupHeader
+                  id={ids.character}
+                  title={t('avatar.group.character')}
+                  value={modelLabel}
+                />
+                <div className="creator-field">
+                  <label className="creator-field__label" htmlFor={ids.name}>
+                    {t('avatar.name')}
+                  </label>
+                  <input
+                    id={ids.name}
+                    className="text-input"
+                    type="text"
+                    value={draft.playerName}
+                    minLength={2}
+                    maxLength={20}
+                    autoComplete="off"
+                    aria-describedby={ids.nameHint}
+                    aria-invalid={!isValidAvatarName(draft.playerName)}
+                    onChange={(event) =>
+                      setDraft((current) => updateDraftName(current, event.target.value))
+                    }
+                  />
+                  <p id={ids.nameHint} className="creator-field__hint">
+                    {t('avatar.name.hint')}
+                  </p>
+                </div>
+                <div className="segmented" role="group" aria-label={t('avatar.character')}>
+                  {CHARACTER_MODELS.map((model) => (
+                    <button
+                      key={model}
+                      type="button"
+                      className="segmented__option"
+                      aria-pressed={draft.appearance.characterModel === model}
+                      onClick={() => updateDraft({ characterModel: model })}
+                    >
+                      {t(CHARACTER_MODEL_LABELS[model])}
+                    </button>
+                  ))}
+                </div>
+              </section>
 
-          <section className="creator-group" aria-labelledby={ids.skin}>
-            <GroupHeader id={ids.skin} title={t('avatar.group.skin')} value={skinLabel} />
-            <ColorSwatches
-              label={t('avatar.skin')}
-              labels={SKIN_TONE_LABELS}
-              palette={SKIN_TONES}
-              selected={draft.appearance.skinTone}
-              onSelect={(index) => updateDraft({ skinTone: index })}
-            />
-          </section>
+              <section className="creator-group" aria-labelledby={ids.skin}>
+                <GroupHeader id={ids.skin} title={t('avatar.group.skin')} value={skinLabel} />
+                <ColorSwatches
+                  label={t('avatar.skin')}
+                  labels={SKIN_TONE_LABELS}
+                  palette={SKIN_TONES}
+                  selected={draft.appearance.skinTone}
+                  onSelect={(index) => updateDraft({ skinTone: index })}
+                />
+              </section>
 
-          <section className="creator-group" aria-labelledby={ids.hair}>
-            <GroupHeader id={ids.hair} title={t('avatar.group.hair')} value={hairLabel} />
-            <ColorSwatches
-              label={t('avatar.hairColor')}
-              labels={HAIR_COLOR_LABELS}
-              palette={HAIR_COLORS}
-              selected={draft.appearance.hairColor}
-              onSelect={(index) => updateDraft({ hairColor: index })}
-            />
-            <p className="panel-notice" role="note">
-              {t('avatar.hair.note')}
-            </p>
-          </section>
+              <section className="creator-group" aria-labelledby={ids.hair}>
+                <GroupHeader id={ids.hair} title={t('avatar.group.hair')} value={hairLabel} />
+                <ColorSwatches
+                  label={t('avatar.hairColor')}
+                  labels={HAIR_COLOR_LABELS}
+                  palette={HAIR_COLORS}
+                  selected={draft.appearance.hairColor}
+                  onSelect={(index) => updateDraft({ hairColor: index })}
+                />
+                <p className="panel-notice" role="note">
+                  {t('avatar.hair.note')}
+                </p>
+              </section>
 
-          <section className="creator-group" aria-labelledby={ids.outfit}>
-            <GroupHeader
-              id={ids.outfit}
-              title={t('avatar.group.outfit')}
-              value={`${topLabel} · ${bottomLabel}`}
-            />
-            <div className="creator-subgroup">
-              <span className="creator-field__label">{t('avatar.top')}</span>
-              <ColorSwatches
-                label={t('avatar.top')}
-                labels={TOP_COLOR_LABELS}
-                palette={TOP_COLORS}
-                selected={draft.appearance.topColor}
-                onSelect={(index) => updateDraft({ topColor: index })}
-              />
-            </div>
-            <div className="creator-subgroup">
-              <span className="creator-field__label">{t('avatar.bottom')}</span>
-              <ColorSwatches
-                label={t('avatar.bottom')}
-                labels={BOTTOM_COLOR_LABELS}
-                palette={BOTTOM_COLORS}
-                selected={draft.appearance.bottomColor}
-                onSelect={(index) => updateDraft({ bottomColor: index })}
-              />
-            </div>
-          </section>
+              <section className="creator-group" aria-labelledby={ids.outfit}>
+                <GroupHeader
+                  id={ids.outfit}
+                  title={t('avatar.group.outfit')}
+                  value={`${topLabel} · ${bottomLabel}`}
+                />
+                <div className="creator-subgroup">
+                  <span className="creator-field__label">{t('avatar.top')}</span>
+                  <ColorSwatches
+                    label={t('avatar.top')}
+                    labels={TOP_COLOR_LABELS}
+                    palette={TOP_COLORS}
+                    selected={draft.appearance.topColor}
+                    onSelect={(index) => updateDraft({ topColor: index })}
+                  />
+                </div>
+                <div className="creator-subgroup">
+                  <span className="creator-field__label">{t('avatar.bottom')}</span>
+                  <ColorSwatches
+                    label={t('avatar.bottom')}
+                    labels={BOTTOM_COLOR_LABELS}
+                    palette={BOTTOM_COLORS}
+                    selected={draft.appearance.bottomColor}
+                    onSelect={(index) => updateDraft({ bottomColor: index })}
+                  />
+                </div>
+              </section>
 
-          <section className="creator-group" aria-labelledby={ids.shoes}>
-            <GroupHeader id={ids.shoes} title={t('avatar.group.shoes')} value={shoeLabel} />
-            <ColorSwatches
-              label={t('avatar.shoes')}
-              labels={SHOE_COLOR_LABELS}
-              palette={SHOE_COLORS}
-              selected={draft.appearance.shoeColor}
-              onSelect={(index) => updateDraft({ shoeColor: index })}
-            />
-          </section>
+              <section className="creator-group" aria-labelledby={ids.shoes}>
+                <GroupHeader id={ids.shoes} title={t('avatar.group.shoes')} value={shoeLabel} />
+                <ColorSwatches
+                  label={t('avatar.shoes')}
+                  labels={SHOE_COLOR_LABELS}
+                  palette={SHOE_COLORS}
+                  selected={draft.appearance.shoeColor}
+                  onSelect={(index) => updateDraft({ shoeColor: index })}
+                />
+              </section>
+            </>
+          ) : null}
         </div>
 
-        <footer className="creator-actions">
-          <button
-            type="button"
-            className="button button--ghost"
-            disabled={!dirty}
-            onClick={handleDiscard}
-          >
-            {t('avatar.discard')}
-          </button>
-          <button
-            type="button"
-            className="button button--primary"
-            disabled={!canSave}
-            onClick={handleSave}
-          >
-            {t('avatar.save')}
-          </button>
-        </footer>
+        {tab === 'creator' ? (
+          <footer className="creator-actions">
+            <button
+              type="button"
+              className="button button--ghost"
+              disabled={!dirty}
+              onClick={handleDiscard}
+            >
+              {t('avatar.discard')}
+            </button>
+            <button
+              type="button"
+              className="button button--primary"
+              disabled={!canSave}
+              onClick={handleSave}
+            >
+              {t('avatar.save')}
+            </button>
+          </footer>
+        ) : null}
       </div>
     </div>
   );

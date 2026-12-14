@@ -687,6 +687,25 @@ TASK-019 foliage/park models (superseded by TASK-024: 76 files / 16,750,970 byte
   are drawn. The order is sampled at 0.25 s from mutable runtime positions. Cap-excluded characters
   are hidden (no character draw calls), and their tags/bubbles are not rendered. Independently, the
   scene renders at most nine remotes because the room admits ten players.
+- **Cosmetics (TASK-040 slice 40C):** `applyCosmetics` runs in `CharacterModel` after the tint and
+  only for a character that has equipment (the local player and the Avatar studio); with nothing
+  worn it returns a no-op handle and allocates nothing, so every other character and the empty-wardrobe
+  case cost exactly what they did before.
+  - Colour/pattern variants clone the already-tinted source material once per (source material,
+    variant) in a `WeakMap`; the grey pattern textures are generated once (64 px canvas) and shared.
+    No GLB is fetched and no texture ships.
+  - Accessory and hairpiece parts are unit box/sphere/cylinder geometries shared across all
+    characters, scaled per part, with one cached `MeshStandardMaterial` per colour. The worst
+    combination worn at once (hat, glasses, bag, hairpiece) is about a dozen small meshes, a few
+    hundred triangles, and no extra textures.
+  - Attachment frames (bone rest rotation and scale) are captured once per loaded model, never per
+    frame. Re-applying disposes nothing shared; `restore()` removes the anchor groups and puts the
+    original materials and visibility back.
+  - Accessory parts cast shadows only on the High and Ultra tiers; Low and Medium draw them without
+    a shadow pass. The low-LOD silhouette uses the worn colours through `resolveCosmeticColors`
+    instead of mounting the rig.
+  - There is no per-frame React or Zustand write; a layout effect re-runs the layer only when the
+    equipment, the appearance or the shadow setting changes.
 - **Fallback:** every character subtree uses `AssetBoundary` with the procedural `AvatarModel` as both
   the loading and error fallback; the reset key includes the character, idle, walk, and run paths.
 

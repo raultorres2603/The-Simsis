@@ -1,3 +1,4 @@
+import { EMPTY_EQUIPMENT, type Equipment } from '@the-simsis/game-config';
 import type { AvatarAppearance, CharacterEmoteTrigger, Vec2 } from '@the-simsis/game-types';
 import { useFrame } from '@react-three/fiber';
 import {
@@ -9,6 +10,9 @@ import {
   type MutableRefObject,
 } from 'react';
 import * as THREE from 'three';
+import { useGameStore } from '../../state/useGameStore';
+import { applyCosmetics, captureAttachmentFrames } from '../cosmetics/applyCosmetics';
+import { resolveCosmeticColors } from '../cosmetics/cosmeticVisuals';
 import { AssetBoundary } from '../loaders/AssetErrorBoundary';
 import { CHARACTER_MODEL_ASSETS, type CharacterModelAssets } from '../loaders/assetManifest';
 import {
@@ -54,6 +58,8 @@ export type CharacterLod = 'full' | 'low' | 'hidden';
 
 export interface CharacterModelProps {
   appearance: AvatarAppearance;
+  /** Worn shop items. Omitted for NPCs and remote players (no outfit sync yet). */
+  equipment?: Equipment;
   motion?: MutableRefObject<MotionState>;
   scale?: number;
   lod?: CharacterLod;
@@ -151,6 +157,7 @@ function computeHipWorldY(scene: THREE.Object3D, fit: ModelFit, scale: number): 
 
 interface CharacterModelContentProps {
   appearance: AvatarAppearance;
+  equipment: Equipment;
   motion?: MutableRefObject<MotionState>;
   scale: number;
   active: boolean;
@@ -169,6 +176,7 @@ interface CharacterModelContentProps {
 
 function CharacterModelContent({
   appearance,
+  equipment,
   motion,
   scale,
   active,
@@ -193,6 +201,11 @@ function CharacterModelContent({
   const scene = useMemo(() => cloneAssetScene(characterGltf.scene), [characterGltf.scene]);
   const originals = useMemo<OriginalMaterials>(() => captureOriginalMaterials(scene), [scene]);
   const fit = useMemo(() => computeModelFit(scene, CHARACTER_TARGET_HEIGHT), [scene]);
+  // Rest-pose bone frames for rigid accessories, captured before any animation.
+  const attachmentFrames = useMemo(() => captureAttachmentFrames(scene), [scene]);
+  const accessoriesCastShadow = useGameStore(
+    (state) => state.graphics === 'high' || state.graphics === 'ultra',
+  );
   const boneNames = useMemo(() => collectCharacterBoneNames(scene), [scene]);
   const hipWorldY = useMemo(() => computeHipWorldY(scene, fit, scale), [fit, scale, scene]);
   const bodyMetrics = useMemo(() => {
@@ -322,6 +335,19 @@ function CharacterModelContent({
       ownedMaterials.current = [];
     };
   }, [appearance, originals, scene]);
+
+  // Cosmetic layer on the tint. Declared after the tint effect so it runs after
+  // it in the same commit; its cleanup restores the materials the tint assigned.
+  useLayoutEffect(() => {
+    const handle = applyCosmetics(scene, equipment, {
+      originals,
+      frames: attachmentFrames,
+      fitScale: fit.scale,
+      castShadow: accessoriesCastShadow,
+      appearance,
+    });
+    return () => handle.restore();
+  }, [accessoriesCastShadow, appearance, attachmentFrames, equipment, fit.scale, originals, scene]);
 
   useEffect(() => {
     const idle = actions.Idle;
@@ -592,12 +618,24 @@ function WaveOverlay({ paths, boneNames, mixer, waveActionRef }: WaveOverlayProp
 
 function CharacterSilhouette({
   appearance,
+  equipment,
   scale = 1,
 }: {
   appearance: AvatarAppearance;
+  equipment: Equipment;
   scale?: number;
 }) {
-  const colors = useMemo(() => resolveCharacterTint(appearance), [appearance]);
+  const colors = useMemo(() => {
+    const base = resolveCharacterTint(appearance);
+    const worn = resolveCosmeticColors(appearance, equipment);
+    return {
+      ...base,
+      hair: worn.hair,
+      top: worn.top ?? base.top,
+      bottom: worn.bottom ?? base.bottom,
+      shoes: worn.shoes ?? base.shoes,
+    };
+  }, [appearance, equipment]);
 
   return (
     <group scale={scale}>
@@ -631,6 +669,7 @@ function CharacterSilhouette({
  */
 export function CharacterModel({
   appearance,
+  equipment = EMPTY_EQUIPMENT,
   motion,
   scale = 1,
   lod = 'full',
@@ -657,6 +696,7 @@ export function CharacterModel({
         >
           <CharacterModelContent
             appearance={appearance}
+            equipment={equipment}
             motion={motion}
             scale={scale}
             active={lod === 'full'}
@@ -674,7 +714,9 @@ export function CharacterModel({
           />
         </AssetBoundary>
       </group>
-      {lod === 'low' ? <CharacterSilhouette appearance={appearance} scale={scale} /> : null}
+      {lod === 'low' ? (
+        <CharacterSilhouette appearance={appearance} equipment={equipment} scale={scale} />
+      ) : null}
     </>
   );
 }

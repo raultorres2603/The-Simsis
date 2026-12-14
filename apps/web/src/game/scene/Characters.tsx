@@ -410,6 +410,7 @@ export function PlayerAvatar() {
   const group = useRef<THREE.Group>(null);
   const name = useGameStore((state) => state.playerName);
   const appearance = useGameStore((state) => state.appearance);
+  const equipment = useGameStore((state) => state.equipment);
   const controlMode = useGameStore((state) => state.controlMode);
   const keys = useKeyboard();
   const motion = useRef<MotionState>({ moving: false, speed: 0 });
@@ -878,6 +879,7 @@ export function PlayerAvatar() {
     <group ref={group} position={[localPlayerRuntime.position.x, 0, localPlayerRuntime.position.z]}>
       <CharacterModel
         appearance={appearance}
+        equipment={equipment}
         motion={motion}
         lod="full"
         emote={emote}

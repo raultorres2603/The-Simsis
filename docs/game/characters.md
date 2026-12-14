@@ -49,11 +49,32 @@ buttons and shows the localized note `avatar.hair.note` in their place. `hairSty
 contract so persisted v1 preferences keep loading and the strict schema keeps working; changing it
 does not change the GLB geometry. The hair color control still tints the native mesh.
 
+### Cosmetic slots (TASK-040 slice 40C)
+
+Purchased items sit on top of the creator look. A signed-in account can wear one item per slot, loaded
+with the account and changed from the Avatar panel's wardrobe tab (see [HUD](hud.md#avatar-panel)).
+The look of every item lives in `apps/web/src/game/cosmetics/cosmeticVisuals.ts`:
+
+| Slot               | How it renders                                                                                                                                                                                             |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| top, bottom, shoes | A cached material variant of the existing mesh: a flat colour and, for some items, a shared grey pattern map (stripes, checker, plaid, dots, splatter) multiplied by the colour. The mesh is not replaced. |
+| hairColor          | Recolours the native hair mesh and any hairpiece; it overrides the creator hair colour.                                                                                                                    |
+| hairStyle          | A rigid hairpiece (crop, quiff, bun) on the head bone; the native hair mesh is hidden while it is worn.                                                                                                    |
+| head, face, bag    | Rigid primitive parts (box, sphere, cylinder) attached to the head bone or the Spine2 bone.                                                                                                                |
+
+Rules: the creator tint runs first and the cosmetic layer second, so an empty slot keeps the creator
+colour. A head item covers the hair, so with a hat worn the hairpiece is not drawn and the native
+hair shows under the hat. Parts are sized in body-height metres and cancel the bone's rest rotation
+and scale, so they fit Remy and Kate alike. Equipment applies to the local player and the studio
+preview only; remote players and NPCs wear nothing until slice 40G. The parts are procedural
+placeholders in invented brand colours with no logos; slice 40E replaces accessories and hairpieces
+with CC0 meshes under the same item ids.
+
 ### Preview and saving
 
 The Avatar panel is a character creator with a studio preview: the actual Remy or Kate GLB, lit by a
 neutral stage with a soft ground shadow and a gentle idle animation. Selecting the model or any
-colour updates that 3D character immediately, and dragging turns the view within a narrow orbit. A
+colour updates that 3D character immediately, and dragging turns the view freely around the character. A
 sun/moon toggle swaps a light or dark studio and is remembered as a local UI preference.
 
 The panel keeps a local draft. Nothing reaches the plaza, the room, local preferences, or a signed-in

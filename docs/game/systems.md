@@ -281,7 +281,10 @@ are display-only.
 TASK-040 slice 40A added the database half of the Shopping Center: a 30-item catalog across four
 invented clothing shops and one barber (hair colours and hairstyles are catalog slots, 150 to 900
 coins per item, coins only), ownership, receipts, and per-character equipment. Nothing in the HUD can
-call it yet; the HUD shop tab is still the fixture above. The room protocol carries no economy data.
+call the purchase function yet; the HUD shop tab is still the fixture above. Slice 40C reads the
+ownership and equipment tables when an account loads, shows the owned items in the Avatar panel's
+wardrobe tab, and equips or unequips through `set_equipment`; worn items render on the local
+avatar only. The room protocol carries no economy data.
 
 Authenticated clients can select only their own wallet, ownership, receipt and equipment rows and the
 shared catalog; there is no INSERT, UPDATE or DELETE grant or policy on any of them. Coins are spent
