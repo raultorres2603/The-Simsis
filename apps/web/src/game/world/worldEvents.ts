@@ -4,7 +4,8 @@
  * travel flows wait on it without importing the socket's internals.
  */
 export type WorldEvent =
-  { type: 'self-teleport' } | { type: 'shop-exit-error'; code: 'shop-too-far' | 'invalid-shop' };
+  | { type: 'self-teleport' }
+  | { type: 'shop-exit-error'; code: 'shop-too-far' | 'invalid-shop' | 'action-rate-limited' };
 
 type Listener = (event: WorldEvent) => void;
 

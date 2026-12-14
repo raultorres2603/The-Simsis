@@ -96,6 +96,7 @@ describe('purchaseItems', () => {
 
     expect(classifyShopError({ message: 'TypeError: Failed to fetch' })).toBe('unreachable');
     expect(classifyShopError({ code: '42501', message: 'permission denied' })).toBe('unknown');
+    expect(classifyShopError({ code: '', message: 'TypeError: fetch failed' })).toBe('unreachable');
     expect(classifyShopError(null)).toBe('unknown');
   });
 

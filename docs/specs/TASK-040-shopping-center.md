@@ -5,11 +5,11 @@
 - **Title:** TASK-040 — Shopping Center, Fitting Room, and Cosmetic Purchases
 - **Task ID:** TASK-040
 - **Spec path:** `docs/specs/TASK-040-shopping-center.md`
-- **Status:** draft (plan). Split into seven Builder slices (40A–40G). Slice 40A (shop data) is
-  implemented on `feat/shop-data` (PR #29); slice 40B (multi-map foundation, mall, portals, shop dialog,
-  `shop-exit`, protocol v2) is PR #30; slice 40C (cosmetic rendering and wardrobe tab) is PR #31;
-  slice 40D (fitting room, cart, receipt, pay) is PR #33; slice 40E (CC0 accessory GLBs; no hair
-  meshes passed intake) is PR #32; slice 40F (barber) is in progress; 40G is not started.
+- **Status:** implemented. Slices 40A–40F shipped together in PR #35 (squash `223b5ae`; they were
+  developed as PRs #29–#34): shop data, multi-map foundation and mall, cosmetic rendering and
+  wardrobe tab, fitting room with cart, receipt and pay, four CC0 accessory GLBs (no hair meshes
+  passed intake) and the barber. Slice 40G (cosmetics visible on remote players and NPCs, section 4.6)
+  is not started; until then only the local player shows what is worn.
 - **Inspected state:** 2026-12-13, `main` at `c66c63d`. Inspected `AGENTS.md`,
   `docs/technical/persistence.md`, `docs/technical/rendering-performance.md`,
   `docs/technical/assets-licensing.md`, `docs/game/systems.md`, `docs/game/roadmap.md`,

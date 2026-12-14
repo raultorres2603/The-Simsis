@@ -15,12 +15,17 @@ import { RoomConnection } from './net/RoomConnection';
 import { useGameStore } from './state/useGameStore';
 import { useWorldStore } from './state/useWorldStore';
 import { Hud } from './ui/Hud';
-import { FittingRoom } from './ui/shop/FittingRoom';
 import { ShopDialog } from './ui/shop/ShopDialog';
 import { TravelFade } from './ui/TravelFade';
 
 // The probe is compiled out of production builds and never replaces the plaza
 // unless the dev server is opened with ?assetProbe=1.
+// The fitting room is only needed after the player picks "Try on"; load it on demand so the
+// first paint does not carry the studio, cart and receipt code.
+const FittingRoom = lazy(() =>
+  import('./ui/shop/FittingRoom').then((module) => ({ default: module.FittingRoom })),
+);
+
 const AssetProbe = import.meta.env.DEV ? lazy(() => import('./game/dev/AssetProbe')) : null;
 
 const BOOT_FALLBACK_MS = 15000;
@@ -46,6 +51,7 @@ export function App() {
   // portals change it later. The session gate below never reads it.
   const mapId = useWorldStore((state) => state.mapId);
   const generation = useWorldStore((state) => state.generation);
+  const fittingShopId = useWorldStore((state) => state.fittingShopId);
   const bootMap = getMapDescriptor(mapId);
   useAuthBootstrap();
 
@@ -112,7 +118,11 @@ export function App() {
           <RoomConnection />
           <Hud />
           <ShopDialog />
-          <FittingRoom />
+          {fittingShopId ? (
+            <Suspense fallback={null}>
+              <FittingRoom />
+            </Suspense>
+          ) : null}
         </>
       ) : null}
       <TravelFade />

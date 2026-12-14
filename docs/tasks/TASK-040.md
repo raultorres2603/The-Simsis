@@ -2,10 +2,13 @@
 
 ## Status
 
-Slice 40A (shop data layer) in review: implemented on `feat/shop-data`, all local gates and database
-checks pass. Slice 40B (mall map) is PR #30, slice 40C (cosmetic rendering and wardrobe) is PR #31,
-slice 40D (fitting room, cart, receipt, pay) is PR #33 and slice 40E (four CC0 accessory GLBs) is
-PR #32. Slice 40F (barber) is in progress. Merge, deploy and 40G remain with Lead.
+Slices 40A to 40F (shop data, mall map, cosmetic rendering and wardrobe, fitting room with cart,
+receipt and pay, four CC0 accessory GLBs, barber) shipped together in PR #35 (squash `223b5ae`),
+which replaced the stacked PRs #29 to #34. An independent review of the merged feature found no
+blockers; its medium findings are fixed in the follow-up `fix/task-040-review-findings` (idempotency
+key bound to its cart, offline error mapping, ownership refresh after `already_owned`, shop-exit
+rate-limit notice). Deploy (migrations first, then game-server and web together) and slice 40G
+(cosmetics on remote players and NPCs) remain open.
 
 ## Goal
 

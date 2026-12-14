@@ -188,7 +188,8 @@ grouped controls on the right.
   receipt (price per line, total, current balance and balance after paying), blocks Pay with a
   reason when the cart is empty, the account is signed out or the balance is short, and shows the
   server's typed refusal (`insufficient_funds`, `already_owned`, `price_changed`, ...) without
-  changing the wallet. Paying sends one idempotency key per cart, applies the returned receipt to
+  changing the wallet; after `already_owned` the client re-reads ownership from the server so a
+  stale list repairs itself. Paying sends one idempotency key per cart, applies the returned receipt to
   the wallet and wardrobe, and shows "Purchase done". "Go out" and Escape fade out and use the
   shop-exit teleport; the cart is dropped. Reduced motion cuts the fades. At Barbería Marea the
   same room opens as "Peluquería" / "Salon" with a single "Pelo" / "Hair" listing split into

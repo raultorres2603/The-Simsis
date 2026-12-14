@@ -25,6 +25,7 @@ export const SHOP_ERROR_CODES = [
   'unknown_item',
   'inactive_item',
   'duplicate_slot',
+  'idempotency_key_reused',
   'already_owned',
   'price_changed',
   'insufficient_funds',
@@ -62,6 +63,7 @@ const ERROR_MESSAGE_KEYS: Record<ShopFailureCode, MessageKey> = {
   unknown_item: 'shop.error.unavailable',
   inactive_item: 'shop.error.unavailable',
   duplicate_slot: 'shop.error.duplicateSlot',
+  idempotency_key_reused: 'shop.error.generic',
   already_owned: 'shop.error.alreadyOwned',
   price_changed: 'shop.error.priceChanged',
   insufficient_funds: 'shop.error.insufficientFunds',
@@ -80,8 +82,9 @@ export function classifyShopError(
 ): ShopFailureCode {
   const message = typeof error?.message === 'string' ? error.message.trim() : '';
   if ((SHOP_ERROR_CODES as readonly string[]).includes(message)) return message as ShopErrorCode;
-  // Network failures surface as a fetch error with no PostgREST code.
-  if (error && typeof error.code !== 'string') return 'unreachable';
+  // Network failures surface as a fetch error with no PostgREST code. supabase-js
+  // reports a failed fetch with an empty-string code, so an empty code counts too.
+  if (error && (typeof error.code !== 'string' || error.code === '')) return 'unreachable';
   return 'unknown';
 }
 

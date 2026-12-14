@@ -351,7 +351,7 @@ export class AccountPersistence {
  * Reads the signed-in user's own ownership and equipment rows (SELECT only).
  * A failure here must not fail the account load, so it degrades to "no items".
  */
-async function loadCosmetics(
+export async function loadCosmetics(
   client: SupabaseClient,
   userId: string,
 ): Promise<AccountCosmetics | null> {

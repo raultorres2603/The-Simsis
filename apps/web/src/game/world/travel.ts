@@ -113,14 +113,14 @@ export async function leaveShop(shopId: ShopId): Promise<void> {
   store.closeFittingRoom();
 
   const world = getActiveWorld();
-  const outcome = new Promise<'done' | 'error'>((resolve) => {
+  const outcome = new Promise<'done' | 'error' | 'busy'>((resolve) => {
     const stop = onWorldEvent((event) => {
       if (event.type === 'self-teleport') {
         stop();
         resolve('done');
       } else if (event.type === 'shop-exit-error') {
         stop();
-        resolve('error');
+        resolve(event.code === 'action-rate-limited' ? 'busy' : 'error');
       }
     });
     window.setTimeout(() => {
@@ -132,6 +132,7 @@ export async function leaveShop(shopId: ShopId): Promise<void> {
   if (roomClient.sendShopExit(shopId)) {
     const result = await outcome;
     if (result === 'error') toast('shop.dialog.tooFar');
+    // 'busy': roomClient already toasted the rate limit; no misleading "too far" notice.
   } else {
     const exit = resolveShopExit(world, shopId, localPlayerRuntime.position);
     if (exit.ok) placeLocalPlayer(exit.position, exit.rotation);

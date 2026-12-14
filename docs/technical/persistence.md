@@ -114,25 +114,25 @@ the only writers are the two RPCs below. The catalog prices in the migration see
 authority; `packages/game-config/src/shop.ts` repeats them as display copy and `shop.test.ts` fails
 when ids, shops, slots or prices drift.
 
-| Table                 | Key                           | Columns                                                                                                                                                                                         |
-| --------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `shop_items`          | `id text`                     | `shop_id` (one of five invented shops), `slot` (one of eight), `price_coins integer > 0`, `active boolean default true`. Checks: `id` starts with its `slot`. Seed: 30 items, 150 to 900 coins. |
-| `purchases`           | `id uuid`                     | `user_id` → `profiles` cascade, `idempotency_key uuid`, `total_coins bigint >= 0`, `created_at`. `unique (user_id, idempotency_key)`.                                                           |
-| `purchase_lines`      | `(purchase_id, item_id)`      | `price_coins integer`: the price at purchase time, so a later catalog price change never rewrites a receipt. Cascades with its purchase.                                                        |
-| `owned_items`         | `(user_id, item_id)`          | `purchase_id` → `purchases`, `acquired_at`. One row per owned item; a second purchase of the same item is impossible.                                                                           |
-| `character_equipment` | `user_id` → `characters` (PK) | Nullable `top`, `bottom`, `shoes`, `head`, `face`, `bag`, `hair_color`, `hair_style`, each → `shop_items`; `updated_at` trigger. Deleting a character clears equipment and keeps `owned_items`. |
+| Table                 | Key                           | Columns                                                                                                                                                                                                            |
+| --------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `shop_items`          | `id text`                     | `shop_id` (one of five invented shops), `slot` (one of eight), `price_coins integer > 0`, `active boolean default true`. Checks: `id` starts with its `slot`. Seed: 30 items, 150 to 900 coins.                    |
+| `purchases`           | `id uuid`                     | `user_id` → `profiles` cascade, `idempotency_key uuid`, `total_coins bigint >= 0`, `created_at`. `request_items text[]` (sorted ids the key first named; null on older rows). `unique (user_id, idempotency_key)`. |
+| `purchase_lines`      | `(purchase_id, item_id)`      | `price_coins integer`: the price at purchase time, so a later catalog price change never rewrites a receipt. Cascades with its purchase.                                                                           |
+| `owned_items`         | `(user_id, item_id)`          | `purchase_id` → `purchases`, `acquired_at`. One row per owned item; a second purchase of the same item is impossible.                                                                                              |
+| `character_equipment` | `user_id` → `characters` (PK) | Nullable `top`, `bottom`, `shoes`, `head`, `face`, `bag`, `hair_color`, `hair_style`, each → `shop_items`; `updated_at` trigger. Deleting a character clears equipment and keeps `owned_items`.                    |
 
 Slots are `top`, `bottom`, `shoes`, `head`, `face`, `bag`, `hairColor`, `hairStyle`. The two hair
 slots are ordinary slots, so hair colours and hairstyles are catalog items like clothes. RPC and
 JSON slot names are camelCase; the equipment columns are snake_case.
 
-| Table                 | anon | authenticated | Policy                                                   |
-| --------------------- | ---- | ------------- | -------------------------------------------------------- |
-| `shop_items`          | none | SELECT        | `shop_items_select_active`: `active` (reference data)    |
-| `owned_items`         | none | SELECT        | `owned_items_select_own`: `auth.uid() = user_id`         |
-| `purchases`           | none | SELECT        | `purchases_select_own`: `auth.uid() = user_id`           |
-| `purchase_lines`      | none | SELECT        | `purchase_lines_select_own`: the parent purchase is own  |
-| `character_equipment` | none | SELECT        | `character_equipment_select_own`: `auth.uid() = user_id` |
+| Table                 | anon | authenticated | Policy                                                            |
+| --------------------- | ---- | ------------- | ----------------------------------------------------------------- |
+| `shop_items`          | none | SELECT        | `shop_items_select_active`: `active` (reference data)             |
+| `owned_items`         | none | SELECT        | `owned_items_select_own`: `(select auth.uid()) = user_id`         |
+| `purchases`           | none | SELECT        | `purchases_select_own`: `(select auth.uid()) = user_id`           |
+| `purchase_lines`      | none | SELECT        | `purchase_lines_select_own`: the parent purchase is own           |
+| `character_equipment` | none | SELECT        | `character_equipment_select_own`: `(select auth.uid()) = user_id` |
 
 `shop_items_select_active` is the only policy that is not an ownership check; it exists because the
 catalog is shared reference data. There is no INSERT, UPDATE or DELETE grant or policy on any shop
@@ -150,7 +150,10 @@ In one transaction it:
 1. rejects an empty cart or more than 10 ids, then claims the key with
    `insert into purchases ... on conflict (user_id, idempotency_key) do nothing`. A conflict means the
    purchase already ran (or is running in a concurrent call, which this insert waits for): the stored
-   receipt returns with `replayed = true`, the current balance and no debit;
+   receipt returns with `replayed = true`, the current balance and no debit. The key is bound to the
+   sorted item ids it first named (`purchases.request_items`): replaying it with a different cart
+   raises `idempotency_key_reused`. Rows written before that column existed hold null and replay as
+   before;
 2. validates the ids (all exist and are active, at most one per slot, none already owned);
 3. sums the database prices and compares with `p_expected_total` (`price_changed`);
 4. debits with `update wallets set coins = coins - total where user_id = auth.uid() and coins >= total`;
@@ -171,6 +174,7 @@ PostgREST) and rolls back everything, including the step-1 receipt row.
 | `unknown_item`            | An id is not in the catalog, or the list contains a null.                           |
 | `inactive_item`           | An item exists but `active = false`.                                                |
 | `duplicate_slot`          | Two items share a slot (a repeated id counts).                                      |
+| `idempotency_key_reused`  | The key was already used for a different cart.                                      |
 | `already_owned`           | The account owns an item already, including a concurrent purchase with another key. |
 | `price_changed`           | `p_expected_total` differs from the database total (or is null).                    |
 | `insufficient_funds`      | The wallet is below the total, or has no row.                                       |
