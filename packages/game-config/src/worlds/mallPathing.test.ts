@@ -93,5 +93,6 @@ describe('mall click-to-move follower', () => {
       }
     }
     expect(stuck).toEqual([]);
-  });
+    // CPU-bound sweep (about 3 s locally, over the 5 s default on a shared CI runner).
+  }, 60_000);
 });

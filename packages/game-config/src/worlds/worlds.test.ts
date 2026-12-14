@@ -10,6 +10,12 @@ import { MAP_IDS, mapIdForRoom, roomIdForMap } from '../maps';
 import { SHOP_IDS } from '../shop';
 import { translate } from '../i18n';
 import { WORLDS, getWorldEntry, getWorldTargetAt, resolveShopExit, worldForRoom } from './index';
+
+// `process` is not typed in this platform-neutral package, so read CI defensively.
+const onCi = Boolean(
+  (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.CI,
+);
+const P95_BUDGET_MS = onCi ? 20 : 5;
 import { MALL_WORLD } from './mall';
 import { PLAZA_WORLD } from './plaza';
 
@@ -114,8 +120,10 @@ describe('mall layout', () => {
       { x: -27, z: 17 },
       { x: 27, z: -10 },
     ];
+    // Warm the JIT first so cold-start cost is not counted as path time.
+    for (const target of targets) findPathWithTarget(from, target, undefined, grid);
     const samples: number[] = [];
-    for (let round = 0; round < 6; round += 1) {
+    for (let round = 0; round < 12; round += 1) {
       for (const target of targets) {
         const startedAt = performance.now();
         findPathWithTarget(from, target, undefined, grid);
@@ -123,9 +131,13 @@ describe('mall layout', () => {
       }
     }
     samples.sort((a, b) => a - b);
+    const median = samples[Math.floor(samples.length * 0.5)]!;
     const p95 = samples[Math.floor(samples.length * 0.95)]!;
-    // Generous budget on shared CI; the measured value is recorded in the evidence file.
-    expect(p95).toBeLessThan(5);
+    // Same policy as pathfinding.test.ts: strict locally, a documented jitter
+    // envelope on shared CI runners (they measured 5.4 to 11 ms for a ~0.5 ms
+    // local path), and the median keeps the algorithm honest in both places.
+    expect(median).toBeLessThan(onCi ? 10 : 5);
+    expect(p95).toBeLessThan(P95_BUDGET_MS);
   });
 
   function shop0() {
