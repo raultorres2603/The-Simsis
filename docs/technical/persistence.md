@@ -126,13 +126,13 @@ Slots are `top`, `bottom`, `shoes`, `head`, `face`, `bag`, `hairColor`, `hairSty
 slots are ordinary slots, so hair colours and hairstyles are catalog items like clothes. RPC and
 JSON slot names are camelCase; the equipment columns are snake_case.
 
-| Table                 | anon | authenticated | Policy                                                   |
-| --------------------- | ---- | ------------- | -------------------------------------------------------- |
-| `shop_items`          | none | SELECT        | `shop_items_select_active`: `active` (reference data)    |
-| `owned_items`         | none | SELECT        | `owned_items_select_own`: `auth.uid() = user_id`         |
-| `purchases`           | none | SELECT        | `purchases_select_own`: `auth.uid() = user_id`           |
-| `purchase_lines`      | none | SELECT        | `purchase_lines_select_own`: the parent purchase is own  |
-| `character_equipment` | none | SELECT        | `character_equipment_select_own`: `auth.uid() = user_id` |
+| Table                 | anon | authenticated | Policy                                                            |
+| --------------------- | ---- | ------------- | ----------------------------------------------------------------- |
+| `shop_items`          | none | SELECT        | `shop_items_select_active`: `active` (reference data)             |
+| `owned_items`         | none | SELECT        | `owned_items_select_own`: `(select auth.uid()) = user_id`         |
+| `purchases`           | none | SELECT        | `purchases_select_own`: `(select auth.uid()) = user_id`           |
+| `purchase_lines`      | none | SELECT        | `purchase_lines_select_own`: the parent purchase is own           |
+| `character_equipment` | none | SELECT        | `character_equipment_select_own`: `(select auth.uid()) = user_id` |
 
 `shop_items_select_active` is the only policy that is not an ownership check; it exists because the
 catalog is shared reference data. There is no INSERT, UPDATE or DELETE grant or policy on any shop
