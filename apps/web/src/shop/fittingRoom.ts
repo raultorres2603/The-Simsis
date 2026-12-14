@@ -201,12 +201,29 @@ export function applyPurchase(receipt: PurchaseReceipt): void {
   state.setCosmetics({ ownedItems: owned, equipment: receipt.equipment });
 }
 
-/** Pays the cart with `equip: true` and applies the receipt. A refusal changes nothing. */
+/** Reads the account's ownership and equipment again; null when the read failed. */
+export type RefreshCosmetics = () => Promise<{ ownedItems: unknown; equipment: unknown } | null>;
+
+/**
+ * Pays the cart with `equip: true` and applies the receipt. A refusal leaves the wallet
+ * alone. `already_owned` means the client's ownership list is stale (for example the
+ * first load failed), so it is re-read from the server when `refresh` is given.
+ */
 export async function payCart(
   client: ShopRpcClient,
   request: { itemIds: readonly string[]; expectedTotal: number; idempotencyKey: string },
+  refresh?: RefreshCosmetics,
 ): Promise<ShopResult<PurchaseReceipt>> {
   const result = await purchaseItems(client, { ...request, equip: true });
-  if (result.ok) applyPurchase(result.value);
+  if (result.ok) {
+    applyPurchase(result.value);
+  } else if (result.code === 'already_owned' && refresh) {
+    try {
+      const cosmetics = await refresh();
+      if (cosmetics) useGameStore.getState().setCosmetics(cosmetics);
+    } catch {
+      // Keep the refusal; a later reload still repairs the list.
+    }
+  }
   return result;
 }

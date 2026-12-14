@@ -510,6 +510,8 @@ class RoomClient {
           return;
         }
         if (message.code === 'action-rate-limited') {
+          // Also tells a waiting shop exit that the server refused it (shared cooldown).
+          emitWorldEvent({ type: 'shop-exit-error', code: 'action-rate-limited' });
           useGameStore.getState().showToast(t('action.rateLimited'));
           return;
         }

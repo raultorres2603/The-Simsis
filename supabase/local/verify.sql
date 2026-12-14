@@ -653,6 +653,11 @@ begin
 end
 $$;
 
+-- Review follow-up: an idempotency key is bound to the cart it first named.
+select pg_temp.expect_error(
+  $q$select public.purchase_items(array['top.ateliernorte.linen-shirt'], 1, '40000000-0000-4000-8000-000000000001', false)$q$,
+  'idempotency_key_reused');
+
 -- AC-06: every refusal returns its code and changes nothing.
 select pg_temp.expect_error(
   $q$select public.purchase_items(array['bag.ateliernorte.leather-satchel','head.ateliernorte.felt-hat','top.ateliernorte.linen-shirt'], 1950, '40000000-0000-4000-8000-000000000010', false)$q$,

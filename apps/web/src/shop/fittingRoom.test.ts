@@ -271,4 +271,30 @@ describe('paying', () => {
     expect(useGameStore.getState().coins).toBe(STARTING_COINS);
     expect(useGameStore.getState().ownedItems).toEqual([]);
   });
+  it('re-reads ownership when the server says an item is already owned', async () => {
+    const { client } = rpcClient({
+      data: null,
+      error: { code: 'P0001', message: 'already_owned' },
+    });
+    const refresh = vi.fn().mockResolvedValue({ ownedItems: [TEE], equipment: null });
+    const result = await payCart(
+      client,
+      { itemIds: [TEE], expectedTotal: 350, idempotencyKey: 'key-3' },
+      refresh,
+    );
+    expect(result).toMatchObject({ ok: false, code: 'already_owned' });
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(useGameStore.getState().ownedItems).toEqual([TEE]);
+    expect(useGameStore.getState().coins).toBe(STARTING_COINS);
+  });
+
+  it('does not refresh ownership for other refusals', async () => {
+    const { client } = rpcClient({
+      data: null,
+      error: { code: 'P0001', message: 'insufficient_funds' },
+    });
+    const refresh = vi.fn();
+    await payCart(client, { itemIds: [TEE], expectedTotal: 350, idempotencyKey: 'k4' }, refresh);
+    expect(refresh).not.toHaveBeenCalled();
+  });
 });

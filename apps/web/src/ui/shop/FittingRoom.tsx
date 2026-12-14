@@ -11,6 +11,7 @@ import { Check, Coins, DoorOpen } from 'lucide-react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { getSupabaseClient } from '../../auth/client';
 import { useAuthStore } from '../../auth/useAuthStore';
+import { loadCosmetics } from '../../account/accountPersistence';
 import { AssetBoundary } from '../../game/loaders/AssetErrorBoundary';
 import { coverScreen, leaveShop } from '../../game/world/travel';
 import {
@@ -181,6 +182,12 @@ function FittingRoomBody({ shopId }: { shopId: ShopId }) {
     }
   };
 
+  const refreshCosmetics = async () => {
+    const userId = useAuthStore.getState().userId;
+    if (!userId) return null;
+    return loadCosmetics(getSupabaseClient(), userId);
+  };
+
   const pay = async () => {
     if (paying || block) return;
     const client = readClient();
@@ -193,11 +200,15 @@ function FittingRoomBody({ shopId }: { shopId: ShopId }) {
     // The same cart reuses its key, so a retry after a lost reply cannot charge twice.
     const attempt = attemptFor(attemptRef.current, fitting.cart, newIdempotencyKey);
     attemptRef.current = attempt;
-    const result = await payCart(client, {
-      itemIds: fitting.cart,
-      expectedTotal: receipt.total,
-      idempotencyKey: attempt.key,
-    });
+    const result = await payCart(
+      client,
+      {
+        itemIds: fitting.cart,
+        expectedTotal: receipt.total,
+        idempotencyKey: attempt.key,
+      },
+      refreshCosmetics,
+    );
     setPaying(false);
     if (result.ok) {
       attemptRef.current = null;
