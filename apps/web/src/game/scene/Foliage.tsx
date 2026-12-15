@@ -176,11 +176,24 @@ export function Foliage({
       trunkGeometry.dispose();
       branchGeometry.dispose();
       coreGeometry.dispose();
+      // The shadow proxy is only uploaded once a shadow pass draws it, so a
+      // missing dispose here leaked one geometry per plaza visit (TASK-048).
+      coreShadowGeometry.dispose();
+      coreShadowMaterial.dispose();
       cardGeometry.dispose();
       coreMaterial.dispose();
       fallbackBarkMaterial.dispose();
     },
-    [branchGeometry, cardGeometry, coreGeometry, coreMaterial, fallbackBarkMaterial, trunkGeometry],
+    [
+      branchGeometry,
+      cardGeometry,
+      coreGeometry,
+      coreMaterial,
+      coreShadowGeometry,
+      coreShadowMaterial,
+      fallbackBarkMaterial,
+      trunkGeometry,
+    ],
   );
 
   const [barkMaterial, setBarkMaterial] = useState<THREE.MeshStandardMaterial | null>(null);

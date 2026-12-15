@@ -192,3 +192,70 @@ export function captureVisualFidelitySnapshot(
 export function formatMiB(bytes: number): string {
   return `${(bytes / MIB).toFixed(2)} MiB`;
 }
+
+export interface GeometryBreakdownEntry {
+  /** Path of named ancestors, trimmed to `depth` levels below the scene. */
+  source: string;
+  meshes: number;
+  /** Draw submissions for the main pass (one per visible mesh or batch). */
+  draws: number;
+  /** Triangles for one main-pass draw of every visible mesh, instances included. */
+  triangles: number;
+  castShadow: number;
+}
+
+function meshTriangles(mesh: THREE.Mesh): number {
+  const geometry = mesh.geometry;
+  const index = geometry.index;
+  const position = geometry.getAttribute('position') as THREE.BufferAttribute | undefined;
+  const vertices = index ? index.count : (position?.count ?? 0);
+  const drawCount = Number.isFinite(geometry.drawRange.count)
+    ? Math.min(geometry.drawRange.count, vertices)
+    : vertices;
+  const instances = (mesh as THREE.InstancedMesh).isInstancedMesh
+    ? (mesh as THREE.InstancedMesh).count
+    : 1;
+  return Math.floor(drawCount / 3) * instances;
+}
+
+/**
+ * Development-only static inventory (TASK-049): visible mesh triangles grouped
+ * by the first `depth` named ancestors, or by geometry type and material name
+ * when `depth` is 0. It ignores frustum culling and counts a
+ * single main pass, so shadow and normal passes are excluded; it answers
+ * "which scene part owns the geometry", not "what did the GPU draw".
+ */
+export function summarizeSceneGeometry(scene: THREE.Object3D, depth = 2): GeometryBreakdownEntry[] {
+  const bySource = new Map<string, GeometryBreakdownEntry>();
+  const visit = (object: THREE.Object3D, path: string[]): void => {
+    if (!object.visible) return;
+    const named = object.name ? [...path, object.name] : path;
+    const mesh = object as THREE.Mesh;
+    if (mesh.isMesh) {
+      const material = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+      const kind = `${mesh.geometry.type}:${material?.name || material?.type || '?'}`;
+      const source =
+        depth === 0
+          ? kind
+          : depth < 0
+            ? `${named.slice(0, -depth).join('/') || '(unnamed)'} ${kind}`
+            : named.slice(0, depth).join('/') || '(unnamed)';
+      const entry = bySource.get(source) ?? {
+        source,
+        meshes: 0,
+        draws: 0,
+        triangles: 0,
+        castShadow: 0,
+      };
+      const triangles = meshTriangles(mesh);
+      entry.meshes += 1;
+      entry.draws += Array.isArray(mesh.material) ? mesh.material.length : 1;
+      entry.triangles += triangles;
+      if (mesh.castShadow) entry.castShadow += triangles;
+      bySource.set(source, entry);
+    }
+    for (const child of object.children) visit(child, named);
+  };
+  visit(scene, []);
+  return [...bySource.values()].sort((a, b) => b.triangles - a.triangles);
+}
