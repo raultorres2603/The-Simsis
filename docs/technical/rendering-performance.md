@@ -1363,6 +1363,9 @@ and on `main`. It builds `@the-simsis/web`, serves the production build with `vi
 - **Local run:** build and serve the app (`pnpm --filter @the-simsis/web build`, then
   `vite preview --port 4173`), then run `node scripts/bench-smoke.mjs --url http://127.0.0.1:4173/`.
   It exits 0 on pass and 1 on failure.
+- **Chromium start:** the harness waits up to 45 s for Chromium's DevTools address
+  (`BENCH_CHROME_LAUNCH_TIMEOUT_MS`). The earlier 10 s limit failed a cold start on a CI runner
+  ("Failed to obtain DevTools WebSocket URL") while the app itself was fine.
 
 Part 2 (RTX baseline, four presets, both maps) and part 3 (loading metrics) are tracked in
 `docs/tasks/TASK-051.md`.

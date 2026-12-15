@@ -4,7 +4,9 @@
 
 In progress (part 1 of 3: CI benchmark smoke). DevOps-owned infrastructure with Principal Engineer review.
 
-Part 1 (this change): a Low-preset smoke on plaza and mall in CI (`bench-smoke` job). Part 2, the
+Part 1 (merged in #45): a Low-preset smoke on plaza and mall in CI (`bench-smoke` job). Follow-up
+fix: the harness now waits up to 45 s for Chromium to start and reads its DevTools address across
+stderr chunks; the first PR run after #45 failed plaza on a 10 s cold start. Part 2, the
 four-preset RTX baseline, and part 3, loading metrics, are not started.
 
 ## Goal
@@ -20,4 +22,6 @@ four-preset RTX baseline, and part 3, loading metrics, are not started.
 - Docs updated/verified: `docs/technical/rendering-performance.md` (new "CI benchmark smoke"
   section). `docs/technical/testing.md` is not changed in part 1; the owner listed it for the
   RTX and loading parts.
-- Reviewer result: pending.
+- Launch-timeout fix: `scripts/benchmark-fps.mjs` header and the CI section of
+  `docs/technical/rendering-performance.md` document `BENCH_CHROME_LAUNCH_TIMEOUT_MS`.
+- Reviewer result: part 1 reviewed by the Principal Engineer (not independent).
