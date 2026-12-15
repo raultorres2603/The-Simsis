@@ -20,7 +20,7 @@ import { resolveCosmeticColors } from '../cosmetics/cosmeticVisuals';
 import { AssetBoundary } from '../loaders/AssetErrorBoundary';
 import { CHARACTER_MODEL_ASSETS, type CharacterModelAssets } from '../loaders/assetManifest';
 import {
-  cloneAssetScene,
+  useClonedAssetScene,
   computeModelFit,
   useAssetGLTF,
   type ModelFit,
@@ -207,7 +207,7 @@ function CharacterModelContent({
   const runGltf = useAssetGLTF(paths.run);
   const clipCacheKey = [paths.character, paths.idle, paths.walk, paths.run].join('|');
 
-  const scene = useMemo(() => cloneAssetScene(characterGltf.scene), [characterGltf.scene]);
+  const scene = useClonedAssetScene(characterGltf.scene);
   const originals = useMemo<OriginalMaterials>(() => captureOriginalMaterials(scene), [scene]);
   const fit = useMemo(() => computeModelFit(scene, CHARACTER_TARGET_HEIGHT), [scene]);
   // Rest-pose bone frames for rigid accessories, captured before any animation.

@@ -1025,6 +1025,33 @@ tier, selected texture variants, renderer string, counters, unique texture dimen
 bytes, and the four traffic transforms; it is absent in production. A dev-only `setTier` helper
 applies an existing tier, and `freezeAt` stops the render clock for matched screenshots.
 
+For the TASK-048 travel-memory harness, `?debugFps=1` also installs
+`window.__simsisTravel(mapId): Promise<void>` (dev builds only). It walks through the current map's
+door to `mapId` with the normal `travelThroughPortal` path and resolves after the first rendered
+frame once the target map is playable (cover gone, `finishTravel` done). It resolves at once when
+`mapId` is already loaded, and rejects when no door of the current map leads there, when another
+transition is running, or after 60 s. The trip only finishes for a signed-in session, as in the game:
+signed out, the boot view stays on the login screen and the promise times out.
+
+TASK-048 resource lifecycle rules, from a WebGL texture probe over six plaza ↔ mall round trips
+(live textures grew by about 53 per round trip before, and stay flat at 150 in the plaza and 98 in
+the mall after):
+
+- **Cloned skeletons.** Every `SkeletonUtils` clone owns new `Skeleton` objects, and each allocates
+  a float bone texture on first draw. Clone skinned GLBs with `useClonedAssetScene` or
+  `useGLTFInstance` (`game/loaders/useAssetGLTF.ts`), which call `disposeClonedSkeletons` on
+  unmount. A bare `cloneAssetScene` in a component leaks one texture per skeleton per mount.
+- **Render-target environments.** three.js caches the PMREM of a cube render-target environment
+  per texture and does not free it when that texture is disposed. A component that renders its own
+  environment must reuse one target for the session (see `SharedCubeEnvironment` in
+  `mall/MallAtmosphere.tsx`) instead of mounting drei's `<Environment>` with children per visit.
+  File- and preset-based `<Environment>` is not affected.
+- **Disposal hooks take stable inputs.** An effect that disposes an array of textures must receive
+  a memoized array; a new array each render frees and re-uploads live textures (fixed in
+  `MallSigns.tsx`).
+- **No explicit `undefined` material parameters.** three.js warns once per material; default
+  optional colours (`emissive = '#000000'`).
+
 The draw-call number is the accumulated count of the last completed frame, not the final fullscreen
 pass and not a multi-frame accumulation. While mounted, the sampler saves `gl.info.autoReset`, sets
 it to `false`, reads the preceding frame's counts at the start of every priority-0 callback, and
