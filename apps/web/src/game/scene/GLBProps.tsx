@@ -3,7 +3,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { ASSET_PATHS } from '../loaders/assetManifest';
 import { StagedGLB } from '../loaders/StagedGLB';
-import { cloneAssetScene, computeModelFit } from '../loaders/useAssetGLTF';
+import { useClonedAssetScene, computeModelFit } from '../loaders/useAssetGLTF';
 import {
   FLOWER_BED_POSITIONS,
   LAMP_POSITIONS,
@@ -89,7 +89,7 @@ interface SwingCloneProps {
 }
 
 function SwingClone({ scene }: SwingCloneProps) {
-  const clone = useMemo(() => cloneAssetScene(scene), [scene]);
+  const clone = useClonedAssetScene(scene);
   const fit = useMemo(() => computeModelFit(clone, PROP_FITS.parkSwingSet.targetHeight), [clone]);
   const leftPivot = useRef<THREE.Object3D | null>(null);
   const rightPivot = useRef<THREE.Object3D | null>(null);
@@ -139,7 +139,7 @@ export function GLBSwingSet({ onReady, onError }: PropStageProps) {
 }
 
 function SeesawClone({ scene }: SwingCloneProps) {
-  const clone = useMemo(() => cloneAssetScene(scene), [scene]);
+  const clone = useClonedAssetScene(scene);
   const fit = useMemo(() => computeModelFit(clone, PROP_FITS.parkSeesaw.targetHeight), [clone]);
 
   useLayoutEffect(() => {

@@ -1025,6 +1025,33 @@ tier, selected texture variants, renderer string, counters, unique texture dimen
 bytes, and the four traffic transforms; it is absent in production. A dev-only `setTier` helper
 applies an existing tier, and `freezeAt` stops the render clock for matched screenshots.
 
+For the TASK-048 travel-memory harness, `?debugFps=1` also installs
+`window.__simsisTravel(mapId): Promise<void>` (dev builds only). It walks through the current map's
+door to `mapId` with the normal `travelThroughPortal` path and resolves after the first rendered
+frame once the target map is playable (cover gone, `finishTravel` done). It resolves at once when
+`mapId` is already loaded, and rejects when no door of the current map leads there, when another
+transition is running, or after 60 s. The trip only finishes for a signed-in session, as in the game:
+signed out, the boot view stays on the login screen and the promise times out.
+
+TASK-048 resource lifecycle rules, from a WebGL texture probe over six plaza ↔ mall round trips
+(live textures grew by about 53 per round trip before, and stay flat at 150 in the plaza and 98 in
+the mall after):
+
+- **Cloned skeletons.** Every `SkeletonUtils` clone owns new `Skeleton` objects, and each allocates
+  a float bone texture on first draw. Clone skinned GLBs with `useClonedAssetScene` or
+  `useGLTFInstance` (`game/loaders/useAssetGLTF.ts`), which call `disposeClonedSkeletons` on
+  unmount. A bare `cloneAssetScene` in a component leaks one texture per skeleton per mount.
+- **Render-target environments.** three.js caches the PMREM of a cube render-target environment
+  per texture and does not free it when that texture is disposed. A component that renders its own
+  environment must reuse one target for the session (see `SharedCubeEnvironment` in
+  `mall/MallAtmosphere.tsx`) instead of mounting drei's `<Environment>` with children per visit.
+  File- and preset-based `<Environment>` is not affected.
+- **Disposal hooks take stable inputs.** An effect that disposes an array of textures must receive
+  a memoized array; a new array each render frees and re-uploads live textures (fixed in
+  `MallSigns.tsx`).
+- **No explicit `undefined` material parameters.** three.js warns once per material; default
+  optional colours (`emissive = '#000000'`).
+
 The draw-call number is the accumulated count of the last completed frame, not the final fullscreen
 pass and not a multi-frame accumulation. While mounted, the sampler saves `gl.info.autoReset`, sets
 it to `false`, reads the preceding frame's counts at the start of every priority-0 callback, and
@@ -1340,6 +1367,68 @@ photographs onto the `tileFloor` and `plankFloor` materials by tier (Low none, M
 Ultra 2K). The swap is in place with no React re-render and a failed download keeps the procedural look.
 The mall frame cost was not measured in a matched benchmark; the Medium gate remains the plaza run in
 [`docs/reviews/TASK-043/benchmark-evidence.md`](../reviews/TASK-043/benchmark-evidence.md).
+
+## TASK-049 shader warm-up, mall tessellation and plaza batching
+
+- **Compile for the pipeline that draws.** three.js keys a program on the bound render target, and
+  Medium and above draw into the composer's buffer. `compileForPipeline()` (`boot/SceneCompiler.tsx`)
+  binds a 1 × 1 scratch target during `compileAsync` when the composer is mounted. Compiling against
+  the canvas instead relinks every program on its first visible frame (0.8–1.6 s plaza stalls).
+- **Late content.** Anything that mounts after boot (characters, `InstancedGLB` trees) calls
+  `useWarmCompile(subtree)` (`game/scene/warmCompile.ts`): the subtree stays hidden until its
+  programs report ready, or 3 s at most. New late-loading GLB components should do the same.
+- **Not covered.** `WebGLRenderer.compile` does not build shadow-pass depth materials or upload
+  textures; the remaining first-seconds stall is tracked in `docs/tasks/TASK-052.md`.
+- **Mall tessellation.** `PartBuilder` picks cylinder, sphere and rounded-box segments from the
+  part's radius on High and Ultra, keeping silhouettes within 0.5 device pixels at the closest zoom
+  (`mall/geometryKit.ts`). Ultra 7.40 M → 3.01 M triangles.
+- **Static batching.** `<StaticMerge>` bakes hand-built plaza props per material, shadow flags and
+  20 m ground cell on Medium and above (`GraphicsConfig.staticMerge`); plaza High 2,270 → 1,076 draw
+  calls. Low keeps separate meshes: the bake measured about 5% slower there. Moving, transparent,
+  skinned, instanced or multi-material meshes are never merged.
+- Evidence: [`docs/reviews/TASK-049/evidence.md`](../reviews/TASK-049/evidence.md).
+
+## TASK-050 half-resolution ambient occlusion
+
+- **Rule.** `GraphicsConfig.ssaoResolutionScale` sets the SSAO resolution relative to the composer
+  buffer: Medium and High 0.5, Ultra 1 (Low has no SSAO).
+- **How.** Below 1, `GraphicsEffects` passes `resolutionScale` to `EffectComposer`, which inserts a
+  `DepthDownsamplingPass`; `SSAO` inherits the scale and upsamples depth-aware. The normal pass (a
+  second scene render) is resized to the same scale and restored to 1 when SSAO unmounts.
+- **Cost.** Integrated GPU, medians: plaza Medium 28.1 → 37.0 FPS, plaza High 18.5 → 22.7, mall
+  Medium 32.6 → 41.2, mall High 19.4 → 24.8. Sample counts are unchanged.
+- **Do not** set `resolutionScale` on the composer without SSAO: it only exists to feed the
+  downsampled normal/depth buffer.
+- Evidence: [`docs/reviews/TASK-050/evidence.md`](../reviews/TASK-050/evidence.md).
+
+## CI benchmark smoke (TASK-051 part 1)
+
+A `bench-smoke` job in `.github/workflows/ci.yml` runs after `Quality gates` on every pull request
+and on `main`. It builds `@the-simsis/web`, serves the production build with `vite preview` on
+`127.0.0.1:4173`, and runs `scripts/bench-smoke.mjs`.
+
+- **What it runs:** the Low tier on `plaza` and then `mall`, at DPR 1, a 10 s sampling window, with
+  `--no-blur`. Each map runs through `scripts/benchmark-fps.mjs` without `--require-hardware`.
+- **Renderer:** the GitHub runner has no GPU, so Chromium uses SwiftShader (`--use-angle=swiftshader
+--enable-unsafe-swiftshader`, set by `bench-smoke.mjs` unless `CHROME_FLAGS` is set). CI adds
+  `--no-sandbox` because the runner is a throwaway machine.
+- **Pass rule:** a map fails only when the page does not reach scene-ready (no canvas, no frames in
+  the window, or stored preferences not applied), when the harness exits non-zero, or when the WebGL
+  context reports lost. Scene-ready is the harness's canvas and frame check: the app has no explicit
+  ready signal yet.
+- **Not a performance claim:** FPS and frame times in the output are recorded for reference only.
+  SwiftShader numbers are not comparable with hardware runs and have no threshold.
+- **Output:** `bench-smoke-results/` holds `plaza-low.json`, `mall-low.json` and `summary.json`. The
+  workflow uploads it as the artifact `bench-smoke-low` (14 days). The directory is git-ignored.
+- **Local run:** build and serve the app (`pnpm --filter @the-simsis/web build`, then
+  `vite preview --port 4173`), then run `node scripts/bench-smoke.mjs --url http://127.0.0.1:4173/`.
+  It exits 0 on pass and 1 on failure.
+- **Chromium start:** the harness waits up to 45 s for Chromium's DevTools address
+  (`BENCH_CHROME_LAUNCH_TIMEOUT_MS`). The earlier 10 s limit failed a cold start on a CI runner
+  ("Failed to obtain DevTools WebSocket URL") while the app itself was fine.
+
+Part 2 (RTX baseline, four presets, both maps) and part 3 (loading metrics) are tracked in
+`docs/tasks/TASK-051.md`.
 
 ## TASK-047 compressed texture and mesh pilot
 

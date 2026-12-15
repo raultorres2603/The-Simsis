@@ -18,6 +18,9 @@
  * resolution selector (see `resolutionForTextureScale`): 0.5 = 512 set (Low),
  * 1 = 1K set (Medium), 2 = 2K set (High, Ultra). Procedural canvas textures
  * scale with it as well. Ultra raises anisotropy to 16.
+ *
+ * TASK-050: Medium and High run ambient occlusion at half resolution
+ * (`ssaoResolutionScale: 0.5`); Ultra keeps it at full resolution.
  */
 
 export type GraphicsSetting = 'low' | 'medium' | 'high' | 'ultra';
@@ -67,7 +70,22 @@ export interface GraphicsConfig {
   dprCap: number;
   anisotropy: number;
   composerMultisampling: number;
+  /**
+   * Resolution of the ambient-occlusion pass relative to the composer buffer.
+   * Below 1 the normal pass, a depth-downsampling pass and the SSAO effect run
+   * at that scale and SSAO upsamples depth-aware (TASK-050). Ignored when SSAO
+   * is off.
+   */
+  ssaoResolutionScale: number;
   postProcessing: boolean;
+  /**
+   * Bakes static plaza props into one draw per material and ground cell
+   * (TASK-049). Off on Low: with no shadow, SSAO or composer pass a saved draw
+   * is worth least there, and the matched benchmark measured Low about 5%
+   * slower with the bake (larger batches lose the front-to-back sort and
+   * per-part culling on a fill-bound iGPU).
+   */
+  staticMerge: boolean;
   targetFps: number;
 }
 
@@ -106,7 +124,9 @@ const LOW: GraphicsConfig = Object.freeze({
   dprCap: 1.0,
   anisotropy: 1,
   composerMultisampling: 4,
+  ssaoResolutionScale: 1,
   postProcessing: false,
+  staticMerge: false,
   targetFps: 30,
 });
 
@@ -131,7 +151,9 @@ const MEDIUM: GraphicsConfig = Object.freeze({
   dprCap: 1.25,
   anisotropy: 2,
   composerMultisampling: 0,
+  ssaoResolutionScale: 0.5,
   postProcessing: true,
+  staticMerge: true,
   targetFps: 30,
 });
 
@@ -156,7 +178,9 @@ const HIGH: GraphicsConfig = Object.freeze({
   dprCap: 1.5,
   anisotropy: 4,
   composerMultisampling: 0,
+  ssaoResolutionScale: 0.5,
   postProcessing: true,
+  staticMerge: true,
   targetFps: 60,
 });
 
@@ -181,7 +205,9 @@ const ULTRA: GraphicsConfig = Object.freeze({
   dprCap: 1.5,
   anisotropy: 16,
   composerMultisampling: 0,
+  ssaoResolutionScale: 1,
   postProcessing: true,
+  staticMerge: true,
   targetFps: 60,
 });
 

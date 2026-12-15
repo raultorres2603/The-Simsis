@@ -25,6 +25,10 @@ const SHOP_ACCENT = {
 
 const STOREFRONT_ACCENTS = ['#b9794a', '#6b4f3a', '#3f6f8a', '#e0a21b', '#4f8a4f'] as const;
 
+/**
+ * Disposes the textures when the array changes or the component unmounts. Pass a memoized array:
+ * a new array each render would free and re-upload live textures on every re-render.
+ */
 function useDisposed<T extends THREE.Texture>(textures: readonly T[]): void {
   useEffect(
     () => () => {
@@ -143,7 +147,8 @@ export function CafeSigns({ world }: { world: WorldDefinition }) {
       })),
     [world, locale],
   );
-  useDisposed(textures.flatMap((pair) => [pair.plate, pair.menu]));
+  const owned = useMemo(() => textures.flatMap((pair) => [pair.plate, pair.menu]), [textures]);
+  useDisposed(owned);
 
   return (
     <>
@@ -330,7 +335,8 @@ export function AtriumSigns({ world, floor }: { world: WorldDefinition; floor: 0
     }
     return result;
   }, [world, floor, cafeName]);
-  useDisposed(entries.map((entry) => entry.texture));
+  const owned = useMemo(() => entries.map((entry) => entry.texture), [entries]);
+  useDisposed(owned);
 
   return (
     <>

@@ -121,7 +121,8 @@ function useFlatMaterial(
   roughness = 1,
   envMapIntensity = 0.2,
   flatShading = false,
-  emissive?: THREE.ColorRepresentation,
+  // three.js warns on an explicit `undefined`; black is its own default.
+  emissive: THREE.ColorRepresentation = '#000000',
   emissiveIntensity = 1,
 ): THREE.MeshStandardMaterial {
   const material = useMemo(

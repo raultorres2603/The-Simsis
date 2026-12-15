@@ -503,7 +503,8 @@ export function useFlatMaterial(
     metalness = 0,
     envMapIntensity = 0.2,
     flatShading = false,
-    emissive,
+    // three.js warns on an explicit `undefined`; black is its own default.
+    emissive = '#000000',
     emissiveIntensity = 1,
   } = parameters;
   const material = useMemo(

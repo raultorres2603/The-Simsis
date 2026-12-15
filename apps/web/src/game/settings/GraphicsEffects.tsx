@@ -7,8 +7,8 @@ import {
   Vignette,
 } from '@react-three/postprocessing';
 import { useFrame } from '@react-three/fiber';
-import { ToneMappingMode } from 'postprocessing';
-import { useCallback, useContext, useLayoutEffect, useRef } from 'react';
+import { ToneMappingMode, type NormalPass } from 'postprocessing';
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef } from 'react';
 import { useEffectiveGraphicsConfig } from './useEffectiveGraphicsConfig';
 
 const BLOOM_PRESETS = {
@@ -30,13 +30,32 @@ const VIGNETTE_PRESETS = {
 
 type SsaoPreset = (typeof SSAO_PRESETS)[keyof typeof SSAO_PRESETS];
 
+/** Renders the composer normal pass at `scale`; the returned function restores full size. */
+function scaleNormalPass(normalPass: NormalPass, scale: number): () => void {
+  normalPass.resolution.scale = scale;
+  return () => {
+    normalPass.resolution.scale = 1;
+  };
+}
+
 /**
  * SSAO needs the composer's normal pass. The composer rebuilds asynchronously
  * when `enableNormalPass` flips, so wait for the buffer instead of constructing
  * the effect against a composer that does not have one yet.
+ *
+ * Below full resolution (TASK-050) the composer adds a depth-downsampling pass,
+ * the SSAO effect inherits the composer `resolutionScale` and upsamples
+ * depth-aware. The normal pass is a second full scene render, so it is scaled
+ * down to the same resolution: the downsampling pass only samples it at the
+ * reduced size.
  */
-function SsaoEffect({ preset }: { preset: SsaoPreset }) {
+function SsaoEffect({ preset, resolutionScale }: { preset: SsaoPreset; resolutionScale: number }) {
   const { normalPass, downSamplingPass } = useContext(EffectComposerContext);
+
+  useEffect(() => {
+    if (!normalPass) return;
+    return scaleNormalPass(normalPass, resolutionScale);
+  }, [normalPass, resolutionScale]);
 
   if (!normalPass && !downSamplingPass) return null;
 
@@ -96,11 +115,15 @@ export function GraphicsEffects() {
   const bloom = config.bloom === 'off' ? null : BLOOM_PRESETS[config.bloom];
   const ssao = config.ssao === 'off' ? null : SSAO_PRESETS[config.ssao];
   const vignette = config.vignette === 'off' ? null : VIGNETTE_PRESETS[config.vignette];
+  // `undefined` keeps the full-resolution path without a downsampling pass.
+  const ssaoScale =
+    ssao !== null && config.ssaoResolutionScale < 1 ? config.ssaoResolutionScale : 1;
 
   return (
     <EffectComposer
       enableNormalPass={ssao !== null}
       multisampling={config.composerMultisampling}
+      resolutionScale={ssaoScale < 1 ? ssaoScale : undefined}
       renderPriority={2}
     >
       <ComposerReadySignal onReady={setComposerReady} />
@@ -111,7 +134,7 @@ export function GraphicsEffects() {
           mipmapBlur
         />
       ) : null}
-      {ssao ? <SsaoEffect preset={ssao} /> : null}
+      {ssao ? <SsaoEffect preset={ssao} resolutionScale={ssaoScale} /> : null}
       {vignette ? <Vignette offset={vignette.offset} darkness={vignette.darkness} /> : null}
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
     </EffectComposer>
