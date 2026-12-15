@@ -16,7 +16,9 @@ import {
   captureVisualFidelitySnapshot,
   collectSceneTextures,
   formatMiB,
+  summarizeSceneGeometry,
   summarizeTextureInventory,
+  type GeometryBreakdownEntry,
   type VisualFidelitySnapshot,
 } from './renderStats';
 
@@ -54,6 +56,8 @@ declare global {
        * animation pose are identical between builds.
        */
       freezeAt(elapsedSeconds: number): boolean;
+      /** Evidence-only: visible triangles grouped by named scene ancestors. */
+      geometryBreakdown(depth?: number): GeometryBreakdownEntry[];
     };
   }
 }
@@ -221,13 +225,18 @@ export function FpsCounter() {
   }, [clock, gl, scene]);
 
   useEffect(() => {
-    window.__simsisVisualFidelity = { getSnapshot, setTier, freezeAt };
+    window.__simsisVisualFidelity = {
+      getSnapshot,
+      setTier,
+      freezeAt,
+      geometryBreakdown: (depth?: number) => summarizeSceneGeometry(scene, depth),
+    };
     return () => {
       if (window.__simsisVisualFidelity?.getSnapshot === getSnapshot) {
         delete window.__simsisVisualFidelity;
       }
     };
-  }, [freezeAt, getSnapshot, setTier]);
+  }, [freezeAt, getSnapshot, scene, setTier]);
 
   return null;
 }

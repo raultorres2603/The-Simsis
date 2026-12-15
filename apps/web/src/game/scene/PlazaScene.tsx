@@ -12,6 +12,7 @@ import { NeighborhoodDecor } from './NeighborhoodDecor';
 import { PlazaEdge } from './PlazaEdge';
 import { Playground } from './Playground';
 import { Residence } from './Residence';
+import { StaticMerge } from './StaticMerge';
 import { StreetFurniture } from './StreetFurniture';
 import { PortalGate } from './world/PortalGate';
 
@@ -22,14 +23,18 @@ export function PlazaScene() {
       <Ground />
       <DistantScene />
       <Fountain />
-      <Cafe />
-      <Residence />
-      <House />
-      <Playground />
+      {/* Hand-built props share a few materials per building; batching them
+          removes most of the plaza's per-mesh draws (TASK-049). */}
+      <StaticMerge>
+        <Cafe />
+        <Residence />
+        <House />
+        <Playground />
+        <StreetFurniture />
+        <NeighborhoodDecor />
+        <PlazaEdge />
+      </StaticMerge>
       <Nature />
-      <StreetFurniture />
-      <NeighborhoodDecor />
-      <PlazaEdge />
       {PLAZA_WORLD.portals.map((portal) => (
         <PortalGate key={portal.id} portal={portal} />
       ))}

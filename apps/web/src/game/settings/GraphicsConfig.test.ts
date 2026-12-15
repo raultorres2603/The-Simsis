@@ -34,7 +34,9 @@ const EXPECTED: Record<GraphicsSetting, GraphicsConfig> = {
     dprCap: 1.0,
     anisotropy: 1,
     composerMultisampling: 4,
+    ssaoResolutionScale: 1,
     postProcessing: false,
+    staticMerge: false,
     targetFps: 30,
   },
   medium: {
@@ -58,7 +60,9 @@ const EXPECTED: Record<GraphicsSetting, GraphicsConfig> = {
     dprCap: 1.25,
     anisotropy: 2,
     composerMultisampling: 0,
+    ssaoResolutionScale: 0.5,
     postProcessing: true,
+    staticMerge: true,
     targetFps: 30,
   },
   high: {
@@ -82,7 +86,9 @@ const EXPECTED: Record<GraphicsSetting, GraphicsConfig> = {
     dprCap: 1.5,
     anisotropy: 4,
     composerMultisampling: 0,
+    ssaoResolutionScale: 0.5,
     postProcessing: true,
+    staticMerge: true,
     targetFps: 60,
   },
   ultra: {
@@ -106,7 +112,9 @@ const EXPECTED: Record<GraphicsSetting, GraphicsConfig> = {
     dprCap: 1.5,
     anisotropy: 16,
     composerMultisampling: 0,
+    ssaoResolutionScale: 1,
     postProcessing: true,
+    staticMerge: true,
     targetFps: 60,
   },
 };
@@ -153,6 +161,21 @@ describe('graphics config', () => {
     expect(getGraphicsConfig('medium').composerMultisampling).toBe(0);
     expect(getGraphicsConfig('high').composerMultisampling).toBe(0);
     expect(getGraphicsConfig('ultra').composerMultisampling).toBe(0);
+  });
+
+  it('bakes static plaza props on Medium and above only (TASK-049)', () => {
+    expect(GRAPHICS_SETTINGS.map((setting) => getGraphicsConfig(setting).staticMerge)).toEqual([
+      false,
+      true,
+      true,
+      true,
+    ]);
+  });
+
+  it('runs ambient occlusion at half resolution on Medium/High only (TASK-050)', () => {
+    expect(getGraphicsConfig('medium').ssaoResolutionScale).toBe(0.5);
+    expect(getGraphicsConfig('high').ssaoResolutionScale).toBe(0.5);
+    expect(getGraphicsConfig('ultra').ssaoResolutionScale).toBe(1);
   });
 
   it('disables point-light shadow casters on every tier', () => {

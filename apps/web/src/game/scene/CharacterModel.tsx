@@ -26,6 +26,7 @@ import {
   type ModelFit,
 } from '../loaders/useAssetGLTF';
 import { AvatarModel, type MotionState } from './Avatar';
+import { useWarmCompile } from './warmCompile';
 import {
   CharacterActionOverlay,
   type ActionOverlayDebug,
@@ -372,6 +373,11 @@ function CharacterModelContent({
     originals,
     scene,
   ]);
+
+  // Link the body, hair and cosmetic programs off the main thread before the
+  // first draw; declared after the tint and cosmetic effects so the final
+  // materials are the ones compiled (TASK-049).
+  useWarmCompile(scene);
 
   // The cup in the right hand. It rides the wrist bone, so it follows walking, sitting and waving.
   useLayoutEffect(() => {
