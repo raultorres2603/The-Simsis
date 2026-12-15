@@ -1361,6 +1361,19 @@ The mall frame cost was not measured in a matched benchmark; the Medium gate rem
   skinned, instanced or multi-material meshes are never merged.
 - Evidence: [`docs/reviews/TASK-049/evidence.md`](../reviews/TASK-049/evidence.md).
 
+## TASK-050 half-resolution ambient occlusion
+
+- **Rule.** `GraphicsConfig.ssaoResolutionScale` sets the SSAO resolution relative to the composer
+  buffer: Medium and High 0.5, Ultra 1 (Low has no SSAO).
+- **How.** Below 1, `GraphicsEffects` passes `resolutionScale` to `EffectComposer`, which inserts a
+  `DepthDownsamplingPass`; `SSAO` inherits the scale and upsamples depth-aware. The normal pass (a
+  second scene render) is resized to the same scale and restored to 1 when SSAO unmounts.
+- **Cost.** Integrated GPU, medians: plaza Medium 28.1 → 37.0 FPS, plaza High 18.5 → 22.7, mall
+  Medium 32.6 → 41.2, mall High 19.4 → 24.8. Sample counts are unchanged.
+- **Do not** set `resolutionScale` on the composer without SSAO: it only exists to feed the
+  downsampled normal/depth buffer.
+- Evidence: [`docs/reviews/TASK-050/evidence.md`](../reviews/TASK-050/evidence.md).
+
 ## CI benchmark smoke (TASK-051 part 1)
 
 A `bench-smoke` job in `.github/workflows/ci.yml` runs after `Quality gates` on every pull request
