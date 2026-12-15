@@ -1,5 +1,5 @@
 import { useGLTF } from '@react-three/drei';
-import { useLayoutEffect, useMemo } from 'react';
+import { useEffect, useLayoutEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
@@ -47,10 +47,35 @@ export function cloneAssetScene(scene: THREE.Object3D): THREE.Object3D {
   return cloneSkeleton(scene);
 }
 
+/**
+ * Frees the bone textures of every skeleton under a cloned scene. Each
+ * SkeletonUtils clone owns new Skeleton objects, and each skinned skeleton
+ * allocates a float bone texture on first draw that nothing else releases
+ * (about 26 per map change before TASK-048). three.js recreates the texture if
+ * the clone is drawn again, so this is safe to call more than once.
+ */
+export function disposeClonedSkeletons(root: THREE.Object3D): void {
+  const seen = new Set<THREE.Skeleton>();
+  root.traverse((object) => {
+    if (object instanceof THREE.SkinnedMesh && object.skeleton && !seen.has(object.skeleton)) {
+      seen.add(object.skeleton);
+      object.skeleton.dispose();
+    }
+  });
+}
+
+/** Memoized `cloneAssetScene` whose skeletons are disposed on unmount or source change. */
+export function useClonedAssetScene(scene: THREE.Object3D): THREE.Object3D {
+  const clone = useMemo(() => cloneSkeleton(scene), [scene]);
+  useEffect(() => () => disposeClonedSkeletons(clone), [clone]);
+  return clone;
+}
+
 export function useGLTFInstance(path: string): GLTFInstance {
   const gltf = useAssetGLTF(path);
+  const scene = useClonedAssetScene(gltf.scene);
 
-  return useMemo(() => ({ scene: cloneSkeleton(gltf.scene), animations: gltf.animations }), [gltf]);
+  return useMemo(() => ({ scene, animations: gltf.animations }), [scene, gltf.animations]);
 }
 
 export interface ModelFit {

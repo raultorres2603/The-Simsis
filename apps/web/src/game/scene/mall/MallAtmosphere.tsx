@@ -1,4 +1,7 @@
-import { Environment, Lightformer } from '@react-three/drei';
+import { Lightformer } from '@react-three/drei';
+import { createPortal, useThree } from '@react-three/fiber';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import * as THREE from 'three';
 import type { GraphicsConfig } from '../../settings/GraphicsConfig';
 
 /** Warm local lights; the tier still caps their count and none casts a shadow. */
@@ -27,10 +30,76 @@ function MallLights({ config, floor }: { config: GraphicsConfig; floor: 0 | 1 })
   );
 }
 
+const ENVIRONMENT_RESOLUTION = 256;
+let sharedEnvironmentTarget: THREE.WebGLCubeRenderTarget | null = null;
+
+/**
+ * One cube target for the whole session. three.js caches the PMREM of a
+ * render-target environment per texture object and never frees it when that
+ * texture is disposed, so drei's `<Environment>` (a new target per mount)
+ * leaked one PMREM target per mall visit (TASK-048). Reusing the same texture
+ * makes three re-filter into the PMREM target it already has.
+ */
+function environmentTarget(): THREE.WebGLCubeRenderTarget {
+  if (!sharedEnvironmentTarget) {
+    sharedEnvironmentTarget = new THREE.WebGLCubeRenderTarget(ENVIRONMENT_RESOLUTION, {
+      type: THREE.HalfFloatType,
+    });
+  }
+  return sharedEnvironmentTarget;
+}
+
+function renderCubeOnce(gl: THREE.WebGLRenderer, camera: THREE.CubeCamera, source: THREE.Scene) {
+  const autoClear = gl.autoClear;
+  gl.autoClear = true;
+  camera.update(gl, source);
+  gl.autoClear = autoClear;
+}
+
+/** Sets the scene environment and returns a function that restores the previous one. */
+function applyEnvironment(scene: THREE.Scene, texture: THREE.Texture, intensity: number) {
+  const previous = scene.environment;
+  const previousIntensity = scene.environmentIntensity;
+  scene.environment = texture;
+  scene.environmentIntensity = intensity;
+  return () => {
+    scene.environment = previous;
+    scene.environmentIntensity = previousIntensity;
+  };
+}
+
+/** Renders `children` into the shared cube target once and uses it as the scene environment. */
+function SharedCubeEnvironment({
+  intensity,
+  children,
+}: {
+  intensity: number;
+  children: ReactNode;
+}) {
+  const gl = useThree((state) => state.gl);
+  const scene = useThree((state) => state.scene);
+  const [virtualScene] = useState(() => new THREE.Scene());
+  const camera = useRef<THREE.CubeCamera>(null);
+  const target = environmentTarget();
+
+  useLayoutEffect(() => {
+    if (camera.current) renderCubeOnce(gl, camera.current, virtualScene);
+    return applyEnvironment(scene, target.texture, intensity);
+  }, [gl, scene, target, virtualScene, intensity]);
+
+  return createPortal(
+    <>
+      {children}
+      <cubeCamera ref={camera} args={[0.1, 1000, target]} />
+    </>,
+    virtualScene,
+  );
+}
+
 /** Procedural soft boxes and ceiling strips reflected by polished stone, glass and metal. */
 function MallEnvironment({ intensity }: { intensity: number }) {
   return (
-    <Environment resolution={256} frames={1} environmentIntensity={intensity}>
+    <SharedCubeEnvironment intensity={intensity}>
       <Lightformer
         form="rect"
         intensity={2.2}
@@ -67,7 +136,7 @@ function MallEnvironment({ intensity }: { intensity: number }) {
         scale={[16, 6, 1]}
       />
       <Lightformer form="ring" intensity={0.85} color="#ffffff" position={[0, 3, 12]} scale={6} />
-    </Environment>
+    </SharedCubeEnvironment>
   );
 }
 
