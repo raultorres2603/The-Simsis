@@ -13,7 +13,18 @@
  *     [--idle] \
  *     [--require-hardware] \
  *     [--session <json>] \
- *     [--chrome-arg=--no-sandbox]
+ *     [--chrome-arg=--no-sandbox] \
+ *     [--map <plaza|mall>] [--no-blur] [--prefs '<json>'] \
+ *     [--screenshot <file.png>] [--repeat <n>] [--counters]
+ *
+ * --tier all expands to low, medium, high, ultra.
+ * --map appends ?map=<id> to the URL (omitted: URL unchanged, app default map).
+ * --no-blur injects CSS that removes scene blur/backdrop filters and hides the
+ * login/boot overlay (everything under .app-root except .scene-layer) before warmup.
+ * --prefs shallow-merges JSON keys into the seeded the-simsis-preferences state.
+ * --screenshot captures a PNG after the sampling window. With more than one
+ * scenario, the tier, dpr and run number are added before the file extension.
+ * --counters reads window.__simsisVisualFidelity (dev builds with ?debugFps=1).
  *
  * Environment variables:
  *   CHROMIUM_BIN   Override the Chromium/Chrome binary path.
@@ -92,6 +103,7 @@ process.on('SIGTERM', () => {
 
 const VALID_TIERS = ['low', 'medium', 'high', 'ultra'];
 const VALID_ADAPTERS = ['auto', 'discrete', 'integrated'];
+const VALID_MAPS = ['plaza', 'mall'];
 
 function parseArgs(argv) {
   const args = {
@@ -105,6 +117,12 @@ function parseArgs(argv) {
     headed: false,
     extraChromeArgs: [],
     session: null,
+    map: null,
+    noBlur: false,
+    prefs: null,
+    screenshot: null,
+    repeat: 1,
+    counters: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -112,6 +130,16 @@ function parseArgs(argv) {
     else if (a.startsWith('--url=')) args.url = a.slice('--url='.length);
     else if (a === '--tier') args.tiers.push(argv[++i]);
     else if (a.startsWith('--tier=')) args.tiers.push(a.slice('--tier='.length));
+    else if (a === '--map') args.map = argv[++i];
+    else if (a.startsWith('--map=')) args.map = a.slice('--map='.length);
+    else if (a === '--no-blur') args.noBlur = true;
+    else if (a === '--prefs') args.prefs = argv[++i];
+    else if (a.startsWith('--prefs=')) args.prefs = a.slice('--prefs='.length);
+    else if (a === '--screenshot') args.screenshot = argv[++i];
+    else if (a.startsWith('--screenshot=')) args.screenshot = a.slice('--screenshot='.length);
+    else if (a === '--repeat') args.repeat = Number(argv[++i]);
+    else if (a.startsWith('--repeat=')) args.repeat = Number(a.slice('--repeat='.length));
+    else if (a === '--counters') args.counters = true;
     else if (a === '--dpr') args.dprs.push(Number(argv[++i]));
     else if (a.startsWith('--dpr=')) args.dprs.push(Number(a.slice('--dpr='.length)));
     else if (a === '--adapter') args.adapter = argv[++i];
@@ -135,6 +163,7 @@ function validateArgs(args) {
     process.exit(2);
   }
   if (args.tiers.length === 0) args.tiers = ['medium'];
+  if (args.tiers.includes('all')) args.tiers = [...VALID_TIERS];
   for (const t of args.tiers) {
     if (!VALID_TIERS.includes(t)) {
       console.error(`Error: --tier must be one of ${VALID_TIERS.join(', ')}; got "${t}".`);
@@ -154,6 +183,38 @@ function validateArgs(args) {
     );
     process.exit(2);
   }
+  if (args.map !== null && !VALID_MAPS.includes(args.map)) {
+    console.error(`Error: --map must be one of ${VALID_MAPS.join(', ')}; got "${args.map}".`);
+    process.exit(2);
+  }
+  if (args.prefs !== null) {
+    let parsedPrefs;
+    try {
+      parsedPrefs = JSON.parse(args.prefs);
+    } catch {
+      parsedPrefs = undefined;
+    }
+    if (!parsedPrefs || typeof parsedPrefs !== 'object' || Array.isArray(parsedPrefs)) {
+      console.error('Error: --prefs must be a JSON object.');
+      process.exit(2);
+    }
+    args.prefs = parsedPrefs;
+  }
+  if (!Number.isInteger(args.repeat) || args.repeat < 1) {
+    console.error(`Error: --repeat must be an integer >= 1; got "${args.repeat}".`);
+    process.exit(2);
+  }
+}
+
+// Adds a run label before the extension when several scenarios share --screenshot.
+function screenshotPathFor(base, tier, dpr, run, total) {
+  const abs = resolve(base);
+  if (total === 1) return abs;
+  const dot = abs.lastIndexOf('.');
+  const hasExt = dot > abs.lastIndexOf('/');
+  const stem = hasExt ? abs.slice(0, dot) : abs;
+  const ext = hasExt ? abs.slice(dot) : '.png';
+  return `${stem}-${tier}-dpr${dpr}-run${run}${ext}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -319,31 +380,55 @@ async function main() {
 
   const results = [];
 
+  // --map is applied by merging ?map= into the URL; without it the URL is untouched.
+  let url = rawArgs.url;
+  if (rawArgs.map !== null) {
+    const u = new URL(rawArgs.url);
+    u.searchParams.set('map', rawArgs.map);
+    url = u.toString();
+  }
+
+  const total = rawArgs.tiers.length * rawArgs.dprs.length * rawArgs.repeat;
+
   for (const tier of rawArgs.tiers) {
     for (const dpr of rawArgs.dprs) {
-      console.log(`\n--- Running tier=${tier} dpr=${dpr} adapter=${rawArgs.adapter} ---`);
-      const result = await runScenario({
-        url: rawArgs.url,
-        tier,
-        dpr,
-        adapter: rawArgs.adapter,
-        idle: rawArgs.idle,
-        requireHardware: rawArgs.requireHardware,
-        headed: rawArgs.headed,
-        chromiumBin,
-        extraChromeArgs: rawArgs.extraChromeArgs,
-        session: rawArgs.session,
-      });
-      results.push(result);
-      if (result.exitCode !== 0) {
-        console.error(`Scenario failed for tier=${tier} dpr=${dpr}: ${result.errorMessage}`);
-        if (rawArgs.out) await writeOutput(rawArgs.out, results);
-        process.exit(result.exitCode);
+      for (let run = 1; run <= rawArgs.repeat; run++) {
+        console.log(
+          `\n--- Running tier=${tier} dpr=${dpr} adapter=${rawArgs.adapter}` +
+            `${rawArgs.repeat > 1 ? ` run=${run}/${rawArgs.repeat}` : ''} ---`,
+        );
+        const result = await runScenario({
+          url,
+          tier,
+          dpr,
+          adapter: rawArgs.adapter,
+          idle: rawArgs.idle,
+          requireHardware: rawArgs.requireHardware,
+          headed: rawArgs.headed,
+          chromiumBin,
+          extraChromeArgs: rawArgs.extraChromeArgs,
+          session: rawArgs.session,
+          map: rawArgs.map,
+          noBlur: rawArgs.noBlur,
+          prefs: rawArgs.prefs,
+          screenshot: rawArgs.screenshot
+            ? screenshotPathFor(rawArgs.screenshot, tier, dpr, run, total)
+            : null,
+          counters: rawArgs.counters,
+          run,
+        });
+        results.push(result);
+        if (result.exitCode !== 0) {
+          console.error(`Scenario failed for tier=${tier} dpr=${dpr}: ${result.errorMessage}`);
+          if (rawArgs.out) await writeOutput(rawArgs.out, results);
+          process.exit(result.exitCode);
+        }
+        console.log(
+          `  avgFps=${result.avgFps} p50Ms=${result.p50Ms} p95Ms=${result.p95Ms} maxMs=${result.maxMs}`,
+        );
+        console.log(`  renderer=${result.renderer?.slice(0, 80) ?? 'unknown'}`);
+        if (result.screenshot) console.log(`  screenshot=${result.screenshot}`);
       }
-      console.log(
-        `  avgFps=${result.avgFps} p50Ms=${result.p50Ms} p95Ms=${result.p95Ms} maxMs=${result.maxMs}`,
-      );
-      console.log(`  renderer=${result.renderer?.slice(0, 80) ?? 'unknown'}`);
     }
   }
 
@@ -382,6 +467,12 @@ async function runScenario(opts) {
     chromiumBin,
     extraChromeArgs,
     session,
+    map,
+    noBlur,
+    prefs,
+    screenshot,
+    counters: wantCounters,
+    run,
   } = opts;
 
   const powerPreference = adapter === 'integrated' ? 'low-power' : 'high-performance';
@@ -517,6 +608,7 @@ async function runScenario(opts) {
       let parsed = raw ? JSON.parse(raw) : { state: {} };
       if (!parsed || typeof parsed !== 'object') parsed = { state: {} };
       if (!parsed.state || typeof parsed.state !== 'object') parsed.state = {};
+      ${prefs ? `Object.assign(parsed.state, ${JSON.stringify(prefs)});` : ''}
       parsed.state.graphics = ${JSON.stringify(tier)};
       parsed.state.graphicsAdapter = ${JSON.stringify(adapter)};
       parsed.version = parsed.version ?? 1;
@@ -642,6 +734,31 @@ async function runScenario(opts) {
     chromeVersion = versionInfo?.product ?? 'unknown';
   } catch {
     // ignore
+  }
+
+  // --no-blur: drop the login backdrop's blur and hide the overlay so it does
+  // not composite. The style is document-level, so it survives re-renders.
+  if (noBlur) {
+    await cdp.send('Runtime.evaluate', {
+      expression: `(() => {
+        const style = document.createElement('style');
+        style.setAttribute('data-bench-no-blur', '');
+        style.textContent = \`
+          .scene-layer, .scene-layer--blurred {
+            filter: none !important;
+            backdrop-filter: none !important;
+          }
+          .scene-layer--blurred .scene-canvas, .scene-canvas {
+            filter: none !important;
+            transform: none !important;
+          }
+          .app-root > :not(.scene-layer) {
+            visibility: hidden !important;
+          }
+        \`;
+        document.head.appendChild(style);
+      })()`,
+    });
   }
 
   // Warm up 3 s
@@ -788,6 +905,44 @@ async function runScenario(opts) {
 
   const sample = sampleResult?.result?.value;
 
+  // --counters: dev-only hook; production builds expose nothing, so null.
+  let countersValue = null;
+  if (wantCounters) {
+    try {
+      const snap = await cdp.send('Runtime.evaluate', {
+        expression: `(() => {
+          const f = window.__simsisVisualFidelity;
+          if (!f || typeof f.getSnapshot !== 'function') return null;
+          const s = f.getSnapshot();
+          return s ? { calls: s.calls, triangles: s.triangles, textures: s.textures } : null;
+        })()`,
+        returnByValue: true,
+      });
+      countersValue = snap?.result?.value ?? null;
+    } catch {
+      countersValue = null;
+    }
+  }
+
+  // --screenshot: capture after the sampling window (style already applied).
+  let screenshotPath = null;
+  if (screenshot && sample && sample.frames > 0) {
+    try {
+      const shot = await cdp.send('Page.captureScreenshot', { format: 'png' });
+      await mkdir(dirname(screenshot), { recursive: true });
+      await writeFile(screenshot, Buffer.from(shot.data, 'base64'));
+      screenshotPath = screenshot;
+    } catch (err) {
+      cdp.close();
+      killActiveChrome();
+      return {
+        exitCode: 8,
+        errorMessage: `Screenshot failed: ${err.message}`,
+        consoleErrors,
+      };
+    }
+  }
+
   cdp.close();
   killActiveChrome();
 
@@ -806,6 +961,12 @@ async function runScenario(opts) {
     exitCode: 0,
     date: new Date().toISOString(),
     url,
+    map: map ?? null,
+    noBlur: !!noBlur,
+    prefs: prefs ?? null,
+    counters: countersValue,
+    screenshot: screenshotPath,
+    run,
     chromeVersion,
     flags: chromeFlags,
     env: envLabels,
