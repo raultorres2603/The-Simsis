@@ -33,6 +33,9 @@ const DebugFpsCounter = import.meta.env.DEV
 const DebugFpsOverlay = import.meta.env.DEV
   ? lazy(() => import('./dev/FpsCounter').then((module) => ({ default: module.FpsOverlay })))
   : null;
+const DebugTravelHook = import.meta.env.DEV
+  ? lazy(() => import('./dev/TravelHook').then((module) => ({ default: module.TravelHook })))
+  : null;
 const DebugPathOverlayComponent = import.meta.env.DEV
   ? lazy(() =>
       import('./scene/DebugPathOverlay').then((module) => ({
@@ -286,6 +289,11 @@ export function GameCanvas() {
         {debugFps && DebugFpsCounter ? (
           <Suspense fallback={null}>
             <DebugFpsCounter />
+          </Suspense>
+        ) : null}
+        {debugFps && DebugTravelHook ? (
+          <Suspense fallback={null}>
+            <DebugTravelHook />
           </Suspense>
         ) : null}
         {debugRenderStability && DebugRenderStabilityProbe ? (

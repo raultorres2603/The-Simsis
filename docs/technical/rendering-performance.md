@@ -1025,6 +1025,14 @@ tier, selected texture variants, renderer string, counters, unique texture dimen
 bytes, and the four traffic transforms; it is absent in production. A dev-only `setTier` helper
 applies an existing tier, and `freezeAt` stops the render clock for matched screenshots.
 
+For the TASK-048 travel-memory harness, `?debugFps=1` also installs
+`window.__simsisTravel(mapId): Promise<void>` (dev builds only). It walks through the current map's
+door to `mapId` with the normal `travelThroughPortal` path and resolves after the first rendered
+frame once the target map is playable (cover gone, `finishTravel` done). It resolves at once when
+`mapId` is already loaded, and rejects when no door of the current map leads there, when another
+transition is running, or after 60 s. The trip only finishes for a signed-in session, as in the game:
+signed out, the boot view stays on the login screen and the promise times out.
+
 The draw-call number is the accumulated count of the last completed frame, not the final fullscreen
 pass and not a multi-frame accumulation. While mounted, the sampler saves `gl.info.autoReset`, sets
 it to `false`, reads the preceding frame's counts at the start of every priority-0 callback, and
