@@ -252,6 +252,84 @@ TASK-024 foliage group is 409,300 B (cap 409,300 B) and the props group is 87,82
 | `/assets/textures/sand/playground_sand_roughness_512.webp`    | 512×512    |   2206 | `363fe486286b826badbc695e2853afcef1d96b1c96ea34cb08ef6e51f7b5df8c` |
 | `/assets/textures/garden/leaf_surface_albedo_512.webp`        | 512×512    |  26390 | `b79b73bada541904bcde0a23b70f5575e27e7cfd450599a614f4e89b5c609f0f` |
 
+### TASK-043 High and Ultra 2K texture variants
+
+The six Poly Haven materials below also ship a 2K set for the High and Ultra quality tiers (2048×2048 albedo, 1024×1024 OpenGL +Y normal and roughness). The work is the same as the 1K and 512 sets above: same title, author, source page and license (CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/>), downloaded on 2026-12-14 after a license recheck on the Poly Haven license page. Each 2K albedo uses the same tone recipe as the matching shipped set (percentile or mean/contrast luma normalization, or no color grading for Asphalt Floor and Grass Ground); Lanczos resize to WebP (albedo quality 85, normal quality 92, roughness quality 88, method 6); metadata stripped. Raw JPGs stay outside the repository. Recipe: `scripts/prepare-photoreal-2k-assets.py`; machine-readable record: `docs/reviews/TASK-043/asset-provenance.json`.
+
+| Title           | Author                                                       | Source                                    | Files                                                                                                      |
+| --------------- | ------------------------------------------------------------ | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Asphalt Floor   | eye-candy.xyz                                                | <https://polyhaven.com/a/asphalt_floor>   | `asphalt_floor_albedo_2048.webp`, `asphalt_floor_normal_1024.webp`, `asphalt_floor_roughness_1024.webp`    |
+| Pavement 01     | Rob Tuytel                                                   | <https://polyhaven.com/a/pavement_01>     | `pavement_01_albedo_2048.webp`, `pavement_01_normal_1024.webp`, `pavement_01_roughness_1024.webp`          |
+| Beige Wall 001  | Dimitrios Savva (photography) and Rico Cilliers (processing) | <https://polyhaven.com/a/beige_wall_001>  | `beige_wall_001_albedo_2048.webp`, `beige_wall_001_normal_1024.webp`, `beige_wall_001_roughness_1024.webp` |
+| White Stucco 02 | Dimitrios Savva                                              | <https://polyhaven.com/a/white_stucco_02> | `stucco_albedo_2048.webp`, `stucco_normal_1024.webp`, `stucco_roughness_1024.webp`                         |
+| Bark Brown 02   | Rob Tuytel                                                   | <https://polyhaven.com/a/bark_brown_02>   | `bark_brown_02_albedo_2048.webp`, `bark_brown_02_normal_1024.webp`, `bark_brown_02_roughness_1024.webp`    |
+| Grass Ground    | Charlotte Baglioni                                           | <https://polyhaven.com/a/grass_ground>    | `grass_ground_albedo_2048.webp`, `grass_ground_normal_1024.webp`, `grass_ground_roughness_1024.webp`       |
+
+#### Exact 2K download URLs
+
+- **Asphalt Floor** — <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_floor/asphalt_floor_diff_2k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_floor/asphalt_floor_nor_gl_2k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_floor/asphalt_floor_rough_2k.jpg>
+- **Pavement 01** — <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/pavement_01/pavement_01_diff_2k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/pavement_01/pavement_01_nor_gl_2k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/pavement_01/pavement_01_rough_2k.jpg>
+- **Beige Wall 001** — <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/beige_wall_001/beige_wall_001_diff_2k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/beige_wall_001/beige_wall_001_nor_gl_2k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/beige_wall_001/beige_wall_001_rough_2k.jpg>
+- **White Stucco 02** — <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_stucco_02/white_stucco_02_diff_2k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_stucco_02/white_stucco_02_nor_gl_2k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_stucco_02/white_stucco_02_rough_2k.jpg>
+- **Bark Brown 02** — <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/bark_brown_02/bark_brown_02_diff_2k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/bark_brown_02/bark_brown_02_nor_gl_2k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/bark_brown_02/bark_brown_02_rough_2k.jpg>
+- **Grass Ground** — <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grass_ground/grass_ground_diff_2k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grass_ground/grass_ground_nor_gl_2k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grass_ground/grass_ground_rough_2k.jpg>
+
+#### 2K derived texture inventory
+
+| File                                                         | Dimensions |   Bytes | SHA-256                                                            |
+| ------------------------------------------------------------ | ---------- | ------: | ------------------------------------------------------------------ |
+| `/assets/textures/road/asphalt_floor_albedo_2048.webp`       | 2048×2048  | 1753774 | `3c422b15c5772af1f36883c8a98733320c45ba5e60d85947944bcf0be0cb6f0b` |
+| `/assets/textures/road/asphalt_floor_normal_1024.webp`       | 1024×1024  |  624978 | `36a97dca7b0dd7019100e3ed615837e75cef3e71694d97e893adfe0b37acf246` |
+| `/assets/textures/road/asphalt_floor_roughness_1024.webp`    | 1024×1024  |  104666 | `7f737fdd188d8ef59aa14c83cb9f58cac998944eaa3e42020d8517d1f42be69a` |
+| `/assets/textures/pavement/pavement_01_albedo_2048.webp`     | 2048×2048  | 1057662 | `f87f8f588728244d7c286997e562aca7b11601aabdf0e3a9098de7be945d1cfd` |
+| `/assets/textures/pavement/pavement_01_normal_1024.webp`     | 1024×1024  |  228922 | `f6ecac2968ea572fa7d9cf16b3f795ff53c5b73049e4ccf1f40a0a7aca1ad85f` |
+| `/assets/textures/pavement/pavement_01_roughness_1024.webp`  | 1024×1024  |  243024 | `ee1ff4cf1ae441ab237dfdde87c78f62fa4cbc51e1277f64b6d0457658cc35dc` |
+| `/assets/textures/facade/beige_wall_001_albedo_2048.webp`    | 2048×2048  |  869594 | `50f9f14118a8f7c45e3594ff39bca46391bd125dbbdac0d8e3668ad1e00f128f` |
+| `/assets/textures/facade/beige_wall_001_normal_1024.webp`    | 1024×1024  |  252806 | `136d9704798400679c6bbdd450e9c98ef1dfa9a76557e7d8ce30a0a3a3355e7e` |
+| `/assets/textures/facade/beige_wall_001_roughness_1024.webp` | 1024×1024  |  142186 | `e5186b4b5578e2e28c7b82eddf5016f59fd101b9c6a87ca6525422701a2dbc9f` |
+| `/assets/textures/building/stucco_albedo_2048.webp`          | 2048×2048  |  818068 | `1e146eb54f4fc99e890cd8c37958b85a5ee1679b16d727c9028822061a70d0e5` |
+| `/assets/textures/building/stucco_normal_1024.webp`          | 1024×1024  |  545000 | `75bd3a6643c3da92807f19c51b0209f656b13af9f50238178b9cf771eea0959a` |
+| `/assets/textures/building/stucco_roughness_1024.webp`       | 1024×1024  |   60546 | `b7c8ce1d9865f29b38fe0731a2fbcf8e10234288d6d7159c8da0f1634291dd5c` |
+| `/assets/textures/bark/bark_brown_02_albedo_2048.webp`       | 2048×2048  |  923152 | `0b58f9f94728ff58ffc50122352eaa3314baf45c5dbfae4595ca50175e5bf1d7` |
+| `/assets/textures/bark/bark_brown_02_normal_1024.webp`       | 1024×1024  |  511290 | `cfc65f67a833f8992f450875edb0519359c3216dba81d1ae1b94c857a96b12b3` |
+| `/assets/textures/bark/bark_brown_02_roughness_1024.webp`    | 1024×1024  |  192976 | `789e574017e299c2cee0dbba3384276b4c6d0df936a4e794f82adadcaee5d81d` |
+| `/assets/textures/grass/grass_ground_albedo_2048.webp`       | 2048×2048  | 1086446 | `e06edf0e9bb063489bb778ea91d9a50a2290dfcaea5c2dec18ea55de10821fad` |
+| `/assets/textures/grass/grass_ground_normal_1024.webp`       | 1024×1024  |  594202 | `9873e7c0608f0c68a34fa44186e22ee1ac9f4937744400a71b57f435403f4e60` |
+| `/assets/textures/grass/grass_ground_roughness_1024.webp`    | 1024×1024  |    6728 | `857e9058ad1d402935728795945bba2532918b17e8dcb5a871f8e8875e437b26` |
+
+### TASK-044 shopping-center floor textures
+
+Two Poly Haven materials give the shopping-center floors their photographic surface, shipped as the full 512, 1K and 2K ladder (albedo 2048, 1024, 512; OpenGL +Y normal 1024, 512; roughness 1024, 512; the Medium and Low tiers share the 512 data maps). Work done by this project: Lanczos resize to WebP (method 6; albedo quality 85, normal 92, roughness 88), albedo keeps the photographed colour (no tone remap), data maps stay linear, metadata stripped. Both are CC0 1.0 (<https://creativecommons.org/publicdomain/zero/1.0/>); the license was rechecked on 2026-12-14. The reproducible utility is `scripts/prepare-mall-photoreal-assets.py`; provenance is `docs/reviews/TASK-044/asset-provenance.json`.
+
+| Title           | Author          | Source                                    | Files                                                                                                                                                                                                                                                         |
+| --------------- | --------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Marble 01       | Rob Tuytel      | <https://polyhaven.com/a/marble_01>       | `marble_01_albedo_2048.webp`, `marble_01_albedo_1024.webp`, `marble_01_albedo_512.webp`, `marble_01_normal_1024.webp`, `marble_01_normal_512.webp`, `marble_01_roughness_1024.webp`, `marble_01_roughness_512.webp`                                           |
+| Oak Wood Planks | Dimitrios Savva | <https://polyhaven.com/a/oak_wood_planks> | `oak_wood_planks_albedo_2048.webp`, `oak_wood_planks_albedo_1024.webp`, `oak_wood_planks_albedo_512.webp`, `oak_wood_planks_normal_1024.webp`, `oak_wood_planks_normal_512.webp`, `oak_wood_planks_roughness_1024.webp`, `oak_wood_planks_roughness_512.webp` |
+
+#### Exact TASK-044 download URLs
+
+- **Marble 01** — <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/marble_01/marble_01_diff_2k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/marble_01/marble_01_nor_gl_2k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/marble_01/marble_01_rough_2k.jpg>
+- **Oak Wood Planks** — <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/oak_wood_planks/oak_wood_planks_diff_2k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/oak_wood_planks/oak_wood_planks_nor_gl_2k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/oak_wood_planks/oak_wood_planks_rough_2k.jpg>
+
+#### TASK-044 derived texture inventory
+
+| File                                                        | Dimensions |  Bytes | SHA-256                                                            |
+| ----------------------------------------------------------- | ---------- | -----: | ------------------------------------------------------------------ |
+| `/assets/textures/mall/marble_01_albedo_2048.webp`          | 2048×2048  | 299856 | `386e9bc3c55cd72c0eda9b396856637a90932c8fb94b4b8100e18abb6d48ba69` |
+| `/assets/textures/mall/marble_01_albedo_1024.webp`          | 1024×1024  |  65934 | `215e12e6e381283d5fa66c1c9a5eef8e1894dcd2dd600ae1d61942224f662a75` |
+| `/assets/textures/mall/marble_01_albedo_512.webp`           | 512×512    |  14688 | `71465a781a52c4b79ea64fdd9d2851133c2730520ba15cfd836580fd35d04bff` |
+| `/assets/textures/mall/marble_01_normal_1024.webp`          | 1024×1024  |  13264 | `69e62c3c538208c52963a2be243dba648985a0c56b8d4309088fdf3ec41a0a7a` |
+| `/assets/textures/mall/marble_01_normal_512.webp`           | 512×512    |   3322 | `86f6d1ca2ca795525ed5d01753d0aeba31c06e350cfbde13136e41a171e949d2` |
+| `/assets/textures/mall/marble_01_roughness_1024.webp`       | 1024×1024  |  21964 | `16fb55fbb23fd5b40dead39db9b9ed831051e1fdbb7df11cddd22e1cf998adc8` |
+| `/assets/textures/mall/marble_01_roughness_512.webp`        | 512×512    |   8310 | `f87a849497f4df82373f7926023c9a6fda7bacf692baaa1198f3e32d495588d4` |
+| `/assets/textures/mall/oak_wood_planks_albedo_2048.webp`    | 2048×2048  | 526978 | `07d93b0bbb0c0b24b8ff315cc257e496f8f3ae659db16531bef75c7d232258f9` |
+| `/assets/textures/mall/oak_wood_planks_albedo_1024.webp`    | 1024×1024  | 136132 | `cc22bd72e4908c884bfeeb4c4713608c5814a213f6dd17bef255453b5733a153` |
+| `/assets/textures/mall/oak_wood_planks_albedo_512.webp`     | 512×512    |  31854 | `2a121d9875a263f90bba595788a54f8ed63503afa4ce51b1dd7a649d4febc9bb` |
+| `/assets/textures/mall/oak_wood_planks_normal_1024.webp`    | 1024×1024  |  12674 | `bfee436d2951bcad2c9f21bb76131be46608d520672f835ff85bf7df74bb32cc` |
+| `/assets/textures/mall/oak_wood_planks_normal_512.webp`     | 512×512    |   1248 | `e65e952921f7acaad827d271cb35e949be0076692c4229e6b2c4429355f49652` |
+| `/assets/textures/mall/oak_wood_planks_roughness_1024.webp` | 1024×1024  | 359132 | `62a50b52f35607f76d73feece9e3ff454686d5cc37dd1a371af4f6a2e8334b9b` |
+| `/assets/textures/mall/oak_wood_planks_roughness_512.webp`  | 512×512    |  76900 | `0dba2448572648b5e2d08fdf54d8f5b20fb94c04f9812edab4035474998af8ea` |
+
 ## Environment Maps
 
 | Asset                  | Author / copyright holder | Source                                           | License                                                    | Files                           | Modifications                                   |

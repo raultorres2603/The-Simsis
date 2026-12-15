@@ -13,6 +13,11 @@
  * - Point-light shadow casters 2 → 0; maxPointLights 6 → 4 on Ultra.
  * - Character LOD distances tightened: 16/30, 18/32, 22/40.
  * - Anisotropy reduced: 2/4/8.
+ *
+ * TASK-043 (photoreal environments): `textureScale` now doubles as the texture
+ * resolution selector (see `resolutionForTextureScale`): 0.5 = 512 set (Low),
+ * 1 = 1K set (Medium), 2 = 2K set (High, Ultra). Procedural canvas textures
+ * scale with it as well. Ultra raises anisotropy to 16.
  */
 
 export type GraphicsSetting = 'low' | 'medium' | 'high' | 'ultra';
@@ -42,6 +47,10 @@ export interface GraphicsConfig {
   detail: DetailLevel;
   shadowMapSize: number;
   shadowType: 'hard' | 'pcf';
+  /**
+   * Texture resolution selector: 0.5 = 512 set, 1 = 1K set, 2 = 2K set. Also
+   * scales procedural canvas textures (512 px x scale).
+   */
   textureScale: number;
   hdrEnabled: boolean;
   hdrResolution: '1k' | '2k';
@@ -131,7 +140,7 @@ const HIGH: GraphicsConfig = Object.freeze({
   detail: 'high',
   shadowMapSize: 2048,
   shadowType: 'pcf',
-  textureScale: 1.0,
+  textureScale: 2.0,
   hdrEnabled: true,
   hdrResolution: '2k',
   ssao: 'medium',
@@ -156,7 +165,7 @@ const ULTRA: GraphicsConfig = Object.freeze({
   detail: 'ultra',
   shadowMapSize: 2048,
   shadowType: 'pcf',
-  textureScale: 1.0,
+  textureScale: 2.0,
   hdrEnabled: true,
   hdrResolution: '2k',
   ssao: 'high',
@@ -170,7 +179,7 @@ const ULTRA: GraphicsConfig = Object.freeze({
   characterLodDistances: lodPair(22, 40),
   characterCountCap: 20,
   dprCap: 1.5,
-  anisotropy: 8,
+  anisotropy: 16,
   composerMultisampling: 0,
   postProcessing: true,
   targetFps: 60,

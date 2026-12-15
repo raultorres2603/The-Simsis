@@ -5,6 +5,7 @@ import { ParkedPBRMaterial } from '../loaders/ParkedPBRMaterial';
 import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManifest';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
 import { Foliage } from './Foliage';
+import { createFlowerHeadGeometry } from './plazaDetailGeometry';
 import { propMaterialOptions, useFlatMaterial, useStagedTint } from './propMaterials';
 
 const TUFT_COLORS = ['#6b9c58', '#7aab64', '#5f9150', '#86b56f', '#6f9e5d'] as const;
@@ -79,10 +80,10 @@ export function FlowerInstances({ clusters }: FlowerInstancesProps) {
   const geometries = useMemo(
     () => ({
       stem: new THREE.CylinderGeometry(0.014, 0.018, 1, 5),
-      head: new THREE.IcosahedronGeometry(0.075, 0),
+      head: createFlowerHeadGeometry(getGraphicsConfig(graphics).detail),
       center: new THREE.SphereGeometry(0.028, 6, 6),
     }),
-    [],
+    [graphics],
   );
 
   const fallbackMaterials = useMemo(
@@ -149,7 +150,10 @@ export function FlowerInstances({ clusters }: FlowerInstancesProps) {
     headMesh.instanceMatrix.needsUpdate = true;
     centerMesh.instanceMatrix.needsUpdate = true;
     if (headMesh.instanceColor) headMesh.instanceColor.needsUpdate = true;
-  }, [flowers]);
+    stemMesh.computeBoundingSphere();
+    headMesh.computeBoundingSphere();
+    centerMesh.computeBoundingSphere();
+  }, [flowers, geometries, materials.stem, materials.head, materials.center]);
 
   if (flowers.length === 0) return null;
 
@@ -187,9 +191,9 @@ export function FlowerInstances({ clusters }: FlowerInstancesProps) {
 
 /** Grass tufts use one instanced draw call with per-instance color variation. */
 function GrassTufts() {
-  const count = 160;
   const graphics = useGameStore((state) => state.graphics);
   const config = getGraphicsConfig(graphics);
+  const count = { low: 120, medium: 220, high: 320, ultra: 420 }[config.detail];
   const resolution = resolutionForTextureScale(config.textureScale);
   const mesh = useRef<THREE.InstancedMesh>(null);
   const [garden, setGarden] = useState<THREE.MeshStandardMaterial | null>(null);
@@ -224,7 +228,8 @@ function GrassTufts() {
 
     tufts.instanceMatrix.needsUpdate = true;
     if (tufts.instanceColor) tufts.instanceColor.needsUpdate = true;
-  }, [count]);
+    tufts.computeBoundingSphere();
+  }, [count, geometry, material]);
 
   return (
     <group>
@@ -254,11 +259,18 @@ const FLOWER_AREAS: readonly FlowerCluster[] = [
  * keep their original instanced implementations and placements.
  */
 export function Nature() {
+  const graphics = useGameStore((state) => state.graphics);
+  const detail = getGraphicsConfig(graphics).detail;
+  const multiplier = { low: 1, medium: 2, high: 3, ultra: 4 }[detail];
+  const flowerAreas = useMemo(
+    () => FLOWER_AREAS.map((area) => ({ ...area, count: area.count * multiplier })),
+    [multiplier],
+  );
   return (
     <group>
       <Foliage />
       <GrassTufts />
-      <FlowerInstances clusters={FLOWER_AREAS} />
+      <FlowerInstances clusters={flowerAreas} />
     </group>
   );
 }

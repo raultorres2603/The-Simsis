@@ -19,6 +19,7 @@ export const MALL_SLOTS = [
   'dark',
   'leaf',
   'leafLight',
+  'leafCard',
   'soil',
   'lawn',
   'plaster',
@@ -26,11 +27,18 @@ export const MALL_SLOTS = [
   'ceramic',
   'flowerA',
   'flowerB',
+  'flowerC',
   'rug',
   'cloth1',
   'cloth2',
   'cloth3',
   'cloth4',
+  'chrome',
+  'water',
+  'red',
+  'taupe',
+  'neon',
+  'neonPink',
 ] as const;
 export type MallSlot = (typeof MALL_SLOTS)[number];
 export type SlotGeometries = Partial<Record<MallSlot, THREE.BufferGeometry>>;

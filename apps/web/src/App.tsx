@@ -28,6 +28,8 @@ const FittingRoom = lazy(() =>
 );
 
 const AssetProbe = import.meta.env.DEV ? lazy(() => import('./game/dev/AssetProbe')) : null;
+const MallProbe = import.meta.env.DEV ? lazy(() => import('./game/dev/MallProbe')) : null;
+const PlazaProbe = import.meta.env.DEV ? lazy(() => import('./game/dev/PlazaProbe')) : null;
 
 const BOOT_FALLBACK_MS = 15000;
 
@@ -40,6 +42,18 @@ const bootPreloadStarted = new Set<string>();
 function isAssetProbeRequested(): boolean {
   return (
     import.meta.env.DEV && new URLSearchParams(window.location.search).get('assetProbe') === '1'
+  );
+}
+
+function isMallProbeRequested(): boolean {
+  return (
+    import.meta.env.DEV && new URLSearchParams(window.location.search).get('mallProbe') === '1'
+  );
+}
+
+function isPlazaProbeRequested(): boolean {
+  return (
+    import.meta.env.DEV && new URLSearchParams(window.location.search).get('plazaProbe') === '1'
   );
 }
 
@@ -95,6 +109,22 @@ export function App() {
   useEffect(() => {
     if (view === 'plaza') finishTravel();
   }, [view]);
+
+  if (MallProbe && isMallProbeRequested()) {
+    return (
+      <Suspense fallback={null}>
+        <MallProbe />
+      </Suspense>
+    );
+  }
+
+  if (PlazaProbe && isPlazaProbeRequested()) {
+    return (
+      <Suspense fallback={null}>
+        <PlazaProbe />
+      </Suspense>
+    );
+  }
 
   if (AssetProbe && isAssetProbeRequested()) {
     return (

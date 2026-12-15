@@ -186,7 +186,7 @@ export function House() {
   const flowerYellow = useStagedTint(garden, flatLeaf, '#f6d37a');
 
   return (
-    <group position={[-10.2, 0, 8.1]} rotation-y={Math.PI}>
+    <group position={[-11.3, 0, 8.1]} rotation-y={Math.PI / 2}>
       <RoundedBox
         args={[5.6, 3.4, 4.6]}
         radius={0.08}

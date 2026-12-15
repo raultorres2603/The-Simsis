@@ -73,15 +73,23 @@ const TASK_024_PROVENANCE_PATH = path.join(
   'TASK-024',
   'asset-provenance.json',
 );
-const MAX_TOTAL_BYTES = 24_718_396;
+// TASK-043 adds 18 High/Ultra 2K WebP derivatives (10,016,020 B) at the user's explicit request
+// for photorealistic quality; the budgets grow by that pack plus headroom.
+// TASK-044 adds 14 shopping-center floor WebP derivatives (1,572,256 B, 2 materials x 7 files).
+const MAX_TOTAL_BYTES = 28_311_552 + 2_097_152;
 // TASK-021 section 15.1: the verified post-TASK-023/024 branch-cut baseline.
 const BASELINE_BYTES = 16_750_970;
-const MAX_NET_INCREASE_BYTES = 4 * 1024 * 1024;
-const EFFECTIVE_TOTAL_BYTES = 20_945_274;
+const MAX_NET_INCREASE_BYTES = 13 * 1024 * 1024;
+const EFFECTIVE_TOTAL_BYTES = 27_787_264 + 2_097_152;
 // TASK-038 adds the 8 `building` WebP derivatives on top of the TASK-024 inventory (68 + 8).
 const BASE_FILE_COUNT = 76;
 // TASK-040 slice 40E adds 4 accessory GLBs (converted CC0 3DAssets.dev meshes).
-const EXPECTED_FILE_COUNT = 88;
+// TASK-043 adds 18 more (6 materials x albedo 2048, normal 1024, roughness 1024).
+const TASK_043_FILE_COUNT = 18;
+// TASK-044 adds 14 more (marble_01 + oak_wood_planks, each albedo 2048/1024/512,
+// normal 1024/512, roughness 1024/512).
+const TASK_044_FILE_COUNT = 14;
+const EXPECTED_FILE_COUNT = 120;
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 // These extensions are decoded by Three.js itself. Anything else (notably
 // Draco or Meshopt) would require fetching a third-party decoder.
@@ -148,17 +156,33 @@ const TASK_038_GROUP_CAPS = {
   building: 655_360,
 };
 
-/** TASK-016 and TASK-017 §4.6 group caps, keyed by the texture directory. */
+/** TASK-043 per-group allowance for the 2K variants (added to the 1K/512 caps below). */
+const TASK_043_GROUP_EXTRA = {
+  road: 2_621_440,
+  pavement: 1_572_864,
+  facade: 1_310_720,
+  grass: 1_769_472,
+  bark: 1_703_936,
+  building: 1_572_864,
+};
+
+/** TASK-044 shopping-center floors (full 512/1K/2K ladder in `textures/mall`). */
+const TASK_044_GROUP_CAPS = {
+  mall: 2_097_152,
+};
+
+/** TASK-016 and TASK-017 §4.6 group caps (plus the TASK-043 2K allowance), keyed by directory. */
 const GROUP_CAPS = {
-  road: 1_310_720,
-  pavement: 917_504,
-  facade: 393_216,
-  grass: 393_216,
-  bark: 655_360,
+  road: 1_310_720 + TASK_043_GROUP_EXTRA.road,
+  pavement: 917_504 + TASK_043_GROUP_EXTRA.pavement,
+  facade: 393_216 + TASK_043_GROUP_EXTRA.facade,
+  grass: 393_216 + TASK_043_GROUP_EXTRA.grass,
+  bark: 655_360 + TASK_043_GROUP_EXTRA.bark,
   car: 131_072,
   foliage: 262_144,
   ...TASK_017_GROUP_CAPS,
-  ...TASK_038_GROUP_CAPS,
+  building: TASK_038_GROUP_CAPS.building + TASK_043_GROUP_EXTRA.building,
+  ...TASK_044_GROUP_CAPS,
 };
 
 /** Texture entries that must carry provenance fields. */
@@ -170,6 +194,8 @@ const PROVENANCE_TEXTURE_KEYS = [
   'buildingStucco',
   'buildingRender',
   'bark',
+  'mallMarble',
+  'mallOak',
   'carPaint',
   'foliage',
   'roof',
@@ -194,6 +220,40 @@ const SHARETEXTURES_PAGES = {
 };
 
 const POLYHAVEN_BASE = 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k';
+const POLYHAVEN_BASE_2K = 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k';
+const TASK_043_PROVENANCE_PATH = path.join(
+  ROOT,
+  'docs',
+  'reviews',
+  'TASK-043',
+  'asset-provenance.json',
+);
+const TASK_044_PROVENANCE_PATH = path.join(
+  ROOT,
+  'docs',
+  'reviews',
+  'TASK-044',
+  'asset-provenance.json',
+);
+/** TASK-044 shopping-center floors: manifest key -> Poly Haven id. */
+const TASK_044_MATERIALS = {
+  mallMarble: 'marble_01',
+  mallOak: 'oak_wood_planks',
+};
+/** TASK-043 materials that ship a 2K variant: manifest key -> Poly Haven id. */
+const TASK_043_MATERIALS = {
+  road: 'asphalt_floor',
+  pavement: 'pavement_01',
+  facade: 'beige_wall_001',
+  buildingStucco: 'white_stucco_02',
+  bark: 'bark_brown_02',
+  grass: 'grass_ground',
+};
+const task043Urls = (id) => [
+  `${POLYHAVEN_BASE_2K}/${id}/${id}_diff_2k.jpg`,
+  `${POLYHAVEN_BASE_2K}/${id}/${id}_nor_gl_2k.jpg`,
+  `${POLYHAVEN_BASE_2K}/${id}/${id}_rough_2k.jpg`,
+];
 /** Exact allowed download URLs for scripted entries (primary and fallback). */
 const SCRIPTED_URLS = {
   grass: [
@@ -274,6 +334,13 @@ const SCRIPTED_URLS = {
   ],
 };
 
+for (const [key, id] of Object.entries(TASK_043_MATERIALS)) {
+  SCRIPTED_URLS[key] = [...SCRIPTED_URLS[key], ...task043Urls(id)];
+}
+for (const [key, id] of Object.entries(TASK_044_MATERIALS)) {
+  SCRIPTED_URLS[key] = task043Urls(id);
+}
+
 const FALLBACK_URL_BY_GROUP = {
   roof: SCRIPTED_URLS.roofFallback,
   wood: SCRIPTED_URLS.woodFallback,
@@ -291,6 +358,8 @@ const APPROVED_SCRIPTED_PAGES = {
   buildingStucco: 'https://polyhaven.com/a/white_stucco_02',
   buildingRender: 'https://polyhaven.com/a/plastered_wall_02',
   bark: 'https://polyhaven.com/a/bark_brown_02',
+  mallMarble: 'https://polyhaven.com/a/marble_01',
+  mallOak: 'https://polyhaven.com/a/oak_wood_planks',
   carPaint: 'https://polyhaven.com/a/blue_metal_plate',
   foliage: 'https://ambientcg.com/a/LeafSet001',
   sand: 'https://polyhaven.com/a/playground_sand',
@@ -627,6 +696,7 @@ function isPowerOfTwo(value) {
 }
 
 function expectedDimensionFromName(fileName) {
+  if (/_2048\.webp$/i.test(fileName)) return 2048;
   if (/_1024\.webp$/i.test(fileName)) return 1024;
   if (/_512\.webp$/i.test(fileName)) return 512;
   return null;
@@ -1258,6 +1328,70 @@ function checkTask040Accessory(entry, source, notice) {
   return bytes.length;
 }
 
+/**
+ * TASK-043: the 2K pack must match its provenance record (path, size, SHA-256, raw source URLs)
+ * and every 2K file must stay under the 2048/1024 size convention.
+ */
+function checkTask043Pack() {
+  return checkPhotorealPack(
+    'TASK-043',
+    TASK_043_PROVENANCE_PATH,
+    TASK_043_MATERIALS,
+    TASK_043_FILE_COUNT,
+  );
+}
+
+/** TASK-044: the shopping-center floor pack, same provenance contract as TASK-043. */
+function checkTask044Pack() {
+  return checkPhotorealPack(
+    'TASK-044',
+    TASK_044_PROVENANCE_PATH,
+    TASK_044_MATERIALS,
+    TASK_044_FILE_COUNT,
+  );
+}
+
+function checkPhotorealPack(label, provenancePath, materials, expectedFiles) {
+  const provenance = readJson(provenancePath, `${label} asset-provenance.json`);
+  if (!provenance) return 0;
+  if (provenance.license !== 'CC0 1.0') fail(`${label} provenance must record license "CC0 1.0"`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(provenance.licenseReviewedOn ?? '')) {
+    fail(`${label} provenance must record a YYYY-MM-DD license review date`);
+  }
+  let bytes = 0;
+  let files = 0;
+  for (const [key, id] of Object.entries(materials)) {
+    const record = provenance.materials?.[key];
+    if (!record || record.polyHavenId !== id) {
+      fail(`${label} provenance is missing material ${key} (${id})`);
+      continue;
+    }
+    const rawUrls = Object.values(record.rawFiles ?? {})
+      .map((raw) => raw.url)
+      .sort();
+    const wanted = task043Urls(id).sort();
+    if (rawUrls.length !== wanted.length || rawUrls.some((url, index) => url !== wanted[index])) {
+      fail(`${label} ${key}: raw source URLs do not match the approved 2K Poly Haven files`);
+    }
+    for (const output of record.outputs ?? []) {
+      const filePath = path.join(PUBLIC_ROOT, output.path.replace(/^\/+/, ''));
+      const buffer = readRequired(filePath, `${label} ${output.path}`);
+      if (!buffer) continue;
+      files += 1;
+      bytes += buffer.length;
+      if (buffer.length !== output.bytes)
+        fail(`${label} ${output.path}: size differs from provenance`);
+      if (createHash('sha256').update(buffer).digest('hex') !== output.sha256) {
+        fail(`${label} ${output.path}: SHA-256 differs from provenance`);
+      }
+    }
+  }
+  if (files !== expectedFiles) {
+    fail(`${label} provenance lists ${files} files, expected ${expectedFiles}`);
+  }
+  return bytes;
+}
+
 function main() {
   const notice = (readRequired(NOTICE_PATH, 'notices') ?? Buffer.alloc(0)).toString('utf8');
   if (!notice.includes('Mixamo')) {
@@ -1276,7 +1410,9 @@ function main() {
     (task019?.acceptedByKey.size ?? 0) -
     retiredKeys.size +
     (task024?.acceptedByKey.size ?? 0) +
-    ACCESSORY_SOURCES.length;
+    ACCESSORY_SOURCES.length +
+    TASK_043_FILE_COUNT +
+    TASK_044_FILE_COUNT;
   if (expectedFileCount !== EXPECTED_FILE_COUNT) {
     fail(
       `accepted inventory yields ${expectedFileCount} files, expected exactly ${EXPECTED_FILE_COUNT}`,
@@ -1603,6 +1739,9 @@ function main() {
     fail(`net asset increase ${netIncrease} bytes exceeds the 4 MiB cap`);
   }
 
+  const task043Bytes = checkTask043Pack();
+  const task044Bytes = checkTask044Pack();
+
   checkIgnoreFiles();
   checkRawSourceIgnore();
 
@@ -1621,7 +1760,7 @@ function main() {
   console.log(
     `\n${fileCount} files, ${totalBytes} bytes total ` +
       `(effective cap ${EFFECTIVE_TOTAL_BYTES} B; absolute cap ${MAX_TOTAL_BYTES} B; ` +
-      `net +${netIncrease} B of 4 MiB)`,
+      `net +${netIncrease} B of ${MAX_NET_INCREASE_BYTES} B)`,
   );
   for (const [group, bytes] of Object.entries(groupBytes)) {
     console.log(
@@ -1629,6 +1768,8 @@ function main() {
     );
   }
   console.log(`    group caps total ${groupCapSum} B`);
+  console.log(`    TASK-043 2K pack ${task043Bytes} B (${TASK_043_FILE_COUNT} files)`);
+  console.log(`    TASK-044 mall pack ${task044Bytes} B (${TASK_044_FILE_COUNT} files)`);
   console.log(`    TASK-024 foliage ${task024FoliageBytes} B / cap ${TASK_024_FOLIAGE_CAP}`);
   console.log(`    TASK-019 props   ${task019PropsBytes} B / cap ${TASK_019_PROPS_CAP}`);
 

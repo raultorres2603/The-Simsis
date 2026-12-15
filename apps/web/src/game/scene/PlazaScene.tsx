@@ -8,6 +8,8 @@ import { Ground } from './Ground';
 import { House } from './House';
 import { Lighting } from './Lighting';
 import { Nature } from './Nature';
+import { NeighborhoodDecor } from './NeighborhoodDecor';
+import { PlazaEdge } from './PlazaEdge';
 import { Playground } from './Playground';
 import { Residence } from './Residence';
 import { StreetFurniture } from './StreetFurniture';
@@ -26,6 +28,8 @@ export function PlazaScene() {
       <Playground />
       <Nature />
       <StreetFurniture />
+      <NeighborhoodDecor />
+      <PlazaEdge />
       {PLAZA_WORLD.portals.map((portal) => (
         <PortalGate key={portal.id} portal={portal} />
       ))}

@@ -4,6 +4,9 @@ import {
   MALL_CAFE_COUNTER,
   MALL_ESCALATOR,
   MALL_FLOOR_BOUNDS,
+  MALL_PAVILION,
+  MALL_PAVILION_TABLES,
+  MALL_TERRACE_TABLES,
   MALL_UNIT_BACK_Z,
   MALL_UNIT_CENTERS,
   MALL_UNIT_FRONT_Z,
@@ -12,15 +15,16 @@ import {
   cafeTerrace,
   loungeCluster,
   mergeFurniture,
+  pavilionColliders,
   restGarden,
 } from './mallLayout';
 import { seatingCollider, type SeatingSpec } from './seating';
 import type { WorldCafe, WorldDefinition } from './types';
 
 /**
- * First floor of the shopping center: Café Terraza in the west wing, five decorative
- * storefronts (windows only, no entry), lounges around the open atrium and the roof garden
- * "Jardín Mirador" in the east wing. The escalator hall leads back down to the ground floor.
+ * First floor of the shopping center: Café Terraza in the same glass pavilion as the café below,
+ * five decorative storefronts (windows only, no entry), decorative window shops on the west wall,
+ * lounges around the open atrium and the roof garden "Jardín Mirador" in the south-east. The escalator hall leads back down to the ground floor.
  */
 export const MALL1_BOUNDS = MALL_FLOOR_BOUNDS;
 
@@ -33,27 +37,37 @@ export const MALL1_STOREFRONT_NAMES = [
   'Verde Mercado',
 ] as const;
 
-const ATRIUM_VOID = { x: 0, z: 4.5, halfX: 6, halfZ: 5.5 } as const;
+const ATRIUM_VOID = { x: -7.9, z: 1.4, halfX: 5.9, halfZ: 5.3 } as const;
 
 const furniture = mergeFurniture(
-  loungeCluster('mall1-lounge-w', -16, 6),
-  loungeCluster('mall1-lounge-e', 16, 6),
-  cafeTerrace('mall1-terraza', [
-    [-33, -7],
-    [-29, -7],
-    [-33, -1],
-    [-29, -1],
-  ]),
+  loungeCluster('mall1-lounge-w', -21, 4.5),
+  loungeCluster('mall1-lounge-e', 12, 3),
+  // Denser concourse (TASK-044): three more lounges south of the atrium and on the east and west
+  // thirds, kept clear of the escalator hall, the café approach and the atrium rail.
+  loungeCluster('mall1-lounge-c', 1.5, 12.5),
+  loungeCluster('mall1-lounge-nw', -22, -6.5),
+  loungeCluster('mall1-lounge-ne', 21, -2.5),
+  cafeTerrace('mall1-terraza', MALL_PAVILION_TABLES),
+  cafeTerrace('mall1-terraza-out', MALL_TERRACE_TABLES),
   restGarden('mall1-garden', REST_GARDEN_BED, REST_GARDEN_OUTER),
   // Viewing sofas along the railing of the open atrium, backs to the concourse.
   {
     seating: [
-      { id: 'mall1-rail-sofa-s', kind: 'softBench', position: { x: -2.6, z: 10.35 }, rotation: 0 },
-      { id: 'mall1-rail-sofa-s2', kind: 'softBench', position: { x: 2.6, z: 10.35 }, rotation: 0 },
+      { id: 'mall1-rail-sofa-s', kind: 'softBench', position: { x: -10.5, z: 7.1 }, rotation: 0 },
+      { id: 'mall1-rail-sofa-s2', kind: 'softBench', position: { x: -5.3, z: 7.1 }, rotation: 0 },
     ] satisfies SeatingSpec[],
     fixtures: [],
   },
 );
+
+/** Decorative window shops on the west wall of the first floor, same bays as below. */
+export const MALL1_WEST_SHOPS = [
+  ['a', -16.8, 3.2],
+  ['b', -10, 3.6],
+  ['c', -2, 3.6],
+  ['d', 6, 3.6],
+  ['e', 14, 3.6],
+] as const;
 
 export const MALL1_FIXTURES = [
   ...furniture.fixtures,
@@ -84,10 +98,63 @@ export const MALL1_FIXTURES = [
       (MALL_UNIT_FRONT_Z - MALL_UNIT_BACK_Z) / 2,
     ),
   ),
-  fixture('mall1-planter-1', 'planter', -9, 14, 0.6, 0.6),
-  fixture('mall1-planter-2', 'planter', 9, 14, 0.6, 0.6),
-  fixture('mall1-planter-3', 'planter', -24, 13, 0.6, 0.6),
-  fixture('mall1-planter-4', 'planter', 24, 13, 0.6, 0.6),
+  fixture(
+    'mall1-terraza-pavilion',
+    'pavilion',
+    (MALL_PAVILION.minX + MALL_PAVILION.maxX) / 2,
+    (MALL_PAVILION.minZ + MALL_PAVILION.maxZ) / 2,
+    (MALL_PAVILION.maxX - MALL_PAVILION.minX) / 2,
+    (MALL_PAVILION.maxZ - MALL_PAVILION.minZ) / 2,
+  ),
+  ...MALL1_WEST_SHOPS.map(([name, z, half]) =>
+    fixture(`mall1-shop-${name}`, 'shopWindow', -32.25, z, 3.75, half),
+  ),
+  fixture('mall1-tree-1', 'treePlanter', -26.4, 21, 0.75, 0.75),
+  fixture('mall1-tree-2', 'treePlanter', 6, 14, 0.75, 0.75),
+  fixture('mall1-tree-3', 'treePlanter', -26.4, 6, 0.75, 0.75),
+  fixture('mall1-tree-4', 'treePlanter', 22, 4, 0.75, 0.75),
+  fixture('mall1-tree-5', 'treePlanter', -8, -8, 0.75, 0.75),
+  fixture('mall1-tree-6', 'treePlanter', 8, -7, 0.75, 0.75),
+  fixture('mall1-tree-7', 'treePlanter', 33.8, 4.5, 0.75, 0.75),
+  fixture('mall1-tree-8', 'treePlanter', 33.8, 20.5, 0.75, 0.75),
+  fixture('mall1-tree-9', 'treePlanter', 24.5, 20.5, 0.75, 0.75),
+  fixture('mall1-tree-10', 'treePlanter', -3.5, 20.8, 0.75, 0.75),
+  fixture('mall1-tree-11', 'treePlanter', 7.5, 11.5, 0.75, 0.75),
+  fixture('mall1-tree-12', 'treePlanter', 13.5, 20.8, 0.75, 0.75),
+  fixture('mall1-tree-13', 'treePlanter', 1.6, -9.3, 0.75, 0.75),
+  // Planted beds and planters: bay gaps between the storefronts, the west wall, the south-east.
+  fixture('mall1-planter-garden', 'gardenBed', 10.2, 16.6, 3, 2),
+  fixture('mall1-terrace-bed', 'gardenBed', 27.8, 3.7, 3.2, 2.2),
+  ...[-15, -5, 5, 15].map((x, index) =>
+    fixture(`mall1-bay-planter-${index}`, 'planter', x, -10.9, 0.6, 0.6),
+  ),
+  fixture('mall1-planter-w1', 'planter', -26.4, 9.2, 0.6, 0.6),
+  fixture('mall1-planter-w2', 'planter', -26.4, 16.2, 0.6, 0.6),
+  fixture('mall1-planter-1', 'planter', 15.8, 19.2, 0.6, 0.6),
+  fixture('mall1-planter-2', 'planter', 18.8, 19.2, 0.6, 0.6),
+  fixture('mall1-planter-3', 'planter', 22.6, 19.2, 0.6, 0.6),
+  fixture('mall1-planter-4', 'planter', 24.5, 6.4, 0.6, 0.6),
+  // A market block of four kiosk islands east of the planted bed.
+  fixture('mall1-market-1', 'kioskIsland', 16.5, 12.3, 1.4, 0.75),
+  fixture('mall1-market-2', 'kioskIsland', 20.7, 12.3, 1.4, 0.75),
+  fixture('mall1-market-3', 'kioskIsland', 16.5, 15.7, 1.4, 0.75),
+  fixture('mall1-market-4', 'kioskIsland', 20.7, 15.7, 1.4, 0.75),
+  // Runner rugs in front of every storefront (walkable).
+  ...MALL_UNIT_CENTERS.map((cx, index) =>
+    fixture(`mall1-runner-${index}`, 'rug', cx, -10.9, 3.4, 0.8),
+  ),
+  fixture('mall1-lamp-1', 'lampPost', -2, -1.5, 0.15, 0.15),
+  fixture('mall1-lamp-2', 'lampPost', 4, 8, 0.15, 0.15),
+  fixture('mall1-lamp-3', 'lampPost', 4, 18, 0.15, 0.15),
+  fixture('mall1-lamp-4', 'lampPost', -26.4, 12, 0.15, 0.15),
+  fixture('mall1-lamp-5', 'lampPost', -10, -9.3, 0.15, 0.15),
+  fixture('mall1-lamp-6', 'lampPost', 10, -9.3, 0.15, 0.15),
+  fixture('mall1-lamp-7', 'lampPost', 22, 10.5, 0.15, 0.15),
+  fixture('mall1-lamp-8', 'lampPost', -1, 19.5, 0.15, 0.15),
+  fixture('mall1-totem-1', 'totem', 21.5, -9.5, 0.4, 0.15),
+  fixture('mall1-totem-2', 'totem', -4, -7.5, 0.4, 0.15),
+  fixture('mall1-totem-3', 'totem', -25, -9.5, 0.4, 0.15),
+  fixture('mall1-totem-4', 'totem', 26, -6.5, 0.4, 0.15),
 ];
 
 export const MALL1_SEATING: readonly SeatingSpec[] = furniture.seating;
@@ -117,6 +184,7 @@ export const MALL1_CAFES: readonly WorldCafe[] = [
 ];
 
 export const MALL1_COLLIDERS: readonly RectCollider[] = [
+  ...pavilionColliders('mall1-terraza'),
   ...MALL1_FIXTURES.filter((item) => item.solid).map(fixtureCollider),
   ...MALL1_SEATING.map(seatingCollider),
 ];

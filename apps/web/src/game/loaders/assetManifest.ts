@@ -27,7 +27,7 @@ export interface ReceivedAssetFile {
   readonly sha256: string;
 }
 
-/** Declared fallback order, largest first; no 2K file ships today. */
+/** Declared fallback order, largest first. 2K ships only for the TASK-043 materials. */
 export const TEXTURE_RESOLUTIONS: readonly TextureResolution[] = ['2k', '1k', '512'];
 
 export interface AssetAttribution {
@@ -411,6 +411,12 @@ const BENCH: ModelAsset = {
   path: '/assets/models/props/bench.glb',
 };
 
+const GRASS_2K: PBRTextureVariant = {
+  albedo: '/assets/textures/grass/grass_ground_albedo_2048.webp',
+  normal: '/assets/textures/grass/grass_ground_normal_1024.webp',
+  roughness: '/assets/textures/grass/grass_ground_roughness_1024.webp',
+};
+
 const GRASS_1K: PBRTextureVariant = {
   albedo: '/assets/textures/grass/grass_ground_diff_1k.jpg',
   normal: '/assets/textures/grass/grass_ground_nor_gl_1k.jpg',
@@ -432,7 +438,7 @@ const GRASS: TextureAsset = {
   license: 'CC0 1.0',
   licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
   modifications:
-    'The 1K JPG variant is used as downloaded with no color or content edits. The 512 WebP variant was derived offline by Lanczos downsampling (albedo quality 88, normal quality 95, roughness quality 90, metadata stripped) for the Low tier.',
+    'The 1K JPG variant is used as downloaded with no color or content edits. The 512 WebP variant was derived offline by Lanczos downsampling (albedo quality 88, normal quality 95, roughness quality 90, metadata stripped) for the Low tier. TASK-043 High/Ultra 2K variant: Lanczos resize of the 2K Poly Haven JPG maps to WebP (2048 albedo quality 85, 1024 OpenGL +Y normal quality 92, 1024 roughness quality 88, method 6) with no color or content edits.',
   retrievedAt: '2026-12-06',
   provider: 'Poly Haven',
   intakeMethod: 'scripted-download',
@@ -440,8 +446,11 @@ const GRASS: TextureAsset = {
     'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_diff_1k.jpg',
     'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_nor_gl_1k.jpg',
     'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_rough_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grass_ground/grass_ground_diff_2k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grass_ground/grass_ground_nor_gl_2k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grass_ground/grass_ground_rough_2k.jpg',
   ],
-  variants: { '1k': GRASS_1K, '512': GRASS_512 },
+  variants: { '2k': GRASS_2K, '1k': GRASS_1K, '512': GRASS_512 },
   repeat: [32, 32],
   wrap: 'repeat',
 };
@@ -458,7 +467,7 @@ const ROAD: TextureAsset = {
   license: CC0_LICENSE,
   licenseUrl: CC0_URL,
   modifications:
-    'Lanczos resize to WebP: 1024 albedo (quality 88), 512 OpenGL +Y normal (quality 95), 512 roughness (quality 90), method 6. No color grading, crop, or content edit; metadata stripped. Runtime tint #b9d2eb and normalScale 0.35 are material settings.',
+    'Lanczos resize to WebP: 1024 albedo (quality 88), 512 OpenGL +Y normal (quality 95), 512 roughness (quality 90), method 6. No color grading, crop, or content edit; metadata stripped. Runtime tint #b9d2eb and normalScale 0.35 are material settings. TASK-043 High/Ultra 2K variant: Lanczos resize of the 2K Poly Haven JPG maps to WebP (2048 albedo quality 85, 1024 OpenGL +Y normal quality 92, 1024 roughness quality 88, method 6). Albedo is not color-graded.',
   retrievedAt: '2026-12-08',
   provider: 'Poly Haven',
   intakeMethod: 'scripted-download',
@@ -466,8 +475,16 @@ const ROAD: TextureAsset = {
     'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_floor/asphalt_floor_diff_1k.jpg',
     'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_floor/asphalt_floor_nor_gl_1k.jpg',
     'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_floor/asphalt_floor_rough_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_floor/asphalt_floor_diff_2k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_floor/asphalt_floor_nor_gl_2k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_floor/asphalt_floor_rough_2k.jpg',
   ],
   variants: {
+    '2k': {
+      albedo: '/assets/textures/road/asphalt_floor_albedo_2048.webp',
+      normal: '/assets/textures/road/asphalt_floor_normal_1024.webp',
+      roughness: '/assets/textures/road/asphalt_floor_roughness_1024.webp',
+    },
     '1k': {
       albedo: '/assets/textures/road/asphalt_floor_albedo_1024.webp',
       normal: '/assets/textures/road/asphalt_floor_normal_512.webp',
@@ -492,7 +509,7 @@ const PAVEMENT: TextureAsset = {
   license: CC0_LICENSE,
   licenseUrl: CC0_URL,
   modifications:
-    'Lanczos resize to WebP (1024 albedo, 512 OpenGL +Y normal, 512 roughness). Albedo normalized from the 5th-95th Rec.709 luma percentile to the 0.65-1.0 range with equal R/G/B; data maps stay linear; metadata stripped. Runtime tint #d8c5aa and normalScale 0.55 are material settings.',
+    'Lanczos resize to WebP (1024 albedo, 512 OpenGL +Y normal, 512 roughness). Albedo normalized from the 5th-95th Rec.709 luma percentile to the 0.65-1.0 range with equal R/G/B; data maps stay linear; metadata stripped. Runtime tint #d8c5aa and normalScale 0.55 are material settings. TASK-043 High/Ultra 2K variant: Lanczos resize of the 2K Poly Haven JPG maps to WebP (2048 albedo quality 85, 1024 OpenGL +Y normal quality 92, 1024 roughness quality 88, method 6). Albedo uses the same 0.65-1.0 luma normalization as the 1K set.',
   retrievedAt: '2026-12-08',
   provider: 'Poly Haven',
   intakeMethod: 'scripted-download',
@@ -500,8 +517,16 @@ const PAVEMENT: TextureAsset = {
     'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pavement_01/pavement_01_diff_1k.jpg',
     'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pavement_01/pavement_01_nor_gl_1k.jpg',
     'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pavement_01/pavement_01_rough_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/pavement_01/pavement_01_diff_2k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/pavement_01/pavement_01_nor_gl_2k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/pavement_01/pavement_01_rough_2k.jpg',
   ],
   variants: {
+    '2k': {
+      albedo: '/assets/textures/pavement/pavement_01_albedo_2048.webp',
+      normal: '/assets/textures/pavement/pavement_01_normal_1024.webp',
+      roughness: '/assets/textures/pavement/pavement_01_roughness_1024.webp',
+    },
     '1k': {
       albedo: '/assets/textures/pavement/pavement_01_albedo_1024.webp',
       normal: '/assets/textures/pavement/pavement_01_normal_512.webp',
@@ -517,6 +542,84 @@ const PAVEMENT: TextureAsset = {
   wrap: 'repeat',
 };
 
+const MALL_MARBLE: TextureAsset = {
+  id: 'polyhaven-marble-01',
+  kind: 'texture',
+  title: 'Marble 01',
+  author: 'Rob Tuytel',
+  sourceUrl: 'https://polyhaven.com/a/marble_01',
+  license: CC0_LICENSE,
+  licenseUrl: CC0_URL,
+  modifications:
+    'Lanczos resize of the 2K Poly Haven JPG maps to WebP (albedo 2048/1024/512 quality 85, OpenGL +Y normal 1024/512 quality 92, roughness 1024/512 quality 88, method 6; the 1K and 512 tiers share the 512 data maps). Albedo keeps the photographed colour (no tone remap); data maps stay linear; metadata stripped. Mapped in metres on the TASK-044 shopping-center concourse floor (3 m per texture tile).',
+  retrievedAt: '2026-12-14',
+  provider: 'Poly Haven',
+  intakeMethod: 'scripted-download',
+  downloadUrls: [
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/marble_01/marble_01_diff_2k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/marble_01/marble_01_nor_gl_2k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/marble_01/marble_01_rough_2k.jpg',
+  ],
+  variants: {
+    '2k': {
+      albedo: '/assets/textures/mall/marble_01_albedo_2048.webp',
+      normal: '/assets/textures/mall/marble_01_normal_1024.webp',
+      roughness: '/assets/textures/mall/marble_01_roughness_1024.webp',
+    },
+    '1k': {
+      albedo: '/assets/textures/mall/marble_01_albedo_1024.webp',
+      normal: '/assets/textures/mall/marble_01_normal_512.webp',
+      roughness: '/assets/textures/mall/marble_01_roughness_512.webp',
+    },
+    '512': {
+      albedo: '/assets/textures/mall/marble_01_albedo_512.webp',
+      normal: '/assets/textures/mall/marble_01_normal_512.webp',
+      roughness: '/assets/textures/mall/marble_01_roughness_512.webp',
+    },
+  },
+  repeat: [1, 1],
+  wrap: 'repeat',
+};
+
+const MALL_OAK: TextureAsset = {
+  id: 'polyhaven-oak-wood-planks',
+  kind: 'texture',
+  title: 'Oak Wood Planks',
+  author: 'Dimitrios Savva',
+  sourceUrl: 'https://polyhaven.com/a/oak_wood_planks',
+  license: CC0_LICENSE,
+  licenseUrl: CC0_URL,
+  modifications:
+    'Lanczos resize of the 2K Poly Haven JPG maps to WebP (albedo 2048/1024/512 quality 85, OpenGL +Y normal 1024/512 quality 92, roughness 1024/512 quality 88, method 6; the 1K and 512 tiers share the 512 data maps). Albedo keeps the photographed colour (no tone remap); data maps stay linear; metadata stripped. Mapped in metres on the TASK-044 shopping-center café and shop plank floors.',
+  retrievedAt: '2026-12-14',
+  provider: 'Poly Haven',
+  intakeMethod: 'scripted-download',
+  downloadUrls: [
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/oak_wood_planks/oak_wood_planks_diff_2k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/oak_wood_planks/oak_wood_planks_nor_gl_2k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/oak_wood_planks/oak_wood_planks_rough_2k.jpg',
+  ],
+  variants: {
+    '2k': {
+      albedo: '/assets/textures/mall/oak_wood_planks_albedo_2048.webp',
+      normal: '/assets/textures/mall/oak_wood_planks_normal_1024.webp',
+      roughness: '/assets/textures/mall/oak_wood_planks_roughness_1024.webp',
+    },
+    '1k': {
+      albedo: '/assets/textures/mall/oak_wood_planks_albedo_1024.webp',
+      normal: '/assets/textures/mall/oak_wood_planks_normal_512.webp',
+      roughness: '/assets/textures/mall/oak_wood_planks_roughness_512.webp',
+    },
+    '512': {
+      albedo: '/assets/textures/mall/oak_wood_planks_albedo_512.webp',
+      normal: '/assets/textures/mall/oak_wood_planks_normal_512.webp',
+      roughness: '/assets/textures/mall/oak_wood_planks_roughness_512.webp',
+    },
+  },
+  repeat: [1, 1],
+  wrap: 'repeat',
+};
+
 const FACADE: TextureAsset = {
   id: 'polyhaven-beige-wall-001',
   kind: 'texture',
@@ -526,7 +629,7 @@ const FACADE: TextureAsset = {
   license: CC0_LICENSE,
   licenseUrl: CC0_URL,
   modifications:
-    'Lanczos resize to WebP (1024 albedo, 512 OpenGL +Y normal, 512 roughness). Albedo normalized from the 5th-95th Rec.709 luma percentile to the 0.78-1.0 range with equal R/G/B; data maps stay linear; metadata stripped. Each building keeps its runtime wall tint and normalScale 0.45.',
+    'Lanczos resize to WebP (1024 albedo, 512 OpenGL +Y normal, 512 roughness). Albedo normalized from the 5th-95th Rec.709 luma percentile to the 0.78-1.0 range with equal R/G/B; data maps stay linear; metadata stripped. Each building keeps its runtime wall tint and normalScale 0.45. TASK-043 High/Ultra 2K variant: Lanczos resize of the 2K Poly Haven JPG maps to WebP (2048 albedo quality 85, 1024 OpenGL +Y normal quality 92, 1024 roughness quality 88, method 6). Albedo uses the same 0.78-1.0 luma normalization as the 1K set.',
   retrievedAt: '2026-12-08',
   provider: 'Poly Haven',
   intakeMethod: 'scripted-download',
@@ -534,8 +637,16 @@ const FACADE: TextureAsset = {
     'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/beige_wall_001/beige_wall_001_diff_1k.jpg',
     'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/beige_wall_001/beige_wall_001_nor_gl_1k.jpg',
     'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/beige_wall_001/beige_wall_001_rough_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/beige_wall_001/beige_wall_001_diff_2k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/beige_wall_001/beige_wall_001_nor_gl_2k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/beige_wall_001/beige_wall_001_rough_2k.jpg',
   ],
   variants: {
+    '2k': {
+      albedo: '/assets/textures/facade/beige_wall_001_albedo_2048.webp',
+      normal: '/assets/textures/facade/beige_wall_001_normal_1024.webp',
+      roughness: '/assets/textures/facade/beige_wall_001_roughness_1024.webp',
+    },
     '1k': {
       albedo: '/assets/textures/facade/beige_wall_001_albedo_1024.webp',
       normal: '/assets/textures/facade/beige_wall_001_normal_512.webp',
@@ -560,7 +671,7 @@ const BUILDING_STUCCO: TextureAsset = {
   license: CC0_LICENSE,
   licenseUrl: CC0_URL,
   modifications:
-    'Lanczos resize to WebP (1024 albedo, 512 OpenGL +Y normal, 512 roughness; quality 88/95/90, method 6). Albedo converted to Rec.709 luma, mean-shifted to 0.86 and contrast-scaled 1.3 about the mean, written with equal R/G/B so each building keeps its runtime tint; data maps stay linear; metadata stripped. Mapped by world-space box projection (2.2 m per tile) with normalScale 0.7.',
+    'Lanczos resize to WebP (1024 albedo, 512 OpenGL +Y normal, 512 roughness; quality 88/95/90, method 6). Albedo converted to Rec.709 luma, mean-shifted to 0.86 and contrast-scaled 1.3 about the mean, written with equal R/G/B so each building keeps its runtime tint; data maps stay linear; metadata stripped. Mapped by world-space box projection (2.2 m per tile) with normalScale 0.7. TASK-043 High/Ultra 2K variant: Lanczos resize of the 2K Poly Haven JPG maps to WebP (2048 albedo quality 85, 1024 OpenGL +Y normal quality 92, 1024 roughness quality 88, method 6). Albedo uses the same 0.86 mean shift and 1.3 contrast as the 1K set; roughness is single-channel luma.',
   retrievedAt: '2026-12-13',
   provider: 'Poly Haven',
   intakeMethod: 'scripted-download',
@@ -568,8 +679,16 @@ const BUILDING_STUCCO: TextureAsset = {
     'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_stucco_02/white_stucco_02_diff_1k.jpg',
     'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_stucco_02/white_stucco_02_nor_gl_1k.jpg',
     'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_stucco_02/white_stucco_02_rough_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_stucco_02/white_stucco_02_diff_2k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_stucco_02/white_stucco_02_nor_gl_2k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_stucco_02/white_stucco_02_rough_2k.jpg',
   ],
   variants: {
+    '2k': {
+      albedo: '/assets/textures/building/stucco_albedo_2048.webp',
+      normal: '/assets/textures/building/stucco_normal_1024.webp',
+      roughness: '/assets/textures/building/stucco_roughness_1024.webp',
+    },
     '1k': {
       albedo: '/assets/textures/building/stucco_albedo_1024.webp',
       normal: '/assets/textures/building/stucco_normal_512.webp',
@@ -628,7 +747,7 @@ const BARK: TextureAsset = {
   license: CC0_LICENSE,
   licenseUrl: CC0_URL,
   modifications:
-    'Lanczos resize to 512 WebP: albedo quality 88, OpenGL +Y normal quality 95, roughness quality 90. Albedo normalized from the 5th-95th Rec.709 luma percentile to the 0.45-0.85 range with equal R/G/B; metadata stripped. Runtime tint #a67c5b, normalScale 0.90, repeat [2,3].',
+    'Lanczos resize to 512 WebP: albedo quality 88, OpenGL +Y normal quality 95, roughness quality 90. Albedo normalized from the 5th-95th Rec.709 luma percentile to the 0.45-0.85 range with equal R/G/B; metadata stripped. Runtime tint #a67c5b, normalScale 0.90, repeat [2,3]. TASK-043 High/Ultra 2K variant: Lanczos resize of the 2K Poly Haven JPG maps to WebP (2048 albedo quality 85, 1024 OpenGL +Y normal quality 92, 1024 roughness quality 88, method 6). Albedo uses the same 0.45-0.85 luma normalization as the 512 set.',
   retrievedAt: '2026-12-08',
   provider: 'Poly Haven',
   intakeMethod: 'scripted-download',
@@ -636,8 +755,16 @@ const BARK: TextureAsset = {
     'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_brown_02/bark_brown_02_diff_1k.jpg',
     'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_brown_02/bark_brown_02_nor_gl_1k.jpg',
     'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_brown_02/bark_brown_02_rough_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/bark_brown_02/bark_brown_02_diff_2k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/bark_brown_02/bark_brown_02_nor_gl_2k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/bark_brown_02/bark_brown_02_rough_2k.jpg',
   ],
   variants: {
+    '2k': {
+      albedo: '/assets/textures/bark/bark_brown_02_albedo_2048.webp',
+      normal: '/assets/textures/bark/bark_brown_02_normal_1024.webp',
+      roughness: '/assets/textures/bark/bark_brown_02_roughness_1024.webp',
+    },
     '512': {
       albedo: '/assets/textures/bark/bark_brown_02_albedo_512.webp',
       normal: '/assets/textures/bark/bark_brown_02_normal_512.webp',
@@ -1488,6 +1615,8 @@ export const ASSET_ENTRIES = {
   road: ROAD,
   pavement: PAVEMENT,
   facade: FACADE,
+  mallMarble: MALL_MARBLE,
+  mallOak: MALL_OAK,
   buildingStucco: BUILDING_STUCCO,
   buildingRender: BUILDING_RENDER,
   bark: BARK,
@@ -1534,6 +1663,8 @@ export const ALL_ASSET_ENTRIES: readonly AssetEntry[] = [
   ROAD,
   PAVEMENT,
   FACADE,
+  MALL_MARBLE,
+  MALL_OAK,
   BUILDING_STUCCO,
   BUILDING_RENDER,
   BARK,
@@ -1606,6 +1737,8 @@ export const ASSET_MANIFEST = {
     road: ROAD,
     pavement: PAVEMENT,
     facade: FACADE,
+    mallMarble: MALL_MARBLE,
+    mallOak: MALL_OAK,
     buildingStucco: BUILDING_STUCCO,
     buildingRender: BUILDING_RENDER,
     bark: BARK,
@@ -1725,8 +1858,8 @@ export function getAllAssetPaths(): readonly string[] {
 
 /**
  * Picks the requested variant, then falls back to the largest available one.
- * The scene rebuild can request 2K before a 2K download exists without
- * breaking; it receives the 1K set and a resolved resolution label.
+ * A material without a 2K file (for example the ShareTextures-sourced
+ * set) receives its largest shipped set and a resolved resolution label.
  */
 export function selectTextureVariant(
   asset: TextureAsset,
@@ -1749,9 +1882,12 @@ export function selectTextureVariant(
 }
 
 /**
- * Maps the tier texture multiplier to a committed variant. Low selects the
- * 512 set; Medium and above select the 1K set. No 2K file ships.
+ * Maps the tier texture multiplier to a committed variant: at most 0.5 selects
+ * the 512 set (Low), at least 2 selects the 2K set (High, Ultra) and anything
+ * between selects the 1K set (Medium). A material with no 2K file falls back to
+ * its largest shipped variant through `selectTextureVariant`.
  */
 export function resolutionForTextureScale(textureScale: number): TextureResolution {
-  return textureScale <= 0.5 ? '512' : '1k';
+  if (textureScale <= 0.5) return '512';
+  return textureScale >= 2 ? '2k' : '1k';
 }

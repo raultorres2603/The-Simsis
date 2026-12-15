@@ -45,10 +45,10 @@ const EXPECTED: Record<PropPresetId, ExpectedPreset> = {
     asset: 'pavement',
     repeat: [1, 1],
     clamp: false,
-    normalScale: 0.55,
-    roughness: 1,
+    normalScale: 0.48,
+    roughness: 0.62,
     metalness: 0.02,
-    envMapIntensity: 0.35,
+    envMapIntensity: 0.7,
     flatShading: false,
   },
   facade: {

@@ -94,10 +94,10 @@ export const PROP_MATERIAL_PRESETS: Readonly<Record<PropPresetId, PropMaterialPr
     flatShading: false,
   }),
   pavement: preset('pavement', ASSET_ENTRIES.pavement, {
-    normalScale: 0.55,
-    roughness: 1,
+    normalScale: 0.48,
+    roughness: 0.62,
     metalness: 0.02,
-    envMapIntensity: 0.35,
+    envMapIntensity: 0.7,
     flatShading: false,
   }),
   facade: preset('facade', ASSET_ENTRIES.facade, {

@@ -106,6 +106,62 @@ interface SeesawProps {
   strip: THREE.Material;
 }
 
+/** Climbing tower with a red slide, TASK-043: the reference playground has one next to the swings. */
+function SlideTower({
+  frame,
+  deck,
+  post,
+  slide,
+}: {
+  frame: THREE.Material;
+  deck: THREE.Material;
+  post: THREE.Material;
+  slide: THREE.Material;
+}) {
+  const run = 2.15;
+  const rise = 1.1;
+  const length = Math.hypot(run, rise);
+  return (
+    <group position={[-1.9, 0, 1.45]}>
+      {([-0.45, 0.45] as const).flatMap((x) =>
+        ([-0.45, 0.45] as const).map((z) => (
+          <mesh key={`${x}-${z}`} castShadow position={[x, 0.65, z]} material={post}>
+            <boxGeometry args={[0.1, 1.3, 0.1]} />
+          </mesh>
+        )),
+      )}
+      <mesh castShadow receiveShadow position={[0, 1.22, 0]} material={deck}>
+        <boxGeometry args={[1.05, 0.08, 1.05]} />
+      </mesh>
+      <mesh castShadow position={[0, 2.05, 0]} rotation-y={Math.PI / 4} material={frame}>
+        <coneGeometry args={[0.85, 0.5, 4]} />
+      </mesh>
+      {([-0.45, 0.45] as const).map((x) =>
+        ([-0.45, 0.45] as const).map((z) => (
+          <mesh key={`r-${x}-${z}`} castShadow position={[x, 1.72, z]} material={post}>
+            <boxGeometry args={[0.06, 0.9, 0.06]} />
+          </mesh>
+        )),
+      )}
+      {[0.3, 0.6, 0.9].map((y, index) => (
+        <mesh key={y} castShadow position={[-0.5 - 0.02 * index, y, 0.2]} material={deck}>
+          <boxGeometry args={[0.06, 0.06, 0.6]} />
+        </mesh>
+      ))}
+      <group position={[0.5 + run / 2, 1.22 - rise / 2, 0]} rotation-z={-Math.atan2(rise, run)}>
+        <mesh castShadow receiveShadow material={slide}>
+          <boxGeometry args={[length, 0.05, 0.55]} />
+        </mesh>
+        {([-0.29, 0.29] as const).map((z) => (
+          <mesh key={z} castShadow position={[0, 0.07, z]} material={slide}>
+            <boxGeometry args={[length, 0.1, 0.04]} />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  );
+}
+
 function Seesaw({ plank, fulcrum, pivot, handle, grip, footrest, strip }: SeesawProps) {
   return (
     <group position={[-0.2, 0, -1.45]} rotation-y={0.25}>
@@ -281,6 +337,8 @@ export function Playground() {
           </group>
         );
       })}
+
+      <SlideTower frame={frame} deck={timber} post={topBoard} slide={cap} />
 
       {!useGlbProps || !swingReady ? (
         <SwingSet frame={frame} cap={cap} joint={joint} rope={rope} seat={seat} bolt={bolt} />

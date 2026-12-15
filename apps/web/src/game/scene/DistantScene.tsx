@@ -5,6 +5,7 @@ import { ParkedPBRMaterial } from '../loaders/ParkedPBRMaterial';
 import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManifest';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
 import { propMaterialOptions, useTintedMaterial } from './propMaterials';
+import { getDistantHouseDetail } from './distantHouseGeometry';
 import { TrafficCars } from './TrafficCars';
 
 const ROAD_X = 19.2;
@@ -26,6 +27,8 @@ interface DistantMaterialSet {
   readonly roofFallback: THREE.MeshStandardMaterial;
   readonly glassFallback: THREE.MeshStandardMaterial;
   readonly stoopFallback: THREE.MeshStandardMaterial;
+  readonly trim: THREE.MeshStandardMaterial;
+  readonly door: THREE.MeshStandardMaterial;
 }
 
 interface DistantHouseProps {
@@ -36,14 +39,17 @@ interface DistantHouseProps {
 }
 
 /**
- * Materials-only distant house. The silhouette is the existing wall box, roof
- * cone, two glass panes, and stoop; only the material treatment changes, so the
- * triangle count and transforms are untouched.
+ * Distant house. TASK-043 added the detail that makes the cottages read as
+ * houses next to the plaza: eave overhang, door with step, framed windows with
+ * sills, corner trim, and a chimney. Silhouette stays one wall box plus a hip roof.
  */
 function DistantHouse({ position, color, rotation = 0, materials }: DistantHouseProps) {
   const wallTint = useTintedMaterial(materials.wallBase, color);
   const wallFallbackTint = useTintedMaterial(materials.wallFallback, color);
   const wall = wallTint ?? wallFallbackTint ?? materials.wallFallback;
+  const glass = materials.glass ?? materials.glassFallback;
+  const { trim, door } = materials;
+  const detail = getDistantHouseDetail();
 
   return (
     <group position={[position[0], 0, position[1]]} rotation-y={rotation}>
@@ -52,31 +58,35 @@ function DistantHouse({ position, color, rotation = 0, materials }: DistantHouse
       </mesh>
       <mesh
         castShadow
-        position={[0, 3.65, 0]}
+        position={[0, 3.72, 0]}
         rotation-y={Math.PI / 4}
-        scale={[1.05, 1, 1.1]}
+        scale={[1.1, 1, 1.15]}
         material={materials.roof ?? materials.roofFallback}
       >
-        <coneGeometry args={[2.7, 1.35, 4]} />
+        <coneGeometry args={[2.7, 1.5, 4]} />
       </mesh>
-      <mesh position={[0, 1.65, 1.71]} material={materials.glass ?? materials.glassFallback}>
-        <boxGeometry args={[0.8, 0.9, 0.06]} />
-      </mesh>
-      <mesh position={[-0.95, 1.65, 1.71]} material={materials.glass ?? materials.glassFallback}>
-        <boxGeometry args={[0.65, 0.9, 0.06]} />
-      </mesh>
+      <mesh castShadow geometry={detail.trim} material={trim} />
+      <mesh geometry={detail.glass} material={glass} />
+      <mesh geometry={detail.door} material={door} />
       <mesh
         castShadow
-        position={[0, 0.4, 1.9]}
+        geometry={detail.masonry}
         material={materials.stoop ?? materials.stoopFallback}
-      >
-        <boxGeometry args={[0.9, 0.8, 0.4]} />
-      </mesh>
+      />
     </group>
   );
 }
 
 const HOUSES: readonly Omit<DistantHouseProps, 'materials'>[] = [
+  // West row facing the plaza (TASK-043): picket-fenced cottages like the reference image.
+  { position: [-21, -9.8], color: '#f2dfc8', rotation: Math.PI / 2 },
+  { position: [-21, -3.4], color: '#e9d4d0', rotation: Math.PI / 2 },
+  { position: [-21, 3.0], color: '#dfe8d8', rotation: Math.PI / 2 },
+  { position: [-21, 9.4], color: '#efe2c3', rotation: Math.PI / 2 },
+  { position: [-21, 15.8], color: '#e0d9ec', rotation: Math.PI / 2 },
+  // North row behind the cafe.
+  { position: [-14.5, -21], color: '#f0dfc4' },
+  { position: [-7.8, -21.4], color: '#e3d8e9', rotation: 0.04 },
   { position: [-24, 25], color: '#eed9cb' },
   { position: [-18.4, 25.5], color: '#dce9dc', rotation: 0.08 },
   { position: [-12.8, 25], color: '#f0dfc4' },
@@ -199,6 +209,8 @@ export function DistantScene() {
   const roofFallback = useFlatMaterial('#745650', 0.92, 0.2, true);
   const glassFallback = useFlatMaterial('#8fcfe2', 0.1, 0.9, false, '#ffd79a', 0.2);
   const stoopFallback = useFlatMaterial('#d5b89b', 0.95);
+  const trim = useFlatMaterial('#f6f2e8', 0.75, 0.25);
+  const door = useFlatMaterial('#7a3b2e', 0.7, 0.25);
   const sidewalkFallback = useFlatMaterial('#ded8cb', 1, 0.2);
   const laneFallback = useFlatMaterial('#f4e8ce', 0.8, 0.2);
 
@@ -217,6 +229,8 @@ export function DistantScene() {
       roofFallback,
       glassFallback,
       stoopFallback,
+      trim,
+      door,
     }),
     [
       anisotropy,
@@ -227,6 +241,8 @@ export function DistantScene() {
       roofFallback,
       stoop,
       stoopFallback,
+      trim,
+      door,
       wallBase,
       wallFallback,
     ],
@@ -283,6 +299,27 @@ export function DistantScene() {
               material={lanePaint ?? laneFallback}
             >
               <planeGeometry args={[0.13, 1.8]} />
+            </mesh>
+          </group>
+        );
+      })}
+      {Array.from({ length: 7 }, (_, index) => {
+        const offset = (index - 3) * 0.62;
+        return (
+          <group key={`crosswalk-${index}`}>
+            <mesh
+              rotation-x={-Math.PI / 2}
+              position={[-4.2 + offset, -0.011, ROAD_Z]}
+              material={lanePaint ?? laneFallback}
+            >
+              <planeGeometry args={[0.38, ROAD_WIDTH - 0.5]} />
+            </mesh>
+            <mesh
+              rotation-x={-Math.PI / 2}
+              position={[ROAD_X, -0.011, 4 + offset]}
+              material={lanePaint ?? laneFallback}
+            >
+              <planeGeometry args={[ROAD_WIDTH - 0.5, 0.38]} />
             </mesh>
           </group>
         );

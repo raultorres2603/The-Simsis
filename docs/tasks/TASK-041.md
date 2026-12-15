@@ -2,8 +2,8 @@
 
 ## Status
 
-Implemented on branch `feature/task-041-life-sim-realism`, uncommitted at the time of writing. Not
-merged, not deployed. Spec: [`docs/specs/TASK-041-life-sim-realism.md`](../specs/TASK-041-life-sim-realism.md).
+Implemented and committed (`0c8d0bd`) on branch `feature/task-041-life-sim-realism`. Not
+merged, not deployed. The ground-floor layout was reworked by [TASK-042](TASK-042.md). Spec: [`docs/specs/TASK-041-life-sim-realism.md`](../specs/TASK-041-life-sim-realism.md).
 
 ## Goal
 

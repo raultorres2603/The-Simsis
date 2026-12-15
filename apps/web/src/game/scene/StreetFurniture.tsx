@@ -1,5 +1,5 @@
 import { BENCH_TRANSFORMS } from '@the-simsis/game-config';
-import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { useGameStore } from '../../state/useGameStore';
 import { AssetBoundary } from '../loaders/AssetErrorBoundary';
@@ -8,8 +8,9 @@ import { computeModelFit, useGLTFInstance } from '../loaders/useAssetGLTF';
 import { ParkedPBRMaterial } from '../loaders/ParkedPBRMaterial';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
 import { ensureMeshBoxUVs } from './geometryUV';
-import { GLBFlowerBeds, GLBLamps } from './GLBProps';
+import { GLBLamps } from './GLBProps';
 import { FlowerInstances, type FlowerCluster } from './Nature';
+import { createPlazaPlanterGeometry, type PlazaPlanterGeometry } from './plazaDetailGeometry';
 import { propMaterialOptions, useFlatMaterial, useStagedTint } from './propMaterials';
 
 interface BenchMaterialProps {
@@ -207,17 +208,9 @@ const FLOWER_BEDS = [
   { x: 4.8, z: 4.8 },
 ] as const;
 
-const FLOWER_BED_CLUSTERS: readonly FlowerCluster[] = FLOWER_BEDS.map((bed, index) => ({
-  x: bed.x,
-  z: bed.z,
-  radius: 0.92,
-  count: 15,
-  baseY: 0.38,
-  seed: 21 + index * 7,
-}));
-
 interface FlowerBedProps {
   position: [number, number];
+  geometry: PlazaPlanterGeometry;
   potMaterial: THREE.Material;
   soilMaterial: THREE.Material;
   leafMaterial: THREE.Material;
@@ -226,6 +219,7 @@ interface FlowerBedProps {
 
 function FlowerBed({
   position,
+  geometry,
   potMaterial,
   soilMaterial,
   leafMaterial,
@@ -233,23 +227,25 @@ function FlowerBed({
 }: FlowerBedProps) {
   return (
     <group position={[position[0], 0, position[1]]}>
-      <mesh castShadow receiveShadow position={[0, 0.18, 0]} material={potMaterial}>
-        <cylinderGeometry args={[1.16, 1.24, 0.36, 24]} />
-      </mesh>
-      <mesh receiveShadow position={[0, 0.33, 0]} material={soilMaterial}>
-        <cylinderGeometry args={[1.03, 1.03, 0.1, 24]} />
-      </mesh>
-      <mesh castShadow position={[0.55, 0.25, 0.6]} scale={[1.2, 0.6, 1]} material={leafMaterial}>
-        <icosahedronGeometry args={[0.28, 1]} />
-      </mesh>
-      <mesh
-        castShadow
-        position={[0.68, 0.3, 0.48]}
-        scale={[0.7, 0.5, 0.7]}
-        material={leafLightMaterial}
-      >
-        <icosahedronGeometry args={[0.2, 1]} />
-      </mesh>
+      <mesh geometry={geometry.wood} material={potMaterial} castShadow receiveShadow />
+      <mesh geometry={geometry.soil} material={soilMaterial} receiveShadow />
+      {(
+        [
+          [-0.55, 0.42, 0.35, 0.34],
+          [0.5, 0.4, 0.45, 0.3],
+          [0.2, 0.42, -0.55, 0.28],
+        ] as const
+      ).map(([x, y, z, scale], index) => (
+        <mesh
+          key={index}
+          castShadow
+          position={[x, y, z]}
+          scale={[scale * 1.3, scale * 0.75, scale]}
+          material={index === 1 ? leafLightMaterial : leafMaterial}
+        >
+          <icosahedronGeometry args={[1, 1]} />
+        </mesh>
+      ))}
     </group>
   );
 }
@@ -348,19 +344,34 @@ export function StreetFurniture() {
   const resolution = resolutionForTextureScale(config.textureScale);
   const anisotropy = config.anisotropy;
   const useGlbProps = graphics !== 'low';
+  const planterGeometry = useMemo(() => createPlazaPlanterGeometry(), []);
+  useEffect(
+    () => () => {
+      planterGeometry.wood.dispose();
+      planterGeometry.soil.dispose();
+    },
+    [planterGeometry],
+  );
+  const flowerBedClusters = useMemo<readonly FlowerCluster[]>(
+    () =>
+      FLOWER_BEDS.map((bed, index) => ({
+        x: bed.x,
+        z: bed.z,
+        radius: 0.9,
+        count: { low: 12, medium: 30, high: 52, ultra: 72 }[getGraphicsConfig(graphics).detail],
+        baseY: 0.38,
+        seed: 21 + index * 7,
+      })),
+    [graphics],
+  );
   const [lampReadyTier, setLampReadyTier] = useState<string | null>(null);
-  const [bedReadyTier, setBedReadyTier] = useState<string | null>(null);
   const lampReady = useGlbProps && lampReadyTier === graphics;
-  const bedReady = useGlbProps && bedReadyTier === graphics;
 
   const handleLampReady = useCallback(() => setLampReadyTier(graphics), [graphics]);
   const handleLampError = useCallback(() => setLampReadyTier(null), []);
-  const handleBedReady = useCallback(() => setBedReadyTier(graphics), [graphics]);
-  const handleBedError = useCallback(() => setBedReadyTier(null), []);
 
   const [woodRaw, setWoodRaw] = useState<THREE.MeshStandardMaterial | null>(null);
   const [metalStructural, setMetalStructural] = useState<THREE.MeshStandardMaterial | null>(null);
-  const [masonryMineral, setMasonryMineral] = useState<THREE.MeshStandardMaterial | null>(null);
   const [masonryCeramic, setMasonryCeramic] = useState<THREE.MeshStandardMaterial | null>(null);
   const [soil, setSoil] = useState<THREE.MeshStandardMaterial | null>(null);
   const [garden, setGarden] = useState<THREE.MeshStandardMaterial | null>(null);
@@ -379,11 +390,6 @@ export function StreetFurniture() {
     envMapIntensity: 0.6,
   });
   const ceramicFallback = useFlatMaterial('#f2e7d8', { roughness: 0.7, envMapIntensity: 0.35 });
-  const mortarFallback = useFlatMaterial('#b39572', {
-    roughness: 0.9,
-    metalness: 0.02,
-    envMapIntensity: 0.3,
-  });
   const soilFallback = useFlatMaterial('#5f4634', { roughness: 1, envMapIntensity: 0.15 });
   const leafFallback = useFlatMaterial('#ffffff', { roughness: 0.9, envMapIntensity: 0.2 });
   const fabricFallback = useFlatMaterial('#ffffff', { roughness: 0.8, envMapIntensity: 0.3 });
@@ -397,7 +403,7 @@ export function StreetFurniture() {
 
   const lampMetal = useStagedTint(metalStructural, metalFallback, '#3b424b');
   const lampLens = useStagedTint(lens, lensFallback, '#ffe5ae', '#ffc76a', 1.6);
-  const pot = useStagedTint(masonryMineral, mortarFallback, '#b39572');
+  const planterWood = useStagedTint(woodRaw, woodFallback, '#9b6a45');
   const soilMaterial = useStagedTint(soil, soilFallback, '#5f4634');
   const leafDark = useStagedTint(garden, leafFallback, '#6e9d5d');
   const leafLight = useStagedTint(garden, leafFallback, '#86b673');
@@ -456,22 +462,18 @@ export function StreetFurniture() {
         <GLBLamps key={graphics} onReady={handleLampReady} onError={handleLampError} />
       ) : null}
 
-      {!useGlbProps || !bedReady
-        ? FLOWER_BEDS.map((bed) => (
-            <FlowerBed
-              key={`${bed.x}-${bed.z}`}
-              position={[bed.x, bed.z]}
-              potMaterial={pot}
-              soilMaterial={soilMaterial}
-              leafMaterial={leafDark}
-              leafLightMaterial={leafLight}
-            />
-          ))
-        : null}
-      {!useGlbProps || !bedReady ? <FlowerInstances clusters={FLOWER_BED_CLUSTERS} /> : null}
-      {useGlbProps ? (
-        <GLBFlowerBeds key={graphics} onReady={handleBedReady} onError={handleBedError} />
-      ) : null}
+      {FLOWER_BEDS.map((bed) => (
+        <FlowerBed
+          key={`${bed.x}-${bed.z}`}
+          position={[bed.x, bed.z]}
+          geometry={planterGeometry}
+          potMaterial={planterWood}
+          soilMaterial={soilMaterial}
+          leafMaterial={leafDark}
+          leafLightMaterial={leafLight}
+        />
+      ))}
+      <FlowerInstances clusters={flowerBedClusters} />
 
       <CafeTable
         x={-7.4}
@@ -530,15 +532,6 @@ export function StreetFurniture() {
           color: '#4b4f56',
         })}
         onMaterial={setMetalStructural}
-      />
-      <ParkedPBRMaterial
-        asset={ASSET_ENTRIES.masonry}
-        options={propMaterialOptions('masonry.mineral', {
-          resolution,
-          anisotropy,
-          color: '#b39572',
-        })}
-        onMaterial={setMasonryMineral}
       />
       <ParkedPBRMaterial
         asset={ASSET_ENTRIES.masonry}

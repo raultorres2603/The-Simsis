@@ -4,8 +4,8 @@
 > **Owner:** engineering
 > **Last reviewed:** 2026-12-14
 > **Source of truth:** `apps/web/src/game/GameCanvas.tsx`, `apps/web/src/game/settings/GraphicsConfig.ts`, `apps/web/src/game/loaders/mapPreload.ts`, `apps/web/src/game/maps/registry.ts`
-> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`, `docs/specs/TASK-041-life-sim-realism.md`
-> **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/settings/GraphicsEffects.tsx`, `apps/web/src/game/settings/WebGLContextGuard.tsx`, `apps/web/src/game/settings/contextLoss.ts`, `apps/web/src/game/settings/rendererInfo.ts`, `apps/web/src/game/dev/RenderStabilityProbe.tsx`, `apps/web/src/game/dev/AssetProbe.tsx`, `apps/web/src/game/dev/renderStats.ts`, `apps/web/src/game/dev/FpsCounter.tsx`, `apps/web/src/game/scene/Foliage.tsx`, `apps/web/src/game/scene/foliage.ts`, `apps/web/src/game/scene/glbModels.ts`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/scene/GLBFoliage.tsx`, `apps/web/src/game/scene/GLBProps.tsx`, `apps/web/src/game/loaders/StagedGLB.tsx`, `apps/web/src/game/loaders/useAssetGLTF.ts`, `apps/web/src/game/loaders/ParkedPBRMaterial.tsx`, `apps/web/src/game/loaders/pbrTextureLifetime.ts`, `apps/web/src/game/scene/propMaterials.ts`, `apps/web/src/game/scene/geometryUV.ts`, `scripts/benchmark-fps.mjs`, `scripts/measure-entry.mjs`, `scripts/render-stability-check.mjs`, `scripts/verify-assets.mjs`
+> **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`, `docs/specs/TASK-041-life-sim-realism.md`, `docs/specs/TASK-042-mall-atrium-redesign.md`, `docs/specs/TASK-043-photoreal-textures-plaza-rebuild.md`, `docs/specs/TASK-044-mall-density-photoreal-floors.md`
+> **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/settings/GraphicsEffects.tsx`, `apps/web/src/game/settings/WebGLContextGuard.tsx`, `apps/web/src/game/settings/contextLoss.ts`, `apps/web/src/game/settings/rendererInfo.ts`, `apps/web/src/game/dev/RenderStabilityProbe.tsx`, `apps/web/src/game/dev/AssetProbe.tsx`, `apps/web/src/game/dev/renderStats.ts`, `apps/web/src/game/dev/FpsCounter.tsx`, `apps/web/src/game/scene/Foliage.tsx`, `apps/web/src/game/scene/foliage.ts`, `apps/web/src/game/scene/glbModels.ts`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/scene/GLBFoliage.tsx`, `apps/web/src/game/scene/GLBProps.tsx`, `apps/web/src/game/loaders/StagedGLB.tsx`, `apps/web/src/game/loaders/useAssetGLTF.ts`, `apps/web/src/game/loaders/ParkedPBRMaterial.tsx`, `apps/web/src/game/loaders/pbrTextureLifetime.ts`, `apps/web/src/game/scene/propMaterials.ts`, `apps/web/src/game/scene/geometryUV.ts`, `apps/web/src/game/scene/NeighborhoodDecor.tsx`, `apps/web/src/game/scene/plazaDetailGeometry.ts`, `apps/web/src/game/scene/mall/MallAtmosphere.tsx`, `scripts/benchmark-fps.mjs`, `scripts/measure-entry.mjs`, `scripts/render-stability-check.mjs`, `scripts/verify-assets.mjs`
 
 ## Purpose
 
@@ -49,7 +49,8 @@ source of truth. The values below summarize it; code wins if they drift.
 | --------------------------- | ------- | ---------- | ---------- | ---------- |
 | Shadow map                  | 512     | 1024       | 2048       | 2048       |
 | Shadow type                 | `hard`  | `pcf`      | `pcf`      | `pcf`      |
-| Texture scale               | 0.5     | 1.0        | 1.0        | 1.0        |
+| Texture scale (TASK-043)    | 0.5     | 1.0        | 2.0        | 2.0        |
+| Texture size shipped        | 512     | 1K         | 2K†        | 2K†        |
 | HDRI enabled                | No      | Yes        | Yes        | Yes        |
 | HDRI resolution config      | 1K      | 1K         | 2K*        | 2K*        |
 | Composer MSAA               | 4**     | 0          | 0          | 0          |
@@ -62,14 +63,19 @@ source of truth. The values below summarize it; code wins if they drift.
 | Character LOD (full/low)    | 0 / 0** | 16 / 30    | 18 / 32    | 22 / 40    |
 | Character cap               | 5       | 10         | 15         | 20         |
 | DPR cap                     | 1.0     | 1.25       | 1.5        | 1.5        |
-| Anisotropy                  | 1       | 2          | 4          | 8          |
+| Anisotropy                  | 1       | 2          | 4          | 16         |
 | Post-processing             | Off     | On         | On         | On         |
 | Material quality (TASK-041) | `basic` | `standard` | `physical` | `physical` |
 | Scene detail (TASK-041)     | `low`   | `medium`   | `high`     | `ultra`    |
 | Target FPS                  | 30      | 30         | 60         | 60         |
 
 \* The 2K HDRI is not shipped. High/Ultra keep the 2K config label and the stronger environment
-intensity (`0.6`) but load the 1K file; Medium uses `0.55`. Low disables the HDRI.
+intensity (`0.72`) but load the 1K file; Medium uses `0.62`. Low disables the HDRI.
+
+† `textureScale` also selects the texture file size (`resolutionForTextureScale`: ≤0.5 → 512, ≥2 →
+2K, else 1K). Only six Poly Haven materials ship a 2K variant (road, pavement, facade, stucco, bark,
+grass); every other material keeps its largest shipped size on High/Ultra. Mall canvas textures and
+signs draw at 2× pixel size when `textureScale ≥ 2`.
 
 \** `[0, 0]` is the capsule-only mode: every character allowed by the Low cap keeps a palette
 silhouette and is never hidden by distance. The Low `composerMultisampling: 4` is unused because Low
@@ -325,6 +331,30 @@ These numbers are the current commit's matched evidence; they do not retroactive
 TASK-005 matrix above or claim that its p95 misses were fixed. The Medium average is higher than the
 TASK-005 table because the renderer/scene code has changed since that measurement.
 
+### TASK-042 material, lighting and plaza follow-up measurement (2026-12-14)
+
+The third TASK-042 pass (polished mall floors, local lights, layered foliage, plaza decoration) was
+measured on the same Intel Raptor Lake-S UHD iGPU with Chromium 159, 1440 × 900 CSS,
+`deviceScaleFactor: 2`, `--adapter integrated`, `--require-hardware`, and the 30 s walk/chat/zoom
+scenario, with three interleaved repeats per phase and tier (24 runs). The baseline was commit
+`4b776fc` plus the saved pre-follow-up TASK-042 diff; the after runs used the complete working tree.
+Each value is the median of three runs; the raw JSON, plan and log are under
+[`docs/reviews/TASK-042/`](../reviews/TASK-042/benchmark-plan.md).
+
+| Tier   | Canvas    | Baseline avg FPS | After avg FPS | Δ avg frame | Baseline p50 | After p50 | Δ p50 | Baseline p95 | After p95 | Δ p95 |
+| ------ | --------- | ---------------- | ------------- | ----------- | ------------ | --------- | ----- | ------------ | --------- | ----- |
+| Low    | 1440×900  | 51.8             | 60.0          | −2.64 ms    | 17.9 ms      | 16.7 ms   | −1.2  | 25.1 ms      | 18.6 ms   | −6.5  |
+| Medium | 1800×1125 | 29.9             | 32.9          | −3.05 ms    | 32.3 ms      | 29.7 ms   | −2.6  | 42.2 ms      | 34.2 ms   | −8.0  |
+| High   | 2160×1350 | 19.5             | 20.5          | −2.50 ms    | 49.3 ms      | 46.5 ms   | −2.8  | 54.1 ms      | 53.0 ms   | −1.1  |
+| Ultra  | 2160×1350 | 16.1             | 17.1          | −3.63 ms    | 59.5 ms      | 55.8 ms   | −3.7  | 64.6 ms      | 63.6 ms   | −1.0  |
+
+Every repeat (not only the medians) meets the gates: Medium average FPS ≥ 30 (32.9–33.1), average
+frame-time delta ≤ +2.0 ms, p50 delta ≤ +2.0 ms, p95 delta ≤ +5.0 ms, and no console error in any
+after run. The after build is not slower than the baseline on this host; part of the gain is host
+noise (an interactive desktop and the local account stack were running), so read the table as "no
+regression", not as a speed-up. High and Ultra stay below 30 FPS on this iGPU, as before. A discrete
+GPU was not measured.
+
 ### TASK-016 visual-fidelity measurement (2026-12-08)
 
 TASK-016 replaced the primitive cars, layered the foliage with instanced leaf cards, and added the
@@ -414,9 +444,9 @@ emissive color/intensity, and per-instance colors remain caller inputs because t
 is authoritative. A per-element tint clone shares the staged material's texture objects; it does not
 clone a texture or change a shared URL's transform.
 
-Lighting is unchanged: the 1K HDRI provides ambient and reflections; environment intensity is `0.6`
-for High/Ultra and `0.55` for Medium. Ambient is `0.16`, the hemisphere fill is `0.32`, the warm sun
-is `2.25` at `[14, 22, 10]` (`#fff2d8`), and the cool fill is `0.24` at `[-12, 10, -10]`
+Current lighting uses the 1K HDRI for ambient and reflections; environment intensity is `0.72`
+for High/Ultra and `0.62` for Medium. Ambient is `0.16`, the plaza hemisphere fill is `0.38`, the warm
+sun is `2.5` at `[14, 22, 10]` (`#fff2d8`), and the plaza cool fill is `0.3` at `[-12, 10, -10]`
 (`#bcdcff`). Low disables the HDRI entirely; ambient `0.16` and hemisphere `0.32` remain. The
 `0.85` hemisphere fallback exists only inside the enabled-HDRI `AssetBoundary` while the HDRI is
 loading or has failed; it is not the Low-tier lighting.
@@ -424,10 +454,12 @@ loading or has failed; it is not the Low-tier lighting.
 - **Ground:** a 96 × 96 grass plane uses the Poly Haven grass set with a `#b4f0c4` tint and the
   canonical `32 × 32` repeat. Medium/High/Ultra load the shipped 1K JPG set; Low selects the prepared
   512 WebP variant. The plaza circle and path segments use the CC0 `Pavement 01` set (1024 albedo +
-  512 data maps) with the canonical `#d8c5aa` tint; plaza curb rings, the outer sidewalk ring, path
+  512 data maps) with the current `#e2d4bd` tint; plaza curb rings, the outer sidewalk ring, path
   borders, and the small painted marker use the same pavement/masonry presets with their current
   tints. Rings and long strips use geometry-generated UVs (2.4-unit pavement tile) and keep the shared
-  URL at repeat `[1,1]`. Procedural pavement/grass remain the local fallbacks.
+  URL at repeat `[1,1]`. The pavement preset uses normalScale `0.48`, roughness `0.62`, and environment
+  intensity `0.7` for a brighter, restrained reflective finish. Procedural pavement/grass remain the
+  local fallbacks.
 - **Roads:** both outer-road planes share one `Asphalt Floor` material with UVs generated from the
   geometry so one tile covers 2.3 × 2.3 world units and the URL keeps repeat `[1,1]`. Lane markings
   use the mineral masonry preset with a low normal scale; sidewalks use the pavement preset with
@@ -877,9 +909,15 @@ tier, never React state, and nothing is allocated per frame.
   checks that every kind builds at every level and gains detail on higher tiers.
 - **Mall materials** follow `materialQuality` (`mallMaterials.ts`): `basic` (Low) is flat colour,
   `standard` (Medium) adds roughness and metalness with grain, weave and tile detail, and `physical`
-  (High, Ultra) adds clearcoat floors and stone, sheen fabric and reflective glass.
-- **Indoor light** on the mall maps is a warm hemisphere light plus one directional light, tuned so
-  tiled floors do not blow out; the plaza keeps its HDRI sun.
+  (High, Ultra) adds clearcoat floors and stone, sheen fabric and reflective glass. The follow-up adds
+  separate tile/plank/wood/lawn relief maps, mineral grain, and alpha-cut `leafCard` geometry around
+  smaller canopy cores. The polished tile floor uses roughness `0.22`, clearcoat `0.92`, and
+  clearcoatRoughness `0.055`; `mallMaterials.test.ts` pins those values and the Low/Medium fallbacks.
+- **Indoor light** on the mall maps is a warm hemisphere light plus one directional light and
+  `MallAtmosphere`: a 256-resolution procedural soft-box environment with ceiling strips, plus the
+  existing tier-capped local lights. Ground and first-floor gameplay and `MallProbe` share that exact
+  component and the normal `GraphicsEffects` pipeline, so the probe no longer hides reflections or
+  post-processing.
 - **Clothes and accessories** (`apps/web/src/game/cosmetics/`): Low keeps the original pattern
   texture; Medium adds a woven normal map and smoother pattern (a grain map on shoes); High/Ultra
   switch to physical materials with fabric sheen (clearcoat on shoes). The six modelled accessories
@@ -887,6 +925,21 @@ tier, never React state, and nothing is allocated per frame.
   with no new texture file.
 - **No new asset is downloaded.** Every texture is generated at load into a small canvas, and the
   mall maps still declare no assets.
+
+### Plaza material and decoration follow-up (TASK-042)
+
+- `plazaDetailGeometry.ts` builds five-petalled flower heads, one shared octagonal timber planter
+  geometry, and the fountain's merged curved streams. Low keeps simple flower heads and no stream
+  geometry; Medium/High/Ultra increase flowers, grass and stream counts without changing colliders.
+- `FlowerInstances` and `GrassTufts` rewrite instance matrices and bounding spheres when their staged
+  material or geometry changes. This prevents the R3F batch reconstruction during PBR staging from
+  leaving every instance at the origin.
+- `NeighborhoodDecor` reuses the photographic wood/metal/masonry/glass presets for a bus shelter,
+  bicycles, bins, outer benches and flower boxes beyond the ±13.5 walkable bounds. It adds no people,
+  interactions or blockers.
+- `plazaDetailGeometry.test.ts` checks geometry, tier detail, determinism and bounds. The dev-only
+  `PlazaProbe` renders the same plaza lighting, materials and effects without accounts, avatars or
+  NPCs for reference screenshots.
 
 Not measured yet: frame time per tier for the new mall, and the draw-call count of the first floor.
 Run the matched benchmark (see "Benchmark harness") before relying on any number for TASK-041.
@@ -1208,3 +1261,17 @@ average ≤ 10 % and p95 ≤ 15 % regression bounds. Single-frame maxima (up to 
 appear in the baseline (804 ms High) and are first-use shader compile and texture upload stalls on
 this host; they are not part of the average or p95 bounds. Absolute FPS on the headless iGPU
 stays the known TASK-005/014 limitation.
+
+## TASK-043 measurement note
+
+Medium on the Intel iGPU (dpr 2) measured 33.7-34.1 FPS after the photoreal texture tiers and plaza rebuild, against
+29.8-30.7 FPS for the committed `HEAD` build in a matched, interleaved five-repeat run: the gates pass. Earlier unmatched runs
+(29-31 FPS) came from a slower session. See [`docs/reviews/TASK-043/benchmark-evidence.md`](../reviews/TASK-043/benchmark-evidence.md).
+
+## TASK-044 mall floors note
+
+The mall draws procedural textures first, then `applyMallPhotoTextures` swaps CC0 marble and oak plank
+photographs onto the `tileFloor` and `plankFloor` materials by tier (Low none, Medium 1K, High and
+Ultra 2K). The swap is in place with no React re-render and a failed download keeps the procedural look.
+The mall frame cost was not measured in a matched benchmark; the Medium gate remains the plaza run in
+[`docs/reviews/TASK-043/benchmark-evidence.md`](../reviews/TASK-043/benchmark-evidence.md).

@@ -23,6 +23,7 @@ import { buildShopGeometry } from './shopGeometry';
 /** Slots that never cast a shadow: glass, glow, ground cover and tiny flowers. */
 const NO_SHADOW: ReadonlySet<MallSlot> = new Set([
   'glass',
+  'water',
   'light',
   'rug',
   'lawn',
@@ -69,7 +70,7 @@ function SlotMeshes({
             geometry={geometry}
             material={materials.slots[slot]}
             castShadow={!NO_SHADOW.has(slot)}
-            receiveShadow={slot !== 'glass' && slot !== 'light'}
+            receiveShadow={slot !== 'glass' && slot !== 'light' && slot !== 'water'}
           />
         );
       })}

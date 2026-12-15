@@ -6,6 +6,7 @@ import { ParkedPBRMaterial } from '../loaders/ParkedPBRMaterial';
 import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManifest';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
 import { createWaterNormalTexture } from '../textures';
+import { createFountainArcGeometry } from './plazaDetailGeometry';
 import { propMaterialOptions, useFlatMaterial, useStagedTint } from './propMaterials';
 import {
   createWaterClock,
@@ -44,6 +45,11 @@ export function Fountain() {
 
   const waterNormal = useMemo(() => createWaterNormalTexture(256, 4), []);
   useEffect(() => () => waterNormal.dispose(), [waterNormal]);
+  const fountainArcs = useMemo(
+    () => createFountainArcGeometry(getGraphicsConfig(graphics).detail),
+    [graphics],
+  );
+  useEffect(() => () => fountainArcs?.dispose(), [fountainArcs]);
 
   // One shared time uniform drives every pool; useFrame writes it once a frame.
   const waterTime = useMemo(() => createWaterClock(), []);
@@ -208,6 +214,7 @@ export function Fountain() {
       <mesh position={[0, 2.82, 0]} material={sprayMaterial}>
         <cylinderGeometry args={[0.035, 0.06, 0.9, 8]} />
       </mesh>
+      {fountainArcs ? <mesh geometry={fountainArcs} material={sprayMaterial} /> : null}
 
       {DROPLETS.map((index) => (
         <mesh

@@ -1,0 +1,292 @@
+{
+  "task": "TASK-043",
+  "license": "CC0 1.0",
+  "licenseReviewedOn": "2026-12-14",
+  "generatedAt": "2026-12-14",
+  "pillowVersion": "12.3.0",
+  "materials": {
+    "road": {
+      "polyHavenId": "asphalt_floor",
+      "sourcePage": "https://polyhaven.com/a/asphalt_floor",
+      "rawFiles": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_floor/asphalt_floor_diff_2k.jpg",
+          "bytes": 4789685,
+          "sha256": "bdba2751c9e6ea3b9822438ad60b638f53bf1de7743ac8f396c2d9f19e8b0916",
+          "downloadedAtUtc": "2026-12-14"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_floor/asphalt_floor_nor_gl_2k.jpg",
+          "bytes": 5453334,
+          "sha256": "44354b153dccdfed38487cfe1523eabdba6294f47676c0e28c3bbe121f0d65e9",
+          "downloadedAtUtc": "2026-12-14"
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_floor/asphalt_floor_rough_2k.jpg",
+          "bytes": 2466627,
+          "sha256": "36b039db0ea7d2d0aa2e3b94ec9b42c739ff8b13c7e5c56fc4b20398d417a10b",
+          "downloadedAtUtc": "2026-12-14"
+        }
+      },
+      "outputs": [
+        {
+          "path": "/assets/textures/road/asphalt_floor_albedo_2048.webp",
+          "width": 2048,
+          "height": 2048,
+          "bytes": 1753774,
+          "sha256": "3c422b15c5772af1f36883c8a98733320c45ba5e60d85947944bcf0be0cb6f0b"
+        },
+        {
+          "path": "/assets/textures/road/asphalt_floor_normal_1024.webp",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 624978,
+          "sha256": "36a97dca7b0dd7019100e3ed615837e75cef3e71694d97e893adfe0b37acf246"
+        },
+        {
+          "path": "/assets/textures/road/asphalt_floor_roughness_1024.webp",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 104666,
+          "sha256": "7f737fdd188d8ef59aa14c83cb9f58cac998944eaa3e42020d8517d1f42be69a"
+        }
+      ]
+    },
+    "pavement": {
+      "polyHavenId": "pavement_01",
+      "sourcePage": "https://polyhaven.com/a/pavement_01",
+      "rawFiles": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/pavement_01/pavement_01_diff_2k.jpg",
+          "bytes": 1782516,
+          "sha256": "af8c79f49ca34a0996c0a5581eb721ee1622404bde2a6214f48c900ac71c25dc",
+          "downloadedAtUtc": "2026-12-14"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/pavement_01/pavement_01_nor_gl_2k.jpg",
+          "bytes": 1834002,
+          "sha256": "90f63249f6e7323fc659644956deffebbe68cf814163b4e75edd351948879646",
+          "downloadedAtUtc": "2026-12-14"
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/pavement_01/pavement_01_rough_2k.jpg",
+          "bytes": 1600723,
+          "sha256": "eec4b847ef0ed6731ac1da56458f84959958095b60b3a2249696389dad0c4d19",
+          "downloadedAtUtc": "2026-12-14"
+        }
+      },
+      "outputs": [
+        {
+          "path": "/assets/textures/pavement/pavement_01_albedo_2048.webp",
+          "width": 2048,
+          "height": 2048,
+          "bytes": 1057662,
+          "sha256": "f87f8f588728244d7c286997e562aca7b11601aabdf0e3a9098de7be945d1cfd"
+        },
+        {
+          "path": "/assets/textures/pavement/pavement_01_normal_1024.webp",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 228922,
+          "sha256": "f6ecac2968ea572fa7d9cf16b3f795ff53c5b73049e4ccf1f40a0a7aca1ad85f"
+        },
+        {
+          "path": "/assets/textures/pavement/pavement_01_roughness_1024.webp",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 243024,
+          "sha256": "ee1ff4cf1ae441ab237dfdde87c78f62fa4cbc51e1277f64b6d0457658cc35dc"
+        }
+      ]
+    },
+    "facade": {
+      "polyHavenId": "beige_wall_001",
+      "sourcePage": "https://polyhaven.com/a/beige_wall_001",
+      "rawFiles": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/beige_wall_001/beige_wall_001_diff_2k.jpg",
+          "bytes": 235868,
+          "sha256": "222d4d2e7d5c425c97e5a66790852388cec7706714d773f769fba6bfe08cea4e",
+          "downloadedAtUtc": "2026-12-14"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/beige_wall_001/beige_wall_001_nor_gl_2k.jpg",
+          "bytes": 815507,
+          "sha256": "7f5cbecd6766f44034f3b78b4addb1559e12bdd5a77501bd418a736609e7cedc",
+          "downloadedAtUtc": "2026-12-14"
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/beige_wall_001/beige_wall_001_rough_2k.jpg",
+          "bytes": 656368,
+          "sha256": "a76e2307d8ec47d1be1d4710851fc4545db7aecfa176333738a6756358b64767",
+          "downloadedAtUtc": "2026-12-14"
+        }
+      },
+      "outputs": [
+        {
+          "path": "/assets/textures/facade/beige_wall_001_albedo_2048.webp",
+          "width": 2048,
+          "height": 2048,
+          "bytes": 869594,
+          "sha256": "50f9f14118a8f7c45e3594ff39bca46391bd125dbbdac0d8e3668ad1e00f128f"
+        },
+        {
+          "path": "/assets/textures/facade/beige_wall_001_normal_1024.webp",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 252806,
+          "sha256": "136d9704798400679c6bbdd450e9c98ef1dfa9a76557e7d8ce30a0a3a3355e7e"
+        },
+        {
+          "path": "/assets/textures/facade/beige_wall_001_roughness_1024.webp",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 142186,
+          "sha256": "e5186b4b5578e2e28c7b82eddf5016f59fd101b9c6a87ca6525422701a2dbc9f"
+        }
+      ]
+    },
+    "buildingStucco": {
+      "polyHavenId": "white_stucco_02",
+      "sourcePage": "https://polyhaven.com/a/white_stucco_02",
+      "rawFiles": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_stucco_02/white_stucco_02_diff_2k.jpg",
+          "bytes": 2887168,
+          "sha256": "794a309cd768446958e7344d058a35626f507fe132fe9160bb4d50434e2e892c",
+          "downloadedAtUtc": "2026-12-14"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_stucco_02/white_stucco_02_nor_gl_2k.jpg",
+          "bytes": 4746171,
+          "sha256": "9d7f80ba4d49da2b6d6a66953e597ff14489d8c50a626cb9d95006878e719c06",
+          "downloadedAtUtc": "2026-12-14"
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_stucco_02/white_stucco_02_rough_2k.jpg",
+          "bytes": 1851837,
+          "sha256": "7b15871fe2124197e0269f784dd311aca83d6e288457c2f7a02ba5e2584be97b",
+          "downloadedAtUtc": "2026-12-14"
+        }
+      },
+      "outputs": [
+        {
+          "path": "/assets/textures/building/stucco_albedo_2048.webp",
+          "width": 2048,
+          "height": 2048,
+          "bytes": 818068,
+          "sha256": "1e146eb54f4fc99e890cd8c37958b85a5ee1679b16d727c9028822061a70d0e5"
+        },
+        {
+          "path": "/assets/textures/building/stucco_normal_1024.webp",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 545000,
+          "sha256": "75bd3a6643c3da92807f19c51b0209f656b13af9f50238178b9cf771eea0959a"
+        },
+        {
+          "path": "/assets/textures/building/stucco_roughness_1024.webp",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 60546,
+          "sha256": "b7c8ce1d9865f29b38fe0731a2fbcf8e10234288d6d7159c8da0f1634291dd5c"
+        }
+      ]
+    },
+    "bark": {
+      "polyHavenId": "bark_brown_02",
+      "sourcePage": "https://polyhaven.com/a/bark_brown_02",
+      "rawFiles": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/bark_brown_02/bark_brown_02_diff_2k.jpg",
+          "bytes": 2356592,
+          "sha256": "285051e34826ace29f4ab438ad35cc1201b2aae0a6157a5f3c0bf6667bbc539e",
+          "downloadedAtUtc": "2026-12-14"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/bark_brown_02/bark_brown_02_nor_gl_2k.jpg",
+          "bytes": 3707907,
+          "sha256": "aaba4529c3167a7811b4dbf5b4327d054a166c2fc8ea08ebd249a2692adace41",
+          "downloadedAtUtc": "2026-12-14"
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/bark_brown_02/bark_brown_02_rough_2k.jpg",
+          "bytes": 1236654,
+          "sha256": "adafcab150c1ca99150c77198329e251437dc00fa1f66019f75624366926996e",
+          "downloadedAtUtc": "2026-12-14"
+        }
+      },
+      "outputs": [
+        {
+          "path": "/assets/textures/bark/bark_brown_02_albedo_2048.webp",
+          "width": 2048,
+          "height": 2048,
+          "bytes": 923152,
+          "sha256": "0b58f9f94728ff58ffc50122352eaa3314baf45c5dbfae4595ca50175e5bf1d7"
+        },
+        {
+          "path": "/assets/textures/bark/bark_brown_02_normal_1024.webp",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 511290,
+          "sha256": "cfc65f67a833f8992f450875edb0519359c3216dba81d1ae1b94c857a96b12b3"
+        },
+        {
+          "path": "/assets/textures/bark/bark_brown_02_roughness_1024.webp",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 192976,
+          "sha256": "789e574017e299c2cee0dbba3384276b4c6d0df936a4e794f82adadcaee5d81d"
+        }
+      ]
+    },
+    "grass": {
+      "polyHavenId": "grass_ground",
+      "sourcePage": "https://polyhaven.com/a/grass_ground",
+      "rawFiles": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grass_ground/grass_ground_diff_2k.jpg",
+          "bytes": 3787330,
+          "sha256": "4272bddc71a7fa659d1deeb13a9df8c42e68a5ac8cde7523187e4a081e028258",
+          "downloadedAtUtc": "2026-12-14"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grass_ground/grass_ground_nor_gl_2k.jpg",
+          "bytes": 5968024,
+          "sha256": "effa95c06af273c974476d9a74a234668a1c9292f60fffb4fa40348d638ee7f3",
+          "downloadedAtUtc": "2026-12-14"
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grass_ground/grass_ground_rough_2k.jpg",
+          "bytes": 1525000,
+          "sha256": "afaed95537e894b8054db38c81712a6d9504b05b560274526621d91d5a95fbe7",
+          "downloadedAtUtc": "2026-12-14"
+        }
+      },
+      "outputs": [
+        {
+          "path": "/assets/textures/grass/grass_ground_albedo_2048.webp",
+          "width": 2048,
+          "height": 2048,
+          "bytes": 1086446,
+          "sha256": "e06edf0e9bb063489bb778ea91d9a50a2290dfcaea5c2dec18ea55de10821fad"
+        },
+        {
+          "path": "/assets/textures/grass/grass_ground_normal_1024.webp",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 594202,
+          "sha256": "9873e7c0608f0c68a34fa44186e22ee1ac9f4937744400a71b57f435403f4e60"
+        },
+        {
+          "path": "/assets/textures/grass/grass_ground_roughness_1024.webp",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 6728,
+          "sha256": "857e9058ad1d402935728795945bba2532918b17e8dcb5a871f8e8875e437b26"
+        }
+      ]
+    }
+  },
+  "totalBytes": 10016020
+}

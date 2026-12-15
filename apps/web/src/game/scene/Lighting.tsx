@@ -21,7 +21,7 @@ export function Lighting() {
   const config = getGraphicsConfig(graphics);
   // Only the 1K HDRI ships. High/Ultra keep the stronger intensity without
   // requesting a 2K file that does not exist.
-  const environmentIntensity = config.hdrResolution === '2k' ? 0.6 : 0.55;
+  const environmentIntensity = config.hdrResolution === '2k' ? 0.72 : 0.62;
 
   return (
     <>
@@ -41,11 +41,11 @@ export function Lighting() {
       ) : null}
 
       <ambientLight intensity={0.16} />
-      <hemisphereLight args={['#e8f6ff', '#6f8f5c', 0.32]} />
+      <hemisphereLight args={['#e8f6ff', '#6f8f5c', mapId === 'plaza' ? 0.38 : 0.32]} />
       <directionalLight
         castShadow
         color="#fff2d8"
-        intensity={mapId === 'plaza' ? 2.25 : 1.45}
+        intensity={mapId === 'plaza' ? 2.5 : 1.55}
         position={[14, 22, 10]}
         shadow-mapSize-width={config.shadowMapSize}
         shadow-mapSize-height={config.shadowMapSize}
@@ -58,7 +58,11 @@ export function Lighting() {
           args={[-extent, extent, extent, -extent, 1, 80]}
         />
       </directionalLight>
-      <directionalLight color="#bcdcff" intensity={0.24} position={[-12, 10, -10]} />
+      <directionalLight
+        color="#bcdcff"
+        intensity={mapId === 'plaza' ? 0.3 : 0.36}
+        position={[-12, 10, -10]}
+      />
     </>
   );
 }
