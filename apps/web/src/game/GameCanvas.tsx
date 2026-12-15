@@ -8,7 +8,9 @@ import { useWorldStore } from '../state/useWorldStore';
 import { requestStandUp } from './interactions/actionExecutor';
 import { cancelPendingSit } from './interactions/localActions';
 import { WorldScene } from './scene/WorldScene';
+import { AdaptiveQualityMonitor } from './settings/AdaptiveQualityMonitor';
 import { getAdapterPowerPreference, getGraphicsConfig } from './settings/GraphicsConfig';
+import { useEffectiveGraphicsConfig } from './settings/useEffectiveGraphicsConfig';
 import { GraphicsEffects } from './settings/GraphicsEffects';
 import { WebGLContextGuard } from './settings/WebGLContextGuard';
 import { SceneCompiler } from '../boot/SceneCompiler';
@@ -246,6 +248,8 @@ export function GameCanvas() {
   const creatorOpen = useGameStore((state) => state.panel === 'avatar');
   const [contextRestoreRevision, setContextRestoreRevision] = useState(0);
   const config = getGraphicsConfig(graphics);
+  // Only the DPR ceiling adapts here; the shadow type and fog stay on the preset.
+  const effectiveConfig = useEffectiveGraphicsConfig();
   const debugFps = isDebugFpsRequested();
   const debugPath = isDebugPathRequested();
   const debugRenderStability = isRenderStabilityRequested();
@@ -261,7 +265,7 @@ export function GameCanvas() {
         // Three r186+ removed PCFSoftShadowMap. "percentage" maps to the
         // supported PCFShadowMap while "basic" keeps the hard tier distinct.
         shadows={config.shadowType === 'hard' ? 'basic' : 'percentage'}
-        dpr={[1, config.dprCap]}
+        dpr={[1, effectiveConfig.dprCap]}
         frameloop={creatorOpen ? 'never' : 'always'}
         gl={{ antialias: true, powerPreference }}
       >
@@ -272,6 +276,7 @@ export function GameCanvas() {
         <SceneCompiler />
         <GraphicsEffects key={`effects-${contextRestoreRevision}`} />
         <RendererInfoProbe revision={contextRestoreRevision} />
+        <AdaptiveQualityMonitor />
         <ClickToMoveInput />
         {debugPath && DebugPathOverlayComponent ? (
           <Suspense fallback={null}>

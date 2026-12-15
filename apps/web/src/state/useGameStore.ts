@@ -89,6 +89,8 @@ interface GameState {
   localPosition: LocalPosition;
   graphics: GraphicsSetting;
   graphicsAdapter: GraphicsAdapterPreference;
+  /** When true the renderer may step below the preset to hold its frame rate (TASK-046). */
+  adaptiveQuality: boolean;
   controlMode: ControlMode;
   actionMenu: ActionMenuState | null;
   speechBubbles: SpeechBubbleData[];
@@ -99,6 +101,7 @@ interface GameState {
   setLocale: (locale: Locale) => void;
   setGraphics: (setting: GraphicsSetting) => void;
   setGraphicsAdapter: (preference: GraphicsAdapterPreference) => void;
+  setAdaptiveQuality: (enabled: boolean) => void;
   setControlMode: (mode: ControlMode) => void;
   setPlayerName: (name: string) => void;
   setWallet: (wallet: WalletBalance) => void;
@@ -198,6 +201,7 @@ export const useGameStore = create<GameState>()(
       localPosition: { x: 0.8, z: 5.4 },
       graphics: detectGraphicsSetting(),
       graphicsAdapter: 'auto',
+      adaptiveQuality: true,
       controlMode: 'click',
       actionMenu: null,
       speechBubbles: [],
@@ -208,6 +212,7 @@ export const useGameStore = create<GameState>()(
       setLocale: (locale) => set({ locale }),
       setGraphics: (graphics) => set({ graphics }),
       setGraphicsAdapter: (graphicsAdapter) => set({ graphicsAdapter }),
+      setAdaptiveQuality: (adaptiveQuality) => set({ adaptiveQuality }),
       setControlMode: (controlMode) => set({ controlMode }),
       setPlayerName: (name) => set({ playerName: name.slice(0, 20) }),
       setWallet: (wallet) => set({ coins: wallet.coins, gems: wallet.gems }),
@@ -291,6 +296,7 @@ export const useGameStore = create<GameState>()(
         appearance: state.appearance,
         graphics: state.graphics,
         graphicsAdapter: state.graphicsAdapter,
+        adaptiveQuality: state.adaptiveQuality,
         controlMode: state.controlMode,
       }),
       merge: (persisted, current) => {
@@ -307,6 +313,10 @@ export const useGameStore = create<GameState>()(
           graphicsAdapter: isGraphicsAdapterPreference(saved?.graphicsAdapter)
             ? saved.graphicsAdapter
             : current.graphicsAdapter,
+          adaptiveQuality:
+            typeof saved?.adaptiveQuality === 'boolean'
+              ? saved.adaptiveQuality
+              : current.adaptiveQuality,
           controlMode: isControlMode(saved?.controlMode) ? saved.controlMode : current.controlMode,
         };
       },

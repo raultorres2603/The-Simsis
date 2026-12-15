@@ -264,6 +264,71 @@ persisted tier/adapter does not match the request, or `--require-hardware` is se
 software. It writes JSON and prints a compact summary. It remains a standalone script — it is not
 imported by the app and does not appear in the production bundle.
 
+### Scene flags and the blurred-backdrop caveat (TASK-045)
+
+> **Caveat for every table below dated before 2026-12-15.** Without a session the canvas sits behind
+> the login screen, which applies `filter: blur(14px)` and `transform: scale(1.04)` to
+> `.scene-layer--blurred .scene-canvas`. Those runs measured the game plus a full-screen blur. Plaza
+> Low on main reads 50 FPS blurred and 59.9 FPS unblurred. Use `--no-blur` for all new measurements.
+
+| Flag                 | Effect                                                                       |
+| -------------------- | ---------------------------------------------------------------------------- |
+| `--map plaza\|mall`  | Spawns on that map (mall via the local travel path).                         |
+| `--no-blur`          | Removes the login blur, transform and overlay before sampling.               |
+| `--prefs '<json>'`   | Merges extra keys into `the-simsis-preferences` before load.                 |
+| `--screenshot <png>` | Saves a frame after sampling (suffixed per tier, DPR and run).               |
+| `--repeat N`         | Runs each cell N times.                                                      |
+| `--counters`         | Reads draw calls, triangles and textures (needs a dev build, `?debugFps=1`). |
+| `--tier all`         | Low, Medium, High and Ultra.                                                 |
+| `--probe '<expr>'`   | Evaluates an expression after sampling and stores it under `probes`.         |
+| `--sample-seconds N` | Changes the sampling window (minimum 6).                                     |
+
+Adaptive quality must be pinned for fixed-preset runs: add `?adaptive=0` to the URL. Example:
+
+```sh
+npx pnpm bench:fps --url 'http://127.0.0.1:4173/?adaptive=0' --map mall --tier all --dpr 2 \
+  --adapter integrated --require-hardware --no-blur --out /tmp/mall.json
+```
+
+Results: [`docs/reviews/TASK-045/evidence.md`](../reviews/TASK-045/evidence.md).
+
+## Adaptive quality (TASK-046)
+
+The chosen preset is a ceiling. `AdaptiveQualityMonitor` (renderless, inside the Canvas, `useFrame`
+priority 0) feeds frame deltas to `AdaptiveQualityController` (`game/settings/adaptiveQuality.ts`),
+which moves one rung at a time on this ladder:
+
+| Rung | Op            | Change                          | Measured saving at High (Intel, mall) |
+| ---- | ------------- | ------------------------------- | ------------------------------------- |
+| 1    | `dpr-step`    | DPR cap −0.25 (minimum 1)       | part of `dpr-1`                       |
+| 2    | `ssao-off`    | SSAO off                        | 17.3 → 27.4 FPS                       |
+| 3    | `dpr-1`       | DPR cap 1                       | 17.3 → 28.4 FPS                       |
+| 4    | `shadow-half` | Sun shadow map ÷2 (minimum 512) | 17.3 → 17.9 FPS                       |
+| 5    | `bloom-off`   | Bloom off                       | 17.3 → 18.7 FPS                       |
+
+Low has no rungs (already DPR 1, no SSAO or bloom, 512 shadows). Medium skips `dpr-1` (its cap 1.25
+steps straight to 1). Goals: 60 FPS for Low, High and Ultra; 30 FPS for Medium.
+
+- **Decisions:** median of a 90-frame / 1.5 s window; step down after 2 s above 1.15 × budget; step up
+  after 6 s at or below 1.05 × budget (60 FPS goals) or 0.8 × budget (30 FPS goal); 3 s cooldown;
+  recovery hold doubles (cap 60 s) after a drop within 15 s of a recovery; frames outside
+  (0, 1000] ms ignored.
+- **Never adapted:** textures, materials, anisotropy, HDRI, fog, shadow type, vignette, LOD distances
+  and character count.
+- **State:** the level lives in a small external store (`useEffectiveGraphicsConfig.ts`) and changes
+  only when the controller moves; no React state is written per frame. Level resets to 0 on preset,
+  toggle or map change and on tab hide.
+- **Dependency map:** `useEffectiveGraphicsConfig()` is read by `GameCanvas` (DPR cap), `Lighting`
+  (shadow-map size, HDRI for A/B), `GraphicsEffects` (SSAO, bloom, vignette), `Foliage` and
+  `Characters` (LOD, A/B only). Everything else reads the preset.
+- **Runtime safety:** the EffectComposer resizes itself when `gl.getPixelRatio()` changes; toggling
+  SSAO rebuilds the composer behind the existing ready gate.
+- **Diagnostics:** `?adaptive=0|1`, `?gfxLevel=N`, `?gfxOps=a,b` (also `lod-near`, `vignette-off`,
+  `hdri-off`, `post-off` for A/B only), and `window.__simsisAdaptiveQuality()`.
+- **Measured:** Intel iGPU plaza Ultra 12.9 → 40.3 FPS, mall High 17.3 → 38.4 FPS; RTX 5070 Ultra
+  unchanged at 54–60 FPS with the level held at 0. See
+  [`docs/reviews/TASK-046/evidence.md`](../reviews/TASK-046/evidence.md).
+
 ## Measured performance (2026-12-07)
 
 The harness was executed on the reference hardware with `--require-hardware`, Chromium 159.0.8154.6,

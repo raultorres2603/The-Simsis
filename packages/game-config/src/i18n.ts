@@ -262,6 +262,11 @@ const es = {
   'settings.graphics.adapter.unknown': 'Renderizador no disponible',
   'settings.graphics.adapter.note':
     'Cambiar el adaptador reinicia la vista 3D, no la sala ni el chat.',
+  'settings.graphics.adaptive': 'Calidad adaptativa',
+  'settings.graphics.adaptive.on': 'Activada',
+  'settings.graphics.adaptive.off': 'Desactivada',
+  'settings.graphics.adaptive.description':
+    'Si el juego va lento durante unos segundos, reduce poco a poco los efectos más caros y los recupera cuando vuelve a ir fluido. Nunca supera el nivel gráfico elegido.',
   'settings.connection': 'Conexión',
   'settings.about': 'The Simsis · prototipo 0.1',
   'settings.legal': 'Proyecto independiente. No afiliado a Electronic Arts ni a The Sims.',
@@ -716,6 +721,11 @@ const en: Record<MessageKey, string> = {
   'settings.graphics.adapter.unknown': 'Renderer unavailable',
   'settings.graphics.adapter.note':
     'Changing the adapter restarts the 3D view, not the room or chat.',
+  'settings.graphics.adaptive': 'Adaptive quality',
+  'settings.graphics.adaptive.on': 'On',
+  'settings.graphics.adaptive.off': 'Off',
+  'settings.graphics.adaptive.description':
+    'When the game runs slowly for a few seconds, it gradually lowers the most expensive effects and restores them once it runs smoothly again. It never goes above the graphics level you chose.',
   'settings.connection': 'Connection',
   'settings.about': 'The Simsis · prototype 0.1',
   'settings.legal': 'Independent project. Not affiliated with Electronic Arts or The Sims.',

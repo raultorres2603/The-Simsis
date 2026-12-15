@@ -1,9 +1,8 @@
 import { Environment } from '@react-three/drei';
-import { useGameStore } from '../../state/useGameStore';
 import { useWorldStore } from '../../state/useWorldStore';
 import { AssetBoundary } from '../loaders/AssetErrorBoundary';
 import { ASSET_PATHS } from '../loaders/assetManifest';
-import { getGraphicsConfig } from '../settings/GraphicsConfig';
+import { useEffectiveGraphicsConfig } from '../settings/useEffectiveGraphicsConfig';
 
 function SkyFallback({ indoor = false }: { indoor?: boolean }) {
   // Indoor maps get a gentler fill: skylights and shop lighting, not an open sky.
@@ -17,8 +16,9 @@ const SHADOW_EXTENT = { plaza: 24, mall: 34, mall1: 34 } as const;
 export function Lighting() {
   const mapId = useWorldStore((state) => state.mapId);
   const extent = SHADOW_EXTENT[mapId];
-  const graphics = useGameStore((state) => state.graphics);
-  const config = getGraphicsConfig(graphics);
+  // Adaptive quality may halve the shadow map; `hdri-off` exists only as a
+  // forced A/B op and is never part of the automatic ladder.
+  const config = useEffectiveGraphicsConfig();
   // Only the 1K HDRI ships. High/Ultra keep the stronger intensity without
   // requesting a 2K file that does not exist.
   const environmentIntensity = config.hdrResolution === '2k' ? 0.72 : 0.62;

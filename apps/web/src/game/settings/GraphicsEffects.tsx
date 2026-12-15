@@ -9,8 +9,7 @@ import {
 import { useFrame } from '@react-three/fiber';
 import { ToneMappingMode } from 'postprocessing';
 import { useCallback, useContext, useLayoutEffect, useRef } from 'react';
-import { useGameStore } from '../../state/useGameStore';
-import { getGraphicsConfig } from './GraphicsConfig';
+import { useEffectiveGraphicsConfig } from './useEffectiveGraphicsConfig';
 
 const BLOOM_PRESETS = {
   subtle: { luminanceThreshold: 0.9, intensity: 0.15 },
@@ -77,8 +76,9 @@ function ComposerReadySignal({ onReady }: { onReady: (ready: boolean) => void })
  * `postProcessing: false` and mounts no composer.
  */
 export function GraphicsEffects() {
-  const graphics = useGameStore((state) => state.graphics);
-  const config = getGraphicsConfig(graphics);
+  // Adaptive quality may drop SSAO and bloom below the preset. Toggling SSAO
+  // rebuilds the composer; the readiness gate below covers that frame.
+  const config = useEffectiveGraphicsConfig();
   const composerReady = useRef(false);
   const setComposerReady = useCallback((ready: boolean) => {
     composerReady.current = ready;

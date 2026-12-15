@@ -32,6 +32,7 @@ import {
 } from '../interactions/localActions';
 import { buildRemoteActionTrigger } from '../interactions/remoteActionTriggers';
 import { getGraphicsConfig, type GraphicsConfig } from '../settings/GraphicsConfig';
+import { useEffectiveGraphicsConfig } from '../settings/useEffectiveGraphicsConfig';
 import { localPlayerRuntime } from '../systems/localPlayer';
 import { getActiveNavGrid, getActiveWorld } from '../world/activeWorld';
 import { completePendingPlace } from '../world/placeActions';
@@ -139,8 +140,9 @@ function useCharacterLod(
 }
 
 function useCharacterLodThresholds(): CharacterLodThresholds {
-  const graphics = useGameStore((state) => state.graphics);
-  return useMemo(() => resolveCharacterLodThresholds(getGraphicsConfig(graphics)), [graphics]);
+  // Adaptive quality may pull the near threshold in; capsule-only stays capsule-only.
+  const config = useEffectiveGraphicsConfig();
+  return useMemo(() => resolveCharacterLodThresholds(config), [config]);
 }
 
 interface NpcDefinition {
