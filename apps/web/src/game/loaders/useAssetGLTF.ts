@@ -2,6 +2,7 @@ import { useGLTF } from '@react-three/drei';
 import { useLayoutEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { runtimeModelUrl } from './compressedAssets';
 
 type LoadedGLTF = Exclude<ReturnType<typeof useGLTF>, readonly unknown[]>;
 
@@ -12,12 +13,13 @@ const loadedAssets = new Map<string, LoadedGLTF>();
  *
  * `useGLTF` keeps one parsed GLTF per URL; this hook additionally records the
  * parsed source so `disposeAssetCache` can release geometries, materials, and
- * textures when the asset is retired. Draco and Meshopt are disabled because
- * the Phase 3.1 assets are uncompressed and we must not fetch a third-party
- * decoder from another origin.
+ * textures when the asset is retired. Draco stays disabled: drei would fetch
+ * its decoder from another origin. Meshopt is enabled because its decoder is
+ * bundled inline in `three-stdlib`; it only runs for files that use
+ * `EXT_meshopt_compression` (the TASK-047 pilot props; on by default, `?ktx2=0` turns them off).
  */
 export function useAssetGLTF(path: string): LoadedGLTF {
-  const loaded = useGLTF(path, false, false);
+  const loaded = useGLTF(runtimeModelUrl(path), false, true);
   if (Array.isArray(loaded)) {
     throw new Error('useAssetGLTF expects a single GLB path');
   }
@@ -193,7 +195,7 @@ export function clearAssetCachePaths(
  * retries here: the staging boundary stays failed until the caller remounts it.
  */
 export function forgetFailedAsset(path: string): void {
-  clearAssetCachePaths([path], (target) => useGLTF.clear(target));
+  clearAssetCachePaths([path], (target) => useGLTF.clear(runtimeModelUrl(target)));
 }
 
 /**
@@ -215,5 +217,5 @@ export function disposeAssetCache(paths?: readonly string[]): void {
     }
   }
 
-  clearAssetCachePaths(targets, (path) => useGLTF.clear(path));
+  clearAssetCachePaths(targets, (path) => useGLTF.clear(runtimeModelUrl(path)));
 }

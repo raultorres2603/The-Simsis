@@ -765,13 +765,24 @@ overwritten. Run it from the repository root.
 Verification: `scripts/verify-assets.mjs` checks that every file under `assets/optimized/` is a valid
 KTX2 or GLB, that the count is pinned at 28, that the total stays under 8 MiB, and that the path is named
 in `THIRD_PARTY_NOTICES.md`. The optimized tree is outside the manifest inventory, so the existing
-file-count and byte caps are unchanged. Runtime loader wiring is out of scope here.
+file-count and byte caps are unchanged.
+
+The rejected KTX2/Basis and Draco/Meshopt rows in the intake table still apply to asset intake. The
+TASK-047 pipeline is a separate, owner-approved conversion step (free MIT devDependencies, decoders
+self-hosted from `three`) that only reads files already approved and shipped.
+
+Runtime wiring (`apps/web/src/game/loaders/compressedAssets.ts`): the plaza grass textures and the
+five pilot props load from `assets/optimized/` by default; `?ktx2=0` loads the source files. KTX2
+uses the self-hosted Basis transcoder in `/libs/basis/`; meshopt GLBs use the decoder inlined in
+three-stdlib; Draco stays off. The mall KTX2 floors are generated but not wired. Measurements:
+`docs/reviews/TASK-047/runtime-pilot.md`.
 
 Measured result (TASK-047 run, low-level byte size on disk, not GPU memory): 5,941.5 KB of source files
 became 5,780.4 KB of outputs (-2.7%). Props fell 27-67%, and grass 1K/2K albedo and mall roughness fell
 41-82%. Normal maps grew: UASTC is about 8 bits per pixel before supercompression, so UASTC normals are
 2-10 times the WebP size. The GPU benefit is that KTX2 transcodes to a compressed GPU format without
-decoding to RGBA, and that is not yet measured here. See the table in `docs/reviews/TASK-047/pipeline-sizes.md`.
+decoding to RGBA: on the measured Intel iGPU the High grass set drops from about 33.5 MB to 8.4 MB of
+texture memory, and the plaza runs 11–15% faster on Medium to Ultra. See the table in `docs/reviews/TASK-047/pipeline-sizes.md`.
 
 ## Repository hygiene
 

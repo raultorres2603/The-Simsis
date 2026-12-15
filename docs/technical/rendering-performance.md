@@ -1340,3 +1340,16 @@ photographs onto the `tileFloor` and `plankFloor` materials by tier (Low none, M
 Ultra 2K). The swap is in place with no React re-render and a failed download keeps the procedural look.
 The mall frame cost was not measured in a matched benchmark; the Medium gate remains the plaza run in
 [`docs/reviews/TASK-043/benchmark-evidence.md`](../reviews/TASK-043/benchmark-evidence.md).
+
+## TASK-047 compressed texture and mesh pilot
+
+The plaza grass (all tiers) and five plaza props load as KTX2 textures and meshopt GLBs from
+`/assets/optimized/` by default; `?ktx2=0` loads the source WebP/JPEG/GLB files for comparison. The
+URL swap lives in `game/loaders/compressedAssets.ts`; `usePBRMaterial` picks `KTX2Loader` when every
+map of a set has a KTX2 variant and flips the V axis through the texture transform, because KTX2
+rows are stored top-down.
+
+Measured on an Intel iGPU, plaza, DPR 2, interleaved off/on, 3 repeats: Medium 24.7 → 27.4 FPS,
+High 14.6 → 16.8, Ultra 12.1 → 13.8, Low capped at 60 both ways. Grass texture memory on High falls
+from about 33.5 MB (RGBA8) to 8.4 MB (BPTC). Evidence: `docs/reviews/TASK-047/runtime-pilot.md`.
+Discrete and mobile GPUs are not measured.

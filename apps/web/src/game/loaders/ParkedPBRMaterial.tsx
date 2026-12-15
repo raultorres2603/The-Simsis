@@ -1,10 +1,9 @@
-import { useTexture } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type * as THREE from 'three';
 import { AssetBoundary } from './AssetErrorBoundary';
 import { selectTextureVariant, type TextureAsset } from './assetManifest';
-import { usePBRMaterial, type UsePBRMaterialOptions } from './usePBRMaterial';
+import { preloadPBRTexture, usePBRMaterial, type UsePBRMaterialOptions } from './usePBRMaterial';
 
 /**
  * Local staged loading for one photographic PBR material.
@@ -62,7 +61,7 @@ function StagedMaterial({ asset, options, onReady }: StagedMaterialProps) {
     [selected.variant.albedo, selected.variant.normal, selected.variant.roughness],
   );
 
-  for (const url of urls) useTexture.preload(url);
+  for (const url of urls) preloadPBRTexture(url, gl);
   const material = usePBRMaterial(asset, options);
   const reported = useRef<THREE.MeshStandardMaterial | null>(null);
 

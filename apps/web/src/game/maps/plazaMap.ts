@@ -4,6 +4,7 @@ import {
   selectTextureVariant,
   type TextureResolution,
 } from '../loaders/assetManifest';
+import { runtimeModelUrl, runtimeTextureUrl } from '../loaders/compressedAssets';
 
 /**
  * Plaza entry for the map preload registry.
@@ -26,7 +27,7 @@ function plazaAssets(): MapAsset[] {
       for (const [map, url] of Object.entries(variant)) {
         assets.set(`${entry.id}:${map}:${resolution}`, {
           id: `${entry.id}:${map}:${resolution}`,
-          url,
+          url: runtimeTextureUrl(url),
           group: 'texture',
         });
       }
@@ -34,7 +35,7 @@ function plazaAssets(): MapAsset[] {
     }
     assets.set(entry.id, {
       id: entry.id,
-      url: entry.path,
+      url: entry.kind === 'hdri' ? entry.path : runtimeModelUrl(entry.path),
       group: entry.kind === 'hdri' ? 'environment' : 'model',
     });
   }
