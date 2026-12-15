@@ -1360,3 +1360,29 @@ The mall frame cost was not measured in a matched benchmark; the Medium gate rem
   calls. Low keeps separate meshes: the bake measured about 5% slower there. Moving, transparent,
   skinned, instanced or multi-material meshes are never merged.
 - Evidence: [`docs/reviews/TASK-049/evidence.md`](../reviews/TASK-049/evidence.md).
+
+## CI benchmark smoke (TASK-051 part 1)
+
+A `bench-smoke` job in `.github/workflows/ci.yml` runs after `Quality gates` on every pull request
+and on `main`. It builds `@the-simsis/web`, serves the production build with `vite preview` on
+`127.0.0.1:4173`, and runs `scripts/bench-smoke.mjs`.
+
+- **What it runs:** the Low tier on `plaza` and then `mall`, at DPR 1, a 10 s sampling window, with
+  `--no-blur`. Each map runs through `scripts/benchmark-fps.mjs` without `--require-hardware`.
+- **Renderer:** the GitHub runner has no GPU, so Chromium uses SwiftShader (`--use-angle=swiftshader
+--enable-unsafe-swiftshader`, set by `bench-smoke.mjs` unless `CHROME_FLAGS` is set). CI adds
+  `--no-sandbox` because the runner is a throwaway machine.
+- **Pass rule:** a map fails only when the page does not reach scene-ready (no canvas, no frames in
+  the window, or stored preferences not applied), when the harness exits non-zero, or when the WebGL
+  context reports lost. Scene-ready is the harness's canvas and frame check: the app has no explicit
+  ready signal yet.
+- **Not a performance claim:** FPS and frame times in the output are recorded for reference only.
+  SwiftShader numbers are not comparable with hardware runs and have no threshold.
+- **Output:** `bench-smoke-results/` holds `plaza-low.json`, `mall-low.json` and `summary.json`. The
+  workflow uploads it as the artifact `bench-smoke-low` (14 days). The directory is git-ignored.
+- **Local run:** build and serve the app (`pnpm --filter @the-simsis/web build`, then
+  `vite preview --port 4173`), then run `node scripts/bench-smoke.mjs --url http://127.0.0.1:4173/`.
+  It exits 0 on pass and 1 on failure.
+
+Part 2 (RTX baseline, four presets, both maps) and part 3 (loading metrics) are tracked in
+`docs/tasks/TASK-051.md`.
