@@ -13,6 +13,8 @@ export default tseslint.config(
       '**/.wrangler/**',
       '.agents/**',
       'docs/reference/**',
+      // Vendored three.js decoders, copied verbatim by scripts/optimize-assets.mjs.
+      'apps/web/public/libs/**',
     ],
   },
   js.configs.recommended,

@@ -795,12 +795,22 @@ function checkRawSourceIgnore() {
   }
 }
 
+// TASK-047: derived KTX2/GLB outputs live in assets/optimized and are checked by
+// checkOptimizedAssets instead of the manifest inventory (they duplicate manifest sources).
+const OPTIMIZED_ROOT = path.join(PUBLIC_ROOT, 'assets', 'optimized');
+const OPTIMIZED_FILE_COUNT = 28;
+const OPTIMIZED_TOTAL_CAP_BYTES = 8 * 1024 * 1024;
+const KTX2_MAGIC = Buffer.from([
+  0xab, 0x4b, 0x54, 0x58, 0x20, 0x32, 0x30, 0xbb, 0x0d, 0x0a, 0x1a, 0x0a,
+]);
+
 /** Every file below apps/web/public/assets, relative to that directory. */
 function listPublicAssetFiles() {
   const files = [];
   function walk(directory) {
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
       const fullPath = path.join(directory, entry.name);
+      if (fullPath === OPTIMIZED_ROOT) continue;
       if (entry.isDirectory()) {
         walk(fullPath);
       } else if (entry.isFile()) {
@@ -1392,6 +1402,48 @@ function checkPhotorealPack(label, provenancePath, materials, expectedFiles) {
   return bytes;
 }
 
+/** TASK-047 derived outputs: real KTX2/GLB files, pinned count and cap, each named in the notices. */
+function checkOptimizedAssets(notice) {
+  if (!existsSync(OPTIMIZED_ROOT)) {
+    fail('assets/optimized is missing (run pnpm assets:optimize)');
+    return;
+  }
+  const files = [];
+  (function walk(directory) {
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      const fullPath = path.join(directory, entry.name);
+      if (entry.isDirectory()) walk(fullPath);
+      else if (entry.isFile()) files.push(fullPath);
+    }
+  })(OPTIMIZED_ROOT);
+  if (files.length !== OPTIMIZED_FILE_COUNT) {
+    fail(`assets/optimized contains ${files.length} files, expected ${OPTIMIZED_FILE_COUNT}`);
+  }
+  let total = 0;
+  for (const file of files) {
+    const buffer = readFileSync(file);
+    total += buffer.length;
+    const rel = path.relative(OPTIMIZED_ROOT, file).split(path.sep).join('/');
+    const label = `assets/optimized/${rel}`;
+    const extension = path.extname(file).toLowerCase();
+    if (extension === '.ktx2') {
+      if (!buffer.subarray(0, KTX2_MAGIC.length).equals(KTX2_MAGIC))
+        fail(`${label}: not a KTX2 file`);
+    } else if (extension === '.glb') {
+      if (buffer.toString('utf8', 0, 4) !== 'glTF') fail(`${label}: not a GLB file`);
+    } else {
+      fail(`${label}: unexpected file type in assets/optimized`);
+    }
+    if (!notice.includes(label)) fail(`THIRD_PARTY_NOTICES.md does not list ${label}`);
+  }
+  if (total > OPTIMIZED_TOTAL_CAP_BYTES) {
+    fail(`assets/optimized totals ${total} bytes, over the ${OPTIMIZED_TOTAL_CAP_BYTES} byte cap`);
+  }
+  console.log(
+    `OK  assets/optimized: ${files.length} derived files, ${total} B (cap ${OPTIMIZED_TOTAL_CAP_BYTES} B)`,
+  );
+}
+
 function main() {
   const notice = (readRequired(NOTICE_PATH, 'notices') ?? Buffer.alloc(0)).toString('utf8');
   if (!notice.includes('Mixamo')) {
@@ -1649,6 +1701,8 @@ function main() {
       }
     }
   }
+
+  checkOptimizedAssets(notice);
 
   // Filesystem coverage: no unlisted public asset may ship, and raw/image
   // sources outside the allowlisted legacy grass JPGs are rejected.

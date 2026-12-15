@@ -6,7 +6,7 @@ modifications. The canonical machine-readable inventory is
 `apps/web/src/game/loaders/assetManifest.ts`; `scripts/verify-assets.mjs` checks that every manifest
 file exists, has the expected signature, and is referenced in this document.
 
-Last updated: 2026-12-10 for TASK-024.
+Last updated: 2026-12-15 for TASK-047.
 
 ## 3D Models
 
@@ -329,6 +329,51 @@ Two Poly Haven materials give the shopping-center floors their photographic surf
 | `/assets/textures/mall/oak_wood_planks_normal_512.webp`     | 512×512    |   1248 | `e65e952921f7acaad827d271cb35e949be0076692c4229e6b2c4429355f49652` |
 | `/assets/textures/mall/oak_wood_planks_roughness_1024.webp` | 1024×1024  | 359132 | `62a50b52f35607f76d73feece9e3ff454686d5cc37dd1a371af4f6a2e8334b9b` |
 | `/assets/textures/mall/oak_wood_planks_roughness_512.webp`  | 512×512    |  76900 | `0dba2448572648b5e2d08fdf54d8f5b20fb94c04f9812edab4035474998af8ea` |
+
+### TASK-047 pipeline outputs (derived, not new sources)
+
+Produced by `scripts/optimize-assets.mjs` (`pnpm assets:optimize`) from the grass-ground and mall
+floor textures (TASK-016/017/044 entries) and the five TASK-019 prop GLBs. Each output keeps its
+source's licence (CC0 1.0 for these sources) and is a re-encoding only: KTX2 (Basis Universal ETC1S for
+colour and roughness, UASTC for normal maps, mipmaps generated) or GLB with meshopt compression.
+Source WebP and JPEG files are unchanged; the outputs are a separate tree that is not yet wired into
+the loaders.
+
+Derived files (the verifier checks each path and its KTX2 or GLB signature):
+
+- `assets/optimized/models/props/bench.glb`
+- `assets/optimized/models/props/circular-flower-bed.glb`
+- `assets/optimized/models/props/park-lamp-post.glb`
+- `assets/optimized/models/props/park-seesaw.glb`
+- `assets/optimized/models/props/park-swing-set.glb`
+- `assets/optimized/textures/grass/grass_ground_albedo_2048.ktx2`
+- `assets/optimized/textures/grass/grass_ground_albedo_512.ktx2`
+- `assets/optimized/textures/grass/grass_ground_diff_1k.ktx2`
+- `assets/optimized/textures/grass/grass_ground_nor_gl_1k.ktx2`
+- `assets/optimized/textures/grass/grass_ground_normal_1024.ktx2`
+- `assets/optimized/textures/grass/grass_ground_normal_512.ktx2`
+- `assets/optimized/textures/grass/grass_ground_rough_1k.ktx2`
+- `assets/optimized/textures/grass/grass_ground_roughness_1024.ktx2`
+- `assets/optimized/textures/grass/grass_ground_roughness_512.ktx2`
+- `assets/optimized/textures/mall/marble_01_albedo_1024.ktx2`
+- `assets/optimized/textures/mall/marble_01_albedo_2048.ktx2`
+- `assets/optimized/textures/mall/marble_01_albedo_512.ktx2`
+- `assets/optimized/textures/mall/marble_01_normal_1024.ktx2`
+- `assets/optimized/textures/mall/marble_01_normal_512.ktx2`
+- `assets/optimized/textures/mall/marble_01_roughness_1024.ktx2`
+- `assets/optimized/textures/mall/marble_01_roughness_512.ktx2`
+- `assets/optimized/textures/mall/oak_wood_planks_albedo_1024.ktx2`
+- `assets/optimized/textures/mall/oak_wood_planks_albedo_2048.ktx2`
+- `assets/optimized/textures/mall/oak_wood_planks_albedo_512.ktx2`
+- `assets/optimized/textures/mall/oak_wood_planks_normal_1024.ktx2`
+- `assets/optimized/textures/mall/oak_wood_planks_normal_512.ktx2`
+- `assets/optimized/textures/mall/oak_wood_planks_roughness_1024.ktx2`
+- `assets/optimized/textures/mall/oak_wood_planks_roughness_512.ktx2`
+
+Runtime decoders self-hosted from three.js (MIT, `three` package `examples/jsm/libs`), copied by the
+same script: `apps/web/public/libs/basis/basis_transcoder.js`,
+`apps/web/public/libs/basis/basis_transcoder.wasm`, and
+`apps/web/public/libs/meshopt/meshopt_decoder.module.js`.
 
 ## Environment Maps
 
