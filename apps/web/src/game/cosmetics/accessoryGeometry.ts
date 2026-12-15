@@ -36,6 +36,8 @@ export function hasFineDetail(detail: DetailLevel): boolean {
 }
 
 export class ModelBuilder extends PartBuilder<ModelSlot> {
+  /** Accessory parts are scaled to the rig after building; radii are not metres. */
+  protected override readonly adaptiveTessellation = false;
   readonly rank: number;
   /** Circular segment count for small round parts. */
   readonly sides: number;

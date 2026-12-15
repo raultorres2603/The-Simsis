@@ -1341,6 +1341,26 @@ Ultra 2K). The swap is in place with no React re-render and a failed download ke
 The mall frame cost was not measured in a matched benchmark; the Medium gate remains the plaza run in
 [`docs/reviews/TASK-043/benchmark-evidence.md`](../reviews/TASK-043/benchmark-evidence.md).
 
+## TASK-049 shader warm-up, mall tessellation and plaza batching
+
+- **Compile for the pipeline that draws.** three.js keys a program on the bound render target, and
+  Medium and above draw into the composer's buffer. `compileForPipeline()` (`boot/SceneCompiler.tsx`)
+  binds a 1 × 1 scratch target during `compileAsync` when the composer is mounted. Compiling against
+  the canvas instead relinks every program on its first visible frame (0.8–1.6 s plaza stalls).
+- **Late content.** Anything that mounts after boot (characters, `InstancedGLB` trees) calls
+  `useWarmCompile(subtree)` (`game/scene/warmCompile.ts`): the subtree stays hidden until its
+  programs report ready, or 3 s at most. New late-loading GLB components should do the same.
+- **Not covered.** `WebGLRenderer.compile` does not build shadow-pass depth materials or upload
+  textures; the remaining first-seconds stall is tracked in `docs/tasks/TASK-052.md`.
+- **Mall tessellation.** `PartBuilder` picks cylinder, sphere and rounded-box segments from the
+  part's radius on High and Ultra, keeping silhouettes within 0.5 device pixels at the closest zoom
+  (`mall/geometryKit.ts`). Ultra 7.40 M → 3.01 M triangles.
+- **Static batching.** `<StaticMerge>` bakes hand-built plaza props per material, shadow flags and
+  20 m ground cell on Medium and above (`GraphicsConfig.staticMerge`); plaza High 2,270 → 1,076 draw
+  calls. Low keeps separate meshes: the bake measured about 5% slower there. Moving, transparent,
+  skinned, instanced or multi-material meshes are never merged.
+- Evidence: [`docs/reviews/TASK-049/evidence.md`](../reviews/TASK-049/evidence.md).
+
 ## CI benchmark smoke (TASK-051 part 1)
 
 A `bench-smoke` job in `.github/workflows/ci.yml` runs after `Quality gates` on every pull request

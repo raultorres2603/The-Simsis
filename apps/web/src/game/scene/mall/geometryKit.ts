@@ -75,6 +75,49 @@ export function roundness(detail: DetailLevel): { segments: number; sides: numbe
   }
 }
 
+/**
+ * Device pixels per metre at the closest zoom the camera allows on a large
+ * display: base zoom about 86 CSS px/m on a 3840-wide viewport, times the
+ * 1.9 maximum zoom multiplier, at DPR 1 (TASK-049).
+ */
+export const MAX_DEVICE_PIXELS_PER_METRE = 170;
+/** Largest silhouette deviation from a true circle that adaptive tessellation allows. */
+export const MAX_CHORD_ERROR_PX = 0.5;
+const MIN_ADAPTIVE_SIDES = 8;
+
+/**
+ * Circle sides needed so the chord sagitta `r * (1 - cos(PI / n))` of a circle
+ * of `radius` metres stays under `MAX_CHORD_ERROR_PX` at
+ * `MAX_DEVICE_PIXELS_PER_METRE`. Rounded up to an even count.
+ */
+export function sidesForChordError(radius: number): number {
+  const radiusPx = Math.abs(radius) * MAX_DEVICE_PIXELS_PER_METRE;
+  if (!(radiusPx > MAX_CHORD_ERROR_PX)) return MIN_ADAPTIVE_SIDES;
+  const needed = Math.ceil(Math.PI / Math.acos(1 - MAX_CHORD_ERROR_PX / radiusPx));
+  return Math.max(MIN_ADAPTIVE_SIDES, needed + (needed % 2));
+}
+
+/**
+ * High and Ultra round-part tessellation (TASK-049).
+ *
+ * The tier value stays the ceiling, so a large column keeps every side the tier
+ * gives it; a small knob or rail gets only the sides its on-screen size can
+ * show. Low and Medium are already coarser than the error bound and keep their
+ * fixed counts.
+ */
+export function adaptiveSides(detail: DetailLevel, radius: number): number {
+  const tier = roundness(detail).sides;
+  if (detail === 'low' || detail === 'medium') return tier;
+  return Math.min(tier, sidesForChordError(radius));
+}
+
+/** Rounded-box corner segments: a quarter circle uses a quarter of the sides. */
+export function adaptiveCornerSegments(detail: DetailLevel, radius: number): number {
+  const tier = roundness(detail).segments;
+  if (detail === 'low' || detail === 'medium') return tier;
+  return Math.min(tier, Math.max(2, Math.ceil(sidesForChordError(radius) / 4)));
+}
+
 export interface Placement {
   x?: number;
   y?: number;
@@ -97,7 +140,20 @@ const unit = new THREE.Vector3(1, 1, 1);
 export class PartBuilder<S extends string = MallSlot> {
   private readonly parts = new Map<S, THREE.BufferGeometry[]>();
 
+  /**
+   * Size-aware round-part tessellation for High and Ultra (see `adaptiveSides`).
+   * Subclasses whose geometry is scaled after building opt out, because their
+   * radii are not in world metres.
+   */
+  protected readonly adaptiveTessellation: boolean = true;
+
   constructor(private readonly detail: DetailLevel) {}
+
+  private sidesFor(radius: number): number {
+    return this.adaptiveTessellation
+      ? adaptiveSides(this.detail, radius)
+      : roundness(this.detail).sides;
+  }
 
   get level(): DetailLevel {
     return this.detail;
@@ -121,7 +177,15 @@ export class PartBuilder<S extends string = MallSlot> {
       const safe = Math.min(radius, width / 2, height / 2, depth / 2) * 0.98;
       return this.add(
         slot,
-        new RoundedBoxGeometry(width, height, depth, roundness(this.detail).segments, safe),
+        new RoundedBoxGeometry(
+          width,
+          height,
+          depth,
+          this.adaptiveTessellation
+            ? adaptiveCornerSegments(this.detail, safe)
+            : roundness(this.detail).segments,
+          safe,
+        ),
         at,
       );
     }
@@ -142,7 +206,7 @@ export class PartBuilder<S extends string = MallSlot> {
         radiusTop,
         radiusBottom,
         height,
-        sides ?? roundness(this.detail).sides,
+        sides ?? this.sidesFor(Math.max(radiusTop, radiusBottom)),
         1,
       ),
       at,
@@ -150,7 +214,7 @@ export class PartBuilder<S extends string = MallSlot> {
   }
 
   sphere(slot: S, radius: number, at: Placement = {}, scale?: [number, number, number]) {
-    const sides = roundness(this.detail).sides;
+    const sides = this.sidesFor(radius * (scale ? Math.max(...scale) : 1));
     const geometry = new THREE.SphereGeometry(radius, sides, Math.max(4, Math.round(sides / 2)));
     if (scale) geometry.scale(scale[0], scale[1], scale[2]);
     return this.add(slot, geometry, at);

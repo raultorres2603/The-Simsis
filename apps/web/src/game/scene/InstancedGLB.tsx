@@ -9,6 +9,7 @@ import {
   type GLBModelKey,
   type MaterialPaletteRole,
 } from './glbModels';
+import { useWarmCompile } from './warmCompile';
 
 export type LeafVariant = 'green' | 'pink';
 
@@ -204,6 +205,7 @@ export function InstancedGLB({ model, scene, placements, authoredCapacity }: Ins
     [authoredCapacity, model, scene],
   );
   const meshes = useRef(new Map<string, THREE.InstancedMesh>());
+  const group = useRef<THREE.Group>(null);
   const scratch = useMemo(() => new THREE.Matrix4(), []);
 
   useLayoutEffect(
@@ -242,8 +244,13 @@ export function InstancedGLB({ model, scene, placements, authoredCapacity }: Ins
     }
   }, [placements, resources, scratch]);
 
+  // A model GLB that resolves after the boot compile would link its programs
+  // on the first frame it is drawn (TASK-049 measured the cherry-blossom bark
+  // doing this mid-walk); link them off the main thread first.
+  useWarmCompile(group, resources);
+
   return (
-    <group>
+    <group ref={group}>
       {resources.batches.map((batch) => (
         <instancedMesh
           key={batch.key}
