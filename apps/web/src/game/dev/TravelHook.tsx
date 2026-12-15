@@ -1,6 +1,7 @@
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { getWorld } from '@the-simsis/game-config';
 import { useEffect, useRef } from 'react';
+import type * as THREE from 'three';
 import { useWorldStore } from '../../state/useWorldStore';
 import { travelThroughPortal } from '../world/travel';
 import { createTravelHook } from './travelHook';
@@ -13,12 +14,25 @@ declare global {
      * Resolves after the target map's first rendered frame.
      */
     __simsisTravel?: (mapId: string) => Promise<void>;
+    /**
+     * Development-only scene handle for the same harness, so it can list and
+     * track geometries across trips. Same gating as `__simsisTravel`.
+     */
+    __simsisScene?: THREE.Scene;
   }
 }
 
-/** Installs `window.__simsisTravel`; lives inside the Canvas for frame timing. */
+/** Installs `window.__simsisTravel` and `window.__simsisScene`; lives inside the Canvas. */
 export function TravelHook() {
   const frameWaiters = useRef<Array<() => void>>([]);
+  const scene = useThree((state) => state.scene);
+
+  useEffect(() => {
+    window.__simsisScene = scene;
+    return () => {
+      if (window.__simsisScene === scene) delete window.__simsisScene;
+    };
+  }, [scene]);
 
   useFrame(() => {
     if (frameWaiters.current.length === 0) return;
