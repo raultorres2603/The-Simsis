@@ -736,6 +736,43 @@ and no licence to track. The four GLB accessories from TASK-040 slice 40E stay a
 Real-world inspiration (a Barcelona shopping center) is not copied: names, logos and brands are
 invented, and `shop.test.ts` still rejects real brand names.
 
+## TASK-047 asset optimization pipeline
+
+`scripts/optimize-assets.mjs` (`pnpm assets:optimize`) is the offline KTX2 and meshopt pipeline for a
+pilot set. It writes only to `apps/web/public/assets/optimized/`; existing assets are never
+overwritten. Run it from the repository root.
+
+- **Pilot set (default, no arguments):** every file in `assets/textures/grass/` (plaza ground) and
+  `assets/textures/mall/` (mall floors), plus `assets/models/props/*.glb` (TASK-019 prop pack).
+  Pass explicit files under `apps/web/public/assets/` to run a subset.
+- **Textures:** WebP and JPEG sources are decoded to PNG with `ffmpeg` (toktx reads PNG only), then
+  `toktx --t2`: ETC1S with sRGB for colour, ETC1S linear for roughness, UASTC level 2 with zstd
+  supercompression (`--zcmp 18`) and linear transfer for normal maps. Mipmaps are generated.
+- **GLBs:** WebP textures are decoded to PNG in the document, then `gltf-transform uastc` (normal
+  slots), `etc1s` (other colour slots), and `meshopt`. Geometry and animation are unchanged apart from
+  meshopt encoding.
+- **Decoders:** the script copies the Basis transcoder into `apps/web/public/libs/basis/` and the
+  meshopt decoder into `apps/web/public/libs/meshopt/` from the installed `three` package, so runtime
+  never loads a CDN.
+- **Tools (not installed by pnpm):** KTX-Software `toktx` on `PATH` (v4.4.2 verified; free download
+  from its GitHub releases, `bin/` directory), and `ffmpeg` for WebP and JPEG decoding. Use
+  `--meshopt-only` to produce GLB outputs without KTX-Software (no textures are converted).
+- **Options:** `--report <file.md>` writes the before and after byte table. The TASK-047 run wrote
+  `docs/reviews/TASK-047/pipeline-sizes.md`.
+- **Dependencies:** `@gltf-transform/cli`, `@gltf-transform/core`, and `@gltf-transform/extensions`
+  (all MIT, devDependencies only).
+
+Verification: `scripts/verify-assets.mjs` checks that every file under `assets/optimized/` is a valid
+KTX2 or GLB, that the count is pinned at 28, that the total stays under 8 MiB, and that the path is named
+in `THIRD_PARTY_NOTICES.md`. The optimized tree is outside the manifest inventory, so the existing
+file-count and byte caps are unchanged. Runtime loader wiring is out of scope here.
+
+Measured result (TASK-047 run, low-level byte size on disk, not GPU memory): 5,941.5 KB of source files
+became 5,780.4 KB of outputs (-2.7%). Props fell 27-67%, and grass 1K/2K albedo and mall roughness fell
+41-82%. Normal maps grew: UASTC is about 8 bits per pixel before supercompression, so UASTC normals are
+2-10 times the WebP size. The GPU benefit is that KTX2 transcodes to a compressed GPU format without
+decoding to RGBA, and that is not yet measured here. See the table in `docs/reviews/TASK-047/pipeline-sizes.md`.
+
 ## Repository hygiene
 
 - `assets-src/` is ignored by `.gitignore` and `.containerignore`; `git ls-files assets-src` returns
