@@ -1,13 +1,15 @@
 import { useTexture } from '@react-three/drei';
-import { useThree } from '@react-three/fiber';
+import { useLoader, useThree } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
+import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import {
   getTextureFilePaths,
   selectTextureVariant,
   type TextureAsset,
   type TextureResolution,
 } from './assetManifest';
+import { isKtx2Url, ktx2LoaderExtension, runtimeTextureUrl } from './compressedAssets';
 import { createTextureLifetimeRegistry } from './pbrTextureLifetime';
 import { clearAssetCachePaths } from './useAssetGLTF';
 
@@ -49,6 +51,8 @@ const textureLifetime = createTextureLifetimeRegistry((url) => {
   loadedTextures.get(url)?.dispose();
   loadedTextures.delete(url);
   useTexture.clear(url);
+  const runtimeUrl = runtimeTextureUrl(url);
+  if (isKtx2Url(runtimeUrl)) useLoader.clear(KTX2Loader, runtimeUrl);
 });
 
 function configureTexture(
@@ -57,12 +61,22 @@ function configureTexture(
   repeat: readonly [number, number],
   anisotropy: number,
   clamp: boolean,
+  flipV: boolean,
 ): void {
   texture.colorSpace = colorSpace;
   const wrap = clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
   texture.wrapS = wrap;
   texture.wrapT = wrap;
-  texture.repeat.set(repeat[0], repeat[1]);
+  if (flipV) {
+    // KTX2 rows are stored top-down and the loader does not flip them, unlike
+    // the WebP/JPEG path (flipY). Mirroring V in the UV transform restores the
+    // same orientation, and the shader derives the normal-map frame from the
+    // transformed UVs, so normal maps stay consistent.
+    texture.repeat.set(repeat[0], -repeat[1]);
+    texture.offset.set(0, repeat[1]);
+  } else {
+    texture.repeat.set(repeat[0], repeat[1]);
+  }
   texture.anisotropy = anisotropy;
   texture.needsUpdate = true;
 }
@@ -104,7 +118,36 @@ export function usePBRMaterial(
     }),
     [selected.variant.albedo, selected.variant.normal, selected.variant.roughness],
   );
-  const textures = useTexture(urls);
+  // The TASK-047 pilot swaps listed sources for KTX2 files. A variant is either
+  // fully compressed or fully source, so one loader serves all three maps; the
+  // source path keeps drei's useTexture cache key (TextureLoader + URL array).
+  const runtimeUrls = useMemo(
+    () => [
+      runtimeTextureUrl(urls.albedo),
+      runtimeTextureUrl(urls.normal),
+      runtimeTextureUrl(urls.roughness),
+    ],
+    [urls],
+  );
+  const compressed = runtimeUrls.every(isKtx2Url);
+  // Both loaders yield THREE.Texture (KTX2 gives its CompressedTexture
+  // subclass); the cast only narrows R3F's loader-class generic.
+  const loaderClass = (compressed ? KTX2Loader : THREE.TextureLoader) as typeof THREE.TextureLoader;
+  const loadedMaps = useLoader(
+    loaderClass,
+    compressed ? runtimeUrls : [urls.albedo, urls.normal, urls.roughness],
+    compressed ? (loader) => ktx2LoaderExtension(gl)(loader as unknown as KTX2Loader) : undefined,
+  );
+  const textures = useMemo(() => {
+    const [albedo, normal, roughness] = loadedMaps;
+    if (!albedo || !normal || !roughness) throw new Error('PBR texture set is incomplete');
+    return { albedo, normal, roughness };
+  }, [loadedMaps]);
+
+  // Upload immediately instead of on first use (three.js #22696), as useTexture did.
+  useEffect(() => {
+    for (const texture of loadedMaps) gl.initTexture(texture);
+  }, [gl, loadedMaps]);
 
   const repeatX = options.repeat?.[0] ?? asset.repeat[0];
   const repeatY = options.repeat?.[1] ?? asset.repeat[1];
@@ -125,9 +168,30 @@ export function usePBRMaterial(
   const flatShading = options.flatShading ?? false;
 
   const material = useMemo(() => {
-    configureTexture(textures.albedo, THREE.SRGBColorSpace, [repeatX, repeatY], anisotropy, clamp);
-    configureTexture(textures.normal, THREE.NoColorSpace, [repeatX, repeatY], anisotropy, clamp);
-    configureTexture(textures.roughness, THREE.NoColorSpace, [repeatX, repeatY], anisotropy, clamp);
+    configureTexture(
+      textures.albedo,
+      THREE.SRGBColorSpace,
+      [repeatX, repeatY],
+      anisotropy,
+      clamp,
+      compressed,
+    );
+    configureTexture(
+      textures.normal,
+      THREE.NoColorSpace,
+      [repeatX, repeatY],
+      anisotropy,
+      clamp,
+      compressed,
+    );
+    configureTexture(
+      textures.roughness,
+      THREE.NoColorSpace,
+      [repeatX, repeatY],
+      anisotropy,
+      clamp,
+      compressed,
+    );
 
     return new THREE.MeshStandardMaterial({
       color,
@@ -160,6 +224,7 @@ export function usePBRMaterial(
     roughness,
     side,
     textures,
+    compressed,
   ]);
 
   useEffect(() => {
@@ -181,6 +246,16 @@ export function usePBRMaterial(
   useEffect(() => () => material.dispose(), [material]);
 
   return material;
+}
+
+/** Starts loading one source map with the loader the material hook will use. */
+export function preloadPBRTexture(url: string, gl: THREE.WebGLRenderer): void {
+  const runtimeUrl = runtimeTextureUrl(url);
+  if (isKtx2Url(runtimeUrl)) {
+    void useLoader.preload(KTX2Loader, runtimeUrl, ktx2LoaderExtension(gl));
+  } else {
+    useTexture.preload(url);
+  }
 }
 
 /**
