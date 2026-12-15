@@ -2,7 +2,10 @@
 
 ## Status
 
-Planned. DevOps-owned infrastructure with Principal Engineer review.
+In progress (part 1 of 3: CI benchmark smoke). DevOps-owned infrastructure with Principal Engineer review.
+
+Part 1 (this change): a Low-preset smoke on plaza and mall in CI (`bench-smoke` job). Part 2, the
+four-preset RTX baseline, and part 3, loading metrics, are not started.
 
 ## Goal
 
@@ -14,5 +17,7 @@ Planned. DevOps-owned infrastructure with Principal Engineer review.
 ## Documentation impact
 
 - Required: yes
-- Docs updated/verified: `docs/technical/testing.md`, `docs/technical/rendering-performance.md`.
+- Docs updated/verified: `docs/technical/rendering-performance.md` (new "CI benchmark smoke"
+  section). `docs/technical/testing.md` is not changed in part 1; the owner listed it for the
+  RTX and loading parts.
 - Reviewer result: pending.

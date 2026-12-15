@@ -35,3 +35,6 @@ supabase/.supabase.lock.lease
 # Verification evidence logs are committed on purpose, even though ad-hoc logs are ignored.
 !docs/reviews/**/evidence/**/*.log
 /chrome
+
+# Local benchmark smoke output (scripts/bench-smoke.mjs)
+bench-smoke-results/
