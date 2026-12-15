@@ -87,9 +87,14 @@ export function buildRemoteActionTrigger(input: RemoteTriggerInput): CharacterAc
     return null;
   }
 
-  // Overlays: only chat-derived Talk is rendered, and its remaining lifetime is
+  // Overlays: chat-derived Talk and confirmed eat/drink gestures are rendered, and its remaining lifetime is
   // computed from the observation timestamp by the state machine.
-  if (execution.idleClip === 'Talking' || execution.occupiedClip === 'SittingTalking') {
+  // Eat/drink render as a procedural hand-to-mouth gesture (TASK-055).
+  if (
+    execution.idleClip === 'Talking' ||
+    execution.occupiedClip === 'SittingTalking' ||
+    execution.gesture === 'handToMouth'
+  ) {
     return {
       actionId: action.actionId,
       phase: 'overlay',

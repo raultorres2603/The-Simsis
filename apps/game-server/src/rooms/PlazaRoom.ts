@@ -1,5 +1,6 @@
 import {
   ACTIONS,
+  CONSUMABLE_RESTORE,
   PLAYER_SPEED,
   ROOM_LIMITS,
   RUN_SPEED,
@@ -15,20 +16,55 @@ import {
   seatedObstacleCircles,
   stepEntersSeatedCircle,
   worldForRoom,
+  type ConsumableKind,
   type WorldDefinition,
 } from '@the-simsis/game-config';
-import type { PlayerState, ServerMessage } from '@the-simsis/game-types';
+import type { ActionId, PlayerState, ServerMessage } from '@the-simsis/game-types';
 import { PROTOCOL_VERSION } from '@the-simsis/game-types';
 import { parseClientMessage } from '@the-simsis/validation';
 import { DurableObject } from 'cloudflare:workers';
 import { AUTH_UID_HEADER, ACCEPTED_SUBPROTOCOL } from '../auth/socketAuth';
 import type { GameServerEnv } from '../env';
+import { createNeedsStoreFromEnv, type NeedsStore } from '../needs/needsStore';
+import {
+  activityForSeat,
+  checkpointDue,
+  isSleepingSeat,
+  releaseCheckpointDue,
+  loadingNeeds,
+  needsMessage,
+  normalizeNeedsState,
+  readyNeeds,
+  snapshotDue,
+  tickNeeds,
+  unavailableNeeds,
+  withActivity,
+  withRestore,
+} from '../needs/needsSession';
 import { createSocketAttachment, type SeatedState, type SocketAttachment } from './attachment';
 
 const MAX_WIRE_MESSAGE_BYTES = 8 * 1024;
 const textEncoder = new TextEncoder();
 
+const CONSUME_ERRORS = {
+  order_not_found: ['order-not-found', 'Order not found'],
+  already_consumed: ['order-consumed', 'Order already consumed'],
+  order_expired: ['order-expired', 'Order expired'],
+  unknown_kind: ['needs-unavailable', 'Needs are unavailable'],
+  unavailable: ['needs-unavailable', 'Needs are unavailable'],
+} as const;
+
 export class PlazaRoom extends DurableObject<GameServerEnv> {
+  private needsStoreCache: NeedsStore | null | undefined;
+
+  /** Created on first use; null when the server has no service key. */
+  private get needsStore(): NeedsStore | null {
+    if (this.needsStoreCache === undefined) {
+      this.needsStoreCache = createNeedsStoreFromEnv(this.env ?? {});
+    }
+    return this.needsStoreCache;
+  }
+
   override async fetch(request: Request): Promise<Response> {
     if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
       return new Response('Expected a WebSocket upgrade', { status: 426 });
@@ -150,6 +186,13 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
         attachment.moveTokens = ROOM_LIMITS.maxMoveMessagesPerSecond;
         attachment.moveTokensUpdatedAt = attachment.lastMoveAt;
         attachment.seat = null;
+        // TASK-055: an authenticated player's needs load after the welcome.
+        const loadNeeds = Boolean(attachment.authUid && this.needsStore);
+        attachment.needs = attachment.authUid
+          ? loadNeeds
+            ? loadingNeeds(attachment.lastMoveAt)
+            : unavailableNeeds(attachment.lastMoveAt)
+          : null;
         ws.serializeAttachment(attachment);
 
         const others = this.players().filter((entry) => entry.id !== player.id);
@@ -160,6 +203,12 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
           players: [...others, player],
         });
         this.broadcast({ type: 'player-joined', player }, ws);
+        if (loadNeeds && attachment.authUid) {
+          await this.loadNeeds(ws, player.id, attachment.authUid);
+        } else {
+          // Guests and servers without needs storage get an explicit "unavailable".
+          this.send(ws, needsMessage(attachment.needs, Date.now()));
+        }
         return;
       }
 
@@ -272,6 +321,11 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
         if (!attachment.player) return;
         const now = Date.now();
 
+        if (isSleepingSeat(attachment.seat)) {
+          this.sendError(ws, 'action-busy', 'Wake up first');
+          return;
+        }
+
         if (!canSendEmote(attachment.lastEmoteAt, now)) {
           this.sendError(ws, 'emote-rate-limited', 'Please wait before waving again');
           return;
@@ -306,6 +360,12 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
           now - attachment.lastActionAt < execution.rateLimitMs
         ) {
           this.sendError(ws, 'action-rate-limited', 'Please wait before interacting again');
+          return;
+        }
+
+        // Asleep: only the release (wake up) is accepted.
+        if (execution.mode !== 'release' && isSleepingSeat(attachment.seat)) {
+          this.sendError(ws, 'action-busy', 'Wake up first');
           return;
         }
 
@@ -367,6 +427,9 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
           };
           attachment.lastActionAt = now;
           attachment.lastMoveAt = now;
+          if (attachment.needs) {
+            attachment.needs = withActivity(attachment.needs, execution.needsActivity, now);
+          }
           ws.serializeAttachment(attachment);
 
           this.broadcast({
@@ -377,6 +440,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
             seatIndex,
             at: now,
           });
+          this.sendNeedsSnapshot(ws, attachment, now);
           return;
         }
 
@@ -401,6 +465,9 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
           attachment.seat = null;
           attachment.lastActionAt = now;
           attachment.lastMoveAt = now;
+          if (attachment.needs) {
+            attachment.needs = withActivity(attachment.needs, 'none', now);
+          }
           ws.serializeAttachment(attachment);
 
           this.broadcast({
@@ -411,6 +478,24 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
             seatIndex: seat.seatIndex,
             at: now,
           });
+          this.sendNeedsSnapshot(ws, attachment, now);
+          // Recovery just ended: persist it so a reload keeps the energy. Throttled so a
+          // sit/stand loop cannot turn into a write per release; close always saves.
+          if (releaseCheckpointDue(attachment.needs, now)) {
+            await this.checkpointNeeds(ws, attachment, now);
+          }
+          return;
+        }
+
+        if (execution.consumes) {
+          await this.consumeItem(
+            ws,
+            attachment,
+            parsed.actionId,
+            execution.consumes,
+            parsed.orderId,
+            now,
+          );
           return;
         }
 
@@ -474,6 +559,13 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
 
       case 'ping': {
         this.send(ws, { type: 'pong', timestamp: parsed.timestamp });
+        // Pings arrive every few seconds, so they pace the owner snapshot and
+        // the periodic checkpoint without any timer or alarm.
+        const needs = attachment.needs;
+        if (!attachment.player || !needs || needs.status !== 'ready') return;
+        const now = Date.now();
+        if (snapshotDue(needs, now)) this.sendNeedsSnapshot(ws, attachment, now);
+        if (checkpointDue(needs, now)) await this.checkpointNeeds(ws, attachment, now);
         return;
       }
     }
@@ -491,9 +583,18 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     const attachment = this.readAttachment(ws);
     if (attachment?.player) {
       this.broadcast({ type: 'player-left', playerId: attachment.player.id }, ws);
+      const needs = attachment.needs;
+      const uid = attachment.authUid;
       attachment.player = null;
       attachment.seat = null;
+      attachment.needs = null;
       ws.serializeAttachment(attachment);
+      // Recovery stops with the connection; the final values are saved once.
+      const store = this.needsStore;
+      if (uid && store && needs?.status === 'ready') {
+        const final = tickNeeds(needs, Date.now());
+        await store.save(uid, final.values, final.tickAt);
+      }
     }
   }
 
@@ -514,6 +615,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     if (!Number.isFinite(attachment.lastActionAt)) {
       attachment.lastActionAt = 0;
     }
+    attachment.needs = normalizeNeedsState(attachment.needs);
     if (!attachment.seat) {
       attachment.seat = null;
     } else if (!attachment.seat.actionId) {
@@ -522,6 +624,109 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
       attachment.seat.actionId = 'sit';
     }
     return attachment;
+  }
+
+  /** Loads the saved needs, then re-reads the socket: input kept flowing during the await. */
+  private async loadNeeds(ws: WebSocket, playerId: string, uid: string): Promise<void> {
+    const store = this.needsStore;
+    if (!store) return;
+    const result = await store.load(uid);
+    const fresh = this.readAttachment(ws);
+    if (!fresh?.player || fresh.player.id !== playerId || fresh.needs?.status !== 'loading') return;
+    const now = Date.now();
+    fresh.needs = result.ok
+      ? readyNeeds(
+          result.found ? result.values : null,
+          activityForSeat(fresh.seat),
+          now,
+          result.found,
+        )
+      : // A failed load never saves: defaults must not overwrite a real row.
+        unavailableNeeds(now);
+    ws.serializeAttachment(fresh);
+    this.send(ws, needsMessage(fresh.needs, now));
+  }
+
+  /** Sends the owner-only snapshot. Remote players never receive needs. */
+  private sendNeedsSnapshot(ws: WebSocket, attachment: SocketAttachment, now: number): void {
+    if (!attachment.needs) return;
+    attachment.needs = { ...tickNeeds(attachment.needs, now), snapshotAt: now };
+    ws.serializeAttachment(attachment);
+    this.send(ws, needsMessage(attachment.needs, now));
+  }
+
+  private async checkpointNeeds(
+    ws: WebSocket,
+    attachment: SocketAttachment,
+    now: number,
+  ): Promise<void> {
+    const store = this.needsStore;
+    const uid = attachment.authUid;
+    if (!store || !uid || attachment.needs?.status !== 'ready') return;
+    // Claim the slot before awaiting so a burst of events saves once.
+    attachment.needs = { ...tickNeeds(attachment.needs, now), savedAt: now };
+    ws.serializeAttachment(attachment);
+    await store.save(uid, attachment.needs.values, attachment.needs.tickAt);
+  }
+
+  /**
+   * Eat/Drink: the database marks the owned, unconsumed, unexpired receipt
+   * consumed atomically, and only then is the catalog restore applied. The
+   * browser supplies an order id, never an amount, an item, or a result.
+   */
+  private async consumeItem(
+    ws: WebSocket,
+    attachment: SocketAttachment,
+    actionId: ActionId,
+    kind: ConsumableKind,
+    orderId: string | undefined,
+    now: number,
+  ): Promise<void> {
+    const store = this.needsStore;
+    const uid = attachment.authUid;
+    const playerId = attachment.player?.id;
+    if (!store || !uid || !playerId || attachment.needs?.status !== 'ready') {
+      this.sendError(ws, 'needs-unavailable', 'Needs are unavailable');
+      return;
+    }
+    if (!orderId) {
+      this.sendError(ws, 'order-not-found', 'Order not found');
+      return;
+    }
+
+    // The rate limit is claimed before the await so a burst cannot queue calls.
+    attachment.lastActionAt = now;
+    ws.serializeAttachment(attachment);
+
+    const result = await store.consume(uid, kind, orderId);
+    const fresh = this.readAttachment(ws);
+    if (!fresh?.player || fresh.player.id !== playerId) return;
+    if (!result.ok) {
+      const [code, message] = CONSUME_ERRORS[result.code];
+      this.sendError(ws, code, message);
+      return;
+    }
+
+    const at = Date.now();
+    const restore = CONSUMABLE_RESTORE[kind];
+    if (fresh.needs) fresh.needs = withRestore(fresh.needs, restore.need, restore.amount, at);
+    ws.serializeAttachment(fresh);
+
+    // Other tabs of the same account in this room share the row: give them the restore too,
+    // so their next save cannot overwrite it with the pre-consume value.
+    for (const other of this.ctx.getWebSockets()) {
+      if (other === ws) continue;
+      const sibling = this.readAttachment(other);
+      if (sibling?.authUid !== uid || sibling.needs?.status !== 'ready') continue;
+      sibling.needs = withRestore(sibling.needs, restore.need, restore.amount, at);
+      other.serializeAttachment(sibling);
+      this.sendNeedsSnapshot(other, sibling, at);
+    }
+
+    // Everyone sees the gesture; the order id and the values stay private.
+    this.broadcast({ type: 'player-action', playerId, actionId, at });
+    this.sendNeedsSnapshot(ws, fresh, at);
+    await this.checkpointNeeds(ws, fresh, at);
   }
 
   private players(): PlayerState[] {

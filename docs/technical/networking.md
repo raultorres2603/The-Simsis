@@ -2,10 +2,10 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-14
+> **Last reviewed:** 2026-12-15
 > **Source of truth:** `packages/game-types/src/index.ts`, `packages/validation/src/index.ts`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-041-life-sim-realism.md`
-> **Related code:** `apps/game-server/src/rooms/PlazaRoom.ts`, `apps/web/src/net/roomClient.ts`, `packages/game-config/src/interactables.ts`, `apps/web/src/game/scene/Characters.tsx`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-041-life-sim-realism.md`, `docs/specs/TASK-055-needs-system.md`
+> **Related code:** `apps/game-server/src/rooms/PlazaRoom.ts`, `apps/web/src/net/roomClient.ts`, `packages/game-config/src/interactables.ts`, `apps/web/src/game/scene/Characters.tsx`, `apps/game-server/src/needs/needsSession.ts`
 
 ## Purpose
 
@@ -78,8 +78,10 @@ map is ignored. TASK-041 changes no message shape; protocol v2 is unchanged.
 
 ## Protocol v2
 
-`PROTOCOL_VERSION` is `2` (bumped in TASK-040 slice 40B for the additive `join.entry` field and the
-`shop-exit` message; slice 40G bumps it again for outfit messages). A join with any other version
+`PROTOCOL_VERSION` is `3`. TASK-040 slice 40B bumped it to `2` for the additive `join.entry` field
+and the `shop-exit` message; TASK-055 bumps it to `3` for the needs message, the `action.orderId`
+field and the `sleep`/`eat`/`drink` actions, so an older client cannot send an Eat/Drink without an
+order id or miss the owner snapshot. The heading keeps its old name for existing links. A join with any other version
 receives an `error` with code `protocol-mismatch` and the socket closes with code `4001`. The sections
 below that still say "v1" describe fields that are unchanged in v2.
 
@@ -93,7 +95,7 @@ below that still say "v1" describe fields that are unchanged in v2.
 | `chat`      | `text`                                             | Trimmed, 1–200 characters.                                                                                    |
 | `ping`      | `timestamp`                                        | Finite number.                                                                                                |
 | `emote`     | `emote`                                            | Closed enum: `'wave'`. Strict object, no extra keys.                                                          |
-| `action`    | `actionId`, `objectId?`, `seatIndex?`              | Action id enum; object id 1–64 chars; seat index integer 0–15.                                                |
+| `action`    | `actionId`, `objectId?`, `seatIndex?`, `orderId?`  | Action id enum; object id 1–64 chars; seat index integer 0–15; `orderId` a UUID (TASK-055 Eat/Drink only).    |
 | `shop-exit` | `shopId`                                           | Closed enum `SHOP_IDS` (shared with the catalog); anything else is `invalid-message`.                         |
 
 The schemas are strict objects: unknown keys fail validation. The full definitions are in
@@ -173,6 +175,7 @@ sends `stand`) is not triggered.
 | `player-emote`   | `playerId`, `emote` (`'wave'`), `at` (server `Date.now()`)              |
 | `player-action`  | `playerId`, `actionId`, `objectId?`, `seatIndex?`, `at` (server time)   |
 | `chat`           | `message` (`id`, `playerId`, `author`, `text`, `sentAt`)                |
+| `needs`          | `needs` (`hunger`, `thirst`, `energy`) or `null`, `activity`, `at`      |
 | `pong`           | `timestamp`                                                             |
 | `error`          | `code`, `message`                                                       |
 
@@ -310,6 +313,37 @@ local observation time to cap a delayed mount. The Wave emote keeps its separate
 remote Wave/Talk mixer rendering and the NPC exclusion; it is a rendering regression, not a network
 broadcast test (the existing smoke covers the broadcast).
 
+## Needs messages (TASK-055)
+
+Needs are private and server-authoritative. The room keeps each player's needs in the socket
+attachment (hibernation-safe) and advances them only from server timestamps when an event arrives:
+join, an anchored enter or release, a consume, a `ping`, or the close. There is no timer, alarm or
+global loop.
+
+- **Owner snapshot.** `{ "type": "needs", "needs": { "hunger": 72.4, "thirst": 55.1, "energy": 90 },
+"activity": "sitting", "at": 1765000000000 }` goes only to the owning socket: after the saved row
+  loads, on an anchored enter, on a release, after a consume, and at most once a minute on `ping`.
+  `needs: null` means needs are unavailable (no server key, or the load failed). Remote sockets never
+  receive this message. The client interpolates the bars from the local time the snapshot arrived
+  (`at` only orders snapshots) with the shared model, freezes them while disconnected, and never
+  sends a value back.
+- **Sleep.** `sleep` is an anchored action on bed seats only (`objectId`, `seatIndex`, like `sit`),
+  one sleeper per bed. While asleep every action other than the `stand` release, and the wave emote, is
+  refused with `action-busy`, and movement is ignored as for any seat. Chat stays allowed (talking in
+  your sleep is harmless and keeps the room readable).
+- **Eat and Drink.** `{ "type": "action", "actionId": "drink", "orderId": "<uuid>" }`. The room claims
+  the rate limit, then calls the service-role `consume_order` function, which marks the caller's
+  unconsumed, unexpired order of that kind consumed in one statement. Only on success does the room
+  apply the catalog restore (`CONSUMABLE_RESTORE`), broadcast `player-action` with the action id and
+  no order id, send the owner snapshot, and checkpoint the row. The browser never sends an amount,
+  an item or a result; the order id is only a lookup key.
+- **Checkpoints.** The database row is written on consume and close, on a release at most once
+  every `NEEDS_SYNC.releaseCheckpointMinMs` (10 s), and at most once a minute otherwise.
+  `needs_save` ignores an observation older than the stored one, so a stale save that arrives late
+  is dropped. It does not merge two live sessions: two tabs of one account in different rooms each
+  keep their own copy and the last save wins. Within one room a consume restore is applied to every
+  socket of the same account.
+
 ## Reconnection
 
 The client reconnects after unexpected closes with a delay of 1, 2, 4, then 8 seconds (capped at 8).
@@ -326,27 +360,32 @@ unexpected close stops the ping timer before the reconnect attempt is scheduled.
 
 ## Error and close codes
 
-| Code                  | Channel | Meaning                                                                                                                            |
-| --------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `invalid-session`     | Error   | The socket attachment is missing or malformed; close `4000`.                                                                       |
-| `invalid-json`        | Error   | The text frame is not valid JSON.                                                                                                  |
-| `invalid-message`     | Error   | Schema validation failed, the frame is binary, or it exceeds 8 KiB.                                                                |
-| `join-required`       | Error   | A non-join message arrived before a successful join.                                                                               |
-| `already-joined`      | Error   | A second join arrived on the same socket.                                                                                          |
-| `protocol-mismatch`   | Error   | Join version does not equal `PROTOCOL_VERSION`; close `4001`.                                                                      |
-| `room-full`           | Error   | The room reached 10 joined players; close `4004`.                                                                                  |
-| `rate-limited`        | Error   | Chat arrived inside the 750 ms cooldown.                                                                                           |
-| `invalid-action`      | Error   | The action id passed the schema but is missing from the action catalog (defensive). Unknown enum values fail as `invalid-message`. |
-| `action-rate-limited` | Error   | A sit or non-stand action arrived inside its 500 ms/250 ms interval; `stand` is exempt.                                            |
-| `invalid-object`      | Error   | The object or seat does not exist in the catalog.                                                                                  |
-| `seat-occupied`       | Error   | Another seated player already holds that seat.                                                                                     |
-| `already-seated`      | Error   | A sit request arrived while the player already holds a seat.                                                                       |
-| `not-seated`          | Error   | A stand request arrived without a held seat.                                                                                       |
-| `too-far`             | Error   | The player is more than 2.5 units from the seat or contact.                                                                        |
-| `shop-too-far`        | Error   | `shop-exit` arrived while the player was farther than the shop counter's interaction radius (3.2 units).                           |
-| `invalid-shop`        | Error   | `shop-exit` named a known shop id that is not in the room's world (for example any shop id in the plaza).                          |
-| `1011`                | Close   | Unexpected socket error; the room closes with “Socket error”.                                                                      |
-| `1000`                | Close   | Normal client close.                                                                                                               |
+| Code                  | Channel | Meaning                                                                                                                             |
+| --------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `invalid-session`     | Error   | The socket attachment is missing or malformed; close `4000`.                                                                        |
+| `invalid-json`        | Error   | The text frame is not valid JSON.                                                                                                   |
+| `invalid-message`     | Error   | Schema validation failed, the frame is binary, or it exceeds 8 KiB.                                                                 |
+| `join-required`       | Error   | A non-join message arrived before a successful join.                                                                                |
+| `already-joined`      | Error   | A second join arrived on the same socket.                                                                                           |
+| `protocol-mismatch`   | Error   | Join version does not equal `PROTOCOL_VERSION`; close `4001`.                                                                       |
+| `room-full`           | Error   | The room reached 10 joined players; close `4004`.                                                                                   |
+| `rate-limited`        | Error   | Chat arrived inside the 750 ms cooldown.                                                                                            |
+| `invalid-action`      | Error   | The action id passed the schema but is missing from the action catalog (defensive). Unknown enum values fail as `invalid-message`.  |
+| `action-rate-limited` | Error   | A sit or non-stand action arrived inside its 500 ms/250 ms interval; `stand` is exempt.                                             |
+| `invalid-object`      | Error   | The object or seat does not exist in the catalog.                                                                                   |
+| `seat-occupied`       | Error   | Another seated player already holds that seat.                                                                                      |
+| `already-seated`      | Error   | A sit request arrived while the player already holds a seat.                                                                        |
+| `not-seated`          | Error   | A stand request arrived without a held seat.                                                                                        |
+| `too-far`             | Error   | The player is more than 2.5 units from the seat or contact.                                                                         |
+| `action-busy`         | Error   | The player is asleep; only the `stand` release (wake up) and chat are accepted.                                                     |
+| `order-not-found`     | Error   | Eat/Drink without an order id, or the order is not the caller's or not of that kind.                                                |
+| `order-consumed`      | Error   | The order was already eaten or drunk.                                                                                               |
+| `order-expired`       | Error   | The order is older than the ten-minute hold window.                                                                                 |
+| `needs-unavailable`   | Error   | The room has no needs store, the saved row did not load, or the consume call failed or timed out (rarely after the order was used). |
+| `shop-too-far`        | Error   | `shop-exit` arrived while the player was farther than the shop counter's interaction radius (3.2 units).                            |
+| `invalid-shop`        | Error   | `shop-exit` named a known shop id that is not in the room's world (for example any shop id in the plaza).                           |
+| `1011`                | Close   | Unexpected socket error; the room closes with “Socket error”.                                                                       |
+| `1000`                | Close   | Normal client close.                                                                                                                |
 
 The room does not send a stack trace or internal detail in a protocol error.
 

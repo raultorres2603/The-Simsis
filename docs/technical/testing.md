@@ -2,9 +2,9 @@
 
 > **Status:** living
 > **Owner:** qa
-> **Last reviewed:** 2026-12-14
+> **Last reviewed:** 2026-12-15
 > **Source of truth:** `package.json`, `turbo.json`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`, `docs/specs/TASK-041-life-sim-realism.md`, `docs/specs/TASK-042-mall-atrium-redesign.md`, `docs/specs/TASK-043-photoreal-textures-plaza-rebuild.md`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`, `docs/specs/TASK-041-life-sim-realism.md`, `docs/specs/TASK-042-mall-atrium-redesign.md`, `docs/specs/TASK-043-photoreal-textures-plaza-rebuild.md`, `docs/specs/TASK-055-needs-system.md`
 > **Related code:** `packages/game-config/src/shop.test.ts`, `apps/web/src/shop/shopApi.test.ts`, `scripts/prepare-glb-foliage-props.mjs`, `scripts/test-prepare-glb-foliage-props.mjs`, `apps/web/src/game/scene/glbModels.test.ts`, `apps/web/src/game/scene/foliage.test.ts`, `apps/web/src/game/loaders/assetManifest.test.ts`, `apps/web/src/game/dev/renderStats.test.ts`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/loaders/StagedGLB.tsx`, `scripts/verify-assets.mjs`, `packages/game-config/src/world.test.ts`, `packages/game-config/src/interactables.test.ts`, `apps/web/src/game/scene/actionStateMachine.test.ts`, `apps/web/src/game/interactions/actionExecutor.test.ts`, `apps/web/src/game/scene/characterAnimation.test.ts`, `apps/web/src/state/speechBubbles.test.ts`, `apps/web/src/game/settings/GraphicsConfig.test.ts`, `apps/web/src/game/settings/rendererInfo.test.ts`, `apps/web/src/game/settings/contextLoss.test.ts`, `scripts/render-stability-check.mjs`, `apps/web/src/game/systems/sceneContextMenu.test.ts`, `apps/web/src/ui/hud/useFullscreen.test.ts`, `apps/web/src/game/scene/trafficGeometry.test.ts`, `apps/web/src/game/loaders/pbrTextureLifetime.test.ts`, `apps/web/src/game/scene/propMaterials.test.ts`, `apps/web/src/game/scene/geometryUV.test.ts`, `scripts/test_prepare_prop_fidelity_assets.py`, `apps/web/src/game/scene/mall/mallMaterials.test.ts`, `apps/web/src/game/scene/plazaDetailGeometry.test.ts`, `apps/web/src/game/dev/MallProbe.tsx`, `apps/web/src/game/dev/PlazaProbe.tsx`
 
 ## Purpose
@@ -703,6 +703,28 @@ Not automated for TASK-041 as of this date: the per-tier frame rate, how the sho
 cafés look on real GPUs, the held cup in hand, and the escalator ride. Those need a manual pass
 (see the TASK-041 spec, AC-08). The `order_drink` SQL is covered by the `verify.sql` café block on the
 migration container (`podman compose run --rm migrate`).
+
+## TASK-055 needs checks (2026-12-15)
+
+```sh
+pnpm --filter @the-simsis/game-config test      # needs.test.ts, actions, cafe, mallSeating
+pnpm --filter @the-simsis/game-server test      # rooms/needs.test.ts, needs/needsStore.test.ts
+pnpm --filter @the-simsis/web test              # needsDisplay, heldItem, proceduralPose, actionStateMachine
+podman compose run --rm migrate                 # verify.sql TASK-055 block
+```
+
+| Suite                                                           | Focus                                                                           |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `packages/game-config/src/needs.test.ts`                        | Rates, clamping, split-interval determinism, sanitizing, status bands.          |
+| `apps/game-server/src/rooms/needs.test.ts`                      | Owner-only snapshots, sit/sleep recovery, bed guard, consume once, checkpoints. |
+| `apps/game-server/src/needs/needsStore.test.ts`                 | RPC calls, sanitizing loaded rows, error mapping, no key in errors.             |
+| `apps/web/src/ui/hud/needsDisplay.test.ts`                      | Interpolation, no offline decay, rows and hints.                                |
+| `apps/web/src/game/world/heldItem.test.ts`                      | Hold, expiry, restore after reload, consume confirmation and errors.            |
+| `apps/web/src/game/scene/proceduralPose.test.ts`                | Lying transform and hand-to-mouth weights.                                      |
+| `apps/web/src/game/scene/actionStateMachine.test.ts` (extended) | Sleep clips, resume asleep, eat/drink without a body clip.                      |
+
+Not automated: the look of the procedural lying and eating poses on real GPUs, and a two-browser
+check that a remote player sees the gestures but no values (spec TS-05).
 
 ## Mall and plaza visual probes (TASK-042)
 

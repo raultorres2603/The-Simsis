@@ -122,6 +122,8 @@ export function buildMallPlan(world: WorldDefinition): {
       zones.push({ id: item.id, kind: 'escalator', labelKey: 'map.zone.escalator', rect });
     } else if (item.kind === 'rug') {
       zones.push({ id: item.id, kind: 'lounge', labelKey: 'map.zone.lounge', rect });
+    } else if (item.kind === 'showroom') {
+      zones.push({ id: item.id, kind: 'lounge', labelKey: 'map.zone.showroom', rect });
     } else if (item.kind === 'displayUnit' && world.shops.length === 0) {
       zones.push({ id: item.id, kind: 'windows', labelKey: 'map.zone.windows', rect });
     }

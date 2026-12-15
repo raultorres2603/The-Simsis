@@ -9,6 +9,17 @@ export interface GameServerEnv {
    * through `host.containers.internal`.
    */
   SUPABASE_JWKS_URL?: string;
+  /**
+   * TASK-055: optional REST base for the needs RPCs when `SUPABASE_URL` is not
+   * reachable from the server (a container cannot reach the host loopback).
+   */
+  SUPABASE_REST_URL?: string;
+  /**
+   * TASK-055: server-side only service key for the needs RPCs (`sb_secret_…` or
+   * a legacy service_role JWT). Without it needs stay unavailable. Never logged,
+   * never sent to a browser, never committed.
+   */
+  SUPABASE_SERVICE_ROLE_KEY?: string;
   /** Set to `1` locally to log verified account joins without token contents. */
   AUTH_DEBUG?: string;
 }

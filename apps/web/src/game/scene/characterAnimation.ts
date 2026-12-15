@@ -17,7 +17,17 @@ export type CharacterClipRole =
   | 'Sitting'
   | 'StandUp'
   | 'Talking'
-  | 'SittingTalking';
+  | 'SittingTalking'
+  | 'LieDown'
+  | 'Sleeping'
+  | 'WakeUp';
+
+/**
+ * Sleep roles (TASK-055). Until licensed sleep clips are added to the manifest they are built
+ * from the model's own licensed Idle clip and the body is laid down by the procedural lying
+ * transform in `proceduralPose.ts`. They are never mapped to the Sitting clips.
+ */
+export const PROCEDURAL_SLEEP_ROLES = ['LieDown', 'Sleeping', 'WakeUp'] as const;
 
 /** A low-frequency action event consumed by the character overlay. */
 export type CharacterActionPhase = 'enter' | 'occupied' | 'exit' | 'overlay';
@@ -236,7 +246,13 @@ export function availableCharacterClips(clips: PreparedCharacterClips): Set<Char
 
 /** True for clips that end the overlay rather than loop until cancelled. */
 export function isOneShotActionClip(role: CharacterClipRole): boolean {
-  return role === 'SitDown' || role === 'StandUp' || role === 'Wave';
+  return (
+    role === 'SitDown' ||
+    role === 'StandUp' ||
+    role === 'Wave' ||
+    role === 'LieDown' ||
+    role === 'WakeUp'
+  );
 }
 
 const preparedClipCache = new Map<string, PreparedCharacterClips>();

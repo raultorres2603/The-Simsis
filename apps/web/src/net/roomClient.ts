@@ -27,7 +27,8 @@ import { getSupabaseClient, isAuthConfigured } from '../auth/client';
 import { useAuthStore } from '../auth/useAuthStore';
 import { handleActionError } from '../game/interactions/actionErrors';
 import { receiveChatMessage } from '../game/interactions/chatReactions';
-import { resetLocalActionState } from '../game/interactions/localActions';
+import { resetLocalActionState, triggerLocalGesture } from '../game/interactions/localActions';
+import { confirmConsumed, handleConsumeError } from '../game/world/heldItem';
 import { placeLocalPlayer } from '../game/world/placeLocalPlayer';
 import { emitWorldEvent } from '../game/world/worldEvents';
 import { useGameStore } from '../state/useGameStore';
@@ -464,6 +465,12 @@ class RoomClient {
           }
         }
 
+        // TASK-055: the room confirmed our own eat/drink; play the gesture and empty the hand.
+        if (playerId === roomStore.selfId && execution?.mode === 'overlay' && execution.consumes) {
+          confirmConsumed(message.actionId);
+          triggerLocalGesture(message.actionId);
+        }
+
         roomStore.setPlayerAction(
           playerId,
           message.actionId,
@@ -482,6 +489,12 @@ class RoomClient {
           system: false,
         });
         receiveChatMessage(message.message.playerId, message.message.text);
+        return;
+      }
+
+      case 'needs': {
+        // Owner-only snapshot; the server is the single source of truth for the values.
+        roomStore.setNeeds(message.needs, message.activity, message.at, Date.now());
         return;
       }
 
@@ -511,11 +524,13 @@ class RoomClient {
           return;
         }
         if (message.code === 'action-rate-limited') {
+          handleConsumeError(message.code);
           // Also tells a waiting shop exit that the server refused it (shared cooldown).
           emitWorldEvent({ type: 'shop-exit-error', code: 'action-rate-limited' });
           useGameStore.getState().showToast(t('action.rateLimited'));
           return;
         }
+        if (handleConsumeError(message.code)) return;
         if (
           message.code === 'invalid-action' ||
           message.code === 'invalid-object' ||

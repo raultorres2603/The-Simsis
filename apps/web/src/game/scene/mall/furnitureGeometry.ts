@@ -278,12 +278,70 @@ function buildGardenBench(builder: PartBuilder): void {
   }
 }
 
+function buildBed(builder: PartBuilder): void {
+  const { halfWidth, halfDepth, surfaceHeight } = SEATING_DEFINITIONS.bed;
+  // A single bed along local X with the headboard at -X (TASK-055). The mattress top matches the
+  // catalog surface height, so the lying pose rests on it.
+  const length = halfWidth * 2;
+  const width = halfDepth * 2;
+  const mattress = 0.2;
+  const baseTop = surfaceHeight - mattress;
+  legs(builder, halfWidth - 0.08, halfDepth - 0.08, 0.12, 0.03, 'woodDark');
+  builder.box(
+    'woodDark',
+    length - 0.04,
+    baseTop - 0.1,
+    width - 0.02,
+    {
+      y: 0.1 + (baseTop - 0.1) / 2,
+    },
+    0.02,
+  );
+  builder.box(
+    'fabric',
+    length - 0.1,
+    mattress,
+    width - 0.08,
+    {
+      y: baseTop + mattress / 2,
+    },
+    0.06,
+  );
+  builder.box(
+    'cloth2',
+    length * 0.6,
+    0.04,
+    width - 0.02,
+    {
+      x: halfWidth * 0.36,
+      y: surfaceHeight + 0.01,
+    },
+    0.015,
+  );
+  builder.box(
+    'cloth1',
+    0.34,
+    0.1,
+    width - 0.24,
+    {
+      x: -halfWidth + 0.3,
+      y: surfaceHeight + 0.05,
+    },
+    0.04,
+  );
+  builder.box('wood', 0.08, 0.95, width, { x: -halfWidth + 0.04, y: 0.475 }, 0.02);
+  if (builder.level !== 'low') {
+    builder.box('wood', 0.06, 0.55, width, { x: halfWidth - 0.03, y: 0.275 }, 0.015);
+  }
+}
+
 const BUILDERS: Record<SeatingKind, (builder: PartBuilder) => void> = {
   sofa: buildSofa,
   softBench: buildSoftBench,
   armchair: buildArmchair,
   chair: buildChair,
   gardenBench: buildGardenBench,
+  bed: buildBed,
 };
 
 /** Builds the merged per-slot geometry of one seating kind. The caller owns disposal. */

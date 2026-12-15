@@ -4,7 +4,7 @@ import {
   ROOM_LIMITS,
   SHOP_IDS,
 } from '@the-simsis/game-config';
-import { ACTION_IDS, EMOTE_KINDS } from '@the-simsis/game-types';
+import { ACTION_IDS, EMOTE_KINDS, NEEDS_WIRE_ACTIVITIES } from '@the-simsis/game-types';
 import type {
   ChatMessage,
   ClientMessage,
@@ -100,6 +100,8 @@ export const actionMessageSchema = z.strictObject({
   actionId: actionIdSchema,
   objectId: z.string().min(1).max(64).optional(),
   seatIndex: z.number().int().min(0).max(15).optional(),
+  /** v3: receipt id of a held drink or food; only a lookup key, never proof. */
+  orderId: z.uuid().optional(),
 });
 
 export const shopExitMessageSchema = z.strictObject({
@@ -133,6 +135,21 @@ export const chatEntrySchema = z.strictObject({
   author: displayNameSchema,
   text: chatTextSchema,
   sentAt: z.number().finite(),
+});
+
+const needValueSchema = z.number().finite().min(0).max(100);
+
+export const needsSnapshotSchema = z.strictObject({
+  hunger: needValueSchema,
+  thirst: needValueSchema,
+  energy: needValueSchema,
+});
+
+export const needsServerMessageSchema = z.strictObject({
+  type: z.literal('needs'),
+  needs: needsSnapshotSchema.nullable(),
+  activity: z.enum(NEEDS_WIRE_ACTIVITIES),
+  at: z.number().int().positive(),
 });
 
 export const serverMessageSchema = z.discriminatedUnion('type', [
@@ -185,6 +202,7 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
     type: z.literal('pong'),
     timestamp: z.number().finite(),
   }),
+  needsServerMessageSchema,
   z.strictObject({
     type: z.literal('error'),
     code: z.string().min(1).max(64),

@@ -423,7 +423,11 @@ export function PlayerAvatar() {
   const equipment = useGameStore((state) => state.equipment);
   const controlMode = useGameStore((state) => state.controlMode);
   const keys = useKeyboard();
-  const heldDrink = useWorldStore((state) => state.heldDrink);
+  const heldItem = useWorldStore((state) => state.heldItem);
+  const heldVisual = useMemo(
+    () => (heldItem ? { kind: heldItem.kind, itemId: heldItem.itemId } : null),
+    [heldItem],
+  );
   const motion = useRef<MotionState>({ moving: false, speed: 0 });
   const networkClock = useRef(0);
   const minimapClock = useRef(0);
@@ -899,7 +903,7 @@ export function PlayerAvatar() {
         seatedActionId={localAction.seated?.actionId ?? null}
         onActionFrame={handleActionFrame}
         debugLocal
-        heldDrink={heldDrink}
+        heldItem={heldVisual}
         debugKey="local"
         getPosition={getLocalPosition}
       />

@@ -1,6 +1,28 @@
-import type { CafeId, DrinkId, MapId, ShopId } from '@the-simsis/game-config';
+import type { CafeId, DrinkId, FoodId, MapId, ShopId } from '@the-simsis/game-config';
 import { create } from 'zustand';
 import { resolveBootMapId } from '../game/maps/registry';
+
+/**
+ * A café item in the local avatar's hand (TASK-055). `orderId` is the purchase receipt the room
+ * verifies; `status` drives the HUD button: `pending` while the room checks the receipt and
+ * `consumed` while the gesture plays before the item disappears.
+ */
+export type HeldItem =
+  | {
+      kind: 'drink';
+      itemId: DrinkId;
+      orderId: string;
+      expiresAt: number;
+      status: HeldItemStatus;
+    }
+  | {
+      kind: 'food';
+      itemId: FoodId;
+      orderId: string;
+      expiresAt: number;
+      status: HeldItemStatus;
+    };
+export type HeldItemStatus = 'held' | 'pending' | 'consumed';
 
 /** Which map is loaded, where the player arrives, and what covers the screen. */
 interface WorldState {
@@ -17,8 +39,8 @@ interface WorldState {
   shopId: ShopId | null;
   /** Café whose menu is open, if any. */
   cafeId: CafeId | null;
-  /** Drink the local avatar is holding, if any (client-only, expires). */
-  heldDrink: DrinkId | null;
+  /** Café item the local avatar is holding, if any (expires with its receipt). */
+  heldItem: HeldItem | null;
   /** Shop whose fitting room is open, if any. The clerk dialog is closed meanwhile. */
   fittingShopId: ShopId | null;
   /** A fade, travel, or leave is running; new world interactions are ignored. */
@@ -31,7 +53,7 @@ interface WorldState {
   closeShop: () => void;
   openCafe: (cafeId: CafeId) => void;
   closeCafe: () => void;
-  setHeldDrink: (drink: DrinkId | null) => void;
+  setHeldItem: (item: HeldItem | null) => void;
   openFittingRoom: (shopId: ShopId) => void;
   closeFittingRoom: () => void;
   setBusy: (busy: boolean) => void;
@@ -49,7 +71,7 @@ export const useWorldStore = create<WorldState>()((set) => ({
   revealPending: false,
   shopId: null,
   cafeId: null,
-  heldDrink: null,
+  heldItem: null,
   fittingShopId: null,
   busy: false,
 
@@ -68,7 +90,7 @@ export const useWorldStore = create<WorldState>()((set) => ({
   closeShop: () => set({ shopId: null }),
   openCafe: (cafeId) => set({ cafeId }),
   closeCafe: () => set({ cafeId: null }),
-  setHeldDrink: (heldDrink) => set({ heldDrink }),
+  setHeldItem: (heldItem) => set({ heldItem }),
   openFittingRoom: (shopId) => set({ shopId: null, fittingShopId: shopId }),
   closeFittingRoom: () => set({ fittingShopId: null }),
   setBusy: (busy) => set({ busy }),

@@ -622,4 +622,70 @@ json_check "d['head']=='head.kinetik.sport-cap' and d['top'] is None and d['shoe
 echo "PASS set_equipment equips an owned item, null clears a slot, other slots keep their value"
 [ "$(wallet_coins "$ALICE_TOKEN" "$ALICE_ID")" = 750 ] || fail "equipment calls must not touch the wallet"
 
+# ---------------------------------------------------------------------------
+# TASK-055: needs row, café food and the service-role-only needs functions.
+# The positive service-role paths are covered by supabase/local/verify.sql; this
+# script never holds that key, so it proves the browser-side denials only.
+# ---------------------------------------------------------------------------
+
+new_uuid() { python3 -c 'import uuid; print(uuid.uuid4())'; }
+
+food_key=$(new_uuid)
+rpc "$ALICE_TOKEN" order_food \
+  "{\"p_cafe_id\":\"mercat\",\"p_food_id\":\"croissant\",\"p_expected_price\":45,\"p_idempotency_key\":\"$food_key\"}"
+[ "$CODE" = 200 ] || fail "Alice order_food returned $CODE: $BODY"
+json_check "d['food_id']=='croissant' and d['coins_after']==705 and d['replayed'] is False" \
+  "order_food must debit 45 coins once"
+FOOD_ORDER_ID=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["order_id"])' <<<"$BODY")
+echo "PASS order_food buys a croissant for 45 coins -> 705 left"
+rpc "$ALICE_TOKEN" order_food \
+  "{\"p_cafe_id\":\"mercat\",\"p_food_id\":\"croissant\",\"p_expected_price\":45,\"p_idempotency_key\":\"$food_key\"}"
+[ "$CODE" = 200 ] || fail "order_food replay returned $CODE: $BODY"
+json_check "d['replayed'] is True and d['coins_after']==705" "order_food replay must not debit twice"
+echo "PASS order_food replay returns the same receipt, balance unchanged"
+expect_rpc_error "$ALICE_TOKEN" order_food \
+  "{\"p_cafe_id\":\"mercat\",\"p_food_id\":\"pizza\",\"p_expected_price\":45,\"p_idempotency_key\":\"$(new_uuid)\"}" \
+  unknown_food "order_food of an unknown food"
+expect_rpc_error "$ALICE_TOKEN" order_food \
+  "{\"p_cafe_id\":\"mercat\",\"p_food_id\":\"salad\",\"p_expected_price\":1,\"p_idempotency_key\":\"$(new_uuid)\"}" \
+  price_changed "order_food with a stale price"
+[ "$(wallet_coins "$ALICE_TOKEN" "$ALICE_ID")" = 705 ] || fail "refused food orders must not change the wallet"
+
+# The browser can never call the service-role functions, for its own id or anyone's.
+for call in \
+  "needs_load|{\"p_user\":\"$ALICE_ID\"}" \
+  "needs_save|{\"p_user\":\"$ALICE_ID\",\"p_hunger\":100,\"p_thirst\":100,\"p_energy\":100,\"p_observed_at\":\"2099-01-01T00:00:00Z\"}" \
+  "consume_order|{\"p_user\":\"$ALICE_ID\",\"p_kind\":\"food\",\"p_order_id\":\"$FOOD_ORDER_ID\"}"; do
+  fn=${call%%|*}
+  rpc "$ALICE_TOKEN" "$fn" "${call#*|}"
+  case "$CODE" in
+    401|403|404) ;;
+    *) fail "authenticated $fn returned $CODE (expected a denial): $BODY" ;;
+  esac
+  CODE=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$API_URL/rest/v1/rpc/$fn" \
+    -H "apikey: $PK" -H 'Content-Type: application/json' -d "${call#*|}")
+  case "$CODE" in
+    401|403|404) ;;
+    *) fail "anon $fn returned $CODE (expected a denial)" ;;
+  esac
+done
+echo "PASS needs_load, needs_save and consume_order are denied to authenticated and anon"
+
+# No browser write path to needs or food orders; reads are own-row only.
+curl_split POST "/rest/v1/character_needs" -H "Authorization: Bearer $ALICE_TOKEN" \
+  -H 'Prefer: return=representation' \
+  -d "{\"user_id\":\"$ALICE_ID\",\"hunger\":100,\"thirst\":100,\"energy\":100}"
+[ "$CODE" = 403 ] || fail "character_needs POST returned $CODE (expected 403): $BODY"
+curl_split PATCH "/rest/v1/character_needs?user_id=eq.$ALICE_ID" \
+  -H "Authorization: Bearer $ALICE_TOKEN" -d '{"hunger":100}'
+[ "$CODE" = 403 ] || fail "character_needs PATCH returned $CODE (expected 403): $BODY"
+curl_split PATCH "/rest/v1/food_orders?id=eq.$FOOD_ORDER_ID" \
+  -H "Authorization: Bearer $ALICE_TOKEN" -d '{"consumed_at":"2099-01-01T00:00:00Z"}'
+[ "$CODE" = 403 ] || fail "food_orders PATCH returned $CODE (expected 403): $BODY"
+echo "PASS authenticated writes to character_needs and food_orders -> HTTP 403"
+[ "$(count_rows "$ALICE_TOKEN" food_orders)" = 1 ] || fail "Alice must read her one food order"
+[ "$(count_rows "$BOB_TOKEN" food_orders)" = 0 ] || fail "Bob must not read Alice food orders"
+[ "$(count_rows "$BOB_TOKEN" character_needs)" = 0 ] || fail "Bob must not read needs rows"
+echo "PASS food_orders and character_needs reads are own-row only"
+
 echo "PASS local Supabase auth and RLS verified"

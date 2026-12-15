@@ -2,10 +2,10 @@
 
 > **Status:** living
 > **Owner:** game-design
-> **Last reviewed:** 2026-12-14
+> **Last reviewed:** 2026-12-15
 > **Source of truth:** `apps/web/src/ui/Hud.tsx`, `apps/web/src/ui/panels/AvatarPanel.tsx`, `apps/web/src/ui/panels/SettingsPanel.tsx`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-041-life-sim-realism.md`
-> **Related code:** `apps/web/src/ui/data.ts`, `apps/web/src/ui/hud/ActionMenu.tsx`, `apps/web/src/ui/hud/ZoomControls.tsx`, `apps/web/src/ui/hud/useFullscreen.ts`, `apps/web/src/game/systems/sceneContextMenu.ts`, `apps/web/src/ui/panels/PanelHost.tsx`, `apps/web/src/game/scene/SpeechBubbles.tsx`, `apps/web/src/game/settings/GraphicsConfig.ts`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-041-life-sim-realism.md`, `docs/specs/TASK-055-needs-system.md`
+> **Related code:** `apps/web/src/ui/data.ts`, `apps/web/src/ui/hud/ActionMenu.tsx`, `apps/web/src/ui/hud/ZoomControls.tsx`, `apps/web/src/ui/hud/useFullscreen.ts`, `apps/web/src/game/systems/sceneContextMenu.ts`, `apps/web/src/ui/panels/PanelHost.tsx`, `apps/web/src/game/scene/SpeechBubbles.tsx`, `apps/web/src/game/settings/GraphicsConfig.ts`, `apps/web/src/ui/hud/NeedsHud.tsx`, `apps/web/src/ui/hud/CareButtons.tsx`
 
 > **Player question:** What does every screen element mean, and when is it live?
 
@@ -24,7 +24,7 @@
 | Left navigation | Under the profile, left edge | Missions, friends, shop, and map buttons with icons, labels, and badges.                             |
 | Chat dock       | Lower-left, above the dock   | Title, status, live or demo transcript, composer, send button, close button.                         |
 | Bottom dock     | Across the bottom            | Home, avatar, and neighborhood cards with illustrations and meta lines.                              |
-| Zoom stack      | Right edge above the dock    | Wave button, zoom in, zoom out, camera reset, fullscreen toggle, and the keyboard hint.              |
+| Zoom stack      | Right edge above the dock    | Needs panel, Wake/Eat/Drink buttons, Wave, zoom in, zoom out, camera reset, fullscreen, key hint.    |
 | Action menu     | Screen position of the click | Radial glass menu with one button per advertised object action, a centre close button, and tooltips. |
 | Speech bubbles  | Above character heads        | Chat text for local and remote characters, up to two per player.                                     |
 | Toast           | Near the lower edge          | Short status messages such as a rate-limit warning or a saved style.                                 |
@@ -90,6 +90,27 @@ Right-clicking the scene suppresses the browser menu; chat, panels, and HUD cont
 and paste behavior. The scene guard lives in
 [`sceneContextMenu.ts`](../../apps/web/src/game/systems/sceneContextMenu.ts).
 
+## Needs panel (TASK-055)
+
+The top of the right stack shows the three needs of a signed-in player:
+
+- Each row has an icon (fork and knife, droplet, lightning bolt), the name (read to screen readers
+  only while compact), a bar and the number.
+  Colours follow the need (sage, water blue, violet) and turn gold when Low and coral when Critical
+  or Empty. The status word (Low, Critical, Empty) is always printed when the bar is not Normal, so
+  status never depends on colour alone.
+- Bands: Normal above 50, Low 25–50, Critical below 25, Empty at 0.
+- The panel is compact by default. The toggle expands it to show every status and short hints (buy
+  food or a drink at a café, find a bed in the furniture store). The toggle reports `aria-expanded`.
+- Each bar is a `role="meter"` with a spoken value. A polite live region announces a need that
+  becomes Critical or Empty.
+- Between server updates the bars are smoothed locally and repainted every two seconds, never per
+  frame. Offline they freeze. If the server cannot provide needs, the panel says they are
+  unavailable.
+- Below the panel, **Wake up** appears while you are asleep, and **Eat** or **Drink** appears while
+  you hold café food or a drink. Eat/Drink is disabled (with a reason toast) offline, asleep or
+  while a previous eat or drink is still waiting for the server.
+
 ## Action menu
 
 Clicking a bench opens a radial popover at the click position:
@@ -109,6 +130,8 @@ Clicking a bench opens a radial popover at the click position:
   localized blocked toast instead of sending. A Wave that arrived while an incompatible overlay or
   LOD briefly blocked it may render once the body is released inside the `500 ms` freshness window;
   a stale one expires. No HUD region, style, or accessibility contract changes for this behavior.
+- A full object (for example a bed with a sleeper) keeps its actions visible but `aria-disabled`,
+  with a reason in the label and a toast on click.
 - `Escape` closes the menu. The menu is not a modal dialog; the world keeps rendering behind it.
 
 ## Speech bubbles
@@ -153,7 +176,10 @@ scene: the café name, the clerk, the coin balance, and the eight drinks with th
 button each. A button is disabled while an order is in flight or when the balance is below the price.
 A refusal (signed out, price changed, not enough coins, network error) shows a localized message
 and changes nothing. On success the wallet updates, a toast confirms the drink, the dialog closes, and
-the avatar holds the cup for three minutes. Signing out clears the held cup.
+the avatar holds the cup for up to ten minutes. Signing out clears the held item.
+
+TASK-055 adds Drinks and Food tabs (arrow keys move between them). While you already hold something,
+the order buttons are disabled and the dialog says what you are holding.
 
 ## Avatar panel
 

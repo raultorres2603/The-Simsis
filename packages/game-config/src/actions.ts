@@ -9,10 +9,29 @@ export { ACTION_IDS, type ActionId } from '@the-simsis/game-types';
  * shared action catalog stay free of React and Three.js.
  */
 export type ActionClipRole =
-  'Wave' | 'SitDown' | 'Sitting' | 'StandUp' | 'Talking' | 'SittingTalking';
+  | 'Wave'
+  | 'SitDown'
+  | 'Sitting'
+  | 'StandUp'
+  | 'Talking'
+  | 'SittingTalking'
+  | 'LieDown'
+  | 'Sleeping'
+  | 'WakeUp';
 
 export type ActionIcon =
-  'Armchair' | 'MessageCircle' | 'Hand' | 'PartyPopper' | 'Hands' | 'Footprints';
+  | 'Armchair'
+  | 'MessageCircle'
+  | 'Hand'
+  | 'PartyPopper'
+  | 'Hands'
+  | 'Footprints'
+  | 'Bed'
+  | 'Coffee'
+  | 'Sandwich';
+
+/** Body posture while an anchored action is occupied. */
+export type AnchoredPose = 'seated' | 'lying';
 
 /**
  * Source-clip timing for one enter or exit transition.
@@ -66,6 +85,10 @@ export interface AnchoredActionExecution {
   readonly clips: AnchoredClipRoles;
   readonly enterPhase: ClipPhaseProfile;
   readonly exitPhase: ClipPhaseProfile;
+  /** Posture while occupied; `lying` uses the procedural lie-down pose. */
+  readonly pose: AnchoredPose;
+  /** Needs activity while occupied (TASK-055). */
+  readonly needsActivity: 'sitting' | 'sleeping';
 }
 
 /** Leaving the current anchor. `/ 0` rate limit means self-limiting and exempt. */
@@ -87,6 +110,13 @@ export interface OverlayActionExecution {
   readonly durationSeconds?: number;
   readonly rateLimitMs: number;
   readonly waveGuardMs: number;
+  /**
+   * Procedural upper-body gesture layered on top of the current body pose (TASK-055). Eat and
+   * Drink use it until licensed clips replace it; it never changes occupancy.
+   */
+  readonly gesture?: 'handToMouth';
+  /** Held-item kind this overlay consumes; the server requires a valid receipt. */
+  readonly consumes?: 'drink' | 'food';
 }
 
 export type ActionExecution =
@@ -124,6 +154,26 @@ export const STAND_EXIT_PHASE: ClipPhaseProfile = {
   verticalWindowSourceSeconds: [0.8, 1.9],
 };
 
+/**
+ * Procedural lie-down timing (TASK-055). There is no source GLB yet: the web runtime generates
+ * the motion in code, and these seconds are its own timeline. A licensed clip that replaces it
+ * must be measured and this profile updated, exactly as for the sit clips.
+ */
+export const LIE_DOWN_ENTER_PHASE: ClipPhaseProfile = {
+  sourceDurationSeconds: 2,
+  visibleEndSourceSeconds: 2,
+  settleWindowSourceSeconds: [0.2, 1.2],
+  verticalWindowSourceSeconds: [0.5, 1.9],
+};
+
+/** Procedural wake-up timing: sit up, swing the legs out, then step off to the approach. */
+export const WAKE_UP_EXIT_PHASE: ClipPhaseProfile = {
+  sourceDurationSeconds: 1.8,
+  visibleEndSourceSeconds: 1.8,
+  settleWindowSourceSeconds: [0.8, 1.8],
+  verticalWindowSourceSeconds: [0.1, 1.3],
+};
+
 /** Maximum XZ travel any current-catalog settle may use. */
 export const MAX_SETTLE_DISTANCE = 0.35;
 
@@ -152,6 +202,8 @@ export const ACTIONS: Record<ActionId, ActionDefinition> = {
       clips: { enter: 'SitDown', occupied: 'Sitting', exit: 'StandUp' },
       enterPhase: SIT_ENTER_PHASE,
       exitPhase: STAND_EXIT_PHASE,
+      pose: 'seated',
+      needsActivity: 'sitting',
     },
   },
   stand: {
@@ -201,6 +253,56 @@ export const ACTIONS: Record<ActionId, ActionDefinition> = {
     icon: 'Hands',
     networked: true,
     execution: { mode: 'overlay', rateLimitMs: 250, waveGuardMs: 0 },
+  },
+  sleep: {
+    id: 'sleep',
+    label: 'actions.sleep',
+    icon: 'Bed',
+    networked: true,
+    execution: {
+      mode: 'anchored',
+      // Waking reuses the existing stand/cancel path: no second release action.
+      releaseActionId: 'stand',
+      occupancy: 'exclusive-seat',
+      movementLock: true,
+      collisionExemption: 'scripted-anchor-segment',
+      maxServerDistance: 2.5,
+      rateLimitMs: 500,
+      waveGuardMs: 600,
+      clips: { enter: 'LieDown', occupied: 'Sleeping', exit: 'WakeUp' },
+      enterPhase: LIE_DOWN_ENTER_PHASE,
+      exitPhase: WAKE_UP_EXIT_PHASE,
+      pose: 'lying',
+      needsActivity: 'sleeping',
+    },
+  },
+  eat: {
+    id: 'eat',
+    label: 'actions.eat',
+    icon: 'Sandwich',
+    networked: true,
+    execution: {
+      mode: 'overlay',
+      durationSeconds: 2.6,
+      rateLimitMs: 500,
+      waveGuardMs: 2700,
+      gesture: 'handToMouth',
+      consumes: 'food',
+    },
+  },
+  drink: {
+    id: 'drink',
+    label: 'actions.drink',
+    icon: 'Coffee',
+    networked: true,
+    execution: {
+      mode: 'overlay',
+      durationSeconds: 2.6,
+      rateLimitMs: 500,
+      waveGuardMs: 2700,
+      gesture: 'handToMouth',
+      consumes: 'drink',
+    },
   },
 };
 

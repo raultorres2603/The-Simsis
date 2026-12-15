@@ -1,8 +1,8 @@
-import type { CafeId, DrinkId, MessageKey } from '@the-simsis/game-config';
+import type { CafeId, DrinkId, FoodId, MessageKey } from '@the-simsis/game-config';
 import type { ShopRpcClient } from './shopApi';
 
 /**
- * Typed wrapper for the `order_drink` RPC.
+ * Typed wrappers for the `order_drink` and `order_food` RPCs (TASK-041, TASK-055).
  *
  * A drink is a consumable, so there is no inventory: the database debits the
  * wallet once per idempotency key and returns the new balance. The client sends
@@ -15,6 +15,8 @@ export const CAFE_ERROR_CODES = [
   'unknown_cafe',
   'unknown_drink',
   'inactive_drink',
+  'unknown_food',
+  'inactive_food',
   'price_changed',
   'idempotency_key_reused',
   'insufficient_funds',
@@ -32,8 +34,23 @@ export interface DrinkReceipt {
   replayed: boolean;
 }
 
-export type CafeResult =
-  { ok: true; value: DrinkReceipt } | { ok: false; code: CafeFailureCode; messageKey: MessageKey };
+export interface FoodReceipt {
+  orderId: string;
+  cafeId: CafeId;
+  foodId: FoodId;
+  priceCoins: number;
+  coinsAfter: number;
+  replayed: boolean;
+}
+
+export interface CafeFailure {
+  ok: false;
+  code: CafeFailureCode;
+  messageKey: MessageKey;
+}
+
+export type CafeResult = { ok: true; value: DrinkReceipt } | CafeFailure;
+export type FoodResult = { ok: true; value: FoodReceipt } | CafeFailure;
 
 const ERROR_KEYS: Record<CafeFailureCode, MessageKey> = {
   not_authenticated: 'shop.error.signIn',
@@ -41,6 +58,8 @@ const ERROR_KEYS: Record<CafeFailureCode, MessageKey> = {
   unknown_cafe: 'cafe.error.unavailable',
   unknown_drink: 'cafe.error.unavailable',
   inactive_drink: 'cafe.error.unavailable',
+  unknown_food: 'cafe.error.unavailable',
+  inactive_food: 'cafe.error.unavailable',
   price_changed: 'cafe.error.unavailable',
   idempotency_key_reused: 'cafe.error.generic',
   insufficient_funds: 'cafe.error.funds',
@@ -61,7 +80,7 @@ export function classifyCafeError(
   return 'unknown';
 }
 
-function failure(code: CafeFailureCode): CafeResult {
+function failure(code: CafeFailureCode): CafeFailure {
   return { ok: false, code, messageKey: cafeErrorKey(code) };
 }
 
@@ -112,6 +131,47 @@ export async function orderDrink(
     });
     if (error) return failure(classifyCafeError(error));
     const receipt = parseDrinkReceipt(data);
+    return receipt ? { ok: true, value: receipt } : failure('unknown');
+  } catch {
+    return failure('unreachable');
+  }
+}
+
+export function parseFoodReceipt(value: unknown): FoodReceipt | null {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
+  const { food_id, ...rest } = value as Record<string, unknown>;
+  if (typeof food_id !== 'string') return null;
+  // Same shape as a drink receipt with `food_id` in place of `drink_id`.
+  const base = parseDrinkReceipt({ ...rest, drink_id: food_id });
+  if (!base) return null;
+  return {
+    orderId: base.orderId,
+    cafeId: base.cafeId,
+    foodId: food_id as FoodId,
+    priceCoins: base.priceCoins,
+    coinsAfter: base.coinsAfter,
+    replayed: base.replayed,
+  };
+}
+
+export interface FoodRequest {
+  cafeId: CafeId;
+  foodId: FoodId;
+  expectedPrice: number;
+  idempotencyKey: string;
+}
+
+/** Buys one food item; the order id is later checked by the room before hunger is restored. */
+export async function orderFood(client: ShopRpcClient, request: FoodRequest): Promise<FoodResult> {
+  try {
+    const { data, error } = await client.rpc('order_food', {
+      p_cafe_id: request.cafeId,
+      p_food_id: request.foodId,
+      p_expected_price: request.expectedPrice,
+      p_idempotency_key: request.idempotencyKey,
+    });
+    if (error) return failure(classifyCafeError(error));
+    const receipt = parseFoodReceipt(data);
     return receipt ? { ok: true, value: receipt } : failure('unknown');
   } catch {
     return failure('unreachable');

@@ -37,6 +37,22 @@ export function getOccupiedSeatKeys(): Set<string> {
   return occupied;
 }
 
+/** Toast key for an object whose seats are all taken; a bed says so in its own words. */
+export function occupiedMessageKey(
+  actionId: ActionId,
+): 'action.bedOccupied' | 'action.seatOccupied' {
+  return getAnchoredExecution(actionId)?.pose === 'lying'
+    ? 'action.bedOccupied'
+    : 'action.seatOccupied';
+}
+
+/** True when every seat of the object is held by another player (display hint only). */
+export function isObjectFull(objectId: string, occupied = getOccupiedSeatKeys()): boolean {
+  const object = getInteractableById(objectId);
+  if (!object || object.seats.length === 0) return false;
+  return object.seats.every((_, index) => occupied.has(seatKey(object.id, index)));
+}
+
 /**
  * Menu action entry point for any anchored action. The client picks the nearest
  * free seat, walks to its approach point, and only then starts the enter
@@ -53,7 +69,7 @@ export function requestObjectAction(objectId: string, actionId: ActionId): void 
 
   const seat = chooseFreeSeat(object, localPlayerRuntime.position, getOccupiedSeatKeys());
   if (!seat) {
-    toast('action.seatOccupied');
+    toast(occupiedMessageKey(actionId));
     return;
   }
 

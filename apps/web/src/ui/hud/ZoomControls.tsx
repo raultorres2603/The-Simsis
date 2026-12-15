@@ -2,7 +2,9 @@ import { Maximize, Maximize2, Minimize2, ZoomIn, ZoomOut } from 'lucide-react';
 import { useRef } from 'react';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
 import { IconButton } from '../components/IconButton';
+import { CareButtons } from './CareButtons';
 import { EmoteButton } from './EmoteButton';
+import { NeedsHud } from './NeedsHud';
 import { fullscreenUnavailableMessageKey, useFullscreen } from './useFullscreen';
 
 export function ZoomControls() {
@@ -31,6 +33,8 @@ export function ZoomControls() {
 
   return (
     <div className="hud-zoom">
+      <NeedsHud />
+      <CareButtons />
       <EmoteButton />
       <div className="zoom-actions">
         <IconButton label={t('hud.zoomIn')} className="zoom-button" onClick={() => nudgeZoom(0.12)}>

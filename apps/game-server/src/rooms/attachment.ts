@@ -2,6 +2,7 @@ import { ROOM_LIMITS } from '@the-simsis/game-config';
 import type { PlayerState } from '@the-simsis/game-types';
 import type { ActionId } from '@the-simsis/game-types';
 import type { Vec2 } from '@the-simsis/game-types';
+import type { NeedsSessionState } from '../needs/needsSession';
 
 export interface SeatedState {
   /** Original anchored action that owns this seat. */
@@ -25,6 +26,8 @@ export interface SocketAttachment {
   moveTokens: number;
   moveTokensUpdatedAt: number;
   seat: SeatedState | null;
+  /** TASK-055: owner needs; null for guests and before join. */
+  needs: NeedsSessionState | null;
 }
 
 // `playerId` stays the per-socket random identity, so two tabs of one account
@@ -46,5 +49,6 @@ export function createSocketAttachment(
     moveTokens: ROOM_LIMITS.maxMoveMessagesPerSecond,
     moveTokensUpdatedAt: 0,
     seat: null,
+    needs: null,
   };
 }

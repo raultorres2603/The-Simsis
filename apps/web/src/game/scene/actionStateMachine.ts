@@ -195,6 +195,18 @@ export function advanceActionMachine(
       const anchoredActionId = resolveAnchoredAction(input, trigger);
       const clip = actionClipForKind(anchoredActionId, trigger.phase, input.seated);
 
+      if (
+        trigger.phase === 'overlay' &&
+        input.seated &&
+        getAnchoredExecution(input.seatedActionId ?? previous.actionId ?? 'sit')?.pose === 'lying'
+      ) {
+        // TASK-055: a sleeper never plays a talk/gesture clip; the room rejects actions while
+        // asleep and a chat bubble alone keeps the lying pose.
+        return {
+          state: { ...previous, lastRevision: trigger.revision },
+          transition: NONE_TRANSITION,
+        };
+      }
       if (trigger.phase === 'overlay') {
         const overlay = getOverlayExecution(trigger.actionId);
         const durationMs = (overlay?.durationSeconds ?? 0) * 1000;

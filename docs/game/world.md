@@ -2,9 +2,9 @@
 
 > **Status:** living
 > **Owner:** game-design
-> **Last reviewed:** 2026-12-14
+> **Last reviewed:** 2026-12-15
 > **Source of truth:** `packages/game-config/src/world.ts`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`, `docs/specs/TASK-041-life-sim-realism.md`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`, `docs/specs/TASK-041-life-sim-realism.md`, `docs/specs/TASK-055-needs-system.md`
 > **Related code:** `apps/web/src/game/scene/PlazaScene.tsx`, `apps/web/src/game/scene/Ground.tsx`, `apps/web/src/game/scene/StreetFurniture.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/DistantScene.tsx`, `apps/web/src/game/scene/TrafficCars.tsx`, `apps/web/src/game/scene/Nature.tsx`, `apps/web/src/game/scene/Foliage.tsx`, `apps/web/src/game/scene/glbModels.ts`, `apps/web/src/game/scene/GLBFoliage.tsx`, `apps/web/src/game/scene/GLBProps.tsx`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/scene/Cafe.tsx`, `apps/web/src/game/scene/Residence.tsx`, `apps/web/src/game/scene/House.tsx`, `apps/web/src/game/scene/Fountain.tsx`, `apps/web/src/game/scene/Playground.tsx`, `apps/web/src/game/scene/propMaterials.ts`, `apps/web/src/game/scene/geometryUV.ts`, `apps/web/src/game/scene/NeighborhoodDecor.tsx`, `apps/web/src/game/scene/PlazaEdge.tsx`, `apps/web/src/game/scene/MarketFront.tsx`, `apps/web/src/game/scene/plazaDetailGeometry.ts`, `apps/web/src/game/scene/mall/MallAtmosphere.tsx`
 
 > **Player question:** Where can I go, what is around me, and what is walkable?
@@ -309,8 +309,9 @@ can use and a table you see blocks you.
 ### First floor (`mall1`)
 
 - **Café Terraza** in the west wing with its own counter and terrace.
-- Five decorative storefronts (display windows only, no entry; invented names such as Casa Lumbre and
-  Libreria Alba).
+- **Casa Lumbre**, the west storefront, is an open furniture showroom (TASK-055) with three single
+  beds you can sleep in, one sleeper per bed.
+- Four decorative storefronts (display windows only, no entry; invented names such as Libreria Alba).
 - An open **atrium void** with a railing and viewing sofas, five sofa lounges, and the roof garden
   **Jardín Mirador** in the east wing. TASK-044 made the floor denser: thirteen tree planters, garden
   and terrace beds, a four-island market kiosk block, runner rugs, lamp posts and directory totems, all
@@ -342,9 +343,10 @@ tech island, playground, tree planter, lamp post, totem, window shop and escalat
   (`counter z + 1.6`) and opens the shop dialog: shop name, clerk name, a greeting, "Try on clothes"
   (clothing shops) or "Try on hair" (Barbería Marea) and "Leave". Leave asks the server to teleport the
   player to the shop's exit anchor on the concourse (z −10.8); Escape only dismisses the dialog.
-- **Cafés.** Clicking a café counter walks to it and opens the café menu (eight drinks, 35 to 75
-  coins). Paying debits coins on the server and puts the drink in your hand for three minutes; you can
-  then walk to a terrace table, sit and drink it. See [04 — Systems](systems.md).
+- **Cafés.** Clicking a café counter walks to it and opens the café menu: a Drinks tab (eight
+  drinks, 35 to 75 coins) and a Food tab (sandwich, croissant, salad). Paying debits coins on the
+  server and puts the item in your hand for ten minutes; you can then sit at a terrace table, or
+  stay standing, and drink or eat it. See [04 — Systems](systems.md).
 - **Fitting room (slice 40D).** "Try on clothes" fades to black and opens a full-screen studio: the
   character on a rotating stage, category tabs, the shop's catalogue, and a cart. Selecting an item
   previews it on the character; adding it puts one entry per slot in the cart. Checkout shows a

@@ -111,6 +111,7 @@ function anchorFromPose(pose: NonNullable<ReturnType<typeof getSeatPose>>): Reso
     surfaceHeight: pose.surfaceHeight,
     hipClearance: pose.hipClearance,
     collisionExemption: pose.collisionExemption,
+    lyingInset: pose.lyingInset,
   };
 }
 
@@ -318,6 +319,22 @@ export function triggerLocalTalk(): void {
   if (localPlayerRuntime.transition !== null) return;
   localPlayerRuntime.actionTrigger = {
     actionId: 'talk',
+    phase: 'overlay',
+    revision: nextRevision(),
+    receivedAt: Date.now(),
+  };
+  publish();
+}
+
+/**
+ * Plays a confirmed procedural gesture (eat/drink) on the local character. It is
+ * triggered only after the room confirms the consumption, never optimistically.
+ */
+export function triggerLocalGesture(actionId: ActionId): void {
+  if (localPlayerRuntime.transition !== null) return;
+  if (!ACTIONS[actionId] || ACTIONS[actionId].execution.mode !== 'overlay') return;
+  localPlayerRuntime.actionTrigger = {
+    actionId,
     phase: 'overlay',
     revision: nextRevision(),
     receivedAt: Date.now(),

@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { flushAccountPersistence } from '../account/accountPersistence';
-import { clearHeldDrink } from '../game/world/heldDrink';
+import { dropHeldItem } from '../game/world/heldItem';
+import { useRoomStore } from '../state/useRoomStore';
 import { authErrorKey } from './authErrors';
 import { getSupabaseClient, isAuthConfigured } from './client';
 import { useAuthStore, type AuthUser } from './useAuthStore';
@@ -112,6 +113,7 @@ export async function signOut(): Promise<void> {
   } catch {
     // Ignore: local state is cleared below either way.
   }
-  clearHeldDrink();
+  dropHeldItem();
+  useRoomStore.getState().clearNeeds();
   useAuthStore.getState().setSignedOut({ notice: 'account.notice.signedOut' });
 }

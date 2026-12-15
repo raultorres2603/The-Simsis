@@ -1,25 +1,43 @@
 import {
   CAFE_NAME_KEYS,
   DRINKS,
+  FOODS,
   getWorldCafe,
   translate,
   type CafeId,
+  type ConsumableKind,
   type DrinkId,
+  type FoodId,
+  type MessageKey,
 } from '@the-simsis/game-config';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { getSupabaseClient } from '../../auth/client';
 import { getActiveWorld } from '../../game/world/activeWorld';
-import { holdDrink } from '../../game/world/heldDrink';
-import { orderDrink } from '../../shop/cafeApi';
+import { heldItemName, holdItem } from '../../game/world/heldItem';
+import { orderDrink, orderFood } from '../../shop/cafeApi';
 import { newIdempotencyKey } from '../../shop/fittingRoom';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
 import { useWorldStore } from '../../state/useWorldStore';
 
-/** One order attempt: the key is reused when the same drink is retried. */
+/** One order attempt: the key is reused when the same item is retried. */
 interface Attempt {
-  drinkId: DrinkId;
+  kind: ConsumableKind;
+  itemId: DrinkId | FoodId;
   key: string;
 }
+
+interface MenuEntry {
+  readonly id: DrinkId | FoodId;
+  readonly nameKey: MessageKey;
+  readonly priceCoins: number;
+}
+
+const TABS: readonly ConsumableKind[] = ['drink', 'food'];
+const TAB_LABELS: Record<ConsumableKind, MessageKey> = {
+  drink: 'cafe.tab.drinks',
+  food: 'cafe.tab.food',
+};
+const MENUS: Record<ConsumableKind, readonly MenuEntry[]> = { drink: DRINKS, food: FOODS };
 
 function CafeDialogBody({ cafeId }: { cafeId: CafeId }) {
   const { t } = useTranslation();
@@ -27,7 +45,10 @@ function CafeDialogBody({ cafeId }: { cafeId: CafeId }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const attemptRef = useRef<Attempt | null>(null);
   const titleId = useId();
-  const [pending, setPending] = useState<DrinkId | null>(null);
+  const tabsId = useId();
+  const [tab, setTab] = useState<ConsumableKind>('drink');
+  const [pending, setPending] = useState<string | null>(null);
+  const held = useWorldStore((state) => state.heldItem);
   const [error, setError] = useState<string | null>(null);
   const clerk = getWorldCafe(getActiveWorld(), cafeId)?.npc.name ?? '';
 
@@ -43,40 +64,69 @@ function CafeDialogBody({ cafeId }: { cafeId: CafeId }) {
   const dismiss = useCallback(() => dialogRef.current?.close(), []);
 
   const order = useCallback(
-    async (drinkId: DrinkId, priceCoins: number) => {
+    async (kind: ConsumableKind, itemId: DrinkId | FoodId, priceCoins: number) => {
       if (pending) return;
+      const store = useGameStore.getState();
+      // One item in the hand at a time; buying a second would waste coins.
+      if (useWorldStore.getState().heldItem) {
+        setError(translate(store.locale, 'cafe.handsFull'));
+        return;
+      }
       const attempt =
-        attemptRef.current?.drinkId === drinkId
+        attemptRef.current?.kind === kind && attemptRef.current.itemId === itemId
           ? attemptRef.current
-          : { drinkId, key: newIdempotencyKey() };
+          : { kind, itemId, key: newIdempotencyKey() };
       attemptRef.current = attempt;
-      setPending(drinkId);
+      setPending(`${kind}:${itemId}`);
       setError(null);
 
-      const result = await orderDrink(getSupabaseClient(), {
-        cafeId,
-        drinkId,
-        expectedPrice: priceCoins,
-        idempotencyKey: attempt.key,
-      });
+      const client = getSupabaseClient();
+      const result =
+        kind === 'drink'
+          ? await orderDrink(client, {
+              cafeId,
+              drinkId: itemId as DrinkId,
+              expectedPrice: priceCoins,
+              idempotencyKey: attempt.key,
+            })
+          : await orderFood(client, {
+              cafeId,
+              foodId: itemId as FoodId,
+              expectedPrice: priceCoins,
+              idempotencyKey: attempt.key,
+            });
       setPending(null);
 
-      const store = useGameStore.getState();
+      const latest = useGameStore.getState();
       if (!result.ok) {
-        setError(translate(store.locale, result.messageKey));
+        setError(translate(latest.locale, result.messageKey));
         return;
       }
       attemptRef.current = null;
-      store.setWallet({ coins: result.value.coinsAfter, gems: store.gems });
-      holdDrink(drinkId);
-      store.showToast(
-        translate(store.locale, 'cafe.served', {
-          drink: translate(store.locale, `cafe.drink.${drinkId}`),
-        }),
+      latest.setWallet({ coins: result.value.coinsAfter, gems: latest.gems });
+      holdItem(kind, itemId, result.value.orderId);
+      const name = heldItemName({ kind, itemId } as Parameters<typeof heldItemName>[0]);
+      latest.showToast(
+        kind === 'drink'
+          ? translate(latest.locale, 'cafe.served', { drink: name })
+          : translate(latest.locale, 'cafe.servedFood', { item: name }),
       );
       dismiss();
     },
     [cafeId, dismiss, pending],
+  );
+
+  const onTabKey = useCallback(
+    (event: KeyboardEvent<HTMLButtonElement>) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      const next: ConsumableKind = tab === 'drink' ? 'food' : 'drink';
+      setTab(next);
+      event.currentTarget.parentElement
+        ?.querySelector<HTMLButtonElement>(`[role="tab"][id$="-${next}"]`)
+        ?.focus();
+    },
+    [tab],
   );
 
   return (
@@ -99,20 +149,48 @@ function CafeDialogBody({ cafeId }: { cafeId: CafeId }) {
         </header>
         <div className="panel-content">
           <p className="cafe-dialog__balance">{t('cafe.balance', { coins })}</p>
-          <ul className="cafe-dialog__menu">
-            {DRINKS.map((drink) => (
-              <li key={drink.id} className="cafe-dialog__item">
-                <span className="cafe-dialog__name">{t(drink.nameKey)}</span>
+          {held ? (
+            <p className="cafe-dialog__held">
+              {t('cafe.holdingItem', { item: heldItemName(held) })}
+            </p>
+          ) : null}
+          <div className="segmented" role="tablist" aria-label={t('cafe.subtitle')}>
+            {TABS.map((id) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                id={`${tabsId}-${id}`}
+                className="segmented__option"
+                aria-selected={tab === id}
+                aria-controls={`${tabsId}-panel`}
+                tabIndex={tab === id ? 0 : -1}
+                onKeyDown={onTabKey}
+                onClick={() => setTab(id)}
+              >
+                {t(TAB_LABELS[id])}
+              </button>
+            ))}
+          </div>
+          <ul
+            className="cafe-dialog__menu"
+            role="tabpanel"
+            id={`${tabsId}-panel`}
+            aria-labelledby={`${tabsId}-${tab}`}
+          >
+            {MENUS[tab].map((entry) => (
+              <li key={entry.id} className="cafe-dialog__item">
+                <span className="cafe-dialog__name">{t(entry.nameKey)}</span>
                 <span className="cafe-dialog__price">
-                  {t('cafe.price', { coins: drink.priceCoins })}
+                  {t('cafe.price', { coins: entry.priceCoins })}
                 </span>
                 <button
                   type="button"
                   className="shop-dialog__button shop-dialog__button--primary"
-                  disabled={pending !== null || coins < drink.priceCoins}
-                  onClick={() => void order(drink.id, drink.priceCoins)}
+                  disabled={pending !== null || held !== null || coins < entry.priceCoins}
+                  onClick={() => void order(tab, entry.id, entry.priceCoins)}
                 >
-                  {pending === drink.id ? t('cafe.ordering') : t('cafe.order')}
+                  {pending === `${tab}:${entry.id}` ? t('cafe.ordering') : t('cafe.order')}
                 </button>
               </li>
             ))}
@@ -133,7 +211,7 @@ function CafeDialogBody({ cafeId }: { cafeId: CafeId }) {
   );
 }
 
-/** Menu opened by clicking a café counter. Ordering debits coins through `order_drink`. */
+/** Menu opened by clicking a café counter. Ordering debits coins through `order_drink` / `order_food`. */
 export function CafeDialog() {
   const cafeId = useWorldStore((state) => state.cafeId);
   return cafeId ? <CafeDialogBody key={cafeId} cafeId={cafeId} /> : null;

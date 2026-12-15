@@ -1,22 +1,6 @@
 import { ACTIONS, type ActionId } from '@the-simsis/game-config';
-import {
-  Armchair,
-  Footprints,
-  Hand,
-  HandsFolded,
-  MessageCircle,
-  PartyPopper,
-  type LucideIcon,
-} from 'lucide-react';
-
-const ICONS: Record<string, LucideIcon> = {
-  Armchair,
-  MessageCircle,
-  Hand,
-  PartyPopper,
-  Hands: HandsFolded,
-  Footprints,
-};
+import { Armchair } from 'lucide-react';
+import { ACTION_ICON_COMPONENTS } from './actionIcons';
 
 /**
  * Small in-world cue for a persistent action. It lives inside the existing
@@ -26,7 +10,7 @@ const ICONS: Record<string, LucideIcon> = {
  */
 export function ActionIndicator({ actionId }: { actionId: ActionId }) {
   const action = ACTIONS[actionId];
-  const Icon = ICONS[action.icon] ?? Armchair;
+  const Icon = ACTION_ICON_COMPONENTS[action.icon] ?? Armchair;
 
   return (
     <span className="action-indicator" aria-hidden="true">

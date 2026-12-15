@@ -141,11 +141,35 @@ export type ServerMessage =
       type: 'pong';
       timestamp: number;
     }
+  | NeedsServerMessage
   | {
       type: 'error';
       code: string;
       message: string;
     };
+
+/** Wire shape of the three needs, each in [0, 100]. */
+export interface NeedsSnapshotValues {
+  hunger: number;
+  thirst: number;
+  energy: number;
+}
+
+export const NEEDS_WIRE_ACTIVITIES = ['none', 'sitting', 'sleeping'] as const;
+export type NeedsWireActivity = (typeof NEEDS_WIRE_ACTIVITIES)[number];
+
+/**
+ * v3 (TASK-055): the owner's needs. Sent only to the socket it describes, never broadcast.
+ * `needs: null` means needs are unavailable for this session (a guest, or a server without
+ * persistence). `at` is the server time the values describe; the browser may interpolate from it
+ * for display but never sends values back.
+ */
+export interface NeedsServerMessage {
+  type: 'needs';
+  needs: NeedsSnapshotValues | null;
+  activity: NeedsWireActivity;
+  at: number;
+}
 
 export type ConnectionStatus = 'offline' | 'connecting' | 'online' | 'reconnecting' | 'error';
 
@@ -158,8 +182,12 @@ export interface RoomSnapshot {
 /**
  * v2 (TASK-040): multi-map rooms. Adds `join.entry` and `shop-exit`, and a
  * `player-moved` addressed to the sender is an authoritative teleport.
+ *
+ * v3 (TASK-055): needs. Adds the owner-only `needs` message, the `sleep`, `eat`
+ * and `drink` actions and `action.orderId`. A v2 browser cannot render or send
+ * any of them, so the version is bumped and a stale tab reloads.
  */
-export const PROTOCOL_VERSION = 2;
+export const PROTOCOL_VERSION = 3;
 
 export const EMOTE_KINDS = ['wave'] as const;
 export type EmoteKind = (typeof EMOTE_KINDS)[number];
@@ -176,7 +204,17 @@ export interface CharacterEmoteTrigger {
  * Shared by the browser, the validation schemas, and the Durable Object so an
  * unknown id is rejected before it reaches the room.
  */
-export const ACTION_IDS = ['sit', 'stand', 'talk', 'wave', 'cheer', 'clap'] as const;
+export const ACTION_IDS = [
+  'sit',
+  'stand',
+  'talk',
+  'wave',
+  'cheer',
+  'clap',
+  'sleep',
+  'eat',
+  'drink',
+] as const;
 export type ActionId = (typeof ACTION_IDS)[number];
 
 /** Additive v1 client message: request an interaction or leave a seat. */
@@ -185,6 +223,12 @@ export interface ActionClientMessage {
   actionId: ActionId;
   objectId?: string;
   seatIndex?: number;
+  /**
+   * v3: receipt id of the held drink or food for `drink` / `eat`. The server
+   * checks ownership, expiry and single use in the database; the id alone
+   * proves nothing and is never broadcast.
+   */
+  orderId?: string;
 }
 
 /** Additive v1 server broadcast of an accepted interaction. */

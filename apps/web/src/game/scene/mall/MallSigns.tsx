@@ -118,7 +118,10 @@ export function StoreSigns({ world, floor }: { world: WorldDefinition; floor: 0 
   const centres =
     floor === 0
       ? world.shops.map((shop) => shop.counter.x)
-      : world.fixtures.filter((item) => item.kind === 'displayUnit').map((item) => item.position.x);
+      : world.fixtures
+          // The showroom keeps its storefront sign (TASK-055), so names stay in unit order.
+          .filter((item) => item.kind === 'displayUnit' || item.kind === 'showroom')
+          .map((item) => item.position.x);
 
   return (
     <>
