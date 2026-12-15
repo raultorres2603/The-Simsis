@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import type * as THREE from 'three';
+import { useEffectiveGraphicsConfig } from '../settings/useEffectiveGraphicsConfig';
 import {
   checkStaticMerge,
   mergeStaticMeshes,
@@ -20,22 +21,26 @@ const CHECK_INTERVAL_SECONDS = 0.5;
  * A twice-a-second check rebuilds the bake when React changes a source; a
  * source that moves is treated as animated and stays a separate draw from then
  * on, so a swinging seat or a rotating sign never churns the batch.
+ *
+ * The tier's `staticMerge` flag turns the bake off (Low); the sources then
+ * draw as they always did.
  */
 export function StaticMerge({ children }: { children: ReactNode }) {
   const root = useRef<THREE.Group>(null);
   const bake = useRef<StaticMergeResult | null>(null);
   const animated = useRef(new WeakSet<THREE.Object3D>());
   const clock = useRef(0);
+  const enabled = useEffectiveGraphicsConfig().staticMerge;
 
   useLayoutEffect(() => {
     const group = root.current;
-    if (!group) return;
+    if (!group || !enabled) return;
     bake.current = mergeStaticMeshes(group, animated.current);
     return () => {
       if (bake.current) restoreStaticMerge(bake.current);
       bake.current = null;
     };
-  }, []);
+  }, [enabled]);
 
   useFrame((_, delta) => {
     clock.current += Math.min(delta, 0.05);

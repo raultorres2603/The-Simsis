@@ -35,6 +35,7 @@ const EXPECTED: Record<GraphicsSetting, GraphicsConfig> = {
     anisotropy: 1,
     composerMultisampling: 4,
     postProcessing: false,
+    staticMerge: false,
     targetFps: 30,
   },
   medium: {
@@ -59,6 +60,7 @@ const EXPECTED: Record<GraphicsSetting, GraphicsConfig> = {
     anisotropy: 2,
     composerMultisampling: 0,
     postProcessing: true,
+    staticMerge: true,
     targetFps: 30,
   },
   high: {
@@ -83,6 +85,7 @@ const EXPECTED: Record<GraphicsSetting, GraphicsConfig> = {
     anisotropy: 4,
     composerMultisampling: 0,
     postProcessing: true,
+    staticMerge: true,
     targetFps: 60,
   },
   ultra: {
@@ -107,6 +110,7 @@ const EXPECTED: Record<GraphicsSetting, GraphicsConfig> = {
     anisotropy: 16,
     composerMultisampling: 0,
     postProcessing: true,
+    staticMerge: true,
     targetFps: 60,
   },
 };
@@ -153,6 +157,15 @@ describe('graphics config', () => {
     expect(getGraphicsConfig('medium').composerMultisampling).toBe(0);
     expect(getGraphicsConfig('high').composerMultisampling).toBe(0);
     expect(getGraphicsConfig('ultra').composerMultisampling).toBe(0);
+  });
+
+  it('bakes static plaza props on Medium and above only (TASK-049)', () => {
+    expect(GRAPHICS_SETTINGS.map((setting) => getGraphicsConfig(setting).staticMerge)).toEqual([
+      false,
+      true,
+      true,
+      true,
+    ]);
   });
 
   it('disables point-light shadow casters on every tier', () => {

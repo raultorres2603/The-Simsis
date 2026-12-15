@@ -68,6 +68,14 @@ export interface GraphicsConfig {
   anisotropy: number;
   composerMultisampling: number;
   postProcessing: boolean;
+  /**
+   * Bakes static plaza props into one draw per material and ground cell
+   * (TASK-049). Off on Low: with no shadow, SSAO or composer pass a saved draw
+   * is worth least there, and the matched benchmark measured Low about 5%
+   * slower with the bake (larger batches lose the front-to-back sort and
+   * per-part culling on a fill-bound iGPU).
+   */
+  staticMerge: boolean;
   targetFps: number;
 }
 
@@ -107,6 +115,7 @@ const LOW: GraphicsConfig = Object.freeze({
   anisotropy: 1,
   composerMultisampling: 4,
   postProcessing: false,
+  staticMerge: false,
   targetFps: 30,
 });
 
@@ -132,6 +141,7 @@ const MEDIUM: GraphicsConfig = Object.freeze({
   anisotropy: 2,
   composerMultisampling: 0,
   postProcessing: true,
+  staticMerge: true,
   targetFps: 30,
 });
 
@@ -157,6 +167,7 @@ const HIGH: GraphicsConfig = Object.freeze({
   anisotropy: 4,
   composerMultisampling: 0,
   postProcessing: true,
+  staticMerge: true,
   targetFps: 60,
 });
 
@@ -182,6 +193,7 @@ const ULTRA: GraphicsConfig = Object.freeze({
   anisotropy: 16,
   composerMultisampling: 0,
   postProcessing: true,
+  staticMerge: true,
   targetFps: 60,
 });
 

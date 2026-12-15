@@ -4,7 +4,8 @@
  * Plaza buildings and street furniture are written as many small `<mesh>`
  * elements that share a handful of material objects. Each one is a separate
  * draw in the main, shadow, and SSAO normal passes. `mergeStaticMeshes` bakes
- * every group of meshes that share a material object and shadow flags into one
+ * every group of meshes that share a material object, shadow flags and a ground
+ * cell (`MERGE_CELL_METRES`) into one
  * geometry in the root's space, adds that mesh under the root, and hides the
  * sources. React still owns the sources; `restoreStaticMerge` undoes the bake.
  *
@@ -21,6 +22,15 @@ export const STATIC_MERGE_FLAG = 'staticMerge';
 export const NO_MERGE_FLAG = 'noStaticMerge';
 
 const MERGED_ATTRIBUTES = ['position', 'normal', 'uv'] as const;
+
+/**
+ * Side of the square ground cells a batch may span, in root-space metres.
+ * One batch per material across the whole plaza would never be frustum
+ * culled, so a zoomed-in view (and each shadow cascade) would still draw every
+ * triangle of it. Cells keep culling useful while still folding the dozens of
+ * small parts of one building or bench row into a single draw.
+ */
+export const MERGE_CELL_METRES = 20;
 
 export interface StaticMergeSource {
   mesh: THREE.Mesh;
@@ -161,7 +171,9 @@ export function mergeStaticMeshes(
       materialId = materialIds.size;
       materialIds.set(material, materialId);
     }
-    const key = `${materialId}|${mesh.castShadow ? 1 : 0}${mesh.receiveShadow ? 1 : 0}|${mesh.frustumCulled ? 1 : 0}`;
+    const cellX = Math.floor(relative.elements[12]! / MERGE_CELL_METRES);
+    const cellZ = Math.floor(relative.elements[14]! / MERGE_CELL_METRES);
+    const key = `${materialId}|${mesh.castShadow ? 1 : 0}${mesh.receiveShadow ? 1 : 0}|${mesh.frustumCulled ? 1 : 0}|${cellX},${cellZ}`;
     const list = groups.get(key) ?? [];
     list.push({ mesh, material, geometry: mesh.geometry, relative });
     groups.set(key, list);

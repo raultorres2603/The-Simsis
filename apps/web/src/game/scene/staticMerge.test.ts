@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import {
+  MERGE_CELL_METRES,
   NO_MERGE_FLAG,
   checkStaticMerge,
   isMergeCandidate,
@@ -42,6 +43,23 @@ describe('static merge (TASK-049)', () => {
     expect(merged.geometry.index!.count / 3).toBe(36);
     merged.geometry.computeBoundingBox();
     expect(merged.geometry.boundingBox!.max.x).toBeCloseTo(4.5);
+  });
+
+  it('splits batches by ground cell so distant parts can still be culled', () => {
+    const root = new THREE.Group();
+    const wood = new THREE.MeshStandardMaterial();
+    const far = MERGE_CELL_METRES * 3;
+    root.add(box(wood, 0), box(wood, 2), box(wood, far), box(wood, far + 2));
+
+    const result = mergeStaticMeshes(root);
+
+    expect(result.merged).toHaveLength(2);
+    expect(result.drawsSaved).toBe(2);
+    const spans = result.merged.map((mesh) => {
+      mesh.geometry.computeBoundingBox();
+      return mesh.geometry.boundingBox!.max.x - mesh.geometry.boundingBox!.min.x;
+    });
+    expect(spans.every((span) => span < MERGE_CELL_METRES)).toBe(true);
   });
 
   it('keeps shadow flags apart and restores the sources', () => {

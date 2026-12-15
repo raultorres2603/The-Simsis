@@ -1,6 +1,12 @@
 import { useThree } from '@react-three/fiber';
 import { useEffect } from 'react';
-import { WebGLRenderTarget, type Camera, type Object3D, type WebGLRenderer } from 'three';
+import {
+  WebGLRenderTarget,
+  type Camera,
+  type Object3D,
+  type Scene,
+  type WebGLRenderer,
+} from 'three';
 import { useEffectiveGraphicsConfig } from '../game/settings/useEffectiveGraphicsConfig';
 import { useWorldStore } from '../state/useWorldStore';
 import { useBootStore } from './bootStore';
@@ -42,12 +48,14 @@ export function compileForPipeline(
   scene: Object3D,
   camera: Camera,
   target: WebGLRenderTarget | null,
+  targetScene: Scene | null = null,
 ): Promise<unknown> {
-  if (!target) return gl.compileAsync(scene, camera);
+  // `targetScene` supplies the lights when `scene` is only a subtree of it.
+  if (!target) return gl.compileAsync(scene, camera, targetScene);
   const previous = gl.getRenderTarget();
   gl.setRenderTarget(target);
   try {
-    return gl.compileAsync(scene, camera);
+    return gl.compileAsync(scene, camera, targetScene);
   } finally {
     gl.setRenderTarget(previous);
   }
