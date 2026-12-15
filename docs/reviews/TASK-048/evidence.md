@@ -68,11 +68,26 @@ Same build type as section 3, signed in against the local Supabase stack, served
 Mall: geometries 566 → 576, textures 97–98, heap 103.8 → 108.1 MiB. Console: 5 drei `<Html>`
 unmount warnings, 1 `THREE.Clock` deprecation.
 
+## 5. Naming the leaked geometry (DevOps, signed in, 6 round trips)
+
+DevOps ran the shared geometry tracker (it tags each `BufferGeometry` uploaded to the GPU and lists
+the ones that are no longer in `window.__simsisScene` and were never disposed) on commit `fd4f0cf`.
+
+- Plaza geometries per trip: 790, 791, 792, 792, 793, 794. Mall: 566 → 572.
+- Detached and never disposed: one `IcosahedronGeometry` (60 vertices, non-indexed, `normal`,
+  `position`, `uv`) per plaza visit, trips 1–5. The mall leaked nothing.
+- Source: the foliage shadow proxy in `game/scene/Foliage.tsx` (`coreShadowGeometry` and
+  `coreShadowMaterial`), created per mount and never disposed. It is only uploaded once a shadow
+  pass draws it, which is why the signed-out run in section 3 stayed flat (inferred).
+
+Fix: the Foliage cleanup effect now disposes both. The signed-in re-run on the fixed commit is
+pending (DevOps).
+
 ## Conclusion
 
 - Texture leak: fixed and verified signed in and signed out.
 - Dev-server-only heap growth: React Refresh keeps drei `<Html>` roots; not present in a build.
-- Signed in, a build still gains about 1 geometry and 0.3–0.4 MiB of heap per trip. Signed out it
-  does not, so the source is signed-in-only content. Not fixed in this PR; tracked as a follow-up.
-  The dev hook `window.__simsisScene` and the geometry tracker described in the task record let
-  the harness name the leaking geometry.
+- Signed-in geometry growth (+1 per plaza visit): the foliage shadow proxy, fixed in this PR. The
+  signed-in re-run that proves the count is flat is pending.
+- Signed-in heap growth of 0.3–0.4 MiB per trip in a build is not attributed yet; the re-run shows
+  whether it goes away with the geometry fix.

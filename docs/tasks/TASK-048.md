@@ -3,7 +3,7 @@
 ## Status
 
 Implemented on branch `feature/task-048-travel-hook`. Not merged, not deployed. The signed-in
-repeat of the 10-trip run is pending (DevOps).
+re-run on the foliage fix is pending (DevOps). Evidence: `docs/reviews/TASK-048/evidence.md`.
 
 ## Goal
 
@@ -23,14 +23,19 @@ JS heap, and fix any leak found.
   - `MallSigns` re-uploaded live sign textures on every re-render (unstable disposal input).
   - 256 "parameter 'emissive' has value of undefined" warnings per trip from flat fallback
     materials.
+- Signed in, one foliage shadow-proxy geometry (`IcosahedronGeometry`) leaked per plaza visit.
+  Found by DevOps with a geometry tracker and the dev-only `window.__simsisScene` hook; fixed by
+  disposing the proxy geometry and material in `Foliage.tsx`.
+- Dev-server heap growth is a React Refresh artifact (it keeps drei `<Html>` roots); a build does
+  not show it.
 - Result over six round trips: live textures stay at 150 in the plaza and 98 in the mall after
   every trip (before: +53 per round trip). Emissive warnings: 256 per trip before, 0 after.
 - Unit tests: `game/loaders/disposeClonedSkeletons.test.ts`.
 
 ## Not verified here
 
-- Signed-in trips with remote players, geometries and the JS heap over many trips: DevOps repeats
-  the 10-trip harness run.
+- Signed-in geometry count after the foliage fix: DevOps re-runs the tracker.
+- Signed-in heap growth of 0.3–0.4 MiB per trip in a build: not attributed yet.
 - "Attempted to synchronously unmount a root while React was already rendering" (5 per run) comes
   from drei 10.7.9 `<Html>`, which unmounts its React root inside a layout-effect cleanup. Fixing it
   needs a dependency patch or an upgrade; not changed here.
