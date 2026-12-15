@@ -1,5 +1,7 @@
 import { useThree } from '@react-three/fiber';
 import { useEffect } from 'react';
+import { WebGLRenderTarget, type Camera, type Object3D, type WebGLRenderer } from 'three';
+import { useEffectiveGraphicsConfig } from '../game/settings/useEffectiveGraphicsConfig';
 import { useWorldStore } from '../state/useWorldStore';
 import { useBootStore } from './bootStore';
 
@@ -17,10 +19,39 @@ const wait = (ms: number): Promise<void> =>
 // effect twice and an adapter change deliberately remounts the Canvas; keying
 // by renderer plus the world generation keeps a single compile pass for the
 // live context while allowing a new context, or a new map, to start its own.
-const compiledVisits = new WeakMap<object, number>();
+const compiledVisits = new WeakMap<object, string>();
 
 const COMPILE_BUDGET_MS = 8000;
 const SETTLE_STEP_MS = 90;
+
+/**
+ * Compiles `scene` for the pipeline that will actually draw it.
+ *
+ * three.js keys a program on the bound render target: drawing into a target
+ * selects `NoToneMapping` and linear output, drawing to the canvas selects the
+ * renderer's tone mapping and sRGB output. When the post-processing composer is
+ * mounted the scene is drawn into the composer's input buffer, so a compile
+ * against the canvas produced programs the frame never used, and every object
+ * that was off-screen during boot (characters, distant trees) linked
+ * synchronously the first time it scrolled into view (TASK-049). Binding a
+ * scratch target during the synchronous part of `compileAsync` selects the
+ * composer variant; the target's size and texel type do not enter the key.
+ */
+export function compileForPipeline(
+  gl: WebGLRenderer,
+  scene: Object3D,
+  camera: Camera,
+  target: WebGLRenderTarget | null,
+): Promise<unknown> {
+  if (!target) return gl.compileAsync(scene, camera);
+  const previous = gl.getRenderTarget();
+  gl.setRenderTarget(target);
+  try {
+    return gl.compileAsync(scene, camera);
+  } finally {
+    gl.setRenderTarget(previous);
+  }
+}
 
 /**
  * Compiles the mounted map before the HUD is revealed.
@@ -37,12 +68,24 @@ export function SceneCompiler() {
   const scene = useThree((state) => state.scene);
   const camera = useThree((state) => state.camera);
   const generation = useWorldStore((state) => state.generation);
+  // The composer decides which program variant the scene needs (see
+  // compileForPipeline). A tier change that mounts or drops the composer
+  // starts a new pass so objects that are not on screen yet are covered too.
+  const postProcessing = useEffectiveGraphicsConfig().postProcessing;
 
   useEffect(() => {
-    if (compiledVisits.get(gl) === generation) return;
-    compiledVisits.set(gl, generation);
+    const visit = `${generation}:${postProcessing ? 'composer' : 'canvas'}`;
+    const previousVisit = compiledVisits.get(gl);
+    if (previousVisit === visit) return;
+    compiledVisits.set(gl, visit);
+    // Only the first pass of a map visit gates the HUD; a later pipeline
+    // switch compiles in the background without touching boot progress.
+    const gatesBoot = previousVisit?.split(':')[0] !== String(generation);
+    const target = postProcessing ? new WebGLRenderTarget(1, 1) : null;
 
-    const setSceneProgress = useBootStore.getState().setSceneProgress;
+    const setSceneProgress = gatesBoot
+      ? useBootStore.getState().setSceneProgress
+      : (): void => undefined;
 
     const run = async () => {
       // Two painted frames: the first mounts the plaza graph, the second lets
@@ -62,7 +105,7 @@ export function SceneCompiler() {
 
       while (true) {
         try {
-          await gl.compileAsync(scene, camera);
+          await compileForPipeline(gl, scene, camera, target);
         } catch {
           break;
         }
@@ -83,8 +126,8 @@ export function SceneCompiler() {
       setSceneProgress(1);
     };
 
-    void run();
-  }, [camera, gl, scene, generation]);
+    void run().finally(() => target?.dispose());
+  }, [camera, gl, scene, generation, postProcessing]);
 
   return null;
 }
