@@ -80,14 +80,27 @@ the ones that are no longer in `window.__simsisScene` and were never disposed) o
   `coreShadowMaterial`), created per mount and never disposed. It is only uploaded once a shadow
   pass draws it, which is why the signed-out run in section 3 stayed flat (inferred).
 
-Fix: the Foliage cleanup effect now disposes both. The signed-in re-run on the fixed commit is
-pending (DevOps).
+Fix: the Foliage cleanup effect now disposes both.
+
+## 6. Signed-in re-run on the fix (DevOps, commit `ec6c896`, 6 round trips)
+
+| Trip | Plaza geometries | Plaza textures | Plaza heap (MiB, after GC) |
+| ---: | ---------------: | -------------: | -------------------------: |
+|    1 |              789 |            143 |                       71.0 |
+|    2 |              789 |            143 |                       72.1 |
+|    3 |              789 |            143 |                       74.6 |
+|    4 |              788 |            143 |                       72.4 |
+|    5 |              788 |            143 |                       75.3 |
+|    6 |              789 |            143 |                       75.8 |
+
+Mall: geometries 565–566, textures 97–98, heap 104.0 → 106.9 MiB. Tracker: 751 geometries tracked,
+0 detached. The heap still rises (about +0.9 MiB per trip by linear fit, noisy and not monotonic).
 
 ## Conclusion
 
 - Texture leak: fixed and verified signed in and signed out.
 - Dev-server-only heap growth: React Refresh keeps drei `<Html>` roots; not present in a build.
-- Signed-in geometry growth (+1 per plaza visit): the foliage shadow proxy, fixed in this PR. The
-  signed-in re-run that proves the count is flat is pending.
-- Signed-in heap growth of 0.3–0.4 MiB per trip in a build is not attributed yet; the re-run shows
-  whether it goes away with the geometry fix.
+- Signed-in geometry growth (+1 per plaza visit): the foliage shadow proxy, fixed in this PR and
+  verified flat signed in (section 6).
+- Signed-in JS heap growth in a build (about 0.3–0.9 MiB per trip, noisy) is not caused by GPU
+  textures or geometries and is not attributed. Follow-up: TASK-054.

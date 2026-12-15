@@ -2,8 +2,8 @@
 
 ## Status
 
-Implemented on branch `feature/task-048-travel-hook`. Not merged, not deployed. The signed-in
-re-run on the foliage fix is pending (DevOps). Evidence: `docs/reviews/TASK-048/evidence.md`.
+Implemented on branch `feature/task-048-travel-hook`. Not merged, not deployed. Textures and
+geometries verified flat signed in and signed out. Evidence: `docs/reviews/TASK-048/evidence.md`.
 
 ## Goal
 
@@ -34,8 +34,8 @@ JS heap, and fix any leak found.
 
 ## Not verified here
 
-- Signed-in geometry count after the foliage fix: DevOps re-runs the tracker.
-- Signed-in heap growth of 0.3–0.4 MiB per trip in a build: not attributed yet.
+- Signed-in JS heap growth of about 0.3–0.9 MiB per trip in a build (noisy): not attributed.
+  Follow-up TASK-054: take signed-in heap snapshots at trips 2 and 8 and diff retained objects.
 - "Attempted to synchronously unmount a root while React was already rendering" (5 per run) comes
   from drei 10.7.9 `<Html>`, which unmounts its React root inside a layout-effect cleanup. Fixing it
   needs a dependency patch or an upgrade; not changed here.
