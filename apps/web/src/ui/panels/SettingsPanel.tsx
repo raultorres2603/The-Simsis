@@ -40,6 +40,8 @@ export function SettingsPanel() {
   const setGraphics = useGameStore((state) => state.setGraphics);
   const graphicsAdapter = useGameStore((state) => state.graphicsAdapter);
   const setGraphicsAdapter = useGameStore((state) => state.setGraphicsAdapter);
+  const adaptiveQuality = useGameStore((state) => state.adaptiveQuality);
+  const setAdaptiveQuality = useGameStore((state) => state.setAdaptiveQuality);
   const controlMode = useGameStore((state) => state.controlMode);
   const setControlMode = useGameStore((state) => state.setControlMode);
   const resetCamera = useGameStore((state) => state.resetCamera);
@@ -93,6 +95,28 @@ export function SettingsPanel() {
           ))}
         </div>
         <p className="settings-hint">{t('settings.graphics.description')}</p>
+      </section>
+
+      <section className="settings-section settings-section--wide">
+        <h3 className="panel-section-title">{t('settings.graphics.adaptive')}</h3>
+        <div
+          className="segmented segmented--wrap"
+          role="group"
+          aria-label={t('settings.graphics.adaptive')}
+        >
+          {([true, false] as const).map((enabled) => (
+            <button
+              key={String(enabled)}
+              type="button"
+              className="segmented__button"
+              aria-pressed={adaptiveQuality === enabled}
+              onClick={() => setAdaptiveQuality(enabled)}
+            >
+              {t(enabled ? 'settings.graphics.adaptive.on' : 'settings.graphics.adaptive.off')}
+            </button>
+          ))}
+        </div>
+        <p className="settings-hint">{t('settings.graphics.adaptive.description')}</p>
       </section>
 
       <section className="settings-section settings-section--wide">

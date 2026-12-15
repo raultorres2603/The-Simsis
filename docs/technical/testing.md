@@ -71,6 +71,7 @@ The 2026-12-07 run is the dated source for these counts; do not treat them as a 
 | [`localActions.test.ts`](../../apps/web/src/game/interactions/localActions.test.ts)                 | Seated/talk/stand Wave blocking windows.                                                                                                    | 4     |
 | [`actionExecutor.test.ts`](../../apps/web/src/game/interactions/actionExecutor.test.ts)             | Hit-test → contact → settle, stand/cancel, in-footprint recovery, queued Walk/Run, occupied-seat fallback.                                  | 6     |
 | [`GraphicsConfig.test.ts`](../../apps/web/src/game/settings/GraphicsConfig.test.ts)                 | Tier table, frozen configs, persisted-value guard, adapter mapping/guard.                                                                   | 14    |
+| [`adaptiveQuality.test.ts`](../../apps/web/src/game/settings/adaptiveQuality.test.ts)               | Ladders per preset, deepest-rung bounds, sustained degrade, spikes ignored, recovery, hysteresis, backoff, reset, URL overrides.            | 19    |
 | [`rendererInfo.test.ts`](../../apps/web/src/game/settings/rendererInfo.test.ts)                     | Parser fallback, external store notification.                                                                                               | 11    |
 | [`sceneContextMenu.test.ts`](../../apps/web/src/game/systems/sceneContextMenu.test.ts)              | Scene ancestry, null/non-element, editable/HUD exclusions, default prevention, no propagation.                                              | 14    |
 | [`useFullscreen.test.ts`](../../apps/web/src/ui/hud/useFullscreen.test.ts)                          | Enter/exit, external Esc event, unsupported/missing/rejected paths, pending sharing, cleanup, locale keys.                                  | 15    |
@@ -156,6 +157,28 @@ integration probe, not part of `pnpm check` or a performance measurement.
 ```sh
 npx pnpm bench:fps --url http://127.0.0.1:4173/ --tier medium --dpr 2 --adapter integrated
 ```
+
+### Graphics baseline and adaptive quality (TASK-045, TASK-046)
+
+```sh
+# Unit tests: ladder, bounds, hysteresis, cooldown, backoff, URL overrides (19 tests)
+npx pnpm --filter @the-simsis/web exec vitest run src/game/settings/adaptiveQuality.test.ts
+
+# Fixed-preset baseline, unblurred scene, adaptive quality pinned off
+npx pnpm bench:fps --url 'http://127.0.0.1:4173/?adaptive=0' --map plaza --tier all --dpr 2 \
+  --adapter integrated --require-hardware --no-blur --out /tmp/plaza.json
+
+# Adaptive run that records the controller state at the end
+npx pnpm bench:fps --url 'http://127.0.0.1:4173/?adaptive=1' --map mall --tier high --dpr 2 \
+  --adapter integrated --require-hardware --no-blur \
+  --probe 'window.__simsisAdaptiveQuality?.()' --out /tmp/mall-adaptive.json
+
+# One effect at a time (A/B), or a pinned ladder level
+#   ?gfxOps=ssao-off   ?gfxOps=dpr-1   ?gfxLevel=5
+```
+
+Always pass `--no-blur` for sessionless runs: without it the numbers include the login screen's
+full-screen blur. Evidence: `docs/reviews/TASK-045/` and `docs/reviews/TASK-046/`.
 
 ### Render-stability check (TASK-014)
 

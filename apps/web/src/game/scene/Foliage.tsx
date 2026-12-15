@@ -5,6 +5,7 @@ import { useGameStore } from '../../state/useGameStore';
 import { ParkedPBRMaterial } from '../loaders/ParkedPBRMaterial';
 import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManifest';
 import { getGraphicsConfig, type GraphicsSetting } from '../settings/GraphicsConfig';
+import { useEffectiveGraphicsConfig } from '../settings/useEffectiveGraphicsConfig';
 import { localPlayerRuntime } from '../systems/localPlayer';
 import { propMaterialOptions, useStagedTint } from './propMaterials';
 import { GLBFoliage } from './GLBFoliage';
@@ -126,6 +127,9 @@ export function Foliage({
   const graphics = useGameStore((state) => state.graphics);
   const tier = tierOverride ?? graphics;
   const config = getGraphicsConfig(tier);
+  // Only the LOD distances adapt. Probes that pin a tier keep the preset values.
+  const effectiveConfig = useEffectiveGraphicsConfig();
+  const lodDistances = tierOverride ? config.lodDistances : effectiveConfig.lodDistances;
   const resolution = resolutionForTextureScale(config.textureScale);
   const layout = useMemo(() => createFoliageLayout(trees, bushes), [trees, bushes]);
 
@@ -205,8 +209,8 @@ export function Foliage({
   const coreShadowRef = useRef<THREE.InstancedMesh | null>(null);
   const cardsRef = useRef<THREE.InstancedMesh | null>(null);
 
-  const nearDistance = config.lodDistances[0];
-  const farDistance = config.lodDistances[1];
+  const nearDistance = lodDistances[0];
+  const farDistance = lodDistances[1];
   const [initialLevels] = useState<FoliageLevel[]>(() =>
     lodOverride !== undefined
       ? layout.placements.map(() => lodOverride as FoliageLevel)
@@ -454,7 +458,7 @@ export function Foliage({
       layout,
       localPlayerRuntime.position.x * FOLLOW_FACTOR,
       localPlayerRuntime.position.z * FOLLOW_FACTOR,
-      config.lodDistances,
+      lodDistances,
       levelsRef.current,
     );
     if (!result.changed) return;
