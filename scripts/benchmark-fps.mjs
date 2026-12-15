@@ -34,6 +34,7 @@
  *
  * Environment variables:
  *   CHROMIUM_BIN   Override the Chromium/Chrome binary path.
+ *   BENCH_CHROME_LAUNCH_TIMEOUT_MS  Wait for Chromium to start (default 45000).
  *   CHROME_FLAGS   Extra space-separated Chrome flags.
  *   process.env is inherited so PRIME offload variables work.
  *
@@ -573,12 +574,18 @@ async function runScenario(opts) {
 
   let debuggerUrl = null;
 
+  // A cold Chromium start on a shared CI runner can take well over 10 s, and the
+  // "DevTools listening" line can arrive split across stderr chunks (TASK-051).
+  const launchTimeoutMs = Number(process.env.BENCH_CHROME_LAUNCH_TIMEOUT_MS) || 45000;
+  let stderrText = '';
+
   await new Promise((resolveWait) => {
-    const timer = setTimeout(() => resolveWait(), 10000);
+    const timer = setTimeout(() => resolveWait(), launchTimeoutMs);
 
     chromeProcess.stderr.on('data', (chunk) => {
-      const text = chunk.toString();
-      const match = text.match(/DevTools listening on (ws:\/\/[^\s]+)/);
+      if (debuggerUrl) return;
+      stderrText = (stderrText + chunk.toString()).slice(-8192);
+      const match = stderrText.match(/DevTools listening on (ws:\/\/[^\s]+)/);
       if (match) {
         debuggerUrl = match[1];
         clearTimeout(timer);
