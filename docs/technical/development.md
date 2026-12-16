@@ -98,10 +98,12 @@ so a clean checkout does not need an `.env` file.
 The local database credentials (`simsis` / `simsis_local_dev` / `the_simsis`) are development-only
 values. They are not production credentials.
 
-Needs (TASK-055) are opt-in locally. Without `SUPABASE_SERVICE_ROLE_KEY` the game runs and the HUD
-shows needs as unavailable. To enable them, put the local stack's secret key in the gitignored
-`apps/game-server/.dev.vars` (host path) or export it in your own shell before `pnpm local:up`
-(container path). `pnpm supabase:env` never writes it.
+Needs (TASK-055) need `SUPABASE_SERVICE_ROLE_KEY` on the game server; without it the game runs and
+the HUD shows "Las necesidades no están disponibles ahora mismo". `pnpm local:up` (container path)
+reads the local stack's secret key from `supabase status` and passes it to the game-server
+container only, never printing or writing it; a key exported in your shell wins, and `local:up`
+prints whether needs are enabled. For the host path (`pnpm dev`), put the local secret key in the
+gitignored `apps/game-server/.dev.vars`; `pnpm supabase:env` never writes it.
 
 ### MCP servers (Claude Code)
 
