@@ -77,7 +77,9 @@ export type CharacterClipRole =
   | 'SittingTalking'
   | 'LieDown'
   | 'Sleeping'
-  | 'WakeUp';
+  | 'WakeUp'
+  | 'Drink'
+  | 'SittingDrink';
 
 export interface ModelAsset extends AssetAttribution {
   readonly kind: 'model';
@@ -398,6 +400,86 @@ const SITTING_TALKING: ModelAsset = {
   clips: ['SittingTalking'],
   requiredClips: ['SittingTalking'],
   clipRole: 'SittingTalking',
+};
+
+const DRINK_CLIP: ModelAsset = {
+  id: 'mixamo-drink',
+  kind: 'model',
+  title: 'Drinking',
+  author: 'Mixamo (Adobe)',
+  sourceUrl: MIXAMO_SOURCE,
+  license: MIXAMO_LICENSE,
+  licenseUrl: MIXAMO_LICENSE_URL,
+  modifications:
+    'Converted from the Mixamo Drinking clip (drinking.fbx). Downloaded from Mixamo as FBX Binary, Without Skin, 30 fps, and converted to animation-only glTF 2.0 by scripts/prepare-needs-clips.mjs (assimp, then glTF Transform without geometry, texture, or keyframe compression). Only rotation channels are kept; trimmed to the 1.6–6.1 s sip and mirrored left to right so the right hand, which holds the item, drinks. Eat reuses it because Mixamo has no eating clip. Renamed Drink. No meshes, skins, textures, or cameras. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones. Shared by both Remy and Kate presets (TASK-055).',
+  path: '/assets/models/animations/drink.glb',
+  clips: ['Drink'],
+  requiredClips: ['Drink'],
+  clipRole: 'Drink',
+};
+
+const SITTING_DRINK_CLIP: ModelAsset = {
+  id: 'mixamo-sitting-drink',
+  kind: 'model',
+  title: 'Sitting Drinking',
+  author: 'Mixamo (Adobe)',
+  sourceUrl: MIXAMO_SOURCE,
+  license: MIXAMO_LICENSE,
+  licenseUrl: MIXAMO_LICENSE_URL,
+  modifications:
+    'Converted from the Mixamo Sitting Drinking clip (sitting drinking.fbx). Downloaded from Mixamo as FBX Binary, Without Skin, 30 fps, and converted to animation-only glTF 2.0 by scripts/prepare-needs-clips.mjs (assimp, then glTF Transform without geometry, texture, or keyframe compression). Only rotation channels are kept; trimmed to the seated 7.2–11.7 s sip. Renamed SittingDrink. No meshes, skins, textures, or cameras. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones. Shared by both Remy and Kate presets (TASK-055).',
+  path: '/assets/models/animations/sitting-drink.glb',
+  clips: ['SittingDrink'],
+  requiredClips: ['SittingDrink'],
+  clipRole: 'SittingDrink',
+};
+
+const SLEEPING_CLIP: ModelAsset = {
+  id: 'mixamo-sleeping',
+  kind: 'model',
+  title: 'Laying Sleeping',
+  author: 'Mixamo (Adobe)',
+  sourceUrl: MIXAMO_SOURCE,
+  license: MIXAMO_LICENSE,
+  licenseUrl: MIXAMO_LICENSE_URL,
+  modifications:
+    'Converted from the Mixamo Laying Sleeping clip (laying sleeping.fbx). Downloaded from Mixamo as FBX Binary, Without Skin, 30 fps, and converted to animation-only glTF 2.0 by scripts/prepare-needs-clips.mjs (assimp, then glTF Transform without geometry, texture, or keyframe compression). Only rotation channels are kept; no keyframe edits. Renamed Sleeping. No meshes, skins, textures, or cameras. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones. Shared by both Remy and Kate presets (TASK-055).',
+  path: '/assets/models/animations/sleeping.glb',
+  clips: ['Sleeping'],
+  requiredClips: ['Sleeping'],
+  clipRole: 'Sleeping',
+};
+
+const LIE_DOWN_CLIP: ModelAsset = {
+  id: 'mixamo-lie-down',
+  kind: 'model',
+  title: 'Laying Down On An Exam Table/Bed',
+  author: 'Mixamo (Adobe)',
+  sourceUrl: MIXAMO_SOURCE,
+  license: MIXAMO_LICENSE,
+  licenseUrl: MIXAMO_LICENSE_URL,
+  modifications:
+    'Converted from the Mixamo Laying Down On An Exam Table/Bed clip (lying down.fbx). Downloaded from Mixamo as FBX Binary, Without Skin, 30 fps, and converted to animation-only glTF 2.0 by scripts/prepare-needs-clips.mjs (assimp, then glTF Transform without geometry, texture, or keyframe compression). Only rotation channels are kept; no keyframe edits. Renamed LieDown. No meshes, skins, textures, or cameras. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones. Shared by both Remy and Kate presets (TASK-055).',
+  path: '/assets/models/animations/lie-down.glb',
+  clips: ['LieDown'],
+  requiredClips: ['LieDown'],
+  clipRole: 'LieDown',
+};
+
+const WAKE_UP_CLIP: ModelAsset = {
+  id: 'mixamo-wake-up',
+  kind: 'model',
+  title: 'Laying Down On An Exam Table/Bed (reversed)',
+  author: 'Mixamo (Adobe)',
+  sourceUrl: MIXAMO_SOURCE,
+  license: MIXAMO_LICENSE,
+  licenseUrl: MIXAMO_LICENSE_URL,
+  modifications:
+    'Converted from the Mixamo Laying Down On An Exam Table/Bed (reversed) clip (lying down.fbx). Downloaded from Mixamo as FBX Binary, Without Skin, 30 fps, and converted to animation-only glTF 2.0 by scripts/prepare-needs-clips.mjs (assimp, then glTF Transform without geometry, texture, or keyframe compression). Only rotation channels are kept; every channel is played backwards so the body sits up and slides off the bed. Renamed WakeUp. No meshes, skins, textures, or cameras. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones. Shared by both Remy and Kate presets (TASK-055).',
+  path: '/assets/models/animations/wake-up.glb',
+  clips: ['WakeUp'],
+  requiredClips: ['WakeUp'],
+  clipRole: 'WakeUp',
 };
 
 const BENCH: ModelAsset = {
@@ -1613,6 +1695,11 @@ export const ASSET_ENTRIES = {
   standUp: STAND_UP,
   talking: TALKING,
   sittingTalking: SITTING_TALKING,
+  drinking: DRINK_CLIP,
+  sittingDrink: SITTING_DRINK_CLIP,
+  sleeping: SLEEPING_CLIP,
+  lieDown: LIE_DOWN_CLIP,
+  wakeUp: WAKE_UP_CLIP,
   bench: BENCH,
   grass: GRASS,
   road: ROAD,
@@ -1661,6 +1748,11 @@ export const ALL_ASSET_ENTRIES: readonly AssetEntry[] = [
   STAND_UP,
   TALKING,
   SITTING_TALKING,
+  DRINK_CLIP,
+  SITTING_DRINK_CLIP,
+  SLEEPING_CLIP,
+  LIE_DOWN_CLIP,
+  WAKE_UP_CLIP,
   BENCH,
   GRASS,
   ROAD,
@@ -1715,6 +1807,11 @@ export const ASSET_MANIFEST = {
     standUp: STAND_UP,
     talking: TALKING,
     sittingTalking: SITTING_TALKING,
+    drinking: DRINK_CLIP,
+    sittingDrink: SITTING_DRINK_CLIP,
+    sleeping: SLEEPING_CLIP,
+    lieDown: LIE_DOWN_CLIP,
+    wakeUp: WAKE_UP_CLIP,
   },
   props: { bench: BENCH },
   foliage: {
@@ -1776,6 +1873,11 @@ export const ASSET_PATHS = {
   standUp: STAND_UP.path,
   talking: TALKING.path,
   sittingTalking: SITTING_TALKING.path,
+  drinking: DRINK_CLIP.path,
+  sittingDrink: SITTING_DRINK_CLIP.path,
+  sleeping: SLEEPING_CLIP.path,
+  lieDown: LIE_DOWN_CLIP.path,
+  wakeUp: WAKE_UP_CLIP.path,
   bench: BENCH.path,
   cherryBlossom: CHERRY_BLOSSOM.path,
   oliveTree: OLIVE_TREE.path,
@@ -1809,9 +1911,13 @@ const SHARED_ACTION_CLIPS: Partial<Record<CharacterClipRole, string>> = {
   StandUp: STAND_UP.path,
   Talking: TALKING.path,
   SittingTalking: SITTING_TALKING.path,
-  // TASK-055: LieDown/Sleeping/WakeUp have no licensed source file yet. The overlay builds them
-  // from the model's Idle clip plus a procedural lying transform. Add a path here once a
-  // licensed clip is imported; it then replaces the procedural source automatically.
+  // TASK-055 needs clips. Without one of these paths the overlay falls back to the procedural
+  // sleep clips and the hand-to-mouth gesture.
+  LieDown: LIE_DOWN_CLIP.path,
+  Sleeping: SLEEPING_CLIP.path,
+  WakeUp: WAKE_UP_CLIP.path,
+  Drink: DRINK_CLIP.path,
+  SittingDrink: SITTING_DRINK_CLIP.path,
 };
 
 /**

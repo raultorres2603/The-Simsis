@@ -658,9 +658,36 @@ describe('source-window motion sampling', () => {
       expect(decision.transition.type).toBe('none');
     });
 
-    it('never starts a body clip for eat or drink (the gesture is procedural)', () => {
+    it('plays the drink clip for eat or drink, seated or standing', () => {
       for (const actionId of ['eat', 'drink'] as const) {
-        expect(actionClipForKind(actionId, 'overlay', false)).toBeNull();
+        expect(actionClipForKind(actionId, 'overlay', false)).toBe('Drink');
+        expect(actionClipForKind(actionId, 'overlay', true)).toBe('SittingDrink');
+        const hasClip = (role: CharacterClipRole) =>
+          [...ALL_CLIPS, 'Drink', 'SittingDrink'].includes(role);
+        const standing = advanceActionMachine(
+          createActionMachineState(0),
+          input({ trigger: trigger(actionId, 'overlay', 1), hasClip }),
+        );
+        expect(standing.transition).toEqual({ type: 'enter', clip: 'Drink', state: 'talking' });
+        const seated = advanceActionMachine(
+          createActionMachineState(0),
+          input({
+            seated: true,
+            seatedActionId: 'sit',
+            trigger: trigger(actionId, 'overlay', 1),
+            hasClip,
+          }),
+        );
+        expect(seated.transition).toEqual({
+          type: 'enter',
+          clip: 'SittingDrink',
+          state: 'talking',
+        });
+      }
+    });
+
+    it('starts no body clip for eat or drink while the clip is missing (procedural fallback)', () => {
+      for (const actionId of ['eat', 'drink'] as const) {
         const decision = advanceActionMachine(
           createActionMachineState(0),
           input({ trigger: trigger(actionId, 'overlay', 1) }),

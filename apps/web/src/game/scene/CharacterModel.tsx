@@ -307,7 +307,7 @@ function CharacterModelContent({
   const waveArbitration = useRef<WaveArbitrationState>(IDLE_WAVE_ARBITRATION);
   const waveStartAgeMs = useRef<number | null>(null);
   const seatedMeasureClock = useRef(0);
-  const actionPlayback = useRef<ActionOverlayPlayback>({ active: false });
+  const actionPlayback = useRef<ActionOverlayPlayback>({ active: false, clip: null });
   const overlayDebug = useRef<ActionOverlayDebug | null>(null);
   const emoteCapable = emote !== undefined;
   const actionCapable = action !== undefined;
@@ -420,14 +420,21 @@ function CharacterModelContent({
     };
   }, [attachmentFrames, fit.scale, heldId, heldKind]);
 
-  // TASK-055 procedural poses: the lying transform and the hand-to-mouth gesture.
+  // TASK-055 poses: the lying transform and the hand-to-mouth fallback gesture.
   const poseGroupRef = useRef<THREE.Group>(null);
-  const poseState = useRef<CharacterPoseState>({ lying: 0, inset: 0 });
+  const poseState = useRef<CharacterPoseState>({ lying: 0, inset: 0, clipDriven: false });
   const armChain = useMemo(() => findRightArmChain(scene), [scene]);
-  const gesture = useRef<{ revision: number; startedAt: number; durationMs: number }>({
+  const gesture = useRef<{
+    revision: number;
+    startedAt: number;
+    durationMs: number;
+    /** Licensed clips that replace the procedural gesture while they play. */
+    clips: readonly string[];
+  }>({
     revision: -1,
     startedAt: 0,
     durationMs: 0,
+    clips: [],
   });
 
   useEffect(() => {
@@ -525,7 +532,13 @@ function CharacterModelContent({
     if (poseGroup) {
       const pose = poseState.current;
       const unit = scale !== undefined && scale > 0 ? scale : 1;
-      applyLyingTransform(poseGroup, pose.lying, (hipWorldY ?? 0) / unit, pose.inset / unit);
+      applyLyingTransform(
+        poseGroup,
+        pose.lying,
+        (hipWorldY ?? 0) / unit,
+        pose.inset / unit,
+        pose.clipDriven ? 'yaw' : 'tilt',
+      );
     }
     if (action && action.phase === 'overlay' && action.revision !== gesture.current.revision) {
       const overlay = getOverlayExecution(action.actionId);
@@ -533,9 +546,21 @@ function CharacterModelContent({
         revision: action.revision,
         startedAt: action.receivedAt,
         durationMs: overlay?.gesture === 'handToMouth' ? (overlay.durationSeconds ?? 0) * 1000 : 0,
+        clips: [overlay?.idleClip, overlay?.occupiedClip].filter(
+          (clip): clip is NonNullable<typeof clip> => clip !== undefined,
+        ),
       };
     }
-    if (armChain && gesture.current.durationMs > 0 && poseState.current.lying <= 0) {
+    // The procedural gesture is only the fallback: it never bends the arm over a licensed clip.
+    const clipPlaying =
+      actionPlayback.current.clip !== null &&
+      gesture.current.clips.some((clip) => clip === actionPlayback.current.clip);
+    if (
+      armChain &&
+      gesture.current.durationMs > 0 &&
+      poseState.current.lying <= 0 &&
+      !clipPlaying
+    ) {
       const weight = handToMouthWeight(
         Date.now() - gesture.current.startedAt,
         gesture.current.durationMs,

@@ -720,10 +720,12 @@ podman compose run --rm migrate                 # verify.sql TASK-055 block
 | `apps/game-server/src/needs/needsStore.test.ts`                 | RPC calls, sanitizing loaded rows, error mapping, no key in errors.             |
 | `apps/web/src/ui/hud/needsDisplay.test.ts`                      | Interpolation, no offline decay, rows and hints.                                |
 | `apps/web/src/game/world/heldItem.test.ts`                      | Hold, expiry, restore after reload, consume confirmation and errors.            |
-| `apps/web/src/game/scene/proceduralPose.test.ts`                | Lying transform and hand-to-mouth weights.                                      |
+| `apps/web/src/game/scene/proceduralPose.test.ts`                | Lying transform (tilt and licensed-clip yaw) and hand-to-mouth weights.         |
+| `scripts/test-prepare-needs-clips.mjs` (`node --test`)          | Needs-clip trim, reverse and mirror helpers.                                    |
 | `apps/web/src/game/scene/actionStateMachine.test.ts` (extended) | Sleep clips, resume asleep, eat/drink without a body clip.                      |
 
-Not automated: the look of the procedural lying and eating poses on real GPUs, and a two-browser
+Not automated: the look of the licensed lying and drinking clips (and their procedural fallbacks) on
+real GPUs, and a two-browser
 check that a remote player sees the gestures but no values (spec TS-05).
 
 ## Mall and plaza visual probes (TASK-042)

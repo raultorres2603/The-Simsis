@@ -3,15 +3,18 @@ import * as THREE from 'three';
 import type { ActionOverlayState } from './actionStateMachine';
 
 /**
- * Procedural poses for TASK-055 (no third-party asset):
+ * Procedural poses for TASK-055:
  *
- * - The lying transform lays the whole body on a bed by rotating the model about its hip joint.
- *   In the character frame (facing +Z) the head ends up towards local -X (the headboard) and the
- *   face points up. The bed anchor already lowers the hips to the mattress through the seated
- *   visual offset; this only rotates and slides the body onto the middle of the mattress.
+ * - The lying transform places the body on a bed. In the character frame (facing +Z) the head
+ *   ends up towards local -X (the headboard) and the face points up. The bed anchor already lowers
+ *   the hips to the mattress through the seated visual offset; this only turns the body and slides
+ *   it onto the middle of the mattress.
+ *   - `tilt` (procedural fallback): rotates the whole model about its hip joint.
+ *   - `yaw` (licensed sleep clips): the clip already lays the Hip down with the head towards
+ *     local -Z, about the same hip joint, so the model only turns +90° about Y.
  * - The hand-to-mouth gesture bends the right arm so the hand reaches the mouth, layered on top
  *   of whatever the mixer just posed. It aims bones in world space, so it does not depend on the
- *   rig's local bone axes.
+ *   rig's local bone axes. It is the fallback while the licensed drink clip is not loaded.
  *
  * Every helper writes into caller-owned objects and allocates nothing per frame.
  */
@@ -24,7 +27,15 @@ const LYING_QUATERNION = new THREE.Quaternion().setFromRotationMatrix(
     new THREE.Vector3(0, 1, 0),
   ),
 );
+/** Turns a licensed lying clip's head direction (local -Z) to the headboard (local -X). */
+const LYING_CLIP_YAW = new THREE.Quaternion().setFromAxisAngle(
+  new THREE.Vector3(0, 1, 0),
+  Math.PI / 2,
+);
 const IDENTITY = new THREE.Quaternion();
+
+/** How the lying transform turns the body; see the module comment. */
+export type LyingMode = 'tilt' | 'yaw';
 
 export function isLyingAction(actionId: ActionId | null | undefined): boolean {
   return actionId ? getAnchoredExecution(actionId)?.pose === 'lying' : false;
@@ -65,6 +76,7 @@ export function applyLyingTransform(
   progress: number,
   hipHeight: number,
   inset: number,
+  mode: LyingMode = 'tilt',
 ): void {
   const t = Number.isFinite(progress) ? Math.min(1, Math.max(0, progress)) : 0;
   if (t <= 0) {
@@ -72,7 +84,11 @@ export function applyLyingTransform(
     if (!target.quaternion.equals(IDENTITY)) target.quaternion.identity();
     return;
   }
-  target.quaternion.slerpQuaternions(IDENTITY, LYING_QUATERNION, t);
+  target.quaternion.slerpQuaternions(
+    IDENTITY,
+    mode === 'yaw' ? LYING_CLIP_YAW : LYING_QUATERNION,
+    t,
+  );
   const height = Number.isFinite(hipHeight) ? hipHeight : 0;
   pivot.set(0, height, 0);
   rotatedPivot.copy(pivot).applyQuaternion(target.quaternion);

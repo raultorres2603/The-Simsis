@@ -17,7 +17,9 @@ export type ActionClipRole =
   | 'SittingTalking'
   | 'LieDown'
   | 'Sleeping'
-  | 'WakeUp';
+  | 'WakeUp'
+  | 'Drink'
+  | 'SittingDrink';
 
 export type ActionIcon =
   | 'Armchair'
@@ -85,7 +87,10 @@ export interface AnchoredActionExecution {
   readonly clips: AnchoredClipRoles;
   readonly enterPhase: ClipPhaseProfile;
   readonly exitPhase: ClipPhaseProfile;
-  /** Posture while occupied; `lying` uses the procedural lie-down pose. */
+  /**
+   * Posture while occupied. `lying` turns the body onto the bed: licensed sleep clips lay it
+   * down themselves, and the procedural fallback tilts the whole model.
+   */
   readonly pose: AnchoredPose;
   /** Needs activity while occupied (TASK-055). */
   readonly needsActivity: 'sitting' | 'sleeping';
@@ -111,8 +116,9 @@ export interface OverlayActionExecution {
   readonly rateLimitMs: number;
   readonly waveGuardMs: number;
   /**
-   * Procedural upper-body gesture layered on top of the current body pose (TASK-055). Eat and
-   * Drink use it until licensed clips replace it; it never changes occupancy.
+   * Procedural upper-body gesture layered on top of the current body pose (TASK-055). It is the
+   * fallback for Eat and Drink while their licensed clip is not loaded; it never changes
+   * occupancy.
    */
   readonly gesture?: 'handToMouth';
   /** Held-item kind this overlay consumes; the server requires a valid receipt. */
@@ -155,23 +161,27 @@ export const STAND_EXIT_PHASE: ClipPhaseProfile = {
 };
 
 /**
- * Procedural lie-down timing (TASK-055). There is no source GLB yet: the web runtime generates
- * the motion in code, and these seconds are its own timeline. A licensed clip that replaces it
- * must be measured and this profile updated, exactly as for the sit clips.
+ * Measured source timing for `lie-down.glb` (Mixamo "Laying Down On An Exam Table/Bed", TASK-055):
+ * the body stays still until 1.0 s, the Hip slides back 1.0–2.25 s, the torso lies back
+ * 2.25–4.0 s and is flat by about 4.25 s of the 5.733333 s source clip. The procedural fallback
+ * uses the same timeline when the clip is missing.
  */
 export const LIE_DOWN_ENTER_PHASE: ClipPhaseProfile = {
-  sourceDurationSeconds: 2,
-  visibleEndSourceSeconds: 2,
-  settleWindowSourceSeconds: [0.2, 1.2],
-  verticalWindowSourceSeconds: [0.5, 1.9],
+  sourceDurationSeconds: 5.733333,
+  visibleEndSourceSeconds: 4.5,
+  settleWindowSourceSeconds: [1.0, 2.25],
+  verticalWindowSourceSeconds: [1.0, 4.0],
 };
 
-/** Procedural wake-up timing: sit up, swing the legs out, then step off to the approach. */
+/**
+ * Measured source timing for `wake-up.glb`, the lie-down clip played backwards: the torso sits up
+ * 1.733–3.483 s and the Hip slides forward 3.483–4.733 s of the 5.733333 s source clip.
+ */
 export const WAKE_UP_EXIT_PHASE: ClipPhaseProfile = {
-  sourceDurationSeconds: 1.8,
-  visibleEndSourceSeconds: 1.8,
-  settleWindowSourceSeconds: [0.8, 1.8],
-  verticalWindowSourceSeconds: [0.1, 1.3],
+  sourceDurationSeconds: 5.733333,
+  visibleEndSourceSeconds: 4.733,
+  settleWindowSourceSeconds: [3.483, 4.733],
+  verticalWindowSourceSeconds: [1.733, 4.733],
 };
 
 /** Maximum XZ travel any current-catalog settle may use. */
@@ -283,9 +293,12 @@ export const ACTIONS: Record<ActionId, ActionDefinition> = {
     networked: true,
     execution: {
       mode: 'overlay',
-      durationSeconds: 2.6,
+      // Mixamo has no eating clip, so Eat reuses the drinking motion (TASK-055).
+      idleClip: 'Drink',
+      occupiedClip: 'SittingDrink',
+      durationSeconds: 4.5,
       rateLimitMs: 500,
-      waveGuardMs: 2700,
+      waveGuardMs: 4600,
       gesture: 'handToMouth',
       consumes: 'food',
     },
@@ -297,9 +310,11 @@ export const ACTIONS: Record<ActionId, ActionDefinition> = {
     networked: true,
     execution: {
       mode: 'overlay',
-      durationSeconds: 2.6,
+      idleClip: 'Drink',
+      occupiedClip: 'SittingDrink',
+      durationSeconds: 4.5,
       rateLimitMs: 500,
-      waveGuardMs: 2700,
+      waveGuardMs: 4600,
       gesture: 'handToMouth',
       consumes: 'drink',
     },

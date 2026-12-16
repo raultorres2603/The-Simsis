@@ -40,6 +40,8 @@ export interface CharacterPoseState {
   lying: number;
   /** Visual slide towards the anchor's local -Z while lying, in metres. */
   inset: number;
+  /** True while a licensed clip lays the body down, so the model only turns (`yaw` mode). */
+  clipDriven: boolean;
 }
 
 const PROCEDURAL_SLEEP_DURATION: Record<(typeof PROCEDURAL_SLEEP_ROLES)[number], number> = {
@@ -56,8 +58,8 @@ interface ProceduralSleepClipsProps {
 }
 
 /**
- * TASK-055 sleep clips without a licensed sleep asset: the model's own licensed Idle tracks under
- * the sleep role names. LieDown/WakeUp last exactly their phase source duration so transition
+ * TASK-055 fallback sleep clips for a character without a licensed sleep path: the model's own
+ * licensed Idle tracks under the sleep role names. LieDown/WakeUp last exactly their phase source duration so transition
  * timing is not rescaled; Sleeping loops the idle breathing. The lying transform does the rest.
  * A role with a real manifest path is skipped, so imported clips win automatically.
  */
@@ -101,9 +103,18 @@ interface ActionClipLoaderProps {
   mixer: THREE.AnimationMixer;
   boneNames: ReadonlySet<string>;
   registryRef: MutableRefObject<Partial<Record<CharacterClipRole, THREE.AnimationAction>>>;
+  /** Actions built from a licensed GLB, as opposed to the procedural sleep fallback. */
+  licensedActions: WeakSet<THREE.AnimationAction>;
 }
 
-function ActionClipLoader({ path, role, mixer, boneNames, registryRef }: ActionClipLoaderProps) {
+function ActionClipLoader({
+  path,
+  role,
+  mixer,
+  boneNames,
+  registryRef,
+  licensedActions,
+}: ActionClipLoaderProps) {
   const gltf = useAssetGLTF(path);
   const action = useMemo(() => {
     const source = findRoleClip(gltf.animations, role);
@@ -125,10 +136,12 @@ function ActionClipLoader({ path, role, mixer, boneNames, registryRef }: ActionC
     if (!action) return;
     const registry = registryRef.current;
     registry[role] = action;
+    licensedActions.add(action);
     return () => {
       if (registry[role] === action) delete registry[role];
+      licensedActions.delete(action);
     };
-  }, [action, registryRef, role]);
+  }, [action, licensedActions, registryRef, role]);
 
   return null;
 }
@@ -223,6 +236,7 @@ export function CharacterActionOverlay({
   poseRef,
 }: CharacterActionOverlayProps) {
   const registryRef = useRef<Partial<Record<CharacterClipRole, THREE.AnimationAction>>>({});
+  const licensedActions = useMemo(() => new WeakSet<THREE.AnimationAction>(), []);
   const currentActionRef = useRef<THREE.AnimationAction | null>(null);
   const machineRef = useRef<ActionMachineState>(createActionMachineState(0));
   const clockRef = useRef(0);
@@ -388,6 +402,10 @@ export function CharacterActionOverlay({
         seated,
       );
       poseRef.current.inset = anchor?.lyingInset ?? 0;
+      // Keep the last mode between clips (for example the frame locomotion takes over) so the
+      // lying pose never switches between tilt and yaw while the body is down.
+      const current = currentActionRef.current;
+      if (current) poseRef.current.clipDriven = licensedActions.has(current);
     }
 
     onActionFrame?.({
@@ -399,6 +417,9 @@ export function CharacterActionOverlay({
     });
 
     playbackRef.current.active = decision.state.state !== 'none';
+    playbackRef.current.clip = playbackRef.current.active
+      ? (currentActionRef.current?.getClip().name ?? null)
+      : null;
 
     if (import.meta.env.DEV && debugRef) {
       const currentAction = currentActionRef.current;
@@ -446,6 +467,7 @@ export function CharacterActionOverlay({
               mixer={mixer}
               boneNames={boneNames}
               registryRef={registryRef}
+              licensedActions={licensedActions}
             />
           </AssetBoundary>
         );

@@ -211,6 +211,8 @@ describe('action overlay mapping', () => {
     expect(isOneShotActionClip('Wave')).toBe(true);
     expect(isOneShotActionClip('SitDown')).toBe(true);
     expect(isOneShotActionClip('StandUp')).toBe(true);
+    expect(isOneShotActionClip('Drink')).toBe(true);
+    expect(isOneShotActionClip('SittingDrink')).toBe(true);
     expect(isOneShotActionClip('Sitting')).toBe(false);
     expect(isOneShotActionClip('Talking')).toBe(false);
     expect(isOneShotActionClip('SittingTalking')).toBe(false);

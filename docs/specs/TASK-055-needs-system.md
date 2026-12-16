@@ -232,7 +232,12 @@ decay.
 
 ### Open questions
 
-None blocking. The user will add licensed Mixamo sleep/eat/drink clips later.
+None blocking.
+
+Update 2026-12-16: the licensed Mixamo clips arrived. `lie-down.glb`, `sleeping.glb`, `wake-up.glb`,
+`drink.glb` and `sitting-drink.glb` now drive sleep and Eat/Drink (Eat reuses the drinking motion;
+Mixamo has no eating clip). The procedural poses remain as the fallback when a clip is missing. See
+`docs/technical/assets-licensing.md`.
 
 ### Assumptions
 
