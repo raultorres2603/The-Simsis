@@ -1,5 +1,7 @@
 import {
   ACTIONS,
+  CONTACT_STEP_MAX,
+  getSeatStaging,
   getAnchoredExecution,
   getInteractableById,
   getSeatPose,
@@ -275,6 +277,15 @@ export function standUpLocal(pendingMovement?: PendingMovement): boolean {
   localPlayerRuntime.recovery = null;
   localPlayerRuntime.running = false;
   localPlayerRuntime.moving = false;
+  // A seat reached without the scripted step (a resume) still needs a way out.
+  const exit = localPlayerRuntime.seatExit;
+  if (
+    object &&
+    pose &&
+    (!exit || Math.hypot(exit.x - pose.approach.x, exit.z - pose.approach.z) > CONTACT_STEP_MAX)
+  ) {
+    localPlayerRuntime.seatExit = getSeatStaging(object, seated.seatIndex)[0] ?? null;
+  }
   localPlayerRuntime.actionTrigger = pose
     ? {
         actionId: seated.actionId,
@@ -361,8 +372,9 @@ export function resetLocalActionState(): void {
   if (seated) {
     const object = getInteractableById(seated.objectId);
     const pose = object ? getSeatPose(object, seated.seatIndex, seated.actionId) : null;
-    if (pose) {
-      localPlayerRuntime.position = { x: pose.approach.x, z: pose.approach.z };
+    if (object && pose) {
+      const clear = getSeatStaging(object, seated.seatIndex)[0] ?? pose.approach;
+      localPlayerRuntime.position = { x: clear.x, z: clear.z };
       localPlayerRuntime.rotation = pose.approachRotation;
     }
   }
@@ -375,6 +387,7 @@ export function resetLocalActionState(): void {
   localPlayerRuntime.clickTarget = null;
   localPlayerRuntime.activePath = null;
   localPlayerRuntime.recovery = null;
+  localPlayerRuntime.seatExit = null;
   localPlayerRuntime.running = false;
   localPlayerRuntime.moving = false;
   localPlayerRuntime.actionTrigger = null;

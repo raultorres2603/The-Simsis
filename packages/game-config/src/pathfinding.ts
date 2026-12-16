@@ -4,6 +4,7 @@ import {
   PLAYER_RADIUS,
   PLAZA_GEOMETRY,
   WORLD_BOUNDS,
+  isCircleClear,
   isWalkable,
   type WorldGeometry,
 } from './world';
@@ -40,6 +41,10 @@ export const GRID_CELL_COUNT = GRID_COLUMNS * GRID_ROWS; // 2916
 
 export interface WalkabilityGrid {
   readonly cells: Uint8Array;
+  /** Edge length of one cell in world units. */
+  readonly cellSize: number;
+  /** Temporary round obstacles (seated players) that shortcuts must also avoid. */
+  readonly blockers?: readonly RouteBlocker[];
   readonly columns: number;
   readonly rows: number;
   /** World-space origin (minimum corner) of cell (0, 0). */
@@ -54,7 +59,17 @@ export interface WalkabilityGrid {
   readonly clearance: number;
 }
 
+/** A round obstacle that only exists for the current route search. */
+export interface RouteBlocker {
+  readonly x: number;
+  readonly z: number;
+  /** Minimum distance the walker's centre keeps from this point. */
+  readonly radius: number;
+}
+
 export interface NavGridOptions {
+  /** Cell edge length; `CELL_SIZE` by default. */
+  readonly cellSize?: number;
   /**
    * Cells are rasterised with `PLAYER_RADIUS`, but the walker is the wider
    * facing-aware body (`isBodyWalkable`). On a map with narrow props this lets
@@ -63,28 +78,33 @@ export interface NavGridOptions {
    * then re-plans the same path for ever. With `bodyAware` the cells and the
    * line-of-sight shortcuts use `CHARACTER_STANDING_HALF_WIDTH`, a superset of
    * the body whatever its facing, so every path point has body clearance.
-   * Off by default so the plaza keeps byte-identical paths.
+   * The game maps always use it (`createWorldNavGrid`).
    */
   readonly bodyAware?: boolean;
 }
 
 /** Rasterises one map into a walkability grid. Build once per map and reuse. */
 export function createNavGrid(world: WorldGeometry, options: NavGridOptions = {}): WalkabilityGrid {
-  const columns = Math.ceil((world.bounds.maxX - world.bounds.minX) / CELL_SIZE);
-  const rows = Math.ceil((world.bounds.maxZ - world.bounds.minZ) / CELL_SIZE);
+  const cellSize = options.cellSize ?? CELL_SIZE;
+  const columns = Math.ceil((world.bounds.maxX - world.bounds.minX) / cellSize);
+  const rows = Math.ceil((world.bounds.maxZ - world.bounds.minZ) / cellSize);
   const clearance = options.bodyAware === true ? CHARACTER_STANDING_HALF_WIDTH : PLAYER_RADIUS;
   const cells = new Uint8Array(columns * rows);
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < columns; col++) {
       const center = {
-        x: world.bounds.minX + (col + 0.5) * CELL_SIZE,
-        z: world.bounds.minZ + (row + 0.5) * CELL_SIZE,
+        x: world.bounds.minX + (col + 0.5) * cellSize,
+        z: world.bounds.minZ + (row + 0.5) * cellSize,
       };
-      cells[row * columns + col] = isWalkable(center, clearance, world) ? 1 : 0;
+      const open = options.bodyAware
+        ? isCircleClear(center, clearance, world)
+        : isWalkable(center, clearance, world);
+      cells[row * columns + col] = open ? 1 : 0;
     }
   }
   return {
     cells,
+    cellSize,
     columns,
     rows,
     minX: world.bounds.minX,
@@ -107,8 +127,8 @@ export function worldToCell(
   z: number,
   grid: WalkabilityGrid = walkabilityGrid,
 ): { col: number; row: number } {
-  const col = Math.min(grid.columns - 1, Math.max(0, Math.floor((x - grid.minX) / CELL_SIZE)));
-  const row = Math.min(grid.rows - 1, Math.max(0, Math.floor((z - grid.minZ) / CELL_SIZE)));
+  const col = Math.min(grid.columns - 1, Math.max(0, Math.floor((x - grid.minX) / grid.cellSize)));
+  const row = Math.min(grid.rows - 1, Math.max(0, Math.floor((z - grid.minZ) / grid.cellSize)));
   return { col, row };
 }
 
@@ -119,8 +139,8 @@ export function cellToWorld(
   grid: WalkabilityGrid = walkabilityGrid,
 ): Vec2 {
   return {
-    x: grid.minX + (col + 0.5) * CELL_SIZE,
-    z: grid.minZ + (row + 0.5) * CELL_SIZE,
+    x: grid.minX + (col + 0.5) * grid.cellSize,
+    z: grid.minZ + (row + 0.5) * grid.cellSize,
   };
 }
 
@@ -303,8 +323,13 @@ export function findPath(
       const nc = curCol + dc;
       const nr = curRow + dr;
       if (!isCellWalkable(grid, nc, nr)) continue;
-      if (!isCellWalkable(grid, curCol + ac1, curRow + ar1)) continue;
-      if (!isCellWalkable(grid, curCol + ac2, curRow + ar2)) continue;
+      if (
+        (!isCellWalkable(grid, curCol + ac1, curRow + ar1) ||
+          !isCellWalkable(grid, curCol + ac2, curRow + ar2)) &&
+        !fitsDiagonally(grid, curCol, curRow, nc, nr)
+      ) {
+        continue;
+      }
       const nIdx = nr * columns + nc;
       if (closed[nIdx]) continue;
       const tentativeG = curG + cost;
@@ -318,6 +343,28 @@ export function findPath(
   }
 
   return null;
+}
+
+/**
+ * On a fine grid two clear cells that touch only at a corner are still
+ * connected when the body fits half way between them: a slanted gap between two
+ * props has no pair of side cells. The coarse default grid never cuts corners.
+ */
+export function fitsDiagonally(
+  grid: WalkabilityGrid,
+  col: number,
+  row: number,
+  nextCol: number,
+  nextRow: number,
+): boolean {
+  if (grid.cellSize >= CELL_SIZE) return false;
+  const a = cellToWorld(col, row, grid);
+  const b = cellToWorld(nextCol, nextRow, grid);
+  const middle = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 };
+  return (
+    isCircleClear(middle, grid.clearance, grid.world) &&
+    !grid.blockers?.some((o) => Math.hypot(middle.x - o.x, middle.z - o.z) < o.radius)
+  );
 }
 
 /** Reconstruct the cell-index path from parent pointers, then convert to world waypoints. */
@@ -336,14 +383,26 @@ function reconstructPath(
   }
   indices.reverse();
 
-  // Line-of-sight simplification.
-  const simplified = lineOfSightSimplify(indices, grid);
+  // Line-of-sight simplification. A fine grid yields long straight runs, so
+  // only its turning points are tested; that keeps a route search short.
+  const simplified = lineOfSightSimplify(
+    grid.cellSize < CELL_SIZE ? turningPoints(indices) : indices,
+    grid,
+  );
 
   return simplified.map((i) => {
     const col = i % grid.columns;
     const row = (i - col) / grid.columns;
     return cellToWorld(col, row, grid);
   });
+}
+
+/** Drops the cells inside a straight run; both ends and every turn stay. */
+function turningPoints(indices: number[]): number[] {
+  return indices.filter(
+    (index, i) =>
+      i === 0 || i === indices.length - 1 || index - indices[i - 1]! !== indices[i + 1]! - index,
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -400,7 +459,10 @@ function clearsAlong(a: number, b: number, grid: WalkabilityGrid): boolean {
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
     const point = { x: from.x + (to.x - from.x) * t, z: from.z + (to.z - from.z) * t };
-    if (!isWalkable(point, grid.clearance, grid.world)) return false;
+    if (!isCircleClear(point, grid.clearance, grid.world)) return false;
+    if (grid.blockers?.some((b) => Math.hypot(point.x - b.x, point.z - b.z) < b.radius)) {
+      return false;
+    }
   }
   return true;
 }
@@ -492,7 +554,7 @@ export function snapToNearestReachable(
     return cellToWorld(center.col, center.row, grid);
   }
 
-  const cellRadius = Math.ceil(maxRadius / CELL_SIZE);
+  const cellRadius = Math.ceil(maxRadius / grid.cellSize);
 
   // Spiral outward from the center.
   let bestDist = Infinity;

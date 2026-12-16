@@ -39,7 +39,11 @@ export const localPlayerRuntime: {
   /** True while the avatar is running (set by double-click; cleared on arrival). */
   running: boolean;
   /** Active pathfinding waypoints (debug overlay reads this). Null when not pathfinding. */
-  activePath: { x: number; z: number }[] | null;
+  activePath: readonly Vec2[] | null;
+  /** Times the current walk has re-planned because it stopped making progress. */
+  walkRetries: number;
+  /** Body-clear point beside the seat last used; leaving the contact goes back through it. */
+  seatExit: Vec2 | null;
   /** Seat currently occupied by the local player, if any. */
   seated: LocalSeat | null;
   /** Walk-to-seat request that completes when the follower arrives. */
@@ -61,6 +65,8 @@ export const localPlayerRuntime: {
   clickTarget: null,
   running: false,
   activePath: null,
+  walkRetries: 0,
+  seatExit: null,
   seated: null,
   pendingSit: null,
   actionTrigger: null,

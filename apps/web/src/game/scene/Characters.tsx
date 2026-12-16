@@ -1,5 +1,6 @@
 import {
   APPROACH_ARRIVAL_TOLERANCE,
+  CONTACT_STEP_MAX,
   DEFAULT_PLAYER_NAME,
   MALL1_WORLD,
   MALL_WORLD,
@@ -8,11 +9,13 @@ import {
   RUN_SPEED,
   type MapId,
   type WorldDefinition,
+  RouteWalker,
   clampToWorld,
   easeBodyRotation,
-  findPathWithTarget,
+  getInteractableById,
+  getSeatStaging,
   moveBodyWithCollision,
-  snapToNearestReachable,
+  translate,
 } from '@the-simsis/game-config';
 import type { AvatarAppearance, PlayerState } from '@the-simsis/game-types';
 import { useFrame } from '@react-three/fiber';
@@ -44,17 +47,28 @@ import type { CharacterActionFrame } from './CharacterActionOverlay';
 import { CharacterModel, type CharacterLod } from './CharacterModel';
 import { PlayerSpeechBubbles } from './SpeechBubbles';
 
-const WAYPOINT_REACH_THRESHOLD = 0.15;
-const PUSHBACK_THRESHOLD = 0.1;
-const REPATH_COOLDOWN_MS = 250;
-const PATH_DEVIATION_THRESHOLD = 0.5;
-
 interface PathFollowerState {
-  waypoints: { x: number; z: number }[];
-  index: number;
-  target: { x: number; z: number };
+  walker: RouteWalker;
   running: boolean;
-  lastRepathAt: number;
+}
+
+/**
+ * Walker for a new click target. A walk to a seat ends at one of the seat's
+ * body-clear staging points; any other click may snap next to a blocked point.
+ */
+function createFollower(target: { x: number; z: number }): PathFollowerState {
+  const pending = localPlayerRuntime.pendingSit;
+  const object =
+    pending && pending.approach.x === target.x && pending.approach.z === target.z
+      ? getInteractableById(pending.objectId)
+      : null;
+  const walker =
+    pending && object
+      ? new RouteWalker(getActiveNavGrid(), getSeatStaging(object, pending.seatIndex), {
+          arrivalTolerance: APPROACH_ARRIVAL_TOLERANCE,
+        })
+      : new RouteWalker(getActiveNavGrid(), [target], { snap: true });
+  return { walker, running: localPlayerRuntime.running };
 }
 
 const DEFAULT_LOD_NEAR = 18;
@@ -543,9 +557,33 @@ export function PlayerAvatar() {
 
     const seatedAtStart = localPlayerRuntime.seated !== null;
     const transitionAtStart = localPlayerRuntime.transition;
-    const now = Date.now();
     const anyKey =
       keys.current.forward || keys.current.backward || keys.current.left || keys.current.right;
+
+    // Still at a seat contact with new movement: step back out the way in first,
+    // because a body cannot walk or turn that close to the prop.
+    const exit = localPlayerRuntime.seatExit;
+    if (
+      exit &&
+      !seatedAtStart &&
+      !transitionAtStart &&
+      !localPlayerRuntime.recovery &&
+      (localPlayerRuntime.clickTarget || (anyKey && !localPlayerRuntime.pendingSit))
+    ) {
+      localPlayerRuntime.seatExit = null;
+      const gap = Math.hypot(
+        exit.x - localPlayerRuntime.position.x,
+        exit.z - localPlayerRuntime.position.z,
+      );
+      if (gap > 0.01 && gap <= CONTACT_STEP_MAX) {
+        localPlayerRuntime.recovery = {
+          approach: exit,
+          destination: localPlayerRuntime.clickTarget,
+          running: localPlayerRuntime.running,
+        };
+        localPlayerRuntime.clickTarget = null;
+      }
+    }
 
     if (localPlayerRuntime.recovery) {
       // Scripted catalog recovery out of a cancelled settle. It follows the
@@ -608,173 +646,55 @@ export function PlayerAvatar() {
     } else if (localPlayerRuntime.clickTarget) {
       // Click-to-move (and the walk-to-seat approach) with A* pathfinding.
       const target = localPlayerRuntime.clickTarget;
-      const follower = pathFollowerRef.current;
-
-      // Cancel path if WASD is active (keyboard input interrupts click mode).
-      if (anyKey) {
-        cancelPendingSit();
-        cancelPendingPlace();
+      const stopWalk = (): void => {
         localPlayerRuntime.clickTarget = null;
         localPlayerRuntime.activePath = null;
         localPlayerRuntime.running = false;
         pathFollowerRef.current = null;
         prevClickTargetRef.current = null;
+      };
+
+      // Cancel path if WASD is active (keyboard input interrupts click mode).
+      if (anyKey) {
+        cancelPendingSit();
+        cancelPendingPlace();
+        stopWalk();
       } else {
-        // Compute or refresh the path if needed.
-        const targetChanged =
-          !prevClickTargetRef.current ||
-          prevClickTargetRef.current.x !== target.x ||
-          prevClickTargetRef.current.z !== target.z;
-
-        if (!follower || targetChanged) {
-          let startPos = { x: localPlayerRuntime.position.x, z: localPlayerRuntime.position.z };
-          let endPos = { x: target.x, z: target.z };
-
-          // Snap unwalkable endpoints to nearest reachable cell.
-          const snappedStart = snapToNearestReachable(startPos, undefined, getActiveNavGrid());
-          if (snappedStart) startPos = snappedStart;
-
-          let path = findPathWithTarget(startPos, endPos, undefined, getActiveNavGrid());
-          if (!path) {
-            const snappedEnd = snapToNearestReachable(endPos, undefined, getActiveNavGrid());
-            if (snappedEnd) {
-              endPos = snappedEnd;
-              path = findPathWithTarget(startPos, endPos, undefined, getActiveNavGrid());
-            }
-          }
-
-          if (path && path.length >= 2) {
-            pathFollowerRef.current = {
-              waypoints: path,
-              index: 1, // Skip the start waypoint (we're already there).
-              target: { x: target.x, z: target.z },
-              running: localPlayerRuntime.running,
-              lastRepathAt: now,
-            };
-            prevClickTargetRef.current = { x: target.x, z: target.z };
-            localPlayerRuntime.activePath = path;
-          } else {
-            // No reachable path: stop. The pending sit is resolved below.
-            localPlayerRuntime.clickTarget = null;
-            localPlayerRuntime.activePath = null;
-            localPlayerRuntime.running = false;
-            pathFollowerRef.current = null;
-            prevClickTargetRef.current = null;
-          }
+        const previous = prevClickTargetRef.current;
+        if (!pathFollowerRef.current || previous?.x !== target.x || previous.z !== target.z) {
+          pathFollowerRef.current = createFollower(target);
+          prevClickTargetRef.current = { x: target.x, z: target.z };
         }
 
-        // Advance along the path.
-        const currentFollower = pathFollowerRef.current;
-        if (currentFollower) {
-          const waypoints = currentFollower.waypoints;
-          let idx = currentFollower.index;
+        const { walker, running } = pathFollowerRef.current;
+        const state = walker.next(localPlayerRuntime.position, safeDelta, seatedCircles);
+        localPlayerRuntime.activePath = walker.path;
+        localPlayerRuntime.walkRetries = walker.retries;
 
-          // Advance past reached waypoints. The final approach point is held to
-          // the precise arrival tolerance so the clip cannot start 0.15 units
-          // short of the bench.
-          while (idx < waypoints.length) {
-            const wp = waypoints[idx]!;
-            const dxWp = wp.x - localPlayerRuntime.position.x;
-            const dzWp = wp.z - localPlayerRuntime.position.z;
-            const threshold =
-              localPlayerRuntime.pendingSit !== null && idx === waypoints.length - 1
-                ? APPROACH_ARRIVAL_TOLERANCE
-                : WAYPOINT_REACH_THRESHOLD;
-            if (dxWp * dxWp + dzWp * dzWp < threshold * threshold) {
-              idx++;
-            } else {
-              break;
-            }
+        if (state.kind === 'arrived') {
+          stopWalk();
+        } else if (state.kind === 'failed') {
+          // Bounded re-planning is exhausted or nothing is reachable.
+          cancelPendingSit();
+          cancelPendingPlace();
+          stopWalk();
+          const { locale, showToast } = useGameStore.getState();
+          showToast(translate(locale, 'action.unreachable'));
+        } else {
+          const dx = state.waypoint.x - localPlayerRuntime.position.x;
+          const dz = state.waypoint.z - localPlayerRuntime.position.z;
+          const dist = Math.hypot(dx, dz);
+          const currentSpeed = running ? RUN_SPEED : PLAYER_SPEED;
+          const step = currentSpeed * safeDelta;
+
+          if (dist > 0.001) {
+            directionX = dx / dist;
+            directionZ = dz / dist;
           }
-          currentFollower.index = idx;
-
-          if (idx >= waypoints.length) {
-            // Arrived at final waypoint.
-            localPlayerRuntime.clickTarget = null;
-            localPlayerRuntime.activePath = null;
-            localPlayerRuntime.running = false;
-            pathFollowerRef.current = null;
-            prevClickTargetRef.current = null;
-          } else {
-            const nextWp = waypoints[idx]!;
-            const dx = nextWp.x - localPlayerRuntime.position.x;
-            const dz = nextWp.z - localPlayerRuntime.position.z;
-            const dist = Math.sqrt(dx * dx + dz * dz);
-            const currentSpeed = currentFollower.running ? RUN_SPEED : PLAYER_SPEED;
-            const step = currentSpeed * safeDelta;
-
-            if (dist > 0.001) {
-              directionX = dx / dist;
-              directionZ = dz / dist;
-            }
-
-            const intendedX = localPlayerRuntime.position.x + directionX * step;
-            const intendedZ = localPlayerRuntime.position.z + directionZ * step;
-
-            if (step >= dist) {
-              applyStep(
-                nextWp.x - localPlayerRuntime.position.x,
-                nextWp.z - localPlayerRuntime.position.z,
-              );
-            } else {
-              applyStep(directionX * step, directionZ * step);
-            }
-            moving = true;
-            speed = currentSpeed;
-
-            // Pushback re-path: if collision displaced us significantly from intended.
-            const pushDx = localPlayerRuntime.position.x - intendedX;
-            const pushDz = localPlayerRuntime.position.z - intendedZ;
-            const pushDist = Math.sqrt(pushDx * pushDx + pushDz * pushDz);
-
-            // Also check deviation from the path line.
-            let pathDeviation = 0;
-            if (idx > 0) {
-              const prevWp = waypoints[idx - 1]!;
-              const segDx = nextWp.x - prevWp.x;
-              const segDz = nextWp.z - prevWp.z;
-              const segLen = Math.sqrt(segDx * segDx + segDz * segDz);
-              if (segLen > 0.001) {
-                const toDist =
-                  ((localPlayerRuntime.position.x - prevWp.x) * segDx +
-                    (localPlayerRuntime.position.z - prevWp.z) * segDz) /
-                  (segLen * segLen);
-                const projX = prevWp.x + toDist * segDx;
-                const projZ = prevWp.z + toDist * segDz;
-                const offX = localPlayerRuntime.position.x - projX;
-                const offZ = localPlayerRuntime.position.z - projZ;
-                pathDeviation = Math.sqrt(offX * offX + offZ * offZ);
-              }
-            }
-
-            const needsRepath =
-              (pushDist > PUSHBACK_THRESHOLD || pathDeviation > PATH_DEVIATION_THRESHOLD) &&
-              now - currentFollower.lastRepathAt > REPATH_COOLDOWN_MS;
-
-            if (needsRepath) {
-              if (pushDist > PUSHBACK_THRESHOLD) {
-                console.warn('[pathfinding] server rejected step (pushback)', { pushDist });
-              } else if (pathDeviation > PATH_DEVIATION_THRESHOLD) {
-                console.warn('[pathfinding] server rejected step (deviation)', { pathDeviation });
-              }
-              let startPos = { x: localPlayerRuntime.position.x, z: localPlayerRuntime.position.z };
-              const snappedStart = snapToNearestReachable(startPos, undefined, getActiveNavGrid());
-              if (snappedStart) startPos = snappedStart;
-
-              const newPath = findPathWithTarget(
-                startPos,
-                currentFollower.target,
-                undefined,
-                getActiveNavGrid(),
-              );
-              if (newPath && newPath.length >= 2) {
-                currentFollower.waypoints = newPath;
-                currentFollower.index = 1;
-                localPlayerRuntime.activePath = newPath;
-                currentFollower.lastRepathAt = now;
-              }
-            }
-          }
+          if (step >= dist) applyStep(dx, dz);
+          else applyStep(directionX * step, directionZ * step);
+          moving = true;
+          speed = currentSpeed;
         }
       }
     } else {
@@ -842,7 +762,7 @@ export function PlayerAvatar() {
           Math.atan2(directionX, directionZ),
           safeDelta,
           world.geometry,
-          world.bodyAwareNav,
+          localPlayerRuntime.recovery === null,
         );
       }
       // Seat and stand transitions set an exact rotation while stationary.

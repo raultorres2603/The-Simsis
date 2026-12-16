@@ -1,0 +1,73 @@
+# TASK-056 — Navigation Reliability Around Furniture
+
+## Status
+
+in-review
+
+## Goal
+
+Click-to-move and walk-to-seat reach every seat, counter and portal without getting stuck on
+furniture. Spec: [TASK-056 spec](../specs/TASK-056-navigation-reliability.md).
+
+## Scope
+
+- Shared navigator with a 0.25-unit body-clearance grid, stuck detection and bounded re-planning.
+- Body-clear seat staging points and a scripted step to and from the seat contact.
+- Seated players as route blockers; localized "can't get there" message; dev overlay.
+
+## Out of scope
+
+Movable furniture, walking non-player characters, avoidance between walking players.
+
+## Constraints
+
+- Zero cost, no payment card, no paid service or trial.
+- No protocol or server change, no new dependency.
+
+## Dependencies
+
+None. TASK-057 (animation) is separate and independently testable.
+
+## Spec
+
+- `docs/specs/TASK-056-navigation-reliability.md` — acceptance criteria A1 to A6.
+
+## Documentation impact
+
+- Required: yes
+- Spec section: `docs/specs/TASK-056-navigation-reliability.md` §14
+- Docs updated/verified: `docs/game/controls.md`, `docs/technical/navigation.md`,
+  `docs/technical/architecture.md`, `docs/technical/README.md`,
+  `docs/technical/rendering-performance.md`, this record, the spec.
+- Evidence: `pnpm docs:check` passed (194 docs, 0 warnings)
+- Reviewer result: pending
+
+## Implementation
+
+One agent wrote the spec and the code (no separate Orchestrator or Specifier agents exist here); a
+fresh-context agent reviews.
+
+Reproduction before the change (copy of the shipped follower, 60 fps), walks that never finished:
+
+| Map   | Stuck walks  |
+| ----- | ------------ |
+| plaza | 124 of 234   |
+| mall  | 3160 of 9990 |
+| mall1 | 1804 of 8991 |
+
+Root causes are listed in the spec, section 2.
+
+## Review
+
+Pending.
+
+## Verification
+
+- `pnpm check` (format, docs, lint, typecheck, tests, build): passed on 2026-12-16.
+- Sweep in `navigation.test.ts`: every seat, counter and portal reached on the three maps at 60 and
+  20 fps, no body centre inside a prop.
+- In-game check in the local stack: pending.
+
+## Open questions / blockers
+
+- None.

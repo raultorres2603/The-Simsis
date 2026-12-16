@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createNavGrid } from '../pathfinding';
+import { createWorldNavGrid } from '../navigation';
 import { isBodyWalkable, PLAYER_RADIUS } from '../world';
 import { simulateFollower, type Point } from './followerSim';
 import { MALL_WORLD } from './mall';
@@ -12,7 +12,7 @@ function startRotation(point: Point): number {
   return Math.abs(point.x * 7 + point.z * 3) % (2 * Math.PI);
 }
 
-const mallGrid = createNavGrid(MALL_WORLD.geometry, { bodyAware: true });
+const mallGrid = createWorldNavGrid(MALL_WORLD.geometry);
 
 /**
  * Regression for the original mall kiosk freeze, kept for the new obstacles: the follower

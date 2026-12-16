@@ -4,6 +4,7 @@ import {
   getInteractableById,
   getInteractableAt,
   getSeatPose,
+  getSeatStaging,
 } from '@the-simsis/game-config';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -27,6 +28,7 @@ const mocks = vi.hoisted(() => ({
     selfId: 'self',
   },
   sendAction: vi.fn(() => true),
+  seatedCircles: [] as { x: number; z: number; radius: number }[],
 }));
 
 vi.mock('../../state/useGameStore', () => ({
@@ -35,6 +37,10 @@ vi.mock('../../state/useGameStore', () => ({
 
 vi.mock('../../state/useRoomStore', () => ({
   useRoomStore: { getState: () => mocks.roomStore },
+}));
+
+vi.mock('../../net/runtime', () => ({
+  getSeatedRemoteCircles: () => mocks.seatedCircles,
 }));
 
 vi.mock('../../net/roomClient', () => ({
@@ -282,5 +288,48 @@ describe('state-aware beds and seats (TASK-055)', () => {
     };
     expect(isObjectFull('mall1-showroom-bed-0')).toBe(false);
     mocks.roomStore.latestActions = {};
+  });
+});
+
+describe('reaching a seat (TASK-056)', () => {
+  beforeEach(() => {
+    resetLocalActionState();
+    localPlayerRuntime.position = { x: 0.8, z: 5.4 };
+    localPlayerRuntime.clickTarget = null;
+    localPlayerRuntime.seated = null;
+    localPlayerRuntime.pendingSit = null;
+    mocks.seatedCircles = [];
+    mocks.gameStore.showToast.mockClear();
+    mocks.roomStore.latestActions = {};
+  });
+
+  afterEach(() => {
+    resetLocalActionState();
+  });
+
+  it('steps from the staging point to the contact and remembers the way out', () => {
+    requestObjectAction('bench-0', 'sit');
+    const pending = localPlayerRuntime.pendingSit;
+    if (!pending) throw new Error('pending sit expected');
+    const staging = getSeatStaging(getInteractableById('bench-0')!, pending.seatIndex)[0]!;
+    localPlayerRuntime.clickTarget = null;
+    localPlayerRuntime.position = { ...staging };
+
+    completePendingSit();
+
+    expect(localPlayerRuntime.recovery?.approach).toEqual(pending.approach);
+    expect(localPlayerRuntime.seatExit).toEqual(staging);
+    expect(mocks.gameStore.showToast).not.toHaveBeenCalled();
+  });
+
+  it('refuses a seat that no route reaches instead of walking into props', () => {
+    const bench = getInteractableById('bench-0')!;
+    mocks.seatedCircles = [{ x: bench.position.x, z: bench.position.z, radius: 2.5 }];
+
+    requestObjectAction('bench-0', 'sit');
+
+    expect(localPlayerRuntime.pendingSit).toBeNull();
+    expect(localPlayerRuntime.clickTarget).toBeNull();
+    expect(mocks.gameStore.showToast).toHaveBeenCalledTimes(1);
   });
 });

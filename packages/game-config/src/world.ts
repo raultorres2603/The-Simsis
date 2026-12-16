@@ -203,6 +203,44 @@ export function isWalkable(
   return true;
 }
 
+/**
+ * True when a circle of `radius` touches no prop. Unlike `isWalkable`, which
+ * grows every box into a larger square, prop corners are round here, so route
+ * planning keeps the diagonal passages a body really fits through.
+ */
+export function isCircleClear(
+  position: { x: number; z: number },
+  radius: number,
+  world: WorldGeometry = PLAZA_GEOMETRY,
+): boolean {
+  if (!isInsideBounds(position, radius, world)) return false;
+  const fountain = world.fountain;
+  if (
+    fountain &&
+    Math.hypot(position.x - fountain.x, position.z - fountain.z) < fountain.radius + radius
+  ) {
+    return false;
+  }
+  const touches = (gapX: number, gapZ: number): boolean =>
+    Math.max(0, gapX) ** 2 + Math.max(0, gapZ) ** 2 < radius * radius;
+  for (const box of world.colliders) {
+    if (box.label.startsWith('bench-')) continue;
+    const gapX = Math.max(box.minX - position.x, position.x - box.maxX);
+    const gapZ = Math.max(box.minZ - position.z, position.z - box.maxZ);
+    if (touches(gapX, gapZ)) return false;
+  }
+  for (const bench of world.benches) {
+    const dx = position.x - bench.position.x;
+    const dz = position.z - bench.position.z;
+    const cos = Math.cos(bench.rotation);
+    const sin = Math.sin(bench.rotation);
+    const gapX = Math.abs(dx * cos - dz * sin) - BENCH_FOOTPRINT.halfWidth;
+    const gapZ = Math.abs(dx * sin + dz * cos) - BENCH_FOOTPRINT.halfDepth;
+    if (touches(gapX, gapZ)) return false;
+  }
+  return true;
+}
+
 /** Oriented bench footprint expanded by the walking radius. */
 function isInsideBenchFootprint(
   position: { x: number; z: number },

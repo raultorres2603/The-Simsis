@@ -59,8 +59,9 @@ The Settings panel exposes two control modes:
 
 - **Click** (default): single click walks to the target at 3.4 units/s; double-click runs at 5.8
   units/s; a WASD or arrow press cancels the current click target. The canvas cursor becomes a
-  crosshair in click mode. If the target is unreachable (inside a collider), the avatar walks to the
-  nearest reachable cell on the perimeter instead.
+  crosshair in click mode. A click inside a prop walks to the nearest reachable spot beside it. When
+  the way is blocked, the avatar tries up to three other routes, then stops and says "I can't get
+  there." Seated players are walked around.
 - **Keyboard**: WASD/arrows drive the avatar directly; clicks on the canvas are ignored.
 
 The active mode is persisted in `the-simsis-preferences` alongside the locale and graphics tier.

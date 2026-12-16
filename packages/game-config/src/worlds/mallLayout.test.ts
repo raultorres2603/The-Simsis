@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYER_RADIUS, isWalkable } from '../world';
-import { createNavGrid, findPathWithTarget } from '../pathfinding';
+import { findPathWithTarget } from '../pathfinding';
+import { createWorldNavGrid } from '../navigation';
 import { WORLDS } from './index';
 import {
   MALL_CAFE_COUNTER,
@@ -55,7 +56,7 @@ describe.each(['mall', 'mall1'] as const)('%s atrium layout', (mapId) => {
   });
 
   it('seats café tables inside the pavilion and on the terrace, reached from the gate', () => {
-    const grid = createNavGrid(world.geometry, { bodyAware: world.bodyAwareNav });
+    const grid = createWorldNavGrid(world.geometry);
     const start = { x: 3.5, z: 20.8 };
     const counterApproach = { x: MALL_CAFE_COUNTER.x, z: MALL_CAFE_COUNTER.z + 1.6 };
     expect(findPathWithTarget(start, counterApproach, undefined, grid)).not.toBeNull();

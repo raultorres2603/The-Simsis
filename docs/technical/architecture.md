@@ -386,5 +386,6 @@ practical signal that a browser-only import leaked into shared code.
   [`SpeechBubbles.tsx`](../../apps/web/src/game/scene/SpeechBubbles.tsx) — animation overlays and
   bubble rendering.
 - [Networking](networking.md), [Persistence](persistence.md),
-  [Rendering and performance](rendering-performance.md), and [Deployment](deployment.md) — detailed
+  [Rendering and performance](rendering-performance.md), [Navigation](navigation.md), and
+  [Deployment](deployment.md) — detailed
   boundaries.

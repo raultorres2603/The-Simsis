@@ -186,19 +186,8 @@ other map gets its own grid, cached by `getNavGrid` in `apps/web/src/game/world/
 | Plaza | 54 × 54         | 2,916 | median 0.17 ms, p95 0.19 ms                                                                                                             |
 | Mall  | 120 × 80, 0.5 u | 9,600 | median 0.51 ms, p95 0.56 ms (body-aware grid, back of one unit to the far one; was 0.06 / 0.11 ms before the body-aware shortcut check) |
 
-**Body-aware grids.** Cells are rasterised with `PLAYER_RADIUS`, but the avatar walks with the wider
-facing-aware body (`isBodyWalkable`, about `CHARACTER_STANDING_HALF_WIDTH` = 0.22 across). On a map
-with narrow props that gap froze the avatar: the mall kiosk's corner sat inside a straight shortcut
-between two walkable cell centres, so the follower bumped it, re-planned the same shortcut and bumped
-it again. `createNavGrid(world, { bodyAware: true })` rasterises with the full body half-width and
-checks every line-of-sight shortcut by sampling along it every 0.05 units, so each path point has
-body clearance whatever the facing (it also stops A* hopping across the 0.3 thick party walls
-between two shop units). `WorldDefinition.bodyAwareNav` selects it per map: the mall uses it, the plaza
-does not, so plaza paths stay identical (5,000 random start/target pairs compared against the previous
-implementation, zero differences). The same flag makes the click-to-move follower hold a turn that
-would put the body inside a prop (`easeBodyRotation`), because `moveBodyWithCollision` refuses every
-step from an overlapping pose. The mall grid benchmark is re-measured with the body-aware grid in
-`pathfinding.test.ts`; `worlds/mallPathing.test.ts` replays the follower at 60 and 20 fps.
+Click-to-move plans on a 0.25-unit body-clearance grid built once per map, only on a new click or a
+re-plan. Nothing is planned per frame. See [Navigation](navigation.md).
 
 The mall benchmark in `pathfinding.test.ts` uses the same budgets as the plaza (p95 under 5 ms locally,
 20 ms CI envelope).

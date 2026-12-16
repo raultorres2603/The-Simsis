@@ -4,6 +4,7 @@ export * from './characters';
 export * from './gameplay';
 export * from './i18n';
 export * from './maps';
+export * from './navigation';
 export * from './needs';
 export * from './interactables';
 export * from './palette';

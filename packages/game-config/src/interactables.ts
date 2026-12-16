@@ -9,11 +9,13 @@ import {
 import { PLAYER_SPEED } from './gameplay';
 import { DEFAULT_MAP, MAP_IDS, type MapId } from './maps';
 import {
+  CHARACTER_STANDING_HALF_WIDTH,
   BENCH_FOOTPRINT,
   BENCH_TRANSFORMS,
   CHARACTER_SHIN_DEPTH,
   PLAYER_RADIUS,
   PLAZA_GEOMETRY,
+  isCircleClear,
   isWalkable,
   type WorldGeometry,
 } from './world';
@@ -36,8 +38,11 @@ export const SEAT_POSITION_TOLERANCE = 0.1;
 /** The clip may start only when the follower is this close to the contact. */
 export const APPROACH_ARRIVAL_TOLERANCE = 0.05;
 
-/** Longest scripted final contact step after the nav-grid follower stops. */
-export const CONTACT_STEP_MAX = 0.6;
+/**
+ * Longest scripted step between a staging point and the seat contact. Covers a
+ * side step into the gap between a café chair and its table.
+ */
+export const CONTACT_STEP_MAX = 0.95;
 
 /** Default per-action approach/search profile when an object omits one. */
 export const DEFAULT_ACTION_PROFILE: InteractableActionProfile = {
@@ -348,6 +353,74 @@ function findWalkableContact(
     }
   }
   return null;
+}
+
+/**
+ * Staging spots tried around a seat, as `[lateral, forward]` from the seat
+ * centre with forward measured past the contact distance. Front spots come
+ * first; side spots serve seats whose front is closed by a table.
+ */
+const STAGING_OFFSETS: readonly (readonly [number, number])[] = [
+  [0, 0.2],
+  [0, 0.3],
+  [0, 0.5],
+  [0.45, 0.2],
+  [-0.45, 0.2],
+  [0.45, 0],
+  [-0.45, 0],
+  [0.6, 0],
+  [-0.6, 0],
+  [0.75, 0],
+  [-0.75, 0],
+  [0.9, 0],
+  [-0.9, 0],
+  [0.9, 0.15],
+  [-0.9, 0.15],
+  [0.5, 0.35],
+  [-0.5, 0.35],
+];
+
+const stagingCache = new Map<string, readonly Vec2[]>();
+
+/**
+ * Points where a walk to a seat may end, best first: each has room for a body
+ * of any facing and a short clear step to the contact point. The contact itself
+ * is closer to the prop than a body can walk, so the last step is scripted, and
+ * the same step leads back out after standing up.
+ */
+export function getSeatStaging(object: InteractableObject, seatIndex: number): readonly Vec2[] {
+  const key = seatKey(object.id, seatIndex);
+  const cached = stagingCache.get(key);
+  if (cached && INTERACTABLE_BY_ID.get(object.id) === object) return cached;
+
+  const seat = getSeat(object, seatIndex);
+  const pose = getSeatPose(object, seatIndex);
+  const actionId = object.actions[0];
+  if (!seat || !pose || !actionId) return [];
+  const geometry = geometryForObject(object);
+  const reach = getInteractableActionProfile(object, actionId).approachDistance;
+
+  const points: Vec2[] = [];
+  for (const [lateral, forward] of STAGING_OFFSETS) {
+    const point = localToWorld(object, seat.offset[0] + lateral, seat.offset[1] + reach + forward);
+    if (!isCircleClear(point, CHARACTER_STANDING_HALF_WIDTH, geometry)) continue;
+    const length = Math.hypot(pose.approach.x - point.x, pose.approach.z - point.z);
+    if (length > CONTACT_STEP_MAX || !isClearStep(point, pose.approach, geometry)) continue;
+    points.push(point);
+  }
+  if (INTERACTABLE_BY_ID.get(object.id) === object) stagingCache.set(key, points);
+  return points;
+}
+
+/** The centre line of the scripted step stays off every prop. */
+export function isClearStep(from: Vec2, to: Vec2, geometry: WorldGeometry): boolean {
+  const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / 0.05));
+  for (let i = 0; i <= steps; i += 1) {
+    const t = i / steps;
+    const point = { x: from.x + (to.x - from.x) * t, z: from.z + (to.z - from.z) * t };
+    if (!isWalkable(point, PLAYER_RADIUS, geometry)) return false;
+  }
+  return true;
 }
 
 /**

@@ -420,6 +420,5 @@ export const MALL_WORLD: WorldDefinition = {
   cafes: MALL_CAFES,
   seating: MALL_SEATING,
   fixtures: MALL_FIXTURES,
-  bodyAwareNav: true,
   cameraFollow: 0.9,
 };

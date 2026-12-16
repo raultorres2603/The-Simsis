@@ -1,21 +1,19 @@
 import {
-  createNavGrid,
+  createWorldNavGrid,
   getWorld,
-  walkabilityGrid,
   type WalkabilityGrid,
   type WorldDefinition,
   type MapId,
 } from '@the-simsis/game-config';
 import { useWorldStore } from '../../state/useWorldStore';
 
-const navGrids = new Map<MapId, WalkabilityGrid>([['plaza', walkabilityGrid]]);
+const navGrids = new Map<MapId, WalkabilityGrid>();
 
 /** Nav grid of a map, built on first use and reused afterwards. */
 export function getNavGrid(map: MapId): WalkabilityGrid {
   let grid = navGrids.get(map);
   if (!grid) {
-    const world = getWorld(map);
-    grid = createNavGrid(world.geometry, { bodyAware: world.bodyAwareNav });
+    grid = createWorldNavGrid(getWorld(map).geometry);
     navGrids.set(map, grid);
   }
   return grid;
