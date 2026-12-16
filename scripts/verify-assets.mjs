@@ -92,9 +92,10 @@ const TASK_044_FILE_COUNT = 14;
 // TASK-055 adds 5 animation-only Mixamo needs clips (drink, sitting-drink, sleeping, lie-down,
 // wake-up).
 const TASK_055_FILE_COUNT = 5;
-// Mesh2Motion pilot adds 1 animation-only CC0 clip (eat), see docs/technical/mesh2motion-workflow.md.
-const MESH2MOTION_FILE_COUNT = 1;
-const EXPECTED_FILE_COUNT = 126;
+// Mesh2Motion animation-only CC0 clips: the eat pilot plus the 8 variant clips of TASK-057, see
+// docs/technical/mesh2motion-workflow.md.
+const MESH2MOTION_FILE_COUNT = 9;
+const EXPECTED_FILE_COUNT = 134;
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 // These extensions are decoded by Three.js itself. Anything else (notably
 // Draco or Meshopt) would require fetching a third-party decoder.

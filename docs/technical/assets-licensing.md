@@ -487,15 +487,23 @@ Shared animation-only GLBs (Mixamo License, `https://helpx.adobe.com/creative-cl
 
 Shared animation-only GLB from Mesh2Motion (CC0 1.0, `https://creativecommons.org/publicdomain/zero/1.0/`):
 
-| Asset   | Source file (under `assets-src/mesh2motion/`) | Shipped file                | License | Clip  | Size     | SHA-256                                                            |
-| ------- | --------------------------------------------- | --------------------------- | ------- | ----- | -------- | ------------------------------------------------------------------ |
-| Consume | `original/kate-consume-pilot.glb`             | `models/animations/eat.glb` | CC0 1.0 | `Eat` | 92,716 B | `1fccab28baa4c03ebb75e0052e8604e6229b1b67d9e8ff0038f9fdfe9179f3b1` |
+| Asset           | Source file (under `assets-src/mesh2motion/`) | Shipped file                             | License | Clip             | Size     | SHA-256                                                            |
+| --------------- | --------------------------------------------- | ---------------------------------------- | ------- | ---------------- | -------- | ------------------------------------------------------------------ |
+| Consume_Item    | `original/kate-consume-pilot.glb`             | `models/animations/eat.glb`              | CC0 1.0 | `Eat`            | 18,880 B | `355acd695a75606f62bb05c9ee64ccbbf7fa6cc1300c0fbc3010fff9e18173a2` |
+| Idle_Subtle     | `original/kate-variants-pilot.glb`            | `models/animations/idle-relaxed.glb`     | CC0 1.0 | `IdleRelaxed`    | 13,716 B | `8377f9ec2c09c923627f76ce0230af140c483f2fcb6046ccdeb686ed70d684b5` |
+| Idle_FoldArms   | `original/kate-variants-pilot.glb`            | `models/animations/idle-arms-folded.glb` | CC0 1.0 | `IdleArmsFolded` | 13,840 B | `5ddf87ed684045077516af0d8ca2df0e3dec30637820bf5d726b373fa9f2bb29` |
+| Idle_Listening  | `original/kate-variants-pilot.glb`            | `models/animations/idle-hand-on-hip.glb` | CC0 1.0 | `IdleHandOnHip`  | 13,488 B | `c83203138706a6b9fa6d41afea1c361b23342f85badbe241ed75968cd91af8e6` |
+| Idle_ShakeOff   | `original/kate-variants-pilot.glb`            | `models/animations/idle-shake.glb`       | CC0 1.0 | `IdleShake`      | 14,432 B | `18e9b7719bf965fa88e674033b7c4750cea810741ab1cf5532f89fc3dcd875ee` |
+| Idle_Talking    | `original/kate-variants-pilot.glb`            | `models/animations/talking-gesture.glb`  | CC0 1.0 | `TalkingGesture` | 14,812 B | `fe077eca09d7a84f2e515bc2205fc40500a337680d0579b92fb40eab66827e52` |
+| Head_Nod        | `original/kate-variants-pilot.glb`            | `models/animations/talking-nod.glb`      | CC0 1.0 | `TalkingNod`     | 12,036 B | `e8966b7b6fb6dea0fb1bbe17c9b5d096be64fbf8d31e2b046180be359bb5d624` |
+| Greeting        | `original/kate-variants-pilot.glb`            | `models/animations/wave-greeting.glb`    | CC0 1.0 | `WaveGreeting`   | 17,928 B | `8561293bdbf7cb04c3e31dc27839a46483df7bc8e27361eaefd4eaaecec4644a` |
+| Sitting_Talking | `original/kate-variants-pilot.glb`            | `models/animations/sitting-chat.glb`     | CC0 1.0 | `SittingChat`    | 14,964 B | `f370c14b380fe00c7771034f34ad81f54db06240ec11433aab6188738070b38a` |
 
-All twenty character/animation GLBs are glTF 2.0. The character files require `EXT_texture_webp` and
+All twenty-eight character/animation GLBs are glTF 2.0. The character files require `EXT_texture_webp` and
 use `KHR_materials_specular` / `KHR_materials_volume`; they do not require Draco or Meshopt. The
 locomotion and interaction files contain one named clip each (`Idle`, `Walk`, `Run`, `Wave`,
 `SitDown`, `Sitting`, `StandUp`, `Talking`, `SittingTalking`, `Drink`, `SittingDrink`, `Sleeping`,
-`LieDown`, `WakeUp`, or `Eat`). The animation-only files contain no meshes, skins, textures, or
+`LieDown`, `WakeUp`, `Eat`, or one of the eight variant roles below). The animation-only files contain no meshes, skins, textures, or
 cameras.
 
 ### Mesh2Motion clips
@@ -507,15 +515,20 @@ and validation are in [Mesh2Motion workflow](mesh2motion-workflow.md). Per-entry
 | Field              | `Eat`                                                                                      |
 | ------------------ | ------------------------------------------------------------------------------------------ |
 | Semantic id        | `Eat` (manifest id `mesh2motion-eat`)                                                      |
-| Exported clip name | `Consume_RT` (library animation "Consume", source `animation-human-consume.blend`)         |
+| Exported clip name | `Consume_Item_RT` (library animation "Consume_Item", same export as the earlier "Consume") |
 | Source / URL       | Mesh2Motion web app, <https://app.mesh2motion.org/retarget/>, retrieved 2026-12-16         |
 | License            | CC0 1.0                                                                                    |
 | Original / shipped | `assets-src/mesh2motion/original/kate-consume-pilot.glb` (SHA-256 `f95ac01f…`) / `eat.glb` |
-| Duration           | 1.292 s (manifest: 32 frames at 24 fps; 40 keys in the export)                             |
-| Looping            | Yes in game (upstream marks it `loop: false`): seam 1.9° at most, looped for the 4.5 s     |
+| Duration           | 4.13 s                                                                                     |
+| Looping            | Yes in game (upstream marks it `loop: false`): seam 1.1° at most, fills the 4.5 s action   |
 | Skeleton           | Mixamo bone names in the Kate helper convention, like every shared Mixamo action clip      |
 | Root motion        | None: the Hips translation track is dropped by the converter                               |
-| Seated variant     | None in Mesh2Motion or Mixamo; seated eating keeps the Mixamo `SittingDrink` sip           |
+| Seated variant     | No authored clip; the client composes `SittingEat` from `Sitting` legs and this upper body |
+
+The eight variant clips (TASK-057) come from one export, `original/kate-variants-pilot.glb`
+(3,517,552 B, SHA-256 `a5a708856d5af928958c2692e2b4dd944635b0660a58a616511f05bf197d1542`), retrieved
+2026-12-16 from the same page, CC0 1.0. They are rotation-only, carry body bones only (the client
+holds the fingers in the idle pose), and use normalized int16 keys to stay inside the asset budget.
 
 ### Needs clips (TASK-055)
 
@@ -795,7 +808,7 @@ invented, and `shop.test.ts` still rejects real brand names.
 The bed and the Casa Lumbre showroom are built in code; the held sandwich, croissant and salad bowl
 are procedural meshes. Sleep and Eat/Drink use the five licensed Mixamo needs clips listed under
 [Needs clips (TASK-055)](#needs-clips-task-055); standing Eat uses the Mesh2Motion `eat.glb`
-and seated Eat keeps the `SittingDrink` sip. When a clip is missing, the old procedural poses remain the fallback: the licensed
+and seated Eat plays the composed `SittingEat` clip. When a clip is missing, the old procedural poses remain the fallback: the licensed
 Idle clip with a procedural lying transform for sleep, and a procedural hand-to-mouth arm aim for
 Eat/Drink. The Sitting clip is never reused for sleep.
 

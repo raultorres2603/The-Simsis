@@ -11,7 +11,7 @@
 
 Mesh2Motion (<https://app.mesh2motion.org/>) is a free, open-source web app that retargets a CC0
 animation library onto an uploaded rig. It is a second source of shared action clips next to Mixamo,
-used for motions Mixamo lacks (eating first). It is not generative AI. Mixamo stays supported; the
+used for motions Mixamo lacks (eating, then the idle, talking, greeting, and seated-chat variants). It is not generative AI. Mixamo stays supported; the
 runtime only sees semantic clip roles (`Eat`, `Drink`, …) and never knows the provider. The game never
 contacts Mesh2Motion at runtime: converted GLBs ship from `apps/web/public/assets/`.
 
@@ -62,6 +62,11 @@ node --test scripts/test-prepare-mesh2motion-clips.mjs
 node scripts/verify-assets.mjs
 ```
 
+Entries marked `compact` (the TASK-057 variant clips) also drop finger and end bones, reduce keys
+within 0.5°, and store rotations as normalized int16, about 15 KB a clip instead of 140 KB. The
+runtime holds the missing bones in the character's idle pose (`completeWithPose`). One-shot entries
+drop the closing key that repeats the first frame.
+
 The converter fails on meshes or unknown bones, keeps only the chosen animation's rotation channels
 (the Hips translation is dropped, so there is no root motion), restores `mixamorig:` names, applies
 the helper conversion, prunes unused data, and renames the clip to its role. Reruns are byte for
@@ -69,7 +74,9 @@ byte identical. A new clip also needs its manifest entry, notices row, and role 
 
 ## Verification
 
-Pilot clip `eat.glb`, measured with forward kinematics that mirror the runtime track mapping:
+The first pilot conversion (the `Consume` bite), measured with forward kinematics that mirror the
+runtime track mapping. These figures were not measured again after `eat.glb` moved to
+`Consume_Item`, which is covered by a test that a hand reaches the mouth on Kate:
 
 | Check                                                     | Result                    |
 | --------------------------------------------------------- | ------------------------- |
@@ -79,14 +86,19 @@ Pilot clip `eat.glb`, measured with forward kinematics that mirror the runtime t
 | Baseline: Mixamo `wave.glb` on Remy vs Kate               | 12.2° max, 6.8° mean      |
 | Loop seam (first vs last frame)                           | 1.9° max                  |
 
-Not yet checked: the look in a running game on real GPUs. No performance benchmark was run, so no
-performance claim is made; the clip adds one 92.7 KB file.
+The variant clips have loop seams of 0.6° at most. The eight files total 115 KB. The running-game
+check of TASK-057 is recorded in [its task record](../tasks/TASK-057.md).
 
 ## Limitations
 
-- Neither Mesh2Motion nor Mixamo has a seated eating clip; seated eating keeps the `SittingDrink` sip.
-- "Consume" is a 1.3 s bite. Upstream marks it `loop: false`; the game loops it (1.9° seam) for the
-  4.5 s eat action, so the action ends mid-bite and crossfades out. Check it by eye in the game.
+- Neither Mesh2Motion nor Mixamo has a seated eating clip; the client composes one from the legs of
+  `Sitting` and the upper body of `Eat`.
+- No walk or run start and stop clips were found. `Turn_Left_90` and `Turn_Right_90` rotate the root,
+  which this game drives itself, so they are unsuitable. Speed ramps and body lean cover both.
+- The library has one sleeping pose and no relaxed or casual sitting poses; those variants are
+  runtime bone offsets, not authored clips.
+- "Consume" (the 1.3 s bite first shipped) sticks the arm out sideways on these rigs, so `eat.glb`
+  now holds "Consume_Item" from the same export: a 4.1 s hand-to-mouth motion with a 1.1° loop seam.
 - `assets-src/mesh2motion/original/remy-consume-pilot.glb` is a compatibility test export on a
   collapsed Remy rig. It is kept for reference and not shipped; Kate is the reference rig.
 

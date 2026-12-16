@@ -40,7 +40,7 @@ None. TASK-057 (animation) is separate and independently testable.
 - Docs updated/verified: `docs/game/controls.md`, `docs/technical/navigation.md`,
   `docs/technical/architecture.md`, `docs/technical/README.md`,
   `docs/technical/rendering-performance.md`, this record, the spec.
-- Evidence: `pnpm docs:check` passed (194 docs, 0 warnings)
+- Evidence: `pnpm docs:check` passed (197 docs, 0 warnings)
 - Reviewer result: pending
 
 ## Implementation

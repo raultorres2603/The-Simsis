@@ -1,4 +1,8 @@
-import { PLAYER_SPEED, type ResolvedActionAnchor } from '@the-simsis/game-config';
+import {
+  PLAYER_SPEED,
+  type ResolvedActionAnchor,
+  type VariantClipRole,
+} from '@the-simsis/game-config';
 import type { ActionId } from '@the-simsis/game-types';
 import * as THREE from 'three';
 import type { CharacterActionTransition } from '../transitions';
@@ -23,7 +27,10 @@ export type CharacterClipRole =
   | 'WakeUp'
   | 'Drink'
   | 'SittingDrink'
-  | 'Eat';
+  | 'Eat'
+  /** Built at load time: seated legs and hips with the eating upper body (TASK-057). */
+  | 'SittingEat'
+  | VariantClipRole;
 
 /**
  * Sleep roles (TASK-055). The manifest ships licensed Mixamo clips for them; when a character has
@@ -199,6 +206,59 @@ export function prepareCharacterClip(
   );
 }
 
+/**
+ * The bone a track turns. Mixamo clips rotate the assimp helper node above a bone and Mesh2Motion
+ * clips rotate the bone itself; both move the same joint, so playing both would turn it twice.
+ */
+const jointOfTrack = (name: string): string => name.replace(HELPER_ROTATION_SUFFIX, '');
+
+/**
+ * Holds every bone the clip does not move (the fingers, in the compact variant clips) at its
+ * first key in `pose`; otherwise a crossfade would leave those bones in the bind pose.
+ */
+export function completeWithPose(
+  clip: THREE.AnimationClip,
+  pose: THREE.AnimationClip,
+): THREE.AnimationClip {
+  const moved = new Set(clip.tracks.map((track) => jointOfTrack(track.name)));
+  const held = pose.tracks
+    .filter((track) => track.name.endsWith('.quaternion') && !moved.has(jointOfTrack(track.name)))
+    .map((track) => {
+      const first = Array.from(track.values.slice(0, 4));
+      return new THREE.QuaternionKeyframeTrack(
+        track.name,
+        [0, clip.duration],
+        [...first, ...first],
+      );
+    });
+  return new THREE.AnimationClip(clip.name, clip.duration, [...clip.tracks, ...held]);
+}
+
+/** Spine, head and arms: what the eating bite moves. Legs and hips keep the sitting pose. */
+const UPPER_BODY_TRACK = /(Spine|Neck|Head|Shoulder|Arm|Hand)[^.]*\.quaternion$/;
+
+/**
+ * Seated eating (TASK-057): no licensed library has the clip, so it is built from two that ship.
+ * The lower body holds the first sitting frame, which barely moves in the source anyway.
+ */
+export function composeSeatedEatClip(
+  sitting: THREE.AnimationClip,
+  eat: THREE.AnimationClip,
+): THREE.AnimationClip {
+  const upper = eat.tracks.filter((track) => UPPER_BODY_TRACK.test(track.name));
+  const taken = new Set(upper.map((track) => jointOfTrack(track.name)));
+  const held = sitting.tracks
+    .filter((track) => !taken.has(jointOfTrack(track.name)))
+    .map((track) => {
+      const first = Array.from(track.values.slice(0, 4));
+      return new THREE.QuaternionKeyframeTrack(track.name, [0, eat.duration], [...first, ...first]);
+    });
+  return new THREE.AnimationClip('SittingEat', eat.duration, [
+    ...held,
+    ...upper.map((track) => track.clone()),
+  ]);
+}
+
 export function collectCharacterBoneNames(root: THREE.Object3D): Set<string> {
   const names = new Set<string>();
   root.traverse((object) => {
@@ -259,7 +319,9 @@ export function isOneShotActionClip(role: CharacterClipRole): boolean {
     role === 'LieDown' ||
     role === 'WakeUp' ||
     role === 'Drink' ||
-    role === 'SittingDrink'
+    role === 'SittingDrink' ||
+    role === 'IdleShake' ||
+    role === 'WaveGreeting'
   );
 }
 

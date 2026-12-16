@@ -300,7 +300,12 @@ export function planRoute(
 }
 
 export type WalkState =
-  | { readonly kind: 'walking'; readonly waypoint: Vec2 }
+  | {
+      readonly kind: 'walking';
+      readonly waypoint: Vec2;
+      /** Route length left to the goal, for braking. */
+      readonly remaining: number;
+    }
   | { readonly kind: 'arrived' }
   | { readonly kind: 'failed' };
 
@@ -376,10 +381,7 @@ export class RouteWalker {
     const waypoints = this.route!.waypoints;
     if (this.index >= waypoints.length) return this.finish('arrived');
 
-    let remaining = distance(position, waypoints[this.index]!);
-    for (let i = this.index + 1; i < waypoints.length; i += 1) {
-      remaining += distance(waypoints[i - 1]!, waypoints[i]!);
-    }
+    let remaining = this.remainingFrom(position);
     if (remaining < this.bestRemaining - PROGRESS_EPSILON) {
       this.bestRemaining = remaining;
       this.stalledSeconds = 0;
@@ -393,8 +395,19 @@ export class RouteWalker {
       if (!this.plan(position, blockers)) return this.finish('failed');
       this.advance(position);
       if (this.index >= this.route!.waypoints.length) return this.finish('arrived');
+      remaining = this.remainingFrom(position);
     }
-    return { kind: 'walking', waypoint: this.route!.waypoints[this.index]! };
+    return { kind: 'walking', waypoint: this.route!.waypoints[this.index]!, remaining };
+  }
+
+  /** Route length left from the walker's position. */
+  private remainingFrom(position: Vec2): number {
+    const waypoints = this.route!.waypoints;
+    let remaining = distance(position, waypoints[this.index]!);
+    for (let i = this.index + 1; i < waypoints.length; i += 1) {
+      remaining += distance(waypoints[i - 1]!, waypoints[i]!);
+    }
+    return remaining;
   }
 
   private finish(kind: 'arrived' | 'failed'): WalkState {

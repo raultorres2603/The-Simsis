@@ -22,6 +22,8 @@ import {
 import type { MotionState } from './Avatar';
 import {
   CHARACTER_CROSSFADE_SECONDS,
+  completeWithPose,
+  composeSeatedEatClip,
   findRoleClip,
   isOneShotActionClip,
   prepareCharacterClip,
@@ -33,6 +35,7 @@ import {
   PROCEDURAL_SLEEP_ROLES,
 } from './characterAnimation';
 import { lyingProgress } from './proceduralPose';
+import type { VariantPicker } from './variantLayer';
 
 /** Live lying pose written by the overlay and applied by the model after the mixer update. */
 export interface CharacterPoseState {
@@ -43,6 +46,8 @@ export interface CharacterPoseState {
   /** True while a licensed clip lays the body down, so the model only turns (`yaw` mode). */
   clipDriven: boolean;
 }
+
+const TALK_VARIANT_ROLES = ['TalkingGesture', 'TalkingNod', 'SittingChat'] as const;
 
 const PROCEDURAL_SLEEP_DURATION: Record<(typeof PROCEDURAL_SLEEP_ROLES)[number], number> = {
   LieDown: LIE_DOWN_ENTER_PHASE.sourceDurationSeconds,
@@ -104,23 +109,27 @@ interface ActionClipLoaderProps {
   boneNames: ReadonlySet<string>;
   registryRef: MutableRefObject<Partial<Record<CharacterClipRole, THREE.AnimationAction>>>;
   /** Actions built from a licensed GLB, as opposed to the procedural sleep fallback. */
-  licensedActions: WeakSet<THREE.AnimationAction>;
+  licensedActions?: WeakSet<THREE.AnimationAction>;
+  /** Fills the bones the clip has no track for; see `completeWithPose`. */
+  restPose?: THREE.AnimationClip | null;
 }
 
-function ActionClipLoader({
+export function ActionClipLoader({
   path,
   role,
   mixer,
   boneNames,
   registryRef,
   licensedActions,
+  restPose,
 }: ActionClipLoaderProps) {
   const gltf = useAssetGLTF(path);
   const action = useMemo(() => {
     const source = findRoleClip(gltf.animations, role);
     if (!source) return null;
-    const clip = prepareCharacterClip(source, role, boneNames);
-    if (!clip) return null;
+    const prepared = prepareCharacterClip(source, role, boneNames);
+    if (!prepared) return null;
+    const clip = restPose ? completeWithPose(prepared, restPose) : prepared;
 
     const next = mixer.clipAction(clip);
     if (isOneShotActionClip(role)) {
@@ -130,21 +139,65 @@ function ActionClipLoader({
       next.setLoop(THREE.LoopRepeat, Infinity);
     }
     return next;
-  }, [boneNames, gltf.animations, mixer, role]);
+  }, [boneNames, gltf.animations, mixer, restPose, role]);
 
   useLayoutEffect(() => {
     if (!action) return;
     const registry = registryRef.current;
     registry[role] = action;
-    licensedActions.add(action);
+    licensedActions?.add(action);
     return () => {
       if (registry[role] === action) delete registry[role];
-      licensedActions.delete(action);
+      licensedActions?.delete(action);
     };
   }, [action, licensedActions, registryRef, role]);
 
   return null;
 }
+
+/** Builds the seated eating clip from the shipped sitting and eating files. */
+function SeatedEatClipLoader({
+  sittingPath,
+  eatPath,
+  mixer,
+  boneNames,
+  registryRef,
+  licensedActions,
+}: Omit<ActionClipLoaderProps, 'path' | 'role'> & { sittingPath: string; eatPath: string }) {
+  const sitting = useAssetGLTF(sittingPath);
+  const eat = useAssetGLTF(eatPath);
+  const action = useMemo(() => {
+    const sittingSource = findRoleClip(sitting.animations, 'Sitting');
+    const eatSource = findRoleClip(eat.animations, 'Eat');
+    if (!sittingSource || !eatSource) return null;
+    const sittingClip = prepareCharacterClip(sittingSource, 'Sitting', boneNames);
+    const eatClip = prepareCharacterClip(eatSource, 'Eat', boneNames);
+    if (!sittingClip || !eatClip) return null;
+    return mixer.clipAction(composeSeatedEatClip(sittingClip, eatClip));
+  }, [boneNames, eat.animations, mixer, sitting.animations]);
+
+  useLayoutEffect(() => {
+    if (!action) return;
+    const registry = registryRef.current;
+    registry.SittingEat = action;
+    licensedActions?.add(action);
+    return () => {
+      if (registry.SittingEat === action) delete registry.SittingEat;
+      licensedActions?.delete(action);
+    };
+  }, [action, licensedActions, registryRef]);
+
+  return null;
+}
+
+/** Standing and seated chat clips that a talk variant may swap between. */
+const TALK_FAMILY: ReadonlySet<string> = new Set<CharacterClipRole>([
+  'Talking',
+  'SittingTalking',
+  'TalkingGesture',
+  'TalkingNod',
+  'SittingChat',
+]);
 
 export interface CharacterActionFrame {
   readonly state: ActionOverlayState;
@@ -204,6 +257,8 @@ export interface CharacterActionOverlayProps {
   idleClip?: THREE.AnimationClip | null;
   /** Receives the lying pose every frame. */
   poseRef?: MutableRefObject<CharacterPoseState>;
+  /** Picks the talking variant of the moment. */
+  picker?: VariantPicker;
 }
 
 /**
@@ -234,6 +289,7 @@ export function CharacterActionOverlay({
   debugRef,
   idleClip = null,
   poseRef,
+  picker,
 }: CharacterActionOverlayProps) {
   const registryRef = useRef<Partial<Record<CharacterClipRole, THREE.AnimationAction>>>({});
   const licensedActions = useMemo(() => new WeakSet<THREE.AnimationAction>(), []);
@@ -342,6 +398,16 @@ export function CharacterActionOverlay({
       startRole(decision.transition.clip);
     } else if (decision.transition.type === 'exit') {
       fadeToLocomotion();
+    }
+
+    // Chat variants swap the clip while the talk lasts.
+    const playing = currentActionRef.current?.getClip().name;
+    if (picker && decision.state.state === 'talking' && playing && TALK_FAMILY.has(playing)) {
+      const hit = picker(seated ? 'sittingTalking' : 'talking', Date.now() / 1000);
+      const variant = hit.variant.clip;
+      const wanted =
+        variant && registryRef.current[variant] ? variant : seated ? 'SittingTalking' : 'Talking';
+      if (wanted !== playing) startRole(wanted);
     }
 
     const transition = decision.state.transition;
@@ -456,6 +522,35 @@ export function CharacterActionOverlay({
           registryRef={registryRef}
         />
       ) : null}
+      {paths.actionClips.Sitting && paths.actionClips.Eat ? (
+        <AssetBoundary resetKey={paths.actionClips.Eat} loadingFallback={null} errorFallback={null}>
+          <SeatedEatClipLoader
+            sittingPath={paths.actionClips.Sitting}
+            eatPath={paths.actionClips.Eat}
+            mixer={mixer}
+            boneNames={boneNames}
+            registryRef={registryRef}
+            licensedActions={licensedActions}
+          />
+        </AssetBoundary>
+      ) : null}
+      {TALK_VARIANT_ROLES.map((role) => {
+        const path = paths.variantClips[role];
+        if (!path) return null;
+        return (
+          <AssetBoundary key={role} resetKey={path} loadingFallback={null} errorFallback={null}>
+            <ActionClipLoader
+              path={path}
+              role={role}
+              mixer={mixer}
+              boneNames={boneNames}
+              registryRef={registryRef}
+              licensedActions={licensedActions}
+              restPose={idleClip}
+            />
+          </AssetBoundary>
+        );
+      })}
       {ACTION_CLIP_ROLES.map((role) => {
         const path = paths.actionClips[role];
         if (!path) return null;
@@ -468,6 +563,8 @@ export function CharacterActionOverlay({
               boneNames={boneNames}
               registryRef={registryRef}
               licensedActions={licensedActions}
+              // The eating clip is compact: its fingers come from the idle pose.
+              restPose={role === 'Eat' ? idleClip : null}
             />
           </AssetBoundary>
         );

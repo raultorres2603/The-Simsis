@@ -6,6 +6,7 @@
  * validate file signatures and attribution.
  */
 
+import type { VariantClipRole } from '@the-simsis/game-config';
 import type { CharacterModel } from '@the-simsis/game-types';
 
 export type AssetKind = 'model' | 'texture' | 'hdri';
@@ -80,7 +81,9 @@ export type CharacterClipRole =
   | 'WakeUp'
   | 'Drink'
   | 'SittingDrink'
-  | 'Eat';
+  | 'Eat'
+  | 'SittingEat'
+  | VariantClipRole;
 
 export interface ModelAsset extends AssetAttribution {
   readonly kind: 'model';
@@ -452,6 +455,92 @@ const EAT_CLIP: ModelAsset = {
   requiredClips: ['Eat'],
   clipRole: 'Eat',
 };
+
+/** Mesh2Motion variant clips (TASK-057), all converted from one export of the Kate rig. */
+function mesh2MotionVariant(
+  id: string,
+  title: string,
+  file: string,
+  clip: CharacterClipRole,
+  playback: string,
+): ModelAsset {
+  return {
+    id,
+    kind: 'model',
+    title,
+    author: 'Mesh2Motion (Quaternius animation set)',
+    sourceUrl: 'https://app.mesh2motion.org/',
+    originalSourceUrl: 'https://github.com/Mesh2Motion/mesh2motion-app',
+    license: 'CC0 1.0',
+    licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
+    retrievedAt: '2026-12-16',
+    modifications: `Exported from the Mesh2Motion library animation ${title} through the Use Your Rigged Model page, retargeted onto the Kate rig with its Assimp helper nodes folded into the bones, as GLB with Skeleton + Animations contents (no meshes). Converted by scripts/prepare-mesh2motion-clips.mjs: only rotation channels are kept, bone names restored to mixamorig:*, each rotation re-expressed under the runtime helper nodes, and the clip renamed ${clip}. ${playback} Shared by both Remy and Kate presets.`,
+    path: `/assets/models/animations/${file}`,
+    clips: [clip],
+    requiredClips: [clip],
+    clipRole: clip,
+  };
+}
+
+const LOOPED = 'Looped.';
+const ONE_SHOT = 'Played once; the baked repeat of the first frame at the end is dropped.';
+
+const IDLE_RELAXED_CLIP = mesh2MotionVariant(
+  'mesh2motion-idle-relaxed',
+  'Idle_Subtle',
+  'idle-relaxed.glb',
+  'IdleRelaxed',
+  LOOPED,
+);
+const IDLE_ARMS_FOLDED_CLIP = mesh2MotionVariant(
+  'mesh2motion-idle-arms-folded',
+  'Idle_FoldArms',
+  'idle-arms-folded.glb',
+  'IdleArmsFolded',
+  LOOPED,
+);
+const IDLE_HAND_ON_HIP_CLIP = mesh2MotionVariant(
+  'mesh2motion-idle-hand-on-hip',
+  'Idle_Listening',
+  'idle-hand-on-hip.glb',
+  'IdleHandOnHip',
+  LOOPED,
+);
+const IDLE_SHAKE_CLIP = mesh2MotionVariant(
+  'mesh2motion-idle-shake',
+  'Idle_ShakeOff',
+  'idle-shake.glb',
+  'IdleShake',
+  ONE_SHOT,
+);
+const TALKING_GESTURE_CLIP = mesh2MotionVariant(
+  'mesh2motion-talking-gesture',
+  'Idle_Talking',
+  'talking-gesture.glb',
+  'TalkingGesture',
+  LOOPED,
+);
+const TALKING_NOD_CLIP = mesh2MotionVariant(
+  'mesh2motion-talking-nod',
+  'Head_Nod',
+  'talking-nod.glb',
+  'TalkingNod',
+  LOOPED,
+);
+const WAVE_GREETING_CLIP = mesh2MotionVariant(
+  'mesh2motion-wave-greeting',
+  'Greeting',
+  'wave-greeting.glb',
+  'WaveGreeting',
+  ONE_SHOT,
+);
+const SITTING_CHAT_CLIP = mesh2MotionVariant(
+  'mesh2motion-sitting-chat',
+  'Sitting_Talking',
+  'sitting-chat.glb',
+  'SittingChat',
+  LOOPED,
+);
 
 const SLEEPING_CLIP: ModelAsset = {
   id: 'mixamo-sleeping',
@@ -1717,6 +1806,14 @@ export const ASSET_ENTRIES = {
   drinking: DRINK_CLIP,
   sittingDrink: SITTING_DRINK_CLIP,
   eating: EAT_CLIP,
+  idleRelaxed: IDLE_RELAXED_CLIP,
+  idleArmsFolded: IDLE_ARMS_FOLDED_CLIP,
+  idleHandOnHip: IDLE_HAND_ON_HIP_CLIP,
+  idleShake: IDLE_SHAKE_CLIP,
+  talkingGesture: TALKING_GESTURE_CLIP,
+  talkingNod: TALKING_NOD_CLIP,
+  waveGreeting: WAVE_GREETING_CLIP,
+  sittingChat: SITTING_CHAT_CLIP,
   sleeping: SLEEPING_CLIP,
   lieDown: LIE_DOWN_CLIP,
   wakeUp: WAKE_UP_CLIP,
@@ -1770,7 +1867,16 @@ export const ALL_ASSET_ENTRIES: readonly AssetEntry[] = [
   SITTING_TALKING,
   DRINK_CLIP,
   SITTING_DRINK_CLIP,
+
   EAT_CLIP,
+  IDLE_RELAXED_CLIP,
+  IDLE_ARMS_FOLDED_CLIP,
+  IDLE_HAND_ON_HIP_CLIP,
+  IDLE_SHAKE_CLIP,
+  TALKING_GESTURE_CLIP,
+  TALKING_NOD_CLIP,
+  WAVE_GREETING_CLIP,
+  SITTING_CHAT_CLIP,
   SLEEPING_CLIP,
   LIE_DOWN_CLIP,
   WAKE_UP_CLIP,
@@ -1926,7 +2032,20 @@ export interface CharacterModelAssets {
   readonly wave: string;
   /** Action-overlay clip paths keyed by catalog role; Wave stays a named field. */
   readonly actionClips: Partial<Record<CharacterClipRole, string>>;
+  /** Clips only the animation variants use (TASK-057); a missing one falls back to the base. */
+  readonly variantClips: Partial<Record<VariantClipRole, string>>;
 }
+
+const SHARED_VARIANT_CLIPS: Record<VariantClipRole, string> = {
+  IdleRelaxed: IDLE_RELAXED_CLIP.path,
+  IdleArmsFolded: IDLE_ARMS_FOLDED_CLIP.path,
+  IdleHandOnHip: IDLE_HAND_ON_HIP_CLIP.path,
+  IdleShake: IDLE_SHAKE_CLIP.path,
+  TalkingGesture: TALKING_GESTURE_CLIP.path,
+  TalkingNod: TALKING_NOD_CLIP.path,
+  WaveGreeting: WAVE_GREETING_CLIP.path,
+  SittingChat: SITTING_CHAT_CLIP.path,
+};
 
 const SHARED_ACTION_CLIPS: Partial<Record<CharacterClipRole, string>> = {
   SitDown: SIT_DOWN.path,
@@ -1960,6 +2079,7 @@ export const CHARACTER_MODEL_ASSETS: Record<CharacterModel, CharacterModelAssets
     run: REMY_RUN.path,
     wave: WAVE.path,
     actionClips: SHARED_ACTION_CLIPS,
+    variantClips: SHARED_VARIANT_CLIPS,
   },
   kate: {
     character: KATE.path,
@@ -1968,6 +2088,7 @@ export const CHARACTER_MODEL_ASSETS: Record<CharacterModel, CharacterModelAssets
     run: KATE_RUN.path,
     wave: WAVE.path,
     actionClips: SHARED_ACTION_CLIPS,
+    variantClips: SHARED_VARIANT_CLIPS,
   },
 };
 

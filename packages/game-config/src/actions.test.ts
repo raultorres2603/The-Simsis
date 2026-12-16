@@ -97,8 +97,9 @@ describe('declarative action catalog', () => {
       'Sleeping',
       'WakeUp',
       'Eat',
-      'SittingDrink',
+      'SittingEat',
       'Drink',
+      'SittingDrink',
     ]);
     expect(new Set(ACTION_CLIP_ROLES).size).toBe(ACTION_CLIP_ROLES.length);
   });
@@ -125,16 +126,16 @@ describe('declarative action catalog', () => {
   });
 
   it('declares eat and drink as consuming clip overlays with a procedural fallback', () => {
-    for (const [id, consumes, idleClip] of [
-      ['eat', 'food', 'Eat'],
-      ['drink', 'drink', 'Drink'],
+    for (const [id, consumes, idleClip, seatedClip] of [
+      ['eat', 'food', 'Eat', 'SittingEat'],
+      ['drink', 'drink', 'Drink', 'SittingDrink'],
     ] as const) {
       const overlay = getOverlayExecution(id);
       expect(overlay).not.toBeNull();
       expect(overlay?.consumes).toBe(consumes);
       expect(overlay?.gesture).toBe('handToMouth');
       expect(overlay?.idleClip).toBe(idleClip);
-      expect(overlay?.occupiedClip).toBe('SittingDrink');
+      expect(overlay?.occupiedClip).toBe(seatedClip);
       // The Wave guard covers the whole clip so a wave cannot cut the sip short.
       expect(overlay?.waveGuardMs).toBeGreaterThan((overlay?.durationSeconds ?? 0) * 1000);
       expect(overlay?.rateLimitMs).toBeGreaterThan(0);

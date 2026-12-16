@@ -45,6 +45,7 @@ import { resetKeyboardState, useKeyboard } from '../systems/useKeyboard';
 import { NameTag, SpeechBubble, type MotionState } from './Avatar';
 import type { CharacterActionFrame } from './CharacterActionOverlay';
 import { CharacterModel, type CharacterLod } from './CharacterModel';
+import { arrivalSpeed, rampSpeed, updateRemoteGait, type RemoteGait } from './locomotion';
 import { PlayerSpeechBubbles } from './SpeechBubbles';
 
 interface PathFollowerState {
@@ -397,6 +398,7 @@ function Npc({ npc, thresholds, selected }: NpcProps) {
         scale={npc.scale}
         lod={lod}
         debugKey={`npc:${npc.name}`}
+        variantSeed={`npc:${npc.name}`}
         getPosition={npcPosition(npc)}
       />
       {npc.bubble && lod !== 'hidden' && <SpeechBubble>{npc.bubble}</SpeechBubble>}
@@ -534,6 +536,10 @@ export function PlayerAvatar() {
       resetKeyboardState(keys.current);
     }
   }, [controlMode, keys]);
+
+  // Current ground speed and heading, for the start ramp and the short stop glide.
+  const walkSpeed = useRef(0);
+  const walkHeading = useRef({ x: 0, z: 0 });
 
   useFrame((_, delta) => {
     const safeDelta = Math.min(delta, 0.05);
@@ -684,7 +690,12 @@ export function PlayerAvatar() {
           const dx = state.waypoint.x - localPlayerRuntime.position.x;
           const dz = state.waypoint.z - localPlayerRuntime.position.z;
           const dist = Math.hypot(dx, dz);
-          const currentSpeed = running ? RUN_SPEED : PLAYER_SPEED;
+          const cruise = running ? RUN_SPEED : PLAYER_SPEED;
+          const currentSpeed = rampSpeed(
+            walkSpeed.current,
+            arrivalSpeed(state.remaining, cruise),
+            safeDelta,
+          );
           const step = currentSpeed * safeDelta;
 
           if (dist > 0.001) {
@@ -704,18 +715,23 @@ export function PlayerAvatar() {
       directionX = -forward + strafe;
       directionZ = -forward - strafe;
       const length = Math.hypot(directionX, directionZ);
-      moving = length > 0.01;
+      const pressed = length > 0.01;
+      speed = rampSpeed(walkSpeed.current, pressed ? PLAYER_SPEED : 0, safeDelta);
+      moving = speed > 0.01;
 
-      if (moving) {
+      if (pressed) {
         directionX /= length;
         directionZ /= length;
+      } else if (moving) {
+        // Keys released: glide to a stop in the last direction.
+        directionX = walkHeading.current.x;
+        directionZ = walkHeading.current.z;
       } else {
         directionX = 0;
         directionZ = 0;
       }
 
-      applyStep(directionX * PLAYER_SPEED * safeDelta, directionZ * PLAYER_SPEED * safeDelta);
-      speed = moving ? PLAYER_SPEED : 0;
+      applyStep(directionX * speed * safeDelta, directionZ * speed * safeDelta);
     }
 
     // The walk-to-counter or walk-to-portal follower has stopped.
@@ -745,6 +761,9 @@ export function PlayerAvatar() {
       }
     }
 
+    walkSpeed.current = moving ? speed : 0;
+    walkHeading.current.x = directionX;
+    walkHeading.current.z = directionZ;
     motion.current.moving = moving;
     motion.current.speed = speed;
 
@@ -825,6 +844,7 @@ export function PlayerAvatar() {
         debugLocal
         heldItem={heldVisual}
         debugKey="local"
+        variantSeed={selfId ?? 'local'}
         getPosition={getLocalPosition}
       />
       <NameTag name={name || DEFAULT_PLAYER_NAME} isSelf action={localAction.seated?.actionId} />
@@ -843,6 +863,7 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
   const group = useRef<THREE.Group>(null);
   const motion = useRef<MotionState>({ moving: false, speed: 0 });
   const target = useRef(new THREE.Vector3(player.position.x, 0, player.position.z));
+  const gait = useRef<RemoteGait>({ speed: 0, running: false });
   const latestEmotes = useRoomStore((state) => state.latestEmotes);
   const emote = latestEmotes[player.id] ?? null;
   const latestAction = useRoomStore((state) => state.latestActions[player.id]);
@@ -907,6 +928,8 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
     if (!runtime || !group.current) return;
 
     const safeDelta = Math.min(delta, 0.05);
+    const fromX = group.current.position.x;
+    const fromZ = group.current.position.z;
     target.current.set(runtime.position.x, 0, runtime.position.z);
     if (runtime.transition) {
       // The character overlay owns the interpolated position.
@@ -926,7 +949,12 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
     }
 
     motion.current.moving = runtime.moving && !runtime.seated && !runtime.transition;
-    motion.current.speed = motion.current.moving ? PLAYER_SPEED : 0;
+    motion.current.speed = updateRemoteGait(
+      gait.current,
+      Math.hypot(group.current.position.x - fromX, group.current.position.z - fromZ),
+      delta,
+      motion.current.moving,
+    );
   });
 
   return (
@@ -941,6 +969,7 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
         seatedActionId={seatedActionId}
         onActionFrame={handleActionFrame}
         debugKey={`remote:${player.id}`}
+        variantSeed={player.id}
         getPosition={getRemotePosition}
       />
       {lod !== 'hidden' && <NameTag name={player.name} action={seatedActionId ?? undefined} />}

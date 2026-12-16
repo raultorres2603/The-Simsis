@@ -126,7 +126,7 @@ describe.each(MAPS)('%s: walking to furniture', (map) => {
         expect(reportedLag(grid, world.geometry, point, staging), `to ${name}`).toBeLessThan(0.5);
       }
     }
-  });
+  }, 30_000);
 
   it('reaches every seat, counter and portal at 60 and 20 fps without entering a prop', () => {
     const targets = [

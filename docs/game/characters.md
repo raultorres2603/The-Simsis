@@ -90,7 +90,8 @@ preferences. If the GLB or WebGL is unavailable, a themed 2D stage stands in wit
 - **Sources:** each character loads a character GLB plus separate idle, walk, and run GLBs. The
   character GLB's embedded character clip (source name `mixamo.com`, renamed `Idle`) is a seated
   pose, so the runtime ignores it and plays `remy-idle.glb` or `kate-idle.glb` instead. Five shared
-  animation-only GLBs add SitDown, Sitting, StandUp, Talking, and SittingTalking.
+  animation-only GLBs add SitDown, Sitting, StandUp, Talking, and SittingTalking. Smaller shared
+  Mesh2Motion GLBs add the idle, talking, and greeting variants.
 - **Retargeting:** only quaternion tracks are kept. Root translation and scale are dropped, assimp
   helper-node rotations are remapped to the base bone, and unresolved tracks are ignored. This keeps
   the avatar in place and works around Kate's missing helper nodes without Blender.
@@ -103,6 +104,16 @@ preferences. If the GLB or WebGL is unavailable, a themed 2D stage stands in wit
   three seconds while seated, then returns to Sitting. Sit is upper-body-compatible through the
   dedicated seated clip rather than a bone mask. Movement cancels talk and a sit-down transition;
   a stand-up transition completes before movement resumes.
+
+## Variety and movement
+
+Characters do not all do the same thing. Every few seconds each one may relax, fold their arms, put a
+hand on their hip, shake off, or glance to a side; while seated they lean back or forward and look
+around; asleep they turn from their back to their side or curl up; talking and waving have more than
+one gesture; and eating on a seat moves the food hand. Each client works this out from the character
+and the clock, so players see the same thing without any extra messages. Walking now speeds up and
+slows down, and the body leans into turns. Details:
+[Character animation](../technical/character-animation.md).
 
 ## Sit and talk animations
 
@@ -200,8 +211,8 @@ Every chat message creates a bubble over its author for all clients:
 
 ## The neighbors
 
-Five named NPCs stand in fixed poses. They use the same rigged runtime as the player and stay on
-Idle; they are scenery with emoji bubbles, not quest givers or simulated residents. Their names appear
+Five named NPCs stand in fixed places. They use the same rigged runtime as the player and cycle
+through the standing idle variants; they are scenery with emoji bubbles, not quest givers or simulated residents. Their names appear
 in the Friends panel. Three have emoji bubbles; none has dialogue, pathfinding, schedules, or needs.
 
 | Neighbor | Preset | Where they stand               | Bubble | What they do today                                                         |
@@ -225,7 +236,8 @@ and shows a toast; it sends nothing and persists nothing.
 When another player joins, the server sends a `player-joined` message with their name, appearance,
 position, rotation, and moving flag. `characterModel` travels inside the existing appearance object;
 there is no new message type and the protocol stays at version 1. The client renders the selected
-preset, interpolates movement between network snapshots, and derives Idle/Walk from the moving flag.
+preset, interpolates movement between network snapshots, and derives Idle/Walk/Run from the moving
+flag and the speed it sees.
 A profile update that changes Remy to Kate swaps the model without a reconnect.
 
 Remote avatars are removed when the player leaves or the connection drops. There is no persistence,
@@ -265,7 +277,8 @@ walk, and run clips for each, and the shared `wave.glb`, `sit-down.glb`, `sittin
 in the ignored `assets-src/` tree and are not tracked or shipped. The current TASK-019 asset tree is
 76 files / 16,750,970 bytes, within its 5 MiB per-file and 20,719,182-byte effective total cap. Raw
 source history still contains about 124 MB from earlier commits; removing it would require a
-destructive rewrite that is not authorized.
+destructive rewrite that is not authorized. Those counts are from before TASK-057, which added eight
+compact variant clips (see [Assets and licensing](../technical/assets-licensing.md)).
 
 ### Wave animation
 

@@ -1,6 +1,7 @@
 export * from './actions';
 export * from './cafe';
 export * from './characters';
+export * from './characterVariants';
 export * from './gameplay';
 export * from './i18n';
 export * from './maps';
