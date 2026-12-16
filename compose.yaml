@@ -86,9 +86,9 @@ services:
     # The Compose network cannot reach the host's 127.0.0.1 Supabase API, so the
     # public issuer URL (`SUPABASE_URL`) and the container-reachable JWKS URL
     # (`SUPABASE_JWKS_URL`) are supplied separately by `pnpm local:up`.
-    # TASK-055: needs persistence is opt-in locally. SUPABASE_REST_URL comes from
-    # `pnpm local:up`; the server key only arrives when the developer exports
-    # SUPABASE_SERVICE_ROLE_KEY in their own shell (never the web service).
+    # TASK-055: `pnpm local:up` supplies SUPABASE_REST_URL and the local stack's
+    # server key (a key exported in the shell wins). Plain `podman compose up`
+    # without them leaves needs "unavailable". Never pass the key to the web service.
     environment:
       SUPABASE_URL: ${SUPABASE_URL:-}
       SUPABASE_JWKS_URL: ${SUPABASE_JWKS_URL:-}

@@ -67,8 +67,7 @@ export function deriveRestUrl(apiUrl) {
   return `${url.protocol}//${host}${port}`;
 }
 
-// Public values only. The server key for needs is never exported from here: a
-// developer opts in by exporting SUPABASE_SERVICE_ROLE_KEY in their own shell.
+// Public values only. The needs server key travels separately (localServerKeyEnv).
 export function buildComposeEnv(status) {
   return {
     VITE_SUPABASE_URL: status.apiUrl,
@@ -77,6 +76,38 @@ export function buildComposeEnv(status) {
     SUPABASE_JWKS_URL: deriveJwksUrl(status.apiUrl),
     SUPABASE_REST_URL: deriveRestUrl(status.apiUrl),
   };
+}
+
+// TASK-055 fix: without a server key the game server reports needs as
+// "unavailable", so `pnpm local:up` hands the local stack's own secret key to the
+// game-server container. Only for a loopback (this machine's) stack; a key the
+// developer exported in the shell wins. The key is never printed or written to a
+// file; Compose passes it to the game-server service only, never the web image.
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', '0.0.0.0', 'localhost', '::1', '[::1]']);
+
+export function localServerKeyEnv(statusEnv = {}, shellEnv = {}) {
+  if (shellEnv.SUPABASE_SERVICE_ROLE_KEY) return {};
+  let hostname;
+  try {
+    hostname = new URL(statusEnv.API_URL ?? '').hostname;
+  } catch {
+    return {};
+  }
+  if (!LOOPBACK_HOSTS.has(hostname)) return {};
+  const key = statusEnv.SECRET_KEY || statusEnv.SERVICE_ROLE_KEY;
+  return key ? { SUPABASE_SERVICE_ROLE_KEY: key } : {};
+}
+
+function readLocalServerKeyEnv() {
+  try {
+    const raw = execFileSync('supabase', ['status', '--output-format', 'json'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    return localServerKeyEnv(JSON.parse(raw)?.env ?? {}, process.env);
+  } catch {
+    return {};
+  }
 }
 
 // The Supabase CLI keys a stack by project directory AND git branch, so switching
@@ -273,7 +304,8 @@ function up() {
     return;
   }
 
-  const env = { ...process.env, ...buildComposeEnv(status) };
+  const serverKeyEnv = readLocalServerKeyEnv();
+  const env = { ...process.env, ...buildComposeEnv(status), ...serverKeyEnv };
   for (const step of COMPOSE_UP_STEPS) {
     try {
       run('podman', step.args, { env });
@@ -288,6 +320,11 @@ function up() {
     console.log(`  ${label}: ${url}`);
   }
   console.log('  The account panel uses the generated publishable Supabase values.');
+  console.log(
+    process.env.SUPABASE_SERVICE_ROLE_KEY || serverKeyEnv.SUPABASE_SERVICE_ROLE_KEY
+      ? '  Needs: enabled (the game server has a server key).'
+      : '  Needs: unavailable (no server key in supabase status or the shell).',
+  );
   console.log('  Stop everything with: pnpm local:down');
 }
 

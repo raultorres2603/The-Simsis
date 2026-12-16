@@ -8,6 +8,7 @@ import {
   COMPOSE_UP_STEPS,
   deriveJwksUrl,
   findStrayStacks,
+  localServerKeyEnv,
   parseEnvFile,
   parseStackList,
   serviceUrls,
@@ -125,4 +126,22 @@ test('parseStackList tolerates malformed output so the guard never blocks up or 
   assert.deepEqual(parseStackList('not json'), []);
   assert.deepEqual(parseStackList('{"stacks":"x"}'), []);
   assert.deepEqual(parseStackList(undefined), []);
+});
+
+test('localServerKeyEnv passes the loopback stack key to the game server only when the shell has none', () => {
+  const local = { API_URL: 'http://127.0.0.1:23314', SECRET_KEY: 'sb_secret_local' };
+  assert.deepEqual(localServerKeyEnv(local, {}), { SUPABASE_SERVICE_ROLE_KEY: 'sb_secret_local' });
+  // Legacy CLIs only report the service_role JWT.
+  assert.deepEqual(
+    localServerKeyEnv({ API_URL: 'http://localhost:54321', SERVICE_ROLE_KEY: 'eyJlegacy' }, {}),
+    { SUPABASE_SERVICE_ROLE_KEY: 'eyJlegacy' },
+  );
+  // A developer-exported key wins; a non-loopback or missing stack yields nothing.
+  assert.deepEqual(localServerKeyEnv(local, { SUPABASE_SERVICE_ROLE_KEY: 'mine' }), {});
+  assert.deepEqual(
+    localServerKeyEnv({ API_URL: 'https://abc.supabase.co', SECRET_KEY: 'sb_secret_hosted' }, {}),
+    {},
+  );
+  assert.deepEqual(localServerKeyEnv({}, {}), {});
+  assert.deepEqual(localServerKeyEnv({ API_URL: 'http://127.0.0.1:1' }, {}), {});
 });
