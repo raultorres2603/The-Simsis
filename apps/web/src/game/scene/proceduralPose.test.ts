@@ -44,6 +44,22 @@ describe('procedural lying pose (TASK-055)', () => {
     expect(hip.z).toBeCloseTo(-0.3);
   });
 
+  it('only turns a licensed lying clip so its head (-Z) points to the headboard (-X)', () => {
+    const target = new THREE.Group();
+    applyLyingTransform(target, 1, 1, 0.3, 'yaw');
+    // The clip lays the Hip down with the head towards local -Z and the face up.
+    const head = new THREE.Vector3(0, 0, -1).applyQuaternion(target.quaternion);
+    expect(head.x).toBeCloseTo(-1);
+    expect(head.z).toBeCloseTo(0);
+    const faceUp = new THREE.Vector3(0, 1, 0).applyQuaternion(target.quaternion);
+    expect(faceUp.y).toBeCloseTo(1);
+    // A turn about Y keeps the hip joint in place apart from the inset slide.
+    const hip = new THREE.Vector3(0, 1, 0).applyQuaternion(target.quaternion).add(target.position);
+    expect(hip.x).toBeCloseTo(0);
+    expect(hip.y).toBeCloseTo(1);
+    expect(hip.z).toBeCloseTo(-0.3);
+  });
+
   it('resets to identity at zero and ignores non-finite input', () => {
     const target = new THREE.Group();
     applyLyingTransform(target, 1, 1, 0.3);

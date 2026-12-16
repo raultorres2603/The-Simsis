@@ -96,6 +96,9 @@ describe('declarative action catalog', () => {
       'LieDown',
       'Sleeping',
       'WakeUp',
+      'Eat',
+      'SittingDrink',
+      'Drink',
     ]);
     expect(new Set(ACTION_CLIP_ROLES).size).toBe(ACTION_CLIP_ROLES.length);
   });
@@ -121,16 +124,19 @@ describe('declarative action catalog', () => {
     expect(getAnchoredExecution('sit')?.needsActivity).toBe('sitting');
   });
 
-  it('declares eat and drink as consuming hand-to-mouth overlays', () => {
-    for (const [id, consumes] of [
-      ['eat', 'food'],
-      ['drink', 'drink'],
+  it('declares eat and drink as consuming clip overlays with a procedural fallback', () => {
+    for (const [id, consumes, idleClip] of [
+      ['eat', 'food', 'Eat'],
+      ['drink', 'drink', 'Drink'],
     ] as const) {
       const overlay = getOverlayExecution(id);
       expect(overlay).not.toBeNull();
       expect(overlay?.consumes).toBe(consumes);
       expect(overlay?.gesture).toBe('handToMouth');
-      expect(overlay?.idleClip).toBeUndefined();
+      expect(overlay?.idleClip).toBe(idleClip);
+      expect(overlay?.occupiedClip).toBe('SittingDrink');
+      // The Wave guard covers the whole clip so a wave cannot cut the sip short.
+      expect(overlay?.waveGuardMs).toBeGreaterThan((overlay?.durationSeconds ?? 0) * 1000);
       expect(overlay?.rateLimitMs).toBeGreaterThan(0);
     }
     expect(getOverlayExecution('talk')?.consumes).toBeUndefined();

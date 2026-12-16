@@ -211,6 +211,10 @@ describe('action overlay mapping', () => {
     expect(isOneShotActionClip('Wave')).toBe(true);
     expect(isOneShotActionClip('SitDown')).toBe(true);
     expect(isOneShotActionClip('StandUp')).toBe(true);
+    expect(isOneShotActionClip('Drink')).toBe(true);
+    expect(isOneShotActionClip('SittingDrink')).toBe(true);
+    // Eat loops the short Mesh2Motion bite for the whole action.
+    expect(isOneShotActionClip('Eat')).toBe(false);
     expect(isOneShotActionClip('Sitting')).toBe(false);
     expect(isOneShotActionClip('Talking')).toBe(false);
     expect(isOneShotActionClip('SittingTalking')).toBe(false);

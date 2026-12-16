@@ -471,20 +471,74 @@ optimized GLBs below ship.
 
 Shared animation-only GLBs (Mixamo License, `https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html`):
 
-| Asset           | Source file (under `assets-src/mixamo/`)         | Shipped file                            | License        | Clip             | Size      | SHA-256                                                            |
-| --------------- | ------------------------------------------------ | --------------------------------------- | -------------- | ---------------- | --------- | ------------------------------------------------------------------ |
-| Wave            | `animations/common-gestures/waving.fbx`          | `models/animations/wave.glb`            | Mixamo License | `Wave`           | 116,476 B | `74eddd3f939aa6b604a75e229139766debc37bf32ff3a3d6438021617eebb271` |
-| Sit Down        | `animations/common-gestures/sitting.fbx`         | `models/animations/sit-down.glb`        | Mixamo License | `SitDown`        | 141,164 B | `80735949b9bf6fdf1a713c0e87c65d4b4401778e14ff8aa2001874f37f6a0636` |
-| Sitting         | `animations/male-locomotion/sitting idle.fbx`    | `models/animations/sitting.glb`         | Mixamo License | `Sitting`        | 56,336 B  | `b3e6a3cc612ccdead1ecb4bf8649199951510551f12ced173a11db8960e47897` |
-| Stand Up        | `animations/common-gestures/stand up.fbx`        | `models/animations/stand-up.glb`        | Mixamo License | `StandUp`        | 141,776 B | `53b9e9ceeca8e057ee292271a62065542a4c98978ea53f52a4c34c741f735da1` |
-| Talking         | `animations/common-gestures/talking-1.fbx`       | `models/animations/talking.glb`         | Mixamo License | `Talking`        | 157,636 B | `d031794d5e573d90eb9b8242f336de5a6dfa88250280d9b7cf4b99b8b5a85b61` |
-| Sitting Talking | `animations/common-gestures/sitting talking.fbx` | `models/animations/sitting-talking.glb` | Mixamo License | `SittingTalking` | 665,500 B | `b8405a3240847cf49cd6c7168f117c44050296e837de7ce9d75a72b4487b7df1` |
+| Asset                                       | Source file (under `assets-src/mixamo/`)         | Shipped file                            | License        | Clip             | Size      | SHA-256                                                            |
+| ------------------------------------------- | ------------------------------------------------ | --------------------------------------- | -------------- | ---------------- | --------- | ------------------------------------------------------------------ |
+| Wave                                        | `animations/common-gestures/waving.fbx`          | `models/animations/wave.glb`            | Mixamo License | `Wave`           | 116,476 B | `74eddd3f939aa6b604a75e229139766debc37bf32ff3a3d6438021617eebb271` |
+| Sit Down                                    | `animations/common-gestures/sitting.fbx`         | `models/animations/sit-down.glb`        | Mixamo License | `SitDown`        | 141,164 B | `80735949b9bf6fdf1a713c0e87c65d4b4401778e14ff8aa2001874f37f6a0636` |
+| Sitting                                     | `animations/male-locomotion/sitting idle.fbx`    | `models/animations/sitting.glb`         | Mixamo License | `Sitting`        | 56,336 B  | `b3e6a3cc612ccdead1ecb4bf8649199951510551f12ced173a11db8960e47897` |
+| Stand Up                                    | `animations/common-gestures/stand up.fbx`        | `models/animations/stand-up.glb`        | Mixamo License | `StandUp`        | 141,776 B | `53b9e9ceeca8e057ee292271a62065542a4c98978ea53f52a4c34c741f735da1` |
+| Talking                                     | `animations/common-gestures/talking-1.fbx`       | `models/animations/talking.glb`         | Mixamo License | `Talking`        | 157,636 B | `d031794d5e573d90eb9b8242f336de5a6dfa88250280d9b7cf4b99b8b5a85b61` |
+| Sitting Talking                             | `animations/common-gestures/sitting talking.fbx` | `models/animations/sitting-talking.glb` | Mixamo License | `SittingTalking` | 665,500 B | `b8405a3240847cf49cd6c7168f117c44050296e837de7ce9d75a72b4487b7df1` |
+| Drinking                                    | `animations/needs/drinking.fbx`                  | `models/animations/drink.glb`           | Mixamo License | `Drink`          | 80,836 B  | `ad6503fc2f20cec79068141f6dba6dee74583c10fb2a5a9bacca99070dea3dd3` |
+| Sitting Drinking                            | `animations/needs/sitting drinking.fbx`          | `models/animations/sitting-drink.glb`   | Mixamo License | `SittingDrink`   | 87,304 B  | `ccf6390641982c523d3b95f59c6020581053fc073d954a3179d3cf4e11aa449c` |
+| Laying Sleeping                             | `animations/needs/laying sleeping.fbx`           | `models/animations/sleeping.glb`        | Mixamo License | `Sleeping`       | 49,260 B  | `05c0258ab21070f34acb158d64e2ba5bf54f87edfa04ef01638e2cd28c079b6f` |
+| Laying Down On An Exam Table/Bed            | `animations/needs/lying down.fbx`                | `models/animations/lie-down.glb`        | Mixamo License | `LieDown`        | 166,492 B | `eb32022172bb95716aa7b1d034ded2df84b37cff2b6891d34d723cd894c70fe2` |
+| Laying Down On An Exam Table/Bed (reversed) | `animations/needs/lying down.fbx`                | `models/animations/wake-up.glb`         | Mixamo License | `WakeUp`         | 166,492 B | `bd7e2733575bdd3bb51482b4f17edf9259668ff3e1e65814b49aa622e7f554e8` |
 
-All fourteen character/animation GLBs are glTF 2.0. The character files require `EXT_texture_webp` and
+Shared animation-only GLB from Mesh2Motion (CC0 1.0, `https://creativecommons.org/publicdomain/zero/1.0/`):
+
+| Asset   | Source file (under `assets-src/mesh2motion/`) | Shipped file                | License | Clip  | Size     | SHA-256                                                            |
+| ------- | --------------------------------------------- | --------------------------- | ------- | ----- | -------- | ------------------------------------------------------------------ |
+| Consume | `original/kate-consume-pilot.glb`             | `models/animations/eat.glb` | CC0 1.0 | `Eat` | 92,716 B | `1fccab28baa4c03ebb75e0052e8604e6229b1b67d9e8ff0038f9fdfe9179f3b1` |
+
+All twenty character/animation GLBs are glTF 2.0. The character files require `EXT_texture_webp` and
 use `KHR_materials_specular` / `KHR_materials_volume`; they do not require Draco or Meshopt. The
 locomotion and interaction files contain one named clip each (`Idle`, `Walk`, `Run`, `Wave`,
-`SitDown`, `Sitting`, `StandUp`, `Talking`, or `SittingTalking`). The animation-only files contain no
-meshes, skins, textures, or cameras.
+`SitDown`, `Sitting`, `StandUp`, `Talking`, `SittingTalking`, `Drink`, `SittingDrink`, `Sleeping`,
+`LieDown`, `WakeUp`, or `Eat`). The animation-only files contain no meshes, skins, textures, or
+cameras.
+
+### Mesh2Motion clips
+
+Mesh2Motion (<https://app.mesh2motion.org/>) is a second, non-AI source of shared action clips next to
+Mixamo. Its animation library is CC0 1.0 (repository `LICENSE-CC0.MD`). The browser steps, converter,
+and validation are in [Mesh2Motion workflow](mesh2motion-workflow.md). Per-entry record:
+
+| Field              | `Eat`                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------ |
+| Semantic id        | `Eat` (manifest id `mesh2motion-eat`)                                                      |
+| Exported clip name | `Consume_RT` (library animation "Consume", source `animation-human-consume.blend`)         |
+| Source / URL       | Mesh2Motion web app, <https://app.mesh2motion.org/retarget/>, retrieved 2026-12-16         |
+| License            | CC0 1.0                                                                                    |
+| Original / shipped | `assets-src/mesh2motion/original/kate-consume-pilot.glb` (SHA-256 `f95ac01f…`) / `eat.glb` |
+| Duration           | 1.292 s (manifest: 32 frames at 24 fps; 40 keys in the export)                             |
+| Looping            | Yes in game (upstream marks it `loop: false`): seam 1.9° at most, looped for the 4.5 s     |
+| Skeleton           | Mixamo bone names in the Kate helper convention, like every shared Mixamo action clip      |
+| Root motion        | None: the Hips translation track is dropped by the converter                               |
+| Seated variant     | None in Mesh2Motion or Mixamo; seated eating keeps the Mixamo `SittingDrink` sip           |
+
+### Needs clips (TASK-055)
+
+The five needs clips were downloaded from Mixamo on 2026-12-16 with a signed-in Mixamo account (FBX
+Binary, Without Skin, 30 fps, no keyframe reduction) into the git-ignored
+`assets-src/mixamo/animations/needs/`. `node scripts/prepare-needs-clips.mjs` regenerates the shipped
+files byte for byte (Assimp 6.0.6, glTF Transform 4.5.1 from the workspace). Per clip it runs
+`assimp export`, `gltf-transform optimize` with geometry, texture, and keyframe compression disabled,
+then a glTF Transform Document API edit that keeps only rotation channels and:
+
+- `drink.glb`: trims `drinking.fbx` to 1.6–6.1 s and mirrors it left to right (each rotation
+  `[x, y, z, w]` becomes `[x, -y, -z, w]` on the opposite-side bone), so the right hand, which holds
+  the cup or food, drinks. Standing Eat uses the Mesh2Motion `eat.glb` instead.
+- `sitting-drink.glb`: trims `sitting drinking.fbx` to the seated 7.2–11.7 s sip.
+- `sleeping.glb` and `lie-down.glb`: no keyframe edits.
+- `wake-up.glb`: `lying down.fbx` played backwards. Mixamo's "Getting Up" ends turned about 50°, so
+  the reversed lie-down is used instead; `getting up.fbx` is not shipped.
+
+Trim boundaries add interpolated keys so the clip starts at 0 s. The offline helper tests are
+`node --test scripts/test-prepare-needs-clips.mjs`. The lying clips lay the Hip down with the head
+towards the character's local -Z; the runtime turns the model 90° so the head reaches the headboard
+(`proceduralPose.ts`, `yaw` mode). Without these files the procedural sleep clips and the
+hand-to-mouth gesture remain the fallback.
 
 ### Idle correction and clip preparation
 
@@ -736,13 +790,14 @@ and no licence to track. The four GLB accessories from TASK-040 slice 40E stay a
 Real-world inspiration (a Barcelona shopping center) is not copied: names, logos and brands are
 invented, and `shop.test.ts` still rejects real brand names.
 
-## TASK-055 procedural needs poses (no new assets)
+## TASK-055 needs poses
 
-TASK-055 adds no model, texture or animation file. The bed and the Casa Lumbre showroom are built in
-code; the held sandwich, croissant and salad bowl are procedural meshes. Sleep is the licensed Idle
-clip with a procedural lying transform, and Eat/Drink are a procedural hand-to-mouth arm aim; the
-Sitting clip is never reused for sleep. Licensed Mixamo sleep, eat and drink clips may replace them
-later through the normal Mixamo intake above.
+The bed and the Casa Lumbre showroom are built in code; the held sandwich, croissant and salad bowl
+are procedural meshes. Sleep and Eat/Drink use the five licensed Mixamo needs clips listed under
+[Needs clips (TASK-055)](#needs-clips-task-055); standing Eat uses the Mesh2Motion `eat.glb`
+and seated Eat keeps the `SittingDrink` sip. When a clip is missing, the old procedural poses remain the fallback: the licensed
+Idle clip with a procedural lying transform for sleep, and a procedural hand-to-mouth arm aim for
+Eat/Drink. The Sitting clip is never reused for sleep.
 
 ## TASK-047 asset optimization pipeline
 
