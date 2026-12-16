@@ -79,7 +79,8 @@ export type CharacterClipRole =
   | 'Sleeping'
   | 'WakeUp'
   | 'Drink'
-  | 'SittingDrink';
+  | 'SittingDrink'
+  | 'Eat';
 
 export interface ModelAsset extends AssetAttribution {
   readonly kind: 'model';
@@ -411,7 +412,7 @@ const DRINK_CLIP: ModelAsset = {
   license: MIXAMO_LICENSE,
   licenseUrl: MIXAMO_LICENSE_URL,
   modifications:
-    'Converted from the Mixamo Drinking clip (drinking.fbx). Downloaded from Mixamo as FBX Binary, Without Skin, 30 fps, and converted to animation-only glTF 2.0 by scripts/prepare-needs-clips.mjs (assimp, then glTF Transform without geometry, texture, or keyframe compression). Only rotation channels are kept; trimmed to the 1.6–6.1 s sip and mirrored left to right so the right hand, which holds the item, drinks. Eat reuses it because Mixamo has no eating clip. Renamed Drink. No meshes, skins, textures, or cameras. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones. Shared by both Remy and Kate presets (TASK-055).',
+    'Converted from the Mixamo Drinking clip (drinking.fbx). Downloaded from Mixamo as FBX Binary, Without Skin, 30 fps, and converted to animation-only glTF 2.0 by scripts/prepare-needs-clips.mjs (assimp, then glTF Transform without geometry, texture, or keyframe compression). Only rotation channels are kept; trimmed to the 1.6–6.1 s sip and mirrored left to right so the right hand, which holds the item, drinks. Renamed Drink. No meshes, skins, textures, or cameras. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones. Shared by both Remy and Kate presets (TASK-055).',
   path: '/assets/models/animations/drink.glb',
   clips: ['Drink'],
   requiredClips: ['Drink'],
@@ -432,6 +433,24 @@ const SITTING_DRINK_CLIP: ModelAsset = {
   clips: ['SittingDrink'],
   requiredClips: ['SittingDrink'],
   clipRole: 'SittingDrink',
+};
+
+const EAT_CLIP: ModelAsset = {
+  id: 'mesh2motion-eat',
+  kind: 'model',
+  title: 'Consume',
+  author: 'Mesh2Motion (Quaternius animation set)',
+  sourceUrl: 'https://app.mesh2motion.org/',
+  originalSourceUrl: 'https://github.com/Mesh2Motion/mesh2motion-app',
+  license: 'CC0 1.0',
+  licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
+  retrievedAt: '2026-12-16',
+  modifications:
+    'Exported from the Mesh2Motion library animation Consume (human/animations/consume.glb, 24 fps, 1.29 s, not root motion) through the Use Your Rigged Model page, retargeted onto the Kate rig with its Assimp helper nodes folded into the bones, as GLB with Skeleton + Animations contents (no meshes). Converted by scripts/prepare-mesh2motion-clips.mjs: only rotation channels are kept (the hips translation is dropped), bone names restored to mixamorig:*, and each rotation re-expressed under the runtime helper nodes (H⁻¹ · q) so it follows the same skeleton convention as the Mixamo action clips. Renamed Eat and looped for the eat action. No meshes, skins, textures, or cameras. Shared by both Remy and Kate presets.',
+  path: '/assets/models/animations/eat.glb',
+  clips: ['Eat'],
+  requiredClips: ['Eat'],
+  clipRole: 'Eat',
 };
 
 const SLEEPING_CLIP: ModelAsset = {
@@ -1697,6 +1716,7 @@ export const ASSET_ENTRIES = {
   sittingTalking: SITTING_TALKING,
   drinking: DRINK_CLIP,
   sittingDrink: SITTING_DRINK_CLIP,
+  eating: EAT_CLIP,
   sleeping: SLEEPING_CLIP,
   lieDown: LIE_DOWN_CLIP,
   wakeUp: WAKE_UP_CLIP,
@@ -1750,6 +1770,7 @@ export const ALL_ASSET_ENTRIES: readonly AssetEntry[] = [
   SITTING_TALKING,
   DRINK_CLIP,
   SITTING_DRINK_CLIP,
+  EAT_CLIP,
   SLEEPING_CLIP,
   LIE_DOWN_CLIP,
   WAKE_UP_CLIP,
@@ -1809,6 +1830,7 @@ export const ASSET_MANIFEST = {
     sittingTalking: SITTING_TALKING,
     drinking: DRINK_CLIP,
     sittingDrink: SITTING_DRINK_CLIP,
+    eating: EAT_CLIP,
     sleeping: SLEEPING_CLIP,
     lieDown: LIE_DOWN_CLIP,
     wakeUp: WAKE_UP_CLIP,
@@ -1875,6 +1897,7 @@ export const ASSET_PATHS = {
   sittingTalking: SITTING_TALKING.path,
   drinking: DRINK_CLIP.path,
   sittingDrink: SITTING_DRINK_CLIP.path,
+  eating: EAT_CLIP.path,
   sleeping: SLEEPING_CLIP.path,
   lieDown: LIE_DOWN_CLIP.path,
   wakeUp: WAKE_UP_CLIP.path,
@@ -1918,6 +1941,8 @@ const SHARED_ACTION_CLIPS: Partial<Record<CharacterClipRole, string>> = {
   WakeUp: WAKE_UP_CLIP.path,
   Drink: DRINK_CLIP.path,
   SittingDrink: SITTING_DRINK_CLIP.path,
+  // Mesh2Motion (CC0); the source is recorded per asset, the runtime only sees the role.
+  Eat: EAT_CLIP.path,
 };
 
 /**

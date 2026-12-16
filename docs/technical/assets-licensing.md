@@ -485,11 +485,37 @@ Shared animation-only GLBs (Mixamo License, `https://helpx.adobe.com/creative-cl
 | Laying Down On An Exam Table/Bed            | `animations/needs/lying down.fbx`                | `models/animations/lie-down.glb`        | Mixamo License | `LieDown`        | 166,492 B | `eb32022172bb95716aa7b1d034ded2df84b37cff2b6891d34d723cd894c70fe2` |
 | Laying Down On An Exam Table/Bed (reversed) | `animations/needs/lying down.fbx`                | `models/animations/wake-up.glb`         | Mixamo License | `WakeUp`         | 166,492 B | `bd7e2733575bdd3bb51482b4f17edf9259668ff3e1e65814b49aa622e7f554e8` |
 
-All nineteen character/animation GLBs are glTF 2.0. The character files require `EXT_texture_webp` and
+Shared animation-only GLB from Mesh2Motion (CC0 1.0, `https://creativecommons.org/publicdomain/zero/1.0/`):
+
+| Asset   | Source file (under `assets-src/mesh2motion/`) | Shipped file                | License | Clip  | Size     | SHA-256                                                            |
+| ------- | --------------------------------------------- | --------------------------- | ------- | ----- | -------- | ------------------------------------------------------------------ |
+| Consume | `original/kate-consume-pilot.glb`             | `models/animations/eat.glb` | CC0 1.0 | `Eat` | 92,716 B | `1fccab28baa4c03ebb75e0052e8604e6229b1b67d9e8ff0038f9fdfe9179f3b1` |
+
+All twenty character/animation GLBs are glTF 2.0. The character files require `EXT_texture_webp` and
 use `KHR_materials_specular` / `KHR_materials_volume`; they do not require Draco or Meshopt. The
 locomotion and interaction files contain one named clip each (`Idle`, `Walk`, `Run`, `Wave`,
 `SitDown`, `Sitting`, `StandUp`, `Talking`, `SittingTalking`, `Drink`, `SittingDrink`, `Sleeping`,
-`LieDown`, or `WakeUp`). The animation-only files contain no meshes, skins, textures, or cameras.
+`LieDown`, `WakeUp`, or `Eat`). The animation-only files contain no meshes, skins, textures, or
+cameras.
+
+### Mesh2Motion clips
+
+Mesh2Motion (<https://app.mesh2motion.org/>) is a second, non-AI source of shared action clips next to
+Mixamo. Its animation library is CC0 1.0 (repository `LICENSE-CC0.MD`). The browser steps, converter,
+and validation are in [Mesh2Motion workflow](mesh2motion-workflow.md). Per-entry record:
+
+| Field              | `Eat`                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------ |
+| Semantic id        | `Eat` (manifest id `mesh2motion-eat`)                                                      |
+| Exported clip name | `Consume_RT` (library animation "Consume", source `animation-human-consume.blend`)         |
+| Source / URL       | Mesh2Motion web app, <https://app.mesh2motion.org/retarget/>, retrieved 2026-12-16         |
+| License            | CC0 1.0                                                                                    |
+| Original / shipped | `assets-src/mesh2motion/original/kate-consume-pilot.glb` (SHA-256 `f95ac01f…`) / `eat.glb` |
+| Duration           | 1.292 s (manifest: 32 frames at 24 fps; 40 keys in the export)                             |
+| Looping            | Yes in game (upstream marks it `loop: false`): seam 1.9° at most, looped for the 4.5 s     |
+| Skeleton           | Mixamo bone names in the Kate helper convention, like every shared Mixamo action clip      |
+| Root motion        | None: the Hips translation track is dropped by the converter                               |
+| Seated variant     | None in Mesh2Motion or Mixamo; seated eating keeps the Mixamo `SittingDrink` sip           |
 
 ### Needs clips (TASK-055)
 
@@ -502,7 +528,7 @@ then a glTF Transform Document API edit that keeps only rotation channels and:
 
 - `drink.glb`: trims `drinking.fbx` to 1.6–6.1 s and mirrors it left to right (each rotation
   `[x, y, z, w]` becomes `[x, -y, -z, w]` on the opposite-side bone), so the right hand, which holds
-  the cup or food, drinks. Mixamo has no eating clip, so Eat reuses this motion.
+  the cup or food, drinks. Standing Eat uses the Mesh2Motion `eat.glb` instead.
 - `sitting-drink.glb`: trims `sitting drinking.fbx` to the seated 7.2–11.7 s sip.
 - `sleeping.glb` and `lie-down.glb`: no keyframe edits.
 - `wake-up.glb`: `lying down.fbx` played backwards. Mixamo's "Getting Up" ends turned about 50°, so
@@ -768,8 +794,8 @@ invented, and `shop.test.ts` still rejects real brand names.
 
 The bed and the Casa Lumbre showroom are built in code; the held sandwich, croissant and salad bowl
 are procedural meshes. Sleep and Eat/Drink use the five licensed Mixamo needs clips listed under
-[Needs clips (TASK-055)](#needs-clips-task-055); Eat reuses the drinking motion because Mixamo has
-no eating clip. When a clip is missing, the old procedural poses remain the fallback: the licensed
+[Needs clips (TASK-055)](#needs-clips-task-055); standing Eat uses the Mesh2Motion `eat.glb`
+and seated Eat keeps the `SittingDrink` sip. When a clip is missing, the old procedural poses remain the fallback: the licensed
 Idle clip with a procedural lying transform for sleep, and a procedural hand-to-mouth arm aim for
 Eat/Drink. The Sitting clip is never reused for sleep.
 

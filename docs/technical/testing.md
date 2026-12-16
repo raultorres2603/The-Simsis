@@ -722,6 +722,7 @@ podman compose run --rm migrate                 # verify.sql TASK-055 block
 | `apps/web/src/game/world/heldItem.test.ts`                      | Hold, expiry, restore after reload, consume confirmation and errors.            |
 | `apps/web/src/game/scene/proceduralPose.test.ts`                | Lying transform (tilt and licensed-clip yaw) and hand-to-mouth weights.         |
 | `scripts/test-prepare-needs-clips.mjs` (`node --test`)          | Needs-clip trim, reverse and mirror helpers.                                    |
+| `scripts/test-prepare-mesh2motion-clips.mjs` (`node --test`)    | Mesh2Motion bone names, helper-offset rotation round trip, loop seam.           |
 | `apps/web/src/game/scene/actionStateMachine.test.ts` (extended) | Sleep clips, resume asleep, eat/drink without a body clip.                      |
 
 Not automated: the look of the licensed lying and drinking clips (and their procedural fallbacks) on

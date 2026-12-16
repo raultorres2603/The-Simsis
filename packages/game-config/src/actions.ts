@@ -19,7 +19,8 @@ export type ActionClipRole =
   | 'Sleeping'
   | 'WakeUp'
   | 'Drink'
-  | 'SittingDrink';
+  | 'SittingDrink'
+  | 'Eat';
 
 export type ActionIcon =
   | 'Armchair'
@@ -293,8 +294,9 @@ export const ACTIONS: Record<ActionId, ActionDefinition> = {
     networked: true,
     execution: {
       mode: 'overlay',
-      // Mixamo has no eating clip, so Eat reuses the drinking motion (TASK-055).
-      idleClip: 'Drink',
+      // Standing: the Mesh2Motion "Consume" bite, looped for the whole action. Seated: Mixamo
+      // has no seated eating clip and Mesh2Motion none either, so it keeps the seated sip.
+      idleClip: 'Eat',
       occupiedClip: 'SittingDrink',
       durationSeconds: 4.5,
       rateLimitMs: 500,

@@ -22,7 +22,8 @@ export type CharacterClipRole =
   | 'Sleeping'
   | 'WakeUp'
   | 'Drink'
-  | 'SittingDrink';
+  | 'SittingDrink'
+  | 'Eat';
 
 /**
  * Sleep roles (TASK-055). The manifest ships licensed Mixamo clips for them; when a character has

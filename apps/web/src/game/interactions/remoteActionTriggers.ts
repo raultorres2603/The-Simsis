@@ -89,7 +89,7 @@ export function buildRemoteActionTrigger(input: RemoteTriggerInput): CharacterAc
 
   // Overlays: chat-derived Talk and confirmed eat/drink gestures are rendered, and its remaining lifetime is
   // computed from the observation timestamp by the state machine.
-  // Eat/drink play the licensed Drink/SittingDrink clip, or the procedural hand-to-mouth gesture
+  // Eat/drink play the licensed Eat/Drink clip (SittingDrink when seated), or the hand-to-mouth gesture
   // while that clip is not loaded (TASK-055).
   if (
     execution.idleClip === 'Talking' ||
