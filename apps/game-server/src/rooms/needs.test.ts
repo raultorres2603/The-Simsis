@@ -4,6 +4,7 @@ import {
   NEEDS_SYNC,
   getInteractableById,
   getInteractablesForMap,
+  getSeatExit,
   getSeatPose,
   type NeedsValues,
 } from '@the-simsis/game-config';
@@ -429,6 +430,8 @@ describe('PlazaRoom needs (TASK-055)', () => {
     await send({ type: 'action', actionId: 'sit', objectId: chair.id, seatIndex: 0 });
     vi.setSystemTime(T0 + 3000);
     await send({ type: 'action', actionId: 'stand' });
+    // A released player stands where the client steps back to, clear of the chair.
+    expect(sender.attachment.player?.position).toEqual(getSeatExit(chair, 0));
     // Joined from a saved row at T0: the release three seconds later is not due.
     expect(store.saves).toHaveLength(0);
     vi.setSystemTime(T0 + 6000);

@@ -2,12 +2,22 @@ import { describe, expect, it } from 'vitest';
 import {
   CONTACT_STEP_MAX,
   getInteractablesForMap,
+  getSeatExit,
   getSeatPose,
   getSeatStaging,
   isClearStep,
 } from './interactables';
+import { PLAYER_SPEED, clampMoveStep } from './gameplay';
 import { MAX_REPLANS, RouteWalker, createWorldNavGrid, planRoute } from './navigation';
-import { PLAYER_RADIUS, isBodyWalkable, isWalkable, type WorldGeometry } from './world';
+import {
+  PLAYER_RADIUS,
+  easeBodyRotation,
+  isBodyWalkable,
+  isWalkable,
+  moveBodyToReported,
+  moveBodyWithCollision,
+  type WorldGeometry,
+} from './world';
 import { WORLDS } from './worlds';
 import { simulateFollower, type Point } from './worlds/followerSim';
 
@@ -45,6 +55,43 @@ function wallWithGap(gap: number, at = 0.1): WorldGeometry {
   ]);
 }
 
+/**
+ * Walks like the client at 60 fps while a second body follows the positions it
+ * would report at 10 Hz, as the room does. Returns how far apart they end.
+ */
+function reportedLag(
+  grid: ReturnType<typeof createWorldNavGrid>,
+  geometry: WorldGeometry,
+  start: Point,
+  goals: readonly Point[],
+): number {
+  const dt = 1 / 60;
+  const walker = new RouteWalker(grid, goals, { snap: false, arrivalTolerance: SEAT_TOLERANCE });
+  let client = start;
+  let reported = start;
+  let rotation = 0;
+  for (let frame = 1; frame < 60 * 90; frame += 1) {
+    const state = walker.next(client, dt, []);
+    if (state.kind === 'walking') {
+      const dx = state.waypoint.x - client.x;
+      const dz = state.waypoint.z - client.z;
+      const distance = Math.hypot(dx, dz);
+      const k = Math.min(1, (PLAYER_SPEED * dt) / Math.max(distance, 1e-9));
+      client = moveBodyWithCollision(client, dx * k, dz * k, rotation, geometry);
+      if (distance > 0.001) {
+        const desired = Math.atan2(dx, dz);
+        rotation = easeBodyRotation(client, rotation, desired, dt, geometry, true);
+      }
+    }
+    if (frame % 6 === 0 || state.kind !== 'walking') {
+      const target = clampMoveStep(reported, client, 6 * dt, PLAYER_SPEED);
+      reported = moveBodyToReported(reported, target, rotation, geometry);
+    }
+    if (state.kind !== 'walking') break;
+  }
+  return Math.hypot(reported.x - client.x, reported.z - client.z);
+}
+
 describe.each(MAPS)('%s: walking to furniture', (map) => {
   const world = WORLDS[map];
   const grid = createWorldNavGrid(world.geometry);
@@ -65,6 +112,18 @@ describe.each(MAPS)('%s: walking to furniture', (map) => {
           Math.hypot(point.x - pose.approach.x, point.z - pose.approach.z),
         ).toBeLessThanOrEqual(CONTACT_STEP_MAX);
         expect(isClearStep(point, pose.approach, world.geometry), name).toBe(true);
+      }
+    }
+  });
+
+  it('keeps the reported copy with the walker to and from every seat', () => {
+    const far = starts.filter((_, index) => index % 9 === 0);
+    for (const { name, object, seat } of seats) {
+      const exit = getSeatExit(object, seat.index)!;
+      const staging = getSeatStaging(object, seat.index);
+      for (const point of far.slice(0, 3)) {
+        expect(reportedLag(grid, world.geometry, exit, [point]), `from ${name}`).toBeLessThan(0.5);
+        expect(reportedLag(grid, world.geometry, point, staging), `to ${name}`).toBeLessThan(0.5);
       }
     }
   });
@@ -159,5 +218,23 @@ describe('seated players and dead ends', () => {
     expect(walker.retries).toBe(MAX_REPLANS);
     expect(seconds).toBeLessThan(5.5);
     expect(walker.next(from, 1 / 60).kind).toBe('failed');
+  });
+});
+
+describe('moveBodyToReported', () => {
+  const wall = room([{ minX: -0.3, maxX: 0.3, minZ: -5, maxZ: 1, label: 'wall' }]);
+
+  it('takes a walkable pose reached by a clear line', () => {
+    const target = { x: -0.8, z: 1.6 };
+    expect(moveBodyToReported({ x: -1, z: 1.4 }, target, 0, wall)).toEqual(target);
+  });
+
+  it('collides as before when the line to the pose crosses a prop', () => {
+    const from = { x: -1, z: 0 };
+    const target = { x: 0.2, z: 1.3 };
+    expect(moveBodyToReported(from, target, 0, wall)).toEqual(
+      moveBodyWithCollision(from, 1.2, 1.3, 0, wall),
+    );
+    expect(moveBodyToReported(from, target, 0, wall)).not.toEqual(target);
   });
 });

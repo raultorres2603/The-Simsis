@@ -17,7 +17,7 @@ import { getNavGrid } from '../world/activeWorld';
 
 const WALKABLE_COLOR = new THREE.Color(0x44ff44);
 const BLOCKED_COLOR = new THREE.Color(0xff4444);
-const CELL_OPACITY = 0.12;
+const CELL_OPACITY = 0.2;
 const MAX_PATH_POINTS = 64;
 const CLEAR_SEGMENT = new THREE.Color(0xffff00);
 const BLOCKED_SEGMENT = new THREE.Color(0xff0000);
@@ -38,7 +38,7 @@ function NavCells({ grid }: { grid: WalkabilityGrid }) {
         const index = row * grid.columns + col;
         dummy.position.set(
           grid.minX + (col + 0.5) * grid.cellSize,
-          0.02,
+          0.06,
           grid.minZ + (row + 0.5) * grid.cellSize,
         );
         dummy.scale.set(size, 0.005, size);

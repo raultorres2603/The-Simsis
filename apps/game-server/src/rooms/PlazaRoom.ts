@@ -8,9 +8,10 @@ import {
   canSendEmote,
   clampMoveStep,
   getInteractableById,
+  getSeatExit,
   getSeatPose,
   getWorldEntry,
-  moveBodyWithCollision,
+  moveBodyToReported,
   moveBudgetSeconds,
   resolveShopExit,
   seatedObstacleCircles,
@@ -232,10 +233,9 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
         const current = attachment.player.position;
         const elapsed = moveBudgetSeconds(attachment.lastMoveAt, now);
         const target = clampMoveStep(current, parsed.position, elapsed, maxSpeed);
-        const next = moveBodyWithCollision(
+        const next = moveBodyToReported(
           current,
-          target.x - current.x,
-          target.z - current.z,
+          target,
           normalizeRotation(parsed.rotation),
           world.geometry,
         );
@@ -454,10 +454,11 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
           const found = getInteractableById(seat.objectId);
           const object = found?.map === world.id ? found : undefined;
           const pose = object ? getSeatPose(object, seat.seatIndex, seat.actionId) : null;
-          if (pose) {
+          const exit = object ? getSeatExit(object, seat.seatIndex) : null;
+          if (pose && exit) {
             attachment.player = {
               ...attachment.player,
-              position: pose.approach,
+              position: exit,
               rotation: pose.approachRotation,
               moving: false,
             };

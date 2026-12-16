@@ -1,7 +1,6 @@
 import {
   ACTIONS,
-  CONTACT_STEP_MAX,
-  getSeatStaging,
+  getSeatExit,
   getAnchoredExecution,
   getInteractableById,
   getSeatPose,
@@ -277,15 +276,8 @@ export function standUpLocal(pendingMovement?: PendingMovement): boolean {
   localPlayerRuntime.recovery = null;
   localPlayerRuntime.running = false;
   localPlayerRuntime.moving = false;
-  // A seat reached without the scripted step (a resume) still needs a way out.
-  const exit = localPlayerRuntime.seatExit;
-  if (
-    object &&
-    pose &&
-    (!exit || Math.hypot(exit.x - pose.approach.x, exit.z - pose.approach.z) > CONTACT_STEP_MAX)
-  ) {
-    localPlayerRuntime.seatExit = getSeatStaging(object, seated.seatIndex)[0] ?? null;
-  }
+  // The room places a released player here, so the walk back out starts from it.
+  if (object && pose) localPlayerRuntime.seatExit = getSeatExit(object, seated.seatIndex);
   localPlayerRuntime.actionTrigger = pose
     ? {
         actionId: seated.actionId,
@@ -373,7 +365,7 @@ export function resetLocalActionState(): void {
     const object = getInteractableById(seated.objectId);
     const pose = object ? getSeatPose(object, seated.seatIndex, seated.actionId) : null;
     if (object && pose) {
-      const clear = getSeatStaging(object, seated.seatIndex)[0] ?? pose.approach;
+      const clear = getSeatExit(object, seated.seatIndex) ?? pose.approach;
       localPlayerRuntime.position = { x: clear.x, z: clear.z };
       localPlayerRuntime.rotation = pose.approachRotation;
     }

@@ -405,6 +405,36 @@ export function moveBodyWithCollision(
   return next;
 }
 
+/** Sample spacing for the straight line `moveBodyToReported` checks. */
+const REPORTED_LINE_STEP = 0.05;
+
+/**
+ * The room's version of one movement step. A reported pose that is itself
+ * walkable, at the end of a straight line that enters no prop, is taken as is,
+ * so the room's copy follows a client round a corner that the axis-separated
+ * step would snag on for good. Anything else moves like
+ * `moveBodyWithCollision`.
+ */
+export function moveBodyToReported(
+  current: { x: number; z: number },
+  target: { x: number; z: number },
+  rotation: number,
+  world: WorldGeometry = PLAZA_GEOMETRY,
+): { x: number; z: number } {
+  const dx = target.x - current.x;
+  const dz = target.z - current.z;
+  if (isBodyWalkable(target, rotation, PLAYER_RADIUS, world)) {
+    const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / REPORTED_LINE_STEP));
+    let clear = true;
+    for (let i = 1; clear && i < steps; i += 1) {
+      const point = { x: current.x + (dx * i) / steps, z: current.z + (dz * i) / steps };
+      clear = isCircleClear(point, PLAYER_RADIUS, world);
+    }
+    if (clear) return { x: target.x, z: target.z };
+  }
+  return moveBodyWithCollision(current, dx, dz, rotation, world);
+}
+
 /**
  * Eases a walking body's rotation toward `desired` (rad/s rate 12). With
  * `holdIfBlocked` the turn is skipped on a frame where it would turn a free

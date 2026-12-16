@@ -412,6 +412,15 @@ export function getSeatStaging(object: InteractableObject, seatIndex: number): r
   return points;
 }
 
+/**
+ * Where a body stands after leaving a seat: the server places it there on
+ * release and the client steps there before walking, so both agree. Falls back
+ * to the contact point for a seat without a staging point.
+ */
+export function getSeatExit(object: InteractableObject, seatIndex: number): Vec2 | null {
+  return getSeatStaging(object, seatIndex)[0] ?? getSeatPose(object, seatIndex)?.approach ?? null;
+}
+
 /** The centre line of the scripted step stays off every prop. */
 export function isClearStep(from: Vec2, to: Vec2, geometry: WorldGeometry): boolean {
   const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / 0.05));

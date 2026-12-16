@@ -10,7 +10,8 @@
 ## Purpose
 
 How click-to-move and walk-to-seat find a way around furniture, and what happens when they cannot.
-Navigation runs in the client only. The game server still validates every move and seat request.
+Route planning runs in the client. The game server still validates every move and seat request and
+keeps its own copy of each position.
 
 ## Grid
 
@@ -41,7 +42,18 @@ Seated remote players are passed in as temporary blockers.
 
 A seat's contact point can be too close to furniture for a walking body. `getSeatStaging` lists
 body-clear points beside each seat. The walk ends at one of them, a short straight step (at most
-0.95 units) reaches the contact, and the next movement leaves by the same step.
+0.95 units) reaches the contact.
+
+On release the room places the player at `getSeatExit` (the first staging point). The client walks
+back to the same point before moving on, so both positions agree.
+
+## Room movement
+
+The room receives about ten positions a second, so a straight step between two of them can cut a
+corner the player walked around. `moveBodyToReported` accepts a reported position when the body fits
+there and the straight line to it enters no prop. Otherwise it collides axis by axis
+(`moveBodyWithCollision`). Without this, the room's copy could stop behind furniture for good.
+Speed limits and the seated-player check are unchanged.
 
 ## Debug overlay
 
@@ -52,12 +64,15 @@ overlay is not part of production builds.
 ## Tests
 
 `packages/game-config/src/navigation.test.ts` walks to every seat, counter and portal on all maps at
-60 and 20 fps using the same `RouteWalker` as the client.
+60 and 20 fps using the same `RouteWalker` as the client. It also checks that the room's copy stays
+with the walker on the way to and from seats.
 
 ## Known limits
 
 - Furniture does not move at runtime and non-player characters do not walk, so neither is handled.
 - Walking players do not avoid each other; only seated players block.
+- The axis-by-axis fallback checks only where a step ends, so a modified client could still jump a
+  thin prop within its speed budget. This predates TASK-056.
 
 ## Cost
 
