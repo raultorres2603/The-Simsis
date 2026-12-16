@@ -82,7 +82,10 @@ export function createNeedsStore(options: NeedsStoreOptions): NeedsStore {
     async load(userId) {
       try {
         const { status, json } = await rpc('needs_load', { p_user: userId });
-        if (status !== 200 || !json || typeof json !== 'object') return { ok: false };
+        if (status !== 200 || !json || typeof json !== 'object') {
+          logFailure('needs_load', status);
+          return { ok: false };
+        }
         const row = json as Record<string, unknown>;
         if (row.found !== true) return { ok: true, found: false };
         return {

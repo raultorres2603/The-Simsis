@@ -94,6 +94,19 @@ describe('needs store (TASK-055)', () => {
     expect(await thrown.load(UID)).toEqual({ ok: false });
   });
 
+  it('logs the HTTP status when a load is refused, without the key or user id', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const store = createNeedsStore({
+      baseUrl: 'http://db',
+      serviceKey: SECRET_KEY,
+      // PostgREST answers 404 when the needs migration was never applied.
+      fetchImpl: fakeFetch(404, { code: 'PGRST202' }) as unknown as typeof fetch,
+    });
+    expect(await store.load(UID)).toEqual({ ok: false });
+    expect(warn.mock.calls).toEqual([['[needs] needs_load failed (HTTP 404)']]);
+    warn.mockRestore();
+  });
+
   it('saves clamped values with the observation time', async () => {
     const fetchMock = fakeFetch(200, { saved: true });
     const store = createNeedsStore({

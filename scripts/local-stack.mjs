@@ -134,6 +134,19 @@ export function findStrayStacks(stacks, projectRoot, currentId = null) {
   );
 }
 
+// TASK-055 fix: `supabase start` only migrates a brand-new database. A stack that
+// already exists keeps its old schema after `git pull` (needs, wallet and shop then
+// fail), so `up` applies the pending migrations. It only adds; it never resets data.
+export function applyPendingMigrations(runner) {
+  try {
+    const { stdout, stderr } = runner('supabase', ['migration', 'up']);
+    const applied = [...`${stdout}\n${stderr}`.matchAll(/Applying migration (\S+\.sql)/g)];
+    return { ok: true, applied: applied.map((match) => match[1]) };
+  } catch (error) {
+    return { ok: false, detail: String(error?.message ?? error) };
+  }
+}
+
 export function serviceUrls(statusEnv = {}) {
   const rows = [['Web', 'http://localhost:5173/']];
   if (statusEnv.MAILPIT_URL) rows.push(['Mailpit', statusEnv.MAILPIT_URL]);
@@ -295,6 +308,16 @@ function up() {
   const identity = readStackIdentity();
   if (identity) stopStrayStacks(identity);
 
+  const migrations = applyPendingMigrations(runCaptured);
+  if (!migrations.ok) {
+    console.error(migrations.detail);
+    fail(
+      'could not apply the pending database migrations. Inspect them with:\n  supabase migration list',
+    );
+    return;
+  }
+  for (const name of migrations.applied) console.log(`local-stack: applied migration ${name}`);
+
   // Regenerate both gitignored env files from the live stack before Compose
   // starts, so a restarted stack never keeps stale ports.
   try {
@@ -358,7 +381,8 @@ function down() {
 function printHelp() {
   console.log(`Usage: node scripts/local-stack.mjs <up|down>
 
-  up    Start the Supabase CLI stack if needed, regenerate .env.local and
+  up    Start the Supabase CLI stack if needed, apply pending database
+        migrations (data is kept), regenerate .env.local and
         apps/game-server/.dev.vars, rebuild the Compose images, then start the
         Compose app stack. Both steps receive the generated publishable values.
   down  Stop the Compose app stack, then the Supabase CLI stack.

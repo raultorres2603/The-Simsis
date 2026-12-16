@@ -32,6 +32,8 @@ users.
 ## One local start path
 
 `pnpm local:up` owns the whole local stack. It reuses a running Supabase CLI stack (or starts one),
+applies any pending migrations with `supabase migration up` (`supabase start` leaves a kept database
+on its old schema; existing data stays),
 regenerates `.env.local` and `apps/game-server/.dev.vars` through `pnpm supabase:env`, then starts
 `podman compose build` and then `podman compose up -d`, both with the generated publishable values
 exported for Compose interpolation (they are build-time values, and the build step means a stale
@@ -61,7 +63,8 @@ npx pnpm dev
 ```
 
 Open `http://localhost:5173/`. The API and game-server start through Turborepo as well. The host
-path has no database or auth; use the one local start path for accounts.
+path has no database or auth; use the one local start path for accounts. If you point it at a Supabase
+stack kept from an earlier run, apply new migrations first with `supabase migration up`.
 
 | Service     | Host URL / port                                                  | Notes                                                                                  |
 | ----------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
@@ -104,6 +107,9 @@ reads the local stack's secret key from `supabase status` and passes it to the g
 container only, never printing or writing it; a key exported in your shell wins, and `local:up`
 prints whether needs are enabled. For the host path (`pnpm dev`), put the local secret key in the
 gitignored `apps/game-server/.dev.vars`; `pnpm supabase:env` never writes it.
+
+The same message appears when the database is missing the needs migration. The game-server log then
+shows `[needs] needs_load failed (HTTP 404)`.
 
 ### MCP servers (Claude Code)
 
@@ -418,19 +424,20 @@ format only the files you changed.
 
 ## Troubleshooting
 
-| Symptom                                       | Likely cause and action                                                                                            |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Browser shows “Local demo” or reconnecting    | The game-server is not running or the WebSocket URL is wrong. Start the game-server; check `VITE_GAME_SERVER_URL`. |
-| Account panel says the service is unavailable | No Supabase values reached the web container. Run `pnpm local:up` (not plain `podman compose up`), then reload.    |
-| WebSocket returns 403                         | The browser origin is not in `ALLOWED_ORIGINS`. Use `http://localhost:5173` or `http://127.0.0.1:5173`.            |
-| “Plaza llena” / close code 4004               | The room already has 10 joined players. Close a tab or wait for a slot.                                            |
-| WebSocket returns 426                         | The path is a room path but the request is not a WebSocket upgrade. Use `ws://`, not a normal fetch.               |
-| WebSocket returns 404                         | The room ID does not match the grammar. Use `plaza:NNN`, `cafe:NNN`, `park:NNN`, or `house:<uuid>`.                |
-| Port 5173, 8787, 8788, or 5432 already in use | Stop the conflicting process or remap the host port. The container ports bind to `127.0.0.1`.                      |
-| Container source looks stale                  | The source is baked into the image. Rebuild with `podman compose up --build -d`.                                   |
-| Database schema looks wrong after an edit     | Do not edit an applied migration. Reset with `podman compose down -v`, then `podman compose up --build -d`.        |
-| `workerd` fails on Alpine                     | Use the pinned Debian slim app image. `workerd` is glibc-only.                                                     |
-| Host install fails                            | Confirm Node 24+ and pnpm 12; the workspace requires both. Do not delete `pnpm-lock.yaml`.                         |
+| Symptom                                        | Likely cause and action                                                                                            |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Browser shows “Local demo” or reconnecting     | The game-server is not running or the WebSocket URL is wrong. Start the game-server; check `VITE_GAME_SERVER_URL`. |
+| Account panel says the service is unavailable  | No Supabase values reached the web container. Run `pnpm local:up` (not plain `podman compose up`), then reload.    |
+| WebSocket returns 403                          | The browser origin is not in `ALLOWED_ORIGINS`. Use `http://localhost:5173` or `http://127.0.0.1:5173`.            |
+| “Plaza llena” / close code 4004                | The room already has 10 joined players. Close a tab or wait for a slot.                                            |
+| WebSocket returns 426                          | The path is a room path but the request is not a WebSocket upgrade. Use `ws://`, not a normal fetch.               |
+| WebSocket returns 404                          | The room ID does not match the grammar. Use `plaza:NNN`, `cafe:NNN`, `park:NNN`, or `house:<uuid>`.                |
+| Port 5173, 8787, 8788, or 5432 already in use  | Stop the conflicting process or remap the host port. The container ports bind to `127.0.0.1`.                      |
+| Container source looks stale                   | The source is baked into the image. Rebuild with `podman compose up --build -d`.                                   |
+| Needs or account data unavailable after a pull | The kept local database predates new migrations. Run `pnpm local:up` again; it applies them and keeps your data.   |
+| Database schema looks wrong after an edit      | Do not edit an applied migration. Reset with `podman compose down -v`, then `podman compose up --build -d`.        |
+| `workerd` fails on Alpine                      | Use the pinned Debian slim app image. `workerd` is glibc-only.                                                     |
+| Host install fails                             | Confirm Node 24+ and pnpm 12; the workspace requires both. Do not delete `pnpm-lock.yaml`.                         |
 
 ## Verification
 

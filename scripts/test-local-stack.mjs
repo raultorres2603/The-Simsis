@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  applyPendingMigrations,
   buildComposeEnv,
   COMPOSE_UP_STEPS,
   deriveJwksUrl,
@@ -144,4 +145,32 @@ test('localServerKeyEnv passes the loopback stack key to the game server only wh
   );
   assert.deepEqual(localServerKeyEnv({}, {}), {});
   assert.deepEqual(localServerKeyEnv({ API_URL: 'http://127.0.0.1:1' }, {}), {});
+});
+
+// TASK-055 fix: `supabase start` never applies new migrations to an existing
+// database, so a long-lived branch stack kept an old schema (needs unavailable).
+test('applyPendingMigrations runs `supabase migration up`, never a reset, and lists what ran', () => {
+  const calls = [];
+  const result = applyPendingMigrations((command, args) => {
+    calls.push([command, ...args]);
+    return {
+      stdout: 'Local database is up to date.',
+      stderr: 'Connecting...\nApplying migration 20261216000100_needs.sql...\n',
+    };
+  });
+
+  assert.deepEqual(calls, [['supabase', 'migration', 'up']]);
+  assert.deepEqual(result, { ok: true, applied: ['20261216000100_needs.sql'] });
+  assert.deepEqual(
+    applyPendingMigrations(() => ({ stdout: '', stderr: '' })),
+    { ok: true, applied: [] },
+  );
+});
+
+test('applyPendingMigrations reports a failed migration instead of starting on an old schema', () => {
+  const result = applyPendingMigrations(() => {
+    throw new Error('ERROR: relation already exists');
+  });
+
+  assert.deepEqual(result, { ok: false, detail: 'ERROR: relation already exists' });
 });
