@@ -83,6 +83,9 @@ After the review fix, in the running game: six plaza bench walks from starts tha
 ended seated, and a click made while stepping out of a seat was followed. A second player then saw
 the first one sit down on the same seat spot.
 
+The container smoke test passes after it was updated to the current protocol version and the new
+stand position (the seat exit point).
+
 ## Open questions / blockers
 
 - None.

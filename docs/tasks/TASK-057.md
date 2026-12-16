@@ -60,7 +60,8 @@ Problems found in the running game and fixed:
 ## Review
 
 Independent fresh-context review (2026-12-16): APPROVED. The reviewer did not run the full check, the
-browser or the frame-rate benchmark. The remote gait smoothing change came after the review.
+browser or the frame-rate benchmark. The remote gait smoothing change and the container smoke test
+fix came later; a second review of both: APPROVED.
 
 ## Verification
 
@@ -74,8 +75,9 @@ In-game check in the local stack (2026-12-16, one player, local browser, Remy un
 - A second player saw sitting down, sitting, walking, idle and idle variants as they happened.
 - Phone-sized viewport (390 by 844): the game loads and a tap walks the character.
 - Not confirmed live: a remote runner showing the run clip. The observing tab froze for up to a
-  second at a time and showed walking. A test with uneven message timing at 20, 30 and 60 fps keeps
-  the runner running and the walker walking.
+  second at a time and showed walking. A test with messages up to 100 ms late keeps a runner running
+  (20, 30, 60 fps) and a walker walking (20, 60 fps).
+- Container smoke test: passed.
 - Not checked: the low graphics tier.
 
 Frame rate, production builds, `scripts/benchmark-fps.mjs --tier medium --dpr 1 --map plaza

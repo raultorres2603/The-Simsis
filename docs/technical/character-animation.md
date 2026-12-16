@@ -64,6 +64,8 @@ joint, with the helper suffix removed (`jointOfTrack` in `characterAnimation.ts`
 - The walk clip was authored at about 1.55 units/s and the game walks at 3.4, so some foot sliding
   remains. A faster authored walk clip would be needed to remove it.
 - There are no authored start, stop, or turn clips and no foot IK.
+- Position messages that arrive 200 ms or more late can show a remote player in the wrong gait for
+  a moment.
 - Variants depend on each client's clock; very different clocks can show different variants.
 - Clap and cheer have no UI trigger and were not added. There is no wristwatch accessory, so there is
   no watch gesture. There is no clothing-adjust gesture either.
