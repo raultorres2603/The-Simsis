@@ -37,6 +37,11 @@ export const SEAT_POSITION_TOLERANCE = 0.1;
 
 /** The clip may start only when the follower is this close to the contact. */
 export const APPROACH_ARRIVAL_TOLERANCE = 0.05;
+/**
+ * A walk to a seat ends this close to its staging point. Staging points sit up to 0.91 from the
+ * contact, so stopping any shorter could leave the last step longer than `CONTACT_STEP_MAX`.
+ */
+export const STAGING_ARRIVAL_TOLERANCE = 0.001;
 
 /**
  * Longest scripted step between a staging point and the seat contact. Covers a
@@ -430,6 +435,15 @@ export function isClearStep(from: Vec2, to: Vec2, geometry: WorldGeometry): bool
     if (!isWalkable(point, PLAYER_RADIUS, geometry)) return false;
   }
   return true;
+}
+
+/** True when a walk that ended at `position` is close enough to take the last step to the seat. */
+export function canStepToContact(position: Vec2, contact: Vec2, geometry: WorldGeometry): boolean {
+  const distance = Math.hypot(position.x - contact.x, position.z - contact.z);
+  return (
+    distance <= APPROACH_ARRIVAL_TOLERANCE ||
+    (distance <= CONTACT_STEP_MAX && isClearStep(position, contact, geometry))
+  );
 }
 
 /**

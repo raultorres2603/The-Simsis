@@ -63,9 +63,13 @@ overlay is not part of production builds.
 
 ## Tests
 
-`packages/game-config/src/navigation.test.ts` walks to every seat, counter and portal on all maps at
-60 and 20 fps using the same `RouteWalker` as the client. It also checks that the room's copy stays
-with the walker on the way to and from seats.
+`packages/game-config/src/navigation.test.ts` walks to every seat, counter and portal on all maps
+with the same `RouteWalker` as the client, sampling start points and alternating 60 and 20 fps. It
+also checks that a walk to a seat ends close enough to sit, and that the room's copy stays with the
+walker on the way to and from seats.
+
+A seat walk ends on its staging point (within 0.001 units). A looser tolerance left about one walk in
+four too far from the seat to take the last step.
 
 ## Known limits
 
@@ -73,6 +77,8 @@ with the walker on the way to and from seats.
 - Walking players do not avoid each other; only seated players block.
 - The axis-by-axis fallback checks only where a step ends, so a modified client could still jump a
   thin prop within its speed budget. This predates TASK-056.
+- A few long or running walks to a seat can still end with the "can't get there" message (at most 2
+  in 1,200 in the review sweep).
 
 ## Cost
 

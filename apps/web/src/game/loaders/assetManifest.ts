@@ -441,7 +441,7 @@ const SITTING_DRINK_CLIP: ModelAsset = {
 const EAT_CLIP: ModelAsset = {
   id: 'mesh2motion-eat',
   kind: 'model',
-  title: 'Consume',
+  title: 'Consume_Item',
   author: 'Mesh2Motion (Quaternius animation set)',
   sourceUrl: 'https://app.mesh2motion.org/',
   originalSourceUrl: 'https://github.com/Mesh2Motion/mesh2motion-app',
@@ -449,7 +449,7 @@ const EAT_CLIP: ModelAsset = {
   licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
   retrievedAt: '2026-12-16',
   modifications:
-    'Exported from the Mesh2Motion library animation Consume (human/animations/consume.glb, 24 fps, 1.29 s, not root motion) through the Use Your Rigged Model page, retargeted onto the Kate rig with its Assimp helper nodes folded into the bones, as GLB with Skeleton + Animations contents (no meshes). Converted by scripts/prepare-mesh2motion-clips.mjs: only rotation channels are kept (the hips translation is dropped), bone names restored to mixamorig:*, and each rotation re-expressed under the runtime helper nodes (H⁻¹ · q) so it follows the same skeleton convention as the Mixamo action clips. Renamed Eat and looped for the eat action. No meshes, skins, textures, or cameras. Shared by both Remy and Kate presets.',
+    'Exported from the Mesh2Motion library animation Consume_Item (4.1 s hand-to-mouth motion, not root motion) through the Use Your Rigged Model page, retargeted onto the Kate rig with its Assimp helper nodes folded into the bones, as GLB with Skeleton + Animations contents (no meshes). Converted by scripts/prepare-mesh2motion-clips.mjs: only rotation channels are kept (the hips translation is dropped), bone names restored to mixamorig:*, and each rotation re-expressed under the runtime helper nodes (H⁻¹ · q) so it follows the same skeleton convention as the Mixamo action clips. Renamed Eat and looped for the eat action. No meshes, skins, textures, or cameras. Shared by both Remy and Kate presets.',
   path: '/assets/models/animations/eat.glb',
   clips: ['Eat'],
   requiredClips: ['Eat'],

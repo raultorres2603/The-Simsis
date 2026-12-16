@@ -31,7 +31,7 @@ None. TASK-056 (navigation) is separate and independently testable.
 
 ## Spec
 
-- `docs/specs/TASK-057-character-animation-variants.md` — acceptance criteria B1 to B7.
+- `docs/specs/TASK-057-character-animation-variants.md` — acceptance criteria B1 to B8.
 
 ## Documentation impact
 

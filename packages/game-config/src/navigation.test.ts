@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   CONTACT_STEP_MAX,
+  STAGING_ARRIVAL_TOLERANCE,
+  canStepToContact,
   getInteractablesForMap,
   getSeatExit,
   getSeatPose,
@@ -22,7 +24,6 @@ import { WORLDS } from './worlds';
 import { simulateFollower, type Point } from './worlds/followerSim';
 
 const MAPS = ['plaza', 'mall', 'mall1'] as const;
-const SEAT_TOLERANCE = 0.05;
 /** A walked centre may touch a prop corner while sliding, never enter it. */
 const INSIDE_TOLERANCE = 0;
 
@@ -66,7 +67,10 @@ function reportedLag(
   goals: readonly Point[],
 ): number {
   const dt = 1 / 60;
-  const walker = new RouteWalker(grid, goals, { snap: false, arrivalTolerance: SEAT_TOLERANCE });
+  const walker = new RouteWalker(grid, goals, {
+    snap: false,
+    arrivalTolerance: STAGING_ARRIVAL_TOLERANCE,
+  });
   let client = start;
   let reported = start;
   let rotation = 0;
@@ -116,6 +120,31 @@ describe.each(MAPS)('%s: walking to furniture', (map) => {
     }
   });
 
+  it('ends every walk to a seat close enough to sit', () => {
+    const near = startPoints(world.geometry, 1.3);
+    const failures: string[] = [];
+    let index = 0;
+    for (const { name, object, seat, pose } of seats) {
+      const goals = getSeatStaging(object, seat.index);
+      for (const start of near) {
+        if (Math.abs(start.x - pose.approach.x) > 4 || Math.abs(start.z - pose.approach.z) > 4) {
+          continue;
+        }
+        index += 1;
+        if (index % 2 !== 0 || !isBodyWalkable(start, 0, PLAYER_RADIUS, world.geometry)) continue;
+        const outcome = simulateFollower(grid, start, 0, goals[0]!, 60, {
+          goals,
+          snap: false,
+          arrivalTolerance: STAGING_ARRIVAL_TOLERANCE,
+        });
+        if (outcome.arrived && !canStepToContact(outcome.position, pose.approach, world.geometry)) {
+          failures.push(`${name} from ${start.x.toFixed(2)},${start.z.toFixed(2)}`);
+        }
+      }
+    }
+    expect(failures.length, failures.slice(0, 5).join('; ')).toBe(0);
+  }, 60_000);
+
   it('keeps the reported copy with the walker to and from every seat', () => {
     const far = starts.filter((_, index) => index % 9 === 0);
     for (const { name, object, seat } of seats) {
@@ -133,7 +162,7 @@ describe.each(MAPS)('%s: walking to furniture', (map) => {
       ...seats.map(({ name, object, seat }) => ({
         name,
         goals: getSeatStaging(object, seat.index),
-        tolerance: SEAT_TOLERANCE,
+        tolerance: STAGING_ARRIVAL_TOLERANCE,
       })),
       ...[...world.shops, ...world.cafes, ...world.portals].map((place) => ({
         name: place.id,

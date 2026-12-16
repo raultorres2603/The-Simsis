@@ -157,40 +157,15 @@ GLTF/texture/environment cache re-suspension without production instrumentation.
 
 ### Pathfinding
 
-The client-side A\* pathfinder runs on a static 2D nav-grid with these characteristics:
+The client-side A\* pathfinder runs on a static 2D nav-grid. Click-to-move plans on a 0.25-unit
+body-clearance grid, built once per map and cached by `getNavGrid`
+(`apps/web/src/game/world/activeWorld.ts`). It plans only on a new click or a re-plan, never per
+frame, and is a pure CPU computation with no GPU cost. The grid, neighbour rules, re-plan limits and
+measured cost are described in [Navigation](navigation.md).
 
-| Parameter         | Value                                    |
-| ----------------- | ---------------------------------------- |
-| Grid dimensions   | 54 × 54 (2,916 cells)                    |
-| Cell size         | 0.5 world units                          |
-| Grid memory       | ~3 KiB (`Uint8Array` of 2,916 bytes)     |
-| A\* workspace     | ~70 KiB worst-case (heap + score arrays) |
-| Neighbor topology | 8-directional, corner cutting disabled   |
-| Heuristic         | Octile distance (admissible, consistent) |
-| Worst-case budget | < 5 ms per call                          |
-| Measured p95      | ~0.4 ms (development host, 2026-12-06)   |
-| Post-processing   | Single-pass line-of-sight simplification |
-| Re-path cooldown  | 250 ms                                   |
-
-The grid is built once at module load from the canonical collider list and `PLAYER_RADIUS`.
-Pathfinding is a pure CPU computation with no GPU cost. The follower issues movement at the existing
-10 Hz cadence; no new network messages are added. The benchmark test fails if p95 exceeds 5 ms.
-
-### Per-map grids and the mall (TASK-040 slice 40B)
-
-`createNavGrid(world)` rasterises any `WorldGeometry`; the plaza grid is built at module load and each
-other map gets its own grid, cached by `getNavGrid` in `apps/web/src/game/world/activeWorld.ts`.
-
-| Map   | Grid            | Cells | Worst-case benchmark (development host, 2026-12-14)                                                                                     |
-| ----- | --------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Plaza | 54 × 54         | 2,916 | median 0.17 ms, p95 0.19 ms                                                                                                             |
-| Mall  | 120 × 80, 0.5 u | 9,600 | median 0.51 ms, p95 0.56 ms (body-aware grid, back of one unit to the far one; was 0.06 / 0.11 ms before the body-aware shortcut check) |
-
-Click-to-move plans on a 0.25-unit body-clearance grid built once per map, only on a new click or a
-re-plan. Nothing is planned per frame. See [Navigation](navigation.md).
-
-The mall benchmark in `pathfinding.test.ts` uses the same budgets as the plaza (p95 under 5 ms locally,
-20 ms CI envelope).
+`pathfinding.test.ts` and `worlds.test.ts` still time the raw A\* search on the 0.5-unit grid from
+`createNavGrid` (p95 under 5 ms locally, 20 ms on CI). Those figures do not describe the 0.25-unit
+click-to-move route.
 
 ## Graphics adapter preference
 

@@ -31,7 +31,7 @@ None. TASK-057 (animation) is separate and independently testable.
 
 ## Spec
 
-- `docs/specs/TASK-056-navigation-reliability.md` — acceptance criteria A1 to A6.
+- `docs/specs/TASK-056-navigation-reliability.md` — acceptance criteria A1 to A7.
 
 ## Documentation impact
 
@@ -64,7 +64,9 @@ after standing up. With the fix it stayed with the walker in every sampled walk.
 
 ## Review
 
-Pending.
+First independent review (2026-12-16): changes required. About one seat walk in four ended too far
+from the seat to sit, because the walk stopped within 0.05 of its staging point. Fixed: seat walks
+end within 0.001, with a test that failed before the change. Re-review pending.
 
 ## Verification
 
@@ -76,6 +78,9 @@ Pending.
   seat-and-leave walks on mall and mall1 and 4 running walks left the room's position within 0.01
   units of the client, read from a second connection to the room. Armchairs, café chairs, a sofa and
   an atrium bench were included. No two-player visual check was done.
+
+After the review fix, in the running game: six plaza bench walks from starts that failed before all
+ended seated, and a click made while stepping out of a seat was followed.
 
 ## Open questions / blockers
 

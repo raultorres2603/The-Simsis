@@ -82,6 +82,7 @@ None.
 
 - A1: from a deterministic spread of starts on each map, every seat, counter and portal that has a
   staging point is reached, at 60 and 20 fps.
+  A walk to a seat also ends close enough to take the last step and sit.
 - A2: no walked position puts the body centre inside a collider outside the scripted segment.
 - A3: a permanently blocked walker ends as `failed` within 5 simulated seconds.
 - A4: a route goes around a seated blocker.

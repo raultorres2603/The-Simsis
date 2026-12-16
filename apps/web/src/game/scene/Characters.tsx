@@ -1,5 +1,5 @@
 import {
-  APPROACH_ARRIVAL_TOLERANCE,
+  STAGING_ARRIVAL_TOLERANCE,
   CONTACT_STEP_MAX,
   DEFAULT_PLAYER_NAME,
   MALL1_WORLD,
@@ -66,7 +66,7 @@ function createFollower(target: { x: number; z: number }): PathFollowerState {
   const walker =
     pending && object
       ? new RouteWalker(getActiveNavGrid(), getSeatStaging(object, pending.seatIndex), {
-          arrivalTolerance: APPROACH_ARRIVAL_TOLERANCE,
+          arrivalTolerance: STAGING_ARRIVAL_TOLERANCE,
         })
       : new RouteWalker(getActiveNavGrid(), [target], { snap: true });
   return { walker, running: localPlayerRuntime.running };
@@ -609,7 +609,8 @@ export function PlayerAvatar() {
         moving = true;
         speed = PLAYER_SPEED;
         localPlayerRuntime.recovery = null;
-        if (recovery.destination) {
+        // A click made during the step out is newer than the one that started it.
+        if (recovery.destination && !localPlayerRuntime.clickTarget) {
           localPlayerRuntime.clickTarget = {
             x: recovery.destination.x,
             z: recovery.destination.z,

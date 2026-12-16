@@ -1,12 +1,12 @@
 import {
   APPROACH_ARRIVAL_TOLERANCE,
-  CONTACT_STEP_MAX,
   chooseFreeSeat,
   getAnchoredExecution,
   getInteractableById,
   getSeatPose,
   getSeatStaging,
-  isClearStep,
+  CONTACT_STEP_MAX,
+  canStepToContact,
   planRoute,
   seatKey,
   translate,
@@ -136,18 +136,13 @@ export function completePendingSit(): void {
   const pending = localPlayerRuntime.pendingSit;
   if (!pending) return;
 
-  const distance = Math.hypot(
-    localPlayerRuntime.position.x - pending.approach.x,
-    localPlayerRuntime.position.z - pending.approach.z,
-  );
+  const { position } = localPlayerRuntime;
+  const distance = Math.hypot(position.x - pending.approach.x, position.z - pending.approach.z);
   if (distance > APPROACH_ARRIVAL_TOLERANCE) {
     // The walk ends at a body-clear staging point; walk the short catalog
     // contact segment at normal Walk speed, then start the clip at the shin
     // contact instead of sliding in from the staging point.
-    if (
-      distance <= CONTACT_STEP_MAX &&
-      isClearStep(localPlayerRuntime.position, pending.approach, getActiveWorld().geometry)
-    ) {
+    if (canStepToContact(position, pending.approach, getActiveWorld().geometry)) {
       localPlayerRuntime.seatExit = { ...localPlayerRuntime.position };
       localPlayerRuntime.recovery = {
         approach: { x: pending.approach.x, z: pending.approach.z },
