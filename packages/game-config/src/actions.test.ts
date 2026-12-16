@@ -13,9 +13,19 @@ import {
 } from './actions';
 
 describe('declarative action catalog', () => {
-  it('defines every wire action id without adding a new one', () => {
+  it('defines every wire action id, including the TASK-055 needs actions', () => {
     expect(Object.keys(ACTIONS).sort()).toEqual([...ACTION_IDS].sort());
-    expect(ACTION_IDS).toEqual(['sit', 'stand', 'talk', 'wave', 'cheer', 'clap']);
+    expect(ACTION_IDS).toEqual([
+      'sit',
+      'stand',
+      'talk',
+      'wave',
+      'cheer',
+      'clap',
+      'sleep',
+      'eat',
+      'drink',
+    ]);
   });
 
   it('migrates sit as the anchored reference case', () => {
@@ -83,14 +93,47 @@ describe('declarative action catalog', () => {
       'Talking',
       'SittingTalking',
       'Wave',
+      'LieDown',
+      'Sleeping',
+      'WakeUp',
     ]);
     expect(new Set(ACTION_CLIP_ROLES).size).toBe(ACTION_CLIP_ROLES.length);
   });
 
-  it('only marks sit anchored and exposes a generic default', () => {
+  it('marks sit and sleep anchored and keeps sit as the generic default', () => {
     const anchored = (Object.keys(ACTIONS) as ActionId[]).filter((id) => isAnchoredAction(id));
-    expect(anchored).toEqual(['sit']);
+    expect(anchored).toEqual(['sit', 'sleep']);
     expect(defaultAnchoredActionId()).toBe('sit');
+  });
+
+  it('declares sleep as a lying, bed-only anchored action with its own clips', () => {
+    const sleep = getAnchoredExecution('sleep');
+    expect(sleep).not.toBeNull();
+    if (!sleep) return;
+    expect(sleep.pose).toBe('lying');
+    expect(sleep.needsActivity).toBe('sleeping');
+    expect(sleep.releaseActionId).toBe('stand');
+    expect(sleep.occupancy).toBe('exclusive-seat');
+    expect(sleep.movementLock).toBe(true);
+    // Sleep must never reuse the sitting clips.
+    expect(sleep.clips).toEqual({ enter: 'LieDown', occupied: 'Sleeping', exit: 'WakeUp' });
+    expect(getAnchoredExecution('sit')?.pose).toBe('seated');
+    expect(getAnchoredExecution('sit')?.needsActivity).toBe('sitting');
+  });
+
+  it('declares eat and drink as consuming hand-to-mouth overlays', () => {
+    for (const [id, consumes] of [
+      ['eat', 'food'],
+      ['drink', 'drink'],
+    ] as const) {
+      const overlay = getOverlayExecution(id);
+      expect(overlay).not.toBeNull();
+      expect(overlay?.consumes).toBe(consumes);
+      expect(overlay?.gesture).toBe('handToMouth');
+      expect(overlay?.idleClip).toBeUndefined();
+      expect(overlay?.rateLimitMs).toBeGreaterThan(0);
+    }
+    expect(getOverlayExecution('talk')?.consumes).toBeUndefined();
   });
 
   it('keeps reserved gestures as animation-free overlays', () => {

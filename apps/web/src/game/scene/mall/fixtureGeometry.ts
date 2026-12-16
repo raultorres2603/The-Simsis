@@ -1257,6 +1257,43 @@ function buildShopWindow(builder: PartBuilder, shape: FixtureShape): void {
   }
 }
 
+/**
+ * Open bed showroom (TASK-055): floor, three walls and front piers that mirror the explicit
+ * colliders in the world config, plus wall lamps and nightstands. The beds are seating.
+ */
+function buildShowroom(builder: PartBuilder, shape: FixtureShape): void {
+  const { halfX, halfZ } = shape;
+  const height = 4.5;
+  const wall = 0.25;
+  const pier = 1.2;
+  builder.floorPlane('wood', halfX * 2 - wall * 2, halfZ * 2 - wall, { y: 0.02, z: wall / 2 });
+  builder.box('plaster', halfX * 2, height, wall, { y: height / 2, z: -halfZ + wall / 2 });
+  for (const side of [-1, 1]) {
+    builder.box('plaster', wall, height, halfZ * 2, {
+      x: side * (halfX - wall / 2),
+      y: height / 2,
+    });
+    builder.box('plaster', pier, height, 0.3, {
+      x: side * (halfX - pier / 2),
+      y: height / 2,
+      z: halfZ - 0.15,
+    });
+  }
+  builder.box('plaster', halfX * 2, 1.0, 0.3, { y: height - 0.5, z: halfZ - 0.15 });
+  // Warm accent band on the back wall behind the headboards.
+  builder.box('light', halfX * 2 - 1.2, 0.08, 0.04, { y: 2.6, z: -halfZ + wall + 0.03 });
+  const lowDetail = builder.level === 'low';
+  for (const x of [-2.6, 0, 2.6]) {
+    builder.floorPlane('rug', 2.6, 1.6, { x, y: 0.03, z: -halfZ + 1.45 });
+    if (!lowDetail) {
+      builder.sphere('light', 0.12, { x: x - 0.75, y: 1.9, z: -halfZ + wall + 0.15 }, [1, 0.7, 1]);
+    }
+  }
+  for (const x of [-1.3, 1.3]) {
+    builder.box('woodDark', 0.4, 0.45, 0.32, { x, y: 0.225, z: -halfZ + wall + 0.2 }, 0.02);
+  }
+}
+
 const BUILDERS: Record<
   Exclude<FixtureKind, 'escalator'>,
   (builder: PartBuilder, shape: FixtureShape) => void
@@ -1281,6 +1318,7 @@ const BUILDERS: Record<
   totem: buildTotem,
   shopWindow: buildShopWindow,
   escalatorWell: buildEscalatorWell,
+  showroom: buildShowroom,
 };
 
 /** Builds the merged per-slot geometry of one fixture. The caller owns disposal. */

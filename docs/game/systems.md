@@ -2,9 +2,9 @@
 
 > **Status:** living
 > **Owner:** game-design
-> **Last reviewed:** 2026-12-14
-> **Source of truth:** `packages/game-config/src/gameplay.ts`, `packages/game-config/src/palette.ts`, `packages/game-config/src/interactables.ts`, `apps/web/src/game/settings/GraphicsConfig.ts`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-041-life-sim-realism.md`
+> **Last reviewed:** 2026-12-15
+> **Source of truth:** `packages/game-config/src/gameplay.ts`, `packages/game-config/src/palette.ts`, `packages/game-config/src/interactables.ts`, `apps/web/src/game/settings/GraphicsConfig.ts`, `packages/game-config/src/needs.ts`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-041-life-sim-realism.md`, `docs/specs/TASK-055-needs-system.md`
 > **Related code:** `apps/game-server/src/rooms/PlazaRoom.ts`, `apps/web/src/net/roomClient.ts`, `apps/web/src/game/interactions/actionExecutor.ts`, `apps/web/src/game/scene/Characters.tsx`
 
 > **Player question:** What can I actually do today, and what is only a mock?
@@ -241,10 +241,41 @@ through each other.
 - Click a café counter, walk there, pick a drink and pay. The server debits the wallet with the
   `order_drink` RPC (idempotency key per attempt, price guard); a refusal changes nothing and shows a
   localized message.
-- A bought drink is held in the avatar's hand for three minutes (a cup, a glass or a paper cup by drink),
-  including while seated at a terrace table, then it is gone. The cup is presentation only: no
-  stat, hunger or buff exists yet. A drink is a consumable receipt, not an owned item.
-- Signing out clears the held drink.
+- A bought drink is held in the avatar's hand for up to ten minutes (a cup, a glass or a paper cup by
+  drink), including while seated at a terrace table, then it is gone. TASK-055 made it drinkable:
+  see "Needs" below. A drink is a consumable receipt, not an owned item.
+- The café dialog also has a Food tab (TASK-055): sandwich 80, croissant 45 and salad 90 coins,
+  bought through `order_food` with the same guards. You can hold one item at a time.
+- Signing out clears the held item.
+
+## Needs (TASK-055)
+
+> **In this build:** signed-in players have three private needs, Hunger, Thirst and Energy. Each
+> runs from 100 (full) to 0 and starts at 100. There is no penalty for an empty bar yet.
+
+| Need   | Drains fully in    | Restored by                                                        |
+| ------ | ------------------ | ------------------------------------------------------------------ |
+| Hunger | 90 active minutes  | Eating café food: +35.                                             |
+| Thirst | 60 active minutes  | Drinking a café drink: +40.                                        |
+| Energy | 120 active minutes | Sitting: about +6 a minute. Sleeping in a bed: about +24 a minute. |
+
+- **Active time only.** Bars drain only while you are connected. Logging off, reloading or a
+  dropped connection pauses them; you come back to the same values. Travelling between the plaza
+  and the mall never resets them.
+- **Sit.** Any seat counts. Recovery stops when you stand, leave or disconnect.
+- **Sleep.** Only the three beds in the Casa Lumbre showroom (mall first floor). Pick a free bed,
+  walk there, lie down, and stay asleep until you press Wake up (or move). While asleep you cannot
+  walk or use other actions. One sleeper per bed; a full bed says so in the menu.
+- **Eat and Drink.** Buy at a café, then press the Eat or Drink button while holding the item. The
+  server checks that the order is yours, unused and less than ten minutes old, uses it up exactly
+  once, and then restores the need. The item leaves your hand.
+- **Privacy.** Only you see your bars. Other players see you sit, lie down, sleep, wake and bring the
+  food or cup to your mouth.
+- **Server authority.** The room server owns the values. The browser only smooths the bars between
+  updates and never sends a value or an amount. If the server cannot reach the database, the bars
+  say "unavailable" and the rest of the game keeps working.
+- Exact numbers live in [`needs.ts`](../../packages/game-config/src/needs.ts) and
+  [`cafe.ts`](../../packages/game-config/src/cafe.ts); this table follows them.
 
 ## Local / demo mode
 

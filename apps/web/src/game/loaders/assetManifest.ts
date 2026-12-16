@@ -74,7 +74,10 @@ export type CharacterClipRole =
   | 'Sitting'
   | 'StandUp'
   | 'Talking'
-  | 'SittingTalking';
+  | 'SittingTalking'
+  | 'LieDown'
+  | 'Sleeping'
+  | 'WakeUp';
 
 export interface ModelAsset extends AssetAttribution {
   readonly kind: 'model';
@@ -1806,6 +1809,9 @@ const SHARED_ACTION_CLIPS: Partial<Record<CharacterClipRole, string>> = {
   StandUp: STAND_UP.path,
   Talking: TALKING.path,
   SittingTalking: SITTING_TALKING.path,
+  // TASK-055: LieDown/Sleeping/WakeUp have no licensed source file yet. The overlay builds them
+  // from the model's Idle clip plus a procedural lying transform. Add a path here once a
+  // licensed clip is imported; it then replaces the procedural source automatically.
 };
 
 /**

@@ -86,9 +86,14 @@ services:
     # The Compose network cannot reach the host's 127.0.0.1 Supabase API, so the
     # public issuer URL (`SUPABASE_URL`) and the container-reachable JWKS URL
     # (`SUPABASE_JWKS_URL`) are supplied separately by `pnpm local:up`.
+    # TASK-055: needs persistence is opt-in locally. SUPABASE_REST_URL comes from
+    # `pnpm local:up`; the server key only arrives when the developer exports
+    # SUPABASE_SERVICE_ROLE_KEY in their own shell (never the web service).
     environment:
       SUPABASE_URL: ${SUPABASE_URL:-}
       SUPABASE_JWKS_URL: ${SUPABASE_JWKS_URL:-}
+      SUPABASE_REST_URL: ${SUPABASE_REST_URL:-}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
     command:
       - /bin/sh
       - -c
@@ -96,6 +101,8 @@ services:
         set --
         if [ -n "$$SUPABASE_URL" ]; then set -- "$$@" --var "SUPABASE_URL:$$SUPABASE_URL"; fi
         if [ -n "$$SUPABASE_JWKS_URL" ]; then set -- "$$@" --var "SUPABASE_JWKS_URL:$$SUPABASE_JWKS_URL"; fi
+        if [ -n "$$SUPABASE_REST_URL" ]; then set -- "$$@" --var "SUPABASE_REST_URL:$$SUPABASE_REST_URL"; fi
+        if [ -n "$$SUPABASE_SERVICE_ROLE_KEY" ]; then set -- "$$@" --var "SUPABASE_SERVICE_ROLE_KEY:$$SUPABASE_SERVICE_ROLE_KEY"; fi
         exec pnpm --filter @the-simsis/game-server exec wrangler dev --port 8788 --ip 0.0.0.0 "$$@"
     ports:
       - '127.0.0.1:8788:8788'

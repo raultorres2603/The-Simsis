@@ -1,4 +1,4 @@
-import type { Vec2 } from '@the-simsis/game-types';
+import type { ActionId, Vec2 } from '@the-simsis/game-types';
 import { CHARACTER_SHIN_DEPTH, type RectCollider } from '../world';
 
 /**
@@ -9,7 +9,15 @@ import { CHARACTER_SHIN_DEPTH, type RectCollider } from '../world';
  * and what the room server accepts as a seat can never drift apart. Rotations are multiples of
  * a quarter turn so the axis-aligned collider matches the oriented footprint exactly.
  */
-export const SEATING_KINDS = ['sofa', 'softBench', 'armchair', 'chair', 'gardenBench'] as const;
+export const SEATING_KINDS = [
+  'sofa',
+  'softBench',
+  'armchair',
+  'chair',
+  'gardenBench',
+  // TASK-055: a single showroom bed. It advertises Sleep instead of Sit.
+  'bed',
+] as const;
 export type SeatingKind = (typeof SEATING_KINDS)[number];
 
 export interface SeatingKindDefinition {
@@ -21,7 +29,19 @@ export interface SeatingKindDefinition {
   readonly surfaceHeight: number;
   /** Click radius around the object origin. */
   readonly interactionRadius: number;
+  /** Hip-joint clearance above the surface while occupied; defaults to the seated 0.06. */
+  readonly hipClearance?: number;
 }
+
+/** The anchored action each kind advertises. Beds sleep; everything else sits. */
+export const SEATING_ACTIONS: Readonly<Record<SeatingKind, ActionId>> = {
+  sofa: 'sit',
+  softBench: 'sit',
+  armchair: 'sit',
+  chair: 'sit',
+  gardenBench: 'sit',
+  bed: 'sleep',
+};
 
 /**
  * The seated body sits this far behind the front edge of every piece. Keeping it constant
@@ -65,6 +85,16 @@ export const SEATING_DEFINITIONS: Readonly<Record<SeatingKind, SeatingKindDefini
     seatOffsets: [-0.4, 0, 0.4],
     surfaceHeight: 0.56,
     interactionRadius: 1.7,
+  },
+  // Long axis along local X with the headboard at -X. The single anchor is the hip point; the
+  // lying body extends about 0.85 towards the pillow and 0.95 towards the foot.
+  bed: {
+    halfWidth: 1.05,
+    halfDepth: 0.5,
+    seatOffsets: [0.08],
+    surfaceHeight: 0.52,
+    interactionRadius: 1.6,
+    hipClearance: 0.12,
   },
 };
 

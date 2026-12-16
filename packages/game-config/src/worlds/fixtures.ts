@@ -31,6 +31,8 @@ export const FIXTURE_KINDS = [
   'shopWindow',
   // Reference-match pass: a glass-railed decorative escalator deck.
   'escalatorWell',
+  // TASK-055: an open furniture showroom with beds. Its walls are explicit colliders.
+  'showroom',
 ] as const;
 export type FixtureKind = (typeof FIXTURE_KINDS)[number];
 
@@ -45,7 +47,12 @@ export interface WorldFixture {
 }
 
 /** Drawn only: floor dressing and pieces whose walls are listed as explicit colliders. */
-const NON_SOLID_KINDS: ReadonlySet<FixtureKind> = new Set(['rug', 'pavilion', 'sculpture']);
+const NON_SOLID_KINDS: ReadonlySet<FixtureKind> = new Set([
+  'rug',
+  'pavilion',
+  'sculpture',
+  'showroom',
+]);
 
 export function fixture(
   id: string,

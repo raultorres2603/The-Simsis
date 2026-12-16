@@ -263,3 +263,22 @@ Never claim a command, test, build, deployment, or review passed without reading
 `.agents/skills/**` contains third-party skill assets. It is not application code and is excluded
 from ESLint and Prettier. Do not edit tool assets to make a quality gate pass; fix the application
 code or the ignore configuration instead.
+
+## Repo skills
+
+Skills and helper tools that only make sense for The Simsis live in this repository, not in any
+agent's global setup. Read the one that matches your task before you start:
+
+- [`.agents/repo-skills/browser-fps-benchmarks/SKILL.md`](.agents/repo-skills/browser-fps-benchmarks/SKILL.md):
+  matched before/after headless-Chromium FPS runs for rendering or scene changes.
+- [`.agents/repo-skills/local-supabase-dev-stack/SKILL.md`](.agents/repo-skills/local-supabase-dev-stack/SKILL.md):
+  local Supabase on Podman that mirrors hosted auth, RLS and the save guard.
+
+Scene and rendering work goes through React Three Fiber, and scene changes need the FPS benchmark
+above before they count as done.
+
+Add a new repo-specific skill under `.agents/repo-skills/<name>/SKILL.md` and list it in this
+section in the same change. Generic skills that work in any repo stay in the agent's global setup.
+
+Performance and memory probes from past investigations live in `scripts/perf/` (see its README).
+They are helpers, not part of `pnpm check`.

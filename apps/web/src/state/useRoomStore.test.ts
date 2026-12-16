@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useRoomStore } from './useRoomStore';
 
 function resetStore() {
@@ -198,5 +198,57 @@ describe('useRoomStore action map', () => {
     });
     useRoomStore.getState().removePlayer('p1');
     expect(useRoomStore.getState().latestActions['p1']).toBeUndefined();
+  });
+});
+
+describe('useRoomStore needs (TASK-055)', () => {
+  it('stores the owner snapshot and ignores an older one', () => {
+    useRoomStore.getState().clearNeeds();
+    useRoomStore.getState().setNeeds({ hunger: 80, thirst: 70, energy: 60 }, 'none', 2000, 5000);
+    expect(useRoomStore.getState().needsAvailability).toBe('ready');
+    useRoomStore.getState().setNeeds({ hunger: 10, thirst: 10, energy: 10 }, 'none', 1000, 6000);
+    expect(useRoomStore.getState().needs?.values.hunger).toBe(80);
+    useRoomStore.getState().setNeeds({ hunger: 79, thirst: 69, energy: 61 }, 'sitting', 3000, 7000);
+    expect(useRoomStore.getState().needs).toMatchObject({ activity: 'sitting', receivedAt: 7000 });
+  });
+
+  it('marks needs unavailable on a null snapshot and keeps them across a roster reset', () => {
+    useRoomStore.getState().clearNeeds();
+    useRoomStore.getState().setNeeds({ hunger: 80, thirst: 70, energy: 60 }, 'none', 2000, 5000);
+    useRoomStore.getState().clearRoster();
+    expect(useRoomStore.getState().needs?.values.thirst).toBe(70);
+    useRoomStore.getState().setNeeds(null, 'none', 3000, 6000);
+    expect(useRoomStore.getState().needsAvailability).toBe('unavailable');
+    useRoomStore.getState().clearNeeds();
+    expect(useRoomStore.getState().needsAvailability).toBe('none');
+  });
+
+  describe('offline freeze', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('freezes the shown values when the connection drops and unfreezes on the next snapshot', () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(10_000);
+      const store = useRoomStore.getState();
+      store.clearNeeds();
+      store.setStatus('online');
+      store.setNeeds({ hunger: 80, thirst: 60, energy: 50 }, 'none', 2000, 10_000);
+      vi.setSystemTime(70_000);
+      useRoomStore.getState().setStatus('reconnecting');
+      const frozen = useRoomStore.getState().needs!;
+      expect(frozen.frozen).toBe(true);
+      expect(frozen.receivedAt).toBe(70_000);
+      // One online minute was folded in before freezing; the offline gap adds nothing.
+      expect(frozen.values.thirst).toBeCloseTo(60 - 100 / 60, 5);
+      vi.setSystemTime(600_000);
+      useRoomStore.getState().setStatus('online');
+      expect(useRoomStore.getState().needs).toBe(frozen);
+      useRoomStore
+        .getState()
+        .setNeeds({ hunger: 79, thirst: 58, energy: 49 }, 'none', 3000, 600_000);
+      expect(useRoomStore.getState().needs?.frozen).toBeUndefined();
+    });
   });
 });

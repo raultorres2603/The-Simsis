@@ -58,12 +58,24 @@ export function deriveJwksUrl(apiUrl) {
   return `${url.protocol}//${host}${port}/auth/v1/.well-known/jwks.json`;
 }
 
+// TASK-055: the needs RPCs also run from inside the game-server container.
+export function deriveRestUrl(apiUrl) {
+  const url = new URL(apiUrl);
+  const loopback = new Set(['127.0.0.1', '0.0.0.0', 'localhost', '::1']);
+  const host = loopback.has(url.hostname) ? 'host.containers.internal' : url.hostname;
+  const port = url.port ? `:${url.port}` : '';
+  return `${url.protocol}//${host}${port}`;
+}
+
+// Public values only. The server key for needs is never exported from here: a
+// developer opts in by exporting SUPABASE_SERVICE_ROLE_KEY in their own shell.
 export function buildComposeEnv(status) {
   return {
     VITE_SUPABASE_URL: status.apiUrl,
     VITE_SUPABASE_PUBLISHABLE_KEY: status.publishableKey,
     SUPABASE_URL: status.apiUrl,
     SUPABASE_JWKS_URL: deriveJwksUrl(status.apiUrl),
+    SUPABASE_REST_URL: deriveRestUrl(status.apiUrl),
   };
 }
 

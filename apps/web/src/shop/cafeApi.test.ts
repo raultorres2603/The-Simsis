@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import { classifyCafeError, orderDrink, parseDrinkReceipt, type DrinkRequest } from './cafeApi';
+import {
+  classifyCafeError,
+  orderDrink,
+  orderFood,
+  parseDrinkReceipt,
+  parseFoodReceipt,
+  type DrinkRequest,
+} from './cafeApi';
 import type { ShopRpcClient } from './shopApi';
 
 const request: DrinkRequest = {
@@ -68,5 +75,43 @@ describe('cafeApi', () => {
   it('turns a thrown transport error into unreachable', async () => {
     const client = { rpc: vi.fn().mockRejectedValue(new Error('net')) } as unknown as ShopRpcClient;
     expect(await orderDrink(client, request)).toMatchObject({ ok: false, code: 'unreachable' });
+  });
+
+  it('parses a food receipt and rejects one without a food id', () => {
+    const { drink_id: _drink, ...rest } = receipt;
+    expect(parseFoodReceipt({ ...rest, food_id: 'sandwich' })).toMatchObject({
+      orderId: 'o1',
+      foodId: 'sandwich',
+    });
+    expect(parseFoodReceipt(receipt)).toBeNull();
+    expect(parseFoodReceipt({ ...rest, food_id: 'sandwich', replayed: 'no' })).toBeNull();
+  });
+
+  it('orders food through order_food and maps food errors', async () => {
+    const { drink_id: _drink, ...rest } = receipt;
+    const client = clientReturning({ data: { ...rest, food_id: 'croissant' }, error: null });
+    const result = await orderFood(client, {
+      cafeId: 'mercat',
+      foodId: 'croissant',
+      expectedPrice: 45,
+      idempotencyKey: request.idempotencyKey,
+    });
+    expect(result).toMatchObject({ ok: true, value: { foodId: 'croissant' } });
+    expect(client.rpc).toHaveBeenCalledWith('order_food', {
+      p_cafe_id: 'mercat',
+      p_food_id: 'croissant',
+      p_expected_price: 45,
+      p_idempotency_key: request.idempotencyKey,
+    });
+    const failed = await orderFood(
+      clientReturning({ data: null, error: { message: 'inactive_food', code: 'P0001' } }),
+      {
+        cafeId: 'mercat',
+        foodId: 'salad',
+        expectedPrice: 90,
+        idempotencyKey: request.idempotencyKey,
+      },
+    );
+    expect(failed).toMatchObject({ ok: false, code: 'inactive_food' });
   });
 });

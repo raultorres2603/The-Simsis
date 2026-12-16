@@ -607,4 +607,67 @@ describe('source-window motion sampling', () => {
     expect(transitionProgress(1000, 0, 1000)).toBe(1);
     expect(transitionProgress(1000, 2000, Number.NaN)).toBe(0);
   });
+
+  describe('TASK-055 sleep and consume gestures', () => {
+    const SLEEP_CLIPS: readonly CharacterClipRole[] = [
+      ...ALL_CLIPS,
+      'LieDown',
+      'Sleeping',
+      'WakeUp',
+    ];
+
+    it('maps sleep to the lying clips and never to the sitting clips', () => {
+      expect(actionClipForKind('sleep', 'enter', true)).toBe('LieDown');
+      expect(actionClipForKind('sleep', 'occupied', true)).toBe('Sleeping');
+      expect(actionClipForKind('sleep', 'exit', false)).toBe('WakeUp');
+    });
+
+    it('resumes the sleeping loop after a remount', () => {
+      const decision = advanceActionMachine(
+        createActionMachineState(0),
+        input({
+          seated: true,
+          seatedActionId: 'sleep',
+          hasClip: (role) => SLEEP_CLIPS.includes(role),
+        }),
+      );
+      expect(decision.state.state).toBe('sitting');
+      expect(decision.transition).toEqual({ type: 'enter', clip: 'Sleeping', state: 'sitting' });
+    });
+
+    it('consumes a chat Talk while asleep without leaving the lying pose', () => {
+      const asleep = advanceActionMachine(
+        createActionMachineState(0),
+        input({
+          seated: true,
+          seatedActionId: 'sleep',
+          hasClip: (role) => SLEEP_CLIPS.includes(role),
+        }),
+      ).state;
+      const decision = advanceActionMachine(
+        asleep,
+        input({
+          seated: true,
+          seatedActionId: 'sleep',
+          trigger: trigger('talk', 'overlay', 5),
+          hasClip: (role) => SLEEP_CLIPS.includes(role),
+        }),
+      );
+      expect(decision.state.state).toBe('sitting');
+      expect(decision.state.lastRevision).toBe(5);
+      expect(decision.transition.type).toBe('none');
+    });
+
+    it('never starts a body clip for eat or drink (the gesture is procedural)', () => {
+      for (const actionId of ['eat', 'drink'] as const) {
+        expect(actionClipForKind(actionId, 'overlay', false)).toBeNull();
+        const decision = advanceActionMachine(
+          createActionMachineState(0),
+          input({ trigger: trigger(actionId, 'overlay', 1) }),
+        );
+        expect(decision.state.state).toBe('none');
+        expect(decision.transition.type).toBe('none');
+      }
+    });
+  });
 });

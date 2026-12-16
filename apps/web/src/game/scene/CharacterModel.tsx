@@ -1,4 +1,9 @@
-import { EMPTY_EQUIPMENT, type DrinkId, type Equipment } from '@the-simsis/game-config';
+import {
+  EMPTY_EQUIPMENT,
+  getOverlayExecution,
+  type ConsumableKind,
+  type Equipment,
+} from '@the-simsis/game-config';
 import type { AvatarAppearance, CharacterEmoteTrigger, Vec2 } from '@the-simsis/game-types';
 import { useFrame } from '@react-three/fiber';
 import {
@@ -14,7 +19,7 @@ import { useGameStore } from '../../state/useGameStore';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
 import { useAccessoryMeshes } from '../cosmetics/accessoryMeshes';
 import { applyCosmetics, captureAttachmentFrames } from '../cosmetics/applyCosmetics';
-import { buildHeldDrink } from '../cosmetics/heldDrinkMesh';
+import { buildHeldItem } from '../cosmetics/heldFoodMesh';
 import { wornMeshPaths } from '../cosmetics/cosmeticVisuals';
 import { resolveCosmeticColors } from '../cosmetics/cosmeticVisuals';
 import { AssetBoundary } from '../loaders/AssetErrorBoundary';
@@ -31,7 +36,14 @@ import {
   CharacterActionOverlay,
   type ActionOverlayDebug,
   type CharacterActionFrame,
+  type CharacterPoseState,
 } from './CharacterActionOverlay';
+import {
+  applyHandToMouth,
+  applyLyingTransform,
+  findRightArmChain,
+  handToMouthWeight,
+} from './proceduralPose';
 import {
   CHARACTER_CROSSFADE_SECONDS,
   IDLE_WAVE_ARBITRATION,
@@ -83,8 +95,14 @@ export interface CharacterModelProps {
   debugKey?: string;
   /** Reads the live world position on demand for the DEV registry. */
   getPosition?: () => Vec2;
-  /** A served drink the avatar holds in the right hand. */
-  heldDrink?: DrinkId | null;
+  /** A served café item the avatar holds in the right hand. */
+  heldItem?: HeldItemVisual | null;
+}
+
+/** What the hand shows: only the kind and the item, never the receipt. */
+export interface HeldItemVisual {
+  readonly kind: ConsumableKind;
+  readonly itemId: string;
 }
 
 /** Every preset is fitted to the same world height regardless of source units. */
@@ -179,7 +197,7 @@ interface CharacterModelContentProps {
   debugLocal: boolean;
   debugKey?: string;
   getPosition?: () => Vec2;
-  heldDrink?: DrinkId | null;
+  heldItem?: HeldItemVisual | null;
 }
 
 function CharacterModelContent({
@@ -199,7 +217,7 @@ function CharacterModelContent({
   debugLocal,
   debugKey,
   getPosition,
-  heldDrink = null,
+  heldItem = null,
 }: CharacterModelContentProps) {
   const characterGltf = useAssetGLTF(paths.character);
   const idleGltf = useAssetGLTF(paths.idle);
@@ -379,11 +397,14 @@ function CharacterModelContent({
   // materials are the ones compiled (TASK-049).
   useWarmCompile(scene);
 
-  // The cup in the right hand. It rides the wrist bone, so it follows walking, sitting and waving.
+  // The cup or food in the right hand. It rides the wrist bone, so it follows walking, sitting,
+  // waving and the hand-to-mouth gesture.
+  const heldKind = heldItem?.kind ?? null;
+  const heldId = heldItem?.itemId ?? null;
   useLayoutEffect(() => {
     const frame = attachmentFrames.hand;
-    if (!heldDrink || !frame) return;
-    const drink = buildHeldDrink(heldDrink);
+    if (!heldKind || !heldId || !frame) return;
+    const drink = buildHeldItem(heldKind, heldId);
     if (!drink) return;
     const anchor = new THREE.Group();
     anchor.name = 'held-drink-anchor';
@@ -397,7 +418,17 @@ function CharacterModelContent({
     return () => {
       frame.bone.remove(anchor);
     };
-  }, [attachmentFrames, fit.scale, heldDrink]);
+  }, [attachmentFrames, fit.scale, heldId, heldKind]);
+
+  // TASK-055 procedural poses: the lying transform and the hand-to-mouth gesture.
+  const poseGroupRef = useRef<THREE.Group>(null);
+  const poseState = useRef<CharacterPoseState>({ lying: 0, inset: 0 });
+  const armChain = useMemo(() => findRightArmChain(scene), [scene]);
+  const gesture = useRef<{ revision: number; startedAt: number; durationMs: number }>({
+    revision: -1,
+    startedAt: 0,
+    durationMs: 0,
+  });
 
   useEffect(() => {
     const idle = actions.Idle;
@@ -488,6 +519,32 @@ function CharacterModelContent({
     }
 
     mixer.update(safeDelta);
+
+    // Layered after the mixer so the clip pose is the base (TASK-055).
+    const poseGroup = poseGroupRef.current;
+    if (poseGroup) {
+      const pose = poseState.current;
+      const unit = scale !== undefined && scale > 0 ? scale : 1;
+      applyLyingTransform(poseGroup, pose.lying, (hipWorldY ?? 0) / unit, pose.inset / unit);
+    }
+    if (action && action.phase === 'overlay' && action.revision !== gesture.current.revision) {
+      const overlay = getOverlayExecution(action.actionId);
+      gesture.current = {
+        revision: action.revision,
+        startedAt: action.receivedAt,
+        durationMs: overlay?.gesture === 'handToMouth' ? (overlay.durationSeconds ?? 0) * 1000 : 0,
+      };
+    }
+    if (armChain && gesture.current.durationMs > 0 && poseState.current.lying <= 0) {
+      const weight = handToMouthWeight(
+        Date.now() - gesture.current.startedAt,
+        gesture.current.durationMs,
+      );
+      if (weight > 0) applyHandToMouth(scene, armChain, weight);
+      else if (Date.now() - gesture.current.startedAt >= gesture.current.durationMs) {
+        gesture.current = { ...gesture.current, durationMs: 0 };
+      }
+    }
   });
 
   // DEV-only seated leg-reach measurement. It samples the live sitting pose so
@@ -577,9 +634,11 @@ function CharacterModelContent({
 
   return (
     <group scale={scale}>
-      <group position={[0, fit.offsetY, 0]}>
-        <group scale={fit.scale}>
-          <primitive object={scene} />
+      <group ref={poseGroupRef}>
+        <group position={[0, fit.offsetY, 0]}>
+          <group scale={fit.scale}>
+            <primitive object={scene} />
+          </group>
         </group>
       </group>
       {emoteCapable ? (
@@ -616,6 +675,8 @@ function CharacterModelContent({
           seatedOffsetFor={seatedOffsetFor}
           debugLocal={debugLocal}
           debugRef={overlayDebug}
+          idleClip={clips.Idle}
+          poseRef={poseState}
         />
       ) : null}
     </group>
@@ -732,7 +793,7 @@ export function CharacterModel({
   debugLocal = false,
   debugKey,
   getPosition,
-  heldDrink = null,
+  heldItem = null,
 }: CharacterModelProps) {
   const paths = CHARACTER_MODEL_ASSETS[appearance.characterModel];
   const resetKey = `${paths.character}|${paths.idle}|${paths.walk}|${paths.run}`;
@@ -762,7 +823,7 @@ export function CharacterModel({
             debugLocal={debugLocal}
             debugKey={debugKey}
             getPosition={getPosition}
-            heldDrink={heldDrink}
+            heldItem={heldItem}
           />
         </AssetBoundary>
       </group>

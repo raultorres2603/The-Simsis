@@ -1,5 +1,11 @@
 import type { Vec2 } from '@the-simsis/game-types';
-import { ACTIONS, MAX_SETTLE_DISTANCE, type ActionId, type ClipPhaseProfile } from './actions';
+import {
+  ACTIONS,
+  MAX_SETTLE_DISTANCE,
+  getAnchoredExecution,
+  type ActionId,
+  type ClipPhaseProfile,
+} from './actions';
 import { PLAYER_SPEED } from './gameplay';
 import { DEFAULT_MAP, MAP_IDS, type MapId } from './maps';
 import {
@@ -13,6 +19,7 @@ import {
 } from './world';
 import { WORLDS } from './worlds';
 import {
+  SEATING_ACTIONS,
   SEATING_DEFINITIONS,
   SEATING_KINDS,
   seatingApproachDistance,
@@ -54,6 +61,11 @@ export interface InteractableSeat {
   readonly surfaceHeight: number;
   /** Hip-joint clearance above the seat surface while seated. */
   readonly hipClearance: number;
+  /**
+   * Extra visual offset (object-local -Z) applied only by the lying pose, so a sleeper rests on
+   * the middle of the mattress while the anchor keeps the normal front-edge settle (TASK-055).
+   */
+  readonly lyingInset?: number;
   /**
    * False when no adjacent contact point is walkable (bench-2 seat 2 is fully
    * blocked by the flower bed). The action fails with the existing typed error
@@ -126,23 +138,26 @@ export const INTERACTABLES: readonly InteractableObject[] = BENCH_TRANSFORMS.map
 function seatingObject(map: MapId, spec: SeatingSpec): InteractableObject {
   const definition = SEATING_DEFINITIONS[spec.kind];
   const depthOffset = seatingSeatDepthOffset(spec.kind);
+  const actionId = SEATING_ACTIONS[spec.kind];
+  const lying = getAnchoredExecution(actionId)?.pose === 'lying';
   return {
     id: spec.id,
     map,
     type: spec.kind,
     position: spec.position,
     rotation: spec.rotation,
-    actions: BENCH_ACTIONS,
+    actions: [actionId],
     seats: definition.seatOffsets.map((x, index) => ({
       index,
       offset: [x, depthOffset] as const,
       rotation: 0,
       surfaceHeight: definition.surfaceHeight,
-      hipClearance: 0.06,
+      hipClearance: definition.hipClearance ?? 0.06,
+      ...(lying ? { lyingInset: depthOffset } : {}),
     })),
     interactionRadius: definition.interactionRadius,
     actionProfiles: {
-      sit: {
+      [actionId]: {
         approachRule: 'seat-front-walkable',
         approachDistance: seatingApproachDistance(spec.kind),
         maxSettleDistance: MAX_SETTLE_DISTANCE,
@@ -195,6 +210,8 @@ export interface SeatPose {
   readonly surfaceHeight: number;
   readonly hipClearance: number;
   readonly collisionExemption: 'scripted-anchor-segment' | 'none';
+  /** Visual lying offset towards object-local -Z; 0 for seats. */
+  readonly lyingInset: number;
 }
 
 /** Resolved anchor copied onto local and remote action transitions. */
@@ -205,6 +222,8 @@ export interface ResolvedActionAnchor {
   readonly surfaceHeight: number;
   readonly hipClearance: number;
   readonly collisionExemption: 'scripted-anchor-segment' | 'none';
+  /** Visual lying offset towards the anchor's local -Z (TASK-055); absent or 0 for seats. */
+  readonly lyingInset?: number;
 }
 
 export function seatKey(objectId: string, seatIndex: number): string {
@@ -274,6 +293,7 @@ export function getSeatPose(
     collisionExemption: isAnchoredWithExemption(resolvedActionId)
       ? 'scripted-anchor-segment'
       : 'none',
+    lyingInset: seat.lyingInset ?? 0,
   };
 }
 
@@ -292,6 +312,7 @@ export function getActionAnchor(
     surfaceHeight: pose.surfaceHeight,
     hipClearance: pose.hipClearance,
     collisionExemption: pose.collisionExemption,
+    lyingInset: pose.lyingInset,
   };
 }
 

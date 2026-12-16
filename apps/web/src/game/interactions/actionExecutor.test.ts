@@ -6,7 +6,13 @@ import {
   getSeatPose,
 } from '@the-simsis/game-config';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { completePendingSit, requestObjectAction, requestStandUp } from './actionExecutor';
+import {
+  completePendingSit,
+  isObjectFull,
+  occupiedMessageKey,
+  requestObjectAction,
+  requestStandUp,
+} from './actionExecutor';
 import { resetLocalActionState } from './localActions';
 import { localPlayerRuntime } from '../systems/localPlayer';
 
@@ -255,5 +261,26 @@ describe('click-to-action integration flow', () => {
     requestObjectAction('bench-0', 'sit');
     expect(localPlayerRuntime.pendingSit).toBeNull();
     expect(mocks.gameStore.showToast).toHaveBeenCalled();
+  });
+});
+
+describe('state-aware beds and seats (TASK-055)', () => {
+  it('reports a full bed with the bed message', () => {
+    mocks.roomStore.latestActions = {
+      other: { seated: { objectId: 'mall1-showroom-bed-0', seatIndex: 0, actionId: 'sleep' } },
+    };
+    expect(isObjectFull('mall1-showroom-bed-0')).toBe(true);
+    expect(isObjectFull('mall1-showroom-bed-1')).toBe(false);
+    expect(occupiedMessageKey('sleep')).toBe('action.bedOccupied');
+    expect(occupiedMessageKey('sit')).toBe('action.seatOccupied');
+    mocks.roomStore.latestActions = {};
+  });
+
+  it('does not count the local player as an occupant', () => {
+    mocks.roomStore.latestActions = {
+      self: { seated: { objectId: 'mall1-showroom-bed-0', seatIndex: 0, actionId: 'sleep' } },
+    };
+    expect(isObjectFull('mall1-showroom-bed-0')).toBe(false);
+    mocks.roomStore.latestActions = {};
   });
 });

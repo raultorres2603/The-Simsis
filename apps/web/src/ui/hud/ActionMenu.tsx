@@ -1,27 +1,15 @@
-import { ACTIONS, getInteractableById, type ActionIcon } from '@the-simsis/game-config';
+import { ACTIONS, getAnchoredExecution, getInteractableById } from '@the-simsis/game-config';
 import type { ActionId } from '@the-simsis/game-types';
-import {
-  Armchair,
-  Footprints,
-  Hand,
-  HandsFolded,
-  MessageCircle,
-  PartyPopper,
-  X,
-  type LucideIcon,
-} from 'lucide-react';
+import { X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
-import { requestObjectAction } from '../../game/interactions/actionExecutor';
+import {
+  isObjectFull,
+  occupiedMessageKey,
+  requestObjectAction,
+} from '../../game/interactions/actionExecutor';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
-
-const ICON_COMPONENTS: Record<ActionIcon, LucideIcon> = {
-  Armchair,
-  MessageCircle,
-  Hand,
-  PartyPopper,
-  Hands: HandsFolded,
-  Footprints,
-};
+import { useRoomStore } from '../../state/useRoomStore';
+import { ACTION_ICON_COMPONENTS } from './actionIcons';
 
 const MENU_RADIUS = 78;
 const VIEWPORT_MARGIN = 112;
@@ -41,6 +29,8 @@ export function ActionMenu() {
   const { t } = useTranslation();
   const menu = useGameStore((state) => state.actionMenu);
   const closeActionMenu = useGameStore((state) => state.closeActionMenu);
+  // Subscribed so the menu re-renders when another player takes or frees a seat.
+  useRoomStore((state) => state.latestActions);
   const [hovered, setHovered] = useState<ActionId | null>(null);
   const firstActionRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
@@ -59,6 +49,10 @@ export function ActionMenu() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [menu, closeActionMenu]);
+
+  // State-aware (TASK-055): a full bed or bench says so before the player walks over. The room
+  // still decides; this is only what the latest broadcasts show.
+  const full = menu ? isObjectFull(menu.objectId) : false;
 
   if (!menu) return null;
   const object = getInteractableById(menu.objectId);
@@ -107,8 +101,12 @@ export function ActionMenu() {
           const angle = index * angleStep - Math.PI / 2;
           const x = Math.cos(angle) * MENU_RADIUS;
           const y = Math.sin(angle) * MENU_RADIUS;
-          const Icon = ICON_COMPONENTS[action.icon];
-          const label = t(action.label);
+          const Icon = ACTION_ICON_COMPONENTS[action.icon];
+          const anchored = getAnchoredExecution(action.id) !== null;
+          const blocked = anchored && full;
+          const label = blocked
+            ? `${t(action.label)} · ${t(occupiedMessageKey(action.id))}`
+            : t(action.label);
 
           return (
             <button
@@ -124,11 +122,18 @@ export function ActionMenu() {
                 } as CSSProperties
               }
               aria-label={label}
+              aria-disabled={blocked ? 'true' : undefined}
               onMouseEnter={() => setHovered(action.id)}
               onMouseLeave={() => setHovered(null)}
               onFocus={() => setHovered(action.id)}
               onBlur={() => setHovered(null)}
-              onClick={() => requestObjectAction(object.id, action.id)}
+              onClick={() => {
+                if (blocked) {
+                  useGameStore.getState().showToast(t(occupiedMessageKey(action.id)));
+                  return;
+                }
+                requestObjectAction(object.id, action.id);
+              }}
             >
               <Icon size={26} aria-hidden="true" />
               {hovered === action.id ? (

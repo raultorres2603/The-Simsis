@@ -191,4 +191,28 @@ describe('remote action triggers', () => {
     expect(trigger?.transition?.anchor.objectId).toBe('synthetic-chair');
     expect(trigger?.transition?.anchor.surfaceHeight).toBe(0.5);
   });
+
+  it('renders confirmed eat and drink as overlay gestures (TASK-055)', () => {
+    for (const actionId of ['eat', 'drink'] as const) {
+      const result = buildRemoteActionTrigger({
+        action: action({ actionId, seated: null, objectId: undefined, seatIndex: undefined }),
+        runtime: undefined,
+      });
+      expect(result).toEqual({ actionId, phase: 'overlay', revision: 3, receivedAt: 1000 });
+    }
+  });
+
+  it('resumes a remote sleeper in the sleeping loop', () => {
+    const result = buildRemoteActionTrigger({
+      action: action({
+        actionId: 'sleep',
+        seated: { objectId: 'mall1-showroom-bed-0', seatIndex: 0, actionId: 'sleep' },
+        objectId: 'mall1-showroom-bed-0',
+        seatIndex: 0,
+      }),
+      runtime: undefined,
+    });
+    expect(result).toMatchObject({ actionId: 'sleep', phase: 'occupied' });
+    expect(result?.anchor?.lyingInset).toBeGreaterThan(0);
+  });
 });

@@ -1,5 +1,12 @@
-import { ACTIONS } from '@the-simsis/game-config';
-import type { ActionId, ConnectionStatus, EmoteKind, PlayerState } from '@the-simsis/game-types';
+import { ACTIONS, NEEDS_BALANCE, advanceNeeds } from '@the-simsis/game-config';
+import type {
+  ActionId,
+  ConnectionStatus,
+  EmoteKind,
+  NeedsSnapshotValues,
+  NeedsWireActivity,
+  PlayerState,
+} from '@the-simsis/game-types';
 import { create } from 'zustand';
 
 export interface PlayerEmoteState {
@@ -37,6 +44,27 @@ export interface ActionSeatInput {
   actionId?: ActionId;
 }
 
+/**
+ * The owner's last needs snapshot from the room (TASK-055). Display only: the HUD may
+ * interpolate from `receivedAt` with the shared rates, but nothing here is ever sent back.
+ */
+export interface NeedsSnapshot {
+  values: NeedsSnapshotValues;
+  activity: NeedsWireActivity;
+  /** Server time the values describe. */
+  at: number;
+  /** Client observation time, the interpolation origin. */
+  receivedAt: number;
+  /**
+   * Set when the connection left `online`: the HUD holds these values until the next server
+   * snapshot, so a reconnect never extrapolates over the offline gap.
+   */
+  frozen?: boolean;
+}
+
+/** `none` before any snapshot, `unavailable` when the room has no needs for this session. */
+export type NeedsAvailability = 'none' | 'unavailable' | 'ready';
+
 interface RoomState {
   status: ConnectionStatus;
   selfId: string | null;
@@ -48,8 +76,17 @@ interface RoomState {
   emoteRevision: number;
   latestActions: Record<string, PlayerActionState>;
   actionRevision: number;
+  needs: NeedsSnapshot | null;
+  needsAvailability: NeedsAvailability;
 
   setStatus: (status: ConnectionStatus) => void;
+  setNeeds: (
+    needs: NeedsSnapshotValues | null,
+    activity: NeedsWireActivity,
+    at: number,
+    receivedAt?: number,
+  ) => void;
+  clearNeeds: () => void;
   setWelcome: (selfId: string, roomId: string, players: PlayerState[]) => void;
   addPlayer: (player: PlayerState) => void;
   removePlayer: (playerId: string) => void;
@@ -85,8 +122,36 @@ export const useRoomStore = create<RoomState>()((set) => ({
   emoteRevision: 0,
   latestActions: {},
   actionRevision: 0,
+  needs: null,
+  needsAvailability: 'none',
 
-  setStatus: (status) => set({ status }),
+  setStatus: (status) =>
+    set((state) => {
+      if (status === 'online' || !state.needs || state.needs.frozen) return { status };
+      // Rebase to the values shown right now, then stop interpolating until a fresh snapshot.
+      const now = Date.now();
+      const elapsed = Math.min(
+        Math.max(0, now - state.needs.receivedAt),
+        NEEDS_BALANCE.maxElapsedPerStepMs,
+      );
+      const values = advanceNeeds(state.needs.values, state.needs.activity, elapsed);
+      return {
+        status,
+        needs: { ...state.needs, values: { ...values }, receivedAt: now, frozen: true },
+      };
+    }),
+  setNeeds: (needs, activity, at, receivedAt = Date.now()) =>
+    set((state) => {
+      if (!Number.isFinite(at) || at <= 0) return state;
+      // An older snapshot (reordered delivery) never replaces a newer one.
+      if (state.needs && needs && at < state.needs.at) return state;
+      if (!needs) return { needs: null, needsAvailability: 'unavailable' };
+      return {
+        needs: { values: { ...needs }, activity, at, receivedAt },
+        needsAvailability: 'ready',
+      };
+    }),
+  clearNeeds: () => set({ needs: null, needsAvailability: 'none' }),
   setWelcome: (selfId, roomId, players) =>
     set({
       status: 'online',

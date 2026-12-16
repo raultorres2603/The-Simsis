@@ -1136,3 +1136,305 @@ $$;
 rollback;
 
 \echo 'Café verification passed.'
+
+\echo 'Verifying needs, café food and single consumption (TASK-055)...'
+do $$
+declare
+  needs_table text;
+  fn text;
+begin
+  foreach needs_table in array array['character_needs', 'cafe_foods', 'food_orders'] loop
+    if to_regclass('public.' || needs_table) is null then
+      raise exception 'Missing table public.%', needs_table;
+    end if;
+    if not (select relrowsecurity from pg_class where oid = ('public.' || needs_table)::regclass) then
+      raise exception 'Row level security is not enabled on public.%', needs_table;
+    end if;
+    if not has_table_privilege('authenticated', 'public.' || needs_table, 'SELECT')
+      or has_table_privilege('authenticated', 'public.' || needs_table, 'INSERT')
+      or has_table_privilege('authenticated', 'public.' || needs_table, 'UPDATE')
+      or has_table_privilege('authenticated', 'public.' || needs_table, 'DELETE')
+      or has_table_privilege('anon', 'public.' || needs_table, 'SELECT')
+      or has_table_privilege('anon', 'public.' || needs_table, 'INSERT')
+    then
+      raise exception 'authenticated must have only SELECT and anon nothing on public.%', needs_table;
+    end if;
+  end loop;
+
+  if (select count(*) from public.cafe_foods) <> 3 then
+    raise exception 'Expected 3 seeded foods';
+  end if;
+
+  if not has_function_privilege('authenticated', 'public.order_food(text,text,integer,uuid)', 'EXECUTE')
+    or has_function_privilege('anon', 'public.order_food(text,text,integer,uuid)', 'EXECUTE')
+  then
+    raise exception 'order_food must be executable by authenticated only';
+  end if;
+
+  foreach fn in array array[
+    'public.needs_load(uuid)',
+    'public.needs_save(uuid,numeric,numeric,numeric,timestamptz)',
+    'public.consume_order(uuid,text,uuid)'
+  ] loop
+    if not has_function_privilege('service_role', fn, 'EXECUTE')
+      or has_function_privilege('authenticated', fn, 'EXECUTE')
+      or has_function_privilege('anon', fn, 'EXECUTE')
+    then
+      raise exception '% must be executable by service_role only', fn;
+    end if;
+  end loop;
+
+  foreach fn in array array[
+    'public.order_food(text,text,integer,uuid)',
+    'public.needs_load(uuid)',
+    'public.needs_save(uuid,numeric,numeric,numeric,timestamptz)',
+    'public.consume_order(uuid,text,uuid)'
+  ] loop
+    if exists (
+      select 1 from pg_proc p
+       where p.oid = fn::regprocedure
+         and (not p.prosecdef or p.proconfig is null or not ('search_path=""' = any (p.proconfig)))
+    ) then
+      raise exception '% must be security definer with search_path = ""', fn;
+    end if;
+  end loop;
+end
+$$;
+
+begin;
+
+create function pg_temp.expect_error(p_sql text, p_code text)
+returns void
+language plpgsql
+as $$
+begin
+  execute p_sql;
+  raise exception 'Expected error % but the statement succeeded: %', p_code, p_sql;
+exception when others then
+  if sqlerrm <> p_code then
+    raise exception 'Expected error % but got "%" for: %', p_code, sqlerrm, p_sql;
+  end if;
+end
+$$;
+grant execute on function pg_temp.expect_error(text, text) to public;
+
+insert into auth.users (id, email, email_confirmed_at) values
+  ('00000000-0000-4000-8000-000000000055', 'task055-a@example.test', now()),
+  ('00000000-0000-4000-8000-000000000056', 'task055-b@example.test', now());
+
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000055';
+insert into public.profiles (id, display_name) values ('00000000-0000-4000-8000-000000000055', 'Task 055 A');
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000056';
+insert into public.profiles (id, display_name) values ('00000000-0000-4000-8000-000000000056', 'Task 055 B');
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000055';
+
+-- The browser cannot call the game-server functions or write needs.
+select pg_temp.expect_error(
+  $q$select public.needs_save('00000000-0000-4000-8000-000000000055', 100, 100, 100, now())$q$,
+  'permission denied for function needs_save');
+select pg_temp.expect_error(
+  $q$select public.needs_load('00000000-0000-4000-8000-000000000055')$q$,
+  'permission denied for function needs_load');
+select pg_temp.expect_error(
+  $q$select public.consume_order('00000000-0000-4000-8000-000000000055', 'drink', gen_random_uuid())$q$,
+  'permission denied for function consume_order');
+
+do $$
+begin
+  begin
+    insert into public.character_needs (user_id) values ('00000000-0000-4000-8000-000000000055');
+    raise exception 'authenticated INSERT on character_needs was not refused';
+  exception when insufficient_privilege then
+    null;
+  end;
+  begin
+    update public.food_orders set consumed_at = null;
+    raise exception 'authenticated UPDATE on food_orders was not refused';
+  exception when insufficient_privilege then
+    null;
+  end;
+  begin
+    update public.drink_orders set consumed_at = null;
+    raise exception 'authenticated UPDATE on drink_orders was not refused';
+  exception when insufficient_privilege then
+    null;
+  end;
+end
+$$;
+
+-- Food orders debit like drinks: the wallet starts at 2000, a sandwich costs 80.
+do $$
+declare
+  receipt jsonb;
+  replay jsonb;
+begin
+  receipt := public.order_food('terraza', 'sandwich', 80, '55000000-0000-4000-8000-000000000001');
+  if (receipt ->> 'coins_after')::bigint <> 1920 or (receipt ->> 'replayed')::boolean then
+    raise exception 'Unexpected food receipt: %', receipt;
+  end if;
+  replay := public.order_food('terraza', 'sandwich', 80, '55000000-0000-4000-8000-000000000001');
+  if not (replay ->> 'replayed')::boolean or (select coins from public.wallets) <> 1920 then
+    raise exception 'A replayed food order must not debit twice: %', replay;
+  end if;
+  perform public.order_drink('terraza', 'espresso', 35, '55000000-0000-4000-8000-000000000002');
+end
+$$;
+
+select pg_temp.expect_error(
+  $q$select public.order_food('terraza', 'sandwich', 1, '55000000-0000-4000-8000-000000000010')$q$,
+  'price_changed');
+select pg_temp.expect_error(
+  $q$select public.order_food('terraza', 'pizza', 80, '55000000-0000-4000-8000-000000000011')$q$,
+  'unknown_food');
+select pg_temp.expect_error(
+  $q$select public.order_food('plaza', 'salad', 90, '55000000-0000-4000-8000-000000000012')$q$,
+  'unknown_cafe');
+
+-- Account B buys a croissant; A must not see it.
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000056';
+select public.order_food('mercat', 'croissant', 45, '55000000-0000-4000-8000-000000000020');
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000055';
+do $$
+begin
+  if (select count(*) from public.food_orders) <> 1 then
+    raise exception 'RLS must hide other accounts'' food orders';
+  end if;
+end
+$$;
+
+-- The game server (service_role) saves, loads and consumes. The ids are read first as the
+-- migration owner: service_role holds no table grants in the local shim.
+reset role;
+create temp table task055_ids as
+  select
+    (select id from public.food_orders where user_id = '00000000-0000-4000-8000-000000000055') as a_food,
+    (select id from public.drink_orders where user_id = '00000000-0000-4000-8000-000000000055') as a_drink,
+    (select id from public.food_orders where user_id = '00000000-0000-4000-8000-000000000056') as b_food;
+grant select on task055_ids to public;
+set local role service_role;
+do $$
+declare
+  saved jsonb;
+  loaded jsonb;
+  a_food uuid;
+  a_drink uuid;
+  b_food uuid;
+  consumed jsonb;
+begin
+  loaded := public.needs_load('00000000-0000-4000-8000-000000000055');
+  if (loaded ->> 'found')::boolean then
+    raise exception 'A new account must have no saved needs: %', loaded;
+  end if;
+
+  saved := public.needs_save('00000000-0000-4000-8000-000000000055', 80.5, 140, -3, '2026-12-16T10:00:00Z');
+  loaded := public.needs_load('00000000-0000-4000-8000-000000000055');
+  if not (saved ->> 'saved')::boolean
+    or (loaded ->> 'hunger')::numeric <> 80.5
+    or (loaded ->> 'thirst')::numeric <> 100
+    or (loaded ->> 'energy')::numeric <> 0
+  then
+    raise exception 'needs_save must clamp and persist: % / %', saved, loaded;
+  end if;
+
+  -- An older observation never overwrites a newer one.
+  saved := public.needs_save('00000000-0000-4000-8000-000000000055', 10, 10, 10, '2026-12-16T09:59:00Z');
+  loaded := public.needs_load('00000000-0000-4000-8000-000000000055');
+  if (saved ->> 'saved')::boolean or (loaded ->> 'hunger')::numeric <> 80.5 then
+    raise exception 'A stale needs save must be ignored: % / %', saved, loaded;
+  end if;
+
+  saved := public.needs_save('00000000-0000-4000-8000-000000000055', 70, 60, 50, '2026-12-16T10:01:00Z');
+  if not (saved ->> 'saved')::boolean then
+    raise exception 'A newer needs save must apply: %', saved;
+  end if;
+
+  saved := public.needs_save('00000000-0000-4000-8000-0000000000ff', 70, 60, 50, now());
+  if (saved ->> 'saved')::boolean then
+    raise exception 'A save for an unknown profile must be skipped: %', saved;
+  end if;
+
+  select t.a_food, t.a_drink, t.b_food into a_food, a_drink, b_food from task055_ids t;
+
+  consumed := public.consume_order('00000000-0000-4000-8000-000000000055', 'food', a_food);
+  if consumed ->> 'item_id' <> 'sandwich' then
+    raise exception 'Unexpected consume result: %', consumed;
+  end if;
+  consumed := public.consume_order('00000000-0000-4000-8000-000000000055', 'drink', a_drink);
+  if consumed ->> 'item_id' <> 'espresso' then
+    raise exception 'Unexpected drink consume result: %', consumed;
+  end if;
+
+  perform pg_temp.expect_error(
+    format($q$select public.consume_order('00000000-0000-4000-8000-000000000055', 'food', %L)$q$, a_food),
+    'already_consumed');
+  -- Another account's order, a wrong kind and a random id all look missing.
+  perform pg_temp.expect_error(
+    format($q$select public.consume_order('00000000-0000-4000-8000-000000000055', 'food', %L)$q$, b_food),
+    'order_not_found');
+  perform pg_temp.expect_error(
+    format($q$select public.consume_order('00000000-0000-4000-8000-000000000056', 'drink', %L)$q$, b_food),
+    'order_not_found');
+  perform pg_temp.expect_error(
+    $q$select public.consume_order('00000000-0000-4000-8000-000000000055', 'food', gen_random_uuid())$q$,
+    'order_not_found');
+  perform pg_temp.expect_error(
+    format($q$select public.consume_order('00000000-0000-4000-8000-000000000056', 'potion', %L)$q$, b_food),
+    'unknown_kind');
+end
+$$;
+
+-- An order older than the hold window has expired.
+reset role;
+update public.food_orders set created_at = now() - interval '601 seconds'
+ where user_id = '00000000-0000-4000-8000-000000000056';
+set local role service_role;
+do $$
+declare
+  b_food uuid;
+begin
+  select t.b_food into b_food from task055_ids t;
+  perform pg_temp.expect_error(
+    format($q$select public.consume_order('00000000-0000-4000-8000-000000000056', 'food', %L)$q$, b_food),
+    'order_expired');
+end
+$$;
+
+-- The owner can read their own needs and nobody else's.
+reset role;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000056';
+do $$
+begin
+  if exists (select 1 from public.character_needs) then
+    raise exception 'RLS must hide other accounts'' needs';
+  end if;
+end
+$$;
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000055';
+do $$
+begin
+  if (select count(*) from public.character_needs) <> 1
+    or (select energy from public.character_needs) <> 50
+  then
+    raise exception 'The owner must read their own needs';
+  end if;
+end
+$$;
+
+reset role;
+delete from auth.users where id in (
+  '00000000-0000-4000-8000-000000000055',
+  '00000000-0000-4000-8000-000000000056'
+);
+do $$
+begin
+  if exists (select 1 from public.character_needs) or exists (select 1 from public.food_orders) then
+    raise exception 'Account deletion must cascade through needs and food orders';
+  end if;
+end
+$$;
+
+rollback;
+
+\echo 'Needs and café food verification passed.'

@@ -476,6 +476,16 @@
   font-size: 14px;
 }
 
+.cafe-dialog .segmented {
+  margin-bottom: 10px;
+}
+
+.cafe-dialog__held {
+  margin: 0 0 10px;
+  color: var(--muted-strong);
+  font-size: 14px;
+}
+
 .cafe-dialog__menu {
   display: grid;
   gap: 8px;

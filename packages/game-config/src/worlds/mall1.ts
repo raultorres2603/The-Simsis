@@ -23,7 +23,7 @@ import type { WorldCafe, WorldDefinition } from './types';
 
 /**
  * First floor of the shopping center: Café Terraza in the same glass pavilion as the café below,
- * five decorative storefronts (windows only, no entry), decorative window shops on the west wall,
+ * the open "Casa Lumbre" bed showroom (TASK-055), four decorative storefronts (windows only), decorative window shops on the west wall,
  * lounges around the open atrium and the roof garden "Jardín Mirador" in the south-east. The escalator hall leads back down to the ground floor.
  */
 export const MALL1_BOUNDS = MALL_FLOOR_BOUNDS;
@@ -38,6 +38,52 @@ export const MALL1_STOREFRONT_NAMES = [
 ] as const;
 
 const ATRIUM_VOID = { x: -7.9, z: 1.4, halfX: 5.9, halfZ: 5.3 } as const;
+
+/**
+ * TASK-055: the west storefront unit is an open furniture showroom with three single beds, the
+ * first place a player can sleep. The unit keeps its footprint; the shell walls are explicit
+ * colliders and the front is open between two piers.
+ */
+export const MALL1_SHOWROOM_INDEX = 0;
+const SHOWROOM_CX = MALL_UNIT_CENTERS[MALL1_SHOWROOM_INDEX];
+const SHOWROOM_HALF_X = 4.85;
+const SHOWROOM_WALL = 0.25;
+/** Width of each solid front pier; the doorway between them is open. */
+export const MALL1_SHOWROOM_PIER = 1.2;
+
+export const MALL1_SHOWROOM_BEDS: readonly SeatingSpec[] = [-2.6, 0, 2.6].map(
+  (dx, index): SeatingSpec => ({
+    id: `mall1-showroom-bed-${index}`,
+    kind: 'bed',
+    position: { x: SHOWROOM_CX + dx, z: MALL_UNIT_BACK_Z + 1.4 },
+    rotation: 0,
+  }),
+);
+
+function showroomColliders(): RectCollider[] {
+  const minX = SHOWROOM_CX - SHOWROOM_HALF_X;
+  const maxX = SHOWROOM_CX + SHOWROOM_HALF_X;
+  const label = 'mall1-showroom';
+  return [
+    { minX, maxX, minZ: MALL_UNIT_BACK_Z, maxZ: MALL_UNIT_BACK_Z + SHOWROOM_WALL, label },
+    { minX, maxX: minX + SHOWROOM_WALL, minZ: MALL_UNIT_BACK_Z, maxZ: MALL_UNIT_FRONT_Z, label },
+    { minX: maxX - SHOWROOM_WALL, maxX, minZ: MALL_UNIT_BACK_Z, maxZ: MALL_UNIT_FRONT_Z, label },
+    {
+      minX,
+      maxX: minX + MALL1_SHOWROOM_PIER,
+      minZ: MALL_UNIT_FRONT_Z - 0.3,
+      maxZ: MALL_UNIT_FRONT_Z,
+      label,
+    },
+    {
+      minX: maxX - MALL1_SHOWROOM_PIER,
+      maxX,
+      minZ: MALL_UNIT_FRONT_Z - 0.3,
+      maxZ: MALL_UNIT_FRONT_Z,
+      label,
+    },
+  ];
+}
 
 const furniture = mergeFurniture(
   loungeCluster('mall1-lounge-w', -21, 4.5),
@@ -58,6 +104,7 @@ const furniture = mergeFurniture(
     ] satisfies SeatingSpec[],
     fixtures: [],
   },
+  { seating: [...MALL1_SHOWROOM_BEDS], fixtures: [] },
 );
 
 /** Decorative window shops on the west wall of the first floor, same bays as below. */
@@ -89,14 +136,23 @@ export const MALL1_FIXTURES = [
   ),
   fixture('mall1-escalator', 'escalator', MALL_ESCALATOR.x, MALL_ESCALATOR.z, 1.3, 3),
   ...MALL_UNIT_CENTERS.map((cx, index) =>
-    fixture(
-      `mall1-storefront-${index}`,
-      'displayUnit',
-      cx,
-      (MALL_UNIT_BACK_Z + MALL_UNIT_FRONT_Z) / 2,
-      4.85,
-      (MALL_UNIT_FRONT_Z - MALL_UNIT_BACK_Z) / 2,
-    ),
+    index === MALL1_SHOWROOM_INDEX
+      ? fixture(
+          'mall1-showroom',
+          'showroom',
+          cx,
+          (MALL_UNIT_BACK_Z + MALL_UNIT_FRONT_Z) / 2,
+          SHOWROOM_HALF_X,
+          (MALL_UNIT_FRONT_Z - MALL_UNIT_BACK_Z) / 2,
+        )
+      : fixture(
+          `mall1-storefront-${index}`,
+          'displayUnit',
+          cx,
+          (MALL_UNIT_BACK_Z + MALL_UNIT_FRONT_Z) / 2,
+          4.85,
+          (MALL_UNIT_FRONT_Z - MALL_UNIT_BACK_Z) / 2,
+        ),
   ),
   fixture(
     'mall1-terraza-pavilion',
@@ -185,6 +241,7 @@ export const MALL1_CAFES: readonly WorldCafe[] = [
 
 export const MALL1_COLLIDERS: readonly RectCollider[] = [
   ...pavilionColliders('mall1-terraza'),
+  ...showroomColliders(),
   ...MALL1_FIXTURES.filter((item) => item.solid).map(fixtureCollider),
   ...MALL1_SEATING.map(seatingCollider),
 ];

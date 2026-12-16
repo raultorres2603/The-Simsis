@@ -64,6 +64,7 @@ test('buildComposeEnv exports only the public values the apps need', () => {
     VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_example',
     SUPABASE_URL: 'http://127.0.0.1:23314',
     SUPABASE_JWKS_URL: 'http://host.containers.internal:23314/auth/v1/.well-known/jwks.json',
+    SUPABASE_REST_URL: 'http://host.containers.internal:23314',
   });
   assert.equal(
     Object.keys(env).some((key) => /SERVICE_ROLE|JWT_SECRET|SECRET_KEY/.test(key)),

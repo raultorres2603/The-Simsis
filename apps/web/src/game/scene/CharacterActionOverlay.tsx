@@ -1,4 +1,9 @@
-import { ACTION_CLIP_ROLES, type ResolvedActionAnchor } from '@the-simsis/game-config';
+import {
+  ACTION_CLIP_ROLES,
+  LIE_DOWN_ENTER_PHASE,
+  WAKE_UP_EXIT_PHASE,
+  type ResolvedActionAnchor,
+} from '@the-simsis/game-config';
 import type { ActionId, Vec2 } from '@the-simsis/game-types';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef, type MutableRefObject } from 'react';
@@ -25,7 +30,70 @@ import {
   type CharacterActionTrigger,
   type CharacterClipDecision,
   type CharacterClipRole,
+  PROCEDURAL_SLEEP_ROLES,
 } from './characterAnimation';
+import { lyingProgress } from './proceduralPose';
+
+/** Live lying pose written by the overlay and applied by the model after the mixer update. */
+export interface CharacterPoseState {
+  /** 0 upright, 1 flat on the bed. */
+  lying: number;
+  /** Visual slide towards the anchor's local -Z while lying, in metres. */
+  inset: number;
+}
+
+const PROCEDURAL_SLEEP_DURATION: Record<(typeof PROCEDURAL_SLEEP_ROLES)[number], number> = {
+  LieDown: LIE_DOWN_ENTER_PHASE.sourceDurationSeconds,
+  Sleeping: 0,
+  WakeUp: WAKE_UP_EXIT_PHASE.sourceDurationSeconds,
+};
+
+interface ProceduralSleepClipsProps {
+  idleClip: THREE.AnimationClip;
+  mixer: THREE.AnimationMixer;
+  licensed: Partial<Record<CharacterClipRole, string>>;
+  registryRef: MutableRefObject<Partial<Record<CharacterClipRole, THREE.AnimationAction>>>;
+}
+
+/**
+ * TASK-055 sleep clips without a licensed sleep asset: the model's own licensed Idle tracks under
+ * the sleep role names. LieDown/WakeUp last exactly their phase source duration so transition
+ * timing is not rescaled; Sleeping loops the idle breathing. The lying transform does the rest.
+ * A role with a real manifest path is skipped, so imported clips win automatically.
+ */
+function ProceduralSleepClips({
+  idleClip,
+  mixer,
+  licensed,
+  registryRef,
+}: ProceduralSleepClipsProps) {
+  useLayoutEffect(() => {
+    const registry = registryRef.current;
+    const created: [CharacterClipRole, THREE.AnimationAction][] = [];
+    for (const role of PROCEDURAL_SLEEP_ROLES) {
+      if (licensed[role] || registry[role]) continue;
+      const duration = PROCEDURAL_SLEEP_DURATION[role] || idleClip.duration;
+      const clip = new THREE.AnimationClip(role, duration, idleClip.tracks);
+      const action = mixer.clipAction(clip);
+      if (isOneShotActionClip(role)) {
+        action.setLoop(THREE.LoopOnce, 1);
+        action.clampWhenFinished = true;
+      } else {
+        action.setLoop(THREE.LoopRepeat, Infinity);
+      }
+      registry[role] = action;
+      created.push([role, action]);
+    }
+    return () => {
+      for (const [role, action] of created) {
+        if (registry[role] === action) delete registry[role];
+        action.stop();
+        mixer.uncacheAction(action.getClip());
+      }
+    };
+  }, [idleClip, licensed, mixer, registryRef]);
+  return null;
+}
 
 interface ActionClipLoaderProps {
   path: string;
@@ -119,6 +187,10 @@ export interface CharacterActionOverlayProps {
   debugLocal?: boolean;
   /** Receives a DEV snapshot read on demand by the keyed registry. */
   debugRef?: MutableRefObject<ActionOverlayDebug | null>;
+  /** Licensed Idle clip used as the procedural sleep source (TASK-055). */
+  idleClip?: THREE.AnimationClip | null;
+  /** Receives the lying pose every frame. */
+  poseRef?: MutableRefObject<CharacterPoseState>;
 }
 
 /**
@@ -147,6 +219,8 @@ export function CharacterActionOverlay({
   seatedOffsetFor,
   debugLocal = false,
   debugRef,
+  idleClip = null,
+  poseRef,
 }: CharacterActionOverlayProps) {
   const registryRef = useRef<Partial<Record<CharacterClipRole, THREE.AnimationAction>>>({});
   const currentActionRef = useRef<THREE.AnimationAction | null>(null);
@@ -305,6 +379,17 @@ export function CharacterActionOverlay({
       stepState.previous = sample ? { ...sample.position } : null;
     }
 
+    if (poseRef) {
+      const lyingActionId = decision.state.actionId ?? transition?.actionId ?? seatedActionId;
+      poseRef.current.lying = lyingProgress(
+        decision.state.state,
+        lyingActionId,
+        sample?.verticalProgress ?? 0,
+        seated,
+      );
+      poseRef.current.inset = anchor?.lyingInset ?? 0;
+    }
+
     onActionFrame?.({
       state: decision.state.state,
       position: sample?.position ?? null,
@@ -342,6 +427,14 @@ export function CharacterActionOverlay({
 
   return (
     <>
+      {idleClip ? (
+        <ProceduralSleepClips
+          idleClip={idleClip}
+          mixer={mixer}
+          licensed={paths.actionClips}
+          registryRef={registryRef}
+        />
+      ) : null}
       {ACTION_CLIP_ROLES.map((role) => {
         const path = paths.actionClips[role];
         if (!path) return null;
