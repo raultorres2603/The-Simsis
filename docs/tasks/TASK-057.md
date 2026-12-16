@@ -2,7 +2,7 @@
 
 ## Status
 
-in-progress
+in-review
 
 ## Goal
 
@@ -41,7 +41,7 @@ None. TASK-056 (navigation) is separate and independently testable.
   `docs/technical/mesh2motion-workflow.md`, `docs/technical/assets-licensing.md`,
   `docs/technical/README.md`, `THIRD_PARTY_NOTICES.md`, this record, the spec.
 - Evidence: see Verification.
-- Reviewer result: pending
+- Reviewer result: APPROVED
 
 ## Implementation
 
@@ -55,10 +55,12 @@ Problems found in the running game and fixed:
 | Arms crossed in idle, talking and wave                           | Mixamo and Mesh2Motion clips rotate different nodes of one joint, so both applied | Match tracks by joint                 |
 | The eating hand never reached the mouth (present since TASK-055) | The `Consume` clip sticks the arm out sideways on these rigs                      | `eat.glb` now holds `Consume_Item`    |
 | A leg in the air in the curled sleeping posture                  | Untuned bone offsets                                                              | New offsets and a test on both models |
+| A remote runner could drop back to walking for a moment          | Late position messages at low frame rates pulled the speed estimate below the cut | Slower smoothing and a test           |
 
 ## Review
 
-Pending.
+Independent fresh-context review (2026-12-16): APPROVED. The reviewer did not run the full check, the
+browser or the frame-rate benchmark. The remote gait smoothing change came after the review.
 
 ## Verification
 
@@ -69,7 +71,12 @@ In-game check in the local stack (2026-12-16, one player, local browser, Remy un
 - Talking standing and seated, and both waves, play. The greeting stays at chest height.
 - Walk, run, walk, idle switch correctly; the body leans forward on start and back on stop.
 - Sleeping on the back, on the side and curled (curled checked on Remy and Kate after the fix).
-- Not checked: two players side by side, and the low graphics tier.
+- A second player saw sitting down, sitting, walking, idle and idle variants as they happened.
+- Phone-sized viewport (390 by 844): the game loads and a tap walks the character.
+- Not confirmed live: a remote runner showing the run clip. The observing tab froze for up to a
+  second at a time and showed walking. A test with uneven message timing at 20, 30 and 60 fps keeps
+  the runner running and the walker walking.
+- Not checked: the low graphics tier.
 
 Frame rate, production builds, `scripts/benchmark-fps.mjs --tier medium --dpr 1 --map plaza
 --no-blur --sample-seconds 30`, headless Chromium on an Intel Raptor Lake-S integrated GPU, two
@@ -80,7 +87,8 @@ alternating runs each:
 | `main` fb1d138 | 30.7 / 33.5 | 29.5 / 28.3         | 53.9 / 43.1         |
 | Feature branch | 33.9 / 34.0 | 27.9 / 27.7         | 42.0 / 41.2         |
 
-No regression. Both builds are below the 60 FPS target on this machine, as before this change.
+No regression. A game was running on the same computer during these runs, so the absolute numbers
+say nothing about the 60 FPS target. Only the side-by-side comparison is meaningful.
 The plaza scene does not include lying or seated characters, so their cost was not measured alone.
 
 ## Open questions / blockers

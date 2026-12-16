@@ -75,7 +75,7 @@ export function updateRemoteGait(
     gait.running = false;
     return 0;
   }
-  gait.speed += (distance / delta - gait.speed) * Math.min(1, delta * 6);
+  gait.speed += (distance / delta - gait.speed) * Math.min(1, delta * 4);
   if (gait.speed > 4.6) gait.running = true;
   else if (gait.speed < 3.8) gait.running = false;
   return gait.running

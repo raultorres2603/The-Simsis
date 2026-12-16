@@ -27,6 +27,35 @@ describe('locomotion (TASK-057)', () => {
     expect(arrivalSpeed(0, 3.4)).toBeGreaterThan(0);
   });
 
+  it('keeps the remote gait steady when position messages arrive unevenly', () => {
+    for (const [cruise, fps] of [
+      [5.8, 20],
+      [5.8, 30],
+      [5.8, 60],
+      [3.4, 20],
+      [3.4, 60],
+    ] as const) {
+      const delta = 1 / fps;
+      const gait: RemoteGait = { speed: 0, running: false };
+      let shown = 0;
+      let target = 0;
+      let messages = 0;
+      for (let frame = 1; frame <= fps * 4; frame += 1) {
+        const time = frame * delta;
+        // One message every 110 ms, each late by up to 100 ms.
+        while ((messages + 1) * 0.11 + ((messages + 1) % 3) * 0.05 <= time) {
+          messages += 1;
+          target = messages * 0.11 * cruise;
+        }
+        const from = shown;
+        shown += (target - shown) * (1 - Math.exp(-Math.min(delta, 0.05) * 12));
+        updateRemoteGait(gait, shown - from, delta, true);
+        if (time > 1.5)
+          expect({ cruise, fps, frame, ...gait }).toMatchObject({ running: cruise > 4 });
+      }
+    }
+  });
+
   it('keeps the clip playback rate inside natural bounds', () => {
     expect(gaitTimeScale('Walk', 0.1)).toBe(0.7);
     expect(gaitTimeScale('Walk', 20)).toBe(1.45);

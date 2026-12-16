@@ -54,7 +54,7 @@ Known issue: uploading Remy as FBX and pressing Auto-Map froze the tab. The GLB 
 ## Conversion
 
 Add an entry to `MESH2MOTION_CLIPS` in the script (`source`, exported `animation` such as
-`Consume_RT`, Mesh2Motion `library` name, output file, and the clip role), then run:
+`Consume_Item_RT`, Mesh2Motion `library` name, output file, and the clip role), then run:
 
 ```sh
 node scripts/prepare-mesh2motion-clips.mjs            # writes apps/web/public/assets/models/animations/

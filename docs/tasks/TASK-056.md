@@ -41,7 +41,7 @@ None. TASK-057 (animation) is separate and independently testable.
   `docs/technical/architecture.md`, `docs/technical/README.md`,
   `docs/technical/rendering-performance.md`, this record, the spec.
 - Evidence: `pnpm docs:check` passed (197 docs, 0 warnings)
-- Reviewer result: pending
+- Reviewer result: APPROVED
 
 ## Implementation
 
@@ -66,7 +66,7 @@ after standing up. With the fix it stayed with the walker in every sampled walk.
 
 First independent review (2026-12-16): changes required. About one seat walk in four ended too far
 from the seat to sit, because the walk stopped within 0.05 of its staging point. Fixed: seat walks
-end within 0.001, with a test that failed before the change. Re-review pending.
+end within 0.001, with a test that failed before the change. Second review: APPROVED.
 
 ## Verification
 
@@ -80,7 +80,8 @@ end within 0.001, with a test that failed before the change. Re-review pending.
   an atrium bench were included. No two-player visual check was done.
 
 After the review fix, in the running game: six plaza bench walks from starts that failed before all
-ended seated, and a click made while stepping out of a seat was followed.
+ended seated, and a click made while stepping out of a seat was followed. A second player then saw
+the first one sit down on the same seat spot.
 
 ## Open questions / blockers
 

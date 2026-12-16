@@ -79,6 +79,8 @@ four too far from the seat to take the last step.
   thin prop within its speed budget. This predates TASK-056.
 - A few long or running walks to a seat can still end with the "can't get there" message (at most 2
   in 1,200 in the review sweep).
+- With the neighbouring seat taken, a few walks end with the same message (3 of 78 plaza bench
+  walks in the review).
 
 ## Cost
 
