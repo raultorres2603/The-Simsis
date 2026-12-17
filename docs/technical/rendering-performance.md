@@ -1538,13 +1538,25 @@ and interleaved signed-in measurements on both live maps before choosing a defau
 
 The pilot was exercised at 960 × 600, DPR 1 and High quality. Remy's full rig rendered on legacy
 WebGL and on the new renderer's WebGL fallback. Kate's fallback capture reached the `Sitting` loop.
-The assertion-enabled captures reported no browser errors. Native assertions failed on this host:
+The assertion-enabled captures reported no browser errors. The initial browser runs used fallback:
 headless Chromium on Intel and NVIDIA, and installed Chrome on Intel, selected the WebGL fallback.
 Remy's front curl opening is visible in both captures. His hair dye looks darker on the fallback,
-which also demonstrates why the native-hair shader port is a visual parity requirement. The pilot
-does not establish native performance or visual parity. The separate OpenBot browser also reported
-that it could find no WebGPU adapter. The shipped Remy and Kate assets both have zero expression
-targets in their GLB meshes.
+which also demonstrates why the native-hair shader port is a visual parity requirement. The
+separate OpenBot browser reported that it could find no WebGPU adapter. The shipped Remy and Kate
+assets both have zero expression targets in their GLB meshes.
+
+Headless Firefox Nightly 164.0a1 on Linux verified native WebGPU on Intel RPL-S and an NVIDIA
+GeForce RTX 5070 Laptop GPU. Each run selected one Vulkan driver, confirmed the loaded driver
+and its GPU device, and read a known value back from a GPU buffer on a non-fallback adapter.
+At 960 × 600, DPR 1 and High quality, all eight captures passed across the two GPUs and two
+backends. Each capture drew a full rig with nonzero triangles, and Kate's seated captures
+reached the `Sitting` clip. No browser errors were reported. Some Intel runs logged texture
+preload warnings for the plaza environment.
+
+A repeat Intel capture with `model=remy&pose=still&cam=headFront&hair=1&hairColor=3&freeze=5`
+confirmed that Remy's selected blond dye renders brown on native WebGPU. The two captures also
+show a difference in the background color. These checks cover character rendering in the lab.
+Live-map parity and performance remain unverified.
 
 The local container smoke passed, and two independent signed-in accounts completed a room join
 and Wave relay over WebSockets. The zero-soak render-stability run passed all 104 checks, including
