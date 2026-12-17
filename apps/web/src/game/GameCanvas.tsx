@@ -1,5 +1,5 @@
 import { getInteractableAt, getWorldTargetAt } from '@the-simsis/game-config';
-import { useThree } from '@react-three/fiber';
+import { useStore, useThree } from '@react-three/fiber';
 import { Canvas } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -12,6 +12,7 @@ import { AdaptiveQualityMonitor } from './settings/AdaptiveQualityMonitor';
 import { getAdapterPowerPreference, getGraphicsConfig } from './settings/GraphicsConfig';
 import { useEffectiveGraphicsConfig } from './settings/useEffectiveGraphicsConfig';
 import { GraphicsEffects } from './settings/GraphicsEffects';
+import { redrawOnResize } from './settings/redrawOnResize';
 import { WebGLContextGuard } from './settings/WebGLContextGuard';
 import { SceneCompiler } from '../boot/SceneCompiler';
 import { parseRendererLabel, publishRendererLabel } from './settings/rendererInfo';
@@ -85,6 +86,13 @@ function RendererInfoProbe({ revision }: { revision: number }) {
     }
   }, [gl, revision]);
 
+  return null;
+}
+
+/** See `redrawOnResize`: no black or blank frame when the canvas is resized. */
+function ResizeRedraw() {
+  const store = useStore();
+  useEffect(() => redrawOnResize(store), [store]);
   return null;
 }
 
@@ -275,6 +283,7 @@ export function GameCanvas() {
         <color attach="background" args={[SKY_COLOR]} />
         <fog attach="fog" args={[SKY_COLOR, FOG_NEAR, config.fogFar]} />
         <WebGLContextGuard onRestored={setContextRestoreRevision} />
+        <ResizeRedraw />
         <WorldScene />
         <SceneCompiler />
         <GraphicsEffects key={`effects-${contextRestoreRevision}`} />
