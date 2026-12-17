@@ -175,6 +175,8 @@ npx pnpm bench:fps --url 'http://127.0.0.1:4173/?adaptive=1' --map mall --tier h
 
 # One effect at a time (A/B), or a pinned ladder level
 #   ?gfxOps=ssao-off   ?gfxOps=dpr-1   ?gfxLevel=5
+#   (level N = first N rungs of that preset's ladder; TASK-058 added `reflection-off` as rung 2
+#   on High and Ultra, so High/Ultra levels from TASK-046 evidence are now one rung shallower)
 ```
 
 Always pass `--no-blur` for sessionless runs: without it the numbers include the login screen's
@@ -756,3 +758,28 @@ The material suite pins Low/Medium/Physical behavior, clearcoat and reflection v
 suites pin leaf cards, flower petals, planter bounds and fountain streams. A hardware Chromium capture
 also checks that flower instance positions remain non-zero after the photographic material replaces
 the fallback, covering the staged-batch regression fixed in `Nature.tsx`.
+
+## TASK-058 reflection and water checks (2026-12-17)
+
+```sh
+npx pnpm --filter @the-simsis/web exec vitest run \
+  src/game/scene/reflections/planarReflection.test.ts \
+  src/game/scene/glassSurface.test.ts \
+  src/game/scene/waterSurface.test.ts \
+  src/game/scene/mall/mallMaterials.test.ts \
+  src/game/scene/propMaterials.test.ts \
+  src/game/settings/GraphicsConfig.test.ts \
+  src/game/settings/adaptiveQuality.test.ts
+```
+
+| Suite                                  | Focus                                                                                                                                                                 |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reflections/planarReflection.test.ts` | Mirror camera and oblique clip for the orthographic game camera, frustum fitted to the visible surface, skip off screen, target sizes, state restore, dispose, patch. |
+| `glassSurface.test.ts`                 | Premultiplied Fresnel alpha for transparent glass, sky tint without an environment map, opaque panes, program keys.                                                   |
+| `waterSurface.test.ts` (extended)      | Orthographic view direction, swell and impact foam gated by level, constant-depth pools.                                                                              |
+| `mall/mallMaterials.test.ts`           | Dielectric glass per tier, the mall water reusing the fountain shader (Lambert on Low), shared clock.                                                                 |
+| `settings/*.test.ts`                   | Reflection size, interval and floor flag for all four presets; the `reflection-off` rung on High and Ultra only; adaptive never raises a value.                       |
+
+Not automated: how the reflections look on real GPUs (screenshots in
+`docs/reviews/TASK-058/`) and the frame-rate cost (interleaved `scripts/benchmark-fps.mjs` runs,
+same folder).

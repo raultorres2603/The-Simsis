@@ -5,6 +5,7 @@ import { ParkedPBRMaterial } from '../loaders/ParkedPBRMaterial';
 import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManifest';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
 import { FlowerInstances, type FlowerCluster } from './Nature';
+import { useGlassSurface } from './glassSurface';
 import { propMaterialOptions, useFlatMaterial, useStagedTint } from './propMaterials';
 
 interface DecorMaterials {
@@ -193,15 +194,15 @@ export function NeighborhoodDecor() {
     envMapIntensity: 0.8,
   });
   const glassFallback = useFlatMaterial('#88b7c8', {
-    roughness: 0.16,
-    metalness: 0.35,
-    envMapIntensity: 1.3,
+    roughness: 0.06,
+    metalness: 0,
+    envMapIntensity: 1.7,
   });
   const masonryFallback = useFlatMaterial('#e7d6b7', { roughness: 0.65 });
   const materials: DecorMaterials = {
     wood: useStagedTint(woodRaw, woodFallback, '#9b6a45'),
     metal: useStagedTint(metalRaw, metalFallback, '#343e46'),
-    glass: useStagedTint(glassRaw, glassFallback, '#88b7c8'),
+    glass: useGlassSurface(useStagedTint(glassRaw, glassFallback, '#88b7c8'), config.hdrEnabled),
     masonry: useStagedTint(masonryRaw, masonryFallback, '#e7d6b7'),
   };
   const flowerClusters = useMemo<readonly FlowerCluster[]>(() => {

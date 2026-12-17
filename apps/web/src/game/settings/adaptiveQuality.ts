@@ -6,7 +6,7 @@
  * reductions, one rung at a time; when frames are comfortably inside the budget
  * for long enough it steps back up. Only knobs that change without reloading a
  * texture, model or material program are adapted: device pixel ratio, SSAO,
- * shadow-map size, bloom and LOD distances. Texture resolution, material
+ * shadow-map size, bloom, LOD distances and the planar reflection. Texture resolution, material
  * quality and scene detail always follow the preset.
  *
  * This module is pure (no React, no DOM, no three.js) so its decisions are
@@ -17,6 +17,7 @@ import type { GraphicsConfig, GraphicsSetting } from './GraphicsConfig';
 /** One runtime reduction. Ids are stable: they appear in URLs and evidence. */
 export type AdaptiveOpId =
   | 'dpr-step'
+  | 'reflection-off'
   | 'ssao-off'
   | 'dpr-1'
   | 'shadow-half'
@@ -38,6 +39,9 @@ type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 const OPS: Record<AdaptiveOpId, (config: Mutable<GraphicsConfig>) => void> = {
   'dpr-step': (c) => {
     c.dprCap = Math.max(1, Math.round((c.dprCap - 0.25) * 100) / 100);
+  },
+  'reflection-off': (c) => {
+    c.planarReflectionSize = 0;
   },
   'ssao-off': (c) => {
     c.ssao = 'off';
@@ -76,11 +80,14 @@ export const ADAPTIVE_OP_IDS = Object.freeze(Object.keys(OPS) as AdaptiveOpId[])
 
 /**
  * Automatic ladder, ordered by visual loss per millisecond saved: resolution
- * first (barely visible on a dense HiDPI panel), then SSAO (the most expensive
- * full-screen pass), then the remaining resolution, shadow texels and bloom.
+ * first (barely visible on a dense HiDPI panel), then the planar reflection (a
+ * second scene render; surfaces fall back to environment reflections,
+ * TASK-058), then SSAO (the most expensive full-screen pass), then the
+ * remaining resolution, shadow texels and bloom.
  */
 export const ADAPTIVE_LADDER: readonly AdaptiveOpId[] = Object.freeze([
   'dpr-step',
+  'reflection-off',
   'ssao-off',
   'dpr-1',
   'shadow-half',

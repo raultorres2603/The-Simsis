@@ -45,29 +45,31 @@ The scene composition is `Lighting`, `Ground`, `DistantScene`, `Fountain`, `Cafe
 The frozen table in [`GraphicsConfig.ts`](../../apps/web/src/game/settings/GraphicsConfig.ts) is the
 source of truth. The values below summarize it; code wins if they drift.
 
-| Parameter                   | Low     | Medium     | High       | Ultra      |
-| --------------------------- | ------- | ---------- | ---------- | ---------- |
-| Shadow map                  | 512     | 1024       | 2048       | 2048       |
-| Shadow type                 | `hard`  | `pcf`      | `pcf`      | `pcf`      |
-| Texture scale (TASK-043)    | 0.5     | 1.0        | 2.0        | 2.0        |
-| Texture size shipped        | 512     | 1K         | 2K†        | 2K†        |
-| HDRI enabled                | No      | Yes        | Yes        | Yes        |
-| HDRI resolution config      | 1K      | 1K         | 2K*        | 2K*        |
-| Composer MSAA               | 4**     | 0          | 0          | 0          |
-| SSAO                        | Off     | Low (8)    | Medium (8) | High (16)  |
-| Bloom                       | Off     | Subtle     | Medium     | Full       |
-| Vignette                    | Off     | Off        | Subtle     | Medium     |
-| Point lights                | 0       | 0          | 4          | 4          |
-| Shadow point lights         | 0       | 0          | 0          | 0          |
-| Fog far                     | 80      | 100        | 115        | 130        |
-| Character LOD (full/low)    | 0 / 0** | 16 / 30    | 18 / 32    | 22 / 40    |
-| Character cap               | 5       | 10         | 15         | 20         |
-| DPR cap                     | 1.0     | 1.25       | 1.5        | 1.5        |
-| Anisotropy                  | 1       | 2          | 4          | 16         |
-| Post-processing             | Off     | On         | On         | On         |
-| Material quality (TASK-041) | `basic` | `standard` | `physical` | `physical` |
-| Scene detail (TASK-041)     | `low`   | `medium`   | `high`     | `ultra`    |
-| Target FPS                  | 30      | 30         | 60         | 60         |
+| Parameter                    | Low     | Medium     | High                    | Ultra               |
+| ---------------------------- | ------- | ---------- | ----------------------- | ------------------- |
+| Shadow map                   | 512     | 1024       | 2048                    | 2048                |
+| Shadow type                  | `hard`  | `pcf`      | `pcf`                   | `pcf`               |
+| Texture scale (TASK-043)     | 0.5     | 1.0        | 2.0                     | 2.0                 |
+| Texture size shipped         | 512     | 1K         | 2K†                     | 2K†                 |
+| HDRI enabled                 | No      | Yes        | Yes                     | Yes                 |
+| HDRI resolution config       | 1K      | 1K         | 2K*                     | 2K*                 |
+| Composer MSAA                | 4**     | 0          | 0                       | 0                   |
+| SSAO                         | Off     | Low (8)    | Medium (8)              | High (16)           |
+| Bloom                        | Off     | Subtle     | Medium                  | Full                |
+| Vignette                     | Off     | Off        | Subtle                  | Medium              |
+| Point lights                 | 0       | 0          | 4                       | 4                   |
+| Shadow point lights          | 0       | 0          | 0                       | 0                   |
+| Fog far                      | 80      | 100        | 115                     | 130                 |
+| Character LOD (full/low)     | 0 / 0** | 16 / 30    | 18 / 32                 | 22 / 40             |
+| Character cap                | 5       | 10         | 15                      | 20                  |
+| DPR cap                      | 1.0     | 1.25       | 1.5                     | 1.5                 |
+| Anisotropy                   | 1       | 2          | 4                       | 16                  |
+| Post-processing              | Off     | On         | On                      | On                  |
+| Material quality (TASK-041)  | `basic` | `standard` | `physical`              | `physical`          |
+| Scene detail (TASK-041)      | `low`   | `medium`   | `high`                  | `ultra`             |
+| Planar reflection (TASK-058) | off     | off        | 256 px, every 2nd frame | 512 px, every frame |
+| Planar floors (TASK-058)     | no      | no         | no                      | yes                 |
+| Target FPS                   | 30      | 30         | 60                      | 60                  |
 
 \* The 2K HDRI is not shipped. High/Ultra keep the 2K config label and the stronger environment
 intensity (`0.72`) but load the 1K file; Medium uses `0.62`. Low disables the HDRI.
@@ -262,16 +264,19 @@ The chosen preset is a ceiling. `AdaptiveQualityMonitor` (renderless, inside the
 priority 0) feeds frame deltas to `AdaptiveQualityController` (`game/settings/adaptiveQuality.ts`),
 which moves one rung at a time on this ladder:
 
-| Rung | Op            | Change                          | Measured saving at High (Intel, mall) |
-| ---- | ------------- | ------------------------------- | ------------------------------------- |
-| 1    | `dpr-step`    | DPR cap −0.25 (minimum 1)       | part of `dpr-1`                       |
-| 2    | `ssao-off`    | SSAO off                        | 17.3 → 27.4 FPS                       |
-| 3    | `dpr-1`       | DPR cap 1                       | 17.3 → 28.4 FPS                       |
-| 4    | `shadow-half` | Sun shadow map ÷2 (minimum 512) | 17.3 → 17.9 FPS                       |
-| 5    | `bloom-off`   | Bloom off                       | 17.3 → 18.7 FPS                       |
+| Rung | Op               | Change                           | Measured saving at High (Intel, mall) |
+| ---- | ---------------- | -------------------------------- | ------------------------------------- |
+| 1    | `dpr-step`       | DPR cap −0.25 (minimum 1)        | part of `dpr-1`                       |
+| 2    | `reflection-off` | Planar reflection off (TASK-058) | not measured on its own               |
+| 3    | `ssao-off`       | SSAO off                         | 17.3 → 27.4 FPS                       |
+| 4    | `dpr-1`          | DPR cap 1                        | 17.3 → 28.4 FPS                       |
+| 5    | `shadow-half`    | Sun shadow map ÷2 (minimum 512)  | 17.3 → 17.9 FPS                       |
+| 6    | `bloom-off`      | Bloom off                        | 17.3 → 18.7 FPS                       |
 
-Low has no rungs (already DPR 1, no SSAO or bloom, 512 shadows). Medium skips `dpr-1` (its cap 1.25
-steps straight to 1). Goals: 60 FPS for Low, High and Ultra; 30 FPS for Medium.
+Low has no rungs (already DPR 1, no SSAO or bloom, 512 shadows). Medium skips `reflection-off` (no
+planar reflection) and `dpr-1` (its cap 1.25 steps straight to 1). Rungs are skipped per preset, so
+a ladder level number means a different rung on each preset. Goals: 60 FPS for Low, High and Ultra;
+30 FPS for Medium.
 
 - **Decisions:** median of a 90-frame / 1.5 s window; step down after 2 s above 1.15 × budget; step up
   after 6 s at or below 1.05 × budget (60 FPS goals) or 0.8 × budget (30 FPS goal); 3 s cooldown;
@@ -284,7 +289,8 @@ steps straight to 1). Goals: 60 FPS for Low, High and Ultra; 30 FPS for Medium.
   toggle or map change and on tab hide.
 - **Dependency map:** `useEffectiveGraphicsConfig()` is read by `GameCanvas` (DPR cap), `Lighting`
   (shadow-map size, HDRI for A/B), `GraphicsEffects` (SSAO, bloom, vignette), `Foliage` and
-  `Characters` (LOD, A/B only). Everything else reads the preset.
+  `Characters` (LOD, A/B only), and `Fountain` and `MallScene` (planar reflection size and interval,
+  TASK-058). Everything else reads the preset.
 - **No flash on resize:** a new pixel ratio or CSS size clears the canvas, and R3F applies it from a
   React commit that can land after the frame was drawn. `redrawOnResize`
   (`game/settings/redrawOnResize.ts`) draws again in the same task, so the browser never paints the
@@ -1410,3 +1416,46 @@ Measured on an Intel iGPU, plaza, DPR 2, interleaved off/on, 3 repeats: Medium 2
 High 14.6 → 16.8, Ultra 12.1 → 13.8, Low capped at 60 both ways. Grass texture memory on High falls
 from about 33.5 MB (RGBA8) to 8.4 MB (BPTC). Evidence: `docs/reviews/TASK-047/runtime-pilot.md`.
 Discrete and mobile GPUs are not measured.
+
+## TASK-058 reflections, glass and water (2026-12-17)
+
+Spec: [`TASK-058`](../specs/TASK-058-reflections-water-materials.md). Evidence:
+[`docs/reviews/TASK-058/evidence.md`](../reviews/TASK-058/evidence.md).
+
+- **Environment map first.** Glass, floors and water use the HDRI (plaza) or the soft-box cube
+  (mall) that was already loaded. No screen-space reflections (not in `postprocessing` 6, would need
+  a new dependency) and no refraction pass.
+- **One selective planar reflector per map.**
+  [`planarReflection.ts`](../../apps/web/src/game/scene/reflections/planarReflection.ts) renders the
+  scene mirrored across a horizontal plane into one half-float target with mipmaps. The plaza uses
+  it for the lower fountain pool (High and Ultra); the mall uses it for the tile and parquet floors
+  (Ultra only). Its camera is fitted to the visible part of the surface, so off-screen surfaces
+  render nothing. It runs in `useFrame` at priority −1, reuses this frame's shadow map, and hides the
+  reflecting materials while it renders.
+- **No recompiles from adaptive quality.** The preset decides whether a material compiles the planar
+  path; adaptive quality only stops the reflector (`reflection-off` rung, second on High
+  and Ultra) and flips the `uPrActive` uniform. Adaptive never turns it on above the preset.
+- **Mirror share.** Seen from the high game camera, water and floor Fresnel is about 4 %, so the
+  physical term alone was invisible. A per-material uniform blends a fixed share of the reflection
+  into the lit colour: pool 0.35, tile 0.12, parquet 0.06.
+- **Glass** ([`glassSurface.ts`](../../apps/web/src/game/scene/glassSurface.ts)): metalness 0,
+  Schlick Fresnel. Transparent glass outputs premultiplied colour with `alpha = a + F × (1 − a)` so
+  the reflection is not cut by the opacity. Low (no environment map) gets a Fresnel sky tint.
+- **Water.** The TASK-039 shader gains orthographic-correct Fresnel, a slow analytic swell (High+),
+  impact foam where the jets land, and a constant-depth mode. The mall pool now reuses it instead of
+  a flat material.
+
+Measured cost (integrated Intel GPU, DPR 2, 3 interleaved repeats, medians; base is `main`
+`c917973`):
+
+| Map   | Tier  | Base FPS / p95 ms | After FPS / p95 ms | FPS change | p95 change |
+| ----- | ----- | ----------------- | ------------------ | ---------- | ---------- |
+| plaza | High  | 26.9 / 40.1       | 25.2 / 42.9        | −6.3 %     | +7.0 %     |
+| plaza | Ultra | 16.2 / 67.9       | 15.8 / 69.1        | −2.5 %     | +1.8 %     |
+| mall  | High  | 26.5 / 40.5       | 26.6 / 40.6        | +0.4 %     | +0.2 %     |
+| mall  | Ultra | 16.9 / 63.8       | 15.6 / 70.4        | −7.7 %     | +10.3 %    |
+
+Low and Medium are unchanged within noise (no planar pass). The mall Ultra floor pass is the most
+expensive part: about 465 extra draw calls per frame (1288 → 1753). All tiers stay inside the
+average ≤ 10 % and p95 ≤ 15 % bounds. The 60 FPS High and Ultra targets were already missed by the
+baseline on this GPU at DPR 2.

@@ -6,6 +6,7 @@ import { ParkedPBRMaterial } from '../loaders/ParkedPBRMaterial';
 import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManifest';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
 import { buildingSurfaceLevel, useBuildingSurface } from './buildingSurface';
+import { GLASS_TINT, useGlassSurface } from './glassSurface';
 import { propMaterialOptions, useFlatMaterial, useStagedTint } from './propMaterials';
 
 interface WindowProps {
@@ -148,7 +149,7 @@ export function Cafe() {
   const flatFabric = useFlatMaterial('#ffffff', { roughness: 0.78, envMapIntensity: 0.3 });
   const flatGlass = useFlatMaterial('#ffffff', {
     roughness: 0.06,
-    metalness: 0.14,
+    metalness: 0,
     envMapIntensity: 1.1,
     emissive: '#ffc97c',
     emissiveIntensity: 0.22,
@@ -190,7 +191,10 @@ export function Cafe() {
   const door = useStagedTint(woodRaw, flatWood, '#5d4436');
   const signBacking = useStagedTint(woodRaw, flatWood, '#3f3330');
   const signPanel = useStagedTint(woodRaw, flatWood, '#4a3b36');
-  const glassMaterial = useStagedTint(glass, flatGlass, '#7aaabd', '#ffc97c', 0.22);
+  const glassMaterial = useGlassSurface(
+    useStagedTint(glass, flatGlass, GLASS_TINT, '#ffc97c', 0.22),
+    graphicsConfig.hdrEnabled,
+  );
   const awningCream = useStagedTint(fabric, flatFabric, '#f7e6cc');
   const awningCoral = useStagedTint(fabric, flatFabric, '#d95f56');
   const awningSupport = useStagedTint(metalStructural, flatMetal, '#8a5b45');

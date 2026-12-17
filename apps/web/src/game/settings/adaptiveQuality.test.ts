@@ -52,6 +52,7 @@ describe('adaptive ladder', () => {
     for (const tier of ['high', 'ultra'] as const) {
       expect(adaptiveLadderFor(getGraphicsConfig(tier))).toEqual([
         'dpr-step',
+        'reflection-off',
         'ssao-off',
         'dpr-1',
         'shadow-half',
@@ -77,7 +78,25 @@ describe('adaptive ladder', () => {
       expect(deepest.characterCountCap).toBe(base.characterCountCap);
       expect(deepest.hdrEnabled).toBe(base.hdrEnabled);
       expect(deepest.postProcessing).toBe(base.postProcessing);
+      // The planar reflection is the only reflection knob the ladder touches.
+      expect(deepest.planarReflectionSize).toBe(0);
+      expect(deepest.planarFloors).toBe(base.planarFloors);
     }
+  });
+
+  it('turns the planar reflection off at the second rung and never raises it (TASK-058)', () => {
+    for (const tier of ['high', 'ultra'] as const) {
+      const base = getGraphicsConfig(tier);
+      expect(deriveAdaptiveConfig(base, 1).planarReflectionSize).toBe(base.planarReflectionSize);
+      expect(deriveAdaptiveConfig(base, 2).planarReflectionSize).toBe(0);
+      for (let level = 0; level <= adaptiveLadderFor(base).length; level++) {
+        const derived = deriveAdaptiveConfig(base, level);
+        expect(derived.planarReflectionSize).toBeLessThanOrEqual(base.planarReflectionSize);
+        expect(derived.planarReflectionInterval).toBe(base.planarReflectionInterval);
+      }
+    }
+    // Medium has no planar pass, so the rung is skipped there.
+    expect(adaptiveLadderFor(getGraphicsConfig('medium'))).not.toContain('reflection-off');
   });
 
   it('never changes Low, whose ladder is empty', () => {
@@ -107,7 +126,7 @@ describe('adaptive ladder', () => {
     expect(one.dprCap).toBe(1.25);
     expect(base.dprCap).toBe(1.5);
     // Levels past the ladder clamp to the deepest rung.
-    expect(deriveAdaptiveConfig(base, 99)).toBe(deriveAdaptiveConfig(base, 5));
+    expect(deriveAdaptiveConfig(base, 99)).toBe(deriveAdaptiveConfig(base, 6));
   });
 
   it('applies an explicit op list for A/B captures', () => {

@@ -6,6 +6,7 @@ import { ParkedPBRMaterial } from '../loaders/ParkedPBRMaterial';
 import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManifest';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
 import { buildingSurfaceLevel, useBuildingSurface } from './buildingSurface';
+import { GLASS_TINT, useGlassSurface } from './glassSurface';
 import { propMaterialOptions, useFlatMaterial, useStagedTint } from './propMaterials';
 
 interface HouseWindowProps {
@@ -130,7 +131,7 @@ export function House() {
   });
   const flatGlass = useFlatMaterial('#ffffff', {
     roughness: 0.07,
-    metalness: 0.12,
+    metalness: 0,
     envMapIntensity: 1.05,
     emissive: '#ffd79a',
     emissiveIntensity: 0.18,
@@ -178,7 +179,10 @@ export function House() {
   const handle = useStagedTint(metalHandle, flatMetal, '#d7b15d');
   const lampHardware = useStagedTint(metalStructural, flatMetal, '#3b424b');
   const lampLens = useStagedTint(lens, flatLens, '#ffe5ae', '#ffc76a', 1.2);
-  const glassMaterial = useStagedTint(glass, flatGlass, '#7aaabd', '#ffd79a', 0.18);
+  const glassMaterial = useGlassSurface(
+    useStagedTint(glass, flatGlass, GLASS_TINT, '#ffd79a', 0.18),
+    graphicsConfig.hdrEnabled,
+  );
   const leafDark = useStagedTint(garden, flatLeaf, '#7aa86d');
   const leafMid = useStagedTint(garden, flatLeaf, '#88b878');
   const leafLight = useStagedTint(garden, flatLeaf, '#6d9d5c');

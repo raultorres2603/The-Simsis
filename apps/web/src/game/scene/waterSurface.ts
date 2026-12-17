@@ -14,6 +14,16 @@
  * - spreads outward ripple rings from where the water falls (Medium and above),
  * - fades a thin foam band along the rim (High and Ultra).
  *
+ * TASK-058 extends it (same program per level, no extra pass):
+ * - the view direction is orthographic-aware, so Fresnel, alpha and sparkle
+ *   follow the game camera instead of the fragment's offset from it,
+ * - High and Ultra add two (Ultra three) analytic swell waves under the
+ *   scrolling normals and impact foam where the falling water lands,
+ * - a pool with `radius <= 0` has constant depth (rectangular basins such as
+ *   the mall fountain), with no rim foam,
+ * - High and Ultra can sample a selective planar reflection on top (see
+ *   `reflections/planarReflection.ts`), chained after this patch.
+ *
  * Everything animates from one shared `uWsTime` uniform that `useFrame` writes;
  * no React state changes per frame. Every material of one level shares one
  * compiled program, keyed by `customProgramCacheKey`, because only the uniform
@@ -46,7 +56,12 @@ export interface WaterPoolSpec {
   readonly rippleOrigin: number;
   /** Ripple slope strength; 0 disables ripples on this pool. */
   readonly rippleStrength: number;
+  /** Sun sparkle strength on High and Ultra (default 0.45; indoor pools use less). */
+  readonly sparkle?: number;
 }
+
+/** Rectangular basins: constant mid depth, no ripples, no rim foam. */
+export const FLAT_POOL: WaterPoolSpec = { radius: 0, rippleOrigin: -1, rippleStrength: 0 };
 
 export interface WaterUniforms {
   uWsTime: WaterClock;
@@ -125,7 +140,20 @@ function fragmentNormalAndColor(): string {
 	wsMapN.xy *= normalScale;
 
 	float wsR = length( wsLocal );
-	float wsRel = wsR / max( uWsRadius, 0.001 );
+	// radius <= 0: constant depth (0.5 keeps the depth tint mid-way and the rim foam off).
+	float wsRel = uWsRadius > 0.0 ? wsR / uWsRadius : 0.5;
+
+	#if WS_LEVEL >= 2
+		// Analytic swell under the scrolling detail: long, slow, crossing waves.
+		const vec2 wsDirA = vec2( 0.83, 0.55 );
+		const vec2 wsDirB = vec2( -0.42, 0.91 );
+		wsMapN.xy += wsDirA * cos( dot( wsLocal, wsDirA ) * 2.3 + uWsTime * 1.1 ) * 0.035;
+		wsMapN.xy += wsDirB * cos( dot( wsLocal, wsDirB ) * 3.4 - uWsTime * 1.45 ) * 0.022;
+		#if WS_LEVEL >= 3
+			const vec2 wsDirC = vec2( 0.97, -0.24 );
+			wsMapN.xy += wsDirC * cos( dot( wsLocal, wsDirC ) * 5.9 + uWsTime * 1.9 ) * 0.012;
+		#endif
+	#endif
 
 	#if WS_LEVEL >= 1
 		if ( uWsRipple > 0.0 ) {
@@ -140,7 +168,7 @@ function fragmentNormalAndColor(): string {
 	normal = normalize( tbn * wsMapN );
 
 	float wsDepth = smoothstep( 1.0, 0.3, wsRel );
-	vec3 wsViewDir = normalize( vViewPosition );
+	vec3 wsViewDir = isOrthographic ? vec3( 0.0, 0.0, 1.0 ) : normalize( vViewPosition );
 	float wsFres = pow( 1.0 - saturate( dot( normal, wsViewDir ) ), 4.0 );
 
 	vec3 wsColor = mix( uWsShallow, uWsDeep, wsDepth );
@@ -163,6 +191,10 @@ function fragmentNormalAndColor(): string {
 		totalEmissiveRadiance += vec3( 1.0, 0.97, 0.9 ) * wsSpark * uWsSparkle;
 
 		float wsFoamBand = smoothstep( 0.9, 0.995, wsRel );
+		// Impact foam where the falling water lands (pools with ripples only).
+		if ( uWsRipple > 0.0 ) {
+			wsFoamBand = max( wsFoamBand, exp( - abs( wsR - uWsRippleOrigin ) * 11.0 ) * 0.8 );
+		}
 		float wsFoamNoise = 0.55 + 0.45 * wsMapN.x * 4.0;
 		float wsFoam = wsFoamBand * clamp( wsFoamNoise, 0.0, 1.0 );
 		diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.93, 0.98, 1.0 ), wsFoam * 0.5 );
@@ -220,7 +252,7 @@ export function createWaterMaterial(options: WaterMaterialOptions): THREE.MeshSt
     uWsRippleOrigin: { value: pool.rippleOrigin },
     uWsRipple: { value: level >= 1 ? pool.rippleStrength : 0 },
     uWsSun: { value: new THREE.Vector3(...WATER_SUN_DIRECTION).normalize() },
-    uWsSparkle: { value: level >= 2 ? 0.45 : 0 },
+    uWsSparkle: { value: level >= 2 ? (pool.sparkle ?? 0.45) : 0 },
   };
   const material = new THREE.MeshStandardMaterial({
     color: '#66c4e6',

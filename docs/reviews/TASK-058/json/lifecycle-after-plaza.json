@@ -1,0 +1,93 @@
+{
+  "map": "plaza",
+  "lost": true,
+  "steps": [
+    {
+      "label": "start ultra",
+      "tier": "ultra",
+      "textures": 160,
+      "geometries": 319,
+      "calls": 1026,
+      "uPrActive": 1,
+      "framesIn4s": 117,
+      "fbBindsPerFrame": 31
+    },
+    {
+      "label": "switch to low",
+      "tier": "low",
+      "textures": 126,
+      "geometries": 854,
+      "calls": 1378,
+      "uPrActive": 1,
+      "framesIn4s": 173,
+      "fbBindsPerFrame": 2
+    },
+    {
+      "label": "switch to high",
+      "tier": "high",
+      "textures": 172,
+      "geometries": 870,
+      "calls": 1031,
+      "uPrActive": 1,
+      "framesIn4s": 146,
+      "fbBindsPerFrame": 30
+    },
+    {
+      "label": "switch to medium",
+      "tier": "medium",
+      "textures": 177,
+      "geometries": 871,
+      "calls": 1036,
+      "uPrActive": 1,
+      "framesIn4s": 177,
+      "fbBindsPerFrame": 29
+    },
+    {
+      "label": "switch to ultra",
+      "tier": "ultra",
+      "textures": 179,
+      "geometries": 871,
+      "calls": 1032,
+      "uPrActive": 1,
+      "framesIn4s": 111,
+      "fbBindsPerFrame": 31
+    },
+    {
+      "label": "switch to low",
+      "tier": "low",
+      "textures": 134,
+      "geometries": 855,
+      "calls": 1380,
+      "uPrActive": 1,
+      "framesIn4s": 241,
+      "fbBindsPerFrame": 2
+    },
+    {
+      "label": "switch to ultra",
+      "tier": "ultra",
+      "textures": 180,
+      "geometries": 871,
+      "calls": 1038,
+      "uPrActive": 1,
+      "framesIn4s": 107,
+      "fbBindsPerFrame": 31
+    },
+    {
+      "label": "after context restore (ultra)",
+      "tier": "ultra",
+      "textures": 142,
+      "geometries": 317,
+      "calls": 1032,
+      "uPrActive": 1,
+      "framesIn4s": 111,
+      "fbBindsPerFrame": 31
+    }
+  ],
+  "errors": [
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+  ]
+}

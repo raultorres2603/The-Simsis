@@ -1,5 +1,13 @@
 import * as THREE from 'three';
 import type { MaterialQuality } from '../../settings/GraphicsConfig';
+import { applyGlassSurface, GLASS_SKY_TINT } from '../glassSurface';
+import {
+  createWaterClock,
+  createWaterMaterial,
+  FLAT_POOL,
+  type WaterClock,
+  type WaterSurfaceLevel,
+} from '../waterSurface';
 import { MALL_SLOTS, type MallSlot } from './geometryKit';
 import {
   createLawn,
@@ -29,6 +37,8 @@ export interface MallMaterials {
   readonly tileFloor: THREE.Material;
   readonly plankFloor: THREE.Material;
   readonly wall: THREE.Material;
+  /** Drives the animated water (Medium and up); the scene writes it once a frame. */
+  readonly waterClock: WaterClock;
   readonly dispose: () => void;
 }
 
@@ -39,10 +49,17 @@ export interface MaterialOptions {
   anisotropy: number;
   /** GraphicsConfig.textureScale: 2 draws the procedural canvases at twice the pixel size. */
   textureScale?: number;
+  /** Fountain water detail (TASK-058); Low (0) keeps the flat stylized water. */
+  waterLevel?: WaterSurfaceLevel;
+  /** Normal map of the animated water, owned by the caller (canvas-generated). */
+  waterNormal?: THREE.Texture | null;
 }
 
+/** Indoor pool: ceiling lights only, so a weaker sparkle than the plaza sun. */
+const MALL_POOL = { ...FLAT_POOL, sparkle: 0.2 } as const;
+
 export function createMallMaterials(options: MaterialOptions): MallMaterials {
-  const { quality, anisotropy, textureScale = 1 } = options;
+  const { quality, anisotropy, textureScale = 1, waterLevel = 0, waterNormal = null } = options;
   const owned: { dispose: () => void }[] = [];
   const track = <T extends { dispose: () => void } | null>(value: T): T => {
     if (value) owned.push(value);
@@ -50,6 +67,7 @@ export function createMallMaterials(options: MaterialOptions): MallMaterials {
   };
 
   const textured = quality !== 'basic';
+  const waterClock = createWaterClock();
   const physical = quality === 'physical';
   const {
     weave,
@@ -100,6 +118,14 @@ export function createMallMaterials(options: MaterialOptions): MallMaterials {
     sheenRoughness?: number;
     envMapIntensity?: number;
     normalScale?: number;
+  };
+
+  const glassSurface = (material: THREE.Material): THREE.Material => {
+    applyGlassSurface(material, {
+      transparent: true,
+      sky: quality === 'basic' ? GLASS_SKY_TINT : null,
+    });
+    return material;
   };
 
   const make = (p: Params): THREE.Material => {
@@ -210,18 +236,20 @@ export function createMallMaterials(options: MaterialOptions): MallMaterials {
       clearcoatRoughness: 0.14,
       envMapIntensity: 1.15,
     }),
-    glass: make({
-      color: '#d4eaf0',
-      roughness: 0.025,
-      metalness: 0.06,
-      transparent: true,
-      opacity: quality === 'basic' ? 0.2 : 0.12,
-      depthWrite: false,
-      envMapIntensity: 2.4,
-      clearcoat: 1,
-      clearcoatRoughness: 0.03,
-      side: THREE.DoubleSide,
-    }),
+    // TASK-058: dielectric glass whose reflection survives the low opacity
+    // (see glassSurface.ts); no clearcoat, which doubled the specular lobe.
+    glass: glassSurface(
+      make({
+        color: '#d4eaf0',
+        roughness: 0.03,
+        metalness: 0,
+        transparent: true,
+        opacity: quality === 'basic' ? 0.2 : 0.12,
+        depthWrite: false,
+        envMapIntensity: physical ? 1.5 : 1.3,
+        side: THREE.DoubleSide,
+      }),
+    ),
     dark: make({ color: '#1c1e21', roughness: 0.68 }),
     leaf: make({ color: '#356d34', roughness: 0.76, side: THREE.DoubleSide, envMapIntensity: 0.5 }),
     leafLight: make({
@@ -274,17 +302,28 @@ export function createMallMaterials(options: MaterialOptions): MallMaterials {
     cloth3: cloth(2),
     cloth4: cloth(3),
     chrome: make({ color: '#dfe5ea', roughness: 0.08, metalness: 1, envMapIntensity: 2.2 }),
-    water: make({
-      color: '#62bad4',
-      roughness: 0.035,
-      metalness: 0.04,
-      transparent: true,
-      opacity: quality === 'basic' ? 0.78 : 0.64,
-      depthWrite: false,
-      envMapIntensity: 2.2,
-      clearcoat: 1,
-      clearcoatRoughness: 0.025,
-    }),
+    // TASK-058: Medium and up share the plaza's animated water shading.
+    water:
+      quality === 'basic' || waterLevel === 0 || waterNormal === null
+        ? make({
+            color: '#62bad4',
+            roughness: 0.035,
+            metalness: 0.04,
+            transparent: true,
+            opacity: quality === 'basic' ? 0.78 : 0.64,
+            depthWrite: false,
+            envMapIntensity: 2.2,
+            clearcoat: 1,
+            clearcoatRoughness: 0.025,
+          })
+        : track(
+            createWaterMaterial({
+              level: waterLevel,
+              normalMap: waterNormal,
+              time: waterClock,
+              pool: MALL_POOL,
+            }),
+          ),
     taupe: make({ color: '#a89a82', roughness: 0.24, clearcoat: 0.75, clearcoatRoughness: 0.08 }),
     red: make({ color: '#b9252b', roughness: 0.45, clearcoat: 0.5, clearcoatRoughness: 0.25 }),
     neon: glow('#38c8ff'),
@@ -322,6 +361,7 @@ export function createMallMaterials(options: MaterialOptions): MallMaterials {
     tileFloor,
     plankFloor,
     wall,
+    waterClock,
     dispose: () => {
       for (const item of owned) item.dispose();
     },
