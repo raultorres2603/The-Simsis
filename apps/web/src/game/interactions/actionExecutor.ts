@@ -1,19 +1,26 @@
 import {
   APPROACH_ARRIVAL_TOLERANCE,
-  CONTACT_STEP_MAX,
   chooseFreeSeat,
   getAnchoredExecution,
   getInteractableById,
   getSeatPose,
+  getSeatStaging,
+  CONTACT_STEP_MAX,
+  canStepToContact,
+  planRoute,
   seatKey,
   translate,
   type ActionId,
+  type InteractableObject,
+  type InteractableSeat,
 } from '@the-simsis/game-config';
 import type { Vec2 } from '@the-simsis/game-types';
 import { useGameStore } from '../../state/useGameStore';
 import { useRoomStore } from '../../state/useRoomStore';
+import { getSeatedRemoteCircles } from '../../net/runtime';
 import { roomClient } from '../../net/roomClient';
 import { localPlayerRuntime } from '../systems/localPlayer';
+import { getActiveNavGrid, getActiveWorld } from '../world/activeWorld';
 import {
   beginAnchored,
   cancelAnchoredEntry,
@@ -53,6 +60,35 @@ export function isObjectFull(objectId: string, occupied = getOccupiedSeatKeys())
   return object.seats.every((_, index) => occupied.has(seatKey(object.id, index)));
 }
 
+/** Where a route starts: beside the last seat when still standing at its contact. */
+function walkOrigin(): Vec2 {
+  const { position, seatExit } = localPlayerRuntime;
+  if (
+    seatExit &&
+    Math.hypot(seatExit.x - position.x, seatExit.z - position.z) <= CONTACT_STEP_MAX
+  ) {
+    return seatExit;
+  }
+  return position;
+}
+
+/** The nearest free seat that can actually be walked to; null when none can. */
+function chooseReachableSeat(
+  object: InteractableObject,
+  occupied: ReadonlySet<string>,
+): InteractableSeat | null {
+  const skipped = new Set(occupied);
+  const from = walkOrigin();
+  const blockers = getSeatedRemoteCircles();
+  for (;;) {
+    const seat = chooseFreeSeat(object, localPlayerRuntime.position, skipped);
+    if (!seat) return null;
+    const staging = getSeatStaging(object, seat.index);
+    if (planRoute(getActiveNavGrid(), from, staging, { blockers })) return seat;
+    skipped.add(seatKey(object.id, seat.index));
+  }
+}
+
 /**
  * Menu action entry point for any anchored action. The client picks the nearest
  * free seat, walks to its approach point, and only then starts the enter
@@ -67,9 +103,14 @@ export function requestObjectAction(objectId: string, actionId: ActionId): void 
     return;
   }
 
-  const seat = chooseFreeSeat(object, localPlayerRuntime.position, getOccupiedSeatKeys());
-  if (!seat) {
+  const occupied = getOccupiedSeatKeys();
+  if (!chooseFreeSeat(object, localPlayerRuntime.position, occupied)) {
     toast(occupiedMessageKey(actionId));
+    return;
+  }
+  const seat = chooseReachableSeat(object, occupied);
+  if (!seat) {
+    toast('action.unreachable');
     return;
   }
 
@@ -95,15 +136,14 @@ export function completePendingSit(): void {
   const pending = localPlayerRuntime.pendingSit;
   if (!pending) return;
 
-  const distance = Math.hypot(
-    localPlayerRuntime.position.x - pending.approach.x,
-    localPlayerRuntime.position.z - pending.approach.z,
-  );
+  const { position } = localPlayerRuntime;
+  const distance = Math.hypot(position.x - pending.approach.x, position.z - pending.approach.z);
   if (distance > APPROACH_ARRIVAL_TOLERANCE) {
-    // The nav grid ends on a walkable cell center; walk the short catalog
+    // The walk ends at a body-clear staging point; walk the short catalog
     // contact segment at normal Walk speed, then start the clip at the shin
-    // contact instead of sliding in from the cell.
-    if (distance <= CONTACT_STEP_MAX) {
+    // contact instead of sliding in from the staging point.
+    if (canStepToContact(position, pending.approach, getActiveWorld().geometry)) {
+      localPlayerRuntime.seatExit = { ...localPlayerRuntime.position };
       localPlayerRuntime.recovery = {
         approach: { x: pending.approach.x, z: pending.approach.z },
         destination: null,

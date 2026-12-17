@@ -11,7 +11,8 @@ import {
   isInsideInteractableFootprint,
   validateInteractableCatalog,
 } from '../interactables';
-import { createNavGrid, findPathWithTarget } from '../pathfinding';
+import { findPathWithTarget } from '../pathfinding';
+import { createWorldNavGrid } from '../navigation';
 import { PLAYER_RADIUS, isBodyWalkable, isWalkable } from '../world';
 import { CAFE_IDS } from '../cafe';
 import { WORLDS, getWorldEntry, getWorldTargetAt } from './index';
@@ -22,7 +23,7 @@ const MALL_MAPS = ['mall', 'mall1'] as const;
 describe.each(MALL_MAPS)('%s seating', (mapId) => {
   const world = WORLDS[mapId];
   const objects = getInteractablesForMap(mapId);
-  const grid = createNavGrid(world.geometry, { bodyAware: world.bodyAwareNav });
+  const grid = createWorldNavGrid(world.geometry);
 
   it('offers places to sit: lounge sofas, café chairs, garden benches', () => {
     const kinds = new Set(objects.map((object) => object.type));
@@ -136,7 +137,7 @@ describe('coffee counters', () => {
     expect(ids.sort()).toEqual([...CAFE_IDS].sort());
     for (const map of MALL_MAPS) {
       const world = WORLDS[map];
-      const grid = createNavGrid(world.geometry, { bodyAware: world.bodyAwareNav });
+      const grid = createWorldNavGrid(world.geometry);
       const start = getWorldEntry(world, world.defaultEntry).position;
       for (const cafe of world.cafes) {
         expect(isWalkable(cafe.counter, PLAYER_RADIUS, world.geometry), cafe.id).toBe(false);
@@ -184,7 +185,7 @@ describe('mall1 furniture showroom (TASK-055)', () => {
   });
 
   it('puts every bed inside the showroom with a reachable, walkable approach', () => {
-    const grid = createNavGrid(world.geometry, { bodyAware: world.bodyAwareNav });
+    const grid = createWorldNavGrid(world.geometry);
     const start = getWorldEntry(world, world.defaultEntry).position;
     const showroom = world.fixtures.find((fixture) => fixture.kind === 'showroom');
     expect(showroom).toBeDefined();

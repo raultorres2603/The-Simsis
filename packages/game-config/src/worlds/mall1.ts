@@ -272,6 +272,5 @@ export const MALL1_WORLD: WorldDefinition = {
   cafes: MALL1_CAFES,
   seating: MALL1_SEATING,
   fixtures: MALL1_FIXTURES,
-  bodyAwareNav: true,
   cameraFollow: 0.9,
 };

@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYER_RADIUS, isBodyWalkable, isWalkable } from '../world';
-import {
-  createNavGrid,
-  findPath,
-  findPathWithTarget,
-  snapToNearestReachable,
-} from '../pathfinding';
+import { findPath, findPathWithTarget, snapToNearestReachable } from '../pathfinding';
+import { createWorldNavGrid } from '../navigation';
 import { MAP_IDS, mapIdForRoom, roomIdForMap } from '../maps';
 import { SHOP_IDS } from '../shop';
 import { translate } from '../i18n';
@@ -74,7 +70,7 @@ describe.each(MAP_IDS)('%s world catalog', (mapId) => {
 
 describe('mall layout', () => {
   const world = MALL_WORLD;
-  const grid = createNavGrid(world.geometry, { bodyAware: world.bodyAwareNav });
+  const grid = createWorldNavGrid(world.geometry);
 
   it('has four clothing shops and one barber, each once', () => {
     expect(world.shops.map((shop) => shop.id).sort()).toEqual([...SHOP_IDS].sort());

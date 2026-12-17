@@ -14,5 +14,6 @@ export function placeLocalPlayer(position: Vec2, rotation: number): void {
   localPlayerRuntime.moving = false;
   localPlayerRuntime.pendingSit = null;
   localPlayerRuntime.recovery = null;
+  localPlayerRuntime.seatExit = null;
   useGameStore.getState().setLocalPosition({ x: position.x, z: position.z });
 }

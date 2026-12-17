@@ -203,6 +203,44 @@ export function isWalkable(
   return true;
 }
 
+/**
+ * True when a circle of `radius` touches no prop. Unlike `isWalkable`, which
+ * grows every box into a larger square, prop corners are round here, so route
+ * planning keeps the diagonal passages a body really fits through.
+ */
+export function isCircleClear(
+  position: { x: number; z: number },
+  radius: number,
+  world: WorldGeometry = PLAZA_GEOMETRY,
+): boolean {
+  if (!isInsideBounds(position, radius, world)) return false;
+  const fountain = world.fountain;
+  if (
+    fountain &&
+    Math.hypot(position.x - fountain.x, position.z - fountain.z) < fountain.radius + radius
+  ) {
+    return false;
+  }
+  const touches = (gapX: number, gapZ: number): boolean =>
+    Math.max(0, gapX) ** 2 + Math.max(0, gapZ) ** 2 < radius * radius;
+  for (const box of world.colliders) {
+    if (box.label.startsWith('bench-')) continue;
+    const gapX = Math.max(box.minX - position.x, position.x - box.maxX);
+    const gapZ = Math.max(box.minZ - position.z, position.z - box.maxZ);
+    if (touches(gapX, gapZ)) return false;
+  }
+  for (const bench of world.benches) {
+    const dx = position.x - bench.position.x;
+    const dz = position.z - bench.position.z;
+    const cos = Math.cos(bench.rotation);
+    const sin = Math.sin(bench.rotation);
+    const gapX = Math.abs(dx * cos - dz * sin) - BENCH_FOOTPRINT.halfWidth;
+    const gapZ = Math.abs(dx * sin + dz * cos) - BENCH_FOOTPRINT.halfDepth;
+    if (touches(gapX, gapZ)) return false;
+  }
+  return true;
+}
+
 /** Oriented bench footprint expanded by the walking radius. */
 function isInsideBenchFootprint(
   position: { x: number; z: number },
@@ -365,6 +403,36 @@ export function moveBodyWithCollision(
   }
 
   return next;
+}
+
+/** Sample spacing for the straight line `moveBodyToReported` checks. */
+const REPORTED_LINE_STEP = 0.05;
+
+/**
+ * The room's version of one movement step. A reported pose that is itself
+ * walkable, at the end of a straight line that enters no prop, is taken as is,
+ * so the room's copy follows a client round a corner that the axis-separated
+ * step would snag on for good. Anything else moves like
+ * `moveBodyWithCollision`.
+ */
+export function moveBodyToReported(
+  current: { x: number; z: number },
+  target: { x: number; z: number },
+  rotation: number,
+  world: WorldGeometry = PLAZA_GEOMETRY,
+): { x: number; z: number } {
+  const dx = target.x - current.x;
+  const dz = target.z - current.z;
+  if (isBodyWalkable(target, rotation, PLAYER_RADIUS, world)) {
+    const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / REPORTED_LINE_STEP));
+    let clear = true;
+    for (let i = 1; clear && i < steps; i += 1) {
+      const point = { x: current.x + (dx * i) / steps, z: current.z + (dz * i) / steps };
+      clear = isCircleClear(point, PLAYER_RADIUS, world);
+    }
+    if (clear) return { x: target.x, z: target.z };
+  }
+  return moveBodyWithCollision(current, dx, dz, rotation, world);
 }
 
 /**

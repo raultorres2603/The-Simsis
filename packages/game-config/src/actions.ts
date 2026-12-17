@@ -20,7 +20,9 @@ export type ActionClipRole =
   | 'WakeUp'
   | 'Drink'
   | 'SittingDrink'
-  | 'Eat';
+  | 'Eat'
+  /** No file of its own: the client composes it from `Sitting` and `Eat`. */
+  | 'SittingEat';
 
 export type ActionIcon =
   | 'Armchair'
@@ -294,10 +296,10 @@ export const ACTIONS: Record<ActionId, ActionDefinition> = {
     networked: true,
     execution: {
       mode: 'overlay',
-      // Standing: the Mesh2Motion "Consume" bite, looped for the whole action. Seated: Mixamo
-      // has no seated eating clip and Mesh2Motion none either, so it keeps the seated sip.
+      // Standing: the Mesh2Motion "Consume_Item" hand-to-mouth motion. Seated: the same
+      // motion over the sitting legs, built by the client (no library has a seated eating clip).
       idleClip: 'Eat',
-      occupiedClip: 'SittingDrink',
+      occupiedClip: 'SittingEat',
       durationSeconds: 4.5,
       rateLimitMs: 500,
       waveGuardMs: 4600,

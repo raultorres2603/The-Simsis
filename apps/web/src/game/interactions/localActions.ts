@@ -1,5 +1,6 @@
 import {
   ACTIONS,
+  getSeatExit,
   getAnchoredExecution,
   getInteractableById,
   getSeatPose,
@@ -275,6 +276,8 @@ export function standUpLocal(pendingMovement?: PendingMovement): boolean {
   localPlayerRuntime.recovery = null;
   localPlayerRuntime.running = false;
   localPlayerRuntime.moving = false;
+  // The room places a released player here, so the walk back out starts from it.
+  if (object && pose) localPlayerRuntime.seatExit = getSeatExit(object, seated.seatIndex);
   localPlayerRuntime.actionTrigger = pose
     ? {
         actionId: seated.actionId,
@@ -361,8 +364,9 @@ export function resetLocalActionState(): void {
   if (seated) {
     const object = getInteractableById(seated.objectId);
     const pose = object ? getSeatPose(object, seated.seatIndex, seated.actionId) : null;
-    if (pose) {
-      localPlayerRuntime.position = { x: pose.approach.x, z: pose.approach.z };
+    if (object && pose) {
+      const clear = getSeatExit(object, seated.seatIndex) ?? pose.approach;
+      localPlayerRuntime.position = { x: clear.x, z: clear.z };
       localPlayerRuntime.rotation = pose.approachRotation;
     }
   }
@@ -375,6 +379,7 @@ export function resetLocalActionState(): void {
   localPlayerRuntime.clickTarget = null;
   localPlayerRuntime.activePath = null;
   localPlayerRuntime.recovery = null;
+  localPlayerRuntime.seatExit = null;
   localPlayerRuntime.running = false;
   localPlayerRuntime.moving = false;
   localPlayerRuntime.actionTrigger = null;

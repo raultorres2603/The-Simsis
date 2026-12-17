@@ -16,7 +16,7 @@ describe('asset manifest', () => {
   it('lists every published file under /assets with no duplicates', () => {
     const paths = getAllAssetPaths();
 
-    expect(paths).toHaveLength(126);
+    expect(paths).toHaveLength(134);
     expect(new Set(paths).size).toBe(paths.length);
     for (const path of paths) {
       expect(path.startsWith('/assets/')).toBe(true);
@@ -138,7 +138,7 @@ describe('asset manifest', () => {
     expect(garden.wrap).toBe('clamp');
     expect(getAssetFilePaths(garden)).toHaveLength(3);
     // Only the opaque albedo is a new file; both data URLs are counted once.
-    expect(getAllAssetPaths()).toHaveLength(126);
+    expect(getAllAssetPaths()).toHaveLength(134);
   });
 
   it('ships only 512 variants for the 512-only TASK-017 groups', () => {
@@ -249,6 +249,16 @@ describe('asset manifest', () => {
       SittingDrink: '/assets/models/animations/sitting-drink.glb',
       Eat: '/assets/models/animations/eat.glb',
     };
+    const sharedVariantClips = {
+      IdleRelaxed: '/assets/models/animations/idle-relaxed.glb',
+      IdleArmsFolded: '/assets/models/animations/idle-arms-folded.glb',
+      IdleHandOnHip: '/assets/models/animations/idle-hand-on-hip.glb',
+      IdleShake: '/assets/models/animations/idle-shake.glb',
+      TalkingGesture: '/assets/models/animations/talking-gesture.glb',
+      TalkingNod: '/assets/models/animations/talking-nod.glb',
+      WaveGreeting: '/assets/models/animations/wave-greeting.glb',
+      SittingChat: '/assets/models/animations/sitting-chat.glb',
+    };
     expect(CHARACTER_MODEL_ASSETS).toEqual({
       remy: {
         character: '/assets/models/characters/remy.glb',
@@ -257,6 +267,7 @@ describe('asset manifest', () => {
         run: '/assets/models/animations/remy-run.glb',
         wave: '/assets/models/animations/wave.glb',
         actionClips: sharedActionClips,
+        variantClips: sharedVariantClips,
       },
       kate: {
         character: '/assets/models/characters/kate.glb',
@@ -265,6 +276,7 @@ describe('asset manifest', () => {
         run: '/assets/models/animations/kate-run.glb',
         wave: '/assets/models/animations/wave.glb',
         actionClips: sharedActionClips,
+        variantClips: sharedVariantClips,
       },
     });
     expect(ASSET_PATHS.remy).toBe(CHARACTER_MODEL_ASSETS.remy.character);

@@ -45,17 +45,87 @@ const HELPER_MARKER = '_$AssimpFbx$_';
 /**
  * The shipped clips. `animation` is the clip name inside the Mesh2Motion export (the library
  * name with an `_RT` suffix); `library` is the name shown in the Mesh2Motion library.
- * - `Consume` is a 1.29 s right-hand bite; the game loops it for the whole eat action.
+ * - `Consume_Item` is a 4.1 s hand-to-mouth motion, so one pass nearly fills the 4.5 s eat action.
+ *   The shorter `Consume` in the same export never reaches the mouth on this rig.
  */
 export const MESH2MOTION_CLIPS = [
   {
     source: 'kate-consume-pilot.glb',
-    animation: 'Consume_RT',
-    library: 'Consume',
+    animation: 'Consume_Item_RT',
+    library: 'Consume_Item',
     out: 'eat.glb',
     clip: 'Eat',
+    compact: true,
   },
+  variantClip('Idle_Subtle', 'idle-relaxed.glb', 'IdleRelaxed'),
+  variantClip('Idle_FoldArms', 'idle-arms-folded.glb', 'IdleArmsFolded'),
+  variantClip('Idle_Listening', 'idle-hand-on-hip.glb', 'IdleHandOnHip'),
+  variantClip('Idle_ShakeOff', 'idle-shake.glb', 'IdleShake', true),
+  variantClip('Idle_Talking', 'talking-gesture.glb', 'TalkingGesture'),
+  variantClip('Head_Nod', 'talking-nod.glb', 'TalkingNod'),
+  variantClip('Greeting', 'wave-greeting.glb', 'WaveGreeting', true),
+  variantClip('Sitting_Talking', 'sitting-chat.glb', 'SittingChat'),
 ];
+
+/**
+ * The variant clips keep only these bones, to fit the repository's asset budget. The runtime
+ * holds the fingers in the character's own idle pose instead.
+ */
+const CORE_BONE =
+  /^mixamorig:(Hips|Spine[12]?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|Hand|UpLeg|Leg|Foot|ToeBase))$/;
+
+/** Largest rotation error that key reduction may introduce. */
+const KEY_TOLERANCE_DEGREES = 0.5;
+
+const degreesBetween = (a, b) => {
+  const dot = Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]);
+  return (Math.acos(Math.min(1, dot / (Math.hypot(...a) * Math.hypot(...b)))) * 360) / Math.PI;
+};
+
+/** Drops every rotation key that interpolating between its kept neighbours reproduces. */
+export function reduceKeys(times, values, toleranceDegrees = KEY_TOLERANCE_DEGREES) {
+  const key = (i) => values.slice(i * 4, i * 4 + 4);
+  const fits = (from, to) => {
+    const a = key(from);
+    const end = key(to);
+    const sign = a.reduce((sum, v, k) => sum + v * end[k], 0) < 0 ? -1 : 1;
+    for (let i = from + 1; i < to; i++) {
+      const t = (times[i] - times[from]) / (times[to] - times[from]);
+      const mixed = a.map((v, k) => v + (sign * end[k] - v) * t);
+      if (degreesBetween(mixed, key(i)) > toleranceDegrees) return false;
+    }
+    return true;
+  };
+  const kept = [0];
+  for (let i = 2; i < times.length; i++) {
+    if (!fits(kept.at(-1), i)) kept.push(i - 1);
+  }
+  if (times.length > 1) kept.push(times.length - 1);
+  return { times: kept.map((i) => times[i]), values: kept.flatMap(key) };
+}
+
+/** One animation of the multi-clip variants export (TASK-057). */
+function variantClip(library, out, clip, oneShot = false) {
+  return {
+    source: 'kate-variants-pilot.glb',
+    animation: `${library}_RT`,
+    library,
+    out,
+    clip,
+    compact: true,
+    ...(oneShot ? { oneShot } : {}),
+  };
+}
+
+/**
+ * Mesh2Motion bakes one extra key at the clip's end that repeats the first frame. That closes a
+ * loop, but a one-shot would snap back to its start, so the key is dropped there.
+ */
+export function dropWrappedKey(times, values) {
+  if (times.length < 3) return { times, values };
+  const stride = values.length / times.length;
+  return { times: times.slice(0, -1), values: values.slice(0, -stride) };
+}
 
 /** `mixamorigLeftArm` (Mesh2Motion/three sanitized) → `mixamorig:LeftArm` (runtime GLB). */
 export function runtimeBoneName(name) {
@@ -197,9 +267,25 @@ async function convertClip(spec, output) {
   }
 
   let seam = 0;
+  const timeAccessors = new Map();
+  const timeAccessor = (times, buffer) => {
+    const id = times.join(',');
+    if (!timeAccessors.has(id)) {
+      timeAccessors.set(
+        id,
+        document
+          .createAccessor()
+          .setType('SCALAR')
+          .setArray(new Float32Array(times))
+          .setBuffer(buffer),
+      );
+    }
+    return timeAccessors.get(id);
+  };
   for (const channel of animation.listChannels()) {
     const sampler = channel.getSampler();
-    if (channel.getTargetPath() !== 'rotation') {
+    const dropped = spec.compact && !CORE_BONE.test(channel.getTargetNode().getName());
+    if (channel.getTargetPath() !== 'rotation' || dropped) {
       channel.dispose();
       continue;
     }
@@ -207,25 +293,38 @@ async function convertClip(spec, output) {
       throw new Error(`${spec.source}: ${sampler.getInterpolation()} sampler is not supported`);
     }
     const offset = offsets.get(channel.getTargetNode().getName());
-    const values = Array.from(sampler.getOutput().getArray());
+    const input = sampler.getInput();
+    let times = Array.from(input.getArray());
+    let values = Array.from(sampler.getOutput().getArray());
+    if (spec.oneShot) ({ times, values } = dropWrappedKey(times, values));
     for (let i = 0; i < values.length; i += 4) {
       const q = toRuntimeRotation(offset, values.slice(i, i + 4));
       for (let k = 0; k < 4; k++) values[i + k] = q[k];
     }
     seam = Math.max(seam, loopSeamDegrees(values));
+    if (spec.compact) ({ times, values } = reduceKeys(times, values));
+    // Samplers share the source time accessor, so changed times get their own copy.
+    if (spec.compact) sampler.setInput(timeAccessor(times, input.getBuffer()));
     const previous = sampler.getOutput();
-    sampler.setOutput(
-      document
-        .createAccessor()
-        .setType('VEC4')
-        .setArray(new Float32Array(values))
-        .setBuffer(previous.getBuffer()),
-    );
+    const output4 = document.createAccessor().setType('VEC4').setBuffer(previous.getBuffer());
+    // Normalized int16 rotations are core glTF 2.0 and half the size of floats.
+    if (spec.compact) {
+      output4.setArray(Int16Array.from(values, (v) => Math.round(v * 32767))).setNormalized(true);
+    } else {
+      output4.setArray(new Float32Array(values));
+    }
+    sampler.setOutput(output4);
     if (previous.listParents().every((parent) => parent === root)) previous.dispose();
   }
   // Rest rotations too, so a viewer shows the runtime convention.
   for (const node of root.listNodes()) {
     node.setRotation(toRuntimeRotation(offsets.get(node.getName()), node.getRotation()));
+  }
+
+  if (spec.compact) {
+    for (const node of root.listNodes()) {
+      if (!CORE_BONE.test(node.getName())) node.dispose();
+    }
   }
 
   for (const sampler of animation.listSamplers()) {

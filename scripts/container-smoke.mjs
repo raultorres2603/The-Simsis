@@ -4,6 +4,8 @@
  * API, and game-server health checks pass. Uses only Node 24 built-ins.
  */
 
+import { PROTOCOL_VERSION } from '../packages/game-types/src/index.ts';
+
 const WEB_URL = process.env.SMOKE_WEB_URL ?? 'http://web:5173/';
 const API_HEALTH_URL = process.env.SMOKE_API_HEALTH_URL ?? 'http://api:8787/health';
 const GAME_HEALTH_URL = process.env.SMOKE_GAME_HEALTH_URL ?? 'http://game-server:8788/health';
@@ -17,7 +19,7 @@ const EXIT_FLUSH_MS = 250;
 
 const JOIN_MESSAGE = {
   type: 'join',
-  protocolVersion: 1,
+  protocolVersion: PROTOCOL_VERSION,
   name: 'ContainerSmoke',
   appearance: {
     skinTone: 2,
@@ -237,7 +239,7 @@ function joinRoomRaw(name) {
       socket.send(
         JSON.stringify({
           type: 'join',
-          protocolVersion: 1,
+          protocolVersion: PROTOCOL_VERSION,
           name,
           appearance: {
             skinTone: 2,
@@ -428,7 +430,8 @@ async function walkTo(sender, observer, playerId, target, steps = 5) {
 async function probeActions() {
   const benchSeat0 = { x: 0.6, z: 7.7 };
   const benchApproach0 = { x: 0.6, z: 6.9 };
-  const benchContact0 = { x: 0.6, z: 7.36 };
+  // Where the room puts a player who stands up (`getSeatExit` in game-config).
+  const benchExit0 = { x: 0.6, z: 7.16 };
   const benchApproach1 = { x: 0.2, z: 6.9 };
 
   const { socket: socketA, welcome: welcomeA } = await joinRoomRaw('ActionA');
@@ -493,15 +496,15 @@ async function probeActions() {
     await Promise.all([immediateStandForA, immediateStandForB]);
     console.log('  immediate stand after sit OK');
 
-    // Accepted release already moved the authoritative state to the approach,
+    // Accepted release already moved the authoritative state to the seat exit,
     // before the client plays its visual exit. A late joiner must see it.
     const lateStand = await joinRoomRaw('SmokeLateStand');
     const lateStandPlayer = lateStand.welcome.players.find(
       (player) => player.id === welcomeA.selfId,
     );
-    assertNear(lateStandPlayer?.position, benchContact0, 0.15, 'late-join contact after stand');
+    assertNear(lateStandPlayer?.position, benchExit0, 0.15, 'late-join position after stand');
     void closeSocket(lateStand.socket);
-    console.log('  late-join approach state after stand OK');
+    console.log('  late-join exit state after stand OK');
 
     await sleep(150);
     const postStandMoveForB = waitForMessage(

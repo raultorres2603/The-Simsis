@@ -658,15 +658,15 @@ describe('source-window motion sampling', () => {
       expect(decision.transition.type).toBe('none');
     });
 
-    it('plays the eat or drink clip standing and the seated sip when seated', () => {
-      for (const [actionId, standingClip] of [
-        ['eat', 'Eat'],
-        ['drink', 'Drink'],
+    it('plays the eat or drink clip standing and the seated variant when seated', () => {
+      for (const [actionId, standingClip, seatedClip] of [
+        ['eat', 'Eat', 'SittingEat'],
+        ['drink', 'Drink', 'SittingDrink'],
       ] as const) {
         expect(actionClipForKind(actionId, 'overlay', false)).toBe(standingClip);
-        expect(actionClipForKind(actionId, 'overlay', true)).toBe('SittingDrink');
+        expect(actionClipForKind(actionId, 'overlay', true)).toBe(seatedClip);
         const hasClip = (role: CharacterClipRole) =>
-          [...ALL_CLIPS, 'Eat', 'Drink', 'SittingDrink'].includes(role);
+          [...ALL_CLIPS, 'Eat', 'Drink', 'SittingEat', 'SittingDrink'].includes(role);
         const standing = advanceActionMachine(
           createActionMachineState(0),
           input({ trigger: trigger(actionId, 'overlay', 1), hasClip }),
@@ -687,7 +687,7 @@ describe('source-window motion sampling', () => {
         );
         expect(seated.transition).toEqual({
           type: 'enter',
-          clip: 'SittingDrink',
+          clip: seatedClip,
           state: 'talking',
         });
       }

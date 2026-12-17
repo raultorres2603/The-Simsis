@@ -74,12 +74,6 @@ export interface WorldDefinition {
   readonly seating: readonly SeatingSpec[];
   /** Tables, planters, gardens and architecture; solid ones are part of the colliders. */
   readonly fixtures: readonly WorldFixture[];
-  /**
-   * Build the nav grid with body clearance (cells and shortcuts use the full standing
-   * body) and hold turns that would overlap a prop. The plaza keeps
-   * it off so its paths stay identical; new maps turn it on.
-   */
-  readonly bodyAwareNav: boolean;
   /** Share of the player offset the camera follows; large maps follow closer. */
   readonly cameraFollow: number;
 }

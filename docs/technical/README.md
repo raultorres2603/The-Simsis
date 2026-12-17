@@ -41,6 +41,8 @@ as a defect: fix the manual, or escalate if the handbook itself would need to ch
 | [Persistence](persistence.md)                         | What is the Supabase schema, RLS policy, local stack/shim, and current runtime gap?       |
 | [Rendering and performance](rendering-performance.md) | What does the R3F scene render, how is high-frequency state handled, and what is planned? |
 | [Assets and licensing](assets-licensing.md)           | Which assets exist, how are they licensed, and how does asset intake work?                |
+| [Navigation](navigation.md)                           | How does click-to-move plan routes around furniture and recover when blocked?             |
+| [Character animation](character-animation.md)         | How do variants, posture offsets, and locomotion work?                                    |
 | [Mesh2Motion workflow](mesh2motion-workflow.md)       | How are Mesh2Motion clips exported, converted, validated, and shipped?                    |
 | [Testing](testing.md)                                 | Which test layers and commands exist, and what is not automated?                          |
 | [Deployment](deployment.md)                           | Is the project deployed, and what would a zero-cost deployment require?                   |
