@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { actionBlockDurationMs, isActionBlocked, type LocalActionTrigger } from './localActions';
+import { advanceActionMachine, createActionMachineState } from '../scene/actionStateMachine';
+import { localPlayerRuntime } from '../systems/localPlayer';
+import {
+  actionBlockDurationMs,
+  beginAnchored,
+  isActionBlocked,
+  resetLocalActionState,
+  type LocalActionTrigger,
+} from './localActions';
 
 function trigger(actionId: LocalActionTrigger['actionId'], receivedAt: number): LocalActionTrigger {
   return {
@@ -36,5 +44,32 @@ describe('local action blocking', () => {
     expect(isActionBlocked(null, false, 1000)).toBe(false);
     expect(actionBlockDurationMs('wave', false)).toBe(0);
     expect(actionBlockDurationMs('cheer', false)).toBe(0);
+  });
+});
+
+describe('sitting after a reset', () => {
+  const sit = (lastRevision: number) => {
+    beginAnchored('mall1-terraza-chair-0-n', 0, 'sit');
+    return advanceActionMachine(createActionMachineState(lastRevision), {
+      trigger: localPlayerRuntime.actionTrigger,
+      seated: true,
+      moving: false,
+      delta: 0.016,
+      now: 0,
+      wallClockMs: Date.now(),
+      clipDuration: 1,
+      hasClip: () => true,
+    }).state;
+  };
+
+  it('still turns into the seat when the mounted avatar saw earlier actions', () => {
+    const before = sit(0);
+    // A floor change or reconnect resets the local state but keeps the avatar mounted.
+    resetLocalActionState();
+    const after = sit(before.lastRevision);
+    resetLocalActionState();
+
+    expect(after.state).toBe('sitDown');
+    expect(after.transition?.endRotation).toBe(0);
   });
 });

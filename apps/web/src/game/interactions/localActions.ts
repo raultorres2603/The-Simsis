@@ -100,8 +100,15 @@ export function getLocalActionSnapshot(): LocalActionSnapshot {
   return snapshot;
 }
 
+/**
+ * Never restarts. The avatar's action machine ignores any revision it has already seen, and it
+ * stays mounted through the resets of a floor change or a reconnect.
+ */
+let lastRevision = 0;
+
 function nextRevision(): number {
-  return (localPlayerRuntime.actionTrigger?.revision ?? 0) + 1;
+  lastRevision += 1;
+  return lastRevision;
 }
 
 function anchorFromPose(pose: NonNullable<ReturnType<typeof getSeatPose>>): ResolvedActionAnchor {
