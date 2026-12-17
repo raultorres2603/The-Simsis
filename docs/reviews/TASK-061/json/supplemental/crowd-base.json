@@ -1,0 +1,141 @@
+{
+  "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "results": [
+    {
+      "name": "remy-eight-low",
+      "tier": "low",
+      "query": "model=remy&hair=1&facial=3&cam=iso&count=8",
+      "ready": true,
+      "info": {
+        "calls": 145,
+        "triangles": 587538,
+        "geometries": 10,
+        "textures": 47,
+        "programs": 10
+      },
+      "frames": {
+        "samples": 180,
+        "meanMs": 16.665555555621783,
+        "fps": 60.004000266446,
+        "p50": 16.69999998807907,
+        "p95": 16.900000005960464
+      },
+      "motion": {
+        "registered": 8,
+        "simulated": 0,
+        "maxSimulatedCharacters": 1,
+        "simulationDistance": 8,
+        "springHz": 20,
+        "verletCloth": false,
+        "springJoints": 0,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 0,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "remy-eight-medium",
+      "tier": "medium",
+      "query": "model=remy&hair=1&facial=3&cam=iso&count=8",
+      "ready": true,
+      "info": {
+        "calls": 145,
+        "triangles": 601762,
+        "geometries": 11,
+        "textures": 63,
+        "programs": 19
+      },
+      "frames": {
+        "samples": 180,
+        "meanMs": 16.666111111144225,
+        "fps": 60.00200006654967,
+        "p50": 16.69999998807907,
+        "p95": 16.900000005960464
+      },
+      "motion": {
+        "registered": 8,
+        "simulated": 0,
+        "maxSimulatedCharacters": 4,
+        "simulationDistance": 12,
+        "springHz": 30,
+        "verletCloth": true,
+        "springJoints": 0,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 0,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "remy-eight-high",
+      "tier": "high",
+      "query": "model=remy&hair=1&facial=3&cam=iso&count=8",
+      "ready": true,
+      "info": {
+        "calls": 145,
+        "triangles": 621778,
+        "geometries": 11,
+        "textures": 68,
+        "programs": 21
+      },
+      "frames": {
+        "samples": 180,
+        "meanMs": 16.665555555621783,
+        "fps": 60.004000266446,
+        "p50": 16.69999998807907,
+        "p95": 16.80000001192093
+      },
+      "motion": {
+        "registered": 8,
+        "simulated": 5,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 0,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 0,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "remy-eight-ultra",
+      "tier": "ultra",
+      "query": "model=remy&hair=1&facial=3&cam=iso&count=8",
+      "ready": true,
+      "info": {
+        "calls": 145,
+        "triangles": 642306,
+        "geometries": 11,
+        "textures": 68,
+        "programs": 21
+      },
+      "frames": {
+        "samples": 180,
+        "meanMs": 16.666111110978655,
+        "fps": 60.002000067145765,
+        "p50": 16.69999998807907,
+        "p95": 16.80000001192093
+      },
+      "motion": {
+        "registered": 8,
+        "simulated": 8,
+        "maxSimulatedCharacters": 14,
+        "simulationDistance": 22,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 0,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 0,
+        "clothSteps": 0
+      },
+      "errors": []
+    }
+  ]
+}

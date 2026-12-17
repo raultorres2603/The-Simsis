@@ -1,0 +1,62 @@
+{
+  "exitCode": 0,
+  "date": "2026-12-17T15:47:36.715Z",
+  "url": "http://localhost:5173/?debugFps=1&adaptive=0&map=mall",
+  "map": "mall",
+  "noBlur": true,
+  "prefs": null,
+  "counters": {
+    "calls": 607,
+    "triangles": 294484,
+    "textures": 30
+  },
+  "probes": {
+    "Boolean(document.querySelector(\".hud-layer\") && window.__simsisCharacterDebug?.get(\"local\"))": true,
+    "(() => { const s = window.__simsisVisualFidelity?.getSnapshot(); return s && {tier:s.tier,geometries:s.geometries,textureMiB:s.estimatedTextureMiB}; })()": {
+      "tier": "low",
+      "geometries": 409,
+      "textureMiB": 117.65
+    }
+  },
+  "warmupSeconds": 8,
+  "sampleSeconds": 6,
+  "screenshot": null,
+  "run": 1,
+  "chromeVersion": "Chrome/159.0.8154.6",
+  "flags": [
+    "--headless=new",
+    "--window-size=1440,900",
+    "--hide-scrollbars",
+    "--use-angle=gl",
+    "--enable-gpu",
+    "--ignore-gpu-blocklist",
+    "--disable-background-timer-throttling",
+    "--disable-renderer-backgrounding",
+    "--disable-backgrounding-occluded-windows",
+    "--disable-dev-shm-usage",
+    "--user-data-dir=/tmp/simsis-bench-1797522440243-lg960hcuv7i",
+    "--remote-debugging-port=0"
+  ],
+  "env": [],
+  "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "vendor": "Google Inc. (Intel)",
+  "hardware": true,
+  "adapter": "integrated",
+  "requestedPowerPreference": "low-power",
+  "headed": false,
+  "tier": "low",
+  "css": [1440, 900],
+  "deviceScaleFactor": 1,
+  "canvas": [1440, 900],
+  "devicePixelRatio": 1,
+  "scenario": ["idle"],
+  "frames": 360,
+  "durationMs": 5996,
+  "avgFps": 60,
+  "p50Ms": 16.6,
+  "p95Ms": 18.9,
+  "maxMs": 20.5,
+  "consoleErrors": [
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+  ]
+}

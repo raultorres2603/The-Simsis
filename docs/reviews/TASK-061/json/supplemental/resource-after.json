@@ -1,0 +1,62 @@
+{
+  "exitCode": 0,
+  "date": "2026-12-17T15:55:29.592Z",
+  "url": "http://127.0.0.1:5173/?debugFps=1&adaptive=0&map=plaza",
+  "map": "plaza",
+  "noBlur": true,
+  "prefs": null,
+  "counters": {
+    "calls": 1343,
+    "triangles": 2441407,
+    "textures": 213
+  },
+  "probes": {
+    "(async () => {\n  const waitFrames = (count) =>\n    new Promise((resolve) => {\n      function tick() {\n        if (--count <= 0) resolve();\n        else requestAnimationFrame(tick);\n      }\n      requestAnimationFrame(tick);\n    });\n  const sceneMemory = () => {\n    const scene = window.__simsisScene;\n    const renderer = window.__simsisVisualFidelity.getSnapshot();\n    const geometries = new Set();\n    const attributes = new Set();\n    let geometryBytes = 0;\n    scene.traverse((object) => {\n      const geometry = object.geometry;\n      if (!geometry?.isBufferGeometry || geometries.has(geometry)) return;\n      geometries.add(geometry);\n      const buffers = [\n        geometry.index,\n        ...Object.values(geometry.attributes),\n        ...Object.values(geometry.morphAttributes).flat(),\n      ];\n      for (const buffer of buffers) {\n        const attribute = buffer?.isInterleavedBufferAttribute ? buffer.data : buffer;\n        if (!attribute?.array || attributes.has(attribute)) continue;\n        attributes.add(attribute);\n        geometryBytes += attribute.array.byteLength;\n      }\n    });\n    return {\n      calls: renderer.calls,\n      triangles: renderer.triangles,\n      rendererGeometries: renderer.geometries,\n      textures: renderer.textures,\n      textureMiB: renderer.estimatedTextureMiB,\n      sceneAttributeBytes: geometryBytes,\n    };\n  };\n\n  const gl = document.querySelector('.scene-canvas')?.getContext('webgl2');\n  const gpuTimer = gl?.getExtension('EXT_disjoint_timer_query_webgl2');\n  const gpuTimes = [];\n  if (gpuTimer) {\n    for (let frame = 0; frame < 16; frame += 1) {\n      const query = gl.createQuery();\n      gl.beginQuery(gpuTimer.TIME_ELAPSED_EXT, query);\n      await waitFrames(1);\n      gl.endQuery(gpuTimer.TIME_ELAPSED_EXT);\n      for (let delay = 0; delay < 15 && !gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE); delay += 1) {\n        await waitFrames(1);\n      }\n      if (!gl.getParameter(gpuTimer.GPU_DISJOINT_EXT) && gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE)) {\n        gpuTimes.push(gl.getQueryParameter(query, gl.QUERY_RESULT) / 1e6);\n      }\n      gl.deleteQuery(query);\n    }\n  }\n\n  const lifecycle = [{ map: 'plaza', ...sceneMemory() }];\n  for (const map of ['mall', 'plaza', 'mall', 'plaza']) {\n    await window.__simsisTravel(map);\n    await waitFrames(25);\n    lifecycle.push({ map, ...sceneMemory() });\n  }\n  return {\n    timerQuerySupported: Boolean(gpuTimer),\n    gpuTimesMs: gpuTimes,\n    parallelShaderCompile: Boolean(gl?.getExtension('KHR_parallel_shader_compile')),\n    webGpuApiPresent: Boolean(navigator.gpu),\n    lifecycle,\n  };\n})()": null
+  },
+  "cpuTaskMsPerFrame": 17.207862068965518,
+  "warmupSeconds": 12,
+  "sampleSeconds": 10,
+  "screenshot": null,
+  "run": 1,
+  "chromeVersion": "Chrome/159.0.8154.6",
+  "flags": [
+    "--headless=new",
+    "--window-size=1440,900",
+    "--hide-scrollbars",
+    "--use-angle=gl",
+    "--enable-gpu",
+    "--ignore-gpu-blocklist",
+    "--disable-background-timer-throttling",
+    "--disable-renderer-backgrounding",
+    "--disable-backgrounding-occluded-windows",
+    "--disable-dev-shm-usage",
+    "--user-data-dir=/tmp/simsis-bench-1797522901169-dcdzrf62bzd",
+    "--remote-debugging-port=0"
+  ],
+  "env": [],
+  "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "vendor": "Google Inc. (Intel)",
+  "hardware": true,
+  "adapter": "integrated",
+  "requestedPowerPreference": "low-power",
+  "headed": false,
+  "tier": "ultra",
+  "css": [1440, 900],
+  "deviceScaleFactor": 1,
+  "canvas": [1440, 900],
+  "devicePixelRatio": 1,
+  "scenario": ["idle"],
+  "frames": 261,
+  "durationMs": 10017,
+  "avgFps": 26.1,
+  "p50Ms": 38.6,
+  "p95Ms": 47.3,
+  "maxMs": 56.6,
+  "consoleErrors": [
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+  ]
+}

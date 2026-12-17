@@ -1430,8 +1430,9 @@ Spec: [`TASK-058`](../specs/TASK-058-reflections-water-materials.md). Evidence:
   scene mirrored across a horizontal plane into one half-float target with mipmaps. The plaza uses
   it for the lower fountain pool (High and Ultra); the mall uses it for the tile and parquet floors
   (Ultra only). Its camera is fitted to the visible part of the surface, so off-screen surfaces
-  render nothing. It runs in `useFrame` at priority −1, reuses this frame's shadow map, and hides the
-  reflecting materials while it renders.
+  render nothing. Both passes reuse the existing shadow map and hide the reflecting materials
+  while rendering. The fountain runs at priority −1. The mall floor runs at 0.5 after the
+  gameplay camera update.
 - **No recompiles from adaptive quality.** The preset decides whether a material compiles the planar
   path; adaptive quality only stops the reflector (`reflection-off` rung, second on High
   and Ultra) and flips the `uPrActive` uniform. Adaptive never turns it on above the preset.
@@ -1489,3 +1490,29 @@ Characters now render separate garment meshes, hair cards and a few simulated pa
   bag, cap and hood is 47. On the integrated GPU the plaza benchmark stays within the bounds on every
   tier (High −5.0 % FPS, others within noise); the worst-case simulation is 0.28 ms CPU per
   character per frame on Ultra. Numbers: [evidence](../reviews/TASK-059/evidence.md).
+
+## TASK-061 character surfaces and mall reflection cadence
+
+[Specification](../specs/TASK-061-character-rendering-realism.md) ·
+[Evidence](../reviews/TASK-061/evidence.md)
+
+- **Face geometry.** `characterHead.ts` adjusts the nose, cheeks and chin in bind space. It
+  transforms the authored normals with the same deformation and retains the UVs, element indices
+  and skin weights. Character instances share one refined geometry per source mesh, released with
+  the source asset. The wardrobe and facial-hair builders read the refined geometry.
+- **Hair and clothing.** The Original hairstyle and its dye retain authored strand luminance and
+  coverage. Both presets use the authored eyelash cutouts. Remy's opacity masks were restored from
+  his original FBX into the existing hair and body atlas textures. The card hairstyles follow a shaped hairline and facial-hair cards use
+  a sparser atlas over the existing stubble layer. Existing skin and fabric materials have softer
+  highlights. Wood, glass, water, shadows and the asset registry retain their existing settings.
+- **Ultra mall floor.** The existing 512 px planar target updates every second frame while the
+  camera is stationary. A change to the camera transform or projection refreshes the pass in the
+  same frame. The fountain keeps its preset cadence and its earlier frame order.
+- **WebGPU feasibility.** Keep the current WebGL 2 renderer. The production renderer has GLSL
+  material hooks in the building, water, glass, hair and planar paths, WebGL render targets,
+  renderer-specific KTX2 capability detection, and a WebGL effects composer. An equivalent
+  Three.js WebGPU prototype needs representative translations to TSL/Node Materials, a reflection
+  pass and matching post-effects. Three.js can fall back to a WebGL 2 backend from its WebGPU
+  renderer; the fallback still uses the new material pipeline. A simple renderer swap would
+  leave important comparison workloads out. No prototype or WebGPU performance numbers were
+  produced. [Three.js WebGPURenderer migration guide](https://threejs.org/manual/pages/webgpurenderer)

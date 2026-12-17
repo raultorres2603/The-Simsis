@@ -1,0 +1,30 @@
+[
+  {
+    "name": "remy-eight-low",
+    "tier": "low",
+    "query": "model=remy&hair=1&facial=3&cam=iso&count=8",
+    "wait": 3,
+    "measure": 3
+  },
+  {
+    "name": "remy-eight-medium",
+    "tier": "medium",
+    "query": "model=remy&hair=1&facial=3&cam=iso&count=8",
+    "wait": 3,
+    "measure": 3
+  },
+  {
+    "name": "remy-eight-high",
+    "tier": "high",
+    "query": "model=remy&hair=1&facial=3&cam=iso&count=8",
+    "wait": 3,
+    "measure": 3
+  },
+  {
+    "name": "remy-eight-ultra",
+    "tier": "ultra",
+    "query": "model=remy&hair=1&facial=3&cam=iso&count=8",
+    "wait": 3,
+    "measure": 3
+  }
+]

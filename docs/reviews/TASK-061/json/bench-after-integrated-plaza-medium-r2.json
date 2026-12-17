@@ -1,0 +1,66 @@
+{
+  "exitCode": 0,
+  "date": "2026-12-17T15:45:25.120Z",
+  "url": "http://127.0.0.1:5173/?debugFps=1&adaptive=0&map=plaza",
+  "map": "plaza",
+  "noBlur": true,
+  "prefs": null,
+  "counters": {
+    "calls": 1143,
+    "triangles": 1343089,
+    "textures": 187
+  },
+  "probes": {
+    "Boolean(document.querySelector(\".hud-layer\") && window.__simsisCharacterDebug?.get(\"local\"))": true,
+    "(() => { const s = window.__simsisVisualFidelity?.getSnapshot(); return s && {tier:s.tier,geometries:s.geometries,textureMiB:s.estimatedTextureMiB}; })()": {
+      "tier": "medium",
+      "geometries": 362,
+      "textureMiB": 284.77
+    }
+  },
+  "warmupSeconds": 8,
+  "sampleSeconds": 6,
+  "screenshot": null,
+  "run": 1,
+  "chromeVersion": "Chrome/159.0.8154.6",
+  "flags": [
+    "--headless=new",
+    "--window-size=1440,900",
+    "--hide-scrollbars",
+    "--use-angle=gl",
+    "--enable-gpu",
+    "--ignore-gpu-blocklist",
+    "--disable-background-timer-throttling",
+    "--disable-renderer-backgrounding",
+    "--disable-backgrounding-occluded-windows",
+    "--disable-dev-shm-usage",
+    "--user-data-dir=/tmp/simsis-bench-1797522305755-e8k81pr79y",
+    "--remote-debugging-port=0"
+  ],
+  "env": [],
+  "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "vendor": "Google Inc. (Intel)",
+  "hardware": true,
+  "adapter": "integrated",
+  "requestedPowerPreference": "low-power",
+  "headed": false,
+  "tier": "medium",
+  "css": [1440, 900],
+  "deviceScaleFactor": 1,
+  "canvas": [1440, 900],
+  "devicePixelRatio": 1,
+  "scenario": ["idle"],
+  "frames": 268,
+  "durationMs": 5994,
+  "avgFps": 44.7,
+  "p50Ms": 22.1,
+  "p95Ms": 30,
+  "maxMs": 36.2,
+  "consoleErrors": [
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+  ]
+}
