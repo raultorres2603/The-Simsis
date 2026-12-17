@@ -1555,8 +1555,8 @@ preload warnings for the plaza environment.
 
 A repeat Intel capture with `model=remy&pose=still&cam=headFront&hair=1&hairColor=3&freeze=5`
 confirmed that Remy's selected blond dye renders brown on native WebGPU. The two captures also
-show a difference in the background color. These checks cover character rendering in the lab.
-Live-map parity and performance remain unverified.
+show a difference in the background color. The live-map results below cover the separate game
+renderer.
 
 The local container smoke passed, and two independent signed-in accounts completed a room join
 and Wave relay over WebSockets. The zero-soak render-stability run passed all 104 checks, including
@@ -1571,3 +1571,36 @@ input at 390 × 844.
 The full interaction check passed in hardware-accelerated Chromium with separate local accounts.
 The desktop stand ended at the expected point (0.000 units of error), then resumed walking.
 On the emulated phone, tapping the bench and then the Sit action reached the full `Sitting` loop.
+
+### Live-map verification
+
+The live-renderer check used a local signed-in account on the plaza and both mall floors.
+Temporary diagnostics in the local web container selected native WebGPU in Firefox Nightly
+on the Intel RPL-S GPU. They checked the initialized backend, the authenticated room, the target
+map and preset, the visible HUD, and nonzero scene draws to the canvas.
+
+| Path                                                                               | Observed result                                                                                                                                                                    |
+| ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Renderer swap with existing live-map code                                          | The plaza failed at the WebGL anisotropic-filtering capability lookup. The mall failed at WebGL context recovery and the post-processing composer's context-attributes lookup.     |
+| Native WebGPU on Low, with a texture capability adapter and WebGL recovery omitted | The plaza and both mall floors reached their signed-in rooms and presented geometry. The plaza fountain and mall pool had visibly different water shading from the WebGL controls. |
+| Native WebGPU on plaza High and mall Ultra with the texture capability adapter     | The existing post-processing composer still failed during initialization on all three maps.                                                                                        |
+
+With the composer omitted and the shader warmup directed at the canvas, the plaza presented
+High-tier geometry. Both mall floors still showed the HUD over a blank scene while the renderer
+reported draws to offscreen targets. Omitting planar reflections reduced the offscreen draws
+and still produced no map image at Ultra on either floor.
+
+The WebGL baseline used Chromium with the Intel RPL-S GPU at 1440 × 900 and DPR 1. Adaptive
+quality was disabled. The benchmark checked the signed-in room and preset before and after each
+10-second idle sample, following 10 seconds of warmup. The figures are medians of three runs.
+
+| Live view         | Preset | WebGL FPS | WebGL p95 frame time |
+| ----------------- | ------ | --------: | -------------------: |
+| Plaza             | High   |      34.4 |              36.2 ms |
+| Mall ground floor | Ultra  |      25.2 |              49.8 ms |
+| Mall upper floor  | Ultra  |      29.2 |              41.1 ms |
+
+Native WebGPU did not run the same visual workload. The diagnostic previews therefore provide
+no matched FPS comparison. The production renderer should stay on WebGL until the native path
+has equivalent post-processing, lighting, water, glass, and reflections and passes live-map
+graphics and timing checks.
