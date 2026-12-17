@@ -62,6 +62,7 @@ describe('facial hair', () => {
     // The cheek line rises towards the sideburn.
     expect(facialCoverage('beard', face, at(0.3, 0.07, 0.07))).toBeGreaterThan(0.5);
     expect(facialCoverage('beard', face, at(0.3, 0.045))).toBe(0);
+    expect(facialCoverage('beard', face, at(0.3, 0.073, 0.032))).toBe(0);
   });
 
   it('finds the nose and chin on the head', () => {

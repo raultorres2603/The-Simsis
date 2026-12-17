@@ -330,12 +330,12 @@ const VISUALS: Readonly<Record<string, CosmeticVisual>> = {
       {
         shape: 'cylinder',
         size: [0.095, 0.065, 0.105],
-        position: [0, 0.18, -0.005],
+        position: [0, 0.18, 0.032],
         color: '#3a86ff',
       },
-      { shape: 'cylinder', size: [0.15, 0.01, 0.16], position: [0, 0.14, 0], color: '#3a86ff' },
+      { shape: 'cylinder', size: [0.15, 0.01, 0.16], position: [0, 0.14, 0.037], color: '#3a86ff' },
     ],
-    accessoryMesh('bucket-hat', [0, 0.092, 0.004], 0.5),
+    accessoryMesh('bucket-hat', [0, 0.092, 0.041], 0.5),
   ),
   'bag.olastreet.mini-backpack': accessory(
     'bag',

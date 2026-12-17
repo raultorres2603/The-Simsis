@@ -16,7 +16,7 @@
  *     [--chrome-arg=--no-sandbox] \
  *     [--map <plaza|mall>] [--no-blur] [--prefs '<json>'] \
  *     [--screenshot <file.png>] [--repeat <n>] [--counters] \
- *     [--probe '<js expr>'] [--sample-seconds <n>]
+ *     [--probe '<js expr>'] [--warmup-seconds <n>] [--sample-seconds <n>]
  *
  * --probe evaluates a page expression after sampling (repeatable). Results go
  * to `probes`; any error or undefined value is recorded as null.
@@ -131,6 +131,7 @@ function parseArgs(argv) {
     repeat: 1,
     counters: false,
     probes: [],
+    warmupSeconds: 3,
     sampleSeconds: 30,
     help: false,
   };
@@ -152,6 +153,9 @@ function parseArgs(argv) {
     else if (a === '--counters') args.counters = true;
     else if (a === '--probe') args.probes.push(argv[++i]);
     else if (a.startsWith('--probe=')) args.probes.push(a.slice('--probe='.length));
+    else if (a === '--warmup-seconds') args.warmupSeconds = Number(argv[++i]);
+    else if (a.startsWith('--warmup-seconds='))
+      args.warmupSeconds = Number(a.slice('--warmup-seconds='.length));
     else if (a === '--sample-seconds') args.sampleSeconds = Number(argv[++i]);
     else if (a.startsWith('--sample-seconds='))
       args.sampleSeconds = Number(a.slice('--sample-seconds='.length));
@@ -220,6 +224,10 @@ function validateArgs(args) {
     console.error(`Error: --repeat must be an integer >= 1; got "${args.repeat}".`);
     process.exit(2);
   }
+  if (!Number.isInteger(args.warmupSeconds) || args.warmupSeconds < 0) {
+    console.error(`Error: --warmup-seconds must be an integer >= 0; got "${args.warmupSeconds}".`);
+    process.exit(2);
+  }
   if (!Number.isInteger(args.sampleSeconds) || args.sampleSeconds < 6) {
     console.error(`Error: --sample-seconds must be an integer >= 6; got "${args.sampleSeconds}".`);
     process.exit(2);
@@ -253,6 +261,7 @@ Options:
   --repeat <n>             Repeat each scenario n times (default: 1)
   --counters               Record __simsisVisualFidelity counters
   --probe '<js expr>'      Repeatable; evaluate after sampling (errors -> null)
+  --warmup-seconds <n>     Settle after canvas startup (default: 3)
   --sample-seconds <n>     Sampling window in seconds, integer >= 6 (default: 30)
   -h, --help               Show this help`);
 }
@@ -471,6 +480,7 @@ async function main() {
             : null,
           counters: rawArgs.counters,
           probes: rawArgs.probes,
+          warmupSeconds: rawArgs.warmupSeconds,
           sampleSeconds: rawArgs.sampleSeconds,
           run,
         });
@@ -530,6 +540,7 @@ async function runScenario(opts) {
     screenshot,
     counters: wantCounters,
     probes,
+    warmupSeconds,
     sampleSeconds,
     run,
   } = opts;
@@ -827,8 +838,7 @@ async function runScenario(opts) {
     });
   }
 
-  // Warm up 3 s
-  await sleep(3000);
+  await sleep(warmupSeconds * 1000);
 
   // Re-read the canvas backing after hydration settles so the recorded size is
   // the one used during sampling, not a pre-hydration default.
@@ -1053,6 +1063,7 @@ async function runScenario(opts) {
     prefs: prefs ?? null,
     counters: countersValue,
     probes: probeResults,
+    warmupSeconds,
     sampleSeconds,
     screenshot: screenshotPath,
     run,

@@ -1,0 +1,118 @@
+{
+  "exitCode": 0,
+  "date": "2026-12-17T16:06:37.901Z",
+  "url": "http://localhost:5173/?debugFps=1&adaptive=0&map=plaza",
+  "map": "plaza",
+  "noBlur": true,
+  "prefs": null,
+  "counters": {
+    "calls": 1159,
+    "triangles": 1850919,
+    "textures": 211
+  },
+  "probes": {
+    "(() => {\n  const boot = window.__simsisBootTiming();\n  if (!boot) return null;\n  const resources = performance.getEntriesByType(\"resource\").filter(({name, responseEnd}) => {\n    const { pathname } = new URL(name);\n    return responseEnd <= boot.firstHudMs &&\n      /\\/assets\\/.*\\.(glb|gltf|ktx2|webp|hdr|png|jpe?g)$/i.test(pathname);\n  });\n  return {\n    ...boot,\n    timedAssets: resources.length,\n    assetTransferBytes: resources.reduce((sum, entry) => sum + entry.transferSize, 0),\n    remyResponseMs: resources.find(({name}) => new URL(name).pathname.endsWith(\"/remy.glb\"))?.duration ?? null,\n    assetsCompleteSinceNavigationMs: resources.length ? Math.max(...resources.map(({responseEnd}) => responseEnd)) : null\n  };\n})()": {
+      "firstHudMs": 9746.59999999404,
+      "calls": {
+        "compileShader": {
+          "calls": 200,
+          "cpuMs": 0.19999998807907104
+        },
+        "linkProgram": {
+          "calls": 100,
+          "cpuMs": 0.6000000536441803
+        },
+        "texImage2D": {
+          "calls": 131,
+          "cpuMs": 0.30000001192092896
+        },
+        "texSubImage2D": {
+          "calls": 341,
+          "cpuMs": 1688.8999997377396
+        },
+        "texImage3D": {
+          "calls": 2,
+          "cpuMs": 0
+        },
+        "texSubImage3D": {
+          "calls": 0,
+          "cpuMs": 0
+        },
+        "compressedTexImage2D": {
+          "calls": 0,
+          "cpuMs": 0
+        },
+        "compressedTexSubImage2D": {
+          "calls": 34,
+          "cpuMs": 0.800000011920929
+        },
+        "compressedTexImage3D": {
+          "calls": 0,
+          "cpuMs": 0
+        },
+        "compressedTexSubImage3D": {
+          "calls": 0,
+          "cpuMs": 0
+        },
+        "bufferData": {
+          "calls": 3187,
+          "cpuMs": 8.199999988079071
+        },
+        "bufferSubData": {
+          "calls": 228,
+          "cpuMs": 0.5000000298023224
+        }
+      },
+      "timedAssets": 233,
+      "assetTransferBytes": 28289437,
+      "remyResponseMs": 21.799999982118607,
+      "assetsCompleteSinceNavigationMs": 9354.699999988079
+    }
+  },
+  "cpuTaskMsPerFrame": 16.629252475247522,
+  "warmupSeconds": 4,
+  "sampleSeconds": 6,
+  "screenshot": null,
+  "run": 1,
+  "chromeVersion": "Chrome/159.0.8154.6",
+  "flags": [
+    "--headless=new",
+    "--window-size=1440,900",
+    "--hide-scrollbars",
+    "--use-angle=gl",
+    "--enable-gpu",
+    "--ignore-gpu-blocklist",
+    "--disable-background-timer-throttling",
+    "--disable-renderer-backgrounding",
+    "--disable-backgrounding-occluded-windows",
+    "--disable-dev-shm-usage",
+    "--user-data-dir=/tmp/simsis-bench-1797523582125-gs3hxebm38",
+    "--remote-debugging-port=0"
+  ],
+  "env": [],
+  "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "vendor": "Google Inc. (Intel)",
+  "hardware": true,
+  "adapter": "integrated",
+  "requestedPowerPreference": "low-power",
+  "headed": false,
+  "tier": "ultra",
+  "css": [1440, 900],
+  "deviceScaleFactor": 1,
+  "canvas": [1440, 900],
+  "devicePixelRatio": 1,
+  "scenario": ["idle"],
+  "frames": 202,
+  "durationMs": 6025,
+  "avgFps": 33.5,
+  "p50Ms": 28.2,
+  "p95Ms": 33.6,
+  "maxMs": 213.9,
+  "consoleErrors": [
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+  ]
+}

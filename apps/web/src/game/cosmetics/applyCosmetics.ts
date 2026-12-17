@@ -8,6 +8,7 @@ import type { AvatarAppearance } from '@the-simsis/game-types';
 import * as THREE from 'three';
 import {
   classifyCharacterMesh,
+  tintNativeHair,
   type CharacterMeshPart,
   type OriginalMaterials,
 } from '../scene/characterTint';
@@ -193,11 +194,7 @@ function materialVariant(
 function hairVariant(source: THREE.Material, color: string): THREE.Material {
   return variantFor(source, `h:${color}`, (original) => {
     const m = original.clone();
-    m.color.set(color);
-    m.metalness = 0;
-    m.roughness = 0.65;
-    m.map = null;
-    m.needsUpdate = true;
+    tintNativeHair(m, color);
     return m;
   });
 }

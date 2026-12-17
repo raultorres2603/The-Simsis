@@ -141,7 +141,8 @@ export function fabricMaterial(
         ...parameters,
         sheen: profile.sheen,
         sheenRoughness: 0.75,
-        sheenColor: new THREE.Color(look.color).lerp(new THREE.Color('#ffffff'), 0.35),
+        sheenColor: new THREE.Color(look.color).lerp(new THREE.Color('#ffffff'), 0.18),
+        specularIntensity: profile.clearcoat > 0 ? 1 : 0.65,
         clearcoat: profile.clearcoat,
         clearcoatRoughness: 0.45,
       })

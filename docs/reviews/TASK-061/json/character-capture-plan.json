@@ -1,0 +1,128 @@
+[
+  {
+    "name": "remy-headFront-1-3-high",
+    "tier": "high",
+    "query": "model=remy&cam=headFront&hair=1&facial=3&pose=still&freeze=3",
+    "wait": 2,
+    "measure": 0
+  },
+  {
+    "name": "remy-face-1-3-high",
+    "tier": "high",
+    "query": "model=remy&cam=face&hair=1&facial=3&pose=still&freeze=3",
+    "wait": 2,
+    "measure": 0
+  },
+  {
+    "name": "remy-headSide-1-3-high",
+    "tier": "high",
+    "query": "model=remy&cam=headSide&hair=1&facial=3&pose=still&freeze=3",
+    "wait": 2,
+    "measure": 0
+  },
+  {
+    "name": "remy-headBack-1-3-high",
+    "tier": "high",
+    "query": "model=remy&cam=headBack&hair=1&facial=3&pose=still&freeze=3",
+    "wait": 2,
+    "measure": 0
+  },
+  {
+    "name": "remy-iso-1-3-high",
+    "tier": "high",
+    "query": "model=remy&cam=iso&hair=1&facial=3&pose=still&freeze=3",
+    "wait": 2,
+    "measure": 0
+  },
+  {
+    "name": "remy-close-1-3-high",
+    "tier": "high",
+    "query": "model=remy&cam=close&hair=1&facial=3&pose=still&freeze=3",
+    "wait": 2,
+    "measure": 0
+  },
+  {
+    "name": "kate-headFront-1-0-high",
+    "tier": "high",
+    "query": "model=kate&cam=headFront&hair=1&facial=0&pose=still&freeze=3",
+    "wait": 2,
+    "measure": 0
+  },
+  {
+    "name": "kate-face-1-0-high",
+    "tier": "high",
+    "query": "model=kate&cam=face&hair=1&facial=0&pose=still&freeze=3",
+    "wait": 2,
+    "measure": 0
+  },
+  {
+    "name": "kate-headSide-1-0-high",
+    "tier": "high",
+    "query": "model=kate&cam=headSide&hair=1&facial=0&pose=still&freeze=3",
+    "wait": 2,
+    "measure": 0
+  },
+  {
+    "name": "kate-headBack-1-0-high",
+    "tier": "high",
+    "query": "model=kate&cam=headBack&hair=1&facial=0&pose=still&freeze=3",
+    "wait": 2,
+    "measure": 0
+  },
+  {
+    "name": "kate-iso-1-0-high",
+    "tier": "high",
+    "query": "model=kate&cam=iso&hair=1&facial=0&pose=still&freeze=3",
+    "wait": 2,
+    "measure": 0
+  },
+  {
+    "name": "kate-close-1-0-high",
+    "tier": "high",
+    "query": "model=kate&cam=close&hair=1&facial=0&pose=still&freeze=3",
+    "wait": 2,
+    "measure": 0
+  },
+  {
+    "name": "remy-headFront-0-0-high",
+    "tier": "high",
+    "query": "model=remy&cam=headFront&hair=0&facial=0&pose=still&freeze=3",
+    "wait": 2,
+    "measure": 0
+  },
+  {
+    "name": "remy-headFront-0-1-high",
+    "tier": "high",
+    "query": "model=remy&cam=headFront&hair=0&facial=1&pose=still&freeze=3",
+    "wait": 2,
+    "measure": 0
+  },
+  {
+    "name": "remy-headFront-0-2-high",
+    "tier": "high",
+    "query": "model=remy&cam=headFront&hair=0&facial=2&pose=still&freeze=3",
+    "wait": 2,
+    "measure": 0
+  },
+  {
+    "name": "kate-headBack-2-0-high",
+    "tier": "high",
+    "query": "model=kate&cam=headBack&hair=2&facial=0&pose=still&freeze=3",
+    "wait": 2,
+    "measure": 0
+  },
+  {
+    "name": "kate-headSide-4-0-high",
+    "tier": "high",
+    "query": "model=kate&cam=headSide&hair=4&facial=0&pose=still&freeze=3",
+    "wait": 2,
+    "measure": 0
+  },
+  {
+    "name": "kate-close-3-0-high",
+    "tier": "high",
+    "query": "model=kate&cam=close&hair=3&facial=0&pose=still&freeze=3&equip=head.olastreet.bucket-hat",
+    "wait": 2,
+    "measure": 0
+  }
+]

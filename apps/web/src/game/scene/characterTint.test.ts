@@ -72,7 +72,7 @@ describe('character mesh classification', () => {
 });
 
 describe('character material tinting', () => {
-  it('tints Remy body, hair, top, bottom, and shoes without disposing eyes', () => {
+  it('tints Remy body, hair, top, bottom, and shoes without cloning the eyeballs', () => {
     const root = new THREE.Group();
     const originals = new Map<string, THREE.MeshStandardMaterial>();
     for (const name of ['Body', 'Hair', 'Tops', 'Bottoms', 'Shoes', 'Eyes', 'Eyelashes']) {
@@ -85,7 +85,7 @@ describe('character material tinting', () => {
     const owned = applyCharacterTint(root, appearance, originalMaterials);
     const byName = new Map(root.children.map((child) => [child.name, child as THREE.Mesh]));
 
-    expect(owned).toHaveLength(5);
+    expect(owned).toHaveLength(6);
 
     const body = byName.get('Body')?.material as THREE.MeshStandardMaterial;
     expect(body).not.toBe(originals.get('Body'));
@@ -95,21 +95,24 @@ describe('character material tinting', () => {
     expect(body.metalness).toBe(0);
 
     for (const [name, color, roughness] of [
-      ['Hair', '2c211d', 0.65],
+      ['Hair', '2c211d', 0.72],
       ['Tops', '3d5a80', 0.85],
       ['Bottoms', '3b4a6b', 0.85],
       ['Shoes', 'f7f3ea', 0.85],
     ] as const) {
       const material = byName.get(name)?.material as THREE.MeshStandardMaterial;
       expect(material).not.toBe(originals.get(name));
-      expect(material.map).toBeNull();
+      expect(material.map).toBe(name === 'Hair' ? skinMap : null);
       expect(material.normalMap).toBe(skinNormal);
       expect(material.color.getHexString()).toBe(color);
       expect(material.roughness).toBeCloseTo(roughness, 6);
     }
 
     expect(byName.get('Eyes')?.material).toBe(originals.get('Eyes'));
-    expect(byName.get('Eyelashes')?.material).toBe(originals.get('Eyelashes'));
+    const lashes = byName.get('Eyelashes')?.material as THREE.MeshStandardMaterial;
+    expect(lashes).not.toBe(originals.get('Eyelashes'));
+    expect(lashes.map).toBe(skinMap);
+    expect(lashes.alphaTest).toBeGreaterThan(0);
     expect(owned).not.toContain(originals.get('Eyes'));
     expect(owned).not.toContain(originals.get('Eyelashes'));
   });
@@ -131,8 +134,8 @@ describe('character material tinting', () => {
       ]),
     );
 
-    expect(owned).toHaveLength(4);
-    expect(new Set(owned).size).toBe(4);
+    expect(owned).toHaveLength(5);
+    expect(new Set(owned).size).toBe(5);
 
     const pants = byName.get('Ch21_Pants');
     const shirt = byName.get('Ch21_Shirt');
@@ -146,7 +149,11 @@ describe('character material tinting', () => {
     expect(pants?.map).toBeNull();
     expect(shirt?.map).toBeNull();
     expect(shoes?.map).toBeNull();
-    expect(byName.get('Ch21_Eyelasshes')).toBe(eyeSource);
+    const lashes = byName.get('Ch21_Eyelasshes');
+    expect(lashes).not.toBe(eyeSource);
+    expect(lashes?.map).toBe(eyeSource.map);
+    expect(lashes?.alphaTest).toBeGreaterThan(0);
+    expect(eyeSource.alphaTest).toBe(0);
   });
 
   it('preserves an unknown mesh material and warns in development', () => {

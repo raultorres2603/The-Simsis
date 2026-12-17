@@ -47,9 +47,9 @@ copy. The HUD dock count uses the same `SELECTABLE_AVATAR_OPTION_COUNT` value th
 ### Hairstyles and garments (TASK-059)
 
 The Avatar panel shows five hairstyle buttons. **Original** (index 1, every existing save) keeps the
-preset's own GLB hair, so Remy and Kate look as before until a player picks another style. Short,
-Ponytail, Bun and Long are hair cards: many thin textured strips grown over the head, which the
-preset hair mesh is hidden for. Long hair and the ponytail swing when the character walks, runs,
+preset's own haircut. The colour picker and shop dyes preserve the strand detail and cutouts
+around the hairline. Short, Ponytail, Bun and Long use many thin textured strips grown
+over the head, with a fitted coverage layer under the hairline. Long hair and the ponytail swing when the character walks, runs,
 turns, stops or gestures; short styles and buns stay with the head. The hair colour tints every
 style. The localized note `avatar.hair.note` explains that Original is the character's own cut.
 The five NPC presets keep their saved `hairStyle` values, but those values now draw cards: Laura
@@ -61,8 +61,11 @@ Clothing is no longer a recoloured body. With nothing equipped, a character wear
 jeans and sneakers built as separate garments in the creator colours. Shop items are real garments
 too: hoodie with hood, zip and drawstrings, linen shirt with collar and buttons, wool sweater, varsity
 jacket with leather sleeves, shorts, tailored trousers with a belt, a pleated skirt that sways and
-drapes over the lap when seated, cargo pants, runners, canvas shoes and boots. Faces, bodies and
-proportions are unchanged. Spec: [TASK-059](../specs/TASK-059-character-realism.md).
+drapes over the lap when seated, cargo pants, runners, canvas shoes and boots. The existing face
+meshes have more defined cheeks and chins, a softer nose profile, and finer eyelash edges. Stubble,
+moustaches and beards follow the face as it moves. See the [wardrobe
+spec](../specs/TASK-059-character-realism.md) and [character rendering
+spec](../specs/TASK-061-character-rendering-realism.md).
 
 ### Cosmetic slots (TASK-040 slice 40C)
 

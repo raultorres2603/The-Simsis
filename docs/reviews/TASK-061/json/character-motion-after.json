@@ -1,0 +1,145 @@
+{
+  "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "results": [
+    {
+      "name": "kate-walk-high",
+      "tier": "high",
+      "query": "model=kate&hair=4&cam=track&equip=bottom.ateliernorte.pleated-skirt,bag.olastreet.mini-backpack&motion=walk&freeze=5",
+      "ready": true,
+      "info": {
+        "calls": 27,
+        "triangles": 110918,
+        "geometries": 11,
+        "textures": 34,
+        "programs": 29
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 21,
+        "clothParticles": 196,
+        "clothDrape": 0.08383658030137102,
+        "springSteps": 92,
+        "clothSteps": 45
+      },
+      "errors": []
+    },
+    {
+      "name": "kate-turn-high",
+      "tier": "high",
+      "query": "model=kate&hair=4&cam=track&equip=bottom.ateliernorte.pleated-skirt,bag.olastreet.mini-backpack&motion=turn&freeze=5",
+      "ready": true,
+      "info": {
+        "calls": 27,
+        "triangles": 110918,
+        "geometries": 11,
+        "textures": 34,
+        "programs": 29
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 21,
+        "clothParticles": 196,
+        "clothDrape": 0,
+        "springSteps": 418,
+        "clothSteps": 208
+      },
+      "errors": []
+    },
+    {
+      "name": "kate-stopgo-high",
+      "tier": "high",
+      "query": "model=kate&hair=4&cam=track&equip=bottom.ateliernorte.pleated-skirt,bag.olastreet.mini-backpack&motion=stopgo&freeze=5",
+      "ready": true,
+      "info": {
+        "calls": 27,
+        "triangles": 110918,
+        "geometries": 11,
+        "textures": 34,
+        "programs": 29
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 21,
+        "clothParticles": 196,
+        "clothDrape": 0.16727589441919322,
+        "springSteps": 448,
+        "clothSteps": 223
+      },
+      "errors": []
+    },
+    {
+      "name": "kate-sit-high",
+      "tier": "high",
+      "query": "model=kate&hair=4&cam=track&equip=bottom.ateliernorte.pleated-skirt,bag.olastreet.mini-backpack&motion=sit&freeze=5",
+      "ready": true,
+      "info": {
+        "calls": 27,
+        "triangles": 110918,
+        "geometries": 11,
+        "textures": 34,
+        "programs": 29
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 21,
+        "clothParticles": 196,
+        "clothDrape": 0,
+        "springSteps": 332,
+        "clothSteps": 165
+      },
+      "errors": []
+    },
+    {
+      "name": "kate-gesture-high",
+      "tier": "high",
+      "query": "model=kate&hair=4&cam=track&equip=bottom.ateliernorte.pleated-skirt,bag.olastreet.mini-backpack&motion=gesture&freeze=5",
+      "ready": true,
+      "info": {
+        "calls": 27,
+        "triangles": 110918,
+        "geometries": 11,
+        "textures": 34,
+        "programs": 29
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 21,
+        "clothParticles": 196,
+        "clothDrape": 0,
+        "springSteps": 422,
+        "clothSteps": 210
+      },
+      "errors": []
+    }
+  ]
+}

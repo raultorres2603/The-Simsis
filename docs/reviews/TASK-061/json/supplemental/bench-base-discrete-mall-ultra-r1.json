@@ -1,0 +1,57 @@
+{
+  "exitCode": 0,
+  "date": "2026-12-17T16:10:10.309Z",
+  "url": "http://localhost:5173/?debugFps=1&adaptive=0&map=mall",
+  "map": "mall",
+  "noBlur": true,
+  "prefs": null,
+  "counters": {
+    "calls": 1189,
+    "triangles": 2665927,
+    "textures": 115
+  },
+  "probes": {
+    "Boolean(document.querySelector(\".hud-layer\") && window.__simsisCharacterDebug?.get(\"local\"))": true
+  },
+  "warmupSeconds": 10,
+  "sampleSeconds": 8,
+  "screenshot": null,
+  "run": 1,
+  "chromeVersion": "Chrome/159.0.8154.6",
+  "flags": [
+    "--headless=new",
+    "--window-size=1440,900",
+    "--hide-scrollbars",
+    "--use-angle=gl",
+    "--enable-gpu",
+    "--ignore-gpu-blocklist",
+    "--disable-background-timer-throttling",
+    "--disable-renderer-backgrounding",
+    "--disable-backgrounding-occluded-windows",
+    "--disable-dev-shm-usage",
+    "--user-data-dir=/tmp/simsis-bench-1797523786031-4c0imr6lgts",
+    "--remote-debugging-port=0"
+  ],
+  "env": ["__NV_PRIME_RENDER_OFFLOAD=1", "__GLX_VENDOR_LIBRARY_NAME=nvidia"],
+  "renderer": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 5070 Laptop GPU/PCIe/SSE2, OpenGL ES 3.2)",
+  "vendor": "Google Inc. (NVIDIA Corporation)",
+  "hardware": true,
+  "adapter": "discrete",
+  "requestedPowerPreference": "high-performance",
+  "headed": false,
+  "tier": "ultra",
+  "css": [1440, 900],
+  "deviceScaleFactor": 1,
+  "canvas": [1440, 900],
+  "devicePixelRatio": 1,
+  "scenario": ["idle"],
+  "frames": 481,
+  "durationMs": 8013,
+  "avgFps": 60,
+  "p50Ms": 16.6,
+  "p95Ms": 18.5,
+  "maxMs": 22.7,
+  "consoleErrors": [
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+  ]
+}

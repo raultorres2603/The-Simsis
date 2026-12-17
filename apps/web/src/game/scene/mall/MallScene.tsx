@@ -85,7 +85,8 @@ export function MallScene({ floor }: { floor: 0 | 1 }) {
     height: 0,
     bounds: FLOOR_REFLECTION_BOUNDS,
     size: planarFloors ? effective.planarReflectionSize : 0,
-    interval: effective.planarReflectionInterval,
+    interval: effective.planarFloorReflectionInterval ?? effective.planarReflectionInterval,
+    updateOnCameraChange: true,
     hidden: floorMaterials,
   });
   useFrame(({ clock }) => materials.waterClock.set(clock.getElapsedTime()));
