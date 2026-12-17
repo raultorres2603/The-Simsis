@@ -133,6 +133,12 @@ class RoomClient {
     clearRemoteRuntime();
   }
 
+  /** TASK-060: ask the server to re-read what this account wears. Carries no item ids. */
+  equipmentChanged(): void {
+    if (!this.joined || !this.socket || this.socket.readyState !== WebSocket.OPEN) return;
+    this.send({ type: 'equipment-changed' });
+  }
+
   updateProfile(identity: Identity): void {
     this.identity = identity;
     if (!this.joined) return;
@@ -374,6 +380,9 @@ class RoomClient {
         return;
       }
 
+      case 'player-equipment':
+        roomStore.updatePlayerEquipment(message.playerId, message.equipment);
+        return;
       case 'player-profile': {
         roomStore.updatePlayerProfile(message.playerId, message.name, message.appearance);
         return;

@@ -193,7 +193,7 @@ export const FRIEND_FIXTURES: readonly FriendFixture[] = [
 export const MISSION_BADGE_COUNT = 3;
 export const NOTIFICATION_COUNT = 3;
 
-/** Two character presets, the five hairstyles and the five color controls (38 total). */
+/** Two character presets, the hair and facial hair styles and the five color controls (42 total). */
 export const UNLOCKED_STYLE_COUNT = SELECTABLE_AVATAR_OPTION_COUNT;
 
 /**

@@ -25,7 +25,18 @@ export interface AvatarAppearance {
   topColor: number;
   bottomColor: number;
   shoeColor: number;
+  /** TASK-060: 0 none, 1 stubble, 2 moustache, 3 beard. Absent in old saves means none. */
+  facialHair?: number;
 }
+
+/**
+ * Equipped shop item ids per cosmetic slot (TASK-060). Slot names mirror `COSMETIC_SLOTS` of
+ * `@the-simsis/game-config`, which this package cannot import.
+ */
+export type PlayerEquipment = Record<
+  'top' | 'bottom' | 'shoes' | 'head' | 'face' | 'bag' | 'hairColor' | 'hairStyle',
+  string | null
+>;
 
 export interface PlayerState {
   id: string;
@@ -34,6 +45,8 @@ export interface PlayerState {
   position: Vec2;
   rotation: number;
   moving: boolean;
+  /** TASK-060: read by the server from the account's stored equipment; absent for guests. */
+  equipment?: PlayerEquipment;
 }
 
 export interface ChatMessage {
@@ -86,7 +99,8 @@ export type ClientMessage =
       emote: EmoteKind;
     }
   | ActionClientMessage
-  | ShopExitClientMessage;
+  | ShopExitClientMessage
+  | EquipmentChangedClientMessage;
 
 /**
  * Leave a shop (v2). The client names the shop only; the server checks the
@@ -96,6 +110,11 @@ export type ClientMessage =
 export interface ShopExitClientMessage {
   type: 'shop-exit';
   shopId: string;
+}
+
+/** TASK-060: the account's equipment changed. No item ids: the server reads them itself. */
+export interface EquipmentChangedClientMessage {
+  type: 'equipment-changed';
 }
 
 export type ServerMessage =
@@ -125,6 +144,11 @@ export type ServerMessage =
       playerId: string;
       name: string;
       appearance: AvatarAppearance;
+    }
+  | {
+      type: 'player-equipment';
+      playerId: string;
+      equipment: PlayerEquipment;
     }
   | {
       type: 'player-emote';
@@ -186,8 +210,10 @@ export interface RoomSnapshot {
  * v3 (TASK-055): needs. Adds the owner-only `needs` message, the `sleep`, `eat`
  * and `drink` actions and `action.orderId`. A v2 browser cannot render or send
  * any of them, so the version is bumped and a stale tab reloads.
+ *
+ * v4 (TASK-060): adds `equipment-changed`, `player-equipment` and `PlayerState.equipment`.
  */
-export const PROTOCOL_VERSION = 3;
+export const PROTOCOL_VERSION = 4;
 
 export const EMOTE_KINDS = ['wave'] as const;
 export type EmoteKind = (typeof EMOTE_KINDS)[number];

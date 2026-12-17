@@ -67,7 +67,18 @@ describe('appearance normalization', () => {
   });
 
   it('counts only the options the panel can select', () => {
-    // 2 presets + hairstyle 5 + skin 6 + hair color 7 + top 7 + bottom 6 + shoes 5.
-    expect(SELECTABLE_AVATAR_OPTION_COUNT).toBe(38);
+    // 4 facial hair + 2 presets + hairstyle 5 + skin 6 + hair color 7 + top 7 + bottom 6 + shoes 5.
+    expect(SELECTABLE_AVATAR_OPTION_COUNT).toBe(42);
+  });
+});
+
+describe('facial hair normalization (TASK-060)', () => {
+  it('gives older saves none and clamps unknown values', () => {
+    expect(normalizeAppearance(LEGACY_APPEARANCE).facialHair).toBe(0);
+    expect(normalizeAppearance({ ...LEGACY_APPEARANCE, facialHair: 3 }).facialHair).toBe(3);
+    for (const facialHair of [-1, 9, Number.NaN]) {
+      const out = normalizeAppearance({ ...LEGACY_APPEARANCE, facialHair }).facialHair!;
+      expect([0, 1, 2, 3]).toContain(out);
+    }
   });
 });

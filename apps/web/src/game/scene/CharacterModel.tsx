@@ -81,7 +81,7 @@ export type CharacterLod = 'full' | 'low' | 'hidden';
 
 export interface CharacterModelProps {
   appearance: AvatarAppearance;
-  /** Worn shop items. Omitted for NPCs and remote players (no outfit sync yet). */
+  /** Worn shop items. Omitted when nothing is worn. */
   equipment?: Equipment;
   motion?: MutableRefObject<MotionState>;
   scale?: number;

@@ -2,7 +2,8 @@
 
 ## Status
 
-proposed (approved as a follow-up of TASK-059; not started)
+in-review (protocol, persistence and server changes approved by the owner on 2026-12-17; same
+branch and pull request as TASK-059)
 
 ## Goal
 
@@ -18,8 +19,8 @@ default garment builds in their palette colours. Facial hair has no field in `Av
 
 ## Scope (to confirm before starting)
 
-- Protocol: add the equipped item ids (or a compact slot → item index) to the player state the room
-  broadcasts; the server validates them against the catalog and the account's owned items.
+- Protocol: add the equipped item ids to the player state the room broadcasts. The server reads the
+  account's stored equipment itself; the browser sends no item ids.
 - NPCs: optional fixed outfits in `characters.ts` (config only).
 - Facial hair: a new appearance field (stubble, beard, moustache), schema and validation bump with a
   default for old saves, creator control, hair-card recipes on the jaw.
@@ -32,7 +33,7 @@ New shop items, prices or economy changes.
 
 ## Constraints
 
-- Needs explicit user approval for the protocol, schema and server changes before work starts.
+- Protocol, schema and server changes approved (2026-12-17). No deploy or merge.
 - No new dependency.
 
 ## Dependencies
@@ -42,14 +43,22 @@ persistence).
 
 ## Spec
 
-- None yet. Write `docs/specs/TASK-060-*.md` before implementation.
+- [TASK-060 spec](../specs/TASK-060-outfit-sync-facial-hair.md)
 
 ## Documentation impact
 
-- Required: yes (when implemented)
-- Docs to update then: `docs/technical/networking.md`, `docs/technical/persistence.md`,
-  `docs/game/characters.md`, this record.
+- Required: yes
+- Updated: `docs/technical/networking.md`, `docs/technical/persistence.md`,
+  `docs/technical/architecture.md`, `docs/technical/testing.md`, `docs/game/characters.md`,
+  `docs/game/README.md`, `docs/game/hud.md`, `docs/game/vision.md`, this record.
+
+## Verification
+
+- See [evidence](../reviews/TASK-060/evidence.md) for the live two-account session, screenshots,
+  the interleaved benchmark and the independent review.
+- `npx pnpm check` passes (format, docs check, lint, typecheck, all tests, build).
+- Not run: a live deployment, the discrete GPU, the mall map benchmark, a phone.
 
 ## Open questions / blockers
 
-- User approval of the protocol and schema change.
+- None.

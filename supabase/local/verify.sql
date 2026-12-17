@@ -559,6 +559,11 @@ begin
     end if;
   end loop;
 
+  -- TASK-060: the game server reads equipment to show it to other players.
+  if not has_function_privilege('service_role', 'public.shop_equipment_json(uuid)', 'EXECUTE') then
+    raise exception 'service_role must execute shop_equipment_json';
+  end if;
+
   if exists (
     select 1
       from pg_proc p

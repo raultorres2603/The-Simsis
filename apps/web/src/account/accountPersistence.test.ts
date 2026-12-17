@@ -221,6 +221,18 @@ describe('AccountPersistence', () => {
     expect(harness.applied[0]?.displayName).toBe('Cuenta');
   });
 
+  it('saves a facial hair change on its own (TASK-060)', async () => {
+    const harness = createHarness();
+    await harness.controller.signIn('user-a');
+
+    harness.local.appearance = { ...harness.local.appearance, facialHair: 3 };
+    harness.controller.gameChanged();
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(harness.repo.updateCharacter).toHaveBeenCalledWith('user-a', {
+      appearance: { ...DEFAULT_APPEARANCE, skinTone: 3, topColor: 4, facialHair: 3 },
+    });
+  });
+
   it('saves once after the 1.5 s debounce, not on every change', async () => {
     const harness = createHarness();
     await harness.controller.signIn('user-a');

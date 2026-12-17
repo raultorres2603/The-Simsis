@@ -15,11 +15,11 @@ import { getGraphicsConfig } from '../settings/GraphicsConfig';
  * plaza lighting, with a scripted motion so clothing, hair and accessory motion can be captured
  * and measured without signing in. Query parameters:
  *
- * - `model=remy|kate`, `hair=<0-4>`, `hairColor`, `skin`, `top`, `bottom`, `shoes` (palette indices)
+ * - `model=remy|kate`, `hair=<0-4>`, `facial=<0-3>`, `hairColor`, `skin`, `top`, `bottom`, `shoes` (palette indices)
  * - `equip=<item id>,<item id>` worn shop items
  * - `motion=idle|walk|run|stopgo|turn|sit|gesture` scripted movement (`sit` sits down in place
  *   and stands up again; `gesture` cycles the wave, cheer and clap overlays)
- * - `cam=front|side|back|close|iso|wide|track`, `count=<n>` characters in a grid (performance runs)
+ * - `cam=front|side|back|close|face|iso|wide|track`, `count=<n>` characters in a grid (performance runs)
  * - `freeze=<seconds>` stops the frame loop after that long (stable screenshots)
  */
 
@@ -71,6 +71,7 @@ function readParams(): ProbeParams {
       topColor: intParam(params, 'top', 0),
       bottomColor: intParam(params, 'bottom', 0),
       shoeColor: intParam(params, 'shoes', 0),
+      facialHair: intParam(params, 'facial', 0),
     },
     equipment,
     motion: PROBE_MOTIONS.includes(motion) ? motion : 'idle',
@@ -219,6 +220,7 @@ const CAMERAS: Record<
   side: { position: [3.6, 1.25, 0], target: [0, 0.95, 0], fov: 32 },
   back: { position: [0, 1.35, -3.6], target: [0, 0.95, 0], fov: 32 },
   close: { position: [0.35, 1.62, 1.15], target: [0, 1.5, 0], fov: 30 },
+  face: { position: [0.2, 1.58, 0.68], target: [0, 1.53, 0], fov: 24 },
   iso: { position: [9, 9.5, 9], target: [0, 0.6, 0], fov: 32 },
   wide: { position: [0, 6, 10], target: [0, 0.8, 0], fov: 40 },
   track: { position: [0, 1.4, 7], target: [0, 0.9, 0], fov: 34 },

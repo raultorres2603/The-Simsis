@@ -9,12 +9,12 @@
 
 > **Player question:** Who lives here, what can I customize, and what do the neighbors do?
 
-> **In this build:** Your avatar is a rigged Remy or Kate GLB with seven appearance fields: the
-> character preset plus six indexes. You can pick 38 options in the Avatar panel: two character
-> presets, five hairstyles and five color groups. Since TASK-059 the characters wear real garments
+> **In this build:** Your avatar is a rigged Remy or Kate GLB with eight appearance fields: the
+> character preset plus seven indexes. You can pick 42 options in the Avatar panel: two character
+> presets, five hairstyles, four facial hair choices and five color groups. Since TASK-059 the characters wear real garments
 > with fabric materials, and long hair, ponytails, bags, hood strings and skirts move with the body.
 > Five named neighbors use the same runtime, and other players appear with the preset and
-> colors they sent. Remy, Kate, and remote players can sit, stand, and talk; each chat message also
+> colors they sent, wearing what their account has equipped. Remy, Kate, and remote players can sit, stand, and talk; each chat message also
 > shows a speech bubble over the author. TASK-003 Phases 3.2–3.5 are implemented and approved by
 > independent review (2026-12-05).
 
@@ -33,9 +33,10 @@ shared palettes. `AvatarModel` still exists as the procedural fallback when an a
 | `topColor`           | Hoodie / top        | 7       | The colour of the default tee or of an equipped garment without its own colour.      |
 | `bottomColor`        | Pants               | 6       | Color swatches.                                                                      |
 | `shoeColor`          | Sneakers            | 5       | Color swatches.                                                                      |
-| **Selectable total** | —                   | **38**  | `2 + 6 + 5 + 7 + 7 + 6 + 5`.                                                         |
+| `facialHair`         | Facial hair         | 4       | None (default), Stubble, Moustache, Beard (TASK-060). Uses the hair colour.          |
+| **Selectable total** | —                   | **42**  | `2 + 6 + 5 + 7 + 7 + 6 + 5 + 4`.                                                     |
 
-The seven fields are stored as a preset string plus integer indexes, not color strings. That keeps
+The eight fields are stored as a preset string plus integer indexes, not color strings. That keeps
 the room payload small and lets the server validate the preset enum and every index before accepting
 it. The palette, defaults, and selectable count live in
 [`palette.ts`](../../packages/game-config/src/palette.ts) and
@@ -79,13 +80,15 @@ The look of every item lives in `apps/web/src/game/cosmetics/cosmeticVisuals.ts`
 Rules: the creator tint runs first and the cosmetic layer second, so an empty slot keeps the creator
 colour. A head item covers the hair: with a hat worn, hair cards under the hat are trimmed and only
 the hair below it shows. Parts are sized in body-height metres and cancel the bone's rest rotation
-and scale, so they fit Remy and Kate alike. Equipment applies to the local player and the studio
-preview only; remote players and NPCs wear nothing until slice 40G. Four accessories (beanie,
-bucket hat, mirror shades, mini backpack) use CC0 GLBs from slice 40E, loaded once and cached; the
-procedural parts show until a mesh has loaded and stay for every other item. The parts are in
-invented brand colours with no logos. Equipped outfits stay local: remote players and NPCs wear the
-default garments in their creator colours until [TASK-060](../tasks/TASK-060.md); their hairstyle
-does reach everyone, because it is part of the synced appearance.
+and scale, so they fit Remy and Kate alike. Equipment applies to the local player, the studio preview, remote signed-in players and the NPCs
+(TASK-060). Four accessories (beanie, bucket hat, mirror shades, mini backpack) use CC0 GLBs from
+slice 40E, loaded once and cached; the procedural parts show until a mesh has loaded and stay for
+every other item. The parts are in invented brand colours with no logos.
+
+Facial hair is part of the appearance, so it follows the account and is visible to other players. It
+is drawn on the face of either preset in the hair colour: stubble is a tinted shadow layer, and the
+moustache and beard add hair cards over it.
+Without a saved value an account shows none.
 
 ### Preview and saving
 
@@ -242,6 +245,11 @@ Their positions, rotations, appearance presets, bubbles, and Diego's scale are d
 [`Characters.tsx`](../../apps/web/src/game/scene/Characters.tsx). They are not colliders; you can walk
 through them.
 
+Each neighbor wears a fixed outfit from the shop catalog, defined in
+[`npcOutfits.ts`](../../apps/web/src/game/scene/npcOutfits.ts), and Carlos has a beard. The clerks in
+the shopping centre are dressed from the same file; Nico has stubble and Bruno a moustache. The outfits are configuration only: NPCs own
+nothing and prices are unaffected.
+
 The Friends panel lists the same five demo neighbors with matching presets, plus any connected
 guests. Those rows are fixtures except for connected guests. An invite changes a local button label
 and shows a toast; it sends nothing and persists nothing.
@@ -250,10 +258,14 @@ and shows a toast; it sends nothing and persists nothing.
 
 When another player joins, the server sends a `player-joined` message with their name, appearance,
 position, rotation, and moving flag. `characterModel` travels inside the existing appearance object;
-there is no new message type and the protocol stays at version 1. The client renders the selected
+that message type predates equipment. The client renders the selected
 preset, interpolates movement between network snapshots, and derives Idle/Walk/Run from the moving
 flag and the speed it sees.
 A profile update that changes Remy to Kate swaps the model without a reconnect.
+
+A signed-in player's outfit comes from the server, which reads the account's stored equipment
+(TASK-060, protocol 4). It arrives with `welcome` or a following `player-equipment` message and
+updates while the player is connected. Guests own nothing, so they wear the default garments.
 
 Remote avatars are removed when the player leaves or the connection drops. There is no persistence,
 so a returning guest starts a new session with the name and appearance their browser sends again.

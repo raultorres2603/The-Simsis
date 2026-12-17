@@ -9,6 +9,7 @@ import {
 } from '../cosmetics/cosmeticVisuals';
 import { resolveCharacterTint } from '../scene/characterTint';
 import { analyzeBodyRig, type BodyRig } from './bodyRig';
+import { createFacialHair, facialHairStyle } from './facialHair';
 import { createSkinFillMaterial, garmentMaterials, hardwareMaterial } from './fabricMaterials';
 import { buildGarment, type GarmentBuild, type PendantSpec } from './garmentBuilder';
 import { DEFAULT_GARMENTS, getGarmentSpec, type GarmentSpec } from './garmentCatalog';
@@ -25,6 +26,7 @@ import type { MotionBudget, WardrobeQuality } from './wardrobeQuality';
  *   bound to the character's own skeleton, so every clip deforms them.
  *   The original top, bottom, shoe and hair meshes are hidden, not recoloured.
  * - Hair: alpha-tested hair cards on the head bone with spring-bone chains.
+ * - Facial hair: a shell and cards on the face's own skin (see `facialHair`).
  * - Secondary motion: hair and hood-drawstring spring chains, a bag pendulum
  *   and the Verlet skirt hem. The motion scheduler decides per frame whether
  *   this character may simulate; otherwise everything holds its rest pose.
@@ -88,7 +90,7 @@ export function wardrobeStructureKey(
     .map((look) => `${look.specKey}:${look.pattern ?? ''}`)
     .join(',');
   const hair = `${wardrobeHairStyle(appearance, equipment)}:${wardrobeWearsHat(equipment) ? 'hat' : ''}`;
-  return `${appearance.characterModel}|${garments}|${hair}|${quality.garmentSegments}|${quality.hairCardDensity}|${quality.fabricMaps}|${quality.physicalFabric}`;
+  return `${appearance.characterModel}|${garments}|${hair}|${facialHairStyle(appearance.facialHair) ?? ''}|${quality.garmentSegments}|${quality.hairCardDensity}|${quality.fabricMaps}|${quality.physicalFabric}`;
 }
 
 export interface WardrobeOptions {
@@ -228,6 +230,18 @@ export class CharacterWardrobe {
       triangles += hair.triangles;
       const original = rig.parts.get('hair')?.mesh;
       if (original) this.hide(original);
+    }
+
+    const facial = facialHairStyle(appearance.facialHair);
+    if (facial) {
+      const color = resolveCosmeticColors(appearance, equipment).hair;
+      const built = createFacialHair(rig, facial, color, quality);
+      for (const mesh of built.meshes) {
+        parent.add(mesh);
+        markWardrobe(mesh);
+        this.attached.push(mesh);
+      }
+      triangles += built.triangles;
     }
 
     if (pendants.length > 0) this.createPendants(rig, pendants, equipment);

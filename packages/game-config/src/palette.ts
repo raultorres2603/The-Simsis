@@ -98,6 +98,14 @@ export const HAIR_STYLE_LABELS = [
   'avatar.hairStyle.long',
 ] as const;
 
+/** TASK-060. Index 0 (none) is the default for every existing save. */
+export const FACIAL_HAIR_LABELS = [
+  'avatar.facialHair.none',
+  'avatar.facialHair.stubble',
+  'avatar.facialHair.moustache',
+  'avatar.facialHair.beard',
+] as const;
+
 export const AVATAR_OPTION_COUNTS = {
   skinTone: SKIN_TONES.length,
   hairStyle: HAIR_STYLE_LABELS.length,
@@ -105,11 +113,12 @@ export const AVATAR_OPTION_COUNTS = {
   topColor: TOP_COLORS.length,
   bottomColor: BOTTOM_COLORS.length,
   shoeColor: SHOE_COLORS.length,
+  facialHair: FACIAL_HAIR_LABELS.length,
 } as const;
 
 /**
  * Options a player can actually pick in the Avatar panel: two character presets,
- * the hairstyles and the five color controls. Hairstyle 1 ("Original") is the
+ * the hairstyles, the facial hair styles and the five color controls. Hairstyle 1 ("Original") is the
  * preset's own GLB haircut; the others are hair cards (TASK-059).
  */
 export const SELECTABLE_AVATAR_OPTION_COUNT =
@@ -119,7 +128,8 @@ export const SELECTABLE_AVATAR_OPTION_COUNT =
   AVATAR_OPTION_COUNTS.hairColor +
   AVATAR_OPTION_COUNTS.topColor +
   AVATAR_OPTION_COUNTS.bottomColor +
-  AVATAR_OPTION_COUNTS.shoeColor;
+  AVATAR_OPTION_COUNTS.shoeColor +
+  AVATAR_OPTION_COUNTS.facialHair;
 
 export const DEFAULT_APPEARANCE: AvatarAppearance = {
   characterModel: DEFAULT_CHARACTER_MODEL,
@@ -129,6 +139,7 @@ export const DEFAULT_APPEARANCE: AvatarAppearance = {
   topColor: 1,
   bottomColor: 0,
   shoeColor: 0,
+  facialHair: 0,
 };
 
 export function cycleIndex(index: number, length: number, delta = 1): number {
@@ -164,5 +175,6 @@ export function normalizeAppearance(appearance: Partial<AvatarAppearance>): Avat
       BOTTOM_COLORS.length,
     ),
     shoeColor: clampIndex(appearance.shoeColor ?? DEFAULT_APPEARANCE.shoeColor, SHOE_COLORS.length),
+    facialHair: clampIndex(appearance.facialHair ?? 0, FACIAL_HAIR_LABELS.length),
   };
 }

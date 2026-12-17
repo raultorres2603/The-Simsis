@@ -14,6 +14,7 @@ import {
   moveBodyToReported,
   moveBudgetSeconds,
   resolveShopExit,
+  sameEquipment,
   seatedObstacleCircles,
   stepEntersSeatedCircle,
   worldForRoom,
@@ -26,6 +27,7 @@ import { parseClientMessage } from '@the-simsis/validation';
 import { DurableObject } from 'cloudflare:workers';
 import { AUTH_UID_HEADER, ACCEPTED_SUBPROTOCOL } from '../auth/socketAuth';
 import type { GameServerEnv } from '../env';
+import { createEquipmentStoreFromEnv, type EquipmentStore } from '../equipment/equipmentStore';
 import { createNeedsStoreFromEnv, type NeedsStore } from '../needs/needsStore';
 import {
   activityForSeat,
@@ -42,7 +44,12 @@ import {
   withActivity,
   withRestore,
 } from '../needs/needsSession';
-import { createSocketAttachment, type SeatedState, type SocketAttachment } from './attachment';
+import {
+  EQUIPMENT_REFRESH_BURST,
+  createSocketAttachment,
+  type SeatedState,
+  type SocketAttachment,
+} from './attachment';
 
 const MAX_WIRE_MESSAGE_BYTES = 8 * 1024;
 const textEncoder = new TextEncoder();
@@ -65,6 +72,24 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     }
     return this.needsStoreCache;
   }
+
+  private equipmentStoreCache: EquipmentStore | null | undefined;
+
+  /** Created on first use; null when the server has no service key. */
+  private get equipmentStore(): EquipmentStore | null {
+    if (this.equipmentStoreCache === undefined) {
+      this.equipmentStoreCache = createEquipmentStoreFromEnv(this.env ?? {});
+    }
+    return this.equipmentStoreCache;
+  }
+
+  /**
+   * Newest load per account. In memory on purpose: the object cannot hibernate while a load is
+   * pending, and an older answer must never overwrite a newer one.
+   */
+  /** Per account, the sequence of the newest read that was shown. */
+  private readonly equipmentShown = new Map<string, number>();
+  private equipmentSequence = 0;
 
   override async fetch(request: Request): Promise<Response> {
     if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
@@ -204,11 +229,14 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
           players: [...others, player],
         });
         this.broadcast({ type: 'player-joined', player }, ws);
-        if (loadNeeds && attachment.authUid) {
-          await this.loadNeeds(ws, player.id, attachment.authUid);
-        } else {
-          // Guests and servers without needs storage get an explicit "unavailable".
-          this.send(ws, needsMessage(attachment.needs, Date.now()));
+        // Guests and servers without needs storage get an explicit "unavailable".
+        if (!loadNeeds) this.send(ws, needsMessage(attachment.needs, Date.now()));
+        const uid = attachment.authUid;
+        if (uid) {
+          await Promise.all([
+            loadNeeds ? this.loadNeeds(ws, player.id, uid) : null,
+            this.refreshEquipment(uid),
+          ]);
         }
         return;
       }
@@ -558,6 +586,14 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
         return;
       }
 
+      case 'equipment-changed': {
+        if (!attachment.player || !attachment.authUid) return;
+        const allowed = consumeEquipmentRateLimit(attachment, Date.now());
+        ws.serializeAttachment(attachment);
+        if (allowed) await this.refreshEquipment(attachment.authUid);
+        return;
+      }
+
       case 'ping': {
         this.send(ws, { type: 'pong', timestamp: parsed.timestamp });
         // Pings arrive every few seconds, so they pace the owner snapshot and
@@ -617,6 +653,10 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
       attachment.lastActionAt = 0;
     }
     attachment.needs = normalizeNeedsState(attachment.needs);
+    if (!Number.isFinite(attachment.equipmentTokens)) {
+      attachment.equipmentTokens = EQUIPMENT_REFRESH_BURST;
+      attachment.equipmentTokensUpdatedAt = 0;
+    }
     if (!attachment.seat) {
       attachment.seat = null;
     } else if (!attachment.seat.actionId) {
@@ -646,6 +686,29 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
         unavailableNeeds(now);
     ws.serializeAttachment(fresh);
     this.send(ws, needsMessage(fresh.needs, now));
+  }
+
+  /**
+   * TASK-060: reads the account's stored equipment and shows it on every socket of that account.
+   * Nothing is sent when it did not change.
+   */
+  private async refreshEquipment(uid: string): Promise<void> {
+    const store = this.equipmentStore;
+    if (!store) return;
+    const sequence = (this.equipmentSequence += 1);
+    const equipment = await store.load(uid);
+    // A failed newer read must not discard an older good one, so compare with what was shown.
+    if (!equipment || sequence < (this.equipmentShown.get(uid) ?? 0)) return;
+    this.equipmentShown.set(uid, sequence);
+
+    for (const socket of this.ctx.getWebSockets()) {
+      const attachment = this.readAttachment(socket);
+      if (attachment?.authUid !== uid || !attachment.player) continue;
+      if (sameEquipment(attachment.player.equipment, equipment)) continue;
+      attachment.player = { ...attachment.player, equipment };
+      socket.serializeAttachment(attachment);
+      this.broadcast({ type: 'player-equipment', playerId: attachment.player.id, equipment });
+    }
   }
 
   /** Sends the owner-only snapshot. Remote players never receive needs. */
@@ -801,6 +864,18 @@ function consumeMoveRateLimit(attachment: SocketAttachment, now: number): boolea
   if (attachment.moveTokens < 1) return false;
 
   attachment.moveTokens -= 1;
+  return true;
+}
+
+function consumeEquipmentRateLimit(attachment: SocketAttachment, now: number): boolean {
+  const elapsed = Math.max(0, now - attachment.equipmentTokensUpdatedAt);
+  attachment.equipmentTokens = Math.min(
+    EQUIPMENT_REFRESH_BURST,
+    attachment.equipmentTokens + elapsed / 1000,
+  );
+  attachment.equipmentTokensUpdatedAt = now;
+  if (attachment.equipmentTokens < 1) return false;
+  attachment.equipmentTokens -= 1;
   return true;
 }
 

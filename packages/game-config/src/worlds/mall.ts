@@ -69,6 +69,7 @@ const SHOP_SPECS: readonly ShopSpec[] = [
       topColor: 4,
       bottomColor: 0,
       shoeColor: 2,
+      facialHair: 1,
     },
   },
   {
@@ -97,6 +98,7 @@ const SHOP_SPECS: readonly ShopSpec[] = [
       topColor: 3,
       bottomColor: 3,
       shoeColor: 3,
+      facialHair: 2,
     },
   },
   {

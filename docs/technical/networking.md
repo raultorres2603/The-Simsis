@@ -78,25 +78,29 @@ map is ignored. TASK-041 changes no message shape; protocol v2 is unchanged.
 
 ## Protocol v2
 
-`PROTOCOL_VERSION` is `3`. TASK-040 slice 40B bumped it to `2` for the additive `join.entry` field
+`PROTOCOL_VERSION` is `4`. TASK-040 slice 40B bumped it to `2` for the additive `join.entry` field
 and the `shop-exit` message; TASK-055 bumps it to `3` for the needs message, the `action.orderId`
 field and the `sleep`/`eat`/`drink` actions, so an older client cannot send an Eat/Drink without an
-order id or miss the owner snapshot. The heading keeps its old name for existing links. A join with any other version
+order id or miss the owner snapshot. TASK-060 bumps it to `4` for equipment sync and
+`appearance.facialHair`; deploy in this order:
+migration, game server, web client. An old client on the new server is closed with
+`protocol-mismatch`; a new client on the old server would stay connecting. The heading keeps its old name for existing links. A join with any other version
 receives an `error` with code `protocol-mismatch` and the socket closes with code `4001`. The sections
 below that still say "v1" describe fields that are unchanged in v2.
 
 ### Client messages
 
-| Type        | Fields                                             | Validation notes                                                                                              |
-| ----------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `join`      | `protocolVersion`, `name`, `appearance`, `entry?`  | Positive integer version; name 2–20; appearance valid; `entry` matches `^[a-z0-9-]+$`, at most 32 characters. |
-| `move`      | `position {x,z}`, `rotation`, `moving`, `running?` | Finite coordinates in `[-1000, 1000]`; finite rotation; booleans; `running` optional.                         |
-| `profile`   | `name`, `appearance`                               | Same name and appearance schemas as join.                                                                     |
-| `chat`      | `text`                                             | Trimmed, 1–200 characters.                                                                                    |
-| `ping`      | `timestamp`                                        | Finite number.                                                                                                |
-| `emote`     | `emote`                                            | Closed enum: `'wave'`. Strict object, no extra keys.                                                          |
-| `action`    | `actionId`, `objectId?`, `seatIndex?`, `orderId?`  | Action id enum; object id 1–64 chars; seat index integer 0–15; `orderId` a UUID (TASK-055 Eat/Drink only).    |
-| `shop-exit` | `shopId`                                           | Closed enum `SHOP_IDS` (shared with the catalog); anything else is `invalid-message`.                         |
+| Type                | Fields                                             | Validation notes                                                                                              |
+| ------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `join`              | `protocolVersion`, `name`, `appearance`, `entry?`  | Positive integer version; name 2–20; appearance valid; `entry` matches `^[a-z0-9-]+$`, at most 32 characters. |
+| `move`              | `position {x,z}`, `rotation`, `moving`, `running?` | Finite coordinates in `[-1000, 1000]`; finite rotation; booleans; `running` optional.                         |
+| `profile`           | `name`, `appearance`                               | Same name and appearance schemas as join.                                                                     |
+| `chat`              | `text`                                             | Trimmed, 1–200 characters.                                                                                    |
+| `ping`              | `timestamp`                                        | Finite number.                                                                                                |
+| `emote`             | `emote`                                            | Closed enum: `'wave'`. Strict object, no extra keys.                                                          |
+| `action`            | `actionId`, `objectId?`, `seatIndex?`, `orderId?`  | Action id enum; object id 1–64 chars; seat index integer 0–15; `orderId` a UUID (TASK-055 Eat/Drink only).    |
+| `shop-exit`         | `shopId`                                           | Closed enum `SHOP_IDS` (shared with the catalog); anything else is `invalid-message`.                         |
+| `equipment-changed` | none                                               | Strict object with no fields. Asks the server to re-read the sender's stored equipment.                       |
 
 The schemas are strict objects: unknown keys fail validation. The full definitions are in
 [`packages/game-types/src/index.ts`](../../packages/game-types/src/index.ts), and the runtime schemas
@@ -119,11 +123,28 @@ semantics. The `running` flag does not unlock new actions; it only relaxes the p
 budget. A malicious client that always sends `running: true` is still clamped to `5.8` units/s, which
 is the fastest speed the server will accept.
 
+### Equipment sync (protocol v4, TASK-060)
+
+`PlayerState.equipment` is optional and filled only by the server:
+
+1. After a join with a verified account, the server reads the stored row with the service role
+   (`shop_equipment_json`) and broadcasts `player-equipment` if it differs. Later joiners receive it
+   in `welcome`.
+2. The web client sends `equipment-changed` one second after its equipment settles. The message
+   carries no item ids; the server reads the database again, so a browser cannot claim an item.
+3. Each socket has a burst of 5 refreshes, refilled at 1 per second. A read is retried once. A read
+   older than the one already shown is dropped, and a failed read keeps the outfit already shown
+   until the next change or reconnect.
+4. Guests, and a server without `SUPABASE_SERVICE_ROLE_KEY`, send no equipment.
+5. Only the room of the socket that reports a change re-reads it. The same account connected to
+   another room keeps its previous outfit there until it rejoins.
+6. A client shows the default garment for an item id its build does not know.
+
 ### Appearance extension
 
-`AvatarAppearance` now has seven fields: the closed `characterModel: 'remy' | 'kate'` union plus the
-six existing palette indexes (`skinTone`, `hairStyle`, `hairColor`, `topColor`, `bottomColor`,
-`shoeColor`). The shared `avatarAppearanceSchema` is still a strict object:
+`AvatarAppearance` has eight fields: the closed `characterModel: 'remy' | 'kate'` union, six palette
+indexes (`skinTone`, `hairStyle`, `hairColor`, `topColor`, `bottomColor`, `shoeColor`) and
+`facialHair` (0 to 3, TASK-060; a missing value becomes `0`). The shared `avatarAppearanceSchema` is still a strict object:
 
 | Input                                    | Result                                                      |
 | ---------------------------------------- | ----------------------------------------------------------- |
@@ -165,19 +186,20 @@ sends `stand`) is not triggered.
 
 ### Server messages
 
-| Type             | Fields                                                                  |
-| ---------------- | ----------------------------------------------------------------------- |
-| `welcome`        | `selfId`, `roomId`, `players[]`                                         |
-| `player-joined`  | `player` (`id`, `name`, `appearance`, `position`, `rotation`, `moving`) |
-| `player-left`    | `playerId`                                                              |
-| `player-moved`   | `playerId`, `position`, `rotation`, `moving`                            |
-| `player-profile` | `playerId`, `name`, `appearance`                                        |
-| `player-emote`   | `playerId`, `emote` (`'wave'`), `at` (server `Date.now()`)              |
-| `player-action`  | `playerId`, `actionId`, `objectId?`, `seatIndex?`, `at` (server time)   |
-| `chat`           | `message` (`id`, `playerId`, `author`, `text`, `sentAt`)                |
-| `needs`          | `needs` (`hunger`, `thirst`, `energy`) or `null`, `activity`, `at`      |
-| `pong`           | `timestamp`                                                             |
-| `error`          | `code`, `message`                                                       |
+| Type               | Fields                                                                  |
+| ------------------ | ----------------------------------------------------------------------- |
+| `welcome`          | `selfId`, `roomId`, `players[]`                                         |
+| `player-joined`    | `player` (`id`, `name`, `appearance`, `position`, `rotation`, `moving`) |
+| `player-left`      | `playerId`                                                              |
+| `player-moved`     | `playerId`, `position`, `rotation`, `moving`                            |
+| `player-profile`   | `playerId`, `name`, `appearance`                                        |
+| `player-equipment` | `playerId`, `equipment` (eight slots, catalog item ids or `null`)       |
+| `player-emote`     | `playerId`, `emote` (`'wave'`), `at` (server `Date.now()`)              |
+| `player-action`    | `playerId`, `actionId`, `objectId?`, `seatIndex?`, `at` (server time)   |
+| `chat`             | `message` (`id`, `playerId`, `author`, `text`, `sentAt`)                |
+| `needs`            | `needs` (`hunger`, `thirst`, `energy`) or `null`, `activity`, `at`      |
+| `pong`             | `timestamp`                                                             |
+| `error`            | `code`, `message`                                                       |
 
 The client parses each server message with the shared schema before trusting it. Unknown types and
 malformed payloads are ignored.
@@ -204,7 +226,8 @@ survive Durable Object hibernation. It does not use Durable Object storage for p
 
 A previously built client whose strict appearance schema predates `characterModel` may reject new
 server payloads that contain it. There is no deployed old client in this prototype; client and server
-ship together, and protocol v1 is kept because the message types and semantics do not change.
+ship together, and this addition kept protocol v1 (at the time) because message types and semantics
+did not change.
 
 ## Movement authority
 

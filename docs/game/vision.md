@@ -49,7 +49,7 @@ It also does not mean photographic people: characters stay the stylized Mixamo m
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | Walk in and belong           | The first screen is the world behind a light account gate; one short sign-in keeps the character and lets the player move, look around, and chat. | The session gate, live plaza backdrop, shared room, and saved character. |
 | A readable, believable world | The neighborhood should look warm, specific and lived-in at a glance, and more realistic the better your hardware: plaza, shopping centre, cafés. | The procedural scenes, tiered materials and the approved art direction.  |
-| A character that is yours    | A Remy/Kate preset plus six appearance indexes and a display name are enough to make the avatar feel chosen rather than assigned.                 | The avatar panel, the 3D avatar, name tags, and room profile broadcasts. |
+| A character that is yours    | A Remy/Kate preset plus seven appearance indexes and a display name are enough to make the avatar feel chosen rather than assigned.               | The avatar panel, the 3D avatar, name tags, and room profile broadcasts. |
 | Social play without pressure | Seeing other people and chatting is the core loop. There is no score, timer, purchase, or failure state.                                          | The room roster, chat, presence messages, and friendly fixture panels.   |
 
 These pillars summarize the approved vision in the handbook. They are not a new product decision,

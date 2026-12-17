@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_APPEARANCE, EMPTY_EQUIPMENT } from '@the-simsis/game-config';
 import { useRoomStore } from './useRoomStore';
 
 function resetStore() {
@@ -250,5 +251,28 @@ describe('useRoomStore needs (TASK-055)', () => {
         .setNeeds({ hunger: 79, thirst: 58, energy: 49 }, 'none', 3000, 600_000);
       expect(useRoomStore.getState().needs?.frozen).toBeUndefined();
     });
+  });
+});
+
+describe('useRoomStore equipment (TASK-060)', () => {
+  const player = {
+    id: 'p1',
+    name: 'Ola',
+    appearance: DEFAULT_APPEARANCE,
+    position: { x: 0, z: 0 },
+    rotation: 0,
+    moving: false,
+  };
+
+  it('dresses one player and keeps the object when nothing changed', () => {
+    resetStore();
+    useRoomStore.setState({ players: [player, { ...player, id: 'p2' }] });
+    const equipment = { ...EMPTY_EQUIPMENT, head: 'head.olastreet.bucket-hat' };
+    useRoomStore.getState().updatePlayerEquipment('p1', equipment);
+    const [first, second] = useRoomStore.getState().players;
+    expect(first?.equipment).toEqual(equipment);
+    expect(second?.equipment).toBeUndefined();
+    useRoomStore.getState().updatePlayerEquipment('p1', { ...equipment });
+    expect(useRoomStore.getState().players[0]).toBe(first);
   });
 });

@@ -17,6 +17,8 @@ import {
   isCosmeticSlot,
   isShopId,
   shopItemsFor,
+  catalogEquipment,
+  sameEquipment,
 } from './shop';
 
 interface SeedRow {
@@ -195,5 +197,26 @@ describe('shop helpers', () => {
   it('starts with an empty outfit for every slot', () => {
     expect(Object.keys(EMPTY_EQUIPMENT).sort()).toEqual([...COSMETIC_SLOTS].sort());
     expect(Object.values(EMPTY_EQUIPMENT).every((value) => value === null)).toBe(true);
+  });
+});
+
+describe('equipment helpers (TASK-060)', () => {
+  it('keeps only catalog ids in their own slot', () => {
+    const cleaned = catalogEquipment({
+      top: 'top.ateliernorte.linen-shirt',
+      head: 'top.ateliernorte.linen-shirt',
+      bag: 'bag.nowhere.sack',
+      shoes: 7,
+      extra: 'x',
+    });
+    expect(cleaned).toEqual({ ...EMPTY_EQUIPMENT, top: 'top.ateliernorte.linen-shirt' });
+    expect(catalogEquipment(null)).toEqual(EMPTY_EQUIPMENT);
+  });
+
+  it('compares equipment slot by slot', () => {
+    const worn = { ...EMPTY_EQUIPMENT, head: 'head.olastreet.bucket-hat' };
+    expect(sameEquipment(worn, { ...worn })).toBe(true);
+    expect(sameEquipment(worn, EMPTY_EQUIPMENT)).toBe(false);
+    expect(sameEquipment(undefined, EMPTY_EQUIPMENT)).toBe(true);
   });
 });

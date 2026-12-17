@@ -203,6 +203,8 @@ grouped controls on the right.
   with `aria-pressed`, labelled by `avatar.hairStyle`, followed by the localized note
   `avatar.hair.note` (“Original is the character's own cut; the other styles move as you walk.”). The
   preview updates at once; Save stores the existing `hairStyle` index.
+- **Facial hair (TASK-060):** a segmented group of four buttons (None, Stubble, Moustache, Beard)
+  below the hairstyle note; Save stores the `facialHair` index.
 - **Save and Discard:** the sticky footer makes Save primary and Discard secondary. Save validates
   the draft, applies name and appearance through the existing store setters (so a signed-in account
   saves through TASK-031 persistence), shows the saved toast, and closes. Discard, the close button,
