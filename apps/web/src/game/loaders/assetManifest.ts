@@ -1163,6 +1163,209 @@ const METAL: TextureAsset = {
   wrap: 'repeat',
 };
 
+const FABRIC_COTTON_JERSEY: TextureAsset = {
+  id: 'polyhaven-cotton-jersey',
+  kind: 'texture',
+  title: 'Cotton Jersey',
+  author: 'colormass (photography), Rico Cilliers (processing)',
+  sourceUrl: 'https://polyhaven.com/a/cotton_jersey',
+  license: CC0_LICENSE,
+  licenseUrl: CC0_URL,
+  modifications:
+    'TASK-059 garment fabric: Lanczos resize to 512 WebP: albedo quality 86, OpenGL +Y normal quality 92, roughness quality 88, method 6. Albedo converted to Rec.709 luma and normalized from the 5th-95th percentile to the 0.62-1.0 range with equal R/G/B so the runtime tints it with the catalog colour; data maps stay linear; metadata stripped. Recipe: scripts/prepare-character-fabrics.py.',
+  retrievedAt: '2026-12-17',
+  provider: 'Poly Haven',
+  intakeMethod: 'scripted-download',
+  downloadUrls: [
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cotton_jersey/cotton_jersey_diff_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cotton_jersey/cotton_jersey_nor_gl_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cotton_jersey/cotton_jersey_rough_1k.jpg',
+  ],
+  variants: {
+    '512': {
+      albedo: '/assets/textures/garment/cotton_jersey_albedo_512.webp',
+      normal: '/assets/textures/garment/cotton_jersey_normal_512.webp',
+      roughness: '/assets/textures/garment/cotton_jersey_roughness_512.webp',
+    },
+  },
+  repeat: [1, 1],
+  wrap: 'repeat',
+};
+
+const FABRIC_FLEECE: TextureAsset = {
+  id: 'polyhaven-jogging-melange',
+  kind: 'texture',
+  title: 'Jogging Melange',
+  author: 'colormass (photography), Rico Cilliers (processing)',
+  sourceUrl: 'https://polyhaven.com/a/jogging_melange',
+  license: CC0_LICENSE,
+  licenseUrl: CC0_URL,
+  modifications:
+    'TASK-059 garment fabric: Lanczos resize to 512 WebP: albedo quality 86, OpenGL +Y normal quality 92, roughness quality 88, method 6. Albedo converted to Rec.709 luma and normalized from the 5th-95th percentile to the 0.62-1.0 range with equal R/G/B so the runtime tints it with the catalog colour; data maps stay linear; metadata stripped. Recipe: scripts/prepare-character-fabrics.py.',
+  retrievedAt: '2026-12-17',
+  provider: 'Poly Haven',
+  intakeMethod: 'scripted-download',
+  downloadUrls: [
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/jogging_melange/jogging_melange_diff_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/jogging_melange/jogging_melange_nor_gl_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/jogging_melange/jogging_melange_rough_1k.jpg',
+  ],
+  variants: {
+    '512': {
+      albedo: '/assets/textures/garment/fleece_albedo_512.webp',
+      normal: '/assets/textures/garment/fleece_normal_512.webp',
+      roughness: '/assets/textures/garment/fleece_roughness_512.webp',
+    },
+  },
+  repeat: [1, 1],
+  wrap: 'repeat',
+};
+
+const FABRIC_WOOL_KNIT: TextureAsset = {
+  id: 'polyhaven-wool-boucle',
+  kind: 'texture',
+  title: 'Wool Boucle',
+  author: 'colormass (photography), Rico Cilliers (processing)',
+  sourceUrl: 'https://polyhaven.com/a/wool_boucle',
+  license: CC0_LICENSE,
+  licenseUrl: CC0_URL,
+  modifications:
+    'TASK-059 garment fabric: Lanczos resize to 512 WebP: albedo quality 86, OpenGL +Y normal quality 92, roughness quality 88, method 6. Albedo converted to Rec.709 luma and normalized from the 5th-95th percentile to the 0.62-1.0 range with equal R/G/B so the runtime tints it with the catalog colour; data maps stay linear; metadata stripped. Recipe: scripts/prepare-character-fabrics.py.',
+  retrievedAt: '2026-12-17',
+  provider: 'Poly Haven',
+  intakeMethod: 'scripted-download',
+  downloadUrls: [
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wool_boucle/wool_boucle_diff_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wool_boucle/wool_boucle_nor_gl_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wool_boucle/wool_boucle_rough_1k.jpg',
+  ],
+  variants: {
+    '512': {
+      albedo: '/assets/textures/garment/wool_knit_albedo_512.webp',
+      normal: '/assets/textures/garment/wool_knit_normal_512.webp',
+      roughness: '/assets/textures/garment/wool_knit_roughness_512.webp',
+    },
+  },
+  repeat: [1, 1],
+  wrap: 'repeat',
+};
+
+const FABRIC_DENIM: TextureAsset = {
+  id: 'polyhaven-denim-fabric-03',
+  kind: 'texture',
+  title: 'Denim Fabric 03',
+  author: 'colormass (photography), Rico Cilliers (processing)',
+  sourceUrl: 'https://polyhaven.com/a/denim_fabric_03',
+  license: CC0_LICENSE,
+  licenseUrl: CC0_URL,
+  modifications:
+    'TASK-059 garment fabric: Lanczos resize to 512 WebP: albedo quality 86, OpenGL +Y normal quality 92, roughness quality 88, method 6. Albedo converted to Rec.709 luma and normalized from the 5th-95th percentile to the 0.62-1.0 range with equal R/G/B so the runtime tints it with the catalog colour; data maps stay linear; metadata stripped. Recipe: scripts/prepare-character-fabrics.py.',
+  retrievedAt: '2026-12-17',
+  provider: 'Poly Haven',
+  intakeMethod: 'scripted-download',
+  downloadUrls: [
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/denim_fabric_03/denim_fabric_03_diff_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/denim_fabric_03/denim_fabric_03_nor_gl_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/denim_fabric_03/denim_fabric_03_rough_1k.jpg',
+  ],
+  variants: {
+    '512': {
+      albedo: '/assets/textures/garment/denim_albedo_512.webp',
+      normal: '/assets/textures/garment/denim_normal_512.webp',
+      roughness: '/assets/textures/garment/denim_roughness_512.webp',
+    },
+  },
+  repeat: [1, 1],
+  wrap: 'repeat',
+};
+
+const FABRIC_WOOL_SUITING: TextureAsset = {
+  id: 'polyhaven-poly-wool-herringbone',
+  kind: 'texture',
+  title: 'Poly Wool Herringbone',
+  author: 'colormass (photography), Rico Cilliers (processing)',
+  sourceUrl: 'https://polyhaven.com/a/poly_wool_herringbone',
+  license: CC0_LICENSE,
+  licenseUrl: CC0_URL,
+  modifications:
+    'TASK-059 garment fabric: Lanczos resize to 512 WebP: albedo quality 86, OpenGL +Y normal quality 92, roughness quality 88, method 6. Albedo converted to Rec.709 luma and normalized from the 5th-95th percentile to the 0.62-1.0 range with equal R/G/B so the runtime tints it with the catalog colour; data maps stay linear; metadata stripped. Recipe: scripts/prepare-character-fabrics.py.',
+  retrievedAt: '2026-12-17',
+  provider: 'Poly Haven',
+  intakeMethod: 'scripted-download',
+  downloadUrls: [
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/poly_wool_herringbone/poly_wool_herringbone_diff_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/poly_wool_herringbone/poly_wool_herringbone_nor_gl_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/poly_wool_herringbone/poly_wool_herringbone_rough_1k.jpg',
+  ],
+  variants: {
+    '512': {
+      albedo: '/assets/textures/garment/wool_suiting_albedo_512.webp',
+      normal: '/assets/textures/garment/wool_suiting_normal_512.webp',
+      roughness: '/assets/textures/garment/wool_suiting_roughness_512.webp',
+    },
+  },
+  repeat: [1, 1],
+  wrap: 'repeat',
+};
+
+const FABRIC_LEATHER: TextureAsset = {
+  id: 'polyhaven-brown-leather',
+  kind: 'texture',
+  title: 'Brown Leather',
+  author: 'Rob Tuytel',
+  sourceUrl: 'https://polyhaven.com/a/brown_leather',
+  license: CC0_LICENSE,
+  licenseUrl: CC0_URL,
+  modifications:
+    'TASK-059 garment fabric: Lanczos resize to 512 WebP: albedo quality 86, OpenGL +Y normal quality 92, roughness quality 88, method 6. Albedo converted to Rec.709 luma and normalized from the 5th-95th percentile to the 0.62-1.0 range with equal R/G/B so the runtime tints it with the catalog colour; data maps stay linear; metadata stripped. Recipe: scripts/prepare-character-fabrics.py.',
+  retrievedAt: '2026-12-17',
+  provider: 'Poly Haven',
+  intakeMethod: 'scripted-download',
+  downloadUrls: [
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_albedo_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_nor_gl_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_rough_1k.jpg',
+  ],
+  variants: {
+    '512': {
+      albedo: '/assets/textures/garment/leather_albedo_512.webp',
+      normal: '/assets/textures/garment/leather_normal_512.webp',
+      roughness: '/assets/textures/garment/leather_roughness_512.webp',
+    },
+  },
+  repeat: [1, 1],
+  wrap: 'repeat',
+};
+
+const FABRIC_SYNTHETIC: TextureAsset = {
+  id: 'polyhaven-bi-stretch',
+  kind: 'texture',
+  title: 'Bi Stretch',
+  author: 'colormass (photography), Rico Cilliers (processing)',
+  sourceUrl: 'https://polyhaven.com/a/bi_stretch',
+  license: CC0_LICENSE,
+  licenseUrl: CC0_URL,
+  modifications:
+    'TASK-059 garment fabric: Lanczos resize to 512 WebP: albedo quality 86, OpenGL +Y normal quality 92, roughness quality 88, method 6. Albedo converted to Rec.709 luma and normalized from the 5th-95th percentile to the 0.62-1.0 range with equal R/G/B so the runtime tints it with the catalog colour; data maps stay linear; metadata stripped. Recipe: scripts/prepare-character-fabrics.py.',
+  retrievedAt: '2026-12-17',
+  provider: 'Poly Haven',
+  intakeMethod: 'scripted-download',
+  downloadUrls: [
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bi_stretch/bi_stretch_diff_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bi_stretch/bi_stretch_nor_gl_1k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bi_stretch/bi_stretch_rough_1k.jpg',
+  ],
+  variants: {
+    '512': {
+      albedo: '/assets/textures/garment/synthetic_albedo_512.webp',
+      normal: '/assets/textures/garment/synthetic_normal_512.webp',
+      roughness: '/assets/textures/garment/synthetic_roughness_512.webp',
+    },
+  },
+  repeat: [1, 1],
+  wrap: 'repeat',
+};
+
 const FABRIC: TextureAsset = {
   id: 'sharetextures-fabric-175',
   kind: 'texture',
@@ -1834,6 +2037,13 @@ export const ASSET_ENTRIES = {
   masonry: MASONRY,
   metal: METAL,
   fabric: FABRIC,
+  fabricCottonJersey: FABRIC_COTTON_JERSEY,
+  fabricFleece: FABRIC_FLEECE,
+  fabricWoolKnit: FABRIC_WOOL_KNIT,
+  fabricDenim: FABRIC_DENIM,
+  fabricWoolSuiting: FABRIC_WOOL_SUITING,
+  fabricLeather: FABRIC_LEATHER,
+  fabricSynthetic: FABRIC_SYNTHETIC,
   soil: SOIL,
   sand: SAND,
   garden: GARDEN,
@@ -1897,6 +2107,13 @@ export const ALL_ASSET_ENTRIES: readonly AssetEntry[] = [
   MASONRY,
   METAL,
   FABRIC,
+  FABRIC_COTTON_JERSEY,
+  FABRIC_FLEECE,
+  FABRIC_WOOL_KNIT,
+  FABRIC_DENIM,
+  FABRIC_WOOL_SUITING,
+  FABRIC_LEATHER,
+  FABRIC_SYNTHETIC,
   SOIL,
   SAND,
   GARDEN,
@@ -1977,6 +2194,13 @@ export const ASSET_MANIFEST = {
     masonry: MASONRY,
     metal: METAL,
     fabric: FABRIC,
+    fabricCottonJersey: FABRIC_COTTON_JERSEY,
+    fabricFleece: FABRIC_FLEECE,
+    fabricWoolKnit: FABRIC_WOOL_KNIT,
+    fabricDenim: FABRIC_DENIM,
+    fabricWoolSuiting: FABRIC_WOOL_SUITING,
+    fabricLeather: FABRIC_LEATHER,
+    fabricSynthetic: FABRIC_SYNTHETIC,
     soil: SOIL,
     sand: SAND,
     garden: GARDEN,

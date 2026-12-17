@@ -1,0 +1,341 @@
+{
+  "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "results": [
+    {
+      "name": "remy-stopgo-side-high",
+      "tier": "high",
+      "query": "model=remy&cam=track&motion=stopgo",
+      "ready": true,
+      "info": {
+        "calls": 17,
+        "triangles": 69536,
+        "geometries": 9,
+        "textures": 31,
+        "programs": 17
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 0,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 0,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "kate-stopgo-side-high",
+      "tier": "high",
+      "query": "model=kate&cam=track&motion=stopgo&equip=bottom.ateliernorte.pleated-skirt",
+      "ready": true,
+      "info": {
+        "calls": 24,
+        "triangles": 120386,
+        "geometries": 9,
+        "textures": 33,
+        "programs": 24
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 0,
+        "clothParticles": 196,
+        "clothDrape": 0,
+        "springSteps": 0,
+        "clothSteps": 104
+      },
+      "errors": []
+    },
+    {
+      "name": "remy-turn-front-high",
+      "tier": "high",
+      "query": "model=remy&cam=front&motion=turn&hair=4",
+      "ready": true,
+      "info": {
+        "calls": 18,
+        "triangles": 75130,
+        "geometries": 10,
+        "textures": 30,
+        "programs": 20
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 20,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 245,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "kate-turn-front-high",
+      "tier": "high",
+      "query": "model=kate&cam=front&motion=turn&hair=2",
+      "ready": true,
+      "info": {
+        "calls": 17,
+        "triangles": 107388,
+        "geometries": 9,
+        "textures": 31,
+        "programs": 23
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 3,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 243,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "remy-sit-side-high",
+      "tier": "high",
+      "query": "model=remy&cam=side&motion=sit",
+      "ready": true,
+      "info": {
+        "calls": 17,
+        "triangles": 69536,
+        "geometries": 9,
+        "textures": 31,
+        "programs": 17
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 0,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 0,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "kate-sit-front-high",
+      "tier": "high",
+      "query": "model=kate&cam=front&motion=sit&equip=bottom.ateliernorte.pleated-skirt",
+      "ready": true,
+      "info": {
+        "calls": 24,
+        "triangles": 120386,
+        "geometries": 9,
+        "textures": 33,
+        "programs": 24
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 0,
+        "clothParticles": 196,
+        "clothDrape": 1,
+        "springSteps": 0,
+        "clothSteps": 315
+      },
+      "errors": []
+    },
+    {
+      "name": "remy-stand-side-high",
+      "tier": "high",
+      "query": "model=remy&cam=side&motion=sit",
+      "ready": true,
+      "info": {
+        "calls": 17,
+        "triangles": 69536,
+        "geometries": 9,
+        "textures": 31,
+        "programs": 17
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 0,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 0,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "remy-gesture-front-high",
+      "tier": "high",
+      "query": "model=remy&cam=front&motion=gesture&equip=top.kinetik.zip-hoodie",
+      "ready": true,
+      "info": {
+        "calls": 25,
+        "triangles": 73928,
+        "geometries": 13,
+        "textures": 31,
+        "programs": 19
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 4,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 109,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "kate-gesture-front-high",
+      "tier": "high",
+      "query": "model=kate&cam=front&motion=gesture&hair=4",
+      "ready": true,
+      "info": {
+        "calls": 17,
+        "triangles": 108424,
+        "geometries": 9,
+        "textures": 31,
+        "programs": 23
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 20,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 321,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "kate-run-back-bag-high",
+      "tier": "high",
+      "query": "model=kate&cam=track&motion=run&hair=2&equip=bag.olastreet.mini-backpack",
+      "ready": true,
+      "info": {
+        "calls": 19,
+        "triangles": 107652,
+        "geometries": 10,
+        "textures": 31,
+        "programs": 25
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 4,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 572,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "kate-sit-side-skirt-high",
+      "tier": "high",
+      "query": "model=kate&cam=side&motion=sit&equip=bottom.ateliernorte.pleated-skirt",
+      "ready": true,
+      "info": {
+        "calls": 24,
+        "triangles": 120386,
+        "geometries": 9,
+        "textures": 33,
+        "programs": 24
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 0,
+        "clothParticles": 196,
+        "clothDrape": 1,
+        "springSteps": 0,
+        "clothSteps": 317
+      },
+      "errors": []
+    },
+    {
+      "name": "kate-walk-skirt-high",
+      "tier": "high",
+      "query": "model=kate&cam=track&motion=walk&equip=bottom.ateliernorte.pleated-skirt",
+      "ready": true,
+      "info": {
+        "calls": 24,
+        "triangles": 120386,
+        "geometries": 9,
+        "textures": 33,
+        "programs": 24
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 0,
+        "clothParticles": 196,
+        "clothDrape": 0.07524288474994884,
+        "springSteps": 0,
+        "clothSteps": 225
+      },
+      "errors": []
+    }
+  ]
+}

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { captureOriginalMaterials } from '../scene/characterTint';
 import {
+  BAG_PIVOT_NAME,
   applyCosmetics,
   captureAttachmentFrames,
   getPatternTexture,
@@ -230,11 +231,18 @@ describe('applyCosmetics', () => {
     );
     // Modelled accessories add one mesh per material slot (cap + specs on the head, sack on the back).
     const headChildren = head.getObjectByName('cosmetic-head')?.children ?? [];
-    const backChildren = spine2.getObjectByName('cosmetic-back')?.children ?? [];
+    // The bag hangs from a pivot bone the wardrobe's spring swings (TASK-059).
+    const backAnchor = spine2.getObjectByName('cosmetic-back');
+    const pivot = backAnchor?.getObjectByName(BAG_PIVOT_NAME);
+    expect(pivot).toBeInstanceOf(THREE.Bone);
+    const backMeshes: THREE.Mesh[] = [];
+    backAnchor?.traverse((child) => {
+      if (child instanceof THREE.Mesh) backMeshes.push(child);
+    });
     expect(headChildren.length).toBeGreaterThanOrEqual(5);
-    expect(backChildren.length).toBeGreaterThanOrEqual(3);
+    expect(backMeshes.length).toBeGreaterThanOrEqual(3);
     expect(headChildren.every((child) => child instanceof THREE.Mesh)).toBe(true);
-    expect(handle.attachedMeshes).toBe(headChildren.length + backChildren.length);
+    expect(handle.attachedMeshes).toBe(headChildren.length + backMeshes.length);
 
     handle.restore();
     expect(head.getObjectByName('cosmetic-head')).toBeUndefined();

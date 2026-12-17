@@ -1,10 +1,11 @@
-import { ACTIONS, NEEDS_BALANCE, advanceNeeds } from '@the-simsis/game-config';
+import { ACTIONS, NEEDS_BALANCE, advanceNeeds, sameEquipment } from '@the-simsis/game-config';
 import type {
   ActionId,
   ConnectionStatus,
   EmoteKind,
   NeedsSnapshotValues,
   NeedsWireActivity,
+  PlayerEquipment,
   PlayerState,
 } from '@the-simsis/game-types';
 import { create } from 'zustand';
@@ -95,6 +96,7 @@ interface RoomState {
     name: string,
     appearance: PlayerState['appearance'],
   ) => void;
+  updatePlayerEquipment: (playerId: string, equipment: PlayerEquipment) => void;
   setLatency: (latencyMs: number | null) => void;
   setError: (code: string | null) => void;
   clearRoster: () => void;
@@ -182,6 +184,15 @@ export const useRoomStore = create<RoomState>()((set) => ({
     set((state) => ({
       players: state.players.map((player) =>
         player.id === playerId ? { ...player, name, appearance } : player,
+      ),
+    })),
+  updatePlayerEquipment: (playerId, equipment) =>
+    set((state) => ({
+      players: state.players.map((player) =>
+        // The same outfit keeps the same object, so the wardrobe is not rebuilt.
+        player.id === playerId && !sameEquipment(player.equipment, equipment)
+          ? { ...player, equipment }
+          : player,
       ),
     })),
   setLatency: (latencyMs) => set({ latencyMs }),

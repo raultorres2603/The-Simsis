@@ -230,15 +230,18 @@ file. The 2K variant remains a documented future asset, not a current feature.
 
 ## Character readability
 
-The player characters are rigged Remy and Kate GLBs fitted to about `1.75` world units. Their named
-meshes preserve a readable silhouette: body/face, hair, top, bottom, and shoes. Skin keeps its face
-texture; the other parts take palette colors, so a pale or dark skin tone and a light or dark outfit
-remain distinguishable at the default orthographic zoom. Eyes and eyelashes keep their original
-material and are not tinted.
+The player characters are rigged Remy and Kate GLBs fitted to about `1.75` world units. Skin keeps
+its face texture and takes the skin-tone tint, so a pale or dark skin tone stays readable at the
+default orthographic zoom. Eyes and eyelashes keep their original material and are not tinted.
 
-Each preset has one native hair mesh. The Avatar panel therefore shows the localized hairstyle note
-instead of style buttons; `hairStyle` remains a contract field but does not change the mesh. More
-hairstyles and outfits are future content.
+Since TASK-059 the top, bottom and shoes are separate garments built on the body, not a recoloured
+body: matte cotton, fleece, knit, denim, suiting, linen and synthetic fabrics with real weave and
+knit maps, leather with a soft clearcoat, ribbed cuffs and collars, seams, zips, buttons and soles.
+Garments stay in the plaza's warm, slightly stylised palette: palette colours tint neutral fabric
+maps, so a light or dark outfit still reads at a distance, and no brand logos appear. Hair is
+either the preset's own GLB cut ("Original") or a hair-card style in the same hair palette. Faces,
+body proportions and the rig are unchanged; the characters are not meant to become photorealistic
+humans.
 
 The five NPCs use the same runtime with fixed presets: Laura, Marta, and Sofía use Kate; Carlos and
 Diego use Remy. Diego keeps his `0.82` scale. Name tags float above the player and remote guests;

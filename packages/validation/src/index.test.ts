@@ -389,3 +389,52 @@ describe('multi-map messages (protocol v2)', () => {
     ).toBeNull();
   });
 });
+
+describe('facial hair and equipment (protocol v4)', () => {
+  const base = { type: 'join', protocolVersion: 4, name: 'Rosa' };
+  const equipment = {
+    head: 'head.olastreet.bucket-hat',
+    face: null,
+    hairStyle: null,
+    hairColor: null,
+    top: 'top.ateliernorte.linen-shirt',
+    bottom: null,
+    shoes: null,
+    bag: null,
+  };
+
+  it('defaults facial hair to none for older payloads and rejects bad values', () => {
+    const parsed = parseClientMessage({ ...base, appearance: legacyAppearance });
+    expect(parsed).toMatchObject({ appearance: { facialHair: 0 } });
+    for (const facialHair of [-1, 4, 1.5, '1']) {
+      expect(parseClientMessage({ ...base, appearance: { ...appearance, facialHair } })).toBeNull();
+    }
+    expect(
+      parseClientMessage({ ...base, appearance: { ...appearance, facialHair: 3 } }),
+    ).toMatchObject({ appearance: { facialHair: 3 } });
+  });
+
+  it('accepts equipment-changed with no item ids', () => {
+    expect(parseClientMessage({ type: 'equipment-changed' })).toEqual({
+      type: 'equipment-changed',
+    });
+    expect(parseClientMessage({ type: 'equipment-changed', equipment })).toBeNull();
+  });
+
+  it('accepts player-equipment from the server and only catalog ids in their own slot', () => {
+    const message = { type: 'player-equipment', playerId: 'p1', equipment };
+    expect(parseServerMessage(message)).toEqual(message);
+    for (const head of ['head.nowhere.crown', 'top.ateliernorte.linen-shirt']) {
+      expect(parseServerMessage({ ...message, equipment: { ...equipment, head } })).toEqual({
+        ...message,
+        equipment: { ...equipment, head: null },
+      });
+    }
+    for (const bad of [
+      { ...equipment, head: 3 },
+      { ...equipment, wings: null },
+    ]) {
+      expect(parseServerMessage({ ...message, equipment: bad })).toBeNull();
+    }
+  });
+});

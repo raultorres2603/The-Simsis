@@ -97,8 +97,8 @@ its label to that descriptor. The session gate does not depend on which map is c
    request to the `PlazaRoom` Durable Object by room name.
 3. The Durable Object accepts the socket with the WebSocket hibernation API and stores an attachment
    with a random player ID and per-socket rate-limit state.
-4. The client sends `join` with protocol version 1, a validated name, and appearance: the Remy/Kate
-   preset plus six palette indexes.
+4. The client sends `join` with the current protocol version, a validated name, and appearance:
+   the Remy/Kate preset plus seven indexes.
 5. The room rejects a wrong protocol, a second join, or a full room; otherwise it creates the player
    state, sends `welcome` with the roster, and broadcasts `player-joined` to the others.
 

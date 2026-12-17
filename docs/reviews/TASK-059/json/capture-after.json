@@ -1,0 +1,789 @@
+{
+  "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "results": [
+    {
+      "name": "remy-idle-front-high",
+      "tier": "high",
+      "query": "model=remy&cam=front",
+      "ready": true,
+      "info": {
+        "calls": 17,
+        "triangles": 69536,
+        "geometries": 9,
+        "textures": 31,
+        "programs": 17
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 0,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 0,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "remy-idle-side-high",
+      "tier": "high",
+      "query": "model=remy&cam=side",
+      "ready": true,
+      "info": {
+        "calls": 17,
+        "triangles": 69536,
+        "geometries": 9,
+        "textures": 31,
+        "programs": 17
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 0,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 0,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "remy-idle-back-high",
+      "tier": "high",
+      "query": "model=remy&cam=back",
+      "ready": true,
+      "info": {
+        "calls": 17,
+        "triangles": 69536,
+        "geometries": 9,
+        "textures": 31,
+        "programs": 17
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 0,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 0,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "remy-idle-close-high",
+      "tier": "high",
+      "query": "model=remy&cam=close",
+      "ready": true,
+      "info": {
+        "calls": 17,
+        "triangles": 69536,
+        "geometries": 9,
+        "textures": 31,
+        "programs": 17
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 0,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 0,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "remy-walk-side-high",
+      "tier": "high",
+      "query": "model=remy&cam=wide&motion=walk",
+      "ready": true,
+      "info": {
+        "calls": 17,
+        "triangles": 69536,
+        "geometries": 9,
+        "textures": 31,
+        "programs": 17
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 0,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 0,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "remy-run-side-high",
+      "tier": "high",
+      "query": "model=remy&cam=wide&motion=run",
+      "ready": true,
+      "info": {
+        "calls": 17,
+        "triangles": 69536,
+        "geometries": 9,
+        "textures": 31,
+        "programs": 17
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 0,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 0,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "remy-idle-front-low",
+      "tier": "low",
+      "query": "model=remy&cam=front",
+      "ready": true,
+      "info": {
+        "calls": 17,
+        "triangles": 69216,
+        "geometries": 8,
+        "textures": 17,
+        "programs": 8
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 1,
+        "simulationDistance": 8,
+        "springHz": 20,
+        "verletCloth": false,
+        "springJoints": 0,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 0,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "remy-idle-front-medium",
+      "tier": "medium",
+      "query": "model=remy&cam=front",
+      "ready": true,
+      "info": {
+        "calls": 17,
+        "triangles": 69344,
+        "geometries": 9,
+        "textures": 26,
+        "programs": 15
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 4,
+        "simulationDistance": 12,
+        "springHz": 30,
+        "verletCloth": true,
+        "springJoints": 0,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 0,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "remy-idle-front-ultra",
+      "tier": "ultra",
+      "query": "model=remy&cam=front",
+      "ready": true,
+      "info": {
+        "calls": 17,
+        "triangles": 69792,
+        "geometries": 9,
+        "textures": 31,
+        "programs": 17
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 14,
+        "simulationDistance": 22,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 0,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 0,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "kate-idle-front-high",
+      "tier": "high",
+      "query": "model=kate&cam=front",
+      "ready": true,
+      "info": {
+        "calls": 16,
+        "triangles": 118386,
+        "geometries": 8,
+        "textures": 30,
+        "programs": 20
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 0,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 0,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "kate-idle-side-high",
+      "tier": "high",
+      "query": "model=kate&cam=side",
+      "ready": true,
+      "info": {
+        "calls": 16,
+        "triangles": 118386,
+        "geometries": 8,
+        "textures": 30,
+        "programs": 20
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 0,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 0,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "kate-idle-back-high",
+      "tier": "high",
+      "query": "model=kate&cam=back",
+      "ready": true,
+      "info": {
+        "calls": 16,
+        "triangles": 118386,
+        "geometries": 8,
+        "textures": 30,
+        "programs": 20
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 0,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 0,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "kate-idle-close-high",
+      "tier": "high",
+      "query": "model=kate&cam=close",
+      "ready": true,
+      "info": {
+        "calls": 16,
+        "triangles": 118386,
+        "geometries": 8,
+        "textures": 30,
+        "programs": 20
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 0,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 0,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "kate-walk-side-high",
+      "tier": "high",
+      "query": "model=kate&cam=wide&motion=walk",
+      "ready": true,
+      "info": {
+        "calls": 16,
+        "triangles": 118386,
+        "geometries": 8,
+        "textures": 30,
+        "programs": 20
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 0,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 0,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "kate-run-side-high",
+      "tier": "high",
+      "query": "model=kate&cam=wide&motion=run",
+      "ready": true,
+      "info": {
+        "calls": 16,
+        "triangles": 118386,
+        "geometries": 8,
+        "textures": 30,
+        "programs": 20
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 0,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 0,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "kate-idle-front-low",
+      "tier": "low",
+      "query": "model=kate&cam=front",
+      "ready": true,
+      "info": {
+        "calls": 16,
+        "triangles": 118066,
+        "geometries": 7,
+        "textures": 16,
+        "programs": 10
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 1,
+        "simulationDistance": 8,
+        "springHz": 20,
+        "verletCloth": false,
+        "springJoints": 0,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 0,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "kate-idle-front-medium",
+      "tier": "medium",
+      "query": "model=kate&cam=front",
+      "ready": true,
+      "info": {
+        "calls": 16,
+        "triangles": 118194,
+        "geometries": 8,
+        "textures": 25,
+        "programs": 18
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 4,
+        "simulationDistance": 12,
+        "springHz": 30,
+        "verletCloth": true,
+        "springJoints": 0,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 0,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "kate-idle-front-ultra",
+      "tier": "ultra",
+      "query": "model=kate&cam=front",
+      "ready": true,
+      "info": {
+        "calls": 16,
+        "triangles": 118642,
+        "geometries": 8,
+        "textures": 30,
+        "programs": 20
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 14,
+        "simulationDistance": 22,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 0,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 0,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "remy-outfit-street-front-high",
+      "tier": "high",
+      "query": "model=remy&cam=front&equip=top.kinetik.zip-hoodie,bottom.olastreet.cargo-pants,shoes.stridelab.trail-boots,bag.olastreet.mini-backpack,head.kinetik.sport-cap",
+      "ready": true,
+      "info": {
+        "calls": 47,
+        "triangles": 91388,
+        "geometries": 20,
+        "textures": 38,
+        "programs": 25
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 5,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 420,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "remy-outfit-street-back-high",
+      "tier": "high",
+      "query": "model=remy&cam=back&equip=top.kinetik.zip-hoodie,bottom.olastreet.cargo-pants,shoes.stridelab.trail-boots,bag.olastreet.mini-backpack,head.kinetik.sport-cap",
+      "ready": true,
+      "info": {
+        "calls": 47,
+        "triangles": 91388,
+        "geometries": 20,
+        "textures": 38,
+        "programs": 25
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 5,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 450,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "kate-outfit-atelier-front-high",
+      "tier": "high",
+      "query": "model=kate&cam=front&equip=top.ateliernorte.wool-sweater,bottom.ateliernorte.pleated-skirt,shoes.stridelab.canvas-lows,bag.stridelab.crossbody,face.stridelab.round-specs",
+      "ready": true,
+      "info": {
+        "calls": 42,
+        "triangles": 138498,
+        "geometries": 18,
+        "textures": 33,
+        "programs": 34
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 1,
+        "clothParticles": 196,
+        "clothDrape": 0,
+        "springSteps": 196,
+        "clothSteps": 194
+      },
+      "errors": []
+    },
+    {
+      "name": "kate-barber-bun-close-high",
+      "tier": "high",
+      "query": "model=kate&cam=close&equip=hairStyle.barber.bun,hairColor.barber.copper",
+      "ready": true,
+      "info": {
+        "calls": 17,
+        "triangles": 98892,
+        "geometries": 9,
+        "textures": 30,
+        "programs": 23
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 0,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 0,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "remy-barber-quiff-close-high",
+      "tier": "high",
+      "query": "model=remy&cam=close&equip=hairStyle.barber.quiff",
+      "ready": true,
+      "info": {
+        "calls": 18,
+        "triangles": 66633,
+        "geometries": 10,
+        "textures": 29,
+        "programs": 20
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 0,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 0,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "kate-hair0-close-high",
+      "tier": "high",
+      "query": "model=kate&cam=close&hair=0",
+      "ready": true,
+      "info": {
+        "calls": 17,
+        "triangles": 99664,
+        "geometries": 9,
+        "textures": 30,
+        "programs": 23
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 0,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 0,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "kate-hair1-close-high",
+      "tier": "high",
+      "query": "model=kate&cam=close&hair=1",
+      "ready": true,
+      "info": {
+        "calls": 16,
+        "triangles": 118386,
+        "geometries": 8,
+        "textures": 30,
+        "programs": 20
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 0,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 0,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "kate-hair2-close-high",
+      "tier": "high",
+      "query": "model=kate&cam=close&hair=2",
+      "ready": true,
+      "info": {
+        "calls": 17,
+        "triangles": 107388,
+        "geometries": 9,
+        "textures": 31,
+        "programs": 23
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 3,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 226,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "kate-hair3-close-high",
+      "tier": "high",
+      "query": "model=kate&cam=close&hair=3",
+      "ready": true,
+      "info": {
+        "calls": 17,
+        "triangles": 104452,
+        "geometries": 9,
+        "textures": 30,
+        "programs": 23
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 0,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 0,
+        "clothSteps": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "kate-hair4-close-high",
+      "tier": "high",
+      "query": "model=kate&cam=close&hair=4",
+      "ready": true,
+      "info": {
+        "calls": 17,
+        "triangles": 108424,
+        "geometries": 9,
+        "textures": 31,
+        "programs": 23
+      },
+      "frames": null,
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "verletCloth": true,
+        "springJoints": 20,
+        "clothParticles": 0,
+        "clothDrape": 0,
+        "springSteps": 230,
+        "clothSteps": 0
+      },
+      "errors": []
+    }
+  ]
+}

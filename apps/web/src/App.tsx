@@ -30,6 +30,7 @@ const FittingRoom = lazy(() =>
 const AssetProbe = import.meta.env.DEV ? lazy(() => import('./game/dev/AssetProbe')) : null;
 const MallProbe = import.meta.env.DEV ? lazy(() => import('./game/dev/MallProbe')) : null;
 const PlazaProbe = import.meta.env.DEV ? lazy(() => import('./game/dev/PlazaProbe')) : null;
+const CharacterProbe = import.meta.env.DEV ? lazy(() => import('./game/dev/CharacterProbe')) : null;
 
 const BOOT_FALLBACK_MS = 15000;
 
@@ -48,6 +49,12 @@ function isAssetProbeRequested(): boolean {
 function isMallProbeRequested(): boolean {
   return (
     import.meta.env.DEV && new URLSearchParams(window.location.search).get('mallProbe') === '1'
+  );
+}
+
+function isCharacterProbeRequested(): boolean {
+  return (
+    import.meta.env.DEV && new URLSearchParams(window.location.search).get('characterProbe') === '1'
   );
 }
 
@@ -122,6 +129,14 @@ export function App() {
     return (
       <Suspense fallback={null}>
         <PlazaProbe />
+      </Suspense>
+    );
+  }
+
+  if (CharacterProbe && isCharacterProbeRequested()) {
+    return (
+      <Suspense fallback={null}>
+        <CharacterProbe />
       </Suspense>
     );
   }

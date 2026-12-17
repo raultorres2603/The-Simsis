@@ -2,9 +2,9 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-16
+> **Last reviewed:** 2026-12-17
 > **Source of truth:** `packages/game-config/src/characterVariants.ts`, `apps/web/src/game/scene/CharacterModel.tsx`
-> **Related spec:** `docs/specs/TASK-057-character-animation-variants.md`
+> **Related spec:** `docs/specs/TASK-057-character-animation-variants.md`, `docs/specs/TASK-059-character-realism.md`
 > **Related code:** `apps/web/src/game/scene/variantLayer.ts`, `apps/web/src/game/scene/locomotion.ts`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/scene/characterAnimation.ts`
 
 ## Purpose
@@ -59,6 +59,28 @@ joint, with the helper suffix removed (`jointOfTrack` in `characterAnimation.ts`
 - Remote avatars estimate their own speed from interpolation, with hysteresis between walk and run,
   because the server only sends a `moving` flag.
 
+## Secondary motion (TASK-059)
+
+Garments, hair and accessories ride the same skeleton as the body, so every clip above (locomotion,
+variants, sit, lie, talk, gestures) drives them with no per-clip work. On top of the skeletal pose,
+[`wardrobe/`](../../apps/web/src/game/wardrobe/) adds secondary motion that reads the pose the
+mixer has just written (it runs in `useFrame` after the animation callback):
+
+| Effect                           | Kind                            | Notes                                                                                            |
+| -------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Long hair, ponytail              | Spring bones (`springBones.ts`) | Tail-follow springs with gravity, drag, length limits, head, upper-back and shoulder colliders.  |
+| Bag, hood drawstrings            | Spring bones                    | One-joint pendulum on the `cosmetic-bag-pivot` bone; two-joint string chains.                    |
+| Pleated skirt                    | Verlet cloth (`verletCloth.ts`) | Waist pinned to the hips, leg capsules; seated, the thigh flex blends the target to a lap shape. |
+| Garments, short hair, buns, hats | Skeletal only                   | Skinned to the body (weights copied from the nearest body vertex) or rigid on a bone.            |
+
+Both solvers use a fixed step (20–60 Hz by tier), cap the steps per frame, interpolate for display
+and reset after a teleport, so a stop, a turn or a long frame cannot make them explode. Walking,
+running, stopping, turning and gestures move hair and hem through the pose alone. The scheduler
+(`motionScheduler.ts`) lets the local player and the nearest visible characters simulate, up to the
+tier cap; the rest hold their rest pose. Details and tiers:
+[TASK-059 spec](../specs/TASK-059-character-realism.md) and
+[rendering and performance](rendering-performance.md#task-059-garments-hair-cards-and-secondary-motion).
+
 ## Limitations
 
 - The walk clip was authored at about 1.55 units/s and the game walks at 3.4, so some foot sliding
@@ -81,11 +103,13 @@ npx pnpm --filter @the-simsis/game-config exec vitest run src/characterVariants.
 npx pnpm --filter @the-simsis/web exec vitest run src/game/scene/variantLayer.test.ts src/game/scene/locomotion.test.ts
 node --test scripts/test-prepare-mesh2motion-clips.mjs
 node scripts/verify-assets.mjs
+npx pnpm --filter @the-simsis/web exec vitest run src/game/wardrobe
 ```
 
 ## Related sources
 
 - [TASK-057 spec](../specs/TASK-057-character-animation-variants.md) and
   [record](../tasks/TASK-057.md)
+- [TASK-059 spec](../specs/TASK-059-character-realism.md) and [record](../tasks/TASK-059.md)
 - [Characters guide](../game/characters.md)
 - [Assets and licensing](assets-licensing.md)

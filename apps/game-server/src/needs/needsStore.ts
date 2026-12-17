@@ -1,10 +1,14 @@
 import { sanitizeNeeds, type ConsumableKind, type NeedsValues } from '@the-simsis/game-config';
-import type { GameServerEnv } from '../env';
+import {
+  createServiceRpc,
+  serviceRpcOptions,
+  type ServiceRpcEnv,
+  type ServiceRpcOptions,
+} from '../supabase/serviceRpc';
 
 /**
  * TASK-055: the game server's only path to the needs tables. It calls three
- * service-role-only SECURITY DEFINER functions through PostgREST. The key never
- * leaves this module, is never logged, and is never sent to a browser.
+ * service-role-only SECURITY DEFINER functions through `serviceRpc`.
  */
 
 export type NeedsLoadResult =
@@ -30,53 +34,17 @@ const CONSUME_ERRORS: readonly ConsumeErrorCode[] = [
   'unknown_kind',
 ];
 
-const REQUEST_TIMEOUT_MS = 5000;
-
-export interface NeedsStoreOptions {
-  /** PostgREST base, e.g. `https://<ref>.supabase.co`. */
-  baseUrl: string;
-  serviceKey: string;
-  fetchImpl?: typeof fetch;
-}
-
 /** Returns null when the server has no service key: needs then stay unavailable. */
 export function createNeedsStoreFromEnv(
-  env: Pick<GameServerEnv, 'SUPABASE_URL' | 'SUPABASE_REST_URL' | 'SUPABASE_SERVICE_ROLE_KEY'>,
+  env: ServiceRpcEnv,
   fetchImpl?: typeof fetch,
 ): NeedsStore | null {
-  const baseUrl = (env.SUPABASE_REST_URL || env.SUPABASE_URL || '').trim();
-  const serviceKey = (env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
-  if (!baseUrl || !serviceKey) return null;
-  return createNeedsStore({ baseUrl, serviceKey, ...(fetchImpl ? { fetchImpl } : {}) });
+  const options = serviceRpcOptions(env);
+  return options && createNeedsStore({ ...options, ...(fetchImpl ? { fetchImpl } : {}) });
 }
 
-export function createNeedsStore(options: NeedsStoreOptions): NeedsStore {
-  const base = options.baseUrl.replace(/\/+$/, '');
-  const doFetch = options.fetchImpl ?? ((input, init) => fetch(input, init));
-  const headers: Record<string, string> = {
-    apikey: options.serviceKey,
-    'Content-Type': 'application/json',
-    Accept: 'application/json',
-  };
-  // New `sb_secret_…` keys are not JWTs and only go in `apikey`. A legacy
-  // service_role JWT also needs the bearer header to select the role.
-  if (options.serviceKey.startsWith('eyJ')) {
-    headers.Authorization = `Bearer ${options.serviceKey}`;
-  }
-
-  async function rpc(
-    name: string,
-    body: Record<string, unknown>,
-  ): Promise<{ status: number; json: unknown }> {
-    const response = await doFetch(`${base}/rest/v1/rpc/${name}`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
-    const json: unknown = await response.json().catch(() => null);
-    return { status: response.status, json };
-  }
+export function createNeedsStore(options: ServiceRpcOptions): NeedsStore {
+  const rpc = createServiceRpc(options);
 
   return {
     async load(userId) {

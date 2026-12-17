@@ -34,6 +34,7 @@ import {
 } from '../loaders/useAssetGLTF';
 import { AvatarModel, type MotionState } from './Avatar';
 import { useWarmCompile } from './warmCompile';
+import { useCharacterWardrobe, useWardrobeMotion } from '../wardrobe/useCharacterWardrobe';
 import {
   ActionClipLoader,
   CharacterActionOverlay,
@@ -80,7 +81,7 @@ export type CharacterLod = 'full' | 'low' | 'hidden';
 
 export interface CharacterModelProps {
   appearance: AvatarAppearance;
-  /** Worn shop items. Omitted for NPCs and remote players (no outfit sync yet). */
+  /** Worn shop items. Omitted when nothing is worn. */
   equipment?: Equipment;
   motion?: MutableRefObject<MotionState>;
   scale?: number;
@@ -421,6 +422,7 @@ function CharacterModelContent({
       appearance,
       materialQuality: graphicsConfig.materialQuality,
       detail: graphicsConfig.detail,
+      wardrobe: true,
     });
     return () => handle.restore();
   }, [
@@ -436,10 +438,22 @@ function CharacterModelContent({
     scene,
   ]);
 
+  // TASK-059 garments, hair cards and secondary motion. After the tint (the
+  // skin fill copies the tinted body) and before the warm compile, which
+  // restarts when the wardrobe structure changes.
+  const wardrobe = useCharacterWardrobe({
+    scene,
+    appearance,
+    equipment,
+    frames: attachmentFrames,
+    fitScale: fit.scale,
+    castShadow: accessoriesCastShadow,
+  });
+
   // Link the body, hair and cosmetic programs off the main thread before the
   // first draw; declared after the tint and cosmetic effects so the final
   // materials are the ones compiled (TASK-049).
-  useWarmCompile(scene);
+  useWarmCompile(scene, wardrobe.structure);
 
   // The cup or food in the right hand. It rides the wrist bone, so it follows walking, sitting,
   // waving and the hand-to-mouth gesture.
@@ -689,6 +703,10 @@ function CharacterModelContent({
       }
     }
   });
+
+  // Springs and cloth read the pose the animation callback above just wrote.
+  const motionAnchor = useMemo(() => ({ current: scene }), [scene]);
+  useWardrobeMotion(wardrobe.wardrobeRef, motionAnchor, debugLocal, active);
 
   // DEV-only seated leg-reach measurement. It samples the live sitting pose so
   // the evidence reports the actual hip → foot XZ reach used by the blocker.

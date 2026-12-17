@@ -199,9 +199,12 @@ grouped controls on the right.
 - **Colours:** skin tone, hair colour, top, bottom, and shoes keep their palette swatches, selected
   ring, and `aria-pressed` state. Every swatch has a localized colour name, and the group heading
   repeats the current value, so selection is never colour-only.
-- **Hairstyle limitation:** the five hairstyle buttons are replaced by the localized note
-  `avatar.hair.note` (“The hairstyle is included with the character.”). The saved `hairStyle` index is
-  retained for compatibility but does not change the GLB mesh.
+- **Hairstyle (TASK-059):** a segmented group of five buttons (Short, Original, Ponytail, Bun, Long)
+  with `aria-pressed`, labelled by `avatar.hairStyle`, followed by the localized note
+  `avatar.hair.note` (“Original is the character's own cut; the other styles move as you walk.”). The
+  preview updates at once; Save stores the existing `hairStyle` index.
+- **Facial hair (TASK-060):** a segmented group of four buttons (None, Stubble, Moustache, Beard)
+  below the hairstyle note; Save stores the `facialHair` index.
 - **Save and Discard:** the sticky footer makes Save primary and Discard secondary. Save validates
   the draft, applies name and appearance through the existing store setters (so a signed-in account
   saves through TASK-031 persistence), shows the saved toast, and closes. Discard, the close button,
@@ -314,7 +317,7 @@ control scheme; see [05 — Controls](controls.md).
   dialog behavior.
 - [`AvatarPanel.tsx`](../../apps/web/src/ui/panels/AvatarPanel.tsx) and
   [`AvatarStage.tsx`](../../apps/web/src/ui/illustrations/AvatarStage.tsx) — character selector,
-  swatches, hairstyle note, and preview.
+  swatches, hairstyle picker and note, and preview.
 - [`SettingsPanel.tsx`](../../apps/web/src/ui/panels/SettingsPanel.tsx) and
   [`GraphicsConfig.ts`](../../apps/web/src/game/settings/GraphicsConfig.ts) — graphics block and tier
   values.
@@ -341,7 +344,9 @@ control scheme; see [05 — Controls](controls.md).
 - [TASK-001 completion spec](../specs/TASK-001-completion.md) — approved HUD anatomy and accessibility.
 - [TASK-003 visual upgrade spec](../specs/TASK-003-visual-upgrade.md) — graphics settings scope.
 - [TASK-003 character-selection spec](../specs/TASK-003-character-selection.md) — Avatar panel and
-  hairstyle-note requirements.
+  hairstyle-note requirements (the note now accompanies the TASK-059 hairstyle picker).
+- [TASK-059 character realism spec](../specs/TASK-059-character-realism.md) — hairstyle picker,
+  garments and hair cards.
 - [TASK-015 fullscreen and context-menu spec](../specs/TASK-015-fullscreen-and-contextmenu.md) —
   approved fullscreen control and scene-only menu scope.
 - [TASK-015 evidence](../reviews/TASK-015/evidence.md) — measured focus, fullscreen, locale, and

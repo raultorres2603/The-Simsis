@@ -4,6 +4,9 @@ import type { ActionId } from '@the-simsis/game-types';
 import type { Vec2 } from '@the-simsis/game-types';
 import type { NeedsSessionState } from '../needs/needsSession';
 
+/** TASK-060: `equipment-changed` per socket: this burst, then one per second. */
+export const EQUIPMENT_REFRESH_BURST = 5;
+
 export interface SeatedState {
   /** Original anchored action that owns this seat. */
   actionId: ActionId;
@@ -28,6 +31,9 @@ export interface SocketAttachment {
   seat: SeatedState | null;
   /** TASK-055: owner needs; null for guests and before join. */
   needs: NeedsSessionState | null;
+  /** TASK-060: token bucket of `equipment-changed`. */
+  equipmentTokens: number;
+  equipmentTokensUpdatedAt: number;
 }
 
 // `playerId` stays the per-socket random identity, so two tabs of one account
@@ -50,5 +56,7 @@ export function createSocketAttachment(
     moveTokensUpdatedAt: 0,
     seat: null,
     needs: null,
+    equipmentTokens: EQUIPMENT_REFRESH_BURST,
+    equipmentTokensUpdatedAt: 0,
   };
 }

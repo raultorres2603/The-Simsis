@@ -2,18 +2,19 @@
 
 > **Status:** living
 > **Owner:** game-design
-> **Last reviewed:** 2026-12-13
+> **Last reviewed:** 2026-12-17
 > **Source of truth:** `packages/game-config/src/palette.ts`, `packages/game-config/src/characters.ts`, `packages/game-types/src/index.ts`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-010-smooth-object-animations.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-010-smooth-object-animations.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-059-character-realism.md`
 > **Related code:** `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/CharacterModel.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/scene/characterAnimation.ts`, `apps/web/src/game/scene/characterTint.ts`, `apps/web/src/game/scene/SpeechBubbles.tsx`, `apps/web/src/ui/panels/AvatarPanel.tsx`
 
 > **Player question:** Who lives here, what can I customize, and what do the neighbors do?
 
-> **In this build:** Your avatar is a rigged Remy or Kate GLB with seven appearance fields: the
-> character preset plus six indexes. You can pick 33 options in the Avatar panel: two character
-> presets and five color groups. The hairstyle index is retained in the saved look but has no
-> selector. Five named neighbors use the same runtime, and other players appear with the preset and
-> colors they sent. Remy, Kate, and remote players can sit, stand, and talk; each chat message also
+> **In this build:** Your avatar is a rigged Remy or Kate GLB with eight appearance fields: the
+> character preset plus seven indexes. You can pick 42 options in the Avatar panel: two character
+> presets, five hairstyles, four facial hair choices and five color groups. Since TASK-059 the characters wear real garments
+> with fabric materials, and long hair, ponytails, bags, hood strings and skirts move with the body.
+> Five named neighbors use the same runtime, and other players appear with the preset and
+> colors they sent, wearing what their account has equipped. Remy, Kate, and remote players can sit, stand, and talk; each chat message also
 > shows a speech bubble over the author. TASK-003 Phases 3.2–3.5 are implemented and approved by
 > independent review (2026-12-05).
 
@@ -23,18 +24,19 @@ The live player avatar is a rigged GLB character: Remy (male) or Kate (female). 
 preset to about `1.75` world units, plays an Idle/Walk/Run mixer, and tints the named meshes from the
 shared palettes. `AvatarModel` still exists as the procedural fallback when an asset cannot load.
 
-| Field                | Player-facing label | Options                    | Notes                                                                                       |
-| -------------------- | ------------------- | -------------------------- | ------------------------------------------------------------------------------------------- |
-| `characterModel`     | Character           | 2                          | Remy or Kate. The closed union maps to fixed ship paths; it is never used as a URL.         |
-| `skinTone`           | Skin tone           | 6                          | Color swatches with a visible selection ring.                                               |
-| `hairStyle`          | Hairstyle           | 5 retained, not selectable | Kept in the contract, validation, persistence, and broadcast for old saves and future hair. |
-| `hairColor`          | Hair color          | 7                          | Color swatches.                                                                             |
-| `topColor`           | Hoodie / top        | 7                          | The field is a color index; the GLB supplies the garment mesh.                              |
-| `bottomColor`        | Pants               | 6                          | Color swatches.                                                                             |
-| `shoeColor`          | Sneakers            | 5                          | Color swatches.                                                                             |
-| **Selectable total** | —                   | **33**                     | `2 + 6 + 7 + 7 + 6 + 5`; the retained hairstyle options are excluded.                       |
+| Field                | Player-facing label | Options | Notes                                                                                |
+| -------------------- | ------------------- | ------- | ------------------------------------------------------------------------------------ |
+| `characterModel`     | Character           | 2       | Remy or Kate. The closed union maps to fixed ship paths; it is never used as a URL.  |
+| `skinTone`           | Skin tone           | 6       | Color swatches with a visible selection ring.                                        |
+| `hairStyle`          | Hairstyle           | 5       | Short, Original (the preset's own cut, the default), Ponytail, Bun, Long (TASK-059). |
+| `hairColor`          | Hair color          | 7       | Color swatches.                                                                      |
+| `topColor`           | Hoodie / top        | 7       | The colour of the default tee or of an equipped garment without its own colour.      |
+| `bottomColor`        | Pants               | 6       | Color swatches.                                                                      |
+| `shoeColor`          | Sneakers            | 5       | Color swatches.                                                                      |
+| `facialHair`         | Facial hair         | 4       | None (default), Stubble, Moustache, Beard (TASK-060). Uses the hair colour.          |
+| **Selectable total** | —                   | **42**  | `2 + 6 + 5 + 7 + 7 + 6 + 5 + 4`.                                                     |
 
-The seven fields are stored as a preset string plus integer indexes, not color strings. That keeps
+The eight fields are stored as a preset string plus integer indexes, not color strings. That keeps
 the room payload small and lets the server validate the preset enum and every index before accepting
 it. The palette, defaults, and selectable count live in
 [`palette.ts`](../../packages/game-config/src/palette.ts) and
@@ -42,12 +44,25 @@ it. The palette, defaults, and selectable count live in
 copy. The HUD dock count uses the same `SELECTABLE_AVATAR_OPTION_COUNT` value through
 `UNLOCKED_STYLE_COUNT`.
 
-### The hairstyle limitation
+### Hairstyles and garments (TASK-059)
 
-Each shipped preset has one native hair mesh. The Avatar panel therefore removes the five hairstyle
-buttons and shows the localized note `avatar.hair.note` in their place. `hairStyle` remains in the
-contract so persisted v1 preferences keep loading and the strict schema keeps working; changing it
-does not change the GLB geometry. The hair color control still tints the native mesh.
+The Avatar panel shows five hairstyle buttons. **Original** (index 1, every existing save) keeps the
+preset's own GLB hair, so Remy and Kate look as before until a player picks another style. Short,
+Ponytail, Bun and Long are hair cards: many thin textured strips grown over the head, which the
+preset hair mesh is hidden for. Long hair and the ponytail swing when the character walks, runs,
+turns, stops or gestures; short styles and buns stay with the head. The hair colour tints every
+style. The localized note `avatar.hair.note` explains that Original is the character's own cut.
+The five NPC presets keep their saved `hairStyle` values, but those values now draw cards: Laura
+wears the ponytail, Marta long hair, Sofía and Diego short hair; Carlos (index 1) keeps his own hair.
+The 2D portrait fallback (`Avatar.tsx`, used only while the 3D model loads or fails) still draws
+its old curly shape for index 1.
+
+Clothing is no longer a recoloured body. With nothing equipped, a character wears a cotton tee,
+jeans and sneakers built as separate garments in the creator colours. Shop items are real garments
+too: hoodie with hood, zip and drawstrings, linen shirt with collar and buttons, wool sweater, varsity
+jacket with leather sleeves, shorts, tailored trousers with a belt, a pleated skirt that sways and
+drapes over the lap when seated, cargo pants, runners, canvas shoes and boots. Faces, bodies and
+proportions are unchanged. Spec: [TASK-059](../specs/TASK-059-character-realism.md).
 
 ### Cosmetic slots (TASK-040 slice 40C)
 
@@ -55,22 +70,25 @@ Purchased items sit on top of the creator look. A signed-in account can wear one
 with the account and changed from the Avatar panel's wardrobe tab (see [HUD](hud.md#avatar-panel)).
 The look of every item lives in `apps/web/src/game/cosmetics/cosmeticVisuals.ts`:
 
-| Slot               | How it renders                                                                                                                                                                                             |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| top, bottom, shoes | A cached material variant of the existing mesh: a flat colour and, for some items, a shared grey pattern map (stripes, checker, plaid, dots, splatter) multiplied by the colour. The mesh is not replaced. |
-| hairColor          | Recolours the native hair mesh and any hairpiece; it overrides the creator hair colour.                                                                                                                    |
-| hairStyle          | A rigid hairpiece (crop, quiff, bun) on the head bone; the native hair mesh is hidden while it is worn.                                                                                                    |
-| head, face, bag    | Rigid parts attached to the head bone or the Spine2 bone: a CC0 GLB mesh when one exists (beanie, bucket hat, sunglasses, backpack), otherwise primitive parts (box, sphere, cylinder).                    |
+| Slot               | How it renders                                                                                                                                                                                         |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| top, bottom, shoes | A garment built for the item (TASK-059): its own skinned mesh with a fabric material, the item colour and, for some items, a shared grey pattern map. The original body garment is hidden.             |
+| hairColor          | Recolours the native hair mesh or the hair cards; it overrides the creator hair colour.                                                                                                                |
+| hairStyle          | A barber cut (crop, quiff, bun as a topknot) grown as hair cards; it wins over the creator hairstyle and hides the native hair mesh.                                                                   |
+| head, face, bag    | Rigid parts attached to the head bone or the Spine2 bone: a CC0 GLB mesh when one exists (beanie, bucket hat, sunglasses, backpack), otherwise primitive parts. The bag swings on a spring (TASK-059). |
 
 Rules: the creator tint runs first and the cosmetic layer second, so an empty slot keeps the creator
-colour. A head item covers the hair, so with a hat worn the hairpiece is not drawn and the native
-hair shows under the hat. Parts are sized in body-height metres and cancel the bone's rest rotation
-and scale, so they fit Remy and Kate alike. Equipment applies to the local player and the studio
-preview only; remote players and NPCs wear nothing until slice 40G. Four accessories (beanie,
-bucket hat, mirror shades, mini backpack) use CC0 GLBs from slice 40E, loaded once and cached; the
-procedural parts show until a mesh has loaded and stay for every other item. The parts are in
-invented brand colours with no logos. No CC0 rigid hair mesh passed intake, so hairpieces stay
-procedural.
+colour. A head item covers the hair: with a hat worn, hair cards under the hat are trimmed and only
+the hair below it shows. Parts are sized in body-height metres and cancel the bone's rest rotation
+and scale, so they fit Remy and Kate alike. Equipment applies to the local player, the studio preview, remote signed-in players and the NPCs
+(TASK-060). Four accessories (beanie, bucket hat, mirror shades, mini backpack) use CC0 GLBs from
+slice 40E, loaded once and cached; the procedural parts show until a mesh has loaded and stay for
+every other item. The parts are in invented brand colours with no logos.
+
+Facial hair is part of the appearance, so it follows the account and is visible to other players. It
+is drawn on the face of either preset in the hair colour: stubble is a tinted shadow layer, and the
+moustache and beard add hair cards over it.
+Without a saved value an account shows none.
 
 ### Preview and saving
 
@@ -227,6 +245,11 @@ Their positions, rotations, appearance presets, bubbles, and Diego's scale are d
 [`Characters.tsx`](../../apps/web/src/game/scene/Characters.tsx). They are not colliders; you can walk
 through them.
 
+Each neighbor wears a fixed outfit from the shop catalog, defined in
+[`npcOutfits.ts`](../../apps/web/src/game/scene/npcOutfits.ts), and Carlos has a beard. The clerks in
+the shopping centre are dressed from the same file; Nico has stubble and Bruno a moustache. The outfits are configuration only: NPCs own
+nothing and prices are unaffected.
+
 The Friends panel lists the same five demo neighbors with matching presets, plus any connected
 guests. Those rows are fixtures except for connected guests. An invite changes a local button label
 and shows a toast; it sends nothing and persists nothing.
@@ -235,10 +258,14 @@ and shows a toast; it sends nothing and persists nothing.
 
 When another player joins, the server sends a `player-joined` message with their name, appearance,
 position, rotation, and moving flag. `characterModel` travels inside the existing appearance object;
-there is no new message type and the protocol stays at version 1. The client renders the selected
+that message type predates equipment. The client renders the selected
 preset, interpolates movement between network snapshots, and derives Idle/Walk/Run from the moving
 flag and the speed it sees.
 A profile update that changes Remy to Kate swaps the model without a reconnect.
+
+A signed-in player's outfit comes from the server, which reads the account's stored equipment
+(TASK-060, protocol 4). It arrives with `welcome` or a following `player-equipment` message and
+updates while the player is connected. Guests own nothing, so they wear the default garments.
 
 Remote avatars are removed when the player leaves or the connection drops. There is no persistence,
 so a returning guest starts a new session with the name and appearance their browser sends again.
@@ -309,8 +336,8 @@ Wave action. The HUD Wave button is `aria-disabled` while seated or during those
 > it.
 
 > **Next season:** More hairstyles, outfits, faces, body types, accessories, more emotes, and NPC
-> schedules are later work. The current build ships two presets, five color controls, and the Wave
-> emote, not a full wardrobe or emote library.
+> schedules are later work. The current build ships two presets, five hairstyles, five color
+> controls, the TASK-040 shop garments and the Wave emote, not a full wardrobe or emote library.
 
 > **Future season:** Accounts, cross-device characters, server-owned appearance, and RLS-backed
 > character storage are not implemented. Do not describe the local draft as a saved online character.
@@ -337,7 +364,9 @@ Wave action. The HUD Wave button is `aria-disabled` while seated or during those
 - [`Avatar.tsx`](../../apps/web/src/game/scene/Avatar.tsx) — procedural fallback, name tag, and
   speech bubble.
 - [`AvatarPanel.tsx`](../../apps/web/src/ui/panels/AvatarPanel.tsx) — character selector, color
-  controls, hairstyle note, preview, and save.
+  controls, hairstyle picker, preview, and save.
+- [`wardrobe/`](../../apps/web/src/game/wardrobe/) — TASK-059 garments, hair cards, spring bones, skirt
+  cloth and the secondary-motion budget.
 - [`i18n.ts`](../../packages/game-config/src/i18n.ts) — player-facing labels for every field.
 - [TASK-003 character-selection spec](../specs/TASK-003-character-selection.md) — approved appearance
   contract and runtime.

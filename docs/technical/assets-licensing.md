@@ -2,7 +2,7 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-15
+> **Last reviewed:** 2026-12-17
 > **Source of truth:** `apps/web/src/game/loaders/assetManifest.ts`, `THIRD_PARTY_NOTICES.md`
 > **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-018-asset-source-registry.md`, `docs/specs/TASK-019-glb-foliage-props.md`, `docs/specs/TASK-023-broadleaf-hero-upgrade.md`, `docs/specs/TASK-024-hybrid-foliage.md`, `docs/specs/TASK-041-life-sim-realism.md`, `docs/specs/TASK-055-needs-system.md`
 > **Related code:** `scripts/verify-assets.mjs`, `scripts/prepare-glb-foliage-props.mjs`, `scripts/test-prepare-glb-foliage-props.mjs`, `apps/web/src/game/loaders/useAssetGLTF.ts`, `apps/web/src/game/loaders/StagedGLB.tsx`, `apps/web/src/game/scene/CharacterModel.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/loaders/ParkedPBRMaterial.tsx`, `apps/web/src/game/loaders/pbrTextureLifetime.ts`, `scripts/prepare-visual-fidelity-assets.py`, `scripts/prepare-prop-fidelity-assets.py`, `scripts/fetch-prop-fidelity-scripted.py`, `apps/web/src/game/scene/propMaterials.ts`, `apps/web/src/game/scene/glbModels.ts`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/scene/GLBFoliage.tsx`, `apps/web/src/game/scene/GLBProps.tsx`, `opencode.json`
@@ -802,6 +802,26 @@ fabric, wood, tile and leaf map are generated in code at load time, so there is 
 and no licence to track. The four GLB accessories from TASK-040 slice 40E stay as documented above.
 Real-world inspiration (a Barcelona shopping center) is not copied: names, logos and brands are
 invented, and `shop.test.ts` still rejects real brand names.
+
+## TASK-059 character garment fabrics
+
+The character garments are not shipped meshes: `apps/web/src/game/wardrobe/garmentBuilder.ts`
+builds them at runtime from the Remy and Kate bodies, so there is no garment model to attribute. Hair
+cards use a strand texture generated in code (`getStrandTexture` in `hairCards.ts`). The only new
+files are 21 fabric maps in `apps/web/public/assets/textures/garment/`: albedo, OpenGL normal and
+roughness at 512 px WebP for seven CC0 Poly Haven materials (cotton jersey, jogging melange as
+fleece, wool boucle as knit, denim, poly wool herringbone as suiting, brown leather, bi stretch as
+synthetic). Linen garments reuse the existing ShareTextures Fabric 175 set. Albedo maps are converted
+to neutral grey (Rec.709 luma, 0.62–1.0) so the catalog colour tints them.
+
+- Recipe: `scripts/prepare-character-fabrics.py` (download, resize, convert, hash).
+- Provenance with source URLs, received and output hashes:
+  `docs/reviews/TASK-059/fabric-provenance.json`.
+- Attribution, exact URLs and the inventory: `THIRD_PARTY_NOTICES.md`, section "TASK-059 character
+  garment fabrics".
+- Manifest entries (`fabric*` in `assetManifest.ts`, with provenance and hashes);
+  `scripts/verify-assets.mjs` counts the files (155) and enforces a 1.75 MiB `garment` group cap and
+  the raised totals (+2 MiB).
 
 ## TASK-055 needs poses
 

@@ -7,6 +7,7 @@ import {
   PLAYER_SPEED,
   ROOM_LIMITS,
   RUN_SPEED,
+  EMPTY_EQUIPMENT,
   type MapId,
   type WorldDefinition,
   RouteWalker,
@@ -23,6 +24,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import * as THREE from 'three';
 import { useGameStore } from '../../state/useGameStore';
 import { useRoomStore } from '../../state/useRoomStore';
+import { npcEquipment } from './npcOutfits';
 import { useWorldStore } from '../../state/useWorldStore';
 import { getSeatedRemoteCircles, remoteRuntime } from '../../net/runtime';
 import { roomClient } from '../../net/roomClient';
@@ -197,6 +199,7 @@ const NPCS: readonly NpcDefinition[] = [
       topColor: 1,
       bottomColor: 3,
       shoeColor: 1,
+      facialHair: 3,
     },
     bubble: '😎',
   },
@@ -385,6 +388,7 @@ interface NpcProps {
 }
 
 function Npc({ npc, thresholds, selected }: NpcProps) {
+  const mapId = useWorldStore((state) => state.mapId);
   const distanceLod = useCharacterLod(
     () => ({ x: npc.position[0], z: npc.position[1] }),
     thresholds,
@@ -395,6 +399,7 @@ function Npc({ npc, thresholds, selected }: NpcProps) {
     <group position={[npc.position[0], 0, npc.position[1]]} rotation-y={npc.rotation}>
       <CharacterModel
         appearance={npc.appearance}
+        equipment={npcEquipment(mapId, npc.name)}
         scale={npc.scale}
         lod={lod}
         debugKey={`npc:${npc.name}`}
@@ -962,6 +967,7 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
     <group ref={group} position={[player.position.x, 0, player.position.z]}>
       <CharacterModel
         appearance={player.appearance}
+        equipment={player.equipment ?? EMPTY_EQUIPMENT}
         motion={motion}
         lod={lod}
         emote={emote}

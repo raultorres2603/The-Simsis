@@ -302,7 +302,17 @@ export interface CosmeticsContext {
   readonly materialQuality: MaterialQuality;
   /** Geometry detail of the current graphics tier. */
   readonly detail: DetailLevel;
+  /**
+   * TASK-059: the character wardrobe draws the clothes and hair (garment meshes
+   * and hair cards), so the material swaps, hair hiding and rigid hairpieces
+   * are skipped; only the accessories are attached.
+   */
+  readonly wardrobe?: boolean;
 }
+
+/** The bag swings around this point of the upper back (body metres). */
+export const BAG_PIVOT = [0, 0.12, -0.08] as const;
+export const BAG_PIVOT_NAME = 'cosmetic-bag-pivot';
 
 export interface CosmeticsHandle {
   /** Puts back every swapped material and visibility and removes attached parts. */
@@ -376,14 +386,18 @@ export function applyCosmetics(
   const hairDye = slotVisual.hairColor?.kind === 'hairColor' ? slotVisual.hairColor : null;
   // A hat covers the hair: the rigid hairpiece would poke through the crown, so
   // with a head item worn the character keeps its own hair under the hat.
-  const hairpieceShown = slotVisual.hairStyle?.kind === 'hairpiece' && slotVisual.head === null;
+  const hairpieceShown =
+    !context.wardrobe && slotVisual.hairStyle?.kind === 'hairpiece' && slotVisual.head === null;
   const hidesHair = hairpieceShown;
   const hairColor = hairDye?.color ?? paletteColor(HAIR_COLORS, context.appearance.hairColor);
 
   root.traverse((object) => {
-    if (!(object instanceof THREE.Mesh)) return;
+    if (!(object instanceof THREE.Mesh) || object.userData.wardrobe) return;
     const part: CharacterMeshPart = classifyCharacterMesh(object.name);
     if (part !== 'top' && part !== 'bottom' && part !== 'shoes' && part !== 'hair') return;
+    // With the wardrobe the garments carry the shop materials; only the dye of
+    // the preset's own hair (the 'native' style) is still applied here.
+    if (context.wardrobe && part !== 'hair') return;
 
     const source = context.originals.get(object) ?? object.material;
     if (Array.isArray(source)) return;
@@ -412,18 +426,32 @@ export function applyCosmetics(
     parts: readonly CosmeticPart[],
     placement?: AccessoryMesh,
     model?: AccessoryModelSpec,
+    pivot = false,
   ) => {
     const frame = context.frames[anchor];
     if (!frame) return;
-    let group = anchors.get(anchor);
-    if (!group) {
-      group = new THREE.Group();
-      group.name = `cosmetic-${anchor}`;
+    let anchorGroup = anchors.get(anchor);
+    if (!anchorGroup) {
+      anchorGroup = new THREE.Group();
+      anchorGroup.name = `cosmetic-${anchor}`;
       // Cancel the bone's rest rotation/scale so children are in body metres.
-      group.quaternion.copy(frame.restQuaternion).invert();
-      group.scale.setScalar(1 / (frame.restScale * context.fitScale));
-      frame.bone.add(group);
-      anchors.set(anchor, group);
+      anchorGroup.quaternion.copy(frame.restQuaternion).invert();
+      anchorGroup.scale.setScalar(1 / (frame.restScale * context.fitScale));
+      frame.bone.add(anchorGroup);
+      anchors.set(anchor, anchorGroup);
+    }
+    let group: THREE.Object3D = anchorGroup;
+    if (pivot) {
+      // The bag hangs from a pivot bone that the wardrobe's spring swings; at
+      // rest the parts sit exactly where they did without it.
+      const hinge = new THREE.Bone();
+      hinge.name = BAG_PIVOT_NAME;
+      hinge.position.set(...BAG_PIVOT);
+      const offset = new THREE.Group();
+      offset.position.set(-BAG_PIVOT[0], -BAG_PIVOT[1], -BAG_PIVOT[2]);
+      hinge.add(offset);
+      anchorGroup.add(hinge);
+      group = offset;
     }
     const geometry = placement ? getAccessoryGeometry(placement.path) : undefined;
     if (placement && geometry) {
@@ -459,6 +487,7 @@ export function applyCosmetics(
         visual.parts,
         visual.kind === 'accessory' ? visual.mesh : undefined,
         visual.kind === 'accessory' ? visual.model : undefined,
+        slot === 'bag',
       );
     }
   }

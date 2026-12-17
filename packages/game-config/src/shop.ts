@@ -323,6 +323,22 @@ export function getShopItem(id: string): ShopItem | undefined {
   return itemsById.get(id);
 }
 
+/** Keeps only catalog ids in their own slot; everything else becomes `null` (TASK-060). */
+export function catalogEquipment(value: unknown): Equipment {
+  const out: Equipment = { ...EMPTY_EQUIPMENT };
+  if (!value || typeof value !== 'object') return out;
+  const record = value as Record<string, unknown>;
+  for (const slot of COSMETIC_SLOTS) {
+    const id = record[slot];
+    if (typeof id === 'string' && getShopItem(id)?.slot === slot) out[slot] = id;
+  }
+  return out;
+}
+
+export function sameEquipment(a: Equipment | undefined, b: Equipment | undefined): boolean {
+  return COSMETIC_SLOTS.every((slot) => (a?.[slot] ?? null) === (b?.[slot] ?? null));
+}
+
 export function isShopId(value: unknown): value is ShopId {
   return typeof value === 'string' && (SHOP_IDS as readonly string[]).includes(value);
 }

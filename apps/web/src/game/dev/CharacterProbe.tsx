@@ -1,0 +1,313 @@
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { EMPTY_EQUIPMENT, getShopItem, type Equipment } from '@the-simsis/game-config';
+import type { AvatarAppearance, CharacterModel as CharacterModelId } from '@the-simsis/game-types';
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
+import * as THREE from 'three';
+import { useGameStore } from '../../state/useGameStore';
+import { CharacterModel } from '../scene/CharacterModel';
+import type { MotionState } from '../scene/Avatar';
+import type { CharacterActionTrigger } from '../scene/characterAnimation';
+import { Lighting } from '../scene/Lighting';
+import { getGraphicsConfig } from '../settings/GraphicsConfig';
+
+/**
+ * DEV-only character lab (TASK-059): one or more characters on a neutral floor under the real
+ * plaza lighting, with a scripted motion so clothing, hair and accessory motion can be captured
+ * and measured without signing in. Query parameters:
+ *
+ * - `model=remy|kate`, `hair=<0-4>`, `facial=<0-3>`, `hairColor`, `skin`, `top`, `bottom`, `shoes` (palette indices)
+ * - `equip=<item id>,<item id>` worn shop items
+ * - `motion=idle|walk|run|stopgo|turn|sit|gesture` scripted movement (`sit` sits down in place
+ *   and stands up again; `gesture` cycles the wave, cheer and clap overlays)
+ * - `cam=front|side|back|close|face|iso|wide|track`, `count=<n>` characters in a grid (performance runs)
+ * - `freeze=<seconds>` stops the frame loop after that long (stable screenshots)
+ */
+
+type ProbeMotion = 'idle' | 'walk' | 'run' | 'stopgo' | 'turn' | 'sit' | 'gesture';
+
+const PROBE_MOTIONS: readonly ProbeMotion[] = [
+  'idle',
+  'walk',
+  'run',
+  'stopgo',
+  'turn',
+  'sit',
+  'gesture',
+];
+
+const WALK_SPEED = 1.6;
+const RUN_SPEED = 4.2;
+
+interface ProbeParams {
+  appearance: AvatarAppearance;
+  equipment: Equipment;
+  motion: ProbeMotion;
+  cam: string;
+  count: number;
+  freeze: number | null;
+}
+
+function intParam(params: URLSearchParams, key: string, fallback: number): number {
+  const value = Number(params.get(key));
+  return Number.isInteger(value) && params.has(key) ? value : fallback;
+}
+
+function readParams(): ProbeParams {
+  const params = new URLSearchParams(window.location.search);
+  const model: CharacterModelId = params.get('model') === 'kate' ? 'kate' : 'remy';
+  const equipment: Equipment = { ...EMPTY_EQUIPMENT };
+  for (const id of (params.get('equip') ?? '').split(',').filter(Boolean)) {
+    const item = getShopItem(id);
+    if (item) (equipment as Record<string, string | null>)[item.slot] = id;
+  }
+  const motion = (params.get('motion') ?? 'idle') as ProbeMotion;
+  const freeze = params.has('freeze') ? Number(params.get('freeze')) : null;
+  return {
+    appearance: {
+      characterModel: model,
+      skinTone: intParam(params, 'skin', 1),
+      hairStyle: intParam(params, 'hair', 1),
+      hairColor: intParam(params, 'hairColor', 1),
+      topColor: intParam(params, 'top', 0),
+      bottomColor: intParam(params, 'bottom', 0),
+      shoeColor: intParam(params, 'shoes', 0),
+      facialHair: intParam(params, 'facial', 0),
+    },
+    equipment,
+    motion: PROBE_MOTIONS.includes(motion) ? motion : 'idle',
+    cam: params.get('cam') ?? 'front',
+    count: Math.max(1, Math.min(40, intParam(params, 'count', 1))),
+    freeze: freeze !== null && Number.isFinite(freeze) ? freeze : null,
+  };
+}
+
+/** Scripted path: position, yaw and speed at time `t` for one motion mode. */
+function probePose(
+  motion: ProbeMotion,
+  t: number,
+): { x: number; z: number; yaw: number; speed: number } {
+  switch (motion) {
+    case 'walk':
+    case 'run': {
+      const speed = motion === 'walk' ? WALK_SPEED : RUN_SPEED;
+      const radius = 2.4;
+      const angle = (t * speed) / radius;
+      // Counter-clockwise circle; the body faces its velocity.
+      return {
+        x: Math.cos(angle) * radius,
+        z: Math.sin(angle) * radius,
+        yaw: -angle + Math.PI,
+        speed,
+      };
+    }
+    case 'stopgo': {
+      // 2.2 s run to the right, 1.8 s still, 2.2 s back, 1.8 s still.
+      const cycle = t % 8;
+      const leg = (from: number, to: number, local: number) => {
+        const k = Math.min(1, local / 2.2);
+        const eased = k * k * (3 - 2 * k);
+        const speed = (Math.abs(to - from) * 6 * k * (1 - k)) / 2.2;
+        return { x: from + (to - from) * eased, speed };
+      };
+      if (cycle < 2.2) return { ...leg(-2.5, 2.5, cycle), z: 0, yaw: Math.PI / 2 };
+      if (cycle < 4) return { x: 2.5, z: 0, yaw: Math.PI / 2, speed: 0 };
+      if (cycle < 6.2) return { ...leg(2.5, -2.5, cycle - 4), z: 0, yaw: -Math.PI / 2 };
+      return { x: -2.5, z: 0, yaw: -Math.PI / 2, speed: 0 };
+    }
+    case 'turn': {
+      // A quick half turn every 2 s, standing still.
+      const step = Math.floor(t / 2);
+      const local = Math.min(1, (t % 2) / 0.35);
+      return { x: 0, z: 0, yaw: step * Math.PI + local * Math.PI, speed: 0 };
+    }
+    case 'idle':
+    case 'sit':
+    case 'gesture':
+      return { x: 0, z: 0, yaw: 0, speed: 0 };
+  }
+}
+
+const GESTURES = ['wave', 'cheer', 'clap'] as const;
+
+/**
+ * Low-frequency action triggers for the `sit` and `gesture` motions: sit down in place for 6 s,
+ * stand for 4 s; or one gesture overlay every 3.5 s. State changes a few times per cycle only.
+ */
+function useProbeAction(
+  motion: ProbeMotion,
+): { trigger: CharacterActionTrigger | null; seated: boolean } | null {
+  const [state, setState] = useState<{ trigger: CharacterActionTrigger | null; seated: boolean }>({
+    trigger: null,
+    seated: false,
+  });
+  useEffect(() => {
+    if (motion !== 'sit' && motion !== 'gesture') return;
+    let revision = 0;
+    let seated = false;
+    const fire = () => {
+      revision += 1;
+      if (motion === 'gesture') {
+        const actionId = GESTURES[(revision - 1) % GESTURES.length]!;
+        setState({
+          trigger: { actionId, phase: 'overlay', revision, receivedAt: performance.now() },
+          seated: false,
+        });
+        return 3500;
+      }
+      seated = !seated;
+      setState({
+        trigger: {
+          actionId: 'sit',
+          phase: seated ? 'enter' : 'exit',
+          revision,
+          receivedAt: performance.now(),
+        },
+        seated,
+      });
+      return seated ? 6000 : 4000;
+    };
+    let timer = window.setTimeout(function tick() {
+      timer = window.setTimeout(tick, fire());
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [motion]);
+  return motion === 'sit' || motion === 'gesture' ? state : null;
+}
+
+function ProbeCharacter({
+  params,
+  offset,
+  seed,
+}: {
+  params: ProbeParams;
+  offset: [number, number];
+  seed: string;
+}) {
+  const group = useRef<THREE.Group>(null);
+  const motion = useRef<MotionState>({ moving: false, speed: 0 }) as MutableRefObject<MotionState>;
+  const clock = useRef(0);
+  useFrame((_, delta) => {
+    clock.current += Math.min(delta, 0.05);
+    const pose = probePose(params.motion, clock.current);
+    motion.current.moving = pose.speed > 0.05;
+    motion.current.speed = pose.speed;
+    const node = group.current;
+    if (!node) return;
+    node.position.set(offset[0] + pose.x, 0, offset[1] + pose.z);
+    node.rotation.y = pose.yaw;
+  });
+  const action = useProbeAction(params.motion);
+  return (
+    <group ref={group}>
+      <CharacterModel
+        appearance={params.appearance}
+        equipment={params.equipment}
+        motion={motion}
+        variantSeed={seed}
+        debugKey={`probe:${seed}`}
+        action={action?.trigger ?? null}
+        seated={action?.seated ?? false}
+      />
+    </group>
+  );
+}
+
+const CAMERAS: Record<
+  string,
+  { position: [number, number, number]; target: [number, number, number]; fov: number }
+> = {
+  front: { position: [0, 1.25, 3.6], target: [0, 0.95, 0], fov: 32 },
+  side: { position: [3.6, 1.25, 0], target: [0, 0.95, 0], fov: 32 },
+  back: { position: [0, 1.35, -3.6], target: [0, 0.95, 0], fov: 32 },
+  close: { position: [0.35, 1.62, 1.15], target: [0, 1.5, 0], fov: 30 },
+  face: { position: [0.2, 1.58, 0.68], target: [0, 1.53, 0], fov: 24 },
+  iso: { position: [9, 9.5, 9], target: [0, 0.6, 0], fov: 32 },
+  wide: { position: [0, 6, 10], target: [0, 0.8, 0], fov: 40 },
+  track: { position: [0, 1.4, 7], target: [0, 0.9, 0], fov: 34 },
+};
+
+function ProbeCamera({ cam }: { cam: string }) {
+  const getState = useThree((state) => state.get);
+  useEffect(() => {
+    const camera = getState().camera;
+    const preset = CAMERAS[cam] ?? CAMERAS.front!;
+    camera.position.set(...preset.position);
+    if (camera instanceof THREE.PerspectiveCamera) {
+      camera.fov = preset.fov;
+      camera.updateProjectionMatrix();
+    }
+    camera.lookAt(...preset.target);
+  }, [cam, getState]);
+  return null;
+}
+
+/** Publishes renderer counters and a frame-time sample for the probe scripts. */
+function ProbeStats({ freeze, onFreeze }: { freeze: number | null; onFreeze: () => void }) {
+  const gl = useThree((state) => state.gl);
+  const elapsed = useRef(0);
+  const frames = useRef<number[]>([]);
+  useFrame((_, delta) => {
+    elapsed.current += delta;
+    frames.current.push(delta * 1000);
+    if (frames.current.length > 600) frames.current.shift();
+    if (freeze !== null && elapsed.current >= freeze) onFreeze();
+  });
+  useEffect(() => {
+    (window as unknown as { __simsisCharacterProbe?: unknown }).__simsisCharacterProbe = {
+      elapsed: () => elapsed.current,
+      frameTimes: () => [...frames.current],
+      info: () => ({
+        calls: gl.info.render.calls,
+        triangles: gl.info.render.triangles,
+        geometries: gl.info.memory.geometries,
+        textures: gl.info.memory.textures,
+        programs: gl.info.programs?.length ?? 0,
+      }),
+    };
+  }, [gl]);
+  return null;
+}
+
+export default function CharacterProbe() {
+  const params = useMemo(() => readParams(), []);
+  const graphics = useGameStore((state) => state.graphics);
+  const config = getGraphicsConfig(graphics);
+  const [frozen, setFrozen] = useState(false);
+  const columns = Math.ceil(Math.sqrt(params.count));
+  const offsets = useMemo(
+    () =>
+      Array.from({ length: params.count }, (_, index): [number, number] => {
+        if (params.count === 1) return [0, 0];
+        const spacing = params.motion === 'idle' || params.motion === 'turn' ? 1.4 : 6;
+        return [
+          ((index % columns) - (columns - 1) / 2) * spacing,
+          (Math.floor(index / columns) - (columns - 1) / 2) * spacing,
+        ];
+      }),
+    [columns, params.count, params.motion],
+  );
+
+  return (
+    <div style={{ position: 'fixed', inset: 0, background: '#cfe6f3' }}>
+      <Canvas
+        shadows={config.shadowType === 'hard' ? 'basic' : 'percentage'}
+        dpr={[1, config.dprCap]}
+        frameloop={frozen ? 'never' : 'always'}
+        camera={{ position: [0, 1.25, 3.6], fov: 32, near: 0.05, far: 200 }}
+        gl={{ antialias: true, preserveDrawingBuffer: true }}
+      >
+        <color attach="background" args={['#cfe6f3']} />
+        <ProbeCamera cam={params.cam} />
+        <Lighting />
+        <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <planeGeometry args={[60, 60]} />
+          <meshStandardMaterial color="#b9ad98" roughness={0.92} />
+        </mesh>
+        {offsets.map((offset, index) => (
+          <ProbeCharacter key={index} params={params} offset={offset} seed={`probe-${index}`} />
+        ))}
+        <ProbeStats freeze={params.freeze} onFreeze={() => setFrozen(true)} />
+      </Canvas>
+    </div>
+  );
+}

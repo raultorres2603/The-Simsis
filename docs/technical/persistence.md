@@ -188,6 +188,12 @@ PostgREST) and rolls back everything, including the step-1 receipt row.
 
 Buying without `p_equip` works for an account that has no character yet; ownership survives.
 
+**Server read for other players (TASK-060).** Migration `20261217000100_room_equipment_read.sql`
+grants `service_role` EXECUTE on `shop_equipment_json(uuid)`; browser roles stay revoked. The game
+server calls it with `SUPABASE_SERVICE_ROLE_KEY`
+([`equipmentStore.ts`](../../apps/game-server/src/equipment/equipmentStore.ts)) for the verified
+socket's user id. Facial hair needs no migration: it is a key inside `characters.appearance`.
+
 **`set_equipment(p_slots jsonb)`** returns the full equipment object (all eight slots, `null` when
 empty). Keys must be slot names; a value is `null` (unequip) or an owned item id of that slot; absent
 slots keep their value. Errors: `not_authenticated`, `invalid_payload` (not an object, or a value

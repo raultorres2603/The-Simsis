@@ -783,3 +783,33 @@ npx pnpm --filter @the-simsis/web exec vitest run \
 Not automated: how the reflections look on real GPUs (screenshots in
 `docs/reviews/TASK-058/`) and the frame-rate cost (interleaved `scripts/benchmark-fps.mjs` runs,
 same folder).
+
+## TASK-059 garment, hair and secondary-motion checks (2026-12-17)
+
+```sh
+npx pnpm --filter @the-simsis/web exec vitest run src/game/wardrobe src/game/cosmetics
+npx pnpm --filter @the-simsis/game-config exec vitest run src/palette.test.ts
+```
+
+| Suite                                | Focus                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `wardrobe/secondaryMotion.test.ts`   | Tier monotonicity, Verlet off on Low only, adaptive never above the preset; springs lag and settle, are deterministic, frame-rate independent, keep lengths, respect colliders, survive a teleport, rest at 0 Hz; cloth rests, trails, avoids the legs, is deterministic.                                                                                    |
+| `wardrobe/wardrobe.test.ts`          | Hairstyle mapping and persistence, barber priority, garment selection per slot, Ultra denser than Low, card density per tier, springs on long hair and ponytail only, hat trim, dispose restores the scene, scheduler ranking and cap, runtime tier switch, bag pendulum, seated skirt drape. Uses a procedural skinned mannequin (`mannequin.testutil.ts`). |
+| `cosmetics/applyCosmetics.test.ts`   | Wardrobe mode skips garment recolours and keeps the hair dye; bag pivot bone.                                                                                                                                                                                                                                                                                |
+| `palette.test.ts`, `ui/data.test.ts` | Five hairstyle labels, four facial hair labels and 42 selectable options.                                                                                                                                                                                                                                                                                    |
+
+Rendered checks use the DEV character probe and the capture script:
+
+```sh
+# dev server on any port, then:
+node scripts/capture-character.mjs --url http://localhost:PORT/ --out OUT_DIR --plan plan.json
+```
+
+A plan entry is `{ "name", "query", "tier", "wait", "measure" }`; the query is appended to
+`?characterProbe=1` (`model=remy|kate`, `cam=front|side|back|close|iso|wide|track`,
+`motion=idle|walk|run|stopgo|turn|sit|gesture`, `hair=0..4`, `equip=...`, `count=N`). The script
+writes one PNG per entry and `capture-results.json` with renderer info and the secondary-motion
+counters, and prints `ALL DONE`. Plans used for the evidence are in `docs/reviews/TASK-059/json/`.
+
+Not automated: how garments and hair look (screenshots in `docs/reviews/TASK-059/`) and the
+frame-rate cost (interleaved `scripts/benchmark-fps.mjs` runs, same folder).

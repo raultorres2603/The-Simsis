@@ -1,0 +1,178 @@
+{
+  "task": "TASK-059",
+  "provider": "Poly Haven",
+  "license": "CC0 1.0",
+  "licenseCheckedAt": "2026-12-17",
+  "retrievedAt": "2026-12-17",
+  "recipe": "scripts/prepare-character-fabrics.py",
+  "files": [
+    {
+      "output": "apps/web/public/assets/textures/garment/cotton_jersey_albedo_512.webp",
+      "bytes": 84426,
+      "sha256": "258859c24edf4ae59e30ac08eb91adef0bf043c22251c664b8f7d0911b309b20",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cotton_jersey/cotton_jersey_diff_1k.jpg",
+      "receivedBytes": 581360,
+      "receivedSha256": "0f1b790e4087223275aaa6fdffdd46a556a26d2af72cd811acf72ba9c21ec1f6"
+    },
+    {
+      "output": "apps/web/public/assets/textures/garment/cotton_jersey_normal_512.webp",
+      "bytes": 9464,
+      "sha256": "280569b9df488c573206777c66f0f6b2b9216eb0de5bfa0f2f7d35d1b3e1f9e6",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cotton_jersey/cotton_jersey_nor_gl_1k.jpg",
+      "receivedBytes": 678670,
+      "receivedSha256": "9b79709806511b62567fb007ff61009c3b194bb0d0821fbaee3faf1b2bff0318"
+    },
+    {
+      "output": "apps/web/public/assets/textures/garment/cotton_jersey_roughness_512.webp",
+      "bytes": 59164,
+      "sha256": "3a027bf8ed2df4dfc6bfc9fbccf1e399f14f878d5fb196a6868585dbc277bedd",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cotton_jersey/cotton_jersey_rough_1k.jpg",
+      "receivedBytes": 865264,
+      "receivedSha256": "89bed18f5c3f03fc7b4c2382446891629716278e521e06e8b7f6c8f02dd22590"
+    },
+    {
+      "output": "apps/web/public/assets/textures/garment/fleece_albedo_512.webp",
+      "bytes": 82376,
+      "sha256": "550d9b0869cebdde740663a9879b39e49db5c5c1fcb3ae8e0a14f8d1a9295a8a",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/jogging_melange/jogging_melange_diff_1k.jpg",
+      "receivedBytes": 827909,
+      "receivedSha256": "d957b85205d1b639c50017f751865d117f510ca2d791b4c6c2b034d62a084d41"
+    },
+    {
+      "output": "apps/web/public/assets/textures/garment/fleece_normal_512.webp",
+      "bytes": 58374,
+      "sha256": "139e49f002c4c03541c6e0df87c430572dfe98328ccc64df84e3054eb10692bb",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/jogging_melange/jogging_melange_nor_gl_1k.jpg",
+      "receivedBytes": 962458,
+      "receivedSha256": "8e327a661fc1a335e35005f87bceaf7ae9b2138e47a34a1a6bd552f6c2639d2c"
+    },
+    {
+      "output": "apps/web/public/assets/textures/garment/fleece_roughness_512.webp",
+      "bytes": 76012,
+      "sha256": "7b6c1a318a5b5b70ecf3638dfbc3d260d74c617dc5ad8d39c031ac304db6db84",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/jogging_melange/jogging_melange_rough_1k.jpg",
+      "receivedBytes": 922612,
+      "receivedSha256": "276dfbc1d609b7e850c933ad3ecc9f1763c97581f01b227a72de0c25e151fc9c"
+    },
+    {
+      "output": "apps/web/public/assets/textures/garment/wool_knit_albedo_512.webp",
+      "bytes": 71420,
+      "sha256": "3a7244ed1be93f3d22ccd7b44a931e2dd8acd61a4a9d049056f800ee63869f6c",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wool_boucle/wool_boucle_diff_1k.jpg",
+      "receivedBytes": 1284379,
+      "receivedSha256": "fee39653b3c78efe89636508f2c10ceb38ecb10c0d735ae8dd4e9935cf26540e"
+    },
+    {
+      "output": "apps/web/public/assets/textures/garment/wool_knit_normal_512.webp",
+      "bytes": 117790,
+      "sha256": "929da1c1ce5799b113f5e5706b921e46453267e683f0df71366f6189f49a393b",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wool_boucle/wool_boucle_nor_gl_1k.jpg",
+      "receivedBytes": 1266355,
+      "receivedSha256": "2cc13a2be4d0bb942a59a86d613665c0d24ff201560daa4d841cee597af0c752"
+    },
+    {
+      "output": "apps/web/public/assets/textures/garment/wool_knit_roughness_512.webp",
+      "bytes": 110960,
+      "sha256": "980d45a44ba9dfbcc0353619060b620efbd3542b82780bc7311132d2f532686a",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wool_boucle/wool_boucle_rough_1k.jpg",
+      "receivedBytes": 1272361,
+      "receivedSha256": "f09f24bd26378b03bb798d4b75010ac8cc0fd1e4b858959e97e6d8d74fa3f6d8"
+    },
+    {
+      "output": "apps/web/public/assets/textures/garment/denim_albedo_512.webp",
+      "bytes": 96156,
+      "sha256": "ad55fa54a1061af53469a18c3dae2b1ad7c52dcacc0bcb91ae6eabe649232e4f",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/denim_fabric_03/denim_fabric_03_diff_1k.jpg",
+      "receivedBytes": 1082373,
+      "receivedSha256": "4a1d34077a5c999f590a31a056be5f70edac19f254b6d970e41942b335788575"
+    },
+    {
+      "output": "apps/web/public/assets/textures/garment/denim_normal_512.webp",
+      "bytes": 64232,
+      "sha256": "f6f890c035a842d814859d1fe9bc1421862a886baca172416ff5b5e995e9f267",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/denim_fabric_03/denim_fabric_03_nor_gl_1k.jpg",
+      "receivedBytes": 981862,
+      "receivedSha256": "9b72b5f97f71d4256acb7ee21e532d7fe8af93c49aabf196cc6692b63bd67c09"
+    },
+    {
+      "output": "apps/web/public/assets/textures/garment/denim_roughness_512.webp",
+      "bytes": 57172,
+      "sha256": "f85e60df9363da5d97fd923a8cefbc399b7548f6105b66c47f1a7d550efb6736",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/denim_fabric_03/denim_fabric_03_rough_1k.jpg",
+      "receivedBytes": 830762,
+      "receivedSha256": "1c92a2278fb834849ae2c16379a6f5a0e6c616c237654791a93bbdc86c7b1d43"
+    },
+    {
+      "output": "apps/web/public/assets/textures/garment/wool_suiting_albedo_512.webp",
+      "bytes": 100008,
+      "sha256": "1eaf5b66b2d368dbbc7b8aff9e47276fc0ffc7f51e0143dcf50c63277ac0fca7",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/poly_wool_herringbone/poly_wool_herringbone_diff_1k.jpg",
+      "receivedBytes": 942966,
+      "receivedSha256": "fd889a46f617efd331e522e36b8ad2548e16e1cb018c001872f17537d7666af5"
+    },
+    {
+      "output": "apps/web/public/assets/textures/garment/wool_suiting_normal_512.webp",
+      "bytes": 88992,
+      "sha256": "e0aa0cc160e61e824e994b3e3c29b2be9074bc301658b73fbe4651a3c13c4d2d",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/poly_wool_herringbone/poly_wool_herringbone_nor_gl_1k.jpg",
+      "receivedBytes": 1045151,
+      "receivedSha256": "314ac7c1b7c101a48106e05199bfdb24e33671e58a6ccb334249b441d8e8ac98"
+    },
+    {
+      "output": "apps/web/public/assets/textures/garment/wool_suiting_roughness_512.webp",
+      "bytes": 67892,
+      "sha256": "0c2cc23e3b3059a9f08b4cda1cc62db0bd64098231333911040d485f0b377d36",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/poly_wool_herringbone/poly_wool_herringbone_rough_1k.jpg",
+      "receivedBytes": 857426,
+      "receivedSha256": "028b4fb92c322a31b5374171f62f43af2cfd6a012748be175fd44dbf1109903c"
+    },
+    {
+      "output": "apps/web/public/assets/textures/garment/leather_albedo_512.webp",
+      "bytes": 102088,
+      "sha256": "e31d2dc31dda7d6a608aefd715b301a10ae6b0f985f3c05fd3add531560885eb",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_albedo_1k.jpg",
+      "receivedBytes": 503348,
+      "receivedSha256": "7e9e1d6566d1fd91d4ceb4966c4820361e85d53a7a828b6bab3b2a093a876cd1"
+    },
+    {
+      "output": "apps/web/public/assets/textures/garment/leather_normal_512.webp",
+      "bytes": 85304,
+      "sha256": "be9dcc5969845618a575681e7bf6870ebd56fa38becb7e062d70545fb6c2b880",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_nor_gl_1k.jpg",
+      "receivedBytes": 863280,
+      "receivedSha256": "506a0b7650c2dea285e247f26ed2d0d6ec38fc10dd584359f0d203e9c082236d"
+    },
+    {
+      "output": "apps/web/public/assets/textures/garment/leather_roughness_512.webp",
+      "bytes": 126702,
+      "sha256": "feb7221808419002d305f797c28c3cdeb444b80d4d11aeecd50385ebf45f39f2",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_rough_1k.jpg",
+      "receivedBytes": 686142,
+      "receivedSha256": "f9739ef2da2e3d17b9ec253f5042f61b10dc10f3ae28f6cf6491650d3d1b0ca3"
+    },
+    {
+      "output": "apps/web/public/assets/textures/garment/synthetic_albedo_512.webp",
+      "bytes": 32502,
+      "sha256": "4a1204dd7f55aa01f43eb8119dea8c09109300831a062aea63143a7e16e7f8f7",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bi_stretch/bi_stretch_diff_1k.jpg",
+      "receivedBytes": 631561,
+      "receivedSha256": "435dbe90312a9666bdacd37a564c8f6938c3a0f2b31288d4ad2581c2aa1304c1"
+    },
+    {
+      "output": "apps/web/public/assets/textures/garment/synthetic_normal_512.webp",
+      "bytes": 2246,
+      "sha256": "fd44054f350920939504cb6c42c0cab53260864c6e9e1e3eb436d4a84fa97ad7",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bi_stretch/bi_stretch_nor_gl_1k.jpg",
+      "receivedBytes": 640580,
+      "receivedSha256": "b282a065f0fc027e375c2cfe35a6344b18d9e7154f3f7b3604ab9c7fdf6e6b1a"
+    },
+    {
+      "output": "apps/web/public/assets/textures/garment/synthetic_roughness_512.webp",
+      "bytes": 6828,
+      "sha256": "ba43cd46ec67744ce2a2dd20d5042f35cdfe912a195bd48e16495b09fc587c44",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bi_stretch/bi_stretch_rough_1k.jpg",
+      "receivedBytes": 696831,
+      "receivedSha256": "06ade3abeb3c08c6dd96c396757ca18d2e0cd1e5d6819ae4a585dc265ae9f3ee"
+    }
+  ]
+}

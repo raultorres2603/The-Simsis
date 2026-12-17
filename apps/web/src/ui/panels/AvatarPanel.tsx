@@ -5,6 +5,8 @@ import {
   CHARACTER_MODEL_LABELS,
   HAIR_COLORS,
   HAIR_COLOR_LABELS,
+  FACIAL_HAIR_LABELS,
+  HAIR_STYLE_LABELS,
   SHOE_COLORS,
   SHOE_COLOR_LABELS,
   SKIN_TONES,
@@ -300,6 +302,19 @@ export function AvatarPanel() {
 
               <section className="creator-group" aria-labelledby={ids.hair}>
                 <GroupHeader id={ids.hair} title={t('avatar.group.hair')} value={hairLabel} />
+                <div className="segmented" role="group" aria-label={t('avatar.hairStyle')}>
+                  {HAIR_STYLE_LABELS.map((label, index) => (
+                    <button
+                      key={label}
+                      type="button"
+                      className="segmented__option"
+                      aria-pressed={draft.appearance.hairStyle === index}
+                      onClick={() => updateDraft({ hairStyle: index })}
+                    >
+                      {t(label)}
+                    </button>
+                  ))}
+                </div>
                 <ColorSwatches
                   label={t('avatar.hairColor')}
                   labels={HAIR_COLOR_LABELS}
@@ -310,6 +325,22 @@ export function AvatarPanel() {
                 <p className="panel-notice" role="note">
                   {t('avatar.hair.note')}
                 </p>
+                <div className="creator-subgroup">
+                  <span className="creator-field__label">{t('avatar.facialHair')}</span>
+                  <div className="segmented" role="group" aria-label={t('avatar.facialHair')}>
+                    {FACIAL_HAIR_LABELS.map((label, index) => (
+                      <button
+                        key={label}
+                        type="button"
+                        className="segmented__option"
+                        aria-pressed={(draft.appearance.facialHair ?? 0) === index}
+                        onClick={() => updateDraft({ facialHair: index })}
+                      >
+                        {t(label)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </section>
 
               <section className="creator-group" aria-labelledby={ids.outfit}>

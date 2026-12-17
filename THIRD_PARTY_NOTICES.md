@@ -347,6 +347,56 @@ Two Poly Haven materials give the shopping-center floors their photographic surf
 | `/assets/textures/mall/oak_wood_planks_roughness_1024.webp` | 1024×1024  | 359132 | `62a50b52f35607f76d73feece9e3ff454686d5cc37dd1a371af4f6a2e8334b9b` |
 | `/assets/textures/mall/oak_wood_planks_roughness_512.webp`  | 512×512    |  76900 | `0dba2448572648b5e2d08fdf54d8f5b20fb94c04f9812edab4035474998af8ea` |
 
+### TASK-059 character garment fabrics
+
+Seven Poly Haven materials give the generated character garments their woven, knitted and leather surfaces (cotton jersey tees, fleece hoodies, wool knit, denim, wool suiting, leather and a synthetic stretch weave), shipped as 512 WebP albedo, OpenGL +Y normal and roughness maps. Work done by this project: Lanczos resize to 512 WebP (method 6; albedo quality 86, normal 92, roughness 88); albedo converted to Rec.709 luma and normalized to the 0.62–1.0 range with equal R/G/B so the runtime tints each garment with its catalog colour; data maps stay linear; metadata stripped. All are CC0 1.0 (<https://creativecommons.org/publicdomain/zero/1.0/>); the license was rechecked on 2026-12-17. The reproducible utility is `scripts/prepare-character-fabrics.py`; provenance is `docs/reviews/TASK-059/fabric-provenance.json`.
+
+| Title                 | Author                                              | Source                                          | Files                                                                                                |
+| --------------------- | --------------------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Cotton Jersey         | colormass (photography), Rico Cilliers (processing) | <https://polyhaven.com/a/cotton_jersey>         | `cotton_jersey_albedo_512.webp`, `cotton_jersey_normal_512.webp`, `cotton_jersey_roughness_512.webp` |
+| Jogging Melange       | colormass (photography), Rico Cilliers (processing) | <https://polyhaven.com/a/jogging_melange>       | `fleece_albedo_512.webp`, `fleece_normal_512.webp`, `fleece_roughness_512.webp`                      |
+| Wool Boucle           | colormass (photography), Rico Cilliers (processing) | <https://polyhaven.com/a/wool_boucle>           | `wool_knit_albedo_512.webp`, `wool_knit_normal_512.webp`, `wool_knit_roughness_512.webp`             |
+| Denim Fabric 03       | colormass (photography), Rico Cilliers (processing) | <https://polyhaven.com/a/denim_fabric_03>       | `denim_albedo_512.webp`, `denim_normal_512.webp`, `denim_roughness_512.webp`                         |
+| Poly Wool Herringbone | colormass (photography), Rico Cilliers (processing) | <https://polyhaven.com/a/poly_wool_herringbone> | `wool_suiting_albedo_512.webp`, `wool_suiting_normal_512.webp`, `wool_suiting_roughness_512.webp`    |
+| Brown Leather         | Rob Tuytel                                          | <https://polyhaven.com/a/brown_leather>         | `leather_albedo_512.webp`, `leather_normal_512.webp`, `leather_roughness_512.webp`                   |
+| Bi Stretch            | colormass (photography), Rico Cilliers (processing) | <https://polyhaven.com/a/bi_stretch>            | `synthetic_albedo_512.webp`, `synthetic_normal_512.webp`, `synthetic_roughness_512.webp`             |
+
+#### Exact TASK-059 download URLs
+
+- **Cotton Jersey** — <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cotton_jersey/cotton_jersey_diff_1k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cotton_jersey/cotton_jersey_nor_gl_1k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cotton_jersey/cotton_jersey_rough_1k.jpg>
+- **Jogging Melange** — <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/jogging_melange/jogging_melange_diff_1k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/jogging_melange/jogging_melange_nor_gl_1k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/jogging_melange/jogging_melange_rough_1k.jpg>
+- **Wool Boucle** — <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wool_boucle/wool_boucle_diff_1k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wool_boucle/wool_boucle_nor_gl_1k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wool_boucle/wool_boucle_rough_1k.jpg>
+- **Denim Fabric 03** — <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/denim_fabric_03/denim_fabric_03_diff_1k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/denim_fabric_03/denim_fabric_03_nor_gl_1k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/denim_fabric_03/denim_fabric_03_rough_1k.jpg>
+- **Poly Wool Herringbone** — <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/poly_wool_herringbone/poly_wool_herringbone_diff_1k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/poly_wool_herringbone/poly_wool_herringbone_nor_gl_1k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/poly_wool_herringbone/poly_wool_herringbone_rough_1k.jpg>
+- **Brown Leather** — <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_albedo_1k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_nor_gl_1k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_rough_1k.jpg>
+- **Bi Stretch** — <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bi_stretch/bi_stretch_diff_1k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bi_stretch/bi_stretch_nor_gl_1k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bi_stretch/bi_stretch_rough_1k.jpg>
+
+#### TASK-059 derived texture inventory
+
+| File                                                        | Dimensions |  Bytes | SHA-256                                                            |
+| ----------------------------------------------------------- | ---------- | -----: | ------------------------------------------------------------------ |
+| `/assets/textures/garment/cotton_jersey_albedo_512.webp`    | 512×512    |  84426 | `258859c24edf4ae59e30ac08eb91adef0bf043c22251c664b8f7d0911b309b20` |
+| `/assets/textures/garment/cotton_jersey_normal_512.webp`    | 512×512    |   9464 | `280569b9df488c573206777c66f0f6b2b9216eb0de5bfa0f2f7d35d1b3e1f9e6` |
+| `/assets/textures/garment/cotton_jersey_roughness_512.webp` | 512×512    |  59164 | `3a027bf8ed2df4dfc6bfc9fbccf1e399f14f878d5fb196a6868585dbc277bedd` |
+| `/assets/textures/garment/fleece_albedo_512.webp`           | 512×512    |  82376 | `550d9b0869cebdde740663a9879b39e49db5c5c1fcb3ae8e0a14f8d1a9295a8a` |
+| `/assets/textures/garment/fleece_normal_512.webp`           | 512×512    |  58374 | `139e49f002c4c03541c6e0df87c430572dfe98328ccc64df84e3054eb10692bb` |
+| `/assets/textures/garment/fleece_roughness_512.webp`        | 512×512    |  76012 | `7b6c1a318a5b5b70ecf3638dfbc3d260d74c617dc5ad8d39c031ac304db6db84` |
+| `/assets/textures/garment/wool_knit_albedo_512.webp`        | 512×512    |  71420 | `3a7244ed1be93f3d22ccd7b44a931e2dd8acd61a4a9d049056f800ee63869f6c` |
+| `/assets/textures/garment/wool_knit_normal_512.webp`        | 512×512    | 117790 | `929da1c1ce5799b113f5e5706b921e46453267e683f0df71366f6189f49a393b` |
+| `/assets/textures/garment/wool_knit_roughness_512.webp`     | 512×512    | 110960 | `980d45a44ba9dfbcc0353619060b620efbd3542b82780bc7311132d2f532686a` |
+| `/assets/textures/garment/denim_albedo_512.webp`            | 512×512    |  96156 | `ad55fa54a1061af53469a18c3dae2b1ad7c52dcacc0bcb91ae6eabe649232e4f` |
+| `/assets/textures/garment/denim_normal_512.webp`            | 512×512    |  64232 | `f6f890c035a842d814859d1fe9bc1421862a886baca172416ff5b5e995e9f267` |
+| `/assets/textures/garment/denim_roughness_512.webp`         | 512×512    |  57172 | `f85e60df9363da5d97fd923a8cefbc399b7548f6105b66c47f1a7d550efb6736` |
+| `/assets/textures/garment/wool_suiting_albedo_512.webp`     | 512×512    | 100008 | `1eaf5b66b2d368dbbc7b8aff9e47276fc0ffc7f51e0143dcf50c63277ac0fca7` |
+| `/assets/textures/garment/wool_suiting_normal_512.webp`     | 512×512    |  88992 | `e0aa0cc160e61e824e994b3e3c29b2be9074bc301658b73fbe4651a3c13c4d2d` |
+| `/assets/textures/garment/wool_suiting_roughness_512.webp`  | 512×512    |  67892 | `0c2cc23e3b3059a9f08b4cda1cc62db0bd64098231333911040d485f0b377d36` |
+| `/assets/textures/garment/leather_albedo_512.webp`          | 512×512    | 102088 | `e31d2dc31dda7d6a608aefd715b301a10ae6b0f985f3c05fd3add531560885eb` |
+| `/assets/textures/garment/leather_normal_512.webp`          | 512×512    |  85304 | `be9dcc5969845618a575681e7bf6870ebd56fa38becb7e062d70545fb6c2b880` |
+| `/assets/textures/garment/leather_roughness_512.webp`       | 512×512    | 126702 | `feb7221808419002d305f797c28c3cdeb444b80d4d11aeecd50385ebf45f39f2` |
+| `/assets/textures/garment/synthetic_albedo_512.webp`        | 512×512    |  32502 | `4a1204dd7f55aa01f43eb8119dea8c09109300831a062aea63143a7e16e7f8f7` |
+| `/assets/textures/garment/synthetic_normal_512.webp`        | 512×512    |   2246 | `fd44054f350920939504cb6c42c0cab53260864c6e9e1e3eb436d4a84fa97ad7` |
+| `/assets/textures/garment/synthetic_roughness_512.webp`     | 512×512    |   6828 | `ba43cd46ec67744ce2a2dd20d5042f35cdfe912a195bd48e16495b09fc587c44` |
+
 ### TASK-047 pipeline outputs (derived, not new sources)
 
 Produced by `scripts/optimize-assets.mjs` (`pnpm assets:optimize`) from the grass-ground and mall

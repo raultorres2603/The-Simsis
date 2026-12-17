@@ -2,7 +2,7 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-14
+> **Last reviewed:** 2026-12-17
 > **Source of truth:** `apps/web/src/game/GameCanvas.tsx`, `apps/web/src/game/settings/GraphicsConfig.ts`, `apps/web/src/game/loaders/mapPreload.ts`, `apps/web/src/game/maps/registry.ts`
 > **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`, `docs/specs/TASK-041-life-sim-realism.md`, `docs/specs/TASK-042-mall-atrium-redesign.md`, `docs/specs/TASK-043-photoreal-textures-plaza-rebuild.md`, `docs/specs/TASK-044-mall-density-photoreal-floors.md`
 > **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/settings/GraphicsEffects.tsx`, `apps/web/src/game/settings/WebGLContextGuard.tsx`, `apps/web/src/game/settings/contextLoss.ts`, `apps/web/src/game/settings/rendererInfo.ts`, `apps/web/src/game/dev/RenderStabilityProbe.tsx`, `apps/web/src/game/dev/AssetProbe.tsx`, `apps/web/src/game/dev/renderStats.ts`, `apps/web/src/game/dev/FpsCounter.tsx`, `apps/web/src/game/scene/Foliage.tsx`, `apps/web/src/game/scene/foliage.ts`, `apps/web/src/game/scene/glbModels.ts`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/scene/GLBFoliage.tsx`, `apps/web/src/game/scene/GLBProps.tsx`, `apps/web/src/game/loaders/StagedGLB.tsx`, `apps/web/src/game/loaders/useAssetGLTF.ts`, `apps/web/src/game/loaders/ParkedPBRMaterial.tsx`, `apps/web/src/game/loaders/pbrTextureLifetime.ts`, `apps/web/src/game/scene/propMaterials.ts`, `apps/web/src/game/scene/geometryUV.ts`, `apps/web/src/game/scene/NeighborhoodDecor.tsx`, `apps/web/src/game/scene/plazaDetailGeometry.ts`, `apps/web/src/game/scene/mall/MallAtmosphere.tsx`, `scripts/benchmark-fps.mjs`, `scripts/measure-entry.mjs`, `scripts/render-stability-check.mjs`, `scripts/verify-assets.mjs`
@@ -1459,3 +1459,33 @@ Low and Medium are unchanged within noise (no planar pass). The mall Ultra floor
 expensive part: about 465 extra draw calls per frame (1288 → 1753). All tiers stay inside the
 average ≤ 10 % and p95 ≤ 15 % bounds. The 60 FPS High and Ultra targets were already missed by the
 baseline on this GPU at DPR 2.
+
+## TASK-059 garments, hair cards and secondary motion
+
+Characters now render separate garment meshes, hair cards and a few simulated parts
+([spec](../specs/TASK-059-character-realism.md), code in
+[`wardrobe/`](../../apps/web/src/game/wardrobe/)). Budgets per tier live in `wardrobeQuality.ts`:
+
+| Field                          | Low             | Medium             | High                          | Ultra              |
+| ------------------------------ | --------------- | ------------------ | ----------------------------- | ------------------ |
+| Fabric maps                    | Albedo          | + normal           | + roughness, sheen, clearcoat | Same as High       |
+| Garment segments, rings/m      | 14, 14          | 18, 20             | 24, 28                        | 32, 36             |
+| Hair card density, segments    | 0.4, 3          | 0.65, 4            | 1, 5                          | 1.35, 6            |
+| Spring rate                    | 20 Hz           | 30 Hz              | 60 Hz                         | 60 Hz              |
+| Verlet skirt                   | Off (kinematic) | 3 iterations, 20×5 | 4 iterations, 28×7            | 6 iterations, 36×9 |
+| Simulated characters, distance | 1, 8 m          | 4, 12 m            | 8, 16 m                       | 14, 22 m           |
+
+- **Preset is the ceiling.** `effectiveMotionBudget` lowers only the simulation with each adaptive
+  rung (half the character cap, 15 % less distance, one cloth iteration less, springs at most 30 Hz
+  from rung 3); it never raises a value and never rebuilds geometry. A preset change rebuilds the
+  garments, which are cached per model, item and tier.
+- **Scheduler.** `motionScheduler.ts` ranks characters once per frame per camera: the local player
+  first, then the nearest ones inside the frustum and the tier distance, up to the cap. The others
+  hold their rest pose. The creator preview canvas has its own budget. The existing capsule LOD for
+  far non-local characters is unchanged.
+- **Warm-up.** The TASK-049 shader warm-up restarts when the wardrobe structure changes, so new
+  garment and hair programs compile before their first draw.
+- **Cost.** One default character in the probe goes from 13 to 17 draw calls; a full outfit with a
+  bag, cap and hood is 47. On the integrated GPU the plaza benchmark stays within the bounds on every
+  tier (High −5.0 % FPS, others within noise); the worst-case simulation is 0.28 ms CPU per
+  character per frame on Ultra. Numbers: [evidence](../reviews/TASK-059/evidence.md).

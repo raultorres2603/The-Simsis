@@ -3,6 +3,8 @@ import {
   CHARACTER_MODELS,
   ROOM_LIMITS,
   SHOP_IDS,
+  getShopItem,
+  type CosmeticSlot,
 } from '@the-simsis/game-config';
 import { ACTION_IDS, EMOTE_KINDS, NEEDS_WIRE_ACTIVITIES } from '@the-simsis/game-types';
 import type {
@@ -31,6 +33,27 @@ export const avatarAppearanceSchema = z.strictObject({
   topColor: optionIndex(AVATAR_OPTION_COUNTS.topColor),
   bottomColor: optionIndex(AVATAR_OPTION_COUNTS.bottomColor),
   shoeColor: optionIndex(AVATAR_OPTION_COUNTS.shoeColor),
+  facialHair: optionIndex(AVATAR_OPTION_COUNTS.facialHair).default(0),
+});
+
+// An id this build does not know shows the default garment; it must not drop the whole message.
+const equippedId = (slot: CosmeticSlot) =>
+  z
+    .string()
+    .max(64)
+    .nullable()
+    .transform((id) => (id !== null && getShopItem(id)?.slot === slot ? id : null));
+
+/** TASK-060: what a player wears, as broadcast by the server. */
+export const equipmentSchema = z.strictObject({
+  top: equippedId('top'),
+  bottom: equippedId('bottom'),
+  shoes: equippedId('shoes'),
+  head: equippedId('head'),
+  face: equippedId('face'),
+  bag: equippedId('bag'),
+  hairColor: equippedId('hairColor'),
+  hairStyle: equippedId('hairStyle'),
 });
 
 export const displayNameSchema = z
@@ -109,6 +132,10 @@ export const shopExitMessageSchema = z.strictObject({
   shopId: z.enum(SHOP_IDS),
 });
 
+export const equipmentChangedMessageSchema = z.strictObject({
+  type: z.literal('equipment-changed'),
+});
+
 export const clientMessageSchema = z.discriminatedUnion('type', [
   joinMessageSchema,
   moveMessageSchema,
@@ -118,6 +145,7 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
   emoteMessageSchema,
   actionMessageSchema,
   shopExitMessageSchema,
+  equipmentChangedMessageSchema,
 ]);
 
 export const playerStateSchema = z.strictObject({
@@ -127,6 +155,7 @@ export const playerStateSchema = z.strictObject({
   position: positionSchema,
   rotation: z.number().finite(),
   moving: z.boolean(),
+  equipment: equipmentSchema.optional(),
 });
 
 export const chatEntrySchema = z.strictObject({
@@ -179,6 +208,11 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
     playerId: z.string().min(1).max(64),
     name: displayNameSchema,
     appearance: avatarAppearanceSchema,
+  }),
+  z.strictObject({
+    type: z.literal('player-equipment'),
+    playerId: z.string().min(1).max(64),
+    equipment: equipmentSchema,
   }),
   z.strictObject({
     type: z.literal('player-emote'),

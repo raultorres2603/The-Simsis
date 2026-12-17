@@ -1,0 +1,197 @@
+{
+  "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "results": [
+    {
+      "name": "remy-stopgo-side-high",
+      "tier": "high",
+      "query": "model=remy&cam=track&motion=stopgo",
+      "ready": true,
+      "info": {
+        "calls": 13,
+        "triangles": 68768,
+        "geometries": 9,
+        "textures": 25,
+        "programs": 11
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "kate-stopgo-side-high",
+      "tier": "high",
+      "query": "model=kate&cam=track&motion=stopgo&equip=bottom.ateliernorte.pleated-skirt",
+      "ready": true,
+      "info": {
+        "calls": 12,
+        "triangles": 117618,
+        "geometries": 8,
+        "textures": 20,
+        "programs": 17
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "remy-turn-front-high",
+      "tier": "high",
+      "query": "model=remy&cam=front&motion=turn&hair=4",
+      "ready": true,
+      "info": {
+        "calls": 13,
+        "triangles": 68768,
+        "geometries": 9,
+        "textures": 25,
+        "programs": 11
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "kate-turn-front-high",
+      "tier": "high",
+      "query": "model=kate&cam=front&motion=turn&hair=2",
+      "ready": true,
+      "info": {
+        "calls": 12,
+        "triangles": 117618,
+        "geometries": 8,
+        "textures": 18,
+        "programs": 15
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "remy-sit-side-high",
+      "tier": "high",
+      "query": "model=remy&cam=side&motion=sit",
+      "ready": true,
+      "info": {
+        "calls": 13,
+        "triangles": 68768,
+        "geometries": 9,
+        "textures": 25,
+        "programs": 11
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "kate-sit-front-high",
+      "tier": "high",
+      "query": "model=kate&cam=front&motion=sit&equip=bottom.ateliernorte.pleated-skirt",
+      "ready": true,
+      "info": {
+        "calls": 12,
+        "triangles": 117618,
+        "geometries": 8,
+        "textures": 20,
+        "programs": 17
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "remy-stand-side-high",
+      "tier": "high",
+      "query": "model=remy&cam=side&motion=sit",
+      "ready": true,
+      "info": {
+        "calls": 13,
+        "triangles": 68768,
+        "geometries": 9,
+        "textures": 25,
+        "programs": 11
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "remy-gesture-front-high",
+      "tier": "high",
+      "query": "model=remy&cam=front&motion=gesture&equip=top.kinetik.zip-hoodie",
+      "ready": true,
+      "info": {
+        "calls": 13,
+        "triangles": 68768,
+        "geometries": 9,
+        "textures": 25,
+        "programs": 13
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "kate-gesture-front-high",
+      "tier": "high",
+      "query": "model=kate&cam=front&motion=gesture&hair=4",
+      "ready": true,
+      "info": {
+        "calls": 12,
+        "triangles": 117618,
+        "geometries": 8,
+        "textures": 18,
+        "programs": 15
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "kate-run-back-bag-high",
+      "tier": "high",
+      "query": "model=kate&cam=track&motion=run&hair=2&equip=bag.olastreet.mini-backpack",
+      "ready": true,
+      "info": {
+        "calls": 14,
+        "triangles": 117882,
+        "geometries": 9,
+        "textures": 18,
+        "programs": 18
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "kate-sit-side-skirt-high",
+      "tier": "high",
+      "query": "model=kate&cam=side&motion=sit&equip=bottom.ateliernorte.pleated-skirt",
+      "ready": true,
+      "info": {
+        "calls": 12,
+        "triangles": 117618,
+        "geometries": 8,
+        "textures": 20,
+        "programs": 17
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "kate-walk-skirt-high",
+      "tier": "high",
+      "query": "model=kate&cam=track&motion=walk&equip=bottom.ateliernorte.pleated-skirt",
+      "ready": true,
+      "info": {
+        "calls": 12,
+        "triangles": 117618,
+        "geometries": 8,
+        "textures": 20,
+        "programs": 17
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    }
+  ]
+}

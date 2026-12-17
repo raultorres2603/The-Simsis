@@ -155,6 +155,7 @@ function snapshotKey(character: LocalCharacter): string {
     appearance.topColor,
     appearance.bottomColor,
     appearance.shoeColor,
+    appearance.facialHair,
   ]);
 }
 
