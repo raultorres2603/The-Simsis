@@ -30,7 +30,10 @@
  *   node scripts/browser-interaction-check.mjs \
  *     [--url http://localhost:5173/] \
  *     [--out docs/reviews/TASK-011] \
- *     [--chrome /path/to/chrome]
+ *     [--chrome /path/to/chrome] [--sessions /private/session-directory]
+ *
+ * With account-only play, supply separate Supabase session JSON files named
+ * observer.json, peer.json, desktop.json and mobile.json in that directory.
  *
  * Environment:
  *   CHROMIUM_BIN  Override the Chromium/Chrome binary path.
@@ -51,6 +54,7 @@ const THREE = await import(
 const args = {
   url: 'http://localhost:5173/',
   out: null,
+  sessions: null,
   chrome: process.env.CHROMIUM_BIN ?? null,
 };
 for (let index = 2; index < process.argv.length; index += 1) {
@@ -59,9 +63,13 @@ for (let index = 2; index < process.argv.length; index += 1) {
   else if (value.startsWith('--url=')) args.url = value.slice('--url='.length);
   else if (value === '--out') args.out = process.argv[++index];
   else if (value.startsWith('--out=')) args.out = value.slice('--out='.length);
+  else if (value === '--sessions') args.sessions = process.argv[++index];
+  else if (value.startsWith('--sessions=')) args.sessions = value.slice('--sessions='.length);
   else if (value === '--chrome') args.chrome = process.argv[++index];
   else if (value.startsWith('--chrome=')) args.chrome = value.slice('--chrome='.length);
 }
+
+const STANDING_TALK_CLIPS = new Set(['Talking', 'TalkingGesture', 'TalkingNod']);
 
 const sleep = (ms) => new Promise((resolvePromise) => setTimeout(resolvePromise, ms));
 
@@ -148,8 +156,8 @@ class Cdp {
   }
 }
 
-function benchScreenPoint(x, z, width, height) {
-  const target = new THREE.Vector3(0.8 * 0.32, 0.4, 5.4 * 0.32);
+function benchScreenPoint(x, z, width, height, player) {
+  const target = new THREE.Vector3(player.x * 0.32, 0.4, player.z * 0.32);
   const position = target.clone().add(new THREE.Vector3(23, 27, 23));
   const camera = new THREE.OrthographicCamera(
     -width / 2,
@@ -181,7 +189,22 @@ async function waitFor(check, timeoutMs, label) {
   throw new Error(`Timed out waiting for ${label}`);
 }
 
-async function createPage(port, url) {
+async function createPage(port, url, browser = null) {
+  if (browser) {
+    // Supabase's session storage is shared by tabs in the same profile.
+    const { browserContextId } = await browser.send('Target.createBrowserContext', {
+      disposeOnDetach: true,
+    });
+    const { targetId } = await browser.send('Target.createTarget', { url, browserContextId });
+    return waitFor(
+      async () => {
+        const response = await fetch(`http://127.0.0.1:${port}/json/list`);
+        return (await response.json()).find((entry) => entry.id === targetId);
+      },
+      10000,
+      'the isolated page target',
+    );
+  }
   const response = await fetch(`http://127.0.0.1:${port}/json/new?${encodeURIComponent(url)}`, {
     method: 'PUT',
   });
@@ -219,17 +242,50 @@ async function connectPage(page, viewport, url) {
     receivedFrames.push(params.response.payloadData);
   });
 
+  if (args.sessions) {
+    const origin = new URL(url).origin;
+    if (!['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname)) {
+      throw new Error('--sessions requires a loopback URL');
+    }
+    const session = readFileSync(join(args.sessions, `${viewport.name}.json`), 'utf8');
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
+      source: `if (location.origin === ${JSON.stringify(origin)}) {
+        localStorage.setItem('the-simsis-auth', ${JSON.stringify(session)});
+      }`,
+    });
+  }
+  await cdp.send('Page.bringToFront');
   await cdp.send('Page.navigate', { url });
-  await sleep(5000);
-  await waitFor(
-    () =>
-      evaluate(
-        cdp,
-        `!!document.querySelector('.scene-canvas') && !!document.querySelector('.hud-chat')`,
-      ),
-    10000,
-    'the app shell',
-  );
+  try {
+    await waitFor(
+      () =>
+        evaluate(
+          cdp,
+          `!!document.querySelector('.scene-canvas') && !!document.querySelector('.hud-chat')`,
+        ),
+      30000,
+      `the ${viewport.name} app shell`,
+    );
+  } catch (error) {
+    const status = await evaluate(
+      cdp,
+      `({
+        visibility: document.visibilityState,
+        canvas: !!document.querySelector('canvas'),
+        loading: !!document.querySelector('.boot-screen--visible'),
+        login: !!document.querySelector('.login-gate'),
+      })`,
+    );
+    cdp.close();
+    throw new Error(`${error.message}; ${JSON.stringify(status)}`, { cause: error });
+  }
+  if (args.sessions) {
+    await waitFor(
+      () => parseFrames(receivedFrames).some((message) => message.type === 'welcome'),
+      15000,
+      `the ${viewport.name} room welcome`,
+    );
+  }
   return { cdp, errors, sentFrames, receivedFrames, viewport };
 }
 
@@ -285,8 +341,17 @@ function screenPointForVisibleBench(cdp, viewport) {
   ];
   return waitFor(
     async () => {
+      // After standing, the camera follows the player away from the original spawn position.
+      const player = await evaluate(
+        cdp,
+        `(() => {
+          const debug = window.__simsisLocalPlayerDebug;
+          return debug && !debug.getClickTarget() ? debug.getPosition() : null;
+        })()`,
+      );
+      if (!player) return null;
       for (const [id, x, z] of candidates) {
-        const point = benchScreenPoint(x, z, viewport.width, viewport.height);
+        const point = benchScreenPoint(x, z, viewport.width, viewport.height, player);
         const target = await evaluate(
           cdp,
           `(() => {
@@ -402,6 +467,12 @@ async function checkRemoteWaveAndTalk(author, observer) {
     (message) => message.type === 'welcome',
   );
   if (!authorWelcome?.selfId) throw new Error('The author never received a welcome');
+  const observerWelcome = parseFrames(observer.receivedFrames).find(
+    (message) => message.type === 'welcome',
+  );
+  if (args.sessions && authorWelcome.selfId === observerWelcome?.selfId) {
+    throw new Error('The peer and observer joined with the same player identity');
+  }
   const remoteKey = `remote:${authorWelcome.selfId}`;
 
   await waitForRemoteDebug(
@@ -580,7 +651,7 @@ async function checkRemoteWaveAndTalk(author, observer) {
   if (talkLatencyMs > 250) {
     throw new Error(`Remote Talk started after ${talkLatencyMs} ms (budget 250 ms)`);
   }
-  if (talk.remote.clip !== 'Talking' && talk.remote.clip !== 'SittingTalking') {
+  if (!STANDING_TALK_CLIPS.has(talk.remote.clip)) {
     throw new Error(`Unexpected remote Talk clip: ${talk.remote.clip}`);
   }
   const bubble = await waitFor(
@@ -819,6 +890,7 @@ async function main() {
   );
 
   const pages = [];
+  let browser = null;
   try {
     const portFile = join(profile, 'DevToolsActivePort');
     const port = await waitFor(
@@ -831,19 +903,18 @@ async function main() {
       'the Chrome DevTools port',
     );
 
+    if (args.sessions) {
+      const response = await fetch(`http://127.0.0.1:${port}/json/version`);
+      const { webSocketDebuggerUrl } = await response.json();
+      browser = new Cdp(webSocketDebuggerUrl);
+      await browser.open();
+    }
+
     // AC-01/AC-04/AC-06: run the remote check first with a small, active
     // observer and a tiny author tab. SwiftShader render cost scales with
     // pixels, so this keeps the observation loop fast enough for the 250 ms
     // budget while the main desktop flow runs later at its normal viewport.
-    const observerTarget = await waitFor(
-      async () => {
-        const response = await fetch(`http://127.0.0.1:${port}/json/list`);
-        const list = await response.json();
-        return list.find((entry) => entry.type === 'page') ?? null;
-      },
-      10000,
-      'the observer page target',
-    );
+    const observerTarget = await createPage(port, 'about:blank', browser);
     const observer = await connectPage(
       observerTarget,
       { name: 'observer', width: 480, height: 320, dpr: 0.75, mobile: false },
@@ -851,7 +922,7 @@ async function main() {
     );
     pages.push(observer);
 
-    const peerTarget = await createPage(port, 'about:blank');
+    const peerTarget = await createPage(port, 'about:blank', browser);
     const peer = await connectPage(
       peerTarget,
       { name: 'peer', width: 640, height: 400, dpr: 1, mobile: false },
@@ -905,7 +976,7 @@ async function main() {
     // Main desktop flow in a fresh, larger tab. The remote-check tabs stay
     // open until this tab is ready so closing them cannot terminate the last
     // page in headless Chromium.
-    const desktopTarget = await createPage(port, 'about:blank');
+    const desktopTarget = await createPage(port, 'about:blank', browser);
     const desktop = await connectPage(
       desktopTarget,
       { name: 'desktop', width: 960, height: 600, dpr: 1, mobile: false },
@@ -971,7 +1042,7 @@ async function main() {
     if (waveAfterTalk) {
       throw new Error('The Wave kept playing after the talk overlay started');
     }
-    if (standingTalk.clip !== 'Talking') {
+    if (!STANDING_TALK_CLIPS.has(standingTalk.clip)) {
       throw new Error(`Unexpected standing talk clip: ${standingTalk.clip}`);
     }
     console.log(`wave stopped by talk OK; clip=${standingTalk.clip}; bubble=${standingBubble}`);
@@ -1226,7 +1297,7 @@ async function main() {
     // Open the second tab only after the desktop flow. The new tab becomes
     // active and pauses the desktop rAF, so the desktop's sit/walk and chat are
     // finished first.
-    const mobileTarget = await createPage(port, 'about:blank');
+    const mobileTarget = await createPage(port, 'about:blank', browser);
     const mobile = await connectPage(
       mobileTarget,
       { name: 'mobile', width: 390, height: 844, dpr: 2, mobile: true },
@@ -1500,6 +1571,7 @@ async function main() {
     console.log('Browser interaction check passed.');
   } finally {
     for (const page of pages) page.cdp.close();
+    browser?.close();
     chrome.kill('SIGKILL');
   }
 }

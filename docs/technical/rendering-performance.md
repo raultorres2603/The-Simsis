@@ -1516,3 +1516,43 @@ Characters now render separate garment meshes, hair cards and a few simulated pa
   renderer; the fallback still uses the new material pipeline. A simple renderer swap would
   leave important comparison workloads out. No prototype or WebGPU performance numbers were
   produced. [Three.js WebGPURenderer migration guide](https://threejs.org/manual/pages/webgpurenderer)
+
+### TASK-061 follow-up: WebGPU character pilot
+
+In the Vite development server, open
+`http://localhost:5173/?characterProbe=1&renderer=webgpu&model=remy&cam=headFront`.
+Remove `renderer=webgpu` to capture the same scene on the game's current renderer. The lab records
+`webgpu` only when the native backend initializes. `webgpu-webgl2-fallback` means the new renderer
+started on its WebGL backend, while `webgl2` means the original renderer.
+
+The existing [character capture script](../../scripts/capture-character.mjs) accepts a per-shot
+`expectBackend` and optional `expectClip`. For example, a High-tier Kate capture with
+`query: "model=kate&motion=sit&cam=front&renderer=webgpu"`, `wait: 4`, and
+`expectClip: "Sitting"` checks that the rig reached the seated loop. A shot that expects
+`webgpu` fails if the browser silently falls back.
+
+The cutover still requires ports for native hair tint, building and glass surfaces, water and
+planar reflections, the post-processing pipeline, and renderer recovery and diagnostics.
+Validate compressed texture loading and avatar skinning across tiers. Complete visual comparisons
+and interleaved signed-in measurements on both live maps before choosing a default renderer.
+
+The pilot was exercised at 960 × 600, DPR 1 and High quality. Remy's full rig rendered on legacy
+WebGL and on the new renderer's WebGL fallback. Kate's fallback capture reached the `Sitting` loop.
+The assertion-enabled captures reported no browser errors. Native assertions failed on this host:
+headless Chromium on Intel and NVIDIA, and installed Chrome on Intel, selected the WebGL fallback.
+Remy's front curl opening is visible in both captures. His hair dye looks darker on the fallback,
+which also demonstrates why the native-hair shader port is a visual parity requirement. The pilot
+does not establish native performance or visual parity. The separate OpenBot browser also reported
+that it could find no WebGPU adapter. The shipped Remy and Kate assets both have zero expression
+targets in their GLB meshes.
+
+The local container smoke passed, and two independent signed-in accounts completed a room join
+and Wave relay over WebSockets. The zero-soak render-stability run passed all 104 checks, including
+the 390 × 844 recovery and HUD checks. The harness now selects the localized control group and
+waits for the chosen mode to become active before testing keyboard movement and minimap updates.
+
+With hardware-accelerated Chromium, separate signed-in browser contexts also verified remote
+Wave, Talk, and the seated badge. The desktop avatar reached the full `Sitting` loop in-game.
+The interaction check stopped at the stand-position assertion: the first sampled position after
+standing was about 0.10 units from the approach point, outside the 0.05 tolerance. The mobile sit
+flow occurs later in that script and was not reached.

@@ -1,4 +1,4 @@
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Canvas, useFrame, useThree, type CanvasProps } from '@react-three/fiber';
 import { EMPTY_EQUIPMENT, getShopItem, type Equipment } from '@the-simsis/game-config';
 import type { AvatarAppearance, CharacterModel as CharacterModelId } from '@the-simsis/game-types';
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
@@ -22,6 +22,7 @@ import { getGraphicsConfig } from '../settings/GraphicsConfig';
  * - `cam=front|side|back|close|face|headFront|headSide|headBack|iso|wide|track`
  * - `pose=still` holds the character's reduced-motion idle pose; `count=<n>` builds a grid
  * - `freeze=<seconds>` stops the frame loop after that long (stable screenshots)
+ * - `renderer=webgpu` opts into the experimental renderer and reports the actual backend
  */
 
 type ProbeMotion = 'idle' | 'walk' | 'run' | 'stopgo' | 'turn' | 'sit' | 'gesture';
@@ -248,6 +249,33 @@ function ProbeCamera({ cam }: { cam: string }) {
   return null;
 }
 
+function observeProbeDraws(scene: THREE.Scene, gl: THREE.WebGLRenderer) {
+  const previousOnAfterRender = scene.onAfterRender;
+  let lastFrame: Record<string, string | number> | null = null;
+  // The WebGPU renderer may reset its counters before the next browser read.
+  scene.onAfterRender = function (...args) {
+    previousOnAfterRender.apply(this, args);
+    lastFrame = {
+      backend: gl.domElement.dataset.renderer ?? 'webgl2',
+      calls:
+        'drawCalls' in gl.info.render ? Number(gl.info.render.drawCalls) : gl.info.render.calls,
+      triangles: gl.info.render.triangles,
+      geometries: gl.info.memory.geometries,
+      textures: gl.info.memory.textures,
+      programs:
+        'programs' in gl.info.memory
+          ? Number(gl.info.memory.programs)
+          : (gl.info.programs?.length ?? 0),
+    };
+  };
+  return {
+    info: () => lastFrame,
+    stop: () => {
+      scene.onAfterRender = previousOnAfterRender;
+    },
+  };
+}
+
 /** Publishes renderer counters and a frame-time sample for the probe scripts. */
 function ProbeStats({ freeze, onFreeze }: { freeze: number | null; onFreeze: () => void }) {
   const gl = useThree((state) => state.gl);
@@ -259,24 +287,40 @@ function ProbeStats({ freeze, onFreeze }: { freeze: number | null; onFreeze: () 
     if (frames.current.length > 600) frames.current.shift();
     if (freeze !== null && elapsed.current >= freeze) onFreeze();
   });
+  const scene = useThree((state) => state.scene);
   useEffect(() => {
-    (window as unknown as { __simsisCharacterProbe?: unknown }).__simsisCharacterProbe = {
+    const probeWindow = window as unknown as { __simsisCharacterProbe?: unknown };
+    const draws = observeProbeDraws(scene, gl);
+    probeWindow.__simsisCharacterProbe = {
       elapsed: () => elapsed.current,
       frameTimes: () => [...frames.current],
-      info: () => ({
-        calls: gl.info.render.calls,
-        triangles: gl.info.render.triangles,
-        geometries: gl.info.memory.geometries,
-        textures: gl.info.memory.textures,
-        programs: gl.info.programs?.length ?? 0,
-      }),
+      info: draws.info,
     };
-  }, [gl]);
+    return () => {
+      draws.stop();
+      delete probeWindow.__simsisCharacterProbe;
+    };
+  }, [gl, scene]);
   return null;
 }
 
+const createProbeWebGPURenderer: CanvasProps['gl'] = async ({ canvas }) => {
+  if (!(canvas instanceof HTMLCanvasElement)) {
+    throw new Error('The WebGPU character probe needs an HTML canvas.');
+  }
+  const { WebGPURenderer } = await import('three/webgpu');
+  const renderer = new WebGPURenderer({ canvas, antialias: true });
+  await renderer.init();
+  canvas.dataset.renderer =
+    'isWebGPUBackend' in renderer.backend && renderer.backend.isWebGPUBackend === true
+      ? 'webgpu'
+      : 'webgpu-webgl2-fallback';
+  return renderer;
+};
+
 export default function CharacterProbe() {
   const params = useMemo(() => readParams(), []);
+  const tryWebGPU = new URLSearchParams(window.location.search).get('renderer') === 'webgpu';
   const graphics = useGameStore((state) => state.graphics);
   const config = getGraphicsConfig(graphics);
   const [frozen, setFrozen] = useState(false);
@@ -301,7 +345,9 @@ export default function CharacterProbe() {
         dpr={[1, config.dprCap]}
         frameloop={frozen ? 'never' : 'always'}
         camera={{ position: [0, 1.25, 3.6], fov: 32, near: 0.05, far: 200 }}
-        gl={{ antialias: true, preserveDrawingBuffer: true }}
+        gl={
+          tryWebGPU ? createProbeWebGPURenderer : { antialias: true, preserveDrawingBuffer: true }
+        }
       >
         <color attach="background" args={['#cfe6f3']} />
         <ProbeCamera cam={params.cam} />
