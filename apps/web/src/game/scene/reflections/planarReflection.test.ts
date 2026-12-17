@@ -7,9 +7,11 @@ import {
   PLANAR_CACHE_KEY,
   PlanarReflector,
   patchPlanarReflection,
+  rendererCoordinateSystem,
   targetDimensions,
   type ShaderSourceLike,
 } from './planarReflection';
+import { getNodePatches } from '../nodePatches';
 
 const HEIGHT = 0.5;
 
@@ -117,6 +119,30 @@ describe('planar reflection camera', () => {
     r.dispose();
   });
 
+  it('clips at the plane on the WebGPU [0, 1] depth range as well', () => {
+    const r = reflector();
+    expect(r.fit(gameCamera(), THREE.WebGPUCoordinateSystem)).toBe(true);
+    expect(r.camera.coordinateSystem).toBe(THREE.WebGPUCoordinateSystem);
+    const above = ndc(r.camera, new THREE.Vector3(0, HEIGHT + 1.5, 0));
+    const below = ndc(r.camera, new THREE.Vector3(0, HEIGHT - 0.5, 0));
+    const onPlane = ndc(r.camera, new THREE.Vector3(1, HEIGHT - 0.003, -1));
+    expect(above.z).toBeGreaterThanOrEqual(0);
+    expect(above.z).toBeLessThanOrEqual(1);
+    expect(below.z).toBeLessThan(0);
+    expect(onPlane.z).toBeCloseTo(0, 3);
+    // Back to WebGL: the same reflector uses the [-1, 1] range again.
+    r.fit(gameCamera());
+    expect(ndc(r.camera, new THREE.Vector3(0, HEIGHT - 0.5, 0)).z).toBeLessThan(-1);
+    r.dispose();
+  });
+
+  it('reads the depth range from the renderer', () => {
+    expect(rendererCoordinateSystem({ coordinateSystem: THREE.WebGPUCoordinateSystem })).toBe(
+      THREE.WebGPUCoordinateSystem,
+    );
+    expect(rendererCoordinateSystem({})).toBe(THREE.WebGLCoordinateSystem);
+  });
+
   it('maps a point above the plane to where its reflection appears on the surface', () => {
     const camera = gameCamera();
     const r = reflector();
@@ -201,9 +227,32 @@ describe('planar reflector lifecycle', () => {
     expect(r.update(renderer, scene, gameCamera(), [])).toBe(false);
     expect(calls).toHaveLength(1);
   });
+  it('resizes its one target in place on either renderer', () => {
+    const scene = new THREE.Scene();
+    const { renderer } = fakeRenderer([], scene);
+    Object.assign(renderer, { coordinateSystem: THREE.WebGPUCoordinateSystem });
+    const r = reflector();
+    r.update(renderer, scene, gameCamera(), []);
+    const first = r.target;
+    // Zooming in shows only part of the pool, which changes the target aspect.
+    const wide = gameCamera();
+    wide.zoom = 200;
+    wide.updateProjectionMatrix();
+    r.update(renderer, scene, wide, []);
+    expect(r.target).toBe(first);
+    expect(first.height).toBe(128);
+    r.dispose();
+  });
 });
 
 describe('planar reflection shader patch', () => {
+  it('registers a node descriptor for the WebGPU renderer', () => {
+    const shared = createPlanarReflectionUniforms();
+    const material = new THREE.MeshStandardMaterial();
+    const own = applyPlanarReflection(material, shared, { strength: 0.5, distortion: 0.1 });
+    expect(getNodePatches(material)?.planar).toEqual({ shared, own });
+  });
+
   function source(): ShaderSourceLike {
     return {
       vertexShader: '#include <common>\nvoid main() {\n#include <project_vertex>\n}',

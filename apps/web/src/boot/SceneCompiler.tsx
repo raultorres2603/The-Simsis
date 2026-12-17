@@ -7,6 +7,7 @@ import {
   type Scene,
   type WebGLRenderer,
 } from 'three';
+import { isWebGPURenderer } from '../game/settings/rendererBackend';
 import { useEffectiveGraphicsConfig } from '../game/settings/useEffectiveGraphicsConfig';
 import { useWorldStore } from '../state/useWorldStore';
 import { useBootStore } from './bootStore';
@@ -89,7 +90,9 @@ export function SceneCompiler() {
     // Only the first pass of a map visit gates the HUD; a later pipeline
     // switch compiles in the background without touching boot progress.
     const gatesBoot = previousVisit?.split(':')[0] !== String(generation);
-    const target = postProcessing ? new WebGLRenderTarget(1, 1) : null;
+    // WebGPU keys pipelines on the target format, not on tone mapping, so it
+    // compiles against the canvas; a WebGL target would not bind there.
+    const target = postProcessing && !isWebGPURenderer(gl) ? new WebGLRenderTarget(1, 1) : null;
 
     const setSceneProgress = gatesBoot
       ? useBootStore.getState().setSceneProgress

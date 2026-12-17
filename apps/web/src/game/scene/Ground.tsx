@@ -5,6 +5,7 @@ import { useGameStore } from '../../state/useGameStore';
 import { ParkedPBRMaterial } from '../loaders/ParkedPBRMaterial';
 import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManifest';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
+import { getMaxAnisotropy } from '../settings/rendererBackend';
 import { createGrassTexture, createPavementTextures } from '../textures';
 import { propMaterialOptions } from './propMaterials';
 
@@ -15,8 +16,7 @@ function usePavementMaterial(anisotropy: number, textureScale: number): THREE.Me
   const gl = useThree((state) => state.gl);
   const textureSize = Math.max(128, Math.round(512 * textureScale));
   const textures = useMemo(
-    () =>
-      createPavementTextures(textureSize, Math.min(anisotropy, gl.capabilities.getMaxAnisotropy())),
+    () => createPavementTextures(textureSize, Math.min(anisotropy, getMaxAnisotropy(gl))),
     [gl, anisotropy, textureSize],
   );
 

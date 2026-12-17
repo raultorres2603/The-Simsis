@@ -25,6 +25,7 @@
  */
 
 import * as THREE from 'three';
+import { setNodePatch } from '../nodePatches';
 
 /** Shared uniforms: one set per reflector, read by every surface on its plane. */
 export interface PlanarReflectionUniforms {
@@ -174,6 +175,7 @@ export function applyPlanarReflection(
     patchPlanarReflection(shader, shared, own);
   };
   material.customProgramCacheKey = () => `${previousKey()}|${PLANAR_CACHE_KEY}`;
+  setNodePatch(material, 'planar', { shared, own });
   material.needsUpdate = true;
   return own;
 }
@@ -272,20 +274,40 @@ const inverseProjection = new THREE.Matrix4();
  * Replaces the near plane of `projection` with `plane` (given in the camera's
  * view space) using Lengyel's oblique frustum. Works for any invertible
  * projection, orthographic included. Points on the positive side stay visible.
+ *
+ * WebGL clips depth to [-1, 1]; WebGPU clips to [0, 1]. The far corner keeps
+ * its depth in both cases, so only the row-3 formula differs.
  */
-export function applyObliqueClip(projection: THREE.Matrix4, plane: THREE.Plane): void {
+export function applyObliqueClip(
+  projection: THREE.Matrix4,
+  plane: THREE.Plane,
+  coordinateSystem: THREE.CoordinateSystem = THREE.WebGLCoordinateSystem,
+): void {
   clipVector.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant);
   inverseProjection.copy(projection).invert();
   cornerVector
     .set(Math.sign(clipVector.x), Math.sign(clipVector.y), 1, 1)
     .applyMatrix4(inverseProjection);
-  const scale = 2 / clipVector.dot(cornerVector);
-  clipVector.multiplyScalar(scale);
   const e = projection.elements;
+  if (coordinateSystem === THREE.WebGPUCoordinateSystem) {
+    clipVector.multiplyScalar(1 / clipVector.dot(cornerVector));
+    e[2] = clipVector.x;
+    e[6] = clipVector.y;
+    e[10] = clipVector.z;
+    e[14] = clipVector.w;
+    return;
+  }
+  clipVector.multiplyScalar(2 / clipVector.dot(cornerVector));
   e[2] = clipVector.x - e[3]!;
   e[6] = clipVector.y - e[7]!;
   e[10] = clipVector.z - e[11]!;
   e[14] = clipVector.w - e[15]!;
+}
+
+/** Depth range of a renderer; `WebGLRenderer` and `WebGPURenderer` both expose it. */
+export function rendererCoordinateSystem(renderer: unknown): THREE.CoordinateSystem {
+  const value = (renderer as { coordinateSystem?: THREE.CoordinateSystem }).coordinateSystem;
+  return value === THREE.WebGPUCoordinateSystem ? value : THREE.WebGLCoordinateSystem;
 }
 
 export interface PlanarReflectorOptions {
@@ -372,7 +394,10 @@ export class PlanarReflector {
    * Fits the mirrored camera to the visible part of the surface. Returns false
    * when nothing of the surface is on screen or the camera is below the plane.
    */
-  fit(camera: THREE.Camera): boolean {
+  fit(
+    camera: THREE.Camera,
+    coordinateSystem: THREE.CoordinateSystem = THREE.WebGLCoordinateSystem,
+  ): boolean {
     camera.updateMatrixWorld();
     const cameraY = this.lookScratch.setFromMatrixPosition(camera.matrixWorld).y;
     if (cameraY <= this.height + CLIP_BIAS) return false;
@@ -414,11 +439,14 @@ export class PlanarReflector {
       mirror.near = camera.near;
       mirror.far = camera.far;
     }
+    // A renderer re-projects a camera whose depth range differs from its own,
+    // which would drop the oblique clip; match it before building the matrix.
+    mirror.coordinateSystem = coordinateSystem;
     mirror.updateProjectionMatrix();
 
     clipPlane.set(UP, -(this.height + CLIP_BIAS));
     clipPlane.applyMatrix4(viewInverse);
-    applyObliqueClip(mirror.projectionMatrix, clipPlane);
+    applyObliqueClip(mirror.projectionMatrix, clipPlane, coordinateSystem);
     mirror.projectionMatrixInverse.copy(mirror.projectionMatrix).invert();
     return true;
   }
@@ -434,7 +462,8 @@ export class PlanarReflector {
     hidden: readonly THREE.Material[],
   ): boolean {
     if (this.disposed) return false;
-    if (!this.fit(camera)) return false;
+    const coordinateSystem = rendererCoordinateSystem(renderer);
+    if (!this.fit(camera, coordinateSystem)) return false;
 
     const fitted = this.fitted;
     fitted.minX = this.camera.left;

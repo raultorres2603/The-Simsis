@@ -1604,3 +1604,70 @@ Native WebGPU did not run the same visual workload. The diagnostic previews ther
 no matched FPS comparison. The production renderer should stay on WebGL until the native path
 has equivalent post-processing, lighting, water, glass, and reflections and passes live-map
 graphics and timing checks.
+
+### WebGPU live effects port
+
+The [WebGPU live effects spec](../specs/webgpu-live-effects.md) ports the live-map effects that
+blocked the comparison above. `?renderer=webgpu` creates a `WebGPURenderer` for the live game.
+The default and every other value keep the WebGL renderer, and the WebGPU modules load only on
+that path.
+
+- **Water and planar reflections:** the GLSL patches stay as they are. Each patched material also
+  records a descriptor (`scene/nodePatches.ts`). `webgpu/nodeMaterialPatches.ts` wraps the
+  renderer's classic-to-node material conversion and builds TSL nodes from those descriptors. The
+  nodes read the same uniform holders, so one per-frame write drives both back ends.
+- **Post-processing:** `webgpu/GraphicsEffectsWebGPU.tsx` builds a `RenderPipeline` with bloom,
+  GTAO ambient occlusion, a vignette and the ACES output transform. It reads the same tier and
+  adaptive settings as the WebGL composer. Low mounts no pipeline.
+- **WebGL-only calls:** the anisotropy lookup, context-loss guard, renderer label and shader warmup
+  target take back-end-neutral paths.
+
+Three WebGPU-specific defects were found and fixed during verification. The first two share one
+cause: Three.js re-uploads per-object uniforms and re-checks texture bindings on every render only
+for materials it treats as node-driven. It judges that on the scene's material, not on the
+converted copy. Each patched scene material now carries its water or reflection node.
+
+- **Destroyed reflection texture:** resizing the planar reflection target destroys its GPU texture.
+  Transparent materials kept a bind group that pointed at the destroyed texture, which raised a GPU
+  validation error on plaza High. The reflection node also reads the current target on every
+  access.
+- **Frozen water:** static water meshes kept their first water time, so the mall pool and the upper
+  fountain pools stopped moving. Two captures 1.5 s apart showed no change in the mall pool on
+  WebGPU before the fix. After it, the pool changes between the two captures as much as on WebGL
+  (RMSE 0.018 versus 0.019).
+- **Dark mall pool:** the first water port bent ripple normals in the mesh's local XY plane. That
+  plane is correct for the fountain discs, but the mall pool is a box top facing local +Y, so its
+  normals pointed sideways and the water rendered dark slate. The port now uses the UV-derived
+  tangent frame, as the GLSL `tbn` does.
+
+Headless Firefox Nightly with native WebGPU rendered the plaza and both mall floors on Low, High
+and Ultra on both the Intel RPL-S and NVIDIA RTX 5070 Laptop GPUs. All 18 runs reached the
+signed-in room with the requested map and preset, used the native backend and reported zero
+uncaptured GPU errors. The only browser error was React's synchronous-root-unmount warning, which
+also appears on WebGL.
+
+Intel captures were compared with WebGL captures of the same views at 1440 × 900 and DPR 1. The
+visible differences include other players' positions and animation timing, and small differences
+in ambient occlusion and bloom.
+
+| View                    | RMSE (0–1) |    PSNR |
+| ----------------------- | ---------: | ------: |
+| Plaza High              |      0.050 | 26.0 dB |
+| Plaza Ultra             |      0.055 | 25.2 dB |
+| Mall ground floor High  |      0.031 | 30.1 dB |
+| Mall ground floor Ultra |      0.041 | 27.7 dB |
+| Mall upper floor Ultra  |      0.041 | 27.7 dB |
+
+A matched WebGL benchmark against the branch base (plaza High, plaza Ultra and mall Ultra, three
+interleaved rounds on Intel) kept every pair within a 10% FPS drop and a 15% p95 rise. Medians and
+raw results are in the [evidence file](../reviews/webgpu-live-effects/evidence.md).
+
+Remaining gaps:
+
+- Glass, building, fabric, hair and character tint patches are not ported. Those materials render
+  with their unpatched base shading on WebGPU.
+- The shader warmup compiles placeholder meshes with empty geometry. On WebGPU, some runs log a
+  `Vertex attribute "position" not found on geometry` warning; WebGL skips them silently. It has no
+  visible effect.
+- WebGPU has no context-loss recovery beyond a device-lost notice.
+- No matched WebGPU FPS comparison has been run. WebGL stays the default.

@@ -12,6 +12,7 @@ import {
 import { isKtx2Url, ktx2LoaderExtension, runtimeTextureUrl } from './compressedAssets';
 import { createTextureLifetimeRegistry } from './pbrTextureLifetime';
 import { clearAssetCachePaths } from './useAssetGLTF';
+import { getMaxAnisotropy } from '../settings/rendererBackend';
 
 export interface UsePBRMaterialOptions {
   resolution?: TextureResolution;
@@ -151,10 +152,7 @@ export function usePBRMaterial(
 
   const repeatX = options.repeat?.[0] ?? asset.repeat[0];
   const repeatY = options.repeat?.[1] ?? asset.repeat[1];
-  const anisotropy = Math.max(
-    1,
-    Math.min(options.anisotropy ?? 4, gl.capabilities.getMaxAnisotropy()),
-  );
+  const anisotropy = Math.max(1, Math.min(options.anisotropy ?? 4, getMaxAnisotropy(gl)));
   const color = options.color ?? '#ffffff';
   const normalScale = options.normalScale ?? 1;
   const metalness = options.metalness ?? 0;
