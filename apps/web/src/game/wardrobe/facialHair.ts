@@ -109,7 +109,7 @@ export function facialCoverage(
     smooth(0.16, 0.26, u) *
     (1 - smooth(0.37, 0.46, u)) *
     (1 - smooth(0.024, 0.034, x)) *
-    (point.z > face.noseZ - 0.045 ? 1 : 0);
+    smooth(face.noseZ - 0.047, face.noseZ - 0.038, point.z);
   if (style === 'moustache') return moustache;
 
   // Upper edge of the beard: under the lower lip, past the mouth corners, then
@@ -121,7 +121,10 @@ export function facialCoverage(
         ? THREE.MathUtils.lerp(0.68, 0.46, (x - 0.024) / 0.014)
         : THREE.MathUtils.lerp(0.46, -0.1, Math.min(1, (x - 0.038) / 0.035));
   const jaw = smooth(edge, edge + 0.14, u);
-  return Math.max(jaw, moustache) * keep;
+  // Taper the sideburn behind the jaw so growth does not spread onto the ear.
+  const behindSideburn =
+    smooth(0.048, 0.071, x) * (1 - smooth(face.noseZ - 0.094, face.noseZ - 0.069, point.z));
+  return Math.max(jaw * (1 - behindSideburn), moustache) * keep;
 }
 
 export interface FacialHairGeometry {
@@ -294,12 +297,27 @@ function build(
       const u = (face.noseY - root.y) / (face.noseY - face.chinY);
       const upperLip = u < 0.5 && Math.abs(root.x) < 0.032;
       const chin = u > 0.75 && Math.abs(root.x) < 0.035;
-      const length = (upperLip ? 0.009 : chin ? 0.014 : 0.007) * (0.75 + 0.5 * random());
+      const density = facialCoverage(style, face, root);
+      if (density < 0.06 || !visible(root)) {
+        placed -= 1;
+        continue;
+      }
+      const length =
+        (upperLip ? 0.005 : chin ? 0.011 : 0.007) *
+        (0.58 + 0.54 * random()) *
+        (0.45 + 0.55 * Math.sqrt(density));
+      const rootWidth = 0.00055 + 0.0006 * random();
       // A moustache is combed away from the centre; a beard hangs.
       const dir = upperLip
-        ? new THREE.Vector3(Math.sign(root.x || 1), -0.55, 0)
+        ? new THREE.Vector3(Math.sign(root.x || 1), -0.18, 0)
         : new THREE.Vector3(Math.sign(root.x || 1) * 0.1, -1, 0);
-      dir.normalize().addScaledVector(outward, 0.35).normalize();
+      // Project growth onto the local skin before letting the tips lift away.
+      dir.x += (random() - 0.5) * 0.45;
+      dir.addScaledVector(outward, -dir.dot(outward));
+      dir
+        .normalize()
+        .addScaledVector(outward, upperLip ? 0.19 : 0.28)
+        .normalize();
       const side = new THREE.Vector3().crossVectors(dir, outward);
       if (side.lengthSq() < 1e-8) side.set(1, 0, 0);
       side.normalize();
@@ -308,7 +326,7 @@ function build(
       const point = root.clone().addScaledVector(outward, SHELL_LIFT);
       for (let s = 0; s <= CARD_SEGMENTS; s += 1) {
         const t = s / CARD_SEGMENTS;
-        const half = 0.0017 * (1 - 0.65 * t);
+        const half = rootWidth * (1 - 0.78 * t);
         for (const edge of [-1, 1]) {
           const p = toBind(point.clone().addScaledVector(side, half * edge));
           cards.positions.push(p.x, p.y, p.z);
@@ -319,7 +337,7 @@ function build(
           copySkin(skin, nearest, cards);
         }
         point.addScaledVector(dir, length / CARD_SEGMENTS);
-        dir.y -= 0.2;
+        dir.addScaledVector(outward, 0.13);
         dir.normalize();
       }
       for (let s = 0; s < CARD_SEGMENTS; s += 1) {
@@ -427,7 +445,7 @@ export function createFacialHair(
   if (geometry.cards) {
     parts.push([
       geometry.cards,
-      hairCardMaterial(color, quality.physicalFabric),
+      hairCardMaterial(color, quality.physicalFabric, true),
       'wardrobe-facial-cards',
     ]);
   }

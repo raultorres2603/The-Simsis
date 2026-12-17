@@ -34,6 +34,7 @@ import {
 } from '../loaders/useAssetGLTF';
 import { AvatarModel, type MotionState } from './Avatar';
 import { useWarmCompile } from './warmCompile';
+import { refineCharacterHead } from '../wardrobe/characterHead';
 import { useCharacterWardrobe, useWardrobeMotion } from '../wardrobe/useCharacterWardrobe';
 import {
   ActionClipLoader,
@@ -257,7 +258,11 @@ function CharacterModelContent({
   const runGltf = useAssetGLTF(paths.run);
   const clipCacheKey = [paths.character, paths.idle, paths.walk, paths.run].join('|');
 
-  const scene = useClonedAssetScene(characterGltf.scene);
+  const clone = useClonedAssetScene(characterGltf.scene);
+  const scene = useMemo(() => {
+    refineCharacterHead(clone);
+    return clone;
+  }, [clone]);
   const originals = useMemo<OriginalMaterials>(() => captureOriginalMaterials(scene), [scene]);
   const fit = useMemo(() => computeModelFit(scene, CHARACTER_TARGET_HEIGHT), [scene]);
   // Rest-pose bone frames for rigid accessories, captured before any animation.

@@ -359,7 +359,10 @@ function keepOutside(head: HeadShape, point: THREE.Vector3, lift: number): void 
 function hairlineAt(recipe: StyleRecipe, azimuth: number): number {
   const front = (1 + Math.cos(azimuth)) / 2;
   const [f, s, n] = recipe.hairline;
-  return front >= 0.5 ? s + (f - s) * ((front - 0.5) * 2) ** 1.5 : n + (s - n) * (front * 2) ** 0.8;
+  const outline =
+    front >= 0.5 ? s + (f - s) * ((front - 0.5) * 2) ** 1.5 : n + (s - n) * (front * 2) ** 0.8;
+  const temple = 0.085 * Math.exp(-(((Math.abs(azimuth) - 0.85) / 0.32) ** 2));
+  return outline + temple + 0.018 * Math.sin(azimuth * 11) + 0.012 * Math.sin(azimuth * 17);
 }
 
 export interface HairGeometry {
@@ -651,32 +654,35 @@ function buildCap(head: HeadShape, style: StyleRecipe, hat: boolean): THREE.Buff
   const rows = 14;
   const positions: number[] = [];
   const normals: number[] = [];
-  const keep: boolean[] = [];
-  const lift = style.volume * 0.3 + 0.002;
-  for (let r = 0; r <= rows; r += 1) {
-    const elevation = -0.75 + (r / rows) * (Math.PI / 2 + 0.75);
-    for (let c = 0; c <= columns; c += 1) {
-      const azimuth = -Math.PI + (c / columns) * Math.PI * 2;
+  const columnIndex = new Int16Array(columns + 1).fill(-1);
+  const top = hat ? HAT_BRIM_ELEVATION : Math.PI / 2;
+  for (let c = 0; c <= columns; c += 1) {
+    const azimuth = -Math.PI + (c / columns) * Math.PI * 2;
+    const edge = hairlineAt(style, azimuth) + 0.065;
+    if (edge >= top) continue;
+    columnIndex[c] = positions.length / 3;
+    for (let r = 0; r <= rows; r += 1) {
+      const t = r / rows;
+      const elevation = THREE.MathUtils.lerp(edge, top, t);
+      // Seat the hairline close to the skin and give its coverage layer volume
+      // gradually toward the crown, under the more irregular card silhouette.
+      const lift = 0.0007 + (style.volume * 0.3 + 0.0013) * Math.min(1, t * 5);
       const p = surfacePoint(head, azimuth, elevation, lift);
       positions.push(p.x, p.y, p.z);
       const n = p.clone().sub(head.center).divide(head.radii).normalize();
       normals.push(n.x, n.y, n.z);
-      // A little inside the card hairline so no cap edge shows.
-      const inside =
-        elevation >= hairlineAt(style, azimuth) + 0.06 && (!hat || elevation <= HAT_BRIM_ELEVATION);
-      keep.push(inside);
     }
   }
   const indices: number[] = [];
-  const stride = columns + 1;
-  for (let r = 0; r < rows; r += 1) {
-    for (let c = 0; c < columns; c += 1) {
-      const a = r * stride + c;
-      const b = a + 1;
-      const d = a + stride;
-      const e = d + 1;
-      if (keep[a] && keep[b] && keep[d]) indices.push(a, b, d);
-      if (keep[b] && keep[e] && keep[d]) indices.push(b, e, d);
+  for (let c = 0; c < columns; c += 1) {
+    const first = columnIndex[c]!;
+    const second = columnIndex[c + 1]!;
+    if (first < 0 || second < 0) continue;
+    for (let r = 0; r < rows; r += 1) {
+      const a = first + r;
+      const b = second + r;
+      indices.push(a, b, a + 1);
+      if (hat || r < rows - 1) indices.push(b, b + 1, a + 1);
     }
   }
   const geometry = new THREE.BufferGeometry();
@@ -691,14 +697,15 @@ function buildCap(head: HeadShape, style: StyleRecipe, hat: boolean): THREE.Buff
 // Materials
 // ---------------------------------------------------------------------------
 
-let strandTexture: THREE.DataTexture | null = null;
+const strandTextures = new Map<boolean, THREE.DataTexture>();
 
 /**
  * Four columns of strand clumps (one per card variant), each a few dozen
  * hairs with soft edges and a tapering alpha toward the tip.
  */
-export function getStrandTexture(): THREE.DataTexture {
-  if (strandTexture) return strandTexture;
+export function getStrandTexture(facial = false): THREE.DataTexture {
+  const cached = strandTextures.get(facial);
+  if (cached) return cached;
   const width = 256;
   const height = 128;
   const data = new Uint8Array(width * height * 4);
@@ -707,9 +714,10 @@ export function getStrandTexture(): THREE.DataTexture {
   const tone = new Float32Array(width * height).fill(1);
   for (let variant = 0; variant < 4; variant += 1) {
     const x0 = variant * 64;
-    for (let h = 0; h < 34; h += 1) {
+    const strands = facial ? 9 : 34;
+    for (let h = 0; h < strands; h += 1) {
       const cx = x0 + 6 + random() * 52;
-      const thickness = 0.8 + random() * 1.3;
+      const thickness = facial ? 1 + random() * 0.7 : 0.8 + random() * 1.3;
       const length = 0.7 + random() * 0.3;
       const drift = (random() - 0.5) * 6;
       const shade = 0.72 + random() * 0.28;
@@ -738,26 +746,31 @@ export function getStrandTexture(): THREE.DataTexture {
     data[i * 4 + 2] = value;
     data[i * 4 + 3] = Math.round(255 * Math.min(1, alpha[i]! * 1.4));
   }
-  strandTexture = new THREE.DataTexture(data, width, height, THREE.RGBAFormat);
+  const strandTexture = new THREE.DataTexture(data, width, height, THREE.RGBAFormat);
   strandTexture.colorSpace = THREE.SRGBColorSpace;
   strandTexture.magFilter = THREE.LinearFilter;
   strandTexture.minFilter = THREE.LinearMipmapLinearFilter;
   strandTexture.generateMipmaps = true;
   strandTexture.needsUpdate = true;
+  strandTextures.set(facial, strandTexture);
   return strandTexture;
 }
 
 const cardMaterials = new Map<string, THREE.MeshStandardMaterial>();
 const capMaterials = new Map<string, THREE.MeshStandardMaterial>();
 
-export function hairCardMaterial(color: string, physical: boolean): THREE.MeshStandardMaterial {
-  const key = `${color}|${physical}`;
+export function hairCardMaterial(
+  color: string,
+  physical: boolean,
+  facial = false,
+): THREE.MeshStandardMaterial {
+  const key = `${color}|${physical}|${facial}`;
   const cached = cardMaterials.get(key);
   if (cached) return cached;
   const parameters: THREE.MeshStandardMaterialParameters = {
     color,
-    map: getStrandTexture(),
-    alphaTest: 0.42,
+    map: getStrandTexture(facial),
+    alphaTest: facial ? 0.3 : 0.42,
     side: THREE.DoubleSide,
     roughness: 0.7,
     metalness: 0,

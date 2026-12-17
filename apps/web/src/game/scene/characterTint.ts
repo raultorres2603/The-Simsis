@@ -77,6 +77,43 @@ export function captureOriginalMaterials(root: THREE.Object3D): OriginalMaterial
   return originals;
 }
 
+/** Keeps the authored UV detail and cutout while applying the selected dye. */
+export function tintNativeHair(material: THREE.MeshStandardMaterial, color: string): void {
+  material.color.set(color);
+  material.metalness = 0;
+  material.roughness = 0.72;
+  if (!material.map) return;
+
+  // Both presets carry the authored coverage in their base-colour texture,
+  // even where the exported GLB material declares OPAQUE.
+  material.alphaTest = 0.47;
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <map_fragment>',
+      `#ifdef USE_MAP
+        vec4 authoredHair = texture2D(map, vMapUv);
+        float strandLight = dot(authoredHair.rgb, vec3(0.2126, 0.7152, 0.0722));
+        diffuseColor.rgb *= clamp(0.65 + 1.65 * strandLight, 0.65, 1.22);
+        diffuseColor.a *= authoredHair.a;
+      #endif`,
+    );
+  };
+  material.customProgramCacheKey = () => 'simsis-native-hair';
+}
+
+function refineLashMaterial(
+  name: string,
+  source: THREE.Material | THREE.Material[],
+): THREE.MeshStandardMaterial | null {
+  if (!(source instanceof THREE.MeshStandardMaterial) || !source.map) return null;
+  const normalized = name.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (normalized !== 'eyelashes' && normalized !== 'ch21eyelasshes') return null;
+
+  const lash = source.clone();
+  lash.alphaTest = 0.47;
+  return lash;
+}
+
 function tintMaterial(
   source: THREE.Material,
   part: Exclude<CharacterMeshPart, 'eyes' | 'unknown'>,
@@ -92,9 +129,13 @@ function tintMaterial(
   material.roughness =
     part === 'skin' ? ROUGHNESS.skin : part === 'hair' ? ROUGHNESS.hair : ROUGHNESS.cloth;
 
-  if (part !== 'skin' && material.map) {
-    // Clothing and hair keep their normal map but use the palette color instead
-    // of the baked albedo. Skin keeps the face texture for readable features.
+  if (part === 'skin') {
+    material.normalScale.multiplyScalar(0.82);
+    if (material instanceof THREE.MeshPhysicalMaterial) material.specularIntensity *= 0.78;
+  } else if (part === 'hair') {
+    tintNativeHair(material, palette.hair);
+  } else if (material.map) {
+    // Clothing keeps the normal map and uses the palette for colour.
     material.map = null;
     material.needsUpdate = true;
   }
@@ -119,8 +160,8 @@ function tintMeshMaterial(
 /**
  * Clones and tints materials for one cloned character scene. The original
  * materials are never modified, so the cached GLB source stays reusable by
- * other instances. Eyes, eyelashes, and unknown meshes keep the shared original
- * material and are not returned as owned clones.
+ * other instances. Eyeballs and unknown meshes keep the shared original material.
+ * Eyelash cutouts are per-instance material clones.
  */
 export function applyCharacterTint(
   root: THREE.Object3D,
@@ -138,7 +179,9 @@ export function applyCharacterTint(
     const source = originals.get(object) ?? object.material;
 
     if (part === 'eyes') {
-      object.material = source;
+      const lash = refineLashMaterial(object.name, source);
+      object.material = lash ?? source;
+      if (lash) owned.push(lash);
       return;
     }
 

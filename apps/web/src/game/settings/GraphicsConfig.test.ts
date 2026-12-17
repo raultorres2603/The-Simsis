@@ -127,6 +127,7 @@ const EXPECTED: Record<GraphicsSetting, GraphicsConfig> = {
     planarReflectionSize: 512,
     planarReflectionInterval: 1,
     planarFloors: true,
+    planarFloorReflectionInterval: 2,
     targetFps: 60,
   },
 };

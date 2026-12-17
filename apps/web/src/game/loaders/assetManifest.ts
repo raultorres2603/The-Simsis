@@ -197,7 +197,7 @@ const REMY: ModelAsset = {
   license: MIXAMO_LICENSE,
   licenseUrl: MIXAMO_LICENSE_URL,
   modifications:
-    'Converted from the user-provided Remy.fbx to glTF 2.0 with assimp, then optimized with glTF Transform using float positions (no quantization), WebP textures at 1024 px, and untouched named meshes/materials. The embedded mixamo.com clip is a seated pose and is not used for playback; idle comes from remy-idle.glb. Root translation and scale are removed at runtime; only quaternion tracks play.',
+    'Converted from the user-provided Remy.fbx to glTF 2.0 with assimp, then optimized with glTF Transform using float positions (no quantization), WebP textures at 1024 px and separate named meshes/materials. TASK-061 restores the authored hair and eyelash cutouts from the same FBX. The embedded mixamo.com clip is a seated pose; idle comes from remy-idle.glb. Root translation and scale are removed at runtime; only quaternion tracks play.',
   path: '/assets/models/characters/remy.glb',
 };
 

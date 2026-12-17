@@ -98,6 +98,8 @@ export interface GraphicsConfig {
   planarReflectionInterval: number;
   /** Polished mall floors also sample the planar reflection (needs a size above 0). */
   planarFloors: boolean;
+  /** Stationary-camera interval for the mall's floor pass. */
+  planarFloorReflectionInterval?: number;
   targetFps: number;
 }
 
@@ -232,6 +234,7 @@ const ULTRA: GraphicsConfig = Object.freeze({
   planarReflectionSize: 512,
   planarReflectionInterval: 1,
   planarFloors: true,
+  planarFloorReflectionInterval: 2,
   targetFps: 60,
 });
 
