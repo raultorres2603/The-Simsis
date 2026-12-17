@@ -5,9 +5,16 @@ import { useGameStore } from '../../state/useGameStore';
 import { ParkedPBRMaterial } from '../loaders/ParkedPBRMaterial';
 import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManifest';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
+import { useEffectiveGraphicsConfig } from '../settings/useEffectiveGraphicsConfig';
 import { createWaterNormalTexture } from '../textures';
 import { createFountainArcGeometry } from './plazaDetailGeometry';
 import { propMaterialOptions, useFlatMaterial, useStagedTint } from './propMaterials';
+import {
+  applyPlanarReflection,
+  createPlanarReflectionUniforms,
+  type PlanarSurfaceOptions,
+} from './reflections/planarReflection';
+import { usePlanarReflection } from './reflections/usePlanarReflection';
 import {
   createWaterClock,
   createWaterMaterial,
@@ -23,6 +30,19 @@ const DROPLETS = Array.from({ length: 9 }, (_, index) => index);
 const LOWER_POOL: WaterPoolSpec = { radius: 3.02, rippleOrigin: 2.1, rippleStrength: 0.34 };
 const MIDDLE_POOL: WaterPoolSpec = { radius: 1.86, rippleOrigin: 1.0, rippleStrength: 0.3 };
 const TOP_POOL: WaterPoolSpec = { radius: 0.93, rippleOrigin: 0.08, rippleStrength: 0.26 };
+
+// TASK-058: only the lower pool gets the planar reflection (High and Ultra).
+// The upper basins are small and mostly see the sky, which the HDRI covers.
+const LOWER_POOL_HEIGHT = 0.5;
+const LOWER_POOL_BOUNDS = new THREE.Box3(
+  new THREE.Vector3(-LOWER_POOL.radius, LOWER_POOL_HEIGHT, -LOWER_POOL.radius),
+  new THREE.Vector3(LOWER_POOL.radius, LOWER_POOL_HEIGHT, LOWER_POOL.radius),
+);
+const LOWER_POOL_REFLECTION: PlanarSurfaceOptions = {
+  strength: 0.9,
+  distortion: 0.12,
+  mirror: 0.35,
+};
 
 export function Fountain() {
   const rings = useRef<Array<THREE.Mesh | null>>([]);
@@ -54,13 +74,18 @@ export function Fountain() {
   // One shared time uniform drives every pool; useFrame writes it once a frame.
   const waterTime = useMemo(() => createWaterClock(), []);
   const waterLevel = waterSurfaceLevel(graphics);
-  const [lowerWater, middleWater, topWater] = useMemo(
-    () =>
-      [LOWER_POOL, MIDDLE_POOL, TOP_POOL].map((pool) =>
-        createWaterMaterial({ level: waterLevel, normalMap: waterNormal, time: waterTime, pool }),
-      ) as [THREE.MeshStandardMaterial, THREE.MeshStandardMaterial, THREE.MeshStandardMaterial],
-    [waterLevel, waterNormal, waterTime],
-  );
+  // The preset decides whether the pool compiles the planar sample; the
+  // effective (adaptive) size only switches the reflector on and off.
+  const planarPool = config.planarReflectionSize > 0;
+  const effective = useEffectiveGraphicsConfig();
+  const [poolReflection] = useState(createPlanarReflectionUniforms);
+  const [lowerWater, middleWater, topWater] = useMemo(() => {
+    const created = [LOWER_POOL, MIDDLE_POOL, TOP_POOL].map((pool) =>
+      createWaterMaterial({ level: waterLevel, normalMap: waterNormal, time: waterTime, pool }),
+    ) as [THREE.MeshStandardMaterial, THREE.MeshStandardMaterial, THREE.MeshStandardMaterial];
+    if (planarPool) applyPlanarReflection(created[0], poolReflection, LOWER_POOL_REFLECTION);
+    return created;
+  }, [waterLevel, waterNormal, waterTime, planarPool, poolReflection]);
   useEffect(
     () => () => [lowerWater, middleWater, topWater].forEach((material) => material.dispose()),
     [lowerWater, middleWater, topWater],
@@ -106,6 +131,20 @@ export function Fountain() {
     () => () => rippleMaterials.forEach((material) => material.dispose()),
     [rippleMaterials],
   );
+
+  // The pool and the ripple rings on it are left out of their own reflection.
+  const poolSurfaces = useMemo(
+    () => [lowerWater, ...rippleMaterials],
+    [lowerWater, rippleMaterials],
+  );
+  usePlanarReflection({
+    uniforms: poolReflection,
+    height: LOWER_POOL_HEIGHT,
+    bounds: LOWER_POOL_BOUNDS,
+    size: planarPool ? effective.planarReflectionSize : 0,
+    interval: effective.planarReflectionInterval,
+    hidden: poolSurfaces,
+  });
 
   useFrame(({ clock }) => {
     const time = clock.getElapsedTime();

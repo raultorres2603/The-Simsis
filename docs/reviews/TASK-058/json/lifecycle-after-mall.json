@@ -1,0 +1,89 @@
+{
+  "map": "mall",
+  "lost": true,
+  "steps": [
+    {
+      "label": "start ultra",
+      "tier": "ultra",
+      "textures": 101,
+      "geometries": 588,
+      "calls": 1287,
+      "uPrActive": 1,
+      "framesIn4s": 104,
+      "fbBindsPerFrame": 31
+    },
+    {
+      "label": "switch to low",
+      "tier": "low",
+      "textures": 52,
+      "geometries": 418,
+      "calls": 645,
+      "uPrActive": 1,
+      "framesIn4s": 240,
+      "fbBindsPerFrame": 2
+    },
+    {
+      "label": "switch to high",
+      "tier": "high",
+      "textures": 101,
+      "geometries": 577,
+      "calls": 1287,
+      "uPrActive": 1,
+      "framesIn4s": 157,
+      "fbBindsPerFrame": 29
+    },
+    {
+      "label": "switch to medium",
+      "tier": "medium",
+      "textures": 101,
+      "geometries": 543,
+      "calls": 1211,
+      "uPrActive": 1,
+      "framesIn4s": 191,
+      "fbBindsPerFrame": 29
+    },
+    {
+      "label": "switch to ultra",
+      "tier": "ultra",
+      "textures": 103,
+      "geometries": 586,
+      "calls": 1287,
+      "uPrActive": 1,
+      "framesIn4s": 105,
+      "fbBindsPerFrame": 31
+    },
+    {
+      "label": "switch to low",
+      "tier": "low",
+      "textures": 54,
+      "geometries": 417,
+      "calls": 646,
+      "uPrActive": 1,
+      "framesIn4s": 240,
+      "fbBindsPerFrame": 2
+    },
+    {
+      "label": "switch to ultra",
+      "tier": "ultra",
+      "textures": 104,
+      "geometries": 586,
+      "calls": 1305,
+      "uPrActive": 1,
+      "framesIn4s": 106,
+      "fbBindsPerFrame": 31
+    },
+    {
+      "label": "after context restore (ultra)",
+      "tier": "ultra",
+      "textures": 90,
+      "geometries": 580,
+      "calls": 1291,
+      "uPrActive": 1,
+      "framesIn4s": 106,
+      "fbBindsPerFrame": 31
+    }
+  ],
+  "errors": [
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+  ]
+}

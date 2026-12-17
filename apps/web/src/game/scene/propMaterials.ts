@@ -122,11 +122,13 @@ export const PROP_MATERIAL_PRESETS: Readonly<Record<PropPresetId, PropMaterialPr
     envMapIntensity: 0.6,
     flatShading: false,
   }),
+  // TASK-058: dielectric (metalness 0), so windows reflect with Fresnel like
+  // glass instead of the old half-metal mirror; glassSurface.ts adds the rest.
   'building.glass': preset('building.glass', ASSET_ENTRIES.carPaint, {
     normalScale: 0.02,
-    roughness: 0.2,
-    metalness: 0.55,
-    envMapIntensity: 1.35,
+    roughness: 0.06,
+    metalness: 0,
+    envMapIntensity: 1.7,
     flatShading: false,
     side: DoubleSide,
   }),

@@ -7,6 +7,7 @@ import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManife
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
 import { buildingSurfaceLevel, useBuildingSurface } from './buildingSurface';
 import { MarketFront } from './MarketFront';
+import { GLASS_TINT, useGlassSurface } from './glassSurface';
 import { propMaterialOptions, useFlatMaterial, useStagedTint } from './propMaterials';
 
 /** Four storeys of 3.15 m plus the plinth: the market block reads as a mid-rise. */
@@ -183,7 +184,7 @@ export function Residence() {
   });
   const flatGlass = useFlatMaterial('#ffffff', {
     roughness: 0.07,
-    metalness: 0.12,
+    metalness: 0,
     envMapIntensity: 1.05,
     emissive: '#ffd79a',
     emissiveIntensity: 0.18,
@@ -213,7 +214,10 @@ export function Residence() {
   );
   const door = useStagedTint(woodRaw, flatWood, '#4a5563');
   const handle = useStagedTint(metalHandle, flatMetal, '#d8b054');
-  const glassMaterial = useStagedTint(glass, flatGlass, '#7aaabd', '#ffd79a', 0.2);
+  const glassMaterial = useGlassSurface(
+    useStagedTint(glass, flatGlass, GLASS_TINT, '#ffd79a', 0.2),
+    graphicsConfig.hdrEnabled,
+  );
   const railing = useStagedTint(metalStructural, flatMetal, '#4b5666');
   const sideAccent = useStagedTint(metalStructural, flatMetal, '#5a6470');
   const drainpipe = useStagedTint(metalStructural, flatMetal, '#7f8790');

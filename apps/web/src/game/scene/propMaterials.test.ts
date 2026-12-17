@@ -86,9 +86,9 @@ const EXPECTED: Record<PropPresetId, ExpectedPreset> = {
     repeat: [1, 1],
     clamp: true,
     normalScale: 0.02,
-    roughness: 0.2,
-    metalness: 0.55,
-    envMapIntensity: 1.35,
+    roughness: 0.06,
+    metalness: 0,
+    envMapIntensity: 1.7,
     flatShading: false,
   },
   bark: {

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   createWaterClock,
   createWaterMaterial,
+  FLAT_POOL,
   patchWaterShaderSource,
   waterSurfaceCacheKey,
   waterSurfaceLevel,
@@ -101,5 +102,38 @@ describe('water surface shading', () => {
     out.onBeforeCompile!(s as never, {} as never);
     expect(patchWaterShaderSource).toBeTypeOf('function');
     expect(s.fragmentShader).toContain('WS_LEVEL >= 3');
+  });
+
+  it('follows the orthographic game camera for Fresnel, alpha and sparkle', () => {
+    const { compiled } = patched(2);
+    expect(compiled.fragmentShader).toContain(
+      'isOrthographic ? vec3( 0.0, 0.0, 1.0 ) : normalize( vViewPosition )',
+    );
+  });
+
+  it('adds swell waves and impact foam on High and Ultra only', () => {
+    const source = patched(1).compiled.fragmentShader;
+    // Every tier shares the source; the WS_LEVEL gates decide what compiles.
+    const swell = source.indexOf('wsDirA');
+    expect(swell).toBeGreaterThan(source.indexOf('#if WS_LEVEL >= 2'));
+    expect(source).toContain('const vec2 wsDirC');
+    expect(source).toContain('uWsRippleOrigin ) * 11.0');
+  });
+
+  it('supports constant-depth basins and per-pool sparkle', () => {
+    const time = createWaterClock();
+    const material = createWaterMaterial({
+      level: 3,
+      normalMap: new THREE.Texture(),
+      time,
+      pool: { ...FLAT_POOL, sparkle: 0.2 },
+    });
+    const s = shader();
+    material.onBeforeCompile!(s as never, {} as never);
+    expect((s.uniforms.uWsRadius as { value: number }).value).toBe(0);
+    expect((s.uniforms.uWsRipple as { value: number }).value).toBe(0);
+    expect((s.uniforms.uWsSparkle as { value: number }).value).toBe(0.2);
+    expect(s.fragmentShader).toContain('uWsRadius > 0.0 ? wsR / uWsRadius : 0.5');
+    expect((patched(3).compiled.uniforms.uWsSparkle as { value: number }).value).toBe(0.45);
   });
 });

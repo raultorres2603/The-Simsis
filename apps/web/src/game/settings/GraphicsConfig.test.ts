@@ -37,6 +37,9 @@ const EXPECTED: Record<GraphicsSetting, GraphicsConfig> = {
     ssaoResolutionScale: 1,
     postProcessing: false,
     staticMerge: false,
+    planarReflectionSize: 0,
+    planarReflectionInterval: 1,
+    planarFloors: false,
     targetFps: 30,
   },
   medium: {
@@ -63,6 +66,9 @@ const EXPECTED: Record<GraphicsSetting, GraphicsConfig> = {
     ssaoResolutionScale: 0.5,
     postProcessing: true,
     staticMerge: true,
+    planarReflectionSize: 0,
+    planarReflectionInterval: 1,
+    planarFloors: false,
     targetFps: 30,
   },
   high: {
@@ -89,6 +95,9 @@ const EXPECTED: Record<GraphicsSetting, GraphicsConfig> = {
     ssaoResolutionScale: 0.5,
     postProcessing: true,
     staticMerge: true,
+    planarReflectionSize: 256,
+    planarReflectionInterval: 2,
+    planarFloors: false,
     targetFps: 60,
   },
   ultra: {
@@ -115,6 +124,9 @@ const EXPECTED: Record<GraphicsSetting, GraphicsConfig> = {
     ssaoResolutionScale: 1,
     postProcessing: true,
     staticMerge: true,
+    planarReflectionSize: 512,
+    planarReflectionInterval: 1,
+    planarFloors: true,
     targetFps: 60,
   },
 };
@@ -176,6 +188,21 @@ describe('graphics config', () => {
     expect(getGraphicsConfig('medium').ssaoResolutionScale).toBe(0.5);
     expect(getGraphicsConfig('high').ssaoResolutionScale).toBe(0.5);
     expect(getGraphicsConfig('ultra').ssaoResolutionScale).toBe(1);
+  });
+
+  it('renders planar reflections on High and Ultra only, and floors on Ultra only (TASK-058)', () => {
+    expect(
+      GRAPHICS_SETTINGS.map((setting) => getGraphicsConfig(setting).planarReflectionSize),
+    ).toEqual([0, 0, 256, 512]);
+    expect(
+      GRAPHICS_SETTINGS.map((setting) => getGraphicsConfig(setting).planarReflectionInterval),
+    ).toEqual([1, 1, 2, 1]);
+    expect(GRAPHICS_SETTINGS.map((setting) => getGraphicsConfig(setting).planarFloors)).toEqual([
+      false,
+      false,
+      false,
+      true,
+    ]);
   });
 
   it('disables point-light shadow casters on every tier', () => {

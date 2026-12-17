@@ -62,7 +62,8 @@ export function useAdaptiveLevel(): number {
 
 /**
  * The config every adaptive consumer reads instead of `getGraphicsConfig`.
- * Only the DPR, SSAO, bloom, shadow-map size and LOD consumers use it;
+ * Only the DPR, SSAO, bloom, shadow-map size, LOD and planar reflection
+ * consumers use it;
  * texture, material and detail consumers keep the preset on purpose.
  */
 export function useEffectiveGraphicsConfig(): GraphicsConfig {

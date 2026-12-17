@@ -1,0 +1,89 @@
+{
+  "map": "mall",
+  "lost": true,
+  "steps": [
+    {
+      "label": "start ultra",
+      "tier": "ultra",
+      "textures": 97,
+      "geometries": 571,
+      "calls": 1287,
+      "uPrActive": null,
+      "framesIn4s": 120,
+      "fbBindsPerFrame": 29
+    },
+    {
+      "label": "switch to low",
+      "tier": "low",
+      "textures": 49,
+      "geometries": 416,
+      "calls": 645,
+      "uPrActive": null,
+      "framesIn4s": 240,
+      "fbBindsPerFrame": 2
+    },
+    {
+      "label": "switch to high",
+      "tier": "high",
+      "textures": 98,
+      "geometries": 575,
+      "calls": 1287,
+      "uPrActive": null,
+      "framesIn4s": 156,
+      "fbBindsPerFrame": 29
+    },
+    {
+      "label": "switch to medium",
+      "tier": "medium",
+      "textures": 98,
+      "geometries": 541,
+      "calls": 1209,
+      "uPrActive": null,
+      "framesIn4s": 192,
+      "fbBindsPerFrame": 29
+    },
+    {
+      "label": "switch to ultra",
+      "tier": "ultra",
+      "textures": 99,
+      "geometries": 567,
+      "calls": 1287,
+      "uPrActive": null,
+      "framesIn4s": 119,
+      "fbBindsPerFrame": 29
+    },
+    {
+      "label": "switch to low",
+      "tier": "low",
+      "textures": 51,
+      "geometries": 415,
+      "calls": 646,
+      "uPrActive": null,
+      "framesIn4s": 240,
+      "fbBindsPerFrame": 2
+    },
+    {
+      "label": "switch to ultra",
+      "tier": "ultra",
+      "textures": 100,
+      "geometries": 569,
+      "calls": 1302,
+      "uPrActive": null,
+      "framesIn4s": 119,
+      "fbBindsPerFrame": 29
+    },
+    {
+      "label": "after context restore (ultra)",
+      "tier": "ultra",
+      "textures": 86,
+      "geometries": 563,
+      "calls": 1291,
+      "uPrActive": null,
+      "framesIn4s": 118,
+      "fbBindsPerFrame": 29
+    }
+  ],
+  "errors": [
+    "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+  ]
+}

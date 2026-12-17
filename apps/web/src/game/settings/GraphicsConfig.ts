@@ -21,6 +21,9 @@
  *
  * TASK-050: Medium and High run ambient occlusion at half resolution
  * (`ssaoResolutionScale: 0.5`); Ultra keeps it at full resolution.
+ *
+ * TASK-058: High and Ultra render one planar reflection per map
+ * (`planarReflectionSize`); Ultra also lets the polished mall floors sample it.
  */
 
 export type GraphicsSetting = 'low' | 'medium' | 'high' | 'ultra';
@@ -86,6 +89,15 @@ export interface GraphicsConfig {
    * per-part culling on a fill-bound iGPU).
    */
   staticMerge: boolean;
+  /**
+   * Longest side, in pixels, of the planar reflection target (TASK-058). 0
+   * turns the planar pass off; surfaces then keep environment reflections.
+   */
+  planarReflectionSize: number;
+  /** Frames between planar reflection updates (1 = every frame). */
+  planarReflectionInterval: number;
+  /** Polished mall floors also sample the planar reflection (needs a size above 0). */
+  planarFloors: boolean;
   targetFps: number;
 }
 
@@ -127,6 +139,9 @@ const LOW: GraphicsConfig = Object.freeze({
   ssaoResolutionScale: 1,
   postProcessing: false,
   staticMerge: false,
+  planarReflectionSize: 0,
+  planarReflectionInterval: 1,
+  planarFloors: false,
   targetFps: 30,
 });
 
@@ -154,6 +169,9 @@ const MEDIUM: GraphicsConfig = Object.freeze({
   ssaoResolutionScale: 0.5,
   postProcessing: true,
   staticMerge: true,
+  planarReflectionSize: 0,
+  planarReflectionInterval: 1,
+  planarFloors: false,
   targetFps: 30,
 });
 
@@ -181,6 +199,9 @@ const HIGH: GraphicsConfig = Object.freeze({
   ssaoResolutionScale: 0.5,
   postProcessing: true,
   staticMerge: true,
+  planarReflectionSize: 256,
+  planarReflectionInterval: 2,
+  planarFloors: false,
   targetFps: 60,
 });
 
@@ -208,6 +229,9 @@ const ULTRA: GraphicsConfig = Object.freeze({
   ssaoResolutionScale: 1,
   postProcessing: true,
   staticMerge: true,
+  planarReflectionSize: 512,
+  planarReflectionInterval: 1,
+  planarFloors: true,
   targetFps: 60,
 });
 
