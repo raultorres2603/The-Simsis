@@ -1551,8 +1551,11 @@ and Wave relay over WebSockets. The zero-soak render-stability run passed all 10
 the 390 × 844 recovery and HUD checks. The harness now selects the localized control group and
 waits for the chosen mode to become active before testing keyboard movement and minimap updates.
 
-With hardware-accelerated Chromium, separate signed-in browser contexts also verified remote
-Wave, Talk, and the seated badge. The desktop avatar reached the full `Sitting` loop in-game.
-The interaction check stopped at the stand-position assertion: the first sampled position after
-standing was about 0.10 units from the approach point, outside the 0.05 tolerance. The mobile sit
-flow occurs later in that script and was not reached.
+The signed-in browser interaction check captures the desktop stand endpoint in the frame that
+completes the animation, before the queued walk starts. It checks that recorded position against
+the 0.05-unit tolerance and checks queued walking separately. The mobile bench check uses touch
+input at 390 × 844.
+
+The full interaction check passed in hardware-accelerated Chromium with separate local accounts.
+The desktop stand ended at the expected point (0.000 units of error), then resumed walking.
+On the emulated phone, tapping the bench and then the Sit action reached the full `Sitting` loop.

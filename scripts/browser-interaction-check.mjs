@@ -20,7 +20,7 @@
  * - sends a chat message and checks the speech bubble;
  * - checks the second tab sees the first player's seated badge;
  * - stands the desktop player, asserts the exit windows and queued movement,
- *   and repeats the sit flow on the mobile viewport.
+ *   and repeats the sit flow using touch on the mobile viewport.
  *
  * The active-clip checks use the dev-only `__simsisActionDebug`,
  * `__simsisWaveDebug`, `__simsisLocalPlayerDebug`, and keyed
@@ -225,6 +225,7 @@ async function connectPage(page, viewport, url) {
     deviceScaleFactor: viewport.dpr,
     mobile: viewport.mobile,
   });
+  if (viewport.mobile) await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
 
   const errors = [];
   const sentFrames = [];
@@ -315,6 +316,11 @@ async function click(cdp, x, y) {
   });
 }
 
+async function tap(cdp, x, y) {
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
+
 async function doubleClick(cdp, x, y) {
   await click(cdp, x, y);
   await cdp.send('Input.dispatchMouseEvent', {
@@ -369,8 +375,9 @@ function screenPointForVisibleBench(cdp, viewport) {
 }
 
 async function openMenuAndSit(page, options = {}) {
+  const activate = page.viewport.mobile ? tap : click;
   const bench = await screenPointForVisibleBench(page.cdp, page.viewport);
-  await click(page.cdp, bench.x, bench.y);
+  await activate(page.cdp, bench.x, bench.y);
 
   const menu = await waitFor(
     async () => {
@@ -409,7 +416,7 @@ async function openMenuAndSit(page, options = {}) {
   if (options.beforeSit) await options.beforeSit();
 
   const sitFramesBefore = page.sentFrames.length;
-  await click(page.cdp, menu.x, menu.y);
+  await activate(page.cdp, menu.x, menu.y);
   const sitFrame = await waitFor(
     async () =>
       page.sentFrames
@@ -774,6 +781,7 @@ async function readLocalSample(page) {
         position: local?.getPosition() ?? null,
         rotation: local?.getRotation() ?? null,
         transition: local?.getTransition() ?? null,
+        completedStand: local?.getCompletedStand() ?? null,
         visualOffsetY: local?.getVisualOffsetY() ?? null,
         seated: local?.isSeated() ?? null,
         clickTarget: local?.getClickTarget() ?? null,
@@ -1323,6 +1331,7 @@ async function main() {
 
     await desktop.cdp.send('Page.bringToFront');
     const finalStandFramesBefore = desktop.receivedFrames.length;
+    const previousStandCount = (await readLocalSample(desktop))?.completedStand?.count ?? 0;
     await standAtGround(desktop);
     await waitFor(
       async () =>
@@ -1434,17 +1443,22 @@ async function main() {
         throw new Error('A click target was applied before stand-up completed');
       }
     }
-    const finalStand = standSamples.at(-1);
-    if (!finalStand?.position || distance(finalStand.position, standEndPosition) > 0.05) {
+    // The queued walk can start before CDP polls the first standing sample.
+    const completedStand = standSamples.at(-1)?.completedStand;
+    if (completedStand?.count !== previousStandCount + 1) {
+      throw new Error('The local stand transition did not report a new completion');
+    }
+    const standEndpointError = distance(completedStand.position, standEndPosition);
+    if (standEndpointError > 0.05) {
       throw new Error(
-        `Final stand position ${JSON.stringify(finalStand?.position)} does not match approach ${JSON.stringify(standEndPosition)}`,
+        `Final stand position ${JSON.stringify(completedStand.position)} does not match approach ${JSON.stringify(standEndPosition)}`,
       );
     }
     if (standTravel > 0.35 + 0.005) {
       throw new Error(`Stand total settle travel ${standTravel.toFixed(3)} exceeded 0.35`);
     }
     console.log(
-      `source-aligned stand OK; maxStep=${standMaxStep.toFixed(3)}; frameBudget=${standFrameBudget.toFixed(4)}; travel=${standTravel.toFixed(3)}; clip=${finalStandClip.clip}`,
+      `source-aligned stand OK; maxStep=${standMaxStep.toFixed(3)}; frameBudget=${standFrameBudget.toFixed(4)}; travel=${standTravel.toFixed(3)}; endpointError=${standEndpointError.toFixed(3)}; clip=${finalStandClip.clip}`,
     );
     await waitFor(
       async () => {
