@@ -1,0 +1,453 @@
+{
+  "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "results": [
+    {
+      "name": "remy-idle-front-high",
+      "tier": "high",
+      "query": "model=remy&cam=front",
+      "ready": true,
+      "info": {
+        "calls": 13,
+        "triangles": 68768,
+        "geometries": 9,
+        "textures": 25,
+        "programs": 11
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "remy-idle-side-high",
+      "tier": "high",
+      "query": "model=remy&cam=side",
+      "ready": true,
+      "info": {
+        "calls": 13,
+        "triangles": 68768,
+        "geometries": 9,
+        "textures": 25,
+        "programs": 11
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "remy-idle-back-high",
+      "tier": "high",
+      "query": "model=remy&cam=back",
+      "ready": true,
+      "info": {
+        "calls": 13,
+        "triangles": 68768,
+        "geometries": 9,
+        "textures": 25,
+        "programs": 11
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "remy-idle-close-high",
+      "tier": "high",
+      "query": "model=remy&cam=close",
+      "ready": true,
+      "info": {
+        "calls": 13,
+        "triangles": 68768,
+        "geometries": 9,
+        "textures": 25,
+        "programs": 11
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "remy-walk-side-high",
+      "tier": "high",
+      "query": "model=remy&cam=wide&motion=walk",
+      "ready": true,
+      "info": {
+        "calls": 13,
+        "triangles": 68768,
+        "geometries": 9,
+        "textures": 25,
+        "programs": 11
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "remy-run-side-high",
+      "tier": "high",
+      "query": "model=remy&cam=wide&motion=run",
+      "ready": true,
+      "info": {
+        "calls": 13,
+        "triangles": 68768,
+        "geometries": 9,
+        "textures": 25,
+        "programs": 11
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "remy-idle-front-low",
+      "tier": "low",
+      "query": "model=remy&cam=front",
+      "ready": true,
+      "info": {
+        "calls": 13,
+        "triangles": 68768,
+        "geometries": 8,
+        "textures": 21,
+        "programs": 5
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "remy-idle-front-medium",
+      "tier": "medium",
+      "query": "model=remy&cam=front",
+      "ready": true,
+      "info": {
+        "calls": 13,
+        "triangles": 68768,
+        "geometries": 9,
+        "textures": 25,
+        "programs": 11
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "remy-idle-front-ultra",
+      "tier": "ultra",
+      "query": "model=remy&cam=front",
+      "ready": true,
+      "info": {
+        "calls": 13,
+        "triangles": 68768,
+        "geometries": 9,
+        "textures": 25,
+        "programs": 11
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "kate-idle-front-high",
+      "tier": "high",
+      "query": "model=kate&cam=front",
+      "ready": true,
+      "info": {
+        "calls": 12,
+        "triangles": 117618,
+        "geometries": 8,
+        "textures": 18,
+        "programs": 15
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "kate-idle-side-high",
+      "tier": "high",
+      "query": "model=kate&cam=side",
+      "ready": true,
+      "info": {
+        "calls": 12,
+        "triangles": 117618,
+        "geometries": 8,
+        "textures": 18,
+        "programs": 15
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "kate-idle-back-high",
+      "tier": "high",
+      "query": "model=kate&cam=back",
+      "ready": true,
+      "info": {
+        "calls": 12,
+        "triangles": 117618,
+        "geometries": 8,
+        "textures": 18,
+        "programs": 15
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "kate-idle-close-high",
+      "tier": "high",
+      "query": "model=kate&cam=close",
+      "ready": true,
+      "info": {
+        "calls": 12,
+        "triangles": 117618,
+        "geometries": 8,
+        "textures": 18,
+        "programs": 15
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "kate-walk-side-high",
+      "tier": "high",
+      "query": "model=kate&cam=wide&motion=walk",
+      "ready": true,
+      "info": {
+        "calls": 12,
+        "triangles": 117618,
+        "geometries": 8,
+        "textures": 18,
+        "programs": 15
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "kate-run-side-high",
+      "tier": "high",
+      "query": "model=kate&cam=wide&motion=run",
+      "ready": true,
+      "info": {
+        "calls": 12,
+        "triangles": 117618,
+        "geometries": 8,
+        "textures": 18,
+        "programs": 15
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "kate-idle-front-low",
+      "tier": "low",
+      "query": "model=kate&cam=front",
+      "ready": true,
+      "info": {
+        "calls": 12,
+        "triangles": 117618,
+        "geometries": 7,
+        "textures": 14,
+        "programs": 7
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "kate-idle-front-medium",
+      "tier": "medium",
+      "query": "model=kate&cam=front",
+      "ready": true,
+      "info": {
+        "calls": 12,
+        "triangles": 117618,
+        "geometries": 8,
+        "textures": 18,
+        "programs": 15
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "kate-idle-front-ultra",
+      "tier": "ultra",
+      "query": "model=kate&cam=front",
+      "ready": true,
+      "info": {
+        "calls": 12,
+        "triangles": 117618,
+        "geometries": 8,
+        "textures": 18,
+        "programs": 15
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "remy-outfit-street-front-high",
+      "tier": "high",
+      "query": "model=remy&cam=front&equip=top.kinetik.zip-hoodie,bottom.olastreet.cargo-pants,shoes.stridelab.trail-boots,bag.olastreet.mini-backpack,head.kinetik.sport-cap",
+      "ready": true,
+      "info": {
+        "calls": 27,
+        "triangles": 81312,
+        "geometries": 16,
+        "textures": 24,
+        "programs": 20
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "remy-outfit-street-back-high",
+      "tier": "high",
+      "query": "model=remy&cam=back&equip=top.kinetik.zip-hoodie,bottom.olastreet.cargo-pants,shoes.stridelab.trail-boots,bag.olastreet.mini-backpack,head.kinetik.sport-cap",
+      "ready": true,
+      "info": {
+        "calls": 27,
+        "triangles": 81312,
+        "geometries": 16,
+        "textures": 24,
+        "programs": 20
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "kate-outfit-atelier-front-high",
+      "tier": "high",
+      "query": "model=kate&cam=front&equip=top.ateliernorte.wool-sweater,bottom.ateliernorte.pleated-skirt,shoes.stridelab.canvas-lows,bag.stridelab.crossbody,face.stridelab.round-specs",
+      "ready": true,
+      "info": {
+        "calls": 30,
+        "triangles": 140274,
+        "geometries": 17,
+        "textures": 22,
+        "programs": 27
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "kate-barber-bun-close-high",
+      "tier": "high",
+      "query": "model=kate&cam=close&equip=hairStyle.barber.bun,hairColor.barber.copper",
+      "ready": true,
+      "info": {
+        "calls": 14,
+        "triangles": 93738,
+        "geometries": 8,
+        "textures": 17,
+        "programs": 16
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "remy-barber-quiff-close-high",
+      "tier": "high",
+      "query": "model=remy&cam=close&equip=hairStyle.barber.quiff",
+      "ready": true,
+      "info": {
+        "calls": 15,
+        "triangles": 59964,
+        "geometries": 10,
+        "textures": 22,
+        "programs": 13
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "kate-hair0-close-high",
+      "tier": "high",
+      "query": "model=kate&cam=close&hair=0",
+      "ready": true,
+      "info": {
+        "calls": 12,
+        "triangles": 117618,
+        "geometries": 8,
+        "textures": 18,
+        "programs": 15
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "kate-hair1-close-high",
+      "tier": "high",
+      "query": "model=kate&cam=close&hair=1",
+      "ready": true,
+      "info": {
+        "calls": 12,
+        "triangles": 117618,
+        "geometries": 8,
+        "textures": 18,
+        "programs": 15
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "kate-hair2-close-high",
+      "tier": "high",
+      "query": "model=kate&cam=close&hair=2",
+      "ready": true,
+      "info": {
+        "calls": 12,
+        "triangles": 117618,
+        "geometries": 8,
+        "textures": 18,
+        "programs": 15
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "kate-hair3-close-high",
+      "tier": "high",
+      "query": "model=kate&cam=close&hair=3",
+      "ready": true,
+      "info": {
+        "calls": 12,
+        "triangles": 117618,
+        "geometries": 8,
+        "textures": 18,
+        "programs": 15
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    },
+    {
+      "name": "kate-hair4-close-high",
+      "tier": "high",
+      "query": "model=kate&cam=close&hair=4",
+      "ready": true,
+      "info": {
+        "calls": 12,
+        "triangles": 117618,
+        "geometries": 8,
+        "textures": 18,
+        "programs": 15
+      },
+      "frames": null,
+      "motion": null,
+      "errors": []
+    }
+  ]
+}

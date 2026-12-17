@@ -1,0 +1,86 @@
+[
+  {
+    "name": "remy-stopgo-side-high",
+    "query": "model=remy&cam=track&motion=stopgo",
+    "tier": "high",
+    "wait": 2.4,
+    "measure": 0
+  },
+  {
+    "name": "kate-stopgo-side-high",
+    "query": "model=kate&cam=track&motion=stopgo&equip=bottom.ateliernorte.pleated-skirt",
+    "tier": "high",
+    "wait": 2.4,
+    "measure": 0
+  },
+  {
+    "name": "remy-turn-front-high",
+    "query": "model=remy&cam=front&motion=turn&hair=4",
+    "tier": "high",
+    "wait": 4.2,
+    "measure": 0
+  },
+  {
+    "name": "kate-turn-front-high",
+    "query": "model=kate&cam=front&motion=turn&hair=2",
+    "tier": "high",
+    "wait": 4.2,
+    "measure": 0
+  },
+  {
+    "name": "remy-sit-side-high",
+    "query": "model=remy&cam=side&motion=sit",
+    "tier": "high",
+    "wait": 5.5,
+    "measure": 0
+  },
+  {
+    "name": "kate-sit-front-high",
+    "query": "model=kate&cam=front&motion=sit&equip=bottom.ateliernorte.pleated-skirt",
+    "tier": "high",
+    "wait": 5.5,
+    "measure": 0
+  },
+  {
+    "name": "remy-stand-side-high",
+    "query": "model=remy&cam=side&motion=sit",
+    "tier": "high",
+    "wait": 8.2,
+    "measure": 0
+  },
+  {
+    "name": "remy-gesture-front-high",
+    "query": "model=remy&cam=front&motion=gesture&equip=top.kinetik.zip-hoodie",
+    "tier": "high",
+    "wait": 4.3,
+    "measure": 0
+  },
+  {
+    "name": "kate-gesture-front-high",
+    "query": "model=kate&cam=front&motion=gesture&hair=4",
+    "tier": "high",
+    "wait": 4.3,
+    "measure": 0
+  },
+  {
+    "name": "kate-run-back-bag-high",
+    "query": "model=kate&cam=track&motion=run&hair=2&equip=bag.olastreet.mini-backpack",
+    "tier": "high",
+    "wait": 5,
+    "measure": 0
+  },
+  {
+    "name": "kate-sit-side-skirt-high",
+    "query": "model=kate&cam=side&motion=sit&equip=bottom.ateliernorte.pleated-skirt",
+    "tier": "high",
+    "wait": 5.5,
+    "measure": 0
+  },
+  {
+    "name": "kate-walk-skirt-high",
+    "query": "model=kate&cam=track&motion=walk&equip=bottom.ateliernorte.pleated-skirt",
+    "tier": "high",
+    "wait": 4,
+    "measure": 0
+  }
+]

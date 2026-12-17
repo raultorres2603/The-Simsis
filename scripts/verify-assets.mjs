@@ -76,11 +76,13 @@ const TASK_024_PROVENANCE_PATH = path.join(
 // TASK-043 adds 18 High/Ultra 2K WebP derivatives (10,016,020 B) at the user's explicit request
 // for photorealistic quality; the budgets grow by that pack plus headroom.
 // TASK-044 adds 14 shopping-center floor WebP derivatives (1,572,256 B, 2 materials x 7 files).
-const MAX_TOTAL_BYTES = 28_311_552 + 2_097_152;
+// TASK-059 adds 21 garment fabric WebP derivatives (1,500,108 B, 7 CC0 Poly Haven materials x
+// albedo, normal and roughness 512), so both totals grow by 2 MiB.
+const MAX_TOTAL_BYTES = 28_311_552 + 2_097_152 + 2_097_152;
 // TASK-021 section 15.1: the verified post-TASK-023/024 branch-cut baseline.
 const BASELINE_BYTES = 16_750_970;
-const MAX_NET_INCREASE_BYTES = 13 * 1024 * 1024;
-const EFFECTIVE_TOTAL_BYTES = 27_787_264 + 2_097_152;
+const MAX_NET_INCREASE_BYTES = 15 * 1024 * 1024;
+const EFFECTIVE_TOTAL_BYTES = 27_787_264 + 2_097_152 + 2_097_152;
 // TASK-038 adds the 8 `building` WebP derivatives on top of the TASK-024 inventory (68 + 8).
 const BASE_FILE_COUNT = 76;
 // TASK-040 slice 40E adds 4 accessory GLBs (converted CC0 3DAssets.dev meshes).
@@ -95,7 +97,9 @@ const TASK_055_FILE_COUNT = 5;
 // Mesh2Motion animation-only CC0 clips: the eat pilot plus the 8 variant clips of TASK-057, see
 // docs/technical/mesh2motion-workflow.md.
 const MESH2MOTION_FILE_COUNT = 9;
-const EXPECTED_FILE_COUNT = 134;
+// TASK-059 garment fabric pack: 7 materials x albedo, normal and roughness 512.
+const TASK_059_FILE_COUNT = 21;
+const EXPECTED_FILE_COUNT = 155;
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 // These extensions are decoded by Three.js itself. Anything else (notably
 // Draco or Meshopt) would require fetching a third-party decoder.
@@ -177,6 +181,11 @@ const TASK_044_GROUP_CAPS = {
   mall: 2_097_152,
 };
 
+/** TASK-059 garment fabrics (7 CC0 materials x 512 albedo/normal/roughness in `textures/garment`). */
+const TASK_059_GROUP_CAPS = {
+  garment: 1_835_008,
+};
+
 /** TASK-016 and TASK-017 §4.6 group caps (plus the TASK-043 2K allowance), keyed by directory. */
 const GROUP_CAPS = {
   road: 1_310_720 + TASK_043_GROUP_EXTRA.road,
@@ -189,6 +198,7 @@ const GROUP_CAPS = {
   ...TASK_017_GROUP_CAPS,
   building: TASK_038_GROUP_CAPS.building + TASK_043_GROUP_EXTRA.building,
   ...TASK_044_GROUP_CAPS,
+  ...TASK_059_GROUP_CAPS,
 };
 
 /** Texture entries that must carry provenance fields. */
@@ -1472,7 +1482,8 @@ function main() {
     TASK_043_FILE_COUNT +
     TASK_044_FILE_COUNT +
     TASK_055_FILE_COUNT +
-    MESH2MOTION_FILE_COUNT;
+    MESH2MOTION_FILE_COUNT +
+    TASK_059_FILE_COUNT;
   if (expectedFileCount !== EXPECTED_FILE_COUNT) {
     fail(
       `accepted inventory yields ${expectedFileCount} files, expected exactly ${EXPECTED_FILE_COUNT}`,

@@ -1,0 +1,198 @@
+[
+  {
+    "name": "remy-idle-front-high",
+    "query": "model=remy&cam=front",
+    "tier": "high",
+    "wait": 4,
+    "measure": 0
+  },
+  {
+    "name": "remy-idle-side-high",
+    "query": "model=remy&cam=side",
+    "tier": "high",
+    "wait": 4,
+    "measure": 0
+  },
+  {
+    "name": "remy-idle-back-high",
+    "query": "model=remy&cam=back",
+    "tier": "high",
+    "wait": 4,
+    "measure": 0
+  },
+  {
+    "name": "remy-idle-close-high",
+    "query": "model=remy&cam=close",
+    "tier": "high",
+    "wait": 4,
+    "measure": 0
+  },
+  {
+    "name": "remy-walk-side-high",
+    "query": "model=remy&cam=wide&motion=walk",
+    "tier": "high",
+    "wait": 5,
+    "measure": 0
+  },
+  {
+    "name": "remy-run-side-high",
+    "query": "model=remy&cam=wide&motion=run",
+    "tier": "high",
+    "wait": 5,
+    "measure": 0
+  },
+  {
+    "name": "remy-idle-front-low",
+    "query": "model=remy&cam=front",
+    "tier": "low",
+    "wait": 4,
+    "measure": 0
+  },
+  {
+    "name": "remy-idle-front-medium",
+    "query": "model=remy&cam=front",
+    "tier": "medium",
+    "wait": 4,
+    "measure": 0
+  },
+  {
+    "name": "remy-idle-front-ultra",
+    "query": "model=remy&cam=front",
+    "tier": "ultra",
+    "wait": 4,
+    "measure": 0
+  },
+  {
+    "name": "kate-idle-front-high",
+    "query": "model=kate&cam=front",
+    "tier": "high",
+    "wait": 4,
+    "measure": 0
+  },
+  {
+    "name": "kate-idle-side-high",
+    "query": "model=kate&cam=side",
+    "tier": "high",
+    "wait": 4,
+    "measure": 0
+  },
+  {
+    "name": "kate-idle-back-high",
+    "query": "model=kate&cam=back",
+    "tier": "high",
+    "wait": 4,
+    "measure": 0
+  },
+  {
+    "name": "kate-idle-close-high",
+    "query": "model=kate&cam=close",
+    "tier": "high",
+    "wait": 4,
+    "measure": 0
+  },
+  {
+    "name": "kate-walk-side-high",
+    "query": "model=kate&cam=wide&motion=walk",
+    "tier": "high",
+    "wait": 5,
+    "measure": 0
+  },
+  {
+    "name": "kate-run-side-high",
+    "query": "model=kate&cam=wide&motion=run",
+    "tier": "high",
+    "wait": 5,
+    "measure": 0
+  },
+  {
+    "name": "kate-idle-front-low",
+    "query": "model=kate&cam=front",
+    "tier": "low",
+    "wait": 4,
+    "measure": 0
+  },
+  {
+    "name": "kate-idle-front-medium",
+    "query": "model=kate&cam=front",
+    "tier": "medium",
+    "wait": 4,
+    "measure": 0
+  },
+  {
+    "name": "kate-idle-front-ultra",
+    "query": "model=kate&cam=front",
+    "tier": "ultra",
+    "wait": 4,
+    "measure": 0
+  },
+  {
+    "name": "remy-outfit-street-front-high",
+    "query": "model=remy&cam=front&equip=top.kinetik.zip-hoodie,bottom.olastreet.cargo-pants,shoes.stridelab.trail-boots,bag.olastreet.mini-backpack,head.kinetik.sport-cap",
+    "tier": "high",
+    "wait": 4,
+    "measure": 0
+  },
+  {
+    "name": "remy-outfit-street-back-high",
+    "query": "model=remy&cam=back&equip=top.kinetik.zip-hoodie,bottom.olastreet.cargo-pants,shoes.stridelab.trail-boots,bag.olastreet.mini-backpack,head.kinetik.sport-cap",
+    "tier": "high",
+    "wait": 4,
+    "measure": 0
+  },
+  {
+    "name": "kate-outfit-atelier-front-high",
+    "query": "model=kate&cam=front&equip=top.ateliernorte.wool-sweater,bottom.ateliernorte.pleated-skirt,shoes.stridelab.canvas-lows,bag.stridelab.crossbody,face.stridelab.round-specs",
+    "tier": "high",
+    "wait": 4,
+    "measure": 0
+  },
+  {
+    "name": "kate-barber-bun-close-high",
+    "query": "model=kate&cam=close&equip=hairStyle.barber.bun,hairColor.barber.copper",
+    "tier": "high",
+    "wait": 4,
+    "measure": 0
+  },
+  {
+    "name": "remy-barber-quiff-close-high",
+    "query": "model=remy&cam=close&equip=hairStyle.barber.quiff",
+    "tier": "high",
+    "wait": 4,
+    "measure": 0
+  },
+  {
+    "name": "kate-hair0-close-high",
+    "query": "model=kate&cam=close&hair=0",
+    "tier": "high",
+    "wait": 4,
+    "measure": 0
+  },
+  {
+    "name": "kate-hair1-close-high",
+    "query": "model=kate&cam=close&hair=1",
+    "tier": "high",
+    "wait": 4,
+    "measure": 0
+  },
+  {
+    "name": "kate-hair2-close-high",
+    "query": "model=kate&cam=close&hair=2",
+    "tier": "high",
+    "wait": 4,
+    "measure": 0
+  },
+  {
+    "name": "kate-hair3-close-high",
+    "query": "model=kate&cam=close&hair=3",
+    "tier": "high",
+    "wait": 4,
+    "measure": 0
+  },
+  {
+    "name": "kate-hair4-close-high",
+    "query": "model=kate&cam=close&hair=4",
+    "tier": "high",
+    "wait": 4,
+    "measure": 0
+  }
+]

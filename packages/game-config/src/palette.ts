@@ -92,7 +92,7 @@ export const SHOE_COLOR_LABELS: readonly MessageKey[] = [
 
 export const HAIR_STYLE_LABELS = [
   'avatar.hairStyle.short',
-  'avatar.hairStyle.curly',
+  'avatar.hairStyle.natural',
   'avatar.hairStyle.ponytail',
   'avatar.hairStyle.bun',
   'avatar.hairStyle.long',
@@ -108,12 +108,13 @@ export const AVATAR_OPTION_COUNTS = {
 } as const;
 
 /**
- * Options a player can actually pick in the Avatar panel: two character presets
- * plus the five color controls. `hairStyle` stays validated for the retained
- * contract but has no selector because each preset ships one native hair mesh.
+ * Options a player can actually pick in the Avatar panel: two character presets,
+ * the hairstyles and the five color controls. Hairstyle 1 ("Original") is the
+ * preset's own GLB haircut; the others are hair cards (TASK-059).
  */
 export const SELECTABLE_AVATAR_OPTION_COUNT =
   CHARACTER_MODELS.length +
+  AVATAR_OPTION_COUNTS.hairStyle +
   AVATAR_OPTION_COUNTS.skinTone +
   AVATAR_OPTION_COUNTS.hairColor +
   AVATAR_OPTION_COUNTS.topColor +

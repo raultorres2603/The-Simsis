@@ -5,6 +5,7 @@ import {
   CHARACTER_MODEL_LABELS,
   HAIR_COLORS,
   HAIR_COLOR_LABELS,
+  HAIR_STYLE_LABELS,
   SHOE_COLORS,
   SHOE_COLOR_LABELS,
   SKIN_TONES,
@@ -300,6 +301,19 @@ export function AvatarPanel() {
 
               <section className="creator-group" aria-labelledby={ids.hair}>
                 <GroupHeader id={ids.hair} title={t('avatar.group.hair')} value={hairLabel} />
+                <div className="segmented" role="group" aria-label={t('avatar.hairStyle')}>
+                  {HAIR_STYLE_LABELS.map((label, index) => (
+                    <button
+                      key={label}
+                      type="button"
+                      className="segmented__option"
+                      aria-pressed={draft.appearance.hairStyle === index}
+                      onClick={() => updateDraft({ hairStyle: index })}
+                    >
+                      {t(label)}
+                    </button>
+                  ))}
+                </div>
                 <ColorSwatches
                   label={t('avatar.hairColor')}
                   labels={HAIR_COLOR_LABELS}

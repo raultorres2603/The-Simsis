@@ -16,7 +16,7 @@ describe('asset manifest', () => {
   it('lists every published file under /assets with no duplicates', () => {
     const paths = getAllAssetPaths();
 
-    expect(paths).toHaveLength(134);
+    expect(paths).toHaveLength(155);
     expect(new Set(paths).size).toBe(paths.length);
     for (const path of paths) {
       expect(path.startsWith('/assets/')).toBe(true);
@@ -138,7 +138,7 @@ describe('asset manifest', () => {
     expect(garden.wrap).toBe('clamp');
     expect(getAssetFilePaths(garden)).toHaveLength(3);
     // Only the opaque albedo is a new file; both data URLs are counted once.
-    expect(getAllAssetPaths()).toHaveLength(134);
+    expect(getAllAssetPaths()).toHaveLength(155);
   });
 
   it('ships only 512 variants for the 512-only TASK-017 groups', () => {

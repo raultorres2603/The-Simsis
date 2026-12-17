@@ -69,7 +69,7 @@ describe('HUD data', () => {
     expect(NOTIFICATION_COUNT).toBe(3);
   });
 
-  it('counts the two presets plus the five selectable color controls', () => {
+  it('counts the two presets, the hairstyles and the five color controls', () => {
     const selectableColors =
       AVATAR_OPTION_COUNTS.skinTone +
       AVATAR_OPTION_COUNTS.hairColor +
@@ -77,7 +77,9 @@ describe('HUD data', () => {
       AVATAR_OPTION_COUNTS.bottomColor +
       AVATAR_OPTION_COUNTS.shoeColor;
 
-    expect(UNLOCKED_STYLE_COUNT).toBe(CHARACTER_MODELS.length + selectableColors);
-    expect(UNLOCKED_STYLE_COUNT).toBe(33);
+    expect(UNLOCKED_STYLE_COUNT).toBe(
+      CHARACTER_MODELS.length + AVATAR_OPTION_COUNTS.hairStyle + selectableColors,
+    );
+    expect(UNLOCKED_STYLE_COUNT).toBe(38);
   });
 });

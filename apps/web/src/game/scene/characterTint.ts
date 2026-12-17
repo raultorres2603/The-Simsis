@@ -131,7 +131,8 @@ export function applyCharacterTint(
   const owned: THREE.Material[] = [];
 
   root.traverse((object) => {
-    if (!(object instanceof THREE.Mesh)) return;
+    // TASK-059 wardrobe meshes own their materials.
+    if (!(object instanceof THREE.Mesh) || object.userData.wardrobe) return;
 
     const part = classifyCharacterMesh(object.name);
     const source = originals.get(object) ?? object.material;
@@ -171,7 +172,7 @@ export function disposeCharacterMaterials(materials: readonly THREE.Material[]):
  */
 export function configureCharacterMeshes(root: THREE.Object3D): void {
   root.traverse((object) => {
-    if (!(object instanceof THREE.Mesh)) return;
+    if (!(object instanceof THREE.Mesh) || object.userData.wardrobe) return;
 
     const castsShadow = classifyCharacterMesh(object.name) !== 'eyes';
     object.castShadow = castsShadow;

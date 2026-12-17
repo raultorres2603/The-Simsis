@@ -67,7 +67,7 @@ describe('appearance normalization', () => {
   });
 
   it('counts only the options the panel can select', () => {
-    // 2 presets + skin 6 + hair color 7 + top 7 + bottom 6 + shoes 5.
-    expect(SELECTABLE_AVATAR_OPTION_COUNT).toBe(33);
+    // 2 presets + hairstyle 5 + skin 6 + hair color 7 + top 7 + bottom 6 + shoes 5.
+    expect(SELECTABLE_AVATAR_OPTION_COUNT).toBe(38);
   });
 });
