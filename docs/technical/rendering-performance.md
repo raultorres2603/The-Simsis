@@ -285,6 +285,10 @@ steps straight to 1). Goals: 60 FPS for Low, High and Ultra; 30 FPS for Medium.
 - **Dependency map:** `useEffectiveGraphicsConfig()` is read by `GameCanvas` (DPR cap), `Lighting`
   (shadow-map size, HDRI for A/B), `GraphicsEffects` (SSAO, bloom, vignette), `Foliage` and
   `Characters` (LOD, A/B only). Everything else reads the preset.
+- **No flash on resize:** a new pixel ratio or CSS size clears the canvas, and R3F applies it from a
+  React commit that can land after the frame was drawn. `redrawOnResize`
+  (`game/settings/redrawOnResize.ts`) draws again in the same task, so the browser never paints the
+  cleared (black or sky-coloured) canvas. A paused canvas is redrawn when its loop resumes.
 - **Runtime safety:** the EffectComposer resizes itself when `gl.getPixelRatio()` changes; toggling
   SSAO rebuilds the composer behind the existing ready gate.
 - **Diagnostics:** `?adaptive=0|1`, `?gfxLevel=N`, `?gfxOps=a,b` (also `lod-near`, `vignette-off`,
