@@ -1624,7 +1624,7 @@ that path.
 - **Glass, building and hair:** `webgpu/surfaceNodePatches.ts` ports these GLSL patches the same
   way. Fabric and character tint use plain material properties that the node conversion already
   handles. Three.js r187 shares one node build among materials with the same
-  `customProgramCacheKey`, so the ports read colours, textures and uniforms from the material being
+  render-object key (the `customProgramCacheKey` plus which properties are set), so the ports read colours, textures and uniforms from the material being
   drawn (`webgpu/drawnMaterial.ts`). Water and planar reflections build per object.
 - **WebGL fallback:** when WebGPU is missing, has no adapter or its code fails to load, WebGL
   starts on the same canvas (`data-renderer="webgl-fallback"`). When the start fails after the
@@ -1658,10 +1658,9 @@ Two more defects only showed up when a lost device switched the live map to WebG
   `dispose()` now does it first.
 - **Failing skinned draws:** three's WebGPU back end replaces some narrow integer vertex
   arrays (for example a 16-bit `skinIndex`) with 32-bit copies on the shared attribute and keeps
-  them. Cached character models kept a 32-bit
-  `skinIndex`, which WebGL binds as an integer attribute, so every skinned draw failed with
-  `GL_INVALID_OPERATION`. The renderer records each widened array and restores its original type
-  before the switch.
+  them. Cached character models kept a 32-bit `skinIndex`, which WebGL binds as an integer
+  attribute, so every skinned draw failed with `GL_INVALID_OPERATION`. The renderer records each
+  widened array and restores its original type before the switch and when it is disposed.
 
 Headless Firefox Nightly with native WebGPU rendered the plaza and both mall floors on Low, High
 and Ultra on both the Intel RPL-S and NVIDIA RTX 5070 Laptop GPUs. All 18 runs reached the
@@ -1701,7 +1700,6 @@ Remaining gaps:
 
 - The WebGPU window panes are lighter than on WebGL. The Low-preset glass, the first building
   level and hair were not compared pixel by pixel.
-
 - The shader warmup compiles placeholder meshes with empty geometry. On WebGPU, some runs log a
   `Vertex attribute "position" not found on geometry` warning; WebGL skips them silently. It has no
   visible effect.
