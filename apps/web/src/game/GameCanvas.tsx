@@ -1,7 +1,15 @@
 import { getInteractableAt, getWorldTargetAt } from '@the-simsis/game-config';
 import { useStore, useThree } from '@react-three/fiber';
 import { Canvas } from '@react-three/fiber';
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import * as THREE from 'three';
 import { useGameStore } from '../state/useGameStore';
 import { useWorldStore } from '../state/useWorldStore';
@@ -16,6 +24,13 @@ import { redrawOnResize } from './settings/redrawOnResize';
 import { WebGLContextGuard } from './settings/WebGLContextGuard';
 import { SceneCompiler } from '../boot/SceneCompiler';
 import { parseRendererLabel, publishRendererLabel } from './settings/rendererInfo';
+import {
+  getWebGPUFallback,
+  isWebGPURenderer,
+  resolveRendererBackend,
+  subscribeWebGPUFallback,
+} from './settings/rendererBackend';
+import { liveRendererProps } from './liveRendererFactory';
 import { localPlayerRuntime } from './systems/localPlayer';
 import { screenToWorld } from './systems/clickToMove';
 import { getActiveWorld } from './world/activeWorld';
@@ -78,6 +93,11 @@ function RendererInfoProbe({ revision }: { revision: number }) {
   const gl = useThree((state) => state.gl);
 
   useEffect(() => {
+    // WebGPU has no GL context to read the vendor string from.
+    if (isWebGPURenderer(gl)) {
+      publishRendererLabel(null);
+      return;
+    }
     try {
       const label = parseRendererLabel(gl.getContext());
       publishRendererLabel(label);
@@ -265,11 +285,15 @@ export function GameCanvas() {
   const debugPath = isDebugPathRequested();
   const debugRenderStability = isRenderStabilityRequested();
   const powerPreference = getAdapterPowerPreference(graphicsAdapter);
+  // `?renderer=webgpu` opts in; a failed WebGPU start switches to WebGL and,
+  // when the canvas already holds a WebGPU context, replaces the canvas.
+  const webgpuFallback = useSyncExternalStore(subscribeWebGPUFallback, getWebGPUFallback);
+  const backend = resolveRendererBackend(window.location.search, webgpuFallback);
 
   return (
     <>
       <Canvas
-        key={`scene-${graphicsAdapter}`}
+        key={`scene-${graphicsAdapter}-${webgpuFallback.remounts}`}
         className={`scene-canvas${controlMode === 'click' ? ' scene-canvas--click' : ''}`}
         orthographic
         camera={{ position: [23, 27, 23], zoom: 48, near: 0.1, far: 200 }}
@@ -278,7 +302,7 @@ export function GameCanvas() {
         shadows={config.shadowType === 'hard' ? 'basic' : 'percentage'}
         dpr={[1, effectiveConfig.dprCap]}
         frameloop={creatorOpen ? 'never' : 'always'}
-        gl={{ antialias: true, powerPreference }}
+        gl={liveRendererProps(backend, powerPreference)}
       >
         <color attach="background" args={[SKY_COLOR]} />
         <fog attach="fog" args={[SKY_COLOR, FOG_NEAR, config.fogFar]} />

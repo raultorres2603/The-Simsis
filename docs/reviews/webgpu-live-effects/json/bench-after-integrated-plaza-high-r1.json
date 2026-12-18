@@ -1,0 +1,53 @@
+{
+  "exitCode": 0,
+  "date": "2026-12-18T00:35:56.372Z",
+  "url": "http://localhost:5173/?map=plaza",
+  "map": "plaza",
+  "noBlur": true,
+  "prefs": {
+    "adaptiveQuality": false
+  },
+  "counters": null,
+  "probes": {
+    "JSON.stringify({online:document.body.textContent.includes(\"En línea\"),hud:document.body.textContent.includes(\"Necesidades\"),map:new URL(location.href).searchParams.get(\"map\"),host:location.host})": "{\"online\":true,\"hud\":true,\"map\":\"plaza\",\"host\":\"localhost:5173\"}"
+  },
+  "warmupSeconds": 10,
+  "sampleSeconds": 10,
+  "screenshot": "/tmp/simsis-bench2/shots/bench-after-integrated-plaza-high-r1.png",
+  "run": 1,
+  "chromeVersion": "Chrome/159.0.8154.6",
+  "flags": [
+    "--headless=new",
+    "--window-size=1440,900",
+    "--hide-scrollbars",
+    "--use-angle=gl",
+    "--enable-gpu",
+    "--ignore-gpu-blocklist",
+    "--disable-background-timer-throttling",
+    "--disable-renderer-backgrounding",
+    "--disable-backgrounding-occluded-windows",
+    "--disable-dev-shm-usage",
+    "--user-data-dir=/tmp/simsis-bench-1797554133460-mz6wlz02fak",
+    "--remote-debugging-port=0"
+  ],
+  "env": [],
+  "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "vendor": "Google Inc. (Intel)",
+  "hardware": true,
+  "adapter": "integrated",
+  "requestedPowerPreference": "low-power",
+  "headed": false,
+  "tier": "high",
+  "css": [1440, 900],
+  "deviceScaleFactor": 1,
+  "canvas": [1440, 900],
+  "devicePixelRatio": 1,
+  "scenario": ["idle"],
+  "frames": 489,
+  "durationMs": 9996,
+  "avgFps": 48.9,
+  "p50Ms": 20.4,
+  "p95Ms": 23.2,
+  "maxMs": 27.6,
+  "consoleErrors": []
+}

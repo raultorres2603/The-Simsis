@@ -35,6 +35,7 @@
 
 import * as THREE from 'three';
 import type { GraphicsSetting } from '../settings/GraphicsConfig';
+import { setNodePatch } from './nodePatches';
 
 /** 0 = Low, 1 = Medium, 2 = High, 3 = Ultra. */
 export type WaterSurfaceLevel = 0 | 1 | 2 | 3;
@@ -269,6 +270,7 @@ export function createWaterMaterial(options: WaterMaterialOptions): THREE.MeshSt
   });
   material.onBeforeCompile = (shader) => patchWaterShaderSource(shader, level, uniforms);
   material.customProgramCacheKey = () => waterSurfaceCacheKey(level);
+  setNodePatch(material, 'water', { level, uniforms, normalMap });
   material.needsUpdate = true;
   return material;
 }

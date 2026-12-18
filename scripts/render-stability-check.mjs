@@ -917,44 +917,48 @@ async function openAllPanels(cdp, onEvent) {
 }
 
 async function setControlMode(cdp, mode) {
-  const opened = await evaluate(
-    cdp,
-    `(() => {
-      const buttons = [...document.querySelectorAll('.hud-utility__buttons .utility-button')];
-      const settings = buttons[buttons.length - 1];
-      if (!settings) return false;
-      settings.click();
-      return true;
-    })()`,
-  );
-  if (!opened) return false;
-  await sleep(250);
-  const clicked = await evaluate(
-    cdp,
-    `(() => {
-      const sections = [...document.querySelectorAll('.settings-section--wide')];
-      const controlSection = sections.find(
-        (section) => section.querySelectorAll('.segmented__button').length === 2,
+  const panel = '.panel-dialog[open]';
+  const controlSelector = [
+    `${panel} [role="group"][aria-label="Modo de control"]`,
+    `${panel} [role="group"][aria-label="Control mode"]`,
+  ].join(', ');
+  const settingSelector = [
+    '.hud-utility__buttons button[aria-label="Ajustes"]',
+    '.hud-utility__buttons button[aria-label="Settings"]',
+  ].join(', ');
+  const controlGroup = `document.querySelector(${JSON.stringify(controlSelector)})`;
+  const target = `${controlGroup}?.querySelectorAll('button')[${mode === 'click' ? 0 : 1}]`;
+  try {
+    if (!(await evaluate(cdp, `Boolean(${controlGroup})`))) {
+      await waitForValue(
+        cdp,
+        `Boolean(document.querySelector(${JSON.stringify(settingSelector)}))`,
+        15000,
+        'the Settings button',
       );
-      if (!controlSection) return false;
-      const buttons = [...controlSection.querySelectorAll('.segmented__button')];
-      const target = buttons[${mode === 'click' ? 0 : 1}];
-      if (!target) return false;
-      target.click();
-      return true;
-    })()`,
-  );
-  await sleep(150);
-  const wrapperState = await evaluate(
-    cdp,
-    `(() => {
-      const wrapper = document.querySelector('.scene-canvas');
-      return wrapper ? wrapper.classList.contains('scene-canvas--click') : null;
-    })()`,
-  );
-  await clickSelector(cdp, '.panel-close');
-  await sleep(150);
-  return Boolean(clicked) && wrapperState === (mode === 'click');
+      await clickSelector(cdp, settingSelector);
+    }
+    await waitForValue(cdp, `Boolean(${target})`, 5000, 'the control mode button');
+    await evaluate(cdp, `${target}.click()`);
+    await waitForValue(
+      cdp,
+      `(() => {
+        const wrapper = document.querySelector('.scene-canvas');
+        return ${target}?.getAttribute('aria-pressed') === 'true' &&
+          wrapper?.classList.contains('scene-canvas--click') === ${mode === 'click'};
+      })()`,
+      5000,
+      `the ${mode} control mode`,
+    );
+    return true;
+  } catch (error) {
+    console.warn(error.message);
+    return false;
+  } finally {
+    if (await evaluate(cdp, `Boolean(${controlGroup})`)) {
+      await clickSelector(cdp, `${panel} .panel-close`);
+    }
+  }
 }
 
 async function clickZoom(cdp, index) {

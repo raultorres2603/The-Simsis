@@ -13,6 +13,9 @@
  * plan.json: [{ "name": "remy-idle-front", "tier": "high", "query": "model=remy&cam=front",
  *               "wait": 4, "measure": 0 }]
  *
+ * A shot can require `expectBackend` (webgl2, webgpu, or webgpu-webgl2-fallback)
+ * and/or `expectClip` (the first character's active overlay, such as Sitting).
+ *
  * Environment: CHROMIUM_BIN overrides the browser binary. No secrets are read or written.
  */
 
@@ -138,6 +141,8 @@ ws.addEventListener('message', (event) => {
     errors.push(message.params.exceptionDetails?.exception?.description ?? 'exception');
   } else if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
     errors.push(message.params.args.map((arg) => arg.value ?? arg.description).join(' '));
+  } else if (message.method === 'Log.entryAdded' && message.params.entry.level === 'error') {
+    errors.push(message.params.entry.text);
   }
 });
 const send = (method, params = {}) =>
@@ -152,6 +157,7 @@ const evaluate = async (expression) =>
 
 await send('Page.enable');
 await send('Runtime.enable');
+await send('Log.enable');
 await send('Emulation.setDeviceMetricsOverride', {
   width: args.width,
   height: args.height,
@@ -183,8 +189,14 @@ for (const shot of plan) {
   const started = Date.now();
   let ready = false;
   while (Date.now() - started < 120000) {
-    const elapsed = await evaluate(`window.__simsisCharacterProbe?.elapsed() ?? -1`);
-    if (elapsed >= wait) {
+    const shotReady = await evaluate(`(() => {
+      if ((window.__simsisCharacterProbe?.elapsed() ?? -1) < ${JSON.stringify(wait)}) return false;
+      if (!${Boolean(shot.expectBackend || shot.expectClip)}) return true;
+      const rig = window.__simsisCharacterDebug?.get('probe:probe-0');
+      return rig?.lod === 'full' &&
+        (!${Boolean(shot.expectClip)} || rig.clip === ${JSON.stringify(shot.expectClip ?? null)});
+    })()`);
+    if (shotReady) {
       ready = true;
       break;
     }
@@ -209,6 +221,12 @@ for (const shot of plan) {
     await sleep(400);
   }
   const info = ready ? await evaluate(`window.__simsisCharacterProbe.info()`) : null;
+  const character = ready
+    ? await evaluate(`(() => {
+        const rig = window.__simsisCharacterDebug?.get('probe:probe-0');
+        return rig ? { lod: rig.lod, clip: rig.clip } : null;
+      })()`)
+    : null;
   const motion = ready ? await evaluate(`window.__simsisSecondaryMotion?.stats?.() ?? null`) : null;
   const file = resolve(args.out, `${shot.name}.png`);
   const image = await send('Page.captureScreenshot', { format: 'png' });
@@ -220,6 +238,8 @@ for (const shot of plan) {
     ready,
     info,
     frames,
+    clip: character?.clip ?? null,
+    characterLod: character?.lod ?? null,
     motion,
     errors,
   };
@@ -236,6 +256,21 @@ await writeFile(
   resolve(args.out, 'capture-results.json'),
   `${JSON.stringify({ renderer, results }, null, 2)}\n`,
 );
-console.log('ALL DONE');
+for (const [index, shot] of plan.entries()) {
+  if (!shot.expectBackend && !shot.expectClip) continue;
+  const result = results[index];
+  if (
+    !result.ready ||
+    result.characterLod !== 'full' ||
+    !result.info?.triangles ||
+    result.errors.length > 0 ||
+    (shot.expectBackend && result.info.backend !== shot.expectBackend) ||
+    (shot.expectClip && result.clip !== shot.expectClip)
+  ) {
+    console.error(`${shot.name}: render or requested backend/clip assertion failed`);
+    process.exitCode = 1;
+  }
+}
+console.log(process.exitCode ? 'ASSERTIONS FAILED' : 'ALL DONE');
 ws.close();
 cleanup();

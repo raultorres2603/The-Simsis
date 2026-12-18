@@ -1516,3 +1516,196 @@ Characters now render separate garment meshes, hair cards and a few simulated pa
   renderer; the fallback still uses the new material pipeline. A simple renderer swap would
   leave important comparison workloads out. No prototype or WebGPU performance numbers were
   produced. [Three.js WebGPURenderer migration guide](https://threejs.org/manual/pages/webgpurenderer)
+
+### TASK-061 follow-up: WebGPU character pilot
+
+In the Vite development server, open
+`http://localhost:5173/?characterProbe=1&renderer=webgpu&model=remy&cam=headFront`.
+Remove `renderer=webgpu` to capture the same scene on the game's current renderer. The lab records
+`webgpu` only when the native backend initializes. `webgpu-webgl2-fallback` means the new renderer
+started on its WebGL backend, while `webgl2` means the original renderer.
+
+The existing [character capture script](../../scripts/capture-character.mjs) accepts a per-shot
+`expectBackend` and optional `expectClip`. For example, a High-tier Kate capture with
+`query: "model=kate&motion=sit&cam=front&renderer=webgpu"`, `wait: 4`, and
+`expectClip: "Sitting"` checks that the rig reached the seated loop. A shot that expects
+`webgpu` fails if the browser silently falls back.
+
+The cutover still requires ports for native hair tint, building and glass surfaces, water and
+planar reflections, the post-processing pipeline, and renderer recovery and diagnostics.
+Validate compressed texture loading and avatar skinning across tiers. Complete visual comparisons
+and interleaved signed-in measurements on both live maps before choosing a default renderer.
+
+The pilot was exercised at 960 × 600, DPR 1 and High quality. Remy's full rig rendered on legacy
+WebGL and on the new renderer's WebGL fallback. Kate's fallback capture reached the `Sitting` loop.
+The assertion-enabled captures reported no browser errors. The initial browser runs used fallback:
+headless Chromium on Intel and NVIDIA, and installed Chrome on Intel, selected the WebGL fallback.
+Remy's front curl opening is visible in both captures. His hair dye looks darker on the fallback,
+which also demonstrates why the native-hair shader port is a visual parity requirement. The
+separate OpenBot browser reported that it could find no WebGPU adapter. The shipped Remy and Kate
+assets both have zero expression targets in their GLB meshes.
+
+Headless Firefox Nightly 164.0a1 on Linux verified native WebGPU on Intel RPL-S and an NVIDIA
+GeForce RTX 5070 Laptop GPU. Each run selected one Vulkan driver, confirmed the loaded driver
+and its GPU device, and read a known value back from a GPU buffer on a non-fallback adapter.
+At 960 × 600, DPR 1 and High quality, all eight captures passed across the two GPUs and two
+backends. Each capture drew a full rig with nonzero triangles, and Kate's seated captures
+reached the `Sitting` clip. No browser errors were reported. Some Intel runs logged texture
+preload warnings for the plaza environment.
+
+A repeat Intel capture with `model=remy&pose=still&cam=headFront&hair=1&hairColor=3&freeze=5`
+confirmed that Remy's selected blond dye renders brown on native WebGPU. The two captures also
+show a difference in the background color. The live-map results below cover the separate game
+renderer.
+
+The local container smoke passed, and two independent signed-in accounts completed a room join
+and Wave relay over WebSockets. The zero-soak render-stability run passed all 104 checks, including
+the 390 × 844 recovery and HUD checks. The harness now selects the localized control group and
+waits for the chosen mode to become active before testing keyboard movement and minimap updates.
+
+The signed-in browser interaction check captures the desktop stand endpoint in the frame that
+completes the animation, before the queued walk starts. It checks that recorded position against
+the 0.05-unit tolerance and checks queued walking separately. The mobile bench check uses touch
+input at 390 × 844.
+
+The full interaction check passed in hardware-accelerated Chromium with separate local accounts.
+The desktop stand ended at the expected point (0.000 units of error), then resumed walking.
+On the emulated phone, tapping the bench and then the Sit action reached the full `Sitting` loop.
+
+### Live-map verification
+
+The live-renderer check used a local signed-in account on the plaza and both mall floors.
+Temporary diagnostics in the local web container selected native WebGPU in Firefox Nightly
+on the Intel RPL-S GPU. They checked the initialized backend, the authenticated room, the target
+map and preset, the visible HUD, and nonzero scene draws to the canvas.
+
+| Path                                                                               | Observed result                                                                                                                                                                    |
+| ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Renderer swap with existing live-map code                                          | The plaza failed at the WebGL anisotropic-filtering capability lookup. The mall failed at WebGL context recovery and the post-processing composer's context-attributes lookup.     |
+| Native WebGPU on Low, with a texture capability adapter and WebGL recovery omitted | The plaza and both mall floors reached their signed-in rooms and presented geometry. The plaza fountain and mall pool had visibly different water shading from the WebGL controls. |
+| Native WebGPU on plaza High and mall Ultra with the texture capability adapter     | The existing post-processing composer still failed during initialization on all three maps.                                                                                        |
+
+With the composer omitted and the shader warmup directed at the canvas, the plaza presented
+High-tier geometry. Both mall floors still showed the HUD over a blank scene while the renderer
+reported draws to offscreen targets. Omitting planar reflections reduced the offscreen draws
+and still produced no map image at Ultra on either floor.
+
+The WebGL baseline used Chromium with the Intel RPL-S GPU at 1440 × 900 and DPR 1. Adaptive
+quality was disabled. The benchmark checked the signed-in room and preset before and after each
+10-second idle sample, following 10 seconds of warmup. The figures are medians of three runs.
+
+| Live view         | Preset | WebGL FPS | WebGL p95 frame time |
+| ----------------- | ------ | --------: | -------------------: |
+| Plaza             | High   |      34.4 |              36.2 ms |
+| Mall ground floor | Ultra  |      25.2 |              49.8 ms |
+| Mall upper floor  | Ultra  |      29.2 |              41.1 ms |
+
+Native WebGPU did not run the same visual workload. The diagnostic previews therefore provide
+no matched FPS comparison. The production renderer should stay on WebGL until the native path
+has equivalent post-processing, lighting, water, glass, and reflections and passes live-map
+graphics and timing checks.
+
+### WebGPU live effects port
+
+The [WebGPU live effects spec](../specs/webgpu-live-effects.md) ports the live-map effects that
+blocked the comparison above. `?renderer=webgpu` creates a `WebGPURenderer` for the live game.
+The default and every other value keep the WebGL renderer, and the WebGPU modules load only on
+that path.
+
+- **Water and planar reflections:** the GLSL patches stay as they are. Each patched material also
+  records a descriptor (`scene/nodePatches.ts`). `webgpu/nodeMaterialPatches.ts` wraps the
+  renderer's classic-to-node material conversion and builds TSL nodes from those descriptors. The
+  nodes read the same uniform holders, so one per-frame write drives both back ends.
+- **Post-processing:** `webgpu/GraphicsEffectsWebGPU.tsx` builds a `RenderPipeline` with bloom,
+  GTAO ambient occlusion, a vignette and the ACES output transform. It reads the same tier and
+  adaptive settings as the WebGL composer. `MipmapBloomNode.ts` ports the composer's mipmap blur.
+  `occluderNormals.ts` keeps glass out of the GTAO normals and caps GTAO at half resolution and
+  8 samples: the Ultra preset's full-resolution values cost over 10 ms per frame on Intel.
+- **Low output:** Low mounts no pipeline. `webgpu/displayOutput.ts` draws straight to the canvas and
+  tone-maps and encodes each surface before fog and blending, as WebGL does. It patches
+  `NodeMaterial.prototype.setupOutput` once. The mode persists between frames. If the warm-up
+  compiled outside it, the pipelines would have the wrong sample count and be built twice.
+- **WebGL-only calls:** the anisotropy lookup, context-loss guard, renderer label and shader warmup
+  target take back-end-neutral paths.
+- **Glass, building and hair:** `webgpu/surfaceNodePatches.ts` ports these GLSL patches the same
+  way. Fabric and character tint use plain material properties that the node conversion already
+  handles. Three.js r187 shares one node build among materials with the same
+  render-object key (the `customProgramCacheKey` plus which properties are set), so the ports read colours, textures and uniforms from the material being
+  drawn (`webgpu/drawnMaterial.ts`). Water and planar reflections build per object.
+- **WebGL fallback:** when WebGPU is missing, has no adapter or its code fails to load, WebGL
+  starts on the same canvas (`data-renderer="webgl-fallback"`). When the start fails after the
+  canvas holds a WebGPU context, or the device is lost later, `GameCanvas` replaces the canvas and
+  the new one uses WebGL until the page reloads (`liveRendererFactory.ts`). A console warning names
+  the reason.
+
+Three WebGPU-specific defects were found and fixed during verification. The first two share one
+cause: Three.js re-uploads per-object uniforms and re-checks texture bindings on every render only
+for materials it treats as node-driven. It judges that on the scene's material, not on the
+converted copy. Each patched scene material now carries its water or reflection node.
+
+- **Destroyed reflection texture:** resizing the planar reflection target destroys its GPU texture.
+  Transparent materials kept a bind group that pointed at the destroyed texture, which raised a GPU
+  validation error on plaza High. The reflection node also reads the current target on every
+  access.
+- **Frozen water:** static water meshes kept their first water time, so the mall pool and the upper
+  fountain pools stopped moving. Two captures 1.5 s apart showed no change in the mall pool on
+  WebGPU before the fix. After it, the pool changes between the two captures as much as on WebGL
+  (RMSE 0.018 versus 0.019).
+- **Dark mall pool:** the first water port bent ripple normals in the mesh's local XY plane. That
+  plane is correct for the fountain discs, but the mall pool is a box top facing local +Y, so its
+  normals pointed sideways and the water rendered dark slate. The port now uses the UV-derived
+  tangent frame, as the GLSL `tbn` does.
+
+Two more defects only showed up when a lost device switched the live map to WebGL:
+
+- **Frozen page in Firefox:** destroying a WebGPU device while its canvas context is still
+  configured stopped animation frames for the whole page, so the replacement WebGL canvas never
+  drew and only the sky was visible. Three.js does not unconfigure the context, so the renderer's
+  `dispose()` now does it first.
+- **Failing skinned draws:** three's WebGPU back end replaces some narrow integer vertex
+  arrays (for example a 16-bit `skinIndex`) with 32-bit copies on the shared attribute and keeps
+  them. Cached character models kept a 32-bit `skinIndex`, which WebGL binds as an integer
+  attribute, so every skinned draw failed with `GL_INVALID_OPERATION`. The renderer records each
+  widened array and restores its original type before the switch and when it is disposed.
+
+Headless Firefox Nightly with native WebGPU rendered the plaza and both mall floors on Low, High
+and Ultra on both the Intel RPL-S and NVIDIA RTX 5070 Laptop GPUs. All 18 runs reached the
+signed-in room with the requested map and preset, used the native backend and reported zero
+uncaptured GPU errors. The only browser error was React's synchronous-root-unmount warning, which
+also appears on WebGL.
+
+Intel captures were compared with WebGL captures of the same views at 1440 × 900 and DPR 1. RMSE is
+0.013 to 0.023 on every preset, where two captures of one unchanged view already differ by about
+0.012. The remaining differences are movement between captures and faint GTAO contact shadows: the
+WebGL SSAO has no visible effect at its current settings.
+
+The fallback was checked in the same headless Firefox setup. With WebGPU turned off, the plaza
+started on WebGL on the same canvas (RMSE 0.015 against a plain WebGL capture). A simulated device
+loss on plaza High and mall Ultra, on both the Intel and NVIDIA GPUs, replaced the canvas and
+rendered the map on WebGL 2. A probe over six frames after the switch counted zero failing draws,
+and the page kept running 17 to 34 animation frames per second. The same held when the GPU
+adapter changed before the loss. After the switch, plaza High measured RMSE 0.035 against a plain
+WebGL capture.
+
+A matched WebGL benchmark against the branch base (plaza High, plaza Ultra and mall Ultra, three
+interleaved rounds on Intel) kept every pair within a 10% FPS drop and a 15% p95 rise. Medians and
+raw results are in the [evidence file](../reviews/webgpu-live-effects/evidence.md).
+
+In Chromium, a real GPU process crash switched the map to WebGL within 5 s at desktop size and in
+phone emulation.
+
+A second matched benchmark compared WebGPU with WebGL on one build (Intel, three interleaved
+rounds). Every pair stayed within the same limits. Median FPS, WebGL → WebGPU: plaza Low and High
+60 → 60 (the browser's cap), plaza Ultra 42.6 → 52.8, mall High 57 → 60, mall Ultra 37.7 → 34.1.
+
+To benchmark WebGPU, add `?renderer=webgpu` to `--url`. On Linux, also set
+`CHROME_FLAGS="--enable-unsafe-webgpu --enable-features=Vulkan"` for both renderers.
+
+Remaining gaps:
+
+- The shader warmup compiles placeholder meshes with empty geometry. On WebGPU, some runs log a
+  `Vertex attribute "position" not found on geometry` warning; WebGL skips them silently. It has no
+  visible effect.
+- After a fallback, the page stays on WebGL until it reloads. After a second GPU crash within about
+  two minutes, Chromium blocks 3D for the page on either renderer until a reload.
+- No physical phone was tested, and WebGPU was benchmarked on Intel only. WebGL stays the default.

@@ -460,6 +460,7 @@ export function PlayerAvatar() {
   const lastRunningSent = useRef<boolean | undefined>(undefined);
   const pathFollowerRef = useRef<PathFollowerState | null>(null);
   const prevClickTargetRef = useRef<{ x: number; z: number } | null>(null);
+  const completedStand = useRef<{ count: number; position: { x: number; z: number } } | null>(null);
   const localAction = useSyncExternalStore(
     subscribeLocalAction,
     getLocalActionSnapshot,
@@ -479,6 +480,12 @@ export function PlayerAvatar() {
       localPlayerRuntime.rotation = endRotation;
       localPlayerRuntime.transition = null;
       if (phase === 'exit') {
+        if (import.meta.env.DEV) {
+          completedStand.current = {
+            count: (completedStand.current?.count ?? 0) + 1,
+            position: { ...localPlayerRuntime.position },
+          };
+        }
         localPlayerRuntime.seated = null;
         const pending = localPlayerRuntime.pendingStandMovement ?? pendingMovement ?? null;
         localPlayerRuntime.pendingStandMovement = null;
@@ -507,6 +514,7 @@ export function PlayerAvatar() {
       getPosition: () => ({ x: localPlayerRuntime.position.x, z: localPlayerRuntime.position.z }),
       getRotation: () => localPlayerRuntime.rotation,
       getTransition: () => localPlayerRuntime.transition,
+      getCompletedStand: () => completedStand.current,
       getVisualOffsetY: () => localPlayerRuntime.visualOffsetY,
       isSeated: () => localPlayerRuntime.seated !== null,
       getClickTarget: () =>

@@ -8,6 +8,7 @@ import {
 } from '@the-simsis/game-config';
 import type { AvatarAppearance } from '@the-simsis/game-types';
 import * as THREE from 'three';
+import { setNodePatch } from './nodePatches';
 
 export type CharacterMeshPart = 'skin' | 'hair' | 'top' | 'bottom' | 'shoes' | 'eyes' | 'unknown';
 
@@ -99,6 +100,7 @@ export function tintNativeHair(material: THREE.MeshStandardMaterial, color: stri
     );
   };
   material.customProgramCacheKey = () => 'simsis-native-hair';
+  setNodePatch(material, 'hair', { map: material.map });
 }
 
 function refineLashMaterial(

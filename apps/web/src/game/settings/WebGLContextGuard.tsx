@@ -1,6 +1,7 @@
 import { useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import { CONTEXT_LOST_CLASS, createContextLifecycle } from './contextLoss';
+import { isWebGPURenderer } from './rendererBackend';
 
 export interface WebGLContextGuardProps {
   /** Receives the new recovery revision after a real context restoration. */
@@ -30,6 +31,9 @@ export function WebGLContextGuard({ onRestored }: WebGLContextGuardProps) {
   }, [onRestored]);
 
   useEffect(() => {
+    // The opt-in WebGPU renderer has no WebGL context events; its device-loss
+    // handling lives in `webgpu/createLiveRenderer.ts`.
+    if (isWebGPURenderer(gl)) return;
     const canvas = gl.domElement;
     const context = gl.getContext();
 

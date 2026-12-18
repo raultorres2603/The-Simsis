@@ -10,6 +10,7 @@ import {
   type WaterShaderLike,
   type WaterSurfaceLevel,
 } from './waterSurface';
+import { getNodePatches } from './nodePatches';
 
 const POOL = { radius: 3, rippleOrigin: 2, rippleStrength: 0.3 } as const;
 
@@ -35,6 +36,16 @@ function patched(level: WaterSurfaceLevel) {
 }
 
 describe('water surface shading', () => {
+  it('registers a node descriptor with the same uniforms for the WebGPU renderer', () => {
+    const { compiled, material, time } = patched(2);
+    const patch = getNodePatches(material)?.water;
+    expect(patch?.level).toBe(2);
+    expect(patch?.normalMap).toBe(material.normalMap);
+    expect(patch?.uniforms.uWsTime).toBe(time);
+    // One write per frame drives both back ends.
+    expect(compiled.uniforms.uWsShallow).toBe(patch?.uniforms.uWsShallow);
+  });
+
   it('maps each graphics tier to its own level', () => {
     expect(waterSurfaceLevel('low')).toBe(0);
     expect(waterSurfaceLevel('medium')).toBe(1);

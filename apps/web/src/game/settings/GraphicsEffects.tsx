@@ -6,29 +6,16 @@ import {
   ToneMapping,
   Vignette,
 } from '@react-three/postprocessing';
-import { useFrame } from '@react-three/fiber';
 import { ToneMappingMode, type NormalPass } from 'postprocessing';
-import { useCallback, useContext, useEffect, useLayoutEffect, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { Suspense, lazy, useCallback, useContext, useEffect, useLayoutEffect, useRef } from 'react';
+import { BLOOM_PRESETS, SSAO_PRESETS, VIGNETTE_PRESETS, type SsaoPreset } from './effectPresets';
+import { isWebGPURenderer, withDisplayOutput } from './rendererBackend';
 import { useEffectiveGraphicsConfig } from './useEffectiveGraphicsConfig';
 
-const BLOOM_PRESETS = {
-  subtle: { luminanceThreshold: 0.9, intensity: 0.15 },
-  medium: { luminanceThreshold: 0.85, intensity: 0.2 },
-  full: { luminanceThreshold: 0.8, intensity: 0.25 },
-} as const;
-
-const SSAO_PRESETS = {
-  low: { samples: 8, radius: 0.3, intensity: 0.5 },
-  medium: { samples: 8, radius: 0.5, intensity: 0.7 },
-  high: { samples: 16, radius: 0.5, intensity: 0.8 },
-} as const;
-
-const VIGNETTE_PRESETS = {
-  subtle: { offset: 0.3, darkness: 0.4 },
-  medium: { offset: 0.25, darkness: 0.5 },
-} as const;
-
-type SsaoPreset = (typeof SSAO_PRESETS)[keyof typeof SSAO_PRESETS];
+// The opt-in WebGPU chain (`docs/specs/webgpu-live-effects.md`); loaded only
+// when the live renderer is `WebGPURenderer`.
+const GraphicsEffectsWebGPU = lazy(() => import('../webgpu/GraphicsEffectsWebGPU'));
 
 /** Renders the composer normal pass at `scale`; the returned function restores full size. */
 function scaleNormalPass(normalPass: NormalPass, scale: number): () => void {
@@ -98,6 +85,7 @@ export function GraphicsEffects() {
   // Adaptive quality may drop SSAO and bloom below the preset. Toggling SSAO
   // rebuilds the composer; the readiness gate below covers that frame.
   const config = useEffectiveGraphicsConfig();
+  const webgpu = isWebGPURenderer(useThree((state) => state.gl));
   const composerReady = useRef(false);
   const setComposerReady = useCallback((ready: boolean) => {
     composerReady.current = ready;
@@ -107,10 +95,20 @@ export function GraphicsEffects() {
   // tier. Priority 1 owns the frame until the composer's readiness signal runs.
   useFrame(({ gl, scene, camera }) => {
     if (composerReady.current) return;
-    gl.render(scene, camera);
+    withDisplayOutput(gl, config.postProcessing, scene, () => gl.render(scene, camera));
   }, 1);
 
   if (!config.postProcessing) return null;
+
+  if (webgpu) {
+    // Same readiness contract: the base render owns the frame until the
+    // node pipeline has been built.
+    return (
+      <Suspense fallback={null}>
+        <GraphicsEffectsWebGPU onReady={setComposerReady} />
+      </Suspense>
+    );
+  }
 
   const bloom = config.bloom === 'off' ? null : BLOOM_PRESETS[config.bloom];
   const ssao = config.ssao === 'off' ? null : SSAO_PRESETS[config.ssao];

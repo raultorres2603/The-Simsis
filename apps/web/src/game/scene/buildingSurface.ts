@@ -26,6 +26,7 @@
 import { ShaderChunk, type MeshStandardMaterial } from 'three';
 import { useEffect, useMemo } from 'react';
 import type { GraphicsSetting } from '../settings/GraphicsConfig';
+import { setNodePatch } from './nodePatches';
 
 export type BuildingSurfaceKind = 'wall' | 'plinth' | 'roof' | 'trim';
 
@@ -199,6 +200,7 @@ export function applyBuildingSurface(
   material.onBeforeCompile = (shader) => patchBuildingShaderSource(shader, options);
   material.customProgramCacheKey = () => buildingSurfaceCacheKey(options);
   material.needsUpdate = true;
+  setNodePatch(material, 'building', options);
 }
 
 /**
