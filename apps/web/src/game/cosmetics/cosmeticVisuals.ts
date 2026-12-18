@@ -7,14 +7,18 @@ import {
   type Equipment,
 } from '@the-simsis/game-config';
 import type { AvatarAppearance } from '@the-simsis/game-types';
+import wornVisuals from '../makehuman/wornVisuals.json';
 import type { AccessoryModelId, AccessoryModelSpec } from './accessoryModels';
 
 /**
  * Item id → what the character looks like while wearing it.
  *
  * Pure data: no three.js here, so the catalog can be checked in a node test.
- * Clothes are colour, pattern and fabric variants of the character's own meshes.
- * Accessories are one of three things, in order of preference:
+ * Clothes, jewellery, hats, glasses and haircuts are MakeHuman items fitted to the
+ * body (TASK-062), listed in `makehuman/wornVisuals.json`. `PROCEDURAL_VISUALS` holds
+ * the bags and hair dyes, plus the look of the first 30 items on a model without a
+ * MakeHuman body: colour, pattern and fabric variants of the model's own meshes.
+ * Rigid accessories are one of three things, in order of preference:
  * - `mesh`: a CC0 rigid GLB (slice 40E) for four accessories;
  * - `model`: a procedural, tier-aware model (TASK-041) with real construction
  *   (straps, buckles, zips, stitching, panels, hinges) for bags, caps, hats, glasses;
@@ -89,15 +93,31 @@ export interface AccessoryVisual {
   readonly model?: AccessoryModelSpec;
 }
 
-/** A rigid hair mesh on the head; the character's own hair is hidden. */
+/** A MakeHuman item fitted to both bodies and bound to the skeleton (TASK-062). */
+export interface WornVisual {
+  readonly kind: 'worn';
+  readonly slot: Exclude<CosmeticSlot, 'hairColor' | 'hairStyle'>;
+  /** Id in `makehuman/wornAssets.json`. */
+  readonly asset: string;
+  /** Colour of a tintable asset. */
+  readonly color?: string;
+  /** Default garments it replaces, when that is not just its own slot. */
+  readonly covers?: readonly ('top' | 'bottom' | 'shoes')[];
+  /** Flat colour of the low-detail silhouette. */
+  readonly silhouette?: string;
+}
+
+/** A barber cut: the fitted MakeHuman hair, and rigid parts for a model without one. */
 export interface HairpieceVisual {
   readonly kind: 'hairpiece';
+  readonly asset?: string;
   readonly slot: 'hairStyle';
   readonly anchor: 'head';
   readonly parts: readonly CosmeticPart[];
 }
 
-export type CosmeticVisual = MaterialVisual | HairColorVisual | AccessoryVisual | HairpieceVisual;
+export type CosmeticVisual =
+  MaterialVisual | HairColorVisual | AccessoryVisual | HairpieceVisual | WornVisual;
 
 export const HAIR_PART_COLOR = 'hair';
 
@@ -155,7 +175,7 @@ function accessoryMesh(
   return { path: `${ACCESSORY_MODEL_DIR}/${name}.glb`, position, rotation, scale };
 }
 
-const VISUALS: Readonly<Record<string, CosmeticVisual>> = {
+const PROCEDURAL_VISUALS: Readonly<Record<string, CosmeticVisual>> = {
   // Kinetik Sportswear
   'top.kinetik.track-tee': material('top', '#e4572e', 'stripes'),
   'top.kinetik.zip-hoodie': material('top', '#2f4858', undefined, 0.95),
@@ -390,17 +410,36 @@ const VISUALS: Readonly<Record<string, CosmeticVisual>> = {
   ]),
 };
 
+type WornEntry = Omit<WornVisual, 'kind' | 'slot'> & { readonly slot: CosmeticSlot };
+const WORN_ENTRIES = wornVisuals as Readonly<Record<string, WornEntry>>;
+
+function wornVisual(id: string, entry: WornEntry): CosmeticVisual {
+  if (entry.slot !== 'hairStyle') return { ...entry, kind: 'worn' } as WornVisual;
+  const cut = PROCEDURAL_VISUALS[id];
+  return { ...hairpiece(cut?.kind === 'hairpiece' ? cut.parts : []), asset: entry.asset };
+}
+
+const VISUALS: ReadonlyMap<string, CosmeticVisual> = new Map([
+  ...Object.entries(PROCEDURAL_VISUALS),
+  ...Object.entries(WORN_ENTRIES).map(([id, entry]) => [id, wornVisual(id, entry)] as const),
+]);
+
 /** The visual for a catalog item, or `undefined` for an id this build does not know. */
 export function getCosmeticVisual(itemId: string): CosmeticVisual | undefined {
-  return VISUALS[itemId];
+  return VISUALS.get(itemId);
+}
+
+/** The look of an item on a model without a MakeHuman body. */
+export function getProceduralVisual(itemId: string): CosmeticVisual | undefined {
+  return Object.hasOwn(PROCEDURAL_VISUALS, itemId) ? PROCEDURAL_VISUALS[itemId] : undefined;
 }
 
 /** Catalog ids that have no visual, and visual ids that are not in the catalog. */
 export function auditCosmeticVisuals(): { missing: string[]; orphaned: string[] } {
   const catalog = new Set(SHOP_ITEMS.map((item) => item.id));
   return {
-    missing: SHOP_ITEMS.filter((item) => !VISUALS[item.id]).map((item) => item.id),
-    orphaned: Object.keys(VISUALS).filter((id) => !catalog.has(id)),
+    missing: SHOP_ITEMS.filter((item) => !VISUALS.has(item.id)).map((item) => item.id),
+    orphaned: [...VISUALS.keys()].filter((id) => !catalog.has(id)),
   };
 }
 
@@ -410,6 +449,7 @@ export function visualSlot(visual: CosmeticVisual): CosmeticSlot {
     case 'material':
     case 'accessory':
     case 'hairpiece':
+    case 'worn':
       return visual.slot;
     case 'hairColor':
       return 'hairColor';
@@ -424,6 +464,15 @@ export function equippedVisual(equipment: Equipment, slot: CosmeticSlot): Cosmet
   const visual = getCosmeticVisual(id);
   if (!item || !visual || item.slot !== slot || visualSlot(visual) !== slot) return null;
   return visual;
+}
+
+/** Like `equippedVisual`, for a model that cannot wear the fitted MakeHuman items. */
+export function equippedProceduralVisual(
+  equipment: Equipment,
+  slot: CosmeticSlot,
+): CosmeticVisual | null {
+  const visual = equippedVisual(equipment, slot);
+  return visual?.kind === 'worn' ? (getProceduralVisual(equipment[slot]!) ?? null) : visual;
 }
 
 /** The accessory GLB paths the worn items need (sorted, de-duplicated). */
@@ -445,29 +494,31 @@ export interface CosmeticColors {
 }
 
 /**
- * Flat colours for the low-LOD silhouette: the hair colour and any worn
- * material colour. The silhouette has no accessories or patterns.
+ * Flat colours for the low-LOD silhouette: the hair colour and any worn garment.
+ * A one-piece colours everything it covers. The silhouette has no accessories or patterns.
  */
 export function resolveCosmeticColors(
   appearance: Pick<AvatarAppearance, 'hairColor'>,
   equipment: Equipment,
 ): CosmeticColors {
   const hair = equippedVisual(equipment, 'hairColor');
-  const top = equippedVisual(equipment, 'top');
-  const bottom = equippedVisual(equipment, 'bottom');
-  const shoes = equippedVisual(equipment, 'shoes');
+  const colors: { top?: string; bottom?: string; shoes?: string } = {};
+  for (const slot of ['top', 'bottom', 'shoes'] as const) {
+    const visual = equippedVisual(equipment, slot);
+    if (visual?.kind === 'material') colors[slot] ??= visual.color;
+    if (visual?.kind !== 'worn') continue;
+    for (const part of visual.covers ?? [slot]) colors[part] ??= visual.silhouette;
+  }
   return {
+    ...colors,
     hair: hair?.kind === 'hairColor' ? hair.color : paletteColor(HAIR_COLORS, appearance.hairColor),
-    top: top?.kind === 'material' ? top.color : undefined,
-    bottom: bottom?.kind === 'material' ? bottom.color : undefined,
-    shoes: shoes?.kind === 'material' ? shoes.color : undefined,
   };
 }
 
-/** Every accessory GLB path the catalog references (for preload and checks). */
+/** Every accessory GLB path the procedural looks reference (for checks). */
 export function accessoryMeshPaths(): string[] {
   const paths = new Set<string>();
-  for (const visual of Object.values(VISUALS)) {
+  for (const visual of Object.values(PROCEDURAL_VISUALS)) {
     if (visual.kind === 'accessory' && visual.mesh) paths.add(visual.mesh.path);
   }
   return [...paths].sort();

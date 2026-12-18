@@ -8,9 +8,12 @@ import {
 } from '@the-simsis/game-config';
 import type { AvatarAppearance } from '@the-simsis/game-types';
 import * as THREE from 'three';
+import type { BodyTextures } from '../makehuman/bodyTextures';
+import { tintColor } from '../makehuman/wornMaterials';
 import { setNodePatch } from './nodePatches';
 
-export type CharacterMeshPart = 'skin' | 'hair' | 'top' | 'bottom' | 'shoes' | 'eyes' | 'unknown';
+export type CharacterMeshPart =
+  'skin' | 'hair' | 'brows' | 'top' | 'bottom' | 'shoes' | 'eyes' | 'unknown';
 
 export interface CharacterTintPalette {
   readonly skin: string;
@@ -25,6 +28,7 @@ export type OriginalMaterials = WeakMap<THREE.Mesh, THREE.Material | THREE.Mater
 
 const SKIN_MESHES = new Set(['body', 'ch21body']);
 const HAIR_MESHES = new Set(['hair', 'ch21hair']);
+const BROW_MESHES = new Set(['eyebrows']);
 const TOP_MESHES = new Set(['tops', 'top', 'shirt', 'ch21shirt']);
 const BOTTOM_MESHES = new Set(['bottoms', 'bottom', 'pants', 'ch21pants']);
 const SHOE_MESHES = new Set(['shoes', 'shoe', 'ch21shoes']);
@@ -51,6 +55,7 @@ export function classifyCharacterMesh(name: string): CharacterMeshPart {
   const normalized = name.toLowerCase().replace(/[^a-z0-9]/g, '');
   if (SKIN_MESHES.has(normalized)) return 'skin';
   if (HAIR_MESHES.has(normalized)) return 'hair';
+  if (BROW_MESHES.has(normalized)) return 'brows';
   if (TOP_MESHES.has(normalized)) return 'top';
   if (BOTTOM_MESHES.has(normalized)) return 'bottom';
   if (SHOE_MESHES.has(normalized)) return 'shoes';
@@ -116,9 +121,73 @@ function refineLashMaterial(
   return lash;
 }
 
+/**
+ * The plaza sun clips a light palette tone to white, so skin is drawn darker and a
+ * little warmer than its swatch, more so the lighter the tone.
+ */
+function skinTint(tone: string): THREE.Color {
+  const color = new THREE.Color(tone);
+  const luma = 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b;
+  const tint = tintColor(tone);
+  return tint.setRGB(
+    tint.r * (0.74 - 0.12 * luma),
+    tint.g * (0.67 - 0.19 * luma),
+    tint.b * (0.66 - 0.22 * luma),
+  );
+}
+
+/**
+ * TASK-062: the MakeHuman body file carries no textures. Each part takes its
+ * detail texture once it has loaded and the plain palette colour until then.
+ */
+function bodyMaterial(
+  source: THREE.Material,
+  name: string,
+  part: Exclude<CharacterMeshPart, 'unknown' | 'hair'>,
+  palette: CharacterTintPalette,
+  textures: BodyTextures,
+): THREE.MeshStandardMaterial {
+  const material = source.clone() as THREE.MeshStandardMaterial;
+  material.metalness = 0;
+  if (part === 'eyes' || part === 'brows') {
+    const lashes = /lash/i.test(name);
+    material.map = part === 'brows' ? textures.brows : lashes ? textures.lashes : textures.eyes;
+    if (part === 'eyes' && !lashes) {
+      material.roughness = 0.12;
+      // Until the iris is here the eyeball is plain white, not a hole.
+      material.alphaTest = material.map ? 0.2 : 0;
+      return material;
+    }
+    // Without its cutout a lash card would be a solid strip.
+    material.visible = material.map !== null;
+    material.transparent = true;
+    material.depthWrite = false;
+    material.roughness = 0.9;
+    material.side = THREE.DoubleSide;
+    if (part === 'brows') material.color.copy(tintColor(palette.hair)).multiplyScalar(0.7);
+    return material;
+  }
+  if (part === 'skin') {
+    material.map = textures.skin;
+    material.roughness = ROUGHNESS.skin;
+  } else {
+    material.map = textures[part].map;
+    material.normalMap = textures[part].normalMap;
+    material.roughness = ROUGHNESS.cloth;
+    material.side = THREE.DoubleSide;
+    material.shadowSide = THREE.BackSide;
+  }
+  if (material.map) {
+    material.color.copy(part === 'skin' ? skinTint(palette.skin) : tintColor(palette[part]));
+  } else {
+    material.color.set(palette[part]);
+  }
+  return material;
+}
+
 function tintMaterial(
   source: THREE.Material,
-  part: Exclude<CharacterMeshPart, 'eyes' | 'unknown'>,
+  part: Exclude<CharacterMeshPart, 'eyes' | 'brows' | 'unknown'>,
   palette: CharacterTintPalette,
 ): THREE.MeshStandardMaterial | null {
   if (!(source instanceof THREE.MeshStandardMaterial)) {
@@ -147,7 +216,7 @@ function tintMaterial(
 
 function tintMeshMaterial(
   material: THREE.Material,
-  part: Exclude<CharacterMeshPart, 'eyes' | 'unknown'>,
+  part: Exclude<CharacterMeshPart, 'eyes' | 'brows' | 'unknown'>,
   palette: CharacterTintPalette,
   owned: THREE.Material[],
 ): THREE.Material {
@@ -169,6 +238,8 @@ export function applyCharacterTint(
   root: THREE.Object3D,
   appearance: AvatarAppearance,
   originals: OriginalMaterials,
+  /** Detail textures of a MakeHuman body; omitted for a model with its own textures. */
+  textures?: BodyTextures,
 ): THREE.Material[] {
   const palette = resolveCharacterTint(appearance);
   const owned: THREE.Material[] = [];
@@ -180,7 +251,14 @@ export function applyCharacterTint(
     const part = classifyCharacterMesh(object.name);
     const source = originals.get(object) ?? object.material;
 
-    if (part === 'eyes') {
+    if (textures && part !== 'unknown' && part !== 'hair' && !Array.isArray(source)) {
+      const material = bodyMaterial(source, object.name, part, palette, textures);
+      object.material = material;
+      owned.push(material);
+      return;
+    }
+
+    if (part === 'eyes' || part === 'brows') {
       const lash = refineLashMaterial(object.name, source);
       object.material = lash ?? source;
       if (lash) owned.push(lash);
@@ -219,7 +297,8 @@ export function configureCharacterMeshes(root: THREE.Object3D): void {
   root.traverse((object) => {
     if (!(object instanceof THREE.Mesh) || object.userData.wardrobe) return;
 
-    const castsShadow = classifyCharacterMesh(object.name) !== 'eyes';
+    const part = classifyCharacterMesh(object.name);
+    const castsShadow = part !== 'eyes' && part !== 'brows';
     object.castShadow = castsShadow;
     object.receiveShadow = true;
 

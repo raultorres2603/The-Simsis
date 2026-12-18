@@ -13,7 +13,7 @@
 > a bench opens a radial action menu; choosing Sit walks the character to the seat, locks it there,
 > and plays sit-down, sitting, and stand-up clips. Sending a chat message plays a three-second talk
 > overlay and shows a speech bubble above the author. Panels close with the close button, Escape, or a
-> backdrop click. Movement is disabled while a panel is open. The Avatar panel selects Remy/Kate and
+> backdrop click. Movement is disabled while a panel is open. The Avatar panel selects Man or Woman and
 > color swatches; the Settings panel selects a graphics tier and an adapter preference. A dedicated
 > HUD button toggles browser fullscreen; the 3D scene suppresses the browser context menu, while chat,
 > panels, and HUD controls keep their native menu. Mobile touch movement is not implemented yet.
@@ -37,7 +37,7 @@
 | Toggle chat             | Top-bar messages button                                          | Shows or hides the chat dock.                                                                  |
 | Open a panel            | Top-bar profile/utilities, left navigation, or bottom dock       | Opens one native modal dialog.                                                                 |
 | Close a panel           | Close button, `Escape`, or click the backdrop                    | Closes the dialog and restores focus to the opener.                                            |
-| Choose a character      | Avatar panel: Remy or Kate                                       | Updates the draft and SVG preview; Save commits the preset.                                    |
+| Choose a character      | Avatar panel: Man or Woman                                       | Updates the draft and SVG preview; Save commits the preset.                                    |
 | Choose an avatar color  | Avatar panel: click or tap a color swatch                        | Updates the local draft; Save commits the look and name.                                       |
 | Change graphics quality | Settings panel: Low, Medium, High, or Ultra                      | Applies the tier immediately and persists it on the device.                                    |
 | Change graphics adapter | Settings panel: Auto, Dedicated GPU, or Integrated GPU           | Requests a GPU preference; the 3D view restarts, the room stays.                               |

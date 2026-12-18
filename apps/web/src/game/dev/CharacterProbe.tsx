@@ -7,6 +7,7 @@ import { useGameStore } from '../../state/useGameStore';
 import { CharacterModel } from '../scene/CharacterModel';
 import type { MotionState } from '../scene/Avatar';
 import type { CharacterActionTrigger } from '../scene/characterAnimation';
+import type { BodyPart, WornLook } from '../makehuman/wornLooks';
 import { Lighting } from '../scene/Lighting';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
 
@@ -15,11 +16,15 @@ import { getGraphicsConfig } from '../settings/GraphicsConfig';
  * plaza lighting, with a scripted motion so clothing, hair and accessory motion can be captured
  * and measured without signing in. Query parameters:
  *
- * - `model=remy|kate`, `hair=<0-4>`, `facial=<0-3>`, `hairColor`, `skin`, `top`, `bottom`, `shoes` (palette indices)
- * - `equip=<item id>,<item id>` worn shop items
+ * - `model=remy|kate`, `hair=<0-9>`, `facial=<0-10>`, `hairColor`, `skin`, `top`, `bottom`, `shoes` (palette indices)
+ * - `eye=<0-8>` iris colour; `equip=<item id>,<item id>` worn shop items
+ * - `worn=<asset id>,<asset id>` fitted MakeHuman files shown instead of the equipped items;
+ *   `<id>:<rrggbb>` tints one. The slot is the id prefix (`full-` covers top and bottom).
+ * - `gallery=<worn list>|<worn list>` one character per list in a row, seen from far away;
+ *   `view=full|head|feet` frames it and `turn=<degrees>` rotates every character
  * - `motion=idle|walk|run|stopgo|turn|sit|gesture` scripted movement (`sit` sits down in place
  *   and stands up again; `gesture` cycles the wave, cheer and clap overlays)
- * - `cam=front|side|back|close|face|headFront|headSide|headBack|iso|wide|track`
+ * - `cam=front|side|back|close|face|headFront|headSide|headBack|iso|wide|track|follow|followBack`
  * - `pose=still` holds the character's reduced-motion idle pose; `count=<n>` builds a grid
  * - `freeze=<seconds>` stops the frame loop after that long (stable screenshots)
  * - `renderer=webgpu` opts into the experimental renderer and reports the actual backend
@@ -43,6 +48,9 @@ const RUN_SPEED = 4.2;
 interface ProbeParams {
   appearance: AvatarAppearance;
   equipment: Equipment;
+  fitted?: WornLook[];
+  gallery: WornLook[][];
+  turn: number;
   motion: ProbeMotion;
   cam: string;
   count: number;
@@ -53,6 +61,26 @@ interface ProbeParams {
 function intParam(params: URLSearchParams, key: string, fallback: number): number {
   const value = Number(params.get(key));
   return Number.isInteger(value) && params.has(key) ? value : fallback;
+}
+
+function readFitted(value: string): WornLook[] {
+  return value.split(',').map((entry) => {
+    const [asset = '', color] = entry.split(':');
+    const prefix = asset.split('-')[0]!;
+    const slot = prefix === 'full' ? 'top' : prefix === 'hair' ? 'hairStyle' : prefix;
+    const covers: BodyPart[] =
+      prefix === 'full'
+        ? ['top', 'bottom']
+        : ['top', 'bottom', 'shoes'].includes(prefix)
+          ? [prefix as BodyPart]
+          : [];
+    return {
+      slot: slot as WornLook['slot'],
+      asset,
+      color: color ? `#${color}` : prefix === 'hair' || prefix === 'beard' ? '#4a2f23' : undefined,
+      covers,
+    };
+  });
 }
 
 function readParams(): ProbeParams {
@@ -75,10 +103,14 @@ function readParams(): ProbeParams {
       bottomColor: intParam(params, 'bottom', 0),
       shoeColor: intParam(params, 'shoes', 0),
       facialHair: intParam(params, 'facial', 0),
+      eyeColor: intParam(params, 'eye', 0),
     },
     equipment,
+    fitted: params.get('worn') ? readFitted(params.get('worn')!) : undefined,
+    gallery: (params.get('gallery') ?? '').split('|').filter(Boolean).map(readFitted),
+    turn: THREE.MathUtils.degToRad(Number(params.get('turn') ?? 0)),
     motion: PROBE_MOTIONS.includes(motion) ? motion : 'idle',
-    cam: params.get('cam') ?? 'front',
+    cam: params.has('gallery') ? (params.get('view') ?? 'full') : (params.get('cam') ?? 'front'),
     still: params.get('pose') === 'still',
     count: Math.max(1, Math.min(40, intParam(params, 'count', 1))),
     freeze: freeze !== null && Number.isFinite(freeze) ? freeze : null,
@@ -180,10 +212,12 @@ function useProbeAction(
 
 function ProbeCharacter({
   params,
+  fitted,
   offset,
   seed,
 }: {
   params: ProbeParams;
+  fitted?: WornLook[];
   offset: [number, number];
   seed: string;
 }) {
@@ -198,14 +232,15 @@ function ProbeCharacter({
     const node = group.current;
     if (!node) return;
     node.position.set(offset[0] + pose.x, 0, offset[1] + pose.z);
-    node.rotation.y = pose.yaw;
+    node.rotation.y = pose.yaw + params.turn;
   });
   const action = useProbeAction(params.motion);
   return (
-    <group ref={group}>
+    <group ref={group} name="probe-character">
       <CharacterModel
         appearance={params.appearance}
         equipment={params.equipment}
+        fitted={fitted}
         motion={motion}
         animated={!params.still}
         variantSeed={seed}
@@ -231,11 +266,32 @@ const CAMERAS: Record<
   headBack: { position: [0, 1.58, -0.9], target: [0, 1.53, 0], fov: 29 },
   iso: { position: [9, 9.5, 9], target: [0, 0.6, 0], fov: 32 },
   wide: { position: [0, 6, 10], target: [0, 0.8, 0], fov: 40 },
+  // Gallery framings: a long lens, so every character in the row is seen straight on.
+  full: { position: [0, 1.3, 16], target: [0, 0.93, 0], fov: 7.2 },
+  head: { position: [0, 1.62, 16], target: [0, 1.55, 0], fov: 2 },
+  feet: { position: [0, 1.6, 16], target: [0, 0.3, 0], fov: 2.6 },
   track: { position: [0, 1.4, 7], target: [0, 0.9, 0], fov: 34 },
+};
+
+/** `follow*`: the camera keeps one angle on the first character while it moves. */
+const FOLLOW: Record<string, [number, number, number]> = {
+  follow: [2.6, 0.5, 2.6],
+  followBack: [-2.4, 0.7, -2.8],
 };
 
 function ProbeCamera({ cam }: { cam: string }) {
   const getState = useThree((state) => state.get);
+  useFrame(({ camera, scene }) => {
+    const offset = FOLLOW[cam];
+    const character = scene.getObjectByName('probe-character');
+    if (!offset || !character) return;
+    const { x, z } = character.position;
+    const yaw = character.rotation.y;
+    const side = offset[0] * Math.cos(yaw) + offset[2] * Math.sin(yaw);
+    const front = offset[2] * Math.cos(yaw) - offset[0] * Math.sin(yaw);
+    camera.position.set(x + side, 0.9 + offset[1], z + front);
+    camera.lookAt(x, 0.9, z);
+  });
   useEffect(() => {
     const camera = getState().camera;
     const preset = CAMERAS[cam] ?? CAMERAS.front!;
@@ -318,16 +374,21 @@ const createProbeWebGPURenderer: CanvasProps['gl'] = async ({ canvas }) => {
   return renderer;
 };
 
+const GALLERY_SPACING: Record<string, number> = { full: 0.95, head: 0.42, feet: 0.62 };
+
 export default function CharacterProbe() {
   const params = useMemo(() => readParams(), []);
   const tryWebGPU = new URLSearchParams(window.location.search).get('renderer') === 'webgpu';
   const graphics = useGameStore((state) => state.graphics);
   const config = getGraphicsConfig(graphics);
   const [frozen, setFrozen] = useState(false);
+  const count = params.gallery.length || params.count;
   const columns = Math.ceil(Math.sqrt(params.count));
   const offsets = useMemo(
     () =>
-      Array.from({ length: params.count }, (_, index): [number, number] => {
+      Array.from({ length: count }, (_, index): [number, number] => {
+        if (params.gallery.length > 0)
+          return [(index - (count - 1) / 2) * (GALLERY_SPACING[params.cam] ?? 0.95), 0];
         if (params.count === 1) return [0, 0];
         const spacing = params.motion === 'idle' || params.motion === 'turn' ? 1.4 : 6;
         return [
@@ -335,7 +396,7 @@ export default function CharacterProbe() {
           (Math.floor(index / columns) - (columns - 1) / 2) * spacing,
         ];
       }),
-    [columns, params.count, params.motion],
+    [columns, count, params],
   );
 
   return (
@@ -357,7 +418,13 @@ export default function CharacterProbe() {
           <meshStandardMaterial color="#b9ad98" roughness={0.92} />
         </mesh>
         {offsets.map((offset, index) => (
-          <ProbeCharacter key={index} params={params} offset={offset} seed={`probe-${index}`} />
+          <ProbeCharacter
+            key={index}
+            params={params}
+            fitted={params.gallery[index] ?? params.fitted}
+            offset={offset}
+            seed={`probe-${index}`}
+          />
         ))}
         <ProbeStats freeze={params.freeze} onFreeze={() => setFrozen(true)} />
       </Canvas>

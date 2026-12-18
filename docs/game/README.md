@@ -67,8 +67,8 @@ and the [zero-cost ADR](../adr/ADR-0001-zero-cost-stack.md).
 | Area         | What you can actually do                                                                                                                                                                                                                                                     |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Neighborhood | Walk a bounded plaza with a PBR-dressed fountain, café, residence, house, playground, vegetation, paths, benches, and a distant skyline.                                                                                                                                     |
-| Avatar       | Choose Remy or Kate, a hairstyle, facial hair, and five color groups (42 selectable options), change your display name, and see the rigged 3D character in real garments with moving hair.                                                                                   |
-| Neighbors    | Meet five standing NPCs; three have emoji bubbles. Laura, Marta, and Sofía use Kate; Carlos and Diego use Remy. See other players in the same room.                                                                                                                          |
+| Avatar       | Choose a man or a woman, a hairstyle, facial hair, eye color, and five color groups (63 selectable options), change your display name, and see the rigged 3D character dressed in MakeHuman clothes.                                                                         |
+| Neighbors    | Meet five standing NPCs; three have emoji bubbles. Laura, Marta, and Sofía are women; Carlos and Diego are men. See other players in the same room.                                                                                                                          |
 | Movement     | Click to walk (double-click to run), or switch to WASD/arrows in Settings; the camera follows and zooms with the wheel or the on-screen controls.                                                                                                                            |
 | Rooms        | Join the shared WebSocket room `plaza:001` after sign-in; up to ten players can share it; chat broadcasts to the room.                                                                                                                                                       |
 | Chat         | Send up to 200 characters with a 750 ms cooldown; a local demo transcript appears when the room is offline.                                                                                                                                                                  |
@@ -86,7 +86,7 @@ and the [zero-cost ADR](../adr/ADR-0001-zero-cost-stack.md).
 
 ## Future season
 
-TASK-003 Phase 3.1 is approved; Phases 3.2–3.5 and the Remy/Kate character extension are implemented
+TASK-003 Phase 3.1 is approved; Phases 3.2–3.5 and the character-selection extension are implemented
 on branch `animations-characters` and are approved by independent review. TASK-005 performance
 optimization is implemented: the tier table is retuned for real hardware, a graphics-adapter
 preference and renderer-detection probe are added, and a zero-dependency benchmark harness records
@@ -102,8 +102,8 @@ more emotes, and deployment. None of it is promised on a date. See [09 — Roadm
 
 | Term              | Meaning in this codex                                                                                                   |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Avatar            | The player-controlled character: a Remy/Kate preset, six appearance indexes, and a display name.                        |
-| Character preset  | The closed `remy`/`kate` appearance choice that selects a fixed GLB runtime.                                            |
+| Avatar            | The player-controlled character: a man or woman body, eight appearance indexes, and a display name.                     |
+| Character preset  | The closed `remy` (man) / `kate` (woman) appearance choice that selects a fixed body.                                   |
 | Codex             | This game-facing explanation. It defers to code for exact values and to specs for scope.                                |
 | Fixture           | Static demo data in the HUD. It looks like a real feature but does not mutate state or call the backend.                |
 | Graphics tier     | The Low/Medium/High/Ultra local quality setting that drives DPR, shadows, fog, effects, and character detail.           |

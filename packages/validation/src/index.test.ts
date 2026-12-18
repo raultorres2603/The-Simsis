@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { AVATAR_OPTION_COUNTS } from '@the-simsis/game-config';
 import { parseClientMessage, parseServerMessage } from './index';
 
 const legacyAppearance = {
@@ -401,17 +402,36 @@ describe('facial hair and equipment (protocol v4)', () => {
     bottom: null,
     shoes: null,
     bag: null,
+    neck: null,
+    ears: null,
+    hands: null,
   };
 
   it('defaults facial hair to none for older payloads and rejects bad values', () => {
     const parsed = parseClientMessage({ ...base, appearance: legacyAppearance });
     expect(parsed).toMatchObject({ appearance: { facialHair: 0 } });
-    for (const facialHair of [-1, 4, 1.5, '1']) {
+    for (const facialHair of [-1, AVATAR_OPTION_COUNTS.facialHair, 1.5, '1']) {
       expect(parseClientMessage({ ...base, appearance: { ...appearance, facialHair } })).toBeNull();
     }
     expect(
       parseClientMessage({ ...base, appearance: { ...appearance, facialHair: 3 } }),
     ).toMatchObject({ appearance: { facialHair: 3 } });
+  });
+
+  it('defaults the eye colour of older payloads and rejects bad values', () => {
+    expect(parseClientMessage({ ...base, appearance })).toMatchObject({
+      appearance: { eyeColor: 0 },
+    });
+    for (const eyeColor of [-1, AVATAR_OPTION_COUNTS.eyeColor, 1.5, '1']) {
+      expect(parseClientMessage({ ...base, appearance: { ...appearance, eyeColor } })).toBeNull();
+    }
+  });
+
+  it('reads equipment from a server that does not know neck, ears and hands yet', () => {
+    const { neck: _neck, ears: _ears, hands: _hands, ...older } = equipment;
+    expect(
+      parseServerMessage({ type: 'player-equipment', playerId: 'p1', equipment: older }),
+    ).toEqual({ type: 'player-equipment', playerId: 'p1', equipment });
   });
 
   it('accepts equipment-changed with no item ids', () => {

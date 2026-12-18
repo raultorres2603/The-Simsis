@@ -49,6 +49,9 @@ export interface EquipmentRow {
   head?: unknown;
   face?: unknown;
   bag?: unknown;
+  neck?: unknown;
+  ears?: unknown;
+  hands?: unknown;
   hair_color?: unknown;
   hair_style?: unknown;
 }
@@ -63,6 +66,9 @@ export function equipmentFromRow(
     head: row?.head ?? null,
     face: row?.face ?? null,
     bag: row?.bag ?? null,
+    neck: row?.neck ?? null,
+    ears: row?.ears ?? null,
+    hands: row?.hands ?? null,
     hairColor: row?.hair_color ?? null,
     hairStyle: row?.hair_style ?? null,
   };

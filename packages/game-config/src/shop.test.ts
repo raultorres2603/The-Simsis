@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 // The database seed is the price authority; this test reads it as text.
 // If a later migration changes the catalog, extend this test to read it too.
-import migration from '../../../supabase/migrations/20261213000100_shop_catalog_and_purchases.sql?raw';
+import firstCatalog from '../../../supabase/migrations/20261213000100_shop_catalog_and_purchases.sql?raw';
+import wardrobeSlots from '../../../supabase/migrations/20261218000100_makehuman_wardrobe_slots.sql?raw';
+import makeHumanCatalog from '../../../supabase/migrations/20261218000200_makehuman_catalog.sql?raw';
 import { translations } from './i18n';
 import {
   COSMETIC_SLOTS,
@@ -52,7 +54,7 @@ function parseCheckList(sql: string, constraint: string): string[] {
 }
 
 describe('shop catalog ↔ migration seed', () => {
-  const seed = parseSeed(migration);
+  const seed = [...parseSeed(firstCatalog), ...parseSeed(makeHumanCatalog)];
 
   it('seeds exactly the ids, shops, slots and prices of SHOP_ITEMS', () => {
     const expected = SHOP_ITEMS.map(({ id, shopId, slot, priceCoins }) => ({
@@ -67,19 +69,19 @@ describe('shop catalog ↔ migration seed', () => {
   });
 
   it('keeps the SQL check lists equal to SHOP_IDS and COSMETIC_SLOTS', () => {
-    expect(parseCheckList(migration, 'shop_items_shop_id_check')).toEqual([...SHOP_IDS]);
-    expect(parseCheckList(migration, 'shop_items_slot_check')).toEqual([...COSMETIC_SLOTS]);
+    expect(parseCheckList(firstCatalog, 'shop_items_shop_id_check')).toEqual([...SHOP_IDS]);
+    expect(parseCheckList(wardrobeSlots, 'shop_items_slot_check')).toEqual([...COSMETIC_SLOTS]);
   });
 
   it('keeps the SQL cart size limit equal to MAX_CART_ITEMS', () => {
-    expect(migration).toContain(`if v_count > ${MAX_CART_ITEMS} then`);
+    expect(wardrobeSlots).toContain(`if v_count > ${MAX_CART_ITEMS} then`);
   });
 });
 
 describe('shop catalog shape', () => {
-  it('has about 30 unique items priced within the v1 band', () => {
-    expect(SHOP_ITEMS.length).toBeGreaterThanOrEqual(28);
-    expect(SHOP_ITEMS.length).toBeLessThanOrEqual(32);
+  it('has the 30 first items plus the 288 of TASK-062, unique and priced within the v1 band', () => {
+    expect(parseSeed(firstCatalog)).toHaveLength(30);
+    expect(SHOP_ITEMS).toHaveLength(318);
     expect(new Set(SHOP_ITEMS.map((entry) => entry.id)).size).toBe(SHOP_ITEMS.length);
     for (const entry of SHOP_ITEMS) {
       expect(Number.isInteger(entry.priceCoins)).toBe(true);
@@ -101,7 +103,7 @@ describe('shop catalog shape', () => {
     for (const entry of SHOP_ITEMS) {
       const expected = ['top', 'bottom', 'shoes'].includes(entry.slot)
         ? 'clothing'
-        : ['head', 'face', 'bag'].includes(entry.slot)
+        : ['head', 'face', 'bag', 'neck', 'ears', 'hands'].includes(entry.slot)
           ? 'accessory'
           : 'hair';
       expect(entry.category).toBe(expected);
@@ -165,7 +167,8 @@ describe('shop catalog shape', () => {
       'h&m',
     ];
     const haystacks = [
-      migration.toLowerCase(),
+      firstCatalog.toLowerCase(),
+      makeHumanCatalog.toLowerCase(),
       ...SHOP_ITEMS.map((entry) => entry.id.toLowerCase()),
       ...(['es', 'en'] as const).flatMap((locale) => [
         ...Object.values(SHOP_NAME_KEYS).map((key) => translations[locale][key].toLowerCase()),

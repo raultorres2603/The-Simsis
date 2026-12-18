@@ -2,9 +2,10 @@ import {
   EMPTY_EQUIPMENT,
   MAX_CART_ITEMS,
   SHOP_IDS,
-  SHOP_ITEMS,
   STARTING_COINS,
+  SHOP_ITEMS,
   cartTotal,
+  getShopItem,
   shopItemsFor,
 } from '@the-simsis/game-config';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -31,6 +32,7 @@ const TEE = 'top.kinetik.track-tee';
 const HOODIE = 'top.kinetik.zip-hoodie';
 const SHORTS = 'bottom.kinetik.sprint-shorts';
 const CAP = 'head.kinetik.sport-cap';
+const DRESS = SHOP_ITEMS.find((item) => item.onePiece)!.id;
 
 function expectOk(result: ReturnType<typeof addToCart>): FittingState {
   if (!result.ok) throw new Error(`expected ok, got ${result.reason}`);
@@ -51,12 +53,9 @@ describe('catalog by shop and category', () => {
     }
     expect(categoriesForShop('kinetik')).toEqual(['clothing', 'accessory']);
     expect(categoriesForShop('barber')).toEqual(['hair']);
-    expect(itemsInCategory('kinetik', 'clothing').map((item) => item.slot)).toEqual([
-      'top',
-      'top',
-      'bottom',
-      'shoes',
-    ]);
+    expect(new Set(itemsInCategory('kinetik', 'clothing').map((item) => item.slot))).toEqual(
+      new Set(['top', 'bottom', 'shoes']),
+    );
   });
 });
 
@@ -70,11 +69,13 @@ describe('barber shop', () => {
       'hairColor.barber.platinum',
       'hairColor.barber.teal',
     ]);
-    expect(groups[1]?.items.map((item) => item.id)).toEqual([
+    expect(groups[1]?.items.slice(0, 3).map((item) => item.id)).toEqual([
       'hairStyle.barber.crop',
       'hairStyle.barber.quiff',
       'hairStyle.barber.bun',
     ]);
+    // TASK-062 sells the other 46 MakeHuman styles here.
+    expect(groups[1]?.items).toHaveLength(49);
   });
 
   it('previews and carts a colour and a style together', () => {
@@ -110,6 +111,37 @@ describe('preview', () => {
   });
 });
 
+describe('dresses and suits (TASK-062)', () => {
+  it('lists them in their own section, apart from tops', () => {
+    const { shopId } = getShopItem(DRESS)!;
+    const groups = groupBySlot(itemsInCategory(shopId, 'clothing'));
+    const dresses = groups.find((group) => group.slot === 'onePiece');
+    expect(dresses?.items.map((item) => item.id)).toContain(DRESS);
+    expect(dresses?.items.every((item) => item.slot === 'top')).toBe(true);
+    const tops = groups.find((group) => group.slot === 'top');
+    expect(tops?.items.some((item) => item.onePiece)).toBe(false);
+  });
+
+  it('shows a dress or trousers, whichever was tried last', () => {
+    let state = togglePreview(EMPTY_FITTING, SHORTS);
+    state = togglePreview(state, DRESS);
+    expect(state.preview).toEqual({ top: DRESS });
+    state = togglePreview(state, SHORTS);
+    expect(state.preview).toEqual({ bottom: SHORTS });
+    // A normal top and trousers still go together.
+    expect(togglePreview(state, TEE).preview).toEqual({ top: TEE, bottom: SHORTS });
+  });
+
+  it('takes the worn dress off while trousers are tried on', () => {
+    const worn = { ...EMPTY_EQUIPMENT, top: DRESS };
+    expect(draftEquipment(worn, EMPTY_FITTING).top).toBe(DRESS);
+    expect(draftEquipment(worn, togglePreview(EMPTY_FITTING, SHORTS))).toEqual({
+      ...EMPTY_EQUIPMENT,
+      bottom: SHORTS,
+    });
+  });
+});
+
 describe('cart', () => {
   it('holds one item per slot: adding another top replaces the first', () => {
     let state = expectOk(addToCart(EMPTY_FITTING, TEE, []));
@@ -138,9 +170,11 @@ describe('cart', () => {
   });
 
   it('never grows past the cart limit', () => {
-    // One item per slot already caps the real catalog below the limit; prove the guard anyway.
-    const slots = new Map(SHOP_ITEMS.map((item) => [item.slot, item.id]));
-    expect(slots.size).toBeLessThanOrEqual(MAX_CART_ITEMS);
+    // One item per slot and one shop per cart already cap it below the limit; prove the guard anyway.
+    for (const shopId of SHOP_IDS) {
+      const slots = new Set(shopItemsFor(shopId).map((item) => item.slot));
+      expect(slots.size).toBeLessThanOrEqual(MAX_CART_ITEMS);
+    }
     const fullCart: FittingState = {
       preview: {},
       cart: Array.from({ length: MAX_CART_ITEMS }, (_, index) => `x.${index}`),
@@ -251,6 +285,39 @@ describe('paying', () => {
       p_equip: true,
     });
     expect(useGameStore.getState().coins).toBe(STARTING_COINS - 650);
+  });
+
+  it('takes a worn dress off after buying trousers, and keeps the purchase if that fails', async () => {
+    for (const fails of [false, true]) {
+      useGameStore.getState().setCosmetics({ ownedItems: [DRESS], equipment: { top: DRESS } });
+      const worn = { ...EMPTY_EQUIPMENT, top: DRESS, bottom: SHORTS };
+      const rpc = vi.fn(async (name: string) => {
+        if (name === 'set_equipment') {
+          return fails
+            ? { data: null, error: { code: 'P0001', message: 'no_character' } }
+            : { data: { ...worn, top: null }, error: null };
+        }
+        return {
+          data: {
+            purchase_id: RECEIPT.purchaseId,
+            total_coins: 300,
+            coins_after: 1700,
+            items: [{ item_id: SHORTS, price_coins: 300 }],
+            equipment: worn,
+            replayed: false,
+          },
+          error: null,
+        };
+      });
+      const result = await payCart({ rpc } as unknown as ShopRpcClient, {
+        itemIds: [SHORTS],
+        expectedTotal: 300,
+        idempotencyKey: 'key-dress',
+      });
+      expect(result.ok).toBe(true);
+      expect(rpc).toHaveBeenLastCalledWith('set_equipment', { p_slots: { top: null } });
+      expect(useGameStore.getState().equipment).toEqual({ ...worn, top: fails ? DRESS : null });
+    }
   });
 
   it('leaves wallet and wardrobe untouched when the server refuses', async () => {

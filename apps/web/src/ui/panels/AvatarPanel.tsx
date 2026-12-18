@@ -5,6 +5,8 @@ import {
   CHARACTER_MODEL_LABELS,
   HAIR_COLORS,
   HAIR_COLOR_LABELS,
+  EYE_COLORS,
+  EYE_COLOR_LABELS,
   FACIAL_HAIR_LABELS,
   HAIR_STYLE_LABELS,
   SHOE_COLORS,
@@ -17,7 +19,7 @@ import {
 import type { MessageKey } from '@the-simsis/game-config';
 import type { AvatarAppearance } from '@the-simsis/game-types';
 import { Check, Moon, Sun } from 'lucide-react';
-import { useId, useState, type KeyboardEvent } from 'react';
+import { useId, useMemo, useState, type KeyboardEvent } from 'react';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
 import { usePanelClose } from '../components/PanelShell';
 import { AssetBoundary } from '../../game/loaders/AssetErrorBoundary';
@@ -125,6 +127,14 @@ export function AvatarPanel() {
   const [draft, setDraft] = useState(() => createAvatarDraft(opening));
   const [stage, setStage] = useState<StudioStage>(readStudioStage);
   const [tab, setTab] = useState<AvatarTab>('creator');
+  const barberEquipped = Boolean(equipment.hairStyle || equipment.hairColor);
+  const previewEquipment = useMemo(
+    () =>
+      tab === 'creator' && barberEquipped
+        ? { ...equipment, hairStyle: null, hairColor: null }
+        : equipment,
+    [barberEquipped, equipment, tab],
+  );
   const ids = {
     character: useId(),
     skin: useId(),
@@ -192,7 +202,11 @@ export function AvatarPanel() {
             loadingFallback={<AvatarStage appearance={draft.appearance} stage={stage} />}
             errorFallback={<AvatarStage appearance={draft.appearance} stage={stage} />}
           >
-            <CharacterStudio appearance={draft.appearance} equipment={equipment} stage={stage} />
+            <CharacterStudio
+              appearance={draft.appearance}
+              equipment={previewEquipment}
+              stage={stage}
+            />
           </AssetBoundary>
           <button
             type="button"
@@ -298,6 +312,16 @@ export function AvatarPanel() {
                   selected={draft.appearance.skinTone}
                   onSelect={(index) => updateDraft({ skinTone: index })}
                 />
+                <div className="creator-subgroup">
+                  <span className="creator-field__label">{t('avatar.eyeColor')}</span>
+                  <ColorSwatches
+                    label={t('avatar.eyeColor')}
+                    labels={EYE_COLOR_LABELS}
+                    palette={EYE_COLORS}
+                    selected={draft.appearance.eyeColor ?? 0}
+                    onSelect={(index) => updateDraft({ eyeColor: index })}
+                  />
+                </div>
               </section>
 
               <section className="creator-group" aria-labelledby={ids.hair}>
@@ -323,7 +347,7 @@ export function AvatarPanel() {
                   onSelect={(index) => updateDraft({ hairColor: index })}
                 />
                 <p className="panel-notice" role="note">
-                  {t('avatar.hair.note')}
+                  {t(barberEquipped ? 'avatar.hair.equippedNote' : 'avatar.hair.note')}
                 </p>
                 <div className="creator-subgroup">
                   <span className="creator-field__label">{t('avatar.facialHair')}</span>

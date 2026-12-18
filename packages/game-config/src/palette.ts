@@ -42,6 +42,19 @@ export const BOTTOM_COLORS = [
 
 export const SHOE_COLORS = ['#f7f3ea', '#24262e', '#7c5c48', '#d6d9e0', '#c96f5b'] as const;
 
+/** TASK-062 iris colours; the swatch colour of each iris texture. */
+export const EYE_COLORS = [
+  '#5a3418',
+  '#8a5a2b',
+  '#5d7a3a',
+  '#3f7d78',
+  '#3f74a8',
+  '#86b6d9',
+  '#27498c',
+  '#7d858c',
+  '#b9d3dc',
+] as const;
+
 // Human-readable names keep swatches from relying on colour alone. Each array
 // mirrors the palette above and is exhausted by the i18n dictionary.
 export const SKIN_TONE_LABELS: readonly MessageKey[] = [
@@ -90,12 +103,30 @@ export const SHOE_COLOR_LABELS: readonly MessageKey[] = [
   'avatar.color.shoe.coral',
 ];
 
+export const EYE_COLOR_LABELS: readonly MessageKey[] = [
+  'avatar.color.eye.brown',
+  'avatar.color.eye.hazel',
+  'avatar.color.eye.green',
+  'avatar.color.eye.teal',
+  'avatar.color.eye.blue',
+  'avatar.color.eye.lightBlue',
+  'avatar.color.eye.deepBlue',
+  'avatar.color.eye.grey',
+  'avatar.color.eye.ice',
+];
+
 export const HAIR_STYLE_LABELS = [
   'avatar.hairStyle.short',
   'avatar.hairStyle.natural',
   'avatar.hairStyle.ponytail',
   'avatar.hairStyle.bun',
   'avatar.hairStyle.long',
+  // TASK-062. Saved by index: only append.
+  'avatar.hairStyle.bob',
+  'avatar.hairStyle.afro',
+  'avatar.hairStyle.braid',
+  'avatar.hairStyle.spiky',
+  'avatar.hairStyle.curly',
 ] as const;
 
 /** TASK-060. Index 0 (none) is the default for every existing save. */
@@ -104,6 +135,13 @@ export const FACIAL_HAIR_LABELS = [
   'avatar.facialHair.stubble',
   'avatar.facialHair.moustache',
   'avatar.facialHair.beard',
+  'avatar.facialHair.goatee',
+  'avatar.facialHair.viking',
+  'avatar.facialHair.muttonChops',
+  'avatar.facialHair.curled',
+  'avatar.facialHair.fullMoustache',
+  'avatar.facialHair.scruffy',
+  'avatar.facialHair.vikingMoustache',
 ] as const;
 
 export const AVATAR_OPTION_COUNTS = {
@@ -114,6 +152,7 @@ export const AVATAR_OPTION_COUNTS = {
   bottomColor: BOTTOM_COLORS.length,
   shoeColor: SHOE_COLORS.length,
   facialHair: FACIAL_HAIR_LABELS.length,
+  eyeColor: EYE_COLORS.length,
 } as const;
 
 /**
@@ -129,7 +168,8 @@ export const SELECTABLE_AVATAR_OPTION_COUNT =
   AVATAR_OPTION_COUNTS.topColor +
   AVATAR_OPTION_COUNTS.bottomColor +
   AVATAR_OPTION_COUNTS.shoeColor +
-  AVATAR_OPTION_COUNTS.facialHair;
+  AVATAR_OPTION_COUNTS.facialHair +
+  AVATAR_OPTION_COUNTS.eyeColor;
 
 export const DEFAULT_APPEARANCE: AvatarAppearance = {
   characterModel: DEFAULT_CHARACTER_MODEL,
@@ -140,6 +180,7 @@ export const DEFAULT_APPEARANCE: AvatarAppearance = {
   bottomColor: 0,
   shoeColor: 0,
   facialHair: 0,
+  eyeColor: 0,
 };
 
 export function cycleIndex(index: number, length: number, delta = 1): number {
@@ -176,5 +217,6 @@ export function normalizeAppearance(appearance: Partial<AvatarAppearance>): Avat
     ),
     shoeColor: clampIndex(appearance.shoeColor ?? DEFAULT_APPEARANCE.shoeColor, SHOE_COLORS.length),
     facialHair: clampIndex(appearance.facialHair ?? 0, FACIAL_HAIR_LABELS.length),
+    eyeColor: clampIndex(appearance.eyeColor ?? 0, EYE_COLORS.length),
   };
 }

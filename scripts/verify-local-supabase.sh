@@ -459,18 +459,18 @@ for sig in ("public.shop_equipment_json(uuid)", "public.shop_purchase_receipt(uu
 for sig, fn in data["functions"].items():
     if fn["security_definer"] is not True or "search_path=" not in "".join(fn["config"] or []):
         raise SystemExit(f"FAIL: {sig} must be security definer with a fixed search_path: {fn}")
-if data["catalog_rows"] != 30 or data["catalog_price_range"] != [150, 900]:
+if data["catalog_rows"] != 318 or data["catalog_price_range"] != [150, 900]:
     raise SystemExit(f"FAIL: unexpected catalog seed: {data['catalog_rows']} rows, {data['catalog_price_range']}")
 print("PASS five shop tables: RLS on, authenticated SELECT only, anon none")
 print("PASS five shop policies (catalog active read plus four own-row reads)")
 print("PASS purchase_items and set_equipment: authenticated execute only, definer, fixed search_path")
 print("PASS helper functions have no browser EXECUTE")
-print("PASS catalog seed: 30 items priced 150-900")
+print("PASS catalog seed: 318 items priced 150-900")
 PY
 
-# Catalog read: signed in sees 30 active items; anon has no table access.
-[ "$(count_rows "$ALICE_TOKEN" shop_items)" = 30 ] || fail "Alice must read the 30-item catalog"
-echo "PASS authenticated reads the 30-item catalog"
+# Catalog read: signed in sees 318 active items; anon has no table access.
+[ "$(count_rows "$ALICE_TOKEN" shop_items)" = 318 ] || fail "Alice must read the 318-item catalog"
+echo "PASS authenticated reads the 318-item catalog"
 CODE=$(curl -sS -o /dev/null -w '%{http_code}' "$API_URL/rest/v1/shop_items?select=id" -H "apikey: $PK")
 case "$CODE" in
   401|403) echo "PASS anon cannot read the catalog -> HTTP $CODE" ;;
@@ -687,5 +687,18 @@ echo "PASS authenticated writes to character_needs and food_orders -> HTTP 403"
 [ "$(count_rows "$BOB_TOKEN" food_orders)" = 0 ] || fail "Bob must not read Alice food orders"
 [ "$(count_rows "$BOB_TOKEN" character_needs)" = 0 ] || fail "Bob must not read needs rows"
 echo "PASS food_orders and character_needs reads are own-row only"
+
+# TASK-062: exercise the expanded equipment response through PostgREST.
+accessories_key=$(new_uuid)
+rpc "$ALICE_TOKEN" purchase_items \
+  "{\"p_item_ids\":[\"neck.stridelab.white-snood\",\"ears.olastreet.small-hoops\",\"hands.kinetik.wristbands\"],\"p_expected_total\":630,\"p_idempotency_key\":\"$accessories_key\",\"p_equip\":true}"
+[ "$CODE" = 200 ] || fail "Alice accessory purchase returned $CODE: $BODY"
+json_check "d['coins_after']==75 and d['equipment']['neck']=='neck.stridelab.white-snood' and d['equipment']['ears']=='ears.olastreet.small-hoops' and d['equipment']['hands']=='hands.kinetik.wristbands'" \
+  "purchase must equip the three accessories and debit 630 coins"
+rpc "$ALICE_TOKEN" set_equipment '{"p_slots":{"ears":null}}'
+[ "$CODE" = 200 ] || fail "Alice removing earrings returned $CODE: $BODY"
+json_check "d['ears'] is None and d['neck']=='neck.stridelab.white-snood' and d['hands']=='hands.kinetik.wristbands'" \
+  "taking off earrings must leave the snood and wristbands equipped"
+echo "PASS purchase through PostgREST equips neck, ears and hands; taking off earrings preserves other slots"
 
 echo "PASS local Supabase auth and RLS verified"

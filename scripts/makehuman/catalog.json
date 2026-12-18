@@ -1,0 +1,6549 @@
+{
+  "bodies": {
+    "female": {
+      "macro": {
+        "gender": 0,
+        "age": 0.5,
+        "muscle": 0.5,
+        "weight": 0.45,
+        "proportions": 1,
+        "height": 0.5,
+        "race": {
+          "asian": 0.2,
+          "caucasian": 0.6,
+          "african": 0.2
+        }
+      },
+      "parts": {
+        "Eyes": "eyes",
+        "Eyelashes": "lashes",
+        "Eyebrows": "brows",
+        "Tops": "default-top",
+        "Shoes": "default-shoes",
+        "Bottoms": "default-jeans-f"
+      },
+      "skins": {
+        "light": "unpacked/makehuman_system_assets/skins/young_caucasian_female/young_lightskinned_female_diffuse.png",
+        "medium": "unpacked/makehuman_system_assets/skins/young_asian_female/young_lightskinned_female_diffuse3.png",
+        "deep": "unpacked/makehuman_system_assets/skins/young_african_female/young_darkskinned_female_diffuse.png"
+      }
+    },
+    "male": {
+      "macro": {
+        "gender": 1,
+        "age": 0.52,
+        "muscle": 0.6,
+        "weight": 0.5,
+        "proportions": 1,
+        "height": 0.5,
+        "race": {
+          "asian": 0.2,
+          "caucasian": 0.6,
+          "african": 0.2
+        }
+      },
+      "parts": {
+        "Eyes": "eyes",
+        "Eyelashes": "lashes",
+        "Eyebrows": "brows",
+        "Tops": "default-top",
+        "Shoes": "default-shoes",
+        "Bottoms": "default-jeans-m"
+      },
+      "skins": {
+        "light": "unpacked/makehuman_system_assets/skins/young_caucasian_male/young_lightskinned_male_diffuse.png",
+        "medium": "unpacked/makehuman_system_assets/skins/young_asian_male/young_lightskinned_male_diffuse3.png",
+        "deep": "unpacked/makehuman_system_assets/skins/young_african_male/young_darkskinned_male_diffuse.png"
+      }
+    }
+  },
+  "eyes": {
+    "brown": {
+      "path": "unpacked/makehuman_system_assets/eyes/materials/brownlight_eye.png",
+      "iris": [0.58, 0.5, 0.42]
+    },
+    "brownlight": "unpacked/makehuman_system_assets/eyes/materials/brownlight_eye.png",
+    "green": "unpacked/makehuman_system_assets/eyes/materials/green_eye.png",
+    "bluegreen": "unpacked/makehuman_system_assets/eyes/materials/bluegreen_eye.png",
+    "blue": "unpacked/makehuman_system_assets/eyes/materials/blue_eye.png",
+    "lightblue": "unpacked/makehuman_system_assets/eyes/materials/lightblue_eye.png",
+    "deepblue": "unpacked/makehuman_system_assets/eyes/materials/deepblue_eye.png",
+    "grey": "unpacked/makehuman_system_assets/eyes/materials/grey_eye.png",
+    "ice": "unpacked/makehuman_system_assets/eyes/materials/ice_eye.png"
+  },
+  "wears": {
+    "top.kinetik.track-tee": {
+      "asset": "top-1416",
+      "color": "#e4572e"
+    },
+    "top.kinetik.zip-hoodie": {
+      "asset": "top-1450",
+      "color": "#2f4858"
+    },
+    "bottom.kinetik.sprint-shorts": {
+      "asset": "bottom-sprint",
+      "color": "#1b9aaa"
+    },
+    "shoes.kinetik.pulse-runners": {
+      "asset": "shoes-pulse",
+      "color": "#ff5a5f"
+    },
+    "head.kinetik.sport-cap": {
+      "asset": "head-3474"
+    },
+    "shoes.stridelab.canvas-lows": {
+      "asset": "shoes-748"
+    },
+    "shoes.stridelab.trail-boots": {
+      "asset": "shoes-trail",
+      "color": "#7a5c3e"
+    },
+    "shoes.stridelab.neon-kicks": {
+      "asset": "shoes-neon",
+      "color": "#9bff3d"
+    },
+    "face.stridelab.round-specs": {
+      "asset": "face-427"
+    },
+    "head.stridelab.knit-beanie": {
+      "asset": "head-745"
+    },
+    "top.ateliernorte.linen-shirt": {
+      "asset": "top-linen",
+      "color": "#e8dcc2"
+    },
+    "top.ateliernorte.wool-sweater": {
+      "asset": "top-1187"
+    },
+    "bottom.ateliernorte.tailored-trousers": {
+      "asset": "bottom-tailored",
+      "color": "#3b3b4f"
+    },
+    "bottom.ateliernorte.pleated-skirt": {
+      "asset": "bottom-pleated",
+      "color": "#b5838d"
+    },
+    "head.ateliernorte.felt-hat": {
+      "asset": "head-sys-fedora01"
+    },
+    "top.olastreet.graffiti-tee": {
+      "asset": "top-graffiti"
+    },
+    "top.olastreet.varsity-jacket": {
+      "asset": "top-varsity",
+      "color": "#1f3a8a",
+      "covers": []
+    },
+    "bottom.olastreet.cargo-pants": {
+      "asset": "bottom-2798"
+    },
+    "face.olastreet.mirror-shades": {
+      "asset": "face-695"
+    },
+    "head.olastreet.bucket-hat": {
+      "asset": "head-337"
+    },
+    "hairStyle.barber.crop": {
+      "asset": "hair-220"
+    },
+    "hairStyle.barber.quiff": {
+      "asset": "hair-1639"
+    },
+    "hairStyle.barber.bun": {
+      "asset": "hair-2477"
+    }
+  },
+  "items": [
+    {
+      "id": "eyes",
+      "folder": "unpacked/makehuman_system_assets/eyes/high-poly",
+      "type": "Eyes",
+      "embedded": true,
+      "textureSize": 1024
+    },
+    {
+      "id": "brows",
+      "folder": "unpacked/makehuman_system_assets/eyebrows/eyebrow001",
+      "type": "Eyebrows",
+      "embedded": true,
+      "tint": true,
+      "textureSize": 1024
+    },
+    {
+      "id": "lashes",
+      "folder": "unpacked/makehuman_system_assets/eyelashes/eyelashes01",
+      "type": "Eyelashes",
+      "embedded": true,
+      "textureSize": 1024
+    },
+    {
+      "id": "top-1104",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/1104-turtle-neck",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Turtle Neck",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1104",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.olastreet.turtleneck-turquoise",
+        "shop": "olaStreet",
+        "price": 480,
+        "es": "Cuello alto turquesa",
+        "en": "Turquoise Turtleneck"
+      }
+    },
+    {
+      "id": "top-1187",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/1187-fisherman-sweater",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Fisherman Sweater",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1187",
+      "maxTriangles": 6000,
+      "textureSize": 512
+    },
+    {
+      "id": "top-2909",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/2909-male-polo-shirt",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Male Polo Shirt",
+      "author": "namuhekam",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/2909",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.kinetik.grey-polo",
+        "shop": "kinetik",
+        "price": 380,
+        "es": "Polo gris",
+        "en": "Grey Polo"
+      }
+    },
+    {
+      "id": "top-1726",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/1726-camisole-top",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Camisole Top",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1726",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.pink-camisole",
+        "shop": "atelierNorte",
+        "price": 320,
+        "es": "Camisola rosa",
+        "en": "Pink Camisole"
+      }
+    },
+    {
+      "id": "top-1606",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/1606-keyhole-tank-top",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Keyhole Tank Top ",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1606",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.olastreet.leopard-tank",
+        "shop": "olaStreet",
+        "price": 340,
+        "es": "Camiseta sin mangas leopardo",
+        "en": "Leopard Keyhole Tank"
+      }
+    },
+    {
+      "id": "top-1642",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/1642-turtleneck-halter-top",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Turtleneck Halter Top",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1642",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.olastreet.pink-halter",
+        "shop": "olaStreet",
+        "price": 300,
+        "es": "Top halter rosa",
+        "en": "Pink Halter Crop"
+      }
+    },
+    {
+      "id": "top-1229",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/1229-striped-shirt",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Striped Shirt",
+      "author": "EWS",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1229",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.olastreet.striped-crop",
+        "shop": "olaStreet",
+        "price": 300,
+        "es": "Top corto a rayas",
+        "en": "Striped Crop Top"
+      }
+    },
+    {
+      "id": "top-1447",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/1447-elvs-ladies-tank1",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Elvs Ladies Tank1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1447",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.kinetik.purple-tank",
+        "shop": "kinetik",
+        "price": 260,
+        "es": "Camiseta de tirantes morada",
+        "en": "Purple Tank"
+      }
+    },
+    {
+      "id": "top-1558",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/1558-elvs-silken-scarf-shirt-2",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Elvs Silken Scarf Shirt 2",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1558",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.silk-scarf-shirt",
+        "shop": "atelierNorte",
+        "price": 620,
+        "es": "Camisa de seda con pañuelo",
+        "en": "Silk Scarf Shirt"
+      }
+    },
+    {
+      "id": "top-1527",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/1527-f-lusekofta",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "F Lusekofta",
+      "author": "Mindfront",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/1527",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.nordic-cardigan",
+        "shop": "atelierNorte",
+        "price": 680,
+        "es": "Cárdigan nórdico",
+        "en": "Nordic Cardigan"
+      }
+    },
+    {
+      "id": "top-1528",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/1528-f-cardigan-long-open-front",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "F Cardigan Long Open Front",
+      "author": "Mindfront",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/1528",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.long-cardigan",
+        "shop": "atelierNorte",
+        "price": 700,
+        "es": "Cárdigan largo celeste",
+        "en": "Long Sky Cardigan",
+        "covers": []
+      }
+    },
+    {
+      "id": "top-419",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/419-v-neck-top",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "V Neck Top",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/419",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.olastreet.v-neck-tee",
+        "shop": "olaStreet",
+        "price": 240,
+        "es": "Camiseta de pico",
+        "en": "V-Neck Tee"
+      }
+    },
+    {
+      "id": "top-440",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/440-sleeveless-shirt",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Sleeveless Shirt",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/440",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.kinetik.sleeveless-tee",
+        "shop": "kinetik",
+        "price": 220,
+        "es": "Camiseta sin mangas blanca",
+        "en": "White Sleeveless Tee"
+      }
+    },
+    {
+      "id": "top-459",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/459-spaghetti-strap-tank-top",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "spaghetti strap tank top",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/459",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.spaghetti-top",
+        "shop": "atelierNorte",
+        "price": 240,
+        "es": "Top de tirantes finos",
+        "en": "Spaghetti Strap Top"
+      }
+    },
+    {
+      "id": "top-781",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/781-retro-top",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Retro top",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/781",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.olastreet.retro-red-top",
+        "shop": "olaStreet",
+        "price": 340,
+        "es": "Top retro rojo",
+        "en": "Retro Red Top"
+      }
+    },
+    {
+      "id": "top-791",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/791-off-shoulder-long-sleeve-top",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "off-shoulder long-sleeve top",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/791",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.off-shoulder-top",
+        "shop": "atelierNorte",
+        "price": 360,
+        "es": "Top de hombros al aire",
+        "en": "Off-Shoulder Top"
+      }
+    },
+    {
+      "id": "top-341",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/341-tank-top-01",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Tank Top 01",
+      "author": "Mindfront",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/341",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.olastreet.green-trim-tank",
+        "shop": "olaStreet",
+        "price": 280,
+        "es": "Camiseta negra con ribete verde",
+        "en": "Green Trim Tank"
+      }
+    },
+    {
+      "id": "top-3173",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/3173-tank-top-02",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Tank Top 02",
+      "author": "Mindfront",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/3173",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.kinetik.white-tank",
+        "shop": "kinetik",
+        "price": 220,
+        "es": "Camiseta de tirantes blanca",
+        "en": "White Tank"
+      }
+    },
+    {
+      "id": "top-1431",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/1431-elvs-male-athletic-tank1",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Elvs Male Athletic Tank1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1431",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.kinetik.athletic-tank",
+        "shop": "kinetik",
+        "price": 280,
+        "es": "Camiseta atlética",
+        "en": "Athletic Tank"
+      }
+    },
+    {
+      "id": "top-1799",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/1799-elvs-male-shirt-w-tie-tucked1",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Elvs Male Shirt w/tie tucked1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1799",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.shirt-and-tie",
+        "shop": "atelierNorte",
+        "price": 640,
+        "es": "Camisa negra con corbata",
+        "en": "Black Shirt and Tie"
+      }
+    },
+    {
+      "id": "top-1800",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/1800-elvs-male-shirt-untucked-bd1",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Elvs Male shirt untucked bd1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1800",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.black-shirt",
+        "shop": "atelierNorte",
+        "price": 520,
+        "es": "Camisa negra",
+        "en": "Black Shirt"
+      }
+    },
+    {
+      "id": "top-1803",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/1803-elvs-male-muscle-shirt1",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Elvs Male muscle shirt1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1803",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.kinetik.muscle-tee",
+        "shop": "kinetik",
+        "price": 260,
+        "es": "Camiseta de gimnasio gris",
+        "en": "Grey Muscle Tee"
+      }
+    },
+    {
+      "id": "top-1804",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/1804-elvs-male-tankshirt1",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Elvs Male tankshirt1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1804",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.kinetik.grey-tank",
+        "shop": "kinetik",
+        "price": 240,
+        "es": "Camiseta de tirantes gris",
+        "en": "Grey Tank"
+      }
+    },
+    {
+      "id": "top-1775",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/1775-lace-up-blouse",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "lace up blouse",
+      "author": "punkduck",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/1775",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.lace-up-blouse",
+        "shop": "atelierNorte",
+        "price": 480,
+        "es": "Blusa blanca de cordones",
+        "en": "Lace-Up Blouse"
+      }
+    },
+    {
+      "id": "top-409",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/409-asymmetric-tunic-and-sash",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Asymmetric Tunic and Sash",
+      "author": "DredNicolson",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/409",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.olastreet.floral-tunic",
+        "shop": "olaStreet",
+        "price": 420,
+        "es": "Túnica de flores",
+        "en": "Floral Tunic"
+      }
+    },
+    {
+      "id": "top-3122",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/3122-jogging-shirt-2",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Jogging_Shirt_2",
+      "author": "joachip",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/3122",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.kinetik.jogging-tee",
+        "shop": "kinetik",
+        "price": 300,
+        "es": "Camiseta de correr",
+        "en": "Jogging Tee"
+      }
+    },
+    {
+      "id": "top-3646",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/3646-scrubs-shirt",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Scrubs Shirt",
+      "author": "WojackOWL",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/3646",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.olastreet.blue-scrub-top",
+        "shop": "olaStreet",
+        "price": 260,
+        "es": "Casaca sanitaria azul",
+        "en": "Blue Scrub Top"
+      }
+    },
+    {
+      "id": "top-954",
+      "folder": "library/clothes/Unsorted-other/954-denim-jacket",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Denim Jacket",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/954",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.olastreet.denim-jacket",
+        "shop": "olaStreet",
+        "price": 680,
+        "es": "Cazadora vaquera",
+        "en": "Denim Jacket",
+        "covers": []
+      }
+    },
+    {
+      "id": "top-861",
+      "folder": "library/clothes/Unsorted-other/861-f-coat-duffle",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "F Coat Duffle",
+      "author": "Mindfront",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/861",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "hood": true,
+      "shop": {
+        "id": "top.ateliernorte.duffle-coat",
+        "shop": "atelierNorte",
+        "price": 880,
+        "es": "Trenca azul marino",
+        "en": "Navy Duffle Coat"
+      }
+    },
+    {
+      "id": "top-835",
+      "folder": "library/clothes/Uniform-Armor/835-motorcycle-jacket",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Motorcycle Jacket",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/835",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.olastreet.biker-jacket",
+        "shop": "olaStreet",
+        "price": 860,
+        "es": "Cazadora motera",
+        "en": "Biker Jacket"
+      }
+    },
+    {
+      "id": "top-443",
+      "folder": "library/clothes/Gown-Robe/443-winter-coat",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Winter coat",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/443",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.winter-coat",
+        "shop": "atelierNorte",
+        "price": 850,
+        "es": "Abrigo de invierno blanco",
+        "en": "White Winter Coat"
+      }
+    },
+    {
+      "id": "top-1412",
+      "folder": "library/clothes/Gown-Robe/1412-male-crude-labcoat",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Male Crude Labcoat",
+      "author": "Elvaerwyn",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1412",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.olastreet.lab-coat",
+        "shop": "olaStreet",
+        "price": 450,
+        "es": "Bata de laboratorio",
+        "en": "Lab Coat",
+        "covers": []
+      }
+    },
+    {
+      "id": "top-1815",
+      "folder": "library/clothes/Uniform-Armor/1815-elvs-male-trench-coat1",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Elvs Male Trench Coat1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/1815",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.trench-coat",
+        "shop": "atelierNorte",
+        "price": 880,
+        "es": "Gabardina marrón",
+        "en": "Brown Trench Coat",
+        "covers": []
+      }
+    },
+    {
+      "id": "top-484",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/484-harvey-female-scrubtop2",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Harvey_Female_scrubtop2",
+      "author": "callharvey3d",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/484",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.olastreet.purple-scrub-top",
+        "shop": "olaStreet",
+        "price": 260,
+        "es": "Casaca sanitaria morada",
+        "en": "Purple Scrub Top"
+      }
+    },
+    {
+      "id": "top-925",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/925-sleeveless-crop-top",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Sleeveless Crop Top",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/925",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.kinetik.training-crop",
+        "shop": "kinetik",
+        "price": 260,
+        "es": "Top corto de entreno",
+        "en": "Training Crop Top"
+      }
+    },
+    {
+      "id": "top-3471",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/3471-turtleneck-sweater-sleeveless",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Turtleneck Sweater - Sleeveless",
+      "author": "WojackOWL",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/3471",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.ribbed-turtleneck",
+        "shop": "atelierNorte",
+        "price": 420,
+        "es": "Cuello alto de canalé",
+        "en": "Ribbed Sleeveless Turtleneck"
+      }
+    },
+    {
+      "id": "top-1955",
+      "folder": "library/clothes/Uniform-Armor/1955-elvs-ladies-leather-jacket",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Elvs Ladies Leather Jacket",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/1955",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.olastreet.leather-jacket",
+        "shop": "olaStreet",
+        "price": 850,
+        "es": "Chaqueta de cuero",
+        "en": "Leather Jacket",
+        "covers": []
+      }
+    },
+    {
+      "id": "top-2091",
+      "folder": "library/clothes/Uniform-Armor/2091-elvs-winter-puffer-jacket-ladies1",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Elvs winter puffer jacket ladies1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/2091",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.kinetik.puffer-jacket",
+        "shop": "kinetik",
+        "price": 760,
+        "es": "Plumífero violeta",
+        "en": "Violet Puffer Jacket"
+      }
+    },
+    {
+      "id": "top-629",
+      "folder": "library/clothes/Uniform-Armor/629-uniform-jacket-train-driver",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "uniform jacket (train driver)",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/629",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.uniform-jacket",
+        "shop": "atelierNorte",
+        "price": 700,
+        "es": "Chaqueta de uniforme",
+        "en": "Navy Uniform Jacket"
+      }
+    },
+    {
+      "id": "top-420",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/420-tube-top",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Tube Top",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/420",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.olastreet.tube-top",
+        "shop": "olaStreet",
+        "price": 220,
+        "es": "Top palabra de honor",
+        "en": "Tube Top"
+      }
+    },
+    {
+      "id": "top-1808",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/1808-elvs-male-boho-top1",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Elvs Male Boho top1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1808",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.olastreet.boho-blouse",
+        "shop": "olaStreet",
+        "price": 400,
+        "es": "Blusa bohemia",
+        "en": "Boho Blouse"
+      }
+    },
+    {
+      "id": "top-1256",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/1256-ruffle-sleeve-peasant-blouse-1",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Ruffle Sleeve Peasant Blouse 1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1256",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.patterned-blouse",
+        "shop": "atelierNorte",
+        "price": 460,
+        "es": "Blusa estampada verde",
+        "en": "Green Patterned Blouse"
+      }
+    },
+    {
+      "id": "top-2580",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/2580-elvs-disco-top2",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Elvs Disco Top2",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/2580",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.olastreet.disco-top",
+        "shop": "olaStreet",
+        "price": 380,
+        "es": "Top disco amarillo",
+        "en": "Yellow Disco Top"
+      }
+    },
+    {
+      "id": "full-1265",
+      "folder": "library/clothes/Unsorted-other/1265-men-s-suit-tie-and-jacket",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Men's Suit Tie and Jacket",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1265",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.dark-suit",
+        "shop": "atelierNorte",
+        "price": 880,
+        "es": "Traje oscuro con corbata",
+        "en": "Dark Suit and Tie",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-1733",
+      "folder": "library/clothes/Unsorted-other/1733-men-s-suit-3",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Men's Suit 3",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1733",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.navy-suit",
+        "shop": "atelierNorte",
+        "price": 880,
+        "es": "Traje azul marino",
+        "en": "Navy Suit",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-1317",
+      "folder": "library/clothes/Unsorted-other/1317-suit-with-jacket-and-bowtie",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Suit with Jacket and Bowtie",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1317",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.bow-tie-suit",
+        "shop": "atelierNorte",
+        "price": 880,
+        "es": "Traje gris con pajarita",
+        "en": "Grey Bow Tie Suit",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-1746",
+      "folder": "library/clothes/Unsorted-other/1746-suit-with-dinner-jacket",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Suit with Dinner Jacket",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1746",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.white-dinner-jacket",
+        "shop": "atelierNorte",
+        "price": 900,
+        "es": "Esmoquin blanco",
+        "en": "White Dinner Jacket",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-1324",
+      "folder": "library/clothes/Unsorted-other/1324-female-suit",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Female Suit",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1324",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.skirt-suit",
+        "shop": "atelierNorte",
+        "price": 820,
+        "es": "Traje de falda oscuro",
+        "en": "Dark Skirt Suit",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-1739",
+      "folder": "library/clothes/Unsorted-other/1739-female-suit-2",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Female Suit 2",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1739",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.pink-suit",
+        "shop": "atelierNorte",
+        "price": 840,
+        "es": "Traje rosa",
+        "en": "Pink Suit",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-390",
+      "folder": "library/clothes/Unsorted-other/390-m-suit-01",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "M Suit 01",
+      "author": "Mindfront",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/390",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.black-suit",
+        "shop": "atelierNorte",
+        "price": 860,
+        "es": "Traje negro",
+        "en": "Black Suit",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-1725",
+      "folder": "library/clothes/Unsorted-other/1725-harem-pantsuit",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Harem Pantsuit",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1725",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.olastreet.floral-jumpsuit",
+        "shop": "olaStreet",
+        "price": 620,
+        "es": "Mono de flores",
+        "en": "Floral Jumpsuit",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-2698",
+      "folder": "library/clothes/Uniform-Armor/2698-elvs-male-coveralls-1",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Elvs Male Coveralls 1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/2698",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.olastreet.navy-coveralls",
+        "shop": "olaStreet",
+        "price": 580,
+        "es": "Mono de trabajo azul",
+        "en": "Navy Coveralls",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-343",
+      "folder": "library/clothes/Gown-Robe/343-f-dress-01",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "F Dress 01",
+      "author": "Mindfront",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/343",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.lace-yoke-dress",
+        "shop": "atelierNorte",
+        "price": 640,
+        "es": "Vestido marrón con encaje",
+        "en": "Lace Yoke Dress",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-346",
+      "folder": "library/clothes/Gown-Robe/346-f-dress-02",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "F Dress 02",
+      "author": "Mindfront",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/346",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.olastreet.mint-dress",
+        "shop": "olaStreet",
+        "price": 520,
+        "es": "Vestido corto menta",
+        "en": "Mint Short Dress",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-354",
+      "folder": "library/clothes/Gown-Robe/354-f-dress-03",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "F Dress 03",
+      "author": "Mindfront",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/354",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.fifties-dress",
+        "shop": "atelierNorte",
+        "price": 660,
+        "es": "Vestido blanco años cincuenta",
+        "en": "White Fifties Dress",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-563",
+      "folder": "library/clothes/Gown-Robe/563-puff-shoulder-dress",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Puff Shoulder Dress",
+      "author": "MistressSaeko",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/563",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.corset-belt-dress",
+        "shop": "atelierNorte",
+        "price": 680,
+        "es": "Vestido lila con corsé",
+        "en": "Lilac Corset Dress",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-806",
+      "folder": "library/clothes/Gown-Robe/806-evening-gown",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Evening gown",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/806",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.blue-evening-gown",
+        "shop": "atelierNorte",
+        "price": 880,
+        "es": "Vestido de noche azul",
+        "en": "Blue Evening Gown",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-857",
+      "folder": "library/clothes/Gown-Robe/857-middle-length-qipao",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Middle Length Qipao",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/857",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.red-qipao",
+        "shop": "atelierNorte",
+        "price": 720,
+        "es": "Qipao rojo",
+        "en": "Red Qipao",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-1234",
+      "folder": "library/clothes/Gown-Robe/1234-f-dress-05",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "F Dress 05",
+      "author": "Mindfront",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/1234",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.plum-gown",
+        "shop": "atelierNorte",
+        "price": 860,
+        "es": "Vestido largo ciruela",
+        "en": "Plum Gown",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-1236",
+      "folder": "library/clothes/Gown-Robe/1236-f-dress-06",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "F Dress 06",
+      "author": "Mindfront",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/1236",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.olastreet.halter-mini-dress",
+        "shop": "olaStreet",
+        "price": 540,
+        "es": "Minivestido halter turquesa",
+        "en": "Teal Halter Mini Dress",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-1277",
+      "folder": "library/clothes/Gown-Robe/1277-f-dress-07",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "F Dress 07",
+      "author": "Mindfront",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/1277",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.olastreet.check-maxi-dress",
+        "shop": "olaStreet",
+        "price": 600,
+        "es": "Vestido largo de cuadros",
+        "en": "Check Maxi Dress",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-1422",
+      "folder": "library/clothes/Gown-Robe/1422-f-dress-08",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "F Dress 08",
+      "author": "Mindfront",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/1422",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.olastreet.coral-mini-dress",
+        "shop": "olaStreet",
+        "price": 480,
+        "es": "Minivestido coral",
+        "en": "Coral Mini Dress",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-1424",
+      "folder": "library/clothes/Gown-Robe/1424-f-dress-09",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "F Dress 09",
+      "author": "Mindfront",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/1424",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.black-gown",
+        "shop": "atelierNorte",
+        "price": 860,
+        "es": "Vestido largo negro",
+        "en": "Black Gown",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-1515",
+      "folder": "library/clothes/Gown-Robe/1515-elvs-simple-60s-dress1",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Elvs simple 60s Dress1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1515",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.olastreet.sixties-dress",
+        "shop": "olaStreet",
+        "price": 560,
+        "es": "Vestido psicodélico años sesenta",
+        "en": "Sixties Dress",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-1516",
+      "folder": "library/clothes/Gown-Robe/1516-elvs-simple-fashion-dress1",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Elvs simple fashion dress1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1516",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.tweed-halter-dress",
+        "shop": "atelierNorte",
+        "price": 620,
+        "es": "Vestido halter de tweed",
+        "en": "Tweed Halter Dress",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-1517",
+      "folder": "library/clothes/Gown-Robe/1517-elvs-simple-fashion-dress2",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Elvs simple fashion dress2",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1517",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.green-halter-dress",
+        "shop": "atelierNorte",
+        "price": 600,
+        "es": "Vestido halter verde",
+        "en": "Green Halter Dress",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-1526",
+      "folder": "library/clothes/Gown-Robe/1526-elvs-fashion-stylized-qipoa1",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Elvs Fashion Stylized Qipoa1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1526",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.dragon-qipao",
+        "shop": "atelierNorte",
+        "price": 780,
+        "es": "Qipao naranja del dragón",
+        "en": "Orange Dragon Qipao",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-1560",
+      "folder": "library/clothes/Gown-Robe/1560-elvs-knotty-lil-dress1",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Elvs Knotty Lil Dress1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1560",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.knot-dress",
+        "shop": "atelierNorte",
+        "price": 580,
+        "es": "Vestido gris con nudo",
+        "en": "Grey Knot Dress",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-1613",
+      "folder": "library/clothes/Gown-Robe/1613-keyhole-neck-dress",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Keyhole Neck Dress",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1613",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.olastreet.zebra-dress",
+        "shop": "olaStreet",
+        "price": 540,
+        "es": "Vestido de cebra",
+        "en": "Zebra Dress",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-1640",
+      "folder": "library/clothes/Gown-Robe/1640-dress-with-tiered-skirt",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Dress with Tiered Skirt",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1640",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.floral-tiered-dress",
+        "shop": "atelierNorte",
+        "price": 640,
+        "es": "Vestido blanco de capas y flores",
+        "en": "Floral Tiered Dress",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-1703",
+      "folder": "library/clothes/Gown-Robe/1703-f-dress-11",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "F Dress 11",
+      "author": "Mindfront",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/1703",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.tweed-check-dress",
+        "shop": "atelierNorte",
+        "price": 600,
+        "es": "Vestido de cuadros de tweed",
+        "en": "Tweed Check Dress",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-1704",
+      "folder": "library/clothes/Gown-Robe/1704-cut-outs-dress",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Cut Outs Dress",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1704",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.olastreet.leopard-dress",
+        "shop": "olaStreet",
+        "price": 560,
+        "es": "Vestido de leopardo",
+        "en": "Leopard Dress",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-1705",
+      "folder": "library/clothes/Gown-Robe/1705-strapless-ruffle-top-dress",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Strapless Ruffle Top Dress",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1705",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.floral-ruffle-dress",
+        "shop": "atelierNorte",
+        "price": 660,
+        "es": "Vestido oscuro de flores",
+        "en": "Dark Floral Dress",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-1706",
+      "folder": "library/clothes/Gown-Robe/1706-bodice-dress-with-lace-ruffle-skirt",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Bodice Dress with Lace Ruffle Skirt",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1706",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.coral-lace-dress",
+        "shop": "atelierNorte",
+        "price": 680,
+        "es": "Vestido coral de encaje",
+        "en": "Coral Lace Dress",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-1724",
+      "folder": "library/clothes/Gown-Robe/1724-shift-dress",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Shift Dress",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1724",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.shift-dress",
+        "shop": "atelierNorte",
+        "price": 520,
+        "es": "Vestido recto negro",
+        "en": "Black Shift Dress",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-1730",
+      "folder": "library/clothes/Gown-Robe/1730-camisole-dress-with-full-skirt",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Camisole Dress with Full Skirt",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1730",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.camisole-dress",
+        "shop": "atelierNorte",
+        "price": 500,
+        "es": "Vestido lencero morado",
+        "en": "Purple Slip Dress",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-1853",
+      "folder": "library/clothes/Gown-Robe/1853-knee-length-halter-dress",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Knee-length Halter Dress",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1853",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.burgundy-dress",
+        "shop": "atelierNorte",
+        "price": 620,
+        "es": "Vestido burdeos",
+        "en": "Burgundy Dress",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-1854",
+      "folder": "library/clothes/Gown-Robe/1854-midi-halter-dress",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Midi Halter Dress",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1854",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.burgundy-midi-dress",
+        "shop": "atelierNorte",
+        "price": 680,
+        "es": "Vestido midi burdeos",
+        "en": "Burgundy Midi Dress",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-2440",
+      "folder": "library/clothes/Gown-Robe/2440-elvs-sporty-tracksuit-hoodie-dress1",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Elvs Sporty Tracksuit hoodie dress1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/2440",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.kinetik.hoodie-dress",
+        "shop": "kinetik",
+        "price": 540,
+        "es": "Vestido sudadera",
+        "en": "Hoodie Dress",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-2494",
+      "folder": "library/clothes/Gown-Robe/2494-elvs-50s-blouse-and-skirt1",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Elvs 50s Blouse and Skirt1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/2494",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.blouse-and-skirt",
+        "shop": "atelierNorte",
+        "price": 660,
+        "es": "Conjunto blanco de blusa y falda",
+        "en": "White Blouse and Skirt Set",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-2495",
+      "folder": "library/clothes/Gown-Robe/2495-elvs-50s-shirt-and-skirt1",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Elvs 50s Shirt and Skirt1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/2495",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.pencil-skirt-set",
+        "shop": "atelierNorte",
+        "price": 680,
+        "es": "Conjunto con falda de tubo",
+        "en": "Pencil Skirt Set",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-2558",
+      "folder": "library/clothes/Gown-Robe/2558-elvs-goddess-dress1",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Elvs Goddess Dress1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/2558",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.white-goddess-gown",
+        "shop": "atelierNorte",
+        "price": 820,
+        "es": "Vestido de diosa blanco",
+        "en": "White Goddess Gown",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-2559",
+      "folder": "library/clothes/Gown-Robe/2559-elvs-goddess-dress2",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Elvs Goddess Dress2",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/2559",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.olastreet.tie-dye-gown",
+        "shop": "olaStreet",
+        "price": 760,
+        "es": "Vestido largo teñido",
+        "en": "Tie-Dye Gown",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-2561",
+      "folder": "library/clothes/Gown-Robe/2561-elvs-goddess-dress4",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Elvs Goddess Dress4",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/2561",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.pleated-gown",
+        "shop": "atelierNorte",
+        "price": 860,
+        "es": "Vestido plisado dorado y azul",
+        "en": "Gold and Blue Pleated Gown",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-2562",
+      "folder": "library/clothes/Gown-Robe/2562-elvs-goddess-dress5",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Elvs Goddess Dress5",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/2562",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.green-goddess-gown",
+        "shop": "atelierNorte",
+        "price": 820,
+        "es": "Vestido de diosa verde",
+        "en": "Green Goddess Gown",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-2564",
+      "folder": "library/clothes/Gown-Robe/2564-elvs-goddess-dress7",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Elvs Goddess Dress7",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/2564",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.crossed-neck-gown",
+        "shop": "atelierNorte",
+        "price": 800,
+        "es": "Vestido gris de cuello cruzado",
+        "en": "Crossed-Neck Gown",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-2575",
+      "folder": "library/clothes/Gown-Robe/2575-elvs-goddess-dress8",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Elvs Goddess Dress8",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/2575",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.flamenco-dress",
+        "shop": "atelierNorte",
+        "price": 880,
+        "es": "Vestido flamenco rojo",
+        "en": "Red Flamenco Dress",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-2802",
+      "folder": "library/clothes/Gown-Robe/2802-sequind-bodikon-dress",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Sequind Bodikon Dress",
+      "author": "Cortu",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/2802",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.olastreet.sequin-dress",
+        "shop": "olaStreet",
+        "price": 720,
+        "es": "Vestido de lentejuelas",
+        "en": "Silver Sequin Dress",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-3171",
+      "folder": "library/clothes/Gown-Robe/3171-f-kimono",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "F Kimono",
+      "author": "Mindfront",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/3171",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.pink-kimono",
+        "shop": "atelierNorte",
+        "price": 700,
+        "es": "Kimono rosa",
+        "en": "Pink Kimono",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-2521",
+      "folder": "library/clothes/Unsorted-other/2521-blackdress",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "BlackDress",
+      "author": "kwnet_at",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/2521",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.black-lace-dress",
+        "shop": "atelierNorte",
+        "price": 720,
+        "es": "Vestido negro de encaje",
+        "en": "Black Lace Dress",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-1763",
+      "folder": "library/clothes/Gown-Robe/1763-mycenaean-tunic",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Mycenaean Tunic",
+      "author": "WDG",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1763",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.olastreet.tunic-dress",
+        "shop": "olaStreet",
+        "price": 480,
+        "es": "Vestido túnica blanco",
+        "en": "White Tunic Dress",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-1482",
+      "folder": "library/clothes/Gown-Robe/1482-wizard-robe",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Wizard Robe",
+      "author": "MaciekG",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1482",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.olastreet.plaid-robe",
+        "shop": "olaStreet",
+        "price": 420,
+        "es": "Bata larga de cuadros",
+        "en": "Long Plaid Robe",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-1922",
+      "folder": "library/clothes/Gown-Robe/1922-elvs-knee-length-halter-dress1",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Elvs Knee length Halter dress1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1922",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.red-halter-dress",
+        "shop": "atelierNorte",
+        "price": 600,
+        "es": "Vestido halter rojo",
+        "en": "Red Halter Dress",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-1923",
+      "folder": "library/clothes/Gown-Robe/1923-elvs-long-halterdress1",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Elvs Long Halterdress1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1923",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.long-halter-gown",
+        "shop": "atelierNorte",
+        "price": 780,
+        "es": "Vestido halter largo rojo y negro",
+        "en": "Long Halter Gown",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-1919",
+      "folder": "library/clothes/Gown-Robe/1919-elvs-tiered-halterdress1",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "Elvs Tiered Halterdress1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1919",
+      "maxTriangles": 8000,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.tiered-halter-dress",
+        "shop": "atelierNorte",
+        "price": 660,
+        "es": "Vestido halter de capas",
+        "en": "Tiered Halter Dress",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "bottom-746",
+      "folder": "library/clothes/Pants/746-m-trousers-01",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "M Trousers 01",
+      "author": "Mindfront",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/746",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.olastreet.washed-jeans",
+        "shop": "olaStreet",
+        "price": 420,
+        "es": "Vaqueros grises lavados",
+        "en": "Washed Grey Jeans"
+      }
+    },
+    {
+      "id": "bottom-1497",
+      "folder": "library/clothes/Pants/1497-m-trousers-02",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "M Trousers 02",
+      "author": "Mindfront",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/1497",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.ateliernorte.black-trousers",
+        "shop": "atelierNorte",
+        "price": 520,
+        "es": "Pantalón negro",
+        "en": "Black Trousers"
+      }
+    },
+    {
+      "id": "bottom-391",
+      "folder": "library/clothes/Pants/391-tight-jeans-female",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Tight jeans (female)",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/391",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.olastreet.skinny-jeans",
+        "shop": "olaStreet",
+        "price": 400,
+        "es": "Vaqueros pitillo",
+        "en": "Blue Skinny Jeans"
+      }
+    },
+    {
+      "id": "bottom-392",
+      "folder": "library/clothes/Pants/392-short-jeans-female",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Short jeans (female)",
+      "author": "punkduck",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/392",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.olastreet.denim-shorts",
+        "shop": "olaStreet",
+        "price": 280,
+        "es": "Pantalón corto vaquero",
+        "en": "Denim Shorts"
+      }
+    },
+    {
+      "id": "bottom-790",
+      "folder": "library/clothes/Pants/790-f-trousers-01",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "F Trousers 01",
+      "author": "Mindfront",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/790",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.olastreet.embroidered-jeans",
+        "shop": "olaStreet",
+        "price": 560,
+        "es": "Vaqueros bordados",
+        "en": "Embroidered Jeans"
+      }
+    },
+    {
+      "id": "bottom-1194",
+      "folder": "library/clothes/Pants/1194-wool-pants",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Wool Pants",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1194",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.ateliernorte.wool-trousers",
+        "shop": "atelierNorte",
+        "price": 620,
+        "es": "Pantalón de lana gris",
+        "en": "Grey Wool Trousers"
+      }
+    },
+    {
+      "id": "bottom-1463",
+      "folder": "library/clothes/Pants/1463-leather-pants",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Leather Pants",
+      "author": "MaciekG",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1463",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.olastreet.orange-leather-trousers",
+        "shop": "olaStreet",
+        "price": 700,
+        "es": "Pantalón de cuero naranja",
+        "en": "Orange Leather Trousers"
+      }
+    },
+    {
+      "id": "bottom-1655",
+      "folder": "library/clothes/Pants/1655-male-classic-jeans",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "male classic jeans",
+      "author": "punkduck",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/1655",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.olastreet.black-jeans",
+        "shop": "olaStreet",
+        "price": 420,
+        "es": "Vaqueros negros",
+        "en": "Black Jeans"
+      }
+    },
+    {
+      "id": "bottom-1693",
+      "folder": "library/clothes/Pants/1693-elvs-retro-girly-shorts1",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Elvs Retro girly shorts1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1693",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.ateliernorte.bow-shorts",
+        "shop": "atelierNorte",
+        "price": 340,
+        "es": "Pantalón corto con lazo",
+        "en": "Bow Shorts"
+      }
+    },
+    {
+      "id": "bottom-1728",
+      "folder": "library/clothes/Pants/1728-harem-pants",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Harem Pants",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1728",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.olastreet.harem-trousers",
+        "shop": "olaStreet",
+        "price": 400,
+        "es": "Pantalón bombacho de flores",
+        "en": "Floral Harem Trousers"
+      }
+    },
+    {
+      "id": "bottom-1752",
+      "folder": "library/clothes/Pants/1752-elvs-ladies-overalls1-flap-down",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Elvs Ladies Overalls1~ Flap down",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1752",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.olastreet.striped-overalls",
+        "shop": "olaStreet",
+        "price": 580,
+        "es": "Peto a rayas",
+        "en": "Striped Overalls"
+      }
+    },
+    {
+      "id": "bottom-1796",
+      "folder": "library/clothes/Pants/1796-elvs-male-trouser-1",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Elvs Male trouser 1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1796",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.olastreet.black-flares",
+        "shop": "olaStreet",
+        "price": 460,
+        "es": "Campana negra",
+        "en": "Black Flares"
+      }
+    },
+    {
+      "id": "bottom-1798",
+      "folder": "library/clothes/Pants/1798-elvs-jeans-bootcut1",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Elvs Jeans Bootcut1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1798",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.olastreet.bootcut-jeans",
+        "shop": "olaStreet",
+        "price": 450,
+        "es": "Vaqueros acampanados índigo",
+        "en": "Indigo Bootcut Jeans"
+      }
+    },
+    {
+      "id": "bottom-1801",
+      "folder": "library/clothes/Pants/1801-elvs-male-trouser-short-1",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Elvs Male trouser short 1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1801",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.olastreet.chain-shorts",
+        "shop": "olaStreet",
+        "price": 360,
+        "es": "Pantalón corto con cadena",
+        "en": "Chain Shorts"
+      }
+    },
+    {
+      "id": "bottom-1802",
+      "folder": "library/clothes/Pants/1802-elvs-jeans-straight-leg1",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Elvs Jeans straight leg1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1802",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.olastreet.straight-jeans",
+        "shop": "olaStreet",
+        "price": 420,
+        "es": "Vaqueros rectos índigo",
+        "en": "Indigo Straight Jeans"
+      }
+    },
+    {
+      "id": "bottom-1805",
+      "folder": "library/clothes/Pants/1805-elvs-male-trouser-with-chain1",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Elvs Male trouser with Chain1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1805",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.olastreet.chain-flares",
+        "shop": "olaStreet",
+        "price": 500,
+        "es": "Campana gris con cadena",
+        "en": "Grey Chain Flares"
+      }
+    },
+    {
+      "id": "bottom-1565",
+      "folder": "library/clothes/Pants/1565-riding-breeches",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Riding Breeches",
+      "author": "punkduck",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/1565",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.ateliernorte.riding-breeches",
+        "shop": "atelierNorte",
+        "price": 560,
+        "es": "Pantalón de montar",
+        "en": "Riding Breeches"
+      }
+    },
+    {
+      "id": "bottom-2798",
+      "folder": "library/clothes/Pants/2798-cargo-pants",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Cargo Pants",
+      "author": "Cortu",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/2798",
+      "maxTriangles": 5000,
+      "textureSize": 512
+    },
+    {
+      "id": "bottom-3116",
+      "folder": "library/clothes/Pants/3116-jogging-pants-2",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Jogging_Pants_2",
+      "author": "joachip",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/3116",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.kinetik.joggers",
+        "shop": "kinetik",
+        "price": 340,
+        "es": "Pantalón de chándal negro",
+        "en": "Black Joggers"
+      }
+    },
+    {
+      "id": "bottom-3244",
+      "folder": "library/clothes/Pants/3244-casual-pants",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Casual Pants",
+      "author": "green_tomato",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/3244",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.olastreet.tropical-trousers",
+        "shop": "olaStreet",
+        "price": 380,
+        "es": "Pantalón tropical",
+        "en": "Tropical Trousers"
+      }
+    },
+    {
+      "id": "bottom-3551",
+      "folder": "library/clothes/Pants/3551-sports-tights-1",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Sports Tights 1",
+      "author": "green_tomato",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/3551",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.kinetik.blue-tights",
+        "shop": "kinetik",
+        "price": 260,
+        "es": "Mallas azules",
+        "en": "Blue Tights"
+      }
+    },
+    {
+      "id": "bottom-3647",
+      "folder": "library/clothes/Pants/3647-scrub-pants",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Scrub Pants",
+      "author": "WojackOWL",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/3647",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.olastreet.scrub-trousers",
+        "shop": "olaStreet",
+        "price": 260,
+        "es": "Pantalón sanitario",
+        "en": "Scrub Trousers"
+      }
+    },
+    {
+      "id": "bottom-329",
+      "folder": "library/clothes/Pants/329-m-swimming-trunks-01",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "M Swimming trunks 01",
+      "author": "Mindfront",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/329",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.kinetik.light-trunks",
+        "shop": "kinetik",
+        "price": 240,
+        "es": "Bañador celeste",
+        "en": "Light Blue Trunks"
+      }
+    },
+    {
+      "id": "bottom-340",
+      "folder": "library/clothes/Pants/340-m-swimming-trunks-02",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "M Swimming trunks 02",
+      "author": "Mindfront",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/340",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.kinetik.orange-trunks",
+        "shop": "kinetik",
+        "price": 240,
+        "es": "Bañador naranja",
+        "en": "Orange Trunks"
+      }
+    },
+    {
+      "id": "bottom-2578",
+      "folder": "library/clothes/Pants/2578-elvs-disco-pant1-double-ruffles",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Elvs Disco pant1 Double Ruffles",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/2578",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "flared": true,
+      "shop": {
+        "id": "bottom.olastreet.ruffle-disco-trousers",
+        "shop": "olaStreet",
+        "price": 620,
+        "es": "Pantalón disco de volantes",
+        "en": "Ruffled Disco Trousers"
+      }
+    },
+    {
+      "id": "bottom-2579",
+      "folder": "library/clothes/Pants/2579-elvs-disco-pant2-single-ruffles",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Elvs Disco pant2 Single Ruffles",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/2579",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.olastreet.blue-disco-trousers",
+        "shop": "olaStreet",
+        "price": 580,
+        "es": "Pantalón disco azul",
+        "en": "Blue Disco Trousers"
+      }
+    },
+    {
+      "id": "bottom-2583",
+      "folder": "library/clothes/Pants/2583-elvs-disco-skinny-pant1",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Elvs Disco Skinny pant1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/2583",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.olastreet.black-skinny",
+        "shop": "olaStreet",
+        "price": 400,
+        "es": "Pitillo negro",
+        "en": "Black Skinny Trousers"
+      }
+    },
+    {
+      "id": "bottom-807",
+      "folder": "library/clothes/Pants/807-bootcut-jeans",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Bootcut Jeans",
+      "author": "vitalemarco",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/807",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.olastreet.pale-bootcut",
+        "shop": "olaStreet",
+        "price": 430,
+        "es": "Vaqueros claros acampanados",
+        "en": "Pale Bootcut Jeans"
+      }
+    },
+    {
+      "id": "bottom-630",
+      "folder": "library/clothes/Uniform-Armor/630-uniform-pants-train-driver",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "uniform pants (train driver)",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/630",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.ateliernorte.uniform-trousers",
+        "shop": "atelierNorte",
+        "price": 520,
+        "es": "Pantalón de uniforme",
+        "en": "Navy Uniform Trousers"
+      }
+    },
+    {
+      "id": "bottom-27",
+      "folder": "library/clothes/Pants/27-crude-loose-pants",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Crude Loose Pants",
+      "author": "Joel Palmius",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/27",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.kinetik.loose-trousers",
+        "shop": "kinetik",
+        "price": 320,
+        "es": "Pantalón ancho blanco",
+        "en": "White Loose Trousers"
+      }
+    },
+    {
+      "id": "bottom-2092",
+      "folder": "library/clothes/Pants/2092-elvs-winter-puffer-pant-ladies1",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Elvs winter puffer pant Ladies1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/2092",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.kinetik.puffer-trousers",
+        "shop": "kinetik",
+        "price": 560,
+        "es": "Pantalón de nieve",
+        "en": "Teal Snow Trousers"
+      }
+    },
+    {
+      "id": "bottom-421",
+      "folder": "library/clothes/Skirt/421-black-mini-skirt",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Black Mini Skirt",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/421",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.ateliernorte.black-mini-skirt",
+        "shop": "atelierNorte",
+        "price": 300,
+        "es": "Minifalda negra",
+        "en": "Black Mini Skirt"
+      }
+    },
+    {
+      "id": "bottom-445",
+      "folder": "library/clothes/Skirt/445-jeans-skirt",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Jeans skirt",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/445",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.olastreet.denim-mini-skirt",
+        "shop": "olaStreet",
+        "price": 320,
+        "es": "Minifalda vaquera clara",
+        "en": "Pale Denim Mini Skirt"
+      }
+    },
+    {
+      "id": "bottom-780",
+      "folder": "library/clothes/Skirt/780-retro-polka-dot-skirt",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Retro polka dot skirt",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/780",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.ateliernorte.polka-dot-skirt",
+        "shop": "atelierNorte",
+        "price": 420,
+        "es": "Falda de lunares",
+        "en": "Polka Dot Skirt"
+      }
+    },
+    {
+      "id": "bottom-1252",
+      "folder": "library/clothes/Skirt/1252-ladies-asymmetrical-skirt",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Ladies Asymmetrical Skirt",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1252",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.ateliernorte.asymmetric-skirt",
+        "shop": "atelierNorte",
+        "price": 480,
+        "es": "Falda asimétrica negra",
+        "en": "Black Asymmetric Skirt"
+      }
+    },
+    {
+      "id": "bottom-1418",
+      "folder": "library/clothes/Skirt/1418-elvs-lil-ruffle-skirt1",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Elvs Lil Ruffle Skirt1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1418",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.ateliernorte.ruffle-skirt",
+        "shop": "atelierNorte",
+        "price": 440,
+        "es": "Falda blanca de volantes",
+        "en": "White Ruffle Skirt"
+      }
+    },
+    {
+      "id": "bottom-1439",
+      "folder": "library/clothes/Skirt/1439-basic-hippy-skirt-v1",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Basic Hippy Skirt V1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1439",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.olastreet.patchwork-skirt",
+        "shop": "olaStreet",
+        "price": 420,
+        "es": "Falda multicolor",
+        "en": "Multicolour Skirt"
+      }
+    },
+    {
+      "id": "bottom-1641",
+      "folder": "library/clothes/Skirt/1641-tiered-skirt",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Tiered Skirt",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1641",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.olastreet.tiered-skirt",
+        "shop": "olaStreet",
+        "price": 440,
+        "es": "Falda magenta de capas",
+        "en": "Magenta Tiered Skirt"
+      }
+    },
+    {
+      "id": "bottom-1727",
+      "folder": "library/clothes/Skirt/1727-long-full-skirt",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Long Full Skirt",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1727",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.ateliernorte.long-floral-skirt",
+        "shop": "atelierNorte",
+        "price": 520,
+        "es": "Falda larga de flores",
+        "en": "Long Floral Skirt"
+      }
+    },
+    {
+      "id": "bottom-1731",
+      "folder": "library/clothes/Skirt/1731-skirt-with-lace-ruffle",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Skirt with Lace Ruffle",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1731",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.ateliernorte.lace-skirt",
+        "shop": "atelierNorte",
+        "price": 540,
+        "es": "Falda lila de encaje",
+        "en": "Lilac Lace Skirt"
+      }
+    },
+    {
+      "id": "bottom-1925",
+      "folder": "library/clothes/Skirt/1925-elvs-pleated-plaid-miniskirt1",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Elvs Pleated Plaid Miniskirt1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1925",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.olastreet.plaid-mini-skirt",
+        "shop": "olaStreet",
+        "price": 340,
+        "es": "Minifalda de cuadros turquesa",
+        "en": "Turquoise Plaid Mini Skirt"
+      }
+    },
+    {
+      "id": "bottom-2576",
+      "folder": "library/clothes/Skirt/2576-elvs-gored-midi-skirt",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Elvs Gored Midi Skirt",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/2576",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.ateliernorte.gored-skirt",
+        "shop": "atelierNorte",
+        "price": 460,
+        "es": "Falda midi gris",
+        "en": "Grey Midi Skirt"
+      }
+    },
+    {
+      "id": "bottom-2581",
+      "folder": "library/clothes/Skirt/2581-elvs-pencil-skirt-1",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Elvs Pencil Skirt 1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/2581",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.ateliernorte.pencil-skirt",
+        "shop": "atelierNorte",
+        "price": 480,
+        "es": "Falda de tubo negra",
+        "en": "Black Pencil Skirt"
+      }
+    },
+    {
+      "id": "bottom-293",
+      "folder": "library/clothes/Skirt/293-mini-denin-skirt",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Mini Denin Skirt",
+      "author": "scsouza",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/293",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.olastreet.micro-denim-skirt",
+        "shop": "olaStreet",
+        "price": 280,
+        "es": "Falda vaquera corta",
+        "en": "Short Denim Skirt"
+      }
+    },
+    {
+      "id": "bottom-1797",
+      "folder": "library/clothes/Skirt/1797-elvs-male-kilt-1",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Elvs Male Kilt 1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1797",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.ateliernorte.black-kilt",
+        "shop": "atelierNorte",
+        "price": 560,
+        "es": "Kilt negro",
+        "en": "Black Kilt"
+      }
+    },
+    {
+      "id": "bottom-923",
+      "folder": "library/clothes/Skirt/923-skirt-native-american-fashion",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Skirt (Native American Fashion)",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/923",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.ateliernorte.banded-long-skirt",
+        "shop": "atelierNorte",
+        "price": 520,
+        "es": "Falda larga con franjas",
+        "en": "Banded Long Skirt"
+      }
+    },
+    {
+      "id": "shoes-11",
+      "folder": "library/clothes/Shoes-Boots-Socks/11-combat-boots",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "Combat boots",
+      "author": "learning",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/11",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "shop": {
+        "id": "shoes.stridelab.combat-boots",
+        "shop": "strideLab",
+        "price": 720,
+        "es": "Botas militares",
+        "en": "Combat Boots"
+      }
+    },
+    {
+      "id": "shoes-438",
+      "folder": "library/clothes/Shoes-Boots-Socks/438-comfortable-sneakers",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "comfortable sneakers",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/438",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "shop": {
+        "id": "shoes.stridelab.black-canvas",
+        "shop": "strideLab",
+        "price": 340,
+        "es": "Zapatillas negras de lona",
+        "en": "Black Canvas Shoes"
+      }
+    },
+    {
+      "id": "shoes-444",
+      "folder": "library/clothes/Shoes-Boots-Socks/444-winter-boots",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "Winter boots",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/444",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "shop": {
+        "id": "shoes.stridelab.winter-boots",
+        "shop": "strideLab",
+        "price": 700,
+        "es": "Botas de invierno",
+        "en": "Winter Boots"
+      }
+    },
+    {
+      "id": "shoes-536",
+      "folder": "library/clothes/Shoes-Boots-Socks/536-ballet-shoes",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "Ballet shoes",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/536",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "shop": {
+        "id": "shoes.stridelab.ballet-shoes",
+        "shop": "strideLab",
+        "price": 300,
+        "es": "Zapatillas de ballet",
+        "en": "Ballet Shoes"
+      }
+    },
+    {
+      "id": "shoes-853",
+      "folder": "library/clothes/Shoes-Boots-Socks/853-low-heeled-boots",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "Low-heeled boots",
+      "author": "scailman",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/853",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "shop": {
+        "id": "shoes.stridelab.low-heeled-boots",
+        "shop": "strideLab",
+        "price": 640,
+        "es": "Botas de tacón bajo",
+        "en": "Low-Heeled Boots"
+      }
+    },
+    {
+      "id": "shoes-1117",
+      "folder": "library/clothes/Shoes-Boots-Socks/1117-flats",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "Flats",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1117",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "shop": {
+        "id": "shoes.stridelab.leopard-flats",
+        "shop": "strideLab",
+        "price": 360,
+        "es": "Bailarinas leopardo",
+        "en": "Leopard Flats"
+      }
+    },
+    {
+      "id": "shoes-1381",
+      "folder": "library/clothes/Shoes-Boots-Socks/1381-medieval-boots-non-historical",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "Medieval Boots (non-historical)",
+      "author": "punkduck",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/1381",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "shop": {
+        "id": "shoes.stridelab.medieval-boots",
+        "shop": "strideLab",
+        "price": 680,
+        "es": "Botas medievales",
+        "en": "Medieval Boots"
+      }
+    },
+    {
+      "id": "shoes-1448",
+      "folder": "library/clothes/Shoes-Boots-Socks/1448-tight-leather-boots",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "Tight Leather Boots",
+      "author": "madmanny",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1448",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "shop": {
+        "id": "shoes.stridelab.tight-leather-boots",
+        "shop": "strideLab",
+        "price": 780,
+        "es": "Botas altas ajustadas",
+        "en": "Tight Leather Boots"
+      }
+    },
+    {
+      "id": "shoes-1453",
+      "folder": "library/clothes/Shoes-Boots-Socks/1453-elvs-male-flip-flop-sandals1",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "Elvs Male Flip Flop Sandals1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1453",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "shop": {
+        "id": "shoes.stridelab.flip-flops",
+        "shop": "strideLab",
+        "price": 150,
+        "es": "Chanclas",
+        "en": "Flip-Flops"
+      }
+    },
+    {
+      "id": "shoes-1461",
+      "folder": "library/clothes/Shoes-Boots-Socks/1461-leather-boots",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "Leather Boots",
+      "author": "MaciekG",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1461",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "shop": {
+        "id": "shoes.stridelab.leather-boots",
+        "shop": "strideLab",
+        "price": 740,
+        "es": "Botas de cuero",
+        "en": "Leather Boots"
+      }
+    },
+    {
+      "id": "shoes-1566",
+      "folder": "library/clothes/Shoes-Boots-Socks/1566-riding-boots",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "Riding Boots",
+      "author": "punkduck",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/1566",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "shop": {
+        "id": "shoes.stridelab.riding-boots",
+        "shop": "strideLab",
+        "price": 760,
+        "es": "Botas de montar",
+        "en": "Riding Boots"
+      }
+    },
+    {
+      "id": "shoes-1699",
+      "folder": "library/clothes/Shoes-Boots-Socks/1699-shoes-with-bows-and-frill-socks",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "Shoes with Bows and Frill Socks",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1699",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "under": true,
+      "shop": {
+        "id": "shoes.stridelab.frill-socks-shoes",
+        "shop": "strideLab",
+        "price": 440,
+        "es": "Zapatos con calcetines de volantes",
+        "en": "Frill Sock Shoes"
+      }
+    },
+    {
+      "id": "shoes-1700",
+      "folder": "library/clothes/Shoes-Boots-Socks/1700-mj-cloth-shoes",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "MJ Cloth Shoes",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1700",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "shop": {
+        "id": "shoes.stridelab.cloth-mary-janes",
+        "shop": "strideLab",
+        "price": 360,
+        "es": "Merceditas de tela",
+        "en": "Cloth Mary Janes"
+      }
+    },
+    {
+      "id": "shoes-1713",
+      "folder": "library/clothes/Shoes-Boots-Socks/1713-elvs-flatshoe-plain1",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "Elvs Flatshoe Plain1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1713",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "shop": {
+        "id": "shoes.stridelab.plain-flats",
+        "shop": "strideLab",
+        "price": 320,
+        "es": "Zapato plano liso",
+        "en": "Plain Flats"
+      }
+    },
+    {
+      "id": "shoes-1715",
+      "folder": "library/clothes/Shoes-Boots-Socks/1715-elvs-flatshoe-bow1",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "Elvs Flatshoe Bow1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1715",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "shop": {
+        "id": "shoes.stridelab.bow-flats",
+        "shop": "strideLab",
+        "price": 350,
+        "es": "Zapato plano con lazo",
+        "en": "Bow Flats"
+      }
+    },
+    {
+      "id": "shoes-1716",
+      "folder": "library/clothes/Shoes-Boots-Socks/1716-elvs-flatshoe-buckle-1",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "Elvs Flatshoe Buckle 1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1716",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "shop": {
+        "id": "shoes.stridelab.buckle-flats",
+        "shop": "strideLab",
+        "price": 360,
+        "es": "Zapato plano con hebilla",
+        "en": "Buckle Flats"
+      }
+    },
+    {
+      "id": "shoes-1717",
+      "folder": "library/clothes/Shoes-Boots-Socks/1717-elvs-flatshoe-gemmed1",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "Elvs Flatshoe Gemmed1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1717",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "shop": {
+        "id": "shoes.stridelab.gemmed-flats",
+        "shop": "strideLab",
+        "price": 420,
+        "es": "Zapato plano con gema",
+        "en": "Gemmed Flats"
+      }
+    },
+    {
+      "id": "shoes-1732",
+      "folder": "library/clothes/Shoes-Boots-Socks/1732-men-s-loafers",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "Men's Loafers",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1732",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "shop": {
+        "id": "shoes.stridelab.classic-loafers",
+        "shop": "strideLab",
+        "price": 520,
+        "es": "Mocasines clásicos",
+        "en": "Classic Loafers"
+      }
+    },
+    {
+      "id": "shoes-1734",
+      "folder": "library/clothes/Shoes-Boots-Socks/1734-ballet-flats",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "Ballet Flats",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1734",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "shop": {
+        "id": "shoes.stridelab.black-ballet-flats",
+        "shop": "strideLab",
+        "price": 340,
+        "es": "Manoletinas negras",
+        "en": "Black Ballet Flats"
+      }
+    },
+    {
+      "id": "shoes-1735",
+      "folder": "library/clothes/Shoes-Boots-Socks/1735-ballet-flats-with-bows",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "Ballet Flats with Bows",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1735",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "shop": {
+        "id": "shoes.stridelab.pink-ballet-flats",
+        "shop": "strideLab",
+        "price": 360,
+        "es": "Manoletinas rosas con lazo",
+        "en": "Pink Bow Ballet Flats"
+      }
+    },
+    {
+      "id": "shoes-1736",
+      "folder": "library/clothes/Shoes-Boots-Socks/1736-ballet-flats-with-flowers",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "Ballet Flats with Flowers",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1736",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "shop": {
+        "id": "shoes.stridelab.purple-ballet-flats",
+        "shop": "strideLab",
+        "price": 360,
+        "es": "Manoletinas moradas con flor",
+        "en": "Purple Flower Ballet Flats"
+      }
+    },
+    {
+      "id": "shoes-1738",
+      "folder": "library/clothes/Shoes-Boots-Socks/1738-ankle-boots-female",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "Ankle Boots Female",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1738",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "shop": {
+        "id": "shoes.stridelab.white-ankle-boots",
+        "shop": "strideLab",
+        "price": 580,
+        "es": "Botines blancos",
+        "en": "White Ankle Boots"
+      }
+    },
+    {
+      "id": "shoes-1741",
+      "folder": "library/clothes/Shoes-Boots-Socks/1741-women-s-loafers",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "Women's Loafers",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1741",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "shop": {
+        "id": "shoes.stridelab.cream-loafers",
+        "shop": "strideLab",
+        "price": 500,
+        "es": "Mocasines crema",
+        "en": "Cream Loafers"
+      }
+    },
+    {
+      "id": "shoes-1743",
+      "folder": "library/clothes/Shoes-Boots-Socks/1743-ankle-boots-male",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "Ankle Boots Male",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1743",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "shop": {
+        "id": "shoes.stridelab.brown-ankle-boots",
+        "shop": "strideLab",
+        "price": 600,
+        "es": "Botines marrones",
+        "en": "Brown Ankle Boots"
+      }
+    },
+    {
+      "id": "shoes-2548",
+      "folder": "library/clothes/Shoes-Boots-Socks/2548-male-boots",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "Male boots",
+      "author": "culturalibre",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/2548",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "shop": {
+        "id": "shoes.stridelab.cuffed-boots",
+        "shop": "strideLab",
+        "price": 720,
+        "es": "Botas vueltas marrones",
+        "en": "Cuffed Boots"
+      }
+    },
+    {
+      "id": "shoes-2619",
+      "folder": "library/clothes/Shoes-Boots-Socks/2619-boots-viking",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "Boots Viking",
+      "author": "RehmanPolanski",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/2619",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "shop": {
+        "id": "shoes.stridelab.viking-boots",
+        "shop": "strideLab",
+        "price": 740,
+        "es": "Botas vikingas",
+        "en": "Viking Boots"
+      }
+    },
+    {
+      "id": "shoes-2801",
+      "folder": "library/clothes/Shoes-Boots-Socks/2801-t-bar",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "T-Bar",
+      "author": "Cortu",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/2801",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "shop": {
+        "id": "shoes.stridelab.t-bar-shoes",
+        "shop": "strideLab",
+        "price": 420,
+        "es": "Zapatos de tira en T",
+        "en": "T-Bar Shoes"
+      }
+    },
+    {
+      "id": "shoes-1415",
+      "folder": "library/clothes/Shoes-Boots-Socks/1415-elvs-mary-janes-w-socks",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "Elvs Mary Janes w/Socks",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1415",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "under": true,
+      "shop": {
+        "id": "shoes.stridelab.mary-janes-socks",
+        "shop": "strideLab",
+        "price": 420,
+        "es": "Merceditas con calcetines",
+        "en": "Mary Janes with Socks"
+      }
+    },
+    {
+      "id": "shoes-785",
+      "folder": "library/clothes/Shoes-Boots-Socks/785-maria-shoes",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "Maria Shoes",
+      "author": "sonicteam998",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/785",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "shop": {
+        "id": "shoes.stridelab.blue-strap-shoes",
+        "shop": "strideLab",
+        "price": 400,
+        "es": "Zapatos azules con tira",
+        "en": "Blue Strap Shoes"
+      }
+    },
+    {
+      "id": "shoes-211",
+      "folder": "library/clothes/Shoes-Boots-Socks/211-pirate-boots-female-by-rico-cilliers",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "Pirate boots female by Rico Cilliers",
+      "author": "grinsegold",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/211",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "shop": {
+        "id": "shoes.stridelab.pirate-boots",
+        "shop": "strideLab",
+        "price": 760,
+        "es": "Botas de pirata",
+        "en": "Pirate Boots"
+      }
+    },
+    {
+      "id": "shoes-1778",
+      "folder": "library/clothes/Shoes-Boots-Socks/1778-semitransparent-water-boots",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "Semitransparent water boots",
+      "author": "scailman",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1778",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "shop": {
+        "id": "shoes.stridelab.rain-boots",
+        "shop": "strideLab",
+        "price": 380,
+        "es": "Botas de agua",
+        "en": "Rain Boots"
+      }
+    },
+    {
+      "id": "head-78",
+      "folder": "library/clothes/Hat-Helmet/78-newsboy-cap",
+      "type": "Clothes",
+      "slot": "head",
+      "title": "Newsboy cap",
+      "author": "jujube",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/78",
+      "maxTriangles": 3000,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "head.olastreet.newsboy-cap",
+        "shop": "olaStreet",
+        "price": 320,
+        "es": "Gorra de repartidor",
+        "en": "Newsboy Cap"
+      }
+    },
+    {
+      "id": "head-337",
+      "folder": "library/clothes/Hat-Helmet/337-fishing-hat-01",
+      "type": "Clothes",
+      "slot": "head",
+      "title": "Fishing Hat 01",
+      "author": "Mindfront",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/337",
+      "maxTriangles": 3000,
+      "textureSize": 512,
+      "hides": false
+    },
+    {
+      "id": "head-415",
+      "folder": "library/clothes/Hat-Helmet/415-pith-helmet",
+      "type": "Clothes",
+      "slot": "head",
+      "title": "Pith Helmet",
+      "author": "DredNicolson",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/415",
+      "maxTriangles": 3000,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "head.stridelab.pith-helmet",
+        "shop": "strideLab",
+        "price": 480,
+        "es": "Salacot",
+        "en": "Pith Helmet"
+      }
+    },
+    {
+      "id": "head-520",
+      "folder": "library/clothes/Hat-Helmet/520-xmas-cap",
+      "type": "Clothes",
+      "slot": "head",
+      "title": "Xmas cap",
+      "author": "Joel Palmius",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/520",
+      "maxTriangles": 3000,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "head.olastreet.festive-cap",
+        "shop": "olaStreet",
+        "price": 220,
+        "es": "Gorro festivo",
+        "en": "Festive Cap"
+      }
+    },
+    {
+      "id": "head-582",
+      "folder": "library/clothes/Hat-Helmet/582-cloche-hat",
+      "type": "Clothes",
+      "slot": "head",
+      "title": "Cloche hat",
+      "author": "Aethelraed_Unraed",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/582",
+      "maxTriangles": 3000,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "head.ateliernorte.cloche-hat",
+        "shop": "atelierNorte",
+        "price": 420,
+        "es": "Sombrero cloche",
+        "en": "Cloche Hat"
+      }
+    },
+    {
+      "id": "head-694",
+      "folder": "library/clothes/Hat-Helmet/694-sun-visor-sports-visor",
+      "type": "Clothes",
+      "slot": "head",
+      "title": "sun visor (sports visor)",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/694",
+      "maxTriangles": 3000,
+      "textureSize": 512,
+      "hides": false,
+      "open": true,
+      "shop": {
+        "id": "head.kinetik.sun-visor",
+        "shop": "kinetik",
+        "price": 180,
+        "es": "Visera",
+        "en": "Sun Visor"
+      }
+    },
+    {
+      "id": "head-745",
+      "folder": "library/clothes/Hat-Helmet/745-knitted-hat-01",
+      "type": "Clothes",
+      "slot": "head",
+      "title": "Knitted Hat 01",
+      "author": "Mindfront",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/745",
+      "maxTriangles": 3000,
+      "textureSize": 512,
+      "hides": false
+    },
+    {
+      "id": "head-793",
+      "folder": "library/clothes/Hat-Helmet/793-fez",
+      "type": "Clothes",
+      "slot": "head",
+      "title": "fez",
+      "author": "jujube",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/793",
+      "maxTriangles": 3000,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "head.olastreet.fez",
+        "shop": "olaStreet",
+        "price": 300,
+        "es": "Fez",
+        "en": "Fez"
+      }
+    },
+    {
+      "id": "head-841",
+      "folder": "library/clothes/Hat-Helmet/841-patrol-cap",
+      "type": "Clothes",
+      "slot": "head",
+      "title": "Patrol Cap",
+      "author": "Mindfront",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/841",
+      "maxTriangles": 3000,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "head.olastreet.patrol-cap",
+        "shop": "olaStreet",
+        "price": 260,
+        "es": "Gorra de patrulla",
+        "en": "Patrol Cap"
+      }
+    },
+    {
+      "id": "head-1360",
+      "folder": "library/clothes/Hat-Helmet/1360-elvs-tophat1",
+      "type": "Clothes",
+      "slot": "head",
+      "title": "Elvs Tophat1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1360",
+      "maxTriangles": 3000,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "head.ateliernorte.top-hat",
+        "shop": "atelierNorte",
+        "price": 560,
+        "es": "Chistera",
+        "en": "Top Hat"
+      }
+    },
+    {
+      "id": "head-1413",
+      "folder": "library/clothes/Hat-Helmet/1413-elvs-male-trilby-hat",
+      "type": "Clothes",
+      "slot": "head",
+      "title": "Elvs Male Trilby Hat",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1413",
+      "maxTriangles": 3000,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "head.ateliernorte.trilby",
+        "shop": "atelierNorte",
+        "price": 420,
+        "es": "Sombrero trilby",
+        "en": "Trilby"
+      }
+    },
+    {
+      "id": "head-1708",
+      "folder": "library/clothes/Hat-Helmet/1708-elvs-witchy-hallows-hat1",
+      "type": "Clothes",
+      "slot": "head",
+      "title": "Elvs Witchy Hallows Hat1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1708",
+      "maxTriangles": 3000,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "head.olastreet.witch-hat",
+        "shop": "olaStreet",
+        "price": 380,
+        "es": "Sombrero de bruja",
+        "en": "Witch Hat"
+      }
+    },
+    {
+      "id": "head-1814",
+      "folder": "library/clothes/Hat-Helmet/1814-elvs-male-flat-cap1",
+      "type": "Clothes",
+      "slot": "head",
+      "title": "Elvs Male Flat Cap1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/1814",
+      "maxTriangles": 3000,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "head.olastreet.flat-cap",
+        "shop": "olaStreet",
+        "price": 300,
+        "es": "Gorra plana",
+        "en": "Flat Cap"
+      }
+    },
+    {
+      "id": "head-2088",
+      "folder": "library/clothes/Hat-Helmet/2088-elvs-slouchy-beanie1",
+      "type": "Clothes",
+      "slot": "head",
+      "title": "Elvs slouchy beanie1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/2088",
+      "maxTriangles": 3000,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "head.olastreet.slouchy-beanie",
+        "shop": "olaStreet",
+        "price": 240,
+        "es": "Gorro caído",
+        "en": "Slouchy Beanie"
+      }
+    },
+    {
+      "id": "head-2940",
+      "folder": "library/clothes/Hat-Helmet/2940-ushanka",
+      "type": "Clothes",
+      "slot": "head",
+      "title": "ushanka",
+      "author": "JALdMIC",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/2940",
+      "maxTriangles": 3000,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "head.stridelab.ushanka",
+        "shop": "strideLab",
+        "price": 460,
+        "es": "Gorro ruso",
+        "en": "Ushanka"
+      }
+    },
+    {
+      "id": "head-3089",
+      "folder": "library/clothes/Hat-Helmet/3089-cl-bowler-hat",
+      "type": "Clothes",
+      "slot": "head",
+      "title": "CL bowler hat",
+      "author": "culturalibre",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/3089",
+      "maxTriangles": 3000,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "head.ateliernorte.bowler-hat",
+        "shop": "atelierNorte",
+        "price": 440,
+        "es": "Bombín",
+        "en": "Bowler Hat"
+      }
+    },
+    {
+      "id": "head-3172",
+      "folder": "library/clothes/Hat-Helmet/3172-sherpa-hat",
+      "type": "Clothes",
+      "slot": "head",
+      "title": "Sherpa Hat",
+      "author": "Mindfront",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/3172",
+      "maxTriangles": 3000,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "head.stridelab.sherpa-hat",
+        "shop": "strideLab",
+        "price": 340,
+        "es": "Gorro de lana con orejeras",
+        "en": "Earflap Wool Hat"
+      }
+    },
+    {
+      "id": "head-3474",
+      "folder": "library/clothes/Hat-Helmet/3474-snapback-cap",
+      "type": "Clothes",
+      "slot": "head",
+      "title": "Snapback Cap",
+      "author": "WojackOWL",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/3474",
+      "maxTriangles": 3000,
+      "textureSize": 512,
+      "hides": false
+    },
+    {
+      "id": "head-3564",
+      "folder": "library/clothes/Hat-Helmet/3564-cl-reverend-hat",
+      "type": "Clothes",
+      "slot": "head",
+      "title": "Cl reverend hat",
+      "author": "culturalibre",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/3564",
+      "maxTriangles": 3000,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "head.ateliernorte.wide-brim-hat",
+        "shop": "atelierNorte",
+        "price": 420,
+        "es": "Sombrero de ala ancha",
+        "en": "Wide-Brim Hat"
+      }
+    },
+    {
+      "id": "head-3608",
+      "folder": "library/clothes/Hat-Helmet/3608-sr-santa-hat-01-christmas-xmas",
+      "type": "Clothes",
+      "slot": "head",
+      "title": "SR Santa Hat 01 Christmas XMAS",
+      "author": "spamrakuen",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/3608",
+      "maxTriangles": 3000,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "head.olastreet.santa-hat",
+        "shop": "olaStreet",
+        "price": 220,
+        "es": "Gorro de Navidad",
+        "en": "Santa Hat"
+      }
+    },
+    {
+      "id": "head-3640",
+      "folder": "library/clothes/Hat-Helmet/3640-hair-bonnet",
+      "type": "Clothes",
+      "slot": "head",
+      "title": "Hair Bonnet",
+      "author": "WojackOWL",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/3640",
+      "maxTriangles": 3000,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "head.olastreet.hair-bonnet",
+        "shop": "olaStreet",
+        "price": 180,
+        "es": "Gorro de dormir",
+        "en": "Sleep Bonnet"
+      }
+    },
+    {
+      "id": "head-631",
+      "folder": "library/clothes/Uniform-Armor/631-uniform-cap-train-driver",
+      "type": "Clothes",
+      "slot": "head",
+      "title": "uniform cap (train driver)",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/631",
+      "maxTriangles": 3000,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "head.olastreet.railway-cap",
+        "shop": "olaStreet",
+        "price": 320,
+        "es": "Gorra de ferroviario",
+        "en": "Railway Cap"
+      }
+    },
+    {
+      "id": "head-1383",
+      "folder": "library/clothes/Jewelry/1383-brass-circlet-crown",
+      "type": "Clothes",
+      "slot": "head",
+      "title": "brass circlet crown",
+      "author": "punkduck",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/1383",
+      "maxTriangles": 3000,
+      "textureSize": 512,
+      "hides": false,
+      "open": true,
+      "shop": {
+        "id": "head.ateliernorte.brass-circlet",
+        "shop": "atelierNorte",
+        "price": 420,
+        "es": "Diadema de latón",
+        "en": "Brass Circlet"
+      }
+    },
+    {
+      "id": "face-152",
+      "folder": "library/clothes/Accessory/152-glases-library-female",
+      "type": "Clothes",
+      "slot": "face",
+      "title": "Glases Library Female",
+      "author": "frankyaye",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/152",
+      "maxTriangles": 2000,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "face.ateliernorte.library-glasses",
+        "shop": "atelierNorte",
+        "price": 280,
+        "es": "Gafas de biblioteca",
+        "en": "Library Glasses"
+      }
+    },
+    {
+      "id": "face-427",
+      "folder": "library/clothes/Accessory/427-glasses-modern-form",
+      "type": "Clothes",
+      "slot": "face",
+      "title": "Glasses (modern form)",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/427",
+      "maxTriangles": 2000,
+      "textureSize": 512,
+      "hides": false
+    },
+    {
+      "id": "face-695",
+      "folder": "library/clothes/Accessory/695-sport-sunglasses",
+      "type": "Clothes",
+      "slot": "face",
+      "title": "Sport-Sunglasses",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/695",
+      "maxTriangles": 2000,
+      "textureSize": 512,
+      "hides": false
+    },
+    {
+      "id": "face-928",
+      "folder": "library/clothes/Accessory/928-optical-glasses",
+      "type": "Clothes",
+      "slot": "face",
+      "title": "Optical Glasses",
+      "author": "kwnet_at",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/928",
+      "maxTriangles": 2000,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "face.ateliernorte.thin-frame-glasses",
+        "shop": "atelierNorte",
+        "price": 320,
+        "es": "Gafas de montura fina",
+        "en": "Thin-Frame Glasses"
+      }
+    },
+    {
+      "id": "face-1070",
+      "folder": "library/clothes/Accessory/1070-round-glasses-leopard",
+      "type": "Clothes",
+      "slot": "face",
+      "title": "Round Glasses - Leopard",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1070",
+      "maxTriangles": 2000,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "face.olastreet.golden-shades",
+        "shop": "olaStreet",
+        "price": 380,
+        "es": "Gafas de sol doradas",
+        "en": "Golden Shades"
+      }
+    },
+    {
+      "id": "face-1233",
+      "folder": "library/clothes/Accessory/1233-3d-glasses",
+      "type": "Clothes",
+      "slot": "face",
+      "title": "3D Glasses",
+      "author": "EWS",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1233",
+      "maxTriangles": 2000,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "face.olastreet.three-d-glasses",
+        "shop": "olaStreet",
+        "price": 150,
+        "es": "Gafas 3D",
+        "en": "3D Glasses"
+      }
+    },
+    {
+      "id": "face-1414",
+      "folder": "library/clothes/Accessory/1414-ladies-sunglass1-by-elv",
+      "type": "Clothes",
+      "slot": "face",
+      "title": "Ladies Sunglass1 by Elv",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1414",
+      "maxTriangles": 2000,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "face.stridelab.aviator-shades",
+        "shop": "strideLab",
+        "price": 420,
+        "es": "Gafas de aviador",
+        "en": "Aviator Shades"
+      }
+    },
+    {
+      "id": "face-3330",
+      "folder": "library/clothes/Accessory/3330-tbm-glasses-frames-01",
+      "type": "Clothes",
+      "slot": "face",
+      "title": "TBM Glasses Frames 01",
+      "author": "spamrakuen",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/3330",
+      "maxTriangles": 2000,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "face.olastreet.bold-frames",
+        "shop": "olaStreet",
+        "price": 320,
+        "es": "Gafas de pasta",
+        "en": "Bold Frames"
+      }
+    },
+    {
+      "id": "face-3331",
+      "folder": "library/clothes/Accessory/3331-sagerfrog-s-glasses-01",
+      "type": "Clothes",
+      "slot": "face",
+      "title": "Sagerfrog's Glasses 01",
+      "author": "spamrakuen",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/3331",
+      "maxTriangles": 2000,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "face.stridelab.red-frames",
+        "shop": "strideLab",
+        "price": 320,
+        "es": "Gafas rojas",
+        "en": "Red Frames"
+      }
+    },
+    {
+      "id": "face-3332",
+      "folder": "library/clothes/Accessory/3332-sagerfrog-s-glasses-02",
+      "type": "Clothes",
+      "slot": "face",
+      "title": "Sagerfrog's Glasses 02",
+      "author": "spamrakuen",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/3332",
+      "maxTriangles": 2000,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "face.stridelab.slim-red-frames",
+        "shop": "strideLab",
+        "price": 300,
+        "es": "Gafas rojas finas",
+        "en": "Slim Red Frames"
+      }
+    },
+    {
+      "id": "face-3333",
+      "folder": "library/clothes/Accessory/3333-sagerfrog-s-glasses-03",
+      "type": "Clothes",
+      "slot": "face",
+      "title": "Sagerfrog's Glasses 03",
+      "author": "spamrakuen",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/3333",
+      "maxTriangles": 2000,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "face.stridelab.tortoise-frames",
+        "shop": "strideLab",
+        "price": 320,
+        "es": "Gafas de carey",
+        "en": "Tortoiseshell Frames"
+      }
+    },
+    {
+      "id": "face-3334",
+      "folder": "library/clothes/Accessory/3334-sagerfrog-s-glasses-04",
+      "type": "Clothes",
+      "slot": "face",
+      "title": "Sagerfrog's Glasses 04",
+      "author": "spamrakuen",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/3334",
+      "maxTriangles": 2000,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "face.stridelab.half-rim-glasses",
+        "shop": "strideLab",
+        "price": 300,
+        "es": "Gafas al aire",
+        "en": "Half-Rim Glasses"
+      }
+    },
+    {
+      "id": "face-2483",
+      "folder": "library/clothes/Accessory/2483-bandana-mask",
+      "type": "Clothes",
+      "slot": "face",
+      "title": "Bandana mask",
+      "author": "culturalibre",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/2483",
+      "maxTriangles": 2000,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "face.olastreet.bandana-mask",
+        "shop": "olaStreet",
+        "price": 200,
+        "es": "Pañuelo para la cara",
+        "en": "Bandana Mask"
+      }
+    },
+    {
+      "id": "face-3644",
+      "folder": "library/clothes/Accessory/3644-surgical-mask",
+      "type": "Clothes",
+      "slot": "face",
+      "title": "Surgical Mask",
+      "author": "WojackOWL",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/3644",
+      "maxTriangles": 2000,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "face.olastreet.surgical-mask",
+        "shop": "olaStreet",
+        "price": 150,
+        "es": "Mascarilla quirúrgica",
+        "en": "Surgical Mask"
+      }
+    },
+    {
+      "id": "face-2510",
+      "folder": "library/clothes/Accessory/2510-eyepatch",
+      "type": "Clothes",
+      "slot": "face",
+      "title": "Eyepatch",
+      "author": "culturalibre",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/2510",
+      "maxTriangles": 2000,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "face.olastreet.eyepatch",
+        "shop": "olaStreet",
+        "price": 160,
+        "es": "Parche de ojo",
+        "en": "Eyepatch"
+      }
+    },
+    {
+      "id": "face-664",
+      "folder": "library/clothes/Accessory/664-goggles",
+      "type": "Clothes",
+      "slot": "face",
+      "title": "Goggles",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/664",
+      "maxTriangles": 2000,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "face.kinetik.goggles",
+        "shop": "kinetik",
+        "price": 260,
+        "es": "Gafas protectoras",
+        "en": "Goggles"
+      }
+    },
+    {
+      "id": "neck-1316",
+      "folder": "library/clothes/Jewelry/1316-twisted-pearl-necklace",
+      "type": "Clothes",
+      "slot": "neck",
+      "title": "twisted pearl necklace",
+      "author": "punkduck",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/1316",
+      "maxTriangles": 2500,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "neck.ateliernorte.pearl-necklace",
+        "shop": "atelierNorte",
+        "price": 620,
+        "es": "Collar largo de perlas",
+        "en": "Long Pearl Necklace"
+      }
+    },
+    {
+      "id": "neck-792",
+      "folder": "library/clothes/Jewelry/792-lace-choker",
+      "type": "Clothes",
+      "slot": "neck",
+      "title": "lace-choker",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/792",
+      "maxTriangles": 2500,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "neck.olastreet.lace-choker",
+        "shop": "olaStreet",
+        "price": 260,
+        "es": "Gargantilla de encaje",
+        "en": "Lace Choker"
+      }
+    },
+    {
+      "id": "neck-1441",
+      "folder": "library/clothes/Jewelry/1441-chunky-chain-heart-necklace",
+      "type": "Clothes",
+      "slot": "neck",
+      "title": "Chunky Chain~Heart Necklace",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1441",
+      "maxTriangles": 2500,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "neck.olastreet.heart-chain",
+        "shop": "olaStreet",
+        "price": 480,
+        "es": "Cadena con corazón",
+        "en": "Heart Chain"
+      }
+    },
+    {
+      "id": "neck-924",
+      "folder": "library/clothes/Jewelry/924-necklace-native-american-fashion",
+      "type": "Clothes",
+      "slot": "neck",
+      "title": "Necklace (Native American Fashion)",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/924",
+      "maxTriangles": 2500,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "neck.olastreet.beaded-necklace",
+        "shop": "olaStreet",
+        "price": 380,
+        "es": "Collar de cuentas",
+        "en": "Beaded Necklace"
+      }
+    },
+    {
+      "id": "neck-1918",
+      "folder": "library/clothes/Jewelry/1918-elvs-goth-statement-necklace1",
+      "type": "Clothes",
+      "slot": "neck",
+      "title": "Elvs Goth Statement Necklace1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1918",
+      "maxTriangles": 2500,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "neck.olastreet.statement-necklace",
+        "shop": "olaStreet",
+        "price": 560,
+        "es": "Collar llamativo",
+        "en": "Statement Necklace"
+      }
+    },
+    {
+      "id": "neck-2545",
+      "folder": "library/clothes/Accessory/2545-blue-scarf",
+      "type": "Clothes",
+      "slot": "neck",
+      "title": "Blue scarf",
+      "author": "culturalibre",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/2545",
+      "maxTriangles": 2500,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "neck.stridelab.blue-scarf",
+        "shop": "strideLab",
+        "price": 320,
+        "es": "Bufanda azul",
+        "en": "Blue Scarf"
+      }
+    },
+    {
+      "id": "neck-73",
+      "folder": "library/clothes/Accessory/73-scarf",
+      "type": "Clothes",
+      "slot": "neck",
+      "title": "scarf",
+      "author": "jujube",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/73",
+      "maxTriangles": 2500,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "neck.stridelab.white-snood",
+        "shop": "strideLab",
+        "price": 240,
+        "es": "Cuello de punto blanco",
+        "en": "White Snood"
+      }
+    },
+    {
+      "id": "neck-2090",
+      "folder": "library/clothes/Accessory/2090-elvs-ladies-winter-scarf-1-oc",
+      "type": "Clothes",
+      "slot": "neck",
+      "title": "Elvs Ladies winter scarf 1 OC",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/2090",
+      "maxTriangles": 2500,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "neck.stridelab.chunky-scarf",
+        "shop": "strideLab",
+        "price": 340,
+        "es": "Bufanda gruesa morada",
+        "en": "Chunky Purple Scarf"
+      }
+    },
+    {
+      "id": "neck-180",
+      "folder": "library/clothes/Accessory/180-tie-1-female",
+      "type": "Clothes",
+      "slot": "neck",
+      "title": "Tie 1 Female",
+      "author": "frankyaye",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/180",
+      "maxTriangles": 2500,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "neck.ateliernorte.plaid-tie",
+        "shop": "atelierNorte",
+        "price": 320,
+        "es": "Corbata de cuadros azul",
+        "en": "Blue Plaid Tie"
+      }
+    },
+    {
+      "id": "ears-1242",
+      "folder": "library/clothes/Jewelry/1242-hoop-earrings",
+      "type": "Clothes",
+      "slot": "ears",
+      "title": "Hoop Earrings",
+      "author": "EWS",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1242",
+      "maxTriangles": 1600,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "ears.olastreet.large-hoops",
+        "shop": "olaStreet",
+        "price": 300,
+        "es": "Aros grandes",
+        "en": "Large Hoops"
+      }
+    },
+    {
+      "id": "ears-1314",
+      "folder": "library/clothes/Jewelry/1314-pearl-chain-earrings",
+      "type": "Clothes",
+      "slot": "ears",
+      "title": "Pearl-chain earrings",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/1314",
+      "maxTriangles": 1600,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "ears.ateliernorte.pearl-chain-earrings",
+        "shop": "atelierNorte",
+        "price": 460,
+        "es": "Pendientes de perlas",
+        "en": "Pearl Chain Earrings"
+      }
+    },
+    {
+      "id": "ears-1442",
+      "folder": "library/clothes/Jewelry/1442-elvs-twisty-hoops1",
+      "type": "Clothes",
+      "slot": "ears",
+      "title": "Elvs Twisty Hoops1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1442",
+      "maxTriangles": 1600,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "ears.ateliernorte.twisted-hoops",
+        "shop": "atelierNorte",
+        "price": 420,
+        "es": "Aros trenzados",
+        "en": "Twisted Hoops"
+      }
+    },
+    {
+      "id": "ears-1460",
+      "folder": "library/clothes/Jewelry/1460-elvs-double-hoops",
+      "type": "Clothes",
+      "slot": "ears",
+      "title": "Elvs Double Hoops",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1460",
+      "maxTriangles": 1600,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "ears.olastreet.double-hoops",
+        "shop": "olaStreet",
+        "price": 360,
+        "es": "Aros dobles",
+        "en": "Double Hoops"
+      }
+    },
+    {
+      "id": "ears-3667",
+      "folder": "library/clothes/Jewelry/3667-hoop-earrings",
+      "type": "Clothes",
+      "slot": "ears",
+      "title": "Hoop Earrings",
+      "author": "WojackOWL",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/3667",
+      "maxTriangles": 1600,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "ears.olastreet.small-hoops",
+        "shop": "olaStreet",
+        "price": 240,
+        "es": "Aros pequeños",
+        "en": "Small Hoops"
+      }
+    },
+    {
+      "id": "hands-1432",
+      "folder": "library/clothes/Jewelry/1432-elvs-bangle-bracelet1",
+      "type": "Clothes",
+      "slot": "hands",
+      "title": "Elvs Bangle Bracelet1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1432",
+      "maxTriangles": 2500,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "hands.ateliernorte.gold-bangle",
+        "shop": "atelierNorte",
+        "price": 420,
+        "es": "Brazalete dorado",
+        "en": "Gold Bangle"
+      }
+    },
+    {
+      "id": "hands-1433",
+      "folder": "library/clothes/Jewelry/1433-elvs-multi-bangle-bracelet1",
+      "type": "Clothes",
+      "slot": "hands",
+      "title": "Elvs Multi Bangle Bracelet1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1433",
+      "maxTriangles": 2500,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "hands.olastreet.stacked-bangles",
+        "shop": "olaStreet",
+        "price": 360,
+        "es": "Pulseras apiladas",
+        "en": "Stacked Bangles"
+      }
+    },
+    {
+      "id": "hands-1437",
+      "folder": "library/clothes/Jewelry/1437-elvs-bracelet-pearls-l1",
+      "type": "Clothes",
+      "slot": "hands",
+      "title": "Elvs Bracelet Pearls-L1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1437",
+      "maxTriangles": 2500,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "hands.ateliernorte.pearl-bracelet",
+        "shop": "atelierNorte",
+        "price": 460,
+        "es": "Pulsera de perlas",
+        "en": "Pearl Bracelet"
+      }
+    },
+    {
+      "id": "hands-3022",
+      "folder": "library/clothes/Jewelry/3022-cl-spiral-bracelets",
+      "type": "Clothes",
+      "slot": "hands",
+      "title": "CL spiral bracelets",
+      "author": "culturalibre",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/3022",
+      "maxTriangles": 2500,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "hands.olastreet.spiral-bracelets",
+        "shop": "olaStreet",
+        "price": 340,
+        "es": "Brazaletes en espiral",
+        "en": "Spiral Bracelets"
+      }
+    },
+    {
+      "id": "hands-2050",
+      "folder": "library/clothes/Accessory/2050-wristbands",
+      "type": "Clothes",
+      "slot": "hands",
+      "title": "Wristbands",
+      "author": "culturalibre",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/2050",
+      "maxTriangles": 2500,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "hands.kinetik.wristbands",
+        "shop": "kinetik",
+        "price": 150,
+        "es": "Muñequeras",
+        "en": "Wristbands"
+      }
+    },
+    {
+      "id": "hands-2888",
+      "folder": "library/clothes/Jewelry/2888-watch",
+      "type": "Clothes",
+      "slot": "hands",
+      "title": "Watch",
+      "author": "DanielArnold",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/2888",
+      "maxTriangles": 2500,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "hands.kinetik.sports-watch",
+        "shop": "kinetik",
+        "price": 480,
+        "es": "Reloj deportivo",
+        "en": "Sports Watch"
+      }
+    },
+    {
+      "id": "hands-3522",
+      "folder": "library/clothes/Accessory/3522-wristwatch",
+      "type": "Clothes",
+      "slot": "hands",
+      "title": "Wristwatch",
+      "author": "green_tomato",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/3522",
+      "maxTriangles": 2500,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "hands.ateliernorte.classic-watch",
+        "shop": "atelierNorte",
+        "price": 680,
+        "es": "Reloj clásico",
+        "en": "Classic Watch"
+      }
+    },
+    {
+      "id": "hands-1851",
+      "folder": "library/clothes/Gloves/1851-medium-gloves",
+      "type": "Clothes",
+      "slot": "hands",
+      "title": "Medium Gloves",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1851",
+      "maxTriangles": 2500,
+      "textureSize": 512,
+      "shop": {
+        "id": "hands.ateliernorte.leather-gloves",
+        "shop": "atelierNorte",
+        "price": 520,
+        "es": "Guantes largos de cuero",
+        "en": "Long Leather Gloves"
+      }
+    },
+    {
+      "id": "hands-1852",
+      "folder": "library/clothes/Gloves/1852-hand-gloves",
+      "type": "Clothes",
+      "slot": "hands",
+      "title": "Hand Gloves",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1852",
+      "maxTriangles": 2500,
+      "textureSize": 512,
+      "shop": {
+        "id": "hands.stridelab.short-gloves",
+        "shop": "strideLab",
+        "price": 320,
+        "es": "Guantes cortos",
+        "en": "Short Gloves"
+      }
+    },
+    {
+      "id": "hands-818",
+      "folder": "library/clothes/Gloves/818-evening-gloves",
+      "type": "Clothes",
+      "slot": "hands",
+      "title": "evening gloves",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/818",
+      "maxTriangles": 2500,
+      "textureSize": 512,
+      "shop": {
+        "id": "hands.ateliernorte.evening-gloves",
+        "shop": "atelierNorte",
+        "price": 480,
+        "es": "Guantes de noche",
+        "en": "Evening Gloves"
+      }
+    },
+    {
+      "id": "hands-3645",
+      "folder": "library/clothes/Gloves/3645-surgical-gloves",
+      "type": "Clothes",
+      "slot": "hands",
+      "title": "Surgical Gloves",
+      "author": "WojackOWL",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/3645",
+      "maxTriangles": 2500,
+      "textureSize": 512,
+      "shop": {
+        "id": "hands.olastreet.surgical-gloves",
+        "shop": "olaStreet",
+        "price": 150,
+        "es": "Guantes sanitarios",
+        "en": "Surgical Gloves"
+      }
+    },
+    {
+      "id": "hair-220",
+      "folder": "library/clothes/Hair/220-male-short-hair",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "male short hair",
+      "author": "abumeqbel",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/220",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false
+    },
+    {
+      "id": "hair-480",
+      "folder": "library/clothes/Hair/480-hairstyle-curly-alpha-7-adaptation",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Hairstyle Curly (alpha 7 adaptation)",
+      "author": "punkduck",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/480",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.big-curls",
+        "shop": "barber",
+        "price": 460,
+        "es": "Rizos grandes",
+        "en": "Big Curls"
+      }
+    },
+    {
+      "id": "hair-482",
+      "folder": "library/clothes/Hair/482-hairstyle-long-alpha-7-adaptation",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Hairstyle Long (alpha 7 adaptation)",
+      "author": "punkduck",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/482",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.extra-long",
+        "shop": "barber",
+        "price": 480,
+        "es": "Melena extralarga",
+        "en": "Extra Long Hair"
+      }
+    },
+    {
+      "id": "hair-572",
+      "folder": "library/clothes/Hair/572-hair-female-medium",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "hair_female_medium",
+      "author": "grinsegold",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/572",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.parted-short",
+        "shop": "barber",
+        "price": 300,
+        "es": "Corto con raya",
+        "en": "Parted Short Cut"
+      }
+    },
+    {
+      "id": "hair-573",
+      "folder": "library/clothes/Hair/573-hair-female-pigtails",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "hair_female_pigtails",
+      "author": "grinsegold",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/573",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.pigtails",
+        "shop": "barber",
+        "price": 360,
+        "es": "Dos coletas",
+        "en": "Pigtails"
+      }
+    },
+    {
+      "id": "hair-574",
+      "folder": "library/clothes/Hair/574-ponytail02",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Ponytail02",
+      "author": "grinsegold",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/574",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.high-ponytail",
+        "shop": "barber",
+        "price": 380,
+        "es": "Coleta alta",
+        "en": "High Ponytail"
+      }
+    },
+    {
+      "id": "hair-575",
+      "folder": "library/clothes/Hair/575-hair-male-spiky",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Hair_male_spiky",
+      "author": "grinsegold",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/575",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false
+    },
+    {
+      "id": "hair-936",
+      "folder": "library/clothes/Hair/936-littleright-hair-bobcut",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "LITTLERIGHT_hair_BobCut",
+      "author": "littleright",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/936",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.classic-bob",
+        "shop": "barber",
+        "price": 340,
+        "es": "Bob clásico",
+        "en": "Classic Bob"
+      }
+    },
+    {
+      "id": "hair-1334",
+      "folder": "library/clothes/Hair/1334-unkempt-french-braid-01-variation",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Unkempt French Braid 01 variation",
+      "author": "Elvaerwyn",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1334",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.unkempt-braid",
+        "shop": "barber",
+        "price": 420,
+        "es": "Trenza francesa desenfadada",
+        "en": "Loose French Braid"
+      }
+    },
+    {
+      "id": "hair-1335",
+      "folder": "library/clothes/Hair/1335-french-braid-01-variation",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "French Braid 01 Variation",
+      "author": "Elvaerwyn",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1335",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.french-braid",
+        "shop": "barber",
+        "price": 440,
+        "es": "Trenza francesa",
+        "en": "French Braid"
+      }
+    },
+    {
+      "id": "hair-1336",
+      "folder": "library/clothes/Hair/1336-double-mh-braid-01",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Double MH Braid 01",
+      "author": "Elvaerwyn",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1336",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.double-braid",
+        "shop": "barber",
+        "price": 460,
+        "es": "Dos trenzas",
+        "en": "Double Braid"
+      }
+    },
+    {
+      "id": "hair-1337",
+      "folder": "library/clothes/Hair/1337-reverse-french-braid-bun-01-variation",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Reverse French Braid Bun 01 variation",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1337",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.braided-bun",
+        "shop": "barber",
+        "price": 480,
+        "es": "Moño con trenza inversa",
+        "en": "Reverse Braid Bun"
+      }
+    },
+    {
+      "id": "hair-1479",
+      "folder": "library/clothes/Hair/1479-elvs-f-short-side-do1",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Elvs F Short Side-do1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1479",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.asymmetric-bob",
+        "shop": "barber",
+        "price": 380,
+        "es": "Bob asimétrico",
+        "en": "Asymmetric Bob"
+      }
+    },
+    {
+      "id": "hair-1551",
+      "folder": "library/clothes/Hair/1551-elvs-wavy-bob1",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Elvs Wavy Bob1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1551",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.wavy-bob",
+        "shop": "barber",
+        "price": 380,
+        "es": "Media melena ondulada",
+        "en": "Wavy Bob"
+      }
+    },
+    {
+      "id": "hair-1639",
+      "folder": "library/clothes/Hair/1639-elvs-maxwell-hair",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Elvs Maxwell Hair",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1639",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false
+    },
+    {
+      "id": "hair-1659",
+      "folder": "library/clothes/Hair/1659-elvs-braided-rows1",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Elvs Braided Rows1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1659",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.braided-rows",
+        "shop": "barber",
+        "price": 520,
+        "es": "Trenzas pegadas",
+        "en": "Braided Rows"
+      }
+    },
+    {
+      "id": "hair-1669",
+      "folder": "library/clothes/Hair/1669-blunt-bob",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Blunt Bob",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1669",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.blunt-bob",
+        "shop": "barber",
+        "price": 360,
+        "es": "Bob recto",
+        "en": "Blunt Bob"
+      }
+    },
+    {
+      "id": "hair-1677",
+      "folder": "library/clothes/Hair/1677-curled-under-bob",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Curled Under Bob",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1677",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.curled-bob",
+        "shop": "barber",
+        "price": 380,
+        "es": "Bob con puntas hacia dentro",
+        "en": "Curled Under Bob"
+      }
+    },
+    {
+      "id": "hair-1681",
+      "folder": "library/clothes/Hair/1681-blunt-bob-with-bangs",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Blunt Bob with Bangs",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1681",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.blunt-bob-fringe",
+        "shop": "barber",
+        "price": 380,
+        "es": "Bob recto con flequillo",
+        "en": "Blunt Bob with Fringe"
+      }
+    },
+    {
+      "id": "hair-1685",
+      "folder": "library/clothes/Hair/1685-inverted-bob-with-bangs",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Inverted Bob with Bangs",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1685",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.inverted-bob",
+        "shop": "barber",
+        "price": 400,
+        "es": "Bob invertido",
+        "en": "Inverted Bob"
+      }
+    },
+    {
+      "id": "hair-1689",
+      "folder": "library/clothes/Hair/1689-curled-under-bob-with-bangs",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Curled Under Bob with Bangs",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1689",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.curled-bob-fringe",
+        "shop": "barber",
+        "price": 400,
+        "es": "Bob con puntas y flequillo",
+        "en": "Curled Bob with Fringe"
+      }
+    },
+    {
+      "id": "hair-1811",
+      "folder": "library/clothes/Hair/1811-elvs-island-princess-hair1",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Elvs Island Princess Hair1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1811",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.island-waves",
+        "shop": "barber",
+        "price": 460,
+        "es": "Semirrecogido largo",
+        "en": "Long Half-Up Hair"
+      }
+    },
+    {
+      "id": "hair-1812",
+      "folder": "library/clothes/Hair/1812-elvs-lady-hippy-hair1",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Elvs lady Hippy Hair1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1812",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.boho-long",
+        "shop": "barber",
+        "price": 420,
+        "es": "Melena bohemia",
+        "en": "Boho Long Hair"
+      }
+    },
+    {
+      "id": "hair-1859",
+      "folder": "library/clothes/Hair/1859-elvs-daisy-hair1",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Elvs Daisy Hair1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1859",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.long-drape",
+        "shop": "barber",
+        "price": 440,
+        "es": "Melena larga con raya al medio",
+        "en": "Long Draped Hair"
+      }
+    },
+    {
+      "id": "hair-1860",
+      "folder": "library/clothes/Hair/1860-elvs-short-daisy-hair1",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Elvs Short Daisy Hair1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1860",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.short-drape",
+        "shop": "barber",
+        "price": 380,
+        "es": "Media melena con raya al medio",
+        "en": "Draped Medium Hair"
+      }
+    },
+    {
+      "id": "hair-1861",
+      "folder": "library/clothes/Hair/1861-elvs-ashley-may-hair1",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Elvs Ashley May hair1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1861",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.soft-waves",
+        "shop": "barber",
+        "price": 420,
+        "es": "Ondas suaves",
+        "en": "Soft Waves"
+      }
+    },
+    {
+      "id": "hair-1862",
+      "folder": "library/clothes/Hair/1862-elvs-adrienne-hair1",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Elvs Adrienne hair1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1862",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.side-swept",
+        "shop": "barber",
+        "price": 460,
+        "es": "Melena a un lado",
+        "en": "Side-Swept Hair"
+      }
+    },
+    {
+      "id": "hair-1863",
+      "folder": "library/clothes/Hair/1863-elvs-katherine-hair1",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Elvs Katherine Hair1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1863",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.long-fringe",
+        "shop": "barber",
+        "price": 440,
+        "es": "Melena con flequillo",
+        "en": "Long Hair with Fringe"
+      }
+    },
+    {
+      "id": "hair-2001",
+      "folder": "library/clothes/Hair/2001-elvs-50s-updo1",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Elvs 50s updo1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/2001",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.fifties-updo",
+        "shop": "barber",
+        "price": 500,
+        "es": "Recogido años cincuenta",
+        "en": "Fifties Updo"
+      }
+    },
+    {
+      "id": "hair-2173",
+      "folder": "library/clothes/Hair/2173-elvs-keylth-hair1",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Elvs Keylth hair1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/2173",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.half-ponytail",
+        "shop": "barber",
+        "price": 420,
+        "es": "Semirrecogido con coleta",
+        "en": "Half Ponytail"
+      }
+    },
+    {
+      "id": "hair-2174",
+      "folder": "library/clothes/Hair/2174-elvs-that-80s-babe-hair-1",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Elvs that 80s babe hair 1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/2174",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.eighties",
+        "shop": "barber",
+        "price": 440,
+        "es": "Melena ochentera",
+        "en": "Eighties Hair"
+      }
+    },
+    {
+      "id": "hair-2177",
+      "folder": "library/clothes/Hair/2177-elvs-braid-bun-1",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Elvs Braid Bun 1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/2177",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false
+    },
+    {
+      "id": "hair-2445",
+      "folder": "library/clothes/Hair/2445-hair-05",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Hair 05",
+      "author": "culturalibre",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/2445",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.tousled-short",
+        "shop": "barber",
+        "price": 340,
+        "es": "Corto despeinado",
+        "en": "Tousled Short Cut"
+      }
+    },
+    {
+      "id": "hair-2477",
+      "folder": "library/clothes/Hair/2477-brown-hair-with-bun-and-red-velvet-tie",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Brown hair with bun and red velvet tie",
+      "author": "RehmanPolanski",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/2477",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false
+    },
+    {
+      "id": "hair-2479",
+      "folder": "library/clothes/Hair/2479-hair-06",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Hair 06 ",
+      "author": "culturalibre",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/2479",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.shaggy-short",
+        "shop": "barber",
+        "price": 340,
+        "es": "Corto desfilado",
+        "en": "Shaggy Short Cut"
+      }
+    },
+    {
+      "id": "hair-2481",
+      "folder": "library/clothes/Hair/2481-hair-07",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Hair 07",
+      "author": "culturalibre",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/2481",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.big-waves",
+        "shop": "barber",
+        "price": 520,
+        "es": "Ondas grandes",
+        "en": "Big Waves"
+      }
+    },
+    {
+      "id": "hair-2482",
+      "folder": "library/clothes/Hair/2482-hair-08",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Hair 08",
+      "author": "culturalibre",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/2482",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.bob-fringe",
+        "shop": "barber",
+        "price": 380,
+        "es": "Media melena con flequillo",
+        "en": "Fringed Bob"
+      }
+    },
+    {
+      "id": "hair-2667",
+      "folder": "library/clothes/Hair/2667-hair1",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "hair1",
+      "author": "Faydaen",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/2667",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.loose-updo",
+        "shop": "barber",
+        "price": 400,
+        "es": "Recogido suelto",
+        "en": "Loose Updo"
+      }
+    },
+    {
+      "id": "hair-2816",
+      "folder": "library/clothes/Hair/2816-elvs-hazel-hair",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Elvs Hazel Hair",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/2816",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.long-waves",
+        "shop": "barber",
+        "price": 500,
+        "es": "Ondas largas",
+        "en": "Long Waves"
+      }
+    },
+    {
+      "id": "hair-2817",
+      "folder": "library/clothes/Hair/2817-elvs-micky-afro",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Elvs Micky Afro",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/2817",
+      "maxTriangles": 9000,
+      "textureSize": 256,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.two-puffs",
+        "shop": "barber",
+        "price": 440,
+        "es": "Dos moños afro",
+        "en": "Two Puffs"
+      }
+    },
+    {
+      "id": "hair-2892",
+      "folder": "library/clothes/Hair/2892-mhair02",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "mhair02",
+      "author": "culturalibre",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/2892",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.textured-short",
+        "shop": "barber",
+        "price": 320,
+        "es": "Corto con volumen",
+        "en": "Voluminous Short Cut"
+      }
+    },
+    {
+      "id": "hair-2893",
+      "folder": "library/clothes/Hair/2893-fhair01",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "fhair01",
+      "author": "culturalibre",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/2893",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.long-straight",
+        "shop": "barber",
+        "price": 420,
+        "es": "Melena lisa",
+        "en": "Long Straight Hair"
+      }
+    },
+    {
+      "id": "hair-2895",
+      "folder": "library/clothes/Hair/2895-twintails",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "twintails",
+      "author": "mobbarley",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/2895",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.twin-tails",
+        "shop": "barber",
+        "price": 460,
+        "es": "Coletas altas",
+        "en": "Twin Tails"
+      }
+    },
+    {
+      "id": "hair-3369",
+      "folder": "library/clothes/Hair/3369-hair-09",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Hair 09",
+      "author": "culturalibre",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/3369",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false
+    },
+    {
+      "id": "hair-3532",
+      "folder": "library/clothes/Hair/3532-elvs-braided-curly-beads-hairdo",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Elvs Braided curly beads hairdo",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/3532",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.beaded-braids",
+        "shop": "barber",
+        "price": 580,
+        "es": "Trenzas con cuentas",
+        "en": "Beaded Braids"
+      }
+    },
+    {
+      "id": "hair-3619",
+      "folder": "library/clothes/Hair/3619-hair-10",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Hair 10",
+      "author": "culturalibre",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/3619",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.low-pigtails",
+        "shop": "barber",
+        "price": 380,
+        "es": "Coletas bajas",
+        "en": "Low Pigtails"
+      }
+    },
+    {
+      "id": "hair-3663",
+      "folder": "library/clothes/Hair/3663-dreads-with-taper-fade",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Dreads with Taper Fade",
+      "author": "WojackOWL",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/3663",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.dreads-fade",
+        "shop": "barber",
+        "price": 560,
+        "es": "Rastas con degradado",
+        "en": "Dreads Fade"
+      }
+    },
+    {
+      "id": "hair-3677",
+      "folder": "library/clothes/Hair/3677-short-hair-b",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Short Hair B",
+      "author": "WojackOWL",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/3677",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.curtains",
+        "shop": "barber",
+        "price": 360,
+        "es": "Raya en medio",
+        "en": "Curtains"
+      }
+    },
+    {
+      "id": "hair-3688",
+      "folder": "library/clothes/Hair/3688-elvs-chrissy-pigtails-hair",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Elvs Chrissy Pigtails Hair",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/3688",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.curly-pigtails",
+        "shop": "barber",
+        "price": 440,
+        "es": "Coletas rizadas",
+        "en": "Curly Pigtails"
+      }
+    },
+    {
+      "id": "hair-200",
+      "folder": "library/clothes/Hair/200-four-strand-braid",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Four Strand Braid",
+      "author": "brkurt",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/200",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.four-strand-braid",
+        "shop": "barber",
+        "price": 480,
+        "es": "Trenza de cuatro cabos",
+        "en": "Four-Strand Braid"
+      }
+    },
+    {
+      "id": "beard-187",
+      "folder": "library/clothes/Facialhair/187-moustache",
+      "type": "Clothes",
+      "slot": "beard",
+      "title": "Moustache",
+      "author": "grinsegold",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/187",
+      "maxTriangles": 3000,
+      "textureSize": 512,
+      "hides": false,
+      "tint": true,
+      "normal": false
+    },
+    {
+      "id": "beard-188",
+      "folder": "library/clothes/Facialhair/188-full-beard",
+      "type": "Clothes",
+      "slot": "beard",
+      "title": "Full beard",
+      "author": "grinsegold",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/188",
+      "maxTriangles": 3000,
+      "textureSize": 512,
+      "hides": false,
+      "tint": true,
+      "normal": false
+    },
+    {
+      "id": "beard-877",
+      "folder": "library/clothes/Facialhair/877-beard-sigmund-wip",
+      "type": "Clothes",
+      "slot": "beard",
+      "title": "Beard Sigmund - wip",
+      "author": "grinsegold",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/877",
+      "maxTriangles": 3000,
+      "textureSize": 512,
+      "hides": false,
+      "tint": true,
+      "normal": false
+    },
+    {
+      "id": "beard-1769",
+      "folder": "library/clothes/Facialhair/1769-scruffy-beard",
+      "type": "Clothes",
+      "slot": "beard",
+      "title": "Scruffy Beard",
+      "author": "WDG",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1769",
+      "maxTriangles": 3000,
+      "textureSize": 512,
+      "hides": false,
+      "tint": true,
+      "normal": false
+    },
+    {
+      "id": "beard-2356",
+      "folder": "library/clothes/Facialhair/2356-faun-beard",
+      "type": "Clothes",
+      "slot": "beard",
+      "title": "Faun beard",
+      "author": "culturalibre",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/2356",
+      "maxTriangles": 3000,
+      "textureSize": 512,
+      "hides": false,
+      "tint": true,
+      "normal": false
+    },
+    {
+      "id": "beard-2611",
+      "folder": "library/clothes/Facialhair/2611-elvs-scruffy-beard1",
+      "type": "Clothes",
+      "slot": "beard",
+      "title": "Elvs Scruffy Beard1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/2611",
+      "maxTriangles": 3000,
+      "textureSize": 512,
+      "hides": false,
+      "tint": true,
+      "normal": false
+    },
+    {
+      "id": "beard-2614",
+      "folder": "library/clothes/Facialhair/2614-beard-viking",
+      "type": "Clothes",
+      "slot": "beard",
+      "title": "Beard Viking",
+      "author": "RehmanPolanski",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/2614",
+      "maxTriangles": 3000,
+      "textureSize": 512,
+      "hides": false,
+      "tint": true,
+      "normal": false
+    },
+    {
+      "id": "beard-2615",
+      "folder": "library/clothes/Facialhair/2615-moustache-viking",
+      "type": "Clothes",
+      "slot": "beard",
+      "title": "Moustache Viking",
+      "author": "RehmanPolanski",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/2615",
+      "maxTriangles": 3000,
+      "textureSize": 512,
+      "hides": false,
+      "tint": true,
+      "normal": false
+    },
+    {
+      "id": "beard-2872",
+      "folder": "library/clothes/Facialhair/2872-dal-moustache",
+      "type": "Clothes",
+      "slot": "beard",
+      "title": "Dal moustache",
+      "author": "culturalibre",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/2872",
+      "maxTriangles": 3000,
+      "textureSize": 512,
+      "hides": false,
+      "tint": true,
+      "normal": false
+    },
+    {
+      "id": "beard-3659",
+      "folder": "library/clothes/Facialhair/3659-mutton-chops",
+      "type": "Clothes",
+      "slot": "beard",
+      "title": "Mutton Chops",
+      "author": "WojackOWL",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/3659",
+      "maxTriangles": 3000,
+      "textureSize": 512,
+      "hides": false,
+      "tint": true,
+      "normal": false
+    },
+    {
+      "id": "head-sys-fedora01",
+      "folder": "unpacked/makehuman_system_assets/clothes/fedora01",
+      "type": "Clothes",
+      "slot": "head",
+      "title": "fedora01",
+      "author": "MakeHuman team",
+      "licence": "CC0",
+      "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+      "maxTriangles": 3000,
+      "textureSize": 512,
+      "hides": false
+    },
+    {
+      "id": "head-sys-fedora-cocked",
+      "folder": "unpacked/makehuman_system_assets/clothes/fedora_cocked",
+      "type": "Clothes",
+      "slot": "head",
+      "title": "fedora_cocked",
+      "author": "MakeHuman team",
+      "licence": "CC0",
+      "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+      "maxTriangles": 3000,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "head.ateliernorte.cocked-fedora",
+        "shop": "atelierNorte",
+        "price": 480,
+        "es": "Fedora ladeado",
+        "en": "Cocked Fedora"
+      }
+    },
+    {
+      "id": "full-sys-female-elegantsuit01",
+      "folder": "unpacked/makehuman_system_assets/clothes/female_elegantsuit01",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "female_elegantsuit01",
+      "author": "MakeHuman team",
+      "licence": "CC0",
+      "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+      "maxTriangles": 8000,
+      "textureSize": 1024,
+      "shop": {
+        "id": "top.ateliernorte.striped-shirt-set",
+        "shop": "atelierNorte",
+        "price": 680,
+        "es": "Conjunto de camisa y falda verde",
+        "en": "Striped Shirt and Skirt Set",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-sys-male-casualsuit01",
+      "folder": "unpacked/makehuman_system_assets/clothes/male_casualsuit01",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "male_casualsuit01",
+      "author": "MakeHuman team",
+      "licence": "CC0",
+      "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+      "maxTriangles": 8000,
+      "textureSize": 1024,
+      "shop": {
+        "id": "top.olastreet.blue-shirt-set",
+        "shop": "olaStreet",
+        "price": 560,
+        "es": "Conjunto de camisa azul y vaqueros",
+        "en": "Blue Shirt and Jeans Set",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-sys-male-casualsuit03",
+      "folder": "unpacked/makehuman_system_assets/clothes/male_casualsuit03",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "male_casualsuit03",
+      "author": "MakeHuman team",
+      "licence": "CC0",
+      "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+      "maxTriangles": 8000,
+      "textureSize": 1024,
+      "shop": {
+        "id": "top.olastreet.striped-shirt-set",
+        "shop": "olaStreet",
+        "price": 560,
+        "es": "Conjunto de camisa a rayas y vaqueros",
+        "en": "Striped Shirt and Jeans Set",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-sys-male-casualsuit05",
+      "folder": "unpacked/makehuman_system_assets/clothes/male_casualsuit05",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "male_casualsuit05",
+      "author": "MakeHuman team",
+      "licence": "CC0",
+      "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+      "maxTriangles": 8000,
+      "textureSize": 1024,
+      "shop": {
+        "id": "top.olastreet.field-jacket-set",
+        "shop": "olaStreet",
+        "price": 720,
+        "es": "Conjunto de chaqueta verde y vaqueros",
+        "en": "Field Jacket Set",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-sys-male-elegantsuit01",
+      "folder": "unpacked/makehuman_system_assets/clothes/male_elegantsuit01",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "male_elegantsuit01",
+      "author": "MakeHuman team",
+      "licence": "CC0",
+      "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+      "maxTriangles": 8000,
+      "textureSize": 1024,
+      "shop": {
+        "id": "top.ateliernorte.charcoal-suit",
+        "shop": "atelierNorte",
+        "price": 880,
+        "es": "Traje gris marengo",
+        "en": "Charcoal Suit",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-sys-male-worksuit01",
+      "folder": "unpacked/makehuman_system_assets/clothes/male_worksuit01",
+      "type": "Clothes",
+      "slot": "full",
+      "title": "male_worksuit01",
+      "author": "MakeHuman team",
+      "licence": "CC0",
+      "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+      "maxTriangles": 8000,
+      "textureSize": 1024,
+      "shop": {
+        "id": "top.olastreet.denim-dungarees",
+        "shop": "olaStreet",
+        "price": 580,
+        "es": "Peto vaquero",
+        "en": "Denim Dungarees",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "shoes-sys-shoes01",
+      "folder": "unpacked/makehuman_system_assets/clothes/shoes01",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "shoes01",
+      "author": "MakeHuman team",
+      "licence": "CC0",
+      "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "under": true,
+      "shop": {
+        "id": "shoes.stridelab.tan-brogues",
+        "shop": "strideLab",
+        "price": 480,
+        "es": "Zapatos de piel marrones",
+        "en": "Tan Leather Shoes"
+      }
+    },
+    {
+      "id": "shoes-sys-shoes02",
+      "folder": "unpacked/makehuman_system_assets/clothes/shoes02",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "shoes02",
+      "author": "MakeHuman team",
+      "licence": "CC0",
+      "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "under": true,
+      "shop": {
+        "id": "shoes.stridelab.camo-trainers",
+        "shop": "strideLab",
+        "price": 380,
+        "es": "Zapatillas de camuflaje",
+        "en": "Camo Trainers"
+      }
+    },
+    {
+      "id": "shoes-sys-shoes03",
+      "folder": "unpacked/makehuman_system_assets/clothes/shoes03",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "shoes03",
+      "author": "MakeHuman team",
+      "licence": "CC0",
+      "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "under": true,
+      "shop": {
+        "id": "shoes.stridelab.black-dress-shoes",
+        "shop": "strideLab",
+        "price": 520,
+        "es": "Zapatos negros de vestir",
+        "en": "Black Dress Shoes"
+      }
+    },
+    {
+      "id": "shoes-sys-shoes04",
+      "folder": "unpacked/makehuman_system_assets/clothes/shoes04",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "shoes04",
+      "author": "MakeHuman team",
+      "licence": "CC0",
+      "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "under": true,
+      "shop": {
+        "id": "shoes.stridelab.black-lace-ups",
+        "shop": "strideLab",
+        "price": 460,
+        "es": "Zapatos negros de cordones",
+        "en": "Black Lace-Ups"
+      }
+    },
+    {
+      "id": "hair-sys-afro01",
+      "folder": "unpacked/makehuman_system_assets/hair/afro01",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "afro01",
+      "author": "MakeHuman team",
+      "licence": "CC0",
+      "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false
+    },
+    {
+      "id": "hair-sys-bob01",
+      "folder": "unpacked/makehuman_system_assets/hair/bob01",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "bob01",
+      "author": "MakeHuman team",
+      "licence": "CC0",
+      "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false
+    },
+    {
+      "id": "hair-sys-bob02",
+      "folder": "unpacked/makehuman_system_assets/hair/bob02",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "bob02",
+      "author": "MakeHuman team",
+      "licence": "CC0",
+      "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false
+    },
+    {
+      "id": "hair-sys-braid01",
+      "folder": "unpacked/makehuman_system_assets/hair/braid01",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "braid01",
+      "author": "MakeHuman team",
+      "licence": "CC0",
+      "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false
+    },
+    {
+      "id": "hair-sys-long01",
+      "folder": "unpacked/makehuman_system_assets/hair/long01",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "long01",
+      "author": "MakeHuman team",
+      "licence": "CC0",
+      "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false
+    },
+    {
+      "id": "hair-sys-ponytail01",
+      "folder": "unpacked/makehuman_system_assets/hair/ponytail01",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "ponytail01",
+      "author": "MakeHuman team",
+      "licence": "CC0",
+      "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false
+    },
+    {
+      "id": "hair-sys-short01",
+      "folder": "unpacked/makehuman_system_assets/hair/short01",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "short01",
+      "author": "MakeHuman team",
+      "licence": "CC0",
+      "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false
+    },
+    {
+      "id": "hair-sys-short02",
+      "folder": "unpacked/makehuman_system_assets/hair/short02",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "short02",
+      "author": "MakeHuman team",
+      "licence": "CC0",
+      "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.neat-short",
+        "shop": "barber",
+        "price": 300,
+        "es": "Corto arreglado",
+        "en": "Neat Short Cut"
+      }
+    },
+    {
+      "id": "hair-sys-short03",
+      "folder": "unpacked/makehuman_system_assets/hair/short03",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "short03",
+      "author": "MakeHuman team",
+      "licence": "CC0",
+      "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.side-fringe",
+        "shop": "barber",
+        "price": 320,
+        "es": "Corto con flequillo lateral",
+        "en": "Side Fringe Cut"
+      }
+    },
+    {
+      "id": "hair-sys-short04",
+      "folder": "unpacked/makehuman_system_assets/hair/short04",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "short04",
+      "author": "MakeHuman team",
+      "licence": "CC0",
+      "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+      "maxTriangles": 9000,
+      "textureSize": 1024,
+      "tint": true,
+      "normal": false
+    },
+    {
+      "id": "default-top",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/1416-male-crude-t-shirt",
+      "type": "Clothes",
+      "title": "Male Crude T-Shirt",
+      "author": "Elvaerwyn",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1416",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "embedded": true,
+      "tint": true,
+      "contrast": 0.8
+    },
+    {
+      "id": "default-jeans-m",
+      "folder": "library/clothes/Pants/1655-male-classic-jeans",
+      "type": "Clothes",
+      "title": "male classic jeans",
+      "author": "punkduck",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/1655",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "embedded": true,
+      "tint": true
+    },
+    {
+      "id": "default-jeans-f",
+      "folder": "library/clothes/Pants/391-tight-jeans-female",
+      "type": "Clothes",
+      "title": "Tight jeans (female)",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/391",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "embedded": true,
+      "tint": true
+    },
+    {
+      "id": "default-shoes",
+      "folder": "unpacked/makehuman_system_assets/clothes/shoes01",
+      "type": "Clothes",
+      "title": "shoes01",
+      "author": "MakeHuman team",
+      "licence": "CC0",
+      "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "embedded": true,
+      "tint": true,
+      "under": true
+    },
+    {
+      "id": "top-1416",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/1416-male-crude-t-shirt",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Male Crude T-Shirt",
+      "author": "Elvaerwyn",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1416",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "tint": true,
+      "contrast": 0.8
+    },
+    {
+      "id": "top-1450",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/1450-elvs-hooded-sweat-jacket1",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Elvs Hooded Sweat Jacket1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1450",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "tint": true,
+      "contrast": 0.8
+    },
+    {
+      "id": "bottom-1961",
+      "folder": "library/clothes/Skirt/1961-pleated-miniskirt",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Pleated miniskirt",
+      "author": "MTKnife",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/1961",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.olastreet.red-plaid-skirt",
+        "shop": "olaStreet",
+        "price": 380,
+        "es": "Falda tableada de cuadros rojos",
+        "en": "Red Plaid Skirt"
+      }
+    },
+    {
+      "id": "shoes-570",
+      "folder": "library/clothes/Shoes-Boots-Socks/570-running-shoes-01",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "Running Shoes 01",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/570",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "shop": {
+        "id": "shoes.kinetik.yellow-runners",
+        "shop": "kinetik",
+        "price": 620,
+        "es": "Zapatillas de correr amarillas",
+        "en": "Yellow Runners"
+      }
+    },
+    {
+      "id": "shoes-748",
+      "folder": "library/clothes/Shoes-Boots-Socks/748-tennis-shoes",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "tennis shoes",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/748",
+      "maxTriangles": 4000,
+      "textureSize": 512
+    },
+    {
+      "id": "bottom-sprint",
+      "folder": "library/clothes/Pants/329-m-swimming-trunks-01",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "M Swimming trunks 01",
+      "author": "Mindfront",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/329",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "raw": "bottom-329",
+      "tint": true,
+      "contrast": 0.8
+    },
+    {
+      "id": "shoes-pulse",
+      "folder": "library/clothes/Shoes-Boots-Socks/570-running-shoes-01",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "Running Shoes 01",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/570",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "raw": "shoes-570",
+      "tint": true,
+      "contrast": 0.8
+    },
+    {
+      "id": "shoes-trail",
+      "folder": "library/clothes/Shoes-Boots-Socks/11-combat-boots",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "Combat boots",
+      "author": "learning",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/11",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "raw": "shoes-11",
+      "tint": true,
+      "contrast": 0.8
+    },
+    {
+      "id": "shoes-neon",
+      "folder": "library/clothes/Shoes-Boots-Socks/748-tennis-shoes",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "tennis shoes",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/748",
+      "maxTriangles": 4000,
+      "textureSize": 512,
+      "raw": "shoes-748",
+      "tint": true,
+      "contrast": 0.8
+    },
+    {
+      "id": "top-linen",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/1800-elvs-male-shirt-untucked-bd1",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Elvs Male shirt untucked bd1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1800",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "raw": "top-1800",
+      "tint": true,
+      "contrast": 0.8
+    },
+    {
+      "id": "bottom-tailored",
+      "folder": "library/clothes/Pants/1194-wool-pants",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Wool Pants",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1194",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "raw": "bottom-1194",
+      "tint": true,
+      "contrast": 0.8
+    },
+    {
+      "id": "bottom-pleated",
+      "folder": "library/clothes/Skirt/1961-pleated-miniskirt",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Pleated miniskirt",
+      "author": "MTKnife",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/1961",
+      "maxTriangles": 5000,
+      "textureSize": 512,
+      "raw": "bottom-1961",
+      "tint": true,
+      "contrast": 0.8
+    },
+    {
+      "id": "top-varsity",
+      "folder": "library/clothes/Uniform-Armor/1955-elvs-ladies-leather-jacket",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Elvs Ladies Leather Jacket",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/1955",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "raw": "top-1955",
+      "tint": true,
+      "contrast": 0.8
+    },
+    {
+      "id": "top-graffiti",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/1416-male-crude-t-shirt",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Male Crude T-Shirt",
+      "author": "Elvaerwyn",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1416",
+      "maxTriangles": 6000,
+      "textureSize": 512,
+      "raw": "top-1416",
+      "splatter": "#f2c14e"
+    }
+  ]
+}

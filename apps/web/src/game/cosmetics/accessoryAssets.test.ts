@@ -6,7 +6,7 @@ import { captureOriginalMaterials } from '../scene/characterTint';
 import { ALL_ASSET_ENTRIES } from '../loaders/assetManifest';
 import { resetAccessoryMeshesForTests, registerAccessoryGeometry } from './accessoryMeshes';
 import { applyCosmetics, captureAttachmentFrames } from './applyCosmetics';
-import { accessoryMeshPaths, getCosmeticVisual, wornMeshPaths } from './cosmeticVisuals';
+import { accessoryMeshPaths, getProceduralVisual, wornMeshPaths } from './cosmeticVisuals';
 
 const publicFile = (assetPath: string) => new URL(`../../../public${assetPath}`, import.meta.url);
 const MAX_BYTES = 60 * 1024;
@@ -84,7 +84,7 @@ describe('slice 40E accessory GLBs', () => {
 
   it('only item ids that exist in the shop catalog carry a mesh', () => {
     const withMesh = SHOP_ITEMS.filter((item) => {
-      const visual = getCosmeticVisual(item.id);
+      const visual = getProceduralVisual(item.id);
       return visual?.kind === 'accessory' && visual.mesh;
     }).map((item) => item.id);
     expect(withMesh.sort()).toEqual(
@@ -125,8 +125,8 @@ describe('accessory mesh attachment', () => {
   });
 
   it('uses the procedural parts until the GLB geometry has loaded, then the mesh', () => {
-    const equipment = { ...EMPTY_EQUIPMENT, head: 'head.stridelab.knit-beanie' };
-    expect(wornMeshPaths(equipment)).toEqual(['/assets/models/accessories/knit-beanie.glb']);
+    const equipment = { ...EMPTY_EQUIPMENT, bag: 'bag.olastreet.mini-backpack' };
+    expect(wornMeshPaths(equipment)).toEqual(['/assets/models/accessories/skate-backpack.glb']);
 
     const root = character();
     const before = applyCosmetics(root, equipment, base(root));
@@ -134,11 +134,21 @@ describe('accessory mesh attachment', () => {
     before.restore();
 
     registerAccessoryGeometry(
-      '/assets/models/accessories/knit-beanie.glb',
+      '/assets/models/accessories/skate-backpack.glb',
       new THREE.BoxGeometry(0.2, 0.2, 0.2),
     );
     const after = applyCosmetics(root, equipment, base(root));
     expect(after.attachedMeshes).toBe(1);
     after.restore();
+  });
+
+  it('asks for no accessory GLB for an item that is a fitted MakeHuman file', () => {
+    const equipment = { ...EMPTY_EQUIPMENT, head: 'head.stridelab.knit-beanie' };
+    expect(wornMeshPaths(equipment)).toEqual([]);
+
+    const root = character();
+    const fitted = applyCosmetics(root, equipment, { ...base(root), wardrobe: true });
+    expect(fitted.attachedMeshes).toBe(0);
+    fitted.restore();
   });
 });

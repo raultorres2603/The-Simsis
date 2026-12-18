@@ -1,10 +1,9 @@
-import type { Equipment } from '@the-simsis/game-config';
-import type { AvatarAppearance } from '@the-simsis/game-types';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type * as THREE from 'three';
 import { useGameStore } from '../../state/useGameStore';
 import type { AttachmentFrames } from '../cosmetics/applyCosmetics';
+import type { CharacterLook } from '../makehuman/useCharacterLook';
 import { getAdaptiveLevel } from '../settings/useEffectiveGraphicsConfig';
 import {
   CharacterWardrobe,
@@ -16,8 +15,7 @@ import { getWardrobeQuality } from './wardrobeQuality';
 
 export interface CharacterWardrobeInput {
   readonly scene: THREE.Object3D;
-  readonly appearance: AvatarAppearance;
-  readonly equipment: Equipment;
+  readonly look: CharacterLook;
   readonly frames: AttachmentFrames;
   readonly fitScale: number;
   readonly castShadow: boolean;
@@ -29,20 +27,22 @@ export interface CharacterWardrobeInput {
  * passing the returned structure key as the warm-compile version.
  */
 export function useCharacterWardrobe(input: CharacterWardrobeInput) {
-  const { scene, appearance, equipment, frames, fitScale, castShadow } = input;
+  const { scene, look, frames, fitScale, castShadow } = input;
   const setting = useGameStore((state) => state.graphics);
   const quality = getWardrobeQuality(setting);
   const wardrobeRef = useRef<CharacterWardrobe | null>(null);
   const structure = useMemo(
-    () => wardrobeStructureKey(appearance, equipment, quality),
-    [appearance, equipment, quality],
+    () =>
+      `${look.complete}|${wardrobeStructureKey(look.appearance, look.equipment, quality, look.fitted)}`,
+    [look, quality],
   );
 
   useLayoutEffect(() => {
     const wardrobe = new CharacterWardrobe({
       scene,
-      appearance,
-      equipment,
+      appearance: look.appearance,
+      equipment: look.equipment,
+      fitted: look.fitted,
       frames,
       fitScale,
       quality,
@@ -53,7 +53,7 @@ export function useCharacterWardrobe(input: CharacterWardrobeInput) {
       wardrobe.dispose();
       if (wardrobeRef.current === wardrobe) wardrobeRef.current = null;
     };
-  }, [appearance, castShadow, equipment, fitScale, frames, quality, scene]);
+  }, [castShadow, fitScale, frames, look, quality, scene]);
 
   return { wardrobeRef, structure };
 }
@@ -86,7 +86,7 @@ export function useWardrobeMotion(
     if (!wardrobe || !object) return;
     const scheduler = motionSchedulerFor(state.camera);
     // Re-register when the camera's scheduler or the character scene changes
-    // (a Remy/Kate switch keeps this component but swaps the scene).
+    // (a man/woman switch keeps this component but swaps the scene).
     if (
       schedulerRef.current !== scheduler ||
       !clientRef.current ||

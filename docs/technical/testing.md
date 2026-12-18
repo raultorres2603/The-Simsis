@@ -57,12 +57,12 @@ The 2026-12-07 run is the dated source for these counts; do not treat them as a 
 | [`palette.test.ts`](../../packages/game-config/src/palette.test.ts)                                 | Legacy/missing/invalid `characterModel` normalization and index clamping.                                                                   | 6     |
 | [`pathfinding.test.ts`](../../packages/game-config/src/pathfinding.test.ts)                         | Grid invariants, open/collider/L-shape paths, corner cutting, unreachable targets, snap, benchmark (p95 < 5 ms locally; CI envelope below). | 15    |
 | [`index.test.ts`](../../packages/validation/src/index.test.ts)                                      | Valid/invalid joins, enum default, strict keys, server messages, emotes, actions.                                                           | 21    |
-| [`data.test.ts`](../../apps/web/src/ui/data.test.ts)                                                | Locale parity, fixtures, friend presets, 33-option count.                                                                                   | 5     |
+| [`data.test.ts`](../../apps/web/src/ui/data.test.ts)                                                | Locale parity, fixtures, friend presets, 63-option count.                                                                                   | 5     |
 | [`assetManifest.test.ts`](../../apps/web/src/game/loaders/assetManifest.test.ts)                    | File list (20), attribution, clips, grass maps, character model paths, six animation roles.                                                 | 12    |
 | [`assetCache.test.ts`](../../apps/web/src/game/loaders/assetCache.test.ts)                          | Per-path suspense-cache clearing, not one combined array key.                                                                               | 2     |
 | [`clickToMove.test.ts`](../../apps/web/src/game/systems/clickToMove.test.ts)                        | Screen-to-world orthographic unprojection, pixel round-trip, corner cases, CSS-pixel/DPR regression, page offset, and distance helper.      | 12    |
 | [`characterAnimation.test.ts`](../../apps/web/src/game/scene/characterAnimation.test.ts)            | Idle/Walk/Run thresholds, retarget/remap, cache, Wave preparation, pending/start/expiry arbitration, one-shot/loop roles.                   | 34    |
-| [`characterTint.test.ts`](../../apps/web/src/game/scene/characterTint.test.ts)                      | Remy/Kate mesh mapping, shared-material clones, eyes, unknown meshes, disposal.                                                             | 8     |
+| [`characterTint.test.ts`](../../apps/web/src/game/scene/characterTint.test.ts)                      | Body mesh mapping, shared-material clones, eyes, unknown meshes, disposal.                                                                  | 8     |
 | [`useRoomStore.test.ts`](../../apps/web/src/state/useRoomStore.test.ts)                             | Latest-emote/action maps, observation time, generic occupancy, revision counters, stale/cleanup behavior.                                   | 14    |
 | [`speechBubbles.test.ts`](../../apps/web/src/state/speechBubbles.test.ts)                           | Two visible bubbles, fading displacement, per-player isolation, expiry.                                                                     | 5     |
 | [`seatedObstacles.test.ts`](../../apps/web/src/game/systems/seatedObstacles.test.ts)                | Seated-circle prediction, blocking, and escape behavior.                                                                                    | 3     |
@@ -300,14 +300,14 @@ Also check:
 - opening and closing every panel with the close button, `Escape`, and a backdrop click;
 - focus restoration to the opener;
 - movement disabled while a panel is open and while typing in a field;
-- the Avatar panel's split creator layout, live 3D preview, light/dark stage toggle, Remy/Kate
+- the Avatar panel's split creator layout, live 3D preview, light/dark stage toggle, Man/Woman
   segmented control, five labelled colour groups, name validation, Save, Discard, and the X/Escape
   discard path, at desktop 1440 and mobile 390;
 - changing a creator value keeps `the-simsis-preferences` byte-identical until Save, and Discard
   leaves the store and storage unchanged;
 - the Settings panel's Low/Medium/High/Ultra buttons, both locales, immediate switching, and
   persistence after reload;
-- character and graphics behavior: standing Idle, walking Walk, a profile update swapping Remy/Kate,
+- character and graphics behavior: standing Idle, walking Walk, a profile update swapping Man/Woman,
   NPC presets, tint changes after Save, and a blocked GLB falling back to the procedural avatar;
 - distance LOD and the nearest-first cap at each tier, including hidden tags/bubbles;
 - the local/demo transcript when the room server is stopped;
@@ -796,7 +796,7 @@ npx pnpm --filter @the-simsis/game-config exec vitest run src/palette.test.ts
 | `wardrobe/secondaryMotion.test.ts`   | Tier monotonicity, Verlet off on Low only, adaptive never above the preset; springs lag and settle, are deterministic, frame-rate independent, keep lengths, respect colliders, survive a teleport, rest at 0 Hz; cloth rests, trails, avoids the legs, is deterministic.                                                                                    |
 | `wardrobe/wardrobe.test.ts`          | Hairstyle mapping and persistence, barber priority, garment selection per slot, Ultra denser than Low, card density per tier, springs on long hair and ponytail only, hat trim, dispose restores the scene, scheduler ranking and cap, runtime tier switch, bag pendulum, seated skirt drape. Uses a procedural skinned mannequin (`mannequin.testutil.ts`). |
 | `cosmetics/applyCosmetics.test.ts`   | Wardrobe mode skips garment recolours and keeps the hair dye; bag pivot bone.                                                                                                                                                                                                                                                                                |
-| `palette.test.ts`, `ui/data.test.ts` | Five hairstyle labels, four facial hair labels and 42 selectable options.                                                                                                                                                                                                                                                                                    |
+| `palette.test.ts`, `ui/data.test.ts` | Ten hairstyle labels, eleven facial hair labels, nine eye colors and 63 selectable options.                                                                                                                                                                                                                                                                  |
 
 Rendered checks use the DEV character probe and the capture script:
 
@@ -807,9 +807,29 @@ node scripts/capture-character.mjs --url http://localhost:PORT/ --out OUT_DIR --
 
 A plan entry is `{ "name", "query", "tier", "wait", "measure" }`; the query is appended to
 `?characterProbe=1` (`model=remy|kate`, `cam=front|side|back|close|iso|wide|track`,
-`motion=idle|walk|run|stopgo|turn|sit|gesture`, `hair=0..4`, `equip=...`, `count=N`). The script
+`motion=idle|walk|run|stopgo|turn|sit|gesture`, `hair=0..9`, `eye=0..8`, `equip=...`, `worn=...`, `gallery=...`, `count=N`). The script
 writes one PNG per entry and `capture-results.json` with renderer info and the secondary-motion
 counters, and prints `ALL DONE`. Plans used for the evidence are in `docs/reviews/TASK-059/json/`.
 
 Not automated: how garments and hair look (screenshots in `docs/reviews/TASK-059/`) and the
 frame-rate cost (interleaved `scripts/benchmark-fps.mjs` runs, same folder).
+
+## TASK-062 MakeHuman character checks (2026-12-18)
+
+```sh
+pnpm --filter @the-simsis/web exec vitest run src/game/makehuman
+node scripts/makehuman/build-catalog.mjs --check
+node scripts/verify-assets.mjs
+scripts/verify-local-supabase.sh
+```
+
+| Check                         | Focus                                                                                                                                                                                                                                                                    |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `makehuman/makehuman.test.ts` | Reads the shipped GLBs: every catalogue file exists, every creator option and shop item dresses both bodies, one-piece items, vertex bits that hide skin, trousers cut at the boots, scale and rig, hair under a hat, waistband, and dressing and restoring a character. |
+| `build-catalog.mjs --check`   | The generated shop items, names, visuals, credits and seed match `catalog.json`.                                                                                                                                                                                         |
+| `verify-assets.mjs`           | The MakeHuman pool stays under 64 MiB, every file is listed and credited.                                                                                                                                                                                                |
+| `verify-local-supabase.sh`    | Live HTTP checks for 318 catalogue rows, authenticated purchases, idempotency, ownership and access restrictions. The accessory checkout exercises the three new equipment slots.                                                                                        |
+| `supabase/local/verify.sql`   | Local migration checks for buying and equipping a dress, snood, earrings and wristbands, and keeping unrelated equipment when taking an item off.                                                                                                                        |
+
+Not automated: how each item looks. Every item was rendered on both bodies, front and back, with the
+probe's `gallery` mode; a sample is in `docs/reviews/TASK-062/`.

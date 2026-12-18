@@ -5,8 +5,8 @@ describe('asset cache disposal', () => {
   it('clears one suspense-cache entry per path, not one array key', () => {
     const clear = vi.fn();
     const paths = [
-      '/assets/models/characters/remy.glb',
-      '/assets/models/characters/kate.glb',
+      '/assets/makehuman/bodies/male.glb',
+      '/assets/makehuman/bodies/female.glb',
       '/assets/models/animations/remy-idle.glb',
     ];
 

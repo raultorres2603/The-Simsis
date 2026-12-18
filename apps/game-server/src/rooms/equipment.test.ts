@@ -113,11 +113,16 @@ describe('PlazaRoom equipment (TASK-060)', () => {
     await changed();
     expect(load).toHaveBeenCalledTimes(2);
     expect(updates(other)).toHaveLength(1);
-    stored.value = wearing({ head: 'head.olastreet.bucket-hat' });
+    const updatedEquipment = wearing({
+      neck: 'neck.stridelab.white-snood',
+      ears: 'ears.olastreet.small-hoops',
+      hands: 'hands.kinetik.wristbands',
+    });
+    stored.value = updatedEquipment;
     await changed();
     expect(updates(other)).toHaveLength(2);
     expect(updates(other)[1]).toMatchObject({
-      equipment: wearing({ head: 'head.olastreet.bucket-hat' }),
+      equipment: updatedEquipment,
     });
   });
 

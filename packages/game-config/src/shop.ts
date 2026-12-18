@@ -1,11 +1,12 @@
 import type { MessageKey } from './i18n';
+import { MAKEHUMAN_ITEMS } from './makehumanItems';
 
 /**
  * Shopping Center catalog (TASK-040 slice 40A).
  *
- * The database seed in `supabase/migrations/20261213000100_shop_catalog_and_purchases.sql`
- * is the price authority. These prices are display copy only; `shop.test.ts`
- * parses the migration seed and fails when ids, slots, shops or prices differ.
+ * The database seeds in `supabase/migrations/20261213000100_shop_catalog_and_purchases.sql`
+ * and `20261218000200_makehuman_catalog.sql` are the price authority. These prices are display copy only; `shop.test.ts`
+ * parses both seeds and fails when ids, slots, shops or prices differ.
  * Brand names are invented. Do not add a real trademark or logo.
  */
 export const SHOP_IDS = ['kinetik', 'strideLab', 'atelierNorte', 'olaStreet', 'barber'] as const;
@@ -18,6 +19,9 @@ export const COSMETIC_SLOTS = [
   'head',
   'face',
   'bag',
+  'neck',
+  'ears',
+  'hands',
   'hairColor',
   'hairStyle',
 ] as const;
@@ -34,6 +38,8 @@ export interface ShopItem {
   /** Display copy only. The database price is authoritative. */
   priceCoins: number;
   nameKey: MessageKey;
+  /** A dress or suit: it sits in `top` and also takes the place of the `bottom` item. */
+  onePiece?: true;
 }
 
 /** Item ids by slot; `null` means the slot shows the default appearance. */
@@ -59,6 +65,9 @@ export const EMPTY_EQUIPMENT: Readonly<Equipment> = Object.freeze({
   head: null,
   face: null,
   bag: null,
+  neck: null,
+  ears: null,
+  hands: null,
   hairColor: null,
   hairStyle: null,
 });
@@ -315,6 +324,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     500,
     'shop.item.hairStyle.barber.bun',
   ),
+  ...MAKEHUMAN_ITEMS.map((entry): ShopItem => ({ ...entry, nameKey: `shop.item.${entry.id}` })),
 ];
 
 const itemsById = new Map<string, ShopItem>(SHOP_ITEMS.map((entry) => [entry.id, entry]));
@@ -345,6 +355,11 @@ export function isShopId(value: unknown): value is ShopId {
 
 export function isCosmeticSlot(value: unknown): value is CosmeticSlot {
   return typeof value === 'string' && (COSMETIC_SLOTS as readonly string[]).includes(value);
+}
+
+/** True when this item covers the `bottom` slot too (TASK-062). */
+export function isOnePiece(id: string | null | undefined): boolean {
+  return id ? getShopItem(id)?.onePiece === true : false;
 }
 
 export function shopItemsFor(shopId: ShopId): ShopItem[] {

@@ -3,7 +3,7 @@ import { classifyCharacterMesh, type CharacterMeshPart } from '../scene/characte
 
 /**
  * TASK-059 body analysis: what the garment and hair builders need to know
- * about a rigged Remy or Kate clone, all in the shared skinned-geometry space
+ * about a rigged character clone, all in the shared skinned-geometry space
  * ("bind space": every character mesh node is at identity, so the geometry of
  * each part lives in one frame).
  *

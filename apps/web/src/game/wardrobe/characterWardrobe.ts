@@ -3,6 +3,7 @@ import type { AvatarAppearance } from '@the-simsis/game-types';
 import * as THREE from 'three';
 import { BAG_PIVOT_NAME, type AttachmentFrames } from '../cosmetics/applyCosmetics';
 import {
+  equippedProceduralVisual,
   equippedVisual,
   resolveCosmeticColors,
   type PatternId,
@@ -18,6 +19,9 @@ import { createHair, resolveHairStyle, type HairInstance, type HairStyleId } fro
 import { SkirtCloth } from './skirtCloth';
 import { SpringBoneSystem, type SphereCollider } from './springBones';
 import type { MotionBudget, WardrobeQuality } from './wardrobeQuality';
+import { isMakeHumanBody } from '../makehuman/bodyCoverage';
+import { WornOutfit } from '../makehuman/wornOutfit';
+import { resolveWornLooks, type WornLook as FittedLook } from '../makehuman/wornLooks';
 
 /**
  * TASK-059 character wardrobe: everything one character wears.
@@ -54,7 +58,7 @@ export function resolveWornGarments(
   const palette = resolveCharacterTint(appearance);
   return GARMENT_SLOTS.map((slot) => {
     const id = equipment[slot];
-    const visual = equippedVisual(equipment, slot);
+    const visual = equippedProceduralVisual(equipment, slot);
     const material = visual?.kind === 'material' ? visual : null;
     const itemSpec = id && material ? getGarmentSpec(id) : undefined;
     const spec = itemSpec && itemSpec.kind === slot ? itemSpec : DEFAULT_GARMENTS[slot];
@@ -85,12 +89,14 @@ export function wardrobeStructureKey(
   appearance: AvatarAppearance,
   equipment: Equipment,
   quality: WardrobeQuality,
+  fitted: readonly FittedLook[] = [],
 ): string {
   const garments = resolveWornGarments(appearance, equipment)
     .map((look) => `${look.specKey}:${look.pattern ?? ''}`)
     .join(',');
   const hair = `${wardrobeHairStyle(appearance, equipment)}:${wardrobeWearsHat(equipment) ? 'hat' : ''}`;
-  return `${appearance.characterModel}|${garments}|${hair}|${facialHairStyle(appearance.facialHair) ?? ''}|${quality.garmentSegments}|${quality.hairCardDensity}|${quality.fabricMaps}|${quality.physicalFabric}`;
+  const worn = fitted.map((look) => look.asset).join(',');
+  return `${appearance.characterModel}|${garments}|${worn}|${hair}|${facialHairStyle(appearance.facialHair) ?? ''}|${quality.garmentSegments}|${quality.hairCardDensity}|${quality.fabricMaps}|${quality.physicalFabric}`;
 }
 
 export interface WardrobeOptions {
@@ -102,6 +108,8 @@ export interface WardrobeOptions {
   readonly fitScale: number;
   readonly quality: WardrobeQuality;
   readonly castShadow: boolean;
+  /** The fitted MakeHuman items; resolved from the equipment when omitted. */
+  readonly fitted?: readonly FittedLook[];
 }
 
 export interface WardrobeStepStats {
@@ -134,6 +142,8 @@ export class CharacterWardrobe {
   readonly garments: THREE.SkinnedMesh[] = [];
   readonly hair: HairInstance | null = null;
   readonly skirt: SkirtCloth | null = null;
+  /** The fitted MakeHuman items; null on a model without MakeHuman bodies. */
+  readonly outfit: WornOutfit | null = null;
   private readonly hidden: { object: THREE.Object3D; visible: boolean }[] = [];
   private readonly owned: THREE.Material[] = [];
   private readonly ownedGeometry: THREE.BufferGeometry[] = [];
@@ -167,7 +177,22 @@ export class CharacterWardrobe {
     const parent = rig.reference.parent ?? scene;
     const pendants: PendantSpec[] = [];
 
-    for (const look of resolveWornGarments(appearance, equipment)) {
+    const makeHuman = skinMesh !== undefined && isMakeHumanBody(skinMesh.geometry);
+    const fitted = makeHuman ? (options.fitted ?? resolveWornLooks(appearance, equipment)) : [];
+    // A MakeHuman body brings its own default outfit; the shop garments are fitted files.
+    const looks = makeHuman ? [] : resolveWornGarments(appearance, equipment);
+    if (makeHuman) {
+      const castShadow = options.castShadow;
+      const outfit = new WornOutfit({ scene, rig, appearance, looks: fitted, castShadow });
+      (this as { outfit: WornOutfit | null }).outfit = outfit;
+      triangles += outfit.triangles;
+      for (const part of outfit.covered) {
+        const original = rig.parts.get(part)?.mesh;
+        if (original) this.hide(original);
+      }
+    }
+
+    for (const look of looks) {
       const build: GarmentBuild | null = buildGarment(rig, look.spec, look.specKey, quality);
       if (!build) continue;
       const materials = garmentMaterials(
@@ -212,7 +237,7 @@ export class CharacterWardrobe {
     // Hair cards replace the original hair mesh, except for the 'native' style:
     // the preset's own GLB haircut stays (tinted and dyed by the cosmetics).
     const hairStyle = wardrobeHairStyle(appearance, equipment);
-    if (options.frames.head && hairStyle !== 'native') {
+    if (options.frames.head && hairStyle !== 'native' && !makeHuman) {
       const color = resolveCosmeticColors(appearance, equipment).hair;
       const hair = createHair({
         rig,
@@ -233,7 +258,7 @@ export class CharacterWardrobe {
     }
 
     const facial = facialHairStyle(appearance.facialHair);
-    if (facial) {
+    if (facial && !makeHuman) {
       const color = resolveCosmeticColors(appearance, equipment).hair;
       const built = createFacialHair(rig, facial, color, quality);
       for (const mesh of built.meshes) {
@@ -260,7 +285,7 @@ export class CharacterWardrobe {
     equipment: Equipment,
   ): void {
     const back = this.options.frames.back;
-    const top = equippedVisual(equipment, 'top');
+    const top = equippedProceduralVisual(equipment, 'top');
     const color = new THREE.Color(
       top?.kind === 'material' ? top.color : resolveCharacterTint(this.options.appearance).top,
     );
@@ -441,6 +466,7 @@ export class CharacterWardrobe {
   }
 
   dispose(): void {
+    this.outfit?.dispose();
     this.hair?.dispose();
     this.pendantSprings?.dispose();
     this.bagSprings?.dispose();

@@ -188,30 +188,34 @@ const MIXAMO_SOURCE = 'https://www.mixamo.com/';
 const MIXAMO_LICENSE = 'Mixamo License';
 const MIXAMO_LICENSE_URL = 'https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html';
 
+// TASK-062. `remy` (man) and `kate` (woman) stay as the saved and wire ids of the two bodies.
+const MAKEHUMAN_SOURCE =
+  'https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html';
+
 const REMY: ModelAsset = {
-  id: 'mixamo-remy',
+  id: 'makehuman-male',
   kind: 'model',
-  title: 'Remy',
-  author: 'Mixamo (Adobe)',
-  sourceUrl: MIXAMO_SOURCE,
-  license: MIXAMO_LICENSE,
-  licenseUrl: MIXAMO_LICENSE_URL,
+  title: 'MakeHuman man',
+  author: 'MakeHuman team',
+  sourceUrl: MAKEHUMAN_SOURCE,
+  license: 'CC0 1.0',
+  licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
   modifications:
-    'Converted from the user-provided Remy.fbx to glTF 2.0 with assimp, then optimized with glTF Transform using float positions (no quantization), WebP textures at 1024 px and separate named meshes/materials. TASK-061 restores the authored hair and eyelash cutouts from the same FBX. The embedded mixamo.com clip is a seated pose; idle comes from remy-idle.glb. Root translation and scale are removed at runtime; only quaternion tracks play.',
-  path: '/assets/models/characters/remy.glb',
+    'Built by scripts/makehuman from the MakeHuman base mesh and system assets (eyes, eyelashes, eyebrows and the default outfit): posed, skinned to the Remy bone hierarchy of the existing Mixamo clips, simplified and meshopt compressed. Underwear is painted into the skin textures, which load apart. Idle comes from remy-idle.glb. Root translation and scale are removed at runtime; only quaternion tracks play.',
+  path: '/assets/makehuman/bodies/male.glb',
 };
 
 const KATE: ModelAsset = {
-  id: 'mixamo-kate',
+  id: 'makehuman-female',
   kind: 'model',
-  title: 'Kate',
-  author: 'Mixamo (Adobe)',
-  sourceUrl: MIXAMO_SOURCE,
-  license: MIXAMO_LICENSE,
-  licenseUrl: MIXAMO_LICENSE_URL,
+  title: 'MakeHuman woman',
+  author: 'MakeHuman team',
+  sourceUrl: MAKEHUMAN_SOURCE,
+  license: 'CC0 1.0',
+  licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
   modifications:
-    'Converted from the user-provided Kate.fbx to glTF 2.0 with assimp, then optimized with glTF Transform using float positions (no quantization), WebP textures at 1024 px, and untouched named meshes/materials. The embedded mixamo.com clip is a seated pose and is not used for playback; idle comes from kate-idle.glb. Root translation and scale are removed at runtime; only quaternion tracks play.',
-  path: '/assets/models/characters/kate.glb',
+    'Built by scripts/makehuman from the MakeHuman base mesh and system assets (eyes, eyelashes, eyebrows and the default outfit): posed, skinned to the Kate bone hierarchy of the existing Mixamo clips, simplified and meshopt compressed. Underwear is painted into the skin textures, which load apart. Idle comes from kate-idle.glb. Root translation and scale are removed at runtime; only quaternion tracks play.',
+  path: '/assets/makehuman/bodies/female.glb',
 };
 
 const REMY_IDLE: ModelAsset = {

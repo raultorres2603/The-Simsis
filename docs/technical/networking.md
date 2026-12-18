@@ -78,12 +78,16 @@ map is ignored. TASK-041 changes no message shape; protocol v2 is unchanged.
 
 ## Protocol v2
 
-`PROTOCOL_VERSION` is `4`. TASK-040 slice 40B bumped it to `2` for the additive `join.entry` field
+`PROTOCOL_VERSION` is `5`. TASK-040 slice 40B bumped it to `2` for the additive `join.entry` field
 and the `shop-exit` message; TASK-055 bumps it to `3` for the needs message, the `action.orderId`
 field and the `sleep`/`eat`/`drink` actions, so an older client cannot send an Eat/Drink without an
 order id or miss the owner snapshot. TASK-060 bumps it to `4` for equipment sync and
-`appearance.facialHair`; deploy in this order:
-migration, game server, web client. An old client on the new server is closed with
+`appearance.facialHair`. TASK-062 bumps it to `5` for `appearance.eyeColor`, the `neck`, `ears` and
+`hands` equipment slots and the longer hairstyle and facial hair lists; all of them fail validation in
+an older build. For both, deploy in this order:
+migration, game server, web client. A web client from before TASK-062 also refuses the three new
+equipment keys that the migrated database returns, so keep the three steps close together: until the
+new client is live, signed-in players of the old one can see shopping and equipping fail. An old client on the new server is closed with
 `protocol-mismatch`; a new client on the old server would stay connecting. The heading keeps its old name for existing links. A join with any other version
 receives an `error` with code `protocol-mismatch` and the socket closes with code `4001`. The sections
 below that still say "v1" describe fields that are unchanged in v2.
@@ -142,9 +146,11 @@ is the fastest speed the server will accept.
 
 ### Appearance extension
 
-`AvatarAppearance` has eight fields: the closed `characterModel: 'remy' | 'kate'` union, six palette
-indexes (`skinTone`, `hairStyle`, `hairColor`, `topColor`, `bottomColor`, `shoeColor`) and
-`facialHair` (0 to 3, TASK-060; a missing value becomes `0`). The shared `avatarAppearanceSchema` is still a strict object:
+`AvatarAppearance` has nine fields: the closed `characterModel: 'remy' | 'kate'` union, six palette
+indexes (`skinTone`, `hairStyle`, `hairColor`, `topColor`, `bottomColor`, `shoeColor`),
+`facialHair` (0 to 10, TASK-060; a missing value becomes `0`) and `eyeColor` (0 to 8, TASK-062; a
+missing value becomes `0`). `remy` is the man and `kate` the woman; the ids are older than the
+MakeHuman bodies and stay because accounts store them. The shared `avatarAppearanceSchema` is still a strict object:
 
 | Input                                    | Result                                                      |
 | ---------------------------------------- | ----------------------------------------------------------- |
@@ -193,7 +199,7 @@ sends `stand`) is not triggered.
 | `player-left`      | `playerId`                                                              |
 | `player-moved`     | `playerId`, `position`, `rotation`, `moving`                            |
 | `player-profile`   | `playerId`, `name`, `appearance`                                        |
-| `player-equipment` | `playerId`, `equipment` (eight slots, catalog item ids or `null`)       |
+| `player-equipment` | `playerId`, `equipment` (eleven slots, catalog item ids or `null`)      |
 | `player-emote`     | `playerId`, `emote` (`'wave'`), `at` (server `Date.now()`)              |
 | `player-action`    | `playerId`, `actionId`, `objectId?`, `seatIndex?`, `at` (server time)   |
 | `chat`             | `message` (`id`, `playerId`, `author`, `text`, `sentAt`)                |

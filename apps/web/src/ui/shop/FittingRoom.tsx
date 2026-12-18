@@ -29,6 +29,7 @@ import {
   removeFromCart,
   togglePreview,
   type CheckoutAttempt,
+  type FittingGroupId,
   type FittingState,
   type PayBlock,
 } from '../../shop/fittingRoom';
@@ -39,12 +40,16 @@ import { useWorldStore } from '../../state/useWorldStore';
 import { AvatarStage } from '../illustrations/AvatarStage';
 import { CharacterStudio } from '../illustrations/CharacterStudio';
 import { readStudioStage } from '../illustrations/avatarStudioPreference';
+import { SLOT_LABELS } from './slotLabels';
 
 const CATEGORY_LABELS: Record<ShopCategory, MessageKey> = {
   clothing: 'fitting.category.clothing',
   accessory: 'fitting.category.accessory',
   hair: 'fitting.category.hair',
 };
+
+const groupLabel = (id: FittingGroupId): MessageKey =>
+  id === 'onePiece' ? 'fitting.group.onePiece' : SLOT_LABELS[id];
 
 const PAY_BLOCK_KEYS: Record<PayBlock, MessageKey> = {
   empty: 'fitting.reason.empty',
@@ -75,6 +80,8 @@ function FittingRoomBody({ shopId }: { shopId: ShopId }) {
 
   const categories = useMemo(() => categoriesForShop(shopId), [shopId]);
   const [category, setCategory] = useState<ShopCategory>(categories[0] ?? 'clothing');
+  // Which section of the category is listed; a category without it lists its first one.
+  const [groupId, setGroupId] = useState<FittingGroupId | null>(null);
   const [fitting, setFitting] = useState<FittingState>(EMPTY_FITTING);
   const [step, setStep] = useState<Step>('browse');
   const [paying, setPaying] = useState(false);
@@ -227,8 +234,8 @@ function FittingRoomBody({ shopId }: { shopId: ShopId }) {
     setStep('browse');
   };
 
-  const visibleItems = itemsInCategory(shopId, category);
-  const hairGroups = category === 'hair' ? groupBySlot(visibleItems) : null;
+  const groups = useMemo(() => groupBySlot(itemsInCategory(shopId, category)), [shopId, category]);
+  const group = groups.find((entry) => entry.slot === groupId) ?? groups[0];
   const reasonText = block
     ? t(PAY_BLOCK_KEYS[block], { missing: formatCoins(receipt.missing) })
     : '';
@@ -366,28 +373,32 @@ function FittingRoomBody({ shopId }: { shopId: ShopId }) {
                   </div>
                 ) : null}
 
-                {hairGroups ? (
-                  hairGroups.map((group) => {
-                    const label = t(
-                      group.slot === 'hairColor'
-                        ? 'fitting.group.hairColor'
-                        : 'fitting.group.hairStyle',
-                    );
-                    return (
-                      <section key={group.slot} className="fitting-group" aria-label={label}>
-                        <h4 className="creator-field__label">{label}</h4>
-                        <ul className="fitting-list">{group.items.map(renderItem)}</ul>
-                      </section>
-                    );
-                  })
-                ) : (
-                  <ul
-                    className="fitting-list"
-                    aria-label={t('fitting.items.label', { shop: shopName })}
+                {groups.length > 1 ? (
+                  <div
+                    className="segmented segmented--wrap"
+                    role="group"
+                    aria-label={t('fitting.groups')}
                   >
-                    {visibleItems.map(renderItem)}
-                  </ul>
-                )}
+                    {groups.map((entry) => (
+                      <button
+                        key={entry.slot}
+                        type="button"
+                        className="segmented__button"
+                        aria-pressed={entry === group}
+                        onClick={() => setGroupId(entry.slot)}
+                      >
+                        {t(groupLabel(entry.slot))}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+
+                <ul
+                  className="fitting-list"
+                  aria-label={t('fitting.items.label', { shop: shopName })}
+                >
+                  {group?.items.map(renderItem)}
+                </ul>
 
                 <div className="fitting-cart" aria-label={t('fitting.cart.title')} role="group">
                   <h3 className="fitting-cart__title">

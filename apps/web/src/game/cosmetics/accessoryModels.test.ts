@@ -9,7 +9,7 @@ import {
   instantiateAccessoryModel,
   type AccessoryModelId,
 } from './accessoryModels';
-import { getCosmeticVisual } from './cosmeticVisuals';
+import { getProceduralVisual } from './cosmeticVisuals';
 
 const IDS: AccessoryModelId[] = [
   'gym-sack',
@@ -23,7 +23,7 @@ const DETAILS: DetailLevel[] = ['low', 'medium', 'high', 'ultra'];
 
 function specFor(id: AccessoryModelId) {
   for (const item of SHOP_ITEMS) {
-    const visual = getCosmeticVisual(item.id);
+    const visual = getProceduralVisual(item.id);
     if (visual?.kind === 'accessory' && visual.model?.id === id) return visual.model;
   }
   throw new Error(`no catalog item uses ${id}`);
@@ -149,7 +149,7 @@ describe('accessory models', () => {
 
   it('keeps the catalog free of GLB and model clashes', () => {
     for (const item of SHOP_ITEMS) {
-      const visual = getCosmeticVisual(item.id);
+      const visual = getProceduralVisual(item.id);
       if (visual?.kind !== 'accessory') continue;
       expect(!(visual.mesh && visual.model), item.id).toBe(true);
     }

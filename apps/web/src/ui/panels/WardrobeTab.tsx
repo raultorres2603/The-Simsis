@@ -1,22 +1,11 @@
-import { COSMETIC_SLOTS, getShopItem, type CosmeticSlot } from '@the-simsis/game-config';
-import type { MessageKey } from '@the-simsis/game-config';
+import { COSMETIC_SLOTS, getShopItem } from '@the-simsis/game-config';
 import { Check } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { getSupabaseClient } from '../../auth/client';
 import type { ShopRpcClient } from '../../shop/shopApi';
 import { changeEquipment, ownedItemsBySlot } from '../../shop/wardrobe';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
-
-const SLOT_LABELS: Record<CosmeticSlot, MessageKey> = {
-  top: 'wardrobe.slot.top',
-  bottom: 'wardrobe.slot.bottom',
-  shoes: 'wardrobe.slot.shoes',
-  head: 'wardrobe.slot.head',
-  face: 'wardrobe.slot.face',
-  bag: 'wardrobe.slot.bag',
-  hairColor: 'wardrobe.slot.hairColor',
-  hairStyle: 'wardrobe.slot.hairStyle',
-};
+import { SLOT_LABELS } from '../shop/slotLabels';
 
 function readClient(): ShopRpcClient | null {
   try {
