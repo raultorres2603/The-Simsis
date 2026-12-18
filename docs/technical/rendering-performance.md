@@ -1618,7 +1618,13 @@ that path.
   nodes read the same uniform holders, so one per-frame write drives both back ends.
 - **Post-processing:** `webgpu/GraphicsEffectsWebGPU.tsx` builds a `RenderPipeline` with bloom,
   GTAO ambient occlusion, a vignette and the ACES output transform. It reads the same tier and
-  adaptive settings as the WebGL composer. Low mounts no pipeline.
+  adaptive settings as the WebGL composer. `MipmapBloomNode.ts` ports the composer's mipmap blur.
+  `occluderNormals.ts` keeps glass out of the GTAO normals and caps GTAO at half resolution and
+  8 samples: the Ultra preset's full-resolution values cost over 10 ms per frame on Intel.
+- **Low output:** Low mounts no pipeline. `webgpu/displayOutput.ts` draws straight to the canvas and
+  tone-maps and encodes each surface before fog and blending, as WebGL does. It patches
+  `NodeMaterial.prototype.setupOutput` once. The mode persists between frames. If the warm-up
+  compiled outside it, the pipelines would have the wrong sample count and be built twice.
 - **WebGL-only calls:** the anisotropy lookup, context-loss guard, renderer label and shader warmup
   target take back-end-neutral paths.
 - **Glass, building and hair:** `webgpu/surfaceNodePatches.ts` ports these GLSL patches the same
@@ -1668,21 +1674,10 @@ signed-in room with the requested map and preset, used the native backend and re
 uncaptured GPU errors. The only browser error was React's synchronous-root-unmount warning, which
 also appears on WebGL.
 
-Intel captures were compared with WebGL captures of the same views at 1440 × 900 and DPR 1. The
-visible differences include other players' positions and animation timing, and small differences
-in ambient occlusion and bloom.
-
-| View                    | RMSE (0–1) |    PSNR |
-| ----------------------- | ---------: | ------: |
-| Plaza High              |      0.044 | 27.2 dB |
-| Plaza Ultra             |      0.050 | 26.1 dB |
-| Mall ground floor High  |      0.029 | 30.6 dB |
-| Mall ground floor Ultra |      0.041 | 27.8 dB |
-| Mall upper floor Ultra  |      0.042 | 27.5 dB |
-
-These figures include the glass, building and hair ports. Before them, the same views measured
-0.050, 0.055, 0.031, 0.041 and 0.041. The roof tiles now match WebGL and the window frames match
-closely, but the WebGPU window panes are still clearly lighter.
+Intel captures were compared with WebGL captures of the same views at 1440 × 900 and DPR 1. RMSE is
+0.013 to 0.023 on every preset, where two captures of one unchanged view already differ by about
+0.012. The remaining differences are movement between captures and faint GTAO contact shadows: the
+WebGL SSAO has no visible effect at its current settings.
 
 The fallback was checked in the same headless Firefox setup. With WebGPU turned off, the plaza
 started on WebGL on the same canvas (RMSE 0.015 against a plain WebGL capture). A simulated device
@@ -1696,12 +1691,21 @@ A matched WebGL benchmark against the branch base (plaza High, plaza Ultra and m
 interleaved rounds on Intel) kept every pair within a 10% FPS drop and a 15% p95 rise. Medians and
 raw results are in the [evidence file](../reviews/webgpu-live-effects/evidence.md).
 
+In Chromium, a real GPU process crash switched the map to WebGL within 5 s at desktop size and in
+phone emulation.
+
+A second matched benchmark compared WebGPU with WebGL on one build (Intel, three interleaved
+rounds). Every pair stayed within the same limits. Median FPS, WebGL → WebGPU: plaza Low and High
+60 → 60 (the browser's cap), plaza Ultra 42.6 → 52.8, mall High 57 → 60, mall Ultra 37.7 → 34.1.
+
+To benchmark WebGPU, add `?renderer=webgpu` to `--url`. On Linux, also set
+`CHROME_FLAGS="--enable-unsafe-webgpu --enable-features=Vulkan"` for both renderers.
+
 Remaining gaps:
 
-- The WebGPU window panes are lighter than on WebGL. The Low-preset glass, the first building
-  level and hair were not compared pixel by pixel.
 - The shader warmup compiles placeholder meshes with empty geometry. On WebGPU, some runs log a
   `Vertex attribute "position" not found on geometry` warning; WebGL skips them silently. It has no
   visible effect.
-- After a fallback, the page stays on WebGL until it reloads.
-- No matched WebGPU FPS comparison has been run. WebGL stays the default.
+- After a fallback, the page stays on WebGL until it reloads. After a second GPU crash within about
+  two minutes, Chromium blocks 3D for the page on either renderer until a reload.
+- No physical phone was tested, and WebGPU was benchmarked on Intel only. WebGL stays the default.

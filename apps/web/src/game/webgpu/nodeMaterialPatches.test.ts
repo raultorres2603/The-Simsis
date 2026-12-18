@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
-import { TBNViewMatrix } from 'three/tsl';
-import { describe, expect, it } from 'vitest';
+import { TBNViewMatrix, vec3 } from 'three/tsl';
+import { describe, expect, it, vi } from 'vitest';
 import { createWaterClock, createWaterMaterial } from '../scene/waterSurface';
 import {
   applyPlanarReflection,
@@ -29,18 +29,24 @@ function fakeRenderer() {
   return library;
 }
 
-/** True when `target` is reachable from `root` through the node graph. */
-function graphContains(root: THREE.Node, target: THREE.Node): boolean {
+/** Calls `visit` once for every node reachable from `root`. */
+function visitGraph(root: THREE.Node, visit: (node: THREE.Node) => void): void {
   const seen = new Set<THREE.Node>();
   const stack = [root];
   while (stack.length > 0) {
     const node = stack.pop()!;
-    if (node === target) return true;
     if (seen.has(node)) continue;
     seen.add(node);
+    visit(node);
     for (const child of node.getChildren()) stack.push(child);
   }
-  return false;
+}
+
+/** True when `target` is reachable from `root` through the node graph. */
+function graphContains(root: THREE.Node, target: THREE.Node): boolean {
+  let found = false;
+  visitGraph(root, (node) => (found ||= node === target));
+  return found;
 }
 
 describe('WebGPU node material patches', () => {
@@ -229,5 +235,33 @@ describe('WebGPU node material patches', () => {
         expect(nodes).toEqual([]);
       }
     });
+  });
+
+  it('samples the reflection top-down, so it is not upside down', () => {
+    const lighting = vi
+      .spyOn(THREE.NodeMaterial.prototype, 'setupLighting')
+      .mockReturnValue(vec3(0) as unknown as THREE.Node<'vec3'>);
+    const library = fakeRenderer();
+    const floor = new THREE.MeshStandardMaterial();
+    applyPlanarReflection(floor, createPlanarReflectionUniforms(), {
+      strength: 0.4,
+      distortion: 0.03,
+    });
+    const converted = library.fromMaterial(floor) as THREE.MeshStandardNodeMaterial;
+    const outgoing = converted.setupLighting({} as unknown as THREE.NodeBuilder);
+    lighting.mockRestore();
+
+    type Sample = THREE.Node & { isTextureNode?: true; uvNode?: { nodes?: unknown[] } | null };
+    const samples: Sample[] = [];
+    visitGraph(outgoing as unknown as THREE.Node, (node) => {
+      const sample = node as Sample;
+      if (sample.isTextureNode && sample.uvNode?.nodes) samples.push(sample);
+    });
+    expect(samples.length).toBeGreaterThan(0);
+    for (const sample of samples) {
+      const v = sample.uvNode!.nodes![1] as { op: string; aNode: { value: number } };
+      expect(v.op).toBe('-');
+      expect(v.aNode.value).toBe(1);
+    }
   });
 });

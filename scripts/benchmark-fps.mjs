@@ -30,6 +30,9 @@
  * --prefs shallow-merges JSON keys into the seeded the-simsis-preferences state.
  * --screenshot captures a PNG after the sampling window. With more than one
  * scenario, the tier, dpr and run number are added before the file extension.
+ * ?renderer=webgpu in --url measures the WebGPU back end (Linux Chromium needs
+ * CHROME_FLAGS="--enable-unsafe-webgpu --enable-features=Vulkan"). With
+ * --require-hardware the run fails unless the page runs native WebGPU.
  * --counters reads window.__simsisVisualFidelity (dev builds with ?debugFps=1).
  *
  * Environment variables:
@@ -771,9 +774,32 @@ async function runScenario(opts) {
     };
   }
 
-  // Read renderer info
+  // Read renderer info. With ?renderer=webgpu, never call getContext() on the
+  // page canvas: if the app is still loading, the probe would claim the canvas
+  // as WebGL and the WebGPU scene would stay blank. Wait for the back end that
+  // the app reports, then read the adapter.
+  const wantsWebGPU = new URL(url).searchParams.get('renderer') === 'webgpu';
   const rendererInfo = await cdp.send('Runtime.evaluate', {
-    expression: `(() => {
+    expression: wantsWebGPU
+      ? `(async () => {
+      const end = performance.now() + 30000;
+      let backend;
+      while (!(backend = document.querySelector('canvas')?.dataset.renderer)) {
+        if (performance.now() > end) return { renderer: null, vendor: null };
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      const adapter = await navigator.gpu?.requestAdapter({
+        powerPreference: ${JSON.stringify(powerPreference)},
+      });
+      const info = adapter?.info;
+      const kind = !info ? 'no adapter' : info.isFallbackAdapter ? 'software' : info.architecture;
+      return {
+        renderer: backend + ' (' + (info?.vendor ?? 'unknown') + ', ' + kind + ')',
+        vendor: info?.vendor ?? null,
+        native: backend === 'webgpu' && !!info && !info.isFallbackAdapter,
+      };
+    })()`
+      : `(() => {
       const c = document.querySelector('canvas');
       if (!c) return { renderer: null, vendor: null };
       const gl = c.getContext('webgl2') || c.getContext('webgl');
@@ -786,17 +812,22 @@ async function runScenario(opts) {
       };
     })()`,
     returnByValue: true,
+    awaitPromise: true,
   });
   const renderer = rendererInfo?.result?.value?.renderer ?? null;
   const vendor = rendererInfo?.result?.value?.vendor ?? null;
-  const hardware = !!(renderer && !/swiftshader|llvmpipe|software|mesa.*soft/i.test(renderer));
+  const hardware =
+    !!(renderer && !/swiftshader|llvmpipe|software|mesa.*soft/i.test(renderer)) &&
+    (!wantsWebGPU || rendererInfo.result.value.native);
 
   if (requireHardware && !hardware) {
     cdp.close();
     killActiveChrome();
     return {
       exitCode: 5,
-      errorMessage: `--require-hardware set but renderer is software: ${renderer}`,
+      errorMessage: wantsWebGPU
+        ? `--require-hardware set but the page does not run native WebGPU: ${renderer}`
+        : `--require-hardware set but renderer is software: ${renderer}`,
       renderer,
       vendor,
       hardware,

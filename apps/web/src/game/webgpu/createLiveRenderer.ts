@@ -5,6 +5,7 @@
  *
  * - Node material patches (water, planar reflections) are installed before the
  *   first build.
+ * - The direct canvas output of the Low tier is registered (`displayOutput.ts`).
  * - `canvas.dataset.renderer` names the back end that actually runs:
  *   `webgpu`, or `webgpu-webgl2-fallback` when the browser has no WebGPU.
  * - Uncaptured GPU errors are counted in `canvas.dataset.gpuErrors` and each one is
@@ -21,7 +22,8 @@
  *   the replacement canvas keeps receiving animation frames.
  */
 import { WebGPURenderer } from 'three/webgpu';
-import { WebGPUUnavailableError } from '../settings/rendererBackend';
+import { WebGPUUnavailableError, registerDisplayOutput } from '../settings/rendererBackend';
+import { createDisplayOutput } from './displayOutput';
 import { installNodeMaterialPatches } from './nodeMaterialPatches';
 
 /** The part of `navigator.gpu` the availability check needs. */
@@ -61,6 +63,7 @@ export async function createLiveRenderer(
   await assertWebGPUAvailable(powerPreference);
   const renderer = new WebGPURenderer({ canvas, antialias: true, powerPreference });
   installNodeMaterialPatches(renderer);
+  registerDisplayOutput(renderer, createDisplayOutput(renderer));
 
   let errors = 0;
   canvas.dataset.gpuErrors = '0';

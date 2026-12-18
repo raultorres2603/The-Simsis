@@ -9,6 +9,8 @@
  * does not grow.
  */
 
+import type { Scene } from 'three';
+
 /** The query parameter that opts the live game into `WebGPURenderer`. */
 export const RENDERER_QUERY = 'renderer';
 
@@ -43,6 +45,32 @@ export function getMaxAnisotropy(renderer: unknown): number {
 /** Clamps a preset anisotropy to what the renderer supports (at least 1). */
 export function clampAnisotropy(requested: number, renderer: unknown): number {
   return Math.max(1, Math.min(requested, getMaxAnisotropy(renderer)));
+}
+
+/**
+ * How the WebGPU renderer reaches the canvas. `direct` makes every material
+ * write display colours as `WebGLRenderer` does without a composer (Low);
+ * otherwise the scene goes through linear buffers (`webgpu/displayOutput.ts`).
+ */
+export interface DisplayOutput {
+  run<T>(direct: boolean, scene: Scene, draw: () => T): T;
+}
+
+const displayOutputs = new WeakMap<object, DisplayOutput>();
+
+export function registerDisplayOutput(renderer: object, output: DisplayOutput): void {
+  displayOutputs.set(renderer, output);
+}
+
+/** Draws or compiles in the output mode of the current tier; plain `draw()` on WebGL. */
+export function withDisplayOutput<T>(
+  renderer: object,
+  postProcessing: boolean,
+  scene: Scene,
+  draw: () => T,
+): T {
+  const output = displayOutputs.get(renderer);
+  return output ? output.run(!postProcessing, scene, draw) : draw();
 }
 
 /**

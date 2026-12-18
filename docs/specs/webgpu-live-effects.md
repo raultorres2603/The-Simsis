@@ -45,9 +45,21 @@ the default and keeps its current behavior and cost.
   static water kept its first time value, and a resized reflection target (which destroys its GPU
   texture) left draws bound to the destroyed texture. The reflection node also reads the current
   target on every access.
-- **Post-processing:** a `RenderPipeline` with a scene pass, `bloom`, GTAO ambient occlusion,
+- **Post-processing:** a `RenderPipeline` with a scene pass, bloom, GTAO ambient occlusion,
   a vignette matching the `postprocessing` formula, and the renderer's ACES output transform.
   It reads the same per-tier and adaptive settings. Low mounts no pipeline.
+  - `MipmapBloomNode` ports the `postprocessing` mipmap blur and screen blend. Three.js's own
+    bloom spreads light differently and made bright panes lighter.
+  - GTAO reads normals from the scene pass. Surfaces that do not write depth (glass) do not write
+    normals either (`occluderNormals.ts`), so GTAO never mixes a pane with the depth behind it.
+  - GTAO runs at no more than half resolution and 8 samples (`gtaoQuality`). Its contact shadows
+    are faintly visible. The WebGL SSAO is not visible at its current settings. This is the one
+    intended visual difference.
+- **Low output:** without a composer, WebGL tone-maps and encodes each surface before fog and
+  blending. `WebGPURenderer` blends linear colours in an extra target first. On Low,
+  `displayOutput.ts` draws to the canvas directly with the WebGL order. The mode stays on between
+  frames, so the shader warm-up compiles the pipelines that the frame uses.
+- **Reflection orientation:** WebGPU render targets start at the top, so the planar sample flips V.
 - **WebGL-only calls:** the anisotropy lookup, context-loss guard, renderer label and shader warmup
   targets get back-end-neutral paths.
 - **Glass, building and hair:** these GLSL patches also record descriptors and get TSL ports
@@ -93,12 +105,16 @@ the default and keeps its current behavior and cost.
    against WebGL is recorded.
 7. With WebGPU unavailable, and after a simulated device loss, the live map keeps rendering on
    WebGL with no failing draws. Unit tests cover the factory paths, the fallback store, the canvas
-   release and the vertex-array restore.
+   release and the vertex-array restore. The same holds in Chromium after a real GPU process crash,
+   at desktop size and in phone emulation.
+8. A matched benchmark of WebGPU against WebGL on one build (plaza Low, High and Ultra, mall High
+   and Ultra) stays within a 10% FPS drop and a 15% p95 rise for every pair.
 
 ## 6. Out of scope
 
 A production renderer switch (WebGL stays the default); returning to WebGPU after a fallback
-without a page reload; a matched WebGPU FPS comparison.
+without a page reload; recovery from repeated GPU crashes, which
+Chromium answers by blocking 3D for the page on both renderers.
 
 ## 14. Documentation impact
 

@@ -25,26 +25,41 @@ both GPUs: 18 of 18 runs reached the room on the native backend with zero uncapt
 The only browser error was the same React warning. Raw results:
 [Intel](json/webgpu-ports-firefox-intel.json), [NVIDIA](json/webgpu-ports-firefox-nvidia.json).
 
+The final code of this change ran on Low, Medium, High and Ultra (the upper floor on Low, High and
+Ultra): 11 of 11 WebGPU views per GPU reached the room on the native backend with zero uncaptured
+GPU errors. Raw results: [Intel](json/webgpu-match-firefox-intel.json) (with the 11 WebGL control
+runs), [NVIDIA](json/webgpu-match-firefox-nvidia.json). Some runs log the known
+`Vertex attribute "position" not found` warning from the warm-up's empty meshes.
+
 ## Visual comparison
 
-Intel WebGPU captures were compared with WebGL captures of the same views, with the glass,
-building and hair ports in place.
+Intel WebGPU captures against WebGL captures of the same view, in RMSE (0–1). Two captures of one
+unchanged WebGL view differ by about 0.012, because cars, people and water move.
 
-| View                    | RMSE (0–1) |    PSNR | Before the surface ports |
-| ----------------------- | ---------: | ------: | -----------------------: |
-| Plaza High              |      0.044 | 27.2 dB |                    0.050 |
-| Plaza Ultra             |      0.050 | 26.1 dB |                    0.055 |
-| Mall ground floor High  |      0.029 | 30.6 dB |                    0.031 |
-| Mall ground floor Ultra |      0.041 | 27.8 dB |                    0.041 |
-| Mall upper floor Ultra  |      0.042 | 27.5 dB |                    0.041 |
+| View              |   Low | Medium |  High | Ultra | Before (High / Ultra) |
+| ----------------- | ----: | -----: | ----: | ----: | --------------------: |
+| Plaza             | 0.023 |  0.023 | 0.018 | 0.022 |         0.044 / 0.050 |
+| Mall ground floor | 0.017 |  0.013 | 0.015 | 0.016 |         0.029 / 0.041 |
+| Mall upper floor  | 0.016 |      — | 0.016 | 0.017 |             — / 0.042 |
 
-The plaza building shows the clearest change: the roof tiles match WebGL again, and the window
-frames match closely. The WebGPU window panes are still clearly lighter than on WebGL. The mall
-upper floor changed within capture noise (other players and animation timing differ between
-captures).
+"Before" is the state with the surface ports and the fallback, where the window panes were still
+clearly lighter. What changed since then:
 
-- [Plaza building: WebGL, WebGPU before and after the ports](screenshots/plaza-building-ports.jpg)
-- [Mall glass storefront: WebGL, WebGPU before and after](screenshots/mall-glass-ports.jpg)
+- **Window panes and bright areas:** three's bloom blurs differently from the WebGL composer.
+  `MipmapBloomNode` repeats the composer's blur and blend.
+- **Reflections:** the planar reflection was sampled upside down on WebGPU.
+- **Glass:** see-through panes wrote normals that the ambient occlusion paired with the depth
+  behind them, which darkened whole panes.
+- **Low:** the WebGL path tone-maps each surface before blending and fog. The WebGPU path blended
+  first. `displayOutput.ts` restores the WebGL order.
+
+Close crops of the hair, the Low-preset glass and the first building level showed no visible
+difference (building crops 0.007–0.014; mean hair colour within 0.02). What remains is movement
+between captures and the faint contact shadows of WebGPU's ambient occlusion. The WebGL composer's
+SSAO has no visible effect at its current settings, so this difference was kept on purpose.
+
+- [Plaza Ultra, WebGL left, WebGPU right](screenshots/plaza-ultra-webgl-vs-webgpu.jpg)
+- [Mall ground floor Ultra, WebGL left, WebGPU right](screenshots/mall-ultra-webgl-vs-webgpu.jpg)
 
 Before the water tangent-frame fix, the mall pool rendered dark slate on WebGPU and the mall
 ground floor measured 0.040 (High) and 0.058 (Ultra). After the fix, the pool matches the WebGL
@@ -62,8 +77,6 @@ frozen; the WebGL pool changed by 0.019.
 | Plaza upper fountain | 0.045 |            0.045 |
 | Plaza lower pool     | 0.037 |            0.034 |
 
-- [Plaza High, WebGL left, WebGPU right](screenshots/plaza-high-webgl-vs-webgpu.jpg)
-- [Mall ground floor Ultra, WebGL left, WebGPU right](screenshots/mall-ultra-webgl-vs-webgpu.jpg)
 - [Mall pool crop at High, WebGL left, WebGPU right](screenshots/mall-pool-webgl-vs-webgpu.png)
 
 ## WebGL fallback
@@ -100,6 +113,23 @@ Raw results: [no WebGPU](json/fallback-no-webgpu-intel.json),
 [device loss on NVIDIA](json/fallback-device-loss-nvidia.json),
 [adapter change, then device loss](json/fallback-adapter-change-then-loss-intel.json).
 [Plaza High, plain WebGL left, WebGL after a device loss right](screenshots/plaza-high-after-device-loss.jpg).
+
+### Real GPU process crash in Chromium
+
+Playwright Chromium 159 ran native WebGPU on Intel. The test crashed the browser's GPU process
+(`Browser.crashGpuProcess`), so the device loss was real, not simulated.
+
+| Case                                    | Drawing again after | Result                                   |
+| --------------------------------------- | ------------------: | ---------------------------------------- |
+| Desktop 1440 × 900, plaza High          |               4.5 s | New canvas on WebGL 2, room and HUD kept |
+| Phone emulation with touch, plaza Low   |               2.4 s | New canvas on WebGL 2, room and HUD kept |
+| Phone emulation with touch, mall Medium |               2.5 s | New canvas on WebGL 2, room and HUD kept |
+
+Chromium without WebGPU starts on WebGL with `data-renderer="webgl-fallback"`. A second GPU crash
+within about two minutes left the canvas blank until a reload. The same happened on the plain
+WebGL renderer, because Chromium blocks 3D for a page after repeated crashes. This change does not
+alter that. These runs predate the Ultra ambient-occlusion cap below, which does not touch the
+fallback. Raw results: [GPU crash](json/fallback-gpu-crash-chromium.json).
 
 Unit tests cover the factory paths (`liveRendererFactory.test.ts`), the fallback store
 (`rendererBackend.test.ts`), the canvas release and the vertex-array restore
@@ -147,6 +177,45 @@ baseline in the engineering notes.
 
 Raw results: [json/](json/), named `bench-<phase>-integrated-<map>-<tier>-r<n>.json`.
 
+## Matched WebGPU and WebGL benchmark
+
+One production build, served by `vite preview` on port 5173 in place of the local web container,
+measured both renderers. WebGPU runs add `?renderer=webgpu`.
+
+- **Harness:** `scripts/benchmark-fps.mjs`, Chromium 159.0.8154.6 on Intel RPL-S, 1440 × 900, DPR 1,
+  `--idle --no-blur --require-hardware`, adaptive quality off, 10 s warmup, 20 s sample. Both
+  renderers used the same flags (`--enable-unsafe-webgpu --enable-features=Vulkan`). Headless
+  Chromium caps the frame rate at 60.
+- **Matrix:** five views, three interleaved rounds, order reversed in round 2. 30 runs, 30 files.
+- **Checks per run:** exit code 0, hardware GPU, requested tier and map, needs panel present, the
+  expected back end on the canvas, no browser error other than the React warning. All 30 passed.
+- **Machine:** no builds or other benchmark jobs. A desktop Steam client was open and idle.
+
+| View (WebGL → WebGPU) | Average FPS |      p50 ms |      p95 ms | Pairs within limits |
+| --------------------- | ----------: | ----------: | ----------: | ------------------: |
+| Plaza Low             |     60 → 60 | 16.6 → 16.7 | 18.7 → 18.5 |              3 of 3 |
+| Plaza High            |     60 → 60 | 16.6 → 16.4 | 20.3 → 22.1 |              3 of 3 |
+| Plaza Ultra           | 42.6 → 52.8 | 16.3 → 18.8 | 56.8 → 27.7 |              3 of 3 |
+| Mall High             |     57 → 60 | 16.8 → 16.6 | 35.2 → 18.4 |              3 of 3 |
+| Mall Ultra            | 37.7 → 34.1 | 20.4 → 20.0 | 53.8 → 52.6 |              3 of 3 |
+
+Values are medians of the three rounds. Limits per pair: at most a 10% average-FPS drop and a 15%
+p95 rise. Mall Ultra is close to the FPS limit in every round (−9.5%).
+
+The first run of this matrix failed on Ultra: plaza 35.9 FPS and mall 26.4 FPS on WebGPU (−15.5%
+and −30%). Removing one effect at a time pointed to the ambient occlusion, which ran at full
+resolution with 16 samples. `gtaoQuality` now caps it at half resolution and 8 samples, with no
+visible change in the captures. Raw files of the failed Ultra runs:
+`bench-webgpu-full-ao-<map>-ultra-r<n>.json`.
+
+An even earlier trial was discarded. The harness read the GPU name through
+`canvas.getContext('webgl2')`, which could claim the canvas before WebGPU did and left the mall
+blank. With `?renderer=webgpu`, the harness now waits for the back end that the app reports.
+
+These figures use other browser flags and a longer sample than the WebGL benchmark above, so the
+two tables are not comparable. Raw results: [json/](json/), named
+`bench-<webgl|webgpu>-<map>-<tier>-r<n>.json`.
+
 ## Container smoke and assets
 
 - `podman compose --profile test run --rm smoke`: passed (room join, movement, emotes, sit and
@@ -155,8 +224,10 @@ Raw results: [json/](json/), named `bench-<phase>-integrated-<map>-<tier>-r<n>.j
 
 ## Not measured
 
-- No matched WebGPU FPS comparison. WebGL stays the default renderer.
-- The fallback was not checked in Chromium, on a phone, or with a real (not simulated) device loss.
-- The mall upper floor and Low/Medium presets were not part of the WebGL benchmark matrix.
-- The Low-preset glass, the first building level and hair were not compared pixel by pixel.
-- The NVIDIA GPU was used for WebGPU correctness only, not for the WebGL benchmark.
+- No physical phone. The phone checks used Chromium's device emulation on the desktop GPU.
+- The WebGPU benchmark ran on Intel only, without the mall upper floor, the Medium preset, walking
+  or a crowded room.
+- The mall upper floor and Low/Medium presets were not part of the WebGL before/after matrix.
+- The NVIDIA GPU was used for WebGPU correctness only, not for the benchmarks.
+- The WebGL before/after benchmark was not repeated for the last round of WebGPU fixes. On WebGL
+  they add one pass-through call per frame.

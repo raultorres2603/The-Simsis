@@ -198,6 +198,15 @@ export function liveTexture(current: () => THREE.Texture): THREE.TextureNode {
 
 type LightingHooks = Pick<THREE.NodeMaterial, 'setupLightingModel' | 'setupLighting'>;
 
+/**
+ * Converts the bottom-up UV of the GLSL reference (projected clip space) to the
+ * top-down UV that node materials use for render targets. Without it the
+ * reflection is upside down. three flips it back on its own WebGL 2 back end.
+ */
+function renderTargetUv(bottomUp: Vec2Node): Vec2Node {
+  return vec2(bottomUp.x, float(1).sub(bottomUp.y));
+}
+
 /** Mirrors `FRAGMENT_MIX` (indirect specular) and `FRAGMENT_MIRROR` (outgoing light). */
 function applyPlanarNodes(material: THREE.NodeMaterial, patch: PlanarNodePatch): THREE.Node {
   const { shared, own } = patch;
@@ -215,7 +224,7 @@ function applyPlanarNodes(material: THREE.NodeMaterial, patch: PlanarNodePatch):
     const at = projected.xy
       .div(projected.w)
       .add(normalView.xy.sub(normalViewGeometry.xy).mul(distortion));
-    return map.sample(at).level(surfaceRoughness.clamp(0, 1).mul(maxLod).mul(0.85));
+    return map.sample(renderTargetUv(at)).level(surfaceRoughness.clamp(0, 1).mul(maxLod).mul(0.85));
   };
 
   const base: LightingHooks = {

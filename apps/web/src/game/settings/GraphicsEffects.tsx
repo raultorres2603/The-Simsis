@@ -10,7 +10,7 @@ import { ToneMappingMode, type NormalPass } from 'postprocessing';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useContext, useEffect, useLayoutEffect, useRef } from 'react';
 import { BLOOM_PRESETS, SSAO_PRESETS, VIGNETTE_PRESETS, type SsaoPreset } from './effectPresets';
-import { isWebGPURenderer } from './rendererBackend';
+import { isWebGPURenderer, withDisplayOutput } from './rendererBackend';
 import { useEffectiveGraphicsConfig } from './useEffectiveGraphicsConfig';
 
 // The opt-in WebGPU chain (`docs/specs/webgpu-live-effects.md`); loaded only
@@ -95,7 +95,7 @@ export function GraphicsEffects() {
   // tier. Priority 1 owns the frame until the composer's readiness signal runs.
   useFrame(({ gl, scene, camera }) => {
     if (composerReady.current) return;
-    gl.render(scene, camera);
+    withDisplayOutput(gl, config.postProcessing, scene, () => gl.render(scene, camera));
   }, 1);
 
   if (!config.postProcessing) return null;

@@ -1,3 +1,4 @@
+import { Scene } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   clampAnisotropy,
@@ -6,9 +7,11 @@ import {
   isWebGPURenderer,
   readRendererRequest,
   recordWebGPUFallback,
+  registerDisplayOutput,
   resetWebGPUFallback,
   resolveRendererBackend,
   subscribeWebGPUFallback,
+  withDisplayOutput,
 } from './rendererBackend';
 
 describe('renderer back end', () => {
@@ -33,6 +36,24 @@ describe('renderer back end', () => {
     expect(getMaxAnisotropy({})).toBe(1);
     expect(clampAnisotropy(12, webgpu)).toBe(8);
     expect(clampAnisotropy(0, webgl)).toBe(1);
+  });
+
+  it('draws directly to the display only on tiers without post-processing', () => {
+    const scene = new Scene();
+    const webgl = {};
+    expect(withDisplayOutput(webgl, false, scene, () => 'drawn')).toBe('drawn');
+
+    const webgpu = {};
+    const modes: boolean[] = [];
+    registerDisplayOutput(webgpu, {
+      run: (direct, _scene, draw) => {
+        modes.push(direct);
+        return draw();
+      },
+    });
+    expect(withDisplayOutput(webgpu, false, scene, () => 'low')).toBe('low');
+    expect(withDisplayOutput(webgpu, true, scene, () => 'high')).toBe('high');
+    expect(modes).toEqual([true, false]);
   });
 
   describe('WebGPU fallback', () => {

@@ -1,7 +1,7 @@
 import { useThree } from '@react-three/fiber';
 import { useLayoutEffect, type RefObject } from 'react';
 import { WebGLRenderTarget, type Object3D } from 'three';
-import { isWebGPURenderer } from '../settings/rendererBackend';
+import { isWebGPURenderer, withDisplayOutput } from '../settings/rendererBackend';
 import { compileForPipeline } from '../../boot/SceneCompiler';
 import { useEffectiveGraphicsConfig } from '../settings/useEffectiveGraphicsConfig';
 
@@ -74,7 +74,10 @@ export function useWarmCompile(
     if (!node || typeof gl.compileAsync !== 'function') return;
     const target = postProcessing && !isWebGPURenderer(gl) ? new WebGLRenderTarget(1, 1) : null;
     const cancel = warmCompileSubtree(node, {
-      compile: (object) => compileForPipeline(gl, object, camera, target, root),
+      compile: (object) =>
+        withDisplayOutput(gl, postProcessing, root, () =>
+          compileForPipeline(gl, object, camera, target, root),
+        ),
       setTimer: (callback, ms) => window.setTimeout(callback, ms),
       clearTimer: (id) => window.clearTimeout(id),
     });

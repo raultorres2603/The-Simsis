@@ -5,10 +5,11 @@
  * instead of the WebGL-only `postprocessing` composer:
  * - one scene pass with MSAA from `composerMultisampling`; on SSAO tiers it
  *   also writes view normals (MRT) for GTAO, which replaces the composer's
- *   normal pass and runs at `ssaoResolutionScale`,
+ *   normal pass and runs at `ssaoResolutionScale`, capped by `gtaoQuality`,
  * - SSAO darkens the frame by `mix(1, ao, intensity)`, as the composer's
  *   multiply blend does,
- * - bloom keeps the per-tier threshold and intensity,
+ * - bloom keeps the per-tier threshold and intensity, and `MipmapBloomNode`
+ *   repeats the composer's blur and screen blend,
  * - the vignette is the `postprocessing` default technique, line for line,
  * - the renderer's ACES tone mapping and sRGB conversion run last
  *   (`outputColorTransform`), where the composer's ToneMapping effect sits.
@@ -18,16 +19,11 @@
  */
 import { useFrame, useThree } from '@react-three/fiber';
 import { useLayoutEffect, useMemo } from 'react';
-import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import {
   unpackRGBToNormal,
-  packNormalToRGB,
   distance,
   mix,
-  mrt,
-  normalView,
-  output,
   pass,
   sample,
   screenUV,
@@ -44,12 +40,13 @@ import {
   resolveEffectSettings,
   type EffectSettings,
 } from '../settings/effectPresets';
+import { withDisplayOutput } from '../settings/rendererBackend';
 import { useEffectiveGraphicsConfig } from '../settings/useEffectiveGraphicsConfig';
+import { MipmapBloomNode, blendBloom } from './MipmapBloomNode';
+import { createOccluderNormalTargets, gtaoQuality } from './occluderNormals';
 
 /** GTAO radius is in world units; the composer's SSAO radius maps onto it 1:1. */
 const AO_THICKNESS = 1;
-/** The bloom blur spread that best matched the composer's mipmap blur. */
-const BLOOM_RADIUS = 0.4;
 
 function buildPipeline(
   renderer: WebGPURenderer,
@@ -68,14 +65,14 @@ function buildPipeline(
   // Same order as the composer chain: bloom, SSAO, vignette, tone mapping.
   if (settings.bloom) {
     const preset = BLOOM_PRESETS[settings.bloom];
-    const glow = bloom(sceneColor, preset.intensity, BLOOM_RADIUS, preset.luminanceThreshold);
+    const glow = new MipmapBloomNode(sceneColor, preset.luminanceThreshold);
     owned.push(glow);
-    rgb = rgb.add(glow.rgb);
+    rgb = blendBloom(rgb, glow.rgb.mul(preset.intensity));
   }
 
   if (settings.ssao) {
     const preset = SSAO_PRESETS[settings.ssao];
-    scenePass.setMRT(mrt({ output, normal: packNormalToRGB(normalView) }));
+    scenePass.setMRT(createOccluderNormalTargets());
     // GTAO samples the normal input at its own UVs, so decode per sample.
     // 8-bit normals are enough for AO and halve the MRT bandwidth.
     scenePass.getTexture('normal').type = UnsignedByteType;
@@ -86,8 +83,9 @@ function buildPipeline(
       camera,
     );
     owned.push(aoPass);
-    aoPass.resolutionScale = settings.ssaoScale;
-    aoPass.samples.value = preset.samples;
+    const quality = gtaoQuality(preset.samples, settings.ssaoScale);
+    aoPass.resolutionScale = quality.scale;
+    aoPass.samples.value = quality.samples;
     aoPass.radius.value = preset.radius;
     aoPass.thickness.value = AO_THICKNESS;
     const occlusion = aoPass.getTextureNode().sample(screenUV).r;
@@ -135,7 +133,8 @@ export default function GraphicsEffectsWebGPU({ onReady }: { onReady: (ready: bo
   }, [effects, onReady]);
 
   useFrame(() => {
-    effects.pipeline.render();
+    // A warm-up that began on Low can still switch to direct output after the tier change.
+    withDisplayOutput(gl, true, scene, () => effects.pipeline.render());
   }, 2);
 
   return null;

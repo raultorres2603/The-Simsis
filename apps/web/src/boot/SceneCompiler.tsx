@@ -7,7 +7,7 @@ import {
   type Scene,
   type WebGLRenderer,
 } from 'three';
-import { isWebGPURenderer } from '../game/settings/rendererBackend';
+import { isWebGPURenderer, withDisplayOutput } from '../game/settings/rendererBackend';
 import { useEffectiveGraphicsConfig } from '../game/settings/useEffectiveGraphicsConfig';
 import { useWorldStore } from '../state/useWorldStore';
 import { useBootStore } from './bootStore';
@@ -116,7 +116,9 @@ export function SceneCompiler() {
 
       while (true) {
         try {
-          await compileForPipeline(gl, scene, camera, target);
+          await withDisplayOutput(gl, postProcessing, scene, () =>
+            compileForPipeline(gl, scene, camera, target),
+          );
         } catch {
           break;
         }

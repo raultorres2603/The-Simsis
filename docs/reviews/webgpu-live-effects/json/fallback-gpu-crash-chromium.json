@@ -1,0 +1,224 @@
+{
+  "browser": "Playwright Chromium 159.0.8154.6",
+  "trigger": "CDP Browser.crashGpuProcess",
+  "runs": [
+    {
+      "case": "desktop 1440x900",
+      "adapter": "intel/gen-12lp/false",
+      "before": {
+        "live": {
+          "status": "online",
+          "hasPlayer": true,
+          "room": "plaza:001",
+          "peers": 1,
+          "map": "plaza",
+          "cover": "clear",
+          "revealPending": false,
+          "tier": "high",
+          "adaptive": false,
+          "hud": true,
+          "canvas": true
+        },
+        "renderer": "webgpu",
+        "gpuErrors": "0",
+        "id": "8omdu",
+        "canvases": 1,
+        "isWebGPU": true,
+        "isWebGL": false,
+        "size": [1440, 900],
+        "lost": null,
+        "hidden": false,
+        "glLost": null
+      },
+      "drawingAgainAfterMs": 4455,
+      "after": {
+        "live": {
+          "status": "online",
+          "hasPlayer": true,
+          "room": "plaza:001",
+          "peers": 1,
+          "map": "plaza",
+          "cover": "clear",
+          "revealPending": false,
+          "tier": "high",
+          "adaptive": false,
+          "hud": true,
+          "canvas": true
+        },
+        "renderer": null,
+        "gpuErrors": null,
+        "id": "6zzhb",
+        "canvases": 1,
+        "isWebGPU": false,
+        "isWebGL": true,
+        "frame": 3138,
+        "size": [1440, 900],
+        "lost": {
+          "reason": "unknown",
+          "message": "A valid external Instance reference no longer exists."
+        },
+        "hidden": false,
+        "glLost": false
+      },
+      "logs": [
+        "658 warning: THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+        "1435 error: Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "1435 error: Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "1435 error: Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "1435 error: Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "1436 error: Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "54479 error: THREE.THREE.WebGPURenderer: WebGPU Device Lost:\n\nMessage: A valid external Instance reference no longer exists.\nReason: unknown",
+        "54479 warning: [renderer] WebGPU unavailable, using WebGL: The WebGPU device was lost (unknown): A valid external Instance reference no longer exists.",
+        "54567 warning: THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+        "55403 warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.",
+        "56542 error: Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "56544 error: Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "56545 error: Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "56545 error: Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "56545 error: Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+      ]
+    },
+    {
+      "case": "phone emulation, 390x844, touch",
+      "adapter": "intel/gen-12lp/false",
+      "before": {
+        "live": {
+          "status": "online",
+          "hasPlayer": true,
+          "room": "plaza:001",
+          "peers": 1,
+          "map": "plaza",
+          "cover": "clear",
+          "revealPending": false,
+          "tier": "low",
+          "adaptive": false,
+          "hud": true,
+          "canvas": true
+        },
+        "renderer": "webgpu",
+        "gpuErrors": "0",
+        "id": "v56an",
+        "canvases": 1,
+        "isWebGPU": true,
+        "isWebGL": false,
+        "size": [390, 844],
+        "lost": null,
+        "hidden": false,
+        "glLost": null
+      },
+      "drawingAgainAfterMs": 2374,
+      "after": {
+        "live": {
+          "status": "online",
+          "hasPlayer": true,
+          "room": "plaza:001",
+          "peers": 1,
+          "map": "plaza",
+          "cover": "clear",
+          "revealPending": false,
+          "tier": "low",
+          "adaptive": false,
+          "hud": true,
+          "canvas": true
+        },
+        "renderer": null,
+        "gpuErrors": null,
+        "id": "cc4mi",
+        "canvases": 1,
+        "isWebGPU": false,
+        "isWebGL": true,
+        "frame": 186,
+        "size": [390, 844],
+        "lost": {
+          "reason": "unknown",
+          "message": "A valid external Instance reference no longer exists."
+        },
+        "hidden": false,
+        "glLost": false
+      },
+      "logs": [
+        "650 warning: THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+        "1144 error: Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "1144 error: Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "1144 error: Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "1145 error: Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "50092 error: THREE.THREE.WebGPURenderer: WebGPU Device Lost:\n\nMessage: A valid external Instance reference no longer exists.\nReason: unknown",
+        "50092 warning: [renderer] WebGPU unavailable, using WebGL: The WebGPU device was lost (unknown): A valid external Instance reference no longer exists.",
+        "50182 warning: THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+        "50738 warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.",
+        "51154 error: Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "51156 error: Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "51156 error: Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "51156 error: Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+      ]
+    },
+    {
+      "case": "phone emulation, mall, touch",
+      "adapter": "intel/gen-12lp/false",
+      "before": {
+        "live": {
+          "status": "online",
+          "hasPlayer": true,
+          "room": "mall:001",
+          "peers": 1,
+          "map": "mall",
+          "cover": "clear",
+          "revealPending": false,
+          "tier": "medium",
+          "adaptive": false,
+          "hud": true,
+          "canvas": true
+        },
+        "renderer": "webgpu",
+        "gpuErrors": "0",
+        "id": "ucllj",
+        "canvases": 1,
+        "isWebGPU": true,
+        "isWebGL": false,
+        "size": [487, 1055],
+        "lost": null,
+        "hidden": false,
+        "glLost": null
+      },
+      "drawingAgainAfterMs": 2523,
+      "after": {
+        "live": {
+          "status": "online",
+          "hasPlayer": true,
+          "room": "mall:001",
+          "peers": 1,
+          "map": "mall",
+          "cover": "clear",
+          "revealPending": false,
+          "tier": "medium",
+          "adaptive": false,
+          "hud": true,
+          "canvas": true
+        },
+        "renderer": null,
+        "gpuErrors": null,
+        "id": "fisie",
+        "canvases": 1,
+        "isWebGPU": false,
+        "isWebGL": true,
+        "frame": 3996,
+        "size": [487, 1055],
+        "lost": {
+          "reason": "unknown",
+          "message": "A valid external Instance reference no longer exists."
+        },
+        "hidden": false,
+        "glLost": false
+      },
+      "logs": [
+        "634 warning: THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+        "2129 error: Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.",
+        "51066 error: THREE.THREE.WebGPURenderer: WebGPU Device Lost:\n\nMessage: A valid external Instance reference no longer exists.\nReason: unknown",
+        "51066 warning: [renderer] WebGPU unavailable, using WebGL: The WebGPU device was lost (unknown): A valid external Instance reference no longer exists.",
+        "51167 warning: THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+        "52312 warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.",
+        "52392 error: Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition."
+      ]
+    }
+  ]
+}
