@@ -1,7 +1,15 @@
 import { getInteractableAt, getWorldTargetAt } from '@the-simsis/game-config';
 import { useStore, useThree } from '@react-three/fiber';
-import { Canvas, type CanvasProps } from '@react-three/fiber';
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { Canvas } from '@react-three/fiber';
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import * as THREE from 'three';
 import { useGameStore } from '../state/useGameStore';
 import { useWorldStore } from '../state/useWorldStore';
@@ -16,7 +24,13 @@ import { redrawOnResize } from './settings/redrawOnResize';
 import { WebGLContextGuard } from './settings/WebGLContextGuard';
 import { SceneCompiler } from '../boot/SceneCompiler';
 import { parseRendererLabel, publishRendererLabel } from './settings/rendererInfo';
-import { isWebGPURenderer, readRendererRequest } from './settings/rendererBackend';
+import {
+  getWebGPUFallback,
+  isWebGPURenderer,
+  resolveRendererBackend,
+  subscribeWebGPUFallback,
+} from './settings/rendererBackend';
+import { liveRendererProps } from './liveRendererFactory';
 import { localPlayerRuntime } from './systems/localPlayer';
 import { screenToWorld } from './systems/clickToMove';
 import { getActiveWorld } from './world/activeWorld';
@@ -255,21 +269,6 @@ function ClickToMoveInput() {
   return null;
 }
 
-/**
- * Opt-in WebGPU renderer (`?renderer=webgpu`, `docs/specs/webgpu-live-effects.md`).
- * The factory is imported lazily so the default WebGL bundle stays unchanged.
- */
-function liveRendererProps(powerPreference: 'high-performance' | 'low-power'): CanvasProps['gl'] {
-  if (readRendererRequest(window.location.search) !== 'webgpu') {
-    return { antialias: true, powerPreference };
-  }
-  return async ({ canvas }) => {
-    const { createLiveRenderer } = await import('./webgpu/createLiveRenderer');
-    // R3F types `gl` as WebGLRenderer; `settings/rendererBackend.ts` covers the gaps.
-    return (await createLiveRenderer(canvas, powerPreference)) as unknown as THREE.WebGLRenderer;
-  };
-}
-
 export function GameCanvas() {
   const graphics = useGameStore((state) => state.graphics);
   const graphicsAdapter = useGameStore((state) => state.graphicsAdapter);
@@ -286,11 +285,15 @@ export function GameCanvas() {
   const debugPath = isDebugPathRequested();
   const debugRenderStability = isRenderStabilityRequested();
   const powerPreference = getAdapterPowerPreference(graphicsAdapter);
+  // `?renderer=webgpu` opts in; a failed WebGPU start switches to WebGL and,
+  // when the canvas already holds a WebGPU context, replaces the canvas.
+  const webgpuFallback = useSyncExternalStore(subscribeWebGPUFallback, getWebGPUFallback);
+  const backend = resolveRendererBackend(window.location.search, webgpuFallback);
 
   return (
     <>
       <Canvas
-        key={`scene-${graphicsAdapter}`}
+        key={`scene-${graphicsAdapter}-${webgpuFallback.remounts}`}
         className={`scene-canvas${controlMode === 'click' ? ' scene-canvas--click' : ''}`}
         orthographic
         camera={{ position: [23, 27, 23], zoom: 48, near: 0.1, far: 200 }}
@@ -299,7 +302,7 @@ export function GameCanvas() {
         shadows={config.shadowType === 'hard' ? 'basic' : 'percentage'}
         dpr={[1, effectiveConfig.dprCap]}
         frameloop={creatorOpen ? 'never' : 'always'}
-        gl={liveRendererProps(powerPreference)}
+        gl={liveRendererProps(backend, powerPreference)}
       >
         <color attach="background" args={[SKY_COLOR]} />
         <fog attach="fog" args={[SKY_COLOR, FOG_NEAR, config.fogFar]} />

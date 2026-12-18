@@ -1,6 +1,7 @@
 /**
  * TSL ports of the water (TASK-039/058) and planar reflection (TASK-058) GLSL
  * patches, for the opt-in WebGPU renderer only (`docs/specs/webgpu-live-effects.md`).
+ * Glass, building-surface and hair ports live in `surfaceNodePatches.ts`.
  *
  * `WebGPURenderer` converts every classic material to a node material when it
  * builds it and ignores `onBeforeCompile`. `installNodeMaterialPatches` wraps
@@ -41,6 +42,7 @@ import {
   vec4,
 } from 'three/tsl';
 import { getNodePatches, type PlanarNodePatch, type WaterNodePatch } from '../scene/nodePatches';
+import { applyBuildingNodes, applyGlassNodes, applyHairNodes } from './surfaceNodePatches';
 
 type FloatNode = THREE.Node<'float'>;
 type Vec2Node = THREE.Node<'vec2'>;
@@ -265,6 +267,24 @@ function markNodeDriven(material: THREE.Material, key: string, node: THREE.Node)
 }
 
 /**
+ * Gives every mesh with this material its own node build. three otherwise
+ * shares one build between materials with the same cache key (see
+ * `drawnMaterial.ts`), and the water and reflection nodes read uniform holders
+ * and a live reflection target that belong to one material: the plaza
+ * fountain and the mall pool would share one pool radius and one reflection.
+ * Only a few meshes carry these effects, so the extra builds are cheap; the
+ * GPU pipeline is still shared because the shader code is the same.
+ */
+function buildPerObject(material: THREE.NodeMaterial): void {
+  const setup = material.setup.bind(material);
+  material.setup = (builder) => {
+    // three 0.187 reads this flag; @types/three does not declare it.
+    (builder as THREE.NodeBuilder & { objectSpecific: boolean }).objectSpecific = true;
+    return setup(builder);
+  };
+}
+
+/**
  * Wraps the renderer's classic-to-node conversion. Must run before the first
  * frame; materials without a descriptor convert unchanged.
  */
@@ -280,6 +300,16 @@ export function installNodeMaterialPatches(renderer: THREE.WebGPURenderer): void
     }
     if (patches?.planar) {
       markNodeDriven(material, 'planarReflectionNode', applyPlanarNodes(converted, patches.planar));
+    }
+    if (patches?.water || patches?.planar) buildPerObject(converted);
+    if (patches?.building && converted instanceof THREE.MeshStandardNodeMaterial) {
+      applyBuildingNodes(converted, patches.building);
+    }
+    if (patches?.glass && converted instanceof THREE.NodeMaterial) {
+      applyGlassNodes(converted, patches.glass);
+    }
+    if (patches?.hair && converted instanceof THREE.NodeMaterial) {
+      applyHairNodes(converted, patches.hair);
     }
     return converted;
   };

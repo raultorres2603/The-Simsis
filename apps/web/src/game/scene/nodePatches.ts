@@ -1,8 +1,8 @@
 /**
  * Renderer-neutral descriptors for custom material shading.
  *
- * WebGL applies the water and planar-reflection shading through
- * `onBeforeCompile` GLSL patches. `WebGPURenderer` converts classic materials
+ * WebGL applies the water, planar-reflection, glass, building-surface and
+ * native-hair shading through `onBeforeCompile` GLSL patches. `WebGPURenderer` converts classic materials
  * to node materials and ignores those patches, so each patched material also
  * records what it needs here: plain data and the shared uniform holders. The
  * opt-in WebGPU renderer (`webgpu/nodeMaterialPatches.ts`) builds equivalent
@@ -14,6 +14,8 @@ import type {
   PlanarMaterialUniforms,
   PlanarReflectionUniforms,
 } from './reflections/planarReflection';
+import type { BuildingSurfaceOptions } from './buildingSurface';
+import type { GlassSurfaceOptions } from './glassSurface';
 import type { WaterSurfaceLevel, WaterUniforms } from './waterSurface';
 
 export interface WaterNodePatch {
@@ -27,9 +29,22 @@ export interface PlanarNodePatch {
   readonly own: PlanarMaterialUniforms;
 }
 
+export interface GlassNodePatch {
+  readonly options: GlassSurfaceOptions;
+  readonly sky: { value: THREE.Color };
+}
+
+/** Authored hair texture: luminance shades the dye, alpha keeps the cutout. */
+export interface HairNodePatch {
+  readonly map: THREE.Texture;
+}
+
 export interface NodePatches {
   water?: WaterNodePatch;
   planar?: PlanarNodePatch;
+  glass?: GlassNodePatch;
+  building?: BuildingSurfaceOptions;
+  hair?: HairNodePatch;
 }
 
 const registry = new WeakMap<THREE.Material, NodePatches>();

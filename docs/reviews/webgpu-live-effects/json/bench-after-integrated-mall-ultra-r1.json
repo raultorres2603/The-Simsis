@@ -1,6 +1,6 @@
 {
   "exitCode": 0,
-  "date": "2026-12-17T22:23:13.712Z",
+  "date": "2026-12-18T00:37:31.368Z",
   "url": "http://localhost:5173/?map=mall",
   "map": "mall",
   "noBlur": true,
@@ -13,7 +13,7 @@
   },
   "warmupSeconds": 10,
   "sampleSeconds": 10,
-  "screenshot": "/tmp/simsis-bench/shots/bench-after-integrated-mall-ultra-r1.png",
+  "screenshot": "/tmp/simsis-bench2/shots/bench-after-integrated-mall-ultra-r1.png",
   "run": 1,
   "chromeVersion": "Chrome/159.0.8154.6",
   "flags": [
@@ -27,7 +27,7 @@
     "--disable-renderer-backgrounding",
     "--disable-backgrounding-occluded-windows",
     "--disable-dev-shm-usage",
-    "--user-data-dir=/tmp/simsis-bench-1797546169580-ugouu2ncro",
+    "--user-data-dir=/tmp/simsis-bench-1797554227134-542pyixub3s",
     "--remote-debugging-port=0"
   ],
   "env": [],
@@ -43,11 +43,11 @@
   "canvas": [1440, 900],
   "devicePixelRatio": 1,
   "scenario": ["idle"],
-  "frames": 308,
-  "durationMs": 9988,
-  "avgFps": 30.8,
-  "p50Ms": 32.3,
-  "p95Ms": 37.3,
-  "maxMs": 39.9,
+  "frames": 310,
+  "durationMs": 9995,
+  "avgFps": 31,
+  "p50Ms": 32.5,
+  "p95Ms": 37,
+  "maxMs": 39.4,
   "consoleErrors": []
 }

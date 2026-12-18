@@ -6,6 +6,10 @@ import {
   applyPlanarReflection,
   createPlanarReflectionUniforms,
 } from '../scene/reflections/planarReflection';
+import { applyBuildingSurface } from '../scene/buildingSurface';
+import { applyGlassSurface } from '../scene/glassSurface';
+import { tintNativeHair } from '../scene/characterTint';
+import { getNodePatches } from '../scene/nodePatches';
 import { installNodeMaterialPatches, liveTexture } from './nodeMaterialPatches';
 
 const POOL = { radius: 3, rippleOrigin: 2, rippleStrength: 0.3 } as const;
@@ -128,5 +132,102 @@ describe('WebGPU node material patches', () => {
     current = new THREE.Texture();
     expect(node.value).toBe(current);
     expect(sampled.value).toBe(current);
+  });
+
+  describe('static surface ports', () => {
+    it('gives building surfaces world-UV colour, roughness and normal nodes', () => {
+      const library = fakeRenderer();
+      const wall = new THREE.MeshStandardMaterial({
+        map: new THREE.Texture(),
+        roughnessMap: new THREE.Texture(),
+        normalMap: new THREE.Texture(),
+      });
+      applyBuildingSurface(wall, { kind: 'wall', level: 2 });
+      expect(getNodePatches(wall)?.building).toEqual({ kind: 'wall', level: 2 });
+      const converted = library.fromMaterial(wall) as THREE.MeshStandardNodeMaterial;
+      expect(converted.colorNode).not.toBeNull();
+      expect(converted.roughnessNode).not.toBeNull();
+      expect(converted.normalNode).not.toBeNull();
+    });
+
+    it('keeps the authored normal on building surfaces without a normal map', () => {
+      const library = fakeRenderer();
+      const roof = new THREE.MeshStandardMaterial({ map: new THREE.Texture() });
+      applyBuildingSurface(roof, { kind: 'roof', level: 0 });
+      const converted = library.fromMaterial(roof) as THREE.MeshStandardNodeMaterial;
+      expect(converted.colorNode).not.toBeNull();
+      expect(converted.normalNode).toBeNull();
+    });
+
+    it('gives glass its own output stage with the shared sky colour', () => {
+      const library = fakeRenderer();
+      const glass = new THREE.MeshStandardMaterial({ opacity: 0.4 });
+      const sky = applyGlassSurface(glass, { transparent: true, sky: '#8fb8de' });
+      expect(getNodePatches(glass)?.glass?.sky).toBe(sky);
+      const converted = library.fromMaterial(glass) as THREE.MeshStandardNodeMaterial;
+      expect(Object.hasOwn(converted, 'setupOutput')).toBe(true);
+      expect(converted.premultipliedAlpha).toBe(true);
+    });
+
+    it('gives tinted hair a luminance-shaded colour node with the authored coverage', () => {
+      const library = fakeRenderer();
+      const hair = new THREE.MeshStandardMaterial({ map: new THREE.Texture() });
+      tintNativeHair(hair, '#6b4226');
+      expect(getNodePatches(hair)?.hair?.map).toBe(hair.map);
+      const converted = library.fromMaterial(hair) as THREE.MeshStandardNodeMaterial;
+      expect(converted.colorNode).not.toBeNull();
+      expect(converted.alphaTest).toBe(0.47);
+    });
+
+    it('registers no hair port when the hair has no texture', () => {
+      const hair = new THREE.MeshStandardMaterial();
+      tintNativeHair(hair, '#6b4226');
+      expect(getNodePatches(hair)?.hair).toBeUndefined();
+    });
+
+    it('builds water and reflection surfaces per mesh, so their own uniforms are never shared', () => {
+      const library = fakeRenderer();
+      const floor = new THREE.MeshStandardMaterial();
+      applyPlanarReflection(floor, createPlanarReflectionUniforms(), {
+        strength: 0.4,
+        distortion: 0.03,
+      });
+      const water = createWaterMaterial({
+        level: 1,
+        normalMap: new THREE.Texture(),
+        time: createWaterClock(),
+        pool: POOL,
+      });
+      for (const material of [floor, water]) {
+        const converted = library.fromMaterial(material) as THREE.NodeMaterial;
+        const builder = { objectSpecific: false };
+        // Only the flag matters here; the real build needs a GPU context.
+        try {
+          converted.setup(builder as unknown as THREE.NodeBuilder);
+        } catch {
+          // expected without a renderer
+        }
+        expect(builder.objectSpecific).toBe(true);
+      }
+      const wall = new THREE.MeshStandardMaterial();
+      applyBuildingSurface(wall, { kind: 'wall', level: 0 });
+      expect(Object.hasOwn(library.fromMaterial(wall)!, 'setup')).toBe(false);
+    });
+
+    it('does not mark static ports node-driven, so three skips per-draw refreshes', () => {
+      const library = fakeRenderer();
+      const wall = new THREE.MeshStandardMaterial({ map: new THREE.Texture() });
+      applyBuildingSurface(wall, { kind: 'wall', level: 1 });
+      const glass = new THREE.MeshStandardMaterial();
+      applyGlassSurface(glass, { transparent: false, sky: null });
+      library.fromMaterial(wall);
+      library.fromMaterial(glass);
+      for (const material of [wall, glass]) {
+        const nodes = Object.values(material).filter(
+          (value) => (value as { isNode?: boolean } | null)?.isNode === true,
+        );
+        expect(nodes).toEqual([]);
+      }
+    });
   });
 });

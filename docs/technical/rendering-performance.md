@@ -1621,6 +1621,16 @@ that path.
   adaptive settings as the WebGL composer. Low mounts no pipeline.
 - **WebGL-only calls:** the anisotropy lookup, context-loss guard, renderer label and shader warmup
   target take back-end-neutral paths.
+- **Glass, building and hair:** `webgpu/surfaceNodePatches.ts` ports these GLSL patches the same
+  way. Fabric and character tint use plain material properties that the node conversion already
+  handles. Three.js r187 shares one node build among materials with the same
+  `customProgramCacheKey`, so the ports read colours, textures and uniforms from the material being
+  drawn (`webgpu/drawnMaterial.ts`). Water and planar reflections build per object.
+- **WebGL fallback:** when WebGPU is missing, has no adapter or its code fails to load, WebGL
+  starts on the same canvas (`data-renderer="webgl-fallback"`). When the start fails after the
+  canvas holds a WebGPU context, or the device is lost later, `GameCanvas` replaces the canvas and
+  the new one uses WebGL until the page reloads (`liveRendererFactory.ts`). A console warning names
+  the reason.
 
 Three WebGPU-specific defects were found and fixed during verification. The first two share one
 cause: Three.js re-uploads per-object uniforms and re-checks texture bindings on every render only
@@ -1640,6 +1650,19 @@ converted copy. Each patched scene material now carries its water or reflection 
   normals pointed sideways and the water rendered dark slate. The port now uses the UV-derived
   tangent frame, as the GLSL `tbn` does.
 
+Two more defects only showed up when a lost device switched the live map to WebGL:
+
+- **Frozen page in Firefox:** destroying a WebGPU device while its canvas context is still
+  configured stopped animation frames for the whole page, so the replacement WebGL canvas never
+  drew and only the sky was visible. Three.js does not unconfigure the context, so the renderer's
+  `dispose()` now does it first.
+- **Failing skinned draws:** three's WebGPU back end replaces some narrow integer vertex
+  arrays (for example a 16-bit `skinIndex`) with 32-bit copies on the shared attribute and keeps
+  them. Cached character models kept a 32-bit
+  `skinIndex`, which WebGL binds as an integer attribute, so every skinned draw failed with
+  `GL_INVALID_OPERATION`. The renderer records each widened array and restores its original type
+  before the switch.
+
 Headless Firefox Nightly with native WebGPU rendered the plaza and both mall floors on Low, High
 and Ultra on both the Intel RPL-S and NVIDIA RTX 5070 Laptop GPUs. All 18 runs reached the
 signed-in room with the requested map and preset, used the native backend and reported zero
@@ -1652,11 +1675,23 @@ in ambient occlusion and bloom.
 
 | View                    | RMSE (0–1) |    PSNR |
 | ----------------------- | ---------: | ------: |
-| Plaza High              |      0.050 | 26.0 dB |
-| Plaza Ultra             |      0.055 | 25.2 dB |
-| Mall ground floor High  |      0.031 | 30.1 dB |
-| Mall ground floor Ultra |      0.041 | 27.7 dB |
-| Mall upper floor Ultra  |      0.041 | 27.7 dB |
+| Plaza High              |      0.044 | 27.2 dB |
+| Plaza Ultra             |      0.050 | 26.1 dB |
+| Mall ground floor High  |      0.029 | 30.6 dB |
+| Mall ground floor Ultra |      0.041 | 27.8 dB |
+| Mall upper floor Ultra  |      0.042 | 27.5 dB |
+
+These figures include the glass, building and hair ports. Before them, the same views measured
+0.050, 0.055, 0.031, 0.041 and 0.041. The roof tiles now match WebGL and the window frames match
+closely, but the WebGPU window panes are still clearly lighter.
+
+The fallback was checked in the same headless Firefox setup. With WebGPU turned off, the plaza
+started on WebGL on the same canvas (RMSE 0.015 against a plain WebGL capture). A simulated device
+loss on plaza High and mall Ultra, on both the Intel and NVIDIA GPUs, replaced the canvas and
+rendered the map on WebGL 2. A probe over six frames after the switch counted zero failing draws,
+and the page kept running 17 to 34 animation frames per second. The same held when the GPU
+adapter changed before the loss. After the switch, plaza High measured RMSE 0.035 against a plain
+WebGL capture.
 
 A matched WebGL benchmark against the branch base (plaza High, plaza Ultra and mall Ultra, three
 interleaved rounds on Intel) kept every pair within a 10% FPS drop and a 15% p95 rise. Medians and
@@ -1664,10 +1699,11 @@ raw results are in the [evidence file](../reviews/webgpu-live-effects/evidence.m
 
 Remaining gaps:
 
-- Glass, building, fabric, hair and character tint patches are not ported. Those materials render
-  with their unpatched base shading on WebGPU.
+- The WebGPU window panes are lighter than on WebGL. The Low-preset glass, the first building
+  level and hair were not compared pixel by pixel.
+
 - The shader warmup compiles placeholder meshes with empty geometry. On WebGPU, some runs log a
   `Vertex attribute "position" not found on geometry` warning; WebGL skips them silently. It has no
   visible effect.
-- WebGPU has no context-loss recovery beyond a device-lost notice.
+- After a fallback, the page stays on WebGL until it reloads.
 - No matched WebGPU FPS comparison has been run. WebGL stays the default.

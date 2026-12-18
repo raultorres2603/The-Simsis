@@ -1,0 +1,313 @@
+{
+  "browser": "164.0a1",
+  "driver": "/usr/share/vulkan/icd.d/intel_icd.x86_64.json",
+  "runs": [
+    {
+      "mode": "webgpu",
+      "map": "plaza",
+      "tier": "low",
+      "ready": true,
+      "state": {
+        "status": "online",
+        "hasPlayer": true,
+        "peers": 1,
+        "map": "plaza",
+        "cover": "clear",
+        "revealPending": false,
+        "tier": "low",
+        "adaptive": false,
+        "hud": true,
+        "canvas": true
+      },
+      "draw": {
+        "backend": "webgpu",
+        "frames": 63,
+        "targetRenders": 62,
+        "triangles": 299096
+      },
+      "gpuErrors": "0",
+      "backend": "webgpu",
+      "view": [1440, 900, 1],
+      "errors": [
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition. t=1797551443633",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition. t=1797551443634",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition. t=1797551443635"
+      ],
+      "warnings": ["THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."],
+      "file": "webgpu-plaza-low.png"
+    },
+    {
+      "mode": "webgpu",
+      "map": "plaza",
+      "tier": "high",
+      "ready": true,
+      "state": {
+        "status": "online",
+        "hasPlayer": true,
+        "peers": 1,
+        "map": "plaza",
+        "cover": "clear",
+        "revealPending": false,
+        "tier": "high",
+        "adaptive": false,
+        "hud": true,
+        "canvas": true
+      },
+      "draw": {
+        "backend": "webgpu",
+        "frames": 187,
+        "targetRenders": 3048,
+        "triangles": 1996086
+      },
+      "gpuErrors": "0",
+      "backend": "webgpu",
+      "view": [1440, 900, 1],
+      "errors": [
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition. t=1797551448815",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition. t=1797551448816"
+      ],
+      "warnings": [
+        "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+        "THREE.AttributeNode: Vertex attribute \"position\" not found on geometry."
+      ],
+      "file": "webgpu-plaza-high.png"
+    },
+    {
+      "mode": "webgpu",
+      "map": "plaza",
+      "tier": "ultra",
+      "ready": true,
+      "state": {
+        "status": "online",
+        "hasPlayer": true,
+        "peers": 1,
+        "map": "plaza",
+        "cover": "clear",
+        "revealPending": false,
+        "tier": "ultra",
+        "adaptive": false,
+        "hud": true,
+        "canvas": true
+      },
+      "draw": {
+        "backend": "webgpu",
+        "frames": 127,
+        "targetRenders": 2171,
+        "triangles": 2303532
+      },
+      "gpuErrors": "0",
+      "backend": "webgpu",
+      "view": [1440, 900, 1],
+      "errors": [
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition. t=1797551461574",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition. t=1797551461575"
+      ],
+      "warnings": [
+        "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+        "THREE.AttributeNode: Vertex attribute \"position\" not found on geometry."
+      ],
+      "file": "webgpu-plaza-ultra.png"
+    },
+    {
+      "mode": "webgpu",
+      "map": "mall",
+      "tier": "low",
+      "ready": true,
+      "state": {
+        "status": "online",
+        "hasPlayer": true,
+        "peers": 1,
+        "map": "mall",
+        "cover": "clear",
+        "revealPending": false,
+        "tier": "low",
+        "adaptive": false,
+        "hud": true,
+        "canvas": true
+      },
+      "draw": {
+        "backend": "webgpu",
+        "frames": 71,
+        "targetRenders": 70,
+        "triangles": 390490
+      },
+      "gpuErrors": "0",
+      "backend": "webgpu",
+      "view": [1440, 900, 1],
+      "errors": [
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition. t=1797551473711"
+      ],
+      "warnings": ["THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."],
+      "file": "webgpu-mall-low.png"
+    },
+    {
+      "mode": "webgpu",
+      "map": "mall",
+      "tier": "high",
+      "ready": true,
+      "state": {
+        "status": "online",
+        "hasPlayer": true,
+        "peers": 1,
+        "map": "mall",
+        "cover": "clear",
+        "revealPending": false,
+        "tier": "high",
+        "adaptive": false,
+        "hud": true,
+        "canvas": true
+      },
+      "draw": {
+        "backend": "webgpu",
+        "frames": 65,
+        "targetRenders": 995,
+        "triangles": 1676850
+      },
+      "gpuErrors": "0",
+      "backend": "webgpu",
+      "view": [1440, 900, 1],
+      "errors": [
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition. t=1797551478700"
+      ],
+      "warnings": [
+        "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+        "THREE.AttributeNode: Vertex attribute \"position\" not found on geometry."
+      ],
+      "file": "webgpu-mall-high.png"
+    },
+    {
+      "mode": "webgpu",
+      "map": "mall",
+      "tier": "ultra",
+      "ready": true,
+      "state": {
+        "status": "online",
+        "hasPlayer": true,
+        "peers": 1,
+        "map": "mall",
+        "cover": "clear",
+        "revealPending": false,
+        "tier": "ultra",
+        "adaptive": false,
+        "hud": true,
+        "canvas": true
+      },
+      "draw": {
+        "backend": "webgpu",
+        "frames": 78,
+        "targetRenders": 1318,
+        "triangles": 4077882
+      },
+      "gpuErrors": "0",
+      "backend": "webgpu",
+      "view": [1440, 900, 1],
+      "errors": [
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition. t=1797551484981"
+      ],
+      "warnings": [
+        "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+        "THREE.AttributeNode: Vertex attribute \"position\" not found on geometry."
+      ],
+      "file": "webgpu-mall-ultra.png"
+    },
+    {
+      "mode": "webgpu",
+      "map": "mall1",
+      "tier": "low",
+      "ready": true,
+      "state": {
+        "status": "online",
+        "hasPlayer": true,
+        "peers": 1,
+        "map": "mall1",
+        "cover": "clear",
+        "revealPending": false,
+        "tier": "low",
+        "adaptive": false,
+        "hud": true,
+        "canvas": true
+      },
+      "draw": {
+        "backend": "webgpu",
+        "frames": 71,
+        "targetRenders": 70,
+        "triangles": 204392
+      },
+      "gpuErrors": "0",
+      "backend": "webgpu",
+      "view": [1440, 900, 1],
+      "errors": [
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition. t=1797551492391"
+      ],
+      "warnings": ["THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."],
+      "file": "webgpu-mall1-low.png"
+    },
+    {
+      "mode": "webgpu",
+      "map": "mall1",
+      "tier": "high",
+      "ready": true,
+      "state": {
+        "status": "online",
+        "hasPlayer": true,
+        "peers": 1,
+        "map": "mall1",
+        "cover": "clear",
+        "revealPending": false,
+        "tier": "high",
+        "adaptive": false,
+        "hud": true,
+        "canvas": true
+      },
+      "draw": {
+        "backend": "webgpu",
+        "frames": 57,
+        "targetRenders": 889,
+        "triangles": 957890
+      },
+      "gpuErrors": "0",
+      "backend": "webgpu",
+      "view": [1440, 900, 1],
+      "errors": [
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition. t=1797551496408"
+      ],
+      "warnings": ["THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."],
+      "file": "webgpu-mall1-high.png"
+    },
+    {
+      "mode": "webgpu",
+      "map": "mall1",
+      "tier": "ultra",
+      "ready": true,
+      "state": {
+        "status": "online",
+        "hasPlayer": true,
+        "peers": 1,
+        "map": "mall1",
+        "cover": "clear",
+        "revealPending": false,
+        "tier": "ultra",
+        "adaptive": false,
+        "hud": true,
+        "canvas": true
+      },
+      "draw": {
+        "backend": "webgpu",
+        "frames": 58,
+        "targetRenders": 976,
+        "triangles": 2494636
+      },
+      "gpuErrors": "0",
+      "backend": "webgpu",
+      "view": [1440, 900, 1],
+      "errors": [
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition. t=1797551501187"
+      ],
+      "warnings": [
+        "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+        "THREE.AttributeNode: Vertex attribute \"position\" not found on geometry."
+      ],
+      "file": "webgpu-mall1-ultra.png"
+    }
+  ]
+}

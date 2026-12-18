@@ -1,11 +1,12 @@
-# WebGPU live effects: post-processing, water and planar reflections
+# WebGPU live effects: effects, surface looks and the WebGL fallback
 
 ## 1. Title and status
 
-- **Title:** Port post-processing, water and planar reflections to the opt-in WebGPU renderer
+- **Title:** Port post-processing, water, planar reflections and the glass, building and hair
+  looks to the opt-in WebGPU renderer, and fall back to WebGL when WebGPU fails
 - **Spec path:** `docs/specs/webgpu-live-effects.md`
-- **Status:** implemented on branch `feature/webgpu-live-effects`, stacked on
-  `feature/webgpu-follow-up` (draft PR #56). Not merged, not deployed.
+- **Status:** implemented on branch `feature/webgpu-live-effects` (PR #57). PR #57 also contains
+  the character pilot from the closed PR #56. Not merged, not deployed.
 - **Dependencies:** [WebGPU character pilot](webgpu-follow-up.md), TASK-039 (fountain water),
   TASK-050 (SSAO scale), TASK-058 (planar reflections and mall water).
 
@@ -19,8 +20,9 @@ without a warning, and the `postprocessing` composer could not initialize. See
 ## 3. Goal
 
 On an opt-in WebGPU renderer, the plaza and both mall floors render the same post-processing,
-water and planar reflections as WebGL, on every preset. WebGL stays the default and keeps its
-current behavior and cost.
+water, planar reflections, glass, building and hair looks as WebGL, on every preset. When WebGPU
+is missing or its device is lost, the live map switches to WebGL instead of failing. WebGL stays
+the default and keeps its current behavior and cost.
 
 ## 4. Design
 
@@ -48,6 +50,31 @@ current behavior and cost.
   It reads the same per-tier and adaptive settings. Low mounts no pipeline.
 - **WebGL-only calls:** the anisotropy lookup, context-loss guard, renderer label and shader warmup
   targets get back-end-neutral paths.
+- **Glass, building and hair:** these GLSL patches also record descriptors and get TSL ports
+  (`webgpu/surfaceNodePatches.ts`): the glass body, kept specular and sky tint; the building
+  surface's tiled maps, tint, grime and rain streaks by level; and the native hair dye with its
+  texture cutout. Fabric and character tint use plain material properties (sheen, colours, map
+  removal) that the node conversion already handles, so they need no port.
+- **Shared node builds:** three r187 caches a node build by its render-object key. That key
+  combines the material's `customProgramCacheKey` with which material properties are set, so
+  materials with the same key share one build. The static ports
+  therefore read each colour, texture and uniform from the material being drawn
+  (`webgpu/drawnMaterial.ts`), never from the material that built first. Water and planar
+  reflections hold per-object targets and uniforms, so they build per object.
+- **Fallback to WebGL:** `?renderer=webgpu` still ends on a working renderer when WebGPU fails
+  (`liveRendererFactory.ts`, `settings/rendererBackend.ts`):
+  - Before it touches the canvas, the factory checks `navigator.gpu` and an adapter. When either
+    is missing, or the WebGPU chunk fails to load, WebGL starts on the same canvas and the canvas
+    is marked `data-renderer="webgl-fallback"`.
+  - When the start fails after the canvas holds a WebGPU context, or the device is lost later,
+    the failure is recorded with a remount. `GameCanvas` changes the canvas key, and the new
+    canvas uses WebGL until the page reloads. A warning names the reason.
+  - Before the remount, integer vertex arrays that three's WebGPU back end widened to 32 bits on
+    shared models (for example cached character `skinIndex`) get their original type back. WebGL
+    would otherwise read them as integer attributes, and every skinned draw would fail.
+  - `dispose()` unconfigures the canvas context before three destroys the device. In Firefox,
+    destroying a device whose canvas is still configured stops animation frames for the whole
+    page, so the replacement canvas never drew.
 
 ## 5. Acceptance
 
@@ -62,13 +89,19 @@ current behavior and cost.
    pixel comparison against the WebGL capture of the same view is recorded.
 5. Unit tests cover the descriptor wiring, the depth-range-aware oblique clip and the effect
    settings.
+6. Glass, building and hair render with their custom shading on WebGPU, and a pixel comparison
+   against WebGL is recorded.
+7. With WebGPU unavailable, and after a simulated device loss, the live map keeps rendering on
+   WebGL with no failing draws. Unit tests cover the factory paths, the fallback store, the canvas
+   release and the vertex-array restore.
 
 ## 6. Out of scope
 
-Glass, building, fabric, hair and character tint shader patches; context-loss recovery on WebGPU
-beyond a device-lost notice; a production renderer switch.
+A production renderer switch (WebGL stays the default); returning to WebGPU after a fallback
+without a page reload; a matched WebGPU FPS comparison.
 
 ## 14. Documentation impact
 
 Update [Rendering and performance](../technical/rendering-performance.md) with the opt-in flag,
-the port, verified results and remaining gaps. Run `pnpm docs:check` and `pnpm check`.
+the ports, the WebGL fallback, verified results and remaining gaps, and record the evidence in
+`docs/reviews/webgpu-live-effects/evidence.md`. Run `pnpm docs:check` and `pnpm check`.

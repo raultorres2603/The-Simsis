@@ -21,6 +21,7 @@
  */
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
+import { setNodePatch } from './nodePatches';
 
 export interface GlassSurfaceOptions {
   /** Body fades with opacity while the reflection is kept (premultiplied output). */
@@ -105,6 +106,7 @@ export function applyGlassSurface(
   material.onBeforeCompile = (shader) => patchGlassShader(shader, options, sky);
   material.customProgramCacheKey = () => glassCacheKey(options);
   material.needsUpdate = true;
+  setNodePatch(material, 'glass', { options, sky });
   return sky;
 }
 

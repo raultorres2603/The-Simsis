@@ -44,3 +44,59 @@ export function getMaxAnisotropy(renderer: unknown): number {
 export function clampAnisotropy(requested: number, renderer: unknown): number {
   return Math.max(1, Math.min(requested, getMaxAnisotropy(renderer)));
 }
+
+/**
+ * WebGPU fallback state for this page session. When the opt-in renderer
+ * cannot start, or its GPU device is lost, the live canvas switches to the
+ * default WebGL renderer and stays on it until the page reloads.
+ *
+ * `remounts` changes only when the canvas itself must be replaced: a canvas
+ * that already holds a WebGPU context cannot also give a WebGL one.
+ */
+export interface WebGPUFallbackState {
+  readonly reason: string | null;
+  readonly remounts: number;
+}
+
+let fallbackState: WebGPUFallbackState = { reason: null, remounts: 0 };
+const fallbackListeners = new Set<() => void>();
+
+export function getWebGPUFallback(): WebGPUFallbackState {
+  return fallbackState;
+}
+
+export function subscribeWebGPUFallback(listener: () => void): () => void {
+  fallbackListeners.add(listener);
+  return () => fallbackListeners.delete(listener);
+}
+
+/** Records the first failure; later failures only add a remount when one is needed. */
+export function recordWebGPUFallback(reason: string, options: { remount: boolean }): void {
+  const next: WebGPUFallbackState = {
+    reason: fallbackState.reason ?? reason,
+    remounts: fallbackState.remounts + (options.remount ? 1 : 0),
+  };
+  if (next.reason === fallbackState.reason && next.remounts === fallbackState.remounts) return;
+  fallbackState = next;
+  console.warn(`[renderer] WebGPU unavailable, using WebGL: ${reason}`);
+  for (const listener of fallbackListeners) listener();
+}
+
+/** Test helper: back to the initial state. */
+export function resetWebGPUFallback(): void {
+  fallbackState = { reason: null, remounts: 0 };
+  for (const listener of fallbackListeners) listener();
+}
+
+/** The back end the live canvas should create now. */
+export function resolveRendererBackend(
+  search: string,
+  fallback: WebGPUFallbackState,
+): RendererBackendRequest {
+  return readRendererRequest(search) === 'webgpu' && fallback.reason === null ? 'webgpu' : 'webgl';
+}
+
+/** WebGPU failed before it touched the canvas, so WebGL can still use the same canvas. */
+export class WebGPUUnavailableError extends Error {
+  override name = 'WebGPUUnavailableError';
+}

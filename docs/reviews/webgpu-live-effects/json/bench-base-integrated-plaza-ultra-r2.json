@@ -1,6 +1,6 @@
 {
   "exitCode": 0,
-  "date": "2026-12-17T22:24:45.970Z",
+  "date": "2026-12-18T00:39:03.617Z",
   "url": "http://127.0.0.1:5173/?map=plaza",
   "map": "plaza",
   "noBlur": true,
@@ -13,7 +13,7 @@
   },
   "warmupSeconds": 10,
   "sampleSeconds": 10,
-  "screenshot": "/tmp/simsis-bench/shots/bench-base-integrated-plaza-ultra-r2.png",
+  "screenshot": "/tmp/simsis-bench2/shots/bench-base-integrated-plaza-ultra-r2.png",
   "run": 1,
   "chromeVersion": "Chrome/159.0.8154.6",
   "flags": [
@@ -27,7 +27,7 @@
     "--disable-renderer-backgrounding",
     "--disable-backgrounding-occluded-windows",
     "--disable-dev-shm-usage",
-    "--user-data-dir=/tmp/simsis-bench-1797546262932-svsw2qys5fk",
+    "--user-data-dir=/tmp/simsis-bench-1797554320661-v9nphym2u7e",
     "--remote-debugging-port=0"
   ],
   "env": [],
@@ -43,11 +43,11 @@
   "canvas": [1440, 900],
   "devicePixelRatio": 1,
   "scenario": ["idle"],
-  "frames": 324,
-  "durationMs": 10005,
-  "avgFps": 32.4,
-  "p50Ms": 30.9,
-  "p95Ms": 33.9,
-  "maxMs": 39,
+  "frames": 318,
+  "durationMs": 10006,
+  "avgFps": 31.8,
+  "p50Ms": 31.5,
+  "p95Ms": 35.6,
+  "maxMs": 42.4,
   "consoleErrors": []
 }

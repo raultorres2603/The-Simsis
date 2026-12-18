@@ -1,0 +1,73 @@
+{
+  "browser": "164.0a1",
+  "driver": "intel",
+  "runs": [
+    {
+      "mode": "nogpu",
+      "map": "plaza",
+      "tier": "high",
+      "ready": true,
+      "state": {
+        "status": "online",
+        "hasPlayer": true,
+        "peers": 1,
+        "map": "plaza",
+        "cover": "clear",
+        "revealPending": false,
+        "tier": "high",
+        "adaptive": false,
+        "hud": true,
+        "canvas": true
+      },
+      "draw": null,
+      "gpuErrors": null,
+      "backend": "webgl-fallback",
+      "canvasId": "bam46b",
+      "webgl2": true,
+      "view": [1440, 900, 1],
+      "errors": [
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition. t=1797551624722",
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition. t=1797551624723"
+      ],
+      "warnings": [
+        "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+        "[renderer] WebGPU unavailable, using WebGL: This browser does not expose WebGPU.",
+        "THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported."
+      ],
+      "file": "nogpu-plaza-high.png"
+    },
+    {
+      "mode": "nogpu",
+      "map": "mall",
+      "tier": "ultra",
+      "ready": true,
+      "state": {
+        "status": "online",
+        "hasPlayer": true,
+        "peers": 1,
+        "map": "mall",
+        "cover": "clear",
+        "revealPending": false,
+        "tier": "ultra",
+        "adaptive": false,
+        "hud": true,
+        "canvas": true
+      },
+      "draw": null,
+      "gpuErrors": null,
+      "backend": "webgl-fallback",
+      "canvasId": "xn4bac",
+      "webgl2": true,
+      "view": [1440, 900, 1],
+      "errors": [
+        "Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition. t=1797551633268"
+      ],
+      "warnings": [
+        "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+        "[renderer] WebGPU unavailable, using WebGL: This browser does not expose WebGPU.",
+        "THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported."
+      ],
+      "file": "nogpu-mall-ultra.png"
+    }
+  ]
+}
