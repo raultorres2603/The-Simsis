@@ -6544,6 +6544,246 @@
       "textureSize": 512,
       "raw": "top-1416",
       "splatter": "#f2c14e"
+    },
+    {
+      "id": "top-1158",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/1158-preppy-blouse",
+      "type": "Clothes",
+      "slot": "top",
+      "title": "Preppy blouse",
+      "author": "reizibarrientos",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1158",
+      "maxTriangles": 4500,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.preppy-blouse",
+        "shop": "atelierNorte",
+        "price": 440,
+        "es": "Blusa colegial",
+        "en": "Preppy Blouse"
+      },
+      "texture": "library/clothes/Shirt-T-shirt-Sweater/1158-preppy-blouse/PreppyTopMat Diffuse Color.png"
+    },
+    {
+      "id": "bottom-1321",
+      "folder": "library/clothes/Pants/1321-elvs-m-swim-shorts1",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Elvs M Swim Shorts1",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1321",
+      "maxTriangles": 3500,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.kinetik.short-swim-trunks",
+        "shop": "kinetik",
+        "price": 380,
+        "es": "Bañador de pierna corta",
+        "en": "Short Swim Trunks"
+      }
+    },
+    {
+      "id": "bottom-836",
+      "folder": "library/clothes/Uniform-Armor/836-motorcycle-pants",
+      "type": "Clothes",
+      "slot": "bottom",
+      "title": "Motorcycle Pants",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/836",
+      "maxTriangles": 3500,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.olastreet.motorcycle-trousers",
+        "shop": "olaStreet",
+        "price": 540,
+        "es": "Pantalones de motorista",
+        "en": "Motorcycle Trousers"
+      }
+    },
+    {
+      "id": "shoes-3633",
+      "folder": "library/clothes/Shoes-Boots-Socks/3633-fur-boots",
+      "type": "Clothes",
+      "slot": "shoes",
+      "title": "Fur Boots",
+      "author": "Umongus",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/3633",
+      "maxTriangles": 3500,
+      "textureSize": 512,
+      "shop": {
+        "id": "shoes.stridelab.winter-fur-boots",
+        "shop": "strideLab",
+        "price": 580,
+        "es": "Botas forradas de invierno",
+        "en": "Fur-Lined Winter Boots"
+      }
+    },
+    {
+      "id": "head-2025",
+      "folder": "library/clothes/Hat-Helmet/2025-motorcycle-helmet",
+      "type": "Clothes",
+      "slot": "head",
+      "title": "Motorcycle Helmet",
+      "author": "culturalibre",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/2025",
+      "maxTriangles": 2400,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "head.olastreet.motorcycle-helmet",
+        "shop": "olaStreet",
+        "price": 510,
+        "es": "Casco de moto",
+        "en": "Motorcycle Helmet"
+      }
+    },
+    {
+      "id": "face-1230",
+      "folder": "library/clothes/Jewelry/1230-septum-ring",
+      "type": "Clothes",
+      "slot": "face",
+      "title": "Septum Ring",
+      "author": "EWS",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1230",
+      "maxTriangles": 1200,
+      "textureSize": 256,
+      "hides": false,
+      "shop": {
+        "id": "face.olastreet.septum-ring",
+        "shop": "olaStreet",
+        "price": 240,
+        "es": "Aro de septum",
+        "en": "Septum Ring"
+      }
+    },
+    {
+      "id": "ears-3666",
+      "folder": "library/clothes/Jewelry/3666-earring-studs",
+      "type": "Clothes",
+      "slot": "ears",
+      "title": "Earring Studs",
+      "author": "WojackOWL",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/3666",
+      "maxTriangles": 1200,
+      "textureSize": 256,
+      "hides": false,
+      "shop": {
+        "id": "ears.ateliernorte.stud-earrings",
+        "shop": "atelierNorte",
+        "price": 280,
+        "es": "Pendientes de botón",
+        "en": "Stud Earrings"
+      }
+    },
+    {
+      "id": "hands-974",
+      "folder": "library/clothes/Jewelry/974-wedding-ring",
+      "type": "Clothes",
+      "slot": "hands",
+      "title": "Wedding Ring",
+      "author": "MargaretToigo",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/974",
+      "maxTriangles": 1600,
+      "textureSize": 256,
+      "hides": false,
+      "shop": {
+        "id": "hands.ateliernorte.classic-wedding-band",
+        "shop": "atelierNorte",
+        "price": 460,
+        "es": "Alianza clásica",
+        "en": "Classic Wedding Band"
+      }
+    },
+    {
+      "id": "hands-2552",
+      "folder": "library/clothes/Accessory/2552-leather-bracelet",
+      "type": "Clothes",
+      "slot": "hands",
+      "title": "Leather bracelet",
+      "author": "culturalibre",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/2552",
+      "maxTriangles": 1600,
+      "textureSize": 256,
+      "hides": false,
+      "shop": {
+        "id": "hands.olastreet.leather-bracelet",
+        "shop": "olaStreet",
+        "price": 300,
+        "es": "Pulsera de cuero",
+        "en": "Leather Bracelet"
+      }
+    },
+    {
+      "id": "hair-3542",
+      "folder": "library/clothes/Hair/3542-messy-bun",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Messy Bun",
+      "author": "Rehman / Umongus",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/3542",
+      "maxTriangles": 4500,
+      "textureSize": 512,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.messy-bun",
+        "shop": "barber",
+        "price": 450,
+        "es": "Moño despeinado",
+        "en": "Messy Bun"
+      }
+    },
+    {
+      "id": "hair-3639",
+      "folder": "library/clothes/Hair/3639-afro-hair-ponytail",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Afro Hair - Ponytail",
+      "author": "WojackOWL",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/3639",
+      "maxTriangles": 4500,
+      "textureSize": 512,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.afro-ponytail",
+        "shop": "barber",
+        "price": 460,
+        "es": "Coleta afro",
+        "en": "Afro Ponytail"
+      }
+    },
+    {
+      "id": "hair-3662",
+      "folder": "library/clothes/Hair/3662-low-taper-fade",
+      "type": "Hair",
+      "slot": "hair",
+      "title": "Low Taper Fade",
+      "author": "WojackOWL",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/3662",
+      "maxTriangles": 4500,
+      "textureSize": 512,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.low-taper-fade",
+        "shop": "barber",
+        "price": 460,
+        "es": "Degradado bajo",
+        "en": "Low Taper Fade"
+      }
     }
   ]
 }

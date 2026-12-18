@@ -1578,5 +1578,62 @@
     "slot": "shoes",
     "asset": "shoes-570",
     "silhouette": "#868278"
+  },
+  "top.ateliernorte.preppy-blouse": {
+    "slot": "top",
+    "asset": "top-1158",
+    "silhouette": "#b8c4fd"
+  },
+  "bottom.kinetik.short-swim-trunks": {
+    "slot": "bottom",
+    "asset": "bottom-1321",
+    "silhouette": "#313e4e"
+  },
+  "bottom.olastreet.motorcycle-trousers": {
+    "slot": "bottom",
+    "asset": "bottom-836",
+    "silhouette": "#2d2d2d"
+  },
+  "shoes.stridelab.winter-fur-boots": {
+    "slot": "shoes",
+    "asset": "shoes-3633",
+    "silhouette": "#d7b080"
+  },
+  "head.olastreet.motorcycle-helmet": {
+    "slot": "head",
+    "asset": "head-2025",
+    "silhouette": "#1e1d1c"
+  },
+  "face.olastreet.septum-ring": {
+    "slot": "face",
+    "asset": "face-1230",
+    "silhouette": "#8a8a8a"
+  },
+  "ears.ateliernorte.stud-earrings": {
+    "slot": "ears",
+    "asset": "ears-3666",
+    "silhouette": "#80801a"
+  },
+  "hands.ateliernorte.classic-wedding-band": {
+    "slot": "hands",
+    "asset": "hands-974",
+    "silhouette": "#e5c74f"
+  },
+  "hands.olastreet.leather-bracelet": {
+    "slot": "hands",
+    "asset": "hands-2552",
+    "silhouette": "#675451"
+  },
+  "hairStyle.barber.messy-bun": {
+    "slot": "hairStyle",
+    "asset": "hair-3542"
+  },
+  "hairStyle.barber.afro-ponytail": {
+    "slot": "hairStyle",
+    "asset": "hair-3639"
+  },
+  "hairStyle.barber.low-taper-fade": {
+    "slot": "hairStyle",
+    "asset": "hair-3662"
   }
 }
