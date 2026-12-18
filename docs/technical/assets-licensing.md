@@ -840,7 +840,7 @@ are CC0 or CC-BY; no item is non-commercial or share-alike.
   states CC-BY and its page says CC0, the credits retain the file's attribution requirement.
 - **Left out:** real brands, film and comic costumes, weapons, nudity, high heels (the feet are flat) and
   joke items.
-- **TASK-063:** 12 additional community items have individual credits in the same manifest.
+- **TASK-063:** 62 additional community items have individual credits in the same manifest.
 - **Rebuild:** [`scripts/makehuman/README.md`](../../scripts/makehuman/README.md). The downloaded library
   (about 15 GB) stays outside the repository.
 

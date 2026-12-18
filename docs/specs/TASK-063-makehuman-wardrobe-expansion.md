@@ -13,6 +13,15 @@ Acceptance checks: both bodies resolve every new item and its files, selected it
 visually in the character probe, both languages have names, and the shop seed matches the shared
 catalog while keeping earlier rows. Run the asset verifier and the repository quality checks.
 
+## Follow-up audit
+
+Review the 456 remaining entries which initially appeared to have source meshes and a compatible
+category. Record a disposition per source ID. Check official metadata, referenced files, the content
+of the source previews and textures, and both fitted bodies. Use the existing equipment slots, make
+the previous shop seed immutable, and count the actual packed bytes before selecting the final set.
+When verified candidates exceed the remaining asset budget, prioritize distinct looks and coverage
+across shops and slots. Retain the per-entry audit for subsequent releases.
+
 ## 14. Documentation impact
 
 - Documentation required: yes

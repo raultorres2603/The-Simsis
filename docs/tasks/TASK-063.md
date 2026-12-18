@@ -36,3 +36,29 @@ The bulk counts above come from the inventory. They do not represent individual 
 Additional wearable meshes still need individual review. Alternate materials require an identified
 compatible mesh and texture rights. Skin and shape options require separate creator and compatibility
 work before they can be released.
+
+## 456-entry follow-up
+
+The follow-up checked 456 source records and the material declarations against the community index.
+Two hundred ninety-one candidates were packed for both avatars and reviewed with front and rear
+bind-pose contact sheets. The others had missing or damaged references, third-party content,
+unsupported geometry or equipment placement, or a failed mesh conversion. The per-source audit
+records holds for appearance, equipment behavior, rights, overlap and the available size budget.
+
+The selection adds 50 items, including nine one-piece outfits and five haircuts. It uses the
+existing slots and creates 50 new shop rows. No earlier shop rows, prices or avatar asset files
+change. Credits use the public listing and include additional names from source headers where they identify
+a separate credit or a fuller name. For legacy MakeClothes headers with the default AGPL3 text,
+the public listing supplies the item licence. See the [MakeClothes export documentation](https://static.makehumancommunity.org/assets/creatingassets/makeclothes/clothes.html).
+
+The verifier measured 67,052,862 bytes across 1,334 MakeHuman files, against the 67,108,864-byte
+limit. A disposable PostgreSQL instance preserved the previous 330 rows. It exposed all 380 rows to
+authenticated users and passed the local permission checks. An authenticated test purchase debited
+640 coins and equipped a haircut and a nose stud.
+
+All 100 new GLBs decoded with valid indices and skin weights. All 55 new WebP files decoded within
+their configured texture sizes. The desktop game probe identified four candidates with issues that the
+bind-pose previews did not show. The follow-up replaces them with other screened candidates.
+Representative final outfits rendered on Kate and Remy in the desktop probe using WebGL2. The
+test covered static poses and selected clothing combinations. It did not cover all animations,
+all combinations, mobile, multiplayer or hosted database behavior.

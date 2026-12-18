@@ -5,6 +5,7 @@ import firstCatalog from '../../../supabase/migrations/20261213000100_shop_catal
 import wardrobeSlots from '../../../supabase/migrations/20261218000100_makehuman_wardrobe_slots.sql?raw';
 import makeHumanCatalog from '../../../supabase/migrations/20261218000200_makehuman_catalog.sql?raw';
 import wardrobeExpansion from '../../../supabase/migrations/20261218000300_makehuman_wardrobe_expansion.sql?raw';
+import wardrobeAudit from '../../../supabase/migrations/20261218000400_makehuman_wardrobe_audit.sql?raw';
 import { translations } from './i18n';
 import {
   COSMETIC_SLOTS,
@@ -59,6 +60,7 @@ describe('shop catalog ↔ migration seed', () => {
     ...parseSeed(firstCatalog),
     ...parseSeed(makeHumanCatalog),
     ...parseSeed(wardrobeExpansion),
+    ...parseSeed(wardrobeAudit),
   ];
 
   it('seeds exactly the ids, shops, slots and prices of SHOP_ITEMS', () => {
@@ -88,7 +90,8 @@ describe('shop catalog shape', () => {
     expect(parseSeed(firstCatalog)).toHaveLength(30);
     expect(parseSeed(makeHumanCatalog)).toHaveLength(288);
     expect(parseSeed(wardrobeExpansion)).toHaveLength(12);
-    expect(SHOP_ITEMS).toHaveLength(330);
+    expect(parseSeed(wardrobeAudit)).toHaveLength(50);
+    expect(SHOP_ITEMS).toHaveLength(380);
     expect(new Set(SHOP_ITEMS.map((entry) => entry.id)).size).toBe(SHOP_ITEMS.length);
     for (const entry of SHOP_ITEMS) {
       expect(Number.isInteger(entry.priceCoins)).toBe(true);

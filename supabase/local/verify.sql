@@ -533,8 +533,8 @@ begin
     raise exception 'The shop tables must have exactly the five SELECT policies';
   end if;
 
-  if (select count(*) from public.shop_items) <> 330 then
-    raise exception 'Expected 330 seeded shop items';
+  if (select count(*) from public.shop_items) <> 380 then
+    raise exception 'Expected 380 seeded shop items';
   end if;
 
   foreach fn in array array[
@@ -820,8 +820,8 @@ $$;
 set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000041';
 do $$
 begin
-  if (select count(*) from public.shop_items) <> 330 then
-    raise exception 'B must read the 330-item catalog';
+  if (select count(*) from public.shop_items) <> 380 then
+    raise exception 'B must read the 380-item catalog';
   end if;
   if (select count(*) from public.owned_items) <> 0
     or (select count(*) from public.purchases) <> 0
@@ -1015,7 +1015,7 @@ begin
   then
     raise exception 'Account deletion must cascade through every shop table';
   end if;
-  if (select count(*) from public.shop_items) <> 330 then
+  if (select count(*) from public.shop_items) <> 380 then
     raise exception 'Account deletion must not touch the catalog';
   end if;
 end

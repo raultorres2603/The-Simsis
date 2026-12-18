@@ -75,7 +75,7 @@ describe('barber shop', () => {
       'hairStyle.barber.bun',
     ]);
     // TASK-062 sells the other 46 MakeHuman styles here.
-    expect(groups[1]?.items).toHaveLength(52);
+    expect(groups[1]?.items).toHaveLength(57);
   });
 
   it('previews and carts a colour and a style together', () => {
