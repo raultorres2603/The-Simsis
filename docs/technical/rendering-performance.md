@@ -536,7 +536,7 @@ loading or has failed; it is not the Low-tier lighting.
   trim, rims, headlights, taillights). Paint keeps the TASK-016 maps; glazing reuses the clean crop as
   opaque glass; tires/dark trim use the rubber-like metal preset; chrome uses roughness `0.50` and
   metalness `0.70`; headlights/taillights use the lens preset with their existing emissive values.
-- **Characters:** rigged Remy/Kate GLBs with `MeshStandardMaterial` clones for palette tinting; see
+- **Characters:** rigged character GLBs with `MeshStandardMaterial` clones for palette tinting; see
   the next section. No character material or model changed.
 - **HUD:** DOM/CSS over the canvas, plus drei `Html` overlays for name tags, speech bubbles, and the
   café sign.
@@ -709,6 +709,9 @@ equivalent four explicit `--tier` flags were used.
   two-direction probe captures.
 
 ## Character runtime
+
+> **Since TASK-062** the character GLBs are the MakeHuman bodies; see
+> [MakeHuman characters](#task-062-makehuman-characters). This section describes the runtime around them.
 
 `CharacterModel` loads a character GLB plus separate idle, walk, and run GLBs through the Phase 3.1
 loader cache. The character GLB's embedded character clip (source name `mixamo.com`, renamed `Idle`)
@@ -1709,3 +1712,20 @@ Remaining gaps:
 - After a fallback, the page stays on WebGL until it reloads. After a second GPU crash within about
   two minutes, Chromium blocks 3D for the page on either renderer until a reload.
 - No physical phone was tested, and WebGPU was benchmarked on Intel only. WebGL stays the default.
+
+## TASK-062 MakeHuman characters
+
+[Specification](../specs/TASK-062-makehuman-characters.md) ·
+[Evidence](../reviews/TASK-062/evidence.md)
+
+- **Loading:** the body GLB (with eyes, lashes, brows and the default outfit) loads first; the textures
+  and every worn item load separately, only for looks on screen. The whole pool is 62 MB on disk, but a
+  player downloads only what is worn near them.
+- **Sharing:** source geometry and textures are shared and cached by file. Each character has its own
+  material for each worn item. Outfit-specific cuts (skin hidden by a garment, hair under a hat,
+  a waistband) are index lists over the shared vertices. The outfit releases its materials and
+  references to the cuts when it changes or leaves the scene.
+- **Draw calls:** each worn piece is one skinned draw. Hidden skin is removed instead of drawn underneath.
+- **Hair:** alpha-tested strands write depth, so they need no sorting. There is no hair simulation on
+  these meshes, so the per-frame spring work of TASK-059 runs only for bags.
+- **Compilation:** the model stays hidden until its shaders link (3 s at most), as before.

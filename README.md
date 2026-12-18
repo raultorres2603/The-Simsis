@@ -9,7 +9,7 @@ rooms, chat, and a Spanish-first HUD.
 
 - Walk a bounded plaza with a PBR/HDRI visual pass, a fountain, café, residence, house, playground,
   vegetation, benches, and paths.
-- Play as Remy or Kate, choose five color groups, and edit your display name.
+- Play as a man or a woman with MakeHuman bodies, hair and clothes, choose five color groups, and edit your display name.
 - Meet five NPCs and other players in the `plaza:001` room; chat in Spanish or English.
 - Visit the shopping centre: two floors joined by an escalator, shops, lounges with soft benches, rest
   gardens, and two cafés where you buy a coffee and sit to drink it. The neighborhood map follows you

@@ -9,7 +9,7 @@ import {
   getPatternTexture,
   type CosmeticsContext,
 } from './applyCosmetics';
-import { getCosmeticVisual } from './cosmeticVisuals';
+import { getProceduralVisual } from './cosmeticVisuals';
 
 const FIT_SCALE = 0.01;
 const MESH_NAMES = ['Tops', 'Bottoms', 'Shoes', 'Hair', 'Body'] as const;
@@ -262,7 +262,7 @@ describe('applyCosmetics', () => {
 
     // The anchor cancels the bone's scale, so the part offset (body metres) maps
     // to 1 / FIT_SCALE scene units because this test root has no fit group.
-    const visual = getCosmeticVisual('head.olastreet.bucket-hat');
+    const visual = getProceduralVisual('head.olastreet.bucket-hat');
     if (visual?.kind !== 'accessory') throw new Error('expected an accessory visual');
     const [px, py, pz] = visual.parts[0]!.position;
     expect(world.x - anchorWorld.x).toBeCloseTo(px / FIT_SCALE, 4);

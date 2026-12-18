@@ -453,10 +453,11 @@ The sanitized decision record is
 Git. The Python negative/no-network suite is
 `python3 scripts/test_prepare_prop_fidelity_assets.py`.
 
-### Mixamo characters and animations
+### Mixamo animations and the retired characters
 
 The source files are user-provided Mixamo FBX downloads under `assets-src/mixamo/`. Only the
-optimized GLBs below ship.
+optimized GLBs below ship. The two character rows are kept as a record: TASK-062 removed `remy.glb` and
+`kate.glb` and replaced them with [MakeHuman bodies](#task-062-makehuman-characters-and-wardrobe).
 
 | Asset     | Source file (under `assets-src/mixamo/`)   | Shipped file                      | Size        | SHA-256                                                            |
 | --------- | ------------------------------------------ | --------------------------------- | ----------- | ------------------------------------------------------------------ |
@@ -805,8 +806,10 @@ invented, and `shop.test.ts` still rejects real brand names.
 
 ## TASK-059 character garment fabrics
 
+> Since TASK-062 these garments are only the fallback for a model without a MakeHuman body.
+
 The character garments are not shipped meshes: `apps/web/src/game/wardrobe/garmentBuilder.ts`
-builds them at runtime from the Remy and Kate bodies, so there is no garment model to attribute. Hair
+builds them at runtime from the character bodies, so there is no garment model to attribute. Hair
 cards use a strand texture generated in code (`getStrandTexture` in `hairCards.ts`). The only new
 files are 21 fabric maps in `apps/web/public/assets/textures/garment/`: albedo, OpenGL normal and
 roughness at 512 px WebP for seven CC0 Poly Haven materials (cotton jersey, jogging melange as
@@ -822,6 +825,24 @@ to neutral grey (Rec.709 luma, 0.62–1.0) so the catalog colour tints them.
 - Manifest entries (`fabric*` in `assetManifest.ts`, with provenance and hashes);
   `scripts/verify-assets.mjs` counts the files (155) and enforces a 1.75 MiB `garment` group cap and
   the raised totals (+2 MiB).
+
+## TASK-062 MakeHuman characters and wardrobe
+
+The two bodies, nine eye colors, hair, facial hair, clothes, shoes, hats, glasses and jewelry come from
+MakeHuman and its community library. The exported base mesh and system assets are CC0. Community items
+are CC0 or CC-BY; no item is non-commercial or share-alike.
+
+- **Location:** `apps/web/public/assets/makehuman/` (1,142 files, 61.8 MB, capped at 64 MiB by
+  `scripts/verify-assets.mjs`).
+- **Credits:** [`ATTRIBUTION.md`](../../apps/web/public/assets/makehuman/ATTRIBUTION.md) lists the title,
+  author, source page, licence and changes of every item. Settings links to it in the game.
+- **Conflicting headers:** some source files carry the default "AGPL3" header of the MakeClothes exporter
+  while their page says CC0 or CC-BY. The published licence is recorded in those cases. When a file
+  states CC-BY and its page says CC0, the credits retain the file's attribution requirement.
+- **Left out:** real brands, film and comic costumes, weapons, nudity, high heels (the feet are flat) and
+  joke items.
+- **Rebuild:** [`scripts/makehuman/README.md`](../../scripts/makehuman/README.md). The downloaded library
+  (about 15 GB) stays outside the repository.
 
 ## TASK-055 needs poses
 

@@ -10,7 +10,7 @@
 > **Player question:** What can I actually do today, and what is only a mock?
 
 > **In this build:** You can walk, zoom, see the room roster, chat with guests in the same room, and
-> reconnect after a dropped socket. You can choose Remy or Kate, tint five color groups, and select
+> reconnect after a dropped socket. You can choose a man or a woman, tint five color groups, and select
 > Low, Medium, High, or Ultra graphics. Clicking a bench opens an action menu; you can sit on any of
 > its three seats, stand up, and talk while sitting. All solid props block movement, and chat messages
 > appear as speech bubbles over their authors. Missions, shop purchases, home editing, map travel,
@@ -20,7 +20,7 @@
 
 1. Open the web app. The plaza renders immediately, even if the room server is offline.
 2. Move with WASD or the arrow keys. The camera follows; the wheel and the zoom stack change zoom.
-3. Open the avatar panel, choose Remy or Kate, adjust the five color controls, change your name, and
+3. Open the avatar panel, choose Man or Woman, adjust the five color controls, change your name, and
    save. The 3D character, name tag, and room profile update.
 4. Open the settings panel and choose a graphics tier. The renderer reconfigure without a page
    reload; the choice persists in local storage.
@@ -76,7 +76,7 @@ may predict and interpolate visually, but it cannot decide the accepted state.
 | Movement                        | Predicts locally for responsiveness                        | Clamps to the elapsed-time budget at `PLAYER_SPEED` or `RUN_SPEED`, then applies collision.     |
 | Pathfinding (click-to-move)     | Computes an A* path around static colliders                | Does not compute or store paths; validates each step with collision and speed checks.           |
 | World bounds and blockers       | Shares the same functions for prediction                   | Re-applies `moveWithCollision` before broadcasting.                                             |
-| Name and appearance             | Sends the draft on join/profile                            | Validates name, the Remy/Kate enum, and the six palette indexes.                                |
+| Name and appearance             | Sends the draft on join/profile                            | Validates name, the `remy`/`kate` enum, and the eight palette indexes.                          |
 | Character animation             | Derives Idle/Walk/Run from motion and speed                | No locomotion message; derives nothing on the server.                                           |
 | Wave emote                      | Sends `emote` on button press; plays the server echo       | Validates enum, enforces 2 s cooldown, stamps author/time, broadcasts.                          |
 | Object actions                  | Sends `action` after the approach walk; predicts the pose  | Validates action, object, seat, occupancy, and distance; owns seat occupancy and movement lock. |
@@ -92,7 +92,7 @@ player's name in a message. It drops movement messages above the token-bucket ra
 the socket.
 
 `characterModel` is a closed enum. It travels inside the existing appearance object on join,
-profile, welcome, player-joined, and player-profile. Legacy payloads that omit it default to Remy in
+profile, welcome, player-joined, and player-profile. Legacy payloads that omit it default to `remy` (the man) in
 the shared schema. There is no new message type, no protocol version bump, and no server source
 change; the existing Durable Object stores and broadcasts the parsed appearance.
 
@@ -340,7 +340,7 @@ purchases. See [Persistence](../technical/persistence.md#shop-tables-and-rpcs).
 
 ## Character animation, LOD, and graphics
 
-The live characters use the rigged Remy/Kate runtime. Locomotion is derived on the client from the
+The live characters use the rigged character runtime. Locomotion is derived on the client from the
 existing `MotionState` and speed:
 
 | Condition                                                  | Clip              |
@@ -365,7 +365,7 @@ The sit and talk overlays extend the same mixer:
 | Chat while seated                 | SittingTalking | Repeat | After 3 seconds back to Sitting            |
 
 SitDown, Sitting, StandUp, Talking, and SittingTalking come from five animation-only GLBs shared by
-Remy and Kate. A missing clip disables only that phase; the character still moves and the seat
+both characters. A missing clip disables only that phase; the character still moves and the seat
 occupancy logic still runs.
 
 Non-local characters use distance LOD and a tier cap:
@@ -435,7 +435,7 @@ The Mixamo animation status is now:
   chat limits, and movement budgets. Code wins.
 - [`palette.ts`](../../packages/game-config/src/palette.ts) and
   [`characters.ts`](../../packages/game-config/src/characters.ts) — appearance fields, palettes, and
-  the Remy/Kate preset union.
+  the `remy`/`kate` preset union.
 - [`GraphicsConfig.ts`](../../apps/web/src/game/settings/GraphicsConfig.ts) — the four tier table.
 - [`world.ts`](../../packages/game-config/src/world.ts) — bounds, collider list, seated separation,
   and segment checks.

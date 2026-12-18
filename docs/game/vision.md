@@ -41,7 +41,7 @@ playable on any laptop is **realism by tier**:
 | High, Ultra | Believable surfaces: clearcoat floors, glass, fabric sheen, more props and finer geometry. |
 
 Realism never changes the rules of play or the economy, and a scene must always have a Low version.
-It also does not mean photographic people: characters stay the stylized Mixamo models.
+It also does not mean photographic people: characters stay stylized rigged models, MakeHuman bodies since TASK-062.
 
 ## The four pillars
 
@@ -49,7 +49,7 @@ It also does not mean photographic people: characters stay the stylized Mixamo m
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | Walk in and belong           | The first screen is the world behind a light account gate; one short sign-in keeps the character and lets the player move, look around, and chat. | The session gate, live plaza backdrop, shared room, and saved character. |
 | A readable, believable world | The neighborhood should look warm, specific and lived-in at a glance, and more realistic the better your hardware: plaza, shopping centre, cafés. | The procedural scenes, tiered materials and the approved art direction.  |
-| A character that is yours    | A Remy/Kate preset plus seven appearance indexes and a display name are enough to make the avatar feel chosen rather than assigned.               | The avatar panel, the 3D avatar, name tags, and room profile broadcasts. |
+| A character that is yours    | A man or woman body plus eight appearance indexes and a display name are enough to make the avatar feel chosen rather than assigned.              | The avatar panel, the 3D avatar, name tags, and room profile broadcasts. |
 | Social play without pressure | Seeing other people and chatting is the core loop. There is no score, timer, purchase, or failure state.                                          | The room roster, chat, presence messages, and friendly fixture panels.   |
 
 These pillars summarize the approved vision in the handbook. They are not a new product decision,
@@ -85,7 +85,7 @@ traffic yet. It is a foundation for learning what the neighborhood should become
 
 | In this build                                                                                                                            | Not in this build                                                                           |
 | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| A stylized isometric plaza with PBR materials, HDRI lighting, five NPCs, and Remy/Kate rigged player avatars.                            | Home instances, instance travel, and persisted room positions.                              |
+| A stylized isometric plaza with PBR materials, HDRI lighting, five NPCs, and rigged man/woman player avatars.                            | Home instances, instance travel, and persisted room positions.                              |
 | Account-authenticated WebSocket movement, chat, presence, and reconnection in `plaza:001`, plus Low/Medium/High/Ultra graphics settings. | Additional animations (sit/wave), more presets, outfits, faces, and accessories.            |
 | A Spanish-first HUD with eight panels, most of them labeled fixtures, plus post-processing on the higher tiers.                          | A real shop, inventory, currency ledger, mission rewards, furniture placement, or travel.   |
 | Eight optimized character/animation GLBs with attribution and verification.                                                              | A deployment, production URLs, load-tested capacity, or a public beta.                      |

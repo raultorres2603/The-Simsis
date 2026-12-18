@@ -120,15 +120,15 @@ the only writers are the two RPCs below. The catalog prices in the migration see
 authority; `packages/game-config/src/shop.ts` repeats them as display copy and `shop.test.ts` fails
 when ids, shops, slots or prices drift.
 
-| Table                 | Key                           | Columns                                                                                                                                                                                                            |
-| --------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `shop_items`          | `id text`                     | `shop_id` (one of five invented shops), `slot` (one of eight), `price_coins integer > 0`, `active boolean default true`. Checks: `id` starts with its `slot`. Seed: 30 items, 150 to 900 coins.                    |
-| `purchases`           | `id uuid`                     | `user_id` → `profiles` cascade, `idempotency_key uuid`, `total_coins bigint >= 0`, `created_at`. `request_items text[]` (sorted ids the key first named; null on older rows). `unique (user_id, idempotency_key)`. |
-| `purchase_lines`      | `(purchase_id, item_id)`      | `price_coins integer`: the price at purchase time, so a later catalog price change never rewrites a receipt. Cascades with its purchase.                                                                           |
-| `owned_items`         | `(user_id, item_id)`          | `purchase_id` → `purchases`, `acquired_at`. One row per owned item; a second purchase of the same item is impossible.                                                                                              |
-| `character_equipment` | `user_id` → `characters` (PK) | Nullable `top`, `bottom`, `shoes`, `head`, `face`, `bag`, `hair_color`, `hair_style`, each → `shop_items`; `updated_at` trigger. Deleting a character clears equipment and keeps `owned_items`.                    |
+| Table                 | Key                           | Columns                                                                                                                                                                                                                  |
+| --------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `shop_items`          | `id text`                     | `shop_id` (one of five invented shops), `slot` (one of eleven), `price_coins integer > 0`, `active boolean default true`. Checks: `id` starts with its `slot`. Seed: 318 items (30 plus 288 from TASK-062).              |
+| `purchases`           | `id uuid`                     | `user_id` → `profiles` cascade, `idempotency_key uuid`, `total_coins bigint >= 0`, `created_at`. `request_items text[]` (sorted ids the key first named; null on older rows). `unique (user_id, idempotency_key)`.       |
+| `purchase_lines`      | `(purchase_id, item_id)`      | `price_coins integer`: the price at purchase time, so a later catalog price change never rewrites a receipt. Cascades with its purchase.                                                                                 |
+| `owned_items`         | `(user_id, item_id)`          | `purchase_id` → `purchases`, `acquired_at`. One row per owned item; a second purchase of the same item is impossible.                                                                                                    |
+| `character_equipment` | `user_id` → `characters` (PK) | Nullable `top`, `bottom`, `shoes`, `head`, `face`, `bag`, `neck`, `ears`, `hands`, `hair_color`, `hair_style`, each → `shop_items`; `updated_at` trigger. Deleting a character clears equipment and keeps `owned_items`. |
 
-Slots are `top`, `bottom`, `shoes`, `head`, `face`, `bag`, `hairColor`, `hairStyle`. The two hair
+Slots are `top`, `bottom`, `shoes`, `head`, `face`, `bag`, `neck`, `ears`, `hands`, `hairColor`, `hairStyle`. The two hair
 slots are ordinary slots, so hair colours and hairstyles are catalog items like clothes. RPC and
 JSON slot names are camelCase; the equipment columns are snake_case.
 
@@ -192,9 +192,16 @@ Buying without `p_equip` works for an account that has no character yet; ownersh
 grants `service_role` EXECUTE on `shop_equipment_json(uuid)`; browser roles stay revoked. The game
 server calls it with `SUPABASE_SERVICE_ROLE_KEY`
 ([`equipmentStore.ts`](../../apps/game-server/src/equipment/equipmentStore.ts)) for the verified
-socket's user id. Facial hair needs no migration: it is a key inside `characters.appearance`.
+socket's user id. Facial hair and eye colour need no migration: they are keys inside `characters.appearance`.
 
-**`set_equipment(p_slots jsonb)`** returns the full equipment object (all eight slots, `null` when
+**MakeHuman wardrobe (TASK-062).** Migration `20261218000100_makehuman_wardrobe_slots.sql` adds the
+`neck`, `ears` and `hands` slots (columns, checks and the RPCs that read or write equipment);
+`20261218000200_makehuman_catalog.sql` adds 288 catalogue rows and is generated by
+`scripts/makehuman/build-catalog.mjs --seed`. Both only add, so existing purchases, prices and outfits
+are unchanged. A dress or suit is one item in the `top` slot; that it also covers the legs is a display
+rule of the web client.
+
+**`set_equipment(p_slots jsonb)`** returns the full equipment object (all eleven slots, `null` when
 empty). Keys must be slot names; a value is `null` (unequip) or an owned item id of that slot; absent
 slots keep their value. Errors: `not_authenticated`, `invalid_payload` (not an object, or a value
 that is neither string nor null), `unknown_slot`, `not_owned` (including an unknown item id),

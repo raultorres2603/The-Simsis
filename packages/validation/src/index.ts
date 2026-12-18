@@ -34,6 +34,7 @@ export const avatarAppearanceSchema = z.strictObject({
   bottomColor: optionIndex(AVATAR_OPTION_COUNTS.bottomColor),
   shoeColor: optionIndex(AVATAR_OPTION_COUNTS.shoeColor),
   facialHair: optionIndex(AVATAR_OPTION_COUNTS.facialHair).default(0),
+  eyeColor: optionIndex(AVATAR_OPTION_COUNTS.eyeColor).default(0),
 });
 
 // An id this build does not know shows the default garment; it must not drop the whole message.
@@ -52,6 +53,10 @@ export const equipmentSchema = z.strictObject({
   head: equippedId('head'),
   face: equippedId('face'),
   bag: equippedId('bag'),
+  // TASK-062 slots: a server of the previous build does not send them.
+  neck: equippedId('neck').default(null),
+  ears: equippedId('ears').default(null),
+  hands: equippedId('hands').default(null),
   hairColor: equippedId('hairColor'),
   hairStyle: equippedId('hairStyle'),
 });

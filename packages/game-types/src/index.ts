@@ -27,6 +27,8 @@ export interface AvatarAppearance {
   shoeColor: number;
   /** TASK-060: 0 none, 1 stubble, 2 moustache, 3 beard. Absent in old saves means none. */
   facialHair?: number;
+  /** TASK-062: iris palette index. Absent in old saves means brown (0). */
+  eyeColor?: number;
 }
 
 /**
@@ -34,7 +36,17 @@ export interface AvatarAppearance {
  * `@the-simsis/game-config`, which this package cannot import.
  */
 export type PlayerEquipment = Record<
-  'top' | 'bottom' | 'shoes' | 'head' | 'face' | 'bag' | 'hairColor' | 'hairStyle',
+  | 'top'
+  | 'bottom'
+  | 'shoes'
+  | 'head'
+  | 'face'
+  | 'bag'
+  | 'neck'
+  | 'ears'
+  | 'hands'
+  | 'hairColor'
+  | 'hairStyle',
   string | null
 >;
 
@@ -212,8 +224,11 @@ export interface RoomSnapshot {
  * any of them, so the version is bumped and a stale tab reloads.
  *
  * v4 (TASK-060): adds `equipment-changed`, `player-equipment` and `PlayerState.equipment`.
+ *
+ * v5 (TASK-062): adds `appearance.eyeColor`, the `neck`, `ears` and `hands` slots and more hair
+ * indexes. A v4 browser rejects all of them, so a stale tab reloads.
  */
-export const PROTOCOL_VERSION = 4;
+export const PROTOCOL_VERSION = 5;
 
 export const EMOTE_KINDS = ['wave'] as const;
 export type EmoteKind = (typeof EMOTE_KINDS)[number];

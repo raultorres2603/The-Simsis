@@ -1,4 +1,9 @@
-import { getShopItem, type CosmeticSlot, type Equipment } from '@the-simsis/game-config';
+import {
+  getShopItem,
+  isOnePiece,
+  type CosmeticSlot,
+  type Equipment,
+} from '@the-simsis/game-config';
 import { useGameStore } from '../state/useGameStore';
 import { setEquipment, shopErrorKey, type ShopResult, type ShopRpcClient } from './shopApi';
 
@@ -19,7 +24,8 @@ export function ownedItemsBySlot(
  * Equips (`equip` true) or takes off one owned item through the `set_equipment`
  * RPC. The browser never writes the table: the store only changes to what the
  * database returned, so a refused or failed call leaves what is worn untouched.
- * Taking an item off returns the slot to the free creator colour.
+ * Taking an item off returns the slot to the free creator colour. Putting trousers
+ * on takes off a worn dress, which would hide them.
  */
 export async function changeEquipment(
   client: ShopRpcClient,
@@ -32,7 +38,11 @@ export async function changeEquipment(
     return { ok: false, code: 'not_owned', messageKey: shopErrorKey('not_owned') };
   }
 
-  const result = await setEquipment(client, { [item.slot]: equip ? item.id : null });
+  const uncover = equip && item.slot === 'bottom' && isOnePiece(state.equipment.top);
+  const result = await setEquipment(client, {
+    [item.slot]: equip ? item.id : null,
+    ...(uncover ? { top: null } : {}),
+  });
   if (result.ok) useGameStore.getState().setEquipment(result.value);
   return result;
 }

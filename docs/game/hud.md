@@ -149,16 +149,16 @@ Chat messages appear above the author's head for five seconds:
 
 ## The eight panels
 
-| Panel         | What it shows                                                                                                            | Status           | What is live                                                                                                                                            |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Missions      | Three mission cards with progress bars and reward chips.                                                                 | `PROTOTYPE ONLY` | Nothing; claim is disabled.                                                                                                                             |
-| Friends       | Demo neighbors merged with connected guests, with location and status.                                                   | Hybrid           | Guest rows and the online count; invites are local.                                                                                                     |
-| Shop          | Six items across clothing, furniture, and accessories.                                                                   | `PROTOTYPE ONLY` | Nothing; no prices or purchase action.                                                                                                                  |
-| Map           | The map you are on (the plaza diagram, or the mall ground or first-floor plan) and a place list.                         | In this build    | The "you" marker follows the local position; plaza, mall and mall first floor show a current badge; café, park and home stay disabled as "coming soon". |
-| Home          | Three illustrated rooms with a warm-light badge.                                                                         | `PROTOTYPE ONLY` | Room tabs only; edit is disabled.                                                                                                                       |
-| Avatar        | Split creator: 3D studio preview with light/dark stage, Remy/Kate selector, five colour groups, name, Save and Discard.  | In this build    | Draft editing, live preview, saved look and name, account persistence.                                                                                  |
-| Settings      | Language, graphics tiers, adapter preference with detected renderer, controls help, camera reset, connection, and about. | In this build    | Language, graphics, adapter, camera reset; connection is read-only.                                                                                     |
-| Notifications | Three read-only update cards.                                                                                            | `PROTOTYPE ONLY` | Nothing; no read state or actions.                                                                                                                      |
+| Panel         | What it shows                                                                                                                                                  | Status           | What is live                                                                                                                                            |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Missions      | Three mission cards with progress bars and reward chips.                                                                                                       | `PROTOTYPE ONLY` | Nothing; claim is disabled.                                                                                                                             |
+| Friends       | Demo neighbors merged with connected guests, with location and status.                                                                                         | Hybrid           | Guest rows and the online count; invites are local.                                                                                                     |
+| Shop          | Six items across clothing, furniture, and accessories.                                                                                                         | `PROTOTYPE ONLY` | Nothing; no prices or purchase action.                                                                                                                  |
+| Map           | The map you are on (the plaza diagram, or the mall ground or first-floor plan) and a place list.                                                               | In this build    | The "you" marker follows the local position; plaza, mall and mall first floor show a current badge; café, park and home stay disabled as "coming soon". |
+| Home          | Three illustrated rooms with a warm-light badge.                                                                                                               | `PROTOTYPE ONLY` | Room tabs only; edit is disabled.                                                                                                                       |
+| Avatar        | Split creator: 3D studio preview with light/dark stage, Man/Woman selector, hairstyle, facial hair and eye colour, five colour groups, name, Save and Discard. | In this build    | Draft editing, live preview, saved look and name, account persistence.                                                                                  |
+| Settings      | Language, graphics tiers, adapter preference with detected renderer, controls help, camera reset, connection, and about.                                       | In this build    | Language, graphics, adapter, camera reset; connection is read-only.                                                                                     |
+| Notifications | Three read-only update cards.                                                                                                                                  | `PROTOTYPE ONLY` | Nothing; no read state or actions.                                                                                                                      |
 
 The friends panel is the only hybrid: it always shows five demo neighbors, and it adds real connected
 guests (excluding you). The online count reflects the merged rows. Inviting a row toggles a local
@@ -186,7 +186,7 @@ the order buttons are disabled and the dialog says what you are holding.
 The Avatar panel is a character creator window: a native dialog with a studio preview on the left and
 grouped controls on the right.
 
-- **Preview:** the real Remy or Kate GLB stands in a studio with a soft ground shadow and a gentle
+- **Preview:** the real character stands in a studio with a soft ground shadow and a gentle
   idle animation. Drag to turn the view all the way round (TASK-040 slice 40C removed the old
   azimuth limit so bags can be inspected from behind). The preview also shows the worn shop items. A sun/moon button switches the studio between
   light and dark; the choice is remembered as a local UI preference and defaults to light. Narrow
@@ -194,16 +194,18 @@ grouped controls on the right.
 - **Live draft:** the preview renders only from the panel's local draft. Changing the model, name or
   any colour updates the character immediately, but nothing reaches the scene, the account, or
   `the-simsis-preferences` until Save.
-- **Character and name:** a segmented Remy/Kate control with `aria-pressed`, plus the name field.
+- **Character and name:** a segmented Man/Woman control with `aria-pressed`, plus the name field.
   Names keep the shared 2–20 character and allowed-character rule.
 - **Colours:** skin tone, hair colour, top, bottom, and shoes keep their palette swatches, selected
   ring, and `aria-pressed` state. Every swatch has a localized colour name, and the group heading
   repeats the current value, so selection is never colour-only.
-- **Hairstyle (TASK-059):** a segmented group of five buttons (Short, Original, Ponytail, Bun, Long)
-  with `aria-pressed`, labelled by `avatar.hairStyle`, followed by the localized note
-  `avatar.hair.note` (“Original is the character's own cut; the other styles move as you walk.”). The
+- **Eye colour (TASK-062):** nine swatches that work like the other colours.
+- **Hairstyle (TASK-059, TASK-062):** a segmented group of ten buttons (Short, Original, Ponytail, Bun,
+  Long, Bob, Afro, Braid, Spiky, Curly) with `aria-pressed`, labelled by `avatar.hairStyle`, followed by the localized note
+  `avatar.hair.note` (“The barber in the shopping centre has many more hairstyles.”). The
   preview updates at once; Save stores the existing `hairStyle` index.
-- **Facial hair (TASK-060):** a segmented group of four buttons (None, Stubble, Moustache, Beard)
+- **Facial hair (TASK-060):** a segmented group of eleven buttons (None, Stubble, Moustache, Beard
+  and seven more)
   below the hairstyle note; Save stores the `facialHair` index.
 - **Save and Discard:** the sticky footer makes Save primary and Discard secondary. Save validates
   the draft, applies name and appearance through the existing store setters (so a signed-in account
@@ -212,7 +214,7 @@ grouped controls on the right.
   opening state.
 - **Wardrobe tab (TASK-040 slice 40C):** a `tablist` at the top of the controls switches between
   Creator and "Mi armario" / "My wardrobe". The wardrobe lists the items the signed-in account owns,
-  grouped by slot (top, bottom, shoes, head, face, bag, hair colour, hairstyle), each with an
+  grouped by slot (top, bottom, shoes, head, face, bag, neck, ears, hands, hair colour, hairstyle), each with an
   Equip or Unequip button and a "Worn" badge. Equipping calls the `set_equipment` RPC immediately
   and updates the preview and the plaza avatar; it is not part of the creator's Save/Discard draft.
   Unequipping returns the slot to the creator colour. A polite live status line announces the
@@ -221,7 +223,8 @@ grouped controls on the right.
   room (slice 40D), and bought items appear here as soon as the server receipt arrives.
 - **Fitting room (TASK-040 slice 40D):** "Try on clothes" in the clerk dialog fades to black and
   opens a full-screen studio above the world: the character on the same rotating stage, category
-  tabs (clothing, accessories), the shop catalogue and a cart. An item can be previewed on the
+  tabs (clothing, accessories), the shop catalogue and a cart. The cart stays in view while the list scrolls; on
+  narrow screens it shrinks to the total and the checkout button. An item can be previewed on the
   character before buying; Add puts at most one item per slot in the cart. Checkout shows the
   receipt (price per line, total, current balance and balance after paying), blocks Pay with a
   reason when the cart is empty, the account is signed out or the balance is short, and shows the

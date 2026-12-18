@@ -6,7 +6,7 @@ modifications. The canonical machine-readable inventory is
 `apps/web/src/game/loaders/assetManifest.ts`; `scripts/verify-assets.mjs` checks that every manifest
 file exists, has the expected signature, and is referenced in this document.
 
-Last updated: 2026-12-15 for TASK-047.
+Last updated: 2026-12-18 for TASK-062.
 
 ## 3D Models
 
@@ -15,12 +15,27 @@ Last updated: 2026-12-15 for TASK-047.
 | Animated Human | Quaternius                | <https://poly.pizza/m/c3Ibh9I3udk> (original author: <https://quaternius.com>) | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | `humanoid.glb` | None by this project. The GLB is used as downloaded from Poly Pizza; Poly Pizza converted the original FBX to GLB. The file has no `extensionsUsed` or `extensionsRequired` entries. Embedded clips: ArmatureAction.002, Death, Idle, Jump, Punch, Run, Walk, Working (the source names carry a `Human Armature\|` prefix). |
 | Bench          | Quaternius                | <https://poly.pizza/m/jLxjFxFRpw> (original author: <https://quaternius.com>)  | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | `bench.glb`    | None by this project. The GLB is used as downloaded from Poly Pizza; Poly Pizza converted the original FBX to GLB. The file has no `extensionsUsed` or `extensionsRequired` entries.                                                                                                                                        |
 
-### Mixamo characters and animations
+### MakeHuman characters, garments and hair (TASK-062)
+
+| Asset           | Author / copyright holder | Source                                                                                 | License                                                        | Files        | Modifications                                                                                                                                                 |
+| --------------- | ------------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MakeHuman man   | MakeHuman team            | <https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html> | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | `male.glb`   | Built by `scripts/makehuman/`: MakeHuman base mesh and system assets, skinned to the bone hierarchy of the existing clips, simplified and meshopt compressed. |
+| MakeHuman woman | MakeHuman team            | <https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html> | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | `female.glb` | The same steps for the second body.                                                                                                                           |
+
+The garments, shoes, accessories, hair, facial hair, skins and eyes come from the MakeHuman system
+assets and the MakeHuman community repository. Every file, with its author, licence (CC0 or CC BY)
+and source page, is listed in
+[`apps/web/public/assets/makehuman/ATTRIBUTION.md`](apps/web/public/assets/makehuman/ATTRIBUTION.md),
+which also ships with the game and is linked from its settings.
+
+Some community files still carry the old default header of the MakeClothes exporter
+(`license AGPL3 (see external_tools_license)`), which describes the tool. The licence the author chose
+on the item's page is the one recorded and followed.
+
+### Mixamo animations
 
 | Asset                                       | Author / copyright holder | Source                    | License                                                                       | Files                 | Modifications                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | ------------------------------------------- | ------------------------- | ------------------------- | ----------------------------------------------------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Remy                                        | Mixamo (Adobe)            | <https://www.mixamo.com/> | Mixamo License — <https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html> | `remy.glb`            | User-provided `Remy.fbx` converted to glTF 2.0 with assimp, then optimized with glTF Transform v4.5.1 using float positions (no quantization), WebP textures at 1024 px, and separate named meshes/materials (`Shoes`, `Tops`, `Bottoms`, `Hair`, `Body`, `Eyelashes`, `Eyes`). TASK-061 restores the authored hair and eyelash opacity from the same FBX. The embedded `mixamo.com` clip is a seated pose; idle comes from the separate idle file. At runtime only quaternion tracks play; root translation and scale are removed.                                                                                                                                          |
-| Kate                                        | Mixamo (Adobe)            | <https://www.mixamo.com/> | Mixamo License — <https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html> | `kate.glb`            | User-provided `Kate.fbx` converted to glTF 2.0 with assimp, then optimized with glTF Transform v4.5.1 using float positions (no quantization), WebP textures at 1024 px, and separate named meshes/materials (`Ch21_Pants`, `Ch21_Shirt`, `Ch21_Body`, `Ch21_Shoes`, `Ch21_Eyelasshes`, `Ch21_Hair`). The embedded `mixamo.com` clip is a seated pose and is not used for playback; idle comes from the separate idle file. At runtime only quaternion tracks play; root translation and scale are removed.                                                                                                                                                                  |
 | Remy Idle                                   | Mixamo (Adobe)            | <https://www.mixamo.com/> | Mixamo License — <https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html> | `remy-idle.glb`       | User-provided `idle.fbx` (male locomotion) converted to glTF 2.0 with assimp and recompressed with glTF Transform v4.5.1 without geometry or texture compression to preserve keyframes. The clip was renamed `Idle`. At runtime only quaternion tracks play; root translation and scale are removed and assimp helper-node rotations are remapped to their base bones.                                                                                                                                                                                                                                                                                                       |
 | Kate Idle                                   | Mixamo (Adobe)            | <https://www.mixamo.com/> | Mixamo License — <https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html> | `kate-idle.glb`       | User-provided `idle.fbx` (female locomotion) converted to glTF 2.0 with assimp and recompressed with glTF Transform v4.5.1 without geometry or texture compression to preserve keyframes. The clip was renamed `Idle`. At runtime only quaternion tracks play; root translation and scale are removed and assimp helper-node rotations are remapped to their base bones.                                                                                                                                                                                                                                                                                                     |
 | Remy Walk                                   | Mixamo (Adobe)            | <https://www.mixamo.com/> | Mixamo License — <https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html> | `remy-walk.glb`       | User-provided `walking.fbx` (male locomotion) converted to glTF 2.0 with assimp and recompressed with glTF Transform v4.5.1 without geometry or texture compression to preserve keyframes. The clip was renamed `Walk`. At runtime only quaternion tracks play; root translation and scale are removed and assimp helper-node rotations are remapped to their base bones.                                                                                                                                                                                                                                                                                                    |
@@ -455,10 +470,12 @@ files were added by TASK-003 Phase 3.1.
 
 ## Mixamo and character licensing
 
-Remy and Kate are user-provided Mixamo characters, and their locomotion clips come from Mixamo's
-free animation library. Mixamo (<https://www.mixamo.com>) content is used under the
+The characters are MakeHuman bodies under CC0 (TASK-062). They replaced the Mixamo characters Remy and
+Kate, which no longer ship; `remy` and `kate` survive only as internal ids and in the names of the
+animation files. The locomotion and action clips still come from Mixamo's free animation library.
+Mixamo (<https://www.mixamo.com>) content is used under the
 [Mixamo License](https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html) with no payment card.
-The fourteen shipped derivative GLBs — two characters, idle/walk/run for each, and the shared Wave, Sit Down, Sitting, Stand Up, Talking, and Sitting Talking animations — are listed above with their source filenames and modifications.
+The shipped derivative animation GLBs are listed above with their source filenames and modifications.
 
 The CC0 **Animated Human** by Quaternius remains shipped as the `?assetProbe=1` validation asset. It
 includes Idle and Walk clips (plus Run, Jump, Punch, Death, and Working). It is not the player
@@ -466,8 +483,9 @@ character.
 
 Raw Mixamo downloads remain in `assets-src/`, which is excluded from Git and the container build
 context. Only the optimized files under `apps/web/public/assets/` ship. The asset verifier allows
-only `KHR_mesh_quantization` and `EXT_texture_webp` as required extensions, so no external decoder is
-downloaded.
+only `KHR_mesh_quantization` and `EXT_texture_webp` as required extensions, plus
+`EXT_meshopt_compression` in the MakeHuman pack, whose decoder the game hosts itself, so no external
+decoder is downloaded.
 
 ## Verification
 

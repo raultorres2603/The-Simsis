@@ -12,7 +12,7 @@ feasibility within the current rendering architecture.
 
 ## Documentation and evidence
 
-- [Character guide](../game/characters.md#hairstyles-and-garments-task-059)
+- [Character guide](../game/characters.md#fallback-garments-task-059)
 - [Rendering and WebGPU assessment](../technical/rendering-performance.md#task-061-character-surfaces-and-mall-reflection-cadence)
 - [Rendering audit and verification](../reviews/TASK-061/evidence.md)
 

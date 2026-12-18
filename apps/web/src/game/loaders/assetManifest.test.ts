@@ -202,11 +202,10 @@ describe('asset manifest', () => {
     expect(ASSET_ENTRIES.humanoid.clips).toEqual(expect.arrayContaining(['Idle', 'Walk']));
   });
 
-  it('registers the Remy and Kate character meshes without a playback clip claim', () => {
-    expect(ASSET_ENTRIES.remy.path).toBe('/assets/models/characters/remy.glb');
-    expect(ASSET_ENTRIES.kate.path).toBe('/assets/models/characters/kate.glb');
-    // The embedded mixamo.com clip is a seated pose, so idle comes from the
-    // separate animation files and the character entries claim no clip role.
+  it('registers the two MakeHuman bodies under the remy and kate ids without a playback clip claim', () => {
+    expect(ASSET_ENTRIES.remy.path).toBe('/assets/makehuman/bodies/male.glb');
+    expect(ASSET_ENTRIES.kate.path).toBe('/assets/makehuman/bodies/female.glb');
+    // The bodies carry no clip: idle comes from the separate animation files.
     expect(ASSET_ENTRIES.remy.clipRole).toBeUndefined();
     expect(ASSET_ENTRIES.kate.clipRole).toBeUndefined();
     expect(ASSET_ENTRIES.remy.requiredClips).toBeUndefined();
@@ -261,7 +260,7 @@ describe('asset manifest', () => {
     };
     expect(CHARACTER_MODEL_ASSETS).toEqual({
       remy: {
-        character: '/assets/models/characters/remy.glb',
+        character: '/assets/makehuman/bodies/male.glb',
         idle: '/assets/models/animations/remy-idle.glb',
         walk: '/assets/models/animations/remy-walk.glb',
         run: '/assets/models/animations/remy-run.glb',
@@ -270,7 +269,7 @@ describe('asset manifest', () => {
         variantClips: sharedVariantClips,
       },
       kate: {
-        character: '/assets/models/characters/kate.glb',
+        character: '/assets/makehuman/bodies/female.glb',
         idle: '/assets/models/animations/kate-idle.glb',
         walk: '/assets/models/animations/kate-walk.glb',
         run: '/assets/models/animations/kate-run.glb',

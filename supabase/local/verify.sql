@@ -533,8 +533,8 @@ begin
     raise exception 'The shop tables must have exactly the five SELECT policies';
   end if;
 
-  if (select count(*) from public.shop_items) <> 30 then
-    raise exception 'Expected 30 seeded shop items';
+  if (select count(*) from public.shop_items) <> 318 then
+    raise exception 'Expected 318 seeded shop items';
   end if;
 
   foreach fn in array array[
@@ -820,8 +820,8 @@ $$;
 set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000041';
 do $$
 begin
-  if (select count(*) from public.shop_items) <> 30 then
-    raise exception 'B must read the 30-item catalog';
+  if (select count(*) from public.shop_items) <> 318 then
+    raise exception 'B must read the 318-item catalog';
   end if;
   if (select count(*) from public.owned_items) <> 0
     or (select count(*) from public.purchases) <> 0
@@ -932,6 +932,64 @@ select pg_temp.expect_error(
   'insufficient_funds');
 reset role;
 
+-- TASK-062: neck, ears and hands are bought, worn, kept and taken off like any other slot.
+update public.wallets set coins = 630 where user_id = '00000000-0000-4000-8000-000000000040';
+set local role authenticated;
+do $$
+declare
+  receipt jsonb;
+  equipment jsonb;
+  hat_before text := (select head from public.character_equipment);
+begin
+  receipt := public.purchase_items(
+    array['neck.stridelab.white-snood', 'ears.olastreet.small-hoops', 'hands.kinetik.wristbands'],
+    630, '40000000-0000-4000-8000-000000000062', true);
+  if receipt -> 'equipment' ->> 'neck' is distinct from 'neck.stridelab.white-snood'
+    or receipt -> 'equipment' ->> 'ears' is distinct from 'ears.olastreet.small-hoops'
+    or receipt -> 'equipment' ->> 'hands' is distinct from 'hands.kinetik.wristbands'
+    or receipt -> 'equipment' ->> 'head' is distinct from hat_before
+    or (receipt ->> 'coins_after')::bigint is distinct from 0
+  then
+    raise exception 'The new slots must be worn after the purchase: %', receipt;
+  end if;
+
+  equipment := public.set_equipment('{"ears":null}'::jsonb);
+  if not (equipment ? 'ears') or equipment ->> 'ears' is not null
+    or equipment ->> 'neck' is distinct from 'neck.stridelab.white-snood'
+    or equipment ->> 'hands' is distinct from 'hands.kinetik.wristbands'
+  then
+    raise exception 'Taking off earrings must leave neck and hands alone: %', equipment;
+  end if;
+end
+$$;
+select pg_temp.expect_error(
+  $q$select public.set_equipment('{"neck":"ears.olastreet.small-hoops"}'::jsonb)$q$, 'wrong_slot');
+reset role;
+
+update public.wallets set coins = 520 where user_id = '00000000-0000-4000-8000-000000000040';
+set local role authenticated;
+do $$
+declare
+  receipt jsonb;
+  replay jsonb;
+  dress_id constant text := 'top.olastreet.mint-dress';
+  purchase_key constant uuid := '40000000-0000-4000-8000-000000000063';
+begin
+  receipt := public.purchase_items(array[dress_id], 520, purchase_key, true);
+  replay := public.purchase_items(array[dress_id], 520, purchase_key, true);
+  if receipt -> 'equipment' ->> 'top' is distinct from dress_id
+    or (select top from public.character_equipment) is distinct from dress_id
+    or (select coins from public.wallets) is distinct from 0
+    or receipt ->> 'purchase_id' is null
+    or replay ->> 'purchase_id' is distinct from receipt ->> 'purchase_id'
+    or not exists (select 1 from public.owned_items where item_id = dress_id)
+  then
+    raise exception 'A dress purchase must debit once and persist its ownership and equipment';
+  end if;
+end
+$$;
+reset role;
+
 -- Deleting the character clears equipment and keeps ownership; deleting the
 -- account cascades through every shop table and leaves the catalog intact.
 set local role authenticated;
@@ -957,7 +1015,7 @@ begin
   then
     raise exception 'Account deletion must cascade through every shop table';
   end if;
-  if (select count(*) from public.shop_items) <> 30 then
+  if (select count(*) from public.shop_items) <> 318 then
     raise exception 'Account deletion must not touch the catalog';
   end if;
 end

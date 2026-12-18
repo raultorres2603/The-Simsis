@@ -13,7 +13,7 @@
  * the rig is uploaded with the helpers folded into the bones (`--make-rig`). Its exported
  * rotations therefore include each bone's helper rest offset H; the runtime value is H⁻¹ · q.
  *
- * The reference rig is Kate: every shared Mixamo action clip (drink, wave, sit down, sleep...)
+ * The reference rig is Kate's, carried by the MakeHuman woman since TASK-062: every shared Mixamo action clip (drink, wave, sit down, sleep...)
  * except `sitting.glb` carries her helper rest rotations, so using it keeps one skeleton standard. Remy plays these clips with
  * the same small shoulder offset as every other shared action clip.
  *
@@ -35,9 +35,9 @@ const REFERENCE_RIG = path.join(
   'web',
   'public',
   'assets',
-  'models',
-  'characters',
-  'kate.glb',
+  'makehuman',
+  'bodies',
+  'female.glb',
 );
 const DEFAULT_OUT_DIR = path.join(ROOT, 'apps', 'web', 'public', 'assets', 'models', 'animations');
 const HELPER_MARKER = '_$AssimpFbx$_';
@@ -191,10 +191,16 @@ export function helperOffsets(nodes) {
   return offsets;
 }
 
-async function openIo() {
+/** A reader that also opens the meshopt-compressed character bodies. */
+export async function openIo() {
   const { NodeIO } = await import('@gltf-transform/core');
   const { ALL_EXTENSIONS } = await import('@gltf-transform/extensions');
-  return new NodeIO().registerExtensions(ALL_EXTENSIONS);
+  const { MeshoptDecoder } =
+    await import('../apps/web/public/libs/meshopt/meshopt_decoder.module.js');
+  await MeshoptDecoder.ready;
+  return new NodeIO()
+    .registerExtensions(ALL_EXTENSIONS)
+    .registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
 }
 
 /** Column-major 4×4 product a · b (glTF matrix layout). */
@@ -217,7 +223,9 @@ async function makeRig(output) {
   const root = document.getRoot();
   for (const texture of root.listTextures()) texture.dispose();
   for (const extension of root.listExtensionsUsed()) {
-    if (extension.extensionName === 'EXT_texture_webp') extension.dispose();
+    if (['EXT_texture_webp', 'EXT_meshopt_compression'].includes(extension.extensionName)) {
+      extension.dispose();
+    }
   }
   for (const animation of root.listAnimations()) animation.dispose();
   for (const helper of root.listNodes().filter((n) => n.getName().includes(HELPER_MARKER))) {

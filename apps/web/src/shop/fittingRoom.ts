@@ -2,6 +2,7 @@ import {
   MAX_CART_ITEMS,
   SHOP_ITEMS,
   getShopItem,
+  isOnePiece,
   type CosmeticSlot,
   type Equipment,
   type ShopCategory,
@@ -15,6 +16,7 @@ import {
   type ShopResult,
   type ShopRpcClient,
 } from './shopApi';
+import { changeEquipment } from './wardrobe';
 
 /**
  * Pure fitting-room logic (TASK-040 slice 40D): what is previewed, what is in
@@ -37,21 +39,25 @@ export function itemsInCategory(shopId: ShopId, category: ShopCategory): ShopIte
   return SHOP_ITEMS.filter((item) => item.shopId === shopId && item.category === category);
 }
 
+/** A wardrobe slot, with dresses and suits (which live in `top`) on their own. */
+export type FittingGroupId = CosmeticSlot | 'onePiece';
+
 export interface FittingGroup {
-  slot: CosmeticSlot;
+  slot: FittingGroupId;
   items: ShopItem[];
 }
 
 /**
- * Splits a list into slot sections, keeping catalog order. The barber uses it
- * to show hair colours and hairstyles under their own headings.
+ * Splits a list into slot sections, keeping catalog order. The fitting room
+ * shows one section at a time.
  */
 export function groupBySlot(items: readonly ShopItem[]): FittingGroup[] {
   const groups: FittingGroup[] = [];
   for (const item of items) {
-    const group = groups.find((entry) => entry.slot === item.slot);
+    const slot = item.onePiece ? 'onePiece' : item.slot;
+    const group = groups.find((entry) => entry.slot === slot);
     if (group) group.items.push(item);
-    else groups.push({ slot: item.slot, items: [item] });
+    else groups.push({ slot, items: [item] });
   }
   return groups;
 }
@@ -65,6 +71,19 @@ export interface FittingState {
 
 export const EMPTY_FITTING: Readonly<FittingState> = Object.freeze({ preview: {}, cart: [] });
 
+type Preview = FittingState['preview'];
+
+/**
+ * A preview with `item` on. A dress and trousers cannot show together, so the
+ * one tried last replaces the other.
+ */
+function withPreview(preview: Preview, item: ShopItem): Preview {
+  const next = { ...preview, [item.slot]: item.id };
+  if (item.onePiece) delete next.bottom;
+  if (item.slot === 'bottom' && isOnePiece(next.top)) delete next.top;
+  return next;
+}
+
 /**
  * Previews an item on the character. Choosing the item already previewed puts
  * the slot back to what is worn. Unknown ids are ignored.
@@ -72,9 +91,11 @@ export const EMPTY_FITTING: Readonly<FittingState> = Object.freeze({ preview: {}
 export function togglePreview(state: FittingState, itemId: string): FittingState {
   const item = getShopItem(itemId);
   if (!item) return state;
+  if (state.preview[item.slot] !== itemId) {
+    return { ...state, preview: withPreview(state.preview, item) };
+  }
   const preview = { ...state.preview };
-  if (preview[item.slot] === itemId) delete preview[item.slot];
-  else preview[item.slot] = itemId;
+  delete preview[item.slot];
   return { ...state, preview };
 }
 
@@ -103,7 +124,7 @@ export function addToCart(
     ok: true,
     replaced: replaced === itemId ? null : replaced,
     state: {
-      preview: { ...state.preview, [item.slot]: itemId },
+      preview: withPreview(state.preview, item),
       cart: [...rest, itemId],
     },
   };
@@ -124,6 +145,8 @@ export function draftEquipment(worn: Equipment, state: FittingState): Equipment 
   for (const [slot, itemId] of Object.entries(state.preview) as [CosmeticSlot, string][]) {
     if (getShopItem(itemId)?.slot === slot) draft[slot] = itemId;
   }
+  // Trying trousers on takes the worn dress off, or they would stay hidden.
+  if (state.preview.bottom && !state.preview.top && isOnePiece(draft.top)) draft.top = null;
   return draft;
 }
 
@@ -205,6 +228,17 @@ export function applyPurchase(receipt: PurchaseReceipt): void {
 export type RefreshCosmetics = () => Promise<{ ownedItems: unknown; equipment: unknown } | null>;
 
 /**
+ * Trousers bought while a dress is worn would stay hidden under it, so the dress
+ * comes off. A failure only leaves the dress on: the purchase is already done.
+ */
+async function uncoverBottom(client: ShopRpcClient, bought: readonly string[]): Promise<void> {
+  const { top } = useGameStore.getState().equipment;
+  if (!top || !isOnePiece(top) || bought.includes(top)) return;
+  if (!bought.some((id) => getShopItem(id)?.slot === 'bottom')) return;
+  await changeEquipment(client, top, false);
+}
+
+/**
  * Pays the cart with `equip: true` and applies the receipt. A refusal leaves the wallet
  * alone. `already_owned` means the client's ownership list is stale (for example the
  * first load failed), so it is re-read from the server when `refresh` is given.
@@ -217,6 +251,7 @@ export async function payCart(
   const result = await purchaseItems(client, { ...request, equip: true });
   if (result.ok) {
     applyPurchase(result.value);
+    await uncoverBottom(client, request.itemIds);
   } else if (result.code === 'already_owned' && refresh) {
     try {
       const cosmetics = await refresh();

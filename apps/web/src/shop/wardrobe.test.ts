@@ -1,4 +1,4 @@
-import { COSMETIC_SLOTS, EMPTY_EQUIPMENT } from '@the-simsis/game-config';
+import { COSMETIC_SLOTS, EMPTY_EQUIPMENT, SHOP_ITEMS } from '@the-simsis/game-config';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGameStore } from '../state/useGameStore';
 import type { ShopRpcClient } from './shopApi';
@@ -6,6 +6,8 @@ import { changeEquipment, ownedItemsBySlot } from './wardrobe';
 
 const TEE = 'top.kinetik.track-tee';
 const CAP = 'head.kinetik.sport-cap';
+const SHORTS = 'bottom.kinetik.sprint-shorts';
+const DRESS = SHOP_ITEMS.find((item) => item.onePiece)!.id;
 
 function client(response: unknown): { client: ShopRpcClient; rpc: ReturnType<typeof vi.fn> } {
   const rpc = vi.fn(async () => response);
@@ -72,6 +74,19 @@ describe('changeEquipment', () => {
     expect(result.ok).toBe(true);
     expect(rpc).toHaveBeenCalledWith('set_equipment', { p_slots: { top: null } });
     expect(useGameStore.getState().equipment.top).toBeNull();
+  });
+
+  it('takes a worn dress off when trousers go on, and leaves a normal top alone', async () => {
+    const ownedItems = [DRESS, TEE, SHORTS];
+    useGameStore.getState().setCosmetics({ ownedItems, equipment: { top: DRESS } });
+    const { client: rpcClient, rpc } = client({ data: { bottom: SHORTS }, error: null });
+    await changeEquipment(rpcClient, SHORTS, true);
+    expect(rpc).toHaveBeenCalledWith('set_equipment', { p_slots: { bottom: SHORTS, top: null } });
+    expect(useGameStore.getState().equipment.top).toBeNull();
+
+    useGameStore.getState().setCosmetics({ ownedItems, equipment: { top: TEE } });
+    await changeEquipment(rpcClient, SHORTS, true);
+    expect(rpc).toHaveBeenLastCalledWith('set_equipment', { p_slots: { bottom: SHORTS } });
   });
 
   it('refuses an item the account does not own without calling the database', async () => {

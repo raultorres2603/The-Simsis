@@ -129,7 +129,7 @@ class GarmentWorkshop {
   ) {
     this.upm = rig.unitsPerMetre;
     const sources = [...rig.parts.values()]
-      .filter((source) => source.part !== 'hair' && source.part !== 'eyes')
+      .filter((source) => !['hair', 'eyes', 'brows'].includes(source.part))
       .map((source) => ({ geometry: source.geometry }));
     this.donor = new WeightDonor(sources, 0.03 * this.upm);
     this.paths = {

@@ -1,0 +1,1763 @@
+{
+  "male": {
+    "nodes": [
+      { "name": "RootNode", "parent": -1, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:Hips",
+        "parent": 0,
+        "t": [-0.0419201, 209.1507874, -1.4164063],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:Spine_$AssimpFbx$_Translation",
+        "parent": 1,
+        "t": [-0.1948024, 19.8047886, -3.88975],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:Spine_$AssimpFbx$_PreRotation",
+        "parent": 2,
+        "t": [0, 0, 0],
+        "r": [-0.0500254, -0.0002878, 0.0057466, 0.9987314]
+      },
+      {
+        "name": "mixamorig:Spine_$AssimpFbx$_Rotation",
+        "parent": 3,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:Spine", "parent": 4, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:Spine1_$AssimpFbx$_Translation",
+        "parent": 5,
+        "t": [0, 23.6200714, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:Spine1_$AssimpFbx$_PreRotation",
+        "parent": 6,
+        "t": [0, 0, 0],
+        "r": [0.028563, 0.000271, -0.003782, 0.9995849]
+      },
+      {
+        "name": "mixamorig:Spine1_$AssimpFbx$_Rotation",
+        "parent": 7,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:Spine1", "parent": 8, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:Spine2_$AssimpFbx$_Translation",
+        "parent": 9,
+        "t": [0, 27.8334999, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:Spine2_$AssimpFbx$_PreRotation",
+        "parent": 10,
+        "t": [0, 0, 0],
+        "r": [0.0816318, -0.0004335, -0.0111764, 0.9965999]
+      },
+      {
+        "name": "mixamorig:Spine2_$AssimpFbx$_Rotation",
+        "parent": 11,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:Spine2", "parent": 12, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:Neck_$AssimpFbx$_Translation",
+        "parent": 13,
+        "t": [0, 31.2941055, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:Neck_$AssimpFbx$_PreRotation",
+        "parent": 14,
+        "t": [0, 0, 0],
+        "r": [0.0820105, -0.0028557, -0.0139016, 0.9965304]
+      },
+      {
+        "name": "mixamorig:Neck_$AssimpFbx$_Rotation",
+        "parent": 15,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:Neck", "parent": 16, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      { "name": "mixamorig:Head", "parent": 17, "t": [0, 23.1889591, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:HeadTop_End",
+        "parent": 18,
+        "t": [-1.6398028, 39.7774506, -0.3610889],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightEye",
+        "parent": 18,
+        "t": [-6.8814735, 20.1429615, 11.2521429],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftEye",
+        "parent": 18,
+        "t": [5.2953525, 21.0260658, 11.3098164],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftShoulder_$AssimpFbx$_Translation",
+        "parent": 13,
+        "t": [12.6033735, 19.3137169, 0.3591669],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftShoulder_$AssimpFbx$_PreRotation",
+        "parent": 22,
+        "t": [0, 0, 0],
+        "r": [-0.4180132, -0.5150067, 0.5576158, -0.4990969]
+      },
+      {
+        "name": "mixamorig:LeftShoulder_$AssimpFbx$_Rotation",
+        "parent": 23,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:LeftShoulder", "parent": 24, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:LeftArm_$AssimpFbx$_Translation",
+        "parent": 25,
+        "t": [0, 26.5832901, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftArm_$AssimpFbx$_PreRotation",
+        "parent": 26,
+        "t": [0, 0, 0],
+        "r": [0.0146903, 0.0011268, 0.0764703, 0.996963]
+      },
+      {
+        "name": "mixamorig:LeftArm_$AssimpFbx$_Rotation",
+        "parent": 27,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:LeftArm", "parent": 28, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      { "name": "mixamorig:LeftForeArm", "parent": 29, "t": [0, 55.1276665, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:LeftHand",
+        "parent": 30,
+        "t": [-0.0000429, 52.7733459, -0.0000039],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandMiddle1",
+        "parent": 31,
+        "t": [-0.000043, 27.7445602, 0.0000033],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandMiddle2",
+        "parent": 32,
+        "t": [-0.0000058, 6.9316244, 0.0000328],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandMiddle3",
+        "parent": 33,
+        "t": [0.0000283, 6.8235974, 2e-7],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandMiddle4",
+        "parent": 34,
+        "t": [0.0000343, 7.392704, -0.000047],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandThumb1_$AssimpFbx$_Translation",
+        "parent": 31,
+        "t": [-6.1288199, 11.1230993, 3.2915092],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandThumb1_$AssimpFbx$_PreRotation",
+        "parent": 36,
+        "t": [0, 0, 0],
+        "r": [0.2518945, -0.0594644, 0.2219254, 0.9400863]
+      },
+      {
+        "name": "mixamorig:LeftHandThumb1_$AssimpFbx$_Rotation",
+        "parent": 37,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:LeftHandThumb1", "parent": 38, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:LeftHandThumb2",
+        "parent": 39,
+        "t": [0, 11.2243156, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandThumb3",
+        "parent": 40,
+        "t": [-0.0000115, 8.9555502, 0.000051],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandThumb4",
+        "parent": 41,
+        "t": [0.0000411, 5.7945099, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandIndex1",
+        "parent": 31,
+        "t": [-5.1520596, 28.4902134, 0.454726],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandIndex2",
+        "parent": 43,
+        "t": [-9e-7, 7.0628667, -0.0000535],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandIndex3",
+        "parent": 44,
+        "t": [-0.000032, 6.4952879, -0.0000379],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandIndex4",
+        "parent": 45,
+        "t": [-0.0000354, 6.5933995, 0.0000192],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandRing1",
+        "parent": 31,
+        "t": [4.2410183, 25.4841137, -0.0792678],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandRing2",
+        "parent": 47,
+        "t": [-0.0000378, 6.309824, 0.0000387],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandRing3",
+        "parent": 48,
+        "t": [0.0000058, 6.3595376, -0.0000052],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandRing4",
+        "parent": 49,
+        "t": [-0.0000441, 7.0378127, 0.0000381],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandPinky1",
+        "parent": 31,
+        "t": [8.7809296, 21.9058151, 0.4409971],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandPinky2",
+        "parent": 51,
+        "t": [-0.0000121, 6.536694, 0.0000166],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandPinky3",
+        "parent": 52,
+        "t": [-0.0000325, 4.1490674, 0.0000064],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandPinky4",
+        "parent": 53,
+        "t": [0.0000178, 5.5635266, 0.0000094],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightShoulder_$AssimpFbx$_Translation",
+        "parent": 13,
+        "t": [-12.9895716, 19.1034374, -0.1162403],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightShoulder_$AssimpFbx$_PreRotation",
+        "parent": 55,
+        "t": [0, 0, 0],
+        "r": [0.4193135, -0.5138814, 0.5803066, 0.4725952]
+      },
+      {
+        "name": "mixamorig:RightShoulder_$AssimpFbx$_Rotation",
+        "parent": 56,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:RightShoulder", "parent": 57, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:RightArm_$AssimpFbx$_Translation",
+        "parent": 58,
+        "t": [0, 26.8919277, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightArm_$AssimpFbx$_PreRotation",
+        "parent": 59,
+        "t": [0, 0, 0],
+        "r": [0.0087051, -0.0008868, -0.1013476, 0.9948126]
+      },
+      {
+        "name": "mixamorig:RightArm_$AssimpFbx$_Rotation",
+        "parent": 60,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:RightArm", "parent": 61, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:RightForeArm",
+        "parent": 62,
+        "t": [0, 55.8426781, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHand",
+        "parent": 63,
+        "t": [0.0000374, 50.3136864, 0.000026],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandMiddle1",
+        "parent": 64,
+        "t": [0.0000175, 26.0655422, -0.0000368],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandMiddle2",
+        "parent": 65,
+        "t": [0.00005, 6.159966, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandMiddle3",
+        "parent": 66,
+        "t": [0.0000469, 7.2791233, 0.0000171],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandMiddle4",
+        "parent": 67,
+        "t": [-0.000041, 7.4599528, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandThumb1_$AssimpFbx$_Translation",
+        "parent": 64,
+        "t": [6.1570654, 9.5019598, 3.9300163],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandThumb1_$AssimpFbx$_PreRotation",
+        "parent": 69,
+        "t": [0, 0, 0],
+        "r": [0.2518972, 0.0594655, -0.2219271, 0.9400851]
+      },
+      {
+        "name": "mixamorig:RightHandThumb1_$AssimpFbx$_Rotation",
+        "parent": 70,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:RightHandThumb1", "parent": 71, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:RightHandThumb2",
+        "parent": 72,
+        "t": [0, 10.3491154, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandThumb3",
+        "parent": 73,
+        "t": [-0.0000309, 8.5747309, -0.0000241],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandThumb4",
+        "parent": 74,
+        "t": [-9e-7, 6.1388736, -0.0000565],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandIndex1",
+        "parent": 64,
+        "t": [5.1066499, 26.6030235, 0.5463427],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandIndex2",
+        "parent": 76,
+        "t": [-0.0000103, 7.0921326, 0.000012],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandIndex3",
+        "parent": 77,
+        "t": [0.0000245, 7.414423, -0.0000011],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandIndex4",
+        "parent": 78,
+        "t": [0.0000476, 5.5225024, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandRing1",
+        "parent": 64,
+        "t": [-3.9839323, 24.0872288, -0.0013611],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandRing2",
+        "parent": 80,
+        "t": [0.0000098, 6.8575001, -0.0000362],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandRing3",
+        "parent": 81,
+        "t": [0.0000339, 6.8354793, 0.0000304],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandRing4",
+        "parent": 82,
+        "t": [0.0000216, 6.0171633, -0.0000462],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandPinky1",
+        "parent": 64,
+        "t": [-8.5410843, 20.9893589, 0.4977479],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandPinky2",
+        "parent": 84,
+        "t": [0.0000547, 5.9395857, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandPinky3",
+        "parent": 85,
+        "t": [-0.0000178, 3.7647085, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandPinky4",
+        "parent": 86,
+        "t": [0, 6.3704638, 0.0000632],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftUpLeg_$AssimpFbx$_Translation",
+        "parent": 1,
+        "t": [18.5243969, -13.8385344, 2.6620154],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftUpLeg_$AssimpFbx$_PreRotation",
+        "parent": 88,
+        "t": [0, 0, 0],
+        "r": [0.0000211, -0.0088616, 0.9999579, 0.0023839]
+      },
+      {
+        "name": "mixamorig:LeftUpLeg_$AssimpFbx$_Rotation",
+        "parent": 89,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:LeftUpLeg", "parent": 90, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:LeftLeg_$AssimpFbx$_Translation",
+        "parent": 91,
+        "t": [0, 85.2456284, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftLeg_$AssimpFbx$_PreRotation",
+        "parent": 92,
+        "t": [0, 0, 0],
+        "r": [-0.0212153, 0.0000053, 0.0050168, 0.9997624]
+      },
+      {
+        "name": "mixamorig:LeftLeg_$AssimpFbx$_Rotation",
+        "parent": 93,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:LeftLeg", "parent": 94, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:LeftFoot_$AssimpFbx$_Translation",
+        "parent": 95,
+        "t": [0, 85.5711441, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftFoot_$AssimpFbx$_PreRotation",
+        "parent": 96,
+        "t": [0, 0, 0],
+        "r": [0.438522, -0.0193639, 0.034908, 0.8978335]
+      },
+      {
+        "name": "mixamorig:LeftFoot_$AssimpFbx$_Rotation",
+        "parent": 97,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:LeftFoot", "parent": 98, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:LeftToeBase_$AssimpFbx$_Translation",
+        "parent": 99,
+        "t": [0, 32.4812279, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftToeBase_$AssimpFbx$_PreRotation",
+        "parent": 100,
+        "t": [0, 0, 0],
+        "r": [0.3592002, -0.0118046, -0.0467679, 0.9320132]
+      },
+      {
+        "name": "mixamorig:LeftToeBase_$AssimpFbx$_Rotation",
+        "parent": 101,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:LeftToeBase", "parent": 102, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:LeftToe_End",
+        "parent": 103,
+        "t": [0, 19.0647926, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightUpLeg_$AssimpFbx$_Translation",
+        "parent": 1,
+        "t": [-18.4402733, -14.4116879, 0.1603403],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightUpLeg_$AssimpFbx$_PreRotation",
+        "parent": 105,
+        "t": [0, 0, 0],
+        "r": [0.0000191, 0.0059108, 0.9999773, -0.0032377]
+      },
+      {
+        "name": "mixamorig:RightUpLeg_$AssimpFbx$_Rotation",
+        "parent": 106,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:RightUpLeg", "parent": 107, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:RightLeg_$AssimpFbx$_Translation",
+        "parent": 108,
+        "t": [0, 84.8197098, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightLeg_$AssimpFbx$_PreRotation",
+        "parent": 109,
+        "t": [0, 0, 0],
+        "r": [-0.036112, -0.0000086, -0.0067102, 0.9993253]
+      },
+      {
+        "name": "mixamorig:RightLeg_$AssimpFbx$_Rotation",
+        "parent": 110,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:RightLeg", "parent": 111, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:RightFoot_$AssimpFbx$_Translation",
+        "parent": 112,
+        "t": [0, 85.4194031, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightFoot_$AssimpFbx$_PreRotation",
+        "parent": 113,
+        "t": [0, 0, 0],
+        "r": [0.4422604, 0.0227347, -0.0398019, 0.8957146]
+      },
+      {
+        "name": "mixamorig:RightFoot_$AssimpFbx$_Rotation",
+        "parent": 114,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:RightFoot", "parent": 115, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:RightToeBase_$AssimpFbx$_Translation",
+        "parent": 116,
+        "t": [0, 32.9811783, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightToeBase_$AssimpFbx$_PreRotation",
+        "parent": 117,
+        "t": [0, 0, 0],
+        "r": [0.3522646, 0.0415539, -0.0202429, 0.9347584]
+      },
+      {
+        "name": "mixamorig:RightToeBase_$AssimpFbx$_Rotation",
+        "parent": 118,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:RightToeBase", "parent": 119, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:RightToe_End",
+        "parent": 120,
+        "t": [0, 19.7023239, 0],
+        "r": [0, 0, 0, 1]
+      }
+    ],
+    "joints": [
+      "mixamorig:LeftLeg",
+      "mixamorig:LeftFoot",
+      "mixamorig:LeftToeBase",
+      "mixamorig:LeftToe_End",
+      "mixamorig:RightLeg",
+      "mixamorig:RightFoot",
+      "mixamorig:RightToeBase",
+      "mixamorig:RightToe_End",
+      "mixamorig:Hips",
+      "mixamorig:Spine",
+      "mixamorig:Spine1",
+      "mixamorig:Spine2",
+      "mixamorig:Neck",
+      "mixamorig:Head",
+      "mixamorig:LeftShoulder",
+      "mixamorig:LeftArm",
+      "mixamorig:LeftForeArm",
+      "mixamorig:RightShoulder",
+      "mixamorig:RightArm",
+      "mixamorig:RightForeArm",
+      "mixamorig:LeftUpLeg",
+      "mixamorig:RightUpLeg",
+      "mixamorig:HeadTop_End",
+      "mixamorig:RightEye",
+      "mixamorig:LeftEye",
+      "mixamorig:LeftHand",
+      "mixamorig:LeftHandMiddle1",
+      "mixamorig:LeftHandMiddle2",
+      "mixamorig:LeftHandMiddle3",
+      "mixamorig:LeftHandMiddle4",
+      "mixamorig:LeftHandThumb1",
+      "mixamorig:LeftHandThumb2",
+      "mixamorig:LeftHandThumb3",
+      "mixamorig:LeftHandThumb4",
+      "mixamorig:LeftHandIndex1",
+      "mixamorig:LeftHandIndex2",
+      "mixamorig:LeftHandIndex3",
+      "mixamorig:LeftHandIndex4",
+      "mixamorig:LeftHandRing1",
+      "mixamorig:LeftHandRing2",
+      "mixamorig:LeftHandRing3",
+      "mixamorig:LeftHandRing4",
+      "mixamorig:LeftHandPinky1",
+      "mixamorig:LeftHandPinky2",
+      "mixamorig:LeftHandPinky3",
+      "mixamorig:LeftHandPinky4",
+      "mixamorig:RightHand",
+      "mixamorig:RightHandMiddle1",
+      "mixamorig:RightHandMiddle2",
+      "mixamorig:RightHandMiddle3",
+      "mixamorig:RightHandMiddle4",
+      "mixamorig:RightHandThumb1",
+      "mixamorig:RightHandThumb2",
+      "mixamorig:RightHandThumb3",
+      "mixamorig:RightHandThumb4",
+      "mixamorig:RightHandIndex1",
+      "mixamorig:RightHandIndex2",
+      "mixamorig:RightHandIndex3",
+      "mixamorig:RightHandIndex4",
+      "mixamorig:RightHandRing1",
+      "mixamorig:RightHandRing2",
+      "mixamorig:RightHandRing3",
+      "mixamorig:RightHandRing4",
+      "mixamorig:RightHandPinky1",
+      "mixamorig:RightHandPinky2",
+      "mixamorig:RightHandPinky3",
+      "mixamorig:RightHandPinky4"
+    ]
+  },
+  "female": {
+    "nodes": [
+      { "name": "RootNode", "parent": -1, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:Hips",
+        "parent": 0,
+        "t": [-0.0005646, 95.2297897, 1.3796688],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:Spine_$AssimpFbx$_Translation",
+        "parent": 1,
+        "t": [0, 10.0588303, -0.35816],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:Spine_$AssimpFbx$_PreRotation",
+        "parent": 2,
+        "t": [0, 0, 0],
+        "r": [-0.0177948, 0, 0, 0.9998417]
+      },
+      {
+        "name": "mixamorig:Spine_$AssimpFbx$_Rotation",
+        "parent": 3,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:Spine", "parent": 4, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      { "name": "mixamorig:Spine1", "parent": 5, "t": [0, 11.7427502, 0], "r": [0, 0, 0, 1] },
+      { "name": "mixamorig:Spine2", "parent": 6, "t": [0, 13.4202662, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:Neck_$AssimpFbx$_Translation",
+        "parent": 7,
+        "t": [0, 15.0978184, 0.000001],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:Neck_$AssimpFbx$_PreRotation",
+        "parent": 8,
+        "t": [0, 0, 0],
+        "r": [0.0177948, 0, 0, 0.9998417]
+      },
+      {
+        "name": "mixamorig:Neck_$AssimpFbx$_Rotation",
+        "parent": 9,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:Neck", "parent": 10, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      { "name": "mixamorig:Head", "parent": 11, "t": [0, 8.0855713, 2.6877861], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:HeadTop_End",
+        "parent": 12,
+        "t": [0, 21.499176, 7.1467018],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftShoulder_$AssimpFbx$_Translation",
+        "parent": 7,
+        "t": [5.9491167, 13.2477283, -0.0644512],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftShoulder_$AssimpFbx$_PreRotation",
+        "parent": 14,
+        "t": [0, 0, 0],
+        "r": [-0.5663473, -0.421476, 0.5725178, -0.4169317]
+      },
+      {
+        "name": "mixamorig:LeftShoulder_$AssimpFbx$_Rotation",
+        "parent": 15,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:LeftShoulder", "parent": 16, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:LeftArm_$AssimpFbx$_Translation",
+        "parent": 17,
+        "t": [0, 12.4721546, 1e-7],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftArm_$AssimpFbx$_PreRotation",
+        "parent": 18,
+        "t": [0, 0, 0],
+        "r": [-0.1119542, 0.0041047, -0.036409, 0.9930377]
+      },
+      {
+        "name": "mixamorig:LeftArm_$AssimpFbx$_Rotation",
+        "parent": 19,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:LeftArm", "parent": 20, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:LeftForeArm_$AssimpFbx$_Translation",
+        "parent": 21,
+        "t": [2e-7, 23.8148804, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftForeArm_$AssimpFbx$_PreRotation",
+        "parent": 22,
+        "t": [0, 0, 0],
+        "r": [-0.0639183, -0.0039764, 0.0619627, 0.9960217]
+      },
+      {
+        "name": "mixamorig:LeftForeArm_$AssimpFbx$_Rotation",
+        "parent": 23,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:LeftForeArm", "parent": 24, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:LeftHand_$AssimpFbx$_Translation",
+        "parent": 25,
+        "t": [0, 24.5563164, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHand_$AssimpFbx$_PreRotation",
+        "parent": 26,
+        "t": [0, 0, 0],
+        "r": [0.043947, 0.0001506, -0.0082607, 0.9989998]
+      },
+      {
+        "name": "mixamorig:LeftHand_$AssimpFbx$_Rotation",
+        "parent": 27,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:LeftHand", "parent": 28, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:LeftHandThumb1_$AssimpFbx$_Translation",
+        "parent": 29,
+        "t": [-2.8319812, 2.5358608, 1.1780564],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandThumb1_$AssimpFbx$_PreRotation",
+        "parent": 30,
+        "t": [0, 0, 0],
+        "r": [0.145621, 0.046993, 0.3034953, 0.9404663]
+      },
+      {
+        "name": "mixamorig:LeftHandThumb1_$AssimpFbx$_Rotation",
+        "parent": 31,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:LeftHandThumb1", "parent": 32, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:LeftHandThumb2_$AssimpFbx$_Translation",
+        "parent": 33,
+        "t": [-0.6523659, 3.1162565, 1e-7],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandThumb2_$AssimpFbx$_PreRotation",
+        "parent": 34,
+        "t": [0, 0, 0],
+        "r": [0.046663, 0, 0, 0.9989107]
+      },
+      {
+        "name": "mixamorig:LeftHandThumb2_$AssimpFbx$_Rotation",
+        "parent": 35,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:LeftHandThumb2", "parent": 36, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:LeftHandThumb3_$AssimpFbx$_Translation",
+        "parent": 37,
+        "t": [0.1430384, 3.0560939, 1e-7],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandThumb3_$AssimpFbx$_PreRotation",
+        "parent": 38,
+        "t": [0, 0, 0],
+        "r": [-0.0979693, 0, 0, 0.9951894]
+      },
+      {
+        "name": "mixamorig:LeftHandThumb3_$AssimpFbx$_Rotation",
+        "parent": 39,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:LeftHandThumb3", "parent": 40, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:LeftHandThumb4",
+        "parent": 41,
+        "t": [0.5093277, 2.3288424, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandIndex1_$AssimpFbx$_Translation",
+        "parent": 29,
+        "t": [-3.3362894, 8.3157759, 0.101964],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandIndex1_$AssimpFbx$_PreRotation",
+        "parent": 43,
+        "t": [0, 0, 0],
+        "r": [0.011732, 0.0004369, 0.0372085, 0.9992386]
+      },
+      {
+        "name": "mixamorig:LeftHandIndex1_$AssimpFbx$_Rotation",
+        "parent": 44,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:LeftHandIndex1", "parent": 45, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:LeftHandIndex2_$AssimpFbx$_Translation",
+        "parent": 46,
+        "t": [0.0127625, 3.0456538, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandIndex2_$AssimpFbx$_PreRotation",
+        "parent": 47,
+        "t": [0, 0, 0],
+        "r": [0.089541, 0, 0, 0.9959832]
+      },
+      {
+        "name": "mixamorig:LeftHandIndex2_$AssimpFbx$_Rotation",
+        "parent": 48,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:LeftHandIndex2", "parent": 49, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:LeftHandIndex3_$AssimpFbx$_Translation",
+        "parent": 50,
+        "t": [-0.0045473, 2.8067474, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandIndex3_$AssimpFbx$_PreRotation",
+        "parent": 51,
+        "t": [0, 0, 0],
+        "r": [0.0269403, 0, 0, 0.9996371]
+      },
+      {
+        "name": "mixamorig:LeftHandIndex3_$AssimpFbx$_Rotation",
+        "parent": 52,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:LeftHandIndex3", "parent": 53, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:LeftHandIndex4",
+        "parent": 54,
+        "t": [-0.0082152, 2.4400632, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandMiddle1_$AssimpFbx$_Translation",
+        "parent": 29,
+        "t": [-0.9020188, 8.435626, -0.1415232],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandMiddle1_$AssimpFbx$_PreRotation",
+        "parent": 56,
+        "t": [0, 0, 0],
+        "r": [0.0067235, 0.0000326, 0.0048495, 0.9999656]
+      },
+      {
+        "name": "mixamorig:LeftHandMiddle1_$AssimpFbx$_Rotation",
+        "parent": 57,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:LeftHandMiddle1", "parent": 58, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:LeftHandMiddle2_$AssimpFbx$_Translation",
+        "parent": 59,
+        "t": [0.0090869, 3.193608, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandMiddle2_$AssimpFbx$_PreRotation",
+        "parent": 60,
+        "t": [0, 0, 0],
+        "r": [0.1120956, 0, 0, 0.9936975]
+      },
+      {
+        "name": "mixamorig:LeftHandMiddle2_$AssimpFbx$_Rotation",
+        "parent": 61,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:LeftHandMiddle2", "parent": 62, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:LeftHandMiddle3_$AssimpFbx$_Translation",
+        "parent": 63,
+        "t": [-0.0057875, 3.0851586, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandMiddle3_$AssimpFbx$_PreRotation",
+        "parent": 64,
+        "t": [0, 0, 0],
+        "r": [-0.0154752, 0, 0, 0.9998803]
+      },
+      {
+        "name": "mixamorig:LeftHandMiddle3_$AssimpFbx$_Rotation",
+        "parent": 65,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:LeftHandMiddle3", "parent": 66, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:LeftHandMiddle4",
+        "parent": 67,
+        "t": [-0.0032994, 2.6929293, 1e-7],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandRing1_$AssimpFbx$_Translation",
+        "parent": 29,
+        "t": [1.1323937, 8.4367065, -0.2071088],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandRing1_$AssimpFbx$_PreRotation",
+        "parent": 69,
+        "t": [0, 0, 0],
+        "r": [0.0357842, -0.0005871, -0.016393, 0.999225]
+      },
+      {
+        "name": "mixamorig:LeftHandRing1_$AssimpFbx$_Rotation",
+        "parent": 70,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:LeftHandRing1", "parent": 71, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:LeftHandRing2_$AssimpFbx$_Translation",
+        "parent": 72,
+        "t": [0.0022268, 2.7408013, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandRing2_$AssimpFbx$_PreRotation",
+        "parent": 73,
+        "t": [0, 0, 0],
+        "r": [0.100456, 0, 0, 0.9949415]
+      },
+      {
+        "name": "mixamorig:LeftHandRing2_$AssimpFbx$_Rotation",
+        "parent": 74,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:LeftHandRing2", "parent": 75, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:LeftHandRing3_$AssimpFbx$_Translation",
+        "parent": 76,
+        "t": [-0.0052076, 2.7575753, -1e-7],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandRing3_$AssimpFbx$_PreRotation",
+        "parent": 77,
+        "t": [0, 0, 0],
+        "r": [-0.119727, 0, 0, 0.9928069]
+      },
+      {
+        "name": "mixamorig:LeftHandRing3_$AssimpFbx$_Rotation",
+        "parent": 78,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:LeftHandRing3", "parent": 79, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:LeftHandRing4",
+        "parent": 80,
+        "t": [0.0029808, 2.2850034, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandPinky1_$AssimpFbx$_Translation",
+        "parent": 29,
+        "t": [3.1059146, 8.0794487, 0.0929606],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandPinky1_$AssimpFbx$_PreRotation",
+        "parent": 82,
+        "t": [0, 0, 0],
+        "r": [0.0254142, -0.0007416, -0.029159, 0.9992514]
+      },
+      {
+        "name": "mixamorig:LeftHandPinky1_$AssimpFbx$_Rotation",
+        "parent": 83,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:LeftHandPinky1", "parent": 84, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:LeftHandPinky2_$AssimpFbx$_Translation",
+        "parent": 85,
+        "t": [0.0025838, 2.5273864, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandPinky2_$AssimpFbx$_PreRotation",
+        "parent": 86,
+        "t": [0, 0, 0],
+        "r": [0.0922107, 0, 0, 0.9957395]
+      },
+      {
+        "name": "mixamorig:LeftHandPinky2_$AssimpFbx$_Rotation",
+        "parent": 87,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:LeftHandPinky2", "parent": 88, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:LeftHandPinky3_$AssimpFbx$_Translation",
+        "parent": 89,
+        "t": [-0.0013213, 2.0034077, -1e-7],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandPinky3_$AssimpFbx$_PreRotation",
+        "parent": 90,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftHandPinky3_$AssimpFbx$_Rotation",
+        "parent": 91,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:LeftHandPinky3", "parent": 92, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:LeftHandPinky4",
+        "parent": 93,
+        "t": [-0.0012625, 1.8545262, 1e-7],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightShoulder_$AssimpFbx$_Translation",
+        "parent": 7,
+        "t": [-5.9491167, 13.2478294, -0.0672938],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightShoulder_$AssimpFbx$_PreRotation",
+        "parent": 95,
+        "t": [0, 0, 0],
+        "r": [0.5662071, -0.4215804, 0.5726494, 0.416836]
+      },
+      {
+        "name": "mixamorig:RightShoulder_$AssimpFbx$_Rotation",
+        "parent": 96,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:RightShoulder", "parent": 97, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:RightArm_$AssimpFbx$_Translation",
+        "parent": 98,
+        "t": [0, 12.4721546, 1e-7],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightArm_$AssimpFbx$_PreRotation",
+        "parent": 99,
+        "t": [0, 0, 0],
+        "r": [-0.111972, -0.0042263, 0.0374798, 0.9929953]
+      },
+      {
+        "name": "mixamorig:RightArm_$AssimpFbx$_Rotation",
+        "parent": 100,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:RightArm", "parent": 101, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:RightForeArm_$AssimpFbx$_Translation",
+        "parent": 102,
+        "t": [0, 23.8198547, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightForeArm_$AssimpFbx$_PreRotation",
+        "parent": 103,
+        "t": [0, 0, 0],
+        "r": [-0.0638659, 0.004163, -0.0649121, 0.9958365]
+      },
+      {
+        "name": "mixamorig:RightForeArm_$AssimpFbx$_Rotation",
+        "parent": 104,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:RightForeArm", "parent": 105, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:RightHand_$AssimpFbx$_Translation",
+        "parent": 106,
+        "t": [-1e-7, 24.5599232, 1e-7],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHand_$AssimpFbx$_PreRotation",
+        "parent": 107,
+        "t": [0, 0, 0],
+        "r": [0.0428662, 0.0076299, 0.0098176, 0.9990035]
+      },
+      {
+        "name": "mixamorig:RightHand_$AssimpFbx$_Rotation",
+        "parent": 108,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:RightHand", "parent": 109, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:RightHandThumb1_$AssimpFbx$_Translation",
+        "parent": 110,
+        "t": [2.8124938, 2.4428489, 1.2349601],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandThumb1_$AssimpFbx$_PreRotation",
+        "parent": 111,
+        "t": [0, 0, 0],
+        "r": [0.1539525, -0.0519926, -0.3157118, 0.9348377]
+      },
+      {
+        "name": "mixamorig:RightHandThumb1_$AssimpFbx$_Rotation",
+        "parent": 112,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:RightHandThumb1", "parent": 113, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:RightHandThumb2_$AssimpFbx$_Translation",
+        "parent": 114,
+        "t": [0.6044422, 3.0809824, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandThumb2_$AssimpFbx$_PreRotation",
+        "parent": 115,
+        "t": [0, 0, 0],
+        "r": [0.0347893, 0, 0, 0.9993947]
+      },
+      {
+        "name": "mixamorig:RightHandThumb2_$AssimpFbx$_Rotation",
+        "parent": 116,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:RightHandThumb2", "parent": 117, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:RightHandThumb3_$AssimpFbx$_Translation",
+        "parent": 118,
+        "t": [-0.3269082, 3.0489223, 1e-7],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandThumb3_$AssimpFbx$_PreRotation",
+        "parent": 119,
+        "t": [0, 0, 0],
+        "r": [0.006262, 0, 0, 0.9999804]
+      },
+      {
+        "name": "mixamorig:RightHandThumb3_$AssimpFbx$_Rotation",
+        "parent": 120,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:RightHandThumb3", "parent": 121, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:RightHandThumb4",
+        "parent": 122,
+        "t": [-0.2775343, 2.5512156, -1e-7],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandIndex1_$AssimpFbx$_Translation",
+        "parent": 110,
+        "t": [3.3511322, 8.3672228, 0.1107639],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandIndex1_$AssimpFbx$_PreRotation",
+        "parent": 124,
+        "t": [0, 0, 0],
+        "r": [0.0209342, -0.0005243, -0.0250328, 0.9994673]
+      },
+      {
+        "name": "mixamorig:RightHandIndex1_$AssimpFbx$_Rotation",
+        "parent": 125,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:RightHandIndex1", "parent": 126, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:RightHandIndex2_$AssimpFbx$_Translation",
+        "parent": 127,
+        "t": [-0.0027625, 3.0683362, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandIndex2_$AssimpFbx$_PreRotation",
+        "parent": 128,
+        "t": [0, 0, 0],
+        "r": [0.0920897, 0, 0, 0.9957508]
+      },
+      {
+        "name": "mixamorig:RightHandIndex2_$AssimpFbx$_Rotation",
+        "parent": 129,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:RightHandIndex2", "parent": 130, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:RightHandIndex3_$AssimpFbx$_Translation",
+        "parent": 131,
+        "t": [0.0020694, 2.7797446, 1e-7],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandIndex3_$AssimpFbx$_PreRotation",
+        "parent": 132,
+        "t": [0, 0, 0],
+        "r": [-0.0260051, 0, 0, 0.9996618]
+      },
+      {
+        "name": "mixamorig:RightHandIndex3_$AssimpFbx$_Rotation",
+        "parent": 133,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:RightHandIndex3", "parent": 134, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:RightHandIndex4",
+        "parent": 135,
+        "t": [0.000693, 2.4900746, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandMiddle1_$AssimpFbx$_Translation",
+        "parent": 110,
+        "t": [0.9177522, 8.6057596, -0.1720312],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandMiddle1_$AssimpFbx$_PreRotation",
+        "parent": 137,
+        "t": [0, 0, 0],
+        "r": [0.0201776, -0.000184, -0.0091169, 0.9997548]
+      },
+      {
+        "name": "mixamorig:RightHandMiddle1_$AssimpFbx$_Rotation",
+        "parent": 138,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:RightHandMiddle1", "parent": 139, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:RightHandMiddle2_$AssimpFbx$_Translation",
+        "parent": 140,
+        "t": [-0.0013512, 3.2304432, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandMiddle2_$AssimpFbx$_PreRotation",
+        "parent": 141,
+        "t": [0, 0, 0],
+        "r": [0.1023024, 0, 0, 0.9947534]
+      },
+      {
+        "name": "mixamorig:RightHandMiddle2_$AssimpFbx$_Rotation",
+        "parent": 142,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:RightHandMiddle2", "parent": 143, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:RightHandMiddle3_$AssimpFbx$_Translation",
+        "parent": 144,
+        "t": [0.0006831, 3.0255356, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandMiddle3_$AssimpFbx$_PreRotation",
+        "parent": 145,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandMiddle3_$AssimpFbx$_Rotation",
+        "parent": 146,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:RightHandMiddle3", "parent": 147, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:RightHandMiddle4",
+        "parent": 148,
+        "t": [0.000668, 2.6887612, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandRing1_$AssimpFbx$_Translation",
+        "parent": 110,
+        "t": [-1.1633099, 8.7983217, -0.229211],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandRing1_$AssimpFbx$_PreRotation",
+        "parent": 150,
+        "t": [0, 0, 0],
+        "r": [0.0395182, 0.0006268, 0.0158464, 0.999093]
+      },
+      {
+        "name": "mixamorig:RightHandRing1_$AssimpFbx$_Rotation",
+        "parent": 151,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:RightHandRing1", "parent": 152, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:RightHandRing2_$AssimpFbx$_Translation",
+        "parent": 153,
+        "t": [0.0013078, 2.6741076, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandRing2_$AssimpFbx$_PreRotation",
+        "parent": 154,
+        "t": [0, 0, 0],
+        "r": [0.1140535, 0, 0, 0.9934746]
+      },
+      {
+        "name": "mixamorig:RightHandRing2_$AssimpFbx$_Rotation",
+        "parent": 155,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:RightHandRing2", "parent": 156, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:RightHandRing3_$AssimpFbx$_Translation",
+        "parent": 157,
+        "t": [-0.0021779, 2.6309395, 1e-7],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandRing3_$AssimpFbx$_PreRotation",
+        "parent": 158,
+        "t": [0, 0, 0],
+        "r": [-0.1009199, 0, 0, 0.9948946]
+      },
+      {
+        "name": "mixamorig:RightHandRing3_$AssimpFbx$_Rotation",
+        "parent": 159,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:RightHandRing3", "parent": 160, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:RightHandRing4",
+        "parent": 161,
+        "t": [0.0008701, 2.160646, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandPinky1_$AssimpFbx$_Translation",
+        "parent": 110,
+        "t": [-3.1055746, 7.8942676, 0.2202305],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandPinky1_$AssimpFbx$_PreRotation",
+        "parent": 163,
+        "t": [0, 0, 0],
+        "r": [-0.0110416, -0.0002224, 0.0201386, 0.9997362]
+      },
+      {
+        "name": "mixamorig:RightHandPinky1_$AssimpFbx$_Rotation",
+        "parent": 164,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:RightHandPinky1", "parent": 165, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:RightHandPinky2_$AssimpFbx$_Translation",
+        "parent": 166,
+        "t": [0.0028043, 2.5099854, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandPinky2_$AssimpFbx$_PreRotation",
+        "parent": 167,
+        "t": [0, 0, 0],
+        "r": [0.1177729, 0, 0, 0.9930406]
+      },
+      {
+        "name": "mixamorig:RightHandPinky2_$AssimpFbx$_Rotation",
+        "parent": 168,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:RightHandPinky2", "parent": 169, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:RightHandPinky3_$AssimpFbx$_Translation",
+        "parent": 170,
+        "t": [-0.0012523, 2.0991814, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightHandPinky3_$AssimpFbx$_PreRotation",
+        "parent": 171,
+        "t": [0, 0, 0],
+        "r": [0.0169784, 0, 0, 0.9998559]
+      },
+      {
+        "name": "mixamorig:RightHandPinky3_$AssimpFbx$_Rotation",
+        "parent": 172,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:RightHandPinky3", "parent": 173, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:RightHandPinky4",
+        "parent": 174,
+        "t": [-0.001552, 1.8456372, 1e-7],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftUpLeg_$AssimpFbx$_Translation",
+        "parent": 1,
+        "t": [9.3920975, -5.5722122, -0.0932094],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftUpLeg_$AssimpFbx$_PreRotation",
+        "parent": 176,
+        "t": [0, 0, 0],
+        "r": [-0.001206, -0.0323911, 0.9987825, -0.037187]
+      },
+      {
+        "name": "mixamorig:LeftUpLeg_$AssimpFbx$_Rotation",
+        "parent": 177,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:LeftUpLeg", "parent": 178, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:LeftLeg_$AssimpFbx$_Translation",
+        "parent": 179,
+        "t": [-1e-7, 42.3183136, -1e-7],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftLeg_$AssimpFbx$_PreRotation",
+        "parent": 180,
+        "t": [0, 0, 0],
+        "r": [0.01298, -0.0000927, -0.0071442, 0.9998903]
+      },
+      {
+        "name": "mixamorig:LeftLeg_$AssimpFbx$_Rotation",
+        "parent": 181,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:LeftLeg", "parent": 182, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:LeftFoot_$AssimpFbx$_Translation",
+        "parent": 183,
+        "t": [0, 39.099659, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftFoot_$AssimpFbx$_PreRotation",
+        "parent": 184,
+        "t": [0, 0, 0],
+        "r": [0.5065777, -0.0458036, 0.0269629, 0.8605545]
+      },
+      {
+        "name": "mixamorig:LeftFoot_$AssimpFbx$_Rotation",
+        "parent": 185,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:LeftFoot", "parent": 186, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:LeftToeBase_$AssimpFbx$_Translation",
+        "parent": 187,
+        "t": [0, 14.7061996, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:LeftToeBase_$AssimpFbx$_PreRotation",
+        "parent": 188,
+        "t": [0, 0, 0],
+        "r": [0.2864976, -0.0019627, 0.0005869, 0.9580787]
+      },
+      {
+        "name": "mixamorig:LeftToeBase_$AssimpFbx$_Rotation",
+        "parent": 189,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:LeftToeBase", "parent": 190, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      { "name": "mixamorig:LeftToe_End", "parent": 191, "t": [0, 5.9538426, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:RightUpLeg_$AssimpFbx$_Translation",
+        "parent": 1,
+        "t": [-9.3920975, -5.5722122, -0.0152289],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightUpLeg_$AssimpFbx$_PreRotation",
+        "parent": 193,
+        "t": [0, 0, 0],
+        "r": [0.0012567, -0.0337581, 0.9987375, 0.0371786]
+      },
+      {
+        "name": "mixamorig:RightUpLeg_$AssimpFbx$_Rotation",
+        "parent": 194,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:RightUpLeg", "parent": 195, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:RightLeg_$AssimpFbx$_Translation",
+        "parent": 196,
+        "t": [1e-7, 42.3259506, 1e-7],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightLeg_$AssimpFbx$_PreRotation",
+        "parent": 197,
+        "t": [0, 0, 0],
+        "r": [0.016569, 0.0001181, 0.0071259, 0.9998373]
+      },
+      {
+        "name": "mixamorig:RightLeg_$AssimpFbx$_Rotation",
+        "parent": 198,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:RightLeg", "parent": 199, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:RightFoot_$AssimpFbx$_Translation",
+        "parent": 200,
+        "t": [0, 39.0933189, 0],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightFoot_$AssimpFbx$_PreRotation",
+        "parent": 201,
+        "t": [0, 0, 0],
+        "r": [0.5027542, 0.0465381, -0.0271194, 0.8627497]
+      },
+      {
+        "name": "mixamorig:RightFoot_$AssimpFbx$_Rotation",
+        "parent": 202,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:RightFoot", "parent": 203, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      {
+        "name": "mixamorig:RightToeBase_$AssimpFbx$_Translation",
+        "parent": 204,
+        "t": [0, 14.5999098, -3e-7],
+        "r": [0, 0, 0, 1]
+      },
+      {
+        "name": "mixamorig:RightToeBase_$AssimpFbx$_PreRotation",
+        "parent": 205,
+        "t": [0, 0, 0],
+        "r": [0.2883846, -0.000416, 0.0001253, 0.9575146]
+      },
+      {
+        "name": "mixamorig:RightToeBase_$AssimpFbx$_Rotation",
+        "parent": 206,
+        "t": [0, 0, 0],
+        "r": [0, 0, 0, 1]
+      },
+      { "name": "mixamorig:RightToeBase", "parent": 207, "t": [0, 0, 0], "r": [0, 0, 0, 1] },
+      { "name": "mixamorig:RightToe_End", "parent": 208, "t": [0, 6.0364046, 0], "r": [0, 0, 0, 1] }
+    ],
+    "joints": [
+      "mixamorig:Hips",
+      "mixamorig:Spine",
+      "mixamorig:Spine1",
+      "mixamorig:LeftUpLeg",
+      "mixamorig:LeftLeg",
+      "mixamorig:LeftFoot",
+      "mixamorig:LeftToeBase",
+      "mixamorig:LeftToe_End",
+      "mixamorig:RightUpLeg",
+      "mixamorig:RightLeg",
+      "mixamorig:RightFoot",
+      "mixamorig:RightToeBase",
+      "mixamorig:RightToe_End",
+      "mixamorig:Spine2",
+      "mixamorig:Neck",
+      "mixamorig:Head",
+      "mixamorig:LeftShoulder",
+      "mixamorig:LeftArm",
+      "mixamorig:LeftForeArm",
+      "mixamorig:LeftHand",
+      "mixamorig:LeftHandThumb1",
+      "mixamorig:LeftHandThumb2",
+      "mixamorig:RightShoulder",
+      "mixamorig:RightArm",
+      "mixamorig:RightForeArm",
+      "mixamorig:RightHand",
+      "mixamorig:RightHandThumb1",
+      "mixamorig:RightHandThumb2",
+      "mixamorig:HeadTop_End",
+      "mixamorig:LeftHandThumb3",
+      "mixamorig:LeftHandThumb4",
+      "mixamorig:LeftHandIndex1",
+      "mixamorig:LeftHandIndex2",
+      "mixamorig:LeftHandIndex3",
+      "mixamorig:LeftHandIndex4",
+      "mixamorig:LeftHandMiddle1",
+      "mixamorig:LeftHandMiddle2",
+      "mixamorig:LeftHandMiddle3",
+      "mixamorig:LeftHandMiddle4",
+      "mixamorig:LeftHandRing1",
+      "mixamorig:LeftHandRing2",
+      "mixamorig:LeftHandRing3",
+      "mixamorig:LeftHandRing4",
+      "mixamorig:LeftHandPinky1",
+      "mixamorig:LeftHandPinky2",
+      "mixamorig:LeftHandPinky3",
+      "mixamorig:LeftHandPinky4",
+      "mixamorig:RightHandThumb3",
+      "mixamorig:RightHandThumb4",
+      "mixamorig:RightHandIndex1",
+      "mixamorig:RightHandIndex2",
+      "mixamorig:RightHandIndex3",
+      "mixamorig:RightHandIndex4",
+      "mixamorig:RightHandMiddle1",
+      "mixamorig:RightHandMiddle2",
+      "mixamorig:RightHandMiddle3",
+      "mixamorig:RightHandMiddle4",
+      "mixamorig:RightHandRing1",
+      "mixamorig:RightHandRing2",
+      "mixamorig:RightHandRing3",
+      "mixamorig:RightHandRing4",
+      "mixamorig:RightHandPinky1",
+      "mixamorig:RightHandPinky2",
+      "mixamorig:RightHandPinky3",
+      "mixamorig:RightHandPinky4"
+    ]
+  }
+}

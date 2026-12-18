@@ -31,6 +31,13 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  MAKEHUMAN_CREDITS_PATH,
+  MAKEHUMAN_DIR,
+  getWornAsset,
+  makeHumanFilePaths,
+  wornAssetIds,
+} from '../apps/web/src/game/makehuman/wornCatalog.ts';
 import { ACCESSORY_SOURCES } from './prepare-accessory-glbs.mjs';
 import {
   ALL_ASSET_ENTRIES,
@@ -84,7 +91,9 @@ const BASELINE_BYTES = 16_750_970;
 const MAX_NET_INCREASE_BYTES = 15 * 1024 * 1024;
 const EFFECTIVE_TOTAL_BYTES = 27_787_264 + 2_097_152 + 2_097_152;
 // TASK-038 adds the 8 `building` WebP derivatives on top of the TASK-024 inventory (68 + 8).
-const BASE_FILE_COUNT = 76;
+// TASK-062 removed the two Mixamo character GLBs (76 - 2); the MakeHuman bodies that replace them
+// are in the separate pool of checkMakeHumanAssets.
+const BASE_FILE_COUNT = 74;
 // TASK-040 slice 40E adds 4 accessory GLBs (converted CC0 3DAssets.dev meshes).
 // TASK-043 adds 18 more (6 materials x albedo 2048, normal 1024, roughness 1024).
 const TASK_043_FILE_COUNT = 18;
@@ -99,7 +108,7 @@ const TASK_055_FILE_COUNT = 5;
 const MESH2MOTION_FILE_COUNT = 9;
 // TASK-059 garment fabric pack: 7 materials x albedo, normal and roughness 512.
 const TASK_059_FILE_COUNT = 21;
-const EXPECTED_FILE_COUNT = 155;
+const EXPECTED_FILE_COUNT = 153;
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 // These extensions are decoded by Three.js itself. Anything else (notably
 // Draco or Meshopt) would require fetching a third-party decoder.
@@ -820,13 +829,26 @@ const KTX2_MAGIC = Buffer.from([
   0xab, 0x4b, 0x54, 0x58, 0x20, 0x32, 0x30, 0xbb, 0x0d, 0x0a, 0x1a, 0x0a,
 ]);
 
+// TASK-062: the MakeHuman bodies, garments, hair and textures are one generated pack with its own
+// budget and file list. The browser loads only what the visible characters wear, so the pack size
+// is a hosting cost, not a first-load cost.
+const MAKEHUMAN_ROOT = path.join(PUBLIC_ROOT, 'assets', 'makehuman');
+const MAKEHUMAN_TOTAL_CAP_BYTES = 64 * 1024 * 1024;
+const MAKEHUMAN_MAX_FILE_BYTES = 640 * 1024;
+// The meshopt decoder ships in the app bundle (TASK-047), so this pool may require it.
+const MAKEHUMAN_ALLOWED_EXTENSIONS = new Set([
+  'EXT_meshopt_compression',
+  'EXT_texture_webp',
+  'KHR_mesh_quantization',
+]);
+
 /** Every file below apps/web/public/assets, relative to that directory. */
 function listPublicAssetFiles() {
   const files = [];
   function walk(directory) {
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
       const fullPath = path.join(directory, entry.name);
-      if (fullPath === OPTIMIZED_ROOT) continue;
+      if (fullPath === OPTIMIZED_ROOT || fullPath === MAKEHUMAN_ROOT) continue;
       if (entry.isDirectory()) {
         walk(fullPath);
       } else if (entry.isFile()) {
@@ -1460,6 +1482,76 @@ function checkOptimizedAssets(notice) {
   );
 }
 
+const isMakeHumanPath = (assetPath) => assetPath.startsWith(`${MAKEHUMAN_DIR}/`);
+
+/** TASK-062 pack: exactly the files the runtime can request, each credited, within its budget. */
+function checkMakeHumanAssets(notice) {
+  if (!notice.includes('apps/web/public' + MAKEHUMAN_CREDITS_PATH)) {
+    fail('THIRD_PARTY_NOTICES.md does not link the MakeHuman credits');
+  }
+  const credits = readFileSync(path.join(PUBLIC_ROOT, MAKEHUMAN_CREDITS_PATH.slice(1)), 'utf8');
+  if (/NonCommercial|BY-NC|AGPL/i.test(credits)) {
+    fail('the MakeHuman credits list a licence that may not ship');
+  }
+  for (const id of wornAssetIds()) {
+    if (getWornAsset(id).bodies.length > 0 && !credits.includes(`\`${id}\``)) {
+      fail(`MakeHuman item ${id} has no credit line`);
+    }
+  }
+
+  const expected = new Set(makeHumanFilePaths());
+  let total = 0;
+  let count = 0;
+  (function walk(directory) {
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      const fullPath = path.join(directory, entry.name);
+      if (entry.isDirectory()) {
+        walk(fullPath);
+        continue;
+      }
+      const sitePath = `/${path.relative(PUBLIC_ROOT, fullPath).split(path.sep).join('/')}`;
+      const buffer = readFileSync(fullPath);
+      total += buffer.length;
+      count += 1;
+      if (!expected.delete(sitePath)) fail(`unlisted MakeHuman asset: ${sitePath}`);
+      if (buffer.length > MAKEHUMAN_MAX_FILE_BYTES) {
+        fail(`${sitePath}: ${buffer.length} bytes exceeds ${MAKEHUMAN_MAX_FILE_BYTES}`);
+      }
+      if (sitePath.endsWith('.webp')) {
+        if (
+          buffer.toString('latin1', 0, 4) !== 'RIFF' ||
+          buffer.toString('latin1', 8, 12) !== 'WEBP'
+        )
+          fail(`${sitePath}: not a WebP file`);
+      } else if (sitePath.endsWith('.glb')) {
+        if (
+          buffer.toString('latin1', 0, 4) !== 'glTF' ||
+          buffer.readUInt32LE(8) !== buffer.length
+        ) {
+          fail(`${sitePath}: not a whole GLB file`);
+          continue;
+        }
+        const json = JSON.parse(buffer.toString('utf8', 20, 20 + buffer.readUInt32LE(12)));
+        for (const extension of json.extensionsRequired ?? []) {
+          if (!MAKEHUMAN_ALLOWED_EXTENSIONS.has(extension)) {
+            fail(`${sitePath}: requires the extension ${extension}`);
+          }
+        }
+        if ([...(json.buffers ?? []), ...(json.images ?? [])].some((part) => part.uri)) {
+          fail(`${sitePath}: refers to an external file`);
+        }
+      }
+    }
+  })(MAKEHUMAN_ROOT);
+  for (const missing of expected) fail(`missing MakeHuman asset: ${missing}`);
+  if (total > MAKEHUMAN_TOTAL_CAP_BYTES) {
+    fail(`assets/makehuman totals ${total} bytes, over the ${MAKEHUMAN_TOTAL_CAP_BYTES} byte cap`);
+  }
+  console.log(
+    `OK  assets/makehuman: ${count} files, ${total} B (cap ${MAKEHUMAN_TOTAL_CAP_BYTES} B)`,
+  );
+}
+
 function main() {
   const notice = (readRequired(NOTICE_PATH, 'notices') ?? Buffer.alloc(0)).toString('utf8');
   if (!notice.includes('Mixamo')) {
@@ -1598,7 +1690,7 @@ function main() {
     `    TASK-040 accessories ${accessoryBytes} B in ${accessoryCount} GLBs (new payload cap ${TASK_040_TOTAL_CAP_BYTES} B)`,
   );
 
-  const manifestPaths = getAllAssetPaths();
+  const manifestPaths = getAllAssetPaths().filter((assetPath) => !isMakeHumanPath(assetPath));
   const uniqueManifestPaths = new Set(manifestPaths);
   if (uniqueManifestPaths.size !== manifestPaths.length) {
     fail('getAllAssetPaths() returned duplicate paths');
@@ -1621,6 +1713,7 @@ function main() {
 
   for (const entry of ALL_ASSET_ENTRIES) {
     for (const assetPath of getAssetFilePaths(entry)) {
+      if (isMakeHumanPath(assetPath)) continue;
       if (inspected.has(assetPath)) {
         // Shared cross-entry URLs (garden -> foliage data maps) are inspected,
         // counted, and grouped exactly once.
@@ -1722,6 +1815,7 @@ function main() {
   }
 
   checkOptimizedAssets(notice);
+  checkMakeHumanAssets(notice);
 
   // Filesystem coverage: no unlisted public asset may ship, and raw/image
   // sources outside the allowlisted legacy grass JPGs are rejected.

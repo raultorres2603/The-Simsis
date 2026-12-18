@@ -14,6 +14,7 @@ import {
 } from '../scene/characterTint';
 import {
   HAIR_PART_COLOR,
+  equippedProceduralVisual,
   equippedVisual,
   type AccessoryAnchor,
   type AccessoryMesh,
@@ -363,15 +364,17 @@ export function applyCosmetics(
   context: CosmeticsContext,
 ): CosmeticsHandle {
   const worn = equipment ?? EMPTY_EQUIPMENT;
+  // With the wardrobe the fitted MakeHuman items are its job; without it they fall back.
+  const visualOf = context.wardrobe ? equippedVisual : equippedProceduralVisual;
   const slotVisual = {
-    top: equippedVisual(worn, 'top'),
-    bottom: equippedVisual(worn, 'bottom'),
-    shoes: equippedVisual(worn, 'shoes'),
-    hairColor: equippedVisual(worn, 'hairColor'),
-    hairStyle: equippedVisual(worn, 'hairStyle'),
-    head: equippedVisual(worn, 'head'),
-    face: equippedVisual(worn, 'face'),
-    bag: equippedVisual(worn, 'bag'),
+    top: visualOf(worn, 'top'),
+    bottom: visualOf(worn, 'bottom'),
+    shoes: visualOf(worn, 'shoes'),
+    hairColor: visualOf(worn, 'hairColor'),
+    hairStyle: visualOf(worn, 'hairStyle'),
+    head: visualOf(worn, 'head'),
+    face: visualOf(worn, 'face'),
+    bag: visualOf(worn, 'bag'),
   };
   if (Object.values(slotVisual).every((visual) => visual === null)) return NOOP_HANDLE;
 
@@ -487,6 +490,14 @@ export function applyCosmetics(
         slot === 'bag',
       );
     }
+  }
+
+  // Accessories own their materials: a later tint pass (a skin texture that
+  // arrives) must leave them alone.
+  for (const group of anchors.values()) {
+    group.traverse((object) => {
+      if (object instanceof THREE.Mesh) object.userData.wardrobe = true;
+    });
   }
 
   return {

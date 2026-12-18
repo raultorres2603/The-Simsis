@@ -230,21 +230,19 @@ file. The 2K variant remains a documented future asset, not a current feature.
 
 ## Character readability
 
-The player characters are rigged Remy and Kate GLBs fitted to about `1.75` world units. Skin keeps
+The player characters are a rigged MakeHuman man and woman (TASK-062) fitted to about `1.75` world units. Skin keeps
 its face texture and takes the skin-tone tint, so a pale or dark skin tone stays readable at the
-default orthographic zoom. Eyes and eyelashes keep their original material and are not tinted.
+default orthographic zoom. Eyelashes are not tinted; the iris color is a player choice.
 
-Since TASK-059 the top, bottom and shoes are separate garments built on the body, not a recoloured
-body: matte cotton, fleece, knit, denim, suiting, linen and synthetic fabrics with real weave and
-knit maps, leather with a soft clearcoat, ribbed cuffs and collars, seams, zips, buttons and soles.
-Garments stay in the plaza's warm, slightly stylised palette: palette colours tint neutral fabric
-maps, so a light or dark outfit still reads at a distance, and no brand logos appear. Hair is
-either the preset's own GLB cut ("Original") or a hair-card style in the same hair palette. Faces,
-body proportions and the rig are unchanged; the characters are not meant to become photorealistic
-humans.
+Since TASK-062 hair, clothes, shoes, hats, glasses and jewelry are MakeHuman meshes with their own
+photographic textures, chosen by hand from the community library. Plain items take the warm palette
+colors of the creator; patterned ones keep their own. No real brand, film or superhero design is
+included, and the basic outfit and underwear keep every character dressed. Bodies have natural
+proportions, yet the characters are not meant to become photorealistic humans: lighting, scale and
+the orthographic view stay stylized.
 
-The five NPCs use the same runtime with fixed presets: Laura, Marta, and Sofía use Kate; Carlos and
-Diego use Remy. Diego keeps his `0.82` scale. Name tags float above the player and remote guests;
+The five NPCs use the same runtime with fixed presets: Laura, Marta, and Sofía are women; Carlos and
+Diego are men. Diego keeps his `0.82` scale. Name tags float above the player and remote guests;
 emoji bubbles mark three neighbors. At distance, non-local characters switch to a palette-colored
 capsule silhouette and eventually hide; the local player always keeps full detail.
 

@@ -2,41 +2,46 @@
 
 > **Status:** living
 > **Owner:** game-design
-> **Last reviewed:** 2026-12-17
+> **Last reviewed:** 2026-12-18
 > **Source of truth:** `packages/game-config/src/palette.ts`, `packages/game-config/src/characters.ts`, `packages/game-types/src/index.ts`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-010-smooth-object-animations.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-059-character-realism.md`
-> **Related code:** `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/CharacterModel.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/scene/characterAnimation.ts`, `apps/web/src/game/scene/characterTint.ts`, `apps/web/src/game/scene/SpeechBubbles.tsx`, `apps/web/src/ui/panels/AvatarPanel.tsx`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-010-smooth-object-animations.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-059-character-realism.md`, `docs/specs/TASK-062-makehuman-characters.md`
+> **Related code:** `apps/web/src/game/makehuman/`, `scripts/makehuman/`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/CharacterModel.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/scene/characterAnimation.ts`, `apps/web/src/game/scene/characterTint.ts`, `apps/web/src/game/scene/SpeechBubbles.tsx`, `apps/web/src/ui/panels/AvatarPanel.tsx`
 
 > **Player question:** Who lives here, what can I customize, and what do the neighbors do?
 
-> **In this build:** Your avatar is a rigged Remy or Kate GLB with eight appearance fields: the
-> character preset plus seven indexes. You can pick 42 options in the Avatar panel: two character
-> presets, five hairstyles, four facial hair choices and five color groups. Since TASK-059 the characters wear real garments
-> with fabric materials, and long hair, ponytails, bags, hood strings and skirts move with the body.
+> **In this build:** Your avatar is a rigged man or woman with nine appearance fields. You can pick 63
+> options in the Avatar panel: two characters, ten hairstyles, eleven facial hair choices, nine eye
+> colors and five color groups. Since TASK-062 the bodies, hair, clothes, shoes, hats, glasses and
+> jewelry are MakeHuman assets, and the shops sell 318 items. Bags, hood strings and skirts of the
+> older runtime garments are covered in [Fallback garments](#fallback-garments-task-059).
 > Five named neighbors use the same runtime, and other players appear with the preset and
-> colors they sent, wearing what their account has equipped. Remy, Kate, and remote players can sit, stand, and talk; each chat message also
+> colors they sent, wearing what their account has equipped. All of them, remote players included, can sit, stand, and talk; each chat message also
 > shows a speech bubble over the author. TASK-003 Phases 3.2–3.5 are implemented and approved by
 > independent review (2026-12-05).
 
 ## Your avatar
 
-The live player avatar is a rigged GLB character: Remy (male) or Kate (female). The runtime fits each
-preset to about `1.75` world units, plays an Idle/Walk/Run mixer, and tints the named meshes from the
+The live player avatar is a rigged GLB character: a man or a woman made with MakeHuman. The runtime fits
+each body to about `1.75` world units, plays an Idle/Walk/Run mixer, and tints the named meshes from the
 shared palettes. `AvatarModel` still exists as the procedural fallback when an asset cannot load.
 
-| Field                | Player-facing label | Options | Notes                                                                                |
-| -------------------- | ------------------- | ------- | ------------------------------------------------------------------------------------ |
-| `characterModel`     | Character           | 2       | Remy or Kate. The closed union maps to fixed ship paths; it is never used as a URL.  |
-| `skinTone`           | Skin tone           | 6       | Color swatches with a visible selection ring.                                        |
-| `hairStyle`          | Hairstyle           | 5       | Short, Original (the preset's own cut, the default), Ponytail, Bun, Long (TASK-059). |
-| `hairColor`          | Hair color          | 7       | Color swatches.                                                                      |
-| `topColor`           | Hoodie / top        | 7       | The colour of the default tee or of an equipped garment without its own colour.      |
-| `bottomColor`        | Pants               | 6       | Color swatches.                                                                      |
-| `shoeColor`          | Sneakers            | 5       | Color swatches.                                                                      |
-| `facialHair`         | Facial hair         | 4       | None (default), Stubble, Moustache, Beard (TASK-060). Uses the hair colour.          |
-| **Selectable total** | —                   | **42**  | `2 + 6 + 5 + 7 + 7 + 6 + 5 + 4`.                                                     |
+The saved and sent value is still `remy` (man) or `kate` (woman). Those were the names of the Mixamo
+characters that shipped before TASK-062; the ids stay so that no account changes character.
 
-The eight fields are stored as a preset string plus integer indexes, not color strings. That keeps
+| Field                | Player-facing label | Options | Notes                                                                                                                         |
+| -------------------- | ------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `characterModel`     | Character           | 2       | Man or Woman. The closed union maps to fixed ship paths; it is never used as a URL.                                           |
+| `skinTone`           | Skin tone           | 6       | Color swatches with a visible selection ring.                                                                                 |
+| `hairStyle`          | Hairstyle           | 10      | Short, Original (the default; a different cut on the man and the woman), Ponytail, Bun, Long, Bob, Afro, Braid, Spiky, Curly. |
+| `hairColor`          | Hair color          | 7       | Color swatches.                                                                                                               |
+| `topColor`           | Hoodie / top        | 7       | The colour of the default tee or of an equipped garment without its own colour.                                               |
+| `bottomColor`        | Pants               | 6       | Color swatches.                                                                                                               |
+| `shoeColor`          | Sneakers            | 5       | Color swatches.                                                                                                               |
+| `facialHair`         | Facial hair         | 11      | None (default), Stubble, Moustache, Beard and seven more (TASK-062). Uses the hair colour.                                    |
+| `eyeColor`           | Eye color           | 9       | Brown (default), hazel, green, teal, three blues, grey, ice (TASK-062). Optional in old saves.                                |
+| **Selectable total** | —                   | **63**  | `2 + 6 + 10 + 7 + 7 + 6 + 5 + 11 + 9`.                                                                                        |
+
+The nine fields are stored as a preset string plus integer indexes, not color strings. That keeps
 the room payload small and lets the server validate the preset enum and every index before accepting
 it. The palette, defaults, and selectable count live in
 [`palette.ts`](../../packages/game-config/src/palette.ts) and
@@ -44,60 +49,63 @@ it. The palette, defaults, and selectable count live in
 copy. The HUD dock count uses the same `SELECTABLE_AVATAR_OPTION_COUNT` value through
 `UNLOCKED_STYLE_COUNT`.
 
-### Hairstyles and garments (TASK-059)
+### Bodies, hair and clothes (TASK-062)
 
-The Avatar panel shows five hairstyle buttons. **Original** (index 1, every existing save) keeps the
-preset's own haircut. The colour picker and shop dyes preserve the strand detail and cutouts
-around the hairline. Short, Ponytail, Bun and Long use many thin textured strips grown
-over the head, with a fitted coverage layer under the hairline. Long hair and the ponytail swing when the character walks, runs,
-turns, stops or gestures; short styles and buns stay with the head. The hair colour tints every
-style. The localized note `avatar.hair.note` explains that Original is the character's own cut.
-The five NPC presets keep their saved `hairStyle` values, but those values now draw cards: Laura
-wears the ponytail, Marta long hair, Sofía and Diego short hair; Carlos (index 1) keeps his own hair.
-The 2D portrait fallback (`Avatar.tsx`, used only while the 3D model loads or fails) still draws
-its old curly shape for index 1.
+- **Bodies:** one MakeHuman man and one woman on the skeletons the animation clips already used, so every
+  clip plays unchanged. The skin has a photographic texture that the six skin tones tint, and the
+  underwear is painted into that texture, so a garment that fails to load never shows a naked body.
+- **Default outfit:** the body file carries a tee, jeans and sneakers in the creator colors.
+- **Hair:** each style is a textured mesh with transparent strands. The creator offers ten and the barber
+  sells 49. The creator previews the base style and colour. Use My wardrobe to take off an equipped
+  barber cut or dye and show the base look in the world. Long hair follows the head
+  and no longer swings as the strips of TASK-059 did.
+- **Clothes:** one file per item and body, loaded only when somebody wears it. Skin that a garment hides is
+  not drawn, a top stays over the waistband, and trousers go into boots or over shoes according to the cut.
+- **Changing clothes:** the previous outfit stays until the new files are ready. A file that fails
+  falls back to the default garment of that slot.
 
-Clothing is no longer a recoloured body. With nothing equipped, a character wears a cotton tee,
-jeans and sneakers built as separate garments in the creator colours. Shop items are real garments
-too: hoodie with hood, zip and drawstrings, linen shirt with collar and buttons, wool sweater, varsity
-jacket with leather sleeves, shorts, tailored trousers with a belt, a pleated skirt that sways and
-drapes over the lap when seated, cargo pants, runners, canvas shoes and boots. The existing face
-meshes have more defined cheeks and chins, a softer nose profile, and finer eyelash edges. Stubble,
-moustaches and beards follow the face as it moves. See the [wardrobe
-spec](../specs/TASK-059-character-realism.md) and [character rendering
+The items, names, prices and shops are listed in
+[`catalog.json`](../../scripts/makehuman/catalog.json); see
+[the build guide](../../scripts/makehuman/README.md) to add one and the
+[spec](../specs/TASK-062-makehuman-characters.md) for the design.
+
+### Fallback garments (TASK-059)
+
+Garments and hair built at runtime (`apps/web/src/game/wardrobe/`) remain in the code for a character
+model without a MakeHuman body. The shipped man and woman do not use them. Their behavior is in the
+[wardrobe spec](../specs/TASK-059-character-realism.md) and the [character rendering
 spec](../specs/TASK-061-character-rendering-realism.md).
 
 ### Cosmetic slots (TASK-040 slice 40C)
 
 Purchased items sit on top of the creator look. A signed-in account can wear one item per slot, loaded
 with the account and changed from the Avatar panel's wardrobe tab (see [HUD](hud.md#avatar-panel)).
-The look of every item lives in `apps/web/src/game/cosmetics/cosmeticVisuals.ts`:
+Clothes, hair, hats, glasses and jewelry are mapped to their files in
+`apps/web/src/game/makehuman/wornVisuals.json` (generated); bags and dyes live in
+`apps/web/src/game/cosmetics/cosmeticVisuals.ts`:
 
-| Slot               | How it renders                                                                                                                                                                                         |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| top, bottom, shoes | A garment built for the item (TASK-059): its own skinned mesh with a fabric material, the item colour and, for some items, a shared grey pattern map. The original body garment is hidden.             |
-| hairColor          | Recolours the native hair mesh or the hair cards; it overrides the creator hair colour.                                                                                                                |
-| hairStyle          | A barber cut (crop, quiff, bun as a topknot) grown as hair cards; it wins over the creator hairstyle and hides the native hair mesh.                                                                   |
-| head, face, bag    | Rigid parts attached to the head bone or the Spine2 bone: a CC0 GLB mesh when one exists (beanie, bucket hat, sunglasses, backpack), otherwise primitive parts. The bag swings on a spring (TASK-059). |
+| Slot               | How it renders                                                                                                                                                                                      |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| top, bottom, shoes | A fitted MakeHuman garment on the character's own skeleton. Dresses, suits and full outfits are one `top` item that also covers the legs: trousers or a skirt worn under it are kept but not drawn. |
+| hairColor          | A dye that overrides the creator hair color on every style.                                                                                                                                         |
+| hairStyle          | A barber cut. It wins over the creator hairstyle.                                                                                                                                                   |
+| head, face         | A hat, glasses or a mask. A hat covers the hair: what is under it is hidden and what hangs below stays.                                                                                             |
+| neck, ears, hands  | Scarves, ties, necklaces, earrings, watches, bracelets and gloves (TASK-062).                                                                                                                       |
+| bag                | Rigid parts on the Spine2 bone that swing on a spring (TASK-059).                                                                                                                                   |
 
-Rules: the creator tint runs first and the cosmetic layer second, so an empty slot keeps the creator
-colour. A head item covers the hair: with a hat worn, hair cards under the hat are trimmed and only
-the hair below it shows. Parts are sized in body-height metres and cancel the bone's rest rotation
-and scale, so they fit Remy and Kate alike. Equipment applies to the local player, the studio preview, remote signed-in players and the NPCs
-(TASK-060). Four accessories (beanie, bucket hat, mirror shades, mini backpack) use CC0 GLBs from
-slice 40E, loaded once and cached; the procedural parts show until a mesh has loaded and stay for
-every other item. The parts are in invented brand colours with no logos.
+Rules: an empty slot keeps the creator look. Items with their own colors ignore the creator palette, the
+plain ones take it. Equipment applies to the local player, the studio preview, remote signed-in players
+and the NPCs (TASK-060). Names and designs are invented or generic: items that copied brands, films or
+superheroes were left out.
 
-Facial hair is part of the appearance, so it follows the account and is visible to other players. It
-is drawn on the face of either preset in the hair colour: stubble is a tinted shadow layer, and the
-moustache and beard add hair cards over it.
-Without a saved value an account shows none.
+Facial hair is part of the appearance, so it follows the account and is visible to other players. It is
+drawn on either body in the hair color. Without a saved value an account shows none.
 
 ### Preview and saving
 
-The Avatar panel is a character creator with a studio preview: the actual Remy or Kate GLB, lit by a
-neutral stage with a soft ground shadow and a gentle idle animation. Selecting the model or any
-colour updates that 3D character immediately, and dragging turns the view freely around the character. A
+The Avatar panel is a character creator with a studio preview: the actual character, lit by a
+neutral stage with a soft ground shadow and a gentle idle animation. The preview applies each selection
+as soon as its files are ready, and dragging turns the view freely around the character. A
 sun/moon toggle swaps a light or dark studio and is remembered as a local UI preference.
 
 The panel keeps a local draft. Nothing reaches the plaza, the room, local preferences, or a signed-in
@@ -109,13 +117,12 @@ preferences. If the GLB or WebGL is unavailable, a themed 2D stage stands in wit
 ## Animation and tinting
 
 - **Sources:** each character loads a character GLB plus separate idle, walk, and run GLBs. The
-  character GLB's embedded character clip (source name `mixamo.com`, renamed `Idle`) is a seated
-  pose, so the runtime ignores it and plays `remy-idle.glb` or `kate-idle.glb` instead. Five shared
+  body files carry no clip; the man plays `remy-idle.glb` and the woman `kate-idle.glb`. Five shared
   animation-only GLBs add SitDown, Sitting, StandUp, Talking, and SittingTalking. Smaller shared
   Mesh2Motion GLBs add the idle, talking, and greeting variants.
 - **Retargeting:** only quaternion tracks are kept. Root translation and scale are dropped, assimp
   helper-node rotations are remapped to the base bone, and unresolved tracks are ignored. This keeps
-  the avatar in place and works around Kate's missing helper nodes without Blender.
+  the avatar in place and works on both skeletons without Blender.
 - **State machine:** standing still plays Idle; moving below `4.2` units/s plays Walk; moving at or
   above `4.2` units/s for `0.25` seconds plays Run. Crossfades last `0.2` seconds. Current movement
   speed is `3.4`, so normal play uses Walk; Run is wired and unit-tested for a future sprint.
@@ -204,11 +211,11 @@ server-parity collision circle stays on the seat until the stand starts.
 ### Measured body envelope and seated legs
 
 The character collider is no longer the guessed `0.34` disc. A runtime `THREE.Box3` measurement of
-both fitted presets reports a Box3 half-depth of `0.176` (Kate) / `0.187` (Remy), a front shin plane
+the two earlier Mixamo presets reported a Box3 half-depth of `0.176` / `0.187`, a front shin plane
 of about `0.09`, and a torso/shoulder half-width of about `0.22`. The shared game-config constants
 use a two-circle facing-aware standing shape (`0.22` half-width, `0.08` walking radius) and a
 `0.09` contact shin depth. The seated pose separately measures a hip → foot XZ reach of `0.557`
-(rounded to `0.56`); another player is blocked by the seat circle plus a forward leg circle of radius
+(rounded to `0.56`). The MakeHuman bodies measure `0.52` (woman) and `0.64` (man), inside the same shape; another player is blocked by the seat circle plus a forward leg circle of radius
 `0.18`, so walking through the seated shins is rejected. The nav grid, client prediction, and room
 clamp consume the same constants.
 
@@ -224,11 +231,10 @@ Every chat message creates a bubble over its author for all clients:
 - Local bubbles follow the local avatar; remote bubbles follow the interpolated remote position and
   disappear with the character at LOD distance.
 - The bubble is decorative (`aria-hidden`); the chat log is the accessible source of the message.
-- **Tinting:** body/skin keeps its face map; hair, top, bottom, and shoes clone their material,
-  remove the baked albedo, and use the palette color. Eyes and eyelashes keep their original look.
-  Skin uses `0.75` roughness, hair `0.65`, and clothing/shoes `0.85`.
+- **Tinting:** skin, hair and the default outfit have neutral textures that the palette color
+  multiplies. Each eye color is its own iris texture.
 - **Live updates:** saving a color change re-tints the mounted GLB without reloading it. Changing
-  Remy to Kate loads the other preset and shows the procedural fallback while the new GLB resolves.
+  Man to Woman loads the other body and shows the procedural fallback while the new files resolve.
 
 ## The neighbors
 
@@ -238,11 +244,11 @@ in the Friends panel. Three have emoji bubbles; none has dialogue, pathfinding, 
 
 | Neighbor | Preset | Where they stand               | Bubble | What they do today                                                         |
 | -------- | ------ | ------------------------------ | ------ | -------------------------------------------------------------------------- |
-| Laura    | Kate   | Southwest of the fountain      | 👋     | Stands with a fixed rotation and plays the idle animation.                 |
-| Carlos   | Remy   | Southeast of the fountain      | 😎     | Stands with a fixed rotation and plays the idle animation.                 |
-| Marta    | Kate   | East of the fountain           | —      | Stands with a fixed rotation and plays the idle animation.                 |
-| Sofía    | Kate   | West of the fountain           | ☕     | Stands with a fixed rotation and plays the idle animation.                 |
-| Diego    | Remy   | Southeast, near the playground | —      | Stands at `0.82` scale with a fixed rotation and plays the idle animation. |
+| Laura    | Woman  | Southwest of the fountain      | 👋     | Stands with a fixed rotation and plays the idle animation.                 |
+| Carlos   | Man    | Southeast of the fountain      | 😎     | Stands with a fixed rotation and plays the idle animation.                 |
+| Marta    | Woman  | East of the fountain           | —      | Stands with a fixed rotation and plays the idle animation.                 |
+| Sofía    | Woman  | West of the fountain           | ☕     | Stands with a fixed rotation and plays the idle animation.                 |
+| Diego    | Man    | Southeast, near the playground | —      | Stands at `0.82` scale with a fixed rotation and plays the idle animation. |
 
 Their positions, rotations, appearance presets, bubbles, and Diego's scale are defined in
 [`Characters.tsx`](../../apps/web/src/game/scene/Characters.tsx). They are not colliders; you can walk
@@ -264,7 +270,7 @@ position, rotation, and moving flag. `characterModel` travels inside the existin
 that message type predates equipment. The client renders the selected
 preset, interpolates movement between network snapshots, and derives Idle/Walk/Run from the moving
 flag and the speed it sees.
-A profile update that changes Remy to Kate swaps the model without a reconnect.
+A profile update that changes Man to Woman swaps the model without a reconnect.
 
 A signed-in player's outfit comes from the server, which reads the account's stored equipment
 (TASK-060, protocol 4). It arrives with `welcome` or a following `player-equipment` message and
@@ -301,8 +307,8 @@ TASK-003 Phase 3.1 is approved: it added the manifest, loaders, attribution, ver
 probe. The character-selection extension and Phases 3.2–3.5 are implemented on branch
 `animations-characters` and approved by independent review on 2026-12-05.
 
-The shipped character and animation set is fourteen optimized GLBs: Remy and Kate, separate idle,
-walk, and run clips for each, and the shared `wave.glb`, `sit-down.glb`, `sitting.glb`,
+At that point the shipped set was fourteen optimized GLBs: the Mixamo characters Remy and Kate
+(replaced by the MakeHuman bodies in TASK-062), separate idle, walk, and run clips for each, and the shared `wave.glb`, `sit-down.glb`, `sitting.glb`,
 `stand-up.glb`, `talking.glb`, and `sitting-talking.glb` animations. The raw Mixamo FBX sources remain
 in the ignored `assets-src/` tree and are not tracked or shipped. The current TASK-019 asset tree is
 76 files / 16,750,970 bytes, within its 5 MiB per-file and 20,719,182-byte effective total cap. Raw
@@ -313,7 +319,7 @@ compact variant clips (see [Assets and licensing](../technical/assets-licensing.
 ### Wave animation
 
 The local and remote avatars can play a one-shot Wave emote. The Wave clip is loaded from the
-shared `/assets/models/animations/wave.glb` file (shared by Remy and Kate), played once with
+shared `/assets/models/animations/wave.glb` file (shared by both characters), played once with
 `LoopOnce` and a 0.2 s crossfade, then returns to Idle/Walk/Run. Movement cancels the Wave
 immediately and crossfades to the resolved locomotion clip. A new accepted wave restarts the clip.
 
@@ -334,22 +340,18 @@ Wave action is disabled. An already-playing Wave is stopped when the sit/stand/t
 so a full-body Wave never blends with Sitting or Talking. NPCs never load the Wave overlay or run a
 Wave action. The HUD Wave button is `aria-disabled` while seated or during those overlays.
 
-> **Prototype note:** Local storage is a convenience, not a character save. Clearing site data or
-> opening another browser returns you to the default Remy look and name. There is no login to recover
-> it.
+> **Saved appearance:** Your account stores the appearance you save and the items you equip.
+> Signing in on another browser restores them. Edits you discard in the creator stay local.
 
 > **Next season:** More hairstyles, outfits, faces, body types, accessories, more emotes, and NPC
-> schedules are later work. The current build ships two presets, five hairstyles, five color
-> controls, the TASK-040 shop garments and the Wave emote, not a full wardrobe or emote library.
-
-> **Future season:** Accounts, cross-device characters, server-owned appearance, and RLS-backed
-> character storage are not implemented. Do not describe the local draft as a saved online character.
+> schedules are later work. The current build ships two bodies, ten creator hairstyles, the
+> shop wardrobe and the Wave emote, not body shapes or an emote library.
 
 ## Related sources
 
 - [`palette.ts`](../../packages/game-config/src/palette.ts) — appearance fields, palettes, defaults,
   and the selectable option count. Code wins.
-- [`characters.ts`](../../packages/game-config/src/characters.ts) — the closed Remy/Kate union, label
+- [`characters.ts`](../../packages/game-config/src/characters.ts) — the closed `remy`/`kate` union, label
   keys, default, and guard.
 - [`game-types`](../../packages/game-types/src/index.ts) — the required `AvatarAppearance` contract.
 - [`Characters.tsx`](../../apps/web/src/game/scene/Characters.tsx) — local, NPC, and remote character
@@ -368,7 +370,8 @@ Wave action. The HUD Wave button is `aria-disabled` while seated or during those
   speech bubble.
 - [`AvatarPanel.tsx`](../../apps/web/src/ui/panels/AvatarPanel.tsx) — character selector, color
   controls, hairstyle picker, preview, and save.
-- [`wardrobe/`](../../apps/web/src/game/wardrobe/) — TASK-059 garments, hair cards, spring bones, skirt
+- [`makehuman/`](../../apps/web/src/game/makehuman/) — loading, fitting and swapping the MakeHuman looks.
+- [`wardrobe/`](../../apps/web/src/game/wardrobe/) — TASK-059 fallback garments, hair cards, spring bones, skirt
   cloth and the secondary-motion budget.
 - [`i18n.ts`](../../packages/game-config/src/i18n.ts) — player-facing labels for every field.
 - [TASK-003 character-selection spec](../specs/TASK-003-character-selection.md) — approved appearance

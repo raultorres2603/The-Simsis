@@ -75,7 +75,8 @@ describe('HUD data', () => {
       AVATAR_OPTION_COUNTS.hairColor +
       AVATAR_OPTION_COUNTS.topColor +
       AVATAR_OPTION_COUNTS.bottomColor +
-      AVATAR_OPTION_COUNTS.shoeColor;
+      AVATAR_OPTION_COUNTS.shoeColor +
+      AVATAR_OPTION_COUNTS.eyeColor;
 
     expect(UNLOCKED_STYLE_COUNT).toBe(
       CHARACTER_MODELS.length +
@@ -83,6 +84,6 @@ describe('HUD data', () => {
         AVATAR_OPTION_COUNTS.facialHair +
         selectableColors,
     );
-    expect(UNLOCKED_STYLE_COUNT).toBe(42);
+    expect(UNLOCKED_STYLE_COUNT).toBe(63);
   });
 });

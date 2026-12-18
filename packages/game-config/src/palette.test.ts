@@ -1,7 +1,14 @@
 import type { AvatarAppearance } from '@the-simsis/game-types';
 import { describe, expect, it } from 'vitest';
 import { CHARACTER_MODELS } from './characters';
-import { DEFAULT_APPEARANCE, SELECTABLE_AVATAR_OPTION_COUNT, normalizeAppearance } from './palette';
+import {
+  DEFAULT_APPEARANCE,
+  EYE_COLORS,
+  EYE_COLOR_LABELS,
+  FACIAL_HAIR_LABELS,
+  SELECTABLE_AVATAR_OPTION_COUNT,
+  normalizeAppearance,
+} from './palette';
 
 const LEGACY_APPEARANCE = {
   skinTone: 4,
@@ -67,8 +74,9 @@ describe('appearance normalization', () => {
   });
 
   it('counts only the options the panel can select', () => {
-    // 4 facial hair + 2 presets + hairstyle 5 + skin 6 + hair color 7 + top 7 + bottom 6 + shoes 5.
-    expect(SELECTABLE_AVATAR_OPTION_COUNT).toBe(42);
+    // 11 facial hair + 2 presets + hairstyle 10 + skin 6 + hair color 7 + top 7 + bottom 6 +
+    // shoes 5 + eyes 9.
+    expect(SELECTABLE_AVATAR_OPTION_COUNT).toBe(63);
   });
 });
 
@@ -78,7 +86,19 @@ describe('facial hair normalization (TASK-060)', () => {
     expect(normalizeAppearance({ ...LEGACY_APPEARANCE, facialHair: 3 }).facialHair).toBe(3);
     for (const facialHair of [-1, 9, Number.NaN]) {
       const out = normalizeAppearance({ ...LEGACY_APPEARANCE, facialHair }).facialHair!;
-      expect([0, 1, 2, 3]).toContain(out);
+      expect(FACIAL_HAIR_LABELS.map((_, index) => index)).toContain(out);
+    }
+  });
+});
+
+describe('eye colour normalization (TASK-062)', () => {
+  it('gives older saves the default eyes and clamps unknown values', () => {
+    expect(EYE_COLOR_LABELS).toHaveLength(EYE_COLORS.length);
+    expect(normalizeAppearance(LEGACY_APPEARANCE).eyeColor).toBe(0);
+    expect(normalizeAppearance({ ...LEGACY_APPEARANCE, eyeColor: 4 }).eyeColor).toBe(4);
+    for (const eyeColor of [-1, 99, Number.NaN]) {
+      const out = normalizeAppearance({ ...LEGACY_APPEARANCE, eyeColor }).eyeColor!;
+      expect(EYE_COLORS[out]).toBeDefined();
     }
   });
 });

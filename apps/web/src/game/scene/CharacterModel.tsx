@@ -34,7 +34,9 @@ import {
 } from '../loaders/useAssetGLTF';
 import { AvatarModel, type MotionState } from './Avatar';
 import { useWarmCompile } from './warmCompile';
-import { refineCharacterHead } from '../wardrobe/characterHead';
+import { readBodyTextures } from '../makehuman/bodyTextures';
+import { useAwaitingFirstLook, useCharacterLook } from '../makehuman/useCharacterLook';
+import type { WornLook } from '../makehuman/wornLooks';
 import { useCharacterWardrobe, useWardrobeMotion } from '../wardrobe/useCharacterWardrobe';
 import {
   ActionClipLoader,
@@ -106,6 +108,8 @@ export interface CharacterModelProps {
   getPosition?: () => Vec2;
   /** A served café item the avatar holds in the right hand. */
   heldItem?: HeldItemVisual | null;
+  /** Dev gallery only: fitted items to show instead of the equipped ones. */
+  fitted?: readonly WornLook[];
 }
 
 /** What the hand shows: only the kind and the item, never the receipt. */
@@ -230,11 +234,12 @@ interface CharacterModelContentProps {
   variantSeed: string;
   getPosition?: () => Vec2;
   heldItem?: HeldItemVisual | null;
+  fitted?: readonly WornLook[];
 }
 
 function CharacterModelContent({
-  appearance,
-  equipment,
+  appearance: wantedAppearance,
+  equipment: wantedEquipment,
   motion,
   scale,
   active,
@@ -251,6 +256,7 @@ function CharacterModelContent({
   variantSeed,
   getPosition,
   heldItem = null,
+  fitted,
 }: CharacterModelContentProps) {
   const characterGltf = useAssetGLTF(paths.character);
   const idleGltf = useAssetGLTF(paths.idle);
@@ -258,11 +264,11 @@ function CharacterModelContent({
   const runGltf = useAssetGLTF(paths.run);
   const clipCacheKey = [paths.character, paths.idle, paths.walk, paths.run].join('|');
 
-  const clone = useClonedAssetScene(characterGltf.scene);
-  const scene = useMemo(() => {
-    refineCharacterHead(clone);
-    return clone;
-  }, [clone]);
+  const scene = useClonedAssetScene(characterGltf.scene);
+  // TASK-062: the body file has no textures and the clothes are separate files.
+  const look = useCharacterLook(wantedAppearance, wantedEquipment, fitted);
+  const { appearance, equipment } = look;
+  const awaitingLook = useAwaitingFirstLook(look.complete);
   const originals = useMemo<OriginalMaterials>(() => captureOriginalMaterials(scene), [scene]);
   const fit = useMemo(() => computeModelFit(scene, CHARACTER_TARGET_HEIGHT), [scene]);
   // Rest-pose bone frames for rigid accessories, captured before any animation.
@@ -406,14 +412,20 @@ function CharacterModelContent({
 
   useLayoutEffect(() => {
     disposeCharacterMaterials(ownedMaterials.current);
-    ownedMaterials.current = applyCharacterTint(scene, appearance, originals);
+    ownedMaterials.current = applyCharacterTint(
+      scene,
+      appearance,
+      originals,
+      readBodyTextures(appearance),
+    );
     configureCharacterMeshes(scene);
 
     return () => {
       disposeCharacterMaterials(ownedMaterials.current);
       ownedMaterials.current = [];
     };
-  }, [appearance, originals, scene]);
+    // `look` changes when its textures arrive.
+  }, [appearance, look, originals, scene]);
 
   // Cosmetic layer on the tint. Declared after the tint effect so it runs after
   // it in the same commit; its cleanup restores the materials the tint assigned.
@@ -448,8 +460,7 @@ function CharacterModelContent({
   // restarts when the wardrobe structure changes.
   const wardrobe = useCharacterWardrobe({
     scene,
-    appearance,
-    equipment,
+    look,
     frames: attachmentFrames,
     fitScale: fit.scale,
     castShadow: accessoriesCastShadow,
@@ -804,7 +815,8 @@ function CharacterModelContent({
 
   return (
     <group scale={scale}>
-      <group ref={poseGroupRef}>
+      {awaitingLook ? <AvatarModel appearance={appearance} motion={motion} scale={1} /> : null}
+      <group ref={poseGroupRef} visible={!awaitingLook}>
         <group ref={bodyGroupRef}>
           <group position={[0, fit.offsetY, 0]}>
             <group scale={fit.scale}>
@@ -978,7 +990,7 @@ function CharacterSilhouette({
 }
 
 /**
- * Rigged Remy/Kate runtime with a procedural fallback at every level.
+ * Rigged character runtime (MakeHuman man and woman) with a procedural fallback at every level.
  *
  * The full GLB subtree stays mounted while the character is low or hidden so
  * returning does not reload it. At low LOD it is invisible in favor of a cheap
@@ -1002,6 +1014,7 @@ export function CharacterModel({
   variantSeed,
   getPosition,
   heldItem = null,
+  fitted,
 }: CharacterModelProps) {
   const paths = CHARACTER_MODEL_ASSETS[appearance.characterModel];
   const resetKey = `${paths.character}|${paths.idle}|${paths.walk}|${paths.run}`;
@@ -1033,6 +1046,7 @@ export function CharacterModel({
             variantSeed={variantSeed ?? debugKey ?? appearance.characterModel}
             getPosition={getPosition}
             heldItem={heldItem}
+            fitted={fitted}
           />
         </AssetBoundary>
       </group>

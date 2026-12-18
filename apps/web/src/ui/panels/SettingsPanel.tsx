@@ -7,6 +7,7 @@ import {
   type GraphicsSetting,
 } from '../../game/settings/GraphicsConfig';
 import { useRendererLabel } from '../../game/settings/rendererInfo';
+import { MAKEHUMAN_CREDITS_PATH } from '../../game/makehuman/wornCatalog';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
 import { useRoomStore } from '../../state/useRoomStore';
 import { connectionLabelKey } from '../data';
@@ -202,6 +203,11 @@ export function SettingsPanel() {
       <section className="settings-section settings-section--wide">
         <h3 className="panel-section-title">{t('settings.about')}</h3>
         <p className="settings-legal">{t('settings.legal')}</p>
+        <p className="settings-legal">
+          <a href={MAKEHUMAN_CREDITS_PATH} target="_blank" rel="noreferrer">
+            {t('settings.credits')}
+          </a>
+        </p>
       </section>
     </div>
   );

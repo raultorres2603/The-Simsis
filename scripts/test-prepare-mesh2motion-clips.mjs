@@ -5,8 +5,6 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { NodeIO } from '@gltf-transform/core';
-import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import {
   MESH2MOTION_CLIPS,
   dropWrappedKey,
@@ -14,6 +12,7 @@ import {
   loopSeamDegrees,
   multiplyMatrices,
   multiplyQuaternions,
+  openIo,
   reduceKeys,
   runtimeBoneName,
   toRuntimeRotation,
@@ -154,11 +153,11 @@ test('drops rotation keys that interpolation reproduces, keeping the turns', () 
 
 /** Closest a hand gets to the head over a shipped clip on Kate, in shoulder widths. */
 async function closestHandToHead(clipFile) {
-  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+  const io = await openIo();
   const read = (file) =>
-    io.read(fileURLToPath(new URL(`../apps/web/public/assets/models/${file}`, import.meta.url)));
-  const rig = (await read('characters/kate.glb')).getRoot().listNodes();
-  const [clip] = (await read(`animations/${clipFile}`)).getRoot().listAnimations();
+    io.read(fileURLToPath(new URL(`../apps/web/public/assets/${file}`, import.meta.url)));
+  const rig = (await read('makehuman/bodies/female.glb')).getRoot().listNodes();
+  const [clip] = (await read(`models/animations/${clipFile}`)).getRoot().listAnimations();
   const tracks = clip.listChannels().map((channel) => {
     const sampler = channel.getSampler();
     return [channel.getTargetNode().getName(), sampler.getInput(), sampler.getOutput()];
@@ -218,10 +217,10 @@ test('the eating clip brings a hand to the mouth', async () => {
  * so knees and feet must stay near the hips' height (the mattress plane) on both rigs.
  */
 test('every sleeping posture keeps knees and feet on the mattress', async () => {
-  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+  const io = await openIo();
   const read = (file) =>
-    io.read(fileURLToPath(new URL(`../apps/web/public/assets/models/${file}`, import.meta.url)));
-  const [sleeping] = (await read('animations/sleeping.glb')).getRoot().listAnimations();
+    io.read(fileURLToPath(new URL(`../apps/web/public/assets/${file}`, import.meta.url)));
+  const [sleeping] = (await read('models/animations/sleeping.glb')).getRoot().listAnimations();
   const pose = new Map(
     sleeping
       .listChannels()
@@ -241,8 +240,8 @@ test('every sleeping posture keeps knees and feet on the mattress', async () => 
       axisAngle([0, 0, 1], z),
     );
 
-  for (const who of ['kate', 'remy']) {
-    const rig = (await read(`characters/${who}.glb`)).getRoot().listNodes();
+  for (const who of ['female', 'male']) {
+    const rig = (await read(`makehuman/bodies/${who}.glb`)).getRoot().listNodes();
     const bone = (name) => rig.find((node) => node.getName() === `mixamorig:${name}`);
     for (const variant of VARIANT_SETS.sleeping.variants) {
       const world = (node) => {

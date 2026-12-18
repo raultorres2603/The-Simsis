@@ -7,6 +7,10 @@
 > **Related spec:** `docs/specs/TASK-055-needs-system.md`
 > **Related code:** `scripts/prepare-mesh2motion-clips.mjs`, `scripts/test-prepare-mesh2motion-clips.mjs`, `scripts/verify-assets.mjs`, `apps/web/src/game/scene/characterAnimation.ts`, `packages/game-config/src/actions.ts`
 
+> **Since TASK-062** the characters are MakeHuman bodies on the same two skeletons. "Remy" and "Kate"
+> below name those skeletons (man and woman), and the converter reads the woman's from
+> `apps/web/public/assets/makehuman/bodies/female.glb`.
+
 ## Purpose
 
 Mesh2Motion (<https://app.mesh2motion.org/>) is a free, open-source web app that retargets a CC0

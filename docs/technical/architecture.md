@@ -98,7 +98,7 @@ its label to that descriptor. The session gate does not depend on which map is c
 3. The Durable Object accepts the socket with the WebSocket hibernation API and stores an attachment
    with a random player ID and per-socket rate-limit state.
 4. The client sends `join` with the current protocol version, a validated name, and appearance:
-   the Remy/Kate preset plus seven indexes.
+   the `remy`/`kate` preset plus eight indexes.
 5. The room rejects a wrong protocol, a second join, or a full room; otherwise it creates the player
    state, sends `welcome` with the roster, and broadcasts `player-joined` to the others.
 
@@ -252,7 +252,7 @@ The environment uses authored Three.js geometry with photographic surfaces: the 
 house, playground, fountain, street furniture, vegetation, and distant scene consume the canonical
 presets for roofs, wood, mineral masonry, brushed metal, fabric, soil, sand, and the opaque leaf
 surface, while the TASK-016 road/pavement/facade/bark/car-paint/foliage maps stay in place. No new
-model was added; authored GLBs are limited to the Remy/Kate characters, their locomotion and
+model was added; authored GLBs are limited to the characters (MakeHuman bodies and wardrobe since TASK-062), their locomotion and
 interaction clips, the bench, and the Phase 3.1 humanoid probe. The 1K HDRI is the only environment
 map. Every photographic subsystem keeps a local procedural/flat fallback and stages behind
 `ParkedPBRMaterial`, so a missing map never removes a building, the vegetation, or the whole scene.
@@ -332,17 +332,17 @@ the author's talk overlay. No bubble position or talk message travels on the wir
 
 ## Current prototype boundaries
 
-| Boundary                  | Current reality                                                                                                                                                                                                                                                                                         |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Authentication            | Required. Supabase email/password session; the game server verifies the access token against JWKS. The web client sends none without a session, but the server still admits a tokenless socket as a guest (every room, including `mall:001`).                                                           |
-| Authorization / ownership | Supabase RLS on `profiles`, `characters`, and `wallets`; the browser uses the publishable key and can only read the account's own wallet.                                                                                                                                                               |
-| Persistence               | Account profile, character appearance, locale, and wallet balance persist in Supabase; room positions and chat stay transient.                                                                                                                                                                          |
-| Multiplayer capacity      | 10 players per room by configuration; not load-tested or guaranteed.                                                                                                                                                                                                                                    |
-| Instance travel           | No client travel; the client hardcodes `plaza:001`.                                                                                                                                                                                                                                                     |
-| API matchmaking           | Static prototype data; capacity is not checked.                                                                                                                                                                                                                                                         |
-| Visual pipeline           | Rigged Remy/Kate GLBs, tiered PBR/HDRI scene with photographic surfaces on every visible non-character prop, graphics settings, and the TASK-009 interaction overlays are implemented; TASK-003, TASK-005, and TASK-016 are approved. Animated water is the only intentionally procedural surface path. |
-| Deployment                | Local containers only; no production environment or secret is configured.                                                                                                                                                                                                                               |
-| Observability             | Console errors and local health endpoints; no production logs, metrics, or alerts.                                                                                                                                                                                                                      |
+| Boundary                  | Current reality                                                                                                                                                                                                                                                                                                          |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Authentication            | Required. Supabase email/password session; the game server verifies the access token against JWKS. The web client sends none without a session, but the server still admits a tokenless socket as a guest (every room, including `mall:001`).                                                                            |
+| Authorization / ownership | Supabase RLS on `profiles`, `characters`, and `wallets`; the browser uses the publishable key and can only read the account's own wallet.                                                                                                                                                                                |
+| Persistence               | Account profile, character appearance, locale, and wallet balance persist in Supabase; room positions and chat stay transient.                                                                                                                                                                                           |
+| Multiplayer capacity      | 10 players per room by configuration; not load-tested or guaranteed.                                                                                                                                                                                                                                                     |
+| Instance travel           | No client travel; the client hardcodes `plaza:001`.                                                                                                                                                                                                                                                                      |
+| API matchmaking           | Static prototype data; capacity is not checked.                                                                                                                                                                                                                                                                          |
+| Visual pipeline           | Rigged MakeHuman characters (TASK-062), tiered PBR/HDRI scene with photographic surfaces on every visible non-character prop, graphics settings, and the TASK-009 interaction overlays are implemented; TASK-003, TASK-005, and TASK-016 are approved. Animated water is the only intentionally procedural surface path. |
+| Deployment                | Local containers only; no production environment or secret is configured.                                                                                                                                                                                                                                                |
+| Observability             | Console errors and local health endpoints; no production logs, metrics, or alerts.                                                                                                                                                                                                                                       |
 
 ## Verification
 
