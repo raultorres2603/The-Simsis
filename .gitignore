@@ -38,3 +38,8 @@ supabase/.supabase.lock.lease
 
 # Local benchmark smoke output (scripts/bench-smoke.mjs)
 bench-smoke-results/
+
+# Commit only shared Pi configuration and prompts.
+/.pi/*
+!/.pi/settings.json
+!/.pi/prompts/
