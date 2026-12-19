@@ -62,3 +62,41 @@ bind-pose previews did not show. The follow-up replaces them with other screened
 Representative final outfits rendered on Kate and Remy in the desktop probe using WebGL2. The
 test covered static poses and selected clothing combinations. It did not cover all animations,
 all combinations, mobile, multiplayer or hosted database behavior.
+
+## Pack performance follow-up
+
+The same wardrobe selection occupies **69,690,912 bytes** with the original GLBs and
+**68,936,664 bytes** after omitting trailing zeros from the wearable coverage masks. The 66 MiB
+cap is the smallest whole-MiB limit that fits the optimized pack. The per-file cap still applies.
+Wearables still load on demand, so the full pack size is not the bytes a player downloads at entry.
+
+The byte-for-byte comparison checked 832 wearable GLBs. It confirmed identical binary chunks
+and identical full-length coverage masks after decoding. The 28 new textures are unmodified WebPs
+from the review pack. A separate 42-texture pixel-exact WebP recompression sample found no size
+savings, so the published pack keeps the original encodings and resolutions.
+
+The in-game probe rendered all 37 previously deferred pieces from the front and rear on both
+bodies in a static pose. It shortlisted 23. One hairstyle exceeded the 4,500-triangle target by
+more than the existing 15% tolerance on both bodies and was held for mesh work. Most other held
+items had shape deformation, clipping through the body or adjacent clothes, or long trains that
+intersected the floor. The pack adds 22 items, including four haircuts, five outfits and six
+headwear options. All 44 new wearable models passed index and skin-weight checks. Side close-ups
+confirmed both new ring styles on both avatars when equipped through their shop IDs.
+
+### Browser comparison
+
+The character probe used the same two outfits in both variants, on Kate first and then Remy.
+Three interleaved pairs per body ran in Chromium WebGL2/SwiftShader at Low, 1440 × 900 CSS pixels,
+DPR 1, with the HTTP cache disabled. Frame times report the median across repeats of each run's p50 and
+nearest-rank p95, using the last 24 frames after rendering warmed up. The full-scene benchmark and physical hardware are outside this
+probe.
+
+| Avatar | Original asset bytes | Compact asset bytes | Frame p50, original → compact | Frame p95, original → compact |
+| ------ | -------------------: | ------------------: | ----------------------------: | ----------------------------: |
+| Kate   |            2,610,030 |           2,604,930 |              57.30 → 55.85 ms |              65.50 → 63.50 ms |
+| Remy   |            2,561,506 |           2,556,406 |              58.20 → 57.50 ms |              67.30 → 63.40 ms |
+
+Both variants issued the same draw calls and rendered the same triangles. One matched capture per
+body was pixel-identical. Timing varied across pairs, so the selection is based on the consistent
+5,100-byte reduction in requests for the tested outfits and the lower shipped size. The comparison
+does not claim a gameplay FPS improvement.

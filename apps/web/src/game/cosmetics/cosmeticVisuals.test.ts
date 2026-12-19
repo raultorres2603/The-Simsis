@@ -23,7 +23,7 @@ describe('cosmetic visuals catalog', () => {
   it('has a visual for every catalog item and none for unknown ids', () => {
     expect(auditCosmeticVisuals()).toEqual({ missing: [], orphaned: [] });
     // 30 items before TASK-062 plus the MakeHuman ones.
-    expect(SHOP_ITEMS).toHaveLength(380);
+    expect(SHOP_ITEMS).toHaveLength(402);
   });
 
   it('matches every visual to its catalog slot', () => {

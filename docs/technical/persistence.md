@@ -122,7 +122,7 @@ when ids, shops, slots or prices drift.
 
 | Table                 | Key                           | Columns                                                                                                                                                                                                                            |
 | --------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `shop_items`          | `id text`                     | `shop_id` (one of five invented shops), `slot` (one of eleven), `price_coins integer > 0`, `active boolean default true`. Checks: `id` starts with its `slot`. Seed: 380 items (30 original, 288 from TASK-062, 62 from TASK-063). |
+| `shop_items`          | `id text`                     | `shop_id` (one of five invented shops), `slot` (one of eleven), `price_coins integer > 0`, `active boolean default true`. Checks: `id` starts with its `slot`. Seed: 402 items (30 original, 288 from TASK-062, 84 from TASK-063). |
 | `purchases`           | `id uuid`                     | `user_id` → `profiles` cascade, `idempotency_key uuid`, `total_coins bigint >= 0`, `created_at`. `request_items text[]` (sorted ids the key first named; null on older rows). `unique (user_id, idempotency_key)`.                 |
 | `purchase_lines`      | `(purchase_id, item_id)`      | `price_coins integer`: the price at purchase time, so a later catalog price change never rewrites a receipt. Cascades with its purchase.                                                                                           |
 | `owned_items`         | `(user_id, item_id)`          | `purchase_id` → `purchases`, `acquired_at`. One row per owned item; a second purchase of the same item is impossible.                                                                                                              |
@@ -200,7 +200,7 @@ socket's user id. Facial hair and eye colour need no migration: they are keys in
 `scripts/makehuman/build-catalog.mjs --seed`. Both only add, so existing purchases, prices and outfits
 are unchanged. A dress or suit is one item in the `top` slot; that it also covers the legs is a display
 rule of the web client. TASK-063 adds 12 shop rows through
-`20261218000300_makehuman_wardrobe_expansion.sql`. The follow-up adds 50 rows through `20261218000400_makehuman_wardrobe_audit.sql`. Both use the same slots and purchase functions.
+`20261218000300_makehuman_wardrobe_expansion.sql`. The follow-up adds 50 rows through `20261218000400_makehuman_wardrobe_audit.sql`. The performance follow-up adds 22 rows through `20261219000100_makehuman_wardrobe_size.sql`. All use the same slots and purchase functions.
 
 **`set_equipment(p_slots jsonb)`** returns the full equipment object (all eleven slots, `null` when
 empty). Keys must be slot names; a value is `null` (unequip) or an owned item id of that slot; absent

@@ -4315,5 +4315,243 @@
       "color": "#fefdce"
     },
     "triangles": 1832
+  },
+  "head-24": {
+    "bodies": ["male", "female"],
+    "texture": {
+      "map": true,
+      "normal": false,
+      "cutout": false,
+      "tint": false,
+      "color": "#c5c5c5"
+    },
+    "triangles": 252
+  },
+  "head-82": {
+    "bodies": ["male", "female"],
+    "texture": {
+      "map": true,
+      "normal": false,
+      "cutout": false,
+      "tint": false,
+      "color": "#2222da"
+    },
+    "triangles": 2400
+  },
+  "full-151": {
+    "bodies": ["male", "female"],
+    "texture": {
+      "map": true,
+      "normal": false,
+      "cutout": false,
+      "tint": false,
+      "color": "#7c5664"
+    },
+    "triangles": 3604
+  },
+  "hair-172": {
+    "bodies": ["male", "female"],
+    "texture": {
+      "map": true,
+      "normal": false,
+      "cutout": true,
+      "tint": true
+    },
+    "triangles": 4500
+  },
+  "hair-173": {
+    "bodies": ["male", "female"],
+    "texture": {
+      "map": true,
+      "normal": false,
+      "cutout": true,
+      "tint": true
+    },
+    "triangles": 992
+  },
+  "hair-207": {
+    "bodies": ["male", "female"],
+    "texture": {
+      "map": true,
+      "normal": false,
+      "cutout": true,
+      "tint": true
+    },
+    "triangles": 2054
+  },
+  "top-344": {
+    "bodies": ["male", "female"],
+    "texture": {
+      "map": true,
+      "normal": false,
+      "cutout": false,
+      "tint": false,
+      "color": "#544b4d"
+    },
+    "triangles": 1840
+  },
+  "hands-558": {
+    "bodies": ["male", "female"],
+    "texture": {
+      "map": true,
+      "normal": false,
+      "cutout": false,
+      "tint": false,
+      "color": "#968e84"
+    },
+    "triangles": 1600
+  },
+  "full-581": {
+    "bodies": ["male", "female"],
+    "texture": {
+      "map": true,
+      "normal": false,
+      "cutout": false,
+      "tint": false,
+      "color": "#446249"
+    },
+    "triangles": 5500
+  },
+  "head-663": {
+    "bodies": ["male", "female"],
+    "texture": {
+      "map": true,
+      "normal": true,
+      "cutout": false,
+      "tint": false,
+      "color": "#e9d912"
+    },
+    "triangles": 924
+  },
+  "shoes-1092": {
+    "bodies": ["male", "female"],
+    "texture": {
+      "map": true,
+      "normal": false,
+      "cutout": false,
+      "tint": false,
+      "color": "#eceded"
+    },
+    "triangles": 3500
+  },
+  "full-1159": {
+    "bodies": ["male", "female"],
+    "texture": {
+      "map": true,
+      "normal": true,
+      "cutout": true,
+      "tint": false,
+      "color": "#4c4c4c"
+    },
+    "triangles": 4274
+  },
+  "full-1379": {
+    "bodies": ["male", "female"],
+    "texture": {
+      "map": true,
+      "normal": true,
+      "cutout": false,
+      "tint": false,
+      "color": "#95413a"
+    },
+    "triangles": 5500
+  },
+  "head-1457": {
+    "bodies": ["male", "female"],
+    "texture": {
+      "map": true,
+      "normal": true,
+      "cutout": false,
+      "tint": false,
+      "color": "#764433"
+    },
+    "triangles": 928
+  },
+  "bottom-1506": {
+    "bodies": ["male", "female"],
+    "texture": {
+      "map": true,
+      "normal": false,
+      "cutout": false,
+      "tint": false,
+      "color": "#c9c9c9"
+    },
+    "triangles": 1048
+  },
+  "full-1559": {
+    "bodies": ["male", "female"],
+    "texture": {
+      "map": true,
+      "normal": false,
+      "cutout": false,
+      "tint": false,
+      "color": "#3d3c3d"
+    },
+    "triangles": 5498
+  },
+  "face-1568": {
+    "bodies": ["male", "female"],
+    "texture": {
+      "map": false,
+      "normal": false,
+      "cutout": false,
+      "tint": false,
+      "color": "#a3a3a3"
+    },
+    "triangles": 768
+  },
+  "hands-1625": {
+    "bodies": ["male", "female"],
+    "texture": {
+      "map": true,
+      "normal": false,
+      "cutout": true,
+      "tint": false,
+      "color": "#d1be50"
+    },
+    "triangles": 1600
+  },
+  "hair-2616": {
+    "bodies": ["male", "female"],
+    "texture": {
+      "map": true,
+      "normal": false,
+      "cutout": true,
+      "tint": true
+    },
+    "triangles": 3890
+  },
+  "bottom-2686": {
+    "bodies": ["male", "female"],
+    "texture": {
+      "map": true,
+      "normal": true,
+      "cutout": false,
+      "tint": false,
+      "color": "#1b202d"
+    },
+    "triangles": 3500
+  },
+  "head-2697": {
+    "bodies": ["male", "female"],
+    "texture": {
+      "map": true,
+      "normal": true,
+      "cutout": false,
+      "tint": false,
+      "color": "#2d3328"
+    },
+    "triangles": 2290
+  },
+  "head-3235": {
+    "bodies": ["male", "female"],
+    "texture": {
+      "map": true,
+      "normal": true,
+      "cutout": false,
+      "tint": false,
+      "color": "#3c2e28"
+    },
+    "triangles": 2400
   }
 }

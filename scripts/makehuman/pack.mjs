@@ -450,10 +450,15 @@ async function packTextures(item, material) {
   return out;
 }
 
-function hiddenBits(hidden) {
+function hiddenBits(hidden, compact = false) {
   const bits = new Uint8Array(Math.ceil(BODY_VERTICES / 8));
   for (const v of hidden) bits[v >> 3] |= 1 << (v & 7);
-  return Buffer.from(bits).toString('base64');
+  if (!compact) return Buffer.from(bits).toString('base64');
+
+  // The runtime fills omitted bytes with zeros. Keep every covered vertex and
+  // leave the GLB's compressed geometry, normals, UVs and weights untouched.
+  const length = bits.findLastIndex((byte) => byte !== 0) + 1;
+  return Buffer.from(bits.subarray(0, length)).toString('base64');
 }
 
 const byId = new Map(config.items.map((item) => [item.id, item]));
@@ -576,7 +581,7 @@ for (const item of config.items) {
       .createScene('Scene')
       .addChild(document.createNode(item.id).setMesh(mesh));
     scene.setExtras({
-      hidden: hiddenBits(raw.meta.hidden),
+      hidden: hiddenBits(raw.meta.hidden, true),
       ...legShape(raw, item, bodyRigs[sex]),
       ...(item.open ? { open: true } : {}),
       ...(item.hood ? { hood: true } : {}),

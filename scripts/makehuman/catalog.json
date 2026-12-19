@@ -7768,6 +7768,446 @@
         "es": "Calcetines de lana color crema",
         "en": "Cream Wool Kilt Socks"
       }
+    },
+    {
+      "id": "head-24",
+      "slot": "head",
+      "title": "Crude Hat",
+      "folder": "library/clothes/Hat-Helmet/24-crude-hat",
+      "type": "Clothes",
+      "author": "Joel Palmius",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/24",
+      "maxTriangles": 2400,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "head.olastreet.rustic-cloth-hat",
+        "shop": "olaStreet",
+        "price": 190,
+        "es": "Sombrero de tela rústica",
+        "en": "Rustic Cloth Hat"
+      }
+    },
+    {
+      "id": "head-82",
+      "slot": "head",
+      "title": "Luchador mask",
+      "folder": "library/clothes/Hat-Helmet/82-luchador-mask",
+      "type": "Clothes",
+      "author": "learning",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/82",
+      "maxTriangles": 2400,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "head.olastreet.wrestling-mask",
+        "shop": "olaStreet",
+        "price": 300,
+        "es": "Máscara de lucha libre",
+        "en": "Wrestling Mask"
+      }
+    },
+    {
+      "id": "full-151",
+      "slot": "full",
+      "title": "Dress Mini 02",
+      "folder": "library/clothes/Gown-Robe/151-dress-mini-02",
+      "type": "Clothes",
+      "author": "frankyaye",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/151",
+      "maxTriangles": 5500,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.olastreet.printed-mini-dress",
+        "shop": "olaStreet",
+        "price": 420,
+        "es": "Vestido corto estampado",
+        "en": "Printed Mini Dress",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "hair-172",
+      "slot": "hair",
+      "title": "Wig_bun_blonde_female_braids",
+      "folder": "library/clothes/Hair/172-wig-bun-blonde-female-braids",
+      "type": "Hair",
+      "author": "grinsegold",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/172",
+      "maxTriangles": 4500,
+      "textureSize": 512,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.side-braided-bun",
+        "shop": "barber",
+        "price": 530,
+        "es": "Moño con trenzas laterales",
+        "en": "Side-Braided Bun"
+      }
+    },
+    {
+      "id": "hair-173",
+      "slot": "hair",
+      "title": "Wig_female_bow_tie",
+      "folder": "library/clothes/Hair/173-wig-female-bow-tie",
+      "type": "Hair",
+      "author": "grinsegold",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/173",
+      "maxTriangles": 4500,
+      "textureSize": 512,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.bow-updo",
+        "shop": "barber",
+        "price": 470,
+        "es": "Recogido con lazo",
+        "en": "Bow Updo"
+      }
+    },
+    {
+      "id": "hair-207",
+      "slot": "hair",
+      "title": "blondwithheadband",
+      "folder": "library/clothes/Hair/207-blondwithheadband",
+      "type": "Hair",
+      "author": "sonntag78",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/207",
+      "maxTriangles": 4500,
+      "textureSize": 512,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.headband-hairstyle",
+        "shop": "barber",
+        "price": 420,
+        "es": "Melena con diadema",
+        "en": "Headband Hairstyle"
+      }
+    },
+    {
+      "id": "top-344",
+      "slot": "top",
+      "title": "Blouse",
+      "folder": "library/clothes/Shirt-T-shirt-Sweater/344-blouse",
+      "type": "Clothes",
+      "author": "buffat (williamb)",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/344",
+      "maxTriangles": 4500,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.olastreet.classic-blouse",
+        "shop": "olaStreet",
+        "price": 330,
+        "es": "Blusa clásica",
+        "en": "Classic Blouse"
+      }
+    },
+    {
+      "id": "hands-558",
+      "slot": "hands",
+      "title": "diamond ring 01",
+      "folder": "library/clothes/Jewelry/558-diamond-ring-01",
+      "type": "Clothes",
+      "author": "wolgade",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/558",
+      "maxTriangles": 1600,
+      "textureSize": 256,
+      "hides": false,
+      "shop": {
+        "id": "hands.ateliernorte.diamond-solitaire",
+        "shop": "atelierNorte",
+        "price": 520,
+        "es": "Anillo con diamante",
+        "en": "Diamond Solitaire"
+      }
+    },
+    {
+      "id": "full-581",
+      "slot": "full",
+      "title": "Flapper Dress 1",
+      "folder": "library/clothes/Gown-Robe/581-flapper-dress-1",
+      "type": "Clothes",
+      "author": "Aethelraed_Unraed",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/581",
+      "maxTriangles": 5500,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.twenties-dress",
+        "shop": "atelierNorte",
+        "price": 660,
+        "es": "Vestido de los años veinte",
+        "en": "Twenties Dress",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "head-663",
+      "slot": "head",
+      "title": "swim cap",
+      "folder": "library/clothes/Hat-Helmet/663-swim-cap",
+      "type": "Clothes",
+      "author": "punkduck",
+      "licence": "CC-BY-3.0",
+      "source": "http://www.makehumancommunity.org/node/663",
+      "maxTriangles": 2400,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "head.stridelab.swim-cap",
+        "shop": "strideLab",
+        "price": 180,
+        "es": "Gorro de natación",
+        "en": "Swim Cap"
+      }
+    },
+    {
+      "id": "shoes-1092",
+      "slot": "shoes",
+      "title": "Leg Warmer Socks",
+      "folder": "library/clothes/Shoes-Boots-Socks/1092-leg-warmer-socks",
+      "type": "Clothes",
+      "author": "Margaret Toigo (MRT)",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1092",
+      "maxTriangles": 3500,
+      "textureSize": 512,
+      "shop": {
+        "id": "shoes.stridelab.leg-warmer-socks",
+        "shop": "strideLab",
+        "price": 210,
+        "es": "Calcetines con calentadores",
+        "en": "Leg Warmer Socks"
+      }
+    },
+    {
+      "id": "full-1159",
+      "slot": "full",
+      "title": "figure skating dress",
+      "folder": "library/clothes/Gown-Robe/1159-figure-skating-dress",
+      "type": "Clothes",
+      "author": "punkduck",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/1159",
+      "maxTriangles": 5500,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.stridelab.figure-skating-dress",
+        "shop": "strideLab",
+        "price": 570,
+        "es": "Vestido de patinaje artístico",
+        "en": "Figure Skating Dress",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "full-1379",
+      "slot": "full",
+      "title": "Medieval Dress (non-historical)",
+      "folder": "library/clothes/Gown-Robe/1379-medieval-dress-non-historical",
+      "type": "Clothes",
+      "author": "punkduck",
+      "licence": "CC-BY-4.0",
+      "source": "http://www.makehumancommunity.org/node/1379",
+      "maxTriangles": 5500,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.medieval-fantasy-dress",
+        "shop": "atelierNorte",
+        "price": 680,
+        "es": "Vestido de fantasía medieval",
+        "en": "Medieval Fantasy Dress",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "head-1457",
+      "slot": "head",
+      "title": "Leather Helmet",
+      "folder": "library/clothes/Hat-Helmet/1457-leather-helmet",
+      "type": "Clothes",
+      "author": "MGgames (MaciekG)",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1457",
+      "maxTriangles": 2400,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "head.olastreet.leather-helmet",
+        "shop": "olaStreet",
+        "price": 350,
+        "es": "Casco de cuero",
+        "en": "Leather Helmet"
+      }
+    },
+    {
+      "id": "bottom-1506",
+      "slot": "bottom",
+      "title": "Simple Shorts",
+      "folder": "library/clothes/Pants/1506-simple-shorts",
+      "type": "Clothes",
+      "author": "KuraiWolf",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1506",
+      "maxTriangles": 3500,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.stridelab.classic-shorts",
+        "shop": "strideLab",
+        "price": 260,
+        "es": "Pantalones cortos sencillos",
+        "en": "Classic Shorts"
+      }
+    },
+    {
+      "id": "full-1559",
+      "slot": "full",
+      "title": "Elvs Frilled party dress1",
+      "folder": "library/clothes/Gown-Robe/1559-elvs-frilled-party-dress1",
+      "type": "Clothes",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1559",
+      "maxTriangles": 5500,
+      "textureSize": 512,
+      "shop": {
+        "id": "top.ateliernorte.frilled-party-dress",
+        "shop": "atelierNorte",
+        "price": 610,
+        "es": "Vestido de fiesta con volantes",
+        "en": "Frilled Party Dress",
+        "covers": ["top", "bottom"]
+      }
+    },
+    {
+      "id": "face-1568",
+      "slot": "face",
+      "title": "Blindfold",
+      "folder": "library/clothes/Accessory/1568-blindfold",
+      "type": "Clothes",
+      "author": "FreezyChan",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/1568",
+      "maxTriangles": 1200,
+      "textureSize": 256,
+      "hides": false,
+      "shop": {
+        "id": "face.olastreet.cloth-blindfold",
+        "shop": "olaStreet",
+        "price": 160,
+        "es": "Antifaz de tela",
+        "en": "Cloth Blindfold"
+      }
+    },
+    {
+      "id": "hands-1625",
+      "slot": "hands",
+      "title": "Diamond Ring and Wedding Band",
+      "folder": "library/clothes/Jewelry/1625-diamond-ring-and-wedding-band",
+      "type": "Clothes",
+      "author": "Margaret Toigo (MRT)",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/1625",
+      "maxTriangles": 1600,
+      "textureSize": 256,
+      "hides": false,
+      "shop": {
+        "id": "hands.ateliernorte.diamond-ring-and-wedding-band",
+        "shop": "atelierNorte",
+        "price": 650,
+        "es": "Alianza y anillo de diamantes",
+        "en": "Diamond Ring and Wedding Band"
+      }
+    },
+    {
+      "id": "hair-2616",
+      "slot": "hair",
+      "title": "Scalp Viking",
+      "folder": "library/clothes/Hair/2616-scalp-viking",
+      "type": "Hair",
+      "author": "Rehman Polanski",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/2616",
+      "maxTriangles": 4500,
+      "textureSize": 512,
+      "tint": true,
+      "normal": false,
+      "shop": {
+        "id": "hairStyle.barber.viking-hairstyle",
+        "shop": "barber",
+        "price": 500,
+        "es": "Peinado vikingo",
+        "en": "Viking Hairstyle"
+      }
+    },
+    {
+      "id": "bottom-2686",
+      "slot": "bottom",
+      "title": "Elvs Zombie killer Jeans",
+      "folder": "library/clothes/Pants/2686-elvs-zombie-killer-jeans",
+      "type": "Clothes",
+      "author": "Elvaerwyn",
+      "licence": "CC-BY",
+      "source": "http://www.makehumancommunity.org/node/2686",
+      "maxTriangles": 3500,
+      "textureSize": 512,
+      "shop": {
+        "id": "bottom.olastreet.distressed-costume-jeans",
+        "shop": "olaStreet",
+        "price": 350,
+        "es": "Vaqueros de disfraz desgastados",
+        "en": "Distressed Costume Jeans"
+      }
+    },
+    {
+      "id": "head-2697",
+      "slot": "head",
+      "title": "M1 Helmet",
+      "folder": "library/clothes/Hat-Helmet/2697-m1-helmet",
+      "type": "Clothes",
+      "author": "MrGreaterThan",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/2697",
+      "maxTriangles": 2400,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "head.olastreet.vintage-field-helmet",
+        "shop": "olaStreet",
+        "price": 320,
+        "es": "Casco militar de época",
+        "en": "Vintage Field Helmet"
+      }
+    },
+    {
+      "id": "head-3235",
+      "slot": "head",
+      "title": "Monk's robe hood",
+      "folder": "library/clothes/Hat-Helmet/3235-monk-s-robe-hood",
+      "type": "Clothes",
+      "author": "Donitz",
+      "licence": "CC0",
+      "source": "http://www.makehumancommunity.org/node/3235",
+      "maxTriangles": 2400,
+      "textureSize": 512,
+      "hides": false,
+      "shop": {
+        "id": "head.olastreet.monk-hood",
+        "shop": "olaStreet",
+        "price": 280,
+        "es": "Capucha de monje",
+        "en": "Monk Hood"
+      }
     }
   ]
 }

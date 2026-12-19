@@ -459,18 +459,18 @@ for sig in ("public.shop_equipment_json(uuid)", "public.shop_purchase_receipt(uu
 for sig, fn in data["functions"].items():
     if fn["security_definer"] is not True or "search_path=" not in "".join(fn["config"] or []):
         raise SystemExit(f"FAIL: {sig} must be security definer with a fixed search_path: {fn}")
-if data["catalog_rows"] != 380 or data["catalog_price_range"] != [150, 900]:
+if data["catalog_rows"] != 402 or data["catalog_price_range"] != [150, 900]:
     raise SystemExit(f"FAIL: unexpected catalog seed: {data['catalog_rows']} rows, {data['catalog_price_range']}")
 print("PASS five shop tables: RLS on, authenticated SELECT only, anon none")
 print("PASS five shop policies (catalog active read plus four own-row reads)")
 print("PASS purchase_items and set_equipment: authenticated execute only, definer, fixed search_path")
 print("PASS helper functions have no browser EXECUTE")
-print("PASS catalog seed: 380 items priced 150-900")
+print("PASS catalog seed: 402 items priced 150-900")
 PY
 
-# Catalog read: signed in sees 380 active items; anon has no table access.
-[ "$(count_rows "$ALICE_TOKEN" shop_items)" = 380 ] || fail "Alice must read the 380-item catalog"
-echo "PASS authenticated reads the 380-item catalog"
+# Catalog read: signed in sees 402 active items; anon has no table access.
+[ "$(count_rows "$ALICE_TOKEN" shop_items)" = 402 ] || fail "Alice must read the 402-item catalog"
+echo "PASS authenticated reads the 402-item catalog"
 CODE=$(curl -sS -o /dev/null -w '%{http_code}' "$API_URL/rest/v1/shop_items?select=id" -H "apikey: $PK")
 case "$CODE" in
   401|403) echo "PASS anon cannot read the catalog -> HTTP $CODE" ;;

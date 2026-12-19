@@ -1889,5 +1889,116 @@
     "slot": "shoes",
     "asset": "shoes-3184",
     "silhouette": "#fefdce"
+  },
+  "head.olastreet.rustic-cloth-hat": {
+    "slot": "head",
+    "asset": "head-24",
+    "silhouette": "#c5c5c5"
+  },
+  "head.olastreet.wrestling-mask": {
+    "slot": "head",
+    "asset": "head-82",
+    "silhouette": "#2222da"
+  },
+  "top.olastreet.printed-mini-dress": {
+    "slot": "top",
+    "asset": "full-151",
+    "covers": ["top", "bottom"],
+    "silhouette": "#7c5664"
+  },
+  "hairStyle.barber.side-braided-bun": {
+    "slot": "hairStyle",
+    "asset": "hair-172"
+  },
+  "hairStyle.barber.bow-updo": {
+    "slot": "hairStyle",
+    "asset": "hair-173"
+  },
+  "hairStyle.barber.headband-hairstyle": {
+    "slot": "hairStyle",
+    "asset": "hair-207"
+  },
+  "top.olastreet.classic-blouse": {
+    "slot": "top",
+    "asset": "top-344",
+    "silhouette": "#544b4d"
+  },
+  "hands.ateliernorte.diamond-solitaire": {
+    "slot": "hands",
+    "asset": "hands-558",
+    "silhouette": "#968e84"
+  },
+  "top.ateliernorte.twenties-dress": {
+    "slot": "top",
+    "asset": "full-581",
+    "covers": ["top", "bottom"],
+    "silhouette": "#446249"
+  },
+  "head.stridelab.swim-cap": {
+    "slot": "head",
+    "asset": "head-663",
+    "silhouette": "#e9d912"
+  },
+  "shoes.stridelab.leg-warmer-socks": {
+    "slot": "shoes",
+    "asset": "shoes-1092",
+    "silhouette": "#eceded"
+  },
+  "top.stridelab.figure-skating-dress": {
+    "slot": "top",
+    "asset": "full-1159",
+    "covers": ["top", "bottom"],
+    "silhouette": "#4c4c4c"
+  },
+  "top.ateliernorte.medieval-fantasy-dress": {
+    "slot": "top",
+    "asset": "full-1379",
+    "covers": ["top", "bottom"],
+    "silhouette": "#95413a"
+  },
+  "head.olastreet.leather-helmet": {
+    "slot": "head",
+    "asset": "head-1457",
+    "silhouette": "#764433"
+  },
+  "bottom.stridelab.classic-shorts": {
+    "slot": "bottom",
+    "asset": "bottom-1506",
+    "silhouette": "#c9c9c9"
+  },
+  "top.ateliernorte.frilled-party-dress": {
+    "slot": "top",
+    "asset": "full-1559",
+    "covers": ["top", "bottom"],
+    "silhouette": "#3d3c3d"
+  },
+  "face.olastreet.cloth-blindfold": {
+    "slot": "face",
+    "asset": "face-1568",
+    "silhouette": "#a3a3a3"
+  },
+  "hands.ateliernorte.diamond-ring-and-wedding-band": {
+    "slot": "hands",
+    "asset": "hands-1625",
+    "silhouette": "#d1be50"
+  },
+  "hairStyle.barber.viking-hairstyle": {
+    "slot": "hairStyle",
+    "asset": "hair-2616"
+  },
+  "bottom.olastreet.distressed-costume-jeans": {
+    "slot": "bottom",
+    "asset": "bottom-2686",
+    "silhouette": "#1b202d"
+  },
+  "head.olastreet.vintage-field-helmet": {
+    "slot": "head",
+    "asset": "head-2697",
+    "silhouette": "#2d3328"
+  },
+  "head.olastreet.monk-hood": {
+    "slot": "head",
+    "asset": "head-3235",
+    "silhouette": "#3c2e28"
   }
 }

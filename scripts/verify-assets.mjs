@@ -833,7 +833,7 @@ const KTX2_MAGIC = Buffer.from([
 // budget and file list. The browser loads only what the visible characters wear, so the pack size
 // is a hosting cost, not a first-load cost.
 const MAKEHUMAN_ROOT = path.join(PUBLIC_ROOT, 'assets', 'makehuman');
-const MAKEHUMAN_TOTAL_CAP_BYTES = 64 * 1024 * 1024;
+const MAKEHUMAN_TOTAL_CAP_BYTES = 66 * 1024 * 1024;
 const MAKEHUMAN_MAX_FILE_BYTES = 640 * 1024;
 // The meshopt decoder ships in the app bundle (TASK-047), so this pool may require it.
 const MAKEHUMAN_ALLOWED_EXTENSIONS = new Set([

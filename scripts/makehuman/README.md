@@ -61,7 +61,8 @@ An item id is stored in players' accounts. Do not rename or remove one that has 
 
 - A body carries the exact bones, names and rest rotations of the previous character, so every clip plays
   as it is. Body ids stay `remy` (man) and `kate` (woman) because accounts store them.
-- A worn file has no skeleton. It is bound to the body at run time.
+- A worn file has no skeleton. It is bound to the body at run time. Its coverage mask omits
+  trailing zero bytes, which the runtime fills back in. The body and texture formats are unchanged.
 - The body's underwear is part of its skin texture.
 - Textures that take a player colour are grey with a fixed average brightness; the colour is multiplied in.
 
