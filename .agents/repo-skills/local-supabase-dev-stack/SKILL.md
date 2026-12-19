@@ -1,5 +1,5 @@
 ---
-name: Local Supabase dev stack
+name: local-supabase-dev-stack
 description: Provision and verify a local Supabase stack on Podman that mirrors
   production auth, database and RLS, with env generated from live endpoints,
   Mailpit auth-email templates, redacted evidence and wallet/account hydration

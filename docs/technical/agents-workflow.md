@@ -11,8 +11,7 @@
 
 Describe the four-role workflow, the handoff sequence, the artifacts each role produces, the evidence
 rules, and the escalation path. This is the operating summary; `AGENTS.md` remains canonical for
-repository behavior. OpenBot executes the roles; the repository carries the shared contract, not the
-role prompts.
+repository behavior. OpenBot and Pi can execute the roles. The repository carries the shared contract.
 
 ## Roles
 
@@ -23,9 +22,9 @@ role prompts.
 | Implementer  | Code, tests, migrations, docs listed by the spec, and implementation evidence.         | Change scope, skip tests silently, or claim unverified success.  |
 | Reviewer     | Independent verification of the diff against the spec, security, and evidence.         | Edit the implementation to fix findings.                         |
 
-Role definitions are OpenBot agents. The repository does not store their prompts, tool permissions,
-or model choices; those live in OpenBot. The names below are the project's policy vocabulary, not
-files in this repository.
+The role names describe responsibilities. OpenBot keeps its agent definitions, tool permissions and
+model choices in OpenBot. Pi uses the shared contract and can hand off authorized work to a fresh
+session.
 
 The handbook's section 7 is the canonical description of the roles and their authority. This document
 does not add a fifth role or a parallel approval path.
@@ -48,10 +47,49 @@ Claude-specific notes — gives every tool one rulebook without a second copy th
 
 ## Executing team
 
-OpenBot agents execute the four roles. Any CLI assistant reads `AGENTS.md` (through `CLAUDE.md` when
-Claude Code is the reader) and follows the same policy. The repository stores no role prompt, provider
-name, or model id, so changing the executing team or its models requires no repository change. When a
-task needs a different role, delegate it in OpenBot; do not add a prompt file here.
+OpenBot and Pi follow the same role boundaries. Claude Code reads `AGENTS.md` through `CLAUDE.md`.
+Provider and model choices remain user-local. When a task needs a different role, use the authorized
+handoff mechanism in the current agent host.
+
+## Pi development entry point
+
+Install the version verified for this repository on a computer with the project Node version:
+
+```sh
+npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.10.0
+pi --version
+```
+
+Open a terminal in the repository root and run `pi`. Review the project trust prompt. Pi loads
+`AGENTS.md`, discovers portable skills under `.agents/skills/` and loads the repository-only skills
+from `.agents/repo-skills/`. Once the project is trusted, Pi resolves the pinned `pi-subagents`
+package in `.pi/settings.json`. After reviewing the declaration, use `pi list --approve` to verify
+the installation. Use `/login`
+inside Pi to choose and authenticate an available provider. No provider, account or model is selected
+by the repository.
+
+- `/simsis-status` shows Git branch and working tree status. The startup hook also shows a summary
+  in Pi's footer. Both are read-only.
+- `/simsis-plan <task>` and `/simsis-review <change>` expand planning and review briefs. These
+  prompts keep the roles and approval boundaries above.
+- The model tool `simsis_check` accepts `docs`, `assets` or `full`. It runs the existing local
+  repository check and returns the exit code and bounded output. Checks run on explicit invocation.
+- Use `/skill:<name>` to load a specific skill. Existing repository React guidance covers that
+  area. OpenBot-specific skills such as Library and scheduled-work tools stay in OpenBot.
+- Use the subagent plugin for explicitly authorized handoffs and a fresh-context independent
+  review. Set `context: "fresh"` when launching a reviewer. The handoff includes only the review
+  brief, spec, diff and relevant evidence.
+  Pi's native MCP support remains available for individually configured endpoints. This project
+  installs no credentials or remote MCP endpoints. The development computer's user-level
+  `~/.pi/agent/extensions/subagent/config.json` disables `autoResume`, `asyncByDefault` and
+  `scheduledRuns.enabled`. Other computers follow the plugin defaults until configured separately.
+
+Pi packages and extensions run local code after trust. Review project changes before accepting
+trust on another checkout. To inspect the project with its Pi resources ignored, use
+`pi --no-approve`. Keep authentication, MCP endpoint configuration, sessions and downloaded package
+state outside committed files.
+
+See [Pi installation](https://pi.dev/) and [Pi subagents](https://github.com/nicobailon/pi-subagents).
 
 ## Handoff sequence
 

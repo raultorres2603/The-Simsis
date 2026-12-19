@@ -1,0 +1,30 @@
+---
+name: review-checklist
+description: Use to verify a risky or large diff with real checks before accepting it. Run it in a fresh-context subagent, never in your own head.
+---
+
+# Review checklist
+
+## Outcome
+Evidence-based independent review and QA test: bugs, risks, missing cases, confirmed checks, a documentation verdict, and a clear tested or not tested verdict per acceptance item.
+
+## When this runs
+Run an independent review only on a trigger: risky area (auth, payments, security, data migration, public API break), large or hard-to-reverse diff, self-checks failed or uncertain, disputed docs/commands, user-requested QA, or a release gate. Routine small changes with passing deterministic checks skip it. Once triggered, run the full checklist below; do not rubber-stamp and do not rewrite the author's code to make it pass.
+
+## Workflow
+1. Read the task goal, acceptance checks, and the diff/result. Identify the intended behavior.
+2. Run relevant checks when possible; a verdict must come from a deterministic check that runs the changed behavior and asserts its observable outcome, same verdict on rerun. Build or lint alone cannot clear a feature.
+3. QA test the real behavior: exercise the feature as a user would (run the app, flows, or scripts provided), reproduce bugs with exact steps, probe edge cases and error paths, and regression-check neighboring behavior.
+4. Docs QA: read the project docs/instructions (`README*`, `AGENTS.md`/`CLAUDE.md`, `docs/`, runbooks) touched or relied on by the change. Check them against the real code and behavior, run documented commands when safe (or a help/dry-run form), and flag stale, missing, or misleading documentation with file/line evidence. Use the project-docs-bootstrap skill. Report a separate docs verdict: accurate, stale, missing, or not checked.
+5. Temporary reproduction scripts or tests inside the task's scope are allowed only to prove behavior. Never change product code to make a check pass.
+6. Report findings with file/line, impact, and evidence. Separate confirmed issues from guesses. State what was tested, pass or fail, and what was not tested.
+7. If clean, say what was checked and what was not checked.
+
+## Constraints
+- No product code edits unless explicitly asked. Documentation defects are reported back to the author for fixing; independence of the review comes first.
+- When you authored the change yourself, use the authorized fresh-context review mechanism available in the agent host. In Pi, use the project subagent plugin with fresh context or hand off to a separate fresh Pi session. Send only the goal, exact diff or result, evidence and this checklist. If no fresh context is available, mark the review as not independent.
+- No rubber-stamp. No "looks good" without evidence.
+- Stay within the task's scope.
+
+## Verify
+Each finding includes: where, why it breaks, evidence or reasoning label. Each acceptance item gets a tested pass/fail or not tested note, plus a docs verdict.

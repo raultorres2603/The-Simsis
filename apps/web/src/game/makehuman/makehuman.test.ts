@@ -13,7 +13,12 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { afterEach, describe, expect, it } from 'vitest';
 import { analyzeBodyRig, jointOf } from '../wardrobe/bodyRig';
-import { decodeVertexBits, disposeSharedGeometry, unionBits } from './bodyCoverage';
+import {
+  BODY_VERTEX_COUNT,
+  decodeVertexBits,
+  disposeSharedGeometry,
+  unionBits,
+} from './bodyCoverage';
 import { hairInHood, hairUnderHat, waistUnderTop } from './innerLayer';
 import { FACIAL_HAIR_ASSETS, HAIR_STYLE_ASSETS } from './styleAssets';
 import {
@@ -142,6 +147,13 @@ describe('the shipped pack', () => {
 });
 
 describe('body vertex bits', () => {
+  it('decodes compact and full coverage masks identically', () => {
+    const compact = btoa('\x00\x04\x80');
+    const full = btoa('\x00\x04\x80'.padEnd(Math.ceil(BODY_VERTEX_COUNT / 8), '\x00'));
+    expect(decodeVertexBits(compact)).toEqual(decodeVertexBits(full));
+    expect(decodeVertexBits('')).toEqual(decodeVertexBits(undefined));
+  });
+
   it('covers nothing when the value is malformed and joins sets', () => {
     for (const bad of [undefined, 7, '***']) {
       expect(decodeVertexBits(bad).every((byte) => byte === 0)).toBe(true);

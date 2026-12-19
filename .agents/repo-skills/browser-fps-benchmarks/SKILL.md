@@ -1,5 +1,5 @@
 ---
-name: Browser FPS benchmarks
+name: browser-fps-benchmarks
 description: Runs matched browser FPS benchmarks before and after a rendering
   change, keeps raw per-tier evidence from overwriting, and decides pass or
   blocked against frame-time and p50/p95 limits. Use when validating rendering

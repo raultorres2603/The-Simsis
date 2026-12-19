@@ -45,10 +45,12 @@ shop, price and names.
 
 5. Look at it on both bodies with the development server:
    `/?characterProbe=1&model=kate&worn=top-1606&cam=front` (and `model=remy`, `cam=back`).
-6. Write the generated files. New rows need a **new** migration; never edit one that was applied.
+6. Write the generated files and build a temporary SQL seed. The seed includes every MakeHuman shop
+   item. Copy only the new rows into a new migration and update the catalog parity test and local
+   verification counts. Applied migrations are immutable.
 
    ```sh
-   node scripts/makehuman/build-catalog.mjs --seed supabase/migrations/<timestamp>_<name>.sql
+   node scripts/makehuman/build-catalog.mjs --seed /tmp/makehuman-shop-seed.sql
    node scripts/makehuman/build-catalog.mjs --check
    node scripts/verify-assets.mjs
    ```
@@ -59,7 +61,8 @@ An item id is stored in players' accounts. Do not rename or remove one that has 
 
 - A body carries the exact bones, names and rest rotations of the previous character, so every clip plays
   as it is. Body ids stay `remy` (man) and `kate` (woman) because accounts store them.
-- A worn file has no skeleton. It is bound to the body at run time.
+- A worn file has no skeleton. It is bound to the body at run time. Its coverage mask omits
+  trailing zero bytes, which the runtime fills back in. The body and texture formats are unchanged.
 - The body's underwear is part of its skin texture.
 - Textures that take a player colour are grey with a fixed average brightness; the colour is multiplied in.
 

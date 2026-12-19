@@ -832,8 +832,7 @@ The two bodies, nine eye colors, hair, facial hair, clothes, shoes, hats, glasse
 MakeHuman and its community library. The exported base mesh and system assets are CC0. Community items
 are CC0 or CC-BY; no item is non-commercial or share-alike.
 
-- **Location:** `apps/web/public/assets/makehuman/` (1,142 files, 61.8 MB, capped at 64 MiB by
-  `scripts/verify-assets.mjs`).
+- **Location:** `apps/web/public/assets/makehuman/` (capped at 66 MiB by `scripts/verify-assets.mjs`).
 - **Credits:** [`ATTRIBUTION.md`](../../apps/web/public/assets/makehuman/ATTRIBUTION.md) lists the title,
   author, source page, licence and changes of every item. Settings links to it in the game.
 - **Conflicting headers:** some source files carry the default "AGPL3" header of the MakeClothes exporter
@@ -841,6 +840,7 @@ are CC0 or CC-BY; no item is non-commercial or share-alike.
   states CC-BY and its page says CC0, the credits retain the file's attribution requirement.
 - **Left out:** real brands, film and comic costumes, weapons, nudity, high heels (the feet are flat) and
   joke items.
+- **TASK-063:** 84 additional community items have individual credits in the same manifest.
 - **Rebuild:** [`scripts/makehuman/README.md`](../../scripts/makehuman/README.md). The downloaded library
   (about 15 GB) stays outside the repository.
 

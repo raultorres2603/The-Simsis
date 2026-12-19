@@ -56,13 +56,20 @@ copy. The HUD dock count uses the same `SELECTABLE_AVATAR_OPTION_COUNT` value th
   underwear is painted into that texture, so a garment that fails to load never shows a naked body.
 - **Default outfit:** the body file carries a tee, jeans and sneakers in the creator colors.
 - **Hair:** each style is a textured mesh with transparent strands. The creator offers ten and the barber
-  sells 49. The creator previews the base style and colour. Use My wardrobe to take off an equipped
+  sells 61. The creator previews the base style and colour. Use My wardrobe to take off an equipped
   barber cut or dye and show the base look in the world. Long hair follows the head
   and no longer swings as the strips of TASK-059 did.
 - **Clothes:** one file per item and body, loaded only when somebody wears it. Skin that a garment hides is
   not drawn, a top stays over the waistband, and trousers go into boots or over shoes according to the cut.
 - **Changing clothes:** the previous outfit stays until the new files are ready. A file that fails
   falls back to the default garment of that slot.
+
+The first TASK-063 batch adds 12 shop options across hair, clothing, footwear and accessories, including a low taper
+fade, a textured blouse, motorcycle trousers and a septum ring.
+
+The follow-up adds 50 more options to the same shops, including stage outfits, holiday
+accessories, sportswear and additional hairstyles. The performance follow-up adds more fitted options to the
+same shops.
 
 The items, names, prices and shops are listed in
 [`catalog.json`](../../scripts/makehuman/catalog.json); see

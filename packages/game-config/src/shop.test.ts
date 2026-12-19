@@ -4,6 +4,9 @@ import { describe, expect, it } from 'vitest';
 import firstCatalog from '../../../supabase/migrations/20261213000100_shop_catalog_and_purchases.sql?raw';
 import wardrobeSlots from '../../../supabase/migrations/20261218000100_makehuman_wardrobe_slots.sql?raw';
 import makeHumanCatalog from '../../../supabase/migrations/20261218000200_makehuman_catalog.sql?raw';
+import wardrobeExpansion from '../../../supabase/migrations/20261218000300_makehuman_wardrobe_expansion.sql?raw';
+import wardrobeAudit from '../../../supabase/migrations/20261218000400_makehuman_wardrobe_audit.sql?raw';
+import wardrobeSize from '../../../supabase/migrations/20261219000100_makehuman_wardrobe_size.sql?raw';
 import { translations } from './i18n';
 import {
   COSMETIC_SLOTS,
@@ -54,7 +57,13 @@ function parseCheckList(sql: string, constraint: string): string[] {
 }
 
 describe('shop catalog ↔ migration seed', () => {
-  const seed = [...parseSeed(firstCatalog), ...parseSeed(makeHumanCatalog)];
+  const seed = [
+    ...parseSeed(firstCatalog),
+    ...parseSeed(makeHumanCatalog),
+    ...parseSeed(wardrobeExpansion),
+    ...parseSeed(wardrobeAudit),
+    ...parseSeed(wardrobeSize),
+  ];
 
   it('seeds exactly the ids, shops, slots and prices of SHOP_ITEMS', () => {
     const expected = SHOP_ITEMS.map(({ id, shopId, slot, priceCoins }) => ({
@@ -79,9 +88,13 @@ describe('shop catalog ↔ migration seed', () => {
 });
 
 describe('shop catalog shape', () => {
-  it('has the 30 first items plus the 288 of TASK-062, unique and priced within the v1 band', () => {
+  it('keeps the original and expanded shop items unique and priced within the v1 band', () => {
     expect(parseSeed(firstCatalog)).toHaveLength(30);
-    expect(SHOP_ITEMS).toHaveLength(318);
+    expect(parseSeed(makeHumanCatalog)).toHaveLength(288);
+    expect(parseSeed(wardrobeExpansion)).toHaveLength(12);
+    expect(parseSeed(wardrobeAudit)).toHaveLength(50);
+    expect(parseSeed(wardrobeSize)).toHaveLength(22);
+    expect(SHOP_ITEMS).toHaveLength(402);
     expect(new Set(SHOP_ITEMS.map((entry) => entry.id)).size).toBe(SHOP_ITEMS.length);
     for (const entry of SHOP_ITEMS) {
       expect(Number.isInteger(entry.priceCoins)).toBe(true);

@@ -40,7 +40,7 @@ There is no guest entry or anonymous play. It is a development foundation, not a
 
 ## Four-role workflow
 
-The project uses a controlled pipeline executed by OpenBot agents:
+The project uses a controlled pipeline executed by agents in OpenBot or Pi:
 
 1. **Orchestrator** — coordinates work, maintains task records, assigns scopes, and owns the user
    relationship.
@@ -273,6 +273,11 @@ agent's global setup. Read the one that matches your task before you start:
   matched before/after headless-Chromium FPS runs for rendering or scene changes.
 - [`.agents/repo-skills/local-supabase-dev-stack/SKILL.md`](.agents/repo-skills/local-supabase-dev-stack/SKILL.md):
   local Supabase on Podman that mirrors hosted auth, RLS and the save guard.
+
+Pi reads this file and discovers portable skills in `.agents/skills/`. Project settings also expose
+`.agents/repo-skills/` to Pi. The [Pi workflow](docs/technical/agents-workflow.md#pi-development-entry-point)
+documents installation, tools and independent review. Use subagents only when authorized by the user
+or the applicable workflow and use fresh context for independent review.
 
 Scene and rendering work goes through React Three Fiber, and scene changes need the FPS benchmark
 above before they count as done.
