@@ -52,7 +52,12 @@ continue directly where possible and report any limitation on independence.
 | `.claude/settings.json` | Secret-file deny rules and push confirmation.                                 |
 
 Provider and model choices remain user-local. Do not commit credentials, local session state or
-machine-specific MCP paths.
+machine-specific MCP paths. Before authorized Pi delegation, follow the
+[profile routing skill](../../.agents/repo-skills/pi-agent-profile-routing/SKILL.md): discover the
+available roles instead of guessing names. Native roles can inherit the active Claude (`anthropic`)
+or ChatGPT/Codex (`openai-codex`) model; user and project overrides may alter the effective model.
+The external CLI adapters are separate executables, not provider selections, and require their own
+installation and authentication.
 
 ## Pi development entry point
 
