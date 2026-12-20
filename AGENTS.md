@@ -260,6 +260,16 @@ A task is done only when:
 
 Never claim a command, test, build, deployment, or review passed without reading its result.
 
+## Browser automation
+
+Use the installed Playwright MCP for agent-driven automated browser testing and inspection. Discover
+its available tools in the current harness; navigate, inspect, interact and assert observable results,
+then close the browser session started for the task. If the MCP is unavailable, report the blocker;
+use an existing project test or an alternative only when appropriate, and identify the fallback. Do
+not install dependencies or commit local MCP configuration. Existing project test suites, smoke
+checks and the matched FPS benchmark remain required where applicable; the MCP does not replace them.
+Respect sites' automation restrictions, including the ShareTextures manual-only policy.
+
 ## Tool assets
 
 `.agents/skills/**` contains third-party skill assets. It is not application code and is excluded
