@@ -833,3 +833,12 @@ scripts/verify-local-supabase.sh
 
 Not automated: how each item looks. For TASK-062, every item was rendered on both bodies, front and back, with the
 probe's `gallery` mode; a sample is in `docs/reviews/TASK-062/`.
+
+## Pi workflow hook checks
+
+`node --test scripts/pi-workflow-hooks.test.mjs` exercises registered hook handlers with a simulated
+Pi context. It covers ordinary and protected operations, headless refusal, approval, a bounded
+verification reminder, and the post-compaction context message. Run it on the host: the runtime
+container intentionally excludes `.agents`, and the root `pnpm test` does not run this check.
+These tests do not establish a security sandbox or prove model-generated compaction summaries are
+complete; the hook deliberately retains Pi's built-in summarizer.
