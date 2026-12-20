@@ -25,7 +25,7 @@ description: Runs matched browser FPS benchmarks before and after a rendering
 13. Decide per tier. A tier passes only when every repeat is within its limits. If a genuine failing tier is consistent across interleaved repeats, mark the gate blocked and report it; do not wave it through. If a tier that loads none of the changed assets regresses, suspect drift: re-run interleaved before calling it a regression.
 14. Write the evidence file in the repository's review or benchmark area: commits, hardware, settings, matrix, raw per-run values, medians, limits, and verdict. Link the raw JSON files.
 15. Clean up after the last run and after the evidence is written. Stop both preview servers by their recorded PIDs. Remove the baseline worktree with `git worktree remove --force <dir>` and then `git worktree prune`. Confirm with `git worktree list` and by checking that the ports are no longer listening. Leftover worktrees and servers hold ports and disk space and can confuse later runs.
-16. Send the branch and evidence to Reviewer for independent verification. Open the pull request or final report only after that check.
+16. Review the branch and evidence against the declared limits. When useful and authorized, request a fresh-context independent review; otherwise report that verification was not independent. Do not claim an unperformed review passed.
 
 ## Result format
 

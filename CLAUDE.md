@@ -10,12 +10,12 @@ workflow; do not copy rules here — change `AGENTS.md` instead.
   the scope is clear.
 - **Commands.** Use the commands in `AGENTS.md`. `npx pnpm check` is the full gate and
   `npx pnpm docs:check` is the documentation check; the container path is canonical.
-- **Role team.** OpenBot agents run the four project roles. Start in the Orchestrator role for
-  pipeline work and hand off to the matching OpenBot agent. This repository carries no role prompts
-  or model pins; see [Agents workflow](docs/technical/agents-workflow.md#instruction-files).
+- **Workflow.** The current agent owns planning, implementation, verification, and communication.
+  Named specialist agents are not required; delegate when useful and authorized. See
+  [Agents workflow](docs/technical/agents-workflow.md).
 - **Permissions.** `.claude/settings.json` denies reads of secret files and asks before `git push`.
   These are guardrails, not a substitute for the rules in `AGENTS.md`.
 - **Instruction files.** `AGENTS.md` is canonical for every tool. `CLAUDE.md` only imports it plus
-  these Claude notes; role definitions and model choices live in OpenBot.
+  these Claude notes; provider and model choices remain user-local.
 - **Never commit** machine-specific MCP paths, tokens, or `.env` values. Add project-shared MCP
   servers in `.mcp.json` only.
