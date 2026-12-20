@@ -2,5 +2,11 @@
   "skills": ["../.agents/repo-skills"],
   "extensions": ["../.agents/pi/workflow.ts"],
   "npmCommand": ["npm", "--ignore-scripts"],
-  "packages": ["npm:pi-subagents@0.90.0"]
+  "packages": ["npm:pi-subagents@0.90.0"],
+  "subagents": {
+    "agentOverrides": {
+      "scout": { "tools": ["read", "grep", "find", "ls", "contact_supervisor"], "output": false },
+      "reviewer": { "tools": ["read", "grep", "find", "ls", "watchdog_diff", "contact_supervisor"] }
+    }
+  }
 }

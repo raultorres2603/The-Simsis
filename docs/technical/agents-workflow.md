@@ -59,6 +59,16 @@ or ChatGPT/Codex (`openai-codex`) model; user and project overrides may alter th
 The external CLI adapters are separate executables, not provider selections, and require their own
 installation and authentication.
 
+Prefer direct work for small or sequential tasks. Delegate bounded independent work only when its
+value justifies the overhead, and supply a complete brief with scope, evidence and stop conditions.
+Project settings restrict the built-in `scout` and `reviewer` to explicit inspection tools; neither
+has a shell or file-writing tool. The parent runs tests and supplies committed diffs as needed.
+These tool restrictions are not a filesystem sandbox. Model inheritance is the default, not an
+optimization guarantee: consider a lighter authenticated, authorized model only when suitable and
+its cost or quota is understood. The CI quality job runs
+`node --test scripts/pi-agent-profile-routing.test.mjs` against the checked-out project; the
+container's `pnpm check` cannot cover Pi settings because runtime images exclude `.pi`.
+
 ## Pi development entry point
 
 Install the version verified for this repository on a computer with the project Node version:
