@@ -85,8 +85,8 @@ function withPreview(preview: Preview, item: ShopItem): Preview {
 }
 
 /**
- * Previews an item on the character. Choosing the item already previewed puts
- * the slot back to what is worn. Unknown ids are ignored.
+ * Previews an item on the character. Deselecting restores displaced cart items
+ * in the affected slots, falling back to what is worn. Unknown ids are ignored.
  */
 export function togglePreview(state: FittingState, itemId: string): FittingState {
   const item = getShopItem(itemId);
@@ -94,8 +94,22 @@ export function togglePreview(state: FittingState, itemId: string): FittingState
   if (state.preview[item.slot] !== itemId) {
     return { ...state, preview: withPreview(state.preview, item) };
   }
-  const preview = { ...state.preview };
-  delete preview[item.slot];
+  let preview: Preview = { ...state.preview };
+  const cleared = { ...preview };
+  delete cleared[item.slot];
+  preview = cleared;
+  for (const id of state.cart) {
+    const cartItem = getShopItem(id);
+    if (!cartItem || id === itemId) continue;
+    const affected =
+      cartItem.slot === item.slot ||
+      (item.onePiece && cartItem.slot === 'bottom') ||
+      (item.slot === 'bottom' && cartItem.onePiece);
+    if (!affected || preview[cartItem.slot]) continue;
+    if (cartItem.onePiece && preview.bottom) continue;
+    if (cartItem.slot === 'bottom' && isOnePiece(preview.top)) continue;
+    preview = withPreview(preview, cartItem);
+  }
   return { ...state, preview };
 }
 
@@ -130,13 +144,12 @@ export function addToCart(
   };
 }
 
-/** Removes an item from the cart and puts its slot back to what is worn. */
+/** Removes an item from the cart and restores any displaced cart previews. */
 export function removeFromCart(state: FittingState, itemId: string): FittingState {
   const item = getShopItem(itemId);
   if (!item || !state.cart.includes(itemId)) return state;
-  const preview = { ...state.preview };
-  if (preview[item.slot] === itemId) delete preview[item.slot];
-  return { preview, cart: state.cart.filter((id) => id !== itemId) };
+  const next = { ...state, cart: state.cart.filter((id) => id !== itemId) };
+  return next.preview[item.slot] === itemId ? togglePreview(next, itemId) : next;
 }
 
 /** What the character wears in the studio: worn items with previewed slots replaced. */

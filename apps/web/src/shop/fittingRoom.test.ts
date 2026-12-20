@@ -106,6 +106,14 @@ describe('preview', () => {
     expect(draftEquipment(EMPTY_EQUIPMENT, state)).toEqual(EMPTY_EQUIPMENT);
   });
 
+  it('restores a carted item after deselecting a different preview in the same slot', () => {
+    let state = expectOk(addToCart(EMPTY_FITTING, TEE, []));
+    state = togglePreview(state, HOODIE);
+    state = togglePreview(state, HOODIE);
+    expect(draftEquipment(EMPTY_EQUIPMENT, state).top).toBe(TEE);
+    expect(state.cart).toEqual([TEE]);
+  });
+
   it('ignores unknown ids', () => {
     expect(togglePreview(EMPTY_FITTING, 'top.nowhere.nothing')).toBe(EMPTY_FITTING);
   });
@@ -130,6 +138,38 @@ describe('dresses and suits (TASK-062)', () => {
     expect(state.preview).toEqual({ bottom: SHORTS });
     // A normal top and trousers still go together.
     expect(togglePreview(state, TEE).preview).toEqual({ top: TEE, bottom: SHORTS });
+  });
+
+  it('restores carted top and trousers after deselecting a temporary dress', () => {
+    let state = expectOk(addToCart(EMPTY_FITTING, TEE, []));
+    state = expectOk(addToCart(state, SHORTS, []));
+    state = expectOk(addToCart(state, CAP, []));
+    state = togglePreview(state, DRESS);
+    expect(state.preview).toEqual({ top: DRESS, head: CAP });
+    state = togglePreview(state, DRESS);
+    expect(draftEquipment(EMPTY_EQUIPMENT, state)).toEqual({
+      ...EMPTY_EQUIPMENT,
+      top: TEE,
+      bottom: SHORTS,
+      head: CAP,
+    });
+    expect(state.cart).toEqual([TEE, SHORTS, CAP]);
+  });
+
+  it('restores a carted dress after deselecting temporary trousers', () => {
+    let state = expectOk(addToCart(EMPTY_FITTING, DRESS, []));
+    state = togglePreview(state, SHORTS);
+    state = togglePreview(state, SHORTS);
+    expect(draftEquipment(EMPTY_EQUIPMENT, state).top).toBe(DRESS);
+    expect(state.cart).toEqual([DRESS]);
+  });
+
+  it('restores carted trousers after removing a carted dress', () => {
+    let state = expectOk(addToCart(EMPTY_FITTING, SHORTS, []));
+    state = expectOk(addToCart(state, DRESS, []));
+    state = removeFromCart(state, DRESS);
+    expect(draftEquipment(EMPTY_EQUIPMENT, state).bottom).toBe(SHORTS);
+    expect(state.cart).toEqual([SHORTS]);
   });
 
   it('takes the worn dress off while trousers are tried on', () => {
