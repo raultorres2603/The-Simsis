@@ -1,15 +1,15 @@
 ---
 name: review-checklist
-description: Use to verify a risky or large diff with real checks before accepting it. Run it in a fresh-context subagent, never in your own head.
+description: Use to verify a risky or large diff with real checks before accepting it. Delegate an independent review when useful and available; otherwise report that the review is not independent.
 ---
 
 # Review checklist
 
 ## Outcome
-Evidence-based independent review and QA test: bugs, risks, missing cases, confirmed checks, a documentation verdict, and a clear tested or not tested verdict per acceptance item.
+Evidence-based review and QA test: bugs, risks, missing cases, confirmed checks, a documentation verdict, independence status, and a clear tested or not tested verdict per acceptance item.
 
 ## When this runs
-Run an independent review only on a trigger: risky area (auth, payments, security, data migration, public API break), large or hard-to-reverse diff, self-checks failed or uncertain, disputed docs/commands, user-requested QA, or a release gate. Routine small changes with passing deterministic checks skip it. Once triggered, run the full checklist below; do not rubber-stamp and do not rewrite the author's code to make it pass.
+Run this checklist on a trigger: risky area (auth, payments, security, data migration, public API break), large or hard-to-reverse diff, self-checks failed or uncertain, disputed docs/commands, user-requested QA, or a release gate. Routine small changes with passing deterministic checks skip it. Once triggered, run the full checklist below; do not rubber-stamp. An independent fresh-context review is useful when available, but no named agent or handoff is required.
 
 ## Workflow
 1. Read the task goal, acceptance checks, and the diff/result. Identify the intended behavior.
@@ -22,7 +22,7 @@ Run an independent review only on a trigger: risky area (auth, payments, securit
 
 ## Constraints
 - No product code edits unless explicitly asked. Documentation defects are reported back to the author for fixing; independence of the review comes first.
-- When you authored the change yourself, use the authorized fresh-context review mechanism available in the agent host. In Pi, use the project subagent plugin with fresh context or hand off to a separate fresh Pi session. Send only the goal, exact diff or result, evidence and this checklist. If no fresh context is available, mark the review as not independent.
+- When requesting independent review, use an authorized fresh-context mechanism available in the agent host; no specific agent name is required. Send only the goal, exact diff or result, evidence and this checklist. When reviewing your own work, explicitly mark the review as not independent.
 - No rubber-stamp. No "looks good" without evidence.
 - Stay within the task's scope.
 
