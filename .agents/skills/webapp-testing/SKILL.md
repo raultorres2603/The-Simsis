@@ -44,6 +44,7 @@ with sync_playwright() as p:
 - Wait for `networkidle` or an explicit selector before reading the DOM. Inspecting too early is the #1 cause of false failures.
 - Prefer `text=`, `role=`, or ID selectors over brittle CSS paths.
 - Assert, do not just navigate: the script exits non-zero when the expected outcome is missing.
+- If a change affects visual appearance or interaction, inspect the actual rendered result as well as running assertions. View screenshots or the live browser at relevant desktop and mobile sizes and affected states; inspect clipping, overlap, missing assets, legibility, interaction feedback and motion as applicable. A screenshot saved but not viewed, DOM checks, or an automated pass alone are not visual verification. Fix in-scope visual defects and recheck. Record viewports, states, findings and evidence; if blocked, report the exact blocker and unchecked scope rather than claiming visual verification or readiness.
 - Console and network capture (see `examples/console_logging.py`) is the fastest route to client-side errors that never reach server logs.
 - `examples/element_discovery.py` shows how to list interactive elements on a page.
 

@@ -32,9 +32,25 @@ contract, database schema, or stored-data format changed.
   isolated rerun and the final complete forced run passed. Neither timing test was suppressed or
   modified.
 
+## Visual inspection
+
+The agent viewed the rendered pending-equip state in headless Chromium at 1440 × 900
+([desktop](fitting-room-cart-persistence/desktop-pending.webp)) and 390 × 844
+([mobile](fitting-room-cart-persistence/mobile-pending.webp)). A temporary fixture mounted the
+actual component, used a simulated delayed equip RPC and loaded the real character assets. The
+pending label and cart remained legible in these two captures; no overlap was observed in the
+changed controls.
+
+**Existing visual issue:** the lower edge of one shoe is clipped by the studio at both sizes in
+these captures. The same clipping appears in the comparison with the `origin/main` version of
+`FittingRoom` ([desktop](fitting-room-cart-persistence/desktop-baseline.webp),
+[mobile](fitting-room-cart-persistence/mobile-baseline.webp)); other modules in that temporary
+comparison were from this branch. `CharacterStudio` and its camera were not changed in this PR.
+The clipping is not resolved here and should not be represented as a clean visual result.
+
 ## Limitations
 
-The browser checks were automated, not a manual visual inspection. The pending-equip race fixture
-used a simulated delayed RPC and was not committed. The real-account browser check used local
-Supabase, not a hosted service; it mounted the component directly rather than walking into a shop.
-No independent review was performed.
+The pending-equip race fixture used a simulated delayed RPC and was not committed. The real-account
+browser check used local Supabase, not a hosted service; it mounted the component directly rather
+than walking into a shop. Other visual states, character models and viewport sizes were not visually
+inspected in this pass. No independent review was performed.

@@ -244,7 +244,12 @@ A task is done only when:
   reported).
 - Container changes were verified with a real Podman cold start: `podman compose ps`, health
   endpoints, web root, room join, migration/RLS logs, and teardown.
-- Manual UI checks (desktop and mobile viewports) are recorded where relevant.
+- For any visual or visually interactive change, inspect the actual rendered screen or scene at
+  relevant desktop and mobile viewports and states. View the live result or captured screenshots;
+  DOM assertions, screenshot capture alone, and build/test passes are not visual inspection. Check
+  for visual defects and regressions, fix in-scope findings, and recheck. Record viewports, states,
+  findings, and evidence. If inspection is blocked, report the exact blocker and unchecked scope;
+  do not claim visual verification or readiness. Mark nonvisual changes as not applicable.
 - The spec's Documentation impact is satisfied, the listed docs are updated in the same change, and
   `npx pnpm docs:check` passed.
 - Documentation and task records are updated in English.
