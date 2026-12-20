@@ -266,6 +266,8 @@ code or the ignore configuration instead.
 Skills and helper tools that only make sense for The Simsis live in this repository, not in any
 agent's global setup. Read the one that matches your task before you start:
 
+- [`.agents/repo-skills/pi-agent-profile-routing/SKILL.md`](.agents/repo-skills/pi-agent-profile-routing/SKILL.md):
+  discover actual Pi subagent roles and preserve the active provider when delegating.
 - [`.agents/repo-skills/browser-fps-benchmarks/SKILL.md`](.agents/repo-skills/browser-fps-benchmarks/SKILL.md):
   matched before/after headless-Chromium FPS runs for rendering or scene changes.
 - [`.agents/repo-skills/local-supabase-dev-stack/SKILL.md`](.agents/repo-skills/local-supabase-dev-stack/SKILL.md):

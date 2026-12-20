@@ -53,6 +53,11 @@ jobs:
       - name: Test
         run: pnpm test
 
+      # Pi configuration is intentionally excluded from the runtime image, so
+      # this repository-only test runs on the checked-out host instead.
+      - name: Check Pi agent profile restrictions
+        run: node --test scripts/pi-agent-profile-routing.test.mjs
+
       - name: Build
         run: pnpm build
 
