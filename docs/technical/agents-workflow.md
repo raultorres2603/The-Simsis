@@ -104,6 +104,15 @@ Pi packages and extensions run local code after trust. Review project changes be
 on another checkout. To inspect the project with its Pi resources ignored, use `pi --no-approve`.
 See [Pi installation](https://pi.dev/) and [Pi subagents](https://github.com/nicobailon/pi-subagents).
 
+## Browser automation
+
+For agent-driven browser tests and inspection, use the installed Playwright MCP tools exposed by the
+current harness. The [web app testing skill](../../.agents/skills/webapp-testing/SKILL.md) describes
+readiness, assertions, visual inspection and cleanup. If the MCP is unavailable, report the blocker
+and identify any appropriate fallback; do not silently install dependencies or commit local MCP
+configuration. Existing project suites, smoke checks and the matched FPS benchmark remain separate
+requirements. Respect site-specific restrictions, including ShareTextures' manual-only intake.
+
 ## Evidence and documentation
 
 - Report the exact commands and observed results, including checks that could not run and why.

@@ -6,48 +6,37 @@ example-prompt: "Sign-in button does nothing after the last change. Open the app
 
 # Web App Testing
 
-Anthropic's local web-app testing pattern: short Python Playwright scripts that drive the real UI and assert an observable outcome.
+Drive the real UI with the installed Playwright MCP and assert an observable outcome. Discover the
+available MCP tools in the current harness; no Python Playwright installation is required.
 
 ## Before starting
 
-- Check Playwright is available: `python3 -c "import playwright"`. If missing, say so and use another gate (existing test suite, or a script) instead of installing dependencies silently.
-- Treat this skill as the tool for the deterministic gate in safe-code-change: the script must assert an exact observable outcome and give the same verdict on rerun.
+- Check that the Playwright MCP tools are available. If unavailable, report the blocker and identify
+  any appropriate existing project test or alternative used instead; do not install dependencies silently.
+- Treat this skill as a deterministic gate in safe-code-change: assert an exact observable outcome
+  and obtain the same verdict on rerun.
 
 ## Choosing the approach
 
-1. Static HTML? Read the file for selectors, write the script directly.
-2. Dynamic app, server already running? Reconnaissance then action:
-   - Navigate and `wait_for_load_state('networkidle')` before inspecting anything
-   - Screenshot or dump the DOM to identify selectors from the rendered state
-   - Act with the discovered selectors
-3. Dynamic app, server down? Use the repository's documented development command on an unused
-   port. Track the server or its process group, wait for readiness, and use the no-orphan-processes
-   skill to tear it down. Never stop a server that was already running before this task.
-
-## Script skeleton
-
-```python
-from playwright.sync_api import sync_playwright
-
-with sync_playwright() as p:
-    browser = p.chromium.launch(headless=True)
-    page = browser.new_page()
-    page.goto('http://localhost:5173')
-    page.wait_for_load_state('networkidle')  # before any inspection
-    # ... act and assert: page.locator('button', has_text='Sign in').click()
-    browser.close()
-```
+1. Check the target and its automation permissions. Never automate the manual-only ShareTextures
+   intake or any other prohibited site.
+2. For a dynamic app, use an already running server when appropriate; otherwise use the repository's
+   documented development command on an unused port. Track the server or its process group, wait for
+   readiness, and use the no-orphan-processes skill to tear it down. Never stop a pre-existing server.
+3. Navigate with the MCP, wait for an explicit ready signal, inspect the rendered page or accessibility
+   snapshot, then interact and verify the expected result. Record the observed evidence and rerun.
+4. Close the browser session started for the task. Do not close a pre-existing shared session.
 
 ## Rules
 
-- Always headless Chromium; always close the browser (no-orphan-processes evidence).
-- Wait for `networkidle` or an explicit selector before reading the DOM. Inspecting too early is the #1 cause of false failures.
-- Prefer `text=`, `role=`, or ID selectors over brittle CSS paths.
-- Assert, do not just navigate: the script exits non-zero when the expected outcome is missing.
+- Close the browser session started for the task and verify cleanup (no-orphan-processes evidence).
+- Wait for an explicit ready signal before inspection; avoid assuming network idle for persistent connections.
+- Prefer accessible roles, text, or ID selectors over brittle CSS paths.
+- Assert, do not just navigate: report a missing expected outcome as a failure.
 - If a change affects visual appearance or interaction, inspect the actual rendered result as well as running assertions. View screenshots or the live browser at relevant desktop and mobile sizes and affected states; inspect clipping, overlap, missing assets, legibility, interaction feedback and motion as applicable. A screenshot saved but not viewed, DOM checks, or an automated pass alone are not visual verification. Fix in-scope visual defects and recheck. Record viewports, states, findings and evidence; if blocked, report the exact blocker and unchecked scope rather than claiming visual verification or readiness.
-- Console and network capture (see `examples/console_logging.py`) is the fastest route to client-side errors that never reach server logs.
-- `examples/element_discovery.py` shows how to list interactive elements on a page.
+- Use MCP console and network inspection to investigate client-side errors where appropriate.
 
-This is for interactive local verification, not a substitute for the repo's own test suite; a check worth keeping permanently should be promoted into the test suite.
+This is for agent-driven verification, not a substitute for the repo's own test suite, smoke checks,
+or matched FPS benchmark; a check worth keeping permanently should be promoted into the test suite.
 
-Source: anthropics/skills (Apache-2.0), synced 2026-12-14.
+Source: adapted from anthropics/skills (Apache-2.0), synced 2026-12-14.
