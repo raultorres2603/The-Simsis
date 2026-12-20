@@ -35,28 +35,25 @@ There is no guest entry or anonymous play. It is a development foundation, not a
 - **English artifacts.** Code identifiers, comments, tests, docs, reports, commit messages, and
   agent-to-agent messages are English. In-game copy is localized through the shared dictionary.
 - **No architecture changes.** If a task needs a stack, cost, security, or visual-direction change,
-  stop and escalate to the Orchestrator/user. The photoreal-by-tier direction is already approved
+  stop and escalate to the user. The photoreal-by-tier direction is already approved
   (TASK-043); anything beyond it, such as photoreal characters, still needs the owner.
 
-## Four-role workflow
+## Agent workflow
 
-The project uses a controlled pipeline executed by agents in OpenBot or Pi:
+The current agent owns coordination, specification, implementation, verification, documentation, and
+communication. These are responsibilities, not required named agents or mandatory handoffs. Use the
+available skills and tools directly; an unavailable specialist is not a blocker. Delegate to a
+subagent when useful and authorized by the user or applicable instructions, without assuming any
+particular agent name exists. Work autonomously: inspect available context and make reasonable
+implementation decisions without asking for routine clarification or approval. Ask the user only
+when an essential decision cannot be inferred safely or explicit authorization is required by the
+user or a security, cost, architecture, destructive-operation, or other approval boundary.
 
-1. **Orchestrator** — coordinates work, maintains task records, assigns scopes, and owns the user
-   relationship.
-2. **Specifier** — turns a task into a testable specification under `docs/specs/`. Does not write
-   production code.
-3. **Implementer** — implements one approved specification, adds tests, and returns evidence.
-4. **Reviewer** — independently reviews the actual diff against the spec. Does not fix code.
-
-The repository carries the shared contract rather than the role prompts: `AGENTS.md`, `CLAUDE.md`,
-`docs/**`, and the task records. Agent definitions and model choices live in OpenBot, not in this
-repository; keep this section harness-neutral and free of provider names, model ids, and prompt-file
-paths.
-
-Handoff sequence: Orchestrator → Specifier → Orchestrator → Implementer → Orchestrator → Reviewer.
-`CHANGES_REQUESTED` findings return to the Implementer through the Orchestrator; work is complete only
-after review approval, passing checks, and updated documentation.
+Write a testable specification under `docs/specs/` for behavior changes, with section 14 documenting
+impact; carry it through implementation and verification. Review the actual diff and evidence. A
+fresh-context reviewer may provide independent review when useful; never describe self-review as
+independent or claim an unperformed review passed. Report unresolved findings and verification gaps.
+Passing checks and updated documentation remain required.
 
 ## Branch and pull-request policy
 
@@ -64,7 +61,7 @@ Each feature or bug-fix batch gets its own branch cut from `main` — never deve
 unrelated work into a feature branch. Use `feature/<slug>`, `fix/<slug>`, or `docs/<slug>`, one branch
 and one pull request per TASK (or one tightly-coupled TASK group).
 
-When the final review returns **APPROVED**, the Orchestrator pushes the branch and opens a pull
+After verification and review, the current agent pushes the branch and opens a pull
 request against `main` with the GitHub MCP `create_pull_request` tool, following
 `.github/PULL_REQUEST_TEMPLATE.md`. The title is specific enough to identify the feature alone; the
 description summarizes **Added / Changed / Removed**, the verification actually run with results, the

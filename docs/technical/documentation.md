@@ -164,8 +164,8 @@ change.
 ### Editorial-only changes
 
 Typo fixes, broken-link repairs, formatting, and other meaning-preserving editorial changes may skip
-the Specifier. They still require a task record or an entry in the relevant task record,
-`npx pnpm docs:check`, `npx pnpm format:check`, and Reviewer verification. They must not change
+a separate spec. They still require a task record or an entry in the relevant task record,
+`npx pnpm docs:check`, `npx pnpm format:check`, and review. They must not change
 documented behavior, ownership, security, cost, or player-facing content.
 
 ### Retiring or deprecating
@@ -174,19 +174,17 @@ Do not silently delete a page. Mark it `deprecated`, link the replacement, and u
 A `frozen` page is a historical snapshot; keep it in place. Historical specs, tasks, and reviews are
 never renamed or rewritten.
 
-### Roles in the workflow
+### Documentation workflow
 
-1. **Specifier** reads [`docs/README.md`](../README.md) and this document, then writes section 14 with
-   exact repository paths. A spec without a complete section 14 is `BLOCKED`, not `READY`.
-2. **Orchestrator** copies the documentation impact into
-   `docs/tasks/TASK-<id>.md`, includes the exact docs paths and `npx pnpm docs:check` in the
-   Implementer brief, and does not mark the task complete until the docs are updated or verified and
-   the Reviewer confirms accuracy.
-3. **Implementer** reads section 14, updates every listed document in the same change, runs
-   `npx pnpm docs:check`, and reports the exact result. Docs are not deferred to a follow-up task.
-4. **Reviewer** independently checks section 14 completeness, every listed doc, metadata, ownership,
-   links, indexes, current/prototype/future distinctions, contract accuracy, historical preservation,
-   and the docs-check result. The Reviewer does not edit docs to fix findings.
+The current agent reads [`docs/README.md`](../README.md) and this document, writes section 14 with
+exact repository paths, and records the impact in `docs/tasks/TASK-<id>.md`. A spec without a
+complete section 14 is `BLOCKED`, not `READY`. The agent updates the listed documents in the same
+change, runs `npx pnpm docs:check`, and reports the result.
+
+Review checks section 14 completeness, listed docs, metadata, ownership, links, indexes,
+current/prototype/future distinctions, contract accuracy, historical preservation, and the docs-check
+result. Independent review can be delegated when useful and authorized; self-review is identified as
+such. No specific agent or mandatory handoff is required.
 
 ## Documentation impact contract
 
@@ -197,10 +195,9 @@ docs, and historical records, plus validation. `yes` requires at least one exact
 applicable track or a justified `none`; `no` requires a concrete reason and docs-check evidence.
 "Update docs as needed," "TBD," or a missing section is not acceptable.
 
-The Orchestrator copies the result into the task record using
-[`docs/templates/task.md`](../templates/task.md): required, spec section, docs updated/verified,
-evidence, and reviewer result. The Implementer supplies the docs evidence; the Orchestrator records
-status; the Reviewer verifies.
+The current agent records the result using [`docs/templates/task.md`](../templates/task.md):
+required, spec section, docs updated/verified, evidence, and review result, identifying whether the
+review was independent.
 
 ## ADR process
 
