@@ -28,8 +28,14 @@ work. Historical task records and reviews describe their own time and are not re
    Keep the task record current. The same agent may plan and implement the task.
 3. Implement the approved scope, add appropriate tests and update the documentation identified by
    the spec. Preserve the security, cost and architecture boundaries in `AGENTS.md`.
-4. Check the actual diff and run the relevant deterministic checks and quality gate. Record exact
-   results and limitations. Do not claim a test or review passed if it did not run.
+4. Check the actual diff and run the relevant deterministic checks and quality gate. For a visual
+   or visually interactive change, inspect the rendered screen or scene at relevant desktop and
+   mobile sizes and affected states: view the live result or screenshots, check for defects, fix
+   in-scope findings and recheck. Capturing a screenshot, checking the DOM or passing tests alone is
+   not visual inspection. Record viewports, states, findings and evidence; if blocked, report the
+   exact blocker and unchecked scope rather than claiming visual verification or readiness. Mark
+   nonvisual changes not applicable. Record exact results and limitations; do not claim a test or
+   review passed if it did not run.
 5. A fresh-context independent review is useful for high-risk changes when available and authorized,
    but no named specialist or mandatory handoff is required. If the author reviews their own work,
    label that review as not independent. Fix findings and recheck; do not hide unresolved issues.

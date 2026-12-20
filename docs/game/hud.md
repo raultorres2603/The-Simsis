@@ -225,8 +225,11 @@ grouped controls on the right.
   opens a full-screen studio above the world: the character on the same rotating stage, category
   tabs (clothing, accessories), the shop catalogue and a cart. The cart stays in view while the list scrolls; on
   narrow screens it shrinks to the total and the checkout button. An item can be previewed on the
-  character before buying; Add puts at most one item per slot in the cart. Checkout shows the
-  receipt (price per line, total, current balance and balance after paying), blocks Pay with a
+  character before buying; Add puts at most one item per slot in the cart. Deselecting a temporary
+  preview restores displaced carted items in its affected slots, including a top and trousers hidden
+  by a one-piece. Equipping an owned item displays it instead of conflicting previews without
+  removing the carted items; while the server responds, a status announces the pending equip and
+  preview, cart and checkout controls wait. The player can still leave. Checkout shows the receipt (price per line, total, current balance and balance after paying), blocks Pay with a
   reason when the cart is empty, the account is signed out or the balance is short, and shows the
   server's typed refusal (`insufficient_funds`, `already_owned`, `price_changed`, ...) without
   changing the wallet; after `already_owned` the client re-reads ownership from the server so a

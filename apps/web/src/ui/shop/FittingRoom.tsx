@@ -20,6 +20,7 @@ import {
   attemptFor,
   buildReceipt,
   categoriesForShop,
+  clearPreviewForEquipped,
   draftEquipment,
   groupBySlot,
   itemsInCategory,
@@ -177,14 +178,14 @@ function FittingRoomBody({ shopId }: { shopId: ShopId }) {
       return;
     }
     setPendingEquip(itemId);
+    setStatus(t('fitting.status.equipping', { item: itemName(itemId) }));
     const result = await changeEquipment(client, itemId, true);
     setPendingEquip(null);
     if (result.ok) {
-      setFitting((current) =>
-        Object.values(current.preview).includes(itemId) ? togglePreview(current, itemId) : current,
-      );
+      setFitting((current) => clearPreviewForEquipped(current, itemId));
       setStatus(t('wardrobe.status.equipped', { item: itemName(itemId) }));
     } else {
+      setStatus(t(result.messageKey));
       showToast(t(result.messageKey));
     }
   };
@@ -251,6 +252,7 @@ function FittingRoomBody({ shopId }: { shopId: ShopId }) {
         <button
           type="button"
           className="fitting-item__select"
+          disabled={pendingEquip !== null}
           aria-pressed={previewing}
           aria-label={t('fitting.item.preview.aria', {
             item: name,
@@ -281,13 +283,14 @@ function FittingRoomBody({ shopId }: { shopId: ShopId }) {
               aria-label={t('wardrobe.equip.aria', { item: name })}
               onClick={() => void equipOwned(item.id)}
             >
-              {t('wardrobe.equip')}
+              {t(pendingEquip === item.id ? 'wardrobe.equipping' : 'wardrobe.equip')}
             </button>
           )
         ) : inCart ? (
           <button
             type="button"
             className="button button--ghost"
+            disabled={pendingEquip !== null}
             aria-label={t('fitting.cart.remove.aria', { item: name })}
             onClick={() => removeItem(item.id)}
           >
@@ -297,6 +300,7 @@ function FittingRoomBody({ shopId }: { shopId: ShopId }) {
           <button
             type="button"
             className="button button--primary"
+            disabled={pendingEquip !== null}
             aria-label={t('fitting.cart.add.aria', { item: name })}
             onClick={() => addItem(item.id)}
           >
@@ -423,7 +427,7 @@ function FittingRoomBody({ shopId }: { shopId: ShopId }) {
                   <button
                     type="button"
                     className="button button--primary"
-                    disabled={fitting.cart.length === 0}
+                    disabled={fitting.cart.length === 0 || pendingEquip !== null}
                     onClick={() => {
                       setErrorKey(null);
                       setStep('checkout');
