@@ -113,6 +113,17 @@ export function togglePreview(state: FittingState, itemId: string): FittingState
   return { ...state, preview };
 }
 
+/** Let a successfully equipped owned item take precedence over conflicting previews. */
+export function clearPreviewForEquipped(state: FittingState, itemId: string): FittingState {
+  const item = getShopItem(itemId);
+  if (!item) return state;
+  const preview = { ...state.preview };
+  delete preview[item.slot];
+  if (item.onePiece) delete preview.bottom;
+  if (item.slot === 'bottom' && isOnePiece(preview.top)) delete preview.top;
+  return { ...state, preview };
+}
+
 export type AddToCartResult =
   | { ok: true; state: FittingState; replaced: string | null }
   | { ok: false; reason: 'unknown' | 'owned' | 'full' };

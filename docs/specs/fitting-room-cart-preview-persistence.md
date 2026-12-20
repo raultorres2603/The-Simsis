@@ -13,6 +13,9 @@ must restore the applicable carted garments rather than silently reverting to wo
   restores the carted item. Removing a temporary preview does not add anything to the cart.
 - Unrelated preview slots remain unchanged; without an applicable cart item the worn equipment
   remains the fallback. Removing a cart item must not restore that removed item.
+- Equipping an owned item displays the server-confirmed equipment rather than a carted or temporary
+  preview in the same or incompatible slots, whether or not that owned item was previewed first.
+  Unrelated previews and the cart remain unchanged; a failed equip does not change the preview.
 - Existing one-piece versus bottom incompatibility and one-item-per-slot cart rules remain intact.
 
 ## Design and verification

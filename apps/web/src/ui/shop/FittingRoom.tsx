@@ -20,6 +20,7 @@ import {
   attemptFor,
   buildReceipt,
   categoriesForShop,
+  clearPreviewForEquipped,
   draftEquipment,
   groupBySlot,
   itemsInCategory,
@@ -180,9 +181,7 @@ function FittingRoomBody({ shopId }: { shopId: ShopId }) {
     const result = await changeEquipment(client, itemId, true);
     setPendingEquip(null);
     if (result.ok) {
-      setFitting((current) =>
-        Object.values(current.preview).includes(itemId) ? togglePreview(current, itemId) : current,
-      );
+      setFitting((current) => clearPreviewForEquipped(current, itemId));
       setStatus(t('wardrobe.status.equipped', { item: itemName(itemId) }));
     } else {
       showToast(t(result.messageKey));

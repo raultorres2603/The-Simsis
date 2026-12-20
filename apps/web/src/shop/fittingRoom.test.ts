@@ -17,6 +17,7 @@ import {
   attemptFor,
   buildReceipt,
   categoriesForShop,
+  clearPreviewForEquipped,
   draftEquipment,
   groupBySlot,
   itemsInCategory,
@@ -141,19 +142,28 @@ describe('dresses and suits (TASK-062)', () => {
   });
 
   it('restores carted top and trousers after deselecting a temporary dress', () => {
-    let state = expectOk(addToCart(EMPTY_FITTING, TEE, []));
-    state = expectOk(addToCart(state, SHORTS, []));
-    state = expectOk(addToCart(state, CAP, []));
+    const top = 'top.ateliernorte.linen-shirt';
+    const bottom = 'bottom.ateliernorte.black-trousers';
+    const head = 'head.ateliernorte.cloche-hat';
+    expect([top, bottom, head, DRESS].map((id) => getShopItem(id)?.shopId)).toEqual([
+      'atelierNorte',
+      'atelierNorte',
+      'atelierNorte',
+      'atelierNorte',
+    ]);
+    let state = expectOk(addToCart(EMPTY_FITTING, top, []));
+    state = expectOk(addToCart(state, bottom, []));
+    state = expectOk(addToCart(state, head, []));
     state = togglePreview(state, DRESS);
-    expect(state.preview).toEqual({ top: DRESS, head: CAP });
+    expect(state.preview).toEqual({ top: DRESS, head });
     state = togglePreview(state, DRESS);
     expect(draftEquipment(EMPTY_EQUIPMENT, state)).toEqual({
       ...EMPTY_EQUIPMENT,
-      top: TEE,
-      bottom: SHORTS,
-      head: CAP,
+      top,
+      bottom,
+      head,
     });
-    expect(state.cart).toEqual([TEE, SHORTS, CAP]);
+    expect(state.cart).toEqual([top, bottom, head]);
   });
 
   it('restores a carted dress after deselecting temporary trousers', () => {
@@ -179,6 +189,46 @@ describe('dresses and suits (TASK-062)', () => {
       ...EMPTY_EQUIPMENT,
       bottom: SHORTS,
     });
+  });
+});
+
+describe('equipping an owned item', () => {
+  it('shows the newly worn item instead of restoring the carted preview', () => {
+    let state = expectOk(addToCart(EMPTY_FITTING, TEE, []));
+    state = expectOk(addToCart(state, CAP, []));
+    state = togglePreview(state, HOODIE);
+    state = clearPreviewForEquipped(state, HOODIE);
+    const worn = { ...EMPTY_EQUIPMENT, top: HOODIE };
+    expect(draftEquipment(worn, state)).toEqual({ ...worn, head: CAP });
+    expect(state.cart).toEqual([TEE, CAP]);
+  });
+
+  it('clears a conflicting preview even when the equipped item was not previewed', () => {
+    const state = expectOk(addToCart(EMPTY_FITTING, TEE, []));
+    const worn = { ...EMPTY_EQUIPMENT, top: HOODIE };
+    expect(draftEquipment(worn, clearPreviewForEquipped(state, HOODIE)).top).toBe(HOODIE);
+  });
+
+  it('clears incompatible one-piece and bottom previews without changing the cart', () => {
+    let state = expectOk(addToCart(EMPTY_FITTING, DRESS, []));
+    state = clearPreviewForEquipped(state, SHORTS);
+    expect(draftEquipment({ ...EMPTY_EQUIPMENT, bottom: SHORTS }, state)).toEqual({
+      ...EMPTY_EQUIPMENT,
+      bottom: SHORTS,
+    });
+    expect(state.cart).toEqual([DRESS]);
+
+    state = expectOk(addToCart(EMPTY_FITTING, SHORTS, []));
+    state = clearPreviewForEquipped(state, DRESS);
+    expect(draftEquipment({ ...EMPTY_EQUIPMENT, top: DRESS }, state)).toEqual({
+      ...EMPTY_EQUIPMENT,
+      top: DRESS,
+    });
+    expect(state.cart).toEqual([SHORTS]);
+  });
+
+  it('ignores unknown items', () => {
+    expect(clearPreviewForEquipped(EMPTY_FITTING, 'unknown')).toBe(EMPTY_FITTING);
   });
 });
 
