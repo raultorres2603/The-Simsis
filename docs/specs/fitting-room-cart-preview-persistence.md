@@ -16,6 +16,9 @@ must restore the applicable carted garments rather than silently reverting to wo
 - Equipping an owned item displays the server-confirmed equipment rather than a carted or temporary
   preview in the same or incompatible slots, whether or not that owned item was previewed first.
   Unrelated previews and the cart remain unchanged; a failed equip does not change the preview.
+- While an owned-item equip is awaiting the server, preview, cart mutation and checkout controls
+  are disabled. A localized status announces the pending operation; the controls become available
+  after success or failure. Exit and Escape remain available if the request stalls.
 - Existing one-piece versus bottom incompatibility and one-item-per-slot cart rules remain intact.
 
 ## Design and verification
@@ -28,5 +31,6 @@ Rollback by reverting this change.
 
 ## 14. Documentation impact
 
-Update `docs/game/hud.md` to explain the cart-backed preview fallback. This spec records the
-behavior and test scope; no architecture or deployment documentation changes are needed.
+Update `docs/game/hud.md` to explain the cart-backed preview fallback. Record verification in
+`docs/reviews/fitting-room-cart-persistence.md`. This spec records the behavior and test scope;
+no architecture or deployment documentation changes are needed.

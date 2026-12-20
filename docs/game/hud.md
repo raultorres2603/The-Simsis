@@ -228,7 +228,8 @@ grouped controls on the right.
   character before buying; Add puts at most one item per slot in the cart. Deselecting a temporary
   preview restores displaced carted items in its affected slots, including a top and trousers hidden
   by a one-piece. Equipping an owned item displays it instead of conflicting previews without
-  removing the carted items. Checkout shows the receipt (price per line, total, current balance and balance after paying), blocks Pay with a
+  removing the carted items; while the server responds, a status announces the pending equip and
+  preview, cart and checkout controls wait. The player can still leave. Checkout shows the receipt (price per line, total, current balance and balance after paying), blocks Pay with a
   reason when the cart is empty, the account is signed out or the balance is short, and shows the
   server's typed refusal (`insufficient_funds`, `already_owned`, `price_changed`, ...) without
   changing the wallet; after `already_owned` the client re-reads ownership from the server so a
