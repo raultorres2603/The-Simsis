@@ -1,5 +1,6 @@
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import { Type } from 'typebox';
+import registerGuardrails from './guardrails.ts';
 
 const checks = {
   docs: ['docs:check'],
@@ -8,6 +9,8 @@ const checks = {
 } as const;
 
 export default function workflow(pi: ExtensionAPI) {
+  registerGuardrails(pi);
+
   async function gitSummary(cwd: string): Promise<string> {
     const result = await pi.exec('git', ['--no-optional-locks', 'status', '--porcelain=v1', '-b'], {
       cwd,

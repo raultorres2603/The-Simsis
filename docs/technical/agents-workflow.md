@@ -74,6 +74,12 @@ by the repository.
   prompts keep the roles and approval boundaries above.
 - The model tool `simsis_check` accepts `docs`, `assets` or `full`. It runs the existing local
   repository check and returns the exit code and bounded output. Checks run on explicit invocation.
+- Pi hooks ask for approval before direct writes to common secret filenames and recognizable
+  destructive or deployment commands; they block without UI. They are best-effort guardrails,
+  not a sandbox: shell indirection, custom tools and external processes can bypass them.
+- When the worktree changes during a request, a single verification reminder asks the agent to
+  check and report evidence; it does not run checks automatically. After compaction, the built-in
+  summary remains in use and a short Git status reminder is added to the session.
 - Use `/skill:<name>` to load a specific skill. Existing repository React guidance covers that
   area. OpenBot-specific skills such as Library and scheduled-work tools stay in OpenBot.
 - Use the subagent plugin for explicitly authorized handoffs and a fresh-context independent
