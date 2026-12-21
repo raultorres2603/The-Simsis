@@ -281,16 +281,37 @@ can use and a table you see blocks you.
 
 ### Ground floor (`mall`)
 
-| Shop (invented brand) | Counter x | Clerk | Notes                             |
-| --------------------- | --------- | ----- | --------------------------------- |
-| Kinetik               | −20       | Vera  | Clothing shop                     |
-| Stride Lab            | −10       | Nico  | Clothing shop                     |
-| Atelier Norte         | 0         | Iris  | Clothing shop                     |
-| Ola Street            | 10        | Bruno | Clothing shop                     |
-| Barbería Marea        | 20        | Lola  | Barber (hair colours, hairstyles) |
+| Shop (invented brand) | Counter x | Clerk | Notes                                                      |
+| --------------------- | --------- | ----- | ---------------------------------------------------------- |
+| Kinetik               | −20       | Vera  | Clothing shop: training studio, graphite and signal orange |
+| Stride Lab            | −10       | Nico  | Clothing shop: sneaker bar, white and electric blue        |
+| Atelier Norte         | 0         | Iris  | Clothing shop: tailor, sage walls, walnut and bronze       |
+| Ola Street            | 10        | Bruno | Clothing shop: streetwear, concrete, violet and hot pink   |
+| Barbería Marea        | 20        | Lola  | Barber (hair colours, hairstyles): teal, chequer and red   |
 
 - Five 10-unit-wide shop units line the back wall, each with a counter (z −16), a clerk (z −17.1),
-  racks, a coloured floor patch, a sign, a lit header strip and door jambs.
+  a sign, a lit header strip and door jambs. Since TASK-069 each unit has its own identity (below).
+- **Shop identities (TASK-069).** The counter spot, the clerk, the approach point and the entrance are
+  the same everywhere, so the dialog, click-to-move and the server's `shop-exit` rule do not change.
+  What differs is the floor plan, the colours, the floor and the lighting:
+  - **Kinetik** (training studio): a wide pro-shop counter, a garment rail on each wall, two tee tables
+    up front, mannequins at the back. Graphite walls, orange trim, black rubber floor with lane lines
+    and a start line in the doorway, track lights.
+  - **Stride Lab** (sneaker bar): a compact counter, a double-sided shoe gondola on each side, two try-on
+    benches, hero-sneaker plinths and a shoe wall of four backlit bays. White resin floor with a blue
+    runway from the door, ceiling LED panels.
+  - **Atelier Norte** (tailor): two fitting cabins with curtains on the west wall, a rail on the east wall,
+    a cutting table, a counter with a return and two dress forms. Sage walls with a brass-framed mirror and
+    pictures, warm oak floor with a woven entrance runner (the only unit that keeps the planks), brass pendants.
+  - **Ola Street** (streetwear): the widest counter, a rail on the west wall, a skate ramp with decks on
+    the east wall, crates, a mannequin and a row of decks and a neon bolt on the back wall. Concrete floor
+    with painted colour blocks, violet and pink palette, bare bulbs on cords.
+  - **Barbería Marea** (barber): a reception desk, two red leather cutting stations facing lit mirrors, a
+    backwash basin, a waiting bench and a barber pole by the door. Teal walls, cream trim, black and white
+    chequer floor, globe pendants.
+    Each plan lives in `packages/game-config/src/worlds/shopLayouts.ts` and feeds the colliders, so every
+    piece you see blocks you. The palettes and floor treatments are in
+    `apps/web/src/game/scene/mall/shopPalette.ts`.
 - **Café Mercat** is a glass-walled pavilion in the south-west (x −23.5 to −8.5, z 10.5 to 18.5): glass
   on three sides, a solid dark back bar on the north, the door in the south glass, a counter, a menu
   board and four tables inside plus three on the terrace in front (TASK-042 reference-match pass).

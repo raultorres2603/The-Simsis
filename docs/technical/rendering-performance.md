@@ -949,6 +949,13 @@ tier, never React state, and nothing is allocated per frame.
   raises counts and trim: plants use 2, 4 or 7 leaf lobes on Low, Medium and High/Ultra, flowers
   appear from Medium up, and the escalator steps use fewer segments on Low. `mallGeometry.test.ts`
   checks that every kind builds at every level and gains detail on higher tiers.
+- **Shop fit-outs** (TASK-069, `shopGeometry.ts`, `shopMaterials.ts`, `shopPalette.ts`) build each
+  ground-floor shop from its floor plan (`SHOP_LAYOUTS` in game-config) with `PartBuilder.group`, one
+  merged geometry per slot per shop. A shop renders with tinted copies of nine slots (wall paint, trim,
+  frames, accent, upholstery, four cloth colours) that share the mall's textures and shader programs, so
+  it costs a few small materials and no extra compile; `ShopFitout` frees only its own copies. The
+  floor overlay is a flat-colour plane 6 mm above the oak planks (none for Atelier Norte), so it carries
+  no grain map and no planar reflection (Ultra's mirror share on shop floors is the oak's only).
 - **Mall materials** follow `materialQuality` (`mallMaterials.ts`): `basic` (Low) is flat colour,
   `standard` (Medium) adds roughness and metalness with grain, weave and tile detail, and `physical`
   (High, Ultra) adds clearcoat floors and stone, sheen fabric and reflective glass. The follow-up adds

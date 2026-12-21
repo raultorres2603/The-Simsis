@@ -19,6 +19,8 @@ import {
 } from './geometryKit';
 import type { MallMaterials } from './mallMaterials';
 import { buildShopGeometry } from './shopGeometry';
+import { createShopSurfaces } from './shopMaterials';
+import { SHOP_PALETTES } from './shopPalette';
 
 /** Slots that never cast a shadow: glass, glow, ground cover and tiny flowers. */
 const NO_SHADOW: ReadonlySet<MallSlot> = new Set([
@@ -197,7 +199,10 @@ export function Fixtures({
   );
 }
 
-/** Shelving, rails, mannequins and track lights of the five ground-floor shops. */
+/**
+ * The five ground-floor shops (TASK-069): each has its own floor plan, palette, floor treatment,
+ * back wall, lighting and signature pieces.
+ */
 export function ShopFitouts({ world, materials, detail }: Props & { world: WorldDefinition }) {
   return (
     <>
@@ -214,6 +219,9 @@ export function ShopFitouts({ world, materials, detail }: Props & { world: World
   );
 }
 
+/** Floor overlay height: above the oak planks (8 mm) and the brass thresholds' footing. */
+const SHOP_FLOOR_Y = 0.014;
+
 function ShopFitout({
   id,
   centerX,
@@ -221,9 +229,25 @@ function ShopFitout({
   detail,
 }: Props & { id: Parameters<typeof buildShopGeometry>[0]; centerX: number }) {
   const geometries = useSlotGeometries(() => buildShopGeometry(id, detail), id, detail);
+  const surfaces = useMemo(() => createShopSurfaces(materials, SHOP_PALETTES[id]), [materials, id]);
+  useEffect(() => () => surfaces.dispose(), [surfaces]);
+  const shopMaterials = useMemo(
+    () => ({ ...materials, slots: surfaces.slots }),
+    [materials, surfaces],
+  );
   return (
     <group position={[centerX, 0, 0]}>
-      <SlotMeshes geometries={geometries} materials={materials} />
+      {surfaces.floor ? (
+        <mesh
+          position={[0, SHOP_FLOOR_Y, -16]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          material={surfaces.floor}
+          receiveShadow
+        >
+          <planeGeometry args={[9.7, 8]} />
+        </mesh>
+      ) : null}
+      <SlotMeshes geometries={geometries} materials={shopMaterials} />
     </group>
   );
 }
