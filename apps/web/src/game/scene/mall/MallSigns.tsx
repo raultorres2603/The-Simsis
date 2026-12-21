@@ -14,14 +14,7 @@ import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { useGameStore } from '../../../state/useGameStore';
 import { createSignTexture } from '../world/SignTexture';
-
-const SHOP_ACCENT = {
-  kinetik: '#e4572e',
-  strideLab: '#2e86ab',
-  atelierNorte: '#8a6f4d',
-  olaStreet: '#7b4bb3',
-  barber: '#2a9d8f',
-} as const;
+import { SHOP_PALETTES } from './shopPalette';
 
 const STOREFRONT_ACCENTS = ['#b9794a', '#6b4f3a', '#3f6f8a', '#e0a21b', '#4f8a4f'] as const;
 
@@ -97,9 +90,9 @@ export function StoreSigns({ world, floor }: { world: WorldDefinition; floor: 0 
         createSignTexture(
           translate(locale, SHOP_NAME_KEYS[shop.id]).toUpperCase(),
           {
-            background: '#14171b',
+            background: SHOP_PALETTES[shop.id].signBackground,
             foreground: '#ffffff',
-            accent: SHOP_ACCENT[shop.id],
+            accent: SHOP_PALETTES[shop.id].accent,
           },
           signCanvas(STORE_SIGN.width, STORE_SIGN.height),
         ),

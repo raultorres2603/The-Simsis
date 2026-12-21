@@ -12,6 +12,7 @@ export * from './mall1';
 export * from './mallLayout';
 export * from './plaza';
 export * from './seating';
+export * from './shopLayouts';
 export * from './types';
 
 export const WORLDS: Readonly<Record<MapId, WorldDefinition>> = {

@@ -200,9 +200,8 @@ function buildArchitecture(
       builder.box('dark', 0.9, 2.2, 0.08, { x, y: 1.1, z: minZ + 0.05 });
       builder.box('brass', 0.04, 0.3, 0.04, { x: x + 0.32, y: 1.05, z: minZ + 0.1 });
     }
-    // Storefront detail: warm light strip under each header, door jambs and brass thresholds.
+    // Storefront detail: door jambs and brass thresholds (the lit header line is the shop's own).
     for (const cx of MALL_UNIT_CENTERS) {
-      builder.box('light', 8.8, 0.05, 0.06, { x: cx, y: 3.02, z: -12.2 });
       builder.box('brass', 6.4, 0.02, 0.12, { x: cx, y: 0.012, z: -12.0 });
       for (const side of [-1, 1]) {
         builder.box('dark', 0.14, 3.1, 0.16, { x: cx + side * 3.3, y: 1.55, z: -12.1 });

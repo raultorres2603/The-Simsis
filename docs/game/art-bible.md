@@ -154,6 +154,14 @@ the café and shop units, loaded at 1K on Medium and 2K on High and Ultra over t
 denser with lounges, trees, beds, rugs, lamps and a market kiosk block. See the
 [TASK-044 spec](../specs/TASK-044-mall-density-photoreal-floors.md).
 
+TASK-069 gave each ground-floor shop its own character on the same ladder: one colour story (back wall paint,
+trim, shelf frames, upholstery, four garment colours and a lit accent), one floor treatment (rubber, resin,
+concrete, the original oak or a black and white chequer), its own lighting and its own floor plan. The
+accent also lights the header line and the door frame seen from the concourse. Low keeps every piece and
+every colour with flat materials; floors are flat colour at every tier because the mall's grain and mineral
+maps are drawn for box UVs. Colours live in `shopPalette.ts`; no logo, real brand or file asset is added. See the
+[TASK-069 spec](../specs/TASK-069-shop-identities.md).
+
 La Plaza receives the same surface-and-decoration pass without changing its walkable layout: brighter
 reflective pavement, octagonal timber flower beds with tiered petalled flowers, curved fountain
 streams, and a bus shelter, bicycles, bins, flower boxes and benches outside the play bounds. The four

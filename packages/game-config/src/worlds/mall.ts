@@ -4,6 +4,7 @@ import type { RectCollider, WorldGeometry } from '../world';
 import { fixture, fixtureCollider } from './fixtures';
 import {
   MALL_CAFE_COUNTER,
+  MALL_COUNTER_Z,
   MALL_ESCALATOR,
   MALL_FLOOR_BOUNDS,
   MALL_GATE,
@@ -19,6 +20,7 @@ import {
   restGarden,
 } from './mallLayout';
 import { seatingCollider, type SeatingSpec } from './seating';
+import { shopPieceColliders } from './shopLayouts';
 import type { WorldCafe, WorldDefinition, WorldShop } from './types';
 
 /**
@@ -33,7 +35,7 @@ export const MALL_BOUNDS = MALL_FLOOR_BOUNDS;
 
 const STORE_BACK_Z = -20;
 const STORE_FRONT_Z = -12;
-const COUNTER_Z = -16;
+const COUNTER_Z = MALL_COUNTER_Z;
 
 interface ShopSpec {
   readonly id: ShopId;
@@ -138,11 +140,6 @@ export const MALL_SHOPS: readonly WorldShop[] = SHOP_SPECS.map((spec) => ({
   },
 }));
 
-/** Display plinths (mannequins, featured products) either side of each counter. */
-export const SHOP_PLINTH_OFFSET_X = 2.9;
-export const SHOP_PLINTH_Z = -18.7;
-const SHOP_PLINTH_HALF = 0.34;
-
 function shopColliders(): RectCollider[] {
   const boxes: RectCollider[] = [];
 
@@ -157,42 +154,8 @@ function shopColliders(): RectCollider[] {
     });
   }
 
-  for (const spec of SHOP_SPECS) {
-    const cx = spec.centerX;
-    // Counter with the clerk standing behind it.
-    boxes.push({
-      minX: cx - 2.2,
-      maxX: cx + 2.2,
-      minZ: COUNTER_Z - 0.5,
-      maxZ: COUNTER_Z + 0.5,
-      label: `counter-${spec.id}`,
-    });
-    // Display plinths with mannequins or featured products.
-    for (const side of [-1, 1]) {
-      boxes.push({
-        minX: cx + side * SHOP_PLINTH_OFFSET_X - SHOP_PLINTH_HALF,
-        maxX: cx + side * SHOP_PLINTH_OFFSET_X + SHOP_PLINTH_HALF,
-        minZ: SHOP_PLINTH_Z - SHOP_PLINTH_HALF,
-        maxZ: SHOP_PLINTH_Z + SHOP_PLINTH_HALF,
-        label: `plinth-${spec.id}-${side < 0 ? 'left' : 'right'}`,
-      });
-    }
-    // Racks along both side walls.
-    boxes.push({
-      minX: cx - 4.8,
-      maxX: cx - 3.6,
-      minZ: -19.4,
-      maxZ: -13.6,
-      label: `rack-${spec.id}-left`,
-    });
-    boxes.push({
-      minX: cx + 3.6,
-      maxX: cx + 4.8,
-      minZ: -19.4,
-      maxZ: -13.6,
-      label: `rack-${spec.id}-right`,
-    });
-  }
+  // Counter, racks, cabins and the rest of each shop's own floor plan (TASK-069).
+  for (const spec of SHOP_SPECS) boxes.push(...shopPieceColliders(spec.id, spec.centerX));
 
   boxes.push(...pavilionColliders('mall-mercat'));
   return boxes;

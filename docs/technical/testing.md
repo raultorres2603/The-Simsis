@@ -690,16 +690,18 @@ pnpm --filter @the-simsis/game-config test      # cafe.test.ts, mallPathing, mal
 pnpm --filter @the-simsis/web test              # cafeApi, mallGeometry, accessoryModels, surfaceMaps, mapPlan, heldDrinkMesh
 ```
 
-| Suite                                                                        | Focus                                                                                                                        |
-| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `packages/game-config/src/cafe.test.ts`                                      | Drink list against the migration seed (ids and prices), and the i18n keys.                                                   |
-| `packages/game-config/src/worlds/mallSeating.test.ts`, `mallPathing.test.ts` | Seats and paths on the mall floors, including the follower's route to the seats.                                             |
-| `apps/web/src/game/scene/mall/mallGeometry.test.ts`                          | Procedural furniture, fixtures, plants and shops: fit their footprint at every detail level and gain detail on higher tiers. |
-| `apps/web/src/game/cosmetics/accessoryModels.test.ts`                        | Modelled accessories: envelopes against the body and a bounded geometry size.                                                |
-| `apps/web/src/game/cosmetics/applyCosmetics.test.ts`                         | Cloth detail and sheen by `materialQuality` (basic, standard, physical).                                                     |
-| `apps/web/src/game/cosmetics/surfaceMaps.test.ts`, `heldDrinkMesh.test.ts`   | Procedural fabric maps; the held cup per drink.                                                                              |
-| `apps/web/src/shop/cafeApi.test.ts`                                          | RPC arguments, receipt parsing, error mapping.                                                                               |
-| `apps/web/src/ui/illustrations/mapPlan.test.ts`                              | The map plan corners, the "you" marker direction and clamping, and the zones listed per floor.                               |
+| Suite                                                                        | Focus                                                                                                                                  |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/game-config/src/cafe.test.ts`                                      | Drink list against the migration seed (ids and prices), and the i18n keys.                                                             |
+| `packages/game-config/src/worlds/mallSeating.test.ts`, `mallPathing.test.ts` | Seats and paths on the mall floors, including the follower's route to the seats.                                                       |
+| `apps/web/src/game/scene/mall/shopIdentity.test.ts`                          | Shop palettes, per-shop fit-outs (distinct, deterministic, inside the unit) and the tinted shop surfaces (shared materials untouched). |
+| `packages/game-config/src/worlds/shopLayouts.test.ts`                        | Shop floor plans: inside the unit, no overlaps, entrance lane and clerk clear, distinct plans, colliders match, doorway reachable.     |
+| `apps/web/src/game/scene/mall/mallGeometry.test.ts`                          | Procedural furniture, fixtures, plants and shops: fit their footprint at every detail level and gain detail on higher tiers.           |
+| `apps/web/src/game/cosmetics/accessoryModels.test.ts`                        | Modelled accessories: envelopes against the body and a bounded geometry size.                                                          |
+| `apps/web/src/game/cosmetics/applyCosmetics.test.ts`                         | Cloth detail and sheen by `materialQuality` (basic, standard, physical).                                                               |
+| `apps/web/src/game/cosmetics/surfaceMaps.test.ts`, `heldDrinkMesh.test.ts`   | Procedural fabric maps; the held cup per drink.                                                                                        |
+| `apps/web/src/shop/cafeApi.test.ts`                                          | RPC arguments, receipt parsing, error mapping.                                                                                         |
+| `apps/web/src/ui/illustrations/mapPlan.test.ts`                              | The map plan corners, the "you" marker direction and clamping, and the zones listed per floor.                                         |
 
 Not automated for TASK-041 as of this date: the per-tier frame rate, how the shopping center and the
 cafés look on real GPUs, the held cup in hand, and the escalator ride. Those need a manual pass

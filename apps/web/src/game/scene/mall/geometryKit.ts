@@ -139,6 +139,8 @@ const unit = new THREE.Vector3(1, 1, 1);
  */
 export class PartBuilder<S extends string = MallSlot> {
   private readonly parts = new Map<S, THREE.BufferGeometry[]>();
+  /** Placement of the piece being drawn by `group`; null draws in the builder's own frame. */
+  private frame: THREE.Matrix4 | null = null;
 
   /**
    * Size-aware round-part tessellation for High and Ultra (see `adaptiveSides`).
@@ -165,9 +167,32 @@ export class PartBuilder<S extends string = MallSlot> {
     position.set(at.x ?? 0, at.y ?? 0, at.z ?? 0);
     matrix.compose(position, quaternion, unit);
     geometry.applyMatrix4(matrix);
+    if (this.frame) geometry.applyMatrix4(this.frame);
     const list = this.parts.get(slot) ?? [];
     list.push(geometry);
     this.parts.set(slot, list);
+    return this;
+  }
+
+  /**
+   * Draws everything `draw` adds in a local frame placed at `at` (position and turn about y), so a
+   * furniture piece can be modelled around its own origin and facing and dropped anywhere.
+   */
+  group(at: Placement, draw: () => void): this {
+    const outer = this.frame;
+    const local = new THREE.Matrix4().compose(
+      new THREE.Vector3(at.x ?? 0, at.y ?? 0, at.z ?? 0),
+      new THREE.Quaternion().setFromEuler(
+        new THREE.Euler(at.rx ?? 0, at.ry ?? 0, at.rz ?? 0, 'YXZ'),
+      ),
+      new THREE.Vector3(1, 1, 1),
+    );
+    this.frame = outer ? outer.clone().multiply(local) : local;
+    try {
+      draw();
+    } finally {
+      this.frame = outer;
+    }
     return this;
   }
 
