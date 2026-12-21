@@ -692,6 +692,7 @@
 }
 
 .creator-controls__scroll {
+  position: relative;
   flex: 1;
   min-height: 0;
   padding: 6px 22px 20px;
@@ -788,8 +789,14 @@
     color 160ms ease;
 }
 
-.segmented__option:hover {
+.segmented__option:not(:disabled):hover {
   background: rgba(255, 255, 255, 0.07);
+}
+
+.segmented__option:disabled,
+.swatch:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 
 .segmented__option[aria-pressed='true'],
@@ -1048,22 +1055,12 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .panel-dialog--creator .panel-content {
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-
   .creator-layout {
-    display: block;
-    height: auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 40% minmax(0, 1fr);
   }
 
   .creator-preview {
-    position: sticky;
-    top: 0;
-    z-index: 3;
-    height: 40vh;
-    min-height: 240px;
     padding: 10px 12px 8px;
     border-right: 0;
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
@@ -1076,17 +1073,6 @@
 
   .creator-preview__hint {
     display: none;
-  }
-
-  .creator-controls__scroll {
-    padding-bottom: 92px;
-    overflow: visible;
-  }
-
-  .creator-actions {
-    position: sticky;
-    bottom: 0;
-    z-index: 3;
   }
 }
 
@@ -1164,13 +1150,12 @@
     justify-self: start;
   }
 
-  .creator-preview {
-    height: 36vh;
-    min-height: 220px;
+  .creator-layout {
+    grid-template-rows: 36% minmax(0, 1fr);
   }
 
   .creator-controls__scroll {
-    padding: 4px 16px 96px;
+    padding: 4px 16px 20px;
   }
 
   .creator-actions {
@@ -1295,20 +1280,10 @@
   font-size: 14px;
 }
 
-/* Avatar panel tabs and the wardrobe (TASK-040 slice 40C) */
-.creator-controls > .segmented {
-  margin: 14px 22px 0;
-}
-
+/* Owned items inside avatar customization */
 .wardrobe {
   display: grid;
-  gap: 4px;
-  padding-top: 14px;
-}
-
-.wardrobe__header {
-  display: grid;
-  gap: 6px;
+  gap: 14px;
 }
 
 .wardrobe__list {
@@ -1341,6 +1316,7 @@
   flex-wrap: wrap;
   gap: 8px;
   min-width: 0;
+  overflow-wrap: anywhere;
   font-weight: 600;
 }
 

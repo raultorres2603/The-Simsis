@@ -219,7 +219,7 @@ const es = {
   'avatar.facialHair.vikingMoustache': 'Bigote vikingo',
   'avatar.hair.note': 'En la barbería del centro comercial hay muchos más peinados.',
   'avatar.hair.equippedNote':
-    'Aquí puedes probar tu peinado y color base. Para lucirlos en el juego, quita el corte o tinte de barbería en Mi armario.',
+    'Quita el peinado o tinte de barbería para volver a usar la opción base correspondiente.',
   'avatar.group.character': 'Personaje',
   'avatar.group.skin': 'Piel',
   'avatar.group.hair': 'Pelo',
@@ -232,7 +232,7 @@ const es = {
   'avatar.stage.dark': 'Entorno oscuro',
   'avatar.stage.toggle': 'Cambiar el entorno de la vista previa',
   'avatar.preview.hint':
-    'Arrastra para girar la vista. Los cambios se ven al instante y no se guardan hasta pulsar Guardar.',
+    'Arrastra para girar la vista. Pulsa Guardar estilo para conservar tus cambios de estilo base.',
   'avatar.preview.summary':
     'Vista previa. {model}, piel {skin}, pelo {hair}, parte de arriba {top}, parte de abajo {bottom} y zapatillas {shoes}.',
   'avatar.color.skin.ivory': 'Marfil',
@@ -458,13 +458,9 @@ const es = {
   'shop.error.noCharacter': 'Guarda tu personaje antes de equiparte.',
   'shop.error.generic': 'No se pudo completar la compra. Inténtalo otra vez.',
   'shop.error.unreachable': 'La tienda no está disponible. Inténtalo más tarde.',
-  'wardrobe.tab.creator': 'Creador',
-  'wardrobe.tab.wardrobe': 'Mi armario',
-  'wardrobe.tabs': 'Secciones del avatar',
   'wardrobe.title': 'Tu ropa y accesorios',
-  'wardrobe.hint':
-    'Equipa lo que has comprado. Quitar una prenda devuelve el color base del creador.',
-  'wardrobe.empty': 'Aún no tienes artículos. Visita las tiendas del centro comercial.',
+  'wardrobe.hint': 'Los cambios de equipo se guardan al poner o quitar un artículo.',
+  'wardrobe.empty': 'Aún no tienes ropa ni accesorios. Visita las tiendas del centro comercial.',
   'wardrobe.slot.top': 'Parte de arriba',
   'wardrobe.slot.bottom': 'Parte de abajo',
   'wardrobe.slot.shoes': 'Zapatos',
@@ -754,7 +750,7 @@ const en: Record<MessageKey, string> = {
   'avatar.facialHair.vikingMoustache': 'Viking moustache',
   'avatar.hair.note': 'The barber in the shopping centre has many more hairstyles.',
   'avatar.hair.equippedNote':
-    'Try your base hairstyle and colour here. To wear them in the game, take off the barber cut or dye in My wardrobe.',
+    'Take off the barber hairstyle or dye to use the corresponding base option again.',
   'avatar.group.character': 'Character',
   'avatar.group.skin': 'Skin',
   'avatar.group.hair': 'Hair',
@@ -766,8 +762,7 @@ const en: Record<MessageKey, string> = {
   'avatar.stage.light': 'Light stage',
   'avatar.stage.dark': 'Dark stage',
   'avatar.stage.toggle': 'Switch the preview stage',
-  'avatar.preview.hint':
-    'Drag to turn the view. Changes appear instantly and are not saved until you press Save.',
+  'avatar.preview.hint': 'Drag to turn the view. Press Save style to keep your base style changes.',
   'avatar.preview.summary':
     'Preview. {model}, skin {skin}, hair {hair}, top {top}, bottom {bottom} and shoes {shoes}.',
   'avatar.color.skin.ivory': 'Ivory',
@@ -993,12 +988,10 @@ const en: Record<MessageKey, string> = {
   'shop.error.noCharacter': 'Save your character before equipping.',
   'shop.error.generic': 'The purchase could not be completed. Try again.',
   'shop.error.unreachable': 'The shop is unavailable. Try again later.',
-  'wardrobe.tab.creator': 'Creator',
-  'wardrobe.tab.wardrobe': 'My wardrobe',
-  'wardrobe.tabs': 'Avatar sections',
   'wardrobe.title': 'Your clothes and accessories',
-  'wardrobe.hint': 'Equip what you bought. Taking an item off returns the creator base colour.',
-  'wardrobe.empty': 'You have no items yet. Visit the shops in the shopping center.',
+  'wardrobe.hint': 'Equipment changes are saved when you put on or take off an item.',
+  'wardrobe.empty':
+    'You have no clothes or accessories yet. Visit the shops in the shopping center.',
   'wardrobe.slot.top': 'Top',
   'wardrobe.slot.bottom': 'Bottom',
   'wardrobe.slot.shoes': 'Shoes',

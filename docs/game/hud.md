@@ -183,17 +183,17 @@ the order buttons are disabled and the dialog says what you are holding.
 
 ## Avatar panel
 
-The Avatar panel is a character creator window: a native dialog with a studio preview on the left and
-grouped controls on the right.
+The Avatar panel is a native dialog with a studio preview on the left and a single scrollable column
+of appearance and owned-item controls on the right.
 
 - **Preview:** the real character stands in a studio with a soft ground shadow and a gentle
   idle animation. Drag to turn the view all the way round (TASK-040 slice 40C removed the old
   azimuth limit so bags can be inspected from behind). The preview also shows the worn shop items. A sun/moon button switches the studio between
   light and dark; the choice is remembered as a local UI preference and defaults to light. Narrow
   screens keep the preview pinned at the top while the controls scroll below it.
-- **Live draft:** the preview renders only from the panel's local draft. Changing the model, name or
-  any colour updates the character immediately, but nothing reaches the scene, the account, or
-  `the-simsis-preferences` until Save.
+- **Live draft:** the studio previews the local base appearance draft together with the account's
+  current equipment. Draft changes do not reach the scene, account, or `the-simsis-preferences`
+  until Save. Equipment changes are independent of the draft.
 - **Character and name:** a segmented Man/Woman control with `aria-pressed`, plus the name field.
   Names keep the shared 2–20 character and allowed-character rule.
 - **Colours:** skin tone, hair colour, top, bottom, and shoes keep their palette swatches, selected
@@ -203,7 +203,9 @@ grouped controls on the right.
 - **Hairstyle (TASK-059, TASK-062):** a segmented group of ten buttons (Short, Original, Ponytail, Bun,
   Long, Bob, Afro, Braid, Spiky, Curly) with `aria-pressed`, labelled by `avatar.hairStyle`, followed by the localized note
   `avatar.hair.note` (“The barber in the shopping centre has many more hairstyles.”). The
-  preview updates at once; Save stores the existing `hairStyle` index.
+  preview updates at once; Save stores the existing `hairStyle` index. Owned barber styles and
+  tints appear under Hair with a Worn badge on equipped items. The studio shows the equipped
+  style and tint on open. Each overrides its corresponding base control until taken off.
 - **Facial hair (TASK-060):** a segmented group of eleven buttons (None, Stubble, Moustache, Beard
   and seven more)
   below the hairstyle note; Save stores the `facialHair` index.
@@ -212,15 +214,12 @@ grouped controls on the right.
   saves through TASK-031 persistence), shows the saved toast, and closes. Discard, the close button,
   and Escape write nothing and close; both footer buttons are disabled while the draft equals the
   opening state.
-- **Wardrobe tab (TASK-040 slice 40C):** a `tablist` at the top of the controls switches between
-  Creator and "Mi armario" / "My wardrobe". The wardrobe lists the items the signed-in account owns,
-  grouped by slot (top, bottom, shoes, head, face, bag, neck, ears, hands, hair colour, hairstyle), each with an
-  Equip or Unequip button and a "Worn" badge. Equipping calls the `set_equipment` RPC immediately
-  and updates the preview and the plaza avatar; it is not part of the creator's Save/Discard draft.
-  Unequipping returns the slot to the creator colour. A polite live status line announces the
-  result, and a typed server error shows its localized message. Guests and accounts without
-  purchases see an empty-state hint. The tab does not sell anything: purchases happen in the fitting
-  room (slice 40D), and bought items appear here as soon as the server receipt arrives.
+- **Owned clothes and accessories (TASK-040 slice 40C):** these appear by slot in the same column
+  as the appearance settings. Taking off or equipping an item (including barber items) calls the
+  `set_equipment` RPC immediately. The preview and plaza avatar update from the server result;
+  Discard does not undo equipment changes. A polite status line announces changes and a localized
+  toast reports typed errors. Purchases still happen in the fitting room (slice 40D), and bought
+  items appear in customization as soon as the server receipt arrives.
 - **Fitting room (TASK-040 slice 40D):** "Try on clothes" in the clerk dialog fades to black and
   opens a full-screen studio above the world: the character on the same rotating stage, category
   tabs (clothing, accessories), the shop catalogue and a cart. The cart stays in view while the list scrolls; on
