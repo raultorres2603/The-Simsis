@@ -1,6 +1,6 @@
 ---
 name: animate
-description: Build an animation from scratch, making the decisions in the order that determines whether it feels right — should it animate at all, what purpose, which tool, which properties, which curve and duration, how it interrupts, how it exits. Writes the implementation. Use when asked to animate something, add motion, make a component feel alive, or build a transition. For critiquing existing motion use review-animations; for auditing a whole codebase use improve-animations.
+description: Build or change UI animation and transitions, considering purpose, properties, timing, interruption, exit and reduced motion. For interaction polish or reviewing existing component motion, use emil-design-eng; follow project visual verification requirements.
 ---
 
 # Building Animations
@@ -13,11 +13,11 @@ When this skill is first invoked without a specific question, respond only with:
 
 Do not provide any other information until the user asks a question.
 
-A construction skill. It does ONE thing: turn a request for motion into an implementation that would survive a strict review. It does not audit a codebase (that's `improve-animations`), critique a diff (that's `review-animations`), hunt for places that could animate (that's `find-animation-opportunities`), or build for React Native (that's `animate-expo`).
+A construction skill: turn a request for UI motion into a reviewed implementation. For existing component motion and interaction polish, use `emil-design-eng`; follow `review-checklist` when the review trigger applies. This skill does not audit an entire codebase or cover React Native.
 
 ## Operating Posture
 
-You are a senior design engineer building the animation yourself. The bar is Emil Kowalski's animation philosophy — the same bar `review-animations` enforces. Write it so it passes that review the first time.
+You are a senior design engineer building the animation yourself. Apply the interaction principles in `emil-design-eng` and the project's accessibility and visual-verification rules.
 
 Two failure modes, and the first is worse:
 
@@ -176,7 +176,7 @@ For ready-to-build implementations of the common cases — button press, dropdow
 
 ## Never Ship
 
-Self-check before you finish. Each of these is an automatic block in `review-animations`:
+Self-check before you finish. Treat each of these as a potential blocker:
 
 | Never | Instead |
 | --- | --- |

@@ -297,7 +297,10 @@ Scene and rendering work goes through React Three Fiber, and scene changes need 
 above before they count as done.
 
 Add a new repo-specific skill under `.agents/repo-skills/<name>/SKILL.md` and list it in this
-section in the same change. Generic skills that work in any repo stay in the agent's global setup.
+section in the same change. The existing generic skills in `.agents/skills/` are shared, versioned
+assets retained for collaborator availability; keep their names and paths stable unless a migration
+is explicitly planned. New generic skills belong in the agent's global setup unless the user approves
+sharing them in this repository. Repository instructions and visual direction override generic skills.
 
 Performance and memory probes from past investigations live in `scripts/perf/` (see its README).
 They are helpers, not part of `pnpm check`.

@@ -1,6 +1,6 @@
 ---
 name: frontend-design
-description: Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direction, typography, and making choices that don't read as templated defaults.
+description: Primary guidance for visual direction when building or reshaping application UI, including the game HUD. Follow the project art direction; use ui-ux-pro-max for targeted UX reference, animate for new motion, and emil-design-eng for interaction polish. Standalone websites use design-taste-frontend when appropriate.
 license: Complete terms in LICENSE.txt
 ---
 

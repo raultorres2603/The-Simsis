@@ -1,6 +1,6 @@
 ---
 name: feature-plan
-description: Use before coding any non-trivial task, and for a design spike on an unclear goal. Routine tasks get a short plan; complex ones (many modules, data model, public API, unclear acceptance) get a written spec in English before implementation.
+description: Plan non-trivial coding work or a design spike. Use alongside safe-code-change when planning is needed; routine tasks get a short plan, complex tasks a written spec. Project rules may require a spec for additional behavior changes.
 ---
 
 # Feature plan
@@ -29,7 +29,7 @@ For a complex task:
 2. Sections: problem and goal; non-goals; behavior as acceptance scenarios (given/when/then); design (modules, data shapes, API changes); compatibility and migration (use regression-guard); test plan with exact commands; rollout and rollback; open questions.
 3. Do not wait for user approval of the spec; write it, then implement. A decision only the user can make goes in open questions and is reported as blocked with the exact question.
 4. Implement from the spec plus the original goal, not from a summary. If reality forces a change, update the spec in the same change and mention it in the report.
-5. A complex change is a trigger for independent review (review-checklist).
+5. A complex change triggers the review-checklist; independent review is useful when available and authorized, otherwise label self-review as not independent.
 
 ## Constraints
 - The plan is a thinking step before editing, not a separate deliverable unless the task is complex or the user asks for one.

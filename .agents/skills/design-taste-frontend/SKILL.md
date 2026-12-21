@@ -7,16 +7,9 @@ description: >-
   has none; a product render only when the brief asks for 3D), a hero entrance and one or two dealt
   moments on every page, shader effects and scenes only on tech, gaming and software pages, quiet
   micro-interactions, and a checker and finish gate that enforce it in a real browser. Use this
-  whenever you build, design, redesign, restyle, polish or review a landing page, company,
-  product, shop, cafe, hotel, studio, SaaS, AI, developer-tool or game site, as static HTML/CSS or
-  inside an existing React, Next.js, Vue, Svelte, Astro or Tailwind project, or when the user says
-  a page looks generic, templated or "AI-made".
-hooks:
-  Stop:
-    - hooks:
-        - type: command
-          command: 'for f in ${CLAUDE_SKILL_DIR:+"$CLAUDE_SKILL_DIR/scripts/gate.mjs"} ${CLAUDE_PLUGIN_ROOT:+"$CLAUDE_PLUGIN_ROOT/scripts/gate.mjs" "$CLAUDE_PLUGIN_ROOT/skills/taste-skill/scripts/gate.mjs"} ${CLAUDE_PROJECT_DIR:+"$CLAUDE_PROJECT_DIR/.claude/skills/design-taste-frontend/scripts/gate.mjs" "$CLAUDE_PROJECT_DIR/.agents/skills/design-taste-frontend/scripts/gate.mjs"} ${HOME:+"$HOME/.claude/skills/design-taste-frontend/scripts/gate.mjs" "$HOME/.agents/skills/design-taste-frontend/scripts/gate.mjs"}; do if [ -f "$f" ]; then exec node "$f" --hook claude; fi; done; if [ -d .taste-skill ]; then printf "%s gate.mjs not found; CLAUDE_PLUGIN_ROOT=%s CLAUDE_PROJECT_DIR=%s HOME=%s\n" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${CLAUDE_PLUGIN_ROOT-}" "${CLAUDE_PROJECT_DIR-}" "${HOME-}" > .taste-skill/gate-hook-missing.txt 2>/dev/null; fi; for d in .taste-skill */.taste-skill; do if [ -f "$d/build.json" ]; then echo "tasteskill gate: gate.mjs not found (CLAUDE_PLUGIN_ROOT=${CLAUDE_PLUGIN_ROOT-}); the build in $d is not checked" >&2; break; fi; done; exit 0'
-          timeout: 600
+  for an explicitly requested standalone website or landing page, including a game's promotional
+  website. Do not use for the in-game HUD, menus or 3D scenes; use frontend-design for UI and
+  threejs-rendering for scenes. Project instructions and visual direction take precedence.
 ---
 
 # tasteskill 2.5
@@ -27,9 +20,18 @@ figma.com and x.ai are the bar (in words: `layout-v4.md` section 1).
 
 `<skill>` is this folder. It needs Node 22+ and Chrome, Edge or Chromium (ffmpeg optional).
 
+## Project precedence
+
+In The Simsis, this skill applies only to a separately requested website or landing page, not the
+in-game HUD, menus or 3D scenes. `AGENTS.md`, the approved art direction and the user's brief take
+precedence over the rules and scripts below. Use the installed Playwright MCP for browser automation
+and inspect the actual rendered result; do not replace it with this skill's scripts. The scripts and
+gate are optional supplemental checks only where compatible with project instructions. Do not add
+dependencies, assets or services without the approvals required by the project.
+
 ## House rules
 
-These nine win over everything else in this skill.
+These nine are website guidance, subject to project precedence above.
 
 1. **No caption or description under any image, render or visual.** Licence credits go in one
    footer line.
@@ -247,9 +249,9 @@ Read `copy.md`, `copy-voice.md`, `system.md`, `layout-v4.md` and `sections.md` i
    Forms). Credits: the one footer line from `photos.mjs credits`, once the markup uses the
    photographs (it reads the page). Copy the hero's tile from `shoot.mjs` beside the page as `share.jpg`.
 
-6. **Check and look.** Only the skill's scripts, each running one headless Chrome with WebGL on the
-   CPU, closed by its own PID, one at a time in the foreground with a 10-minute timeout; never in
-   the background, a windowed browser or a browser tool.
+6. **Check and look.** In The Simsis, use Playwright MCP as required by `AGENTS.md`; the scripts
+   below are optional supplementary checks, not substitutes or mandatory gates. When running any
+   supplemental script, run it in the foreground, track its process and clean it up.
    Each serves the page file itself over http on 127.0.0.1 (never `file://`), so no server is needed;
    for a built page whose links start at the site root (`/_astro/page.css`), pass `--root` with the build folder (`dist`).
    `--profile <dir>` is the Chrome profile: a folder of its own in the OS temp folder or in the
@@ -264,7 +266,7 @@ Read `copy.md`, `copy-voice.md`, `system.md`, `layout-v4.md` and `sections.md` i
    node <skill>/scripts/perf.mjs index.html --profile <dir>
    ```
 
-   Shoot 1024, 820x1180, 768x1024 and 390 as well. Every `check.mjs` finding fails the page (no `--no-stress`).
+   If using these supplemental scripts, shoot 1024, 820x1180, 768x1024 and 390 as well. Every `check.mjs` finding fails the supplemental check (no `--no-stress`).
    copy-lint opens no browser and takes under a second. Fix every FAIL (a copy-lint WARN too, or say
    why it stays) and read the copy aloud (`copy-voice.md` section 6); shoot again and read every
    screenshot against the checklist. In the fix rounds run `consistency.mjs --quick --widths
@@ -276,8 +278,7 @@ Read `copy.md`, `copy-voice.md`, `system.md`, `layout-v4.md` and `sections.md` i
    ```
 
    Fix what it lists and run it again until its last line is `GATE: PASS` or `GATE: OPEN`, three
-   rounds at most (in Claude Code it also runs when you finish; a stop before your first gate run is
-   no round, and to ask the user something after a block, just stop again). When the user tells you
+   rounds at most (there is no automatic Stop hook in this repository). When the user tells you
    to stop, or to ship the page as it is, run `gate.mjs --done "<what they said>"` (`GATE: DONE`)
    and report the open FAILs.
    `GATE: SETUP` (no page yet, a framework's source shell, a page that is not local): arm what a

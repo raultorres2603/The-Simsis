@@ -58,6 +58,10 @@ jobs:
       - name: Check Pi agent profile restrictions
         run: node --test scripts/pi-agent-profile-routing.test.mjs
 
+      # Skill assets are excluded from the runtime image, so check routing on the host checkout.
+      - name: Check skill routing
+        run: node --test scripts/skill-routing.test.mjs
+
       - name: Build
         run: pnpm build
 
