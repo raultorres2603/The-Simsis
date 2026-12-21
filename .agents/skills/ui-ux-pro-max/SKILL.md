@@ -1,6 +1,6 @@
 ---
 name: ui-ux-pro-max
-description: "UI/UX design intelligence for web, mobile, and desktop. This skill should be used when designing, building, reviewing, or fixing interfaces, including pages, components, design systems, accessibility, interaction, responsive layout, typography, color, charts, and stack-specific UI implementation. Searchable local data: 80 searchable styles (51 active), 194 product palettes and reasoning profiles, 74 font pairings, 141 UX guidelines, 105 icons, 20 GSAP presets, 25 chart types, and 23 stacks."
+description: "Searchable UI/UX reference for specific accessibility, interaction, responsive layout, typography, color, chart or stack questions. For the primary visual direction of application UI use frontend-design; project art direction and accessibility rules override generic recommendations."
 ---
 
 # UI/UX Pro Max - Design Intelligence

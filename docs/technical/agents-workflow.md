@@ -104,6 +104,26 @@ Pi packages and extensions run local code after trust. Review project changes be
 on another checkout. To inspect the project with its Pi resources ignored, use `pi --no-approve`.
 See [Pi installation](https://pi.dev/) and [Pi subagents](https://github.com/nicobailon/pi-subagents).
 
+## Skill selection and distribution
+
+The existing generic skills under `.agents/skills/` are versioned shared assets, not an instruction
+to copy every new generic skill into this repository. New repository-specific skills belong under
+`.agents/repo-skills/`; new generic skills belong in the agent's global setup unless the user approves
+sharing them here. Preserve existing skill names and paths unless a migration is planned.
+
+For application UI, use `frontend-design` for overall visual direction and `ui-ux-pro-max` for
+specific UX reference questions. Use `animate` to implement new UI motion and `emil-design-eng` to
+polish or review component interactions. `design-taste-frontend` is for an explicitly requested
+standalone website or landing page, not the in-game HUD, menus or 3D scenes. Scene work uses
+`threejs-rendering` and the repository FPS benchmark. The project's art direction, accessibility,
+browser automation and other `AGENTS.md` rules take precedence over generic skill guidance.
+
+For implementation, `safe-code-change` is the entry point; use `feature-plan`,
+`project-docs-bootstrap`, `regression-guard` and `review-checklist` for their applicable planning,
+documentation, compatibility and review triggers. Review independence requires authorization and a
+fresh context; label self-review accurately. These guides do not replace the required final quality
+gate or the behavior-change specification.
+
 ## Browser automation
 
 For agent-driven browser tests and inspection, use the installed Playwright MCP tools exposed by the

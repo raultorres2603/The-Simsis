@@ -6,7 +6,7 @@ example-prompt: "The water shader kills the frame rate on the low tier. Find wha
 
 # Three.js Rendering
 
-The CloudAI-X Three.js skill bundle folded into one routing skill. Targets three.js r186; examples use WebGLRenderer, with WebGPU/TSL noted where relevant. Read only the guide that matches the problem.
+The CloudAI-X Three.js skill bundle folded into one routing skill. Its guides target three.js r186; the project declares three.js ^0.187.0 in `apps/web/package.json`, so compatibility with r187 is not established for all examples. Check the installed version and version-appropriate official documentation before relying on an API or migration detail. Examples use WebGLRenderer, with WebGPU/TSL noted where relevant. Read only the guide that matches the problem.
 
 ## Routing
 
