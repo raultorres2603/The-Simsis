@@ -51,6 +51,8 @@ export const PORTION_TIMING: Readonly<Record<MealStyle, PortionTiming>> = {
 export const MEAL_SETTLE_SECONDS = 0.6;
 
 export interface MealProgress {
+  /** Index of the portion being eaten; unlike `taken`, it holds until the mouth is left. */
+  readonly portion: number;
   /** Portions already swallowed. */
   readonly taken: number;
   /** 0 at rest, 1 at the mouth. */
@@ -95,10 +97,20 @@ export function mealProgress(
   const eating = seconds - MEAL_SETTLE_SECONDS;
   const index = Math.floor(eating / timing.seconds);
   if (eating < 0) {
-    return { taken: 0, reach: 0, work: 0, loaded: false, chewing: false, grip, done: false };
+    return {
+      portion: 0,
+      taken: 0,
+      reach: 0,
+      work: 0,
+      loaded: false,
+      chewing: false,
+      grip,
+      done: false,
+    };
   }
   if (index >= portions) {
     return {
+      portion: portions - 1,
       taken: portions,
       reach: 0,
       work: 0,
@@ -116,6 +128,7 @@ export function mealProgress(
   const usesPlate = style === 'fork' || style === 'forkKnife';
   const work = usesPlate && t < timing.raise ? Math.sin((t / timing.raise) * Math.PI) : 0;
   return {
+    portion: index,
     taken: index + (swallowed ? 1 : 0),
     reach,
     work,

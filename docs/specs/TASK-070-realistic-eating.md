@@ -35,7 +35,7 @@ for the player and for everyone watching.
 5. **Authority:** taking the seat consumes nothing. Once seated the client sends the existing `eat` or
    `drink` with the receipt; the room consumes it once, restores the need and broadcasts the item id it read
    from the receipt. Leaving before that keeps the item.
-6. **Leaving during a meal** ends it. The need was already restored in full, so nothing is lost.
+6. **Leaving during a meal**, changing map or disconnecting ends it. The need was already restored in full, so nothing is lost.
 7. Wave is blocked while eating. A wave with an item in the hand passes it to the left hand.
 
 ## 5. Design
@@ -79,7 +79,8 @@ One extra room message per table meal. Deploy the game server first, then the we
 - [x] Portions and durations per item, tested for all eleven items in both places.
 - [x] Elbow between 80° and 100° and a vertical cup, tested on both rigs.
 - [x] Both hands on the bowl, tested on both rigs.
-- [x] Serve, sit, eat with the right cutlery, and leave, seen by the player and by a second player.
+- [x] Serve, sit, eat with the right cutlery, and leave, seen by the player. A second player sees the same,
+      with an empty plate until the first bite.
 - [x] The receipt is consumed once, only after sitting down.
 
 ## 12. Test scenarios

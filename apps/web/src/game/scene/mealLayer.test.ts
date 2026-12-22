@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import {
   CAFE_TABLE_TOP_Y,
+  DINE_SERVE_SECONDS,
   DRINKS,
   FOODS,
   MEAL_SETTLE_SECONDS,
@@ -12,6 +13,7 @@ import {
 } from '@the-simsis/game-config';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { buildMealItem } from '../cosmetics/mealMeshes';
 import { createArmRig, solveElbow } from './armRig';
 import { createMealLayer, type MealFrame } from './mealLayer';
 
@@ -66,6 +68,17 @@ function setup(file: string) {
   const scene = outer.children[0]!;
   const rig = createArmRig(scene)!;
   const layer = createMealLayer(scene, rig);
+  // The rig is measured with its arms spread; from here on they hang as in the idle clip.
+  for (const [side, sign] of [
+    ['Left', -1],
+    ['Right', 1],
+  ] as const) {
+    const arm = scene.getObjectByName(`mixamorig${side}Arm`)!;
+    const parent = arm.parent!.getWorldQuaternion(new THREE.Quaternion());
+    const turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), sign * 1.35);
+    arm.quaternion.premultiply(parent).premultiply(turn).premultiply(parent.clone().invert());
+  }
+  outer.updateMatrixWorld(true);
   layer.attach();
   const world = (name: string) => {
     outer.updateMatrixWorld(true);
@@ -87,12 +100,30 @@ function setup(file: string) {
         spot: null,
         hidden: false,
         waving: false,
+        castShadow: false,
         delta: 0.05,
         ...frame,
       });
     }
   };
-  return { outer, scene, layer, world, prop, settle };
+  /** One 60 FPS frame. */
+  const frame = (input: Partial<MealFrame>) => {
+    layer.restore();
+    layer.apply({
+      itemId: null,
+      meal: null,
+      stage: 'none',
+      stageSeconds: 0,
+      spot: null,
+      hidden: false,
+      waving: false,
+      castShadow: false,
+      delta: 1 / 60,
+      ...input,
+    });
+  };
+  const mouth = () => rig.mouth(0.018, 0.115, new THREE.Vector3());
+  return { outer, scene, layer, world, prop, settle, frame, mouth };
 }
 
 /** Time in the middle of a stay at the mouth. */
@@ -151,25 +182,140 @@ describe.each(BODIES)('meal layer on %s (TASK-070)', (file) => {
   });
 
   // The rig stands in these tests, so the table is raised to the height a seated diner sees.
-  it.each(ITEMS)('brings %s to the mouth on every portion, in hand and at the table', (id) => {
-    const { world, settle } = setup(file);
-    for (const place of ['hand', 'table'] as const) {
-      for (let portion = 0; portion < mealPortions(id); portion += 1) {
-        settle({
-          itemId: id,
-          meal: { place, elapsedMs: atMouth(id, place, portion) },
-          ...(place === 'table'
-            ? { stage: 'seated' as const, spot: { ...SPOT, y: 1.15, z: 0.6 } }
-            : {}),
-        });
-        const head = world('Head');
-        const nearest = Math.min(
-          world('RightHand').distanceTo(head),
-          world('LeftHand').distanceTo(head),
-        );
-        expect(nearest, `${place} ${portion}`).toBeLessThan(0.34);
+  const HIGH_SPOT = { ...SPOT, y: 1.15, z: 0.6 };
+
+  /** Where the food meets the lips: the rim, the end being bitten or the tip of the fork. */
+  function mouthEnd(
+    id: string,
+    place: MealPlace,
+    portion: number,
+    prop: (n: string) => THREE.Object3D,
+  ) {
+    const style = mealStyle(id, place);
+    if (style === 'fork' || style === 'forkKnife') {
+      return prop('meal-fork').localToWorld(new THREE.Vector3(0, 0, 0.19));
+    }
+    const visual = buildMealItem(id)!;
+    if (style === 'sip') {
+      const object = prop(`held-drink-${id}`);
+      return object.localToWorld(new THREE.Vector3(0, visual.size, -visual.radius));
+    }
+    const end = visual.size * (0.5 - portion / mealPortions(id));
+    return prop(`held-food-${id}`).localToWorld(new THREE.Vector3(0, 0, end));
+  }
+
+  it.each(ITEMS)('brings the edge of %s to the lips on every portion, facing any way', (id) => {
+    const { outer, prop, settle, mouth } = setup(file);
+    for (const turn of [0, 2.3]) {
+      outer.rotation.y = turn;
+      for (const place of ['hand', 'table'] as const) {
+        const ahead = new THREE.Vector3(0, 0, HIGH_SPOT.z).applyAxisAngle(outer.up, turn);
+        const spot = { x: ahead.x, y: HIGH_SPOT.y, z: ahead.z, rotation: turn };
+        for (let portion = 0; portion < mealPortions(id); portion += 1) {
+          settle({
+            itemId: id,
+            meal: { place, elapsedMs: atMouth(id, place, portion) },
+            ...(place === 'table' ? { stage: 'seated' as const, spot } : {}),
+          });
+          const gap = mouthEnd(id, place, portion, prop).distanceTo(mouth());
+          expect(gap, `${place} ${portion} ${turn}`).toBeLessThan(0.02);
+        }
       }
     }
+  });
+
+  it('turns a cup with the body, so the handle never goes through the palm', () => {
+    const { outer, prop, settle } = setup(file);
+    for (const turn of [0, 1.6, Math.PI]) {
+      outer.rotation.y = turn;
+      settle({ itemId: 'espresso' });
+      const handle = new THREE.Vector3(1, 0, 0).transformDirection(
+        prop('held-drink-espresso').matrixWorld,
+      );
+      const left = new THREE.Vector3(1, 0, 0).applyAxisAngle(outer.up, turn);
+      expect(handle.dot(left), String(turn)).toBeGreaterThan(0.99);
+    }
+  });
+
+  it.each(ITEMS)('never jumps while %s is carried, served, eaten and left', (id) => {
+    const { prop, frame, world } = setup(file);
+    const name = `held-${mealStyle(id, 'hand') === 'sip' ? 'drink' : 'food'}-${id}`;
+    const step = 1000 / 60;
+    let last: Record<string, THREE.Vector3> | null = null;
+    const check = (input: Partial<MealFrame>, label: string) => {
+      frame({ itemId: id, ...input });
+      const now = {
+        item: prop(name).getWorldPosition(new THREE.Vector3()),
+        right: world('RightHand'),
+        left: world('LeftHand'),
+        head: world('Head'),
+      };
+      for (const key of Object.keys(now) as (keyof typeof now)[]) {
+        if (last) expect(now[key].distanceTo(last[key]!), `${label} ${key}`).toBeLessThan(0.05);
+      }
+      last = now;
+    };
+    for (let i = 0; i < 40; i += 1) check({}, 'carry');
+    for (let t = 0; t < mealDurationMs(id, 'hand') - step; t += step) {
+      check({ meal: { place: 'hand', elapsedMs: t } }, `hand ${t.toFixed(0)}`);
+    }
+    for (let i = 0; i < 40; i += 1) check({}, 'carry again');
+    for (let t = 0; t < DINE_SERVE_SECONDS; t += step / 1000) {
+      check({ stage: 'serving', stageSeconds: t, spot: SPOT }, `serve ${t.toFixed(2)}`);
+    }
+    for (let i = 0; i < 40; i += 1) {
+      check({ stage: 'sitting-down', stageSeconds: 3, spot: SPOT }, 'sit');
+    }
+    for (let t = 0; t < mealDurationMs(id, 'table') / 2; t += step) {
+      check(
+        { stage: 'seated', spot: SPOT, meal: { place: 'table', elapsedMs: t } },
+        `table ${t.toFixed(0)}`,
+      );
+    }
+    for (let i = 0; i < 40; i += 1) {
+      check({ stage: 'leaving', spot: SPOT, meal: { place: 'table', elapsedMs: 9000 } }, 'leave');
+    }
+  });
+
+  it('returns the dish to the hand without a jump when serving is cancelled', () => {
+    const { prop, frame } = setup(file);
+    const at = () => prop('held-food-sandwich').getWorldPosition(new THREE.Vector3());
+    for (let t = 0; t < 1.3; t += 1 / 60) {
+      frame({ itemId: 'sandwich', stage: 'serving', stageSeconds: t, spot: SPOT });
+    }
+    let last = at();
+    for (let i = 0; i < 60; i += 1) {
+      frame({ itemId: 'sandwich' });
+      expect(at().distanceTo(last)).toBeLessThan(0.06);
+      last = at();
+    }
+  });
+
+  it('serves an empty plate while the item is unknown, and a full dish on a slow client', () => {
+    const { scene, world, settle } = setup(file);
+    settle({ stage: 'serving', stageSeconds: 1.18, spot: SPOT });
+    const props = scene.getObjectByName('meal-props')!;
+    expect(props.children.filter((child) => child.visible)).toHaveLength(2);
+    expect(world('RightHand').z).toBeGreaterThan(0.1);
+    // The meal clock may already run while this client still plays the sit-down.
+    settle({
+      itemId: 'croissant',
+      stage: 'sitting-down',
+      stageSeconds: 3,
+      spot: SPOT,
+      meal: { place: 'table', elapsedMs: 60_000 },
+    });
+    const bread = scene.getObjectByName('held-food-croissant')!.children[0]!;
+    expect(bread.visible).toBe(true);
+  });
+
+  it('casts shadows by tier and stays out of the character tint', () => {
+    const { prop, settle } = setup(file);
+    settle({ itemId: 'espresso', castShadow: true });
+    const meshes = prop('held-drink-espresso').children as THREE.Mesh[];
+    expect(meshes.every((mesh) => mesh.castShadow && mesh.userData.wardrobe)).toBe(true);
+    settle({ itemId: 'espresso', castShadow: false });
+    expect(meshes.some((mesh) => mesh.castShadow)).toBe(false);
   });
 
   it('puts the dish on the table and lets go before sitting down', () => {

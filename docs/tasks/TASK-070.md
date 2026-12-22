@@ -24,9 +24,10 @@ See [the evidence file](../reviews/TASK-070/evidence.md).
 
 ## Review and limitations
 
-Self-review only. No independent review ran.
+Two independent fresh-context reviewers (Pi `reviewer`, same model as the author) read the change at `cc021f6`:
+no blocking finding, verdict "OK with notes". What they found and what was done is in the evidence file.
 
-- Other players see the dish only once the diner starts to eat, because the room learns the item from the
+- Other players see an empty plate until the diner starts to eat, because the room learns the item from the
   consumed receipt. Someone who joins mid-meal sees the diner without a dish.
 - Mouths do not open: the characters have no jaw bone.
 - Shirts can show small gaps at the neck when a seated character leans over the table.

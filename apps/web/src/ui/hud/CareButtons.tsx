@@ -1,7 +1,11 @@
 import { getAnchoredExecution } from '@the-simsis/game-config';
 import { Coffee, Sandwich, Sun } from 'lucide-react';
 import { useCallback, useSyncExternalStore } from 'react';
-import { requestEatHeldItem, requestStandUp } from '../../game/interactions/actionExecutor';
+import {
+  isServing,
+  requestEatHeldItem,
+  requestStandUp,
+} from '../../game/interactions/actionExecutor';
 import { getLocalActionSnapshot, subscribeLocalAction } from '../../game/interactions/localActions';
 import { heldItemName } from '../../game/world/heldItem';
 import { useTranslation } from '../../state/useGameStore';
@@ -28,7 +32,7 @@ export function CareButtons() {
 
   if (!held && !sleeping) return null;
 
-  const busy = held !== null && held.status !== 'held';
+  const busy = held !== null && (held.status !== 'held' || isServing());
   const unavailable = !online || sleeping || busy;
   const HeldIcon = held?.kind === 'food' ? Sandwich : Coffee;
   const heldLabel = held ? t(held.kind === 'food' ? 'cafe.eatNow' : 'cafe.drinkNow') : '';

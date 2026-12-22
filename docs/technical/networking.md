@@ -85,7 +85,7 @@ order id or miss the owner snapshot. TASK-060 bumps it to `4` for equipment sync
 `appearance.facialHair`. TASK-062 bumps it to `5` for `appearance.eyeColor`, the `neck`, `ears` and
 `hands` equipment slots and the longer hairstyle and facial hair lists; all of them fail validation in
 an older build. TASK-070 bumps it to `6` for the `dine` action and `player-action.itemId`; it has no
-migration. For the others, deploy in this order:
+migration: deploy the game server, then the web client. For the others, deploy in this order:
 migration, game server, web client. A web client from before TASK-062 also refuses the three new
 equipment keys that the migrated database returns, so keep the three steps close together: until the
 new client is live, signed-in players of the old one can see shopping and equipping fail. An old client on the new server is closed with
@@ -287,8 +287,8 @@ first, then the web client.
 
 ## Action messages
 
-An `action` client message requests an interaction. `sit` is the only anchored object action shipped
-today; `stand` is its release. The message is additive and `PROTOCOL_VERSION` stays at `1` (at the time):
+An `action` client message requests an interaction. `sit`, `sleep` (beds) and `dine` (café chairs with a
+table) are the anchored object actions; `stand` releases them. The message is additive and `PROTOCOL_VERSION` stays at `1` (at the time):
 
 ```json
 { "type": "action", "actionId": "sit", "objectId": "bench-0", "seatIndex": 1 }
@@ -368,7 +368,9 @@ global loop.
   `itemId` read from the receipt (v6, so everyone sees what is eaten) and no order id, send the owner snapshot, and checkpoint the row. The browser never sends an amount,
   an item or a result; the order id is only a lookup key.
 - **Dine (v6).** `dine` is an anchored action (`objectId`, `seatIndex`, like `sit`) that only café chairs
-  with a table accept. It consumes nothing: the client sends `eat` or `drink` once it is seated.
+  with a table accept. It consumes nothing: the client sends `eat` or `drink` once it is seated and the room
+  has confirmed the seat. That broadcast repeats `objectId` and `seatIndex`, so a player who joined after
+  the sit-down also puts the meal on the table.
 - **Checkpoints.** The database row is written on consume and close, on a release at most once
   every `NEEDS_SYNC.releaseCheckpointMinMs` (10 s), and at most once a minute otherwise.
   `needs_save` ignores an observation older than the stored one, so a stale save that arrives late

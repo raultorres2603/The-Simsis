@@ -14,6 +14,7 @@ import {
   requestEatHeldItem,
   requestObjectAction,
   requestStandUp,
+  startServedMeal,
 } from './actionExecutor';
 import { resetLocalActionState } from './localActions';
 import { useWorldStore } from '../../state/useWorldStore';
@@ -113,10 +114,43 @@ describe('click-to-action integration flow', () => {
     expect(mocks.gameStore.showToast).toHaveBeenCalledTimes(1);
 
     localPlayerRuntime.transition = null;
-    requestEatHeldItem();
+    // The room has not confirmed the seat yet, so the receipt is not spent.
+    startServedMeal();
+    expect(mocks.sendAction).toHaveBeenCalledTimes(1);
+    mocks.roomStore.latestActions = {
+      self: { seated: { objectId: chair.id, seatIndex: 0, actionId: 'dine' } },
+    };
+    startServedMeal();
     expect(mocks.sendAction).toHaveBeenLastCalledWith({ actionId: 'eat', orderId });
-    requestEatHeldItem();
+    startServedMeal();
     expect(mocks.sendAction).toHaveBeenCalledTimes(2);
+    dropHeldItem();
+    useWorldStore.setState({ mapId: 'plaza' });
+  });
+
+  it('does not serve an item that was eaten on the way to the table (TASK-070)', () => {
+    useWorldStore.setState({ mapId: 'mall' });
+    const chair = getInteractableById('mall-mercat-chair-0-n')!;
+    localPlayerRuntime.position = { ...getSeatPose(chair, 0, 'dine')!.approach };
+    localPlayerRuntime.pendingSit = {
+      objectId: chair.id,
+      seatIndex: 0,
+      actionId: 'dine',
+      approach: { ...localPlayerRuntime.position },
+    };
+    useWorldStore.setState({
+      heldItem: {
+        kind: 'food',
+        itemId: 'salad',
+        orderId: '11111111-1111-4111-8111-111111111111',
+        expiresAt: Date.now() + 60_000,
+        status: 'consumed',
+      },
+    });
+    completePendingSit();
+    expect(localPlayerRuntime.pendingSit).toBeNull();
+    expect(localPlayerRuntime.seated).toBeNull();
+    expect(mocks.sendAction).not.toHaveBeenCalled();
     dropHeldItem();
     useWorldStore.setState({ mapId: 'plaza' });
   });

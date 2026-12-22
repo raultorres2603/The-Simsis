@@ -44,6 +44,8 @@ export interface MealFrame {
   readonly hidden: boolean;
   /** The right hand is waving: a one-hand item moves to the left hand. */
   readonly waving: boolean;
+  /** Same tier rule as worn accessories. */
+  readonly castShadow: boolean;
   readonly delta: number;
 }
 
@@ -57,6 +59,7 @@ export interface MealLayer {
 
 const UP = new THREE.Vector3(0, 1, 0);
 const DEFAULT_ROOT_FORWARD = new THREE.Vector3(0, 0, 1);
+const HALF_TURN = new THREE.Quaternion().setFromAxisAngle(UP, Math.PI);
 
 /** Mouth relative to the head bone: up and forward, in metres. */
 const MOUTH_UP = 0.018;
@@ -81,7 +84,28 @@ interface ItemProps {
   readonly morsel: THREE.Mesh | null;
 }
 
+/**
+ * Stands in for a dish the observer does not know yet: the room learns the item only when the
+ * diner starts to eat, so until then other players see an empty plate being served.
+ */
+const EMPTY_PLATE = 'empty-plate';
+
 function buildProps(itemId: string): ItemProps | null {
+  if (itemId === EMPTY_PLATE) {
+    return {
+      item: {
+        object: new THREE.Group(),
+        shape: 'bread',
+        radius: 0,
+        size: 0,
+        setTaken: () => undefined,
+      },
+      dish: buildPlate(),
+      fork: null,
+      knife: null,
+      morsel: null,
+    };
+  }
   const item = buildMealItem(itemId);
   if (!item) return null;
   const tableStyle = mealStyle(itemId, 'table');
@@ -95,6 +119,38 @@ function buildProps(itemId: string): ItemProps | null {
     knife: tableStyle === 'forkKnife' ? buildKnife() : null,
     morsel,
   };
+}
+
+/** What the hands are doing; a change blends from the last pose instead of jumping. */
+type PoseMode = 'none' | 'hand' | 'serving' | 'table' | 'eating';
+const BLEND_SECONDS = 0.5;
+/** Time for an arm to leave the clip and reach the item, or to go back. */
+const ARM_SECONDS = 0.45;
+
+/** Item and hand poses relative to the body, so a blend survives walking and turning. */
+interface PoseSnapshot {
+  readonly position: THREE.Vector3;
+  readonly quaternion: THREE.Quaternion;
+  readonly hands: Record<ArmSide, HandTarget>;
+}
+
+function createSnapshot(): PoseSnapshot {
+  return {
+    position: new THREE.Vector3(),
+    quaternion: new THREE.Quaternion(),
+    hands: { left: createHandTarget(), right: createHandTarget() },
+  };
+}
+
+function copySnapshot(from: PoseSnapshot, to: PoseSnapshot): void {
+  to.position.copy(from.position);
+  to.quaternion.copy(from.quaternion);
+  for (const side of ['left', 'right'] as const) {
+    to.hands[side].wrist.copy(from.hands[side].wrist);
+    to.hands[side].fingers.copy(from.hands[side].fingers);
+    to.hands[side].palm.copy(from.hands[side].palm);
+    to.hands[side].curl = from.hands[side].curl;
+  }
 }
 
 /** One arm for a frame: the target and how much of it applies. */
@@ -112,6 +168,13 @@ export function createMealLayer(root: THREE.Object3D, rig: ArmRig): MealLayer {
   let props: ItemProps | null = null;
   /** 1 while the left hand carries a one-hand item because the right one waves. */
   let swap = 0;
+  let lean = 0;
+  let nod = 0;
+  let mode: PoseMode = 'none';
+  let blend = 1;
+  let shadows: boolean | null = null;
+  const lastPose = createSnapshot();
+  const fromPose = createSnapshot();
 
   const arms: Record<ArmSide, ArmState> = {
     left: { target: createHandTarget(), wanted: 0, weight: 0 },
@@ -145,7 +208,13 @@ export function createMealLayer(root: THREE.Object3D, rig: ArmRig): MealLayer {
   const quaternion = new THREE.Quaternion();
   const parentInverse = new THREE.Matrix4();
   const worldMatrix = new THREE.Matrix4();
-  const one = new THREE.Vector3(1, 1, 1);
+  const rootPosition = new THREE.Vector3();
+  const bodyYaw = new THREE.Quaternion();
+  const bodyYawInverse = new THREE.Quaternion();
+  const spotYaw = new THREE.Quaternion();
+  const blended = new THREE.Vector3();
+  const blendedTurn = new THREE.Quaternion();
+  const scaleVector = new THREE.Vector3();
   const tipBasisZ = new THREE.Vector3();
   const tipBasisY = new THREE.Vector3();
   const forkPoint = new THREE.Vector3();
@@ -176,10 +245,16 @@ export function createMealLayer(root: THREE.Object3D, rig: ArmRig): MealLayer {
     direction(side, mix(from[0], to[0], t), mix(from[1], to[1], t), mix(from[2], to[2], t), out);
 
   /** Puts an object at a world pose whatever the rig's own scale is. */
-  const place = (object: THREE.Object3D, at: THREE.Vector3, turned: THREE.Quaternion): void => {
+  const place = (
+    object: THREE.Object3D,
+    at: THREE.Vector3,
+    turned: THREE.Quaternion,
+    scale = 1,
+  ): void => {
+    scaleVector.setScalar(Math.max(scale, 1e-3));
     object.visible = true;
     object.matrixAutoUpdate = false;
-    object.matrix.multiplyMatrices(parentInverse, worldMatrix.compose(at, turned, one));
+    object.matrix.multiplyMatrices(parentInverse, worldMatrix.compose(at, turned, scaleVector));
     object.matrixWorldNeedsUpdate = true;
   };
 
@@ -201,15 +276,34 @@ export function createMealLayer(root: THREE.Object3D, rig: ArmRig): MealLayer {
       .addScaledVector(target.palm, -(radius + 0.012));
   };
 
-  const setItem = (itemId: string | null): void => {
-    if (itemId === shownId) return;
-    group.clear();
-    shownId = itemId;
-    props = itemId ? buildProps(itemId) : null;
-    if (!props) return;
-    for (const object of [props.item.object, props.dish, props.fork, props.knife]) {
-      if (object) group.add(object);
+  const setItem = (itemId: string | null, castShadow: boolean): void => {
+    if (itemId !== shownId) {
+      group.clear();
+      shownId = itemId;
+      props = itemId ? buildProps(itemId) : null;
+      shadows = null;
+      if (props) {
+        for (const object of [props.item.object, props.dish, props.fork, props.knife]) {
+          if (object) group.add(object);
+        }
+      }
     }
+    if (shadows === castShadow || !props) return;
+    shadows = castShadow;
+    // Only the dish and the main body cast: cutlery and salad leaves are too small to pay for.
+    const casters = new Set<THREE.Object3D | null | undefined>([
+      props.dish,
+      ...(props.item.shape === 'bowl'
+        ? [props.item.object.children[0]]
+        : props.item.object.children),
+    ]);
+    group.traverse((object) => {
+      if (!(object instanceof THREE.Mesh)) return;
+      // The character's tint and mesh setup must leave these shared materials and flags alone.
+      object.userData.wardrobe = true;
+      object.receiveShadow = true;
+      object.castShadow = castShadow && casters.has(object);
+    });
   };
 
   const hideAll = (): void => {
@@ -258,7 +352,7 @@ export function createMealLayer(root: THREE.Object3D, rig: ArmRig): MealLayer {
   /** Carry pose and, for hand meals, the way to the mouth. */
   const poseInHand = (visual: MealItemVisual, progress: MealProgress | null, waving: number) => {
     const reach = progress?.reach ?? 0;
-    const taken = progress?.taken ?? 0;
+    const portion = progress?.portion ?? 0;
     const side: ArmSide = waving > 0.5 ? 'left' : 'right';
     const { target } = arms[side];
     const [upper, fore, palm] = rig.lengths(side);
@@ -274,9 +368,12 @@ export function createMealLayer(root: THREE.Object3D, rig: ArmRig): MealLayer {
         .addScaledVector(forward, fore + palm)
         .addScaledVector(leftward, (side === 'right' ? 1 : -1) * (visual.radius + 0.012));
       passHands(waving);
-      drinkAtMouth(visual, taken);
+      drinkAtMouth(visual, portion);
       itemPosition.lerpVectors(carryPosition, mouthPosition, reach);
-      itemQuaternion.identity().slerp(quaternion, reach);
+      // The handle points away from the palm that holds the cup.
+      itemQuaternion.copy(bodyYaw);
+      if (side === 'left') itemQuaternion.multiply(HALF_TURN);
+      itemQuaternion.slerp(quaternion, reach);
       grip
         .set(0, visual.size * 0.45, 0)
         .applyQuaternion(itemQuaternion)
@@ -303,7 +400,7 @@ export function createMealLayer(root: THREE.Object3D, rig: ArmRig): MealLayer {
         scratch.copy(chest).addScaledVector(UP, -0.2).addScaledVector(forward, 0.3);
         carryPosition.lerp(scratch, progress.grip);
       }
-      biteAtMouth(visual, taken);
+      biteAtMouth(visual, portion);
       itemPosition.lerpVectors(carryPosition, mouthPosition, reach);
       // Hold the end that is not eaten yet.
       const hold = -visual.size * (twoHands ? 0.22 : 0.14);
@@ -332,7 +429,7 @@ export function createMealLayer(root: THREE.Object3D, rig: ArmRig): MealLayer {
       .copy(chest)
       .addScaledVector(UP, mix(-0.32, -0.25, eating))
       .addScaledVector(forward, 0.3);
-    itemQuaternion.identity();
+    itemQuaternion.copy(bodyYaw);
     bowlHand('left', visual, 1);
     bowlHand('right', visual, 1 - swap);
     if (progress && props?.fork) {
@@ -354,9 +451,9 @@ export function createMealLayer(root: THREE.Object3D, rig: ArmRig): MealLayer {
     arms[side].wanted = weight;
   };
 
-  /** Cup pose with the rim on the lips; it tilts further as it empties. */
-  const drinkAtMouth = (visual: MealItemVisual, taken: number): void => {
-    const tilt = 0.55 + Math.min(0.6, taken * 0.13);
+  /** Cup pose with the rim on the lips; it tilts further with every sip. */
+  const drinkAtMouth = (visual: MealItemVisual, portion: number): void => {
+    const tilt = 0.55 + Math.min(0.6, portion * 0.13);
     // Turning up towards the face happens about the character's right.
     quaternion.setFromAxisAngle(scratch.copy(leftward).negate(), tilt);
     mouthPosition
@@ -366,16 +463,37 @@ export function createMealLayer(root: THREE.Object3D, rig: ArmRig): MealLayer {
       .applyQuaternion(quaternion)
       .negate()
       .add(mouth);
+    quaternion.multiply(bodyYaw);
   };
 
-  /** Bread origin that puts its current bitten end between the lips. */
-  const biteAtMouth = (visual: MealItemVisual, taken: number): void => {
+  /** Bread origin that keeps the end of this bite between the lips until the bread is lowered. */
+  const biteAtMouth = (visual: MealItemVisual, portion: number): void => {
     const portions = shownId ? mealPortions(shownId) : 1;
-    const end = visual.size * (0.5 - Math.min(taken, portions - 1) / portions);
+    const end = visual.size * (0.5 - portion / portions);
     mouthPosition
       .set(0, 0, -end + 0.012)
       .applyQuaternion(itemQuaternion)
       .add(mouth);
+  };
+
+  /**
+   * Moves a tool from where it lies into the hand as the fingers reach it. Away from a table there
+   * is nowhere to take it from, so it grows into the hand. Returns true once it is held.
+   */
+  const takeTool = (tool: THREE.Group, on: number): boolean => {
+    const held = smooth(on, 0.3, 0.9);
+    if (held <= 0) return false;
+    scratch.copy(tip).addScaledVector(toolDirection, -CUTLERY_LENGTH);
+    lookAlong(toolDirection, UP, quaternion);
+    const lying = tool.visible;
+    if (lying) {
+      worldMatrix.multiplyMatrices(root.matrixWorld, tool.matrix);
+      worldMatrix.decompose(blended, blendedTurn, scaleVector);
+      scratch.lerp(blended, 1 - held);
+      quaternion.slerp(blendedTurn, 1 - held);
+    }
+    place(tool, scratch, quaternion, lying ? 1 : held);
+    return held > 0.9;
   };
 
   /** Fork from the dish to the mouth. `on` blends the hand from its rest to the fork. */
@@ -414,10 +532,7 @@ export function createMealLayer(root: THREE.Object3D, rig: ArmRig): MealLayer {
     target.wrist.lerp(scratch, on);
     arms[side].wanted = Math.max(arms[side].wanted, on);
 
-    // The fork appears in the hand once the fingers have closed on it.
-    if (on > 0.5) {
-      scratch.copy(tip).addScaledVector(toolDirection, -CUTLERY_LENGTH);
-      place(props.fork, scratch, lookAlong(toolDirection, UP, quaternion));
+    if (takeTool(props.fork, on)) {
       // Loaded from the stab until the lips close around it.
       if (props.morsel) props.morsel.visible = progress.loaded;
     }
@@ -444,10 +559,7 @@ export function createMealLayer(root: THREE.Object3D, rig: ArmRig): MealLayer {
       .addScaledVector(target.fingers, -palmLength)
       .addScaledVector(target.palm, -0.014);
     arms[side].wanted = on;
-    if (on > 0.5) {
-      scratch.copy(tip).addScaledVector(toolDirection, -CUTLERY_LENGTH);
-      place(props.knife, scratch, lookAlong(toolDirection, UP, quaternion));
-    }
+    takeTool(props.knife, on);
   };
 
   /** Rests on the table: the pose of the item when no hand holds it. */
@@ -459,7 +571,7 @@ export function createMealLayer(root: THREE.Object3D, rig: ArmRig): MealLayer {
       lookAlong(scratch.copy(basisX).negate(), UP, turned);
     } else {
       if (visual.shape === 'cup') position.y += 0.008;
-      turned.identity();
+      turned.copy(spotYaw);
     }
   };
 
@@ -471,7 +583,7 @@ export function createMealLayer(root: THREE.Object3D, rig: ArmRig): MealLayer {
       poseInHand(visual, null, 0);
       tablePose(visual, mouthPosition, quaternion);
       itemPosition.lerp(mouthPosition, down);
-      itemQuaternion.identity();
+      itemQuaternion.copy(bodyYaw);
       const { target } = arms.right;
       direction('right', 0.12, -0.25 * down, 1, target.fingers);
       direction('right', 1, 0, -0.12, target.palm);
@@ -498,7 +610,9 @@ export function createMealLayer(root: THREE.Object3D, rig: ArmRig): MealLayer {
       }
       tablePose(visual, itemPosition, itemQuaternion);
       itemPosition.sub(spotPoint).add(dishAt);
-      if (props?.dish) place(props.dish, dishAt, quaternion.identity());
+      if (props?.dish) {
+        place(props.dish, dishAt, quaternion.identity(), smooth(seconds, 0, BLEND_SECONDS));
+      }
     }
   };
 
@@ -513,7 +627,7 @@ export function createMealLayer(root: THREE.Object3D, rig: ArmRig): MealLayer {
         blendDirection(side, [0.3, -0.1, 1], [0.62, 0.5, -0.1], reach, target.fingers);
         blendDirection(side, [1, 0, -0.3], [0.45, -0.35, -0.8], reach, target.palm);
         target.curl = 0.62;
-        drinkAtMouth(visual, progress.taken);
+        drinkAtMouth(visual, progress.portion);
         itemPosition.lerp(mouthPosition, reach);
         itemQuaternion.slerp(quaternion, reach);
         grip
@@ -531,7 +645,7 @@ export function createMealLayer(root: THREE.Object3D, rig: ArmRig): MealLayer {
         itemQuaternion.slerp(quaternion, lifted);
         scratch.copy(spotPoint).addScaledVector(UP, 0.13).addScaledVector(spotForward, -0.08);
         itemPosition.lerp(scratch, lifted);
-        biteAtMouth(visual, progress.taken);
+        biteAtMouth(visual, progress.portion);
         itemPosition.lerp(mouthPosition, reach);
         grip
           .set(0, 0, -visual.size * 0.14)
@@ -568,15 +682,74 @@ export function createMealLayer(root: THREE.Object3D, rig: ArmRig): MealLayer {
       bowlHand('left', visual, progress.grip);
     }
   };
+
+  /** Eases out of the previous pose, then remembers this one relative to the body. */
+  const blendPose = (next: PoseMode, delta: number): void => {
+    if (next !== mode) {
+      blend = mode === 'none' ? 1 : 0;
+      mode = next;
+      copySnapshot(lastPose, fromPose);
+    } else {
+      blend = Math.min(1, blend + delta / BLEND_SECONDS);
+    }
+    if (blend < 1) {
+      const back = 1 - smooth(blend, 0, 1);
+      blended.copy(fromPose.position).applyQuaternion(bodyYaw).add(rootPosition);
+      itemPosition.lerp(blended, back);
+      itemQuaternion.slerp(blendedTurn.copy(bodyYaw).multiply(fromPose.quaternion), back);
+      for (const side of ['left', 'right'] as const) {
+        const from = fromPose.hands[side];
+        const { target } = arms[side];
+        blended.copy(from.wrist).applyQuaternion(bodyYaw).add(rootPosition);
+        target.wrist.lerp(blended, back);
+        target.fingers.lerp(blended.copy(from.fingers).applyQuaternion(bodyYaw), back).normalize();
+        target.palm.lerp(blended.copy(from.palm).applyQuaternion(bodyYaw), back).normalize();
+        target.curl = mix(target.curl, from.curl, back);
+      }
+    }
+    lastPose.position.copy(itemPosition).sub(rootPosition).applyQuaternion(bodyYawInverse);
+    lastPose.quaternion.copy(bodyYawInverse).multiply(itemQuaternion);
+    for (const side of ['left', 'right'] as const) {
+      const { target } = arms[side];
+      const to = lastPose.hands[side];
+      to.wrist.copy(target.wrist).sub(rootPosition).applyQuaternion(bodyYawInverse);
+      to.fingers.copy(target.fingers).applyQuaternion(bodyYawInverse);
+      to.palm.copy(target.palm).applyQuaternion(bodyYawInverse);
+      to.curl = target.curl;
+    }
+  };
+
+  /** The hand that was lifting a cup or croissant stays on it until it is back on the table. */
+  const escortItem = (visual: MealItemVisual): void => {
+    const lifted = visual.shape === 'cup' || (visual.shape === 'bread' && !props?.fork);
+    if (!lifted || blend >= 1) return;
+    blended.copy(fromPose.position).applyQuaternion(bodyYaw).add(rootPosition);
+    tablePose(visual, mouthPosition, blendedTurn);
+    if (blended.distanceTo(mouthPosition) < 0.03) return;
+    const from = fromPose.hands.right;
+    const { target } = arms.right;
+    target.wrist.copy(from.wrist).sub(fromPose.position).applyQuaternion(bodyYaw).add(itemPosition);
+    target.fingers.copy(from.fingers).applyQuaternion(bodyYaw);
+    target.palm.copy(from.palm).applyQuaternion(bodyYaw);
+    target.curl = from.curl;
+    arms.right.wanted = 1;
+  };
+
   return {
     restore: () => rig.restore(),
     apply(frame) {
-      setItem(frame.itemId);
-      const { delta, stage, meal } = frame;
+      const { delta, stage, meal, spot } = frame;
+      const dining = stage !== 'none' && spot !== null;
+      setItem(frame.itemId ?? (dining ? EMPTY_PLATE : null), frame.castShadow);
+      // Most characters hold nothing: once the last pose has eased out there is nothing to do.
+      const settled = arms.left.weight + arms.right.weight + Math.abs(lean) + Math.abs(nod) < 1e-3;
+      if (!props && settled) {
+        mode = 'none';
+        return false;
+      }
       const ease = 1 - Math.exp(-9 * Math.max(0, delta));
       const progress =
         meal && frame.itemId ? mealProgress(frame.itemId, meal.place, meal.elapsedMs) : null;
-      const dining = stage !== 'none' && frame.spot !== null;
       // A finished hand meal is gone; at a table the empty dish stays until the diner leaves.
       const finished = progress?.done === true && !dining;
       const orphaned = meal?.place === 'table' && !dining;
@@ -584,89 +757,100 @@ export function createMealLayer(root: THREE.Object3D, rig: ArmRig): MealLayer {
 
       arms.left.wanted = 0;
       arms.right.wanted = 0;
-      let lean = 0;
-      let nod = 0;
+      let leanWanted = 0;
+      let nodWanted = 0;
+      let chew = 0;
 
-      if (active && props) {
-        root.updateWorldMatrix(true, false);
-        parentInverse.copy(root.matrixWorld).invert();
-        root.getWorldQuaternion(rootQuaternion);
-        forward.copy(DEFAULT_ROOT_FORWARD).applyQuaternion(rootQuaternion).setY(0).normalize();
-        leftward.crossVectors(UP, forward);
-        if (frame.spot) {
-          spotPoint.set(frame.spot.x, frame.spot.y, frame.spot.z);
-          spotForward.set(Math.sin(frame.spot.rotation), 0, Math.cos(frame.spot.rotation));
+      root.updateWorldMatrix(true, false);
+      parentInverse.copy(root.matrixWorld).invert();
+      root.getWorldQuaternion(rootQuaternion);
+      root.getWorldPosition(rootPosition);
+      forward.copy(DEFAULT_ROOT_FORWARD).applyQuaternion(rootQuaternion).setY(0).normalize();
+      leftward.crossVectors(UP, forward);
+      bodyYaw.setFromAxisAngle(UP, Math.atan2(forward.x, forward.z));
+      bodyYawInverse.copy(bodyYaw).invert();
+
+      if (active) {
+        if (spot) {
+          spotPoint.set(spot.x, spot.y, spot.z);
+          spotForward.set(Math.sin(spot.rotation), 0, Math.cos(spot.rotation));
+          spotYaw.setFromAxisAngle(UP, spot.rotation);
         }
-
-        const seatedMeal = dining && stage === 'seated' && progress !== null;
-        if (stage === 'serving') {
+        if (dining && stage === 'serving') {
           const down = smooth(frame.stageSeconds, 0.45, 1.15);
           const back = smooth(frame.stageSeconds, 1.2, DINE_SERVE_SECONDS);
-          lean = 0.52 * down * (1 - back);
-          nod = 0.25 * (1 - back);
-        } else if (seatedMeal) {
-          lean = 0.2 * progress.grip;
-          nod = mix(0.22, 0.02, progress.reach) * progress.grip;
-        } else if (progress && !dining) {
-          nod = mix(0.12, 0, progress.reach) * progress.grip;
+          leanWanted = 0.52 * down * (1 - back);
+          nodWanted = 0.25 * (1 - back);
+        } else if (dining && stage === 'seated' && progress) {
+          leanWanted = 0.2 * progress.grip;
+          nodWanted = mix(0.22, 0.02, progress.reach) * progress.grip;
+        } else if (!dining && progress) {
+          nodWanted = mix(0.12, 0, progress.reach) * progress.grip;
         }
-        if (progress && mealStyle(frame.itemId!, meal!.place) === 'sip')
-          nod -= 0.16 * progress.reach;
-        if (progress?.chewing) nod += Math.sin(meal!.elapsedMs * 0.014) * 0.018;
+        if (progress && mealStyle(frame.itemId!, meal!.place) === 'sip') {
+          nodWanted -= 0.16 * progress.reach;
+        }
+        if (progress?.chewing) chew = Math.sin(meal!.elapsedMs * 0.014) * 0.018;
       }
 
       swap += ((frame.waving && !dining ? 1 : 0) - swap) * ease;
-      rig.bend(forward, lean, nod);
+      lean += (leanWanted - lean) * ease;
+      nod += (nodWanted - nod) * ease;
+      rig.bend(forward, lean, nod + chew);
 
+      hideAll();
       if (active && props) {
         rig.shoulder('left', shoulders.left);
         rig.shoulder('right', shoulders.right);
         chest.lerpVectors(shoulders.left, shoulders.right, 0.5);
-        rig.head.updateWorldMatrix(true, false);
-        rig.head
-          .getWorldPosition(mouth)
-          .addScaledVector(UP, MOUTH_UP)
-          .addScaledVector(forward, MOUTH_FORWARD);
+        rig.mouth(MOUTH_UP, MOUTH_FORWARD, mouth);
 
-        hideAll();
-        const { item } = props;
-        item.setTaken(progress?.taken ?? 0);
-        if (dining) {
-          if (stage === 'serving') {
-            poseServing(item, frame.stageSeconds);
-            if (item.shape === 'cup' && props.dish) {
-              // The saucer travels under the cup.
-              scratch.copy(itemPosition);
-              scratch.y -= 0.008;
-              place(props.dish, scratch, quaternion.identity());
-            }
-          } else {
-            if (props.dish) place(props.dish, spotPoint, quaternion.identity());
-            if (stage === 'seated' && progress && !progress.done) {
-              restCutlery();
-              poseAtTable(item, progress);
-            } else {
-              restCutlery();
-              tablePose(item, itemPosition, itemQuaternion);
-            }
+        const { item, dish } = props;
+        const eating = dining && stage === 'seated' ? progress : null;
+        // The meal clock starts on confirmation; on a slow client the dish may still be on its way.
+        const untouched = dining && (stage === 'serving' || stage === 'sitting-down');
+        item.setTaken(untouched ? 0 : (progress?.taken ?? 0));
+        if (!dining) {
+          poseInHand(item, progress, swap);
+          blendPose('hand', delta);
+        } else if (stage === 'serving') {
+          poseServing(item, frame.stageSeconds);
+          blendPose('serving', delta);
+          if (item.shape === 'cup' && dish) {
+            // The saucer travels under the cup.
+            scratch.copy(itemPosition);
+            scratch.y -= 0.008;
+            place(
+              dish,
+              scratch,
+              quaternion.identity(),
+              smooth(frame.stageSeconds, 0, BLEND_SECONDS),
+            );
           }
         } else {
-          poseInHand(item, progress, swap);
+          if (dish) place(dish, spotPoint, quaternion.identity());
+          restCutlery();
+          if (eating && !eating.done) poseAtTable(item, eating);
+          else tablePose(item, itemPosition, itemQuaternion);
+          // Leaving in the middle of a sip or bite puts the item back instead of dropping it.
+          blendPose(eating ? 'eating' : 'table', delta);
+          if (!eating) escortItem(item);
         }
         place(item.object, itemPosition, itemQuaternion);
       } else {
-        hideAll();
+        mode = 'none';
       }
 
       for (const side of ['left', 'right'] as const) {
         const arm = arms[side];
-        arm.weight += (arm.wanted - arm.weight) * ease;
+        const step = delta / ARM_SECONDS;
+        arm.weight += Math.min(step, Math.max(-step, arm.wanted - arm.weight));
         // Elbows hang down and slightly out.
         pole
           .set(0, -1, 0)
           .addScaledVector(leftward, side === 'right' ? -0.35 : 0.35)
           .addScaledVector(forward, -0.25);
-        rig.pose(side, arm.target, pole, arm.weight);
+        rig.pose(side, arm.target, pole, smooth(arm.weight, 0, 1));
       }
       return active;
     },

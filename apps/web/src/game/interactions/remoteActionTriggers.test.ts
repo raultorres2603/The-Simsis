@@ -222,6 +222,23 @@ describe('remote action triggers', () => {
     ).toMatchObject({ actionId: 'dine', phase: 'occupied', anchor: { objectId: seat.objectId } });
   });
 
+  it('keeps the seat of a diner who chats before the observer comes close (TASK-070)', () => {
+    const seat = { objectId: 'mall-mercat-chair-0-n', seatIndex: 0, actionId: 'dine' } as const;
+    expect(
+      buildRemoteActionTrigger({
+        action: action({ actionId: 'talk', seated: seat }),
+        runtime: runtime({ transition: null, actionTransition: null, anchor: null }),
+      }),
+    ).toMatchObject({ actionId: 'talk', phase: 'overlay', anchor: { objectId: seat.objectId } });
+    const pending = { ...ENTER_TRANSITION, actionId: 'dine' } as const;
+    expect(
+      buildRemoteActionTrigger({
+        action: action({ actionId: 'talk', seated: seat }),
+        runtime: runtime({ transition: 'sitting-down', actionTransition: pending }),
+      }),
+    ).toMatchObject({ actionId: 'dine', phase: 'enter' });
+  });
+
   it('resumes a remote sleeper in the sleeping loop', () => {
     const result = buildRemoteActionTrigger({
       action: action({

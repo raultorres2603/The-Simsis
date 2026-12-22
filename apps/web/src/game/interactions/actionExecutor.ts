@@ -69,24 +69,38 @@ export function canDine(): boolean {
 
 /** Asks the room to consume the held item; it plays only after the room confirms. */
 export function requestEatHeldItem(): void {
-  if (!canDine()) return;
+  const item = useWorldStore.getState().heldItem;
+  if (!item) return;
+  const seated = localPlayerRuntime.seated;
+  if (
+    item.status !== 'held' ||
+    (seated && getAnchoredExecution(seated.actionId)?.pose === 'lying') ||
+    // While the plate is still on its way to the table, the meal starts once seated.
+    isServing()
+  ) {
+    toast('needs.error.busy');
+    return;
+  }
   if (useRoomStore.getState().status !== 'online') {
     toast('needs.error.unavailable');
     return;
   }
-  const seated = localPlayerRuntime.seated;
-  if (seated && getAnchoredExecution(seated.actionId)?.pose === 'lying') {
-    toast('needs.error.busy');
-    return;
-  }
-  // While the plate is still on its way to the table, the meal starts once seated.
-  if (seated?.actionId === 'dine' && localPlayerRuntime.transition) {
-    toast('needs.error.busy');
-    return;
-  }
-  const expired = (useWorldStore.getState().heldItem?.expiresAt ?? 0) <= Date.now();
+  const expired = item.expiresAt <= Date.now();
   const sent = requestConsume((actionId, orderId) => roomClient.sendAction({ actionId, orderId }));
   if (!sent && !expired) toast('needs.error.unavailable');
+}
+
+/** The dish is being served or the diner is still sitting down. */
+export function isServing(): boolean {
+  return localPlayerRuntime.seated?.actionId === 'dine' && localPlayerRuntime.transition !== null;
+}
+
+/** Starts the meal once seated, only when the room also has the player at that table. */
+export function startServedMeal(): void {
+  const { latestActions, selfId } = useRoomStore.getState();
+  const confirmed = selfId ? latestActions[selfId]?.seated : null;
+  if (localPlayerRuntime.seated?.actionId !== 'dine' || confirmed?.actionId !== 'dine') return;
+  if (canDine()) requestEatHeldItem();
 }
 
 /** Where a route starts: beside the last seat when still standing at its contact. */
@@ -170,6 +184,11 @@ export function requestObjectAction(objectId: string, actionId: ActionId): void 
 export function completePendingSit(): void {
   const pending = localPlayerRuntime.pendingSit;
   if (!pending) return;
+  // The item was eaten or expired on the way: there is nothing to serve.
+  if (pending.actionId === 'dine' && !canDine()) {
+    cancelPendingSit();
+    return;
+  }
 
   const { position } = localPlayerRuntime;
   const distance = Math.hypot(position.x - pending.approach.x, position.z - pending.approach.z);

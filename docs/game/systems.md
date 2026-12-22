@@ -275,7 +275,8 @@ through each other.
 - **At a café table.** While you hold an item, a chair at a café table also offers **Eat at the table**
   (or **Drink at the table**). Your character puts the dish down, sits, and eats: fork and knife for
   the sandwich, a fork for the salad, hands for the croissant. The order is used up only once you are
-  seated. Standing up ends the meal; the need was already restored in full.
+  seated. Standing up, travelling to another map or losing the connection ends the meal; the need was
+  already restored in full. Other players see an empty plate until you start to eat.
 - **Privacy.** Only you see your bars. Other players see you sit, lie down, sleep, wake and bring the
   food or cup to your mouth.
 - **Server authority.** The room server owns the values. The browser only smooths the bars between

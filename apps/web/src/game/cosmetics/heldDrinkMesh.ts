@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 /**
  * The cup a player holds after buying a drink, built in body metres (1 unit = 1 m) so it
- * can be parented to a hand anchor. Geometry and the neutral materials are shared; only the
+ * can be placed by the meal layer. Geometry and the neutral materials are shared; only the
  * liquid material is cached per colour. Nothing here allocates per frame.
  */
 const cupGeometry = new THREE.CylinderGeometry(0.036, 0.026, 0.07, 20, 1, true);

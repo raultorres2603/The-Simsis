@@ -788,7 +788,16 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     }
 
     // Everyone sees which item is eaten; the order id and the values stay private.
-    this.broadcast({ type: 'player-action', playerId, actionId, itemId: result.itemId, at });
+    // The seat tells a player who joined after the sit-down that this meal is at a table.
+    const table = fresh.seat?.actionId === 'dine' ? fresh.seat : null;
+    this.broadcast({
+      type: 'player-action',
+      playerId,
+      actionId,
+      itemId: result.itemId,
+      ...(table ? { objectId: table.objectId, seatIndex: table.seatIndex } : {}),
+      at,
+    });
     this.sendNeedsSnapshot(ws, fresh, at);
     await this.checkpointNeeds(ws, fresh, at);
   }

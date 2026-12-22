@@ -101,13 +101,18 @@ export function buildRemoteActionTrigger(input: RemoteTriggerInput): CharacterAc
   }
 
   // Chat-derived Talk; the state machine computes its remaining lifetime from the observation
-  // timestamp.
+  // timestamp. A seated author keeps the seat, for an observer who never saw them sit down.
   if (execution.idleClip === 'Talking' || execution.occupiedClip === 'SittingTalking') {
+    if (action.seated && runtime?.transition === 'sitting-down') {
+      return seatTrigger(action, runtime, action.seated.actionId);
+    }
+    const anchor = action.seated ? (runtime?.anchor ?? anchorForOccupancy(action.seated)) : null;
     return {
       actionId: action.actionId,
       phase: 'overlay',
       revision: action.revision,
       receivedAt: action.receivedAt,
+      ...(anchor ? { anchor } : {}),
     };
   }
 

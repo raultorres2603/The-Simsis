@@ -271,6 +271,9 @@ export const useRoomStore = create<RoomState>()((set, get) => ({
           : (existing?.seated ?? null);
       } else if (execution?.mode === 'release') {
         seated = null;
+      } else if (execution?.mode === 'overlay' && execution.consumes && seat?.actionId) {
+        // Tells an observer who joined after the sit-down that this diner is at a table.
+        seated = { objectId: seat.objectId, seatIndex: seat.seatIndex, actionId: seat.actionId };
       }
 
       const objectId = seat?.objectId ?? existing?.objectId;

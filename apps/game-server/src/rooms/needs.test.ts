@@ -342,7 +342,14 @@ describe('PlazaRoom needs (TASK-055)', () => {
     const eaten = other.sent.filter(
       (message) => message.type === 'player-action' && message.actionId === 'eat',
     );
-    expect(eaten).toEqual([expect.objectContaining({ playerId: 'sender', itemId: 'salad' })]);
+    expect(eaten).toEqual([
+      expect.objectContaining({
+        playerId: 'sender',
+        itemId: 'salad',
+        objectId: chair.id,
+        seatIndex: 0,
+      }),
+    ]);
     // Still seated: leaving is a separate request.
     expect(sender.attachment.seat).not.toBeNull();
   });

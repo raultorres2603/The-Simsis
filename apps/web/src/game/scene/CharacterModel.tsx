@@ -341,7 +341,7 @@ function CharacterModelContent({
     return rig && createMealLayer(scene, rig);
   }, [scene]);
   useEffect(() => mealLayer?.attach(), [mealLayer]);
-  /** Carrying or eating: idle arm variants would fight the hands. */
+  /** Carrying or eating: posture variants would fight the hands or turn the face away. */
   const handsBusy = useRef(false);
   const bodyGroupRef = useRef<THREE.Group>(null);
   const finishedOneShot = useRef<number | null>(null);
@@ -613,9 +613,12 @@ function CharacterModelContent({
       posture = picker('sleeping', now);
       blend = VARIANT_SETS.sleeping.blendSeconds;
     } else if (overlayClip !== null && SEATED_CLIPS.has(overlayClip)) {
-      posture = picker('sitting', now);
-      blend = VARIANT_SETS.sitting.blendSeconds;
-      if (overlayClip === 'Sitting') fidget = picker('sittingGesture', now);
+      // Looking around or leaning back would pull the face away from the fork.
+      if (!handsBusy.current) {
+        posture = picker('sitting', now);
+        blend = VARIANT_SETS.sitting.blendSeconds;
+        if (overlayClip === 'Sitting') fidget = picker('sittingGesture', now);
+      }
     } else if (
       overlayClip === null &&
       !moving &&
@@ -674,6 +677,7 @@ function CharacterModelContent({
         spot,
         hidden: lying > 0,
         waving: wavePlayback.current.active,
+        castShadow: accessoriesCastShadow,
         delta: safeDelta,
       });
     }

@@ -738,9 +738,10 @@ a two-browser check that a remote player sees the gestures but no values (spec T
 | ------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | `packages/game-config/src/meals.test.ts`                | Portions, durations, one trip to the mouth per portion for every item and place.             |
 | `packages/game-config/src/worlds/mallSeating.test.ts`   | Dine only at chairs that face a café table, plate fully on the table.                        |
-| `apps/web/src/game/scene/mealLayer.test.ts`             | Both shipped rigs: 90° elbow, upright cup, two-hand bowl, reach, serving, bones restored.    |
+| `apps/web/src/game/scene/mealLayer.test.ts`             | Both shipped rigs: 90° elbow, upright cup, food edge on the lips, no jumps, bones restored.  |
 | `apps/web/src/game/scene/actionStateMachine.test.ts`    | Lead-in: no settling or lowering while the dish is served.                                   |
 | `apps/web/src/game/interactions/actionExecutor.test.ts` | Dine needs a held item; the receipt is sent only once seated.                                |
+| `apps/web/src/net/roomClient.test.ts`                   | Order of dine, eat and stand; late joiner; room change mid-meal; cancelled serving.          |
 | `apps/game-server/src/rooms/needs.test.ts`              | Dine consumes nothing; the eat broadcast carries the item of the receipt; no table, no dine. |
 
 Not automated: how the poses look. Use the character probe with `motion=eat` and `motion=dine`.

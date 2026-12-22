@@ -62,7 +62,10 @@ local axes. The layer saves each bone it turns and `restore()` puts it back befo
 - The dine action is an anchored action like Sit with `leadInSeconds` in its enter phase. The sit-down
   clip is held on its first frame while the dish is served; every window shifts by the lead-in.
 - The plate position is the seat's `mealSpot`, derived from the café table in front of the chair.
-- Idle arm variants and postures pause while an item is held.
+- Posture and gesture variants, standing and seated, pause while an item is held: looking around would
+  move the face away from the fork.
+- A change between carrying, serving, eating and leaving blends from the last pose, relative to the body.
+  `mealLayer.test.ts` walks every item through the whole sequence at 60 FPS and fails on a jump.
 - To add an item: give it `portions` (and `cutlery`) in `cafe.ts` and a mesh in `mealMeshes.ts`.
 - To look at it: `?characterProbe=1&item=salad&motion=eat` or `&motion=dine`, with `cam=quarter`.
 
@@ -101,9 +104,9 @@ tier cap; the rest hold their rest pose. Details and tiers:
 
 ## Limitations
 
-- A remote player's dish appears when they start to eat: the room learns the item from the consumed
-  receipt, so others see the serving gesture without it. Someone who joins during a meal sees the diner
-  sitting without a dish.
+- Other players see an empty plate being served; the food or cup replaces it when the diner starts to eat,
+  because the room learns the item from the consumed receipt. Someone who joins during a meal sees the
+  diner sitting without a dish until the next one.
 - Mouths do not open; the characters have no jaw bone.
 - The walk clip was authored at about 1.55 units/s and the game walks at 3.4, so some foot sliding
   remains. A faster authored walk clip would be needed to remove it.

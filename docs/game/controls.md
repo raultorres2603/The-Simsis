@@ -135,7 +135,7 @@ above the character. A seated author uses the seated talk clip; no extra input i
 that arrives while an object transition owns the body waits and then plays only its remaining fresh
 time.
 
-The Wave button is `aria-disabled` while seated or during a sit/stand/talk window and shows a
+The Wave button is `aria-disabled` while seated, while eating or drinking, or during a sit/stand/talk window and shows a
 localized toast if activated. A Wave stays eligible to start for `500 ms` after the client observes
 it; if an overlay, missing clip, or low LOD blocks it briefly it may still start when released, but
 after `500 ms` it expires and cannot replay on a later mount or LOD return. A blocked Wave is never

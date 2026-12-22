@@ -1740,6 +1740,6 @@ Remaining gaps:
 ## TASK-070 eating and drinking
 
 Food, plate and cutlery geometry is built once per item and bite and shared by every character; a bite swaps a
-geometry or hides a mesh. An item adds one to about twelve draws for its holder. The arm poses run only for characters
+geometry or hides a mesh. An item adds one to seven meshes for its holder. The arm poses run only for characters
 that hold or eat something. Mall frame rates did not change, and nine characters eating at once stayed at 60 FPS
 on an Intel integrated GPU at Medium. Numbers: [evidence](../reviews/TASK-070/evidence.md).

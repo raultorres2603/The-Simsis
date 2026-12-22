@@ -31,8 +31,8 @@ import { roomClient } from '../../net/roomClient';
 import {
   cancelSitDown,
   completePendingSit,
-  requestEatHeldItem,
   requestStandUp,
+  startServedMeal,
 } from '../interactions/actionExecutor';
 import { LOCAL_SPEECH_BUBBLE_ID } from '../interactions/chatReactions';
 import {
@@ -484,7 +484,7 @@ export function PlayerAvatar() {
       localPlayerRuntime.position = { x: endPosition.x, z: endPosition.z };
       localPlayerRuntime.rotation = endRotation;
       localPlayerRuntime.transition = null;
-      if (phase === 'enter' && frame.completed.actionId === 'dine') requestEatHeldItem();
+      if (phase === 'enter' && frame.completed.actionId === 'dine') startServedMeal();
       if (phase === 'exit') {
         if (import.meta.env.DEV) {
           completedStand.current = {

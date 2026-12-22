@@ -6,7 +6,7 @@ import { buildHeldDrink } from './heldDrinkMesh';
 /**
  * Café items that shrink bite by bite (TASK-070), procedural and built in metres. Geometry is
  * built once per item and stage and shared by every character; showing the next bite only swaps a
- * geometry or hides a mesh, so nothing is allocated per frame.
+ * geometry, so nothing is allocated per frame.
  *
  * Bread runs along local Z with the bitten end at +Z. Bowls, plates and cups stand on y = 0.
  */
@@ -207,14 +207,14 @@ const bowlGeometry = new THREE.LatheGeometry(
   28,
 );
 
-let saladPortions: readonly THREE.BufferGeometry[] | null = null;
+let saladStages: readonly THREE.BufferGeometry[] | null = null;
 
-/** One merged heap per bite, spread evenly over the bowl so it empties from the top. */
-function getSaladPortions(food: FoodDefinition): readonly THREE.BufferGeometry[] {
-  if (saladPortions) return saladPortions;
+/** What is left of the salad after each bite, as one mesh; it empties from the top. */
+function getSaladStages(food: FoodDefinition): readonly THREE.BufferGeometry[] {
+  if (saladStages) return saladStages;
   const palette = [food.accent, '#86b84f', '#3f7d33', '#d8452f', '#f0ead2'];
   const total = food.portions * 5;
-  saladPortions = Array.from({ length: food.portions }, (_, portion) =>
+  const portions = Array.from({ length: food.portions }, (_, portion) =>
     merged(
       Array.from({ length: 5 }, (_unused, piece) => {
         const order = portion * 5 + piece;
@@ -241,7 +241,11 @@ function getSaladPortions(food: FoodDefinition): readonly THREE.BufferGeometry[]
       }),
     ),
   );
-  return saladPortions;
+  saladStages = portions.map((_, taken) =>
+    merged(portions.slice(taken).map((geometry) => geometry.clone())),
+  );
+  for (const geometry of portions) geometry.dispose();
+  return saladStages;
 }
 
 /** Null for an unknown item id, so callers can skip attaching. */
@@ -258,15 +262,17 @@ export function buildMealItem(itemId: string): MealItemVisual | null {
 
   if (food.shape === 'bowl') {
     object.add(new THREE.Mesh(bowlGeometry, ceramic));
-    const portions = getSaladPortions(food).map((geometry) => new THREE.Mesh(geometry, surface));
-    object.add(...portions);
+    const stages = getSaladStages(food);
+    const salad = new THREE.Mesh(stages[0], surface);
+    object.add(salad);
     return {
       object,
       shape: 'bowl',
       radius: BOWL_RADIUS,
       size: BOWL_HEIGHT,
       setTaken: (taken) => {
-        portions.forEach((portion, index) => (portion.visible = index >= taken));
+        salad.visible = taken < stages.length;
+        salad.geometry = stages[Math.min(taken, stages.length - 1)]!;
       },
     };
   }

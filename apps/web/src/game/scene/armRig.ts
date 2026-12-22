@@ -53,10 +53,11 @@ interface Arm {
 }
 
 export interface ArmRig {
-  readonly head: THREE.Object3D;
+  /** World position of the mouth: up and forward of the head bone, following how the head turns. */
+  mouth(up: number, ahead: number, out: THREE.Vector3): THREE.Vector3;
   /** Undoes the last frame. Call before the mixer: it skips bones whose value did not change. */
   restore(): void;
-  /** Bends the torso (`lean`) and the head (`nod`) forward, in radians. */
+  /** Bends the torso (`lean`) and the head (`nod`) forward, in radians. Call first each frame. */
   bend(forward: THREE.Vector3, lean: number, nod: number): void;
   shoulder(side: ArmSide, out: THREE.Vector3): THREE.Vector3;
   /** Upper arm, forearm and wrist-to-palm lengths in world units. */
@@ -172,8 +173,10 @@ export function createArmRig(root: THREE.Object3D): ArmRig | null {
   const left = createArm('left');
   const right = createArm('right');
   const spine = bones.get('Spine');
-  const head = bones.get('Head');
-  if (!left || !right || !spine || !head) return null;
+  const headRest = restOf('Head');
+  if (!left || !right || !spine || !headRest) return null;
+  const head = headRest.bone;
+  const headFrame = headRest.rest.clone().invert();
   const arms: Record<ArmSide, Arm> = { left, right };
 
   const saved = new Map<THREE.Object3D, THREE.Quaternion>();
@@ -200,43 +203,81 @@ export function createArmRig(root: THREE.Object3D): ArmRig | null {
   const flex = new THREE.Vector3();
   const thumbSide = new THREE.Vector3();
   const curlAxis = new THREE.Vector3();
-  const lengthsOut: [number, number, number] = [0, 0, 0];
+  const armLengths: Record<ArmSide, [number, number, number]> = {
+    left: [0, 0, 0],
+    right: [0, 0, 0],
+  };
+
+  const rootWorld = new THREE.Quaternion();
+  const handActual = new THREE.Quaternion();
+
+  /**
+   * World orientation of `node`, from the local rotations below a known ancestor. Every joint
+   * needs it, so it avoids rebuilding the matrices of the whole chain; the rig scales uniformly.
+   */
+  const orientationOf = (
+    node: THREE.Object3D,
+    ancestor: THREE.Object3D,
+    ancestorWorld: THREE.Quaternion,
+    out: THREE.Quaternion,
+  ): THREE.Quaternion => {
+    out.identity();
+    for (let step: THREE.Object3D | null = node; step && step !== ancestor; step = step.parent) {
+      out.premultiply(step.quaternion);
+    }
+    return out.premultiply(ancestorWorld);
+  };
 
   /** Blends `bone` towards a world orientation. */
-  const setWorld = (bone: THREE.Object3D, target: THREE.Quaternion, weight: number): void => {
+  const setWorld = (
+    bone: THREE.Object3D,
+    target: THREE.Quaternion,
+    weight: number,
+    ancestor: THREE.Object3D = root,
+    ancestorWorld: THREE.Quaternion = rootWorld,
+  ): void => {
     save(bone);
-    bone.parent!.updateWorldMatrix(true, false);
-    bone.parent!.getWorldQuaternion(parentWorld);
+    orientationOf(bone.parent!, ancestor, ancestorWorld, parentWorld);
     local.copy(parentWorld).invert().multiply(target);
     bone.quaternion.slerp(local, weight);
   };
 
   const rotateWorld = (bone: THREE.Object3D, axis: THREE.Vector3, angle: number): void => {
     if (Math.abs(angle) < 1e-4) return;
-    bone.updateWorldMatrix(true, false);
-    bone.getWorldQuaternion(world).premultiply(turn.setFromAxisAngle(axis, angle));
+    orientationOf(bone, root, rootWorld, world).premultiply(turn.setFromAxisAngle(axis, angle));
     setWorld(bone, world, 1);
   };
 
+  /** Bones do not stretch, so each arm is measured once per frame at most. */
   const lengths = (side: ArmSide): readonly [number, number, number] => {
+    const cached = armLengths[side];
+    if (cached[0] > 0) return cached;
     const arm = arms[side];
     arm.hand.bone.updateWorldMatrix(true, false);
-    arm.upper.bone.getWorldPosition(shoulderPoint);
-    arm.fore.bone.getWorldPosition(elbowPoint);
-    arm.hand.bone.getWorldPosition(wristPoint);
-    lengthsOut[0] = shoulderPoint.distanceTo(elbowPoint);
-    lengthsOut[1] = elbowPoint.distanceTo(wristPoint);
-    lengthsOut[2] = lengthsOut[1] * 0.36;
-    return lengthsOut;
+    shoulderPoint.setFromMatrixPosition(arm.upper.bone.matrixWorld);
+    elbowPoint.setFromMatrixPosition(arm.fore.bone.matrixWorld);
+    wristPoint.setFromMatrixPosition(arm.hand.bone.matrixWorld);
+    cached[0] = shoulderPoint.distanceTo(elbowPoint);
+    cached[1] = elbowPoint.distanceTo(wristPoint);
+    cached[2] = cached[1] * 0.36;
+    return cached;
   };
 
   return {
-    head,
+    mouth(up, ahead, out) {
+      head.updateWorldMatrix(true, false);
+      orientationOf(head, root, rootWorld, world).multiply(headFrame);
+      wristPoint.setFromMatrixPosition(head.matrixWorld);
+      return out.set(0, up, ahead).applyQuaternion(world).add(wristPoint);
+    },
     restore() {
       for (const bone of touched) bone.quaternion.copy(saved.get(bone)!);
       touched.length = 0;
+      armLengths.left[0] = 0;
+      armLengths.right[0] = 0;
     },
     bend(forward, lean, nod) {
+      root.getWorldQuaternion(rootWorld);
       // Turning up towards forward happens about the character's left.
       hinge.set(0, 1, 0).cross(forward).normalize();
       rotateWorld(spine, hinge, lean);
@@ -245,13 +286,14 @@ export function createArmRig(root: THREE.Object3D): ArmRig | null {
     shoulder(side, out) {
       const bone = arms[side].upper.bone;
       bone.updateWorldMatrix(true, false);
-      return bone.getWorldPosition(out);
+      return out.setFromMatrixPosition(bone.matrixWorld);
     },
     lengths,
     pose(side, target, pole, weight) {
       if (!(weight > 0.001)) return;
       const arm = arms[side];
       const [upperLength, foreLength] = lengths(side);
+      shoulderPoint.setFromMatrixPosition(arm.upper.bone.matrixWorld);
       wristPoint.copy(target.wrist);
       solveElbow(shoulderPoint, wristPoint, upperLength, foreLength, pole, elbowPoint);
       upperDirection.subVectors(elbowPoint, shoulderPoint).normalize();
@@ -278,6 +320,8 @@ export function createArmRig(root: THREE.Object3D): ArmRig | null {
       frameOf(target.fingers, thumbSide, handWorld).multiply(arm.handFrame);
       world.copy(handWorld).multiply(arm.hand.rest);
       setWorld(arm.hand.bone, world, weight);
+      const hand = arm.hand.bone;
+      handActual.copy(parentWorld).multiply(hand.quaternion);
 
       // Fingers fold towards the palm; the thumb folds across it.
       curlAxis.crossVectors(target.fingers, target.palm).normalize();
@@ -288,7 +332,7 @@ export function createArmRig(root: THREE.Object3D): ArmRig | null {
             ? target.curl * (0.35 + index * 0.25)
             : target.curl * (index + 1) * 0.95;
           world.premultiply(turn.setFromAxisAngle(curlAxis, angle));
-          setWorld(joint.bone, world, weight);
+          setWorld(joint.bone, world, weight, hand, handActual);
         });
       }
     },
