@@ -56,6 +56,8 @@ export interface ActionTransitionCompletion {
  */
 export interface ResolvedPhaseTiming {
   readonly scale: number;
+  /** Real seconds before the clip starts; the windows below already include it. */
+  readonly leadInSeconds: number;
   readonly visibleSeconds: number;
   readonly settleStartSeconds: number;
   readonly settleEndSeconds: number;
@@ -77,13 +79,16 @@ export function resolvePhaseTiming(
       ? clipDurationSeconds / phase.sourceDurationSeconds
       : 1;
 
+  const leadIn = phase.leadInSeconds ?? 0;
+
   return {
     scale,
-    visibleSeconds: phase.visibleEndSourceSeconds * scale,
-    settleStartSeconds: settleStart * scale,
-    settleEndSeconds: settleEnd * scale,
-    verticalStartSeconds: verticalStart * scale,
-    verticalEndSeconds: verticalEnd * scale,
+    leadInSeconds: leadIn,
+    visibleSeconds: leadIn + phase.visibleEndSourceSeconds * scale,
+    settleStartSeconds: leadIn + settleStart * scale,
+    settleEndSeconds: leadIn + settleEnd * scale,
+    verticalStartSeconds: leadIn + verticalStart * scale,
+    verticalEndSeconds: leadIn + verticalEnd * scale,
   };
 }
 
@@ -184,7 +189,13 @@ export function sampleActionTransition(
 ): ActionTransitionSample {
   const timing = resolvePhaseTiming(transition.clipPhase, clipDurationSeconds);
   const progress = timing.visibleSeconds > 0 ? clamp01(elapsedSeconds / timing.visibleSeconds) : 1;
-  const sourceTimeSeconds = elapsedSeconds / (timing.scale > 0 ? timing.scale : 1);
+  const sourceTimeSeconds =
+    Math.max(0, elapsedSeconds - timing.leadInSeconds) / (timing.scale > 0 ? timing.scale : 1);
+  // With a lead-in the body turns first, so it faces the table while serving.
+  const turnProgress =
+    timing.leadInSeconds > 0
+      ? windowProgress(elapsedSeconds, 0, timing.leadInSeconds * 0.3)
+      : progress;
 
   return {
     position: sampleWindowedPosition(
@@ -197,7 +208,7 @@ export function sampleActionTransition(
     rotation: interpolateRotation(
       transition.startRotation,
       transition.endRotation,
-      easeInOutCubic(progress),
+      easeInOutCubic(turnProgress),
     ),
     progress,
     sourceTimeSeconds,

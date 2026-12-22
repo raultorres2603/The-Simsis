@@ -1,6 +1,8 @@
 import {
+  DINE_SERVE_SECONDS,
   SIT_ENTER_PHASE,
   STAND_EXIT_PHASE,
+  getAnchoredExecution,
   type ResolvedActionAnchor,
 } from '@the-simsis/game-config';
 import { describe, expect, it } from 'vitest';
@@ -8,6 +10,7 @@ import {
   easeInOutCubic,
   interpolatePosition,
   interpolateRotation,
+  resolvePhaseTiming,
   resolveVisibleDurationMs,
   sampleActionTransition,
   transitionProgress,
@@ -658,50 +661,34 @@ describe('source-window motion sampling', () => {
       expect(decision.transition.type).toBe('none');
     });
 
-    it('plays the eat or drink clip standing and the seated variant when seated', () => {
-      for (const [actionId, standingClip, seatedClip] of [
-        ['eat', 'Eat', 'SittingEat'],
-        ['drink', 'Drink', 'SittingDrink'],
-      ] as const) {
-        expect(actionClipForKind(actionId, 'overlay', false)).toBe(standingClip);
-        expect(actionClipForKind(actionId, 'overlay', true)).toBe(seatedClip);
-        const hasClip = (role: CharacterClipRole) =>
-          [...ALL_CLIPS, 'Eat', 'Drink', 'SittingEat', 'SittingDrink'].includes(role);
-        const standing = advanceActionMachine(
-          createActionMachineState(0),
-          input({ trigger: trigger(actionId, 'overlay', 1), hasClip }),
-        );
-        expect(standing.transition).toEqual({
-          type: 'enter',
-          clip: standingClip,
-          state: 'talking',
-        });
-        const seated = advanceActionMachine(
-          createActionMachineState(0),
-          input({
-            seated: true,
-            seatedActionId: 'sit',
-            trigger: trigger(actionId, 'overlay', 1),
-            hasClip,
-          }),
-        );
-        expect(seated.transition).toEqual({
-          type: 'enter',
-          clip: seatedClip,
-          state: 'talking',
-        });
+    it('never takes the body for eat or drink: the meal layer poses the arms (TASK-070)', () => {
+      for (const actionId of ['eat', 'drink'] as const) {
+        expect(actionClipForKind(actionId, 'overlay', false)).toBeNull();
+        expect(actionClipForKind(actionId, 'overlay', true)).toBeNull();
       }
     });
 
-    it('starts no body clip for eat or drink while the clip is missing (procedural fallback)', () => {
-      for (const actionId of ['eat', 'drink'] as const) {
-        const decision = advanceActionMachine(
-          createActionMachineState(0),
-          input({ trigger: trigger(actionId, 'overlay', 1) }),
-        );
-        expect(decision.state.state).toBe('none');
-        expect(decision.transition.type).toBe('none');
-      }
+    it('serves standing before the sit-down windows of dine open (TASK-070)', () => {
+      const phase = getAnchoredExecution('dine')!.enterPhase;
+      const timing = resolvePhaseTiming(phase, phase.sourceDurationSeconds);
+      const sit = resolvePhaseTiming(SIT_ENTER_PHASE, SIT_ENTER_PHASE.sourceDurationSeconds);
+      expect(timing.settleStartSeconds).toBeCloseTo(sit.settleStartSeconds + DINE_SERVE_SECONDS);
+      expect(timing.visibleSeconds).toBeCloseTo(sit.visibleSeconds + DINE_SERVE_SECONDS);
+      const sample = sampleActionTransition(
+        {
+          startPosition: { x: 0, z: 0.34 },
+          endPosition: { x: 0, z: 0 },
+          startRotation: 1.5,
+          endRotation: 0,
+          clipPhase: phase,
+        },
+        DINE_SERVE_SECONDS,
+        phase.sourceDurationSeconds,
+      );
+      expect(sample.position).toEqual({ x: 0, z: 0.34 });
+      expect(sample.rotation).toBeCloseTo(0);
+      expect(sample.verticalProgress).toBe(0);
+      expect(sample.sourceTimeSeconds).toBe(0);
     });
   });
 });

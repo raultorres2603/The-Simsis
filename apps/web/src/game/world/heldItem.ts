@@ -2,12 +2,13 @@ import {
   CONSUMABLE_HOLD_MS,
   getDrink,
   getFood,
-  getOverlayExecution,
+  mealDurationMs,
   translate,
   type ActionId,
   type ConsumableKind,
   type DrinkId,
   type FoodId,
+  type MealPlace,
   type MessageKey,
 } from '@the-simsis/game-config';
 import { useGameStore } from '../../state/useGameStore';
@@ -190,23 +191,25 @@ export function requestConsume(send: (actionId: ActionId, orderId: string) => bo
 }
 
 /**
- * The room accepted our consume action: the gesture plays with the item in hand, then it is
- * gone. Called for the owner's own `player-action` broadcast.
+ * The room accepted our consume action: the receipt is spent and the item stays in the hands, or
+ * on the table, until the last bite. Called for the owner's own `player-action` broadcast.
  */
-export function confirmConsumed(actionId: ActionId): void {
+export function confirmConsumed(actionId: ActionId, place: MealPlace): void {
   const item = useWorldStore.getState().heldItem;
   if (!item || consumeActionFor(item.kind) !== actionId || item.status === 'consumed') return;
   clearTimers();
   setItem({ ...item, status: 'consumed' });
+  consumedTimer = setTimeout(finishMeal, mealDurationMs(item.itemId, place));
+}
+
+/** Ends the meal that is being eaten: after the last bite, or when the diner leaves the table. */
+export function finishMeal(): void {
+  const item = useWorldStore.getState().heldItem;
+  if (item?.status !== 'consumed') return;
+  dropHeldItem();
   toast(item.kind === 'drink' ? 'cafe.consumed.drink' : 'cafe.consumed.food', {
     item: heldItemName(item),
   });
-  const durationMs = (getOverlayExecution(actionId)?.durationSeconds ?? 0) * 1000;
-  consumedTimer = setTimeout(() => {
-    consumedTimer = null;
-    const current = useWorldStore.getState().heldItem;
-    if (current?.orderId === item.orderId) useWorldStore.getState().setHeldItem(null);
-  }, durationMs);
 }
 
 const FINAL_ERRORS: Partial<Record<string, MessageKey>> = {

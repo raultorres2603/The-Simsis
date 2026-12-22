@@ -1,4 +1,4 @@
-import { MALL_PAVILION, type FixtureKind } from '@the-simsis/game-config';
+import { CAFE_TABLE_TOP_Y, MALL_PAVILION, type FixtureKind } from '@the-simsis/game-config';
 import * as THREE from 'three';
 import type { DetailLevel } from '../../settings/GraphicsConfig';
 import {
@@ -255,14 +255,15 @@ function buildPlanter(builder: PartBuilder, shape: FixtureShape): void {
 function buildCafeTable(builder: PartBuilder, shape: FixtureShape): void {
   const radius = Math.min(shape.halfX, shape.halfZ);
   const random = seededRandom(hashString(shape.id));
-  builder.cylinder('stone', radius, radius, 0.035, { y: 0.74 });
+  builder.cylinder('stone', radius, radius, 0.035, { y: CAFE_TABLE_TOP_Y - 0.0175 });
   builder.cylinder('metal', radius + 0.005, radius + 0.005, 0.012, { y: 0.722 });
   builder.cylinder('metal', 0.028, 0.028, 0.7, { y: 0.37 }, 10);
   builder.cylinder('metal', 0.22, 0.24, 0.025, { y: 0.0125 });
   const density = DENSITY[builder.level];
+  const side = random() < 0.5 ? -1 : 1;
   if (density.props >= 1) {
-    // A cup and saucer, offset a little differently on every table.
-    const angle = random() * Math.PI * 2;
+    // A cup and saucer to one side: the north and south edges belong to the diners' plates.
+    const angle = (random() - 0.5) * 0.5 + (side < 0 ? Math.PI : 0);
     const x = Math.cos(angle) * radius * 0.4;
     const z = Math.sin(angle) * radius * 0.4;
     builder.cylinder('ceramic', 0.06, 0.06, 0.005, { x, y: 0.7575, z });
@@ -279,7 +280,7 @@ function buildCafeTable(builder: PartBuilder, shape: FixtureShape): void {
       0.12,
       0.015,
       0.09,
-      { x: radius * 0.1, y: 0.7625, z: -radius * 0.35, ry: 0.4 },
+      { x: -side * radius * 0.5, y: 0.7625, z: 0, ry: 0.4 },
       0.004,
     );
   }

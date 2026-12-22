@@ -227,8 +227,10 @@ export interface RoomSnapshot {
  *
  * v5 (TASK-062): adds `appearance.eyeColor`, the `neck`, `ears` and `hands` slots and more hair
  * indexes. A v4 browser rejects all of them, so a stale tab reloads.
+ *
+ * v6 (TASK-070): adds the `dine` action and `player-action.itemId`. A v5 browser rejects both.
  */
-export const PROTOCOL_VERSION = 5;
+export const PROTOCOL_VERSION = 6;
 
 export const EMOTE_KINDS = ['wave'] as const;
 export type EmoteKind = (typeof EMOTE_KINDS)[number];
@@ -255,6 +257,7 @@ export const ACTION_IDS = [
   'sleep',
   'eat',
   'drink',
+  'dine',
 ] as const;
 export type ActionId = (typeof ACTION_IDS)[number];
 
@@ -279,5 +282,7 @@ export interface PlayerActionMessage {
   actionId: ActionId;
   objectId?: string;
   seatIndex?: number;
+  /** v6: item of a confirmed `eat` or `drink`, read by the server from the consumed receipt. */
+  itemId?: string;
   at: number;
 }

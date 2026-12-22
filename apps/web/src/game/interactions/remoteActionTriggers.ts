@@ -87,15 +87,9 @@ export function buildRemoteActionTrigger(input: RemoteTriggerInput): CharacterAc
     return null;
   }
 
-  // Overlays: chat-derived Talk and confirmed eat/drink gestures are rendered, and its remaining lifetime is
-  // computed from the observation timestamp by the state machine.
-  // Eat/drink play the licensed Eat/Drink clip (SittingDrink when seated), or the hand-to-mouth gesture
-  // while that clip is not loaded (TASK-055).
-  if (
-    execution.idleClip === 'Talking' ||
-    execution.occupiedClip === 'SittingTalking' ||
-    execution.gesture === 'handToMouth'
-  ) {
+  // Chat-derived Talk; the state machine computes its remaining lifetime from the observation
+  // timestamp. Eat and drink have no clip: the meal layer poses them (TASK-070).
+  if (execution.idleClip === 'Talking' || execution.occupiedClip === 'SittingTalking') {
     return {
       actionId: action.actionId,
       phase: 'overlay',

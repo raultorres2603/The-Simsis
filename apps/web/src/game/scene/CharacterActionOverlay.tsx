@@ -1,7 +1,9 @@
 import {
   ACTION_CLIP_ROLES,
   LIE_DOWN_ENTER_PHASE,
+  getMealSpot,
   WAKE_UP_EXIT_PHASE,
+  type MealSpot,
   type ResolvedActionAnchor,
 } from '@the-simsis/game-config';
 import type { ActionId, Vec2 } from '@the-simsis/game-types';
@@ -23,7 +25,6 @@ import type { MotionState } from './Avatar';
 import {
   CHARACTER_CROSSFADE_SECONDS,
   completeWithPose,
-  composeSeatedEatClip,
   findRoleClip,
   isOneShotActionClip,
   prepareCharacterClip,
@@ -34,6 +35,7 @@ import {
   type CharacterClipRole,
   PROCEDURAL_SLEEP_ROLES,
 } from './characterAnimation';
+import type { DiningStage } from './mealLayer';
 import { lyingProgress } from './proceduralPose';
 import type { VariantPicker } from './variantLayer';
 
@@ -45,6 +47,10 @@ export interface CharacterPoseState {
   inset: number;
   /** True while a licensed clip lays the body down, so the model only turns (`yaw` mode). */
   clipDriven: boolean;
+  /** TASK-070: progress of the dine action and the table setting it uses. */
+  stage: DiningStage;
+  stageSeconds: number;
+  spot: MealSpot | null;
 }
 
 const TALK_VARIANT_ROLES = ['TalkingGesture', 'TalkingNod', 'SittingChat'] as const;
@@ -151,41 +157,6 @@ export function ActionClipLoader({
       licensedActions?.delete(action);
     };
   }, [action, licensedActions, registryRef, role]);
-
-  return null;
-}
-
-/** Builds the seated eating clip from the shipped sitting and eating files. */
-function SeatedEatClipLoader({
-  sittingPath,
-  eatPath,
-  mixer,
-  boneNames,
-  registryRef,
-  licensedActions,
-}: Omit<ActionClipLoaderProps, 'path' | 'role'> & { sittingPath: string; eatPath: string }) {
-  const sitting = useAssetGLTF(sittingPath);
-  const eat = useAssetGLTF(eatPath);
-  const action = useMemo(() => {
-    const sittingSource = findRoleClip(sitting.animations, 'Sitting');
-    const eatSource = findRoleClip(eat.animations, 'Eat');
-    if (!sittingSource || !eatSource) return null;
-    const sittingClip = prepareCharacterClip(sittingSource, 'Sitting', boneNames);
-    const eatClip = prepareCharacterClip(eatSource, 'Eat', boneNames);
-    if (!sittingClip || !eatClip) return null;
-    return mixer.clipAction(composeSeatedEatClip(sittingClip, eatClip));
-  }, [boneNames, eat.animations, mixer, sitting.animations]);
-
-  useLayoutEffect(() => {
-    if (!action) return;
-    const registry = registryRef.current;
-    registry.SittingEat = action;
-    licensedActions?.add(action);
-    return () => {
-      if (registry.SittingEat === action) delete registry.SittingEat;
-      licensedActions?.delete(action);
-    };
-  }, [action, licensedActions, registryRef]);
 
   return null;
 }
@@ -297,6 +268,9 @@ export function CharacterActionOverlay({
   const machineRef = useRef<ActionMachineState>(createActionMachineState(0));
   const clockRef = useRef(0);
   const lastAnchorRef = useRef<ResolvedActionAnchor | null>(null);
+  const spotAnchorRef = useRef<ResolvedActionAnchor | null>(null);
+  /** Enter clip held on its first frame during a lead-in. */
+  const leadInActionRef = useRef<THREE.AnimationAction | null>(null);
   const stepRef = useRef<{ startedAt: number; previous: Vec2 | null; max: number }>({
     startedAt: -1,
     previous: null,
@@ -396,6 +370,12 @@ export function CharacterActionOverlay({
     if (decision.transition.type === 'enter') {
       onActionStart?.();
       startRole(decision.transition.clip);
+      leadInActionRef.current = null;
+      if (decision.state.transition?.clipPhase.leadInSeconds && currentActionRef.current) {
+        // Hold the standing first frame until the plate is on the table.
+        leadInActionRef.current = currentActionRef.current;
+        currentActionRef.current.paused = true;
+      }
     } else if (decision.transition.type === 'exit') {
       fadeToLocomotion();
     }
@@ -420,6 +400,11 @@ export function CharacterActionOverlay({
     const elapsedSeconds = transition
       ? Math.max(0, (clockRef.current - transition.startedAt) / 1000)
       : 0;
+    const held = leadInActionRef.current;
+    if (held && elapsedSeconds >= (transition?.clipPhase.leadInSeconds ?? 0)) {
+      held.paused = false;
+      leadInActionRef.current = null;
+    }
     const sampleClipDuration = clipDurationForTransition(
       transition,
       seated,
@@ -468,6 +453,20 @@ export function CharacterActionOverlay({
         seated,
       );
       poseRef.current.inset = anchor?.lyingInset ?? 0;
+      const stage = diningStage(
+        decision.state.state,
+        transition?.actionId ?? seatedActionId ?? null,
+        elapsedSeconds,
+        transition?.clipPhase.leadInSeconds ?? 0,
+      );
+      poseRef.current.stage = stage;
+      poseRef.current.stageSeconds = elapsedSeconds;
+      if (stage === 'none') spotAnchorRef.current = null;
+      else if (anchor && spotAnchorRef.current !== anchor) {
+        spotAnchorRef.current = anchor;
+        poseRef.current.spot = getMealSpot(anchor.objectId, anchor.seatIndex);
+      }
+      if (stage === 'none') poseRef.current.spot = null;
       // Keep the last mode between clips (for example the frame locomotion takes over) so the
       // lying pose never switches between tilt and yaw while the body is down.
       const current = currentActionRef.current;
@@ -522,18 +521,6 @@ export function CharacterActionOverlay({
           registryRef={registryRef}
         />
       ) : null}
-      {paths.actionClips.Sitting && paths.actionClips.Eat ? (
-        <AssetBoundary resetKey={paths.actionClips.Eat} loadingFallback={null} errorFallback={null}>
-          <SeatedEatClipLoader
-            sittingPath={paths.actionClips.Sitting}
-            eatPath={paths.actionClips.Eat}
-            mixer={mixer}
-            boneNames={boneNames}
-            registryRef={registryRef}
-            licensedActions={licensedActions}
-          />
-        </AssetBoundary>
-      ) : null}
       {TALK_VARIANT_ROLES.map((role) => {
         const path = paths.variantClips[role];
         if (!path) return null;
@@ -563,14 +550,25 @@ export function CharacterActionOverlay({
               boneNames={boneNames}
               registryRef={registryRef}
               licensedActions={licensedActions}
-              // The eating clip is compact: its fingers come from the idle pose.
-              restPose={role === 'Eat' ? idleClip : null}
             />
           </AssetBoundary>
         );
       })}
     </>
   );
+}
+
+/** Maps the overlay state of the dine action to what the meal layer shows. */
+function diningStage(
+  state: ActionOverlayState,
+  actionId: ActionId | null,
+  elapsedSeconds: number,
+  leadInSeconds: number,
+): DiningStage {
+  if (actionId !== 'dine') return 'none';
+  if (state === 'sitDown') return elapsedSeconds < leadInSeconds ? 'serving' : 'sitting-down';
+  if (state === 'sitting' || state === 'talking') return 'seated';
+  return state === 'standUp' ? 'leaving' : 'none';
 }
 
 function visualOffsetFor(

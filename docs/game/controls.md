@@ -114,6 +114,8 @@ single **Sit** action today.
    then plays in place: XZ holds through source time `1.8 s`, moves at most the tiny `0.34`-unit
    contact-to-seat distance during `1.8–2.9 s`, and holds the seat after `2.9 s`. The seated pose
    lowers the character onto the seat surface during the same descent window.
+   **Eat at the table** (café chairs, with an item in hand) uses the same walk and seat. The character
+   first puts the dish on the table, which takes `1.9 s`, and then sits down and eats.
 4. While seated, the avatar is locked to the seat. A ground click or movement key sends `stand`.
    StandUp rises in place, holds the seat through source `1.2 s`, takes the small contact step only
    during `1.2–2.4 s`, and finishes at the contact point. The click destination or held movement is

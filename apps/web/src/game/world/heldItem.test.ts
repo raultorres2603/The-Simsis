@@ -1,4 +1,4 @@
-import { CONSUMABLE_HOLD_MS } from '@the-simsis/game-config';
+import { CONSUMABLE_HOLD_MS, mealDurationMs } from '@the-simsis/game-config';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGameStore } from '../../state/useGameStore';
 import { useWorldStore } from '../../state/useWorldStore';
@@ -7,6 +7,7 @@ import {
   confirmConsumed,
   consumeActionFor,
   dropHeldItem,
+  finishMeal,
   handleConsumeError,
   holdItem,
   parseStoredHeldItem,
@@ -102,16 +103,34 @@ describe('held café item (TASK-055)', () => {
     expect(useWorldStore.getState().heldItem?.status).toBe('held');
   });
 
-  it('removes the item only after the room confirms, once', () => {
+  it('keeps the item in hand until the last sip, then says so', () => {
     holdItem('drink', 'espresso', ORDER);
     requestConsume(() => true);
-    confirmConsumed('eat');
+    confirmConsumed('eat', 'hand');
     expect(useWorldStore.getState().heldItem?.status).toBe('pending');
-    confirmConsumed('drink');
+    confirmConsumed('drink', 'hand');
     expect(useWorldStore.getState().heldItem?.status).toBe('consumed');
+    // The receipt is spent, so a reload must not bring the item back.
     expect(storage.getItem('simsis.heldItem.v1')).toBeNull();
-    vi.advanceTimersByTime(5_000);
+    vi.advanceTimersByTime(mealDurationMs('espresso', 'hand') - 1);
+    expect(useWorldStore.getState().heldItem).not.toBeNull();
+    expect(useGameStore.getState().toast).toBeNull();
+    vi.advanceTimersByTime(1);
     expect(useWorldStore.getState().heldItem).toBeNull();
+    expect(useGameStore.getState().toast).toBeTruthy();
+  });
+
+  it('ends the meal once when the diner leaves early', () => {
+    holdItem('food', 'salad', ORDER);
+    finishMeal();
+    expect(useWorldStore.getState().heldItem?.status).toBe('held');
+    requestConsume(() => true);
+    confirmConsumed('eat', 'table');
+    finishMeal();
+    expect(useWorldStore.getState().heldItem).toBeNull();
+    useGameStore.setState({ toast: null });
+    vi.advanceTimersByTime(60_000);
+    expect(useGameStore.getState().toast).toBeNull();
   });
 
   it('drops the item on a final rejection and keeps it on a retryable one', () => {

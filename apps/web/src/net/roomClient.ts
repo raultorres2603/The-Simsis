@@ -27,8 +27,8 @@ import { getSupabaseClient, isAuthConfigured } from '../auth/client';
 import { useAuthStore } from '../auth/useAuthStore';
 import { handleActionError } from '../game/interactions/actionErrors';
 import { receiveChatMessage } from '../game/interactions/chatReactions';
-import { resetLocalActionState, triggerLocalGesture } from '../game/interactions/localActions';
-import { confirmConsumed, handleConsumeError } from '../game/world/heldItem';
+import { resetLocalActionState } from '../game/interactions/localActions';
+import { confirmConsumed, finishMeal, handleConsumeError } from '../game/world/heldItem';
 import { placeLocalPlayer } from '../game/world/placeLocalPlayer';
 import { emitWorldEvent } from '../game/world/worldEvents';
 import { useGameStore } from '../state/useGameStore';
@@ -474,10 +474,14 @@ class RoomClient {
           }
         }
 
-        // TASK-055: the room confirmed our own eat/drink; play the gesture and empty the hand.
-        if (playerId === roomStore.selfId && execution?.mode === 'overlay' && execution.consumes) {
-          confirmConsumed(message.actionId);
-          triggerLocalGesture(message.actionId);
+        // TASK-070: the room consumed a receipt; everyone sees that item being eaten.
+        const isSelf = playerId === roomStore.selfId;
+        if (execution?.mode === 'overlay' && execution.consumes && message.itemId) {
+          const place = roomStore.startMeal(playerId, message.itemId);
+          if (isSelf) confirmConsumed(message.actionId, place);
+        }
+        if (isSelf && execution?.mode === 'release') {
+          if (roomStore.latestMeals[playerId]?.place === 'table') finishMeal();
         }
 
         roomStore.setPlayerAction(

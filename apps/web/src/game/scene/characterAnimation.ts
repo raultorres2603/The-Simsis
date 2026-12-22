@@ -25,11 +25,6 @@ export type CharacterClipRole =
   | 'LieDown'
   | 'Sleeping'
   | 'WakeUp'
-  | 'Drink'
-  | 'SittingDrink'
-  | 'Eat'
-  /** Built at load time: seated legs and hips with the eating upper body (TASK-057). */
-  | 'SittingEat'
   | VariantClipRole;
 
 /**
@@ -234,31 +229,6 @@ export function completeWithPose(
   return new THREE.AnimationClip(clip.name, clip.duration, [...clip.tracks, ...held]);
 }
 
-/** Spine, head and arms: what the eating bite moves. Legs and hips keep the sitting pose. */
-const UPPER_BODY_TRACK = /(Spine|Neck|Head|Shoulder|Arm|Hand)[^.]*\.quaternion$/;
-
-/**
- * Seated eating (TASK-057): no licensed library has the clip, so it is built from two that ship.
- * The lower body holds the first sitting frame, which barely moves in the source anyway.
- */
-export function composeSeatedEatClip(
-  sitting: THREE.AnimationClip,
-  eat: THREE.AnimationClip,
-): THREE.AnimationClip {
-  const upper = eat.tracks.filter((track) => UPPER_BODY_TRACK.test(track.name));
-  const taken = new Set(upper.map((track) => jointOfTrack(track.name)));
-  const held = sitting.tracks
-    .filter((track) => !taken.has(jointOfTrack(track.name)))
-    .map((track) => {
-      const first = Array.from(track.values.slice(0, 4));
-      return new THREE.QuaternionKeyframeTrack(track.name, [0, eat.duration], [...first, ...first]);
-    });
-  return new THREE.AnimationClip('SittingEat', eat.duration, [
-    ...held,
-    ...upper.map((track) => track.clone()),
-  ]);
-}
-
 export function collectCharacterBoneNames(root: THREE.Object3D): Set<string> {
   const names = new Set<string>();
   root.traverse((object) => {
@@ -318,8 +288,6 @@ export function isOneShotActionClip(role: CharacterClipRole): boolean {
     role === 'Wave' ||
     role === 'LieDown' ||
     role === 'WakeUp' ||
-    role === 'Drink' ||
-    role === 'SittingDrink' ||
     role === 'IdleShake' ||
     role === 'WaveGreeting'
   );

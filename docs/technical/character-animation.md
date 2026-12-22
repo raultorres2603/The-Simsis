@@ -29,7 +29,6 @@ or the NPC name.
 | Waving                  | the shipped wave or a greeting                                                    |
 | Sitting                 | neutral, relaxed, lean forward, casual legs, plus small head and posture gestures |
 | Sleeping                | on the back, on the side, curled                                                  |
-| Seated eating           | one composed clip: `Sitting` legs and hips with the `Eat` upper body              |
 
 To add a variant, add a data entry. A new clip also needs a converter entry, a manifest entry, a role,
 and a notices row (see [Mesh2Motion workflow](mesh2motion-workflow.md)). A missing or broken clip
@@ -47,6 +46,25 @@ The Mixamo clips rotate the helper nodes of the runtime rigs
 (`<bone>_$AssimpFbx$_Rotation`). The Mesh2Motion clips rotate the base bones. Playing or holding
 both for one joint adds the two rotations (arms crossed over the chest), so tracks are matched by
 joint, with the helper suffix removed (`jointOfTrack` in `characterAnimation.ts`).
+
+## Carrying and eating (TASK-070)
+
+No clip is involved. After the mixer and the posture offsets, `createMealLayer`
+([`mealLayer.ts`](../../apps/web/src/game/scene/mealLayer.ts)) places the item in world space and then
+poses the arms to hold it through
+[`armRig.ts`](../../apps/web/src/game/scene/armRig.ts): a two-bone solver with a wrist, a palm direction
+and a finger curl per hand. Bones are turned from their rest orientation, so nothing depends on a rig's
+local axes. The layer saves each bone it turns and `restore()` puts it back before the next
+`mixer.update`.
+
+- Timing comes from `mealProgress` in [`meals.ts`](../../packages/game-config/src/meals.ts): a pure
+  function of the item, the place (`hand` or `table`) and the elapsed time. Clients share no other state.
+- The dine action is an anchored action like Sit with `leadInSeconds` in its enter phase. The sit-down
+  clip is held on its first frame while the dish is served; every window shifts by the lead-in.
+- The plate position is the seat's `mealSpot`, derived from the café table in front of the chair.
+- Idle arm variants and postures pause while an item is held.
+- To add an item: give it `portions` (and `cutlery`) in `cafe.ts` and a mesh in `mealMeshes.ts`.
+- To look at it: `?characterProbe=1&item=salad&motion=eat` or `&motion=dine`, with `cam=quarter`.
 
 ## Locomotion
 
@@ -83,6 +101,10 @@ tier cap; the rest hold their rest pose. Details and tiers:
 
 ## Limitations
 
+- A remote player's dish appears when they start to eat: the room learns the item from the consumed
+  receipt, so others see the serving gesture without it. Someone who joins during a meal sees the diner
+  sitting without a dish.
+- Mouths do not open; the characters have no jaw bone.
 - The walk clip was authored at about 1.55 units/s and the game walks at 3.4, so some foot sliding
   remains. A faster authored walk clip would be needed to remove it.
 - There are no authored start, stop, or turn clips and no foot IK.

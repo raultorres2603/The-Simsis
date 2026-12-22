@@ -19,6 +19,8 @@ import { useGameStore } from '../../state/useGameStore';
 import { useRoomStore } from '../../state/useRoomStore';
 import { getSeatedRemoteCircles } from '../../net/runtime';
 import { roomClient } from '../../net/roomClient';
+import { useWorldStore } from '../../state/useWorldStore';
+import { requestConsume } from '../world/heldItem';
 import { localPlayerRuntime } from '../systems/localPlayer';
 import { getActiveNavGrid, getActiveWorld } from '../world/activeWorld';
 import {
@@ -60,6 +62,30 @@ export function isObjectFull(objectId: string, occupied = getOccupiedSeatKeys())
   return object.seats.every((_, index) => occupied.has(seatKey(object.id, index)));
 }
 
+/** Dining needs an item in hand that is not being consumed already. */
+export function canDine(): boolean {
+  return useWorldStore.getState().heldItem?.status === 'held';
+}
+
+/** Asks the room to consume the held item; it plays only after the room confirms. */
+export function requestEatHeldItem(): void {
+  if (!canDine()) return;
+  if (useRoomStore.getState().status !== 'online') {
+    toast('needs.error.unavailable');
+    return;
+  }
+  const seated = localPlayerRuntime.seated;
+  if (seated && getAnchoredExecution(seated.actionId)?.pose === 'lying') {
+    toast('needs.error.busy');
+    return;
+  }
+  // While the plate is still on its way to the table, the meal starts once seated.
+  if (seated?.actionId === 'dine' && localPlayerRuntime.transition) return;
+  const expired = (useWorldStore.getState().heldItem?.expiresAt ?? 0) <= Date.now();
+  const sent = requestConsume((actionId, orderId) => roomClient.sendAction({ actionId, orderId }));
+  if (!sent && !expired) toast('needs.error.unavailable');
+}
+
 /** Where a route starts: beside the last seat when still standing at its contact. */
 function walkOrigin(): Vec2 {
   const { position, seatExit } = localPlayerRuntime;
@@ -98,7 +124,13 @@ export function requestObjectAction(objectId: string, actionId: ActionId): void 
   if (localPlayerRuntime.seated) return;
 
   const object = getInteractableById(objectId);
-  if (!object || !object.actions.includes(actionId) || !getAnchoredExecution(actionId)) {
+  const nothingToEat = actionId === 'dine' && !canDine();
+  if (
+    !object ||
+    !object.actions.includes(actionId) ||
+    !getAnchoredExecution(actionId) ||
+    nothingToEat
+  ) {
     toast('action.failed');
     return;
   }

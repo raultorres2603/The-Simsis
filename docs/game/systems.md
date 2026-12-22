@@ -242,7 +242,7 @@ through each other.
   `order_drink` RPC (idempotency key per attempt, price guard); a refusal changes nothing and shows a
   localized message.
 - A bought drink is held in the avatar's hand for up to ten minutes (a cup, a glass or a paper cup by
-  drink), including while seated at a terrace table, then it is gone. TASK-055 made it drinkable:
+  drink, with the forearm level so nothing spills; a salad bowl takes both hands), including while seated at a terrace table, then it is gone. TASK-055 made it drinkable:
   see "Needs" below. A drink is a consumable receipt, not an owned item.
 - The café dialog also has a Food tab (TASK-055): sandwich 80, croissant 45 and salad 90 coins,
   bought through `order_food` with the same guards. You can hold one item at a time.
@@ -268,7 +268,14 @@ through each other.
   walk or use other actions. One sleeper per bed; a full bed says so in the menu.
 - **Eat and Drink.** Buy at a café, then press the Eat or Drink button while holding the item. The
   server checks that the order is yours, unused and less than ten minutes old, uses it up exactly
-  once, and then restores the need. The item leaves your hand.
+  once, and then restores the need. The item stays in your hands until the last bite.
+- **Bites and sips.** Each item takes its own time: croissant 2 bites, sandwich 5, salad 8; espresso 2
+  sips, cortado 3, cappuccino and orange juice 4, the other drinks 5. The item gets smaller each time.
+  You can walk meanwhile, but not wave.
+- **At a café table.** While you hold an item, a chair at a café table also offers **Eat at the table**
+  (or **Drink at the table**). Your character puts the dish down, sits, and eats: fork and knife for
+  the sandwich, a fork for the salad, hands for the croissant. The order is used up only once you are
+  seated. Standing up ends the meal; the need was already restored in full.
 - **Privacy.** Only you see your bars. Other players see you sit, lie down, sleep, wake and bring the
   food or cup to your mouth.
 - **Server authority.** The room server owns the values. The browser only smooths the bars between

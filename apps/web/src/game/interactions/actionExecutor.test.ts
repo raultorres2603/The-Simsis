@@ -11,10 +11,13 @@ import {
   completePendingSit,
   isObjectFull,
   occupiedMessageKey,
+  requestEatHeldItem,
   requestObjectAction,
   requestStandUp,
 } from './actionExecutor';
 import { resetLocalActionState } from './localActions';
+import { useWorldStore } from '../../state/useWorldStore';
+import { dropHeldItem } from '../world/heldItem';
 import { localPlayerRuntime } from '../systems/localPlayer';
 
 const mocks = vi.hoisted(() => ({
@@ -26,6 +29,7 @@ const mocks = vi.hoisted(() => ({
   roomStore: {
     latestActions: {} as Record<string, unknown>,
     selfId: 'self',
+    status: 'offline',
   },
   sendAction: vi.fn(() => true),
   seatedCircles: [] as { x: number; z: number; radius: number }[],
@@ -67,6 +71,52 @@ describe('click-to-action integration flow', () => {
 
   afterEach(() => {
     resetLocalActionState();
+  });
+
+  it('dines only with an item in hand and eats it only once seated (TASK-070)', () => {
+    mocks.roomStore.status = 'online';
+    useWorldStore.setState({ mapId: 'mall', heldItem: null });
+    const chair = getInteractableById('mall-mercat-chair-0-n')!;
+    const pose = getSeatPose(chair, 0, 'dine')!;
+    localPlayerRuntime.position = { ...getSeatStaging(chair, 0)[0]! };
+
+    requestObjectAction(chair.id, 'dine');
+    expect(localPlayerRuntime.pendingSit).toBeNull();
+    expect(mocks.gameStore.showToast).toHaveBeenCalledTimes(1);
+
+    const orderId = '11111111-1111-4111-8111-111111111111';
+    useWorldStore.setState({
+      heldItem: {
+        kind: 'food',
+        itemId: 'salad',
+        orderId,
+        expiresAt: Date.now() + 60_000,
+        status: 'held',
+      },
+    });
+    requestObjectAction(chair.id, 'dine');
+    expect(localPlayerRuntime.pendingSit?.actionId).toBe('dine');
+
+    localPlayerRuntime.clickTarget = null;
+    localPlayerRuntime.position = { ...pose.approach };
+    completePendingSit();
+    expect(mocks.sendAction).toHaveBeenLastCalledWith({
+      actionId: 'dine',
+      objectId: chair.id,
+      seatIndex: 0,
+    });
+
+    // Serving and sitting down: pressing Eat must not start the meal early.
+    requestEatHeldItem();
+    expect(mocks.sendAction).toHaveBeenCalledTimes(1);
+
+    localPlayerRuntime.transition = null;
+    requestEatHeldItem();
+    expect(mocks.sendAction).toHaveBeenLastCalledWith({ actionId: 'eat', orderId });
+    requestEatHeldItem();
+    expect(mocks.sendAction).toHaveBeenCalledTimes(2);
+    dropHeldItem();
+    useWorldStore.setState({ mapId: 'plaza' });
   });
 
   it('runs click hit-test → menu action → approach → sit → stand', () => {

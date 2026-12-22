@@ -192,13 +192,11 @@ describe('remote action triggers', () => {
     expect(trigger?.transition?.anchor.surfaceHeight).toBe(0.5);
   });
 
-  it('renders confirmed eat and drink as overlay gestures (TASK-055)', () => {
+  it('leaves eat and drink to the meal layer (TASK-070)', () => {
     for (const actionId of ['eat', 'drink'] as const) {
-      const result = buildRemoteActionTrigger({
-        action: action({ actionId, seated: null, objectId: undefined, seatIndex: undefined }),
-        runtime: undefined,
-      });
-      expect(result).toEqual({ actionId, phase: 'overlay', revision: 3, receivedAt: 1000 });
+      expect(
+        buildRemoteActionTrigger({ action: action({ actionId }), runtime: undefined }),
+      ).toBeNull();
     }
   });
 

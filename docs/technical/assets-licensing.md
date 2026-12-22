@@ -524,7 +524,7 @@ and validation are in [Mesh2Motion workflow](mesh2motion-workflow.md). Per-entry
 | Looping            | Yes in game (upstream marks it `loop: false`): seam 1.1° at most, fills the 4.5 s action   |
 | Skeleton           | Mixamo bone names in the Kate helper convention, like every shared Mixamo action clip      |
 | Root motion        | None: the Hips translation track is dropped by the converter                               |
-| Seated variant     | No authored clip; the client composes `SittingEat` from `Sitting` legs and this upper body |
+| Use                | Not loaded since TASK-070; eating is posed in code                                         |
 
 The eight variant clips (TASK-057) come from one export, `original/kate-variants-pilot.glb`
 (3,517,552 B, SHA-256 `a5a708856d5af928958c2692e2b4dd944635b0660a58a616511f05bf197d1542`), retrieved
@@ -551,8 +551,8 @@ then a glTF Transform Document API edit that keeps only rotation channels and:
 Trim boundaries add interpolated keys so the clip starts at 0 s. The offline helper tests are
 `node --test scripts/test-prepare-needs-clips.mjs`. The lying clips lay the Hip down with the head
 towards the character's local -Z; the runtime turns the model 90° so the head reaches the headboard
-(`proceduralPose.ts`, `yaw` mode). Without these files the procedural sleep clips and the
-hand-to-mouth gesture remain the fallback.
+(`proceduralPose.ts`, `yaw` mode). Without the sleep files the procedural sleep clips
+remain the fallback.
 
 ### Idle correction and clip preparation
 
@@ -847,11 +847,13 @@ are CC0 or CC-BY; no item is non-commercial or share-alike.
 ## TASK-055 needs poses
 
 The bed and the Casa Lumbre showroom are built in code; the held sandwich, croissant and salad bowl
-are procedural meshes. Sleep and Eat/Drink use the five licensed Mixamo needs clips listed under
-[Needs clips (TASK-055)](#needs-clips-task-055); standing Eat uses the Mesh2Motion `eat.glb`
-and seated Eat plays the composed `SittingEat` clip. When a clip is missing, the old procedural poses remain the fallback: the licensed
-Idle clip with a procedural lying transform for sleep, and a procedural hand-to-mouth arm aim for
-Eat/Drink. The Sitting clip is never reused for sleep.
+are procedural meshes. Sleep uses the licensed Mixamo needs clips listed under
+[Needs clips (TASK-055)](#needs-clips-task-055). When one is missing, the licensed Idle clip with a
+procedural lying transform remains the fallback.
+
+Since TASK-070 eating and drinking are posed in code, and the plate, cutlery and bitten food are
+procedural too. `drink.glb`, `sitting-drink.glb` and `eat.glb` stay in the repository and the manifest,
+but the game no longer loads them. The Sitting clip is never reused for sleep.
 
 ## TASK-047 asset optimization pipeline
 

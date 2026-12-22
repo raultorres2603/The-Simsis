@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { getLocalActionSnapshot, subscribeLocalAction } from '../../game/interactions/localActions';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
 import { useRoomStore } from '../../state/useRoomStore';
+import { useWorldStore } from '../../state/useWorldStore';
 import { roomClient } from '../../net/roomClient';
 
 /**
@@ -26,7 +27,9 @@ export function EmoteButton() {
   );
 
   const isOnline = status === 'online';
-  const actionBlocked = localAction.blocked;
+  // A bite or sip owns the hands until the item is finished.
+  const eating = useWorldStore((state) => state.heldItem?.status === 'consumed');
+  const actionBlocked = localAction.blocked || eating;
   const disabled = !isOnline || coolingDown || actionBlocked;
 
   useEffect(() => {

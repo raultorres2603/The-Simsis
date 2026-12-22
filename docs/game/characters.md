@@ -145,7 +145,7 @@ preferences. If the GLB or WebGL is unavailable, a themed 2D stage stands in wit
 Characters do not all do the same thing. Every few seconds each one may relax, fold their arms, put a
 hand on their hip, shake off, or glance to a side; while seated they lean back or forward and look
 around; asleep they turn from their back to their side or curl up; talking and waving have more than
-one gesture; and eating on a seat moves the food hand. Each client works this out from the character
+one gesture. While they carry or eat something the arm poses pause, so the hands stay on the item. Each client works this out from the character
 and the clock, so players see the same thing without any extra messages. Walking now speeds up and
 slows down, and the body leans into turns. Details:
 [Character animation](../technical/character-animation.md).

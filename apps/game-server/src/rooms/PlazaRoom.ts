@@ -787,8 +787,8 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
       this.sendNeedsSnapshot(other, sibling, at);
     }
 
-    // Everyone sees the gesture; the order id and the values stay private.
-    this.broadcast({ type: 'player-action', playerId, actionId, at });
+    // Everyone sees which item is eaten; the order id and the values stay private.
+    this.broadcast({ type: 'player-action', playerId, actionId, itemId: result.itemId, at });
     this.sendNeedsSnapshot(ws, fresh, at);
     await this.checkpointNeeds(ws, fresh, at);
   }

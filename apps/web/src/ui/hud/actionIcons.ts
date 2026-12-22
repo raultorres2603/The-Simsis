@@ -9,6 +9,7 @@ import {
   MessageCircle,
   PartyPopper,
   Sandwich,
+  Utensils,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -23,4 +24,5 @@ export const ACTION_ICON_COMPONENTS: Record<ActionIcon, LucideIcon> = {
   Bed,
   Coffee,
   Sandwich,
+  Utensils,
 };

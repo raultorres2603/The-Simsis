@@ -78,13 +78,14 @@ map is ignored. TASK-041 changes no message shape; protocol v2 is unchanged.
 
 ## Protocol v2
 
-`PROTOCOL_VERSION` is `5`. TASK-040 slice 40B bumped it to `2` for the additive `join.entry` field
+`PROTOCOL_VERSION` is `6`. TASK-040 slice 40B bumped it to `2` for the additive `join.entry` field
 and the `shop-exit` message; TASK-055 bumps it to `3` for the needs message, the `action.orderId`
 field and the `sleep`/`eat`/`drink` actions, so an older client cannot send an Eat/Drink without an
 order id or miss the owner snapshot. TASK-060 bumps it to `4` for equipment sync and
 `appearance.facialHair`. TASK-062 bumps it to `5` for `appearance.eyeColor`, the `neck`, `ears` and
 `hands` equipment slots and the longer hairstyle and facial hair lists; all of them fail validation in
-an older build. For both, deploy in this order:
+an older build. TASK-070 bumps it to `6` for the `dine` action and `player-action.itemId`; it has no
+migration. For the others, deploy in this order:
 migration, game server, web client. A web client from before TASK-062 also refuses the three new
 equipment keys that the migrated database returns, so keep the three steps close together: until the
 new client is live, signed-in players of the old one can see shopping and equipping fail. An old client on the new server is closed with
@@ -192,20 +193,20 @@ sends `stand`) is not triggered.
 
 ### Server messages
 
-| Type               | Fields                                                                  |
-| ------------------ | ----------------------------------------------------------------------- |
-| `welcome`          | `selfId`, `roomId`, `players[]`                                         |
-| `player-joined`    | `player` (`id`, `name`, `appearance`, `position`, `rotation`, `moving`) |
-| `player-left`      | `playerId`                                                              |
-| `player-moved`     | `playerId`, `position`, `rotation`, `moving`                            |
-| `player-profile`   | `playerId`, `name`, `appearance`                                        |
-| `player-equipment` | `playerId`, `equipment` (eleven slots, catalog item ids or `null`)      |
-| `player-emote`     | `playerId`, `emote` (`'wave'`), `at` (server `Date.now()`)              |
-| `player-action`    | `playerId`, `actionId`, `objectId?`, `seatIndex?`, `at` (server time)   |
-| `chat`             | `message` (`id`, `playerId`, `author`, `text`, `sentAt`)                |
-| `needs`            | `needs` (`hunger`, `thirst`, `energy`) or `null`, `activity`, `at`      |
-| `pong`             | `timestamp`                                                             |
-| `error`            | `code`, `message`                                                       |
+| Type               | Fields                                                                           |
+| ------------------ | -------------------------------------------------------------------------------- |
+| `welcome`          | `selfId`, `roomId`, `players[]`                                                  |
+| `player-joined`    | `player` (`id`, `name`, `appearance`, `position`, `rotation`, `moving`)          |
+| `player-left`      | `playerId`                                                                       |
+| `player-moved`     | `playerId`, `position`, `rotation`, `moving`                                     |
+| `player-profile`   | `playerId`, `name`, `appearance`                                                 |
+| `player-equipment` | `playerId`, `equipment` (eleven slots, catalog item ids or `null`)               |
+| `player-emote`     | `playerId`, `emote` (`'wave'`), `at` (server `Date.now()`)                       |
+| `player-action`    | `playerId`, `actionId`, `objectId?`, `seatIndex?`, `itemId?`, `at` (server time) |
+| `chat`             | `message` (`id`, `playerId`, `author`, `text`, `sentAt`)                         |
+| `needs`            | `needs` (`hunger`, `thirst`, `energy`) or `null`, `activity`, `at`               |
+| `pong`             | `timestamp`                                                                      |
+| `error`            | `code`, `message`                                                                |
 
 The client parses each server message with the shared schema before trusting it. Unknown types and
 malformed payloads are ignored.
@@ -363,9 +364,11 @@ global loop.
 - **Eat and Drink.** `{ "type": "action", "actionId": "drink", "orderId": "<uuid>" }`. The room claims
   the rate limit, then calls the service-role `consume_order` function, which marks the caller's
   unconsumed, unexpired order of that kind consumed in one statement. Only on success does the room
-  apply the catalog restore (`CONSUMABLE_RESTORE`), broadcast `player-action` with the action id and
-  no order id, send the owner snapshot, and checkpoint the row. The browser never sends an amount,
+  apply the catalog restore (`CONSUMABLE_RESTORE`), broadcast `player-action` with the action id, the
+  `itemId` read from the receipt (v6, so everyone sees what is eaten) and no order id, send the owner snapshot, and checkpoint the row. The browser never sends an amount,
   an item or a result; the order id is only a lookup key.
+- **Dine (v6).** `dine` is an anchored action (`objectId`, `seatIndex`, like `sit`) that only café chairs
+  with a table accept. It consumes nothing: the client sends `eat` or `drink` once it is seated.
 - **Checkpoints.** The database row is written on consume and close, on a release at most once
   every `NEEDS_SYNC.releaseCheckpointMinMs` (10 s), and at most once a minute otherwise.
   `needs_save` ignores an observation older than the stored one, so a stale save that arrives late
