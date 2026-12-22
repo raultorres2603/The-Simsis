@@ -1,10 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import {
-  applyHandToMouth,
   applyLyingTransform,
-  findRightArmChain,
-  handToMouthWeight,
   isLyingAction,
   lyingProgress,
   lyingQuaternion,
@@ -68,58 +65,5 @@ describe('procedural lying pose (TASK-055)', () => {
     expect(target.quaternion.equals(new THREE.Quaternion())).toBe(true);
     applyLyingTransform(target, Number.NaN, Number.POSITIVE_INFINITY, Number.NaN);
     expect(target.position.lengthSq()).toBe(0);
-  });
-});
-
-describe('hand-to-mouth gesture (TASK-055)', () => {
-  it('raises, holds and lowers inside the duration', () => {
-    expect(handToMouthWeight(0, 2600)).toBe(0);
-    expect(handToMouthWeight(325, 2600)).toBeCloseTo(0.5);
-    expect(handToMouthWeight(1300, 2600)).toBe(1);
-    expect(handToMouthWeight(2600, 2600)).toBe(0);
-    expect(handToMouthWeight(-5, 2600)).toBe(0);
-    expect(handToMouthWeight(100, 0)).toBe(0);
-    expect(handToMouthWeight(Number.NaN, 2600)).toBe(0);
-  });
-
-  function rig() {
-    const root = new THREE.Group();
-    const spine = new THREE.Bone();
-    spine.name = 'mixamorigSpine';
-    spine.position.set(0, 1, 0);
-    const head = new THREE.Bone();
-    head.name = 'mixamorigHead';
-    head.position.set(0, 0.6, 0);
-    const arm = new THREE.Bone();
-    arm.name = 'mixamorigRightArm';
-    arm.position.set(-0.2, 0.45, 0);
-    const forearm = new THREE.Bone();
-    forearm.name = 'mixamorigRightForeArm';
-    forearm.position.set(0, -0.28, 0);
-    const hand = new THREE.Bone();
-    hand.name = 'mixamorigRightHand';
-    hand.position.set(0, -0.25, 0);
-    root.add(spine);
-    spine.add(head, arm);
-    arm.add(forearm);
-    forearm.add(hand);
-    root.updateMatrixWorld(true);
-    return { root, hand, head };
-  }
-
-  it('finds the right arm chain and brings the hand towards the mouth', () => {
-    const { root, hand, head } = rig();
-    const chain = findRightArmChain(root);
-    expect(chain).not.toBeNull();
-    const headWorld = head.getWorldPosition(new THREE.Vector3());
-    const before = hand.getWorldPosition(new THREE.Vector3()).distanceTo(headWorld);
-    applyHandToMouth(root, chain!, 1);
-    root.updateMatrixWorld(true);
-    const after = hand.getWorldPosition(new THREE.Vector3()).distanceTo(headWorld);
-    expect(after).toBeLessThan(before);
-  });
-
-  it('returns null for a rig without the arm bones', () => {
-    expect(findRightArmChain(new THREE.Group())).toBeNull();
   });
 });

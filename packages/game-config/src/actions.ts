@@ -17,12 +17,7 @@ export type ActionClipRole =
   | 'SittingTalking'
   | 'LieDown'
   | 'Sleeping'
-  | 'WakeUp'
-  | 'Drink'
-  | 'SittingDrink'
-  | 'Eat'
-  /** No file of its own: the client composes it from `Sitting` and `Eat`. */
-  | 'SittingEat';
+  | 'WakeUp';
 
 export type ActionIcon =
   | 'Armchair'
@@ -33,7 +28,8 @@ export type ActionIcon =
   | 'Footprints'
   | 'Bed'
   | 'Coffee'
-  | 'Sandwich';
+  | 'Sandwich'
+  | 'Utensils';
 
 /** Body posture while an anchored action is occupied. */
 export type AnchoredPose = 'seated' | 'lying';
@@ -56,6 +52,11 @@ export interface ClipPhaseProfile {
   readonly settleWindowSourceSeconds: readonly [number, number];
   /** Source window where the visual Hip offset changes. */
   readonly verticalWindowSourceSeconds: readonly [number, number];
+  /**
+   * Real seconds the body stays standing before the clip starts (TASK-070). The turn towards the
+   * end rotation happens here, so the character faces the table while putting the plate down.
+   */
+  readonly leadInSeconds?: number;
 }
 
 /** Enter/occupied/exit roles resolved through the shared action catalog. */
@@ -119,12 +120,9 @@ export interface OverlayActionExecution {
   readonly rateLimitMs: number;
   readonly waveGuardMs: number;
   /**
-   * Procedural upper-body gesture layered on top of the current body pose (TASK-055). It is the
-   * fallback for Eat and Drink while their licensed clip is not loaded; it never changes
-   * occupancy.
+   * Held-item kind this overlay consumes; the server requires a valid receipt. It has no clip and
+   * no duration here: the meal layer poses the arms and `meals.ts` times each item (TASK-070).
    */
-  readonly gesture?: 'handToMouth';
-  /** Held-item kind this overlay consumes; the server requires a valid receipt. */
   readonly consumes?: 'drink' | 'food';
 }
 
@@ -186,6 +184,9 @@ export const WAKE_UP_EXIT_PHASE: ClipPhaseProfile = {
   settleWindowSourceSeconds: [3.483, 4.733],
   verticalWindowSourceSeconds: [1.733, 4.733],
 };
+
+/** Time to put the plate or cup on the table before sitting down to eat (TASK-070). */
+export const DINE_SERVE_SECONDS = 1.9;
 
 /** Maximum XZ travel any current-catalog settle may use. */
 export const MAX_SETTLE_DISTANCE = 0.35;
@@ -296,14 +297,8 @@ export const ACTIONS: Record<ActionId, ActionDefinition> = {
     networked: true,
     execution: {
       mode: 'overlay',
-      // Standing: the Mesh2Motion "Consume_Item" hand-to-mouth motion. Seated: the same
-      // motion over the sitting legs, built by the client (no library has a seated eating clip).
-      idleClip: 'Eat',
-      occupiedClip: 'SittingEat',
-      durationSeconds: 4.5,
       rateLimitMs: 500,
-      waveGuardMs: 4600,
-      gesture: 'handToMouth',
+      waveGuardMs: 0,
       consumes: 'food',
     },
   },
@@ -314,13 +309,32 @@ export const ACTIONS: Record<ActionId, ActionDefinition> = {
     networked: true,
     execution: {
       mode: 'overlay',
-      idleClip: 'Drink',
-      occupiedClip: 'SittingDrink',
-      durationSeconds: 4.5,
       rateLimitMs: 500,
-      waveGuardMs: 4600,
-      gesture: 'handToMouth',
+      waveGuardMs: 0,
       consumes: 'drink',
+    },
+  },
+  // Sit at a café table with the held item: put it down, sit, then eat or drink it there. Taking
+  // the seat consumes nothing; the client sends `eat` or `drink` with the receipt once seated.
+  dine: {
+    id: 'dine',
+    label: 'actions.dine',
+    icon: 'Utensils',
+    networked: true,
+    execution: {
+      mode: 'anchored',
+      releaseActionId: 'stand',
+      occupancy: 'exclusive-seat',
+      movementLock: true,
+      collisionExemption: 'scripted-anchor-segment',
+      maxServerDistance: 2.5,
+      rateLimitMs: 500,
+      waveGuardMs: 600,
+      clips: { enter: 'SitDown', occupied: 'Sitting', exit: 'StandUp' },
+      enterPhase: { ...SIT_ENTER_PHASE, leadInSeconds: DINE_SERVE_SECONDS },
+      exitPhase: STAND_EXIT_PHASE,
+      pose: 'seated',
+      needsActivity: 'sitting',
     },
   },
 };

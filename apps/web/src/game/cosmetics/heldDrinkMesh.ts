@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 /**
  * The cup a player holds after buying a drink, built in body metres (1 unit = 1 m) so it
- * can be parented to a hand anchor. Geometry and the neutral materials are shared; only the
+ * can be placed by the meal layer. Geometry and the neutral materials are shared; only the
  * liquid material is cached per colour. Nothing here allocates per frame.
  */
 const cupGeometry = new THREE.CylinderGeometry(0.036, 0.026, 0.07, 20, 1, true);
@@ -63,39 +63,60 @@ function liquid(color: string, height: number, y: number): THREE.Mesh {
   return part;
 }
 
-/** Returns null for an unknown drink id so callers can skip attaching. */
-export function buildHeldDrink(id: DrinkId): THREE.Group | null {
-  const definition = getDrink(id);
-  if (!definition) return null;
-  const group = new THREE.Group();
-  group.name = `held-drink-${id}`;
-
-  if (definition.vessel === 'cup') {
-    group.add(mesh(saucerGeometry, ceramic, 0.004));
-    group.add(mesh(cupBase, ceramic, 0.011));
-    group.add(mesh(cupGeometry, ceramic, 0.046));
-    group.add(liquid(definition.liquid, 0.012, 0.074));
-    const handle = mesh(handleGeometry, ceramic, 0.046);
-    handle.position.x = 0.036;
-    handle.rotation.z = -Math.PI * 0.6;
-    group.add(handle);
-  } else if (definition.vessel === 'glass') {
-    group.add(mesh(tallGlassGeometry, glass, 0.068));
-    group.add(liquid(definition.liquid, 0.1, 0.058));
-  } else {
-    group.add(mesh(paperGeometry, paper, 0.058));
-    group.add(mesh(sleeveGeometry, sleeve, 0.058));
-    group.add(mesh(lidGeometry, lid, 0.116));
-    group.add(liquid(definition.liquid, 0.02, 0.099));
-  }
-  return group;
+export interface HeldDrinkVisual {
+  readonly object: THREE.Group;
+  /** Outer radius at the grip and height of the rim, in metres. */
+  readonly radius: number;
+  readonly size: number;
+  /** Lowers the drink by whole sips. */
+  setTaken(taken: number): void;
 }
 
-/** Number of meshes in a built drink (for tests). */
-export function heldDrinkMeshCount(group: THREE.Group): number {
-  let count = 0;
-  group.traverse((object) => {
-    if ((object as THREE.Mesh).isMesh) count += 1;
-  });
-  return count;
+/** Bottom and top of the drink inside each vessel. */
+const VESSELS = {
+  cup: { floor: 0.012, full: 0.066, radius: 0.036, size: 0.075 },
+  glass: { floor: 0.008, full: 0.108, radius: 0.032, size: 0.133 },
+  paper: { floor: 0.008, full: 0.1, radius: 0.036, size: 0.12 },
+} as const;
+
+/** Returns null for an unknown drink id so callers can skip attaching. */
+export function buildHeldDrink(id: DrinkId): HeldDrinkVisual | null {
+  const definition = getDrink(id);
+  if (!definition) return null;
+  const object = new THREE.Group();
+  object.name = `held-drink-${id}`;
+  const vessel = VESSELS[definition.vessel];
+
+  if (definition.vessel === 'cup') {
+    object.add(mesh(cupBase, ceramic, 0.003));
+    object.add(mesh(cupGeometry, ceramic, 0.04));
+    const handle = mesh(handleGeometry, ceramic, 0.04);
+    handle.position.x = 0.036;
+    handle.rotation.z = -Math.PI * 0.6;
+    object.add(handle);
+  } else if (definition.vessel === 'glass') {
+    object.add(mesh(tallGlassGeometry, glass, 0.068));
+  } else {
+    object.add(mesh(paperGeometry, paper, 0.058));
+    object.add(mesh(sleeveGeometry, sleeve, 0.058));
+    object.add(mesh(lidGeometry, lid, 0.116));
+  }
+
+  const drink = liquid(definition.liquid, 1, 0);
+  object.add(drink);
+  const setTaken = (taken: number): void => {
+    const left = Math.max(0, 1 - taken / definition.portions);
+    const height = (vessel.full - vessel.floor) * left;
+    drink.visible = left > 0;
+    // Vessels taper, so a lower drink is also narrower.
+    drink.scale.set(0.84 + 0.16 * left, Math.max(height, 1e-4), 0.84 + 0.16 * left);
+    drink.position.y = vessel.floor + height / 2;
+  };
+  setTaken(0);
+  return { object, radius: vessel.radius, size: vessel.size, setTaken };
+}
+
+/** The saucer stays on the table while the cup is lifted. */
+export function buildSaucer(): THREE.Mesh {
+  return mesh(saucerGeometry, ceramic, 0.004);
 }

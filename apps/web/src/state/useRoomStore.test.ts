@@ -276,3 +276,35 @@ describe('useRoomStore equipment (TASK-060)', () => {
     expect(useRoomStore.getState().players[0]).toBe(first);
   });
 });
+
+describe('useRoomStore meals (TASK-070)', () => {
+  it('eats at the table only from a dine seat, and forgets players who leave', () => {
+    resetStore();
+    const store = useRoomStore.getState();
+    const seat = { objectId: 'mall-mercat-chair-0-n', seatIndex: 0 };
+
+    expect(store.startMeal('p1', 'salad', 1000)).toBe('hand');
+    store.setPlayerAction('p1', 'sit', 2000, seat);
+    expect(store.startMeal('p1', 'salad', 2000)).toBe('hand');
+    store.setPlayerAction('p1', 'stand', 3000);
+    store.setPlayerAction('p1', 'dine', 4000, seat);
+    // Chatting at the table does not take the place away.
+    store.setPlayerAction('p1', 'talk', 4500);
+    expect(store.startMeal('p1', 'salad', 5000)).toBe('table');
+    expect(useRoomStore.getState().latestMeals.p1).toEqual({
+      itemId: 'salad',
+      place: 'table',
+      startedAt: 5000,
+    });
+
+    // The empty dish stays while standing up; serving the next one clears it.
+    store.setPlayerAction('p1', 'stand', 6000);
+    expect(useRoomStore.getState().latestMeals.p1).toBeDefined();
+    store.setPlayerAction('p1', 'dine', 7000, seat);
+    expect(useRoomStore.getState().latestMeals.p1).toBeUndefined();
+
+    store.startMeal('p1', 'latte', 8000);
+    useRoomStore.getState().removePlayer('p1');
+    expect(useRoomStore.getState().latestMeals.p1).toBeUndefined();
+  });
+});

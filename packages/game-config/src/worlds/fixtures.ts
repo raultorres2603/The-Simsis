@@ -36,6 +36,9 @@ export const FIXTURE_KINDS = [
 ] as const;
 export type FixtureKind = (typeof FIXTURE_KINDS)[number];
 
+/** Height of the café table top; the rendered table and the plates on it share it. */
+export const CAFE_TABLE_TOP_Y = 0.7575;
+
 export interface WorldFixture {
   readonly id: string;
   readonly kind: FixtureKind;

@@ -9,6 +9,7 @@ import {
 } from '../../game/interactions/actionExecutor';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
 import { useRoomStore } from '../../state/useRoomStore';
+import { useWorldStore } from '../../state/useWorldStore';
 import { ACTION_ICON_COMPONENTS } from './actionIcons';
 
 const MENU_RADIUS = 78;
@@ -31,6 +32,9 @@ export function ActionMenu() {
   const closeActionMenu = useGameStore((state) => state.closeActionMenu);
   // Subscribed so the menu re-renders when another player takes or frees a seat.
   useRoomStore((state) => state.latestActions);
+  const heldKind = useWorldStore((state) =>
+    state.heldItem?.status === 'held' ? state.heldItem.kind : null,
+  );
   const [hovered, setHovered] = useState<ActionId | null>(null);
   const firstActionRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
@@ -59,6 +63,7 @@ export function ActionMenu() {
   if (!object) return null;
 
   const actions = object.actions
+    .filter((id) => id !== 'dine' || heldKind !== null)
     .map((id) => ACTIONS[id])
     .filter((action): action is NonNullable<typeof action> => Boolean(action));
   if (actions.length === 0) return null;
@@ -104,9 +109,10 @@ export function ActionMenu() {
           const Icon = ACTION_ICON_COMPONENTS[action.icon];
           const anchored = getAnchoredExecution(action.id) !== null;
           const blocked = anchored && full;
-          const label = blocked
-            ? `${t(action.label)} · ${t(occupiedMessageKey(action.id))}`
-            : t(action.label);
+          const name = t(
+            action.id === 'dine' && heldKind === 'drink' ? 'actions.dineDrink' : action.label,
+          );
+          const label = blocked ? `${name} · ${t(occupiedMessageKey(action.id))}` : name;
 
           return (
             <button

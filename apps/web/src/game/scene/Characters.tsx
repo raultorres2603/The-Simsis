@@ -28,7 +28,12 @@ import { npcEquipment } from './npcOutfits';
 import { useWorldStore } from '../../state/useWorldStore';
 import { getSeatedRemoteCircles, remoteRuntime } from '../../net/runtime';
 import { roomClient } from '../../net/roomClient';
-import { cancelSitDown, completePendingSit, requestStandUp } from '../interactions/actionExecutor';
+import {
+  cancelSitDown,
+  completePendingSit,
+  requestStandUp,
+  startServedMeal,
+} from '../interactions/actionExecutor';
 import { LOCAL_SPEECH_BUBBLE_ID } from '../interactions/chatReactions';
 import {
   cancelPendingSit,
@@ -445,10 +450,6 @@ export function PlayerAvatar() {
   const controlMode = useGameStore((state) => state.controlMode);
   const keys = useKeyboard();
   const heldItem = useWorldStore((state) => state.heldItem);
-  const heldVisual = useMemo(
-    () => (heldItem ? { kind: heldItem.kind, itemId: heldItem.itemId } : null),
-    [heldItem],
-  );
   const motion = useRef<MotionState>({ moving: false, speed: 0 });
   const networkClock = useRef(0);
   const minimapClock = useRef(0);
@@ -457,6 +458,10 @@ export function PlayerAvatar() {
   const selfId = useRoomStore((state) => state.selfId);
   const latestEmotes = useRoomStore((state) => state.latestEmotes);
   const emote = selfId ? (latestEmotes[selfId] ?? null) : null;
+  const latestMeal = useRoomStore((state) => (selfId ? state.latestMeals[selfId] : undefined));
+  // A newly bought item replaces the remains of the last meal.
+  const carried = heldItem && heldItem.status !== 'consumed' ? heldItem.itemId : null;
+  const meal = carried ? null : (latestMeal ?? null);
   const lastRunningSent = useRef<boolean | undefined>(undefined);
   const pathFollowerRef = useRef<PathFollowerState | null>(null);
   const prevClickTargetRef = useRef<{ x: number; z: number } | null>(null);
@@ -479,6 +484,7 @@ export function PlayerAvatar() {
       localPlayerRuntime.position = { x: endPosition.x, z: endPosition.z };
       localPlayerRuntime.rotation = endRotation;
       localPlayerRuntime.transition = null;
+      if (phase === 'enter' && frame.completed.actionId === 'dine') startServedMeal();
       if (phase === 'exit') {
         if (import.meta.env.DEV) {
           completedStand.current = {
@@ -856,7 +862,8 @@ export function PlayerAvatar() {
         seatedActionId={localAction.seated?.actionId ?? null}
         onActionFrame={handleActionFrame}
         debugLocal
-        heldItem={heldVisual}
+        heldItemId={carried ?? meal?.itemId ?? null}
+        meal={meal}
         debugKey="local"
         variantSeed={selfId ?? 'local'}
         getPosition={getLocalPosition}
@@ -882,6 +889,7 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
   const emote = latestEmotes[player.id] ?? null;
   const latestAction = useRoomStore((state) => state.latestActions[player.id]);
   const seated = latestAction?.seated != null;
+  const meal = useRoomStore((state) => state.latestMeals[player.id]) ?? null;
   const seatedActionId = latestAction?.seated?.actionId ?? null;
   const action = buildRemoteActionTrigger({
     action: latestAction,
@@ -980,6 +988,8 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
         lod={lod}
         emote={emote}
         action={action}
+        heldItemId={meal?.itemId ?? null}
+        meal={meal}
         seated={seated}
         seatedActionId={seatedActionId}
         onActionFrame={handleActionFrame}

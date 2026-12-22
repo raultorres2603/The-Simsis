@@ -1736,3 +1736,10 @@ Remaining gaps:
 - **Hair:** alpha-tested strands write depth, so they need no sorting. There is no hair simulation on
   these meshes, so the per-frame spring work of TASK-059 runs only for bags.
 - **Compilation:** the model stays hidden until its shaders link (3 s at most), as before.
+
+## TASK-070 eating and drinking
+
+Food, plate and cutlery geometry is built once per item and bite and shared by every character; a bite swaps a
+geometry or hides a mesh. An item adds one to seven meshes for its holder. The arm poses run only for characters
+that hold or eat something. Mall frame rates did not change, and nine characters eating at once stayed at 60 FPS
+on an Intel integrated GPU at Medium. Numbers: [evidence](../reviews/TASK-070/evidence.md).

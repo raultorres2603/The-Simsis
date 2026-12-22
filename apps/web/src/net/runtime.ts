@@ -105,6 +105,21 @@ export function beginRemoteTransition(
   Object.assign(current, next);
 }
 
+/** Frees a player who left before sitting down: they are still upright, so nothing plays. */
+export function cancelRemoteTransition(id: string): void {
+  const current = remoteRuntime.get(id);
+  if (!current) return;
+  Object.assign(current, {
+    seated: false,
+    seatedPosition: null,
+    visualOffsetY: 0,
+    transition: null,
+    actionTransition: null,
+    anchor: null,
+    actionId: null,
+  });
+}
+
 export function getSeatedRemoteCircles(): { x: number; z: number; radius: number }[] {
   const circles: { x: number; z: number; radius: number }[] = [];
   for (const runtime of remoteRuntime.values()) {

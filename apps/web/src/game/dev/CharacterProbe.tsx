@@ -1,14 +1,29 @@
 import { Canvas, useFrame, useThree, type CanvasProps } from '@react-three/fiber';
-import { EMPTY_EQUIPMENT, getShopItem, type Equipment } from '@the-simsis/game-config';
+import {
+  EMPTY_EQUIPMENT,
+  MALL_WORLD,
+  getActionAnchor,
+  getAnchoredExecution,
+  getInteractableById,
+  getSeatPose,
+  getShopItem,
+  mealDurationMs,
+  type Equipment,
+  type MealPlace,
+} from '@the-simsis/game-config';
 import type { AvatarAppearance, CharacterModel as CharacterModelId } from '@the-simsis/game-types';
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import * as THREE from 'three';
 import { useGameStore } from '../../state/useGameStore';
+import type { PlayerMealState } from '../../state/useRoomStore';
+import type { CharacterActionFrame } from '../scene/CharacterActionOverlay';
 import { CharacterModel } from '../scene/CharacterModel';
 import type { MotionState } from '../scene/Avatar';
 import type { CharacterActionTrigger } from '../scene/characterAnimation';
 import type { BodyPart, WornLook } from '../makehuman/wornLooks';
 import { Lighting } from '../scene/Lighting';
+import { Fixtures, SeatingInstances } from '../scene/mall/MallFurnishing';
+import { createMallMaterials } from '../scene/mall/mallMaterials';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
 
 /**
@@ -22,6 +37,8 @@ import { getGraphicsConfig } from '../settings/GraphicsConfig';
  *   `<id>:<rrggbb>` tints one. The slot is the id prefix (`full-` covers top and bottom).
  * - `gallery=<worn list>|<worn list>` one character per list in a row, seen from far away;
  *   `view=full|head|feet` frames it and `turn=<degrees>` rotates every character
+ * - `item=<café item id>` puts a drink or food in the hands; `motion=eat` eats it where it stands,
+ *   and `motion=dine` serves it on a real café table, sits down and eats it there (TASK-070)
  * - `motion=idle|walk|run|stopgo|turn|sit|gesture` scripted movement (`sit` sits down in place
  *   and stands up again; `gesture` cycles the wave, cheer and clap overlays)
  * - `cam=front|side|back|close|face|headFront|headSide|headBack|iso|wide|track|follow|followBack`
@@ -30,7 +47,7 @@ import { getGraphicsConfig } from '../settings/GraphicsConfig';
  * - `renderer=webgpu` opts into the experimental renderer and reports the actual backend
  */
 
-type ProbeMotion = 'idle' | 'walk' | 'run' | 'stopgo' | 'turn' | 'sit' | 'gesture';
+type ProbeMotion = 'idle' | 'walk' | 'run' | 'stopgo' | 'turn' | 'sit' | 'gesture' | 'eat' | 'dine';
 
 const PROBE_MOTIONS: readonly ProbeMotion[] = [
   'idle',
@@ -40,7 +57,14 @@ const PROBE_MOTIONS: readonly ProbeMotion[] = [
   'turn',
   'sit',
   'gesture',
+  'eat',
+  'dine',
 ];
+
+/** The seat used by `motion=dine`; the probe moves the camera and the floor to it. */
+const DINE_SEAT = 'mall-mercat-chair-0-n';
+const DINE_TABLE = 'mall-mercat-table-0';
+const DINE_ORIGIN = getInteractableById(DINE_SEAT)!.position;
 
 const WALK_SPEED = 1.6;
 const RUN_SPEED = 4.2;
@@ -56,6 +80,7 @@ interface ProbeParams {
   count: number;
   freeze: number | null;
   still: boolean;
+  item: string | null;
 }
 
 function intParam(params: URLSearchParams, key: string, fallback: number): number {
@@ -113,6 +138,7 @@ function readParams(): ProbeParams {
     cam: params.has('gallery') ? (params.get('view') ?? 'full') : (params.get('cam') ?? 'front'),
     still: params.get('pose') === 'still',
     count: Math.max(1, Math.min(40, intParam(params, 'count', 1))),
+    item: params.get('item'),
     freeze: freeze !== null && Number.isFinite(freeze) ? freeze : null,
   };
 }
@@ -159,6 +185,8 @@ function probePose(
     case 'idle':
     case 'sit':
     case 'gesture':
+    case 'eat':
+    case 'dine':
       return { x: 0, z: 0, yaw: 0, speed: 0 };
   }
 }
@@ -210,6 +238,117 @@ function useProbeAction(
   return motion === 'sit' || motion === 'gesture' ? state : null;
 }
 
+/** Repeats one meal in the hand, with a pause to show the carry pose. */
+function useProbeMeal(item: string | null, place: MealPlace, running: boolean) {
+  const [meal, setMeal] = useState<PlayerMealState | null>(null);
+  useEffect(() => {
+    if (!item || !running) return;
+    let timer = window.setTimeout(function eat() {
+      setMeal({ itemId: item, place, startedAt: Date.now() });
+      if (place === 'table') return;
+      timer = window.setTimeout(
+        () => {
+          setMeal(null);
+          timer = window.setTimeout(eat, 1500);
+        },
+        mealDurationMs(item, place) + 500,
+      );
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [item, place, running]);
+  return meal;
+}
+
+/** The dine action on a real seat, without a room: serve, sit down, eat. */
+function DiningCharacter({ params }: { params: ProbeParams }) {
+  const group = useRef<THREE.Group>(null);
+  const [trigger, setTrigger] = useState<CharacterActionTrigger | null>(null);
+  const [seated, setSeated] = useState(false);
+  const meal = useProbeMeal(params.item, 'table', seated);
+  const object = getInteractableById(DINE_SEAT)!;
+  const pose = getSeatPose(object, 0, 'dine')!;
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const from = getSeatPose(object, 0, 'dine')!;
+      setTrigger({
+        actionId: 'dine',
+        phase: 'enter',
+        revision: 1,
+        receivedAt: Date.now(),
+        transition: {
+          actionId: 'dine',
+          phase: 'enter',
+          startPosition: from.approach,
+          endPosition: from.position,
+          startRotation: from.rotation + Math.PI / 2,
+          endRotation: from.rotation,
+          clipPhase: getAnchoredExecution('dine')!.enterPhase,
+          anchor: getActionAnchor(object, 0, 'dine')!,
+        },
+      });
+    }, 4000);
+    return () => window.clearTimeout(timer);
+  }, [object]);
+  const onFrame = (frame: CharacterActionFrame) => {
+    const node = group.current;
+    if (!node) return;
+    if (frame.position) node.position.set(frame.position.x, 0, frame.position.z);
+    if (frame.rotation !== null) node.rotation.y = frame.rotation;
+    node.position.y = frame.visualOffsetY;
+    if (frame.completed) setSeated(true);
+  };
+  return (
+    <group
+      ref={group}
+      name="probe-character"
+      position={[pose.approach.x, 0, pose.approach.z]}
+      rotation-y={pose.rotation + Math.PI / 2}
+    >
+      <CharacterModel
+        appearance={params.appearance}
+        equipment={params.equipment}
+        variantSeed="probe-0"
+        debugKey="probe:probe-0"
+        action={trigger}
+        seated={trigger !== null}
+        seatedActionId={trigger ? 'dine' : null}
+        onActionFrame={onFrame}
+        heldItemId={params.item}
+        meal={meal}
+      />
+    </group>
+  );
+}
+
+function DiningSet() {
+  const graphics = useGameStore((state) => state.graphics);
+  const config = getGraphicsConfig(graphics);
+  const materials = useMemo(
+    () =>
+      createMallMaterials({
+        quality: config.materialQuality,
+        anisotropy: config.anisotropy,
+        textureScale: config.textureScale,
+      }),
+    [config],
+  );
+  useEffect(() => () => materials.dispose(), [materials]);
+  const world = useMemo(
+    () => ({
+      ...MALL_WORLD,
+      seating: MALL_WORLD.seating.filter((seat) => seat.id === DINE_SEAT),
+      fixtures: MALL_WORLD.fixtures.filter((item) => item.id === DINE_TABLE),
+    }),
+    [],
+  );
+  return (
+    <>
+      <SeatingInstances world={world} materials={materials} detail={config.detail} />
+      <Fixtures world={world} materials={materials} detail={config.detail} floor={0} />
+    </>
+  );
+}
+
 function ProbeCharacter({
   params,
   fitted,
@@ -235,6 +374,7 @@ function ProbeCharacter({
     node.rotation.y = pose.yaw + params.turn;
   });
   const action = useProbeAction(params.motion);
+  const meal = useProbeMeal(params.item, 'hand', params.motion === 'eat');
   return (
     <group ref={group} name="probe-character">
       <CharacterModel
@@ -247,6 +387,8 @@ function ProbeCharacter({
         debugKey={`probe:${seed}`}
         action={action?.trigger ?? null}
         seated={action?.seated ?? false}
+        heldItemId={params.item}
+        meal={meal}
       />
     </group>
   );
@@ -258,6 +400,8 @@ const CAMERAS: Record<
 > = {
   front: { position: [0, 1.25, 3.6], target: [0, 0.95, 0], fov: 32 },
   side: { position: [3.6, 1.25, 0], target: [0, 0.95, 0], fov: 32 },
+  quarter: { position: [-1.7, 1.7, 2.1], target: [0, 1.1, 0.25], fov: 30 },
+  quarterLeft: { position: [1.7, 1.7, 2.1], target: [0, 1.1, 0.25], fov: 30 },
   back: { position: [0, 1.35, -3.6], target: [0, 0.95, 0], fov: 32 },
   close: { position: [0.35, 1.62, 1.15], target: [0, 1.5, 0], fov: 30 },
   face: { position: [0.2, 1.58, 0.68], target: [0, 1.53, 0], fov: 24 },
@@ -279,7 +423,7 @@ const FOLLOW: Record<string, [number, number, number]> = {
   followBack: [-2.4, 0.7, -2.8],
 };
 
-function ProbeCamera({ cam }: { cam: string }) {
+function ProbeCamera({ cam, origin }: { cam: string; origin: { x: number; z: number } }) {
   const getState = useThree((state) => state.get);
   useFrame(({ camera, scene }) => {
     const offset = FOLLOW[cam];
@@ -295,13 +439,15 @@ function ProbeCamera({ cam }: { cam: string }) {
   useEffect(() => {
     const camera = getState().camera;
     const preset = CAMERAS[cam] ?? CAMERAS.front!;
-    camera.position.set(...preset.position);
+    const [x, y, z] = preset.position;
+    camera.position.set(x + origin.x, y, z + origin.z);
     if (camera instanceof THREE.PerspectiveCamera) {
       camera.fov = preset.fov;
       camera.updateProjectionMatrix();
     }
-    camera.lookAt(...preset.target);
-  }, [cam, getState]);
+    const [targetX, targetY, targetZ] = preset.target;
+    camera.lookAt(targetX + origin.x, targetY, targetZ + origin.z);
+  }, [cam, getState, origin]);
   return null;
 }
 
@@ -374,6 +520,7 @@ const createProbeWebGPURenderer: CanvasProps['gl'] = async ({ canvas }) => {
   return renderer;
 };
 
+const ORIGIN = { x: 0, z: 0 };
 const GALLERY_SPACING: Record<string, number> = { full: 0.95, head: 0.42, feet: 0.62 };
 
 export default function CharacterProbe() {
@@ -382,6 +529,7 @@ export default function CharacterProbe() {
   const graphics = useGameStore((state) => state.graphics);
   const config = getGraphicsConfig(graphics);
   const [frozen, setFrozen] = useState(false);
+  const dining = params.motion === 'dine';
   const count = params.gallery.length || params.count;
   const columns = Math.ceil(Math.sqrt(params.count));
   const offsets = useMemo(
@@ -411,21 +559,28 @@ export default function CharacterProbe() {
         }
       >
         <color attach="background" args={['#cfe6f3']} />
-        <ProbeCamera cam={params.cam} />
+        <ProbeCamera cam={params.cam} origin={dining ? DINE_ORIGIN : ORIGIN} />
         <Lighting />
         <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
           <planeGeometry args={[60, 60]} />
           <meshStandardMaterial color="#b9ad98" roughness={0.92} />
         </mesh>
-        {offsets.map((offset, index) => (
-          <ProbeCharacter
-            key={index}
-            params={params}
-            fitted={params.gallery[index] ?? params.fitted}
-            offset={offset}
-            seed={`probe-${index}`}
-          />
-        ))}
+        {dining ? (
+          <>
+            <DiningSet />
+            <DiningCharacter params={params} />
+          </>
+        ) : (
+          offsets.map((offset, index) => (
+            <ProbeCharacter
+              key={index}
+              params={params}
+              fitted={params.gallery[index] ?? params.fitted}
+              offset={offset}
+              seed={`probe-${index}`}
+            />
+          ))
+        )}
         <ProbeStats freeze={params.freeze} onFreeze={() => setFrozen(true)} />
       </Canvas>
     </div>

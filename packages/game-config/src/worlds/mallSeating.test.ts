@@ -7,6 +7,7 @@ import {
   getInteractableAt,
   getInteractableById,
   getInteractablesForMap,
+  getMealSpot,
   getSeatPose,
   isInsideInteractableFootprint,
   validateInteractableCatalog,
@@ -16,6 +17,7 @@ import { createWorldNavGrid } from '../navigation';
 import { PLAYER_RADIUS, isBodyWalkable, isWalkable } from '../world';
 import { CAFE_IDS } from '../cafe';
 import { WORLDS, getWorldEntry, getWorldTargetAt } from './index';
+import { CAFE_TABLE_TOP_Y } from './fixtures';
 import { SEATING_DEFINITIONS, seatingCollider } from './seating';
 
 const MALL_MAPS = ['mall', 'mall1'] as const;
@@ -173,6 +175,29 @@ describe('mall1 furniture showroom (TASK-055)', () => {
       expect(bed.seats).toHaveLength(1);
       expect(bed.seats[0]?.lyingInset).toBeGreaterThan(0);
     }
+  });
+
+  it('offers dining only at chairs that face a café table, with the plate on it (TASK-070)', () => {
+    for (const map of ['mall', 'mall1'] as const) {
+      const tables = WORLDS[map].fixtures.filter((item) => item.kind === 'cafeTable');
+      const diners = getInteractablesForMap(map).filter((object) =>
+        object.actions.includes('dine'),
+      );
+      expect(diners.length).toBe(tables.length * 2);
+      for (const object of diners) {
+        expect(object.type).toBe('chair');
+        expect(object.actions[0]).toBe('sit');
+        const spot = getMealSpot(object.id, 0)!;
+        expect(spot.y).toBe(CAFE_TABLE_TOP_Y);
+        const inside = tables.some(
+          (table) =>
+            Math.hypot(spot.x - table.position.x, spot.z - table.position.z) + 0.115 <= table.halfX,
+        );
+        expect(inside, object.id).toBe(true);
+      }
+    }
+    expect(getMealSpot('bench-0', 0)).toBeNull();
+    expect(getMealSpot('nope', 0)).toBeNull();
   });
 
   it('keeps chairs and sofas sit-only so sleep never appears without a bed', () => {

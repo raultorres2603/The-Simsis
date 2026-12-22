@@ -1,6 +1,8 @@
 import {
   AVATAR_OPTION_COUNTS,
   CHARACTER_MODELS,
+  DRINK_IDS,
+  FOOD_IDS,
   ROOM_LIMITS,
   SHOP_IDS,
   getShopItem,
@@ -231,6 +233,7 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
     actionId: actionIdSchema,
     objectId: z.string().min(1).max(64).optional(),
     seatIndex: z.number().int().min(0).max(15).optional(),
+    itemId: z.enum([...DRINK_IDS, ...FOOD_IDS]).optional(),
     at: z.number().int().positive(),
   }),
   z.strictObject({

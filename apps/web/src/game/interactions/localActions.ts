@@ -337,22 +337,6 @@ export function triggerLocalTalk(): void {
 }
 
 /**
- * Plays a confirmed procedural gesture (eat/drink) on the local character. It is
- * triggered only after the room confirms the consumption, never optimistically.
- */
-export function triggerLocalGesture(actionId: ActionId): void {
-  if (localPlayerRuntime.transition !== null) return;
-  if (!ACTIONS[actionId] || ACTIONS[actionId].execution.mode !== 'overlay') return;
-  localPlayerRuntime.actionTrigger = {
-    actionId,
-    phase: 'overlay',
-    revision: nextRevision(),
-    receivedAt: Date.now(),
-  };
-  publish();
-}
-
-/**
  * Clears seats and overlays when the room connection ends. A reconnect has no
  * durable player identity, so the next session must start standing; if the
  * player was seated, they are placed on the walkable approach point.

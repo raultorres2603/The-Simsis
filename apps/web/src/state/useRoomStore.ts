@@ -1,4 +1,10 @@
-import { ACTIONS, NEEDS_BALANCE, advanceNeeds, sameEquipment } from '@the-simsis/game-config';
+import {
+  ACTIONS,
+  NEEDS_BALANCE,
+  advanceNeeds,
+  sameEquipment,
+  type MealPlace,
+} from '@the-simsis/game-config';
 import type {
   ActionId,
   ConnectionStatus,
@@ -16,6 +22,14 @@ export interface PlayerEmoteState {
   revision: number;
   /** Client observation time; not serialized or used by the server. */
   receivedAt: number;
+}
+
+/** A confirmed meal (TASK-070). Bites are derived from the item and the elapsed time. */
+export interface PlayerMealState {
+  readonly itemId: string;
+  readonly place: MealPlace;
+  /** Client observation time. */
+  readonly startedAt: number;
 }
 
 /** Exclusive anchor currently held by a player, including its owning action. */
@@ -77,6 +91,7 @@ interface RoomState {
   emoteRevision: number;
   latestActions: Record<string, PlayerActionState>;
   actionRevision: number;
+  latestMeals: Record<string, PlayerMealState>;
   needs: NeedsSnapshot | null;
   needsAvailability: NeedsAvailability;
 
@@ -100,6 +115,8 @@ interface RoomState {
   setLatency: (latencyMs: number | null) => void;
   setError: (code: string | null) => void;
   clearRoster: () => void;
+  /** Starts a meal; the place follows the seat the player holds now. */
+  startMeal: (playerId: string, itemId: string, startedAt?: number) => MealPlace;
   setPlayerEmote: (playerId: string, emote: EmoteKind, at: number, receivedAt?: number) => void;
   setPlayerAction: (
     playerId: string,
@@ -113,7 +130,7 @@ interface RoomState {
 let emoteRevisionCounter = 0;
 let actionRevisionCounter = 0;
 
-export const useRoomStore = create<RoomState>()((set) => ({
+export const useRoomStore = create<RoomState>()((set, get) => ({
   status: 'offline',
   selfId: null,
   roomId: null,
@@ -124,6 +141,7 @@ export const useRoomStore = create<RoomState>()((set) => ({
   emoteRevision: 0,
   latestActions: {},
   actionRevision: 0,
+  latestMeals: {},
   needs: null,
   needsAvailability: 'none',
 
@@ -163,6 +181,7 @@ export const useRoomStore = create<RoomState>()((set) => ({
       lastError: null,
       latestEmotes: {},
       latestActions: {},
+      latestMeals: {},
     }),
   addPlayer: (player) =>
     set((state) => ({
@@ -174,10 +193,13 @@ export const useRoomStore = create<RoomState>()((set) => ({
       delete nextEmotes[playerId];
       const nextActions = { ...state.latestActions };
       delete nextActions[playerId];
+      const nextMeals = { ...state.latestMeals };
+      delete nextMeals[playerId];
       return {
         players: state.players.filter((entry) => entry.id !== playerId),
         latestEmotes: nextEmotes,
         latestActions: nextActions,
+        latestMeals: nextMeals,
       };
     }),
   updatePlayerProfile: (playerId, name, appearance) =>
@@ -205,7 +227,16 @@ export const useRoomStore = create<RoomState>()((set) => ({
       latencyMs: null,
       latestEmotes: {},
       latestActions: {},
+      latestMeals: {},
     }),
+  startMeal: (playerId, itemId, startedAt = Date.now()) => {
+    const seat = get().latestActions[playerId]?.seated;
+    const place: MealPlace = seat?.actionId === 'dine' ? 'table' : 'hand';
+    set((state) => ({
+      latestMeals: { ...state.latestMeals, [playerId]: { itemId, place, startedAt } },
+    }));
+    return place;
+  },
   setPlayerEmote: (playerId, emote, at, receivedAt = Date.now()) =>
     set((state) => {
       if (!Number.isFinite(at) || at <= 0) return state;
@@ -240,6 +271,9 @@ export const useRoomStore = create<RoomState>()((set) => ({
           : (existing?.seated ?? null);
       } else if (execution?.mode === 'release') {
         seated = null;
+      } else if (execution?.mode === 'overlay' && execution.consumes && seat?.actionId) {
+        // Tells an observer who joined after the sit-down that this diner is at a table.
+        seated = { objectId: seat.objectId, seatIndex: seat.seatIndex, actionId: seat.actionId };
       }
 
       const objectId = seat?.objectId ?? existing?.objectId;
@@ -255,8 +289,13 @@ export const useRoomStore = create<RoomState>()((set) => ({
         ...(seatIndex !== undefined ? { seatIndex } : {}),
       };
 
+      // Serving a new dish clears the last one; it stayed on the table while the diner got up.
+      const latestMeals = { ...state.latestMeals };
+      if (actionId === 'dine') delete latestMeals[playerId];
+
       return {
         actionRevision: actionRevisionCounter,
+        latestMeals,
         latestActions: {
           ...state.latestActions,
           [playerId]: entry,

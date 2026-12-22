@@ -39,6 +39,8 @@ export interface DrinkDefinition {
   /** Cup look while carried: a hex colour for the liquid and a cup style. */
   readonly liquid: string;
   readonly vessel: 'cup' | 'glass' | 'paper';
+  /** Sips needed to empty it (TASK-070). */
+  readonly portions: number;
 }
 
 function drink(
@@ -47,19 +49,20 @@ function drink(
   nameKey: MessageKey,
   liquid: string,
   vessel: DrinkDefinition['vessel'],
+  portions: number,
 ): DrinkDefinition {
-  return { id, priceCoins, nameKey, liquid, vessel };
+  return { id, priceCoins, nameKey, liquid, vessel, portions };
 }
 
 export const DRINKS: readonly DrinkDefinition[] = [
-  drink('espresso', 35, 'cafe.drink.espresso', '#3b2314', 'cup'),
-  drink('cortado', 45, 'cafe.drink.cortado', '#6b4630', 'cup'),
-  drink('latte', 60, 'cafe.drink.latte', '#c9a07a', 'paper'),
-  drink('cappuccino', 60, 'cafe.drink.cappuccino', '#b88a62', 'cup'),
-  drink('iced-coffee', 70, 'cafe.drink.iced-coffee', '#5a3a26', 'glass'),
-  drink('matcha', 75, 'cafe.drink.matcha', '#8fae5a', 'paper'),
-  drink('hot-chocolate', 65, 'cafe.drink.hot-chocolate', '#4a2c1d', 'cup'),
-  drink('orange-juice', 55, 'cafe.drink.orange-juice', '#f29f2e', 'glass'),
+  drink('espresso', 35, 'cafe.drink.espresso', '#3b2314', 'cup', 2),
+  drink('cortado', 45, 'cafe.drink.cortado', '#6b4630', 'cup', 3),
+  drink('latte', 60, 'cafe.drink.latte', '#c9a07a', 'paper', 5),
+  drink('cappuccino', 60, 'cafe.drink.cappuccino', '#b88a62', 'cup', 4),
+  drink('iced-coffee', 70, 'cafe.drink.iced-coffee', '#5a3a26', 'glass', 5),
+  drink('matcha', 75, 'cafe.drink.matcha', '#8fae5a', 'paper', 5),
+  drink('hot-chocolate', 65, 'cafe.drink.hot-chocolate', '#4a2c1d', 'cup', 5),
+  drink('orange-juice', 55, 'cafe.drink.orange-juice', '#f29f2e', 'glass', 4),
 ];
 
 const DRINK_BY_ID: ReadonlyMap<string, DrinkDefinition> = new Map(
@@ -93,6 +96,10 @@ export interface FoodDefinition {
   readonly color: string;
   readonly accent: string;
   readonly shape: 'sandwich' | 'croissant' | 'bowl';
+  /** Bites needed to finish it (TASK-070). */
+  readonly portions: number;
+  /** What it is eaten with at a table; a bowl also uses its fork away from one. */
+  readonly cutlery: 'none' | 'fork' | 'forkKnife';
 }
 
 export const FOODS: readonly FoodDefinition[] = [
@@ -103,6 +110,8 @@ export const FOODS: readonly FoodDefinition[] = [
     color: '#e3c08a',
     accent: '#6fa34a',
     shape: 'sandwich',
+    portions: 5,
+    cutlery: 'forkKnife',
   },
   {
     id: 'croissant',
@@ -111,6 +120,8 @@ export const FOODS: readonly FoodDefinition[] = [
     color: '#d08f3c',
     accent: '#f2c27a',
     shape: 'croissant',
+    portions: 2,
+    cutlery: 'none',
   },
   {
     id: 'salad',
@@ -119,6 +130,8 @@ export const FOODS: readonly FoodDefinition[] = [
     color: '#f4f1ea',
     accent: '#5c9e3f',
     shape: 'bowl',
+    portions: 8,
+    cutlery: 'fork',
   },
 ];
 

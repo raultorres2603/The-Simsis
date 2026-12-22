@@ -298,7 +298,13 @@ describe('PlazaRoom needs (TASK-055)', () => {
 
     expect(store.consumes).toEqual([{ userId: UID, kind: 'drink', orderId: ORDER }]);
     expect(lastNeeds(sender).needs?.thirst).toBeCloseTo(20 + CONSUMABLE_RESTORE.drink.amount, 2);
-    const broadcast = { type: 'player-action', playerId: 'sender', actionId: 'drink', at: T0 };
+    const broadcast = {
+      type: 'player-action',
+      playerId: 'sender',
+      actionId: 'drink',
+      itemId: 'latte',
+      at: T0,
+    };
     expect(other.sent).toContainEqual(broadcast);
     expect(JSON.stringify(other.sent)).not.toContain(ORDER);
     expect(needsOf(other)).toEqual([]);
@@ -314,6 +320,47 @@ describe('PlazaRoom needs (TASK-055)', () => {
     await send({ type: 'action', actionId: 'eat', orderId: ORDER });
     expect(store.consumes[0]?.kind).toBe('food');
     expect(lastNeeds(sender).needs?.hunger).toBe(100);
+  });
+
+  it('seats a diner without consuming, then broadcasts the item of the receipt (TASK-070)', async () => {
+    const store = new FakeStore();
+    store.consumeResult = { ok: true, kind: 'food', itemId: 'salad' };
+    const { sender, other, join, send } = setup({ store });
+    await join();
+    const chair = getInteractablesForMap('mall1').find((item) => item.actions.includes('dine'))!;
+    const pose = getSeatPose(chair, 0, 'dine')!;
+    sender.attachment.player = { ...sender.attachment.player!, position: pose.approach };
+
+    await send({ type: 'action', actionId: 'dine', objectId: chair.id, seatIndex: 0 });
+    expect(sender.attachment.seat).toMatchObject({ actionId: 'dine', objectId: chair.id });
+    expect(sender.attachment.needs?.activity).toBe('sitting');
+    expect(store.consumes).toEqual([]);
+
+    vi.setSystemTime(Date.now() + 5000);
+    await send({ type: 'action', actionId: 'eat', orderId: ORDER });
+    expect(store.consumes).toHaveLength(1);
+    const eaten = other.sent.filter(
+      (message) => message.type === 'player-action' && message.actionId === 'eat',
+    );
+    expect(eaten).toEqual([
+      expect.objectContaining({
+        playerId: 'sender',
+        itemId: 'salad',
+        objectId: chair.id,
+        seatIndex: 0,
+      }),
+    ]);
+    // Still seated: leaving is a separate request.
+    expect(sender.attachment.seat).not.toBeNull();
+  });
+
+  it('refuses to dine at a seat without a table (TASK-070)', async () => {
+    const { sender, join, send } = setup({});
+    await join();
+    standAtBed(sender);
+    await send({ type: 'action', actionId: 'dine', objectId: bed.id, seatIndex: 0 });
+    expect(sender.attachment.seat).toBeNull();
+    expect(sender.sent.at(-1)).toMatchObject({ type: 'error', code: 'invalid-object' });
   });
 
   it.each([

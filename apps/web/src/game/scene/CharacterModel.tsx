@@ -2,8 +2,6 @@ import {
   EMPTY_EQUIPMENT,
   PLAYER_SPEED,
   VARIANT_SETS,
-  getOverlayExecution,
-  type ConsumableKind,
   type Equipment,
 } from '@the-simsis/game-config';
 import type { AvatarAppearance, CharacterEmoteTrigger, Vec2 } from '@the-simsis/game-types';
@@ -18,10 +16,10 @@ import {
 } from 'react';
 import * as THREE from 'three';
 import { useGameStore } from '../../state/useGameStore';
+import type { PlayerMealState } from '../../state/useRoomStore';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
 import { useAccessoryMeshes } from '../cosmetics/accessoryMeshes';
 import { applyCosmetics, captureAttachmentFrames } from '../cosmetics/applyCosmetics';
-import { buildHeldItem } from '../cosmetics/heldFoodMesh';
 import { wornMeshPaths } from '../cosmetics/cosmeticVisuals';
 import { resolveCosmeticColors } from '../cosmetics/cosmeticVisuals';
 import { AssetBoundary } from '../loaders/AssetErrorBoundary';
@@ -45,12 +43,9 @@ import {
   type CharacterActionFrame,
   type CharacterPoseState,
 } from './CharacterActionOverlay';
-import {
-  applyHandToMouth,
-  applyLyingTransform,
-  findRightArmChain,
-  handToMouthWeight,
-} from './proceduralPose';
+import { createArmRig } from './armRig';
+import { createMealLayer } from './mealLayer';
+import { applyLyingTransform } from './proceduralPose';
 import {
   CHARACTER_CROSSFADE_SECONDS,
   IDLE_WAVE_ARBITRATION,
@@ -106,16 +101,12 @@ export interface CharacterModelProps {
   variantSeed?: string;
   /** Reads the live world position on demand for the DEV registry. */
   getPosition?: () => Vec2;
-  /** A served café item the avatar holds in the right hand. */
-  heldItem?: HeldItemVisual | null;
+  /** Café item in the hands or on the table: only the item, never the receipt. */
+  heldItemId?: string | null;
+  /** The confirmed meal that is being eaten, if any. */
+  meal?: PlayerMealState | null;
   /** Dev gallery only: fitted items to show instead of the equipped ones. */
   fitted?: readonly WornLook[];
-}
-
-/** What the hand shows: only the kind and the item, never the receipt. */
-export interface HeldItemVisual {
-  readonly kind: ConsumableKind;
-  readonly itemId: string;
 }
 
 /** Every preset is fitted to the same world height regardless of source units. */
@@ -128,8 +119,6 @@ const SEATED_CLIPS: ReadonlySet<string> = new Set<CharacterClipRole>([
   'Sitting',
   'SittingTalking',
   'SittingChat',
-  'SittingEat',
-  'SittingDrink',
 ]);
 
 /** Seconds to drop posture offsets when the pose ends. */
@@ -233,7 +222,8 @@ interface CharacterModelContentProps {
   debugKey?: string;
   variantSeed: string;
   getPosition?: () => Vec2;
-  heldItem?: HeldItemVisual | null;
+  heldItemId?: string | null;
+  meal?: PlayerMealState | null;
   fitted?: readonly WornLook[];
 }
 
@@ -255,7 +245,8 @@ function CharacterModelContent({
   debugKey,
   variantSeed,
   getPosition,
-  heldItem = null,
+  heldItemId = null,
+  meal = null,
   fitted,
 }: CharacterModelContentProps) {
   const characterGltf = useAssetGLTF(paths.character);
@@ -345,6 +336,13 @@ function CharacterModelContent({
   // TASK-057: deterministic variants, posture offsets and body lean.
   const picker = useMemo(() => createVariantPicker(variantSeed), [variantSeed]);
   const poseLayer = useMemo(() => createPoseLayer(scene), [scene]);
+  const mealLayer = useMemo(() => {
+    const rig = createArmRig(scene);
+    return rig && createMealLayer(scene, rig);
+  }, [scene]);
+  useEffect(() => mealLayer?.attach(), [mealLayer]);
+  /** Carrying or eating: posture variants would fight the hands or turn the face away. */
+  const handsBusy = useRef(false);
   const bodyGroupRef = useRef<THREE.Group>(null);
   const finishedOneShot = useRef<number | null>(null);
   const bodyMotion = useRef({ speed: 0, yaw: null as number | null, lift: 0 });
@@ -471,44 +469,15 @@ function CharacterModelContent({
   // materials are the ones compiled (TASK-049).
   useWarmCompile(scene, wardrobe.structure);
 
-  // The cup or food in the right hand. It rides the wrist bone, so it follows walking, sitting,
-  // waving and the hand-to-mouth gesture.
-  const heldKind = heldItem?.kind ?? null;
-  const heldId = heldItem?.itemId ?? null;
-  useLayoutEffect(() => {
-    const frame = attachmentFrames.hand;
-    if (!heldKind || !heldId || !frame) return;
-    const drink = buildHeldItem(heldKind, heldId);
-    if (!drink) return;
-    const anchor = new THREE.Group();
-    anchor.name = 'held-drink-anchor';
-    // Cancel the bone's rest rotation and scale so the cup is built in body metres.
-    anchor.quaternion.copy(frame.restQuaternion).invert();
-    anchor.scale.setScalar(1 / (frame.restScale * fit.scale));
-    anchor.position.set(0, 0, 0);
-    drink.position.set(0, -0.03, 0.06);
-    anchor.add(drink);
-    frame.bone.add(anchor);
-    return () => {
-      frame.bone.remove(anchor);
-    };
-  }, [attachmentFrames, fit.scale, heldId, heldKind]);
-
-  // TASK-055 poses: the lying transform and the hand-to-mouth fallback gesture.
+  // TASK-055: the lying transform.
   const poseGroupRef = useRef<THREE.Group>(null);
-  const poseState = useRef<CharacterPoseState>({ lying: 0, inset: 0, clipDriven: false });
-  const armChain = useMemo(() => findRightArmChain(scene), [scene]);
-  const gesture = useRef<{
-    revision: number;
-    startedAt: number;
-    durationMs: number;
-    /** Licensed clips that replace the procedural gesture while they play. */
-    clips: readonly string[];
-  }>({
-    revision: -1,
-    startedAt: 0,
-    durationMs: 0,
-    clips: [],
+  const poseState = useRef<CharacterPoseState>({
+    lying: 0,
+    inset: 0,
+    clipDriven: false,
+    stage: 'none',
+    stageSeconds: 0,
+    spot: null,
   });
 
   useEffect(() => {
@@ -584,7 +553,7 @@ function CharacterModelContent({
     const now = Date.now() / 1000;
     if (!wavePlayback.current.active && !actionPlayback.current.active) {
       let requested = resolveAvailableClip(decision.current.clip, available);
-      if (requested === 'Idle') {
+      if (requested === 'Idle' && !handsBusy.current) {
         const hit = picker('idle', now);
         const { clip, oneShot } = hit.variant;
         const action = clip ? actions[clip] : undefined;
@@ -632,6 +601,7 @@ function CharacterModelContent({
     }
 
     // Posture offsets come off before the mixer writes the clip pose again.
+    mealLayer?.restore();
     poseLayer.restore();
     mixer.update(safeDelta);
 
@@ -643,10 +613,18 @@ function CharacterModelContent({
       posture = picker('sleeping', now);
       blend = VARIANT_SETS.sleeping.blendSeconds;
     } else if (overlayClip !== null && SEATED_CLIPS.has(overlayClip)) {
-      posture = picker('sitting', now);
-      blend = VARIANT_SETS.sitting.blendSeconds;
-      if (overlayClip === 'Sitting') fidget = picker('sittingGesture', now);
-    } else if (overlayClip === null && !moving && !wavePlayback.current.active) {
+      // Looking around or leaning back would pull the face away from the fork.
+      if (!handsBusy.current) {
+        posture = picker('sitting', now);
+        blend = VARIANT_SETS.sitting.blendSeconds;
+        if (overlayClip === 'Sitting') fidget = picker('sittingGesture', now);
+      }
+    } else if (
+      overlayClip === null &&
+      !moving &&
+      !wavePlayback.current.active &&
+      !handsBusy.current
+    ) {
       posture = picker('idle', now);
       blend = VARIANT_SETS.idle.blendSeconds;
     }
@@ -688,35 +666,20 @@ function CharacterModelContent({
         pose.clipDriven ? 'yaw' : 'tilt',
       );
     }
-    if (action && action.phase === 'overlay' && action.revision !== gesture.current.revision) {
-      const overlay = getOverlayExecution(action.actionId);
-      gesture.current = {
-        revision: action.revision,
-        startedAt: action.receivedAt,
-        durationMs: overlay?.gesture === 'handToMouth' ? (overlay.durationSeconds ?? 0) * 1000 : 0,
-        clips: [overlay?.idleClip, overlay?.occupiedClip].filter(
-          (clip): clip is NonNullable<typeof clip> => clip !== undefined,
-        ),
-      };
-    }
-    // The procedural gesture is only the fallback: it never bends the arm over a licensed clip.
-    const clipPlaying =
-      actionPlayback.current.clip !== null &&
-      gesture.current.clips.some((clip) => clip === actionPlayback.current.clip);
-    if (
-      armChain &&
-      gesture.current.durationMs > 0 &&
-      poseState.current.lying <= 0 &&
-      !clipPlaying
-    ) {
-      const weight = handToMouthWeight(
-        Date.now() - gesture.current.startedAt,
-        gesture.current.durationMs,
-      );
-      if (weight > 0) applyHandToMouth(scene, armChain, weight);
-      else if (Date.now() - gesture.current.startedAt >= gesture.current.durationMs) {
-        gesture.current = { ...gesture.current, durationMs: 0 };
-      }
+    // TASK-070: last, so the hands reach the item from the final body pose.
+    if (mealLayer) {
+      const { stage, stageSeconds, spot, lying } = poseState.current;
+      handsBusy.current = mealLayer.apply({
+        itemId: heldItemId,
+        meal: meal && { place: meal.place, elapsedMs: Date.now() - meal.startedAt },
+        stage,
+        stageSeconds,
+        spot,
+        hidden: lying > 0,
+        waving: wavePlayback.current.active,
+        castShadow: accessoriesCastShadow,
+        delta: safeDelta,
+      });
     }
   });
 
@@ -1013,7 +976,8 @@ export function CharacterModel({
   debugKey,
   variantSeed,
   getPosition,
-  heldItem = null,
+  heldItemId = null,
+  meal = null,
   fitted,
 }: CharacterModelProps) {
   const paths = CHARACTER_MODEL_ASSETS[appearance.characterModel];
@@ -1045,7 +1009,8 @@ export function CharacterModel({
             debugKey={debugKey}
             variantSeed={variantSeed ?? debugKey ?? appearance.characterModel}
             getPosition={getPosition}
-            heldItem={heldItem}
+            heldItemId={heldItemId}
+            meal={meal}
             fitted={fitted}
           />
         </AssetBoundary>

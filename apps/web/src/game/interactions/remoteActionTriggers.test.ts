@@ -192,14 +192,51 @@ describe('remote action triggers', () => {
     expect(trigger?.transition?.anchor.surfaceHeight).toBe(0.5);
   });
 
-  it('renders confirmed eat and drink as overlay gestures (TASK-055)', () => {
+  it('leaves standing eat and drink to the meal layer (TASK-070)', () => {
     for (const actionId of ['eat', 'drink'] as const) {
-      const result = buildRemoteActionTrigger({
-        action: action({ actionId, seated: null, objectId: undefined, seatIndex: undefined }),
-        runtime: undefined,
-      });
-      expect(result).toEqual({ actionId, phase: 'overlay', revision: 3, receivedAt: 1000 });
+      expect(
+        buildRemoteActionTrigger({
+          action: action({ actionId, seated: null }),
+          runtime: undefined,
+        }),
+      ).toBeNull();
     }
+  });
+
+  it('keeps the seat of a diner whose sit-down the observer never saw (TASK-070)', () => {
+    const seat = { objectId: 'mall-mercat-chair-0-n', seatIndex: 0, actionId: 'dine' } as const;
+    const pending = { ...ENTER_TRANSITION, actionId: 'dine' } as const;
+    // Out of range, the overlay never advanced the transition before `eat` arrived.
+    expect(
+      buildRemoteActionTrigger({
+        action: action({ actionId: 'eat', seated: seat }),
+        runtime: runtime({ transition: 'sitting-down', actionTransition: pending }),
+      }),
+    ).toMatchObject({ actionId: 'dine', phase: 'enter', transition: pending });
+    // Already settled: the seat supplies the anchor the dish and the hip height need.
+    expect(
+      buildRemoteActionTrigger({
+        action: action({ actionId: 'eat', seated: seat }),
+        runtime: runtime({ transition: null, actionTransition: null, anchor: null }),
+      }),
+    ).toMatchObject({ actionId: 'dine', phase: 'occupied', anchor: { objectId: seat.objectId } });
+  });
+
+  it('keeps the seat of a diner who chats before the observer comes close (TASK-070)', () => {
+    const seat = { objectId: 'mall-mercat-chair-0-n', seatIndex: 0, actionId: 'dine' } as const;
+    expect(
+      buildRemoteActionTrigger({
+        action: action({ actionId: 'talk', seated: seat }),
+        runtime: runtime({ transition: null, actionTransition: null, anchor: null }),
+      }),
+    ).toMatchObject({ actionId: 'talk', phase: 'overlay', anchor: { objectId: seat.objectId } });
+    const pending = { ...ENTER_TRANSITION, actionId: 'dine' } as const;
+    expect(
+      buildRemoteActionTrigger({
+        action: action({ actionId: 'talk', seated: seat }),
+        runtime: runtime({ transition: 'sitting-down', actionTransition: pending }),
+      }),
+    ).toMatchObject({ actionId: 'dine', phase: 'enter' });
   });
 
   it('resumes a remote sleeper in the sleeping loop', () => {

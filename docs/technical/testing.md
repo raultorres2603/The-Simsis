@@ -724,14 +724,27 @@ podman compose run --rm migrate                 # verify.sql TASK-055 block
 | `apps/game-server/src/needs/needsStore.test.ts`                 | RPC calls, sanitizing loaded rows, error mapping, no key in errors.             |
 | `apps/web/src/ui/hud/needsDisplay.test.ts`                      | Interpolation, no offline decay, rows and hints.                                |
 | `apps/web/src/game/world/heldItem.test.ts`                      | Hold, expiry, restore after reload, consume confirmation and errors.            |
-| `apps/web/src/game/scene/proceduralPose.test.ts`                | Lying transform (tilt and licensed-clip yaw) and hand-to-mouth weights.         |
+| `apps/web/src/game/scene/proceduralPose.test.ts`                | Lying transform (tilt and licensed-clip yaw).                                   |
 | `scripts/test-prepare-needs-clips.mjs` (`node --test`)          | Needs-clip trim, reverse and mirror helpers.                                    |
 | `scripts/test-prepare-mesh2motion-clips.mjs` (`node --test`)    | Mesh2Motion bone names, helper-offset rotation round trip, loop seam.           |
 | `apps/web/src/game/scene/actionStateMachine.test.ts` (extended) | Sleep clips, resume asleep, eat/drink without a body clip.                      |
 
-Not automated: the look of the licensed lying and drinking clips (and their procedural fallbacks) on
-real GPUs, and a two-browser
-check that a remote player sees the gestures but no values (spec TS-05).
+Not automated: the look of the licensed lying clips (and their procedural fallbacks) on real GPUs, and
+a two-browser check that a remote player sees the gestures but no values (spec TS-05).
+
+## TASK-070 eating and drinking
+
+| Suite                                                   | Focus                                                                                        |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `packages/game-config/src/meals.test.ts`                | Portions, durations, one trip to the mouth per portion for every item and place.             |
+| `packages/game-config/src/worlds/mallSeating.test.ts`   | Dine only at chairs that face a café table, plate fully on the table.                        |
+| `apps/web/src/game/scene/mealLayer.test.ts`             | Both shipped rigs: 90° elbow, upright cup, food edge on the lips, no jumps, bones restored.  |
+| `apps/web/src/game/scene/actionStateMachine.test.ts`    | Lead-in: no settling or lowering while the dish is served.                                   |
+| `apps/web/src/game/interactions/actionExecutor.test.ts` | Dine needs a held item; the receipt is sent only once seated.                                |
+| `apps/web/src/net/roomClient.test.ts`                   | Order of dine, eat and stand; late joiner; room change mid-meal; cancelled serving.          |
+| `apps/game-server/src/rooms/needs.test.ts`              | Dine consumes nothing; the eat broadcast carries the item of the receipt; no table, no dine. |
+
+Not automated: how the poses look. Use the character probe with `motion=eat` and `motion=dine`.
 
 ## Mall and plaza visual probes (TASK-042)
 

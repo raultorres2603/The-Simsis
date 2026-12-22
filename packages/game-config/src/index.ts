@@ -6,6 +6,7 @@ export * from './gameplay';
 export * from './i18n';
 export * from './maps';
 export * from './navigation';
+export * from './meals';
 export * from './needs';
 export * from './interactables';
 export * from './palette';

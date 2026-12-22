@@ -27,8 +27,8 @@ import { getSupabaseClient, isAuthConfigured } from '../auth/client';
 import { useAuthStore } from '../auth/useAuthStore';
 import { handleActionError } from '../game/interactions/actionErrors';
 import { receiveChatMessage } from '../game/interactions/chatReactions';
-import { resetLocalActionState, triggerLocalGesture } from '../game/interactions/localActions';
-import { confirmConsumed, handleConsumeError } from '../game/world/heldItem';
+import { resetLocalActionState } from '../game/interactions/localActions';
+import { confirmConsumed, finishMeal, handleConsumeError } from '../game/world/heldItem';
 import { placeLocalPlayer } from '../game/world/placeLocalPlayer';
 import { emitWorldEvent } from '../game/world/worldEvents';
 import { useGameStore } from '../state/useGameStore';
@@ -37,6 +37,7 @@ import { useRoomStore, type ActionSeatInput } from '../state/useRoomStore';
 import { authRecoveryDecision, tokenProtocols } from './authProtocol';
 import {
   beginRemoteTransition,
+  cancelRemoteTransition,
   clearRemoteRuntime,
   remoteRuntime,
   removeRemoteRuntime,
@@ -130,6 +131,7 @@ class RoomClient {
     resetLocalActionState();
     useRoomStore.getState().setStatus('offline');
     useRoomStore.getState().clearRoster();
+    finishMeal();
     clearRemoteRuntime();
   }
 
@@ -254,6 +256,7 @@ class RoomClient {
 
       resetLocalActionState();
       useRoomStore.getState().clearRoster();
+      finishMeal();
       clearRemoteRuntime();
 
       if (this.manualClose) {
@@ -300,6 +303,8 @@ class RoomClient {
         this.joined = true;
         this.reconnectAttempts = 0;
         roomStore.setWelcome(message.selfId, message.roomId, message.players);
+        // A new room does not know the meal that was going on; the need was already restored.
+        finishMeal();
         clearRemoteRuntime();
         const roomMap = mapIdForRoom(this.destination.roomId);
         if (this.destination.entry) {
@@ -454,7 +459,14 @@ class RoomClient {
               const object = getInteractableById(objectId);
               const pose = object ? getSeatPose(object, seatIndex, anchoredActionId) : null;
               const anchor = object ? getActionAnchor(object, seatIndex, anchoredActionId) : null;
-              if (pose && anchor) {
+              const leadInMs = (anchoredExecution.enterPhase.leadInSeconds ?? 0) * 1000;
+              const upright =
+                runtime?.transition === 'sitting-down' &&
+                previous?.actionId === anchoredActionId &&
+                Date.now() - previous.receivedAt < leadInMs;
+              if (upright) {
+                cancelRemoteTransition(playerId);
+              } else if (pose && anchor) {
                 beginRemoteTransition(
                   playerId,
                   {
@@ -474,19 +486,25 @@ class RoomClient {
           }
         }
 
-        // TASK-055: the room confirmed our own eat/drink; play the gesture and empty the hand.
-        if (playerId === roomStore.selfId && execution?.mode === 'overlay' && execution.consumes) {
-          confirmConsumed(message.actionId);
-          triggerLocalGesture(message.actionId);
-        }
-
+        const consumes = execution?.mode === 'overlay' && execution.consumes !== undefined;
         roomStore.setPlayerAction(
           playerId,
           message.actionId,
           message.at,
-          seat ? { ...seat, actionId: message.actionId } : null,
+          // An eat or drink names a seat only when the diner sits at a table.
+          seat ? { ...seat, actionId: consumes ? 'dine' : message.actionId } : null,
           Date.now(),
         );
+
+        // TASK-070: the room consumed a receipt; everyone sees that item being eaten.
+        const isSelf = playerId === roomStore.selfId;
+        if (consumes && message.itemId) {
+          const place = roomStore.startMeal(playerId, message.itemId);
+          if (isSelf) confirmConsumed(message.actionId, place);
+        }
+        if (isSelf && execution?.mode === 'release') {
+          if (roomStore.latestMeals[playerId]?.place === 'table') finishMeal();
+        }
         return;
       }
 

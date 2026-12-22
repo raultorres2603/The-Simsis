@@ -348,6 +348,9 @@ can use and a table you see blocks you.
 | `chair`       | Café terraces (one at each side of a table) |
 | `gardenBench` | Rest gardens                                |
 
+Chairs that face a café table also have a place setting: the dine action puts the plate there. The
+table's own cup stands to one side to leave room for it.
+
 Every seat uses the same sit and stand flow as the plaza benches (click, walk to the approach point,
 sit, stand). The server only accepts a seat on the map that owns it. Non-seat props are fixtures:
 café tables, coffee tables, planters, garden beds, the atrium void, display units, the escalator, café
@@ -367,7 +370,7 @@ tech island, playground, tree planter, lamp post, totem, window shop and escalat
 - **Cafés.** Clicking a café counter walks to it and opens the café menu: a Drinks tab (eight
   drinks, 35 to 75 coins) and a Food tab (sandwich, croissant, salad). Paying debits coins on the
   server and puts the item in your hand for ten minutes; you can then sit at a terrace table, or
-  stay standing, and drink or eat it. See [04 — Systems](systems.md).
+  stay standing, and drink or eat it, or put it on the table and eat there. See [04 — Systems](systems.md).
 - **Fitting room (slice 40D).** "Try on clothes" fades to black and opens a full-screen studio: the
   character on a rotating stage, category tabs, the shop's catalogue, and a cart. Selecting an item
   previews it on the character; adding it puts one entry per slot in the cart. Checkout shows a

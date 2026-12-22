@@ -340,6 +340,18 @@ describe('message validation', () => {
     });
   });
 
+  it('accepts only known café items on a player-action (TASK-070)', () => {
+    const base = { type: 'player-action', playerId: 'player-1', actionId: 'eat', at: 1 };
+    expect(parseServerMessage({ ...base, itemId: 'salad' })).toEqual({ ...base, itemId: 'salad' });
+    expect(parseServerMessage({ ...base, itemId: 'espresso' })).not.toBeNull();
+    expect(parseServerMessage({ ...base, itemId: 'cake' })).toBeNull();
+    // The browser never names the item: the server reads it from the receipt.
+    expect(parseClientMessage({ type: 'action', actionId: 'eat', itemId: 'salad' })).toBeNull();
+    expect(
+      parseClientMessage({ type: 'action', actionId: 'dine', objectId: 'chair', seatIndex: 0 }),
+    ).not.toBeNull();
+  });
+
   it('rejects malformed player-action server messages', () => {
     expect(
       parseServerMessage({ type: 'player-action', playerId: 'p', actionId: 'sit', at: 0 }),

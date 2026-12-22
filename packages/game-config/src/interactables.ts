@@ -20,6 +20,7 @@ import {
   type WorldGeometry,
 } from './world';
 import { WORLDS } from './worlds';
+import { CAFE_TABLE_TOP_Y } from './worlds/fixtures';
 import {
   SEATING_ACTIONS,
   SEATING_DEFINITIONS,
@@ -82,6 +83,15 @@ export interface InteractableSeat {
    * instead of gliding from far away.
    */
   readonly sittable?: boolean;
+  /** Place setting on the table in front of the seat (TASK-070); absent without a table. */
+  readonly mealSpot?: SeatMealSpot;
+}
+
+/** Where a plate goes, relative to the seat point and its facing. */
+export interface SeatMealSpot {
+  readonly forward: number;
+  /** World height of the table top. */
+  readonly height: number;
 }
 
 /** Per-object, per-action approach and settle limits. */
@@ -145,18 +155,53 @@ export const INTERACTABLES: readonly InteractableObject[] = BENCH_TRANSFORMS.map
   },
 }));
 
+/** A chair further than this from the table centre is not at the table. */
+const TABLE_MAX_DISTANCE = 1.2;
+/** The plate sits between the table centre and the diner's edge. */
+const PLATE_EDGE_RATIO = 0.62;
+
+/** The place setting for a chair that faces a café table, or undefined. */
+function mealSpotFor(map: MapId, spec: SeatingSpec): SeatMealSpot | undefined {
+  if (spec.kind !== 'chair') return undefined;
+  const sin = Math.sin(spec.rotation);
+  const cos = Math.cos(spec.rotation);
+  for (const item of WORLDS[map].fixtures) {
+    if (item.kind !== 'cafeTable') continue;
+    const dx = item.position.x - spec.position.x;
+    const dz = item.position.z - spec.position.z;
+    const ahead = dx * sin + dz * cos;
+    const aside = Math.abs(dx * cos - dz * sin);
+    if (ahead <= 0 || ahead > TABLE_MAX_DISTANCE || aside > 0.15) continue;
+    return {
+      forward:
+        ahead -
+        seatingSeatDepthOffset(spec.kind) -
+        Math.min(item.halfX, item.halfZ) * PLATE_EDGE_RATIO,
+      height: CAFE_TABLE_TOP_Y,
+    };
+  }
+  return undefined;
+}
+
 function seatingObject(map: MapId, spec: SeatingSpec): InteractableObject {
   const definition = SEATING_DEFINITIONS[spec.kind];
   const depthOffset = seatingSeatDepthOffset(spec.kind);
   const actionId = SEATING_ACTIONS[spec.kind];
   const lying = getAnchoredExecution(actionId)?.pose === 'lying';
+  const mealSpot = mealSpotFor(map, spec);
+  const actionIds: readonly ActionId[] = mealSpot ? [actionId, 'dine'] : [actionId];
+  const profile: InteractableActionProfile = {
+    approachRule: 'seat-front-walkable',
+    approachDistance: seatingApproachDistance(spec.kind),
+    maxSettleDistance: MAX_SETTLE_DISTANCE,
+  };
   return {
     id: spec.id,
     map,
     type: spec.kind,
     position: spec.position,
     rotation: spec.rotation,
-    actions: [actionId],
+    actions: actionIds,
     seats: definition.seatOffsets.map((x, index) => ({
       index,
       offset: [x, depthOffset] as const,
@@ -164,15 +209,10 @@ function seatingObject(map: MapId, spec: SeatingSpec): InteractableObject {
       surfaceHeight: definition.surfaceHeight,
       hipClearance: definition.hipClearance ?? 0.06,
       ...(lying ? { lyingInset: depthOffset } : {}),
+      ...(mealSpot ? { mealSpot } : {}),
     })),
     interactionRadius: definition.interactionRadius,
-    actionProfiles: {
-      [actionId]: {
-        approachRule: 'seat-front-walkable',
-        approachDistance: seatingApproachDistance(spec.kind),
-        maxSettleDistance: MAX_SETTLE_DISTANCE,
-      },
-    },
+    actionProfiles: Object.fromEntries(actionIds.map((id) => [id, profile])),
   };
 }
 
@@ -323,6 +363,28 @@ export function getActionAnchor(
     hipClearance: pose.hipClearance,
     collisionExemption: pose.collisionExemption,
     lyingInset: pose.lyingInset,
+  };
+}
+
+/** World place setting of one seat: plate centre, table height and the diner's facing. */
+export interface MealSpot {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly rotation: number;
+}
+
+export function getMealSpot(objectId: string, seatIndex: number): MealSpot | null {
+  const object = getInteractableById(objectId);
+  const seat = object ? getSeat(object, seatIndex) : null;
+  if (!object || !seat?.mealSpot) return null;
+  const { forward, height } = seat.mealSpot;
+  const point = localToWorld(object, seat.offset[0], seat.offset[1] + forward);
+  return {
+    x: point.x,
+    y: height,
+    z: point.z,
+    rotation: normalizeAngle(object.rotation + seat.rotation),
   };
 }
 

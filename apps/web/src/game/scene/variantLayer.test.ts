@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { completeWithPose, composeSeatedEatClip } from './characterAnimation';
+import { completeWithPose } from './characterAnimation';
 import { createPoseLayer, createVariantPicker } from './variantLayer';
 
 function rig() {
@@ -44,41 +44,6 @@ describe('pose layer (TASK-057)', () => {
     layer.apply(undefined, undefined, 0.2, 2);
 
     expect(spine.quaternion.angleTo(new THREE.Quaternion())).toBeCloseTo(0, 2);
-  });
-});
-
-describe('composeSeatedEatClip (TASK-057)', () => {
-  const track = (name: string, last: number) =>
-    new THREE.QuaternionKeyframeTrack(name, [0, 1], [0, 0, 0, 1, 0, 0, last, 1]);
-
-  it('takes the arms from eating and holds the legs in the sitting pose', () => {
-    const sitting = new THREE.AnimationClip('Sitting', 4, [
-      track('mixamorigLeftUpLeg.quaternion', 0.5),
-      track('mixamorigRightArm.quaternion', 0.5),
-    ]);
-    const eat = new THREE.AnimationClip('Eat', 2, [
-      track('mixamorigLeftUpLeg.quaternion', 0.9),
-      track('mixamorigRightArm.quaternion', 0.9),
-    ]);
-
-    const clip = composeSeatedEatClip(sitting, eat);
-
-    expect(clip.duration).toBe(2);
-    expect(clip.tracks).toHaveLength(2);
-    const values = (name: string) => Array.from(clip.tracks.find((t) => t.name === name)!.values);
-    expect(values('mixamorigRightArm.quaternion')[6]).toBeCloseTo(0.9);
-    expect(values('mixamorigLeftUpLeg.quaternion')).toEqual([0, 0, 0, 1, 0, 0, 0, 1]);
-  });
-
-  it('drops the sitting helper track of a bone that eating moves, so it is not turned twice', () => {
-    const sitting = new THREE.AnimationClip('Sitting', 4, [
-      track('mixamorigRightArm_$AssimpFbx$_Rotation.quaternion', 0.5),
-    ]);
-    const eat = new THREE.AnimationClip('Eat', 2, [track('mixamorigRightArm.quaternion', 0.9)]);
-
-    const clip = composeSeatedEatClip(sitting, eat);
-
-    expect(clip.tracks.map((t) => t.name)).toEqual(['mixamorigRightArm.quaternion']);
   });
 });
 

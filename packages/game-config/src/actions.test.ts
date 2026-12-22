@@ -3,6 +3,7 @@ import { ACTION_IDS, type ActionId } from '@the-simsis/game-types';
 import {
   ACTIONS,
   ACTION_CLIP_ROLES,
+  DINE_SERVE_SECONDS,
   SIT_ENTER_PHASE,
   STAND_EXIT_PHASE,
   defaultAnchoredActionId,
@@ -25,6 +26,7 @@ describe('declarative action catalog', () => {
       'sleep',
       'eat',
       'drink',
+      'dine',
     ]);
   });
 
@@ -96,17 +98,13 @@ describe('declarative action catalog', () => {
       'LieDown',
       'Sleeping',
       'WakeUp',
-      'Eat',
-      'SittingEat',
-      'Drink',
-      'SittingDrink',
     ]);
     expect(new Set(ACTION_CLIP_ROLES).size).toBe(ACTION_CLIP_ROLES.length);
   });
 
-  it('marks sit and sleep anchored and keeps sit as the generic default', () => {
+  it('marks sit, sleep and dine anchored and keeps sit as the generic default', () => {
     const anchored = (Object.keys(ACTIONS) as ActionId[]).filter((id) => isAnchoredAction(id));
-    expect(anchored).toEqual(['sit', 'sleep']);
+    expect(anchored).toEqual(['sit', 'sleep', 'dine']);
     expect(defaultAnchoredActionId()).toBe('sit');
   });
 
@@ -125,22 +123,28 @@ describe('declarative action catalog', () => {
     expect(getAnchoredExecution('sit')?.needsActivity).toBe('sitting');
   });
 
-  it('declares eat and drink as consuming clip overlays with a procedural fallback', () => {
-    for (const [id, consumes, idleClip, seatedClip] of [
-      ['eat', 'food', 'Eat', 'SittingEat'],
-      ['drink', 'drink', 'Drink', 'SittingDrink'],
+  it('declares eat and drink as consuming overlays without a clip (TASK-070)', () => {
+    for (const [id, consumes] of [
+      ['eat', 'food'],
+      ['drink', 'drink'],
     ] as const) {
       const overlay = getOverlayExecution(id);
-      expect(overlay).not.toBeNull();
       expect(overlay?.consumes).toBe(consumes);
-      expect(overlay?.gesture).toBe('handToMouth');
-      expect(overlay?.idleClip).toBe(idleClip);
-      expect(overlay?.occupiedClip).toBe(seatedClip);
-      // The Wave guard covers the whole clip so a wave cannot cut the sip short.
-      expect(overlay?.waveGuardMs).toBeGreaterThan((overlay?.durationSeconds ?? 0) * 1000);
+      expect(overlay?.idleClip).toBeUndefined();
+      expect(overlay?.occupiedClip).toBeUndefined();
       expect(overlay?.rateLimitMs).toBeGreaterThan(0);
     }
     expect(getOverlayExecution('talk')?.consumes).toBeUndefined();
+  });
+
+  it('declares dine as a seat action that serves before sitting down (TASK-070)', () => {
+    const dine = getAnchoredExecution('dine')!;
+    const sit = getAnchoredExecution('sit')!;
+    expect(dine.clips).toEqual(sit.clips);
+    expect(dine.needsActivity).toBe('sitting');
+    expect(dine.releaseActionId).toBe('stand');
+    expect(dine.enterPhase).toEqual({ ...SIT_ENTER_PHASE, leadInSeconds: DINE_SERVE_SECONDS });
+    expect(sit.enterPhase.leadInSeconds).toBeUndefined();
   });
 
   it('keeps reserved gestures as animation-free overlays', () => {

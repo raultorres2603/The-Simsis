@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { ActionOverlayState } from './actionStateMachine';
 
 /**
- * Procedural poses for TASK-055:
+ * Procedural lying pose for TASK-055:
  *
  * - The lying transform places the body on a bed. In the character frame (facing +Z) the head
  *   ends up towards local -X (the headboard) and the face points up. The bed anchor already lowers
@@ -12,9 +12,6 @@ import type { ActionOverlayState } from './actionStateMachine';
  *   - `tilt` (procedural fallback): rotates the whole model about its hip joint.
  *   - `yaw` (licensed sleep clips): the clip already lays the Hip down with the head towards
  *     local -Z, about the same hip joint, so the model only turns +90° about Y.
- * - The hand-to-mouth gesture bends the right arm so the hand reaches the mouth, layered on top
- *   of whatever the mixer just posed. It aims bones in world space, so it does not depend on the
- *   rig's local bone axes. It is the fallback while the licensed drink clip is not loaded.
  *
  * Every helper writes into caller-owned objects and allocates nothing per frame.
  */
@@ -102,94 +99,4 @@ export function applyLyingTransform(
 /** Exposed for tests: the fully laid-down rotation. */
 export function lyingQuaternion(): THREE.Quaternion {
   return LYING_QUATERNION.clone();
-}
-
-/** Envelope of the hand-to-mouth gesture: raise, hold at the mouth, lower. */
-export function handToMouthWeight(elapsedMs: number, durationMs: number): number {
-  if (!Number.isFinite(elapsedMs) || !Number.isFinite(durationMs) || durationMs <= 0) return 0;
-  if (elapsedMs <= 0 || elapsedMs >= durationMs) return 0;
-  const t = elapsedMs / durationMs;
-  if (t < 0.25) return smooth(t / 0.25);
-  if (t > 0.75) return smooth((1 - t) / 0.25);
-  return 1;
-}
-
-export interface ArmChain {
-  readonly upperArm: THREE.Object3D;
-  readonly foreArm: THREE.Object3D;
-  readonly hand: THREE.Object3D;
-  readonly head: THREE.Object3D;
-}
-
-/** Finds the right arm chain by Mixamo-style names; null if any bone is missing. */
-export function findRightArmChain(root: THREE.Object3D): ArmChain | null {
-  let upperArm: THREE.Object3D | null = null;
-  let foreArm: THREE.Object3D | null = null;
-  let hand: THREE.Object3D | null = null;
-  let head: THREE.Object3D | null = null;
-  root.traverse((object) => {
-    const name = object.name;
-    if (!upperArm && /rightarm$/i.test(name)) upperArm = object;
-    else if (!foreArm && /rightforearm$/i.test(name)) foreArm = object;
-    else if (!hand && /righthand$/i.test(name)) hand = object;
-    else if (!head && /head$/i.test(name)) head = object;
-  });
-  return upperArm && foreArm && hand && head ? { upperArm, foreArm, hand, head } : null;
-}
-
-const boneWorld = new THREE.Vector3();
-const childWorld = new THREE.Vector3();
-const targetWorld = new THREE.Vector3();
-const current = new THREE.Vector3();
-const desired = new THREE.Vector3();
-const delta = new THREE.Quaternion();
-const parentWorld = new THREE.Quaternion();
-const parentInverse = new THREE.Quaternion();
-const forward = new THREE.Vector3();
-const up = new THREE.Vector3();
-const rootQuaternion = new THREE.Quaternion();
-
-/** Rotates `bone` (in world space) so `child` points at `target`, blended by `weight`. */
-function aimBone(
-  bone: THREE.Object3D,
-  child: THREE.Object3D,
-  target: THREE.Vector3,
-  weight: number,
-): void {
-  bone.updateWorldMatrix(true, true);
-  bone.getWorldPosition(boneWorld);
-  child.getWorldPosition(childWorld);
-  current.subVectors(childWorld, boneWorld);
-  desired.subVectors(target, boneWorld);
-  if (current.lengthSq() < 1e-10 || desired.lengthSq() < 1e-10) return;
-  delta.setFromUnitVectors(current.normalize(), desired.normalize());
-  delta.slerp(IDENTITY, 1 - weight);
-  if (bone.parent) bone.parent.getWorldQuaternion(parentWorld);
-  else parentWorld.identity();
-  parentInverse.copy(parentWorld).invert();
-  // local' = parent⁻¹ · delta · parent · local
-  bone.quaternion.premultiply(parentWorld).premultiply(delta).premultiply(parentInverse);
-}
-
-/**
- * Bends the right arm towards the mouth after the mixer update. `root` is the character scene;
- * its world rotation gives the body's forward and up directions.
- */
-export function applyHandToMouth(root: THREE.Object3D, chain: ArmChain, weight: number): void {
-  if (!(weight > 0)) return;
-  const w = Math.min(1, weight);
-  root.getWorldQuaternion(rootQuaternion);
-  forward.set(0, 0, 1).applyQuaternion(rootQuaternion);
-  up.set(0, 1, 0).applyQuaternion(rootQuaternion);
-
-  // Elbow forward and down from the shoulder, then the hand to just in front of the mouth.
-  chain.upperArm.updateWorldMatrix(true, false);
-  chain.upperArm.getWorldPosition(targetWorld);
-  targetWorld.addScaledVector(forward, 0.17).addScaledVector(up, -0.2);
-  aimBone(chain.upperArm, chain.foreArm, targetWorld, w);
-
-  chain.head.updateWorldMatrix(true, false);
-  chain.head.getWorldPosition(targetWorld);
-  targetWorld.addScaledVector(forward, 0.13).addScaledVector(up, -0.02);
-  aimBone(chain.foreArm, chain.hand, targetWorld, w);
 }

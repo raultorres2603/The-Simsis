@@ -109,7 +109,7 @@ The top of the right stack shows the three needs of a signed-in player:
   unavailable.
 - Below the panel, **Wake up** appears while you are asleep, and **Eat** or **Drink** appears while
   you hold café food or a drink. Eat/Drink is disabled (with a reason toast) offline, asleep or
-  while a previous eat or drink is still waiting for the server.
+  while a previous eat or drink is still waiting for the server or being finished.
 
 ## Action menu
 
@@ -122,11 +122,13 @@ Clicking a bench opens a radial popover at the click position:
 - Hovering or focusing a button shows its localized tooltip (`actions.sit`, `actions.stand`, and so
   on). Buttons use `aria-label`, visible focus rings, and a short fade-in; reduced motion removes the
   fade and scale transitions.
+- A café chair at a table adds **Eat at the table** or **Drink at the table** (`actions.dine`,
+  `actions.dineDrink`) while you hold an item.
 - Choosing Sit closes the menu, walks the character to the seat approach, and starts the sit
   transition. Choosing anything that fails server validation shows the action toast.
 - While a character is seated, a small armchair badge appears in its name tag; it is decorative and
   `aria-hidden`, because the seat state is already visible in the pose and the menu.
-- The Wave button uses `aria-disabled` while seated or inside a sit/stand/talk window and shows the
+- The Wave button uses `aria-disabled` while seated, while eating or drinking, or inside a sit/stand/talk window and shows the
   localized blocked toast instead of sending. A Wave that arrived while an incompatible overlay or
   LOD briefly blocked it may render once the body is released inside the `500 ms` freshness window;
   a stale one expires. No HUD region, style, or accessibility contract changes for this behavior.

@@ -29,6 +29,38 @@ function anchorForOccupancy(occupancy: PlayerOccupancy | null): ResolvedActionAn
   return getActionAnchor(object, occupancy.seatIndex, occupantActionId(occupancy));
 }
 
+/** Enter while the runtime transition is pending, the occupied loop once settled. */
+function seatTrigger(
+  action: PlayerActionState,
+  runtime: RemoteRuntime | undefined,
+  actionId: ActionId,
+): CharacterActionTrigger | null {
+  if (
+    runtime?.transition === 'sitting-down' &&
+    runtime.actionTransition &&
+    runtime.actionTransition.actionId === actionId
+  ) {
+    return {
+      actionId,
+      phase: 'enter',
+      revision: action.revision,
+      receivedAt: action.receivedAt,
+      transition: runtime.actionTransition,
+    };
+  }
+
+  // No active enter transition: only a settled seat resumes its loop. A sit
+  // trigger with no occupancy is a stale request and must not start a clip.
+  if (!action.seated) return null;
+  return {
+    actionId: occupantActionId(action.seated),
+    phase: 'occupied',
+    revision: action.revision,
+    receivedAt: action.receivedAt,
+    anchor: runtime?.anchor ?? anchorForOccupancy(action.seated) ?? undefined,
+  };
+}
+
 /**
  * Builds the render trigger for one remote player from trusted catalog data.
  *
@@ -46,32 +78,7 @@ export function buildRemoteActionTrigger(input: RemoteTriggerInput): CharacterAc
   if (!definition) return null;
   const execution = definition.execution;
 
-  if (execution.mode === 'anchored') {
-    if (
-      runtime?.transition === 'sitting-down' &&
-      runtime.actionTransition &&
-      runtime.actionTransition.actionId === action.actionId
-    ) {
-      return {
-        actionId: action.actionId,
-        phase: 'enter',
-        revision: action.revision,
-        receivedAt: action.receivedAt,
-        transition: runtime.actionTransition,
-      };
-    }
-
-    // No active enter transition: only a settled seat resumes its loop. A sit
-    // trigger with no occupancy is a stale request and must not start a clip.
-    if (!action.seated) return null;
-    return {
-      actionId: occupantActionId(action.seated),
-      phase: 'occupied',
-      revision: action.revision,
-      receivedAt: action.receivedAt,
-      anchor: runtime?.anchor ?? anchorForOccupancy(action.seated) ?? undefined,
-    };
-  }
+  if (execution.mode === 'anchored') return seatTrigger(action, runtime, action.actionId);
 
   if (execution.mode === 'release') {
     if (runtime?.transition === 'standing-up' && runtime.actionTransition) {
@@ -87,20 +94,25 @@ export function buildRemoteActionTrigger(input: RemoteTriggerInput): CharacterAc
     return null;
   }
 
-  // Overlays: chat-derived Talk and confirmed eat/drink gestures are rendered, and its remaining lifetime is
-  // computed from the observation timestamp by the state machine.
-  // Eat/drink play the licensed Eat/Drink clip (SittingDrink when seated), or the hand-to-mouth gesture
-  // while that clip is not loaded (TASK-055).
-  if (
-    execution.idleClip === 'Talking' ||
-    execution.occupiedClip === 'SittingTalking' ||
-    execution.gesture === 'handToMouth'
-  ) {
+  // Eat and drink have no clip: the meal layer poses them (TASK-070). A seated diner keeps the seat
+  // trigger, so an observer who was too far away to see them sit still gets the anchor.
+  if (execution.consumes) {
+    return action.seated ? seatTrigger(action, runtime, action.seated.actionId) : null;
+  }
+
+  // Chat-derived Talk; the state machine computes its remaining lifetime from the observation
+  // timestamp. A seated author keeps the seat, for an observer who never saw them sit down.
+  if (execution.idleClip === 'Talking' || execution.occupiedClip === 'SittingTalking') {
+    if (action.seated && runtime?.transition === 'sitting-down') {
+      return seatTrigger(action, runtime, action.seated.actionId);
+    }
+    const anchor = action.seated ? (runtime?.anchor ?? anchorForOccupancy(action.seated)) : null;
     return {
       actionId: action.actionId,
       phase: 'overlay',
       revision: action.revision,
       receivedAt: action.receivedAt,
+      ...(anchor ? { anchor } : {}),
     };
   }
 
