@@ -60,25 +60,31 @@ headers.
 
 ```text
 /rooms/(plaza|mall|mall1|cafe|park):[0-9]{3}
-/rooms/house:<uuid>
+/rooms/street:[0-9]{3,6}
+/rooms/house:<account uuid>
 ```
 
 Examples: `plaza:001`, `plaza:002`, `mall:001`, `mall1:001`, `cafe:001`, `park:001`,
-`house:11111111-2222-3333-4444-555555555555`.
+`street:001`, `house:11111111-2222-3333-4444-555555555555`.
 
 The grammar rejects unknown names, missing numeric suffixes, and malformed UUIDs with `404`. The same
 `PlazaRoom` class handles every valid ID; the room name is the Durable Object name. The shipped web
 client connects to the room of the map the player is in: `plaza:001`, `mall:001` (TASK-040 slice
 40B) or `mall1:001`, the mall's first floor (TASK-041). The room-id prefix selects the world server-side through `worldForRoom` (`@the-simsis/game-config`):
-`mall` and `mall1` select their own floor geometry, and `plaza`, `cafe`, `park`, `house` and anything unknown select the
-plaza. Café, park, and house rooms are routable but have no scene, travel UI, or ownership flow (the
+`mall`, `mall1`, `street` and `house` select their own geometry, and `plaza`, `cafe`, `park` and anything unknown select the
+plaza. Café and park rooms are routable but have no scene or travel UI (the
 shopping-center cafés are shops inside `mall` and `mall1`, not `cafe` rooms). Seat and interactable
 requests are validated against the room's own map (`found?.map === world.id`): a seat id from another
 map is ignored. TASK-041 changes no message shape; protocol v2 is unchanged.
 
+**Homes (TASK-073).** Street `N` holds buildings `2N - 1` and `2N`, so its ten flats fit the room's ten players; anyone
+signed in may walk there. A `house` room is named after the account that lives there and is private: `mayEnterRoom`
+compares the name with the verified `sub` before the upgrade reaches the Durable Object, and answers `403` to everyone
+else, guests included. Visits are a later phase.
+
 ## Protocol v2
 
-`PROTOCOL_VERSION` is `8` (TASK-072: `payslip` loses `newLevel`). TASK-071 bumped it to `7` (`payslip`, and coins are euro cents). TASK-040 slice 40B bumped it to `2` for the additive `join.entry` field
+`PROTOCOL_VERSION` is `8` (TASK-072 and TASK-073: `payslip` loses `newLevel` and gains `rentCoins`; `street` and `house` rooms). TASK-071 bumped it to `7` (`payslip`, and coins are euro cents). TASK-040 slice 40B bumped it to `2` for the additive `join.entry` field
 and the `shop-exit` message; TASK-055 bumps it to `3` for the needs message, the `action.orderId`
 field and the `sleep`/`eat`/`drink` actions, so an older client cannot send an Eat/Drink without an
 order id or miss the owner snapshot. TASK-060 bumps it to `4` for equipment sync and
@@ -380,13 +386,14 @@ global loop.
 
 ## Payslip message (TASK-071)
 
-`{ "type": "payslip", "careerId": "retail", "level": 1, "netCoins": 145000, "coinsAfter": 345000 }`
+`{ "type": "payslip", "careerId": "retail", "level": 1, "netCoins": 145000, "rentCoins": 89000, "coinsAfter": 256000 }`
 goes only to the socket whose check completed the month. The room calls the service-role `work_settle` when an
 authenticated player joins, and then with the first message after each `WORK_CHECK_INTERVAL_MS` (5 minutes; a ping is
 enough). It sends only the verified account id, never a time or an amount. A failed call is logged without the account
 and made up for by the next one. The close is not reported.
 
-The client takes `coinsAfter` as the balance, after any account read still in flight, and shows the payslip dialog.
+`netCoins` is the salary before the rent, and `rentCoins` the rent taken from it (0 without a rented home). The client
+takes `coinsAfter` as the balance, after any account read still in flight, and shows the payslip dialog.
 There is no client message for jobs: the browser calls the `take_job` and `promote_job` RPCs
 directly. A payday never changes the position (TASK-072).
 

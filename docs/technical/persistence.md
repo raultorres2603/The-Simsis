@@ -68,7 +68,8 @@ RPC described in [Café drinks](#café-drinks).
 `20261220000100_euro_economy.sql` (TASK-071) makes one coin one euro cent: it multiplies balances and stored receipts
 by 100 and replaces every price of the shop and café seeds. `20261220000200_jobs_and_offline_pay.sql` and
 `20261221000100_monthly_payslips.sql` add [Jobs and payslips](#jobs-and-payslips-task-071), and
-`20261223000100_gem_promotions.sql` sells promotions for gems (TASK-072).
+`20261223000100_gem_promotions.sql` sells promotions for gems (TASK-072). `20261223000200_homes_and_rent.sql` adds
+[Homes and rent](#homes-and-rent-task-073).
 
 ### `public.profiles`
 
@@ -290,7 +291,8 @@ consumption.
   `packages/game-config/src/jobs.ts` must match; `jobs.test.ts` reads the migrations and fails on drift.
 - `public.character_jobs (user_id, career_id, level, month_seconds, hired_at, last_seen_at)`: at most
   one job per account. `month_seconds` is the time towards the next payday, always below 259,200 (72 hours).
-- `public.payslips (id, user_id, career_id, level, net_coins, created_at)`: one row per paid month.
+- `public.payslips (id, user_id, career_id, level, net_coins, rent_coins, created_at)`: one row per paid month.
+  `net_coins` is the salary before the rent.
 - `public.job_promotions (id, user_id, career_id, level, gems, created_at)`: one receipt per promotion (TASK-072).
 - All four are `SELECT`-only for `authenticated`: every level, and the caller's own rows of the others.
 - `take_job(p_career_id)` (authenticated) starts a career at level 1. The current career is left as it is; a switch
@@ -299,12 +301,26 @@ consumption.
   to be promoted (TASK-072). The caller names the position, so a repeated request is refused instead of charged
   twice. Errors: `not_authenticated`, `no_job`, `position_changed`, `price_changed`, `insufficient_gems`.
 - `work_settle(p_user)` (`service_role` only) locks the job, adds the time since `last_seen_at` by the database clock,
-  at most 24 hours, and moves `last_seen_at` forward. When the total reaches 72 hours it credits the month, writes the
+  at most 24 hours, and moves `last_seen_at` forward. When the total reaches 72 hours it credits the salary minus the rent, writes the
   payslip and returns the receipt; otherwise it returns `{ "paid": false }`. The room calls it on
   join and every five minutes, so the 24-hour limit only affects time away.
 
 `supabase/local/verify.sql` covers accrual, the limit, the payday, promotions, switching, grants and RLS;
 `scripts/verify-local-supabase.sh` proves over HTTP that the browser cannot settle or write any of it.
+
+### Homes and rent (TASK-073)
+
+- `public.homes (user_id, building, unit, square_metres, rent_coins, created_at)`: one home per account, one account per
+  address (`unique (building, unit)`), `SELECT`-only for `authenticated` and own row only. Buildings have no table: they
+  are numbers, and `unit` goes from 1 to 5.
+- `assign_home(p_user)` (no runtime role may call it) gives the first free flat under an advisory lock: one left by a
+  deleted account, or the next new one. The `profiles_assign_home` trigger calls it when a profile is created, and the
+  migration called it for every earlier account, oldest first. Nobody ever moves.
+- `street_residents()` (authenticated) returns building, unit and display name of the caller's street, and no account id.
+- The rent is part of `work_settle`: it is taken from the salary in the same transaction, never more than the salary.
+  Without a job there is no payday and no rent.
+- `STARTER_FLAT`, `UNITS_PER_BUILDING` and `BUILDINGS_PER_STREET` in `packages/game-config/src/homes.ts` must match;
+  `homes.test.ts` reads the migration and fails on drift.
 
 ### Triggers
 
@@ -312,7 +328,7 @@ consumption.
 dynamic SQL. Separate `before update` triggers on `profiles`, `characters`, `wallets` and
 `character_equipment` call it.
 `public.create_wallet_for_profile()` is an `after insert` trigger on `profiles` that inserts the
-default wallet once.
+default wallet once, and `public.assign_home_for_profile()` the one that gives the home.
 
 ## RLS, grants, and ownership
 
@@ -333,6 +349,7 @@ Only `authenticated` receives grants, and every policy derives ownership from `a
 | `character_jobs` | `character_jobs_select_own` | SELECT  | `auth.uid() = user_id` |
 | `payslips`       | `payslips_select_own`       | SELECT  | `auth.uid() = user_id` |
 | `job_promotions` | `job_promotions_select_own` | SELECT  | `auth.uid() = user_id` |
+| `homes`          | `homes_select_own`          | SELECT  | `auth.uid() = user_id` |
 | `job_levels`     | `job_levels_select_all`     | SELECT  | reference data         |
 
 The migration:

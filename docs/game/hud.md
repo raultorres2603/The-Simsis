@@ -157,7 +157,7 @@ Chat messages appear above the author's head for five seconds:
 | Friends       | Demo neighbors merged with connected guests, with location and status.                                                                                         | Hybrid           | Guest rows and the online count; invites are local.                                                                                                     |
 | Shop          | Six items across clothing, furniture, and accessories.                                                                                                         | `PROTOTYPE ONLY` | Nothing; no prices or purchase action.                                                                                                                  |
 | Map           | The map you are on (the plaza diagram, or the mall ground or first-floor plan) and a place list.                                                               | In this build    | The "you" marker follows the local position; plaza, mall and mall first floor show a current badge; café, park and home stay disabled as "coming soon". |
-| Home          | Three illustrated rooms with a warm-light badge.                                                                                                               | `PROTOTYPE ONLY` | Room tabs only; edit is disabled.                                                                                                                       |
+| Home          | Address, size and rent of your flat, two travel buttons, and the residents of both buildings of your street. | `LIVE` | Reads `homes` and `street_residents`; see [Your home](#home-panel-task-073). |
 | Avatar        | Split creator: 3D studio preview with light/dark stage, Man/Woman selector, hairstyle, facial hair and eye colour, five colour groups, name, Save and Discard. | In this build    | Draft editing, live preview, saved look and name, account persistence.                                                                                  |
 | Settings      | Language, graphics tiers, adapter preference with detected renderer, controls help, camera reset, connection, and about.                                       | In this build    | Language, graphics, adapter, camera reset; connection is read-only.                                                                                     |
 | Notifications | Three read-only update cards.                                                                                                                                  | `PROTOTYPE ONLY` | Nothing; no read state or actions.                                                                                                                      |
@@ -167,7 +167,7 @@ guests (excluding you). The online count reflects the merged rows. Inviting a ro
 label and shows a toast; it sends nothing over the network and stores nothing.
 
 > **Prototype note:** Mission progress, reward amounts, shop ownership, home rooms, map destinations,
-> notifications, missions, shop and home are fixtures. Money is real game money: jobs earn it and the
+> notifications, missions and shop are fixtures. Money is real game money: jobs earn it and the
 > shopping centre spends it, always on the server. Gems pay promotions, and nothing gives them yet. The copy may mention later phases;
 > those mentions are not launch promises.
 
@@ -182,8 +182,16 @@ The briefcase button in the left navigation opens the Work panel. Its badge show
 - Below are the rules, the six careers with their first position and salary range, and the last five payslips.
 - **Accept** hires at once. With a job the button reads **Switch** and asks for confirmation in the same row, with
   the focus on Cancel.
-- On a payday a dialog shows the pay and the new balance, whether you just signed in or are playing.
+- On a payday a dialog shows the pay, the rent and the new balance, whether you just signed in or are playing.
   Its title takes the focus, so a key typed in the game does not dismiss it.
+
+## Home panel (TASK-073)
+
+The **Your home** card of the bottom dock opens it.
+
+- The first card shows the address, the size and the rent. **Go inside** takes you to your flat from anywhere and
+  **Go to my street** to your building's door; the one for the place you are in is disabled.
+- The list shows the five flats of each building on your street with the name of who lives there, or **Vacant**.
 
 ## Café dialog (TASK-041)
 

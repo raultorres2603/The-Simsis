@@ -229,7 +229,7 @@ through each other.
   `shop-exit`; the server validates distance and teleports (see [networking](../technical/networking.md)).
   If no answer comes within 2.5 s the client falls back to placing the avatar at the exit anchor
   locally, and the next move message reconciles.
-- **Maps.** `MAP_IDS` is `plaza`, `mall` (ground floor) and `mall1` (first floor); the escalator
+- **Maps.** `MAP_IDS` is `plaza`, `mall` (ground floor), `mall1` (first floor), `street` and `house` (TASK-073); the escalator
   portals switch between the floors the same way the gate switches between the plaza and the mall.
 
 ## Cafés and drinks (TASK-041)
@@ -310,7 +310,7 @@ The following screens look like systems but are deliberately inert. They are bui
 | ------------------ | --------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | Missions           | Three cards with progress, reward chips, and a disabled claim button.       | No progress tracking, no claim, no currency or XP change.                   |
 | Shop               | Six items in three tabs, with owned badges.                                 | No prices, no purchase button, no inventory mutation.                       |
-| Home               | Three illustrated rooms, a warm-light badge, and a disabled edit button.    | No furniture, no placement, no saved layout.                                |
+| Home               | Your address, rent and neighbours, and buttons to go in or to your street.  | Real (TASK-073). No furniture editor yet.                                   |
 | Map                | A schematic neighborhood map, a live player dot, and disabled destinations. | No instance travel, no matchmaking, no permissions.                         |
 | Notifications      | Three read-only update cards.                                               | No read state, no reward, no real event schedule.                           |
 | Friends            | Demo neighbors merged with connected guests.                                | Invite is local-only; no friendship is stored or sent.                      |
@@ -341,7 +341,7 @@ diamond rings more than 1,000 €.
   [spec](../specs/TASK-071-euro-economy-and-jobs.md#salaries) explains where they come from.
 - A game month lasts 72 real hours. The character works while you play and while you are away, but one absence adds
   at most 24 hours.
-- When the month is complete you receive the whole net salary and a payslip.
+- When the month is complete you receive the whole net salary, minus the rent, and a payslip.
 - **Promotions are bought with gems** (TASK-072), the premium currency, from the Work panel. There is no other way: no
   amount of work promotes you. Each one moves you up one position at once, and the next payday already pays the new
   salary. A whole career costs 70 gems in hospitality, 80 in retail, 100 in construction, 140 in education, 150 in
@@ -350,6 +350,16 @@ diamond rings more than 1,000 €.
 - Switching careers returns you to the lowest position and loses the promotions you paid for. You keep the hours towards the next payslip, paid at the new
   salary.
 - A new character has no job: the Work button shows a badge until you accept one.
+
+### Your home and the rent (TASK-073)
+
+- Every character rents a flat of 65 m² from the first day. Buildings fill up in order, five flats each, and a new one
+  appears when the others are full. You never move and neither do your neighbours; a flat is only reused when its
+  account is deleted.
+- The rent is 890 € a game month, taken from each payslip. It is 65 m² at 13.69 €/m², the average of the cheapest
+  district of Barcelona in the first half of 2026 ([source](../specs/TASK-073-starter-flats-and-rent.md#the-rent)).
+- Without a job there is no payslip and no rent, so nobody comes back from a break in debt.
+- See [Your street and your flat](world.md#your-street-and-your-flat-task-073).
 
 Authenticated clients can select only their own wallet, ownership, receipt and equipment rows and the
 shared catalog; there is no INSERT, UPDATE or DELETE grant or policy on any of them. Money is spent

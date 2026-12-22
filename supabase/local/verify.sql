@@ -1762,13 +1762,15 @@ do $$
 begin
   -- Only the two test accounts: a kept database has other players.
   if exists (
-    select user_id from public.character_jobs
-    union all select user_id from public.payslips
-    union all select user_id from public.job_promotions
-    intersect
-    select unnest(array[
-      '00000000-0000-4000-8000-000000000071', '00000000-0000-4000-8000-000000000072'
-    ]::uuid[])
+    select 1
+      from (
+        select user_id from public.character_jobs
+        union all select user_id from public.payslips
+        union all select user_id from public.job_promotions
+      ) leftover
+     where user_id in (
+       '00000000-0000-4000-8000-000000000071', '00000000-0000-4000-8000-000000000072'
+     )
   ) then
     raise exception 'Account deletion must cascade through jobs and payslips';
   end if;

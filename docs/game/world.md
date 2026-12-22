@@ -244,18 +244,36 @@ A room is one Durable Object instance with a logical ID. The server accepts thes
 | Mall floor 1 | `mall1:001`                                  | Playable first floor, reached by the escalator: Café Terraza, lounges, roof garden.      |
 | Café         | `cafe:001`                                   | The route is accepted by the server; no café scene or travel UI exists.                  |
 | Park         | `park:001`                                   | The route is accepted by the server; no park scene or travel UI exists.                  |
-| Private home | `house:11111111-2222-3333-4444-555555555555` | The route is accepted by the server; no home instance or permission flow exists.         |
+| Street       | `street:001`                                 | Playable (TASK-073): two apartment buildings per street; `street:002` has the next two.  |
+| Private home | `house:<account id>`                         | Playable (TASK-073): the inside of your own flat. The server lets nobody else in.        |
 
 The shipped room client connects to `plaza:001` or, after walking through the plaza gate, `mall:001`
 and, by the escalator, `mall1:001`. See "The shopping center" above. The map panel follows the map you
 are on: it draws the plaza, or the floor plan of the ground or first floor with a "you are here"
-marker, marks the current place in the list (plaza, mall ground floor, mall first floor), and keeps
-the café, park and home rows disabled as "coming soon". The prototype
+marker, marks the current place in the list (plaza, both mall floors, your street, your home), and keeps
+the café and park rows disabled as "coming soon". The prototype
 API can list two public plaza IDs and return a random matchmaking suggestion, but the web client does
 not call those endpoints yet.
 
-> **Future season:** Café, park, and home interiors are not playable destinations. Instance travel,
-> home ownership, and visit permissions are later roadmap work. The current map is a fixture.
+> **Future season:** The café and park rooms are not playable destinations. Buying a home, furnishing it and visiting
+> others are later roadmap work.
+
+## Your street and your flat (TASK-073)
+
+A gate on the north side of the plaza, next to the one of the shopping centre, leads to **Carrer de les Alzines**.
+
+- **The street** has two apartment buildings of three storeys, a road with parked cars, benches, trees and a small garden.
+  Your building always stands in the same place with the same neighbours. A balcony with plants means somebody lives
+  there, closed shutters mean the flat is free, and the one with the **orange awning is yours**.
+- **The doors.** Only the door of your own building opens; the other one tells you your number. The passage between the
+  buildings goes back to the plaza.
+- **The flat** measures 65 m²: a living room with a sofa, a television and a table for two; a kitchen; a bathroom with a
+  shower; and a bedroom. You can sleep in the bed, sit on the sofa and eat at the table what you bring from a café. The
+  kitchen and the bathroom are only furniture for now.
+- Everyone starts with the same flat. The interior editor of phase 3 will let you change it.
+
+The street is `STREET_WORLD` and the flat `HOUSE_WORLD` in `packages/game-config/src/worlds`; the scenes live in
+`apps/web/src/game/scene/home`. As in the shopping centre, seats, colliders and drawings come from the same list.
 
 ## The shopping center
 
