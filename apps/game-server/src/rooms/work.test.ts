@@ -42,7 +42,6 @@ const PAYSLIP: Payslip = {
   careerId: 'retail',
   level: 1,
   netCoins: 145_000,
-  newLevel: 2,
   coinsAfter: 345_000,
 };
 

@@ -707,6 +707,12 @@ rpc "$ALICE_TOKEN" take_job '{"p_career_id":"technology"}'
 json_check "d['career_id']=='technology' and d['level']==1 and d['month_seconds']==0" \
   "a new job must start at level 1"
 expect_rpc_error "$ALICE_TOKEN" take_job '{"p_career_id":"piracy"}' unknown_career "unknown career"
+# TASK-072: promotions cost gems, and a new account has none and cannot give itself any.
+expect_rpc_error "$ALICE_TOKEN" promote_job \
+  '{"p_career_id":"technology","p_level":2,"p_expected_gems":20}' insufficient_gems "a promotion without gems"
+curl_split PATCH "/rest/v1/wallets?user_id=eq.$ALICE_ID" \
+  -H "Authorization: Bearer $ALICE_TOKEN" -d '{"gems":1000}'
+[ "$CODE" = 403 ] || fail "wallets PATCH of gems returned $CODE (expected 403): $BODY"
 rpc "$ALICE_TOKEN" work_settle "{\"p_user\":\"$ALICE_ID\"}"
 case "$CODE" in
   401|403|404) ;;

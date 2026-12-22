@@ -1514,7 +1514,7 @@ declare
   job_table text;
   sig text;
 begin
-  foreach job_table in array array['job_levels', 'character_jobs', 'payslips'] loop
+  foreach job_table in array array['job_levels', 'character_jobs', 'payslips', 'job_promotions'] loop
     if not (select relrowsecurity from pg_class where oid = format('public.%I', job_table)::regclass) then
       raise exception 'Row level security is not enabled on %', job_table;
     end if;
@@ -1526,7 +1526,9 @@ begin
     end if;
   end loop;
 
-  foreach sig in array array['public.take_job(text)', 'public.work_settle(uuid)'] loop
+  foreach sig in array array[
+    'public.take_job(text)', 'public.work_settle(uuid)', 'public.promote_job(text, smallint, integer)'
+  ] loop
     if exists (
       select 1 from pg_proc p
        where p.oid = sig::regprocedure
@@ -1538,8 +1540,9 @@ begin
   if has_function_privilege('authenticated', 'public.work_settle(uuid)', 'EXECUTE')
     or has_function_privilege('anon', 'public.work_settle(uuid)', 'EXECUTE')
     or has_function_privilege('anon', 'public.take_job(text)', 'EXECUTE')
+    or has_function_privilege('anon', 'public.promote_job(text, smallint, integer)', 'EXECUTE')
   then
-    raise exception 'work_settle is service_role only and take_job is authenticated only';
+    raise exception 'work_settle is service_role only; take_job and promote_job are authenticated only';
   end if;
 end
 $$;
@@ -1583,7 +1586,7 @@ do $$
 declare
   job jsonb := public.take_job('hospitality');
 begin
-  if job <> '{"career_id": "hospitality", "level": 1, "month_seconds": 0, "months_at_level": 0}'::jsonb then
+  if job <> '{"career_id": "hospitality", "level": 1, "month_seconds": 0}'::jsonb then
     raise exception 'Unexpected new job: %', job;
   end if;
   if (select count(*) from public.job_levels) <> 30 then
@@ -1648,35 +1651,25 @@ begin
     raise exception 'A second settle must find no time left';
   end if;
 
-  -- 72 hours pay the whole month and keep the five extra minutes. Hospitality promotes after one.
+  -- 72 hours pay the whole month and keep the five extra minutes. Working never promotes (TASK-072).
   slip := pg_temp.settle_after(interval '24 hours');
   if not (slip ->> 'paid')::boolean
     or (slip ->> 'level')::int <> 1
     or (slip ->> 'net_coins')::int <> 150000
-    or (slip ->> 'new_level')::int <> 2
     or (slip ->> 'coins_after')::bigint <> 350000
   then
     raise exception 'Unexpected first payslip: %', slip;
   end if;
   select * into job from public.character_jobs where user_id = a;
-  if job.level <> 2 or job.months_at_level <> 0 or job.month_seconds not between 300 and 310 then
-    raise exception 'A payday must promote and keep the extra time: %', job;
+  if job.level <> 1 or job.month_seconds not between 300 and 310 then
+    raise exception 'A payday must keep the position and the extra time: %', job;
   end if;
-
-  -- Level 3 needs two months: the first pays without a promotion.
-  update public.character_jobs set level = 3, month_seconds = 259199 where user_id = a;
+  update public.character_jobs set month_seconds = 259199 where user_id = a;
   slip := pg_temp.settle_after(interval '1 minute');
-  if (slip ->> 'net_coins')::int <> 180000 or slip ->> 'new_level' is not null
-    or (select months_at_level from public.character_jobs where user_id = a) <> 1
+  if (slip ->> 'net_coins')::int <> 150000
+    or (select level from public.character_jobs where user_id = a) <> 1
   then
-    raise exception 'A month short of the promotion must only be counted: %', slip;
-  end if;
-
-  -- The top level has no promotion.
-  update public.character_jobs set level = 5, months_at_level = 40, month_seconds = 259199 where user_id = a;
-  slip := pg_temp.settle_after(interval '1 minute');
-  if (slip ->> 'net_coins')::int <> 250000 or slip ->> 'new_level' is not null then
-    raise exception 'The top level must pay without promoting: %', slip;
+    raise exception 'More paid months must not promote: %', slip;
   end if;
 
   if (select sum(net_coins) + 200000 from public.payslips where user_id = a)
@@ -1687,16 +1680,58 @@ begin
 end
 $$;
 
--- Only a real switch resets the position; the hours towards the payday are kept.
+-- TASK-072: a promotion costs gems, goes one position up and is charged once.
 update public.character_jobs set month_seconds = 7200 where user_id = '00000000-0000-4000-8000-000000000071';
 set local role authenticated;
+select pg_temp.expect_error($q$select public.promote_job('hospitality', 2::smallint, 10)$q$, 'insufficient_gems');
+reset role;
+update public.wallets set gems = 75 where user_id = '00000000-0000-4000-8000-000000000071';
+set local role authenticated;
+select pg_temp.expect_error($q$select public.promote_job('hospitality', 3::smallint, 10)$q$, 'position_changed');
+select pg_temp.expect_error($q$select public.promote_job('technology', 2::smallint, 20)$q$, 'position_changed');
+select pg_temp.expect_error($q$select public.promote_job(null, null, null)$q$, 'position_changed');
+select pg_temp.expect_error($q$select public.promote_job('hospitality', 2::smallint, 1)$q$, 'price_changed');
+do $$
+declare
+  job jsonb := public.promote_job('hospitality', 2::smallint, 10);
+begin
+  if job <> '{"career_id": "hospitality", "level": 2, "month_seconds": 7200, "gems_after": 65}'::jsonb then
+    raise exception 'Unexpected promotion: %', job;
+  end if;
+end
+$$;
+-- The same request again: nothing is charged.
+select pg_temp.expect_error($q$select public.promote_job('hospitality', 2::smallint, 10)$q$, 'position_changed');
+select public.promote_job('hospitality', 3::smallint, 10);
+select public.promote_job('hospitality', 4::smallint, 20);
+select public.promote_job('hospitality', 5::smallint, 30);
+select pg_temp.expect_error($q$select public.promote_job('hospitality', 6::smallint, 30)$q$, 'position_changed');
+do $$
+begin
+  if (select gems from public.wallets) <> 5
+    or (select count(*) from public.job_promotions) <> 4
+    or (select sum(gems) from public.job_promotions) <> 70
+    or (select coins from public.wallets) <> 500000
+  then
+    raise exception 'Promotions must add up to the gems spent and never touch the money';
+  end if;
+  begin
+    update public.wallets set gems = 1000;
+    raise exception 'authenticated UPDATE on wallets was not refused';
+  exception when insufficient_privilege then
+    null;
+  end;
+end
+$$;
+
+-- Only a real switch resets the position; the hours towards the payday are kept.
 do $$
 begin
   if (public.take_job('hospitality') ->> 'level')::int <> 5 then
     raise exception 'Taking the current career again must change nothing';
   end if;
   if public.take_job('health')
-    <> '{"career_id": "health", "level": 1, "month_seconds": 7200, "months_at_level": 0}'::jsonb
+    <> '{"career_id": "health", "level": 1, "month_seconds": 7200}'::jsonb
   then
     raise exception 'A new career must start at the first level and keep the hours';
   end if;
@@ -1706,9 +1741,12 @@ $$;
 -- B reads none of A's rows.
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000072';
+select pg_temp.expect_error($q$select public.promote_job('hospitality', 2::smallint, 10)$q$, 'no_job');
 do $$
 begin
-  if exists (select 1 from public.character_jobs) or exists (select 1 from public.payslips) then
+  if exists (select 1 from public.character_jobs) or exists (select 1 from public.payslips)
+    or exists (select 1 from public.job_promotions)
+  then
     raise exception 'RLS must hide other accounts'' jobs and payslips';
   end if;
 end
@@ -1721,7 +1759,16 @@ delete from auth.users where id in (
 );
 do $$
 begin
-  if exists (select 1 from public.character_jobs) or exists (select 1 from public.payslips) then
+  -- Only the two test accounts: a kept database has other players.
+  if exists (
+    select user_id from public.character_jobs
+    union all select user_id from public.payslips
+    union all select user_id from public.job_promotions
+    intersect
+    select unnest(array[
+      '00000000-0000-4000-8000-000000000071', '00000000-0000-4000-8000-000000000072'
+    ]::uuid[])
+  ) then
     raise exception 'Account deletion must cascade through jobs and payslips';
   end if;
 end

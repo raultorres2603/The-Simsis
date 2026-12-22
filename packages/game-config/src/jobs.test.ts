@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 // The database is the authority for pay and time; this test reads the migrations as text.
 import seedMigration from '../../../supabase/migrations/20261220000200_jobs_and_offline_pay.sql?raw';
-import migration from '../../../supabase/migrations/20261221000100_monthly_payslips.sql?raw';
+import monthsMigration from '../../../supabase/migrations/20261221000100_monthly_payslips.sql?raw';
+import migration from '../../../supabase/migrations/20261223000100_gem_promotions.sql?raw';
 import { translations } from './i18n';
 import {
   CAREERS,
@@ -15,25 +16,27 @@ import {
 import { formatMoney } from './money';
 
 describe('careers ↔ migration seed', () => {
-  it('seeds exactly the careers, levels, pay and promotion times of CAREERS', () => {
+  it('seeds exactly the careers, levels, pay and promotion prices of CAREERS', () => {
     const seed = [...seedMigration.matchAll(/\('(\w+)', (\d), (\d+), (\d+|null)\)/g)].map(
       (match) => ({
         id: match[1],
         level: Number(match[2]),
         netMonthCoins: Number(match[3]),
-        // The second migration turns the seeded seconds into months.
-        promotionMonths: match[4] === 'null' ? null : Number(match[4]) / GAME_MONTH_SECONDS,
+        // Later migrations turn the seeded seconds into months, and the months into gems.
+        promotionGems: match[4] === 'null' ? null : (Number(match[4]) / GAME_MONTH_SECONDS) * 10,
       }),
     );
     const expected = CAREERS.flatMap((career) =>
-      career.levels.map(({ level, netMonthCoins, promotionMonths }) => ({
+      career.levels.map(({ level, netMonthCoins, promotionGems }) => ({
         id: career.id,
         level,
         netMonthCoins,
-        promotionMonths,
+        promotionGems,
       })),
     );
     expect(seed).toEqual(expected);
+    expect(monthsMigration).toContain(`promotion_seconds / ${GAME_MONTH_SECONDS};`);
+    expect(migration).toContain('promotion_gems = promotion_months * 10;');
   });
 
   it('uses the same durations in work_settle', () => {
@@ -41,7 +44,6 @@ describe('careers ↔ migration seed', () => {
     expect(migration).toContain(
       `v_max_absence_seconds constant integer := ${MAX_ABSENCE_SECONDS};`,
     );
-    expect(migration).toContain(`promotion_seconds / ${GAME_MONTH_SECONDS};`);
   });
 });
 
@@ -53,7 +55,7 @@ describe('careers', () => {
       career.levels.forEach((entry, index) => {
         const previous = career.levels[index - 1];
         if (previous) expect(entry.netMonthCoins).toBeGreaterThan(previous.netMonthCoins);
-        expect(entry.promotionMonths === null).toBe(index === career.levels.length - 1);
+        expect(entry.promotionGems === null).toBe(index === career.levels.length - 1);
       });
     }
   });

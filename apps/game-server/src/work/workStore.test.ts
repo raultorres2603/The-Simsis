@@ -7,7 +7,6 @@ const PAID = {
   career_id: 'retail',
   level: 1,
   net_coins: 145_000,
-  new_level: null,
   coins_after: 345_000,
 };
 
@@ -33,7 +32,6 @@ describe('workStore', () => {
       careerId: 'retail',
       level: 1,
       netCoins: 145_000,
-      newLevel: null,
       coinsAfter: 345_000,
     });
     const [url, init] = fetchImpl.mock.calls[0]!;

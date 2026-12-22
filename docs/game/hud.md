@@ -168,19 +168,21 @@ label and shows a toast; it sends nothing over the network and stores nothing.
 
 > **Prototype note:** Mission progress, reward amounts, shop ownership, home rooms, map destinations,
 > notifications, missions, shop and home are fixtures. Money is real game money: jobs earn it and the
-> shopping centre spends it, always on the server. Gems have no use yet. The copy may mention later phases;
+> shopping centre spends it, always on the server. Gems pay promotions, and nothing gives them yet. The copy may mention later phases;
 > those mentions are not launch promises.
 
 ## Work panel and payslip (TASK-071)
 
 The briefcase button in the left navigation opens the Work panel. Its badge shows `1` while the character has no job.
 
-- With a job, the first card shows the position, the net salary and two bars: hours towards the next payslip (of 72)
-  and payslips towards the promotion. The hours refresh when the panel opens and can lag up to five minutes.
+- With a job, the first card shows the position, the net salary and the hours towards the next payslip (of 72). The
+  hours refresh when the panel opens and can lag up to five minutes.
+- Below, the next promotion with its salary and its price in gems. The button asks for confirmation, with the focus on
+  Cancel; without enough gems it is disabled and the text says how many are missing.
 - Below are the rules, the six careers with their first position and salary range, and the last five payslips.
 - **Accept** hires at once. With a job the button reads **Switch** and asks for confirmation in the same row, with
   the focus on Cancel.
-- On a payday a dialog shows the pay, the new balance and any promotion, whether you just signed in or are playing.
+- On a payday a dialog shows the pay and the new balance, whether you just signed in or are playing.
   Its title takes the focus, so a key typed in the game does not dismiss it.
 
 ## Café dialog (TASK-041)

@@ -1,5 +1,4 @@
 import { formatMoney, getJobLevel, type CareerId } from '@the-simsis/game-config';
-import { TrendingUp } from 'lucide-react';
 import { useEffect, useId, useRef } from 'react';
 import { useGameStore, useTranslation } from '../state/useGameStore';
 
@@ -22,10 +21,7 @@ export function PayslipDialog() {
 
   if (!payslip) return null;
 
-  const position = (level: number) => {
-    const entry = getJobLevel(payslip.careerId as CareerId, level);
-    return entry ? t(entry.titleKey) : '';
-  };
+  const position = getJobLevel(payslip.careerId as CareerId, payslip.level);
 
   return (
     <dialog
@@ -42,7 +38,7 @@ export function PayslipDialog() {
         </header>
         <div className="panel-content">
           <p className="payslip-dialog__text">
-            {t('payslip.body', { title: position(payslip.level) })}
+            {t('payslip.body', { title: position ? t(position.titleKey) : '' })}
           </p>
           <dl className="payslip-dialog__figures">
             <div>
@@ -54,12 +50,6 @@ export function PayslipDialog() {
               <dd>{formatMoney(payslip.coinsAfter, locale)}</dd>
             </div>
           </dl>
-          {payslip.newLevel ? (
-            <p className="payslip-dialog__promotion">
-              <TrendingUp size={20} aria-hidden="true" />
-              {t('payslip.promoted', { title: position(payslip.newLevel) })}
-            </p>
-          ) : null}
         </div>
         <footer className="panel-footer">
           <button

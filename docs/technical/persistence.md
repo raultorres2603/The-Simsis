@@ -67,7 +67,8 @@ receipts, equipment and the two RPCs described in [Shop tables and RPCs](#shop-t
 RPC described in [Café drinks](#café-drinks).
 `20261220000100_euro_economy.sql` (TASK-071) makes one coin one euro cent: it multiplies balances and stored receipts
 by 100 and replaces every price of the shop and café seeds. `20261220000200_jobs_and_offline_pay.sql` and
-`20261221000100_monthly_payslips.sql` add [Jobs and payslips](#jobs-and-payslips-task-071).
+`20261221000100_monthly_payslips.sql` add [Jobs and payslips](#jobs-and-payslips-task-071), and
+`20261223000100_gem_promotions.sql` sells promotions for gems (TASK-072).
 
 ### `public.profiles`
 
@@ -110,9 +111,9 @@ EXECUTE grant for browser roles.
 
 Wallets are intentionally server-only: authenticated has `SELECT` and a single own-row SELECT
 policy. There is no INSERT, UPDATE or DELETE policy and no such grant, so a browser PATCH is refused
-before RLS runs. Wallets are debited only by the reviewed `SECURITY DEFINER` functions
+before RLS runs. Coins are debited only by the reviewed `SECURITY DEFINER` functions
 `purchase_items`, `order_drink` and `order_food`, with a conditional `update ... where coins >= total`, and credited
-only by `work_settle`. Any
+only by `work_settle`. Gems are debited only by `promote_job`, and nothing credits them yet. Any
 other spending, grants or balance mutation must likewise arrive through a reviewed
 `SECURITY DEFINER` function with server-side authorization, never through a table write from the
 client.
@@ -285,17 +286,21 @@ consumption.
 
 ### Jobs and payslips (TASK-071)
 
-- `public.job_levels (career_id, level, net_month_coins, promotion_months)`: 30 rows of reference data. `CAREERS` in
+- `public.job_levels (career_id, level, net_month_coins, promotion_gems)`: 30 rows of reference data. `CAREERS` in
   `packages/game-config/src/jobs.ts` must match; `jobs.test.ts` reads the migrations and fails on drift.
-- `public.character_jobs (user_id, career_id, level, month_seconds, months_at_level, hired_at, last_seen_at)`: at most
+- `public.character_jobs (user_id, career_id, level, month_seconds, hired_at, last_seen_at)`: at most
   one job per account. `month_seconds` is the time towards the next payday, always below 259,200 (72 hours).
-- `public.payslips (id, user_id, career_id, level, net_coins, new_level, created_at)`: one row per paid month.
-- All three are `SELECT`-only for `authenticated`: every level, and the caller's own job and payslips.
+- `public.payslips (id, user_id, career_id, level, net_coins, created_at)`: one row per paid month.
+- `public.job_promotions (id, user_id, career_id, level, gems, created_at)`: one receipt per promotion (TASK-072).
+- All four are `SELECT`-only for `authenticated`: every level, and the caller's own rows of the others.
 - `take_job(p_career_id)` (authenticated) starts a career at level 1. The current career is left as it is; a switch
   keeps `month_seconds`. Errors: `not_authenticated`, `unknown_career`, `no_profile`.
+- `promote_job(p_career_id, p_level, p_expected_gems)` (authenticated) buys the next position with gems, the only way
+  to be promoted (TASK-072). The caller names the position, so a repeated request is refused instead of charged
+  twice. Errors: `not_authenticated`, `no_job`, `position_changed`, `price_changed`, `insufficient_gems`.
 - `work_settle(p_user)` (`service_role` only) locks the job, adds the time since `last_seen_at` by the database clock,
   at most 24 hours, and moves `last_seen_at` forward. When the total reaches 72 hours it credits the month, writes the
-  payslip, applies a promotion and returns the receipt; otherwise it returns `{ "paid": false }`. The room calls it on
+  payslip and returns the receipt; otherwise it returns `{ "paid": false }`. The room calls it on
   join and every five minutes, so the 24-hour limit only affects time away.
 
 `supabase/local/verify.sql` covers accrual, the limit, the payday, promotions, switching, grants and RLS;
@@ -327,6 +332,7 @@ Only `authenticated` receives grants, and every policy derives ownership from `a
 | `wallets`        | `wallets_select_own`        | SELECT  | `auth.uid() = user_id` |
 | `character_jobs` | `character_jobs_select_own` | SELECT  | `auth.uid() = user_id` |
 | `payslips`       | `payslips_select_own`       | SELECT  | `auth.uid() = user_id` |
+| `job_promotions` | `job_promotions_select_own` | SELECT  | `auth.uid() = user_id` |
 | `job_levels`     | `job_levels_select_all`     | SELECT  | reference data         |
 
 The migration:

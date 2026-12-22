@@ -78,7 +78,7 @@ map is ignored. TASK-041 changes no message shape; protocol v2 is unchanged.
 
 ## Protocol v2
 
-`PROTOCOL_VERSION` is `7` (TASK-071: `payslip`, and coins are euro cents). TASK-040 slice 40B bumped it to `2` for the additive `join.entry` field
+`PROTOCOL_VERSION` is `8` (TASK-072: `payslip` loses `newLevel`). TASK-071 bumped it to `7` (`payslip`, and coins are euro cents). TASK-040 slice 40B bumped it to `2` for the additive `join.entry` field
 and the `shop-exit` message; TASK-055 bumps it to `3` for the needs message, the `action.orderId`
 field and the `sleep`/`eat`/`drink` actions, so an older client cannot send an Eat/Drink without an
 order id or miss the owner snapshot. TASK-060 bumps it to `4` for equipment sync and
@@ -380,14 +380,15 @@ global loop.
 
 ## Payslip message (TASK-071)
 
-`{ "type": "payslip", "careerId": "retail", "level": 1, "netCoins": 145000, "newLevel": 2, "coinsAfter": 345000 }`
+`{ "type": "payslip", "careerId": "retail", "level": 1, "netCoins": 145000, "coinsAfter": 345000 }`
 goes only to the socket whose check completed the month. The room calls the service-role `work_settle` when an
 authenticated player joins, and then with the first message after each `WORK_CHECK_INTERVAL_MS` (5 minutes; a ping is
 enough). It sends only the verified account id, never a time or an amount. A failed call is logged without the account
 and made up for by the next one. The close is not reported.
 
 The client takes `coinsAfter` as the balance, after any account read still in flight, and shows the payslip dialog.
-There is no client message for jobs: the browser calls the `take_job` RPC directly.
+There is no client message for jobs: the browser calls the `take_job` and `promote_job` RPCs
+directly. A payday never changes the position (TASK-072).
 
 ## Reconnection
 

@@ -11,11 +11,11 @@ vi.mock('../auth/client', () => ({
 
 const { useGameStore } = await import('../state/useGameStore');
 const { useAuthStore } = await import('../auth/useAuthStore');
-const { parseJob, parsePayslipRow, receivePayslip, refreshJob, takeJob } =
+const { parseJob, parsePayslipRow, promoteJob, receivePayslip, refreshJob, takeJob } =
   await import('./jobsApi');
 
-const ROW = { career_id: 'health', level: 2, month_seconds: 7200, months_at_level: 1 };
-const JOB = { careerId: 'health', level: 2, monthSeconds: 7200, monthsAtLevel: 1 };
+const ROW = { career_id: 'health', level: 2, month_seconds: 7200 };
+const JOB = { careerId: 'health', level: 2, monthSeconds: 7200 };
 
 /** Answers the `character_jobs` read. */
 function jobRead(response: { data: unknown; error: unknown }) {
@@ -54,12 +54,12 @@ describe('parsing database rows', () => {
 describe('takeJob', () => {
   it('sends only the career and returns the new job', async () => {
     const rpc = vi.fn(async () => ({
-      data: { ...ROW, level: 1, month_seconds: 0, months_at_level: 0 },
+      data: { ...ROW, level: 1, month_seconds: 0 },
       error: null,
     }));
     const job = await takeJob({ rpc } as unknown as SupabaseClient, 'health');
     expect(rpc).toHaveBeenCalledWith('take_job', { p_career_id: 'health' });
-    expect(job).toEqual({ careerId: 'health', level: 1, monthSeconds: 0, monthsAtLevel: 0 });
+    expect(job).toEqual({ careerId: 'health', level: 1, monthSeconds: 0 });
   });
 
   it('returns null when the server refuses or is unreachable', async () => {
@@ -67,6 +67,61 @@ describe('takeJob', () => {
     const down = { rpc: async () => Promise.reject(new Error('down')) };
     expect(await takeJob(refused as unknown as SupabaseClient, 'health')).toBeNull();
     expect(await takeJob(down as unknown as SupabaseClient, 'health')).toBeNull();
+  });
+});
+
+describe('promoteJob', () => {
+  const job = { careerId: 'health', level: 2, monthSeconds: 7200 } as const;
+
+  it('names the position it buys and shows the new job and gems', async () => {
+    useGameStore.getState().setWallet({ coins: 500, gems: 45 });
+    const rpc = vi.fn(async () => ({
+      data: { ...ROW, level: 3, gems_after: 15 },
+      error: null,
+    }));
+    const result = await promoteJob({ rpc } as unknown as SupabaseClient, job, 30);
+    expect(rpc).toHaveBeenCalledWith('promote_job', {
+      p_career_id: 'health',
+      p_level: 3,
+      p_expected_gems: 30,
+    });
+    expect(result).toEqual({ ok: true, job: { ...JOB, level: 3 } });
+    expect(useGameStore.getState()).toMatchObject({
+      coins: 500,
+      gems: 15,
+      job: { ...JOB, level: 3 },
+    });
+  });
+
+  it('reads the job and the gems again when the reply was lost', async () => {
+    useGameStore.getState().setWallet({ coins: 500, gems: 45 });
+    // The database did promote: only the answer never arrived.
+    jobRead({ data: { ...ROW, level: 3, gems: 15 }, error: null });
+    const client = { rpc: async () => Promise.reject(new Error('down')), from };
+    const result = await promoteJob(client as unknown as SupabaseClient, job, 30);
+    expect(result).toEqual({ ok: false, code: 'failed' });
+    expect(useGameStore.getState()).toMatchObject({
+      coins: 500,
+      gems: 15,
+      job: { ...JOB, level: 3 },
+    });
+  });
+
+  it('tells a missing balance apart from other refusals', async () => {
+    jobRead({ data: { ...ROW, gems: 0 }, error: null });
+    const refuse = (message: string) =>
+      ({
+        rpc: async () => ({ data: null, error: { message } }),
+        from,
+      }) as unknown as SupabaseClient;
+    expect(await promoteJob(refuse('insufficient_gems'), job, 30)).toEqual({
+      ok: false,
+      code: 'insufficient_gems',
+    });
+    expect(await promoteJob(refuse('position_changed'), job, 30)).toEqual({
+      ok: false,
+      code: 'failed',
+    });
   });
 });
 
@@ -103,7 +158,6 @@ describe('receivePayslip', () => {
       careerId: 'health',
       level: 1,
       netCoins: 145_000,
-      newLevel: 2,
       coinsAfter: 345_000,
     };
     await receivePayslip({ type: 'payslip', ...payslip });
@@ -124,7 +178,6 @@ describe('receivePayslip', () => {
       careerId: 'health',
       level: 1,
       netCoins: 145_000,
-      newLevel: null,
       coinsAfter: 345_000,
     });
     expect(useGameStore.getState().coins).toBe(345_000);

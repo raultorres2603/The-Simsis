@@ -218,8 +218,6 @@ export interface PayslipServerMessage {
   /** Position held during the month. */
   level: number;
   netCoins: number;
-  /** Position reached on this payday, or null without a promotion. */
-  newLevel: number | null;
   coinsAfter: number;
 }
 
@@ -248,8 +246,10 @@ export interface RoomSnapshot {
  *
  * v7 (TASK-071): adds the owner-only `payslip` message, and coins become euro cents. A v6 browser
  * would show the balance a hundred times too high and offer old prices, so a stale tab reloads.
+ *
+ * v8 (TASK-072): `payslip` loses `newLevel`: promotions are bought with gems, not earned on a payday.
  */
-export const PROTOCOL_VERSION = 7;
+export const PROTOCOL_VERSION = 8;
 
 export const EMOTE_KINDS = ['wave'] as const;
 export type EmoteKind = (typeof EMOTE_KINDS)[number];

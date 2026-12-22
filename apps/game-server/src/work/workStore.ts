@@ -49,7 +49,6 @@ function parsePayslip(json: object): Payslip | null {
     careerId: String(row.career_id),
     level: Number(row.level),
     netCoins: Number(row.net_coins),
-    newLevel: row.new_level === null ? null : Number(row.new_level),
     coinsAfter: Number(row.coins_after),
   };
 }
