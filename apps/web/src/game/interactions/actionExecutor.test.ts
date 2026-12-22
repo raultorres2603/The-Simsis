@@ -107,8 +107,10 @@ describe('click-to-action integration flow', () => {
     });
 
     // Serving and sitting down: pressing Eat must not start the meal early.
+    mocks.gameStore.showToast.mockClear();
     requestEatHeldItem();
     expect(mocks.sendAction).toHaveBeenCalledTimes(1);
+    expect(mocks.gameStore.showToast).toHaveBeenCalledTimes(1);
 
     localPlayerRuntime.transition = null;
     requestEatHeldItem();

@@ -204,6 +204,14 @@ describe.each(BODIES)('meal layer on %s (TASK-070)', (file) => {
     layer.restore();
   });
 
+  it('passes a cup to the left hand while the right one waves', () => {
+    const { world, prop, settle } = setup(file);
+    settle({ itemId: 'latte', waving: true });
+    const cup = prop('held-drink-latte').getWorldPosition(new THREE.Vector3());
+    expect(world('LeftHand').distanceTo(cup)).toBeLessThan(0.2);
+    expect(world('RightHand').distanceTo(cup)).toBeGreaterThan(0.3);
+  });
+
   it('gives every bone back before the next mixer update', () => {
     const { scene, layer, settle } = setup(file);
     const before = new Map<THREE.Object3D, THREE.Quaternion>();

@@ -22,7 +22,18 @@ Chromium through the Playwright MCP. Both screens were captured at the same mome
 - [Poses in the character probe](screenshots/probe-poses.jpg): Kate with the sandwich on Low and Ultra, the
   salad on Ultra and an espresso on High; serving, carrying and biting.
 
-Found and fixed during the check: the empty bowl of the previous meal showed up in the observer's view while
+Second pass after a self-review of the diff, same setup:
+
+| Check                                                                                            | Result |
+| ------------------------------------------------------------------------------------------------ | ------ |
+| A player about 35 m away while another sits down to eat, then walks up: same position and height | Pass   |
+| Eat pressed while the dish is being served: "busy" message, no request                           | Pass   |
+| Moving during the serving cancels it and keeps the item                                          | Pass   |
+| Waving with a sandwich in hand                                                                   | Pass   |
+
+The first row was a bug until that pass: the observer lost the diner's seat once `eat` arrived.
+
+Found and fixed during the first check: the empty bowl of the previous meal showed up in the observer's view while
 the next dish was served; the mouth target was 2.7 cm too high; the food toasts used a masculine article for
 "Ensalada".
 
@@ -45,4 +56,12 @@ Nobody eats in that scene, so the cost of eating was measured apart: nine charac
 Medium, idle against all nine eating a salad (the item with most parts), two runs each. Both stay at the 60 FPS
 display cap with a p95 of 16.8 to 16.9 ms. Draw calls go from 127 to 171, about five per salad eater.
 
-Not measured: Ultra, other GPUs, and a crowded café in the live game.
+Not measured: Ultra, other GPUs, DPR above 1, a signed-in player, and a crowded café in the live game. The
+measured build predates the observer fix, which changes no rendering code.
+
+## Not passed
+
+`scripts/browser-interaction-check.mjs` (`check:browser`), which `docs/technical/testing.md` asks for on seat
+changes, stops while its second tab loads ("Timed out waiting for the peer app shell") before it tests anything.
+The web client of `main` stops at the same step on this machine (run against this branch's game server, with only
+the protocol number raised), so the result says nothing about this change.

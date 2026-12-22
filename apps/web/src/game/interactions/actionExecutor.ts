@@ -80,7 +80,10 @@ export function requestEatHeldItem(): void {
     return;
   }
   // While the plate is still on its way to the table, the meal starts once seated.
-  if (seated?.actionId === 'dine' && localPlayerRuntime.transition) return;
+  if (seated?.actionId === 'dine' && localPlayerRuntime.transition) {
+    toast('needs.error.busy');
+    return;
+  }
   const expired = (useWorldStore.getState().heldItem?.expiresAt ?? 0) <= Date.now();
   const sent = requestConsume((actionId, orderId) => roomClient.sendAction({ actionId, orderId }));
   if (!sent && !expired) toast('needs.error.unavailable');
