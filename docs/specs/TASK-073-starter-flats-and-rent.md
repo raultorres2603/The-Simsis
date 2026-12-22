@@ -75,14 +75,14 @@ Furniture editing, buying homes, mortgages, plots, visits, and using the kitchen
 
 ## 7. Affected modules and files
 
-| Path                                                                       | Change                                        |
-| -------------------------------------------------------------------------- | --------------------------------------------- |
-| `supabase/migrations/20261223000200_homes_and_rent.sql`                    | `homes`, addresses, residents, rent           |
-| `packages/game-config/src/homes.ts`, `maps.ts`, `worlds/street.ts`, `worlds/house.ts` | Rules, map ids and both worlds     |
-| `apps/game-server/src/auth/roomAccess.ts`, `index.ts`                      | Street rooms and private homes                |
-| `apps/web/src/home/`, `game/world/homeTravel.ts`, `travel.ts`              | Reading the home; which door leads where      |
-| `apps/web/src/game/scene/home/`                                            | Street, building, flat and furniture          |
-| `apps/web/src/ui/panels/HomePanel.tsx`, `MapPanel.tsx`, `ui/PayslipDialog.tsx`, `ui/illustrations/WorldPlan.tsx` | Interface |
+| Path                                                                                                             | Change                                   |
+| ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| `supabase/migrations/20261223000200_homes_and_rent.sql`                                                          | `homes`, addresses, residents, rent      |
+| `packages/game-config/src/homes.ts`, `maps.ts`, `worlds/street.ts`, `worlds/house.ts`                            | Rules, map ids and both worlds           |
+| `apps/game-server/src/auth/roomAccess.ts`, `index.ts`                                                            | Street rooms and private homes           |
+| `apps/web/src/home/`, `game/world/homeTravel.ts`, `travel.ts`                                                    | Reading the home; which door leads where |
+| `apps/web/src/game/scene/home/`                                                                                  | Street, building, flat and furniture     |
+| `apps/web/src/ui/panels/HomePanel.tsx`, `MapPanel.tsx`, `ui/PayslipDialog.tsx`, `ui/illustrations/WorldPlan.tsx` | Interface                                |
 
 `MallPlan.tsx` is now `WorldPlan.tsx`, which draws every map but the plaza. `WorldDefinition.cameraZoom` brings the camera
 closer in the flat.
@@ -132,10 +132,10 @@ the server and the web; open tabs must reload.
 
 ### Risks and mitigations
 
-| Risk                                                       | Mitigation                                                 |
-| ---------------------------------------------------------- | ---------------------------------------------------------- |
-| An account without a job lives for free                    | Accepted: it also earns nothing.                           |
-| `assign_home` reads every address for each new account     | One indexed scan per sign-up; revisit with many thousands. |
+| Risk                                                   | Mitigation                                                 |
+| ------------------------------------------------------ | ---------------------------------------------------------- |
+| An account without a job lives for free                | Accepted: it also earns nothing.                           |
+| `assign_home` reads every address for each new account | One indexed scan per sign-up; revisit with many thousands. |
 
 ## 14. Documentation impact
 

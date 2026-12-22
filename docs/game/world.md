@@ -237,15 +237,15 @@ exclusions.
 
 A room is one Durable Object instance with a logical ID. The server accepts these shapes:
 
-| Shape        | Example                                      | What exists today                                                                        |
-| ------------ | -------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Public plaza | `plaza:001`, `plaza:002`                     | `plaza:001` is the shipped client's room. `plaza:002` is listed by the prototype API.    |
-| Mall         | `mall:001`                                   | Playable ground floor: five shops, Café Mercat, atrium, lounges, rest garden (TASK-041). |
-| Mall floor 1 | `mall1:001`                                  | Playable first floor, reached by the escalator: Café Terraza, lounges, roof garden.      |
-| Café         | `cafe:001`                                   | The route is accepted by the server; no café scene or travel UI exists.                  |
-| Park         | `park:001`                                   | The route is accepted by the server; no park scene or travel UI exists.                  |
-| Street       | `street:001`                                 | Playable (TASK-073): two apartment buildings per street; `street:002` has the next two.  |
-| Private home | `house:<account id>`                         | Playable (TASK-073): the inside of your own flat. The server lets nobody else in.        |
+| Shape        | Example                  | What exists today                                                                        |
+| ------------ | ------------------------ | ---------------------------------------------------------------------------------------- |
+| Public plaza | `plaza:001`, `plaza:002` | `plaza:001` is the shipped client's room. `plaza:002` is listed by the prototype API.    |
+| Mall         | `mall:001`               | Playable ground floor: five shops, Café Mercat, atrium, lounges, rest garden (TASK-041). |
+| Mall floor 1 | `mall1:001`              | Playable first floor, reached by the escalator: Café Terraza, lounges, roof garden.      |
+| Café         | `cafe:001`               | The route is accepted by the server; no café scene or travel UI exists.                  |
+| Park         | `park:001`               | The route is accepted by the server; no park scene or travel UI exists.                  |
+| Street       | `street:001`             | Playable (TASK-073): two apartment buildings per street; `street:002` has the next two.  |
+| Private home | `house:<account id>`     | Playable (TASK-073): the inside of your own flat. The server lets nobody else in.        |
 
 The shipped room client connects to `plaza:001` or, after walking through the plaza gate, `mall:001`
 and, by the escalator, `mall1:001`. See "The shopping center" above. The map panel follows the map you
