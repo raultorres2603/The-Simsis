@@ -1673,6 +1673,14 @@ begin
     raise exception 'More paid months must not promote: %', slip;
   end if;
 
+  -- The top position is paid like any other.
+  update public.character_jobs set level = 5, month_seconds = 259199 where user_id = a;
+  slip := pg_temp.settle_after(interval '1 minute');
+  if (slip ->> 'net_coins')::int <> 250000 or (slip ->> 'rent_coins')::int <> 89000 then
+    raise exception 'The top position must be paid: %', slip;
+  end if;
+  update public.character_jobs set level = 1 where user_id = a;
+
   if (select sum(net_coins - rent_coins) + 200000 from public.payslips where user_id = a)
     <> (select coins from public.wallets where user_id = a)
   then
@@ -1712,7 +1720,7 @@ begin
   if (select gems from public.wallets) <> 5
     or (select count(*) from public.job_promotions) <> 4
     or (select sum(gems) from public.job_promotions) <> 70
-    or (select coins from public.wallets) <> 322000
+    or (select coins from public.wallets) <> 483000
   then
     raise exception 'Promotions must add up to the gems spent and never touch the money';
   end if;

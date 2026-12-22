@@ -107,7 +107,7 @@ const es = {
   'job.subtitle': 'Tu personaje trabaja mientras juegas y también mientras no estás.',
   'job.none': 'Todavía no tienes trabajo. Elige uno para empezar a cobrar.',
   'job.rules':
-    'Un mes del juego dura {month} horas reales y se cobra entero al completarlo. Cuentan las horas que juegas y las que pasas fuera, hasta {max} horas por ausencia.',
+    'Un mes del juego dura {month} horas reales y se cobra al completarlo, menos el alquiler. Cuentan las horas que juegas y las que pasas fuera, hasta {max} horas por ausencia.',
   'job.payday': 'Próxima nómina',
   'job.paydayProgress': '{done} de {total} h',
   'job.takeLabel': 'Aceptar trabajo en {career}',
@@ -749,7 +749,7 @@ const en: Record<MessageKey, string> = {
   'job.subtitle': 'Your character works while you play and while you are away.',
   'job.none': 'You do not have a job yet. Pick one to start getting paid.',
   'job.rules':
-    'A game month lasts {month} real hours and is paid in full when you complete it. The hours you play and the hours you are away both count, up to {max} hours per absence.',
+    'A game month lasts {month} real hours and is paid when you complete it, minus the rent. The hours you play and the hours you are away both count, up to {max} hours per absence.',
   'job.payday': 'Next payslip',
   'job.paydayProgress': '{done} of {total} h',
   'job.takeLabel': 'Accept a job in {career}',
