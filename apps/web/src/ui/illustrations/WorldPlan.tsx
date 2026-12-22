@@ -1,8 +1,8 @@
-import { MALL1_WORLD, MALL_WORLD } from '@the-simsis/game-config';
+import { getWorld, type MapId, type MessageKey } from '@the-simsis/game-config';
 import { useMemo } from 'react';
 import type { LocalPosition } from '../../state/useGameStore';
 import { useTranslation } from '../../state/useGameStore';
-import { PLAN_VIEW, buildMallPlan, projectToPlan, type PlanZoneKind } from './mapPlan';
+import { PLAN_VIEW, buildWorldPlan, projectToPlan, type PlanZoneKind } from './mapPlan';
 
 const ZONE_STYLE: Record<PlanZoneKind, { fill: string; stroke: string }> = {
   shop: { fill: '#f1e2cc', stroke: '#c9ae88' },
@@ -13,6 +13,9 @@ const ZONE_STYLE: Record<PlanZoneKind, { fill: string; stroke: string }> = {
   escalator: { fill: '#c8ccd6', stroke: '#7d8394' },
   atrium: { fill: '#3b4256', stroke: '#20293c' },
   exit: { fill: '#ffd78a', stroke: '#d9a53d' },
+  building: { fill: '#ecd3a4', stroke: '#b98d55' },
+  road: { fill: '#b4bcc6', stroke: '#8b95a2' },
+  room: { fill: '#f1e2cc', stroke: '#c9ae88' },
 };
 
 const LABELLED: ReadonlySet<PlanZoneKind> = new Set([
@@ -21,15 +24,25 @@ const LABELLED: ReadonlySet<PlanZoneKind> = new Set([
   'atrium',
   'escalator',
   'exit',
+  'building',
+  'road',
+  'room',
 ]);
 
-/** Top-down plan of one mall floor. Zones come from the world catalog, the dot from the player. */
-export function MallPlan({ floor, position }: { floor: 0 | 1; position: LocalPosition }) {
+const PLACE_NAME: Readonly<Record<MapId, MessageKey>> = {
+  plaza: 'map.plaza',
+  mall: 'map.mallGround',
+  mall1: 'map.mallFirst',
+  street: 'map.street',
+  house: 'map.home',
+};
+
+/** Top-down plan of one map. Zones come from the world catalog, the dot from the player. */
+export function WorldPlan({ map, position }: { map: MapId; position: LocalPosition }) {
   const { t } = useTranslation();
-  const world = floor === 0 ? MALL_WORLD : MALL1_WORLD;
-  const plan = useMemo(() => buildMallPlan(world), [world]);
+  const plan = useMemo(() => buildWorldPlan(getWorld(map)), [map]);
   const marker = projectToPlan(plan.bounds, position);
-  const place = t(floor === 0 ? 'map.mallGround' : 'map.mallFirst');
+  const place = t(PLACE_NAME[map]);
   const labelOnRight = marker.x < PLAN_VIEW.width / 2;
 
   return (

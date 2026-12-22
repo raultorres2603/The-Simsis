@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PLAYER_RADIUS, isBodyWalkable, isWalkable } from '../world';
 import { findPath, findPathWithTarget, snapToNearestReachable } from '../pathfinding';
 import { createWorldNavGrid } from '../navigation';
-import { MAP_IDS, mapIdForRoom, roomIdForMap } from '../maps';
+import { MAP_IDS, houseRoomId, houseRoomOwner, mapIdForRoom, roomIdForMap } from '../maps';
 import { SHOP_IDS } from '../shop';
 import { translate } from '../i18n';
 import { WORLDS, getWorldEntry, getWorldTargetAt, resolveShopExit, worldForRoom } from './index';
@@ -20,11 +20,18 @@ describe('map ids', () => {
     expect(mapIdForRoom('plaza:001')).toBe('plaza');
     expect(mapIdForRoom('mall:001')).toBe('mall');
     expect(mapIdForRoom('cafe:002')).toBe('plaza');
-    expect(mapIdForRoom('house:7d1b')).toBe('plaza');
+    expect(mapIdForRoom('house:7d1b')).toBe('house');
+    expect(roomIdForMap('street', 12)).toBe('street:012');
     expect(mapIdForRoom('nonsense')).toBe('plaza');
     expect(roomIdForMap('mall')).toBe('mall:001');
     expect(worldForRoom('mall:003')).toBe(MALL_WORLD);
     expect(worldForRoom('plaza:001')).toBe(PLAZA_WORLD);
+  });
+
+  it('names the owner of a house room and of no other', () => {
+    expect(houseRoomOwner(houseRoomId('7d1b'))).toBe('7d1b');
+    expect(houseRoomOwner('street:001')).toBeNull();
+    expect(houseRoomOwner('house:')).toBeNull();
   });
 
   it('has a world for every map id', () => {

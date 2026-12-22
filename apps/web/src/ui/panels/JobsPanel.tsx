@@ -339,6 +339,11 @@ export function JobsPanel() {
                   <span className="job-row__salary">
                     {new Date(row.createdAt).toLocaleDateString(locale)}
                   </span>
+                  {row.rentCoins > 0 ? (
+                    <span className="job-row__salary">
+                      {t('job.payslips.rent', { amount: formatMoney(row.rentCoins, locale) })}
+                    </span>
+                  ) : null}
                 </div>
                 <strong className="job-row__net">+{formatMoney(row.netCoins, locale)}</strong>
               </li>

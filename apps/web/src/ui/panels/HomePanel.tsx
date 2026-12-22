@@ -1,53 +1,125 @@
-import { Sun } from 'lucide-react';
-import { useState } from 'react';
-import type { MessageKey } from '@the-simsis/game-config';
-import { useTranslation } from '../../state/useGameStore';
-import { HomeIllustration, type HomeRoom } from '../illustrations/HomeIllustration';
+import {
+  STREET_NAME,
+  UNITS_PER_BUILDING,
+  buildingSlot,
+  buildingsOfStreet,
+  formatMoney,
+  streetDoorId,
+  streetOfBuilding,
+  unitPosition,
+} from '@the-simsis/game-config';
+import { DoorOpen, MapPin } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { travelTo } from '../../game/world/travel';
+import { refreshHome, type HomeState } from '../../home/homeApi';
+import { useGameStore, useTranslation } from '../../state/useGameStore';
+import { useWorldStore } from '../../state/useWorldStore';
 
-const ROOM_TABS: readonly { id: HomeRoom; labelKey: MessageKey }[] = [
-  { id: 'living', labelKey: 'home.room.living' },
-  { id: 'kitchen', labelKey: 'home.room.kitchen' },
-  { id: 'bedroom', labelKey: 'home.room.bedroom' },
-];
+function Neighbours({ home, building }: { home: HomeState; building: number }) {
+  const { t } = useTranslation();
+  const titleId = `home-building-${building}`;
+  return (
+    <section aria-labelledby={titleId}>
+      <h4 id={titleId} className="home-building__title">
+        {t(building === home.building ? 'home.yourBuilding' : 'home.building', { building })}
+      </h4>
+      <ul className="home-building__flats">
+        {Array.from({ length: UNITS_PER_BUILDING }, (_, index) => index + 1).map((unit) => {
+          const mine = building === home.building && unit === home.unit;
+          const resident = home.residents.find(
+            (entry) => entry.building === building && entry.unit === unit,
+          );
+          return (
+            <li key={unit} className={`home-flat${mine ? ' home-flat--mine' : ''}`}>
+              <span className="home-flat__unit">{t('home.unit', unitPosition(unit))}</span>
+              <span className={resident ? undefined : 'home-flat__vacant'}>
+                {resident?.name ?? t('home.vacant')}
+              </span>
+              {mine ? <span className="badge badge--gold">{t('commons.you')}</span> : null}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
 
 export function HomePanel() {
-  const { t } = useTranslation();
-  const [room, setRoom] = useState<HomeRoom>('living');
+  const { t, locale } = useTranslation();
+  const home = useGameStore((state) => state.home);
+  const closePanel = useGameStore((state) => state.closePanel);
+  const mapId = useWorldStore((state) => state.mapId);
+  const [failed, setFailed] = useState(false);
+
+  const load = useCallback(() => {
+    void refreshHome().then((ok) => setFailed(!ok));
+  }, []);
+  useEffect(load, [load]);
+
+  if (!home) {
+    return failed ? (
+      <div className="panel-notice" role="alert">
+        <p>{t('home.loadError')}</p>
+        <button type="button" className="button button--ghost" onClick={load}>
+          {t('job.retry')}
+        </button>
+      </div>
+    ) : (
+      <p role="status">{t('home.loading')}</p>
+    );
+  }
+
+  const go = (map: 'house' | 'street') => {
+    closePanel();
+    void travelTo(map, map === 'house' ? 'front-door' : streetDoorId(buildingSlot(home.building)));
+  };
 
   return (
     <div className="home-layout">
-      <div className="home-figure">
-        <HomeIllustration room={room} />
-      </div>
-
-      <div className="home-side">
-        <div className="tab-row" role="group" aria-label={t('home.title')}>
-          {ROOM_TABS.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              className="tab-button"
-              aria-pressed={room === tab.id}
-              onClick={() => setRoom(tab.id)}
-            >
-              {t(tab.labelKey)}
-            </button>
-          ))}
+      <section className="home-card" aria-labelledby="home-address">
+        <h3 id="home-address" className="home-card__address">
+          {t('home.address', { street: STREET_NAME, building: home.building })}
+        </h3>
+        <p className="home-card__unit">{t('home.unit', unitPosition(home.unit))}</p>
+        <p className="home-card__size">{t('home.size', { metres: home.squareMetres })}</p>
+        <dl className="home-card__rent">
+          <dt>{t('home.rent')}</dt>
+          <dd>{t('home.rentMonth', { amount: formatMoney(home.rentCoins, locale) })}</dd>
+        </dl>
+        <p className="home-card__note">{t('home.rentRule')}</p>
+        <div className="home-card__actions">
+          <button
+            type="button"
+            className="button button--primary"
+            disabled={mapId === 'house'}
+            onClick={() => go('house')}
+          >
+            <DoorOpen size={18} aria-hidden="true" />
+            {t(mapId === 'house' ? 'home.here' : 'home.enter')}
+          </button>
+          <button
+            type="button"
+            className="button button--ghost"
+            disabled={mapId === 'street'}
+            onClick={() => go('street')}
+          >
+            <MapPin size={18} aria-hidden="true" />
+            {t('home.goStreet')}
+          </button>
         </div>
-
-        <span className="badge badge--gold home-light">
-          <Sun size={14} aria-hidden="true" />
-          {t('home.light')}
-        </span>
-
-        <button type="button" className="button button--primary" disabled>
-          {t('home.edit')}
-        </button>
-
         <p className="panel-notice" role="note">
           {t('home.soon')}
         </p>
-      </div>
+      </section>
+
+      <section className="home-neighbours" aria-labelledby="home-neighbours-title">
+        <h3 id="home-neighbours-title" className="job-panel__heading">
+          {t('home.neighbours')}
+        </h3>
+        {buildingsOfStreet(streetOfBuilding(home.building)).map((building) => (
+          <Neighbours key={building} home={home} building={building} />
+        ))}
+      </section>
     </div>
   );
 }

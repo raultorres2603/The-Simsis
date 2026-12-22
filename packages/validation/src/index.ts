@@ -198,6 +198,7 @@ export const payslipServerMessageSchema = z.strictObject({
   careerId: z.enum(CAREER_IDS),
   level: jobLevelSchema,
   netCoins: coinsSchema,
+  rentCoins: coinsSchema,
   coinsAfter: coinsSchema,
 });
 

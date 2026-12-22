@@ -4,8 +4,8 @@ import type { WorldDefinition } from './types';
 
 /**
  * The plaza keeps its legacy rules: the geometry is the global plaza data and
- * the default entry is the original player start. The only addition is the
- * north gate that leads to the mall.
+ * the default entry is the original player start. The only additions are the
+ * north gates that lead to the mall and to the residential street.
  */
 export const PLAZA_WORLD: WorldDefinition = {
   id: 'plaza',
@@ -15,6 +15,7 @@ export const PLAZA_WORLD: WorldDefinition = {
     { id: 'start', position: { x: PLAYER_START.x, z: PLAYER_START.z }, rotation: 0.35 },
     // Arrival from the mall: just inside the gate, facing the fountain.
     { id: 'mall-gate', position: { x: 0.8, z: -11.2 }, rotation: 0 },
+    { id: 'street-gate', position: { x: 4.6, z: -11.2 }, rotation: 0 },
   ],
   portals: [
     {
@@ -24,6 +25,14 @@ export const PLAZA_WORLD: WorldDefinition = {
       clickRadius: 1.6,
       approach: { x: 0.8, z: -11.6 },
       target: { map: 'mall', entry: 'plaza-gate' },
+    },
+    {
+      id: 'street-gate',
+      labelKey: 'street.portal.toStreet',
+      position: { x: 4.6, z: -12.8 },
+      clickRadius: 1.6,
+      approach: { x: 4.6, z: -11.6 },
+      target: { map: 'street', entry: 'plaza-gate' },
     },
   ],
   shops: [],

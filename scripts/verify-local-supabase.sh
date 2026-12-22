@@ -729,4 +729,20 @@ curl_split POST "/rest/v1/payslips" -H "Authorization: Bearer $ALICE_TOKEN" \
 [ "$(count_rows "$ALICE_TOKEN" job_levels)" = 30 ] || fail "Alice must read the 30 job levels"
 echo "PASS take_job works; work_settle and direct writes to jobs and payslips are refused"
 
+# TASK-073: every account has a home it can read and not change, and its own street only.
+[ "$(count_rows "$ALICE_TOKEN" homes)" = 1 ] || fail "Alice must read her home and no other"
+curl_split PATCH "/rest/v1/homes?user_id=eq.$ALICE_ID" \
+  -H "Authorization: Bearer $ALICE_TOKEN" -d '{"rent_coins":0}'
+[ "$CODE" = 403 ] || fail "homes PATCH returned $CODE (expected 403): $BODY"
+rpc "$ALICE_TOKEN" street_residents '{}'
+[ "$CODE" = 200 ] || fail "street_residents returned $CODE: $BODY"
+json_check "1 <= len(d) <= 10 and all(sorted(r) == ['building','display_name','unit'] for r in d)" \
+  "street_residents must return addresses and names only"
+rpc "$ALICE_TOKEN" assign_home "{\"p_user\":\"$BOB_ID\"}"
+case "$CODE" in
+  401|403|404) ;;
+  *) fail "authenticated assign_home returned $CODE (expected a denial): $BODY" ;;
+esac
+echo "PASS homes are read-only and street_residents shows names and addresses only"
+
 echo "PASS local Supabase auth and RLS verified"

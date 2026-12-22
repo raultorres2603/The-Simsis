@@ -9,13 +9,14 @@ function SkyFallback({ indoor = false }: { indoor?: boolean }) {
   return <hemisphereLight args={['#f1efe8', '#8a8070', indoor ? 0.42 : 0.85]} />;
 }
 
-// Half-width of the shadow frustum per map. The plaza value is unchanged; the
-// mall's lit shop fronts sit inside a 30 x 20 box.
-const SHADOW_EXTENT = { plaza: 24, mall: 34, mall1: 34 } as const;
+// Half-width of the shadow frustum per map. The mall's lit shop fronts sit
+// inside a 30 x 20 box; the small flat gets much sharper shadows.
+const SHADOW_EXTENT = { plaza: 24, mall: 34, mall1: 34, street: 30, house: 8 } as const;
 
 export function Lighting() {
   const mapId = useWorldStore((state) => state.mapId);
   const extent = SHADOW_EXTENT[mapId];
+  const outdoor = mapId === 'plaza' || mapId === 'street';
   // Adaptive quality may halve the shadow map; `hdri-off` exists only as a
   // forced A/B op and is never part of the automatic ladder.
   const config = useEffectiveGraphicsConfig();
@@ -25,8 +26,8 @@ export function Lighting() {
 
   return (
     <>
-      {mapId !== 'plaza' ? <SkyFallback indoor /> : null}
-      {config.hdrEnabled && mapId === 'plaza' ? (
+      {outdoor ? null : <SkyFallback indoor />}
+      {config.hdrEnabled && outdoor ? (
         <AssetBoundary
           resetKey={ASSET_PATHS.environment1k}
           errorFallback={<SkyFallback />}
@@ -41,11 +42,11 @@ export function Lighting() {
       ) : null}
 
       <ambientLight intensity={0.16} />
-      <hemisphereLight args={['#e8f6ff', '#6f8f5c', mapId === 'plaza' ? 0.38 : 0.32]} />
+      <hemisphereLight args={['#e8f6ff', '#6f8f5c', outdoor ? 0.38 : 0.32]} />
       <directionalLight
         castShadow
         color="#fff2d8"
-        intensity={mapId === 'plaza' ? 2.5 : 1.55}
+        intensity={outdoor ? 2.5 : 1.55}
         position={[14, 22, 10]}
         shadow-mapSize-width={config.shadowMapSize}
         shadow-mapSize-height={config.shadowMapSize}
@@ -60,7 +61,7 @@ export function Lighting() {
       </directionalLight>
       <directionalLight
         color="#bcdcff"
-        intensity={mapId === 'plaza' ? 0.3 : 0.36}
+        intensity={outdoor ? 0.3 : 0.36}
         position={[-12, 10, -10]}
       />
     </>

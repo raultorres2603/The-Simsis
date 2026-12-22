@@ -1,24 +1,30 @@
 import type { Vec2 } from '@the-simsis/game-types';
 import { mapIdForRoom, type MapId } from '../maps';
 import { isShopId } from '../shop';
+import { HOUSE_WORLD } from './house';
 import { MALL_WORLD } from './mall';
 import { MALL1_WORLD } from './mall1';
 import { PLAZA_WORLD } from './plaza';
+import { STREET_WORLD } from './street';
 import type { WorldCafe, WorldDefinition, WorldEntry, WorldPortal, WorldShop } from './types';
 
 export * from './fixtures';
+export * from './house';
 export * from './mall';
 export * from './mall1';
 export * from './mallLayout';
 export * from './plaza';
 export * from './seating';
 export * from './shopLayouts';
+export * from './street';
 export * from './types';
 
 export const WORLDS: Readonly<Record<MapId, WorldDefinition>> = {
   plaza: PLAZA_WORLD,
   mall: MALL_WORLD,
   mall1: MALL1_WORLD,
+  street: STREET_WORLD,
+  house: HOUSE_WORLD,
 };
 
 export function getWorld(map: MapId): WorldDefinition {

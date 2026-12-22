@@ -86,7 +86,7 @@ export function CameraRig() {
 
     // Each map sets how closely the camera follows: the open plaza pans a
     // third of the way, the mall (a wide, shallow box) tracks the player.
-    const follow = getActiveWorld().cameraFollow;
+    const { cameraFollow: follow, cameraZoom = 1 } = getActiveWorld();
     target.current.set(
       localPlayerRuntime.position.x * follow,
       0.4,
@@ -94,7 +94,7 @@ export function CameraRig() {
     );
     desiredPosition.current.copy(target.current).add(CAMERA_OFFSET);
 
-    const desiredZoom = baseZoom * zoomMultiplier;
+    const desiredZoom = baseZoom * cameraZoom * zoomMultiplier;
 
     if (snap.current) {
       camera.position.copy(desiredPosition.current);

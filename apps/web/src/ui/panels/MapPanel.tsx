@@ -1,30 +1,43 @@
-import { Coffee, MapPin, ShoppingBag, Trees } from 'lucide-react';
+import { Building2, Coffee, House, MapPin, ShoppingBag, Trees } from 'lucide-react';
 import type { MapId, MessageKey } from '@the-simsis/game-config';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
 import { useWorldStore } from '../../state/useWorldStore';
 import { NeighborhoodMap } from '../illustrations/NeighborhoodMap';
 
 /** Places that already exist as maps. Travel between them happens at the doors and stairs. */
-const PLACES: readonly { id: MapId; labelKey: MessageKey; icon: 'plaza' | 'mall' }[] = [
+const PLACES: readonly {
+  id: MapId;
+  labelKey: MessageKey;
+  icon: 'plaza' | 'mall' | 'street' | 'house';
+}[] = [
   { id: 'plaza', labelKey: 'map.plaza', icon: 'plaza' },
   { id: 'mall', labelKey: 'map.mallGround', icon: 'mall' },
   { id: 'mall1', labelKey: 'map.mallFirst', icon: 'mall' },
+  { id: 'street', labelKey: 'map.street', icon: 'street' },
+  { id: 'house', labelKey: 'map.home', icon: 'house' },
 ];
 
 const OTHER_LOCATIONS: readonly {
   id: string;
   labelKey: MessageKey;
-  icon: 'cafe' | 'park' | 'home';
+  icon: 'cafe' | 'park';
 }[] = [
   { id: 'cafe', labelKey: 'map.cafe', icon: 'cafe' },
   { id: 'park', labelKey: 'map.park', icon: 'park' },
-  { id: 'home', labelKey: 'map.home', icon: 'home' },
 ];
 
-function LocationIcon({ kind }: { kind: 'cafe' | 'park' | 'home' }) {
-  if (kind === 'cafe') return <Coffee size={18} aria-hidden="true" />;
-  if (kind === 'park') return <Trees size={18} aria-hidden="true" />;
-  return <MapPin size={18} aria-hidden="true" />;
+const ICONS = {
+  plaza: MapPin,
+  mall: ShoppingBag,
+  street: Building2,
+  house: House,
+  cafe: Coffee,
+  park: Trees,
+} as const;
+
+function LocationIcon({ kind }: { kind: keyof typeof ICONS }) {
+  const Icon = ICONS[kind];
+  return <Icon size={18} aria-hidden="true" />;
 }
 
 export function MapPanel() {
@@ -47,11 +60,7 @@ export function MapPanel() {
               aria-current={place.id === mapId ? 'location' : undefined}
             >
               <div className="map-row__button">
-                {place.icon === 'mall' ? (
-                  <ShoppingBag size={18} aria-hidden="true" />
-                ) : (
-                  <MapPin size={18} aria-hidden="true" />
-                )}
+                <LocationIcon kind={place.icon} />
                 <span className="map-row__name">{t(place.labelKey)}</span>
                 {place.id === mapId ? (
                   <span className="badge badge--gold">{t('map.current')}</span>

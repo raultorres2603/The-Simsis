@@ -45,6 +45,12 @@ export function PayslipDialog() {
               <dt>{t('payslip.net')}</dt>
               <dd className="payslip-dialog__net">+{formatMoney(payslip.netCoins, locale)}</dd>
             </div>
+            {payslip.rentCoins > 0 ? (
+              <div>
+                <dt>{t('payslip.rent')}</dt>
+                <dd>−{formatMoney(payslip.rentCoins, locale)}</dd>
+              </div>
+            ) : null}
             <div>
               <dt>{t('payslip.balance')}</dt>
               <dd>{formatMoney(payslip.coinsAfter, locale)}</dd>

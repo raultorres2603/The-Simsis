@@ -1,10 +1,10 @@
-import { MALL1_WORLD, MALL_WORLD } from '@the-simsis/game-config';
+import { HOUSE_WORLD, MALL1_WORLD, MALL_WORLD, STREET_WORLD } from '@the-simsis/game-config';
 import { describe, expect, it } from 'vitest';
-import { PLAN_VIEW, buildMallPlan, projectToPlan } from './mapPlan';
+import { PLAN_VIEW, buildWorldPlan, projectToPlan } from './mapPlan';
 
 describe('mall plan', () => {
-  const ground = buildMallPlan(MALL_WORLD);
-  const first = buildMallPlan(MALL1_WORLD);
+  const ground = buildWorldPlan(MALL_WORLD);
+  const first = buildWorldPlan(MALL1_WORLD);
 
   it('draws corners inside the drawing', () => {
     const { minX, maxX, minZ, maxZ } = ground.bounds;
@@ -42,5 +42,24 @@ describe('mall plan', () => {
     expect(kinds(first).has('windows')).toBe(true);
     expect(kinds(first).has('shop')).toBe(false);
     expect(kinds(first).has('cafe')).toBe(true);
+  });
+});
+
+describe('street and home plans', () => {
+  it.each([
+    ['street', STREET_WORLD],
+    ['house', HOUSE_WORLD],
+  ])('keeps every zone of the %s and its entries inside the drawing', (_, world) => {
+    const plan = buildWorldPlan(world);
+    for (const { id, rect } of plan.zones) {
+      expect(rect.width, id).toBeGreaterThan(0);
+      expect(rect.x, id).toBeGreaterThanOrEqual(0);
+      expect(rect.y, id).toBeGreaterThanOrEqual(0);
+      expect(rect.x + rect.width, id).toBeLessThanOrEqual(PLAN_VIEW.width);
+      expect(rect.y + rect.height, id).toBeLessThanOrEqual(PLAN_VIEW.height);
+    }
+    for (const entry of world.entries) {
+      expect(projectToPlan(plan.bounds, entry.position).clamped).toBe(false);
+    }
   });
 });

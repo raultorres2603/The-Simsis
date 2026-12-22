@@ -97,7 +97,7 @@ function SharedCubeEnvironment({
 }
 
 /** Procedural soft boxes and ceiling strips reflected by polished stone, glass and metal. */
-function MallEnvironment({ intensity }: { intensity: number }) {
+export function MallEnvironment({ intensity }: { intensity: number }) {
   return (
     <SharedCubeEnvironment intensity={intensity}>
       <Lightformer

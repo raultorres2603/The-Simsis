@@ -1656,7 +1656,8 @@ begin
   if not (slip ->> 'paid')::boolean
     or (slip ->> 'level')::int <> 1
     or (slip ->> 'net_coins')::int <> 150000
-    or (slip ->> 'coins_after')::bigint <> 350000
+    or (slip ->> 'rent_coins')::int <> 89000
+    or (slip ->> 'coins_after')::bigint <> 261000
   then
     raise exception 'Unexpected first payslip: %', slip;
   end if;
@@ -1672,7 +1673,7 @@ begin
     raise exception 'More paid months must not promote: %', slip;
   end if;
 
-  if (select sum(net_coins) + 200000 from public.payslips where user_id = a)
+  if (select sum(net_coins - rent_coins) + 200000 from public.payslips where user_id = a)
     <> (select coins from public.wallets where user_id = a)
   then
     raise exception 'The payslips must add up to the wallet';
@@ -1711,7 +1712,7 @@ begin
   if (select gems from public.wallets) <> 5
     or (select count(*) from public.job_promotions) <> 4
     or (select sum(gems) from public.job_promotions) <> 70
-    or (select coins from public.wallets) <> 500000
+    or (select coins from public.wallets) <> 322000
   then
     raise exception 'Promotions must add up to the gems spent and never touch the money';
   end if;
@@ -1777,3 +1778,148 @@ $$;
 rollback;
 
 \echo 'Jobs and pay verification passed.'
+
+-- ---------------------------------------------------------------------------
+-- TASK-073: homes and rent
+-- ---------------------------------------------------------------------------
+
+\echo 'Verifying homes and rent...'
+
+do $$
+declare
+  sig text;
+begin
+  if not (select relrowsecurity from pg_class where oid = 'public.homes'::regclass)
+    or not has_table_privilege('authenticated', 'public.homes', 'SELECT')
+    or has_table_privilege('authenticated', 'public.homes', 'INSERT, UPDATE, DELETE, TRUNCATE')
+    or has_table_privilege('anon', 'public.homes', 'SELECT, INSERT, UPDATE, DELETE')
+  then
+    raise exception 'homes must have RLS, be SELECT-only for authenticated and closed to anon';
+  end if;
+  foreach sig in array array[
+    'public.assign_home(uuid)', 'public.assign_home_for_profile()', 'public.street_residents()'
+  ] loop
+    if exists (
+      select 1 from pg_proc p
+       where p.oid = sig::regprocedure
+         and (not p.prosecdef or p.proconfig is null or not ('search_path=""' = any (p.proconfig)))
+    ) then
+      raise exception '% must be security definer with search_path = ""', sig;
+    end if;
+    if has_function_privilege('anon', sig, 'EXECUTE') then
+      raise exception '% must be closed to anon', sig;
+    end if;
+  end loop;
+  if has_function_privilege('authenticated', 'public.assign_home(uuid)', 'EXECUTE')
+    or not has_function_privilege('authenticated', 'public.street_residents()', 'EXECUTE')
+  then
+    raise exception 'authenticated must only read its street, never assign a home';
+  end if;
+  if exists (
+    select 1 from public.profiles p
+     where not exists (select 1 from public.homes h where h.user_id = p.id)
+  ) then
+    raise exception 'Every account must have a home';
+  end if;
+end
+$$;
+
+begin;
+
+-- A kept database has other players. Inside this rolled-back transaction the test starts empty.
+delete from public.homes;
+
+insert into auth.users (id, email, email_confirmed_at)
+select format('00000000-0000-4000-8000-0000000073%s', lpad(n::text, 2, '0'))::uuid,
+       format('task073-%s@example.test', n), now()
+  from generate_series(1, 12) n;
+-- One by one, as real players arrive.
+do $$
+begin
+  for n in 1..12 loop
+    insert into public.profiles (id, display_name)
+    values (format('00000000-0000-4000-8000-0000000073%s', lpad(n::text, 2, '0'))::uuid, 'Vecino ' || n);
+  end loop;
+end
+$$;
+
+do $$
+declare
+  addresses text;
+begin
+  select string_agg(building || '-' || unit, ' ' order by user_id) into addresses from public.homes;
+  if addresses <> '1-1 1-2 1-3 1-4 1-5 2-1 2-2 2-3 2-4 2-5 3-1 3-2' then
+    raise exception 'Buildings must fill up in order, five flats each: %', addresses;
+  end if;
+
+  -- A flat left empty goes to the next player, and nobody else moves.
+  delete from auth.users where id = '00000000-0000-4000-8000-000000007303';
+  insert into auth.users (id, email, email_confirmed_at)
+  values ('00000000-0000-4000-8000-000000007313', 'task073-13@example.test', now());
+  insert into public.profiles (id, display_name)
+  values ('00000000-0000-4000-8000-000000007313', 'Vecino 13');
+  select string_agg(building || '-' || unit, ' ' order by user_id) into addresses from public.homes;
+  if addresses <> '1-1 1-2 1-4 1-5 2-1 2-2 2-3 2-4 2-5 3-1 3-2 1-3' then
+    raise exception 'The free flat must be reused and the others kept: %', addresses;
+  end if;
+
+  -- Asking again changes nothing.
+  perform public.assign_home('00000000-0000-4000-8000-000000007313');
+  if (select count(*) from public.homes) <> 12 then
+    raise exception 'An account must have one home';
+  end if;
+end
+$$;
+
+-- Player 1 sees the ten neighbours of buildings 1 and 2, and only its own row of the table.
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000007301';
+do $$
+begin
+  if (select count(*) from public.street_residents()) <> 10
+    or (select max(building) from public.street_residents()) <> 2
+    or (select display_name from public.street_residents() where building = 1 and unit = 3) <> 'Vecino 13'
+  then
+    raise exception 'street_residents must list the two buildings of the street';
+  end if;
+  if (select count(*) from public.homes) <> 1 then
+    raise exception 'RLS must hide the homes of others';
+  end if;
+  begin
+    update public.homes set rent_coins = 0;
+    raise exception 'authenticated UPDATE on homes was not refused';
+  exception when insufficient_privilege then
+    null;
+  end;
+end
+$$;
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000007312';
+do $$
+begin
+  if (select count(*) from public.street_residents()) <> 2 then
+    raise exception 'The next street must start with building 3';
+  end if;
+end
+$$;
+
+-- The rent never takes more than the salary.
+reset role;
+insert into public.character_jobs (user_id, career_id, month_seconds, last_seen_at)
+values ('00000000-0000-4000-8000-000000007301', 'technology', 259199, clock_timestamp() - interval '1 minute');
+update public.homes set rent_coins = 999999 where user_id = '00000000-0000-4000-8000-000000007301';
+do $$
+declare
+  slip jsonb := public.work_settle('00000000-0000-4000-8000-000000007301');
+begin
+  if (slip ->> 'net_coins')::int <> 140000
+    or (slip ->> 'rent_coins')::int <> 140000
+    or (slip ->> 'coins_after')::bigint <> 200000
+  then
+    raise exception 'A payday must not take savings: %', slip;
+  end if;
+end
+$$;
+
+rollback;
+
+\echo 'Homes and rent verification passed.'

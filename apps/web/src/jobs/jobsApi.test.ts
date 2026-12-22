@@ -39,12 +39,19 @@ describe('parsing database rows', () => {
   });
 
   it('reads a payslip and refuses a broken amount', () => {
-    const row = { ...ROW, id: 'p1', net_coins: 4444, created_at: '2026-12-20T10:00:00Z' };
+    const row = {
+      ...ROW,
+      id: 'p1',
+      net_coins: 4444,
+      rent_coins: 89,
+      created_at: '2026-12-20T10:00:00Z',
+    };
     expect(parsePayslipRow(row)).toEqual({
       careerId: 'health',
       level: 2,
       id: 'p1',
       netCoins: 4444,
+      rentCoins: 89,
       createdAt: '2026-12-20T10:00:00Z',
     });
     expect(parsePayslipRow({ ...row, net_coins: 1.5 })).toBeNull();
@@ -158,10 +165,11 @@ describe('receivePayslip', () => {
       careerId: 'health',
       level: 1,
       netCoins: 145_000,
-      coinsAfter: 345_000,
+      rentCoins: 89_000,
+      coinsAfter: 256_000,
     };
     await receivePayslip({ type: 'payslip', ...payslip });
-    expect(useGameStore.getState()).toMatchObject({ coins: 345_000, gems: 17, payslip });
+    expect(useGameStore.getState()).toMatchObject({ coins: 256_000, gems: 17, payslip });
     useGameStore.getState().resetWallet();
     expect(useGameStore.getState().payslip).toBeNull();
   });
@@ -178,8 +186,9 @@ describe('receivePayslip', () => {
       careerId: 'health',
       level: 1,
       netCoins: 145_000,
-      coinsAfter: 345_000,
+      rentCoins: 89_000,
+      coinsAfter: 256_000,
     });
-    expect(useGameStore.getState().coins).toBe(345_000);
+    expect(useGameStore.getState().coins).toBe(256_000);
   });
 });

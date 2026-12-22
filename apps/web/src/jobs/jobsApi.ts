@@ -23,6 +23,7 @@ export interface PayslipRow {
   careerId: CareerId;
   level: JobLevel;
   netCoins: number;
+  rentCoins: number;
   createdAt: string;
 }
 
@@ -52,15 +53,23 @@ export function parsePayslipRow(value: unknown): PayslipRow | null {
   const position = parsePosition(value);
   if (!position) return null;
   const { row, careerId, level } = position;
-  const { id, created_at, net_coins } = row;
+  const { id, created_at, net_coins, rent_coins } = row;
   if (
     typeof id !== 'string' ||
     typeof created_at !== 'string' ||
-    !Number.isSafeInteger(net_coins)
+    !Number.isSafeInteger(net_coins) ||
+    !Number.isSafeInteger(rent_coins)
   ) {
     return null;
   }
-  return { id, careerId, level, netCoins: net_coins as number, createdAt: created_at };
+  return {
+    id,
+    careerId,
+    level,
+    netCoins: net_coins as number,
+    rentCoins: rent_coins as number,
+    createdAt: created_at,
+  };
 }
 
 /** The account's job, `null` without one. Throws when the read fails. */
@@ -81,7 +90,7 @@ export async function loadJob(
 export async function loadPayslips(client: SupabaseClient, userId: string): Promise<PayslipRow[]> {
   const { data, error } = await client
     .from('payslips')
-    .select('id, career_id, level, net_coins, created_at')
+    .select('id, career_id, level, net_coins, rent_coins, created_at')
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
     .limit(PAYSLIP_HISTORY);

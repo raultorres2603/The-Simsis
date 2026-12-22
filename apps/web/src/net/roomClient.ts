@@ -3,13 +3,17 @@ import {
   DEFAULT_PLAYER_NAME,
   ROOM_LIMITS,
   findSeatAtPosition,
+  houseRoomId,
   mapIdForRoom,
   roomIdForMap,
+  streetOfBuilding,
   getActionAnchor,
   getAnchoredExecution,
   getInteractableById,
   getSeatPose,
   translate,
+  type MapId,
+  type MessageKey,
   type ShopId,
 } from '@the-simsis/game-config';
 import type {
@@ -54,6 +58,14 @@ const MULTIPLAYER_ENABLED =
 
 const PING_INTERVAL_MS = 5000;
 
+const JOINED_NOTICE: Readonly<Record<MapId, MessageKey>> = {
+  plaza: 'chat.notice.joined',
+  mall: 'chat.notice.joinedMall',
+  mall1: 'chat.notice.joinedMall',
+  street: 'chat.notice.joinedStreet',
+  house: 'chat.notice.joinedStreet',
+};
+
 interface Identity {
   name: string;
   appearance: AvatarAppearance;
@@ -68,7 +80,12 @@ interface Destination {
 
 function currentDestination(): Destination {
   const { mapId, entryId } = useWorldStore.getState();
-  return { roomId: roomIdForMap(mapId), entry: entryId };
+  const userId = useAuthStore.getState().userId;
+  // TASK-073: a home is its owner's private room, and each pair of buildings has its own street.
+  if (mapId === 'house' && userId) return { roomId: houseRoomId(userId), entry: entryId };
+  const home = useGameStore.getState().home;
+  const street = mapId === 'street' && home ? streetOfBuilding(home.building) : 1;
+  return { roomId: roomIdForMap(mapId, street), entry: entryId };
 }
 
 export function safeDisplayName(name: string): string {
@@ -352,16 +369,11 @@ class RoomClient {
           rotation: message.player.rotation,
           moving: message.player.moving,
         });
-        useGameStore.getState().appendSystemChat(
-          t(
-            useWorldStore.getState().mapId !== 'plaza'
-              ? 'chat.notice.joinedMall'
-              : 'chat.notice.joined',
-            {
-              name: message.player.name,
-            },
-          ),
-        );
+        useGameStore
+          .getState()
+          .appendSystemChat(
+            t(JOINED_NOTICE[useWorldStore.getState().mapId], { name: message.player.name }),
+          );
         return;
       }
 

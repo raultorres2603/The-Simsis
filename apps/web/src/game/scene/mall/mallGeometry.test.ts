@@ -1,5 +1,6 @@
 import {
   FIXTURE_KINDS,
+  HOUSE_WORLD,
   MALL1_WORLD,
   MALL_WORLD,
   SEATING_DEFINITIONS,
@@ -8,7 +9,7 @@ import {
 } from '@the-simsis/game-config';
 import { describe, expect, it } from 'vitest';
 import type { DetailLevel } from '../../settings/GraphicsConfig';
-import { buildFixtureGeometry } from './fixtureGeometry';
+import { buildFixtureGeometry, localFixtureShape } from './fixtureGeometry';
 import { boundsOf, disposeSlots, triangleCount } from './geometryKit';
 import { buildSeatingGeometry } from './furnitureGeometry';
 import { buildShopGeometry } from './shopGeometry';
@@ -46,15 +47,14 @@ describe('seating geometry', () => {
 });
 
 describe('fixture geometry', () => {
-  const fixtures = [...MALL_WORLD.fixtures, ...MALL1_WORLD.fixtures];
+  const fixtures = [...MALL_WORLD.fixtures, ...MALL1_WORLD.fixtures, ...HOUSE_WORLD.fixtures];
 
-  it('every fixture kind of both floors builds at every detail level', () => {
+  it('every fixture kind of the mall and the flat builds at every detail level', () => {
     const seen = new Set<FixtureKind>();
     for (const item of fixtures) {
       seen.add(item.kind);
       for (const level of LEVELS) {
-        const shape = { id: item.id, kind: item.kind, halfX: item.halfX, halfZ: item.halfZ };
-        const slots = buildFixtureGeometry(shape, level, 'up');
+        const slots = buildFixtureGeometry(localFixtureShape(item), level, 'up');
         expect(triangleCount(slots), `${item.id} ${level}`).toBeGreaterThan(0);
         disposeSlots(slots);
       }
@@ -65,13 +65,12 @@ describe('fixture geometry', () => {
   it('solid fixtures stay within their collider footprint (plus trim and overhangs)', () => {
     for (const item of fixtures) {
       if (!item.solid || item.kind === 'atriumVoid') continue;
-      const slots = buildFixtureGeometry(
-        { id: item.id, kind: item.kind, halfX: item.halfX, halfZ: item.halfZ },
-        'ultra',
-      );
+      const shape = localFixtureShape(item);
+      const slots = buildFixtureGeometry(shape, 'ultra');
       // Tree crowns are well above head height and may overhang the planter that holds the
-      // trunk, so only the trunk, base and planter are held to the collider.
-      if (item.kind === 'treePlanter') {
+      // trunk, so only the trunk, base and planter are held to the collider. The leaves of a small
+      // planter also spill a little over its rim.
+      if (item.kind === 'treePlanter' || item.kind === 'planter') {
         slots.leaf?.dispose();
         slots.leafLight?.dispose();
         slots.leafCard?.dispose();
@@ -82,10 +81,10 @@ describe('fixture geometry', () => {
       const box = boundsOf(slots);
       // Counter tops overhang; everything else stays inside.
       const slack = item.kind === 'cafeCounter' ? 0.4 : 0.25;
-      expect(box.max.x, item.id).toBeLessThanOrEqual(item.halfX + slack);
-      expect(box.min.x, item.id).toBeGreaterThanOrEqual(-item.halfX - slack);
-      expect(box.max.z, item.id).toBeLessThanOrEqual(item.halfZ + slack);
-      expect(box.min.z, item.id).toBeGreaterThanOrEqual(-item.halfZ - slack);
+      expect(box.max.x, item.id).toBeLessThanOrEqual(shape.halfX + slack);
+      expect(box.min.x, item.id).toBeGreaterThanOrEqual(-shape.halfX - slack);
+      expect(box.max.z, item.id).toBeLessThanOrEqual(shape.halfZ + slack);
+      expect(box.min.z, item.id).toBeGreaterThanOrEqual(-shape.halfZ - slack);
       disposeSlots(slots);
     }
   });

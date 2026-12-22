@@ -8,7 +8,7 @@ import {
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import type { DetailLevel } from '../../settings/GraphicsConfig';
-import { buildFixtureGeometry } from './fixtureGeometry';
+import { buildFixtureGeometry, localFixtureShape } from './fixtureGeometry';
 import { buildSeatingGeometry } from './furnitureGeometry';
 import {
   MALL_SLOTS,
@@ -54,7 +54,7 @@ function useSlotGeometries(
   return geometries;
 }
 
-function SlotMeshes({
+export function SlotMeshes({
   geometries,
   materials,
 }: {
@@ -160,18 +160,16 @@ function FixtureMesh({
   direction,
 }: Props & { fixture: WorldFixture; direction: 'up' | 'down' }) {
   const geometries = useSlotGeometries(
-    () =>
-      buildFixtureGeometry(
-        { id: fixture.id, kind: fixture.kind, halfX: fixture.halfX, halfZ: fixture.halfZ },
-        detail,
-        direction,
-      ),
+    () => buildFixtureGeometry(localFixtureShape(fixture), detail, direction),
     fixture,
     detail,
     direction,
   );
   return (
-    <group position={[fixture.position.x, 0, fixture.position.z]}>
+    <group
+      position={[fixture.position.x, 0, fixture.position.z]}
+      rotation-y={fixture.rotation ?? 0}
+    >
       <SlotMeshes geometries={geometries} materials={materials} />
     </group>
   );

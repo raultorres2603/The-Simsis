@@ -217,7 +217,10 @@ export interface PayslipServerMessage {
   careerId: string;
   /** Position held during the month. */
   level: number;
+  /** The salary, before the rent. */
   netCoins: number;
+  /** v8 (TASK-073): rent taken from this payslip; 0 without a rented home. */
+  rentCoins: number;
   coinsAfter: number;
 }
 
@@ -247,7 +250,8 @@ export interface RoomSnapshot {
  * v7 (TASK-071): adds the owner-only `payslip` message, and coins become euro cents. A v6 browser
  * would show the balance a hundred times too high and offer old prices, so a stale tab reloads.
  *
- * v8 (TASK-072): `payslip` loses `newLevel`: promotions are bought with gems, not earned on a payday.
+ * v8 (TASK-072, TASK-073): `payslip` loses `newLevel`, because promotions are bought with gems, and
+ * gains `rentCoins`. Adds the `street` and `house` rooms.
  */
 export const PROTOCOL_VERSION = 8;
 

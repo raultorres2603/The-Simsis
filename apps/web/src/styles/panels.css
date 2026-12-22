@@ -387,12 +387,6 @@
   margin: 0;
 }
 
-.job-promotion__buy {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .job-promotion__note {
   flex: 1 0 100%;
   color: var(--muted-strong);
@@ -744,17 +738,9 @@
 /* Home */
 .home-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(240px, 0.85fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
   gap: 18px;
   align-items: start;
-}
-
-.home-figure {
-  min-width: 0;
-  padding: 8px;
-  border: 1px solid var(--glass-border);
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.05);
 }
 
 .home-illustration {
@@ -763,16 +749,112 @@
   border-radius: 14px;
 }
 
-.home-side {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 14px;
-  min-width: 0;
+.home-card {
+  padding: 16px 18px;
+  border: 1px solid var(--glass-border-strong);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.06);
 }
 
-.home-light {
-  align-self: flex-start;
+.home-card__address,
+.home-card__unit,
+.home-card__size,
+.home-card__note {
+  margin: 0;
+}
+
+.home-card__address {
+  font-family: var(--font-display);
+  font-size: 21px;
+}
+
+.home-card__unit {
+  font-size: 16px;
+}
+
+.home-card__size,
+.home-card__note {
+  color: var(--muted-strong);
+  font-size: 13px;
+}
+
+.home-card__rent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 14px 0 4px;
+}
+
+.home-card__rent dd {
+  margin: 0;
+  color: #ffe6a3;
+  font-weight: 700;
+}
+
+.home-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.home-card .panel-notice {
+  margin: 0;
+}
+
+.home-neighbours {
+  display: grid;
+  gap: 14px;
+}
+
+.home-neighbours .job-panel__heading {
+  margin: 0;
+}
+
+.home-building__title {
+  margin: 0 0 6px;
+  color: var(--muted-strong);
+  font-size: 14px;
+}
+
+.home-building__flats {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-flat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 4px 12px;
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.045);
+  font-size: 14px;
+}
+
+.home-flat--mine {
+  border-color: rgba(240, 199, 94, 0.55);
+}
+
+.home-flat__unit {
+  flex: 0 0 auto;
+  min-width: 52px;
+  color: var(--muted-strong);
+}
+
+.home-flat__vacant {
+  color: var(--muted);
+}
+
+.home-flat .badge {
+  margin-left: auto;
 }
 
 /* Character creator */

@@ -1,4 +1,4 @@
-import { translate } from '@the-simsis/game-config';
+import { translate, type MapId, type MessageKey } from '@the-simsis/game-config';
 import { lazy, Suspense, useEffect } from 'react';
 import { GameCanvas } from './game/GameCanvas';
 import { handleSceneContextMenu } from './game/systems/sceneContextMenu';
@@ -33,6 +33,14 @@ const PlazaProbe = import.meta.env.DEV ? lazy(() => import('./game/dev/PlazaProb
 const CharacterProbe = import.meta.env.DEV ? lazy(() => import('./game/dev/CharacterProbe')) : null;
 
 const BOOT_FALLBACK_MS = 15000;
+
+const AREA_NAME: Readonly<Record<MapId, MessageKey>> = {
+  plaza: 'brand.area',
+  mall: 'map.mall',
+  mall1: 'map.mall',
+  street: 'map.street',
+  house: 'map.home',
+};
 
 // Page-lifetime guard: StrictMode mounts the effect twice and the canvas can
 // remount after an adapter change, but each map visit is fetched exactly once.
@@ -79,8 +87,7 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.lang = locale;
-    const area = mapId === 'plaza' ? 'brand.area' : 'map.mall';
-    document.title = `${translate(locale, 'brand.name')} — ${translate(locale, area)}`;
+    document.title = `${translate(locale, 'brand.name')} — ${translate(locale, AREA_NAME[mapId])}`;
   }, [locale, mapId]);
 
   // The module set makes the boot preload idempotent under React StrictMode

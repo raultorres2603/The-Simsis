@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { restoreHeldItem } from '../game/world/heldItem';
+import { refreshHome } from '../home/homeApi';
 import { refreshJob } from '../jobs/jobsApi';
 import { ActionMenu } from './hud/ActionMenu';
 import { BottomDock } from './hud/BottomDock';
@@ -16,6 +17,8 @@ export function Hud() {
   useEffect(() => restoreHeldItem(), []);
   // The navigation shows a badge while the character has no job.
   useEffect(() => void refreshJob(), []);
+  // The address decides which street and which door are the player's (TASK-073).
+  useEffect(() => void refreshHome(), []);
 
   return (
     <div className="hud-layer" data-ui-layer="true">
