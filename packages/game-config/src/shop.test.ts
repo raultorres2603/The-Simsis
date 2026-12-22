@@ -7,6 +7,8 @@ import makeHumanCatalog from '../../../supabase/migrations/20261218000200_makehu
 import wardrobeExpansion from '../../../supabase/migrations/20261218000300_makehuman_wardrobe_expansion.sql?raw';
 import wardrobeAudit from '../../../supabase/migrations/20261218000400_makehuman_wardrobe_audit.sql?raw';
 import wardrobeSize from '../../../supabase/migrations/20261219000100_makehuman_wardrobe_size.sql?raw';
+import euroPrices from '../../../supabase/migrations/20261220000100_euro_economy.sql?raw';
+import { STARTING_COINS } from './gameplay';
 import { translations } from './i18n';
 import {
   COSMETIC_SLOTS,
@@ -48,6 +50,11 @@ function parseSeed(sql: string): SeedRow[] {
   );
 }
 
+/** The TASK-071 migration replaces every price; ids, shops and slots stay as seeded. */
+const euros = new Map(
+  [...euroPrices.matchAll(/\('([^']+)', (\d+)\)/g)].map((row) => [row[1]!, Number(row[2])]),
+);
+
 function parseCheckList(sql: string, constraint: string): string[] {
   const match = new RegExp(`constraint ${constraint}\\s+check \\(\\w+ in \\(([^)]*)\\)\\)`).exec(
     sql,
@@ -63,7 +70,7 @@ describe('shop catalog ↔ migration seed', () => {
     ...parseSeed(wardrobeExpansion),
     ...parseSeed(wardrobeAudit),
     ...parseSeed(wardrobeSize),
-  ];
+  ].map((row) => ({ ...row, priceCoins: euros.get(row.id) }));
 
   it('seeds exactly the ids, shops, slots and prices of SHOP_ITEMS', () => {
     const expected = SHOP_ITEMS.map(({ id, shopId, slot, priceCoins }) => ({
@@ -88,7 +95,7 @@ describe('shop catalog ↔ migration seed', () => {
 });
 
 describe('shop catalog shape', () => {
-  it('keeps the original and expanded shop items unique and priced within the v1 band', () => {
+  it('keeps the original and expanded shop items unique and priced within the euro band', () => {
     expect(parseSeed(firstCatalog)).toHaveLength(30);
     expect(parseSeed(makeHumanCatalog)).toHaveLength(288);
     expect(parseSeed(wardrobeExpansion)).toHaveLength(12);
@@ -130,9 +137,9 @@ describe('shop catalog shape', () => {
     expect(barberSlots).toEqual(new Set(['hairColor', 'hairStyle']));
   });
 
-  it('lets a fresh 2000-coin account afford at least three items', () => {
+  it('lets a fresh account afford at least three items', () => {
     const cheapest = SHOP_ITEMS.map((entry) => entry.priceCoins).sort((a, b) => a - b);
-    expect(cheapest[0]! + cheapest[1]! + cheapest[2]!).toBeLessThanOrEqual(2000);
+    expect(cheapest[0]! + cheapest[1]! + cheapest[2]!).toBeLessThanOrEqual(STARTING_COINS);
   });
 
   it('translates every shop and item name in both locales', () => {
@@ -200,13 +207,13 @@ describe('shop catalog shape', () => {
 describe('shop helpers', () => {
   it('looks items and slots up and totals a cart', () => {
     const tee = getShopItem('top.kinetik.track-tee');
-    expect(tee?.priceCoins).toBe(350);
+    expect(tee?.priceCoins).toBe(2195);
     expect(getShopItem('top.nope.nothing')).toBeUndefined();
     expect(isShopId('barber')).toBe(true);
     expect(isShopId('nope')).toBe(false);
     expect(isCosmeticSlot('hairStyle')).toBe(true);
     expect(isCosmeticSlot('hair_style')).toBe(false);
-    expect(cartTotal(['top.kinetik.track-tee', 'bag.kinetik.gym-sack'])).toBe(600);
+    expect(cartTotal(['top.kinetik.track-tee', 'bag.kinetik.gym-sack'])).toBe(3490);
     expect(cartTotal([])).toBe(0);
   });
 

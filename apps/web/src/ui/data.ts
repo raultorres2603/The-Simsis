@@ -24,7 +24,7 @@ export const MISSIONS: readonly MissionDefinition[] = [
     detailKey: 'missions.greet.detail',
     current: 2,
     total: 3,
-    rewards: { coins: 120, xp: 80, gems: 0 },
+    rewards: { coins: 1200, xp: 80, gems: 0 },
   },
   {
     id: 'garden',
@@ -32,7 +32,7 @@ export const MISSIONS: readonly MissionDefinition[] = [
     detailKey: 'missions.garden.detail',
     current: 1,
     total: 1,
-    rewards: { coins: 90, xp: 60, gems: 0 },
+    rewards: { coins: 900, xp: 60, gems: 0 },
   },
   {
     id: 'coffee',

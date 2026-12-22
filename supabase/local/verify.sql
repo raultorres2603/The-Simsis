@@ -269,8 +269,8 @@ begin
     from pg_catalog.pg_attribute a
     join pg_catalog.pg_attrdef d on d.adrelid = a.attrelid and d.adnum = a.attnum
     where a.attrelid = 'public.wallets'::regclass and a.attname = 'coins'
-  ) <> '2000' then
-    raise exception 'public.wallets.coins default must be 2000';
+  ) <> '200000' then
+    raise exception 'public.wallets.coins default must be 200000';
   end if;
 
   if (
@@ -363,8 +363,8 @@ begin
     from public.wallets
    where user_id = '00000000-0000-4000-8000-000000000033';
 
-  if wallet_count <> 1 or wallet_coins <> 2000 or wallet_gems <> 0 then
-    raise exception 'Profile insert must create exactly one 2000/0 wallet, got count=% coins=% gems=%',
+  if wallet_count <> 1 or wallet_coins <> 200000 or wallet_gems <> 0 then
+    raise exception 'Profile insert must create exactly one 200000/0 wallet, got count=% coins=% gems=%',
       wallet_count, wallet_coins, wallet_gems;
   end if;
 end
@@ -429,8 +429,8 @@ begin
     from public.wallets
    where user_id = '00000000-0000-4000-8000-000000000034';
 
-  if wallet_count <> 1 or wallet_coins <> 2000 or wallet_gems <> 0 then
-    raise exception 'Backfill must create exactly one 2000/0 wallet, got count=% coins=% gems=%',
+  if wallet_count <> 1 or wallet_coins <> 200000 or wallet_gems <> 0 then
+    raise exception 'Backfill must create exactly one 200000/0 wallet, got count=% coins=% gems=%',
       wallet_count, wallet_coins, wallet_gems;
   end if;
 end
@@ -604,7 +604,7 @@ values
   ('00000000-0000-4000-8000-000000000040', 'task040-a@example.test', now()),
   ('00000000-0000-4000-8000-000000000041', 'task040-b@example.test', now());
 
--- Account A has a profile, wallet (2000) and character; account B has no character.
+-- Account A has a profile, wallet (200000 coins = 2,000 EUR) and character; account B has no character.
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000040';
 insert into public.profiles (id, display_name) values ('00000000-0000-4000-8000-000000000040', 'Task 040 A');
@@ -621,11 +621,11 @@ declare
   replay jsonb;
 begin
   receipt := public.purchase_items(
-    array['top.kinetik.track-tee', 'shoes.kinetik.pulse-runners'], 1050,
+    array['top.kinetik.track-tee', 'shoes.kinetik.pulse-runners'], 8790,
     '40000000-0000-4000-8000-000000000001', true);
 
-  if (receipt ->> 'total_coins')::bigint <> 1050
-    or (receipt ->> 'coins_after')::bigint <> 950
+  if (receipt ->> 'total_coins')::bigint <> 8790
+    or (receipt ->> 'coins_after')::bigint <> 191210
     or (receipt ->> 'replayed')::boolean
     or jsonb_array_length(receipt -> 'items') <> 2
     or receipt -> 'equipment' ->> 'top' <> 'top.kinetik.track-tee'
@@ -635,22 +635,22 @@ begin
     raise exception 'Unexpected purchase receipt: %', receipt;
   end if;
 
-  if (select coins from public.wallets) <> 950
+  if (select coins from public.wallets) <> 191210
     or (select count(*) from public.owned_items) <> 2
     or (select count(*) from public.purchases) <> 1
     or (select count(*) from public.purchase_lines) <> 2
   then
-    raise exception 'Purchase must debit 1050 and write 2 owned rows, 1 purchase, 2 lines';
+    raise exception 'Purchase must debit 8790 and write 2 owned rows, 1 purchase, 2 lines';
   end if;
 
   replay := public.purchase_items(
-    array['top.kinetik.track-tee', 'shoes.kinetik.pulse-runners'], 1050,
+    array['top.kinetik.track-tee', 'shoes.kinetik.pulse-runners'], 8790,
     '40000000-0000-4000-8000-000000000001', true);
 
   if not (replay ->> 'replayed')::boolean
     or replay ->> 'purchase_id' <> receipt ->> 'purchase_id'
-    or (replay ->> 'coins_after')::bigint <> 950
-    or (select coins from public.wallets) <> 950
+    or (replay ->> 'coins_after')::bigint <> 191210
+    or (select coins from public.wallets) <> 191210
     or (select count(*) from public.purchases) <> 1
   then
     raise exception 'Replay must return the stored receipt without a second debit: %', replay;
@@ -665,10 +665,10 @@ select pg_temp.expect_error(
 
 -- AC-06: every refusal returns its code and changes nothing.
 select pg_temp.expect_error(
-  $q$select public.purchase_items(array['bag.ateliernorte.leather-satchel','head.ateliernorte.felt-hat','top.ateliernorte.linen-shirt'], 1950, '40000000-0000-4000-8000-000000000010', false)$q$,
+  $q$select public.purchase_items(array['hands.ateliernorte.diamond-ring-and-wedding-band','bag.ateliernorte.leather-satchel','top.ateliernorte.duffle-coat','shoes.stridelab.trail-boots'], 196985, '40000000-0000-4000-8000-000000000010', false)$q$,
   'insufficient_funds');
 select pg_temp.expect_error(
-  $q$select public.purchase_items(array['top.kinetik.track-tee'], 350, '40000000-0000-4000-8000-000000000011', false)$q$,
+  $q$select public.purchase_items(array['top.kinetik.track-tee'], 2195, '40000000-0000-4000-8000-000000000011', false)$q$,
   'already_owned');
 select pg_temp.expect_error(
   $q$select public.purchase_items(array['top.ateliernorte.linen-shirt'], 1, '40000000-0000-4000-8000-000000000012', false)$q$,
@@ -680,13 +680,13 @@ select pg_temp.expect_error(
   $q$select public.purchase_items(array['top.nope.nothing'], 100, '40000000-0000-4000-8000-000000000014', false)$q$,
   'unknown_item');
 select pg_temp.expect_error(
-  $q$select public.purchase_items(array['top.ateliernorte.linen-shirt', null], 550, '40000000-0000-4000-8000-000000000015', false)$q$,
+  $q$select public.purchase_items(array['top.ateliernorte.linen-shirt', null], 4395, '40000000-0000-4000-8000-000000000015', false)$q$,
   'unknown_item');
 select pg_temp.expect_error(
-  $q$select public.purchase_items(array['top.ateliernorte.linen-shirt','top.ateliernorte.wool-sweater'], 1300, '40000000-0000-4000-8000-000000000016', false)$q$,
+  $q$select public.purchase_items(array['top.ateliernorte.linen-shirt','top.ateliernorte.wool-sweater'], 11790, '40000000-0000-4000-8000-000000000016', false)$q$,
   'duplicate_slot');
 select pg_temp.expect_error(
-  $q$select public.purchase_items(array['top.ateliernorte.linen-shirt','top.ateliernorte.linen-shirt'], 1100, '40000000-0000-4000-8000-000000000017', false)$q$,
+  $q$select public.purchase_items(array['top.ateliernorte.linen-shirt','top.ateliernorte.linen-shirt'], 8790, '40000000-0000-4000-8000-000000000017', false)$q$,
   'duplicate_slot');
 select pg_temp.expect_error(
   $q$select public.purchase_items(array['a','b','c','d','e','f','g','h','i','j','k'], 1, '40000000-0000-4000-8000-000000000018', false)$q$,
@@ -698,12 +698,12 @@ select pg_temp.expect_error(
   $q$select public.purchase_items(null, 0, '40000000-0000-4000-8000-00000000001a', false)$q$,
   'empty_cart');
 select pg_temp.expect_error(
-  $q$select public.purchase_items(array['top.ateliernorte.linen-shirt'], 550, null, false)$q$,
+  $q$select public.purchase_items(array['top.ateliernorte.linen-shirt'], 4395, null, false)$q$,
   'missing_idempotency_key');
 
 do $$
 begin
-  if (select coins from public.wallets) <> 950
+  if (select coins from public.wallets) <> 191210
     or (select count(*) from public.owned_items) <> 2
     or (select count(*) from public.purchases) <> 1
     or (select count(*) from public.purchase_lines) <> 2
@@ -758,11 +758,11 @@ do $$
 declare
   receipt jsonb;
 begin
-  receipt := public.purchase_items(array['head.kinetik.sport-cap'], 200,
+  receipt := public.purchase_items(array['head.kinetik.sport-cap'], 995,
     '40000000-0000-4000-8000-000000000002', true);
   if receipt -> 'equipment' ->> 'head' <> 'head.kinetik.sport-cap'
     or receipt -> 'equipment' ->> 'top' <> 'top.kinetik.track-tee'
-    or (receipt ->> 'coins_after')::bigint <> 750
+    or (receipt ->> 'coins_after')::bigint <> 190215
   then
     raise exception 'A later equip purchase must keep other slots: %', receipt;
   end if;
@@ -838,20 +838,20 @@ select pg_temp.expect_error(
 
 -- No character: ownership works, equipping reports no_character and rolls back.
 select pg_temp.expect_error(
-  $q$select public.purchase_items(array['top.olastreet.graffiti-tee'], 280, '40000000-0000-4000-8000-000000000020', true)$q$,
+  $q$select public.purchase_items(array['top.olastreet.graffiti-tee'], 1595, '40000000-0000-4000-8000-000000000020', true)$q$,
   'no_character');
 
 do $$
 declare
   receipt jsonb;
 begin
-  if (select coins from public.wallets) <> 2000 or (select count(*) from public.purchases) <> 0 then
+  if (select coins from public.wallets) <> 200000 or (select count(*) from public.purchases) <> 0 then
     raise exception 'A no_character refusal must not debit or leave a purchase';
   end if;
 
-  receipt := public.purchase_items(array['top.olastreet.graffiti-tee'], 280,
+  receipt := public.purchase_items(array['top.olastreet.graffiti-tee'], 1595,
     '40000000-0000-4000-8000-000000000021', false);
-  if (receipt ->> 'coins_after')::bigint <> 1720 or receipt -> 'equipment' ->> 'top' is not null then
+  if (receipt ->> 'coins_after')::bigint <> 198405 or receipt -> 'equipment' ->> 'top' is not null then
     raise exception 'Buying without equipping must work without a character: %', receipt;
   end if;
 end
@@ -864,7 +864,7 @@ select pg_temp.expect_error(
 set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000040';
 do $$
 begin
-  if (public.purchase_items(array['top.ateliernorte.linen-shirt'], 550,
+  if (public.purchase_items(array['top.ateliernorte.linen-shirt'], 4395,
       '40000000-0000-4000-8000-000000000021', false) ->> 'replayed')::boolean
   then
     raise exception 'An idempotency key must be scoped to its owner';
@@ -875,7 +875,7 @@ $$;
 -- An unauthenticated database role session cannot call the RPCs.
 set local request.jwt.claim.sub = '';
 select pg_temp.expect_error(
-  $q$select public.purchase_items(array['top.kinetik.track-tee'], 350, '40000000-0000-4000-8000-000000000030', false)$q$,
+  $q$select public.purchase_items(array['top.kinetik.track-tee'], 2195, '40000000-0000-4000-8000-000000000030', false)$q$,
   'not_authenticated');
 select pg_temp.expect_error(
   $q$select public.set_equipment('{}'::jsonb)$q$, 'not_authenticated');
@@ -890,7 +890,7 @@ begin
     null;
   end;
   begin
-    perform public.purchase_items(array['top.kinetik.track-tee'], 350,
+    perform public.purchase_items(array['top.kinetik.track-tee'], 2195,
       '40000000-0000-4000-8000-000000000031', false);
     raise exception 'anon EXECUTE on purchase_items was not refused';
   exception when insufficient_privilege then
@@ -913,27 +913,28 @@ begin
 end
 $$;
 select pg_temp.expect_error(
-  $q$select public.purchase_items(array['bag.kinetik.gym-sack'], 250, '40000000-0000-4000-8000-000000000040', false)$q$,
+  $q$select public.purchase_items(array['bag.kinetik.gym-sack'], 1295, '40000000-0000-4000-8000-000000000040', false)$q$,
   'inactive_item');
 reset role;
 update public.shop_items set active = true where id = 'bag.kinetik.gym-sack';
-update public.shop_items set price_coins = 400 where id = 'top.kinetik.track-tee';
+update public.shop_items set price_coins = 2995 where id = 'top.kinetik.track-tee';
+update public.wallets set coins = 5094 where user_id = '00000000-0000-4000-8000-000000000040';
 
 set local role authenticated;
 do $$
 begin
-  if (select price_coins from public.purchase_lines where item_id = 'top.kinetik.track-tee') <> 350 then
+  if (select price_coins from public.purchase_lines where item_id = 'top.kinetik.track-tee') <> 2195 then
     raise exception 'A receipt line must keep its price at purchase time';
   end if;
 end
 $$;
 select pg_temp.expect_error(
-  $q$select public.purchase_items(array['top.kinetik.zip-hoodie'], 600, '40000000-0000-4000-8000-000000000041', false)$q$,
+  $q$select public.purchase_items(array['top.kinetik.zip-hoodie'], 5095, '40000000-0000-4000-8000-000000000041', false)$q$,
   'insufficient_funds');
 reset role;
 
 -- TASK-062: neck, ears and hands are bought, worn, kept and taken off like any other slot.
-update public.wallets set coins = 630 where user_id = '00000000-0000-4000-8000-000000000040';
+update public.wallets set coins = 3085 where user_id = '00000000-0000-4000-8000-000000000040';
 set local role authenticated;
 do $$
 declare
@@ -943,7 +944,7 @@ declare
 begin
   receipt := public.purchase_items(
     array['neck.stridelab.white-snood', 'ears.olastreet.small-hoops', 'hands.kinetik.wristbands'],
-    630, '40000000-0000-4000-8000-000000000062', true);
+    3085, '40000000-0000-4000-8000-000000000062', true);
   if receipt -> 'equipment' ->> 'neck' is distinct from 'neck.stridelab.white-snood'
     or receipt -> 'equipment' ->> 'ears' is distinct from 'ears.olastreet.small-hoops'
     or receipt -> 'equipment' ->> 'hands' is distinct from 'hands.kinetik.wristbands'
@@ -966,7 +967,7 @@ select pg_temp.expect_error(
   $q$select public.set_equipment('{"neck":"ears.olastreet.small-hoops"}'::jsonb)$q$, 'wrong_slot');
 reset role;
 
-update public.wallets set coins = 520 where user_id = '00000000-0000-4000-8000-000000000040';
+update public.wallets set coins = 3995 where user_id = '00000000-0000-4000-8000-000000000040';
 set local role authenticated;
 do $$
 declare
@@ -975,8 +976,8 @@ declare
   dress_id constant text := 'top.olastreet.mint-dress';
   purchase_key constant uuid := '40000000-0000-4000-8000-000000000063';
 begin
-  receipt := public.purchase_items(array[dress_id], 520, purchase_key, true);
-  replay := public.purchase_items(array[dress_id], 520, purchase_key, true);
+  receipt := public.purchase_items(array[dress_id], 3995, purchase_key, true);
+  replay := public.purchase_items(array[dress_id], 3995, purchase_key, true);
   if receipt -> 'equipment' ->> 'top' is distinct from dress_id
     or (select top from public.character_equipment) is distinct from dress_id
     or (select coins from public.wallets) is distinct from 0
@@ -1095,30 +1096,30 @@ declare
   receipt jsonb;
   replay jsonb;
 begin
-  -- The wallet starts at 2000. An espresso costs 35.
-  receipt := public.order_drink('mercat', 'espresso', 35, '41000000-0000-4000-8000-000000000001');
-  if (receipt ->> 'price_coins')::int <> 35
-    or (receipt ->> 'coins_after')::bigint <> 1965
+  -- The wallet starts at 200000. An espresso costs 160.
+  receipt := public.order_drink('mercat', 'espresso', 160, '41000000-0000-4000-8000-000000000001');
+  if (receipt ->> 'price_coins')::int <> 160
+    or (receipt ->> 'coins_after')::bigint <> 199840
     or (receipt ->> 'replayed')::boolean
-    or (select coins from public.wallets) <> 1965
+    or (select coins from public.wallets) <> 199840
     or (select count(*) from public.drink_orders) <> 1
   then
     raise exception 'Unexpected drink receipt: %', receipt;
   end if;
 
   -- Replaying the same key returns the stored receipt without a second debit.
-  replay := public.order_drink('mercat', 'espresso', 35, '41000000-0000-4000-8000-000000000001');
+  replay := public.order_drink('mercat', 'espresso', 160, '41000000-0000-4000-8000-000000000001');
   if not (replay ->> 'replayed')::boolean
     or replay ->> 'order_id' <> receipt ->> 'order_id'
-    or (select coins from public.wallets) <> 1965
+    or (select coins from public.wallets) <> 199840
     or (select count(*) from public.drink_orders) <> 1
   then
     raise exception 'A replayed order must not debit twice: %', replay;
   end if;
 
   -- A second, different order with a new key debits again (drinks are consumable).
-  receipt := public.order_drink('terraza', 'matcha', 75, '41000000-0000-4000-8000-000000000002');
-  if (receipt ->> 'coins_after')::bigint <> 1890 or (select count(*) from public.drink_orders) <> 2 then
+  receipt := public.order_drink('terraza', 'matcha', 450, '41000000-0000-4000-8000-000000000002');
+  if (receipt ->> 'coins_after')::bigint <> 199390 or (select count(*) from public.drink_orders) <> 2 then
     raise exception 'A second drink must debit again: %', receipt;
   end if;
 end
@@ -1134,13 +1135,13 @@ select pg_temp.expect_error(
   $q$select public.order_drink('mercat', 'whisky', 100, '41000000-0000-4000-8000-000000000012')$q$,
   'unknown_drink');
 select pg_temp.expect_error(
-  $q$select public.order_drink('plaza', 'espresso', 35, '41000000-0000-4000-8000-000000000013')$q$,
+  $q$select public.order_drink('plaza', 'espresso', 160, '41000000-0000-4000-8000-000000000013')$q$,
   'unknown_cafe');
 select pg_temp.expect_error(
-  $q$select public.order_drink('mercat', 'espresso', 35, null)$q$,
+  $q$select public.order_drink('mercat', 'espresso', 160, null)$q$,
   'missing_idempotency_key');
 select pg_temp.expect_error(
-  $q$select public.order_drink('mercat', 'latte', 60, '41000000-0000-4000-8000-000000000001')$q$,
+  $q$select public.order_drink('mercat', 'latte', 260, '41000000-0000-4000-8000-000000000001')$q$,
   'idempotency_key_reused');
 
 -- Funds: drain the wallet through a privileged update, then expect a refusal that changes nothing.
@@ -1149,7 +1150,7 @@ update public.wallets set coins = 20 where user_id = '00000000-0000-4000-8000-00
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000050';
 select pg_temp.expect_error(
-  $q$select public.order_drink('mercat', 'espresso', 35, '41000000-0000-4000-8000-000000000014')$q$,
+  $q$select public.order_drink('mercat', 'espresso', 160, '41000000-0000-4000-8000-000000000014')$q$,
   'insufficient_funds');
 
 do $$
@@ -1326,21 +1327,21 @@ begin
 end
 $$;
 
--- Food orders debit like drinks: the wallet starts at 2000, a sandwich costs 80.
+-- Food orders debit like drinks: the wallet starts at 200000, a sandwich costs 590.
 do $$
 declare
   receipt jsonb;
   replay jsonb;
 begin
-  receipt := public.order_food('terraza', 'sandwich', 80, '55000000-0000-4000-8000-000000000001');
-  if (receipt ->> 'coins_after')::bigint <> 1920 or (receipt ->> 'replayed')::boolean then
+  receipt := public.order_food('terraza', 'sandwich', 590, '55000000-0000-4000-8000-000000000001');
+  if (receipt ->> 'coins_after')::bigint <> 199410 or (receipt ->> 'replayed')::boolean then
     raise exception 'Unexpected food receipt: %', receipt;
   end if;
-  replay := public.order_food('terraza', 'sandwich', 80, '55000000-0000-4000-8000-000000000001');
-  if not (replay ->> 'replayed')::boolean or (select coins from public.wallets) <> 1920 then
+  replay := public.order_food('terraza', 'sandwich', 590, '55000000-0000-4000-8000-000000000001');
+  if not (replay ->> 'replayed')::boolean or (select coins from public.wallets) <> 199410 then
     raise exception 'A replayed food order must not debit twice: %', replay;
   end if;
-  perform public.order_drink('terraza', 'espresso', 35, '55000000-0000-4000-8000-000000000002');
+  perform public.order_drink('terraza', 'espresso', 160, '55000000-0000-4000-8000-000000000002');
 end
 $$;
 
@@ -1351,12 +1352,12 @@ select pg_temp.expect_error(
   $q$select public.order_food('terraza', 'pizza', 80, '55000000-0000-4000-8000-000000000011')$q$,
   'unknown_food');
 select pg_temp.expect_error(
-  $q$select public.order_food('plaza', 'salad', 90, '55000000-0000-4000-8000-000000000012')$q$,
+  $q$select public.order_food('plaza', 'salad', 950, '55000000-0000-4000-8000-000000000012')$q$,
   'unknown_cafe');
 
 -- Account B buys a croissant; A must not see it.
 set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000056';
-select public.order_food('mercat', 'croissant', 45, '55000000-0000-4000-8000-000000000020');
+select public.order_food('mercat', 'croissant', 180, '55000000-0000-4000-8000-000000000020');
 set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000055';
 do $$
 begin
@@ -1501,3 +1502,231 @@ $$;
 rollback;
 
 \echo 'Needs and café food verification passed.'
+
+-- ---------------------------------------------------------------------------
+-- TASK-071: jobs and pay
+-- ---------------------------------------------------------------------------
+
+\echo 'Verifying jobs and pay...'
+
+do $$
+declare
+  job_table text;
+  sig text;
+begin
+  foreach job_table in array array['job_levels', 'character_jobs', 'payslips'] loop
+    if not (select relrowsecurity from pg_class where oid = format('public.%I', job_table)::regclass) then
+      raise exception 'Row level security is not enabled on %', job_table;
+    end if;
+    if not has_table_privilege('authenticated', format('public.%I', job_table), 'SELECT')
+      or has_table_privilege('authenticated', format('public.%I', job_table), 'INSERT, UPDATE, DELETE, TRUNCATE')
+      or has_table_privilege('anon', format('public.%I', job_table), 'SELECT, INSERT, UPDATE, DELETE')
+    then
+      raise exception '% must be SELECT-only for authenticated and closed to anon', job_table;
+    end if;
+  end loop;
+
+  foreach sig in array array['public.take_job(text)', 'public.work_settle(uuid)'] loop
+    if exists (
+      select 1 from pg_proc p
+       where p.oid = sig::regprocedure
+         and (not p.prosecdef or p.proconfig is null or not ('search_path=""' = any (p.proconfig)))
+    ) then
+      raise exception '% must be security definer with search_path = ""', sig;
+    end if;
+  end loop;
+  if has_function_privilege('authenticated', 'public.work_settle(uuid)', 'EXECUTE')
+    or has_function_privilege('anon', 'public.work_settle(uuid)', 'EXECUTE')
+    or has_function_privilege('anon', 'public.take_job(text)', 'EXECUTE')
+  then
+    raise exception 'work_settle is service_role only and take_job is authenticated only';
+  end if;
+end
+$$;
+
+begin;
+
+create function pg_temp.expect_error(p_sql text, p_code text)
+returns void
+language plpgsql
+as $$
+begin
+  execute p_sql;
+  raise exception 'Expected error % but the statement succeeded: %', p_code, p_sql;
+exception when others then
+  if sqlerrm <> p_code then
+    raise exception 'Expected error % but got "%" for: %', p_code, sqlerrm, p_sql;
+  end if;
+end
+$$;
+grant execute on function pg_temp.expect_error(text, text) to public;
+
+insert into auth.users (id, email, email_confirmed_at)
+values
+  ('00000000-0000-4000-8000-000000000071', 'task071-a@example.test', now()),
+  ('00000000-0000-4000-8000-000000000072', 'task071-b@example.test', now());
+
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000071';
+select pg_temp.expect_error($q$select public.take_job('retail')$q$, 'no_profile');
+insert into public.profiles (id, display_name) values ('00000000-0000-4000-8000-000000000071', 'Task 071 A');
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000072';
+insert into public.profiles (id, display_name) values ('00000000-0000-4000-8000-000000000072', 'Task 071 B');
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000071';
+
+select pg_temp.expect_error($q$select public.take_job('piracy')$q$, 'unknown_career');
+select pg_temp.expect_error($q$select public.take_job(null)$q$, 'unknown_career');
+select pg_temp.expect_error(
+  $q$select public.work_settle('00000000-0000-4000-8000-000000000071')$q$,
+  'permission denied for function work_settle');
+do $$
+declare
+  job jsonb := public.take_job('hospitality');
+begin
+  if job <> '{"career_id": "hospitality", "level": 1, "month_seconds": 0, "months_at_level": 0}'::jsonb then
+    raise exception 'Unexpected new job: %', job;
+  end if;
+  if (select count(*) from public.job_levels) <> 30 then
+    raise exception 'authenticated must read the 30 job levels';
+  end if;
+  begin
+    update public.character_jobs set level = 5, last_seen_at = now() - interval '1 day';
+    raise exception 'authenticated UPDATE on character_jobs was not refused';
+  exception when insufficient_privilege then
+    null;
+  end;
+  begin
+    insert into public.payslips (user_id, career_id, level, net_coins)
+    values ('00000000-0000-4000-8000-000000000071', 'hospitality', 1, 999999);
+    raise exception 'authenticated INSERT on payslips was not refused';
+  exception when insufficient_privilege then
+    null;
+  end;
+end
+$$;
+
+-- Moves the last contact into the past, then settles as the game server does.
+reset role;
+create function pg_temp.settle_after(p_away interval)
+returns jsonb
+language plpgsql
+as $$
+begin
+  update public.character_jobs set last_seen_at = clock_timestamp() - p_away
+   where user_id = '00000000-0000-4000-8000-000000000071';
+  return public.work_settle('00000000-0000-4000-8000-000000000071');
+end
+$$;
+
+do $$
+declare
+  a constant uuid := '00000000-0000-4000-8000-000000000071';
+  slip jsonb;
+  job public.character_jobs%rowtype;
+begin
+  if (public.work_settle('00000000-0000-4000-8000-000000000072') ->> 'paid')::boolean then
+    raise exception 'An account without a job must not be paid';
+  end if;
+
+  -- Playing (short checks) and being away both count; one absence adds at most 24 hours.
+  if (pg_temp.settle_after(interval '5 minutes') ->> 'paid')::boolean
+    or (pg_temp.settle_after(interval '10 days') ->> 'paid')::boolean
+    or (pg_temp.settle_after(interval '40 hours') ->> 'paid')::boolean
+  then
+    raise exception 'Nothing is paid before 72 hours';
+  end if;
+  select * into job from public.character_jobs where user_id = a;
+  if job.month_seconds not between 173100 and 173105
+    or job.last_seen_at < clock_timestamp() - interval '2 seconds'
+    or (select coins from public.wallets where user_id = a) <> 200000
+  then
+    raise exception 'Expected 48 hours and 5 minutes, unpaid: %', job;
+  end if;
+  -- The same time never counts twice.
+  perform public.work_settle(a);
+  if (select month_seconds from public.character_jobs where user_id = a) > job.month_seconds + 2 then
+    raise exception 'A second settle must find no time left';
+  end if;
+
+  -- 72 hours pay the whole month and keep the five extra minutes. Hospitality promotes after one.
+  slip := pg_temp.settle_after(interval '24 hours');
+  if not (slip ->> 'paid')::boolean
+    or (slip ->> 'level')::int <> 1
+    or (slip ->> 'net_coins')::int <> 150000
+    or (slip ->> 'new_level')::int <> 2
+    or (slip ->> 'coins_after')::bigint <> 350000
+  then
+    raise exception 'Unexpected first payslip: %', slip;
+  end if;
+  select * into job from public.character_jobs where user_id = a;
+  if job.level <> 2 or job.months_at_level <> 0 or job.month_seconds not between 300 and 310 then
+    raise exception 'A payday must promote and keep the extra time: %', job;
+  end if;
+
+  -- Level 3 needs two months: the first pays without a promotion.
+  update public.character_jobs set level = 3, month_seconds = 259199 where user_id = a;
+  slip := pg_temp.settle_after(interval '1 minute');
+  if (slip ->> 'net_coins')::int <> 180000 or slip ->> 'new_level' is not null
+    or (select months_at_level from public.character_jobs where user_id = a) <> 1
+  then
+    raise exception 'A month short of the promotion must only be counted: %', slip;
+  end if;
+
+  -- The top level has no promotion.
+  update public.character_jobs set level = 5, months_at_level = 40, month_seconds = 259199 where user_id = a;
+  slip := pg_temp.settle_after(interval '1 minute');
+  if (slip ->> 'net_coins')::int <> 250000 or slip ->> 'new_level' is not null then
+    raise exception 'The top level must pay without promoting: %', slip;
+  end if;
+
+  if (select sum(net_coins) + 200000 from public.payslips where user_id = a)
+    <> (select coins from public.wallets where user_id = a)
+  then
+    raise exception 'The payslips must add up to the wallet';
+  end if;
+end
+$$;
+
+-- Only a real switch resets the position; the hours towards the payday are kept.
+update public.character_jobs set month_seconds = 7200 where user_id = '00000000-0000-4000-8000-000000000071';
+set local role authenticated;
+do $$
+begin
+  if (public.take_job('hospitality') ->> 'level')::int <> 5 then
+    raise exception 'Taking the current career again must change nothing';
+  end if;
+  if public.take_job('health')
+    <> '{"career_id": "health", "level": 1, "month_seconds": 7200, "months_at_level": 0}'::jsonb
+  then
+    raise exception 'A new career must start at the first level and keep the hours';
+  end if;
+end
+$$;
+
+-- B reads none of A's rows.
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000072';
+do $$
+begin
+  if exists (select 1 from public.character_jobs) or exists (select 1 from public.payslips) then
+    raise exception 'RLS must hide other accounts'' jobs and payslips';
+  end if;
+end
+$$;
+
+reset role;
+delete from auth.users where id in (
+  '00000000-0000-4000-8000-000000000071',
+  '00000000-0000-4000-8000-000000000072'
+);
+do $$
+begin
+  if exists (select 1 from public.character_jobs) or exists (select 1 from public.payslips) then
+    raise exception 'Account deletion must cascade through jobs and payslips';
+  end if;
+end
+$$;
+
+rollback;
+
+\echo 'Jobs and pay verification passed.'

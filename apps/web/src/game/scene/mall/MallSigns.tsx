@@ -9,6 +9,7 @@ import {
   translate,
   type Locale,
   type WorldDefinition,
+  formatMoney,
 } from '@the-simsis/game-config';
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
@@ -69,7 +70,7 @@ function createMenuTexture(title: string, rows: readonly { name: string; price: 
 function menuRows(locale: Locale) {
   return DRINKS.map((drink) => ({
     name: translate(locale, drink.nameKey),
-    price: String(drink.priceCoins),
+    price: formatMoney(drink.priceCoins, locale),
   }));
 }
 

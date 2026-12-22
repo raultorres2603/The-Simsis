@@ -142,7 +142,7 @@ if (seedFlag !== -1) {
   );
   writeFileSync(
     path.resolve(process.argv[seedFlag + 1]),
-    `-- TASK-062: ${rows.length} MakeHuman items, 150-900 coins, invented names only.
+    `-- TASK-062: ${rows.length} MakeHuman items, prices in euro cents, invented names only.
 -- Must match SHOP_ITEMS in packages/game-config (shop.test.ts fails on drift).
 -- Rows printed by scripts/makehuman/build-catalog.mjs --seed.
 

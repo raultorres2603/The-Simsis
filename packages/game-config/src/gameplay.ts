@@ -85,9 +85,9 @@ export const PROFILE_XP = { current: 480, total: 1200, level: 12 } as const;
 /**
  * Account starting balances. A guest sees these immediately and a signed-in
  * account reads its wallet row. The SQL defaults in the wallets migration must
- * match these values.
+ * match these values. Coins are euro cents (see money.ts): this is 2,000 €.
  */
-export const STARTING_COINS = 2000;
+export const STARTING_COINS = 200_000;
 export const STARTING_GEMS = 0;
 
 /**

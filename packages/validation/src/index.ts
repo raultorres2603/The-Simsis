@@ -1,8 +1,10 @@
 import {
   AVATAR_OPTION_COUNTS,
+  CAREER_IDS,
   CHARACTER_MODELS,
   DRINK_IDS,
   FOOD_IDS,
+  JOB_LEVELS,
   ROOM_LIMITS,
   SHOP_IDS,
   getShopItem,
@@ -188,6 +190,18 @@ export const needsServerMessageSchema = z.strictObject({
   at: z.number().int().positive(),
 });
 
+const coinsSchema = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
+const jobLevelSchema = z.number().int().min(1).max(JOB_LEVELS.length);
+
+export const payslipServerMessageSchema = z.strictObject({
+  type: z.literal('payslip'),
+  careerId: z.enum(CAREER_IDS),
+  level: jobLevelSchema,
+  netCoins: coinsSchema,
+  newLevel: jobLevelSchema.nullable(),
+  coinsAfter: coinsSchema,
+});
+
 export const serverMessageSchema = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('welcome'),
@@ -245,6 +259,7 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
     timestamp: z.number().finite(),
   }),
   needsServerMessageSchema,
+  payslipServerMessageSchema,
   z.strictObject({
     type: z.literal('error'),
     code: z.string().min(1).max(64),

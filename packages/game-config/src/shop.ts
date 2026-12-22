@@ -47,8 +47,8 @@ export type Equipment = Record<CosmeticSlot, string | null>;
 
 /** One receipt may carry at most this many items. Mirrors `purchase_items` in SQL. */
 export const MAX_CART_ITEMS = 10;
-export const MIN_ITEM_PRICE_COINS = 150;
-export const MAX_ITEM_PRICE_COINS = 900;
+export const MIN_ITEM_PRICE_COINS = 250;
+export const MAX_ITEM_PRICE_COINS = 169_000;
 
 export const SHOP_NAME_KEYS: Record<ShopId, MessageKey> = {
   kinetik: 'shop.name.kinetik',
@@ -89,7 +89,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     'kinetik',
     'top',
     'clothing',
-    350,
+    2195,
     'shop.item.top.kinetik.track-tee',
   ),
   item(
@@ -97,7 +97,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     'kinetik',
     'top',
     'clothing',
-    600,
+    5095,
     'shop.item.top.kinetik.zip-hoodie',
   ),
   item(
@@ -105,7 +105,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     'kinetik',
     'bottom',
     'clothing',
-    300,
+    1695,
     'shop.item.bottom.kinetik.sprint-shorts',
   ),
   item(
@@ -113,7 +113,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     'kinetik',
     'shoes',
     'clothing',
-    700,
+    6595,
     'shop.item.shoes.kinetik.pulse-runners',
   ),
   item(
@@ -121,7 +121,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     'kinetik',
     'head',
     'accessory',
-    200,
+    995,
     'shop.item.head.kinetik.sport-cap',
   ),
   item(
@@ -129,7 +129,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     'kinetik',
     'bag',
     'accessory',
-    250,
+    1295,
     'shop.item.bag.kinetik.gym-sack',
   ),
   item(
@@ -137,7 +137,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     'strideLab',
     'shoes',
     'clothing',
-    400,
+    2695,
     'shop.item.shoes.stridelab.canvas-lows',
   ),
   item(
@@ -145,7 +145,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     'strideLab',
     'shoes',
     'clothing',
-    800,
+    8195,
     'shop.item.shoes.stridelab.trail-boots',
   ),
   item(
@@ -153,7 +153,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     'strideLab',
     'shoes',
     'clothing',
-    550,
+    4395,
     'shop.item.shoes.stridelab.neon-kicks',
   ),
   item(
@@ -161,7 +161,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     'strideLab',
     'bag',
     'accessory',
-    450,
+    3195,
     'shop.item.bag.stridelab.crossbody',
   ),
   item(
@@ -169,7 +169,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     'strideLab',
     'face',
     'accessory',
-    300,
+    1695,
     'shop.item.face.stridelab.round-specs',
   ),
   item(
@@ -177,7 +177,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     'strideLab',
     'head',
     'accessory',
-    180,
+    795,
     'shop.item.head.stridelab.knit-beanie',
   ),
   item(
@@ -185,7 +185,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     'atelierNorte',
     'top',
     'clothing',
-    550,
+    4395,
     'shop.item.top.ateliernorte.linen-shirt',
   ),
   item(
@@ -193,7 +193,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     'atelierNorte',
     'top',
     'clothing',
-    750,
+    7395,
     'shop.item.top.ateliernorte.wool-sweater',
   ),
   item(
@@ -201,7 +201,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     'atelierNorte',
     'bottom',
     'clothing',
-    650,
+    5795,
     'shop.item.bottom.ateliernorte.tailored-trousers',
   ),
   item(
@@ -209,7 +209,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     'atelierNorte',
     'bottom',
     'clothing',
-    600,
+    5095,
     'shop.item.bottom.ateliernorte.pleated-skirt',
   ),
   item(
@@ -217,7 +217,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     'atelierNorte',
     'head',
     'accessory',
-    500,
+    3795,
     'shop.item.head.ateliernorte.felt-hat',
   ),
   item(
@@ -225,7 +225,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     'atelierNorte',
     'bag',
     'accessory',
-    900,
+    10095,
     'shop.item.bag.ateliernorte.leather-satchel',
   ),
   item(
@@ -233,7 +233,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     'olaStreet',
     'top',
     'clothing',
-    280,
+    1595,
     'shop.item.top.olastreet.graffiti-tee',
   ),
   item(
@@ -241,7 +241,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     'olaStreet',
     'top',
     'clothing',
-    850,
+    9095,
     'shop.item.top.olastreet.varsity-jacket',
   ),
   item(
@@ -249,7 +249,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     'olaStreet',
     'bottom',
     'clothing',
-    480,
+    3495,
     'shop.item.bottom.olastreet.cargo-pants',
   ),
   item(
@@ -257,7 +257,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     'olaStreet',
     'face',
     'accessory',
-    350,
+    2195,
     'shop.item.face.olastreet.mirror-shades',
   ),
   item(
@@ -265,7 +265,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     'olaStreet',
     'head',
     'accessory',
-    220,
+    1095,
     'shop.item.head.olastreet.bucket-hat',
   ),
   item(
@@ -273,7 +273,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     'olaStreet',
     'bag',
     'accessory',
-    380,
+    2495,
     'shop.item.bag.olastreet.mini-backpack',
   ),
   item(
@@ -281,7 +281,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     'barber',
     'hairColor',
     'hair',
-    150,
+    3795,
     'shop.item.hairColor.barber.copper',
   ),
   item(
@@ -289,7 +289,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     'barber',
     'hairColor',
     'hair',
-    200,
+    4995,
     'shop.item.hairColor.barber.platinum',
   ),
   item(
@@ -297,7 +297,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     'barber',
     'hairColor',
     'hair',
-    250,
+    6295,
     'shop.item.hairColor.barber.teal',
   ),
   item(
@@ -305,7 +305,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     'barber',
     'hairStyle',
     'hair',
-    300,
+    1695,
     'shop.item.hairStyle.barber.crop',
   ),
   item(
@@ -313,7 +313,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     'barber',
     'hairStyle',
     'hair',
-    450,
+    3195,
     'shop.item.hairStyle.barber.quiff',
   ),
   item(
@@ -321,7 +321,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     'barber',
     'hairStyle',
     'hair',
-    500,
+    3795,
     'shop.item.hairStyle.barber.bun',
   ),
   ...MAKEHUMAN_ITEMS.map((entry): ShopItem => ({ ...entry, nameKey: `shop.item.${entry.id}` })),

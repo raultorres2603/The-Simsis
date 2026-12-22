@@ -37,7 +37,7 @@ character now persists:
   per-socket random `playerId`, so two tabs of one account remain two players.
 - The room's copy of positions, appearance, chat, and roster is transient. It is lost when the room
   empties or the client reloads.
-- A signed-in account also reads `public.wallets`: a fresh account starts at 2000 coins and 0 gems
+- A signed-in account also reads `public.wallets`: a fresh account starts at 200000 coins (2,000 €) and 0 gems
   from the database defaults. The browser has SELECT only; there is no client write path for a
   balance. A missing wallet row shows the starting values and never inserts from the browser.
   Wallet hydration and reset are applied inside the same no-save guard as account hydration, so a
@@ -65,6 +65,9 @@ the real Supabase `auth` schema and must remain deployable there without the loc
 receipts, equipment and the two RPCs described in [Shop tables and RPCs](#shop-tables-and-rpcs).
 `20261215000100_cafe_drinks.sql` (TASK-041) adds the café menu, drink receipts and the `order_drink`
 RPC described in [Café drinks](#café-drinks).
+`20261220000100_euro_economy.sql` (TASK-071) makes one coin one euro cent: it multiplies balances and stored receipts
+by 100 and replaces every price of the shop and café seeds. `20261220000200_jobs_and_offline_pay.sql` and
+`20261221000100_monthly_payslips.sql` add [Jobs and payslips](#jobs-and-payslips-task-071).
 
 ### `public.profiles`
 
@@ -94,12 +97,12 @@ before a write.
 | Column       | Type          | Rules                                                                   |
 | ------------ | ------------- | ----------------------------------------------------------------------- |
 | `user_id`    | `uuid`        | Primary key; references `public.profiles(id)` with `on delete cascade`. |
-| `coins`      | `bigint`      | Not null; default `2000`; check `coins >= 0`.                           |
+| `coins`      | `bigint`      | Not null; euro cents; default `200000`; check `coins >= 0`.             |
 | `gems`       | `integer`     | Not null; default `0`; check `gems >= 0`.                               |
 | `created_at` | `timestamptz` | Not null; default `now()`.                                              |
 | `updated_at` | `timestamptz` | Not null; default `now()`; maintained by a trigger.                     |
 
-The SQL defaults are the account starting balances and must match `STARTING_COINS = 2000` and
+The SQL defaults are the account starting balances and must match `STARTING_COINS = 200_000` and
 `STARTING_GEMS = 0` in `packages/game-config/src/gameplay.ts`. A profile insert seeds exactly one
 wallet through a security-definer trigger, and the migration backfills existing profiles with
 `on conflict (user_id) do nothing`. The trigger is owned by the migration role and has no runtime
@@ -107,8 +110,9 @@ EXECUTE grant for browser roles.
 
 Wallets are intentionally server-only: authenticated has `SELECT` and a single own-row SELECT
 policy. There is no INSERT, UPDATE or DELETE policy and no such grant, so a browser PATCH is refused
-before RLS runs. The only code that debits a wallet is the reviewed `SECURITY DEFINER` function
-`public.purchase_items` (below), which runs a conditional `update ... where coins >= total`. Any
+before RLS runs. Wallets are debited only by the reviewed `SECURITY DEFINER` functions
+`purchase_items`, `order_drink` and `order_food`, with a conditional `update ... where coins >= total`, and credited
+only by `work_settle`. Any
 other spending, grants or balance mutation must likewise arrive through a reviewed
 `SECURITY DEFINER` function with server-side authorization, never through a table write from the
 client.
@@ -217,8 +221,8 @@ key is generated once per checkout attempt on the client and reused for every re
 
 `20261215000100_cafe_drinks.sql` (TASK-041) is the second path that debits `wallets`.
 
-- `public.cafe_drinks (id, price_coins, active)` is the menu, seeded with eight drinks at 35 to 75
-  coins. `DRINKS` in `packages/game-config/src/cafe.ts` must match the seed; `cafe.test.ts` reads the
+- `public.cafe_drinks (id, price_coins, active)` is the menu, seeded with eight drinks, now 160 to 450
+  coins (cents). `DRINKS` in `packages/game-config/src/cafe.ts` must match the seed; `cafe.test.ts` reads the
   migration as text and fails on drift.
 - `public.drink_orders` is the receipt: user, idempotency key, café (`mercat` or `terraza`), drink and
   the price paid. A drink is a consumable, so nothing is added to `owned_items`.
@@ -257,7 +261,7 @@ consumption.
 - `public.character_needs (user_id, hunger, thirst, energy, observed_at, updated_at)`: one row per
   account, values checked to `[0, 100]`. RLS on; `authenticated` has `SELECT` on its own row
   (`character_needs_select_own`); no write grant or policy, so the browser cannot change a need.
-- `public.cafe_foods` (sandwich 80, croissant 45, salad 90 coins) and `public.food_orders` mirror
+- `public.cafe_foods` (sandwich 590, croissant 180, salad 950 cents) and `public.food_orders` mirror
   the drink tables with the same `SELECT`-only grants. `FOODS` in `packages/game-config/src/cafe.ts`
   must match the seed; `cafe.test.ts` fails on drift.
 - `drink_orders.consumed_at` and `food_orders.consumed_at` record the single consumption.
@@ -279,6 +283,24 @@ consumption.
   the three service functions denied to `authenticated` and `anon`, `403` on browser writes to
   `character_needs` and `food_orders`, and own-row-only reads.
 
+### Jobs and payslips (TASK-071)
+
+- `public.job_levels (career_id, level, net_month_coins, promotion_months)`: 30 rows of reference data. `CAREERS` in
+  `packages/game-config/src/jobs.ts` must match; `jobs.test.ts` reads the migrations and fails on drift.
+- `public.character_jobs (user_id, career_id, level, month_seconds, months_at_level, hired_at, last_seen_at)`: at most
+  one job per account. `month_seconds` is the time towards the next payday, always below 259,200 (72 hours).
+- `public.payslips (id, user_id, career_id, level, net_coins, new_level, created_at)`: one row per paid month.
+- All three are `SELECT`-only for `authenticated`: every level, and the caller's own job and payslips.
+- `take_job(p_career_id)` (authenticated) starts a career at level 1. The current career is left as it is; a switch
+  keeps `month_seconds`. Errors: `not_authenticated`, `unknown_career`, `no_profile`.
+- `work_settle(p_user)` (`service_role` only) locks the job, adds the time since `last_seen_at` by the database clock,
+  at most 24 hours, and moves `last_seen_at` forward. When the total reaches 72 hours it credits the month, writes the
+  payslip, applies a promotion and returns the receipt; otherwise it returns `{ "paid": false }`. The room calls it on
+  join and every five minutes, so the 24-hour limit only affects time away.
+
+`supabase/local/verify.sql` covers accrual, the limit, the payday, promotions, switching, grants and RLS;
+`scripts/verify-local-supabase.sh` proves over HTTP that the browser cannot settle or write any of it.
+
 ### Triggers
 
 `public.set_updated_at()` stamps `updated_at` on update. It uses a fixed empty `search_path` and no
@@ -293,16 +315,19 @@ All user-owned tables (`profiles`, `characters`, `wallets` and the four per-acco
 the `shop_items` catalog enable row-level security. Anonymous clients have no table privileges.
 Only `authenticated` receives grants, and every policy derives ownership from `auth.uid()`.
 
-| Table        | Policy                  | Command | Rule                   |
-| ------------ | ----------------------- | ------- | ---------------------- |
-| `profiles`   | `profiles_select_own`   | SELECT  | `auth.uid() = id`      |
-| `profiles`   | `profiles_insert_own`   | INSERT  | `auth.uid() = id`      |
-| `profiles`   | `profiles_update_own`   | UPDATE  | `auth.uid() = id`      |
-| `characters` | `characters_select_own` | SELECT  | `auth.uid() = user_id` |
-| `characters` | `characters_insert_own` | INSERT  | `auth.uid() = user_id` |
-| `characters` | `characters_update_own` | UPDATE  | `auth.uid() = user_id` |
-| `characters` | `characters_delete_own` | DELETE  | `auth.uid() = user_id` |
-| `wallets`    | `wallets_select_own`    | SELECT  | `auth.uid() = user_id` |
+| Table            | Policy                      | Command | Rule                   |
+| ---------------- | --------------------------- | ------- | ---------------------- |
+| `profiles`       | `profiles_select_own`       | SELECT  | `auth.uid() = id`      |
+| `profiles`       | `profiles_insert_own`       | INSERT  | `auth.uid() = id`      |
+| `profiles`       | `profiles_update_own`       | UPDATE  | `auth.uid() = id`      |
+| `characters`     | `characters_select_own`     | SELECT  | `auth.uid() = user_id` |
+| `characters`     | `characters_insert_own`     | INSERT  | `auth.uid() = user_id` |
+| `characters`     | `characters_update_own`     | UPDATE  | `auth.uid() = user_id` |
+| `characters`     | `characters_delete_own`     | DELETE  | `auth.uid() = user_id` |
+| `wallets`        | `wallets_select_own`        | SELECT  | `auth.uid() = user_id` |
+| `character_jobs` | `character_jobs_select_own` | SELECT  | `auth.uid() = user_id` |
+| `payslips`       | `payslips_select_own`       | SELECT  | `auth.uid() = user_id` |
+| `job_levels`     | `job_levels_select_all`     | SELECT  | reference data         |
 
 The migration:
 

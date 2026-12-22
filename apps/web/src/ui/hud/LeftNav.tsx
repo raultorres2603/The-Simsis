@@ -1,4 +1,4 @@
-import { Map, ShoppingBag, Trophy, Users } from 'lucide-react';
+import { Briefcase, Map, ShoppingBag, Trophy, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { MessageKey } from '@the-simsis/game-config';
 import type { PanelId } from '../../state/useGameStore';
@@ -18,6 +18,11 @@ const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.missions',
     icon: <Trophy size={20} aria-hidden="true" />,
     badge: MISSION_BADGE_COUNT,
+  },
+  {
+    id: 'jobs',
+    labelKey: 'nav.jobs',
+    icon: <Briefcase size={20} aria-hidden="true" />,
   },
   {
     id: 'friends',
@@ -40,22 +45,26 @@ export function LeftNav() {
   const { t } = useTranslation();
   const panel = useGameStore((state) => state.panel);
   const openPanel = useGameStore((state) => state.openPanel);
+  const jobless = useGameStore((state) => state.job === null);
 
   return (
     <nav className="hud-leftnav">
-      {NAV_ITEMS.map((item) => (
-        <button
-          key={item.id}
-          type="button"
-          className="nav-button"
-          aria-pressed={panel === item.id}
-          onClick={() => openPanel(item.id)}
-        >
-          <span className="nav-button__icon">{item.icon}</span>
-          <span className="nav-button__label">{t(item.labelKey)}</span>
-          {item.badge ? <span className="nav-button__badge">{item.badge}</span> : null}
-        </button>
-      ))}
+      {NAV_ITEMS.map((item) => {
+        const badge = item.id === 'jobs' && jobless ? 1 : item.badge;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            className="nav-button"
+            aria-pressed={panel === item.id}
+            onClick={() => openPanel(item.id)}
+          >
+            <span className="nav-button__icon">{item.icon}</span>
+            <span className="nav-button__label">{t(item.labelKey)}</span>
+            {badge ? <span className="nav-button__badge">{badge}</span> : null}
+          </button>
+        );
+      })}
     </nav>
   );
 }

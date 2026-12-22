@@ -1,4 +1,4 @@
-import { PROFILE_XP } from '@the-simsis/game-config';
+import { PROFILE_XP, formatMoney } from '@the-simsis/game-config';
 import { Bell, Coins, Gem, Mail, Settings, UserRound } from 'lucide-react';
 import { useMemo } from 'react';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
@@ -64,7 +64,7 @@ export function TopBar() {
         <div className="currency-chip currency-chip--coins">
           <Coins size={20} aria-hidden="true" />
           <span className="currency-chip__label">{t('top.coins')}</span>
-          <span className="currency-chip__value">{numberFormatter.format(coins)}</span>
+          <span className="currency-chip__value">{formatMoney(coins, locale)}</span>
         </div>
         <div className="currency-chip currency-chip--gems">
           <Gem size={20} aria-hidden="true" />

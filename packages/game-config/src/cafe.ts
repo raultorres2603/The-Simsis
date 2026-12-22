@@ -55,14 +55,14 @@ function drink(
 }
 
 export const DRINKS: readonly DrinkDefinition[] = [
-  drink('espresso', 35, 'cafe.drink.espresso', '#3b2314', 'cup', 2),
-  drink('cortado', 45, 'cafe.drink.cortado', '#6b4630', 'cup', 3),
-  drink('latte', 60, 'cafe.drink.latte', '#c9a07a', 'paper', 5),
-  drink('cappuccino', 60, 'cafe.drink.cappuccino', '#b88a62', 'cup', 4),
-  drink('iced-coffee', 70, 'cafe.drink.iced-coffee', '#5a3a26', 'glass', 5),
-  drink('matcha', 75, 'cafe.drink.matcha', '#8fae5a', 'paper', 5),
-  drink('hot-chocolate', 65, 'cafe.drink.hot-chocolate', '#4a2c1d', 'cup', 5),
-  drink('orange-juice', 55, 'cafe.drink.orange-juice', '#f29f2e', 'glass', 4),
+  drink('espresso', 160, 'cafe.drink.espresso', '#3b2314', 'cup', 2),
+  drink('cortado', 180, 'cafe.drink.cortado', '#6b4630', 'cup', 3),
+  drink('latte', 260, 'cafe.drink.latte', '#c9a07a', 'paper', 5),
+  drink('cappuccino', 280, 'cafe.drink.cappuccino', '#b88a62', 'cup', 4),
+  drink('iced-coffee', 290, 'cafe.drink.iced-coffee', '#5a3a26', 'glass', 5),
+  drink('matcha', 450, 'cafe.drink.matcha', '#8fae5a', 'paper', 5),
+  drink('hot-chocolate', 320, 'cafe.drink.hot-chocolate', '#4a2c1d', 'cup', 5),
+  drink('orange-juice', 380, 'cafe.drink.orange-juice', '#f29f2e', 'glass', 4),
 ];
 
 const DRINK_BY_ID: ReadonlyMap<string, DrinkDefinition> = new Map(
@@ -105,7 +105,7 @@ export interface FoodDefinition {
 export const FOODS: readonly FoodDefinition[] = [
   {
     id: 'sandwich',
-    priceCoins: 80,
+    priceCoins: 590,
     nameKey: 'cafe.food.sandwich',
     color: '#e3c08a',
     accent: '#6fa34a',
@@ -115,7 +115,7 @@ export const FOODS: readonly FoodDefinition[] = [
   },
   {
     id: 'croissant',
-    priceCoins: 45,
+    priceCoins: 180,
     nameKey: 'cafe.food.croissant',
     color: '#d08f3c',
     accent: '#f2c27a',
@@ -125,7 +125,7 @@ export const FOODS: readonly FoodDefinition[] = [
   },
   {
     id: 'salad',
-    priceCoins: 90,
+    priceCoins: 950,
     nameKey: 'cafe.food.salad',
     color: '#f4f1ea',
     accent: '#5c9e3f',

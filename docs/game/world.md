@@ -368,7 +368,7 @@ tech island, playground, tree planter, lamp post, totem, window shop and escalat
   (clothing shops) or "Try on hair" (Barbería Marea) and "Leave". Leave asks the server to teleport the
   player to the shop's exit anchor on the concourse (z −10.8); Escape only dismisses the dialog.
 - **Cafés.** Clicking a café counter walks to it and opens the café menu: a Drinks tab (eight
-  drinks, 35 to 75 coins) and a Food tab (sandwich, croissant, salad). Paying debits coins on the
+  drinks, 1.60 to 4.50 €) and a Food tab (sandwich, croissant, salad). Paying debits money on the
   server and puts the item in your hand for ten minutes; you can then sit at a terrace table, or
   stay standing, and drink or eat it, or put it on the table and eat there. See [04 — Systems](systems.md).
 - **Fitting room (slice 40D).** "Try on clothes" fades to black and opens a full-screen studio: the

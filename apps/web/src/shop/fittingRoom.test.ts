@@ -88,7 +88,7 @@ describe('barber shop', () => {
       hairColor: 'hairColor.barber.teal',
       hairStyle: 'hairStyle.barber.quiff',
     });
-    expect(buildReceipt(state.cart, 500).total).toBe(700);
+    expect(buildReceipt(state.cart, 500).total).toBe(9490);
   });
 });
 
@@ -275,24 +275,24 @@ describe('cart', () => {
 
 describe('receipt and Pay', () => {
   it('prices each line, the total, and the balance after', () => {
-    const receipt = buildReceipt([TEE, SHORTS], 2000);
+    const receipt = buildReceipt([TEE, SHORTS], STARTING_COINS);
     expect(receipt.lines).toEqual([
-      { itemId: TEE, priceCoins: 350 },
-      { itemId: SHORTS, priceCoins: 300 },
+      { itemId: TEE, priceCoins: 2195 },
+      { itemId: SHORTS, priceCoins: 1695 },
     ]);
-    expect(receipt.total).toBe(650);
+    expect(receipt.total).toBe(3890);
     expect(receipt.total).toBe(cartTotal([TEE, SHORTS]));
-    expect(receipt.balanceAfter).toBe(1350);
+    expect(receipt.balanceAfter).toBe(STARTING_COINS - 3890);
     expect(receipt.missing).toBe(0);
   });
 
   it('blocks Pay with a reason when empty, signed out, or too expensive', () => {
-    expect(payBlockReason(buildReceipt([], 2000), true)).toBe('empty');
-    expect(payBlockReason(buildReceipt([TEE], 2000), false)).toBe('signIn');
-    const poor = buildReceipt([TEE, SHORTS], 600);
+    expect(payBlockReason(buildReceipt([], STARTING_COINS), true)).toBe('empty');
+    expect(payBlockReason(buildReceipt([TEE], STARTING_COINS), false)).toBe('signIn');
+    const poor = buildReceipt([TEE, SHORTS], 3840);
     expect(poor.missing).toBe(50);
     expect(payBlockReason(poor, true)).toBe('insufficient');
-    expect(payBlockReason(buildReceipt([TEE], 350), true)).toBeNull();
+    expect(payBlockReason(buildReceipt([TEE], 2195), true)).toBeNull();
   });
 });
 
@@ -309,11 +309,11 @@ describe('idempotency attempt', () => {
 
 const RECEIPT = {
   purchaseId: '8b0a5a3e-0000-4000-8000-000000000001',
-  totalCoins: 650,
-  coinsAfter: STARTING_COINS - 650,
+  totalCoins: 3890,
+  coinsAfter: STARTING_COINS - 3890,
   items: [
-    { itemId: TEE, priceCoins: 350 },
-    { itemId: SHORTS, priceCoins: 300 },
+    { itemId: TEE, priceCoins: 2195 },
+    { itemId: SHORTS, priceCoins: 1695 },
   ],
   equipment: { ...EMPTY_EQUIPMENT, top: TEE, bottom: SHORTS },
   replayed: false,
@@ -334,7 +334,7 @@ describe('paying', () => {
     useGameStore.getState().setWallet({ coins: STARTING_COINS, gems: 17 });
     applyPurchase(RECEIPT);
     const state = useGameStore.getState();
-    expect(state.coins).toBe(STARTING_COINS - 650);
+    expect(state.coins).toBe(STARTING_COINS - 3890);
     expect(state.gems).toBe(17);
     expect(state.ownedItems).toEqual([TEE, SHORTS]);
     expect(state.equipment).toEqual(RECEIPT.equipment);
@@ -364,17 +364,17 @@ describe('paying', () => {
     });
     const result = await payCart(client, {
       itemIds: [TEE, SHORTS],
-      expectedTotal: 650,
+      expectedTotal: 3890,
       idempotencyKey: 'key-1',
     });
     expect(result.ok).toBe(true);
     expect(rpc).toHaveBeenCalledWith('purchase_items', {
       p_item_ids: [TEE, SHORTS],
-      p_expected_total: 650,
+      p_expected_total: 3890,
       p_idempotency_key: 'key-1',
       p_equip: true,
     });
-    expect(useGameStore.getState().coins).toBe(STARTING_COINS - 650);
+    expect(useGameStore.getState().coins).toBe(STARTING_COINS - 3890);
   });
 
   it('takes a worn dress off after buying trousers, and keeps the purchase if that fails', async () => {
@@ -390,9 +390,9 @@ describe('paying', () => {
         return {
           data: {
             purchase_id: RECEIPT.purchaseId,
-            total_coins: 300,
-            coins_after: 1700,
-            items: [{ item_id: SHORTS, price_coins: 300 }],
+            total_coins: 1695,
+            coins_after: STARTING_COINS - 1695,
+            items: [{ item_id: SHORTS, price_coins: 1695 }],
             equipment: worn,
             replayed: false,
           },
@@ -401,7 +401,7 @@ describe('paying', () => {
       });
       const result = await payCart({ rpc } as unknown as ShopRpcClient, {
         itemIds: [SHORTS],
-        expectedTotal: 300,
+        expectedTotal: 1695,
         idempotencyKey: 'key-dress',
       });
       expect(result.ok).toBe(true);
@@ -417,7 +417,7 @@ describe('paying', () => {
     });
     const result = await payCart(client, {
       itemIds: [TEE],
-      expectedTotal: 350,
+      expectedTotal: 2195,
       idempotencyKey: 'key-2',
     });
     expect(result).toMatchObject({
@@ -436,7 +436,7 @@ describe('paying', () => {
     const refresh = vi.fn().mockResolvedValue({ ownedItems: [TEE], equipment: null });
     const result = await payCart(
       client,
-      { itemIds: [TEE], expectedTotal: 350, idempotencyKey: 'key-3' },
+      { itemIds: [TEE], expectedTotal: 2195, idempotencyKey: 'key-3' },
       refresh,
     );
     expect(result).toMatchObject({ ok: false, code: 'already_owned' });
@@ -451,7 +451,7 @@ describe('paying', () => {
       error: { code: 'P0001', message: 'insufficient_funds' },
     });
     const refresh = vi.fn();
-    await payCart(client, { itemIds: [TEE], expectedTotal: 350, idempotencyKey: 'k4' }, refresh);
+    await payCart(client, { itemIds: [TEE], expectedTotal: 2195, idempotencyKey: 'k4' }, refresh);
     expect(refresh).not.toHaveBeenCalled();
   });
 });

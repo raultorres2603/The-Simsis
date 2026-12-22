@@ -269,6 +269,10 @@ export class AccountPersistence {
     this.lastObserved = snapshotKey(this.deps.readLocal());
   }
 
+  loaded(): Promise<void> {
+    return this.loading ?? Promise.resolve();
+  }
+
   gameChanged(): void {
     if (!this.activeUserId || this.applying) return;
     const key = snapshotKey(this.deps.readLocal());
@@ -468,6 +472,11 @@ function getProduction(): AccountPersistence {
     },
   });
   return production;
+}
+
+/** Resolves when the account values being read, if any, are in the store. Never rejects. */
+export function accountLoaded(): Promise<void> {
+  return production ? production.loaded() : Promise.resolve();
 }
 
 export function flushAccountPersistence(): Promise<void> {

@@ -234,9 +234,9 @@ through each other.
 
 ## Cafés and drinks (TASK-041)
 
-- Two cafés, **Mercat** (ground floor) and **Terraza** (first floor), sell eight drinks: espresso 35,
-  cortado 45, latte 60, cappuccino 60, iced coffee 70, matcha 75, hot chocolate 65 and orange juice
-  55 coins. The database seed is the price authority; the client list is display copy (a test fails on
+- Two cafés, **Mercat** (ground floor) and **Terraza** (first floor), sell eight drinks: espresso 1.60 €,
+  cortado 1.80 €, latte 2.60 €, cappuccino 2.80 €, iced coffee 2.90 €, matcha 4.50 €, hot chocolate 3.20 € and
+  orange juice 3.80 €. The database seed is the price authority; the client list is display copy (a test fails on
   drift).
 - Click a café counter, walk there, pick a drink and pay. The server debits the wallet with the
   `order_drink` RPC (idempotency key per attempt, price guard); a refusal changes nothing and shows a
@@ -244,7 +244,7 @@ through each other.
 - A bought drink is held in the avatar's hand for up to ten minutes (a cup, a glass or a paper cup by
   drink, with the forearm level so nothing spills; a salad bowl takes both hands), including while seated at a terrace table, then it is gone. TASK-055 made it drinkable:
   see "Needs" below. A drink is a consumable receipt, not an owned item.
-- The café dialog also has a Food tab (TASK-055): sandwich 80, croissant 45 and salad 90 coins,
+- The café dialog also has a Food tab (TASK-055): sandwich 5.90 €, croissant 1.80 € and salad 9.50 €,
   bought through `order_food` with the same guards. You can hold one item at a time.
 - Signing out clears the held item.
 
@@ -306,15 +306,15 @@ not a separate game mode; it is what the HUD shows while there is no usable room
 The following screens look like systems but are deliberately inert. They are built from
 [`data.ts`](../../apps/web/src/ui/data.ts) and the HUD copy dictionary.
 
-| Fixture            | What it shows                                                               | What it does not do                                                       |
-| ------------------ | --------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Missions           | Three cards with progress, reward chips, and a disabled claim button.       | No progress tracking, no claim, no currency or XP change.                 |
-| Shop               | Six items in three tabs, with owned badges.                                 | No prices, no purchase button, no inventory mutation.                     |
-| Home               | Three illustrated rooms, a warm-light badge, and a disabled edit button.    | No furniture, no placement, no saved layout.                              |
-| Map                | A schematic neighborhood map, a live player dot, and disabled destinations. | No instance travel, no matchmaking, no permissions.                       |
-| Notifications      | Three read-only update cards.                                               | No read state, no reward, no real event schedule.                         |
-| Friends            | Demo neighbors merged with connected guests.                                | Invite is local-only; no friendship is stored or sent.                    |
-| Profile / currency | Level, XP bar, read-only coins and gems, and a prototype badge.             | Level/XP are constants; balances persist per account but cannot be spent. |
+| Fixture            | What it shows                                                               | What it does not do                                                     |
+| ------------------ | --------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Missions           | Three cards with progress, reward chips, and a disabled claim button.       | No progress tracking, no claim, no currency or XP change.               |
+| Shop               | Six items in three tabs, with owned badges.                                 | No prices, no purchase button, no inventory mutation.                   |
+| Home               | Three illustrated rooms, a warm-light badge, and a disabled edit button.    | No furniture, no placement, no saved layout.                            |
+| Map                | A schematic neighborhood map, a live player dot, and disabled destinations. | No instance travel, no matchmaking, no permissions.                     |
+| Notifications      | Three read-only update cards.                                               | No read state, no reward, no real event schedule.                       |
+| Friends            | Demo neighbors merged with connected guests.                                | Invite is local-only; no friendship is stored or sent.                  |
+| Profile / currency | Level, XP bar, account money and gems, and a prototype badge.               | Level/XP are constants; money is real game money, gems have no use yet. |
 
 The fixture copy may mention a later phase (for example, buying in phase 7 or travel in phase 5).
 That is explanatory UI text inside a prototype, not a launch date or a commitment.
@@ -325,23 +325,30 @@ That is explanatory UI text inside a prototype, not a launch date or a commitmen
 
 ## Economy and progression status
 
-The current build has a read-only account wallet and the server side of a cosmetic shop, but no
-shopping screen yet. A fresh account starts with 2000 coins and 0 gems, stored in `public.wallets`
-and visible in the HUD. Guests see the same starting values in memory. XP and level are still
-hard-coded display values in [`gameplay.ts`](../../packages/game-config/src/gameplay.ts) and missions
-are display-only.
+Money is in euros (TASK-071). A fresh account starts with 2,000 € and 0 gems, stored in `public.wallets` and
+visible in the HUD. It is earned with a job and spent in the shops, the barber and the cafés, always through
+server functions. Inside the code one coin is one euro cent. XP and level are still hard-coded display values in
+[`gameplay.ts`](../../packages/game-config/src/gameplay.ts) and missions are display-only.
 
-TASK-040 slice 40A added the database half of the Shopping Center: a 30-item catalog across four
-invented clothing shops and one barber (hair colours and hairstyles are catalog slots, 150 to 900
-coins per item, coins only), ownership, receipts, and per-character equipment. Nothing in the HUD can
-call the purchase function yet; the HUD shop tab is still the fixture above. Slice 40C reads the
-ownership and equipment tables when an account loads, shows the owned items in the Avatar panel's
-wardrobe tab, and equips or unequips through `set_equipment`; worn items render on the local
-avatar only. The room protocol carries no economy data.
+The shopping centre sells 402 items: most clothes cost between 10 and 100 €, a haircut from about 17 € and two
+diamond rings more than 1,000 €.
+
+### Jobs and pay (TASK-071)
+
+- Six careers (hospitality, retail, construction, health, education, technology) with five positions each, from
+  1,400 € to 4,200 € net a month. Some start higher and promote fast; others start low, wait longer and end higher.
+  The numbers live in [`jobs.ts`](../../packages/game-config/src/jobs.ts) and the
+  [spec](../specs/TASK-071-euro-economy-and-jobs.md#salaries) explains where they come from.
+- A game month lasts 72 real hours. The character works while you play and while you are away, but one absence adds
+  at most 24 hours.
+- When the month is complete you receive the whole net salary and a payslip. Promotions also happen on that day.
+- Switching careers returns you to the lowest position. You keep the hours towards the next payslip, paid at the new
+  salary.
+- A new character has no job: the Work button shows a badge until you accept one.
 
 Authenticated clients can select only their own wallet, ownership, receipt and equipment rows and the
-shared catalog; there is no INSERT, UPDATE or DELETE grant or policy on any of them. Coins are spent
-only by the `SECURITY DEFINER` function `purchase_items`, which debits conditionally in one
+shared catalog; there is no INSERT, UPDATE or DELETE grant or policy on any of them. Money is spent
+only by `SECURITY DEFINER` functions and earned only through `work_settle`, which the game server calls. `purchase_items` debits conditionally in one
 transaction, is idempotent per purchase key, and refuses an expected total that no longer matches the
 server prices. The browser is never authoritative for currency, inventory, ownership, rewards, or
 purchases. See [Persistence](../technical/persistence.md#shop-tables-and-rpcs).

@@ -5,6 +5,7 @@ import {
   ROOM_LIMITS,
   RUN_SPEED,
   SHOP_EXIT_COOLDOWN_MS,
+  WORK_CHECK_INTERVAL_MS,
   canSendEmote,
   clampMoveStep,
   getInteractableById,
@@ -44,6 +45,7 @@ import {
   withActivity,
   withRestore,
 } from '../needs/needsSession';
+import { createWorkStoreFromEnv, type WorkStore } from '../work/workStore';
 import {
   EQUIPMENT_REFRESH_BURST,
   createSocketAttachment,
@@ -81,6 +83,16 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
       this.equipmentStoreCache = createEquipmentStoreFromEnv(this.env ?? {});
     }
     return this.equipmentStoreCache;
+  }
+
+  private workStoreCache: WorkStore | null | undefined;
+
+  /** Created on first use; null when the server has no service key. */
+  private get workStore(): WorkStore | null {
+    if (this.workStoreCache === undefined) {
+      this.workStoreCache = createWorkStoreFromEnv(this.env ?? {});
+    }
+    return this.workStoreCache;
   }
 
   /**
@@ -172,6 +184,11 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
       return;
     }
 
+    // TASK-071: work is counted while playing too. Not awaited: the message must not wait.
+    if (attachment.player && Date.now() - attachment.workCheckedAt >= WORK_CHECK_INTERVAL_MS) {
+      void this.settleWork(ws, attachment);
+    }
+
     // The room id picked at upgrade time fixes the map; nothing the client
     // sends later can change which rules apply.
     const world = worldForRoom(attachment.roomId);
@@ -236,6 +253,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
           await Promise.all([
             loadNeeds ? this.loadNeeds(ws, player.id, uid) : null,
             this.refreshEquipment(uid),
+            this.settleWork(ws, attachment),
           ]);
         }
         return;
@@ -657,6 +675,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
       attachment.equipmentTokens = EQUIPMENT_REFRESH_BURST;
       attachment.equipmentTokensUpdatedAt = 0;
     }
+    if (!Number.isFinite(attachment.workCheckedAt)) attachment.workCheckedAt = 0;
     if (!attachment.seat) {
       attachment.seat = null;
     } else if (!attachment.seat.actionId) {
@@ -709,6 +728,22 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
       socket.serializeAttachment(attachment);
       this.broadcast({ type: 'player-equipment', playerId: attachment.player.id, equipment });
     }
+  }
+
+  /**
+   * TASK-071: the database adds the time since it last heard of this account and pays a completed
+   * month. The same call on join and while connected means a failed one is made up for by the next.
+   * The close needs no report: the next join counts from the last check.
+   */
+  private async settleWork(ws: WebSocket, attachment: SocketAttachment): Promise<void> {
+    const store = this.workStore;
+    const uid = attachment.authUid;
+    if (!store || !uid) return;
+    // Claimed before the await so a burst of messages asks once.
+    attachment.workCheckedAt = Date.now();
+    ws.serializeAttachment(attachment);
+    const payslip = await store.settle(uid);
+    if (payslip) this.send(ws, { type: 'payslip', ...payslip });
   }
 
   /** Sends the owner-only snapshot. Remote players never receive needs. */

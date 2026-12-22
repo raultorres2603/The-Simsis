@@ -6,6 +6,7 @@ import {
   type ShopItem,
   type ShopCategory,
   type ShopId,
+  formatMoney,
 } from '@the-simsis/game-config';
 import { Check, Coins, DoorOpen } from 'lucide-react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -95,8 +96,7 @@ function FittingRoomBody({ shopId }: { shopId: ShopId }) {
   const attemptRef = useRef<CheckoutAttempt | null>(null);
   const stage = useMemo(() => readStudioStage(), []);
 
-  const numberFormatter = useMemo(() => new Intl.NumberFormat(locale), [locale]);
-  const formatCoins = (value: number) => numberFormatter.format(value);
+  const formatCoins = (value: number) => formatMoney(value, locale);
 
   const draft = useMemo(() => draftEquipment(equipment, fitting), [equipment, fitting]);
   const receipt = useMemo(() => buildReceipt(fitting.cart, coins), [fitting.cart, coins]);

@@ -178,6 +178,7 @@ export type ServerMessage =
       timestamp: number;
     }
   | NeedsServerMessage
+  | PayslipServerMessage
   | {
       type: 'error';
       code: string;
@@ -207,6 +208,21 @@ export interface NeedsServerMessage {
   at: number;
 }
 
+/**
+ * v7 (TASK-071): a completed month of work. Sent only to the socket whose check completed it, after
+ * the database paid. Amounts are in coins (euro cents).
+ */
+export interface PayslipServerMessage {
+  type: 'payslip';
+  careerId: string;
+  /** Position held during the month. */
+  level: number;
+  netCoins: number;
+  /** Position reached on this payday, or null without a promotion. */
+  newLevel: number | null;
+  coinsAfter: number;
+}
+
 export type ConnectionStatus = 'offline' | 'connecting' | 'online' | 'reconnecting' | 'error';
 
 export interface RoomSnapshot {
@@ -229,8 +245,11 @@ export interface RoomSnapshot {
  * indexes. A v4 browser rejects all of them, so a stale tab reloads.
  *
  * v6 (TASK-070): adds the `dine` action and `player-action.itemId`. A v5 browser rejects both.
+ *
+ * v7 (TASK-071): adds the owner-only `payslip` message, and coins become euro cents. A v6 browser
+ * would show the balance a hundred times too high and offer old prices, so a stale tab reloads.
  */
-export const PROTOCOL_VERSION = 6;
+export const PROTOCOL_VERSION = 7;
 
 export const EMOTE_KINDS = ['wave'] as const;
 export type EmoteKind = (typeof EMOTE_KINDS)[number];
