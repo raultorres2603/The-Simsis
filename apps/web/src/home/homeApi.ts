@@ -1,5 +1,6 @@
 import { isHomeAddress } from '@the-simsis/game-config';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { accountLoaded } from '../account/accountPersistence';
 import { getSupabaseClient } from '../auth/client';
 import { useAuthStore } from '../auth/useAuthStore';
 import { useGameStore } from '../state/useGameStore';
@@ -72,6 +73,8 @@ export async function loadHome(client: SupabaseClient, userId: string): Promise<
 export async function refreshHome(): Promise<boolean> {
   const userId = useAuthStore.getState().userId;
   if (!userId) return false;
+  // The first sign-in creates the profile, and the database gives it a home at that moment.
+  await accountLoaded();
   try {
     const home = await loadHome(getSupabaseClient(), userId);
     // The account can change while the read is in flight.

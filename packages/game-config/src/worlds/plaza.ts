@@ -15,7 +15,7 @@ export const PLAZA_WORLD: WorldDefinition = {
     { id: 'start', position: { x: PLAYER_START.x, z: PLAYER_START.z }, rotation: 0.35 },
     // Arrival from the mall: just inside the gate, facing the fountain.
     { id: 'mall-gate', position: { x: 0.8, z: -11.2 }, rotation: 0 },
-    { id: 'street-gate', position: { x: 4.6, z: -11.2 }, rotation: 0 },
+    { id: 'street-gate', position: { x: -2.9, z: -11.2 }, rotation: 0 },
   ],
   portals: [
     {
@@ -26,12 +26,13 @@ export const PLAZA_WORLD: WorldDefinition = {
       approach: { x: 0.8, z: -11.6 },
       target: { map: 'mall', entry: 'plaza-gate' },
     },
+    // West of the mall gate: further east the residence hides it from the camera.
     {
       id: 'street-gate',
       labelKey: 'street.portal.toStreet',
-      position: { x: 4.6, z: -12.8 },
+      position: { x: -2.9, z: -12.8 },
       clickRadius: 1.6,
-      approach: { x: 4.6, z: -11.6 },
+      approach: { x: -2.9, z: -11.6 },
       target: { map: 'street', entry: 'plaza-gate' },
     },
   ],

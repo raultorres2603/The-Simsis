@@ -382,6 +382,11 @@
   border-top: 1px solid var(--glass-border);
 }
 
+/* Wide enough for the button to drop below the title on a phone. */
+.job-promotion .job-row__text {
+  flex-basis: 220px;
+}
+
 .job-promotion h4,
 .job-promotion__note {
   margin: 0;

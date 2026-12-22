@@ -121,7 +121,7 @@ function buildStreetPlan(world: WorldDefinition): WorldPlanData {
   const { minX, maxX, minZ } = STREET_BOUNDS;
   const north = minZ - 6;
   const half = STREET_BUILDING_WIDTH / 2;
-  return planOf({ ...STREET_BOUNDS, minZ: north }, [
+  return planOf({ ...STREET_BOUNDS, minZ: north - 2 }, [
     ...STREET_BUILDING_X.map((x, slot): ZoneRow => [
       `building-${slot}`,
       'building',
@@ -149,7 +149,8 @@ function buildStreetPlan(world: WorldDefinition): WorldPlanData {
 
 function buildHousePlan(): WorldPlanData {
   const { minX, maxX, minZ, maxZ } = HOUSE_BOUNDS;
-  return planOf(HOUSE_BOUNDS, [
+  // Room for the title above the flat.
+  return planOf({ ...HOUSE_BOUNDS, minZ: minZ - 0.8 }, [
     ['bathroom', 'room', 'map.zone.bathroom', minX, -2.7, minZ, -0.95],
     ['bedroom', 'room', 'map.zone.bedroom', minX, -1.6, -0.95, maxZ],
     ['kitchen', 'room', 'map.zone.kitchen', -2.7, 2.8, minZ, -0.95],

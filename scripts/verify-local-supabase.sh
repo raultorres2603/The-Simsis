@@ -309,15 +309,15 @@ if data.get("policy_count") != 7:
     raise SystemExit(f"FAIL: expected 7 policies, found {data.get('policy_count')}")
 if data.get("wallet_policy_count") != 1:
     raise SystemExit(f"FAIL: expected 1 wallet policy, found {data.get('wallet_policy_count')}")
-if data.get("trigger_count") != 4:
-    raise SystemExit(f"FAIL: expected 4 triggers, found {data.get('trigger_count')}")
+if data.get("trigger_count") != 5:
+    raise SystemExit(f"FAIL: expected 5 triggers, found {data.get('trigger_count')}")
 if data.get("wallet_seed_trigger") != 1:
     raise SystemExit(f"FAIL: expected the profile wallet seed trigger, found {data.get('wallet_seed_trigger')}")
 print("PASS authenticated holds exactly select, insert, update on profiles")
 print("PASS authenticated holds exactly select, insert, update, delete on characters")
 print("PASS authenticated holds exactly select on wallets")
 print("PASS anon holds no table privileges on profiles, characters or wallets")
-print("PASS RLS enabled, seven character policies, one wallet policy and four triggers")
+print("PASS RLS enabled, seven character policies, one wallet policy and five triggers")
 PY
 
 # AC-16 least-privilege denial: profiles has no DELETE grant for authenticated, so PostgREST

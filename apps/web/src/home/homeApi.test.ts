@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const from = vi.fn();
 const rpc = vi.fn();
+const accountLoaded = vi.fn(async () => {});
+vi.mock('../account/accountPersistence', () => ({ accountLoaded: () => accountLoaded() }));
 vi.mock('../auth/client', () => ({
   getSupabaseClient: () => ({ from, rpc }),
   isAuthConfigured: () => true,
@@ -60,6 +62,15 @@ describe('refreshHome', () => {
     expect(useGameStore.getState().home).toEqual(HOME);
     useGameStore.getState().resetWallet();
     expect(useGameStore.getState().home).toBeUndefined();
+  });
+
+  it('waits for the first sign-in to create the profile that gets the home', async () => {
+    answers({ data: null, error: null }, { data: [], error: null });
+    accountLoaded.mockImplementationOnce(async () => {
+      answers({ data: ROW, error: null }, { data: STREET, error: null });
+    });
+    expect(await refreshHome()).toBe(true);
+    expect(useGameStore.getState().home).toEqual(HOME);
   });
 
   it('keeps the last known home when a read fails', async () => {
