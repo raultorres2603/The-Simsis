@@ -1,9 +1,10 @@
+import { formatMoney } from '@the-simsis/game-config';
 import { useTranslation } from '../../state/useGameStore';
 import { ProgressBar } from '../components/ProgressBar';
 import { MISSIONS } from '../data';
 
 export function MissionsPanel() {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
 
   return (
     <div className="mission-grid">
@@ -29,7 +30,9 @@ export function MissionsPanel() {
             <div className="reward-row">
               {mission.rewards.coins > 0 ? (
                 <span className="reward-chip reward-chip--coins">
-                  {t('missions.rewardCoins', { amount: mission.rewards.coins })}
+                  {t('missions.rewardCoins', {
+                    amount: formatMoney(mission.rewards.coins, locale),
+                  })}
                 </span>
               ) : null}
               <span className="reward-chip reward-chip--xp">

@@ -21,7 +21,7 @@
 | Region          | Where it is                  | What it contains                                                                                     |
 | --------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------- |
 | Top bar         | Across the top               | Profile chip, XP, coins, gems, connection status, latency, notifications, messages, settings.        |
-| Left navigation | Under the profile, left edge | Missions, friends, shop, and map buttons with icons, labels, and badges.                             |
+| Left navigation | Under the profile, left edge | Missions, work, friends, shop, and map buttons with icons, labels, and badges.                       |
 | Chat dock       | Lower-left, above the dock   | Title, status, live or demo transcript, composer, send button, close button.                         |
 | Bottom dock     | Across the bottom            | Home, avatar, and neighborhood cards with illustrations and meta lines.                              |
 | Zoom stack      | Right edge above the dock    | Needs panel, Wake/Eat/Drink buttons, Wave, zoom in, zoom out, camera reset, fullscreen, key hint.    |
@@ -38,7 +38,7 @@ scene layer is presentational and hidden from assistive technology; the HUD is t
 | Element            | Meaning                                                                | State                                              |
 | ------------------ | ---------------------------------------------------------------------- | -------------------------------------------------- |
 | Profile chip       | Your name, prototype badge, level, and XP bar. Opens the avatar panel. | Live for the local profile; level/XP are fixtures. |
-| Coins              | The signed-in account's formatted coin balance.                        | Live read-only.                                    |
+| Money              | The signed-in account's balance in euros.                              | Live read-only.                                    |
 | Gems               | The signed-in account's formatted gem balance.                         | Live read-only.                                    |
 | Status chip        | Room connection state and player count.                                | Live.                                              |
 | Latency            | Round-trip time when online and available.                             | Live when the room reports it.                     |
@@ -48,7 +48,7 @@ scene layer is presentational and hidden from assistive technology; the HUD is t
 
 The profile chip's level and XP come from shared constants in
 [`gameplay.ts`](../../packages/game-config/src/gameplay.ts); they remain fixtures. Coins and gems read
-the store, which is filled from the signed-in account's `wallets` row (2000 coins and 0 gems on a
+the store, which is filled from the signed-in account's `wallets` row (2,000 € and 0 gems on a
 fresh account). The browser can read a balance but has no write path. The bell badge is still a static
 count, not unread state.
 
@@ -167,16 +167,28 @@ guests (excluding you). The online count reflects the merged rows. Inviting a ro
 label and shows a toast; it sends nothing over the network and stores nothing.
 
 > **Prototype note:** Mission progress, reward amounts, shop ownership, home rooms, map destinations,
-> notifications, missions, shop and home are fixtures. Coins and gems are read-only account balances,
-> not an economy: nothing can spend, grant or transfer them yet. The copy may mention later phases;
+> notifications, missions, shop and home are fixtures. Money is real game money: jobs earn it and the
+> shopping centre spends it, always on the server. Gems have no use yet. The copy may mention later phases;
 > those mentions are not launch promises.
+
+## Work panel and payslip (TASK-071)
+
+The briefcase button in the left navigation opens the Work panel. Its badge shows `1` while the character has no job.
+
+- With a job, the first card shows the position, the net salary and two bars: hours towards the next payslip (of 72)
+  and payslips towards the promotion. The hours refresh when the panel opens and can lag up to five minutes.
+- Below are the rules, the six careers with their first position and salary range, and the last five payslips.
+- **Accept** hires at once. With a job the button reads **Switch** and asks for confirmation in the same row, with
+  the focus on Cancel.
+- On a payday a dialog shows the pay, the new balance and any promotion, whether you just signed in or are playing.
+  Its title takes the focus, so a key typed in the game does not dismiss it.
 
 ## Café dialog (TASK-041)
 
 Clicking a café counter walks the avatar to the counter, then opens a modal dialog over the live
-scene: the café name, the clerk, the coin balance, and the eight drinks with their prices and an order
+scene: the café name, the clerk, the balance in euros, and the eight drinks with their prices and an order
 button each. A button is disabled while an order is in flight or when the balance is below the price.
-A refusal (signed out, price changed, not enough coins, network error) shows a localized message
+A refusal (signed out, price changed, not enough money, network error) shows a localized message
 and changes nothing. On success the wallet updates, a toast confirms the drink, the dialog closes, and
 the avatar holds the cup for up to ten minutes. Signing out clears the held item.
 

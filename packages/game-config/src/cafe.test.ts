@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 // The database seed is the price authority; this test reads it as text.
 import migration from '../../../supabase/migrations/20261215000100_cafe_drinks.sql?raw';
 import needsMigration from '../../../supabase/migrations/20261216000100_character_needs_and_cafe_food.sql?raw';
+import euroPrices from '../../../supabase/migrations/20261220000100_euro_economy.sql?raw';
 import { translations } from './i18n';
 import {
   CAFE_IDS,
@@ -22,9 +23,10 @@ function parseSeed(sql: string, table = 'cafe_drinks'): { id: string; priceCoins
     `insert into public\\.${table} \\(id, price_coins\\) values([\\s\\S]*?);`,
   ).exec(sql);
   if (!block?.[1]) throw new Error(`${table} seed insert not found in the migration`);
+  // The TASK-071 migration replaced the seeded prices with euro cents.
   return [...block[1].matchAll(/\('([^']+)',\s*(\d+)\)/g)].map((match) => ({
     id: match[1]!,
-    priceCoins: Number(match[2]),
+    priceCoins: Number(new RegExp(`\\('${match[1]}', (\\d+)\\)`).exec(euroPrices)?.[1]),
   }));
 }
 
@@ -50,7 +52,7 @@ describe('café menu ↔ migration seed', () => {
   it('keeps prices small and every drink named in both languages', () => {
     for (const drink of DRINKS) {
       expect(drink.priceCoins).toBeGreaterThan(0);
-      expect(drink.priceCoins).toBeLessThanOrEqual(100);
+      expect(drink.priceCoins).toBeLessThanOrEqual(1000);
       expect(translations.es[drink.nameKey]).toBeTruthy();
       expect(translations.en[drink.nameKey]).toBeTruthy();
     }
@@ -86,7 +88,7 @@ describe('café food and consumption (TASK-055)', () => {
   it('names every food in both languages and keeps ids distinct from drinks', () => {
     for (const food of FOODS) {
       expect(food.priceCoins).toBeGreaterThan(0);
-      expect(food.priceCoins).toBeLessThanOrEqual(100);
+      expect(food.priceCoins).toBeLessThanOrEqual(1000);
       expect(translations.es[food.nameKey]).toBeTruthy();
       expect(translations.en[food.nameKey]).toBeTruthy();
       expect((DRINK_IDS as readonly string[]).includes(food.id)).toBe(false);

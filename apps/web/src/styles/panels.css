@@ -243,6 +243,187 @@
   padding-top: 4px;
 }
 
+/* Jobs (TASK-071) */
+.job-panel {
+  display: grid;
+  gap: 18px;
+}
+
+.job-panel .panel-notice {
+  margin: 0;
+}
+
+.job-panel__none,
+.job-panel__empty,
+.job-panel__error {
+  margin: 0;
+  color: var(--muted-strong);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.job-panel__error {
+  margin-bottom: 10px;
+  color: var(--danger, #ff8a8a);
+}
+
+.job-panel__heading {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: 17px;
+}
+
+.job-current {
+  padding: 14px 16px;
+  border: 1px solid var(--glass-border-strong);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.job-current__label,
+.job-current__title,
+.job-current__salary,
+.job-current__next {
+  margin: 0;
+}
+
+.job-current__label {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.job-current__title {
+  font-family: var(--font-display);
+  font-size: 21px;
+}
+
+.job-current__salary {
+  color: #ffe6a3;
+  font-weight: 700;
+}
+
+.job-current__next {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin: 12px 0 6px;
+  color: var(--muted-strong);
+  font-size: 13px;
+}
+
+.job-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.job-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.job-row__text {
+  display: grid;
+  flex: 1 1 0;
+  gap: 2px;
+  min-width: 0;
+}
+
+.job-row__name {
+  font-family: var(--font-display);
+  font-size: 16px;
+}
+
+.job-row__first,
+.job-row__salary {
+  color: var(--muted-strong);
+  font-size: 13px;
+}
+
+.job-row__net {
+  color: #ffe6a3;
+  white-space: nowrap;
+}
+
+.job-row__confirm {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.job-row__confirm p {
+  flex: 1 1 220px;
+  margin: 0;
+  font-size: 13px;
+}
+
+/* Payslip on payday */
+.payslip-dialog {
+  width: min(440px, calc(100vw - 24px));
+}
+
+/* The title takes focus only so that a key typed in the game cannot press the button. */
+.payslip-dialog .panel-title:focus {
+  outline: none;
+}
+
+.payslip-dialog__text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.payslip-dialog__figures {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+}
+
+.payslip-dialog__figures > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.payslip-dialog__figures dt {
+  color: var(--muted-strong);
+}
+
+.payslip-dialog__figures dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.payslip-dialog__figures .payslip-dialog__net {
+  color: #ffe6a3;
+  font-family: var(--font-display);
+  font-size: 24px;
+}
+
+.payslip-dialog__promotion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(122, 158, 126, 0.22);
+}
+
 /* Friends */
 .friends-summary {
   display: flex;

@@ -9,6 +9,7 @@ import {
   type DrinkId,
   type FoodId,
   type MessageKey,
+  formatMoney,
 } from '@the-simsis/game-config';
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { getSupabaseClient } from '../../auth/client';
@@ -40,7 +41,7 @@ const TAB_LABELS: Record<ConsumableKind, MessageKey> = {
 const MENUS: Record<ConsumableKind, readonly MenuEntry[]> = { drink: DRINKS, food: FOODS };
 
 function CafeDialogBody({ cafeId }: { cafeId: CafeId }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const coins = useGameStore((state) => state.coins);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const attemptRef = useRef<Attempt | null>(null);
@@ -148,7 +149,9 @@ function CafeDialogBody({ cafeId }: { cafeId: CafeId }) {
           </div>
         </header>
         <div className="panel-content">
-          <p className="cafe-dialog__balance">{t('cafe.balance', { coins })}</p>
+          <p className="cafe-dialog__balance">
+            {t('cafe.balance', { coins: formatMoney(coins, locale) })}
+          </p>
           {held ? (
             <p className="cafe-dialog__held">
               {t('cafe.holdingItem', { item: heldItemName(held) })}
@@ -182,7 +185,7 @@ function CafeDialogBody({ cafeId }: { cafeId: CafeId }) {
               <li key={entry.id} className="cafe-dialog__item">
                 <span className="cafe-dialog__name">{t(entry.nameKey)}</span>
                 <span className="cafe-dialog__price">
-                  {t('cafe.price', { coins: entry.priceCoins })}
+                  {t('cafe.price', { coins: formatMoney(entry.priceCoins, locale) })}
                 </span>
                 <button
                   type="button"

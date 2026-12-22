@@ -34,6 +34,8 @@ export interface SocketAttachment {
   /** TASK-060: token bucket of `equipment-changed`. */
   equipmentTokens: number;
   equipmentTokensUpdatedAt: number;
+  /** TASK-071: last time the database counted this account's work. */
+  workCheckedAt: number;
 }
 
 // `playerId` stays the per-socket random identity, so two tabs of one account
@@ -58,5 +60,6 @@ export function createSocketAttachment(
     needs: null,
     equipmentTokens: EQUIPMENT_REFRESH_BURST,
     equipmentTokensUpdatedAt: 0,
+    workCheckedAt: 0,
   };
 }

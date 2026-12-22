@@ -14,9 +14,10 @@ import {
   normalizeAppearance,
   translate,
 } from '@the-simsis/game-config';
-import type { AvatarAppearance, WalletBalance } from '@the-simsis/game-types';
+import type { AvatarAppearance, PayslipServerMessage, WalletBalance } from '@the-simsis/game-types';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import type { CharacterJob } from '../jobs/jobsApi';
 import { sanitizeEquipment, sanitizeOwnedItems } from '../shop/ownership';
 import {
   isGraphicsAdapterPreference,
@@ -33,6 +34,7 @@ import {
 export type PanelId =
   | 'missions'
   | 'friends'
+  | 'jobs'
   | 'shop'
   | 'map'
   | 'home'
@@ -40,6 +42,9 @@ export type PanelId =
   | 'settings'
   | 'notifications'
   | 'account';
+
+/** A payslip waiting to be shown (TASK-071). */
+export type PendingPayslip = Omit<PayslipServerMessage, 'type'>;
 
 export type ControlMode = 'click' | 'keyboard';
 
@@ -82,6 +87,9 @@ interface GameState {
   ownedItems: readonly string[];
   /** Worn shop items (restored with the account); empty for guests. */
   equipment: Equipment;
+  /** Server-owned job (TASK-071): `null` without one, `undefined` until it is read. */
+  job: CharacterJob | null | undefined;
+  payslip: PendingPayslip | null;
   chatMessages: ChatEntry[];
   toast: string | null;
   zoomMultiplier: number;
@@ -105,7 +113,10 @@ interface GameState {
   setControlMode: (mode: ControlMode) => void;
   setPlayerName: (name: string) => void;
   setWallet: (wallet: WalletBalance) => void;
+  /** Forgets the balance, the job and the payslip of the account that left. */
   resetWallet: () => void;
+  setJob: (job: CharacterJob | null) => void;
+  setPayslip: (payslip: PendingPayslip | null) => void;
   /** Replaces owned items and equipment from the account; unknown ids are dropped. */
   setCosmetics: (cosmetics: { ownedItems: unknown; equipment: unknown }) => void;
   /** Replaces what is worn; items must already be owned. */
@@ -194,6 +205,8 @@ export const useGameStore = create<GameState>()(
       gems: STARTING_GEMS,
       ownedItems: [],
       equipment: EMPTY_EQUIPMENT,
+      job: undefined,
+      payslip: null,
       chatMessages: [],
       toast: null,
       zoomMultiplier: CAMERA_LIMITS.defaultZoomMultiplier,
@@ -216,7 +229,10 @@ export const useGameStore = create<GameState>()(
       setControlMode: (controlMode) => set({ controlMode }),
       setPlayerName: (name) => set({ playerName: name.slice(0, 20) }),
       setWallet: (wallet) => set({ coins: wallet.coins, gems: wallet.gems }),
-      resetWallet: () => set({ coins: STARTING_COINS, gems: STARTING_GEMS }),
+      resetWallet: () =>
+        set({ coins: STARTING_COINS, gems: STARTING_GEMS, job: undefined, payslip: null }),
+      setJob: (job) => set({ job }),
+      setPayslip: (payslip) => set({ payslip }),
       setCosmetics: ({ ownedItems, equipment }) => {
         const owned = sanitizeOwnedItems(ownedItems);
         set({ ownedItems: owned, equipment: sanitizeEquipment(equipment, owned) });

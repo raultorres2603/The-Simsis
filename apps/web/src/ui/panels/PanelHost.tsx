@@ -7,6 +7,7 @@ import { AccountPanel } from '../../auth/AccountPanel';
 import { AvatarPanel } from './AvatarPanel';
 import { FriendsPanel } from './FriendsPanel';
 import { HomePanel } from './HomePanel';
+import { JobsPanel } from './JobsPanel';
 import { MapPanel } from './MapPanel';
 import { MissionsPanel } from './MissionsPanel';
 import { NotificationsPanel } from './NotificationsPanel';
@@ -21,6 +22,7 @@ interface PanelMeta {
 export const PANEL_META: Record<PanelId, PanelMeta> = {
   missions: { titleKey: 'missions.title', subtitleKey: 'missions.subtitle' },
   friends: { titleKey: 'friends.title', subtitleKey: 'friends.subtitle' },
+  jobs: { titleKey: 'job.title', subtitleKey: 'job.subtitle' },
   shop: { titleKey: 'shop.title', subtitleKey: 'shop.subtitle' },
   map: { titleKey: 'map.title', subtitleKey: 'map.subtitle' },
   home: { titleKey: 'home.title', subtitleKey: 'home.subtitle' },
@@ -36,6 +38,7 @@ export const PANEL_META: Record<PanelId, PanelMeta> = {
 const PANEL_COMPONENTS: Record<PanelId, ComponentType> = {
   missions: MissionsPanel,
   friends: FriendsPanel,
+  jobs: JobsPanel,
   shop: ShopPanel,
   map: MapPanel,
   home: HomePanel,

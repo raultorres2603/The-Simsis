@@ -190,7 +190,7 @@
       "shop": {
         "id": "top.olastreet.turtleneck-turquoise",
         "shop": "olaStreet",
-        "price": 480,
+        "price": 3495,
         "es": "Cuello alto turquesa",
         "en": "Turquoise Turtleneck"
       }
@@ -221,7 +221,7 @@
       "shop": {
         "id": "top.kinetik.grey-polo",
         "shop": "kinetik",
-        "price": 380,
+        "price": 2495,
         "es": "Polo gris",
         "en": "Grey Polo"
       }
@@ -240,7 +240,7 @@
       "shop": {
         "id": "top.ateliernorte.pink-camisole",
         "shop": "atelierNorte",
-        "price": 320,
+        "price": 1895,
         "es": "Camisola rosa",
         "en": "Pink Camisole"
       }
@@ -259,7 +259,7 @@
       "shop": {
         "id": "top.olastreet.leopard-tank",
         "shop": "olaStreet",
-        "price": 340,
+        "price": 2095,
         "es": "Camiseta sin mangas leopardo",
         "en": "Leopard Keyhole Tank"
       }
@@ -278,7 +278,7 @@
       "shop": {
         "id": "top.olastreet.pink-halter",
         "shop": "olaStreet",
-        "price": 300,
+        "price": 1695,
         "es": "Top halter rosa",
         "en": "Pink Halter Crop"
       }
@@ -297,7 +297,7 @@
       "shop": {
         "id": "top.olastreet.striped-crop",
         "shop": "olaStreet",
-        "price": 300,
+        "price": 1695,
         "es": "Top corto a rayas",
         "en": "Striped Crop Top"
       }
@@ -316,7 +316,7 @@
       "shop": {
         "id": "top.kinetik.purple-tank",
         "shop": "kinetik",
-        "price": 260,
+        "price": 1395,
         "es": "Camiseta de tirantes morada",
         "en": "Purple Tank"
       }
@@ -335,7 +335,7 @@
       "shop": {
         "id": "top.ateliernorte.silk-scarf-shirt",
         "shop": "atelierNorte",
-        "price": 620,
+        "price": 5395,
         "es": "Camisa de seda con pañuelo",
         "en": "Silk Scarf Shirt"
       }
@@ -354,7 +354,7 @@
       "shop": {
         "id": "top.ateliernorte.nordic-cardigan",
         "shop": "atelierNorte",
-        "price": 680,
+        "price": 6195,
         "es": "Cárdigan nórdico",
         "en": "Nordic Cardigan"
       }
@@ -373,7 +373,7 @@
       "shop": {
         "id": "top.ateliernorte.long-cardigan",
         "shop": "atelierNorte",
-        "price": 700,
+        "price": 6595,
         "es": "Cárdigan largo celeste",
         "en": "Long Sky Cardigan",
         "covers": []
@@ -393,7 +393,7 @@
       "shop": {
         "id": "top.olastreet.v-neck-tee",
         "shop": "olaStreet",
-        "price": 240,
+        "price": 1195,
         "es": "Camiseta de pico",
         "en": "V-Neck Tee"
       }
@@ -412,7 +412,7 @@
       "shop": {
         "id": "top.kinetik.sleeveless-tee",
         "shop": "kinetik",
-        "price": 220,
+        "price": 1095,
         "es": "Camiseta sin mangas blanca",
         "en": "White Sleeveless Tee"
       }
@@ -431,7 +431,7 @@
       "shop": {
         "id": "top.ateliernorte.spaghetti-top",
         "shop": "atelierNorte",
-        "price": 240,
+        "price": 1195,
         "es": "Top de tirantes finos",
         "en": "Spaghetti Strap Top"
       }
@@ -450,7 +450,7 @@
       "shop": {
         "id": "top.olastreet.retro-red-top",
         "shop": "olaStreet",
-        "price": 340,
+        "price": 2095,
         "es": "Top retro rojo",
         "en": "Retro Red Top"
       }
@@ -469,7 +469,7 @@
       "shop": {
         "id": "top.ateliernorte.off-shoulder-top",
         "shop": "atelierNorte",
-        "price": 360,
+        "price": 2295,
         "es": "Top de hombros al aire",
         "en": "Off-Shoulder Top"
       }
@@ -488,7 +488,7 @@
       "shop": {
         "id": "top.olastreet.green-trim-tank",
         "shop": "olaStreet",
-        "price": 280,
+        "price": 1595,
         "es": "Camiseta negra con ribete verde",
         "en": "Green Trim Tank"
       }
@@ -507,7 +507,7 @@
       "shop": {
         "id": "top.kinetik.white-tank",
         "shop": "kinetik",
-        "price": 220,
+        "price": 1095,
         "es": "Camiseta de tirantes blanca",
         "en": "White Tank"
       }
@@ -526,7 +526,7 @@
       "shop": {
         "id": "top.kinetik.athletic-tank",
         "shop": "kinetik",
-        "price": 280,
+        "price": 1595,
         "es": "Camiseta atlética",
         "en": "Athletic Tank"
       }
@@ -545,7 +545,7 @@
       "shop": {
         "id": "top.ateliernorte.shirt-and-tie",
         "shop": "atelierNorte",
-        "price": 640,
+        "price": 5595,
         "es": "Camisa negra con corbata",
         "en": "Black Shirt and Tie"
       }
@@ -564,7 +564,7 @@
       "shop": {
         "id": "top.ateliernorte.black-shirt",
         "shop": "atelierNorte",
-        "price": 520,
+        "price": 3995,
         "es": "Camisa negra",
         "en": "Black Shirt"
       }
@@ -583,7 +583,7 @@
       "shop": {
         "id": "top.kinetik.muscle-tee",
         "shop": "kinetik",
-        "price": 260,
+        "price": 1395,
         "es": "Camiseta de gimnasio gris",
         "en": "Grey Muscle Tee"
       }
@@ -602,7 +602,7 @@
       "shop": {
         "id": "top.kinetik.grey-tank",
         "shop": "kinetik",
-        "price": 240,
+        "price": 1195,
         "es": "Camiseta de tirantes gris",
         "en": "Grey Tank"
       }
@@ -621,7 +621,7 @@
       "shop": {
         "id": "top.ateliernorte.lace-up-blouse",
         "shop": "atelierNorte",
-        "price": 480,
+        "price": 3495,
         "es": "Blusa blanca de cordones",
         "en": "Lace-Up Blouse"
       }
@@ -640,7 +640,7 @@
       "shop": {
         "id": "top.olastreet.floral-tunic",
         "shop": "olaStreet",
-        "price": 420,
+        "price": 2895,
         "es": "Túnica de flores",
         "en": "Floral Tunic"
       }
@@ -659,7 +659,7 @@
       "shop": {
         "id": "top.kinetik.jogging-tee",
         "shop": "kinetik",
-        "price": 300,
+        "price": 1695,
         "es": "Camiseta de correr",
         "en": "Jogging Tee"
       }
@@ -678,7 +678,7 @@
       "shop": {
         "id": "top.olastreet.blue-scrub-top",
         "shop": "olaStreet",
-        "price": 260,
+        "price": 1395,
         "es": "Casaca sanitaria azul",
         "en": "Blue Scrub Top"
       }
@@ -697,7 +697,7 @@
       "shop": {
         "id": "top.olastreet.denim-jacket",
         "shop": "olaStreet",
-        "price": 680,
+        "price": 6195,
         "es": "Cazadora vaquera",
         "en": "Denim Jacket",
         "covers": []
@@ -718,7 +718,7 @@
       "shop": {
         "id": "top.ateliernorte.duffle-coat",
         "shop": "atelierNorte",
-        "price": 880,
+        "price": 9695,
         "es": "Trenca azul marino",
         "en": "Navy Duffle Coat"
       }
@@ -737,7 +737,7 @@
       "shop": {
         "id": "top.olastreet.biker-jacket",
         "shop": "olaStreet",
-        "price": 860,
+        "price": 9295,
         "es": "Cazadora motera",
         "en": "Biker Jacket"
       }
@@ -756,7 +756,7 @@
       "shop": {
         "id": "top.ateliernorte.winter-coat",
         "shop": "atelierNorte",
-        "price": 850,
+        "price": 9095,
         "es": "Abrigo de invierno blanco",
         "en": "White Winter Coat"
       }
@@ -775,7 +775,7 @@
       "shop": {
         "id": "top.olastreet.lab-coat",
         "shop": "olaStreet",
-        "price": 450,
+        "price": 3195,
         "es": "Bata de laboratorio",
         "en": "Lab Coat",
         "covers": []
@@ -795,7 +795,7 @@
       "shop": {
         "id": "top.ateliernorte.trench-coat",
         "shop": "atelierNorte",
-        "price": 880,
+        "price": 9695,
         "es": "Gabardina marrón",
         "en": "Brown Trench Coat",
         "covers": []
@@ -815,7 +815,7 @@
       "shop": {
         "id": "top.olastreet.purple-scrub-top",
         "shop": "olaStreet",
-        "price": 260,
+        "price": 1395,
         "es": "Casaca sanitaria morada",
         "en": "Purple Scrub Top"
       }
@@ -834,7 +834,7 @@
       "shop": {
         "id": "top.kinetik.training-crop",
         "shop": "kinetik",
-        "price": 260,
+        "price": 1395,
         "es": "Top corto de entreno",
         "en": "Training Crop Top"
       }
@@ -853,7 +853,7 @@
       "shop": {
         "id": "top.ateliernorte.ribbed-turtleneck",
         "shop": "atelierNorte",
-        "price": 420,
+        "price": 2895,
         "es": "Cuello alto de canalé",
         "en": "Ribbed Sleeveless Turtleneck"
       }
@@ -872,7 +872,7 @@
       "shop": {
         "id": "top.olastreet.leather-jacket",
         "shop": "olaStreet",
-        "price": 850,
+        "price": 9095,
         "es": "Chaqueta de cuero",
         "en": "Leather Jacket",
         "covers": []
@@ -892,7 +892,7 @@
       "shop": {
         "id": "top.kinetik.puffer-jacket",
         "shop": "kinetik",
-        "price": 760,
+        "price": 7495,
         "es": "Plumífero violeta",
         "en": "Violet Puffer Jacket"
       }
@@ -911,7 +911,7 @@
       "shop": {
         "id": "top.ateliernorte.uniform-jacket",
         "shop": "atelierNorte",
-        "price": 700,
+        "price": 6595,
         "es": "Chaqueta de uniforme",
         "en": "Navy Uniform Jacket"
       }
@@ -930,7 +930,7 @@
       "shop": {
         "id": "top.olastreet.tube-top",
         "shop": "olaStreet",
-        "price": 220,
+        "price": 1095,
         "es": "Top palabra de honor",
         "en": "Tube Top"
       }
@@ -949,7 +949,7 @@
       "shop": {
         "id": "top.olastreet.boho-blouse",
         "shop": "olaStreet",
-        "price": 400,
+        "price": 2695,
         "es": "Blusa bohemia",
         "en": "Boho Blouse"
       }
@@ -968,7 +968,7 @@
       "shop": {
         "id": "top.ateliernorte.patterned-blouse",
         "shop": "atelierNorte",
-        "price": 460,
+        "price": 3295,
         "es": "Blusa estampada verde",
         "en": "Green Patterned Blouse"
       }
@@ -987,7 +987,7 @@
       "shop": {
         "id": "top.olastreet.disco-top",
         "shop": "olaStreet",
-        "price": 380,
+        "price": 2495,
         "es": "Top disco amarillo",
         "en": "Yellow Disco Top"
       }
@@ -1006,7 +1006,7 @@
       "shop": {
         "id": "top.ateliernorte.dark-suit",
         "shop": "atelierNorte",
-        "price": 880,
+        "price": 9695,
         "es": "Traje oscuro con corbata",
         "en": "Dark Suit and Tie",
         "covers": ["top", "bottom"]
@@ -1026,7 +1026,7 @@
       "shop": {
         "id": "top.ateliernorte.navy-suit",
         "shop": "atelierNorte",
-        "price": 880,
+        "price": 9695,
         "es": "Traje azul marino",
         "en": "Navy Suit",
         "covers": ["top", "bottom"]
@@ -1046,7 +1046,7 @@
       "shop": {
         "id": "top.ateliernorte.bow-tie-suit",
         "shop": "atelierNorte",
-        "price": 880,
+        "price": 9695,
         "es": "Traje gris con pajarita",
         "en": "Grey Bow Tie Suit",
         "covers": ["top", "bottom"]
@@ -1066,7 +1066,7 @@
       "shop": {
         "id": "top.ateliernorte.white-dinner-jacket",
         "shop": "atelierNorte",
-        "price": 900,
+        "price": 10095,
         "es": "Esmoquin blanco",
         "en": "White Dinner Jacket",
         "covers": ["top", "bottom"]
@@ -1086,7 +1086,7 @@
       "shop": {
         "id": "top.ateliernorte.skirt-suit",
         "shop": "atelierNorte",
-        "price": 820,
+        "price": 8595,
         "es": "Traje de falda oscuro",
         "en": "Dark Skirt Suit",
         "covers": ["top", "bottom"]
@@ -1106,7 +1106,7 @@
       "shop": {
         "id": "top.ateliernorte.pink-suit",
         "shop": "atelierNorte",
-        "price": 840,
+        "price": 8895,
         "es": "Traje rosa",
         "en": "Pink Suit",
         "covers": ["top", "bottom"]
@@ -1126,7 +1126,7 @@
       "shop": {
         "id": "top.ateliernorte.black-suit",
         "shop": "atelierNorte",
-        "price": 860,
+        "price": 9295,
         "es": "Traje negro",
         "en": "Black Suit",
         "covers": ["top", "bottom"]
@@ -1146,7 +1146,7 @@
       "shop": {
         "id": "top.olastreet.floral-jumpsuit",
         "shop": "olaStreet",
-        "price": 620,
+        "price": 5395,
         "es": "Mono de flores",
         "en": "Floral Jumpsuit",
         "covers": ["top", "bottom"]
@@ -1166,7 +1166,7 @@
       "shop": {
         "id": "top.olastreet.navy-coveralls",
         "shop": "olaStreet",
-        "price": 580,
+        "price": 4795,
         "es": "Mono de trabajo azul",
         "en": "Navy Coveralls",
         "covers": ["top", "bottom"]
@@ -1186,7 +1186,7 @@
       "shop": {
         "id": "top.ateliernorte.lace-yoke-dress",
         "shop": "atelierNorte",
-        "price": 640,
+        "price": 5595,
         "es": "Vestido marrón con encaje",
         "en": "Lace Yoke Dress",
         "covers": ["top", "bottom"]
@@ -1206,7 +1206,7 @@
       "shop": {
         "id": "top.olastreet.mint-dress",
         "shop": "olaStreet",
-        "price": 520,
+        "price": 3995,
         "es": "Vestido corto menta",
         "en": "Mint Short Dress",
         "covers": ["top", "bottom"]
@@ -1226,7 +1226,7 @@
       "shop": {
         "id": "top.ateliernorte.fifties-dress",
         "shop": "atelierNorte",
-        "price": 660,
+        "price": 5895,
         "es": "Vestido blanco años cincuenta",
         "en": "White Fifties Dress",
         "covers": ["top", "bottom"]
@@ -1246,7 +1246,7 @@
       "shop": {
         "id": "top.ateliernorte.corset-belt-dress",
         "shop": "atelierNorte",
-        "price": 680,
+        "price": 6195,
         "es": "Vestido lila con corsé",
         "en": "Lilac Corset Dress",
         "covers": ["top", "bottom"]
@@ -1266,7 +1266,7 @@
       "shop": {
         "id": "top.ateliernorte.blue-evening-gown",
         "shop": "atelierNorte",
-        "price": 880,
+        "price": 9695,
         "es": "Vestido de noche azul",
         "en": "Blue Evening Gown",
         "covers": ["top", "bottom"]
@@ -1286,7 +1286,7 @@
       "shop": {
         "id": "top.ateliernorte.red-qipao",
         "shop": "atelierNorte",
-        "price": 720,
+        "price": 6895,
         "es": "Qipao rojo",
         "en": "Red Qipao",
         "covers": ["top", "bottom"]
@@ -1306,7 +1306,7 @@
       "shop": {
         "id": "top.ateliernorte.plum-gown",
         "shop": "atelierNorte",
-        "price": 860,
+        "price": 9295,
         "es": "Vestido largo ciruela",
         "en": "Plum Gown",
         "covers": ["top", "bottom"]
@@ -1326,7 +1326,7 @@
       "shop": {
         "id": "top.olastreet.halter-mini-dress",
         "shop": "olaStreet",
-        "price": 540,
+        "price": 4295,
         "es": "Minivestido halter turquesa",
         "en": "Teal Halter Mini Dress",
         "covers": ["top", "bottom"]
@@ -1346,7 +1346,7 @@
       "shop": {
         "id": "top.olastreet.check-maxi-dress",
         "shop": "olaStreet",
-        "price": 600,
+        "price": 5095,
         "es": "Vestido largo de cuadros",
         "en": "Check Maxi Dress",
         "covers": ["top", "bottom"]
@@ -1366,7 +1366,7 @@
       "shop": {
         "id": "top.olastreet.coral-mini-dress",
         "shop": "olaStreet",
-        "price": 480,
+        "price": 3495,
         "es": "Minivestido coral",
         "en": "Coral Mini Dress",
         "covers": ["top", "bottom"]
@@ -1386,7 +1386,7 @@
       "shop": {
         "id": "top.ateliernorte.black-gown",
         "shop": "atelierNorte",
-        "price": 860,
+        "price": 9295,
         "es": "Vestido largo negro",
         "en": "Black Gown",
         "covers": ["top", "bottom"]
@@ -1406,7 +1406,7 @@
       "shop": {
         "id": "top.olastreet.sixties-dress",
         "shop": "olaStreet",
-        "price": 560,
+        "price": 4495,
         "es": "Vestido psicodélico años sesenta",
         "en": "Sixties Dress",
         "covers": ["top", "bottom"]
@@ -1426,7 +1426,7 @@
       "shop": {
         "id": "top.ateliernorte.tweed-halter-dress",
         "shop": "atelierNorte",
-        "price": 620,
+        "price": 5395,
         "es": "Vestido halter de tweed",
         "en": "Tweed Halter Dress",
         "covers": ["top", "bottom"]
@@ -1446,7 +1446,7 @@
       "shop": {
         "id": "top.ateliernorte.green-halter-dress",
         "shop": "atelierNorte",
-        "price": 600,
+        "price": 5095,
         "es": "Vestido halter verde",
         "en": "Green Halter Dress",
         "covers": ["top", "bottom"]
@@ -1466,7 +1466,7 @@
       "shop": {
         "id": "top.ateliernorte.dragon-qipao",
         "shop": "atelierNorte",
-        "price": 780,
+        "price": 7895,
         "es": "Qipao naranja del dragón",
         "en": "Orange Dragon Qipao",
         "covers": ["top", "bottom"]
@@ -1486,7 +1486,7 @@
       "shop": {
         "id": "top.ateliernorte.knot-dress",
         "shop": "atelierNorte",
-        "price": 580,
+        "price": 4795,
         "es": "Vestido gris con nudo",
         "en": "Grey Knot Dress",
         "covers": ["top", "bottom"]
@@ -1506,7 +1506,7 @@
       "shop": {
         "id": "top.olastreet.zebra-dress",
         "shop": "olaStreet",
-        "price": 540,
+        "price": 4295,
         "es": "Vestido de cebra",
         "en": "Zebra Dress",
         "covers": ["top", "bottom"]
@@ -1526,7 +1526,7 @@
       "shop": {
         "id": "top.ateliernorte.floral-tiered-dress",
         "shop": "atelierNorte",
-        "price": 640,
+        "price": 5595,
         "es": "Vestido blanco de capas y flores",
         "en": "Floral Tiered Dress",
         "covers": ["top", "bottom"]
@@ -1546,7 +1546,7 @@
       "shop": {
         "id": "top.ateliernorte.tweed-check-dress",
         "shop": "atelierNorte",
-        "price": 600,
+        "price": 5095,
         "es": "Vestido de cuadros de tweed",
         "en": "Tweed Check Dress",
         "covers": ["top", "bottom"]
@@ -1566,7 +1566,7 @@
       "shop": {
         "id": "top.olastreet.leopard-dress",
         "shop": "olaStreet",
-        "price": 560,
+        "price": 4495,
         "es": "Vestido de leopardo",
         "en": "Leopard Dress",
         "covers": ["top", "bottom"]
@@ -1586,7 +1586,7 @@
       "shop": {
         "id": "top.ateliernorte.floral-ruffle-dress",
         "shop": "atelierNorte",
-        "price": 660,
+        "price": 5895,
         "es": "Vestido oscuro de flores",
         "en": "Dark Floral Dress",
         "covers": ["top", "bottom"]
@@ -1606,7 +1606,7 @@
       "shop": {
         "id": "top.ateliernorte.coral-lace-dress",
         "shop": "atelierNorte",
-        "price": 680,
+        "price": 6195,
         "es": "Vestido coral de encaje",
         "en": "Coral Lace Dress",
         "covers": ["top", "bottom"]
@@ -1626,7 +1626,7 @@
       "shop": {
         "id": "top.ateliernorte.shift-dress",
         "shop": "atelierNorte",
-        "price": 520,
+        "price": 3995,
         "es": "Vestido recto negro",
         "en": "Black Shift Dress",
         "covers": ["top", "bottom"]
@@ -1646,7 +1646,7 @@
       "shop": {
         "id": "top.ateliernorte.camisole-dress",
         "shop": "atelierNorte",
-        "price": 500,
+        "price": 3795,
         "es": "Vestido lencero morado",
         "en": "Purple Slip Dress",
         "covers": ["top", "bottom"]
@@ -1666,7 +1666,7 @@
       "shop": {
         "id": "top.ateliernorte.burgundy-dress",
         "shop": "atelierNorte",
-        "price": 620,
+        "price": 5395,
         "es": "Vestido burdeos",
         "en": "Burgundy Dress",
         "covers": ["top", "bottom"]
@@ -1686,7 +1686,7 @@
       "shop": {
         "id": "top.ateliernorte.burgundy-midi-dress",
         "shop": "atelierNorte",
-        "price": 680,
+        "price": 6195,
         "es": "Vestido midi burdeos",
         "en": "Burgundy Midi Dress",
         "covers": ["top", "bottom"]
@@ -1706,7 +1706,7 @@
       "shop": {
         "id": "top.kinetik.hoodie-dress",
         "shop": "kinetik",
-        "price": 540,
+        "price": 4295,
         "es": "Vestido sudadera",
         "en": "Hoodie Dress",
         "covers": ["top", "bottom"]
@@ -1726,7 +1726,7 @@
       "shop": {
         "id": "top.ateliernorte.blouse-and-skirt",
         "shop": "atelierNorte",
-        "price": 660,
+        "price": 5895,
         "es": "Conjunto blanco de blusa y falda",
         "en": "White Blouse and Skirt Set",
         "covers": ["top", "bottom"]
@@ -1746,7 +1746,7 @@
       "shop": {
         "id": "top.ateliernorte.pencil-skirt-set",
         "shop": "atelierNorte",
-        "price": 680,
+        "price": 6195,
         "es": "Conjunto con falda de tubo",
         "en": "Pencil Skirt Set",
         "covers": ["top", "bottom"]
@@ -1766,7 +1766,7 @@
       "shop": {
         "id": "top.ateliernorte.white-goddess-gown",
         "shop": "atelierNorte",
-        "price": 820,
+        "price": 8595,
         "es": "Vestido de diosa blanco",
         "en": "White Goddess Gown",
         "covers": ["top", "bottom"]
@@ -1786,7 +1786,7 @@
       "shop": {
         "id": "top.olastreet.tie-dye-gown",
         "shop": "olaStreet",
-        "price": 760,
+        "price": 7495,
         "es": "Vestido largo teñido",
         "en": "Tie-Dye Gown",
         "covers": ["top", "bottom"]
@@ -1806,7 +1806,7 @@
       "shop": {
         "id": "top.ateliernorte.pleated-gown",
         "shop": "atelierNorte",
-        "price": 860,
+        "price": 9295,
         "es": "Vestido plisado dorado y azul",
         "en": "Gold and Blue Pleated Gown",
         "covers": ["top", "bottom"]
@@ -1826,7 +1826,7 @@
       "shop": {
         "id": "top.ateliernorte.green-goddess-gown",
         "shop": "atelierNorte",
-        "price": 820,
+        "price": 8595,
         "es": "Vestido de diosa verde",
         "en": "Green Goddess Gown",
         "covers": ["top", "bottom"]
@@ -1846,7 +1846,7 @@
       "shop": {
         "id": "top.ateliernorte.crossed-neck-gown",
         "shop": "atelierNorte",
-        "price": 800,
+        "price": 8195,
         "es": "Vestido gris de cuello cruzado",
         "en": "Crossed-Neck Gown",
         "covers": ["top", "bottom"]
@@ -1866,7 +1866,7 @@
       "shop": {
         "id": "top.ateliernorte.flamenco-dress",
         "shop": "atelierNorte",
-        "price": 880,
+        "price": 9695,
         "es": "Vestido flamenco rojo",
         "en": "Red Flamenco Dress",
         "covers": ["top", "bottom"]
@@ -1886,7 +1886,7 @@
       "shop": {
         "id": "top.olastreet.sequin-dress",
         "shop": "olaStreet",
-        "price": 720,
+        "price": 6895,
         "es": "Vestido de lentejuelas",
         "en": "Silver Sequin Dress",
         "covers": ["top", "bottom"]
@@ -1906,7 +1906,7 @@
       "shop": {
         "id": "top.ateliernorte.pink-kimono",
         "shop": "atelierNorte",
-        "price": 700,
+        "price": 6595,
         "es": "Kimono rosa",
         "en": "Pink Kimono",
         "covers": ["top", "bottom"]
@@ -1926,7 +1926,7 @@
       "shop": {
         "id": "top.ateliernorte.black-lace-dress",
         "shop": "atelierNorte",
-        "price": 720,
+        "price": 6895,
         "es": "Vestido negro de encaje",
         "en": "Black Lace Dress",
         "covers": ["top", "bottom"]
@@ -1946,7 +1946,7 @@
       "shop": {
         "id": "top.olastreet.tunic-dress",
         "shop": "olaStreet",
-        "price": 480,
+        "price": 3495,
         "es": "Vestido túnica blanco",
         "en": "White Tunic Dress",
         "covers": ["top", "bottom"]
@@ -1966,7 +1966,7 @@
       "shop": {
         "id": "top.olastreet.plaid-robe",
         "shop": "olaStreet",
-        "price": 420,
+        "price": 2895,
         "es": "Bata larga de cuadros",
         "en": "Long Plaid Robe",
         "covers": ["top", "bottom"]
@@ -1986,7 +1986,7 @@
       "shop": {
         "id": "top.ateliernorte.red-halter-dress",
         "shop": "atelierNorte",
-        "price": 600,
+        "price": 5095,
         "es": "Vestido halter rojo",
         "en": "Red Halter Dress",
         "covers": ["top", "bottom"]
@@ -2006,7 +2006,7 @@
       "shop": {
         "id": "top.ateliernorte.long-halter-gown",
         "shop": "atelierNorte",
-        "price": 780,
+        "price": 7895,
         "es": "Vestido halter largo rojo y negro",
         "en": "Long Halter Gown",
         "covers": ["top", "bottom"]
@@ -2026,7 +2026,7 @@
       "shop": {
         "id": "top.ateliernorte.tiered-halter-dress",
         "shop": "atelierNorte",
-        "price": 660,
+        "price": 5895,
         "es": "Vestido halter de capas",
         "en": "Tiered Halter Dress",
         "covers": ["top", "bottom"]
@@ -2046,7 +2046,7 @@
       "shop": {
         "id": "bottom.olastreet.washed-jeans",
         "shop": "olaStreet",
-        "price": 420,
+        "price": 2895,
         "es": "Vaqueros grises lavados",
         "en": "Washed Grey Jeans"
       }
@@ -2065,7 +2065,7 @@
       "shop": {
         "id": "bottom.ateliernorte.black-trousers",
         "shop": "atelierNorte",
-        "price": 520,
+        "price": 3995,
         "es": "Pantalón negro",
         "en": "Black Trousers"
       }
@@ -2084,7 +2084,7 @@
       "shop": {
         "id": "bottom.olastreet.skinny-jeans",
         "shop": "olaStreet",
-        "price": 400,
+        "price": 2695,
         "es": "Vaqueros pitillo",
         "en": "Blue Skinny Jeans"
       }
@@ -2103,7 +2103,7 @@
       "shop": {
         "id": "bottom.olastreet.denim-shorts",
         "shop": "olaStreet",
-        "price": 280,
+        "price": 1595,
         "es": "Pantalón corto vaquero",
         "en": "Denim Shorts"
       }
@@ -2122,7 +2122,7 @@
       "shop": {
         "id": "bottom.olastreet.embroidered-jeans",
         "shop": "olaStreet",
-        "price": 560,
+        "price": 4495,
         "es": "Vaqueros bordados",
         "en": "Embroidered Jeans"
       }
@@ -2141,7 +2141,7 @@
       "shop": {
         "id": "bottom.ateliernorte.wool-trousers",
         "shop": "atelierNorte",
-        "price": 620,
+        "price": 5395,
         "es": "Pantalón de lana gris",
         "en": "Grey Wool Trousers"
       }
@@ -2160,7 +2160,7 @@
       "shop": {
         "id": "bottom.olastreet.orange-leather-trousers",
         "shop": "olaStreet",
-        "price": 700,
+        "price": 6595,
         "es": "Pantalón de cuero naranja",
         "en": "Orange Leather Trousers"
       }
@@ -2179,7 +2179,7 @@
       "shop": {
         "id": "bottom.olastreet.black-jeans",
         "shop": "olaStreet",
-        "price": 420,
+        "price": 2895,
         "es": "Vaqueros negros",
         "en": "Black Jeans"
       }
@@ -2198,7 +2198,7 @@
       "shop": {
         "id": "bottom.ateliernorte.bow-shorts",
         "shop": "atelierNorte",
-        "price": 340,
+        "price": 2095,
         "es": "Pantalón corto con lazo",
         "en": "Bow Shorts"
       }
@@ -2217,7 +2217,7 @@
       "shop": {
         "id": "bottom.olastreet.harem-trousers",
         "shop": "olaStreet",
-        "price": 400,
+        "price": 2695,
         "es": "Pantalón bombacho de flores",
         "en": "Floral Harem Trousers"
       }
@@ -2236,7 +2236,7 @@
       "shop": {
         "id": "bottom.olastreet.striped-overalls",
         "shop": "olaStreet",
-        "price": 580,
+        "price": 4795,
         "es": "Peto a rayas",
         "en": "Striped Overalls"
       }
@@ -2255,7 +2255,7 @@
       "shop": {
         "id": "bottom.olastreet.black-flares",
         "shop": "olaStreet",
-        "price": 460,
+        "price": 3295,
         "es": "Campana negra",
         "en": "Black Flares"
       }
@@ -2274,7 +2274,7 @@
       "shop": {
         "id": "bottom.olastreet.bootcut-jeans",
         "shop": "olaStreet",
-        "price": 450,
+        "price": 3195,
         "es": "Vaqueros acampanados índigo",
         "en": "Indigo Bootcut Jeans"
       }
@@ -2293,7 +2293,7 @@
       "shop": {
         "id": "bottom.olastreet.chain-shorts",
         "shop": "olaStreet",
-        "price": 360,
+        "price": 2295,
         "es": "Pantalón corto con cadena",
         "en": "Chain Shorts"
       }
@@ -2312,7 +2312,7 @@
       "shop": {
         "id": "bottom.olastreet.straight-jeans",
         "shop": "olaStreet",
-        "price": 420,
+        "price": 2895,
         "es": "Vaqueros rectos índigo",
         "en": "Indigo Straight Jeans"
       }
@@ -2331,7 +2331,7 @@
       "shop": {
         "id": "bottom.olastreet.chain-flares",
         "shop": "olaStreet",
-        "price": 500,
+        "price": 3795,
         "es": "Campana gris con cadena",
         "en": "Grey Chain Flares"
       }
@@ -2350,7 +2350,7 @@
       "shop": {
         "id": "bottom.ateliernorte.riding-breeches",
         "shop": "atelierNorte",
-        "price": 560,
+        "price": 4495,
         "es": "Pantalón de montar",
         "en": "Riding Breeches"
       }
@@ -2381,7 +2381,7 @@
       "shop": {
         "id": "bottom.kinetik.joggers",
         "shop": "kinetik",
-        "price": 340,
+        "price": 2095,
         "es": "Pantalón de chándal negro",
         "en": "Black Joggers"
       }
@@ -2400,7 +2400,7 @@
       "shop": {
         "id": "bottom.olastreet.tropical-trousers",
         "shop": "olaStreet",
-        "price": 380,
+        "price": 2495,
         "es": "Pantalón tropical",
         "en": "Tropical Trousers"
       }
@@ -2419,7 +2419,7 @@
       "shop": {
         "id": "bottom.kinetik.blue-tights",
         "shop": "kinetik",
-        "price": 260,
+        "price": 1395,
         "es": "Mallas azules",
         "en": "Blue Tights"
       }
@@ -2438,7 +2438,7 @@
       "shop": {
         "id": "bottom.olastreet.scrub-trousers",
         "shop": "olaStreet",
-        "price": 260,
+        "price": 1395,
         "es": "Pantalón sanitario",
         "en": "Scrub Trousers"
       }
@@ -2457,7 +2457,7 @@
       "shop": {
         "id": "bottom.kinetik.light-trunks",
         "shop": "kinetik",
-        "price": 240,
+        "price": 1195,
         "es": "Bañador celeste",
         "en": "Light Blue Trunks"
       }
@@ -2476,7 +2476,7 @@
       "shop": {
         "id": "bottom.kinetik.orange-trunks",
         "shop": "kinetik",
-        "price": 240,
+        "price": 1195,
         "es": "Bañador naranja",
         "en": "Orange Trunks"
       }
@@ -2496,7 +2496,7 @@
       "shop": {
         "id": "bottom.olastreet.ruffle-disco-trousers",
         "shop": "olaStreet",
-        "price": 620,
+        "price": 5395,
         "es": "Pantalón disco de volantes",
         "en": "Ruffled Disco Trousers"
       }
@@ -2515,7 +2515,7 @@
       "shop": {
         "id": "bottom.olastreet.blue-disco-trousers",
         "shop": "olaStreet",
-        "price": 580,
+        "price": 4795,
         "es": "Pantalón disco azul",
         "en": "Blue Disco Trousers"
       }
@@ -2534,7 +2534,7 @@
       "shop": {
         "id": "bottom.olastreet.black-skinny",
         "shop": "olaStreet",
-        "price": 400,
+        "price": 2695,
         "es": "Pitillo negro",
         "en": "Black Skinny Trousers"
       }
@@ -2553,7 +2553,7 @@
       "shop": {
         "id": "bottom.olastreet.pale-bootcut",
         "shop": "olaStreet",
-        "price": 430,
+        "price": 2995,
         "es": "Vaqueros claros acampanados",
         "en": "Pale Bootcut Jeans"
       }
@@ -2572,7 +2572,7 @@
       "shop": {
         "id": "bottom.ateliernorte.uniform-trousers",
         "shop": "atelierNorte",
-        "price": 520,
+        "price": 3995,
         "es": "Pantalón de uniforme",
         "en": "Navy Uniform Trousers"
       }
@@ -2591,7 +2591,7 @@
       "shop": {
         "id": "bottom.kinetik.loose-trousers",
         "shop": "kinetik",
-        "price": 320,
+        "price": 1895,
         "es": "Pantalón ancho blanco",
         "en": "White Loose Trousers"
       }
@@ -2610,7 +2610,7 @@
       "shop": {
         "id": "bottom.kinetik.puffer-trousers",
         "shop": "kinetik",
-        "price": 560,
+        "price": 4495,
         "es": "Pantalón de nieve",
         "en": "Teal Snow Trousers"
       }
@@ -2629,7 +2629,7 @@
       "shop": {
         "id": "bottom.ateliernorte.black-mini-skirt",
         "shop": "atelierNorte",
-        "price": 300,
+        "price": 1695,
         "es": "Minifalda negra",
         "en": "Black Mini Skirt"
       }
@@ -2648,7 +2648,7 @@
       "shop": {
         "id": "bottom.olastreet.denim-mini-skirt",
         "shop": "olaStreet",
-        "price": 320,
+        "price": 1895,
         "es": "Minifalda vaquera clara",
         "en": "Pale Denim Mini Skirt"
       }
@@ -2667,7 +2667,7 @@
       "shop": {
         "id": "bottom.ateliernorte.polka-dot-skirt",
         "shop": "atelierNorte",
-        "price": 420,
+        "price": 2895,
         "es": "Falda de lunares",
         "en": "Polka Dot Skirt"
       }
@@ -2686,7 +2686,7 @@
       "shop": {
         "id": "bottom.ateliernorte.asymmetric-skirt",
         "shop": "atelierNorte",
-        "price": 480,
+        "price": 3495,
         "es": "Falda asimétrica negra",
         "en": "Black Asymmetric Skirt"
       }
@@ -2705,7 +2705,7 @@
       "shop": {
         "id": "bottom.ateliernorte.ruffle-skirt",
         "shop": "atelierNorte",
-        "price": 440,
+        "price": 3095,
         "es": "Falda blanca de volantes",
         "en": "White Ruffle Skirt"
       }
@@ -2724,7 +2724,7 @@
       "shop": {
         "id": "bottom.olastreet.patchwork-skirt",
         "shop": "olaStreet",
-        "price": 420,
+        "price": 2895,
         "es": "Falda multicolor",
         "en": "Multicolour Skirt"
       }
@@ -2743,7 +2743,7 @@
       "shop": {
         "id": "bottom.olastreet.tiered-skirt",
         "shop": "olaStreet",
-        "price": 440,
+        "price": 3095,
         "es": "Falda magenta de capas",
         "en": "Magenta Tiered Skirt"
       }
@@ -2762,7 +2762,7 @@
       "shop": {
         "id": "bottom.ateliernorte.long-floral-skirt",
         "shop": "atelierNorte",
-        "price": 520,
+        "price": 3995,
         "es": "Falda larga de flores",
         "en": "Long Floral Skirt"
       }
@@ -2781,7 +2781,7 @@
       "shop": {
         "id": "bottom.ateliernorte.lace-skirt",
         "shop": "atelierNorte",
-        "price": 540,
+        "price": 4295,
         "es": "Falda lila de encaje",
         "en": "Lilac Lace Skirt"
       }
@@ -2800,7 +2800,7 @@
       "shop": {
         "id": "bottom.olastreet.plaid-mini-skirt",
         "shop": "olaStreet",
-        "price": 340,
+        "price": 2095,
         "es": "Minifalda de cuadros turquesa",
         "en": "Turquoise Plaid Mini Skirt"
       }
@@ -2819,7 +2819,7 @@
       "shop": {
         "id": "bottom.ateliernorte.gored-skirt",
         "shop": "atelierNorte",
-        "price": 460,
+        "price": 3295,
         "es": "Falda midi gris",
         "en": "Grey Midi Skirt"
       }
@@ -2838,7 +2838,7 @@
       "shop": {
         "id": "bottom.ateliernorte.pencil-skirt",
         "shop": "atelierNorte",
-        "price": 480,
+        "price": 3495,
         "es": "Falda de tubo negra",
         "en": "Black Pencil Skirt"
       }
@@ -2857,7 +2857,7 @@
       "shop": {
         "id": "bottom.olastreet.micro-denim-skirt",
         "shop": "olaStreet",
-        "price": 280,
+        "price": 1595,
         "es": "Falda vaquera corta",
         "en": "Short Denim Skirt"
       }
@@ -2876,7 +2876,7 @@
       "shop": {
         "id": "bottom.ateliernorte.black-kilt",
         "shop": "atelierNorte",
-        "price": 560,
+        "price": 4495,
         "es": "Kilt negro",
         "en": "Black Kilt"
       }
@@ -2895,7 +2895,7 @@
       "shop": {
         "id": "bottom.ateliernorte.banded-long-skirt",
         "shop": "atelierNorte",
-        "price": 520,
+        "price": 3995,
         "es": "Falda larga con franjas",
         "en": "Banded Long Skirt"
       }
@@ -2914,7 +2914,7 @@
       "shop": {
         "id": "shoes.stridelab.combat-boots",
         "shop": "strideLab",
-        "price": 720,
+        "price": 6895,
         "es": "Botas militares",
         "en": "Combat Boots"
       }
@@ -2933,7 +2933,7 @@
       "shop": {
         "id": "shoes.stridelab.black-canvas",
         "shop": "strideLab",
-        "price": 340,
+        "price": 2095,
         "es": "Zapatillas negras de lona",
         "en": "Black Canvas Shoes"
       }
@@ -2952,7 +2952,7 @@
       "shop": {
         "id": "shoes.stridelab.winter-boots",
         "shop": "strideLab",
-        "price": 700,
+        "price": 6595,
         "es": "Botas de invierno",
         "en": "Winter Boots"
       }
@@ -2971,7 +2971,7 @@
       "shop": {
         "id": "shoes.stridelab.ballet-shoes",
         "shop": "strideLab",
-        "price": 300,
+        "price": 1695,
         "es": "Zapatillas de ballet",
         "en": "Ballet Shoes"
       }
@@ -2990,7 +2990,7 @@
       "shop": {
         "id": "shoes.stridelab.low-heeled-boots",
         "shop": "strideLab",
-        "price": 640,
+        "price": 5595,
         "es": "Botas de tacón bajo",
         "en": "Low-Heeled Boots"
       }
@@ -3009,7 +3009,7 @@
       "shop": {
         "id": "shoes.stridelab.leopard-flats",
         "shop": "strideLab",
-        "price": 360,
+        "price": 2295,
         "es": "Bailarinas leopardo",
         "en": "Leopard Flats"
       }
@@ -3028,7 +3028,7 @@
       "shop": {
         "id": "shoes.stridelab.medieval-boots",
         "shop": "strideLab",
-        "price": 680,
+        "price": 6195,
         "es": "Botas medievales",
         "en": "Medieval Boots"
       }
@@ -3047,7 +3047,7 @@
       "shop": {
         "id": "shoes.stridelab.tight-leather-boots",
         "shop": "strideLab",
-        "price": 780,
+        "price": 7895,
         "es": "Botas altas ajustadas",
         "en": "Tight Leather Boots"
       }
@@ -3066,7 +3066,7 @@
       "shop": {
         "id": "shoes.stridelab.flip-flops",
         "shop": "strideLab",
-        "price": 150,
+        "price": 695,
         "es": "Chanclas",
         "en": "Flip-Flops"
       }
@@ -3085,7 +3085,7 @@
       "shop": {
         "id": "shoes.stridelab.leather-boots",
         "shop": "strideLab",
-        "price": 740,
+        "price": 7195,
         "es": "Botas de cuero",
         "en": "Leather Boots"
       }
@@ -3104,7 +3104,7 @@
       "shop": {
         "id": "shoes.stridelab.riding-boots",
         "shop": "strideLab",
-        "price": 760,
+        "price": 7495,
         "es": "Botas de montar",
         "en": "Riding Boots"
       }
@@ -3124,7 +3124,7 @@
       "shop": {
         "id": "shoes.stridelab.frill-socks-shoes",
         "shop": "strideLab",
-        "price": 440,
+        "price": 3095,
         "es": "Zapatos con calcetines de volantes",
         "en": "Frill Sock Shoes"
       }
@@ -3143,7 +3143,7 @@
       "shop": {
         "id": "shoes.stridelab.cloth-mary-janes",
         "shop": "strideLab",
-        "price": 360,
+        "price": 2295,
         "es": "Merceditas de tela",
         "en": "Cloth Mary Janes"
       }
@@ -3162,7 +3162,7 @@
       "shop": {
         "id": "shoes.stridelab.plain-flats",
         "shop": "strideLab",
-        "price": 320,
+        "price": 1895,
         "es": "Zapato plano liso",
         "en": "Plain Flats"
       }
@@ -3181,7 +3181,7 @@
       "shop": {
         "id": "shoes.stridelab.bow-flats",
         "shop": "strideLab",
-        "price": 350,
+        "price": 2195,
         "es": "Zapato plano con lazo",
         "en": "Bow Flats"
       }
@@ -3200,7 +3200,7 @@
       "shop": {
         "id": "shoes.stridelab.buckle-flats",
         "shop": "strideLab",
-        "price": 360,
+        "price": 2295,
         "es": "Zapato plano con hebilla",
         "en": "Buckle Flats"
       }
@@ -3219,7 +3219,7 @@
       "shop": {
         "id": "shoes.stridelab.gemmed-flats",
         "shop": "strideLab",
-        "price": 420,
+        "price": 2895,
         "es": "Zapato plano con gema",
         "en": "Gemmed Flats"
       }
@@ -3238,7 +3238,7 @@
       "shop": {
         "id": "shoes.stridelab.classic-loafers",
         "shop": "strideLab",
-        "price": 520,
+        "price": 3995,
         "es": "Mocasines clásicos",
         "en": "Classic Loafers"
       }
@@ -3257,7 +3257,7 @@
       "shop": {
         "id": "shoes.stridelab.black-ballet-flats",
         "shop": "strideLab",
-        "price": 340,
+        "price": 2095,
         "es": "Manoletinas negras",
         "en": "Black Ballet Flats"
       }
@@ -3276,7 +3276,7 @@
       "shop": {
         "id": "shoes.stridelab.pink-ballet-flats",
         "shop": "strideLab",
-        "price": 360,
+        "price": 2295,
         "es": "Manoletinas rosas con lazo",
         "en": "Pink Bow Ballet Flats"
       }
@@ -3295,7 +3295,7 @@
       "shop": {
         "id": "shoes.stridelab.purple-ballet-flats",
         "shop": "strideLab",
-        "price": 360,
+        "price": 2295,
         "es": "Manoletinas moradas con flor",
         "en": "Purple Flower Ballet Flats"
       }
@@ -3314,7 +3314,7 @@
       "shop": {
         "id": "shoes.stridelab.white-ankle-boots",
         "shop": "strideLab",
-        "price": 580,
+        "price": 4795,
         "es": "Botines blancos",
         "en": "White Ankle Boots"
       }
@@ -3333,7 +3333,7 @@
       "shop": {
         "id": "shoes.stridelab.cream-loafers",
         "shop": "strideLab",
-        "price": 500,
+        "price": 3795,
         "es": "Mocasines crema",
         "en": "Cream Loafers"
       }
@@ -3352,7 +3352,7 @@
       "shop": {
         "id": "shoes.stridelab.brown-ankle-boots",
         "shop": "strideLab",
-        "price": 600,
+        "price": 5095,
         "es": "Botines marrones",
         "en": "Brown Ankle Boots"
       }
@@ -3371,7 +3371,7 @@
       "shop": {
         "id": "shoes.stridelab.cuffed-boots",
         "shop": "strideLab",
-        "price": 720,
+        "price": 6895,
         "es": "Botas vueltas marrones",
         "en": "Cuffed Boots"
       }
@@ -3390,7 +3390,7 @@
       "shop": {
         "id": "shoes.stridelab.viking-boots",
         "shop": "strideLab",
-        "price": 740,
+        "price": 7195,
         "es": "Botas vikingas",
         "en": "Viking Boots"
       }
@@ -3409,7 +3409,7 @@
       "shop": {
         "id": "shoes.stridelab.t-bar-shoes",
         "shop": "strideLab",
-        "price": 420,
+        "price": 2895,
         "es": "Zapatos de tira en T",
         "en": "T-Bar Shoes"
       }
@@ -3429,7 +3429,7 @@
       "shop": {
         "id": "shoes.stridelab.mary-janes-socks",
         "shop": "strideLab",
-        "price": 420,
+        "price": 2895,
         "es": "Merceditas con calcetines",
         "en": "Mary Janes with Socks"
       }
@@ -3448,7 +3448,7 @@
       "shop": {
         "id": "shoes.stridelab.blue-strap-shoes",
         "shop": "strideLab",
-        "price": 400,
+        "price": 2695,
         "es": "Zapatos azules con tira",
         "en": "Blue Strap Shoes"
       }
@@ -3467,7 +3467,7 @@
       "shop": {
         "id": "shoes.stridelab.pirate-boots",
         "shop": "strideLab",
-        "price": 760,
+        "price": 7495,
         "es": "Botas de pirata",
         "en": "Pirate Boots"
       }
@@ -3486,7 +3486,7 @@
       "shop": {
         "id": "shoes.stridelab.rain-boots",
         "shop": "strideLab",
-        "price": 380,
+        "price": 2495,
         "es": "Botas de agua",
         "en": "Rain Boots"
       }
@@ -3506,7 +3506,7 @@
       "shop": {
         "id": "head.olastreet.newsboy-cap",
         "shop": "olaStreet",
-        "price": 320,
+        "price": 1895,
         "es": "Gorra de repartidor",
         "en": "Newsboy Cap"
       }
@@ -3539,7 +3539,7 @@
       "shop": {
         "id": "head.stridelab.pith-helmet",
         "shop": "strideLab",
-        "price": 480,
+        "price": 3495,
         "es": "Salacot",
         "en": "Pith Helmet"
       }
@@ -3559,7 +3559,7 @@
       "shop": {
         "id": "head.olastreet.festive-cap",
         "shop": "olaStreet",
-        "price": 220,
+        "price": 1095,
         "es": "Gorro festivo",
         "en": "Festive Cap"
       }
@@ -3579,7 +3579,7 @@
       "shop": {
         "id": "head.ateliernorte.cloche-hat",
         "shop": "atelierNorte",
-        "price": 420,
+        "price": 2895,
         "es": "Sombrero cloche",
         "en": "Cloche Hat"
       }
@@ -3600,7 +3600,7 @@
       "shop": {
         "id": "head.kinetik.sun-visor",
         "shop": "kinetik",
-        "price": 180,
+        "price": 795,
         "es": "Visera",
         "en": "Sun Visor"
       }
@@ -3633,7 +3633,7 @@
       "shop": {
         "id": "head.olastreet.fez",
         "shop": "olaStreet",
-        "price": 300,
+        "price": 1695,
         "es": "Fez",
         "en": "Fez"
       }
@@ -3653,7 +3653,7 @@
       "shop": {
         "id": "head.olastreet.patrol-cap",
         "shop": "olaStreet",
-        "price": 260,
+        "price": 1395,
         "es": "Gorra de patrulla",
         "en": "Patrol Cap"
       }
@@ -3673,7 +3673,7 @@
       "shop": {
         "id": "head.ateliernorte.top-hat",
         "shop": "atelierNorte",
-        "price": 560,
+        "price": 4495,
         "es": "Chistera",
         "en": "Top Hat"
       }
@@ -3693,7 +3693,7 @@
       "shop": {
         "id": "head.ateliernorte.trilby",
         "shop": "atelierNorte",
-        "price": 420,
+        "price": 2895,
         "es": "Sombrero trilby",
         "en": "Trilby"
       }
@@ -3713,7 +3713,7 @@
       "shop": {
         "id": "head.olastreet.witch-hat",
         "shop": "olaStreet",
-        "price": 380,
+        "price": 2495,
         "es": "Sombrero de bruja",
         "en": "Witch Hat"
       }
@@ -3733,7 +3733,7 @@
       "shop": {
         "id": "head.olastreet.flat-cap",
         "shop": "olaStreet",
-        "price": 300,
+        "price": 1695,
         "es": "Gorra plana",
         "en": "Flat Cap"
       }
@@ -3753,7 +3753,7 @@
       "shop": {
         "id": "head.olastreet.slouchy-beanie",
         "shop": "olaStreet",
-        "price": 240,
+        "price": 1195,
         "es": "Gorro caído",
         "en": "Slouchy Beanie"
       }
@@ -3773,7 +3773,7 @@
       "shop": {
         "id": "head.stridelab.ushanka",
         "shop": "strideLab",
-        "price": 460,
+        "price": 3295,
         "es": "Gorro ruso",
         "en": "Ushanka"
       }
@@ -3793,7 +3793,7 @@
       "shop": {
         "id": "head.ateliernorte.bowler-hat",
         "shop": "atelierNorte",
-        "price": 440,
+        "price": 3095,
         "es": "Bombín",
         "en": "Bowler Hat"
       }
@@ -3813,7 +3813,7 @@
       "shop": {
         "id": "head.stridelab.sherpa-hat",
         "shop": "strideLab",
-        "price": 340,
+        "price": 2095,
         "es": "Gorro de lana con orejeras",
         "en": "Earflap Wool Hat"
       }
@@ -3846,7 +3846,7 @@
       "shop": {
         "id": "head.ateliernorte.wide-brim-hat",
         "shop": "atelierNorte",
-        "price": 420,
+        "price": 2895,
         "es": "Sombrero de ala ancha",
         "en": "Wide-Brim Hat"
       }
@@ -3866,7 +3866,7 @@
       "shop": {
         "id": "head.olastreet.santa-hat",
         "shop": "olaStreet",
-        "price": 220,
+        "price": 1095,
         "es": "Gorro de Navidad",
         "en": "Santa Hat"
       }
@@ -3886,7 +3886,7 @@
       "shop": {
         "id": "head.olastreet.hair-bonnet",
         "shop": "olaStreet",
-        "price": 180,
+        "price": 795,
         "es": "Gorro de dormir",
         "en": "Sleep Bonnet"
       }
@@ -3906,7 +3906,7 @@
       "shop": {
         "id": "head.olastreet.railway-cap",
         "shop": "olaStreet",
-        "price": 320,
+        "price": 1895,
         "es": "Gorra de ferroviario",
         "en": "Railway Cap"
       }
@@ -3927,7 +3927,7 @@
       "shop": {
         "id": "head.ateliernorte.brass-circlet",
         "shop": "atelierNorte",
-        "price": 420,
+        "price": 2895,
         "es": "Diadema de latón",
         "en": "Brass Circlet"
       }
@@ -3947,7 +3947,7 @@
       "shop": {
         "id": "face.ateliernorte.library-glasses",
         "shop": "atelierNorte",
-        "price": 280,
+        "price": 1595,
         "es": "Gafas de biblioteca",
         "en": "Library Glasses"
       }
@@ -3993,7 +3993,7 @@
       "shop": {
         "id": "face.ateliernorte.thin-frame-glasses",
         "shop": "atelierNorte",
-        "price": 320,
+        "price": 1895,
         "es": "Gafas de montura fina",
         "en": "Thin-Frame Glasses"
       }
@@ -4013,7 +4013,7 @@
       "shop": {
         "id": "face.olastreet.golden-shades",
         "shop": "olaStreet",
-        "price": 380,
+        "price": 2495,
         "es": "Gafas de sol doradas",
         "en": "Golden Shades"
       }
@@ -4033,7 +4033,7 @@
       "shop": {
         "id": "face.olastreet.three-d-glasses",
         "shop": "olaStreet",
-        "price": 150,
+        "price": 695,
         "es": "Gafas 3D",
         "en": "3D Glasses"
       }
@@ -4053,7 +4053,7 @@
       "shop": {
         "id": "face.stridelab.aviator-shades",
         "shop": "strideLab",
-        "price": 420,
+        "price": 2895,
         "es": "Gafas de aviador",
         "en": "Aviator Shades"
       }
@@ -4073,7 +4073,7 @@
       "shop": {
         "id": "face.olastreet.bold-frames",
         "shop": "olaStreet",
-        "price": 320,
+        "price": 1895,
         "es": "Gafas de pasta",
         "en": "Bold Frames"
       }
@@ -4093,7 +4093,7 @@
       "shop": {
         "id": "face.stridelab.red-frames",
         "shop": "strideLab",
-        "price": 320,
+        "price": 1895,
         "es": "Gafas rojas",
         "en": "Red Frames"
       }
@@ -4113,7 +4113,7 @@
       "shop": {
         "id": "face.stridelab.slim-red-frames",
         "shop": "strideLab",
-        "price": 300,
+        "price": 1695,
         "es": "Gafas rojas finas",
         "en": "Slim Red Frames"
       }
@@ -4133,7 +4133,7 @@
       "shop": {
         "id": "face.stridelab.tortoise-frames",
         "shop": "strideLab",
-        "price": 320,
+        "price": 1895,
         "es": "Gafas de carey",
         "en": "Tortoiseshell Frames"
       }
@@ -4153,7 +4153,7 @@
       "shop": {
         "id": "face.stridelab.half-rim-glasses",
         "shop": "strideLab",
-        "price": 300,
+        "price": 1695,
         "es": "Gafas al aire",
         "en": "Half-Rim Glasses"
       }
@@ -4173,7 +4173,7 @@
       "shop": {
         "id": "face.olastreet.bandana-mask",
         "shop": "olaStreet",
-        "price": 200,
+        "price": 995,
         "es": "Pañuelo para la cara",
         "en": "Bandana Mask"
       }
@@ -4193,7 +4193,7 @@
       "shop": {
         "id": "face.olastreet.surgical-mask",
         "shop": "olaStreet",
-        "price": 150,
+        "price": 250,
         "es": "Mascarilla quirúrgica",
         "en": "Surgical Mask"
       }
@@ -4213,7 +4213,7 @@
       "shop": {
         "id": "face.olastreet.eyepatch",
         "shop": "olaStreet",
-        "price": 160,
+        "price": 695,
         "es": "Parche de ojo",
         "en": "Eyepatch"
       }
@@ -4233,7 +4233,7 @@
       "shop": {
         "id": "face.kinetik.goggles",
         "shop": "kinetik",
-        "price": 260,
+        "price": 1395,
         "es": "Gafas protectoras",
         "en": "Goggles"
       }
@@ -4253,7 +4253,7 @@
       "shop": {
         "id": "neck.ateliernorte.pearl-necklace",
         "shop": "atelierNorte",
-        "price": 620,
+        "price": 5395,
         "es": "Collar largo de perlas",
         "en": "Long Pearl Necklace"
       }
@@ -4273,7 +4273,7 @@
       "shop": {
         "id": "neck.olastreet.lace-choker",
         "shop": "olaStreet",
-        "price": 260,
+        "price": 1395,
         "es": "Gargantilla de encaje",
         "en": "Lace Choker"
       }
@@ -4293,7 +4293,7 @@
       "shop": {
         "id": "neck.olastreet.heart-chain",
         "shop": "olaStreet",
-        "price": 480,
+        "price": 3495,
         "es": "Cadena con corazón",
         "en": "Heart Chain"
       }
@@ -4313,7 +4313,7 @@
       "shop": {
         "id": "neck.olastreet.beaded-necklace",
         "shop": "olaStreet",
-        "price": 380,
+        "price": 2495,
         "es": "Collar de cuentas",
         "en": "Beaded Necklace"
       }
@@ -4333,7 +4333,7 @@
       "shop": {
         "id": "neck.olastreet.statement-necklace",
         "shop": "olaStreet",
-        "price": 560,
+        "price": 4495,
         "es": "Collar llamativo",
         "en": "Statement Necklace"
       }
@@ -4353,7 +4353,7 @@
       "shop": {
         "id": "neck.stridelab.blue-scarf",
         "shop": "strideLab",
-        "price": 320,
+        "price": 1895,
         "es": "Bufanda azul",
         "en": "Blue Scarf"
       }
@@ -4373,7 +4373,7 @@
       "shop": {
         "id": "neck.stridelab.white-snood",
         "shop": "strideLab",
-        "price": 240,
+        "price": 1195,
         "es": "Cuello de punto blanco",
         "en": "White Snood"
       }
@@ -4393,7 +4393,7 @@
       "shop": {
         "id": "neck.stridelab.chunky-scarf",
         "shop": "strideLab",
-        "price": 340,
+        "price": 2095,
         "es": "Bufanda gruesa morada",
         "en": "Chunky Purple Scarf"
       }
@@ -4413,7 +4413,7 @@
       "shop": {
         "id": "neck.ateliernorte.plaid-tie",
         "shop": "atelierNorte",
-        "price": 320,
+        "price": 1895,
         "es": "Corbata de cuadros azul",
         "en": "Blue Plaid Tie"
       }
@@ -4433,7 +4433,7 @@
       "shop": {
         "id": "ears.olastreet.large-hoops",
         "shop": "olaStreet",
-        "price": 300,
+        "price": 1695,
         "es": "Aros grandes",
         "en": "Large Hoops"
       }
@@ -4453,7 +4453,7 @@
       "shop": {
         "id": "ears.ateliernorte.pearl-chain-earrings",
         "shop": "atelierNorte",
-        "price": 460,
+        "price": 3295,
         "es": "Pendientes de perlas",
         "en": "Pearl Chain Earrings"
       }
@@ -4473,7 +4473,7 @@
       "shop": {
         "id": "ears.ateliernorte.twisted-hoops",
         "shop": "atelierNorte",
-        "price": 420,
+        "price": 2895,
         "es": "Aros trenzados",
         "en": "Twisted Hoops"
       }
@@ -4493,7 +4493,7 @@
       "shop": {
         "id": "ears.olastreet.double-hoops",
         "shop": "olaStreet",
-        "price": 360,
+        "price": 2295,
         "es": "Aros dobles",
         "en": "Double Hoops"
       }
@@ -4513,7 +4513,7 @@
       "shop": {
         "id": "ears.olastreet.small-hoops",
         "shop": "olaStreet",
-        "price": 240,
+        "price": 1195,
         "es": "Aros pequeños",
         "en": "Small Hoops"
       }
@@ -4533,7 +4533,7 @@
       "shop": {
         "id": "hands.ateliernorte.gold-bangle",
         "shop": "atelierNorte",
-        "price": 420,
+        "price": 2895,
         "es": "Brazalete dorado",
         "en": "Gold Bangle"
       }
@@ -4553,7 +4553,7 @@
       "shop": {
         "id": "hands.olastreet.stacked-bangles",
         "shop": "olaStreet",
-        "price": 360,
+        "price": 2295,
         "es": "Pulseras apiladas",
         "en": "Stacked Bangles"
       }
@@ -4573,7 +4573,7 @@
       "shop": {
         "id": "hands.ateliernorte.pearl-bracelet",
         "shop": "atelierNorte",
-        "price": 460,
+        "price": 3295,
         "es": "Pulsera de perlas",
         "en": "Pearl Bracelet"
       }
@@ -4593,7 +4593,7 @@
       "shop": {
         "id": "hands.olastreet.spiral-bracelets",
         "shop": "olaStreet",
-        "price": 340,
+        "price": 2095,
         "es": "Brazaletes en espiral",
         "en": "Spiral Bracelets"
       }
@@ -4613,7 +4613,7 @@
       "shop": {
         "id": "hands.kinetik.wristbands",
         "shop": "kinetik",
-        "price": 150,
+        "price": 695,
         "es": "Muñequeras",
         "en": "Wristbands"
       }
@@ -4633,7 +4633,7 @@
       "shop": {
         "id": "hands.kinetik.sports-watch",
         "shop": "kinetik",
-        "price": 480,
+        "price": 3495,
         "es": "Reloj deportivo",
         "en": "Sports Watch"
       }
@@ -4653,7 +4653,7 @@
       "shop": {
         "id": "hands.ateliernorte.classic-watch",
         "shop": "atelierNorte",
-        "price": 680,
+        "price": 12900,
         "es": "Reloj clásico",
         "en": "Classic Watch"
       }
@@ -4672,7 +4672,7 @@
       "shop": {
         "id": "hands.ateliernorte.leather-gloves",
         "shop": "atelierNorte",
-        "price": 520,
+        "price": 3995,
         "es": "Guantes largos de cuero",
         "en": "Long Leather Gloves"
       }
@@ -4691,7 +4691,7 @@
       "shop": {
         "id": "hands.stridelab.short-gloves",
         "shop": "strideLab",
-        "price": 320,
+        "price": 1895,
         "es": "Guantes cortos",
         "en": "Short Gloves"
       }
@@ -4710,7 +4710,7 @@
       "shop": {
         "id": "hands.ateliernorte.evening-gloves",
         "shop": "atelierNorte",
-        "price": 480,
+        "price": 3495,
         "es": "Guantes de noche",
         "en": "Evening Gloves"
       }
@@ -4729,7 +4729,7 @@
       "shop": {
         "id": "hands.olastreet.surgical-gloves",
         "shop": "olaStreet",
-        "price": 150,
+        "price": 350,
         "es": "Guantes sanitarios",
         "en": "Surgical Gloves"
       }
@@ -4764,7 +4764,7 @@
       "shop": {
         "id": "hairStyle.barber.big-curls",
         "shop": "barber",
-        "price": 460,
+        "price": 3295,
         "es": "Rizos grandes",
         "en": "Big Curls"
       }
@@ -4785,7 +4785,7 @@
       "shop": {
         "id": "hairStyle.barber.extra-long",
         "shop": "barber",
-        "price": 480,
+        "price": 3495,
         "es": "Melena extralarga",
         "en": "Extra Long Hair"
       }
@@ -4806,7 +4806,7 @@
       "shop": {
         "id": "hairStyle.barber.parted-short",
         "shop": "barber",
-        "price": 300,
+        "price": 1695,
         "es": "Corto con raya",
         "en": "Parted Short Cut"
       }
@@ -4827,7 +4827,7 @@
       "shop": {
         "id": "hairStyle.barber.pigtails",
         "shop": "barber",
-        "price": 360,
+        "price": 2295,
         "es": "Dos coletas",
         "en": "Pigtails"
       }
@@ -4848,7 +4848,7 @@
       "shop": {
         "id": "hairStyle.barber.high-ponytail",
         "shop": "barber",
-        "price": 380,
+        "price": 2495,
         "es": "Coleta alta",
         "en": "High Ponytail"
       }
@@ -4883,7 +4883,7 @@
       "shop": {
         "id": "hairStyle.barber.classic-bob",
         "shop": "barber",
-        "price": 340,
+        "price": 2095,
         "es": "Bob clásico",
         "en": "Classic Bob"
       }
@@ -4904,7 +4904,7 @@
       "shop": {
         "id": "hairStyle.barber.unkempt-braid",
         "shop": "barber",
-        "price": 420,
+        "price": 2895,
         "es": "Trenza francesa desenfadada",
         "en": "Loose French Braid"
       }
@@ -4925,7 +4925,7 @@
       "shop": {
         "id": "hairStyle.barber.french-braid",
         "shop": "barber",
-        "price": 440,
+        "price": 3095,
         "es": "Trenza francesa",
         "en": "French Braid"
       }
@@ -4946,7 +4946,7 @@
       "shop": {
         "id": "hairStyle.barber.double-braid",
         "shop": "barber",
-        "price": 460,
+        "price": 3295,
         "es": "Dos trenzas",
         "en": "Double Braid"
       }
@@ -4967,7 +4967,7 @@
       "shop": {
         "id": "hairStyle.barber.braided-bun",
         "shop": "barber",
-        "price": 480,
+        "price": 3495,
         "es": "Moño con trenza inversa",
         "en": "Reverse Braid Bun"
       }
@@ -4988,7 +4988,7 @@
       "shop": {
         "id": "hairStyle.barber.asymmetric-bob",
         "shop": "barber",
-        "price": 380,
+        "price": 2495,
         "es": "Bob asimétrico",
         "en": "Asymmetric Bob"
       }
@@ -5009,7 +5009,7 @@
       "shop": {
         "id": "hairStyle.barber.wavy-bob",
         "shop": "barber",
-        "price": 380,
+        "price": 2495,
         "es": "Media melena ondulada",
         "en": "Wavy Bob"
       }
@@ -5044,7 +5044,7 @@
       "shop": {
         "id": "hairStyle.barber.braided-rows",
         "shop": "barber",
-        "price": 520,
+        "price": 3995,
         "es": "Trenzas pegadas",
         "en": "Braided Rows"
       }
@@ -5065,7 +5065,7 @@
       "shop": {
         "id": "hairStyle.barber.blunt-bob",
         "shop": "barber",
-        "price": 360,
+        "price": 2295,
         "es": "Bob recto",
         "en": "Blunt Bob"
       }
@@ -5086,7 +5086,7 @@
       "shop": {
         "id": "hairStyle.barber.curled-bob",
         "shop": "barber",
-        "price": 380,
+        "price": 2495,
         "es": "Bob con puntas hacia dentro",
         "en": "Curled Under Bob"
       }
@@ -5107,7 +5107,7 @@
       "shop": {
         "id": "hairStyle.barber.blunt-bob-fringe",
         "shop": "barber",
-        "price": 380,
+        "price": 2495,
         "es": "Bob recto con flequillo",
         "en": "Blunt Bob with Fringe"
       }
@@ -5128,7 +5128,7 @@
       "shop": {
         "id": "hairStyle.barber.inverted-bob",
         "shop": "barber",
-        "price": 400,
+        "price": 2695,
         "es": "Bob invertido",
         "en": "Inverted Bob"
       }
@@ -5149,7 +5149,7 @@
       "shop": {
         "id": "hairStyle.barber.curled-bob-fringe",
         "shop": "barber",
-        "price": 400,
+        "price": 2695,
         "es": "Bob con puntas y flequillo",
         "en": "Curled Bob with Fringe"
       }
@@ -5170,7 +5170,7 @@
       "shop": {
         "id": "hairStyle.barber.island-waves",
         "shop": "barber",
-        "price": 460,
+        "price": 3295,
         "es": "Semirrecogido largo",
         "en": "Long Half-Up Hair"
       }
@@ -5191,7 +5191,7 @@
       "shop": {
         "id": "hairStyle.barber.boho-long",
         "shop": "barber",
-        "price": 420,
+        "price": 2895,
         "es": "Melena bohemia",
         "en": "Boho Long Hair"
       }
@@ -5212,7 +5212,7 @@
       "shop": {
         "id": "hairStyle.barber.long-drape",
         "shop": "barber",
-        "price": 440,
+        "price": 3095,
         "es": "Melena larga con raya al medio",
         "en": "Long Draped Hair"
       }
@@ -5233,7 +5233,7 @@
       "shop": {
         "id": "hairStyle.barber.short-drape",
         "shop": "barber",
-        "price": 380,
+        "price": 2495,
         "es": "Media melena con raya al medio",
         "en": "Draped Medium Hair"
       }
@@ -5254,7 +5254,7 @@
       "shop": {
         "id": "hairStyle.barber.soft-waves",
         "shop": "barber",
-        "price": 420,
+        "price": 2895,
         "es": "Ondas suaves",
         "en": "Soft Waves"
       }
@@ -5275,7 +5275,7 @@
       "shop": {
         "id": "hairStyle.barber.side-swept",
         "shop": "barber",
-        "price": 460,
+        "price": 3295,
         "es": "Melena a un lado",
         "en": "Side-Swept Hair"
       }
@@ -5296,7 +5296,7 @@
       "shop": {
         "id": "hairStyle.barber.long-fringe",
         "shop": "barber",
-        "price": 440,
+        "price": 3095,
         "es": "Melena con flequillo",
         "en": "Long Hair with Fringe"
       }
@@ -5317,7 +5317,7 @@
       "shop": {
         "id": "hairStyle.barber.fifties-updo",
         "shop": "barber",
-        "price": 500,
+        "price": 3795,
         "es": "Recogido años cincuenta",
         "en": "Fifties Updo"
       }
@@ -5338,7 +5338,7 @@
       "shop": {
         "id": "hairStyle.barber.half-ponytail",
         "shop": "barber",
-        "price": 420,
+        "price": 2895,
         "es": "Semirrecogido con coleta",
         "en": "Half Ponytail"
       }
@@ -5359,7 +5359,7 @@
       "shop": {
         "id": "hairStyle.barber.eighties",
         "shop": "barber",
-        "price": 440,
+        "price": 3095,
         "es": "Melena ochentera",
         "en": "Eighties Hair"
       }
@@ -5394,7 +5394,7 @@
       "shop": {
         "id": "hairStyle.barber.tousled-short",
         "shop": "barber",
-        "price": 340,
+        "price": 2095,
         "es": "Corto despeinado",
         "en": "Tousled Short Cut"
       }
@@ -5429,7 +5429,7 @@
       "shop": {
         "id": "hairStyle.barber.shaggy-short",
         "shop": "barber",
-        "price": 340,
+        "price": 2095,
         "es": "Corto desfilado",
         "en": "Shaggy Short Cut"
       }
@@ -5450,7 +5450,7 @@
       "shop": {
         "id": "hairStyle.barber.big-waves",
         "shop": "barber",
-        "price": 520,
+        "price": 3995,
         "es": "Ondas grandes",
         "en": "Big Waves"
       }
@@ -5471,7 +5471,7 @@
       "shop": {
         "id": "hairStyle.barber.bob-fringe",
         "shop": "barber",
-        "price": 380,
+        "price": 2495,
         "es": "Media melena con flequillo",
         "en": "Fringed Bob"
       }
@@ -5492,7 +5492,7 @@
       "shop": {
         "id": "hairStyle.barber.loose-updo",
         "shop": "barber",
-        "price": 400,
+        "price": 2695,
         "es": "Recogido suelto",
         "en": "Loose Updo"
       }
@@ -5513,7 +5513,7 @@
       "shop": {
         "id": "hairStyle.barber.long-waves",
         "shop": "barber",
-        "price": 500,
+        "price": 3795,
         "es": "Ondas largas",
         "en": "Long Waves"
       }
@@ -5534,7 +5534,7 @@
       "shop": {
         "id": "hairStyle.barber.two-puffs",
         "shop": "barber",
-        "price": 440,
+        "price": 3095,
         "es": "Dos moños afro",
         "en": "Two Puffs"
       }
@@ -5555,7 +5555,7 @@
       "shop": {
         "id": "hairStyle.barber.textured-short",
         "shop": "barber",
-        "price": 320,
+        "price": 1895,
         "es": "Corto con volumen",
         "en": "Voluminous Short Cut"
       }
@@ -5576,7 +5576,7 @@
       "shop": {
         "id": "hairStyle.barber.long-straight",
         "shop": "barber",
-        "price": 420,
+        "price": 2895,
         "es": "Melena lisa",
         "en": "Long Straight Hair"
       }
@@ -5597,7 +5597,7 @@
       "shop": {
         "id": "hairStyle.barber.twin-tails",
         "shop": "barber",
-        "price": 460,
+        "price": 3295,
         "es": "Coletas altas",
         "en": "Twin Tails"
       }
@@ -5632,7 +5632,7 @@
       "shop": {
         "id": "hairStyle.barber.beaded-braids",
         "shop": "barber",
-        "price": 580,
+        "price": 4795,
         "es": "Trenzas con cuentas",
         "en": "Beaded Braids"
       }
@@ -5653,7 +5653,7 @@
       "shop": {
         "id": "hairStyle.barber.low-pigtails",
         "shop": "barber",
-        "price": 380,
+        "price": 2495,
         "es": "Coletas bajas",
         "en": "Low Pigtails"
       }
@@ -5674,7 +5674,7 @@
       "shop": {
         "id": "hairStyle.barber.dreads-fade",
         "shop": "barber",
-        "price": 560,
+        "price": 4495,
         "es": "Rastas con degradado",
         "en": "Dreads Fade"
       }
@@ -5695,7 +5695,7 @@
       "shop": {
         "id": "hairStyle.barber.curtains",
         "shop": "barber",
-        "price": 360,
+        "price": 2295,
         "es": "Raya en medio",
         "en": "Curtains"
       }
@@ -5716,7 +5716,7 @@
       "shop": {
         "id": "hairStyle.barber.curly-pigtails",
         "shop": "barber",
-        "price": 440,
+        "price": 3095,
         "es": "Coletas rizadas",
         "en": "Curly Pigtails"
       }
@@ -5737,7 +5737,7 @@
       "shop": {
         "id": "hairStyle.barber.four-strand-braid",
         "shop": "barber",
-        "price": 480,
+        "price": 3495,
         "es": "Trenza de cuatro cabos",
         "en": "Four-Strand Braid"
       }
@@ -5920,7 +5920,7 @@
       "shop": {
         "id": "head.ateliernorte.cocked-fedora",
         "shop": "atelierNorte",
-        "price": 480,
+        "price": 3495,
         "es": "Fedora ladeado",
         "en": "Cocked Fedora"
       }
@@ -5939,7 +5939,7 @@
       "shop": {
         "id": "top.ateliernorte.striped-shirt-set",
         "shop": "atelierNorte",
-        "price": 680,
+        "price": 6195,
         "es": "Conjunto de camisa y falda verde",
         "en": "Striped Shirt and Skirt Set",
         "covers": ["top", "bottom"]
@@ -5959,7 +5959,7 @@
       "shop": {
         "id": "top.olastreet.blue-shirt-set",
         "shop": "olaStreet",
-        "price": 560,
+        "price": 4495,
         "es": "Conjunto de camisa azul y vaqueros",
         "en": "Blue Shirt and Jeans Set",
         "covers": ["top", "bottom"]
@@ -5979,7 +5979,7 @@
       "shop": {
         "id": "top.olastreet.striped-shirt-set",
         "shop": "olaStreet",
-        "price": 560,
+        "price": 4495,
         "es": "Conjunto de camisa a rayas y vaqueros",
         "en": "Striped Shirt and Jeans Set",
         "covers": ["top", "bottom"]
@@ -5999,7 +5999,7 @@
       "shop": {
         "id": "top.olastreet.field-jacket-set",
         "shop": "olaStreet",
-        "price": 720,
+        "price": 6895,
         "es": "Conjunto de chaqueta verde y vaqueros",
         "en": "Field Jacket Set",
         "covers": ["top", "bottom"]
@@ -6019,7 +6019,7 @@
       "shop": {
         "id": "top.ateliernorte.charcoal-suit",
         "shop": "atelierNorte",
-        "price": 880,
+        "price": 9695,
         "es": "Traje gris marengo",
         "en": "Charcoal Suit",
         "covers": ["top", "bottom"]
@@ -6039,7 +6039,7 @@
       "shop": {
         "id": "top.olastreet.denim-dungarees",
         "shop": "olaStreet",
-        "price": 580,
+        "price": 4795,
         "es": "Peto vaquero",
         "en": "Denim Dungarees",
         "covers": ["top", "bottom"]
@@ -6060,7 +6060,7 @@
       "shop": {
         "id": "shoes.stridelab.tan-brogues",
         "shop": "strideLab",
-        "price": 480,
+        "price": 3495,
         "es": "Zapatos de piel marrones",
         "en": "Tan Leather Shoes"
       }
@@ -6080,7 +6080,7 @@
       "shop": {
         "id": "shoes.stridelab.camo-trainers",
         "shop": "strideLab",
-        "price": 380,
+        "price": 2495,
         "es": "Zapatillas de camuflaje",
         "en": "Camo Trainers"
       }
@@ -6100,7 +6100,7 @@
       "shop": {
         "id": "shoes.stridelab.black-dress-shoes",
         "shop": "strideLab",
-        "price": 520,
+        "price": 3995,
         "es": "Zapatos negros de vestir",
         "en": "Black Dress Shoes"
       }
@@ -6120,7 +6120,7 @@
       "shop": {
         "id": "shoes.stridelab.black-lace-ups",
         "shop": "strideLab",
-        "price": 460,
+        "price": 3295,
         "es": "Zapatos negros de cordones",
         "en": "Black Lace-Ups"
       }
@@ -6239,7 +6239,7 @@
       "shop": {
         "id": "hairStyle.barber.neat-short",
         "shop": "barber",
-        "price": 300,
+        "price": 1695,
         "es": "Corto arreglado",
         "en": "Neat Short Cut"
       }
@@ -6260,7 +6260,7 @@
       "shop": {
         "id": "hairStyle.barber.side-fringe",
         "shop": "barber",
-        "price": 320,
+        "price": 1895,
         "es": "Corto con flequillo lateral",
         "en": "Side Fringe Cut"
       }
@@ -6375,7 +6375,7 @@
       "shop": {
         "id": "bottom.olastreet.red-plaid-skirt",
         "shop": "olaStreet",
-        "price": 380,
+        "price": 2495,
         "es": "Falda tableada de cuadros rojos",
         "en": "Red Plaid Skirt"
       }
@@ -6394,7 +6394,7 @@
       "shop": {
         "id": "shoes.kinetik.yellow-runners",
         "shop": "kinetik",
-        "price": 620,
+        "price": 5395,
         "es": "Zapatillas de correr amarillas",
         "en": "Yellow Runners"
       }
@@ -6559,7 +6559,7 @@
       "shop": {
         "id": "top.ateliernorte.preppy-blouse",
         "shop": "atelierNorte",
-        "price": 440,
+        "price": 3095,
         "es": "Blusa colegial",
         "en": "Preppy Blouse"
       },
@@ -6579,7 +6579,7 @@
       "shop": {
         "id": "bottom.kinetik.short-swim-trunks",
         "shop": "kinetik",
-        "price": 380,
+        "price": 2495,
         "es": "Bañador de pierna corta",
         "en": "Short Swim Trunks"
       }
@@ -6598,7 +6598,7 @@
       "shop": {
         "id": "bottom.olastreet.motorcycle-trousers",
         "shop": "olaStreet",
-        "price": 540,
+        "price": 4295,
         "es": "Pantalones de motorista",
         "en": "Motorcycle Trousers"
       }
@@ -6617,7 +6617,7 @@
       "shop": {
         "id": "shoes.stridelab.winter-fur-boots",
         "shop": "strideLab",
-        "price": 580,
+        "price": 4795,
         "es": "Botas forradas de invierno",
         "en": "Fur-Lined Winter Boots"
       }
@@ -6637,7 +6637,7 @@
       "shop": {
         "id": "head.olastreet.motorcycle-helmet",
         "shop": "olaStreet",
-        "price": 510,
+        "price": 3895,
         "es": "Casco de moto",
         "en": "Motorcycle Helmet"
       }
@@ -6657,7 +6657,7 @@
       "shop": {
         "id": "face.olastreet.septum-ring",
         "shop": "olaStreet",
-        "price": 240,
+        "price": 1195,
         "es": "Aro de septum",
         "en": "Septum Ring"
       }
@@ -6677,7 +6677,7 @@
       "shop": {
         "id": "ears.ateliernorte.stud-earrings",
         "shop": "atelierNorte",
-        "price": 280,
+        "price": 1595,
         "es": "Pendientes de botón",
         "en": "Stud Earrings"
       }
@@ -6697,7 +6697,7 @@
       "shop": {
         "id": "hands.ateliernorte.classic-wedding-band",
         "shop": "atelierNorte",
-        "price": 460,
+        "price": 24900,
         "es": "Alianza clásica",
         "en": "Classic Wedding Band"
       }
@@ -6717,7 +6717,7 @@
       "shop": {
         "id": "hands.olastreet.leather-bracelet",
         "shop": "olaStreet",
-        "price": 300,
+        "price": 1695,
         "es": "Pulsera de cuero",
         "en": "Leather Bracelet"
       }
@@ -6738,7 +6738,7 @@
       "shop": {
         "id": "hairStyle.barber.messy-bun",
         "shop": "barber",
-        "price": 450,
+        "price": 3195,
         "es": "Moño despeinado",
         "en": "Messy Bun"
       }
@@ -6759,7 +6759,7 @@
       "shop": {
         "id": "hairStyle.barber.afro-ponytail",
         "shop": "barber",
-        "price": 460,
+        "price": 3295,
         "es": "Coleta afro",
         "en": "Afro Ponytail"
       }
@@ -6780,7 +6780,7 @@
       "shop": {
         "id": "hairStyle.barber.low-taper-fade",
         "shop": "barber",
-        "price": 460,
+        "price": 3295,
         "es": "Degradado bajo",
         "en": "Low Taper Fade"
       }
@@ -6799,7 +6799,7 @@
       "shop": {
         "id": "bottom.olastreet.pleated-plaid-miniskirt",
         "shop": "olaStreet",
-        "price": 370,
+        "price": 2395,
         "es": "Minifalda plisada de cuadros",
         "en": "Pleated Plaid Miniskirt"
       }
@@ -6818,7 +6818,7 @@
       "shop": {
         "id": "bottom.kinetik.violet-scrub-trousers",
         "shop": "kinetik",
-        "price": 400,
+        "price": 2695,
         "es": "Pantalón sanitario violeta",
         "en": "Violet Scrub Trousers"
       }
@@ -6837,7 +6837,7 @@
       "shop": {
         "id": "bottom.kinetik.racing-swim-jammers",
         "shop": "kinetik",
-        "price": 390,
+        "price": 2595,
         "es": "Bañador de competición",
         "en": "Racing Swim Jammers"
       }
@@ -6856,7 +6856,7 @@
       "shop": {
         "id": "bottom.olastreet.black-chain-shorts",
         "shop": "olaStreet",
-        "price": 430,
+        "price": 2995,
         "es": "Bermudas negras con cadena",
         "en": "Black Chain Shorts"
       }
@@ -6875,7 +6875,7 @@
       "shop": {
         "id": "bottom.olastreet.black-boho-trousers",
         "shop": "olaStreet",
-        "price": 490,
+        "price": 3695,
         "es": "Pantalón negro de corte bohemio",
         "en": "Black Boho Trousers"
       }
@@ -6895,7 +6895,7 @@
       "shop": {
         "id": "ears.ateliernorte.pumpkin-earrings",
         "shop": "atelierNorte",
-        "price": 310,
+        "price": 1795,
         "es": "Pendientes de calabaza",
         "en": "Pumpkin Earrings"
       }
@@ -6915,7 +6915,7 @@
       "shop": {
         "id": "face.olastreet.gold-nostril-stud",
         "shop": "olaStreet",
-        "price": 230,
+        "price": 1195,
         "es": "Piercing dorado de nariz",
         "en": "Gold Nostril Stud"
       }
@@ -6935,7 +6935,7 @@
       "shop": {
         "id": "face.ateliernorte.black-rectangular-glasses",
         "shop": "atelierNorte",
-        "price": 370,
+        "price": 2395,
         "es": "Gafas negras rectangulares",
         "en": "Black Rectangular Glasses"
       }
@@ -6955,7 +6955,7 @@
       "shop": {
         "id": "face.kinetik.laboratory-goggles",
         "shop": "kinetik",
-        "price": 310,
+        "price": 1795,
         "es": "Gafas de laboratorio",
         "en": "Laboratory Goggles"
       }
@@ -6975,7 +6975,7 @@
       "shop": {
         "id": "face.olastreet.wireless-boom-headset",
         "shop": "olaStreet",
-        "price": 420,
+        "price": 2895,
         "es": "Auriculares inalámbricos con micrófono",
         "en": "Wireless Boom Headset"
       }
@@ -6995,7 +6995,7 @@
       "shop": {
         "id": "face.kinetik.blue-medical-mask",
         "shop": "kinetik",
-        "price": 190,
+        "price": 250,
         "es": "Mascarilla sanitaria azul",
         "en": "Blue Medical Mask"
       }
@@ -7014,7 +7014,7 @@
       "shop": {
         "id": "top.ateliernorte.white-strappy-dress",
         "shop": "atelierNorte",
-        "price": 480,
+        "price": 3495,
         "es": "Vestido blanco de tirantes",
         "en": "White Strappy Dress",
         "covers": ["top", "bottom"]
@@ -7034,7 +7034,7 @@
       "shop": {
         "id": "top.olastreet.red-plaid-mini-dress",
         "shop": "olaStreet",
-        "price": 530,
+        "price": 4095,
         "es": "Vestido corto de cuadros rojos",
         "en": "Red Plaid Mini Dress",
         "covers": ["top", "bottom"]
@@ -7054,7 +7054,7 @@
       "shop": {
         "id": "top.ateliernorte.plain-black-abaya",
         "shop": "atelierNorte",
-        "price": 560,
+        "price": 4495,
         "es": "Abaya negra lisa",
         "en": "Plain Black Abaya",
         "covers": ["top", "bottom"]
@@ -7074,7 +7074,7 @@
       "shop": {
         "id": "top.ateliernorte.gold-trimmed-brown-robe",
         "shop": "atelierNorte",
-        "price": 560,
+        "price": 4495,
         "es": "Túnica marrón con ribete dorado",
         "en": "Gold-Trimmed Brown Robe",
         "covers": ["top", "bottom"]
@@ -7094,7 +7094,7 @@
       "shop": {
         "id": "top.ateliernorte.classic-white-chiton",
         "shop": "atelierNorte",
-        "price": 620,
+        "price": 5395,
         "es": "Quitón blanco clásico",
         "en": "Classic White Chiton",
         "covers": ["top", "bottom"]
@@ -7114,7 +7114,7 @@
       "shop": {
         "id": "top.kinetik.blue-yoga-outfit",
         "shop": "kinetik",
-        "price": 480,
+        "price": 3495,
         "es": "Conjunto azul de yoga",
         "en": "Blue Yoga Outfit",
         "covers": ["top", "bottom"]
@@ -7134,7 +7134,7 @@
       "shop": {
         "id": "top.olastreet.gradient-sarong",
         "shop": "olaStreet",
-        "price": 490,
+        "price": 3695,
         "es": "Pareo degradado",
         "en": "Gradient Sarong",
         "covers": ["top", "bottom"]
@@ -7154,7 +7154,7 @@
       "shop": {
         "id": "top.ateliernorte.red-holiday-dress",
         "shop": "atelierNorte",
-        "price": 480,
+        "price": 3495,
         "es": "Vestido navideño de terciopelo",
         "en": "Red Holiday Dress",
         "covers": ["top", "bottom"]
@@ -7176,7 +7176,7 @@
       "shop": {
         "id": "hairStyle.barber.short-blunt-bob",
         "shop": "barber",
-        "price": 410,
+        "price": 2795,
         "es": "Melena corta con flequillo recto",
         "en": "Short Blunt Bob"
       }
@@ -7197,7 +7197,7 @@
       "shop": {
         "id": "hairStyle.barber.voluminous-wavy-hair",
         "shop": "barber",
-        "price": 460,
+        "price": 3295,
         "es": "Melena ondulada con volumen",
         "en": "Voluminous Wavy Hair"
       }
@@ -7218,7 +7218,7 @@
       "shop": {
         "id": "hairStyle.barber.straight-hair-long-bangs",
         "shop": "barber",
-        "price": 430,
+        "price": 2995,
         "es": "Melena recta con flequillo largo",
         "en": "Straight Hair with Long Bangs"
       }
@@ -7239,7 +7239,7 @@
       "shop": {
         "id": "hairStyle.barber.shoulder-length-shag",
         "shop": "barber",
-        "price": 450,
+        "price": 3195,
         "es": "Melena a capas hasta los hombros",
         "en": "Shoulder-Length Shag"
       }
@@ -7259,7 +7259,7 @@
       "shop": {
         "id": "hands.ateliernorte.gold-link-bracelet",
         "shop": "atelierNorte",
-        "price": 340,
+        "price": 2095,
         "es": "Pulsera de eslabones dorados",
         "en": "Gold Link Bracelet"
       }
@@ -7279,7 +7279,7 @@
       "shop": {
         "id": "hands.olastreet.forearm-wraps",
         "shop": "olaStreet",
-        "price": 290,
+        "price": 1595,
         "es": "Vendajes de antebrazo",
         "en": "Forearm Wraps"
       }
@@ -7299,7 +7299,7 @@
       "shop": {
         "id": "head.ateliernorte.black-hijab",
         "shop": "atelierNorte",
-        "price": 330,
+        "price": 1995,
         "es": "Hiyab negro",
         "en": "Black Hijab"
       }
@@ -7319,7 +7319,7 @@
       "shop": {
         "id": "head.olastreet.jack-o-lantern-headpiece",
         "shop": "olaStreet",
-        "price": 440,
+        "price": 3095,
         "es": "Calabaza de Halloween",
         "en": "Jack-o'-Lantern Headpiece"
       }
@@ -7339,7 +7339,7 @@
       "shop": {
         "id": "head.olastreet.pointed-wizard-hat",
         "shop": "olaStreet",
-        "price": 400,
+        "price": 2695,
         "es": "Sombrero puntiagudo de brujo",
         "en": "Pointed Wizard Hat"
       }
@@ -7359,7 +7359,7 @@
       "shop": {
         "id": "head.olastreet.open-face-moped-helmet",
         "shop": "olaStreet",
-        "price": 470,
+        "price": 3395,
         "es": "Casco abierto de ciclomotor",
         "en": "Open-Face Moped Helmet"
       }
@@ -7379,7 +7379,7 @@
       "shop": {
         "id": "head.kinetik.blue-surgical-cap",
         "shop": "kinetik",
-        "price": 220,
+        "price": 1095,
         "es": "Gorro sanitario azul",
         "en": "Blue Surgical Cap"
       }
@@ -7399,7 +7399,7 @@
       "shop": {
         "id": "neck.olastreet.studded-choker",
         "shop": "olaStreet",
-        "price": 340,
+        "price": 2095,
         "es": "Gargantilla de tachuelas",
         "en": "Studded Choker"
       }
@@ -7418,7 +7418,7 @@
       "shop": {
         "id": "shoes.stridelab.short-white-socks",
         "shop": "strideLab",
-        "price": 200,
+        "price": 995,
         "es": "Calcetines blancos cortos",
         "en": "Short White Socks"
       }
@@ -7437,7 +7437,7 @@
       "shop": {
         "id": "shoes.stridelab.black-riding-boots",
         "shop": "strideLab",
-        "price": 530,
+        "price": 4095,
         "es": "Botas negras de caña alta",
         "en": "Black Riding Boots"
       }
@@ -7456,7 +7456,7 @@
       "shop": {
         "id": "shoes.stridelab.blue-striped-stockings",
         "shop": "strideLab",
-        "price": 290,
+        "price": 1595,
         "es": "Medias de rayas azules",
         "en": "Blue-Striped Stockings"
       }
@@ -7475,7 +7475,7 @@
       "shop": {
         "id": "shoes.stridelab.two-tone-buckle-shoes",
         "shop": "strideLab",
-        "price": 460,
+        "price": 3295,
         "es": "Zapatos bicolor con hebilla",
         "en": "Two-Tone Buckle Shoes"
       }
@@ -7494,7 +7494,7 @@
       "shop": {
         "id": "shoes.stridelab.lace-frill-socks",
         "shop": "strideLab",
-        "price": 270,
+        "price": 1495,
         "es": "Calcetines con volante de encaje",
         "en": "Lace-Frill Socks"
       }
@@ -7513,7 +7513,7 @@
       "shop": {
         "id": "shoes.stridelab.brown-over-the-knee-boots",
         "shop": "strideLab",
-        "price": 530,
+        "price": 4095,
         "es": "Botas marrones por encima de la rodilla",
         "en": "Brown Over-the-Knee Boots"
       }
@@ -7532,7 +7532,7 @@
       "shop": {
         "id": "top.ateliernorte.high-collar-black-shirt",
         "shop": "atelierNorte",
-        "price": 490,
+        "price": 3695,
         "es": "Camisa negra de cuello alto",
         "en": "High-Collar Black Shirt"
       }
@@ -7551,7 +7551,7 @@
       "shop": {
         "id": "top.olastreet.lilac-cropped-tee",
         "shop": "olaStreet",
-        "price": 380,
+        "price": 2495,
         "es": "Camiseta corta lila",
         "en": "Lilac Cropped Tee"
       }
@@ -7570,7 +7570,7 @@
       "shop": {
         "id": "top.kinetik.high-neck-crop-top",
         "shop": "kinetik",
-        "price": 410,
+        "price": 2795,
         "es": "Top corto de cuello alto",
         "en": "High-Neck Crop Top"
       }
@@ -7589,7 +7589,7 @@
       "shop": {
         "id": "top.ateliernorte.embroidered-black-bodice",
         "shop": "atelierNorte",
-        "price": 470,
+        "price": 3395,
         "es": "Corpiño negro bordado",
         "en": "Embroidered Black Bodice"
       }
@@ -7608,7 +7608,7 @@
       "shop": {
         "id": "top.olastreet.heart-cutout-top",
         "shop": "olaStreet",
-        "price": 380,
+        "price": 2495,
         "es": "Top con abertura de corazón",
         "en": "Heart-Cutout Top"
       }
@@ -7627,7 +7627,7 @@
       "shop": {
         "id": "top.kinetik.charcoal-training-vest",
         "shop": "kinetik",
-        "price": 400,
+        "price": 2695,
         "es": "Chaleco deportivo gris oscuro",
         "en": "Charcoal Training Vest"
       }
@@ -7646,7 +7646,7 @@
       "shop": {
         "id": "top.olastreet.ivory-cropped-tee",
         "shop": "olaStreet",
-        "price": 370,
+        "price": 2395,
         "es": "Camiseta corta marfil",
         "en": "Ivory Cropped Tee"
       }
@@ -7665,7 +7665,7 @@
       "shop": {
         "id": "shoes.stridelab.black-sports-socks",
         "shop": "strideLab",
-        "price": 260,
+        "price": 1395,
         "es": "Medias negras deportivas",
         "en": "Black Sports Socks"
       }
@@ -7685,7 +7685,7 @@
       "shop": {
         "id": "face.olastreet.facial-piercing-set",
         "shop": "olaStreet",
-        "price": 400,
+        "price": 2695,
         "es": "Conjunto de piercings faciales",
         "en": "Facial Piercing Set"
       }
@@ -7706,7 +7706,7 @@
       "shop": {
         "id": "hairStyle.barber.extra-long-straight-ponytail",
         "shop": "barber",
-        "price": 430,
+        "price": 2995,
         "es": "Coleta lisa extralarga",
         "en": "Extra-Long Straight Ponytail"
       }
@@ -7725,7 +7725,7 @@
       "shop": {
         "id": "top.ateliernorte.brown-medieval-robe",
         "shop": "atelierNorte",
-        "price": 600,
+        "price": 5095,
         "es": "Hábito medieval marrón",
         "en": "Brown Medieval Robe",
         "covers": ["top", "bottom"]
@@ -7745,7 +7745,7 @@
       "shop": {
         "id": "bottom.ateliernorte.earth-tone-leather-trousers",
         "shop": "atelierNorte",
-        "price": 520,
+        "price": 3995,
         "es": "Pantalones de cuero color tierra",
         "en": "Earth-Tone Leather Trousers"
       }
@@ -7764,7 +7764,7 @@
       "shop": {
         "id": "shoes.stridelab.cream-wool-kilt-socks",
         "shop": "strideLab",
-        "price": 280,
+        "price": 1595,
         "es": "Calcetines de lana color crema",
         "en": "Cream Wool Kilt Socks"
       }
@@ -7784,7 +7784,7 @@
       "shop": {
         "id": "head.olastreet.rustic-cloth-hat",
         "shop": "olaStreet",
-        "price": 190,
+        "price": 895,
         "es": "Sombrero de tela rústica",
         "en": "Rustic Cloth Hat"
       }
@@ -7804,7 +7804,7 @@
       "shop": {
         "id": "head.olastreet.wrestling-mask",
         "shop": "olaStreet",
-        "price": 300,
+        "price": 1695,
         "es": "Máscara de lucha libre",
         "en": "Wrestling Mask"
       }
@@ -7823,7 +7823,7 @@
       "shop": {
         "id": "top.olastreet.printed-mini-dress",
         "shop": "olaStreet",
-        "price": 420,
+        "price": 2895,
         "es": "Vestido corto estampado",
         "en": "Printed Mini Dress",
         "covers": ["top", "bottom"]
@@ -7845,7 +7845,7 @@
       "shop": {
         "id": "hairStyle.barber.side-braided-bun",
         "shop": "barber",
-        "price": 530,
+        "price": 4095,
         "es": "Moño con trenzas laterales",
         "en": "Side-Braided Bun"
       }
@@ -7866,7 +7866,7 @@
       "shop": {
         "id": "hairStyle.barber.bow-updo",
         "shop": "barber",
-        "price": 470,
+        "price": 3395,
         "es": "Recogido con lazo",
         "en": "Bow Updo"
       }
@@ -7887,7 +7887,7 @@
       "shop": {
         "id": "hairStyle.barber.headband-hairstyle",
         "shop": "barber",
-        "price": 420,
+        "price": 2895,
         "es": "Melena con diadema",
         "en": "Headband Hairstyle"
       }
@@ -7906,7 +7906,7 @@
       "shop": {
         "id": "top.olastreet.classic-blouse",
         "shop": "olaStreet",
-        "price": 330,
+        "price": 1995,
         "es": "Blusa clásica",
         "en": "Classic Blouse"
       }
@@ -7926,7 +7926,7 @@
       "shop": {
         "id": "hands.ateliernorte.diamond-solitaire",
         "shop": "atelierNorte",
-        "price": 520,
+        "price": 129000,
         "es": "Anillo con diamante",
         "en": "Diamond Solitaire"
       }
@@ -7945,7 +7945,7 @@
       "shop": {
         "id": "top.ateliernorte.twenties-dress",
         "shop": "atelierNorte",
-        "price": 660,
+        "price": 5895,
         "es": "Vestido de los años veinte",
         "en": "Twenties Dress",
         "covers": ["top", "bottom"]
@@ -7966,7 +7966,7 @@
       "shop": {
         "id": "head.stridelab.swim-cap",
         "shop": "strideLab",
-        "price": 180,
+        "price": 795,
         "es": "Gorro de natación",
         "en": "Swim Cap"
       }
@@ -7985,7 +7985,7 @@
       "shop": {
         "id": "shoes.stridelab.leg-warmer-socks",
         "shop": "strideLab",
-        "price": 210,
+        "price": 995,
         "es": "Calcetines con calentadores",
         "en": "Leg Warmer Socks"
       }
@@ -8004,7 +8004,7 @@
       "shop": {
         "id": "top.stridelab.figure-skating-dress",
         "shop": "strideLab",
-        "price": 570,
+        "price": 4695,
         "es": "Vestido de patinaje artístico",
         "en": "Figure Skating Dress",
         "covers": ["top", "bottom"]
@@ -8024,7 +8024,7 @@
       "shop": {
         "id": "top.ateliernorte.medieval-fantasy-dress",
         "shop": "atelierNorte",
-        "price": 680,
+        "price": 6195,
         "es": "Vestido de fantasía medieval",
         "en": "Medieval Fantasy Dress",
         "covers": ["top", "bottom"]
@@ -8045,7 +8045,7 @@
       "shop": {
         "id": "head.olastreet.leather-helmet",
         "shop": "olaStreet",
-        "price": 350,
+        "price": 2195,
         "es": "Casco de cuero",
         "en": "Leather Helmet"
       }
@@ -8064,7 +8064,7 @@
       "shop": {
         "id": "bottom.stridelab.classic-shorts",
         "shop": "strideLab",
-        "price": 260,
+        "price": 1395,
         "es": "Pantalones cortos sencillos",
         "en": "Classic Shorts"
       }
@@ -8083,7 +8083,7 @@
       "shop": {
         "id": "top.ateliernorte.frilled-party-dress",
         "shop": "atelierNorte",
-        "price": 610,
+        "price": 5195,
         "es": "Vestido de fiesta con volantes",
         "en": "Frilled Party Dress",
         "covers": ["top", "bottom"]
@@ -8104,7 +8104,7 @@
       "shop": {
         "id": "face.olastreet.cloth-blindfold",
         "shop": "olaStreet",
-        "price": 160,
+        "price": 695,
         "es": "Antifaz de tela",
         "en": "Cloth Blindfold"
       }
@@ -8124,7 +8124,7 @@
       "shop": {
         "id": "hands.ateliernorte.diamond-ring-and-wedding-band",
         "shop": "atelierNorte",
-        "price": 650,
+        "price": 169000,
         "es": "Alianza y anillo de diamantes",
         "en": "Diamond Ring and Wedding Band"
       }
@@ -8145,7 +8145,7 @@
       "shop": {
         "id": "hairStyle.barber.viking-hairstyle",
         "shop": "barber",
-        "price": 500,
+        "price": 3795,
         "es": "Peinado vikingo",
         "en": "Viking Hairstyle"
       }
@@ -8164,7 +8164,7 @@
       "shop": {
         "id": "bottom.olastreet.distressed-costume-jeans",
         "shop": "olaStreet",
-        "price": 350,
+        "price": 2195,
         "es": "Vaqueros de disfraz desgastados",
         "en": "Distressed Costume Jeans"
       }
@@ -8184,7 +8184,7 @@
       "shop": {
         "id": "head.olastreet.vintage-field-helmet",
         "shop": "olaStreet",
-        "price": 320,
+        "price": 1895,
         "es": "Casco militar de época",
         "en": "Vintage Field Helmet"
       }
@@ -8204,7 +8204,7 @@
       "shop": {
         "id": "head.olastreet.monk-hood",
         "shop": "olaStreet",
-        "price": 280,
+        "price": 1595,
         "es": "Capucha de monje",
         "en": "Monk Hood"
       }

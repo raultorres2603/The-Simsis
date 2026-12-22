@@ -31,6 +31,7 @@ import { resetLocalActionState } from '../game/interactions/localActions';
 import { confirmConsumed, finishMeal, handleConsumeError } from '../game/world/heldItem';
 import { placeLocalPlayer } from '../game/world/placeLocalPlayer';
 import { emitWorldEvent } from '../game/world/worldEvents';
+import { receivePayslip } from '../jobs/jobsApi';
 import { useGameStore } from '../state/useGameStore';
 import { useWorldStore } from '../state/useWorldStore';
 import { useRoomStore, type ActionSeatInput } from '../state/useRoomStore';
@@ -522,6 +523,11 @@ class RoomClient {
       case 'needs': {
         // Owner-only snapshot; the server is the single source of truth for the values.
         roomStore.setNeeds(message.needs, message.activity, message.at, Date.now());
+        return;
+      }
+
+      case 'payslip': {
+        void receivePayslip(message);
         return;
       }
 
