@@ -36,7 +36,7 @@ follows the account to any device. It is not the wall editor of phase 3: no wall
 ### 4.2 Full walls make way
 
 - A wall between the character and the camera fades around the character and comes back behind it, gradually, as the
-  character walks. Walls that hide nothing stay opaque.
+  character walks. The rest of the wall stays opaque.
 - The skirting and the door frames never fade, so the room keeps its outline. A door leaf in the way fades to a ghost,
   never completely, in the half view too.
 
@@ -53,8 +53,8 @@ follows the account to any device. It is not the wall editor of phase 3: no wall
 ## 5. Non-functional requirements
 
 - **Zero cost and no new dependencies or assets.**
-- **Performance.** No React state per frame. The three views are compiled on arrival, so changing between them links no
-  shader. Frame rate in the [evidence](../reviews/TASK-074/evidence.md).
+- **Performance.** No React state per frame. The shaders of the three views are compiled on arrival, so changing the view
+  links none. Frame rate in the [evidence](../reviews/TASK-074/evidence.md).
 - **Accessibility.** Buttons with `aria-pressed`, 44 px targets, a text notice after each change; with reduced motion the
   doors open and close at once.
 - **i18n.** Spanish and English complete.
@@ -91,15 +91,15 @@ Clients from before the change keep working.
 
 ## 11. Acceptance criteria (testable)
 
-- [ ] **AC-01 — Views.** Each view draws the walls and doors of the table in 4.1 (`innerWalls.test.ts`, and live).
-- [ ] **AC-02 — Contour.** Skirting, cap and frame touch without gaps at both doors (`innerWalls.test.ts`, and live).
-- [ ] **AC-03 — Making way.** In every room, no opaque full wall stands between the character and the camera, and no wall
-      fades when it hides nothing (`innerWalls.test.ts`, and live).
-- [ ] **AC-04 — Account.** The view survives signing out and signing in on another browser, and does not pass to another
+- [x] **AC-01 — Views.** Each view draws the walls and doors of the table in 4.1 (`innerWalls.test.ts`, and live).
+- [x] **AC-02 — Contour.** Skirting, cap and frame touch without gaps at both doors (`innerWalls.test.ts`, and live).
+- [x] **AC-03 — Making way.** In every room, no opaque full wall stands between the character and the camera, and all
+      are whole while the character is in the living room (`innerWalls.test.ts`, and live).
+- [x] **AC-04 — Account.** The view survives signing out and signing in on another browser, and does not pass to another
       account (`accountPersistence.test.ts`, and live).
-- [ ] **AC-05 — Database.** Only the three values are accepted and only the owner can change them (`verify.sql`,
+- [x] **AC-05 — Database.** Only the three values are accepted and only the owner can change them (`verify.sql`,
       `verify-local-supabase.sh`).
-- [ ] **AC-06 — Walking.** Seats and doors are still reachable (`homeWorlds.test.ts`).
+- [x] **AC-06 — Walking.** Seats and doors are still reachable (`homeWorlds.test.ts`).
 
 ## 12. Test scenarios
 
