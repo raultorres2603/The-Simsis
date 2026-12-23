@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { AvatarModel } from '../../game/scene/Avatar';
 import { AssetBoundary } from '../../game/loaders/AssetErrorBoundary';
 import { CharacterModel } from '../../game/scene/CharacterModel';
+import { CappedFrameLoop } from '../../game/settings/CappedFrameLoop';
 import type { StudioStage } from './avatarStudioPreference';
 
 export interface CharacterStudioProps {
@@ -62,8 +63,9 @@ export function CharacterStudio({ appearance, equipment, stage }: CharacterStudi
       dpr={[1, 1.75]}
       camera={{ position: [0.9, 1.35, 3.1], fov: 33, near: 0.1, far: 20 }}
       gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
-      frameloop={visible ? 'always' : 'never'}
+      frameloop="never"
     >
+      <CappedFrameLoop paused={!visible} />
       <ambientLight intensity={dark ? 0.5 : 1.05} />
       <hemisphereLight
         intensity={dark ? 0.45 : 0.9}
@@ -111,7 +113,8 @@ export function CharacterStudio({ appearance, equipment, stage }: CharacterStudi
         maxPolarAngle={Math.PI / 2.02}
         target={[0, 0.92, 0]}
         enableDamping={!reducedMotion}
-        dampingFactor={0.08}
+        // Applied once per frame, so it depends on the frame-rate cap.
+        dampingFactor={0.15}
       />
     </Canvas>
   );

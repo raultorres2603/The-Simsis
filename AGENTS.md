@@ -180,7 +180,7 @@ configuration without approval.
 
 ## Performance, accessibility, and i18n
 
-- Maintain the isometric scene at a readable 60 fps target on a mid-range integrated GPU. DPR is
+- The 3D canvases are capped at 30 fps (TASK-075); hold that on a mid-range integrated GPU. DPR is
   capped at 1.75; no post-processing or environment maps are added for TASK-001.
 - No React state writes inside `useFrame` except the existing throttled minimap sample.
 - Movement snapshots stay at the existing 10 Hz cadence; chat only on submit; the server keeps its

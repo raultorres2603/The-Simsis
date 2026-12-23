@@ -9,11 +9,15 @@
  */
 import type { RootStore } from '@react-three/fiber';
 
-export function redrawOnResize(store: Pick<RootStore, 'subscribe'>): () => void {
+export function redrawOnResize(
+  store: Pick<RootStore, 'subscribe'>,
+  isPaused: () => boolean,
+): () => void {
   return store.subscribe((state, previous) => {
     if (state.size === previous.size && state.viewport.dpr === previous.viewport.dpr) return;
     // A paused canvas (the character creator is open) redraws when its loop resumes.
-    if (state.frameloop === 'never') return;
-    state.advance(performance.now());
+    if (isPaused()) return;
+    // The same scene time: this frame replaces the one that was cleared.
+    state.advance(state.clock.elapsedTime);
   });
 }

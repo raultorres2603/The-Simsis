@@ -20,6 +20,7 @@ import { AdaptiveQualityMonitor } from './settings/AdaptiveQualityMonitor';
 import { getAdapterPowerPreference, getGraphicsConfig } from './settings/GraphicsConfig';
 import { useEffectiveGraphicsConfig } from './settings/useEffectiveGraphicsConfig';
 import { GraphicsEffects } from './settings/GraphicsEffects';
+import { CappedFrameLoop } from './settings/CappedFrameLoop';
 import { redrawOnResize } from './settings/redrawOnResize';
 import { WebGLContextGuard } from './settings/WebGLContextGuard';
 import { SceneCompiler } from '../boot/SceneCompiler';
@@ -112,7 +113,7 @@ function RendererInfoProbe({ revision }: { revision: number }) {
 /** See `redrawOnResize`: no black or blank frame when the canvas is resized. */
 function ResizeRedraw() {
   const store = useStore();
-  useEffect(() => redrawOnResize(store), [store]);
+  useEffect(() => redrawOnResize(store, () => useGameStore.getState().panel === 'avatar'), [store]);
   return null;
 }
 
@@ -301,12 +302,13 @@ export function GameCanvas() {
         // supported PCFShadowMap while "basic" keeps the hard tier distinct.
         shadows={config.shadowType === 'hard' ? 'basic' : 'percentage'}
         dpr={[1, effectiveConfig.dprCap]}
-        frameloop={creatorOpen ? 'never' : 'always'}
+        frameloop="never"
         gl={liveRendererProps(backend, powerPreference)}
       >
         <color attach="background" args={[SKY_COLOR]} />
         <fog attach="fog" args={[SKY_COLOR, FOG_NEAR, config.fogFar]} />
         <WebGLContextGuard onRestored={setContextRestoreRevision} />
+        <CappedFrameLoop paused={creatorOpen} />
         <ResizeRedraw />
         <WorldScene />
         <SceneCompiler />

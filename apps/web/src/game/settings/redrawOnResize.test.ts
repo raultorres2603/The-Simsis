@@ -4,17 +4,20 @@ import { redrawOnResize } from './redrawOnResize';
 
 type Listener = (state: RootState, previous: RootState) => void;
 
-function setup() {
+function setup(paused = false) {
   let listener: Listener = () => {};
   const advance = vi.fn();
-  redrawOnResize({
-    subscribe: (next: Listener) => {
-      listener = next;
-      return () => {};
+  redrawOnResize(
+    {
+      subscribe: (next: Listener) => {
+        listener = next;
+        return () => {};
+      },
     },
-  });
+    () => paused,
+  );
   const size = { width: 800, height: 600 };
-  const base = { size, viewport: { dpr: 1.5 }, frameloop: 'always', advance };
+  const base = { size, viewport: { dpr: 1.5 }, clock: { elapsedTime: 12 }, advance };
   const change = (next: object) =>
     listener({ ...base, ...next } as unknown as RootState, base as unknown as RootState);
   return { advance, change };
@@ -25,6 +28,7 @@ describe('redrawOnResize', () => {
     const { advance, change } = setup();
     change({ viewport: { dpr: 1 } });
     expect(advance).toHaveBeenCalledTimes(1);
+    expect(advance).toHaveBeenCalledWith(12);
   });
 
   it('draws again when the canvas size changes', () => {
@@ -40,8 +44,8 @@ describe('redrawOnResize', () => {
   });
 
   it('leaves a paused canvas alone', () => {
-    const { advance, change } = setup();
-    change({ viewport: { dpr: 1 }, frameloop: 'never' });
+    const { advance, change } = setup(true);
+    change({ viewport: { dpr: 1 } });
     expect(advance).not.toHaveBeenCalled();
   });
 });

@@ -202,7 +202,7 @@ const HIGH: GraphicsConfig = Object.freeze({
   postProcessing: true,
   staticMerge: true,
   planarReflectionSize: 256,
-  planarReflectionInterval: 2,
+  planarReflectionInterval: 1,
   planarFloors: false,
   targetFps: 60,
 });

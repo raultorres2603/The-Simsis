@@ -7,6 +7,7 @@ import {
   type Scene,
   type WebGLRenderer,
 } from 'three';
+import { onceSceneDrawn } from '../game/settings/frameCap';
 import { isWebGPURenderer, withDisplayOutput } from '../game/settings/rendererBackend';
 import { useEffectiveGraphicsConfig } from '../game/settings/useEffectiveGraphicsConfig';
 import { useWorldStore } from '../state/useWorldStore';
@@ -14,7 +15,7 @@ import { useBootStore } from './bootStore';
 
 const nextFrame = (): Promise<void> =>
   new Promise((resolve) => {
-    requestAnimationFrame(() => resolve());
+    onceSceneDrawn(resolve);
   });
 
 const wait = (ms: number): Promise<void> =>

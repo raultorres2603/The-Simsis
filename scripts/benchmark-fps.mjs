@@ -447,13 +447,13 @@ async function main() {
 
   const results = [];
 
-  // --map is applied by merging ?map= into the URL; without it the URL is untouched.
-  let url = rawArgs.url;
-  if (rawArgs.map !== null) {
-    const u = new URL(rawArgs.url);
-    u.searchParams.set('map', rawArgs.map);
-    url = u.toString();
-  }
+  // --map is applied by merging ?map= into the URL.
+  // The game caps itself at 30 FPS (TASK-075). The cap is lifted so the numbers show what the machine
+  // can draw; an explicit ?fpsCap= in the URL wins.
+  const u = new URL(rawArgs.url);
+  if (rawArgs.map !== null) u.searchParams.set('map', rawArgs.map);
+  if (!u.searchParams.has('fpsCap')) u.searchParams.set('fpsCap', '0');
+  const url = u.toString();
 
   const total = rawArgs.tiers.length * rawArgs.dprs.length * rawArgs.repeat;
 
