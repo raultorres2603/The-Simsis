@@ -1,49 +1,50 @@
 import { HOUSE_DOORWAYS, HOUSE_WALLS, type WallView } from '@the-simsis/game-config';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { boundsOf } from '../mall/geometryKit';
+import type { DetailLevel } from '../../settings/GraphicsConfig';
+import { PartBuilder, boundsOf } from '../mall/geometryKit';
 import {
   CUT_HEIGHT,
   DOOR_HEIGHT,
   GHOST_LEAF,
   SKIRTING_HEIGHT,
   WALL_HEIGHT,
+  addInnerTrim,
   buildDoorLeaf,
   buildFadingWalls,
-  buildInnerTrim,
   doorIsOpen,
-  fadeWall,
+  fadeWalls,
   leafOpacity,
 } from './innerWalls';
 
 const [bathDoor, bedDoor] = HOUSE_DOORWAYS;
 
-/** Opacity of the wall point nearest to `x`, `y`, `z`. */
-function alphaAt(walls: ReturnType<typeof buildFadingWalls>, at: THREE.Vector3): number {
+function buildInnerTrim(view: WallView, detail: DetailLevel) {
+  const builder = new PartBuilder(detail);
+  addInnerTrim(builder, view);
+  return builder.build();
+}
+
+/** Opacity of the wall point nearest to `at`. */
+function alphaAt(built: ReturnType<typeof buildFadingWalls>, at: THREE.Vector3): number {
   let best = Infinity;
   let alpha = 1;
   const point = new THREE.Vector3();
-  for (const wall of walls) {
-    const position = wall.geometry.getAttribute('position');
-    const colour = wall.geometry.getAttribute('color');
-    for (let index = 0; index < position.count; index += 1) {
-      point.fromBufferAttribute(position, index).add(new THREE.Vector3(...wall.centre));
-      const distance = point.distanceToSquared(at);
-      if (distance >= best) continue;
-      best = distance;
-      alpha = colour.getW(index);
-    }
+  const centre = new THREE.Vector3(...built.centre);
+  const position = built.geometry.getAttribute('position');
+  const colour = built.geometry.getAttribute('color');
+  for (let index = 0; index < position.count; index += 1) {
+    const distance = point.fromBufferAttribute(position, index).add(centre).distanceToSquared(at);
+    if (distance >= best) continue;
+    best = distance;
+    alpha = colour.getW(index);
   }
   return alpha;
 }
 
-function lowestAlpha(walls: ReturnType<typeof buildFadingWalls>): number {
-  return Math.min(
-    ...walls.flatMap((wall) => {
-      const colour = wall.geometry.getAttribute('color');
-      return Array.from({ length: colour.count }, (_, index) => colour.getW(index));
-    }),
-  );
+function lowestAlpha(built: ReturnType<typeof buildFadingWalls>): number {
+  const colour = built.geometry.getAttribute('color');
+  return Math.min(...Array.from({ length: colour.count }, (_, index) => colour.getW(index)));
 }
 
 describe('the three views', () => {
@@ -56,11 +57,10 @@ describe('the three views', () => {
     half.computeBoundingBox();
     expect(half.boundingBox!.max.y).toBeCloseTo(CUT_HEIGHT);
     expect(buildInnerTrim('baseboard', 'high').plaster).toBeUndefined();
-    for (const wall of buildFadingWalls()) {
-      wall.geometry.computeBoundingBox();
-      expect(wall.geometry.boundingBox!.max.y + wall.centre[1]).toBeCloseTo(WALL_HEIGHT);
-      expect(wall.geometry.boundingBox!.min.y + wall.centre[1]).toBeCloseTo(0);
-    }
+    const full = buildFadingWalls();
+    full.geometry.computeBoundingBox();
+    expect(full.geometry.boundingBox!.max.y + full.centre[1]).toBeCloseTo(WALL_HEIGHT);
+    expect(full.geometry.boundingBox!.min.y + full.centre[1]).toBeCloseTo(0);
   });
 
   it.each(['half', 'full'] as const)('joins the %s wall to the door frame', (view) => {
@@ -87,21 +87,18 @@ describe('the three views', () => {
   });
 
   it('leaves the doorway open in the whole walls', () => {
-    const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+    const built = buildFadingWalls();
+    const mesh = new THREE.Mesh(
+      built.geometry,
+      new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }),
+    );
+    mesh.position.set(...built.centre);
+    mesh.updateMatrixWorld();
     for (const door of HOUSE_DOORWAYS) {
+      const from = (y: number) => new THREE.Vector3(door.x + 0.3, y, (door.minZ + door.maxZ) / 2);
       const hits = (y: number) =>
-        buildFadingWalls().reduce((count, wall) => {
-          const mesh = new THREE.Mesh(wall.geometry, material);
-          mesh.position.set(...wall.centre);
-          mesh.updateMatrixWorld();
-          const ray = new THREE.Raycaster(
-            new THREE.Vector3(door.x + 0.3, y, (door.minZ + door.maxZ) / 2),
-            new THREE.Vector3(-1, 0, 0),
-            0,
-            0.6,
-          );
-          return count + ray.intersectObject(mesh).length;
-        }, 0);
+        new THREE.Raycaster(from(y), new THREE.Vector3(-1, 0, 0), 0, 0.6).intersectObject(mesh)
+          .length;
       expect(hits(1), door.id).toBe(0);
       expect(hits(2.4), door.id).toBe(2);
     }
@@ -120,7 +117,7 @@ describe('fading walls', () => {
 
   it.each(inside)('shows the whole body in the $name', ({ x, z }) => {
     const walls = buildFadingWalls();
-    for (const wall of walls) fadeWall(wall, { x, z });
+    fadeWalls(walls, { x, z });
     // From several heights of the body towards the camera, to every wall on the way.
     for (const height of [0.2, 0.9, 1.7]) {
       for (const wall of HOUSE_WALLS) {
@@ -144,7 +141,7 @@ describe('fading walls', () => {
       { x: 2, z: 2 },
       { x: -0.4, z: 0.6 },
     ]) {
-      for (const wall of walls) fadeWall(wall, player);
+      fadeWalls(walls, player);
       expect(lowestAlpha(walls), `${player.x},${player.z}`).toBe(1);
     }
   });
@@ -154,16 +151,15 @@ describe('fading walls', () => {
     let before = 1;
     let biggest = 0;
     for (let x = -1.2; x >= -3; x -= 0.05) {
-      for (const wall of walls) fadeWall(wall, { x, z: 1 });
+      fadeWalls(walls, { x, z: 1 });
       const now = lowestAlpha(walls);
       biggest = Math.max(biggest, Math.abs(now - before));
       before = now;
     }
     expect(before).toBeLessThan(0.05);
     expect(biggest).toBeLessThan(0.3);
-    const changes = () => walls.map((wall) => fadeWall(wall, { x: -2.5, z: 1 }));
-    expect(changes()).toContain(true);
-    expect(changes()).not.toContain(true);
+    expect(fadeWalls(walls, { x: -2.5, z: 1 })).toBe(true);
+    expect(fadeWalls(walls, { x: -2.5, z: 1 })).toBe(false);
   });
 });
 

@@ -6,15 +6,13 @@ import { useReducedMotion } from '../../../boot/useReducedMotion';
 import { useGameStore } from '../../../state/useGameStore';
 import type { DetailLevel } from '../../settings/GraphicsConfig';
 import { localPlayerRuntime } from '../../systems/localPlayer';
-import { SlotMeshes } from '../mall/MallFurnishing';
 import { disposeSlots } from '../mall/geometryKit';
 import type { MallMaterials } from '../mall/mallMaterials';
 import {
   buildDoorLeaf,
   buildFadingWalls,
-  buildInnerTrim,
   doorIsOpen,
-  fadeWall,
+  fadeWalls,
   leafOpacity,
   type DoorLeaf,
 } from './innerWalls';
@@ -75,7 +73,7 @@ function Door({ leaf, materials }: { leaf: DoorLeaf; materials: MallMaterials })
           key={slot}
           geometry={leaf.geometries[slot]}
           material={own[slot]}
-          castShadow
+          castShadow={slot === 'wood'}
           receiveShadow
         />
       ))}
@@ -84,14 +82,9 @@ function Door({ leaf, materials }: { leaf: DoorLeaf; materials: MallMaterials })
 }
 
 /** The whole walls, which fade between the player and the camera. */
-function FadingWalls({ materials }: { materials: MallMaterials }) {
-  const walls = useMemo(() => buildFadingWalls(), []);
-  useEffect(
-    () => () => {
-      for (const wall of walls) wall.geometry.dispose();
-    },
-    [walls],
-  );
+function FullWalls({ materials }: { materials: MallMaterials }) {
+  const built = useMemo(() => buildFadingWalls(), []);
+  useEffect(() => () => built.geometry.dispose(), [built]);
   const plaster = useMemo(() => {
     const material = materials.slots.plaster.clone();
     material.transparent = true;
@@ -108,60 +101,42 @@ function FadingWalls({ materials }: { materials: MallMaterials }) {
     if (last.x === x && last.z === z) return;
     last.x = x;
     last.z = z;
-    for (const wall of walls) fadeWall(wall, last);
+    fadeWalls(built, last);
   });
 
   return (
-    <>
-      {walls.map((wall) => (
-        <mesh
-          key={wall.id}
-          geometry={wall.geometry}
-          material={plaster}
-          position={[...wall.centre]}
-          castShadow
-          receiveShadow
-        />
-      ))}
-    </>
+    <mesh
+      geometry={built.geometry}
+      material={plaster}
+      position={[...built.centre]}
+      castShadow
+      receiveShadow
+    />
   );
 }
 
 /**
- * The inner walls of the flat as the player chose to see them (TASK-074). The three views are always
- * mounted and only one is visible: the boot compile covers them all, so changing links no shader.
+ * The parts of the inner walls that move or fade (TASK-074): the doors and the whole walls. The rest
+ * is in the shell of the flat. They stay mounted while hidden: the boot compile covers them, so
+ * changing the view links no shader.
  */
 export function HouseWalls({ materials, detail }: Props) {
   const view = useGameStore((state) => state.wallView);
-  const built = useMemo(
-    () => ({
-      trims: {
-        baseboard: buildInnerTrim('baseboard', detail),
-        half: buildInnerTrim('half', detail),
-        full: buildInnerTrim('full', detail),
-      },
-      leaves: HOUSE_DOORWAYS.map((door) => buildDoorLeaf(door, detail)),
-    }),
-    [detail],
-  );
+  const leaves = useMemo(() => HOUSE_DOORWAYS.map((door) => buildDoorLeaf(door, detail)), [detail]);
   useEffect(
     () => () => {
-      for (const trim of Object.values(built.trims)) disposeSlots(trim);
-      for (const leaf of built.leaves) disposeSlots(leaf.geometries);
+      for (const leaf of leaves) disposeSlots(leaf.geometries);
     },
-    [built],
+    [leaves],
   );
 
   return (
     <>
-      {(['baseboard', 'half', 'full'] as const).map((option) => (
-        <group key={option} visible={view === option}>
-          <SlotMeshes geometries={built.trims[option]} materials={materials} />
-          {option === 'full' ? <FadingWalls materials={materials} /> : null}
-        </group>
-      ))}
+      <group visible={view === 'full'}>
+        <FullWalls materials={materials} />
+      </group>
       <group visible={view !== 'baseboard'}>
-        {built.leaves.map((leaf) => (
+        {leaves.map((leaf) => (
           <Door key={leaf.door.id} leaf={leaf} materials={materials} />
         ))}
       </group>

@@ -1,7 +1,7 @@
-import { HOUSE_BOUNDS, HOUSE_DOOR_X } from '@the-simsis/game-config';
+import { HOUSE_BOUNDS, HOUSE_DOOR_X, type WallView } from '@the-simsis/game-config';
 import type { DetailLevel } from '../../settings/GraphicsConfig';
 import { PartBuilder, type SlotGeometries } from '../mall/geometryKit';
-import { WALL_HEIGHT } from './innerWalls';
+import { WALL_HEIGHT, addInnerTrim } from './innerWalls';
 
 const { minX, maxX, minZ, maxZ } = HOUSE_BOUNDS;
 const WIDTH = maxX - minX;
@@ -56,9 +56,13 @@ function addWindow(
   });
 }
 
-/** Outer walls, windows, front door and what hangs on them. The inner ones are in `innerWalls.ts`. */
-export function buildHouseShell(detail: DetailLevel): SlotGeometries {
+/**
+ * Outer walls, windows, front door and what hangs on them, and the solid part of the inner walls in
+ * the chosen view: in the same geometry they add no draw call.
+ */
+export function buildHouseShell(detail: DetailLevel, view: WallView): SlotGeometries {
   const builder = new PartBuilder(detail);
+  addInnerTrim(builder, view);
 
   // North and west walls, full height, with skirting; the south and east ones are a kerb.
   builder.box('plaster', WIDTH + OUTER * 2, WALL_HEIGHT, OUTER, {

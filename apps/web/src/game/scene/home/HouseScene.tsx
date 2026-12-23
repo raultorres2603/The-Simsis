@@ -28,7 +28,8 @@ export function HouseSet() {
   const locale = useGameStore((state) => state.locale);
   const config = getGraphicsConfig(graphics);
   const materials = useHomeMaterials(true);
-  const shell = useMemo(() => buildHouseShell(config.detail), [config.detail]);
+  const wallView = useGameStore((state) => state.wallView);
+  const shell = useMemo(() => buildHouseShell(config.detail, wallView), [config.detail, wallView]);
   useEffect(() => () => disposeSlots(shell), [shell]);
   const lamps = config.pointLights ? LAMPS.slice(0, config.maxPointLights) : [];
 

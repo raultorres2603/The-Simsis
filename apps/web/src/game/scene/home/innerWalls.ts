@@ -7,6 +7,7 @@ import {
 } from '@the-simsis/game-config';
 import * as THREE from 'three';
 import type { DetailLevel } from '../../settings/GraphicsConfig';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PartBuilder, type SlotGeometries } from '../mall/geometryKit';
 
 /**
@@ -32,8 +33,7 @@ const LEAF_THICKNESS = 0.04;
 const LEAF_GAP = 0.006;
 
 /** Skirting in every view; the half walls and their cap; the frames where there are doors. */
-export function buildInnerTrim(view: WallView, detail: DetailLevel): SlotGeometries {
-  const builder = new PartBuilder(detail);
+export function addInnerTrim(builder: PartBuilder, view: WallView): void {
   for (const wall of HOUSE_WALLS) {
     const width = wall.maxX - wall.minX;
     const depth = wall.maxZ - wall.minZ;
@@ -50,7 +50,6 @@ export function buildInnerTrim(view: WallView, detail: DetailLevel): SlotGeometr
   if (view !== 'baseboard') {
     for (const door of HOUSE_DOORWAYS) addFrame(builder, door);
   }
-  return builder.build();
 }
 
 /** Two posts and a head. They overlap the wall ends, so the trim runs into them without a gap. */
@@ -119,26 +118,41 @@ export function buildDoorLeaf(door: Doorway, detail: DetailLevel): DoorLeaf {
   };
 }
 
-/** A whole wall whose vertices carry their own opacity in the alpha of the `color` attribute. */
+/** One straight wall inside the geometry of `FadingWalls`. */
 export interface FadingWall {
-  readonly id: string;
-  /** Vertices are relative to it, so the renderer sorts each wall by where it stands. */
-  readonly centre: readonly [number, number, number];
-  readonly geometry: THREE.BufferGeometry;
   /** The axis the wall runs along, and the coordinate of its middle on the other one. */
   readonly axis: 'x' | 'z';
   readonly line: number;
+  /** Its vertices. */
+  readonly start: number;
+  readonly count: number;
+}
+
+/**
+ * The whole walls in one mesh: each mesh is drawn up to three times a frame (colour, shadow and the
+ * normals of the ambient occlusion). Vertices carry their own opacity in the alpha of `color`.
+ */
+export interface FadingWalls {
+  readonly geometry: THREE.BufferGeometry;
+  /** Vertices are relative to it, so the renderer sorts the walls by where they stand. */
+  readonly centre: readonly [number, number, number];
+  readonly walls: readonly FadingWall[];
 }
 
 /** Spacing of the vertices: close enough for a smooth fade. */
 const CELL = 0.2;
 
 /**
- * The whole walls, one mesh per straight line. A wall with a door is drawn in one piece round it,
- * without the faces that the frame covers: they would show through when the wall is half faded.
+ * A wall with a door is drawn in one piece round it, without the faces that the frame covers: they
+ * would show through when the wall is half faded. For the same reason the walls go from the farthest
+ * from the camera to the nearest, which is the order they are drawn in.
  */
-export function buildFadingWalls(): readonly FadingWall[] {
-  return HOUSE_WALLS.map((wall) => {
+export function buildFadingWalls(): FadingWalls {
+  const walls: FadingWall[] = [];
+  const farthestFirst = [...HOUSE_WALLS].sort(
+    (a, b) => a.minX + a.maxX + a.minZ + a.maxZ - (b.minX + b.maxX + b.minZ + b.maxZ),
+  );
+  const parts = farthestFirst.map((wall) => {
     const axis = wall.maxX - wall.minX > wall.maxZ - wall.minZ ? 'x' : 'z';
     const line = axis === 'x' ? (wall.minZ + wall.maxZ) / 2 : (wall.minX + wall.maxX) / 2;
     const door =
@@ -198,15 +212,26 @@ export function buildFadingWalls(): readonly FadingWall[] {
     });
 
     const geometry = builder.build().plaster!;
-    const middle = place((start + end) / 2, 0);
-    const centre = [middle.x, WALL_HEIGHT / 2, middle.z] as const;
-    geometry.translate(-centre[0], -centre[1], -centre[2]);
-    const count = geometry.getAttribute('position').count;
-    const colour = new THREE.BufferAttribute(new Float32Array(count * 4).fill(1), 4);
-    colour.setUsage(THREE.DynamicDrawUsage);
-    geometry.setAttribute('color', colour);
-    return { id: wall.label, centre, geometry, axis, line };
+    const last = walls.at(-1);
+    walls.push({
+      axis,
+      line,
+      start: last ? last.start + last.count : 0,
+      count: geometry.getAttribute('position').count,
+    });
+    return geometry;
   });
+
+  const geometry = mergeGeometries(parts);
+  for (const part of parts) part.dispose();
+  geometry.computeBoundingBox();
+  const middle = geometry.boundingBox!.getCenter(new THREE.Vector3());
+  geometry.translate(-middle.x, -middle.y, -middle.z);
+  const count = geometry.getAttribute('position').count;
+  const colour = new THREE.BufferAttribute(new Float32Array(count * 4).fill(1), 4);
+  colour.setUsage(THREE.DynamicDrawUsage);
+  geometry.setAttribute('color', colour);
+  return { geometry, centre: [middle.x, middle.y, middle.z], walls };
 }
 
 // The camera always looks from the same side (`CAMERA_OFFSET` of CameraRig): 23 m to +x and to +z,
@@ -250,25 +275,27 @@ export function wallInTheWay(wall: Pick<FadingWall, 'axis' | 'line'>, player: Gr
 }
 
 /** Writes how opaque each vertex is. Returns false, and writes nothing, when none changes. */
-export function fadeWall(wall: FadingWall, player: Ground): boolean {
-  const gate = wallInTheWay(wall, player);
-  const position = wall.geometry.getAttribute('position');
-  const colour = wall.geometry.getAttribute('color') as THREE.BufferAttribute;
+export function fadeWalls({ geometry, centre, walls }: FadingWalls, player: Ground): boolean {
+  const position = geometry.getAttribute('position');
+  const colour = geometry.getAttribute('color') as THREE.BufferAttribute;
   let changed = false;
-  for (let index = 0; index < position.count; index += 1) {
-    const near =
-      gate === 0
-        ? 0
-        : nearOnScreen(
-            player,
-            position.getX(index) + wall.centre[0],
-            position.getY(index) + wall.centre[1],
-            position.getZ(index) + wall.centre[2],
-          );
-    const alpha = 1 - gate * near;
-    if (Math.abs(colour.getW(index) - alpha) < 1e-3) continue;
-    colour.setW(index, alpha);
-    changed = true;
+  for (const wall of walls) {
+    const gate = wallInTheWay(wall, player);
+    for (let index = wall.start; index < wall.start + wall.count; index += 1) {
+      const near =
+        gate === 0
+          ? 0
+          : nearOnScreen(
+              player,
+              position.getX(index) + centre[0],
+              position.getY(index) + centre[1],
+              position.getZ(index) + centre[2],
+            );
+      const alpha = 1 - gate * near;
+      if (Math.abs(colour.getW(index) - alpha) < 1e-3) continue;
+      colour.setW(index, alpha);
+      changed = true;
+    }
   }
   if (changed) colour.needsUpdate = true;
   return changed;
