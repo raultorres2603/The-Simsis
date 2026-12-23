@@ -17,6 +17,7 @@ import {
 import type { AvatarAppearance, PayslipServerMessage, WalletBalance } from '@the-simsis/game-types';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import type { HomeState } from '../home/homeApi';
 import type { CharacterJob } from '../jobs/jobsApi';
 import { sanitizeEquipment, sanitizeOwnedItems } from '../shop/ownership';
 import {
@@ -90,6 +91,8 @@ interface GameState {
   /** Server-owned job (TASK-071): `null` without one, `undefined` until it is read. */
   job: CharacterJob | null | undefined;
   payslip: PendingPayslip | null;
+  /** Server-owned home and neighbours (TASK-073): `undefined` until they are read. */
+  home: HomeState | null | undefined;
   chatMessages: ChatEntry[];
   toast: string | null;
   zoomMultiplier: number;
@@ -113,10 +116,11 @@ interface GameState {
   setControlMode: (mode: ControlMode) => void;
   setPlayerName: (name: string) => void;
   setWallet: (wallet: WalletBalance) => void;
-  /** Forgets the balance, the job and the payslip of the account that left. */
+  /** Forgets the balance, the job, the payslip and the home of the account that left. */
   resetWallet: () => void;
   setJob: (job: CharacterJob | null) => void;
   setPayslip: (payslip: PendingPayslip | null) => void;
+  setHome: (home: HomeState | null) => void;
   /** Replaces owned items and equipment from the account; unknown ids are dropped. */
   setCosmetics: (cosmetics: { ownedItems: unknown; equipment: unknown }) => void;
   /** Replaces what is worn; items must already be owned. */
@@ -207,6 +211,7 @@ export const useGameStore = create<GameState>()(
       equipment: EMPTY_EQUIPMENT,
       job: undefined,
       payslip: null,
+      home: undefined,
       chatMessages: [],
       toast: null,
       zoomMultiplier: CAMERA_LIMITS.defaultZoomMultiplier,
@@ -230,9 +235,16 @@ export const useGameStore = create<GameState>()(
       setPlayerName: (name) => set({ playerName: name.slice(0, 20) }),
       setWallet: (wallet) => set({ coins: wallet.coins, gems: wallet.gems }),
       resetWallet: () =>
-        set({ coins: STARTING_COINS, gems: STARTING_GEMS, job: undefined, payslip: null }),
+        set({
+          coins: STARTING_COINS,
+          gems: STARTING_GEMS,
+          job: undefined,
+          payslip: null,
+          home: undefined,
+        }),
       setJob: (job) => set({ job }),
       setPayslip: (payslip) => set({ payslip }),
+      setHome: (home) => set({ home }),
       setCosmetics: ({ ownedItems, equipment }) => {
         const owned = sanitizeOwnedItems(ownedItems);
         set({ ownedItems: owned, equipment: sanitizeEquipment(equipment, owned) });

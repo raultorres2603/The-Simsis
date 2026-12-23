@@ -271,6 +271,8 @@ const NPCS_BY_MAP: Readonly<Record<MapId, readonly NpcDefinition[]>> = {
   plaza: NPCS,
   mall: MALL_NPCS,
   mall1: MALL1_NPCS,
+  street: [],
+  house: [],
 };
 
 function activeNpcs(): readonly NpcDefinition[] {

@@ -99,7 +99,7 @@ keeps its own `hud.resetView` label and is never described as fullscreen.
 | Keep proper nouns stable.                                  | Translate “The Simsis”, NPC names, or `ES` / `EN`.                     |
 | Update both locales in the same change.                    | Add Spanish only and leave English to “fallback”.                      |
 
-> **Prototype note:** Some fixture strings mention a starter gem balance, a Saturday dance contest,
+> **Prototype note:** Some fixture strings mention a Saturday dance contest,
 > or a later phase. They are illustrative panel copy, not a real wallet, event, schedule, or
 > commitment.
 

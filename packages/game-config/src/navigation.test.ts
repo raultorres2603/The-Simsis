@@ -23,7 +23,7 @@ import {
 import { WORLDS } from './worlds';
 import { simulateFollower, type Point } from './worlds/followerSim';
 
-const MAPS = ['plaza', 'mall', 'mall1'] as const;
+const MAPS = ['plaza', 'mall', 'mall1', 'street', 'house'] as const;
 /** A walked centre may touch a prop corner while sliding, never enter it. */
 const INSIDE_TOLERANCE = 0;
 

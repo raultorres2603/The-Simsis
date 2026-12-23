@@ -14,7 +14,7 @@
  *     [--require-hardware] \
  *     [--session <json>] \
  *     [--chrome-arg=--no-sandbox] \
- *     [--map <plaza|mall>] [--no-blur] [--prefs '<json>'] \
+ *     [--map <plaza|mall|mall1|street|house>] [--no-blur] [--prefs '<json>'] \
  *     [--screenshot <file.png>] [--repeat <n>] [--counters] \
  *     [--probe '<js expr>'] [--warmup-seconds <n>] [--sample-seconds <n>]
  *
@@ -113,7 +113,7 @@ process.on('SIGTERM', () => {
 
 const VALID_TIERS = ['low', 'medium', 'high', 'ultra'];
 const VALID_ADAPTERS = ['auto', 'discrete', 'integrated'];
-const VALID_MAPS = ['plaza', 'mall'];
+const VALID_MAPS = ['plaza', 'mall', 'mall1', 'street', 'house'];
 
 function parseArgs(argv) {
   const args = {
@@ -257,7 +257,7 @@ Options:
   --headed                 Run a visible browser
   --session <file>         Seed auth state from a JSON file
   --chrome-arg=<arg>       Extra Chromium argument (repeatable)
-  --map <plaza|mall>       Append ?map= to the URL
+  --map <id>               Append ?map=: plaza, mall, mall1, street or house
   --no-blur                Remove scene blur and hide the login overlay
   --prefs '<json>'         Shallow-merge into saved preferences
   --screenshot <file.png>  Capture a PNG after sampling

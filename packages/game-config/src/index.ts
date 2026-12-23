@@ -3,6 +3,7 @@ export * from './cafe';
 export * from './characters';
 export * from './characterVariants';
 export * from './gameplay';
+export * from './homes';
 export * from './i18n';
 export * from './jobs';
 export * from './maps';

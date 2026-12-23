@@ -1,12 +1,13 @@
 import type { GameServerEnv } from './env';
 import { PlazaRoom } from './rooms/PlazaRoom';
 import { authorizeSocket } from './auth/socketAuth';
+import { mayEnterRoom } from './auth/roomAccess';
 import { roomHeaders } from './auth/roomHeaders';
 
 export { PlazaRoom };
 
 const ROOM_PATH =
-  /^\/rooms\/((?:plaza|mall1?|cafe|park):[0-9]{3}|house:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/;
+  /^\/rooms\/((?:plaza|mall1?|cafe|park):[0-9]{3}|street:[0-9]{3,6}|house:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/;
 const DEFAULT_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173'];
 
 let missingConfigWarned = false;
@@ -60,8 +61,11 @@ export default {
       return new Response('Unauthorized', { status: 401 });
     }
 
-    const room = env.PLAZA_ROOM.getByName(roomId);
     const uid = authorization.kind === 'authenticated' ? authorization.uid : undefined;
+    if (!mayEnterRoom(roomId, uid)) {
+      return new Response('This home is private', { status: 403 });
+    }
+    const room = env.PLAZA_ROOM.getByName(roomId);
     return room.fetch(new Request(request, { headers: roomHeaders(request.headers, uid) }));
   },
 } satisfies ExportedHandler<GameServerEnv>;

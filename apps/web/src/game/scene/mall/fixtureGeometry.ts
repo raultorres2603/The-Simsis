@@ -1,6 +1,12 @@
-import { CAFE_TABLE_TOP_Y, MALL_PAVILION, type FixtureKind } from '@the-simsis/game-config';
+import {
+  CAFE_TABLE_TOP_Y,
+  MALL_PAVILION,
+  type FixtureKind,
+  type WorldFixture,
+} from '@the-simsis/game-config';
 import * as THREE from 'three';
 import type { DetailLevel } from '../../settings/GraphicsConfig';
+import { HOME_FIXTURE_BUILDERS } from '../home/homeFixtures';
 import {
   PartBuilder,
   hashString,
@@ -1320,7 +1326,15 @@ const BUILDERS: Record<
   shopWindow: buildShopWindow,
   escalatorWell: buildEscalatorWell,
   showroom: buildShowroom,
+  ...HOME_FIXTURE_BUILDERS,
 };
+
+/** The shape in its own frame: a quarter turn swaps the sides of the world footprint. */
+export function localFixtureShape(item: WorldFixture): FixtureShape {
+  const { id, kind, halfX, halfZ, rotation = 0 } = item;
+  const quarter = Math.abs(Math.sin(rotation)) > 0.5;
+  return { id, kind, halfX: quarter ? halfZ : halfX, halfZ: quarter ? halfX : halfZ };
+}
 
 /** Builds the merged per-slot geometry of one fixture. The caller owns disposal. */
 export function buildFixtureGeometry(

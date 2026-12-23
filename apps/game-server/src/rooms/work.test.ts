@@ -42,8 +42,8 @@ const PAYSLIP: Payslip = {
   careerId: 'retail',
   level: 1,
   netCoins: 145_000,
-  newLevel: 2,
-  coinsAfter: 345_000,
+  rentCoins: 89_000,
+  coinsAfter: 256_000,
 };
 
 function setup(authUid: string | undefined = UID) {

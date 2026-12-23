@@ -3,16 +3,20 @@ import {
   getWorldEntry,
   resolveShopExit,
   translate,
+  type MapId,
   type ShopId,
+  type TranslationParams,
   type WorldPortal,
 } from '@the-simsis/game-config';
 import { useBootStore } from '../../boot/bootStore';
+import { refreshHome } from '../../home/homeApi';
 import { roomClient } from '../../net/roomClient';
 import { useGameStore } from '../../state/useGameStore';
 import { useWorldStore } from '../../state/useWorldStore';
 import { resetLocalActionState } from '../interactions/localActions';
 import { localPlayerRuntime } from '../systems/localPlayer';
 import { getActiveWorld } from './activeWorld';
+import { portalDestination } from './homeTravel';
 import { placeLocalPlayer } from './placeLocalPlayer';
 import { onWorldEvent } from './worldEvents';
 
@@ -45,16 +49,32 @@ export function uncoverScreen(): void {
   useWorldStore.getState().setCover('clear');
 }
 
-function toast(key: Parameters<typeof translate>[1]): void {
-  useGameStore.getState().showToast(translate(useGameStore.getState().locale, key));
+function toast(key: Parameters<typeof translate>[1], params?: TranslationParams): void {
+  useGameStore.getState().showToast(translate(useGameStore.getState().locale, key, params));
+}
+
+/** Walks through a portal, unless this player may not use that door. */
+export async function travelThroughPortal(portal: WorldPortal): Promise<void> {
+  const destination = portalDestination(
+    portal,
+    useWorldStore.getState().mapId,
+    useGameStore.getState().home,
+  );
+  if ('refused' in destination) {
+    toast(destination.refused, destination.params);
+    // An address that failed to load is asked for again, so the next try can work.
+    if (!useGameStore.getState().home) void refreshHome();
+    return;
+  }
+  await travelTo(destination.map, destination.entry);
 }
 
 /**
- * Walks through a portal: fade to black, swap the map, and let the boot gate
- * preload and compile it behind the loading screen. The room socket closes
- * when the HUD unmounts and reconnects to `<map>:001` once the map is ready.
+ * Fade to black, swap the map, and let the boot gate preload and compile it
+ * behind the loading screen. The room socket closes when the HUD unmounts and
+ * reconnects to the room of the new map once it is ready.
  */
-export async function travelThroughPortal(portal: WorldPortal): Promise<void> {
+export async function travelTo(map: MapId, entryId: string): Promise<void> {
   const store = useWorldStore.getState();
   if (store.busy) return;
   store.setBusy(true);
@@ -62,10 +82,9 @@ export async function travelThroughPortal(portal: WorldPortal): Promise<void> {
 
   await coverScreen();
 
-  const target = portal.target;
-  const entry = getWorldEntry(getWorld(target.map), target.entry);
+  const entry = getWorldEntry(getWorld(map), entryId);
   store.setRevealPending(true);
-  store.setMap(target.map, target.entry);
+  store.setMap(map, entryId);
   resetLocalActionState();
   placeLocalPlayer(entry.position, entry.rotation);
   useBootStore.getState().reset();

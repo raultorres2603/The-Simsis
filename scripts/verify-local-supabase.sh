@@ -309,15 +309,15 @@ if data.get("policy_count") != 7:
     raise SystemExit(f"FAIL: expected 7 policies, found {data.get('policy_count')}")
 if data.get("wallet_policy_count") != 1:
     raise SystemExit(f"FAIL: expected 1 wallet policy, found {data.get('wallet_policy_count')}")
-if data.get("trigger_count") != 4:
-    raise SystemExit(f"FAIL: expected 4 triggers, found {data.get('trigger_count')}")
+if data.get("trigger_count") != 5:
+    raise SystemExit(f"FAIL: expected 5 triggers, found {data.get('trigger_count')}")
 if data.get("wallet_seed_trigger") != 1:
     raise SystemExit(f"FAIL: expected the profile wallet seed trigger, found {data.get('wallet_seed_trigger')}")
 print("PASS authenticated holds exactly select, insert, update on profiles")
 print("PASS authenticated holds exactly select, insert, update, delete on characters")
 print("PASS authenticated holds exactly select on wallets")
 print("PASS anon holds no table privileges on profiles, characters or wallets")
-print("PASS RLS enabled, seven character policies, one wallet policy and four triggers")
+print("PASS RLS enabled, seven character policies, one wallet policy and five triggers")
 PY
 
 # AC-16 least-privilege denial: profiles has no DELETE grant for authenticated, so PostgREST
@@ -707,6 +707,12 @@ rpc "$ALICE_TOKEN" take_job '{"p_career_id":"technology"}'
 json_check "d['career_id']=='technology' and d['level']==1 and d['month_seconds']==0" \
   "a new job must start at level 1"
 expect_rpc_error "$ALICE_TOKEN" take_job '{"p_career_id":"piracy"}' unknown_career "unknown career"
+# TASK-072: promotions cost gems, and a new account has none and cannot give itself any.
+expect_rpc_error "$ALICE_TOKEN" promote_job \
+  '{"p_career_id":"technology","p_level":2,"p_expected_gems":20}' insufficient_gems "a promotion without gems"
+curl_split PATCH "/rest/v1/wallets?user_id=eq.$ALICE_ID" \
+  -H "Authorization: Bearer $ALICE_TOKEN" -d '{"gems":1000}'
+[ "$CODE" = 403 ] || fail "wallets PATCH of gems returned $CODE (expected 403): $BODY"
 rpc "$ALICE_TOKEN" work_settle "{\"p_user\":\"$ALICE_ID\"}"
 case "$CODE" in
   401|403|404) ;;
@@ -722,5 +728,21 @@ curl_split POST "/rest/v1/payslips" -H "Authorization: Bearer $ALICE_TOKEN" \
 [ "$(count_rows "$BOB_TOKEN" character_jobs)" = 0 ] || fail "Bob must not read Alice's job"
 [ "$(count_rows "$ALICE_TOKEN" job_levels)" = 30 ] || fail "Alice must read the 30 job levels"
 echo "PASS take_job works; work_settle and direct writes to jobs and payslips are refused"
+
+# TASK-073: every account has a home it can read and not change, and its own street only.
+[ "$(count_rows "$ALICE_TOKEN" homes)" = 1 ] || fail "Alice must read her home and no other"
+curl_split PATCH "/rest/v1/homes?user_id=eq.$ALICE_ID" \
+  -H "Authorization: Bearer $ALICE_TOKEN" -d '{"rent_coins":0}'
+[ "$CODE" = 403 ] || fail "homes PATCH returned $CODE (expected 403): $BODY"
+rpc "$ALICE_TOKEN" street_residents '{}'
+[ "$CODE" = 200 ] || fail "street_residents returned $CODE: $BODY"
+json_check "1 <= len(d) <= 10 and all(sorted(r) == ['building','display_name','unit'] for r in d)" \
+  "street_residents must return addresses and names only"
+rpc "$ALICE_TOKEN" assign_home "{\"p_user\":\"$BOB_ID\"}"
+case "$CODE" in
+  401|403|404) ;;
+  *) fail "authenticated assign_home returned $CODE (expected a denial): $BODY" ;;
+esac
+echo "PASS homes are read-only and street_residents shows names and addresses only"
 
 echo "PASS local Supabase auth and RLS verified"

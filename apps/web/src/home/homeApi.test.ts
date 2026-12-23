@@ -1,0 +1,91 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const from = vi.fn();
+const rpc = vi.fn();
+const accountLoaded = vi.fn(async () => {});
+vi.mock('../account/accountPersistence', () => ({ accountLoaded: () => accountLoaded() }));
+vi.mock('../auth/client', () => ({
+  getSupabaseClient: () => ({ from, rpc }),
+  isAuthConfigured: () => true,
+}));
+
+const { useGameStore } = await import('../state/useGameStore');
+const { useAuthStore } = await import('../auth/useAuthStore');
+const { parseHome, refreshHome } = await import('./homeApi');
+
+const ROW = { building: 3, unit: 2, square_metres: 65, rent_coins: 89_000 };
+const STREET = [
+  { building: 3, unit: 2, display_name: 'Ana' },
+  { building: 4, unit: 1, display_name: 'Bea' },
+];
+const HOME = {
+  building: 3,
+  unit: 2,
+  squareMetres: 65,
+  rentCoins: 89_000,
+  residents: [
+    { building: 3, unit: 2, name: 'Ana' },
+    { building: 4, unit: 1, name: 'Bea' },
+  ],
+};
+
+function answers(home: object, street: object) {
+  const query = { select: () => query, eq: () => query, maybeSingle: async () => home };
+  from.mockReturnValue(query);
+  rpc.mockResolvedValue(street);
+}
+
+beforeEach(() => {
+  useGameStore.getState().resetWallet();
+  useAuthStore.setState({ userId: 'u1' });
+});
+
+describe('parseHome', () => {
+  it('reads the address, the rent and the neighbours', () => {
+    expect(parseHome(ROW, STREET)).toEqual(HOME);
+  });
+
+  it('refuses an impossible address and skips broken neighbours', () => {
+    expect(parseHome(null, STREET)).toBeNull();
+    expect(parseHome({ ...ROW, unit: 6 }, STREET)).toBeNull();
+    expect(parseHome({ ...ROW, rent_coins: 1.5 }, STREET)).toBeNull();
+    expect(parseHome(ROW, [null, { building: 3 }, STREET[0]])?.residents).toHaveLength(1);
+    expect(parseHome(ROW, null)?.residents).toEqual([]);
+  });
+});
+
+describe('refreshHome', () => {
+  it('stores the home and forgets it with the account', async () => {
+    answers({ data: ROW, error: null }, { data: STREET, error: null });
+    expect(await refreshHome()).toBe(true);
+    expect(rpc).toHaveBeenCalledWith('street_residents');
+    expect(useGameStore.getState().home).toEqual(HOME);
+    useGameStore.getState().resetWallet();
+    expect(useGameStore.getState().home).toBeUndefined();
+  });
+
+  it('waits for the first sign-in to create the profile that gets the home', async () => {
+    answers({ data: null, error: null }, { data: [], error: null });
+    accountLoaded.mockImplementationOnce(async () => {
+      answers({ data: ROW, error: null }, { data: STREET, error: null });
+    });
+    expect(await refreshHome()).toBe(true);
+    expect(useGameStore.getState().home).toEqual(HOME);
+  });
+
+  it('keeps the last known home when a read fails', async () => {
+    answers({ data: ROW, error: null }, { data: STREET, error: null });
+    await refreshHome();
+    answers({ data: ROW, error: null }, { data: null, error: { message: 'down' } });
+    expect(await refreshHome()).toBe(false);
+    expect(useGameStore.getState().home).toEqual(HOME);
+  });
+
+  it('drops an answer that arrives after the account changed', async () => {
+    answers({ data: ROW, error: null }, { data: STREET, error: null });
+    const read = refreshHome();
+    useAuthStore.setState({ userId: null });
+    await read;
+    expect(useGameStore.getState().home).toBeUndefined();
+  });
+});

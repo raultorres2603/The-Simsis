@@ -32,8 +32,8 @@ export interface JobLevelDefinition {
   readonly level: JobLevel;
   /** Net pay of one game month, in coins (euro cents). */
   readonly netMonthCoins: number;
-  /** Months to complete at this level before the promotion; `null` at the top. */
-  readonly promotionMonths: number | null;
+  /** Gems to buy the next position (TASK-072), the only way to get it; `null` at the top. */
+  readonly promotionGems: number | null;
   readonly titleKey: MessageKey;
 }
 
@@ -43,11 +43,11 @@ export interface CareerDefinition {
   readonly levels: readonly JobLevelDefinition[];
 }
 
-/** `euros` is the net month per level; `months` is the time to each promotion. */
+/** `euros` is the net month per level; `gems` is the price of each promotion. */
 function career(
   id: CareerId,
   euros: readonly [number, number, number, number, number],
-  months: readonly [number, number, number, number],
+  gems: readonly [number, number, number, number],
 ): CareerDefinition {
   return {
     id,
@@ -55,23 +55,23 @@ function career(
     levels: JOB_LEVELS.map((level, index) => ({
       level,
       netMonthCoins: euros[index]! * 100,
-      promotionMonths: months[index] ?? null,
+      promotionGems: gems[index] ?? null,
       titleKey: `job.title.${id}.${level}`,
     })),
   };
 }
 
 /**
- * The trade-off is on purpose: hospitality and shops pay more at first and promote fast, health,
- * education and technology start low, wait longer and end higher.
+ * The trade-off is on purpose: hospitality and shops pay more at first and promote for few gems;
+ * health, education and technology start low, cost more gems and end higher.
  */
 export const CAREERS: readonly CareerDefinition[] = [
-  career('hospitality', [1500, 1620, 1800, 2100, 2500], [1, 1, 2, 3]),
-  career('retail', [1450, 1560, 1750, 2150, 2700], [1, 2, 2, 3]),
-  career('construction', [1550, 1750, 2000, 2350, 2800], [1, 2, 3, 4]),
-  career('health', [1450, 1600, 2200, 2700, 3500], [2, 3, 4, 6]),
-  career('education', [1450, 1600, 2100, 2350, 2800], [2, 3, 4, 5]),
-  career('technology', [1400, 1800, 2400, 3100, 4200], [2, 3, 5, 7]),
+  career('hospitality', [1500, 1620, 1800, 2100, 2500], [10, 10, 20, 30]),
+  career('retail', [1450, 1560, 1750, 2150, 2700], [10, 20, 20, 30]),
+  career('construction', [1550, 1750, 2000, 2350, 2800], [10, 20, 30, 40]),
+  career('health', [1450, 1600, 2200, 2700, 3500], [20, 30, 40, 60]),
+  career('education', [1450, 1600, 2100, 2350, 2800], [20, 30, 40, 50]),
+  career('technology', [1400, 1800, 2400, 3100, 4200], [20, 30, 50, 70]),
 ];
 
 export function isCareerId(value: unknown): value is CareerId {

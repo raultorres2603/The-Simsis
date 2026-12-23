@@ -33,6 +33,16 @@ export const FIXTURE_KINDS = [
   'escalatorWell',
   // TASK-055: an open furniture showroom with beds. Its walls are explicit colliders.
   'showroom',
+  // TASK-073: what a basic flat comes with. Each piece is one fixture, against the wall at local -z.
+  'kitchenCounter',
+  'fridge',
+  'shower',
+  'toilet',
+  'washbasin',
+  'wardrobe',
+  'nightstand',
+  'tvUnit',
+  'bookshelf',
 ] as const;
 export type FixtureKind = (typeof FIXTURE_KINDS)[number];
 
@@ -47,6 +57,8 @@ export interface WorldFixture {
   readonly halfZ: number;
   /** False for floor dressing such as rugs: drawn, but never blocks walking. */
   readonly solid: boolean;
+  /** Quarter turns only. `halfX` and `halfZ` are the footprint after the turn. Defaults to 0. */
+  readonly rotation?: number;
 }
 
 /** Drawn only: floor dressing and pieces whose walls are listed as explicit colliders. */

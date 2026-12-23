@@ -2,7 +2,7 @@ import type { LocalPosition } from '../../state/useGameStore';
 import { useTranslation } from '../../state/useGameStore';
 import type { MapId } from '@the-simsis/game-config';
 import { useId } from 'react';
-import { MallPlan } from './MallPlan';
+import { WorldPlan } from './WorldPlan';
 
 export interface NeighborhoodMapProps {
   position: LocalPosition;
@@ -14,7 +14,7 @@ const clamp = (value: number) => Math.min(1, Math.max(-1, value));
 
 export function NeighborhoodMap({ position, current }: NeighborhoodMapProps) {
   if (current === 'plaza') return <PlazaMap position={position} />;
-  return <MallPlan floor={current === 'mall1' ? 1 : 0} position={position} />;
+  return <WorldPlan map={current} position={position} />;
 }
 
 function PlazaMap({ position }: { position: LocalPosition }) {

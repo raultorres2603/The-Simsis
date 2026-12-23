@@ -1514,7 +1514,7 @@ declare
   job_table text;
   sig text;
 begin
-  foreach job_table in array array['job_levels', 'character_jobs', 'payslips'] loop
+  foreach job_table in array array['job_levels', 'character_jobs', 'payslips', 'job_promotions'] loop
     if not (select relrowsecurity from pg_class where oid = format('public.%I', job_table)::regclass) then
       raise exception 'Row level security is not enabled on %', job_table;
     end if;
@@ -1526,7 +1526,9 @@ begin
     end if;
   end loop;
 
-  foreach sig in array array['public.take_job(text)', 'public.work_settle(uuid)'] loop
+  foreach sig in array array[
+    'public.take_job(text)', 'public.work_settle(uuid)', 'public.promote_job(text, smallint, integer)'
+  ] loop
     if exists (
       select 1 from pg_proc p
        where p.oid = sig::regprocedure
@@ -1538,8 +1540,9 @@ begin
   if has_function_privilege('authenticated', 'public.work_settle(uuid)', 'EXECUTE')
     or has_function_privilege('anon', 'public.work_settle(uuid)', 'EXECUTE')
     or has_function_privilege('anon', 'public.take_job(text)', 'EXECUTE')
+    or has_function_privilege('anon', 'public.promote_job(text, smallint, integer)', 'EXECUTE')
   then
-    raise exception 'work_settle is service_role only and take_job is authenticated only';
+    raise exception 'work_settle is service_role only; take_job and promote_job are authenticated only';
   end if;
 end
 $$;
@@ -1583,7 +1586,7 @@ do $$
 declare
   job jsonb := public.take_job('hospitality');
 begin
-  if job <> '{"career_id": "hospitality", "level": 1, "month_seconds": 0, "months_at_level": 0}'::jsonb then
+  if job <> '{"career_id": "hospitality", "level": 1, "month_seconds": 0}'::jsonb then
     raise exception 'Unexpected new job: %', job;
   end if;
   if (select count(*) from public.job_levels) <> 30 then
@@ -1648,38 +1651,37 @@ begin
     raise exception 'A second settle must find no time left';
   end if;
 
-  -- 72 hours pay the whole month and keep the five extra minutes. Hospitality promotes after one.
+  -- 72 hours pay the whole month and keep the five extra minutes. Working never promotes (TASK-072).
   slip := pg_temp.settle_after(interval '24 hours');
   if not (slip ->> 'paid')::boolean
     or (slip ->> 'level')::int <> 1
     or (slip ->> 'net_coins')::int <> 150000
-    or (slip ->> 'new_level')::int <> 2
-    or (slip ->> 'coins_after')::bigint <> 350000
+    or (slip ->> 'rent_coins')::int <> 89000
+    or (slip ->> 'coins_after')::bigint <> 261000
   then
     raise exception 'Unexpected first payslip: %', slip;
   end if;
   select * into job from public.character_jobs where user_id = a;
-  if job.level <> 2 or job.months_at_level <> 0 or job.month_seconds not between 300 and 310 then
-    raise exception 'A payday must promote and keep the extra time: %', job;
+  if job.level <> 1 or job.month_seconds not between 300 and 310 then
+    raise exception 'A payday must keep the position and the extra time: %', job;
   end if;
-
-  -- Level 3 needs two months: the first pays without a promotion.
-  update public.character_jobs set level = 3, month_seconds = 259199 where user_id = a;
+  update public.character_jobs set month_seconds = 259199 where user_id = a;
   slip := pg_temp.settle_after(interval '1 minute');
-  if (slip ->> 'net_coins')::int <> 180000 or slip ->> 'new_level' is not null
-    or (select months_at_level from public.character_jobs where user_id = a) <> 1
+  if (slip ->> 'net_coins')::int <> 150000
+    or (select level from public.character_jobs where user_id = a) <> 1
   then
-    raise exception 'A month short of the promotion must only be counted: %', slip;
+    raise exception 'More paid months must not promote: %', slip;
   end if;
 
-  -- The top level has no promotion.
-  update public.character_jobs set level = 5, months_at_level = 40, month_seconds = 259199 where user_id = a;
+  -- The top position is paid like any other.
+  update public.character_jobs set level = 5, month_seconds = 259199 where user_id = a;
   slip := pg_temp.settle_after(interval '1 minute');
-  if (slip ->> 'net_coins')::int <> 250000 or slip ->> 'new_level' is not null then
-    raise exception 'The top level must pay without promoting: %', slip;
+  if (slip ->> 'net_coins')::int <> 250000 or (slip ->> 'rent_coins')::int <> 89000 then
+    raise exception 'The top position must be paid: %', slip;
   end if;
+  update public.character_jobs set level = 1 where user_id = a;
 
-  if (select sum(net_coins) + 200000 from public.payslips where user_id = a)
+  if (select sum(net_coins - rent_coins) + 200000 from public.payslips where user_id = a)
     <> (select coins from public.wallets where user_id = a)
   then
     raise exception 'The payslips must add up to the wallet';
@@ -1687,16 +1689,58 @@ begin
 end
 $$;
 
--- Only a real switch resets the position; the hours towards the payday are kept.
+-- TASK-072: a promotion costs gems, goes one position up and is charged once.
 update public.character_jobs set month_seconds = 7200 where user_id = '00000000-0000-4000-8000-000000000071';
 set local role authenticated;
+select pg_temp.expect_error($q$select public.promote_job('hospitality', 2::smallint, 10)$q$, 'insufficient_gems');
+reset role;
+update public.wallets set gems = 75 where user_id = '00000000-0000-4000-8000-000000000071';
+set local role authenticated;
+select pg_temp.expect_error($q$select public.promote_job('hospitality', 3::smallint, 10)$q$, 'position_changed');
+select pg_temp.expect_error($q$select public.promote_job('technology', 2::smallint, 20)$q$, 'position_changed');
+select pg_temp.expect_error($q$select public.promote_job(null, null, null)$q$, 'position_changed');
+select pg_temp.expect_error($q$select public.promote_job('hospitality', 2::smallint, 1)$q$, 'price_changed');
+do $$
+declare
+  job jsonb := public.promote_job('hospitality', 2::smallint, 10);
+begin
+  if job <> '{"career_id": "hospitality", "level": 2, "month_seconds": 7200, "gems_after": 65}'::jsonb then
+    raise exception 'Unexpected promotion: %', job;
+  end if;
+end
+$$;
+-- The same request again: nothing is charged.
+select pg_temp.expect_error($q$select public.promote_job('hospitality', 2::smallint, 10)$q$, 'position_changed');
+select public.promote_job('hospitality', 3::smallint, 10);
+select public.promote_job('hospitality', 4::smallint, 20);
+select public.promote_job('hospitality', 5::smallint, 30);
+select pg_temp.expect_error($q$select public.promote_job('hospitality', 6::smallint, 30)$q$, 'position_changed');
+do $$
+begin
+  if (select gems from public.wallets) <> 5
+    or (select count(*) from public.job_promotions) <> 4
+    or (select sum(gems) from public.job_promotions) <> 70
+    or (select coins from public.wallets) <> 483000
+  then
+    raise exception 'Promotions must add up to the gems spent and never touch the money';
+  end if;
+  begin
+    update public.wallets set gems = 1000;
+    raise exception 'authenticated UPDATE on wallets was not refused';
+  exception when insufficient_privilege then
+    null;
+  end;
+end
+$$;
+
+-- Only a real switch resets the position; the hours towards the payday are kept.
 do $$
 begin
   if (public.take_job('hospitality') ->> 'level')::int <> 5 then
     raise exception 'Taking the current career again must change nothing';
   end if;
   if public.take_job('health')
-    <> '{"career_id": "health", "level": 1, "month_seconds": 7200, "months_at_level": 0}'::jsonb
+    <> '{"career_id": "health", "level": 1, "month_seconds": 7200}'::jsonb
   then
     raise exception 'A new career must start at the first level and keep the hours';
   end if;
@@ -1706,9 +1750,12 @@ $$;
 -- B reads none of A's rows.
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000072';
+select pg_temp.expect_error($q$select public.promote_job('hospitality', 2::smallint, 10)$q$, 'no_job');
 do $$
 begin
-  if exists (select 1 from public.character_jobs) or exists (select 1 from public.payslips) then
+  if exists (select 1 from public.character_jobs) or exists (select 1 from public.payslips)
+    or exists (select 1 from public.job_promotions)
+  then
     raise exception 'RLS must hide other accounts'' jobs and payslips';
   end if;
 end
@@ -1721,7 +1768,18 @@ delete from auth.users where id in (
 );
 do $$
 begin
-  if exists (select 1 from public.character_jobs) or exists (select 1 from public.payslips) then
+  -- Only the two test accounts: a kept database has other players.
+  if exists (
+    select 1
+      from (
+        select user_id from public.character_jobs
+        union all select user_id from public.payslips
+        union all select user_id from public.job_promotions
+      ) leftover
+     where user_id in (
+       '00000000-0000-4000-8000-000000000071', '00000000-0000-4000-8000-000000000072'
+     )
+  ) then
     raise exception 'Account deletion must cascade through jobs and payslips';
   end if;
 end
@@ -1730,3 +1788,148 @@ $$;
 rollback;
 
 \echo 'Jobs and pay verification passed.'
+
+-- ---------------------------------------------------------------------------
+-- TASK-073: homes and rent
+-- ---------------------------------------------------------------------------
+
+\echo 'Verifying homes and rent...'
+
+do $$
+declare
+  sig text;
+begin
+  if not (select relrowsecurity from pg_class where oid = 'public.homes'::regclass)
+    or not has_table_privilege('authenticated', 'public.homes', 'SELECT')
+    or has_table_privilege('authenticated', 'public.homes', 'INSERT, UPDATE, DELETE, TRUNCATE')
+    or has_table_privilege('anon', 'public.homes', 'SELECT, INSERT, UPDATE, DELETE')
+  then
+    raise exception 'homes must have RLS, be SELECT-only for authenticated and closed to anon';
+  end if;
+  foreach sig in array array[
+    'public.assign_home(uuid)', 'public.assign_home_for_profile()', 'public.street_residents()'
+  ] loop
+    if exists (
+      select 1 from pg_proc p
+       where p.oid = sig::regprocedure
+         and (not p.prosecdef or p.proconfig is null or not ('search_path=""' = any (p.proconfig)))
+    ) then
+      raise exception '% must be security definer with search_path = ""', sig;
+    end if;
+    if has_function_privilege('anon', sig, 'EXECUTE') then
+      raise exception '% must be closed to anon', sig;
+    end if;
+  end loop;
+  if has_function_privilege('authenticated', 'public.assign_home(uuid)', 'EXECUTE')
+    or not has_function_privilege('authenticated', 'public.street_residents()', 'EXECUTE')
+  then
+    raise exception 'authenticated must only read its street, never assign a home';
+  end if;
+  if exists (
+    select 1 from public.profiles p
+     where not exists (select 1 from public.homes h where h.user_id = p.id)
+  ) then
+    raise exception 'Every account must have a home';
+  end if;
+end
+$$;
+
+begin;
+
+-- A kept database has other players. Inside this rolled-back transaction the test starts empty.
+delete from public.homes;
+
+insert into auth.users (id, email, email_confirmed_at)
+select format('00000000-0000-4000-8000-0000000073%s', lpad(n::text, 2, '0'))::uuid,
+       format('task073-%s@example.test', n), now()
+  from generate_series(1, 12) n;
+-- One by one, as real players arrive.
+do $$
+begin
+  for n in 1..12 loop
+    insert into public.profiles (id, display_name)
+    values (format('00000000-0000-4000-8000-0000000073%s', lpad(n::text, 2, '0'))::uuid, 'Vecino ' || n);
+  end loop;
+end
+$$;
+
+do $$
+declare
+  addresses text;
+begin
+  select string_agg(building || '-' || unit, ' ' order by user_id) into addresses from public.homes;
+  if addresses <> '1-1 1-2 1-3 1-4 1-5 2-1 2-2 2-3 2-4 2-5 3-1 3-2' then
+    raise exception 'Buildings must fill up in order, five flats each: %', addresses;
+  end if;
+
+  -- A flat left empty goes to the next player, and nobody else moves.
+  delete from auth.users where id = '00000000-0000-4000-8000-000000007303';
+  insert into auth.users (id, email, email_confirmed_at)
+  values ('00000000-0000-4000-8000-000000007313', 'task073-13@example.test', now());
+  insert into public.profiles (id, display_name)
+  values ('00000000-0000-4000-8000-000000007313', 'Vecino 13');
+  select string_agg(building || '-' || unit, ' ' order by user_id) into addresses from public.homes;
+  if addresses <> '1-1 1-2 1-4 1-5 2-1 2-2 2-3 2-4 2-5 3-1 3-2 1-3' then
+    raise exception 'The free flat must be reused and the others kept: %', addresses;
+  end if;
+
+  -- Asking again changes nothing.
+  perform public.assign_home('00000000-0000-4000-8000-000000007313');
+  if (select count(*) from public.homes) <> 12 then
+    raise exception 'An account must have one home';
+  end if;
+end
+$$;
+
+-- Player 1 sees the ten neighbours of buildings 1 and 2, and only its own row of the table.
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000007301';
+do $$
+begin
+  if (select count(*) from public.street_residents()) <> 10
+    or (select max(building) from public.street_residents()) <> 2
+    or (select display_name from public.street_residents() where building = 1 and unit = 3) <> 'Vecino 13'
+  then
+    raise exception 'street_residents must list the two buildings of the street';
+  end if;
+  if (select count(*) from public.homes) <> 1 then
+    raise exception 'RLS must hide the homes of others';
+  end if;
+  begin
+    update public.homes set rent_coins = 0;
+    raise exception 'authenticated UPDATE on homes was not refused';
+  exception when insufficient_privilege then
+    null;
+  end;
+end
+$$;
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000007312';
+do $$
+begin
+  if (select count(*) from public.street_residents()) <> 2 then
+    raise exception 'The next street must start with building 3';
+  end if;
+end
+$$;
+
+-- The rent never takes more than the salary.
+reset role;
+insert into public.character_jobs (user_id, career_id, month_seconds, last_seen_at)
+values ('00000000-0000-4000-8000-000000007301', 'technology', 259199, clock_timestamp() - interval '1 minute');
+update public.homes set rent_coins = 999999 where user_id = '00000000-0000-4000-8000-000000007301';
+do $$
+declare
+  slip jsonb := public.work_settle('00000000-0000-4000-8000-000000007301');
+begin
+  if (slip ->> 'net_coins')::int <> 140000
+    or (slip ->> 'rent_coins')::int <> 140000
+    or (slip ->> 'coins_after')::bigint <> 200000
+  then
+    raise exception 'A payday must not take savings: %', slip;
+  end if;
+end
+$$;
+
+rollback;
+
+\echo 'Homes and rent verification passed.'

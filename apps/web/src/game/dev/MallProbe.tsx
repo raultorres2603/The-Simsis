@@ -2,6 +2,9 @@ import { MALL1_WORLD, MALL_WORLD } from '@the-simsis/game-config';
 import { Canvas } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import { useGameStore } from '../../state/useGameStore';
+import { useWorldStore } from '../../state/useWorldStore';
+import { HouseSet } from '../scene/home/HouseScene';
+import { StreetSet } from '../scene/home/StreetScene';
 import { Lighting } from '../scene/Lighting';
 import { MallAtmosphere } from '../scene/mall/MallAtmosphere';
 import { Fixtures, SeatingInstances, ShopFitouts } from '../scene/mall/MallFurnishing';
@@ -16,8 +19,55 @@ import { GraphicsEffects } from '../settings/GraphicsEffects';
  * Dev-only static view of a mall floor for visual review and screenshots. Open the dev server
  * with `?mallProbe=1&map=mall` (or `mall1`). No account, avatars or network: it renders the same
  * shell, signs, seating, fixtures and fit-outs as the game from the shared world catalog.
+ * `map=street` and `map=house` show the TASK-073 maps with a sample home.
  */
 export default function MallProbe() {
+  const map = new URLSearchParams(window.location.search).get('map');
+  return map === 'street' || map === 'house' ? <HomeProbe map={map} /> : <MallFloorProbe />;
+}
+
+const SAMPLE_HOME = {
+  building: 1,
+  unit: 2,
+  squareMetres: 65,
+  rentCoins: 89_000,
+  residents: [1, 2, 3, 5, 6, 8].map((flat) => ({
+    building: Math.ceil(flat / 5),
+    unit: ((flat - 1) % 5) + 1,
+    name: `Vecino ${flat}`,
+  })),
+};
+
+function HomeProbe({ map }: { map: 'street' | 'house' }) {
+  const params = new URLSearchParams(window.location.search);
+  const config = getGraphicsConfig(useGameStore((state) => state.graphics));
+  const zoom = Number(params.get('zoom') ?? (map === 'house' ? 80 : 40));
+  const cx = Number(params.get('cx') ?? 0);
+  const cz = Number(params.get('cz') ?? 0);
+  useEffect(() => {
+    useGameStore.getState().setHome(SAMPLE_HOME);
+    useWorldStore.getState().setMap(map, null);
+  }, [map]);
+  return (
+    <div style={{ position: 'fixed', inset: 0 }}>
+      <Canvas
+        orthographic
+        shadows={config.shadowType === 'hard' ? 'basic' : 'percentage'}
+        dpr={[1, config.dprCap]}
+        camera={{ position: [cx + 23, 27, cz + 23], zoom, near: 0.1, far: 200 }}
+        gl={{ antialias: true, preserveDrawingBuffer: true }}
+        onCreated={({ camera }) => camera.lookAt(cx, 0.4, cz)}
+      >
+        <color attach="background" args={['#cfe6f3']} />
+        <fog attach="fog" args={['#cfe6f3', 55, config.fogFar]} />
+        {map === 'house' ? <HouseSet /> : <StreetSet />}
+        <GraphicsEffects />
+      </Canvas>
+    </div>
+  );
+}
+
+function MallFloorProbe() {
   const params = new URLSearchParams(window.location.search);
   const floor = params.get('map') === 'mall1' ? 1 : 0;
   const world = floor === 0 ? MALL_WORLD : MALL1_WORLD;

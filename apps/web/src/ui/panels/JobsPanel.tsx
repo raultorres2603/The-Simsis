@@ -6,12 +6,16 @@ import {
   getJobLevel,
   type CareerDefinition,
   type CareerId,
+  type JobLevelDefinition,
+  type MessageKey,
 } from '@the-simsis/game-config';
+import { Gem } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { getSupabaseClient } from '../../auth/client';
 import { useAuthStore } from '../../auth/useAuthStore';
 import {
   loadPayslips,
+  promoteJob,
   refreshJob,
   takeJob,
   type CharacterJob,
@@ -39,6 +43,87 @@ function Progress({
   );
 }
 
+/** The next position and its price in gems, the only way to be promoted (TASK-072). */
+function Promotion({
+  job,
+  next,
+  price,
+}: {
+  job: CharacterJob;
+  next: JobLevelDefinition;
+  price: number;
+}) {
+  const { t, locale } = useTranslation();
+  const gems = useGameStore((state) => state.gems);
+  const showToast = useGameStore((state) => state.showToast);
+  const [step, setStep] = useState<'idle' | 'confirming' | 'paying'>('idle');
+  const [error, setError] = useState<MessageKey | null>(null);
+  const title = t(next.titleKey);
+  const missing = price - gems;
+
+  const buy = async () => {
+    setStep('paying');
+    setError(null);
+    const result = await promoteJob(getSupabaseClient(), job, price);
+    setStep('idle');
+    if (result.ok) showToast(t('job.promoted', { title }));
+    else {
+      setError(
+        result.code === 'insufficient_gems' ? 'job.promotion.noGems' : 'job.promotion.error',
+      );
+    }
+  };
+
+  return (
+    <section className="job-promotion" aria-labelledby="job-promotion-title">
+      <div className="job-row__text">
+        <h4 id="job-promotion-title" className="job-row__name">
+          {t('job.promotion', { title })}
+        </h4>
+        <span className="job-row__salary">
+          {t('job.salary', { amount: formatMoney(next.netMonthCoins, locale) })}
+        </span>
+      </div>
+      {step === 'confirming' ? (
+        <div className="job-row__confirm" role="group" aria-label={title}>
+          <p>{t('job.promotion.confirm', { gems: price, left: gems - price })}</p>
+          <button
+            type="button"
+            className="button button--ghost"
+            autoFocus
+            onClick={() => setStep('idle')}
+          >
+            {t('job.switch.cancel')}
+          </button>
+          <button type="button" className="button button--primary" onClick={() => void buy()}>
+            {t('job.promotion.pay')}
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="button button--primary job-promotion__buy"
+          disabled={missing > 0 || step === 'paying'}
+          aria-label={t('job.promotion.buyLabel', { title, gems: price })}
+          aria-describedby="job-promotion-note"
+          onClick={() => setStep('confirming')}
+        >
+          <Gem size={18} aria-hidden="true" />
+          {step === 'paying' ? t('job.taking') : t('job.promotion.buy', { gems: price })}
+        </button>
+      )}
+      <p id="job-promotion-note" className="job-promotion__note">
+        {missing > 0 ? t('job.promotion.missing', { gems: missing }) : t('job.promotion.onlyGems')}
+      </p>
+      {error ? (
+        <p className="job-panel__error" role="alert">
+          {t(error)}
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
 function CurrentJob({ job }: { job: CharacterJob }) {
   const { t, locale } = useTranslation();
   const position = getJobLevel(job.careerId, job.level)!;
@@ -62,15 +147,12 @@ function CurrentJob({ job }: { job: CharacterJob }) {
         value={job.monthSeconds}
         max={GAME_MONTH_SECONDS}
       />
-      {next && position.promotionMonths ? (
-        <Progress
-          title={t('job.promotion', { title: t(next.titleKey) })}
-          text={t('job.promotionProgress', {
-            done: job.monthsAtLevel,
-            total: position.promotionMonths,
-          })}
-          value={job.monthsAtLevel}
-          max={position.promotionMonths}
+      {next && position.promotionGems ? (
+        <Promotion
+          key={`${job.careerId}-${job.level}`}
+          job={job}
+          next={next}
+          price={position.promotionGems}
         />
       ) : (
         <p className="job-current__next">{t('job.top')}</p>
@@ -257,6 +339,11 @@ export function JobsPanel() {
                   <span className="job-row__salary">
                     {new Date(row.createdAt).toLocaleDateString(locale)}
                   </span>
+                  {row.rentCoins > 0 ? (
+                    <span className="job-row__salary">
+                      {t('job.payslips.rent', { amount: formatMoney(row.rentCoins, locale) })}
+                    </span>
+                  ) : null}
                 </div>
                 <strong className="job-row__net">+{formatMoney(row.netCoins, locale)}</strong>
               </li>

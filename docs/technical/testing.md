@@ -748,7 +748,7 @@ Not automated: how the poses look. Use the character probe with `motion=eat` and
 
 ## Mall and plaza visual probes (TASK-042)
 
-In dev only, `/?mallProbe=1&map=mall|mall1&zoom=24&cx=0&cz=0&view=iso|top` renders a static mall
+In dev only, `/?mallProbe=1&map=mall|mall1|street|house&zoom=24&cx=0&cz=0&view=iso|top` renders a static mall
 floor without login or people. It uses the same `MallAtmosphere` and `GraphicsEffects` as gameplay,
 so reflections, local lights, tone mapping, bloom and SSAO are visible in the capture. The ground-floor
 reference render lines up with `map=mall&zoom=24&view=iso&cx=-0.6&cz=3.5`; overlay a screenshot on the

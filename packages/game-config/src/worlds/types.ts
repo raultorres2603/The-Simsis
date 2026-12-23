@@ -76,4 +76,6 @@ export interface WorldDefinition {
   readonly fixtures: readonly WorldFixture[];
   /** Share of the player offset the camera follows; large maps follow closer. */
   readonly cameraFollow: number;
+  /** Zoom factor on top of the player's own; small interiors come closer. Defaults to 1. */
+  readonly cameraZoom?: number;
 }
