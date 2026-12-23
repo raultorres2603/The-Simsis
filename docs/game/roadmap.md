@@ -150,14 +150,14 @@ content. They are not part of the approved character-selection scope.
 
 Owner-approved direction (2026-12-22). Each phase is its own task and pull request, in this order:
 
-| Phase | Scope                                                                                                                                                                | Status                    |
-| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| 1     | Euro economy, jobs and monthly pay ([TASK-071](../specs/TASK-071-euro-economy-and-jobs.md)); promotions cost gems ([TASK-072](../specs/TASK-072-gem-promotions.md)). | Done; TASK-072 not merged |
-| 2     | Apartment buildings with up to five players, a 65 m² rented starter flat at a fixed address, rent ([TASK-073](../specs/TASK-073-starter-flats-and-rent.md)).         | Implemented, not merged   |
-| 3     | Interior editor: furniture, appliances, floors, walls; resale to players (5 % less each time) or to the state (90 %).                                                | Not started               |
-| 4     | Bank map: loans and mortgages (10 % deposit, payments up to 30 % of net salary) and buying flats.                                                                    | Not started               |
-| 5     | Neighbourhoods with plots of different sizes and house building: walls, roofs, floors.                                                                               | Not started               |
-| 6     | Visits with the owner's permission and neighbourhood life.                                                                                                           | Not started               |
+| Phase | Scope                                                                                                                                                                                                                                            | Status                    |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------- |
+| 1     | Euro economy, jobs and monthly pay ([TASK-071](../specs/TASK-071-euro-economy-and-jobs.md)); promotions cost gems ([TASK-072](../specs/TASK-072-gem-promotions.md)).                                                                             | Done; TASK-072 not merged |
+| 2     | Apartment buildings with up to five players, a 65 m² rented starter flat at a fixed address, rent ([TASK-073](../specs/TASK-073-starter-flats-and-rent.md)); doors and the view of the inner walls ([TASK-074](../specs/TASK-074-wall-view.md)). | Implemented, not merged   |
+| 3     | Interior editor: furniture, appliances, floors, walls; resale to players (5 % less each time) or to the state (90 %).                                                                                                                            | Not started               |
+| 4     | Bank map: loans and mortgages (10 % deposit, payments up to 30 % of net salary) and buying flats.                                                                                                                                                | Not started               |
+| 5     | Neighbourhoods with plots of different sizes and house building: walls, roofs, floors.                                                                                                                                                           | Not started               |
+| 6     | Visits with the owner's permission and neighbourhood life.                                                                                                                                                                                       | Not started               |
 
 A player has one home, a flat or a house, and it always stays at the same place among the same neighbours.
 

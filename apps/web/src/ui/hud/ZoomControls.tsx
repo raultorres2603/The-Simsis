@@ -1,11 +1,37 @@
-import { Maximize, Maximize2, Minimize2, ZoomIn, ZoomOut } from 'lucide-react';
+import { WALL_VIEWS } from '@the-simsis/game-config';
+import { BrickWall, Maximize, Maximize2, Minimize2, ZoomIn, ZoomOut } from 'lucide-react';
 import { useRef } from 'react';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
+import { useWorldStore } from '../../state/useWorldStore';
 import { IconButton } from '../components/IconButton';
+import { WALL_VIEW_LABEL_KEYS } from '../data';
 import { CareButtons } from './CareButtons';
 import { EmoteButton } from './EmoteButton';
 import { NeedsHud } from './NeedsHud';
 import { fullscreenUnavailableMessageKey, useFullscreen } from './useFullscreen';
+
+/** At home, the next way of drawing the inner walls (TASK-074); the Home panel has all three. */
+function WallViewButton() {
+  const { t } = useTranslation();
+  const wallView = useGameStore((state) => state.wallView);
+  const atHome = useWorldStore((state) => state.mapId === 'house');
+  if (!atHome) return null;
+  const change = () => {
+    const next = WALL_VIEWS[(WALL_VIEWS.indexOf(wallView) + 1) % WALL_VIEWS.length]!;
+    const { setWallView, showToast } = useGameStore.getState();
+    setWallView(next);
+    showToast(t('home.walls.changed', { view: t(WALL_VIEW_LABEL_KEYS[next]) }));
+  };
+  return (
+    <IconButton
+      label={t('home.walls.change', { view: t(WALL_VIEW_LABEL_KEYS[wallView]) })}
+      className="zoom-button"
+      onClick={change}
+    >
+      <BrickWall size={20} aria-hidden="true" />
+    </IconButton>
+  );
+}
 
 export function ZoomControls() {
   const { t } = useTranslation();
@@ -35,7 +61,10 @@ export function ZoomControls() {
     <div className="hud-zoom">
       <NeedsHud />
       <CareButtons />
-      <EmoteButton />
+      <div className="hud-zoom__row">
+        <WallViewButton />
+        <EmoteButton />
+      </div>
       <div className="zoom-actions">
         <IconButton label={t('hud.zoomIn')} className="zoom-button" onClick={() => nudgeZoom(0.12)}>
           <ZoomIn size={20} aria-hidden="true" />

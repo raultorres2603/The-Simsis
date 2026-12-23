@@ -745,4 +745,17 @@ case "$CODE" in
 esac
 echo "PASS homes are read-only and street_residents shows names and addresses only"
 
+# TASK-074: the wall view is a preference of the account, one of three values.
+curl_split PATCH "/rest/v1/profiles?id=eq.$ALICE_ID" \
+  -H "Authorization: Bearer $ALICE_TOKEN" -H "Prefer: return=representation" -d '{"wall_view":"full"}'
+[ "$CODE" = 200 ] || fail "wall_view PATCH returned $CODE: $BODY"
+json_check "len(d) == 1 and d[0]['wall_view'] == 'full'" "Alice must save her wall view"
+curl_split PATCH "/rest/v1/profiles?id=eq.$ALICE_ID" \
+  -H "Authorization: Bearer $ALICE_TOKEN" -d '{"wall_view":"none"}'
+[ "$CODE" = 400 ] || fail "an unknown wall_view returned $CODE (expected 400): $BODY"
+curl_split PATCH "/rest/v1/profiles?id=eq.$ALICE_ID" \
+  -H "Authorization: Bearer $BOB_TOKEN" -H "Prefer: return=representation" -d '{"wall_view":"half"}'
+json_check "d == []" "Bob must not change Alice's wall view"
+echo "PASS the wall view is saved with the account and only by its owner"
+
 echo "PASS local Supabase auth and RLS verified"

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { FrameGate, MAX_FPS } from './frameCap';
 import {
   ADAPTIVE_TARGET_FPS,
   AdaptiveQualityController,
@@ -140,8 +141,24 @@ describe('adaptive ladder', () => {
     expect([post.ssao, post.bloom, post.vignette]).toEqual(['off', 'off', 'off']);
   });
 
-  it('defines a frame-rate goal for every preset', () => {
-    for (const tier of GRAPHICS_SETTINGS) expect(ADAPTIVE_TARGET_FPS[tier]).toBeGreaterThan(0);
+  it('does not lower the quality because of the frame-rate cap, and recovers under it', () => {
+    // Frame times of a machine that keeps up on 48, 50, 60, 75 and 144 Hz screens.
+    for (const hz of [48, 50, 60, 75, 144]) {
+      const controller = controllerFor({ targetFps: ADAPTIVE_TARGET_FPS });
+      const gate = new FrameGate(MAX_FPS);
+      let previous = 0;
+      for (let i = 1; i < hz * 60; i++) {
+        const now = (i * 1000) / hz;
+        if (!gate.accept(now)) continue;
+        controller.sample(now - previous, now);
+        previous = now;
+      }
+      expect(controller.level, `${hz} Hz`).toBe(0);
+    }
+    const degraded = controllerFor({ targetFps: ADAPTIVE_TARGET_FPS });
+    degraded.reset(1);
+    feed(degraded, 1000 / MAX_FPS, 10_000);
+    expect(degraded.level).toBe(0);
   });
 });
 
@@ -194,7 +211,7 @@ describe('AdaptiveQualityController', () => {
   it('holds its level inside the hysteresis band', () => {
     const controller = controllerFor();
     controller.reset(1);
-    // 18 ms is slower than the 17.5 ms recovery line but faster than 19.2 ms.
+    // 18 ms is slower than the 17.5 ms recovery line but faster than 21.7 ms.
     const { changes } = feed(controller, 18, 60_000);
     expect(changes).toEqual([]);
     expect(controller.level).toBe(1);

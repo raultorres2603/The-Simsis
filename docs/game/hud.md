@@ -157,7 +157,7 @@ Chat messages appear above the author's head for five seconds:
 | Friends       | Demo neighbors merged with connected guests, with location and status.                                                                                         | Hybrid           | Guest rows and the online count; invites are local.                                                                                                     |
 | Shop          | Six items across clothing, furniture, and accessories.                                                                                                         | `PROTOTYPE ONLY` | Nothing; no prices or purchase action.                                                                                                                  |
 | Map           | The map you are on (the plaza diagram, or the mall ground or first-floor plan) and a place list.                                                               | In this build    | The "you" marker follows the local position; plaza, mall and mall first floor show a current badge; café, park and home stay disabled as "coming soon". |
-| Home          | Address, size and rent of your flat, two travel buttons, and the residents of both buildings of your street.                                                   | `LIVE`           | Reads `homes` and `street_residents`; see [Your home](#home-panel-task-073).                                                                            |
+| Home          | Address, size and rent of your flat, two travel buttons, and the residents of both buildings of your street.                                                   | `LIVE`           | Reads `homes` and `street_residents`, saves `profiles.wall_view`; see [Your home](#home-panel-task-073).                                                |
 | Avatar        | Split creator: 3D studio preview with light/dark stage, Man/Woman selector, hairstyle, facial hair and eye colour, five colour groups, name, Save and Discard. | In this build    | Draft editing, live preview, saved look and name, account persistence.                                                                                  |
 | Settings      | Language, graphics tiers, adapter preference with detected renderer, controls help, camera reset, connection, and about.                                       | In this build    | Language, graphics, adapter, camera reset; connection is read-only.                                                                                     |
 | Notifications | Three read-only update cards.                                                                                                                                  | `PROTOTYPE ONLY` | Nothing; no read state or actions.                                                                                                                      |
@@ -192,6 +192,9 @@ The **Your home** card of the bottom dock opens it.
 - The first card shows the address, the size and the rent. **Go inside** takes you to your flat from anywhere and
   **Go to my street** to your building's door; the one for the place you are in is disabled.
 - The list shows the five flats of each building on your street with the name of who lives there, or **Vacant**.
+- **Inner walls** (TASK-074) has three options: **Skirting only**, **Half walls** (the first one) and **Full**. Inside the
+  flat, a button with a brick wall beside **Wave** goes to the next one, and a notice says which. The choice is saved in
+  the account.
 
 ## Café dialog (TASK-041)
 

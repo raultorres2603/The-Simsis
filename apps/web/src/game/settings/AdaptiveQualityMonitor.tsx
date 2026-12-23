@@ -47,10 +47,10 @@ export function AdaptiveQualityMonitor() {
   const controller = useMemo(
     () =>
       new AdaptiveQualityController({
-        targetFps: ADAPTIVE_TARGET_FPS[graphics],
+        targetFps: ADAPTIVE_TARGET_FPS,
         maxLevel: ladder.length,
       }),
-    [graphics, ladder],
+    [ladder],
   );
   const lastFrameAt = useRef<number | null>(null);
 

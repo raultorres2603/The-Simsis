@@ -23,6 +23,7 @@ the persisted graphics tier and derives the canvas and effect settings from it.
 | Setting          | Current value                                                                                                    |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------- |
 | Camera           | Orthographic; initial position `[23, 27, 23]`, zoom `48`, near `0.1`, far `200`                                  |
+| Frame rate       | At most 30 FPS; see [Frame-rate cap](#frame-rate-cap-task-075).                                                  |
 | Camera follow    | `CameraRig` follows 32% of the local player position and smooths toward it.                                      |
 | Zoom             | Multiplier clamped to `0.72–1.9`; base zoom depends on viewport size.                                            |
 | Shadows          | Tiered: basic/hard at Low, percentage/PCF above Low; shadow-map size `512`/`1024`/`2048`/`2048`.                 |
@@ -45,31 +46,31 @@ The scene composition is `Lighting`, `Ground`, `DistantScene`, `Fountain`, `Cafe
 The frozen table in [`GraphicsConfig.ts`](../../apps/web/src/game/settings/GraphicsConfig.ts) is the
 source of truth. The values below summarize it; code wins if they drift.
 
-| Parameter                    | Low     | Medium     | High                    | Ultra               |
-| ---------------------------- | ------- | ---------- | ----------------------- | ------------------- |
-| Shadow map                   | 512     | 1024       | 2048                    | 2048                |
-| Shadow type                  | `hard`  | `pcf`      | `pcf`                   | `pcf`               |
-| Texture scale (TASK-043)     | 0.5     | 1.0        | 2.0                     | 2.0                 |
-| Texture size shipped         | 512     | 1K         | 2K†                     | 2K†                 |
-| HDRI enabled                 | No      | Yes        | Yes                     | Yes                 |
-| HDRI resolution config       | 1K      | 1K         | 2K*                     | 2K*                 |
-| Composer MSAA                | 4**     | 0          | 0                       | 0                   |
-| SSAO                         | Off     | Low (8)    | Medium (8)              | High (16)           |
-| Bloom                        | Off     | Subtle     | Medium                  | Full                |
-| Vignette                     | Off     | Off        | Subtle                  | Medium              |
-| Point lights                 | 0       | 0          | 4                       | 4                   |
-| Shadow point lights          | 0       | 0          | 0                       | 0                   |
-| Fog far                      | 80      | 100        | 115                     | 130                 |
-| Character LOD (full/low)     | 0 / 0** | 16 / 30    | 18 / 32                 | 22 / 40             |
-| Character cap                | 5       | 10         | 15                      | 20                  |
-| DPR cap                      | 1.0     | 1.25       | 1.5                     | 1.5                 |
-| Anisotropy                   | 1       | 2          | 4                       | 16                  |
-| Post-processing              | Off     | On         | On                      | On                  |
-| Material quality (TASK-041)  | `basic` | `standard` | `physical`              | `physical`          |
-| Scene detail (TASK-041)      | `low`   | `medium`   | `high`                  | `ultra`             |
-| Planar reflection (TASK-058) | off     | off        | 256 px, every 2nd frame | 512 px, every frame |
-| Planar floors (TASK-058)     | no      | no         | no                      | yes                 |
-| Target FPS                   | 30      | 30         | 60                      | 60                  |
+| Parameter                    | Low     | Medium     | High                | Ultra               |
+| ---------------------------- | ------- | ---------- | ------------------- | ------------------- |
+| Shadow map                   | 512     | 1024       | 2048                | 2048                |
+| Shadow type                  | `hard`  | `pcf`      | `pcf`               | `pcf`               |
+| Texture scale (TASK-043)     | 0.5     | 1.0        | 2.0                 | 2.0                 |
+| Texture size shipped         | 512     | 1K         | 2K†                 | 2K†                 |
+| HDRI enabled                 | No      | Yes        | Yes                 | Yes                 |
+| HDRI resolution config       | 1K      | 1K         | 2K*                 | 2K*                 |
+| Composer MSAA                | 4**     | 0          | 0                   | 0                   |
+| SSAO                         | Off     | Low (8)    | Medium (8)          | High (16)           |
+| Bloom                        | Off     | Subtle     | Medium              | Full                |
+| Vignette                     | Off     | Off        | Subtle              | Medium              |
+| Point lights                 | 0       | 0          | 4                   | 4                   |
+| Shadow point lights          | 0       | 0          | 0                   | 0                   |
+| Fog far                      | 80      | 100        | 115                 | 130                 |
+| Character LOD (full/low)     | 0 / 0** | 16 / 30    | 18 / 32             | 22 / 40             |
+| Character cap                | 5       | 10         | 15                  | 20                  |
+| DPR cap                      | 1.0     | 1.25       | 1.5                 | 1.5                 |
+| Anisotropy                   | 1       | 2          | 4                   | 16                  |
+| Post-processing              | Off     | On         | On                  | On                  |
+| Material quality (TASK-041)  | `basic` | `standard` | `physical`          | `physical`          |
+| Scene detail (TASK-041)      | `low`   | `medium`   | `high`              | `ultra`             |
+| Planar reflection (TASK-058) | off     | off        | 256 px, every frame | 512 px, every frame |
+| Planar floors (TASK-058)     | no      | no         | no                  | yes                 |
+| Target FPS (TASK-075)        | 30      | 30         | 30                  | 30                  |
 
 \* The 2K HDRI is not shipped. High/Ultra keep the 2K config label and the stronger environment
 intensity (`0.72`) but load the 1K file; Medium uses `0.62`. Low disables the HDRI.
@@ -258,6 +259,21 @@ npx pnpm bench:fps --url 'http://127.0.0.1:4173/?adaptive=0' --map mall --tier a
 
 Results: [`docs/reviews/TASK-045/evidence.md`](../reviews/TASK-045/evidence.md).
 
+## Frame-rate cap (TASK-075)
+
+The world and the character creator draw at most `MAX_FPS` (30) frames per second. Both canvases use `frameloop="never"`,
+and `CappedFrameLoop` (`game/settings/CappedFrameLoop.tsx`) advances them on the screen refreshes that `FrameGate`
+(`frameCap.ts`) accepts. The rest of the page keeps the refresh rate of the screen.
+
+- **Pausing:** use the `paused` prop. The scene clock stands still meanwhile.
+- **Waiting for a drawn frame:** one `requestAnimationFrame` no longer guarantees it. Use `onceSceneDrawn`.
+- **Timers inside `useFrame`:** subtract the period instead of resetting to zero, or a period close to a multiple of
+  33 ms loses a whole frame each time. The 10 Hz position messages do this.
+- **Benchmarks:** `?fpsCap=0` lifts the cap, and `scripts/benchmark-fps.mjs` adds it unless the URL already has `fpsCap`.
+  That script counts screen refreshes, so its numbers mean nothing with the cap on.
+
+Measurements: [TASK-075 evidence](../reviews/TASK-075/evidence.md).
+
 ## Adaptive quality (TASK-046)
 
 The chosen preset is a ceiling. `AdaptiveQualityMonitor` (renderless, inside the Canvas, `useFrame`
@@ -275,11 +291,11 @@ which moves one rung at a time on this ladder:
 
 Low has no rungs (already DPR 1, no SSAO or bloom, 512 shadows). Medium skips `reflection-off` (no
 planar reflection) and `dpr-1` (its cap 1.25 steps straight to 1). Rungs are skipped per preset, so
-a ladder level number means a different rung on each preset. Goals: 60 FPS for Low, High and Ultra;
-30 FPS for Medium.
+a ladder level number means a different rung on each preset. Goal: 30 FPS
+on every preset, the [frame-rate cap](#frame-rate-cap-task-075).
 
-- **Decisions:** median of a 90-frame / 1.5 s window; step down after 2 s above 1.15 × budget; step up
-  after 6 s at or below 1.05 × budget (60 FPS goals) or 0.8 × budget (30 FPS goal); 3 s cooldown;
+- **Decisions:** median of a 90-frame / 1.5 s window; step down after 2 s above 1.3 × budget, which
+  leaves room for the uneven frames of 48 and 50 Hz screens; step up after 6 s at or below 1.05 × budget; 3 s cooldown;
   recovery hold doubles (cap 60 s) after a drop within 15 s of a recovery; frames outside
   (0, 1000] ms ignored.
 - **Never adapted:** textures, materials, anisotropy, HDRI, fog, shadow type, vignette, LOD distances

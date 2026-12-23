@@ -3,6 +3,7 @@ import {
   DEFAULT_APPEARANCE,
   DEFAULT_LOCALE,
   DEFAULT_PLAYER_NAME,
+  DEFAULT_WALL_VIEW,
   EMPTY_EQUIPMENT,
   STARTING_COINS,
   STARTING_GEMS,
@@ -10,6 +11,7 @@ import {
   type Locale,
   type MessageKey,
   type TranslationParams,
+  type WallView,
   isLocale,
   normalizeAppearance,
   translate,
@@ -93,6 +95,8 @@ interface GameState {
   payslip: PendingPayslip | null;
   /** Server-owned home and neighbours (TASK-073): `undefined` until they are read. */
   home: HomeState | null | undefined;
+  /** How the inner walls of the home are drawn (TASK-074); saved with the account. */
+  wallView: WallView;
   chatMessages: ChatEntry[];
   toast: string | null;
   zoomMultiplier: number;
@@ -116,11 +120,12 @@ interface GameState {
   setControlMode: (mode: ControlMode) => void;
   setPlayerName: (name: string) => void;
   setWallet: (wallet: WalletBalance) => void;
-  /** Forgets the balance, the job, the payslip and the home of the account that left. */
+  /** Forgets the balance, the job, the payslip, the home and its walls of the account that left. */
   resetWallet: () => void;
   setJob: (job: CharacterJob | null) => void;
   setPayslip: (payslip: PendingPayslip | null) => void;
   setHome: (home: HomeState | null) => void;
+  setWallView: (view: WallView) => void;
   /** Replaces owned items and equipment from the account; unknown ids are dropped. */
   setCosmetics: (cosmetics: { ownedItems: unknown; equipment: unknown }) => void;
   /** Replaces what is worn; items must already be owned. */
@@ -212,6 +217,7 @@ export const useGameStore = create<GameState>()(
       job: undefined,
       payslip: null,
       home: undefined,
+      wallView: DEFAULT_WALL_VIEW,
       chatMessages: [],
       toast: null,
       zoomMultiplier: CAMERA_LIMITS.defaultZoomMultiplier,
@@ -241,10 +247,12 @@ export const useGameStore = create<GameState>()(
           job: undefined,
           payslip: null,
           home: undefined,
+          wallView: DEFAULT_WALL_VIEW,
         }),
       setJob: (job) => set({ job }),
       setPayslip: (payslip) => set({ payslip }),
       setHome: (home) => set({ home }),
+      setWallView: (wallView) => set({ wallView }),
       setCosmetics: ({ ownedItems, equipment }) => {
         const owned = sanitizeOwnedItems(ownedItems);
         set({ ownedItems: owned, equipment: sanitizeEquipment(equipment, owned) });

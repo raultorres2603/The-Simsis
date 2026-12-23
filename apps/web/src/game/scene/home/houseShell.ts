@@ -1,14 +1,12 @@
-import { HOUSE_BOUNDS, HOUSE_DOOR_X, HOUSE_WALLS } from '@the-simsis/game-config';
+import { HOUSE_BOUNDS, HOUSE_DOOR_X, type WallView } from '@the-simsis/game-config';
 import type { DetailLevel } from '../../settings/GraphicsConfig';
 import { PartBuilder, type SlotGeometries } from '../mall/geometryKit';
+import { WALL_HEIGHT, addInnerTrim } from './innerWalls';
 
 const { minX, maxX, minZ, maxZ } = HOUSE_BOUNDS;
 const WIDTH = maxX - minX;
 const DEPTH = maxZ - minZ;
-const WALL_HEIGHT = 2.7;
 const OUTER = 0.2;
-/** Inner walls are cut at this height, so the camera sees into every room. */
-export const CUT_HEIGHT = 0.95;
 /** The two outer walls nearest to the camera are only a kerb. */
 const KERB_HEIGHT = 0.16;
 
@@ -58,9 +56,13 @@ function addWindow(
   });
 }
 
-/** Walls, windows, doors and what hangs on the walls of the starter flat. */
-export function buildHouseShell(detail: DetailLevel): SlotGeometries {
+/**
+ * Outer walls, windows, front door and what hangs on them, and the solid part of the inner walls in
+ * the chosen view: in the same geometry they add no draw call.
+ */
+export function buildHouseShell(detail: DetailLevel, view: WallView): SlotGeometries {
   const builder = new PartBuilder(detail);
+  addInnerTrim(builder, view);
 
   // North and west walls, full height, with skirting; the south and east ones are a kerb.
   builder.box('plaster', WIDTH + OUTER * 2, WALL_HEIGHT, OUTER, {
@@ -85,14 +87,6 @@ export function buildHouseShell(detail: DetailLevel): SlotGeometries {
   });
   // The floor slab, so the flat reads as one storey of a building.
   builder.box('stone', WIDTH + OUTER * 2, 0.3, DEPTH + OUTER * 2, { y: -0.155 });
-
-  for (const wall of HOUSE_WALLS) {
-    const width = wall.maxX - wall.minX;
-    const depth = wall.maxZ - wall.minZ;
-    const at = { x: (wall.minX + wall.maxX) / 2, z: (wall.minZ + wall.maxZ) / 2 };
-    builder.box('plaster', width, CUT_HEIGHT, depth, { ...at, y: CUT_HEIGHT / 2 });
-    builder.box('woodDark', width + 0.02, 0.03, depth + 0.02, { ...at, y: CUT_HEIGHT + 0.015 });
-  }
 
   // White tiles on the bathroom's two outer walls.
   const bathWidth = BATHROOM.maxX - BATHROOM.minX;

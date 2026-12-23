@@ -96,7 +96,7 @@ const EXPECTED: Record<GraphicsSetting, GraphicsConfig> = {
     postProcessing: true,
     staticMerge: true,
     planarReflectionSize: 256,
-    planarReflectionInterval: 2,
+    planarReflectionInterval: 1,
     planarFloors: false,
     targetFps: 60,
   },
@@ -197,7 +197,7 @@ describe('graphics config', () => {
     ).toEqual([0, 0, 256, 512]);
     expect(
       GRAPHICS_SETTINGS.map((setting) => getGraphicsConfig(setting).planarReflectionInterval),
-    ).toEqual([1, 1, 2, 1]);
+    ).toEqual([1, 1, 1, 1]);
     expect(GRAPHICS_SETTINGS.map((setting) => getGraphicsConfig(setting).planarFloors)).toEqual([
       false,
       false,

@@ -1,8 +1,9 @@
-import { MALL1_WORLD, MALL_WORLD } from '@the-simsis/game-config';
+import { MALL1_WORLD, MALL_WORLD, isWallView } from '@the-simsis/game-config';
 import { Canvas } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import { useGameStore } from '../../state/useGameStore';
 import { useWorldStore } from '../../state/useWorldStore';
+import { localPlayerRuntime } from '../systems/localPlayer';
 import { HouseSet } from '../scene/home/HouseScene';
 import { StreetSet } from '../scene/home/StreetScene';
 import { Lighting } from '../scene/Lighting';
@@ -19,7 +20,8 @@ import { GraphicsEffects } from '../settings/GraphicsEffects';
  * Dev-only static view of a mall floor for visual review and screenshots. Open the dev server
  * with `?mallProbe=1&map=mall` (or `mall1`). No account, avatars or network: it renders the same
  * shell, signs, seating, fixtures and fit-outs as the game from the shared world catalog.
- * `map=street` and `map=house` show the TASK-073 maps with a sample home.
+ * `map=street` and `map=house` show the TASK-073 maps with a sample home; in the flat, `walls` picks
+ * the wall view and `px`/`pz` the place the walls make way for, marked with a figure.
  */
 export default function MallProbe() {
   const map = new URLSearchParams(window.location.search).get('map');
@@ -44,6 +46,13 @@ function HomeProbe({ map }: { map: 'street' | 'house' }) {
   const zoom = Number(params.get('zoom') ?? (map === 'house' ? 80 : 40));
   const cx = Number(params.get('cx') ?? 0);
   const cz = Number(params.get('cz') ?? 0);
+  const walls = params.get('walls');
+  const px = Number(params.get('px') ?? 3.5);
+  const pz = Number(params.get('pz') ?? -1.75);
+  useEffect(() => {
+    if (isWallView(walls)) useGameStore.getState().setWallView(walls);
+    localPlayerRuntime.position = { x: px, z: pz };
+  }, [walls, px, pz]);
   useEffect(() => {
     useGameStore.getState().setHome(SAMPLE_HOME);
     useWorldStore.getState().setMap(map, null);
@@ -61,6 +70,12 @@ function HomeProbe({ map }: { map: 'street' | 'house' }) {
         <color attach="background" args={['#cfe6f3']} />
         <fog attach="fog" args={['#cfe6f3', 55, config.fogFar]} />
         {map === 'house' ? <HouseSet /> : <StreetSet />}
+        {map === 'house' ? (
+          <mesh position={[px, 0.875, pz]}>
+            <capsuleGeometry args={[0.22, 1.31]} />
+            <meshStandardMaterial color="#c8553d" />
+          </mesh>
+        ) : null}
         <GraphicsEffects />
       </Canvas>
     </div>

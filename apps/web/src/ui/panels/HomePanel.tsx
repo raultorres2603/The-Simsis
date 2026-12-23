@@ -1,6 +1,7 @@
 import {
   STREET_NAME,
   UNITS_PER_BUILDING,
+  WALL_VIEWS,
   buildingSlot,
   buildingsOfStreet,
   formatMoney,
@@ -14,6 +15,7 @@ import { travelTo } from '../../game/world/travel';
 import { refreshHome, type HomeState } from '../../home/homeApi';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
 import { useWorldStore } from '../../state/useWorldStore';
+import { WALL_VIEW_LABEL_KEYS } from '../data';
 
 function Neighbours({ home, building }: { home: HomeState; building: number }) {
   const { t } = useTranslation();
@@ -41,6 +43,34 @@ function Neighbours({ home, building }: { home: HomeState; building: number }) {
         })}
       </ul>
     </section>
+  );
+}
+
+/** How the inner walls of the flat are drawn (TASK-074). */
+function WallViewPicker() {
+  const { t } = useTranslation();
+  const wallView = useGameStore((state) => state.wallView);
+  const setWallView = useGameStore((state) => state.setWallView);
+  return (
+    <div className="home-walls">
+      <h4 id="home-walls-title" className="home-building__title">
+        {t('home.walls')}
+      </h4>
+      <div className="segmented segmented--wrap" role="group" aria-labelledby="home-walls-title">
+        {WALL_VIEWS.map((view) => (
+          <button
+            key={view}
+            type="button"
+            className="segmented__button"
+            aria-pressed={wallView === view}
+            onClick={() => setWallView(view)}
+          >
+            {t(WALL_VIEW_LABEL_KEYS[view])}
+          </button>
+        ))}
+      </div>
+      <p className="home-card__note">{t('home.walls.hint')}</p>
+    </div>
   );
 }
 
@@ -107,6 +137,7 @@ export function HomePanel() {
             {t('home.goStreet')}
           </button>
         </div>
+        <WallViewPicker />
         <p className="panel-notice" role="note">
           {t('home.soon')}
         </p>

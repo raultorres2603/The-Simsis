@@ -439,7 +439,8 @@ The Mixamo animation status is now:
 | Deferred  | Swimming                           | Deferred until water interaction exists |
 
 > **In this build:** The graphics tier and adapter are client-side quality choices. They do not
-> change server authority, room capacity, movement, or the protocol. A dev-only `?debugFps=1` overlay
+> change server authority, room capacity, movement, or the protocol. Every tier draws at most 30 frames
+> per second (TASK-075). A dev-only `?debugFps=1` overlay
 > shows frame rate and draw calls in development; it is not part of the production bundle.
 
 ## Presence, latency, and reconnection

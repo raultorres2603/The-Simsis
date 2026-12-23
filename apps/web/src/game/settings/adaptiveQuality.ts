@@ -12,7 +12,8 @@
  * This module is pure (no React, no DOM, no three.js) so its decisions are
  * unit-tested with synthetic frame times.
  */
-import type { GraphicsConfig, GraphicsSetting } from './GraphicsConfig';
+import { MAX_FPS } from './frameCap';
+import type { GraphicsConfig } from './GraphicsConfig';
 
 /** One runtime reduction. Ids are stable: they appear in URLs and evidence. */
 export type AdaptiveOpId =
@@ -94,13 +95,8 @@ export const ADAPTIVE_LADDER: readonly AdaptiveOpId[] = Object.freeze([
   'bloom-off',
 ]);
 
-/** Frame-rate goals per preset (the initiative's targets; Low aims for 60). */
-export const ADAPTIVE_TARGET_FPS: Readonly<Record<GraphicsSetting, number>> = Object.freeze({
-  low: 60,
-  medium: 30,
-  high: 60,
-  ultra: 60,
-});
+/** Frame-rate goal of every preset: the cap, because no canvas draws faster (TASK-075). */
+export const ADAPTIVE_TARGET_FPS = MAX_FPS;
 
 export function isAdaptiveOpId(value: string): value is AdaptiveOpId {
   return (ADAPTIVE_OP_IDS as readonly string[]).includes(value);
@@ -189,9 +185,12 @@ export interface AdaptiveControllerOptions {
    */
   windowMs?: number;
   minSamples?: number;
-  /** Median above `budget * degradeRatio` counts as slow. */
+  /**
+   * Median above `budget * degradeRatio` counts as slow. The margin covers 48 and 50 Hz screens,
+   * where most capped frames last two refreshes (up to 41.7 ms) on a machine that keeps up.
+   */
   degradeRatio?: number;
-  /** Median at or below this many ms counts as fast (defaults by target). */
+  /** Median at or below this many ms counts as fast. */
   recoverMs?: number;
   /** How long frames must stay slow before one step down. */
   degradeHoldMs?: number;
@@ -243,7 +242,7 @@ export class AdaptiveQualityController {
       windowSize: options.windowSize ?? 90,
       windowMs: options.windowMs ?? 1500,
       minSamples: options.minSamples ?? 12,
-      degradeRatio: options.degradeRatio ?? 1.15,
+      degradeRatio: options.degradeRatio ?? 1.3,
       degradeHoldMs: options.degradeHoldMs ?? 2000,
       recoverHoldMs: options.recoverHoldMs ?? 6000,
       cooldownMs: options.cooldownMs ?? 3000,
@@ -252,9 +251,9 @@ export class AdaptiveQualityController {
     };
     this.budgetMs = 1000 / targetFps;
     this.degradeMs = this.budgetMs * this.options.degradeRatio;
-    // A 60 fps goal on a 60 Hz display cannot show headroom below the vsync
-    // interval, so "fast" means "at the budget"; slower goals need real margin.
-    this.recoverMs = options.recoverMs ?? this.budgetMs * (targetFps >= 50 ? 1.05 : 0.8);
+    // Frames are never shorter than the cap or the vsync interval, so there is no headroom to
+    // see: "fast" means "at the budget", and the backoff handles a recovery that does not hold.
+    this.recoverMs = options.recoverMs ?? this.budgetMs * 1.05;
     this.samples = new Float64Array(this.options.windowSize);
     this.scratch = new Float64Array(this.options.windowSize);
     this.levelValue = this.options.minLevel;

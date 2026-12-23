@@ -18,7 +18,7 @@ export const HOUSE_BOUNDS = { minX: -5, maxX: 5, minZ: -3.25, maxZ: 3.25 } as co
 
 const WALL = 0.1;
 
-/** Inner walls, drawn low so the camera sees into every room. The gaps are the doorways. */
+/** Inner walls. The player chooses how high they are drawn; the gaps are `HOUSE_DOORWAYS`. */
 export const HOUSE_WALLS: readonly RectCollider[] = [
   // Bathroom, east side: the door is the gap next to the bedroom wall.
   { minX: -2.75, maxX: -2.75 + WALL, minZ: -3.25, maxZ: -1.95, label: 'house-wall-bath-e' },
@@ -26,6 +26,27 @@ export const HOUSE_WALLS: readonly RectCollider[] = [
   { minX: -5, maxX: -1.55, minZ: -1.0, maxZ: -1.0 + WALL, label: 'house-wall-bath-s' },
   // Bedroom, east side, either side of its door.
   { minX: -1.65, maxX: -1.65 + WALL, minZ: 0.2, maxZ: 3.25, label: 'house-wall-bed-e' },
+];
+
+/**
+ * The gaps between the inner walls (TASK-074). Drawn as doors that open towards -x when the player
+ * comes near; they block nobody, so they are not colliders.
+ */
+export interface Doorway {
+  readonly id: string;
+  /** Centre of the wall the door is in, which runs along z. */
+  readonly x: number;
+  readonly minZ: number;
+  readonly maxZ: number;
+  /** End of the gap the hinges are on: the one where the open leaf rests along a wall. */
+  readonly hinge: 'min' | 'max';
+}
+
+export const HOUSE_WALL_THICKNESS = WALL;
+
+export const HOUSE_DOORWAYS: readonly Doorway[] = [
+  { id: 'house-door-bath', x: -2.7, minZ: -1.95, maxZ: -1.0, hinge: 'max' },
+  { id: 'house-door-bed', x: -1.6, minZ: -0.9, maxZ: 0.2, hinge: 'min' },
 ];
 
 function turned(item: WorldFixture, rotation: number): WorldFixture {

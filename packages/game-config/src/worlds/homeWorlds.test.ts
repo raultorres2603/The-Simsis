@@ -8,7 +8,8 @@ import {
   validateInteractableCatalog,
 } from '../interactables';
 import { createWorldNavGrid, planRoute } from '../navigation';
-import { WORLDS, getWorldEntry, getWorldTargetAt } from './index';
+import { isWalkable } from '../world';
+import { HOUSE_DOORWAYS, HOUSE_WALLS, WORLDS, getWorldEntry, getWorldTargetAt } from './index';
 
 describe.each(['street', 'house'] as const)('%s', (mapId) => {
   const world = WORLDS[mapId];
@@ -58,6 +59,23 @@ describe('the starter flat', () => {
     expect([...actions].sort()).toEqual(['dine', 'sit', 'sleep']);
     expect(getMealSpot('house-chair-n', 0)).not.toBeNull();
     expect(getMealSpot('house-chair-s', 0)).not.toBeNull();
+  });
+
+  it('has a doorway in each gap between two inner walls, free to walk through', () => {
+    for (const door of HOUSE_DOORWAYS) {
+      for (const z of [door.minZ, door.maxZ]) {
+        const touching = HOUSE_WALLS.filter(
+          (wall) =>
+            wall.minX <= door.x &&
+            wall.maxX >= door.x &&
+            Math.min(Math.abs(wall.minZ - z), Math.abs(wall.maxZ - z)) < 1e-9,
+        );
+        expect(touching, `${door.id} at ${z}`).toHaveLength(1);
+      }
+      expect(isWalkable({ x: door.x, z: (door.minZ + door.maxZ) / 2 }, 0.22, world.geometry)).toBe(
+        true,
+      );
+    }
   });
 
   it('has a kitchen and a bathroom a player can stand in', () => {

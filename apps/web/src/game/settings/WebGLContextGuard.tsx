@@ -1,6 +1,7 @@
 import { useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import { CONTEXT_LOST_CLASS, createContextLifecycle } from './contextLoss';
+import { onceSceneDrawn } from './frameCap';
 import { isWebGPURenderer } from './rendererBackend';
 
 export interface WebGLContextGuardProps {
@@ -17,7 +18,7 @@ export interface WebGLContextGuardProps {
  *   sky-colored surface (no animation, no reload/remount loop);
  * - on restoration, publish a recovery revision so only the post-processing
  *   subtree remounts, and reveal the canvas only after the context is valid for
- *   two subsequent animation frames.
+ *   two subsequent scene frames.
  *
  * React state is never written per frame; only discrete loss/restoration events
  * produce work. Listener and frame cleanup runs on unmount.
@@ -37,10 +38,15 @@ export function WebGLContextGuard({ onRestored }: WebGLContextGuardProps) {
     const canvas = gl.domElement;
     const context = gl.getContext();
 
+    let cancelReveal = (): void => undefined;
     const lifecycle = createContextLifecycle({
       scheduler: {
-        requestFrame: (callback) => window.requestAnimationFrame(callback),
-        cancelFrame: (handle) => window.cancelAnimationFrame(handle),
+        // The lifecycle waits for one frame at a time.
+        requestFrame: (callback) => {
+          cancelReveal = onceSceneDrawn(callback);
+          return 1;
+        },
+        cancelFrame: () => cancelReveal(),
       },
       isContextLost: () => context.isContextLost(),
       onHiddenChange: (hidden) => {

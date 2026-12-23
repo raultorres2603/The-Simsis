@@ -1,6 +1,12 @@
 import { SELECTABLE_AVATAR_OPTION_COUNT } from '@the-simsis/game-config';
-import type { MessageKey } from '@the-simsis/game-config';
+import type { MessageKey, WallView } from '@the-simsis/game-config';
 import type { AvatarAppearance, ConnectionStatus } from '@the-simsis/game-types';
+
+export const WALL_VIEW_LABEL_KEYS: Record<WallView, MessageKey> = {
+  baseboard: 'home.walls.baseboard',
+  half: 'home.walls.half',
+  full: 'home.walls.full',
+};
 
 export interface MissionReward {
   coins: number;

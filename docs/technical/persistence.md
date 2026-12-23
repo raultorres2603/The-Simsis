@@ -20,7 +20,7 @@ character now persists:
 
 - The web app has a Supabase browser client and an HUD account panel: email/password sign-up,
   sign-in, sign-out, and persisted sessions with automatic token refresh. Slice C2 keeps the
-  signed-in account's display name, locale, and appearance in `profiles` and `characters`.
+  signed-in account's display name, locale, wall view, and appearance in `profiles` and `characters`.
 - There is no guest entry path. On boot the app reads the stored Supabase session; a valid session
   enters the plaza through the loading screen, and a missing, expired, or revoked session shows the
   login gate with the session-expired notice. The game socket never opens without a token.
@@ -69,17 +69,18 @@ RPC described in [Café drinks](#café-drinks).
 by 100 and replaces every price of the shop and café seeds. `20261220000200_jobs_and_offline_pay.sql` and
 `20261221000100_monthly_payslips.sql` add [Jobs and payslips](#jobs-and-payslips-task-071), and
 `20261223000100_gem_promotions.sql` sells promotions for gems (TASK-072). `20261223000200_homes_and_rent.sql` adds
-[Homes and rent](#homes-and-rent-task-073).
+[Homes and rent](#homes-and-rent-task-073), and `20261224000100_wall_view.sql` adds `profiles.wall_view` (TASK-074).
 
 ### `public.profiles`
 
-| Column         | Type          | Rules                                                              |
-| -------------- | ------------- | ------------------------------------------------------------------ |
-| `id`           | `uuid`        | Primary key; references `auth.users(id)` with `on delete cascade`. |
-| `display_name` | `text`        | Not null; trimmed; 2–20 characters.                                |
-| `locale`       | `text`        | Not null; default `'es'`; must be `es` or `en`.                    |
-| `created_at`   | `timestamptz` | Not null; default `now()`.                                         |
-| `updated_at`   | `timestamptz` | Not null; default `now()`; maintained by a trigger.                |
+| Column         | Type          | Rules                                                                                                                                                            |
+| -------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`           | `uuid`        | Primary key; references `auth.users(id)` with `on delete cascade`.                                                                                               |
+| `display_name` | `text`        | Not null; trimmed; 2–20 characters.                                                                                                                              |
+| `locale`       | `text`        | Not null; default `'es'`; must be `es` or `en`.                                                                                                                  |
+| `wall_view`    | `text`        | Not null; default `'half'`; must be `baseboard`, `half` or `full`. How the player sees the inner walls of their home; must match `WALL_VIEWS` (`homes.test.ts`). |
+| `created_at`   | `timestamptz` | Not null; default `now()`.                                                                                                                                       |
+| `updated_at`   | `timestamptz` | Not null; default `now()`; maintained by a trigger.                                                                                                              |
 
 ### `public.characters`
 

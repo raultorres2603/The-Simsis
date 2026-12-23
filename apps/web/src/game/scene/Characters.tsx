@@ -824,8 +824,10 @@ export function PlayerAvatar() {
     }
 
     networkClock.current += safeDelta;
-    if (networkClock.current > 0.1) {
-      networkClock.current = 0;
+    // Keep the remainder: at 30 FPS three frames are 0.1 s give or take a rounding error, and
+    // starting from zero would send every fourth frame (7.5 Hz) instead of 10 Hz.
+    if (networkClock.current > 0.095) {
+      networkClock.current -= 0.1;
       if (
         !localPlayerRuntime.transition &&
         !localPlayerRuntime.recovery &&

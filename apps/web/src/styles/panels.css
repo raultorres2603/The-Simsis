@@ -805,6 +805,17 @@
   margin: 16px 0;
 }
 
+.home-walls {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  margin: 0 0 16px;
+}
+
+.home-walls .home-building__title {
+  margin: 0;
+}
+
 .home-card .panel-notice {
   margin: 0;
 }

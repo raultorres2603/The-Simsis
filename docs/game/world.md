@@ -271,6 +271,11 @@ A gate on the north side of the plaza, next to the one of the shopping centre, l
   shower; and a bedroom. You can sleep in the bed, sit on the sofa and eat at the table what you bring from a café. The
   kitchen and the bathroom are only furniture for now.
 - Everyone starts with the same flat. The interior editor of phase 3 will let you change it.
+- **The inner walls** (TASK-074) are drawn as you prefer: only the skirting, half walls or full walls. The bathroom and the
+  bedroom have doors in the last two, which open as you come near. Full walls fade little by little where they would hide
+  you and come back when you leave; the skirting and the door frames always stay. The two outer walls at the front are
+  never raised. You choose in [the Home panel or with a button at home](hud.md#home-panel-task-073), and your account
+  remembers it.
 
 The street is `STREET_WORLD` and the flat `HOUSE_WORLD` in `packages/game-config/src/worlds`; the scenes live in
 `apps/web/src/game/scene/home`. As in the shopping centre, seats, colliders and drawings come from the same list.
