@@ -20,6 +20,18 @@ export const STARTER_FLAT = { squareMetres: 65, rentCoins: 89_000 } as const;
 /** Proper noun, the same in every language. The building number follows it. */
 export const STREET_NAME = 'Carrer de les Alzines';
 
+/**
+ * How the player sees the inner walls of their home (TASK-074): only the skirting board, cut at half
+ * height, or whole. Kept in `profiles.wall_view`; the values must match its check constraint.
+ */
+export const WALL_VIEWS = ['baseboard', 'half', 'full'] as const;
+export type WallView = (typeof WALL_VIEWS)[number];
+export const DEFAULT_WALL_VIEW: WallView = 'half';
+
+export function isWallView(value: unknown): value is WallView {
+  return WALL_VIEWS.includes(value as WallView);
+}
+
 export interface HomeAddress {
   /** 1, 2, 3… in the order they were built. */
   readonly building: number;

@@ -1,12 +1,15 @@
 import {
   DEFAULT_LOCALE,
   DEFAULT_PLAYER_NAME,
+  DEFAULT_WALL_VIEW,
   STARTING_COINS,
   STARTING_GEMS,
   isLocale,
+  isWallView,
   normalizeAppearance,
   translate,
   type Locale,
+  type WallView,
 } from '@the-simsis/game-config';
 import type { AvatarAppearance, WalletBalance } from '@the-simsis/game-types';
 import { displayNameSchema } from '@the-simsis/validation';
@@ -19,18 +22,21 @@ import { setGuestWritesPaused, useGameStore } from '../state/useGameStore';
 export interface LocalCharacter {
   playerName: string;
   locale: Locale;
+  wallView: WallView;
   appearance: AvatarAppearance;
 }
 
 export interface AccountCharacter {
   displayName: string;
   locale: Locale;
+  wallView: WallView;
   appearance: AvatarAppearance;
 }
 
 export interface ProfilePayload {
   displayName: string;
   locale: Locale;
+  wallView: WallView;
 }
 
 export interface CharacterPayload {
@@ -38,7 +44,7 @@ export interface CharacterPayload {
 }
 
 export interface AccountSnapshot {
-  profile: { displayName: string; locale: string } | null;
+  profile: { displayName: string; locale: string; wallView: string } | null;
   character: { appearance: unknown } | null;
   wallet: { coins: unknown; gems: unknown } | null;
   /**
@@ -70,6 +76,10 @@ export function normalizeDisplayName(value: string): string | null {
 
 export function normalizeLocale(value: unknown): Locale {
   return isLocale(value) ? value : DEFAULT_LOCALE;
+}
+
+export function normalizeWallView(value: unknown): WallView {
+  return isWallView(value) ? value : DEFAULT_WALL_VIEW;
 }
 
 function normalizeBalance(value: unknown, fallback: number): number {
@@ -106,6 +116,7 @@ export function buildMigrationPayload(local: LocalCharacter): {
     profile: {
       displayName: normalizeDisplayName(local.playerName) ?? DEFAULT_PLAYER_NAME,
       locale: normalizeLocale(local.locale),
+      wallView: local.wallView,
     },
     character: { appearance: normalizeAppearance(local.appearance) },
   };
@@ -118,7 +129,11 @@ export function buildSavePayload(local: LocalCharacter): {
   const displayName = normalizeDisplayName(local.playerName);
   if (!displayName) return null;
   return {
-    profile: { displayName, locale: normalizeLocale(local.locale) },
+    profile: {
+      displayName,
+      locale: normalizeLocale(local.locale),
+      wallView: local.wallView,
+    },
     character: { appearance: normalizeAppearance(local.appearance) },
   };
 }
@@ -148,6 +163,7 @@ function snapshotKey(character: LocalCharacter): string {
   return JSON.stringify([
     character.playerName,
     character.locale,
+    character.wallView,
     appearance.characterModel,
     appearance.skinTone,
     appearance.hairStyle,
@@ -233,6 +249,7 @@ export class AccountPersistence {
         this.applyAccount({
           displayName: snapshot.profile.displayName,
           locale: normalizeLocale(snapshot.profile.locale),
+          wallView: normalizeWallView(snapshot.profile.wallView),
           appearance,
         });
         return;
@@ -381,18 +398,32 @@ export function createSupabaseAccountRepository(client: SupabaseClient): Account
   return {
     async load(userId) {
       const [profileResult, characterResult, walletResult] = await Promise.all([
-        client.from('profiles').select('display_name, locale').eq('id', userId).maybeSingle(),
+        client
+          .from('profiles')
+          .select('display_name, locale, wall_view')
+          .eq('id', userId)
+          .maybeSingle(),
         client.from('characters').select('appearance').eq('user_id', userId).maybeSingle(),
         client.from('wallets').select('coins, gems').eq('user_id', userId).maybeSingle(),
       ]);
       if (profileResult.error) throw profileResult.error;
       if (characterResult.error) throw characterResult.error;
       if (walletResult.error) throw walletResult.error;
-      const profile = profileResult.data as { display_name: string; locale: string } | null;
+      const profile = profileResult.data as {
+        display_name: string;
+        locale: string;
+        wall_view: string;
+      } | null;
       const character = characterResult.data as { appearance: unknown } | null;
       const wallet = walletResult.data as { coins: unknown; gems: unknown } | null;
       return {
-        profile: profile ? { displayName: profile.display_name, locale: profile.locale } : null,
+        profile: profile
+          ? {
+              displayName: profile.display_name,
+              locale: profile.locale,
+              wallView: profile.wall_view,
+            }
+          : null,
         character,
         wallet,
         cosmetics: await loadCosmetics(client, userId),
@@ -403,6 +434,7 @@ export function createSupabaseAccountRepository(client: SupabaseClient): Account
         id: userId,
         display_name: profile.displayName,
         locale: profile.locale,
+        wall_view: profile.wallView,
       });
       if (error) throw error;
     },
@@ -415,7 +447,11 @@ export function createSupabaseAccountRepository(client: SupabaseClient): Account
     async updateProfile(userId, profile) {
       const { error } = await client
         .from('profiles')
-        .update({ display_name: profile.displayName, locale: profile.locale })
+        .update({
+          display_name: profile.displayName,
+          locale: profile.locale,
+          wall_view: profile.wallView,
+        })
         .eq('id', userId);
       if (error) throw error;
     },
@@ -434,6 +470,7 @@ function readLocal(): LocalCharacter {
   return {
     playerName: state.playerName,
     locale: state.locale,
+    wallView: state.wallView,
     appearance: state.appearance,
   };
 }
@@ -448,6 +485,7 @@ function getProduction(): AccountPersistence {
       const state = useGameStore.getState();
       state.setPlayerName(character.displayName);
       state.setLocale(character.locale);
+      state.setWallView(character.wallView);
       state.updateAppearance(character.appearance);
     },
     applyWallet: (wallet) => {

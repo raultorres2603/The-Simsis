@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest';
 // The database is the authority for addresses and rent; this test reads the migration as text.
 import migration from '../../../supabase/migrations/20261223000200_homes_and_rent.sql?raw';
+import wallViewMigration from '../../../supabase/migrations/20261224000100_wall_view.sql?raw';
 import { ROOM_LIMITS } from './gameplay';
 import {
   BUILDINGS_PER_STREET,
+  DEFAULT_WALL_VIEW,
   STARTER_FLAT,
   UNITS_PER_BUILDING,
+  WALL_VIEWS,
   buildingSlot,
   buildingsOfStreet,
   isHomeAddress,
+  isWallView,
   streetOfBuilding,
   unitPosition,
 } from './homes';
@@ -24,6 +28,17 @@ describe('homes ↔ migration', () => {
     expect(migration).toContain(`check (unit between 1 and ${UNITS_PER_BUILDING})`);
     expect(migration).toContain(`v_units constant integer := ${UNITS_PER_BUILDING};`);
     expect(migration).toContain(`v_per_street constant integer := ${BUILDINGS_PER_STREET};`);
+  });
+});
+
+describe('wall view ↔ migration', () => {
+  it('accepts the same values and starts with the same one', () => {
+    const values = WALL_VIEWS.map((view) => `'${view}'`).join(', ');
+    expect(wallViewMigration).toContain(`check (wall_view in (${values}))`);
+    expect(wallViewMigration).toContain(`not null default '${DEFAULT_WALL_VIEW}'`);
+    expect(WALL_VIEWS.every(isWallView)).toBe(true);
+    expect(isWallView('none')).toBe(false);
+    expect(isWallView(undefined)).toBe(false);
   });
 });
 

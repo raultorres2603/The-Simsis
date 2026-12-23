@@ -1933,3 +1933,50 @@ $$;
 rollback;
 
 \echo 'Homes and rent verification passed.'
+
+-- ---------------------------------------------------------------------------
+-- TASK-074: wall view
+-- ---------------------------------------------------------------------------
+
+\echo 'Verifying the wall view...'
+
+begin;
+
+insert into auth.users (id, email, email_confirmed_at) values
+  ('00000000-0000-4000-8000-000000007401', 'task074-1@example.test', now()),
+  ('00000000-0000-4000-8000-000000007402', 'task074-2@example.test', now());
+insert into public.profiles (id, display_name) values
+  ('00000000-0000-4000-8000-000000007401', 'Pared 1'),
+  ('00000000-0000-4000-8000-000000007402', 'Pared 2');
+
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000007401';
+do $$
+begin
+  if (select wall_view from public.profiles) <> 'half' then
+    raise exception 'A new account must start with half walls';
+  end if;
+  update public.profiles set wall_view = 'full';
+  begin
+    update public.profiles set wall_view = 'none';
+    raise exception 'An unknown wall view was not refused';
+  exception when check_violation then
+    null;
+  end;
+end
+$$;
+reset role;
+do $$
+begin
+  if (select string_agg(wall_view, ' ' order by id) from public.profiles
+       where id in ('00000000-0000-4000-8000-000000007401', '00000000-0000-4000-8000-000000007402'))
+    <> 'full half'
+  then
+    raise exception 'A player must change only their own wall view';
+  end if;
+end
+$$;
+
+rollback;
+
+\echo 'Wall view verification passed.'

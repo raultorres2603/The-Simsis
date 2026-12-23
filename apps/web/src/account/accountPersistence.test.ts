@@ -22,6 +22,7 @@ import {
 const GUEST: LocalCharacter = {
   playerName: '  Invitada  ',
   locale: 'en',
+  wallView: 'half',
   appearance: { ...DEFAULT_APPEARANCE, skinTone: 3, topColor: 4 },
 };
 
@@ -80,6 +81,7 @@ function createHarness(
       applied.push(character);
       local.playerName = character.displayName;
       local.locale = character.locale;
+      local.wallView = character.wallView;
       local.appearance = { ...character.appearance };
     },
     applyWallet: (wallet) => {
@@ -102,6 +104,7 @@ function createHarness(
       guestRestores += 1;
       local.playerName = GUEST.playerName;
       local.locale = GUEST.locale;
+      local.wallView = GUEST.wallView;
       local.appearance = { ...GUEST.appearance };
     },
     setGuestWritesPaused: (paused) => pauses.push(paused),
@@ -140,7 +143,7 @@ function snapshot(
   appearance: Partial<AvatarAppearance>,
 ): AccountSnapshot {
   return {
-    profile: { displayName, locale },
+    profile: { displayName, locale, wallView: 'full' },
     character: { appearance },
     wallet: null,
   };
@@ -149,7 +152,11 @@ function snapshot(
 describe('account payload builders', () => {
   it('trims the guest name and normalizes locale and appearance for migration', () => {
     const payload = buildMigrationPayload(GUEST);
-    expect(payload.profile).toEqual({ displayName: 'Invitada', locale: 'en' });
+    expect(payload.profile).toEqual({
+      displayName: 'Invitada',
+      locale: 'en',
+      wallView: 'half',
+    });
     expect(payload.character.appearance).toEqual({
       ...DEFAULT_APPEARANCE,
       skinTone: 3,
@@ -167,6 +174,7 @@ describe('account payload builders', () => {
     expect(buildSavePayload({ ...GUEST, playerName: 'Ana' })?.profile).toEqual({
       displayName: 'Ana',
       locale: 'en',
+      wallView: 'half',
     });
   });
 });
@@ -189,6 +197,7 @@ describe('AccountPersistence', () => {
     expect(harness.repo.createProfile).toHaveBeenCalledWith('user-a', {
       displayName: 'Invitada',
       locale: 'en',
+      wallView: 'half',
     });
     expect(harness.repo.createCharacter).toHaveBeenCalledWith('user-a', {
       appearance: { ...DEFAULT_APPEARANCE, skinTone: 3, topColor: 4 },
@@ -203,7 +212,11 @@ describe('AccountPersistence', () => {
     await harness.controller.signIn('user-a');
 
     expect(harness.applied).toHaveLength(1);
-    expect(harness.applied[0]).toMatchObject({ displayName: 'Cuenta', locale: 'es' });
+    expect(harness.applied[0]).toMatchObject({
+      displayName: 'Cuenta',
+      locale: 'es',
+      wallView: 'full',
+    });
     expect(harness.applied[0]?.appearance.characterModel).toBe('kate');
     expect(harness.repo.createProfile).not.toHaveBeenCalled();
     expect(harness.repo.createCharacter).not.toHaveBeenCalled();
@@ -211,7 +224,11 @@ describe('AccountPersistence', () => {
 
   it('creates a missing character row from local appearance when the profile exists', async () => {
     const harness = createHarness({
-      snapshot: { profile: { displayName: 'Cuenta', locale: 'es' }, character: null, wallet: null },
+      snapshot: {
+        profile: { displayName: 'Cuenta', locale: 'es', wallView: 'half' },
+        character: null,
+        wallet: null,
+      },
     });
     await harness.controller.signIn('user-a');
 
@@ -233,6 +250,32 @@ describe('AccountPersistence', () => {
     });
   });
 
+  it('saves a wall view change on its own (TASK-074)', async () => {
+    const harness = createHarness();
+    await harness.controller.signIn('user-a');
+
+    harness.local.wallView = 'full';
+    harness.controller.gameChanged();
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(harness.repo.updateProfile).toHaveBeenCalledWith('user-a', {
+      displayName: 'Invitada',
+      locale: 'en',
+      wallView: 'full',
+    });
+  });
+
+  it('shows half walls when the stored view is unknown', async () => {
+    const harness = createHarness({
+      snapshot: {
+        profile: { displayName: 'Cuenta', locale: 'es', wallView: 'none' },
+        character: { appearance: {} },
+        wallet: null,
+      },
+    });
+    await harness.controller.signIn('user-a');
+    expect(harness.applied[0]?.wallView).toBe('half');
+  });
+
   it('saves once after the 1.5 s debounce, not on every change', async () => {
     const harness = createHarness();
     await harness.controller.signIn('user-a');
@@ -250,6 +293,7 @@ describe('AccountPersistence', () => {
     expect(harness.repo.updateProfile).toHaveBeenCalledWith('user-a', {
       displayName: 'Ana',
       locale: 'es',
+      wallView: 'half',
     });
   });
 
@@ -279,6 +323,7 @@ describe('AccountPersistence', () => {
     expect(harness.repo.updateProfile).toHaveBeenLastCalledWith('user-a', {
       displayName: 'Second',
       locale: 'en',
+      wallView: 'half',
     });
   });
 
@@ -314,6 +359,7 @@ describe('AccountPersistence', () => {
     expect(harness.repo.updateProfile).toHaveBeenLastCalledWith('user-a', {
       displayName: 'Bea',
       locale: 'en',
+      wallView: 'half',
     });
 
     harness.controller.gameChanged();
@@ -339,6 +385,7 @@ describe('AccountPersistence', () => {
     expect(harness.repo.updateProfile).toHaveBeenLastCalledWith('user-a', {
       displayName: 'Bea',
       locale: 'en',
+      wallView: 'half',
     });
 
     await vi.advanceTimersByTimeAsync(5000);
@@ -356,6 +403,7 @@ describe('AccountPersistence', () => {
     expect(harness.repo.updateProfile).toHaveBeenCalledWith('user-a', {
       displayName: 'Pendiente',
       locale: 'en',
+      wallView: 'half',
     });
     expect(harness.guestRestores).toBe(1);
     expect(harness.pauses.at(-1)).toBe(false);

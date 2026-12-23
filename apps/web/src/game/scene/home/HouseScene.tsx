@@ -9,6 +9,7 @@ import { MallEnvironment } from '../mall/MallAtmosphere';
 import { Fixtures, SeatingInstances, SlotMeshes } from '../mall/MallFurnishing';
 import { disposeSlots } from '../mall/geometryKit';
 import { DoorSign } from './DoorSign';
+import { HouseWalls } from './HouseWalls';
 import { BATHROOM, buildHouseShell } from './houseShell';
 import { useHomeMaterials } from './useHomeMaterials';
 
@@ -64,6 +65,7 @@ export function HouseSet() {
         <planeGeometry args={[BATHROOM.maxX - BATHROOM.minX, BATHROOM.maxZ - BATHROOM.minZ]} />
       </mesh>
       <SlotMeshes geometries={shell} materials={materials} />
+      <HouseWalls materials={materials} detail={config.detail} />
       <SeatingInstances world={HOUSE_WORLD} materials={materials} detail={config.detail} />
       <Fixtures world={HOUSE_WORLD} materials={materials} detail={config.detail} floor={0} />
       <DoorSign
