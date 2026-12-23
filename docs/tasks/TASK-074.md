@@ -27,7 +27,7 @@ Self-reviewed by the author against the diff. No independent review.
 
 - The view applies to the inner walls only; the outer ones keep their look.
 - Doors are drawings: they do not block, lock or sound.
-- Full walls keep their shadow while they are faded.
+- Full walls keep their shadow while they are faded; on Low it shows as a grey patch on the floor.
 
 ## Documentation impact
 

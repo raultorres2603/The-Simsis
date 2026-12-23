@@ -73,17 +73,24 @@ describe('the three views', () => {
         0,
         1.2,
       ).intersectObject(trim).length > 0;
-    // Along the bedroom wall, over its door, and down the other side: one unbroken line.
-    const { x, minZ, maxZ } = bedDoor!;
+    // Along the wall of each door, up one post, over the gap and down the other: one unbroken line.
     const y = view === 'half' ? CUT_HEIGHT + 0.02 : 0.04;
-    for (let z = maxZ + 1; z >= maxZ; z -= 0.02) expect(covered(x, y, z), `z ${z}`).toBe(true);
-    for (const z of [maxZ + 0.01, minZ - 0.01]) {
-      for (let up = 0.02; up < DOOR_HEIGHT + 0.08; up += 0.02) {
-        expect(covered(x, up, z), `post ${z} at ${up}`).toBe(true);
+    for (const { id, x, minZ, maxZ, hinge } of HOUSE_DOORWAYS) {
+      // The wall is on the side of the handle; the hinges are against the wall across.
+      const [edge, away] = hinge === 'min' ? [maxZ, 1] : [minZ, -1];
+      for (let step = 0; step <= 1; step += 0.02) {
+        expect(covered(x, y, edge + away * step), `${id} wall at ${step}`).toBe(true);
       }
+      for (const z of [maxZ + 0.01, minZ - 0.01]) {
+        for (let up = 0.02; up < DOOR_HEIGHT + 0.08; up += 0.02) {
+          expect(covered(x, up, z), `${id} post ${z} at ${up}`).toBe(true);
+        }
+      }
+      for (let z = minZ; z <= maxZ; z += 0.02) {
+        expect(covered(x, DOOR_HEIGHT + 0.04, z), `${id} head at ${z}`).toBe(true);
+      }
+      expect(covered(x, 1, (minZ + maxZ) / 2), `${id} gap`).toBe(false);
     }
-    for (let z = minZ; z <= maxZ; z += 0.02) expect(covered(x, DOOR_HEIGHT + 0.04, z)).toBe(true);
-    expect(covered(x, 1, (minZ + maxZ) / 2)).toBe(false);
   });
 
   it('leaves the doorway open in the whole walls', () => {

@@ -8,25 +8,28 @@ Date: 2026-12-23. Baseline: `main` at `aee5f2e`.
 | ------------------------------------------------------------------------- | ------ |
 | `pnpm check` (format, docs, lint, types, tests, builds)                   | Pass   |
 | `scripts/verify-local-supabase.sh` against the local Supabase stack       | Pass   |
-| `verify.sql` on a clean bootstrap (Compose `migrate` service)             | Pass   |
+| `verify.sql` (Compose `migrate` service)                                  | Pass   |
 | `pnpm local:up` images and `podman compose --profile test run --rm smoke` | Pass   |
 
-The two database checks and the smoke ran before the walls were joined into fewer meshes, a change of the web scene only.
+Run on the final code, except `verify.sql`: its result was read only in the first bootstrap, before the walls were joined into
+fewer meshes. No SQL changed after it.
 
 ## Game
 
-Local stack, two new confirmed accounts, headless Chromium through the Playwright MCP.
+Local stack, two new confirmed accounts, headless Chromium through the Playwright MCP. "Final" means the code of this pull
+request; "first" means before the walls were joined into fewer meshes, a change of the scene files only.
 
-| Check                                                                                                   | Result |
-| ------------------------------------------------------------------------------------------------------- | ------ |
-| A new account starts with half walls; the button is not in the plaza                                    | Pass   |
-| The button goes through the three views, by mouse and with the keyboard, and the notice names each one  | Pass   |
-| Walking into the bathroom with full walls: the door opens and the walls fade step by step               | Pass   |
-| Sleeping in the bed with full walls: the character is in sight                                          | Pass   |
-| One save per change; the same account in another browser shows full walls                               | Pass   |
-| Changing the view and signing out at once: the change is saved before the session ends                  | Pass   |
-| Signing in with the second account in the same browser: it shows its own view, not the one of the first | Pass   |
-| Longest frame while changing the view (Medium, development build)                                       | 28 ms  |
+| Check                                                                                                       | Result | Code  |
+| ----------------------------------------------------------------------------------------------------------- | ------ | ----- |
+| A new account starts with half walls; the button is not in the plaza                                        | Pass   | First |
+| The same account in another browser shows its full walls                                                    | Pass   | First |
+| Changing the view and signing out at once: the change is saved before the session ends                      | Pass   | First |
+| Two accounts in the same browser, one with full walls and one with skirting: each sees its own, no save     | Pass   | Final |
+| The button goes through the three views with the keyboard, and the notice names each one                    | Pass   | Final |
+| Walking into the bathroom with full walls: the door opens and the walls fade step by step                   | Pass   | Final |
+| Going to sleep and walking out of the bedroom with full walls: the character is in sight and the door opens | Pass   | Final |
+| Reduced motion: the door is closed in one capture and fully open in the next, 45 ms later                   | Pass   | Final |
+| Longest frame while changing the view (Medium, development build)                                           | 28 ms  | Final |
 
 - [Skirting, half, full, and full with the character in the bedroom](screenshots/views.jpg); the red figure of the probe
   stands for the character.
@@ -34,6 +37,10 @@ Local stack, two new confirmed accounts, headless Chromium through the Playwrigh
 - [Button](screenshots/desktop-hud.jpg) and [panel](screenshots/desktop-panel.jpg) at 1440 × 900
 - [Mobile: flat at 390 × 844, panel in English, and flat at 320 × 568](screenshots/mobile.jpg)
 - [Low, High and Ultra](screenshots/tiers.jpg)
+- [Walking out of the bedroom on Low with reduced motion](screenshots/low-reduced-motion-bedroom.jpg)
+
+**Visible flaw, not fixed:** a faded wall keeps its shadow. On Low, where shadows have hard edges, it reads as a grey patch
+on the bedroom floor and rug with nothing there to cast it.
 
 Found and fixed on the way: the bedroom door had no lintel, by a rounding error that a test caught; and the button was
 over the zoom, where it pushed other buttons under the top bar on screens 600 px high or less. Beside **Wave** it covers
@@ -62,13 +69,14 @@ and 10 % more p95. Medians, FPS / p50 ms / p95 ms:
 - **Full walls pass only on Low.** Single repeats lost 7 % on Medium and High and up to 12 % on Ultra, though every median
   is within 4 %. The Ultra baseline alone moves between 46 and 53 FPS, so part of it is noise; these runs do not say how
   much.
-- The first version was slower on Ultra (medians −6 % and −9 %; raw files in `bench/first-version/`): it added up to 27
-  draw calls. Joining the walls into fewer meshes left about half of them.
+- The first version was slower on Ultra (medians −6 % and −9 %; raw files in `bench/first-version/`): by the number
+  of meshes, it added up to 27 draw calls. Joining the walls should leave about half of them; it was not counted on Ultra.
 - The harness runs without a signed-in player and with the login camera, farther than the one of the game.
 
 ## Not run
 
 - Discrete GPU, browsers other than Chromium, WebGPU (`?renderer=webgpu`), and screen readers.
-- Reduced motion, which makes the doors open at once, was not looked at in the browser.
 - The deployment order (migration first) against a hosted database.
+- An account load that fails: the view goes back to half and a later change of any preference would save it, as already
+  happens with the name and the language.
 - An independent review.

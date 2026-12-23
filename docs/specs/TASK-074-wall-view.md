@@ -65,14 +65,14 @@ Editing walls, the view of the outer walls, other maps, locks, and collisions wi
 
 ## 7. Affected modules and files
 
-| Path                                                                  | Change                               |
-| --------------------------------------------------------------------- | ------------------------------------ |
-| `supabase/migrations/20261224000100_wall_view.sql`                    | `profiles.wall_view`                 |
-| `packages/game-config/src/homes.ts`, `worlds/house.ts`                | The three views; the doorways        |
-| `apps/web/src/game/scene/home/innerWalls.ts`, `InnerWalls.tsx`        | Walls, frames, doors and fading      |
-| `apps/web/src/game/scene/home/houseShell.ts`, `HouseScene.tsx`        | The shell keeps only the outer walls |
-| `apps/web/src/account/accountPersistence.ts`, `state/useGameStore.ts` | Load, save and forget the view       |
-| `apps/web/src/ui/panels/HomePanel.tsx`, `ui/hud/ZoomControls.tsx`     | The two controls                     |
+| Path                                                                  | Change                                            |
+| --------------------------------------------------------------------- | ------------------------------------------------- |
+| `supabase/migrations/20261224000100_wall_view.sql`                    | `profiles.wall_view`                              |
+| `packages/game-config/src/homes.ts`, `worlds/house.ts`                | The three views; the doorways                     |
+| `apps/web/src/game/scene/home/innerWalls.ts`, `HouseWalls.tsx`        | Walls, frames, doors and fading                   |
+| `apps/web/src/game/scene/home/houseShell.ts`, `HouseScene.tsx`        | The shell draws the solid part of the chosen view |
+| `apps/web/src/account/accountPersistence.ts`, `state/useGameStore.ts` | Load, save and forget the view                    |
+| `apps/web/src/ui/panels/HomePanel.tsx`, `ui/hud/ZoomControls.tsx`     | The two controls                                  |
 
 ## 8. Data and API contracts
 
