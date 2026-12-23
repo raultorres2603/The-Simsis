@@ -255,7 +255,7 @@ the café and park rows disabled as "coming soon". The prototype
 API can list two public plaza IDs and return a random matchmaking suggestion, but the web client does
 not call those endpoints yet.
 
-> **Future season:** The café and park rooms are not playable destinations. Buying a home, furnishing it and visiting
+> **Future season:** The café and park rooms are not playable destinations. Buying a home and visiting
 > others are later roadmap work.
 
 ## Your street and your flat (TASK-073)
@@ -270,7 +270,8 @@ A gate on the north side of the plaza, next to the one of the shopping centre, l
 - **The flat** measures 65 m²: a living room with a sofa, a television and a table for two; a kitchen; a bathroom with a
   shower; and a bedroom. You can sleep in the bed, sit on the sofa and eat at the table what you bring from a café. The
   kitchen and the bathroom are only furniture for now.
-- Everyone starts with the same flat. The interior editor of phase 3 will let you change it.
+- Everyone starts with the same furniture, left by the landlord. You change it in
+  [the home editor](systems.md#the-home-editor-task-076).
 - **The inner walls** (TASK-074) are drawn as you prefer: only the skirting, half walls or full walls. The bathroom and the
   bedroom have doors in the last two, which open as you come near. Full walls fade little by little where they would hide
   you and come back when you leave; the skirting and the door frames always stay. The two outer walls at the front are

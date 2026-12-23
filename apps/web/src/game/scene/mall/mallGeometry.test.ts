@@ -1,10 +1,11 @@
 import {
   FIXTURE_KINDS,
-  HOUSE_WORLD,
+  FURNITURE,
   MALL1_WORLD,
   MALL_WORLD,
   SEATING_DEFINITIONS,
   SEATING_KINDS,
+  houseWorldWith,
   type FixtureKind,
 } from '@the-simsis/game-config';
 import { describe, expect, it } from 'vitest';
@@ -47,7 +48,11 @@ describe('seating geometry', () => {
 });
 
 describe('fixture geometry', () => {
-  const fixtures = [...MALL_WORLD.fixtures, ...MALL1_WORLD.fixtures, ...HOUSE_WORLD.fixtures];
+  /** One of each piece the home editor sells. */
+  const home = houseWorldWith(
+    FURNITURE.map(({ sku }) => ({ id: sku, sku, at: { x: 9, z: 9, rotation: 0 }, paidCoins: 1 })),
+  );
+  const fixtures = [...MALL_WORLD.fixtures, ...MALL1_WORLD.fixtures, ...home.fixtures];
 
   it('every fixture kind of the mall and the flat builds at every detail level', () => {
     const seen = new Set<FixtureKind>();

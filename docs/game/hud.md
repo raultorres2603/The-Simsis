@@ -195,6 +195,24 @@ The **Your home** card of the bottom dock opens it.
 - **Inner walls** (TASK-074) has three options: **Skirting only**, **Half walls** (the first one) and **Full**. Inside the
   flat, a button with a brick wall beside **Wave** goes to the next one, and a notice says which. The choice is saved in
   the account.
+- **Edit the flat** (TASK-076) opens the home editor. It only works inside the flat, where a button with a sofa beside the
+  brick wall does the same.
+
+## Home editor (TASK-076)
+
+It takes the place of the usual HUD while it is open. See [the rules](systems.md#the-home-editor-task-076).
+
+- **Top bar:** balance, undo, redo, **Discard** (it asks first), **Save changes** and what the changes cost.
+- **Catalog:** a tab per room, with a picture, name and price of each piece; **Storage**; and **At home**, a list of what is
+  in the flat, to choose a piece without pointing at it.
+- **Chosen piece:** turn, store, sell for the price shown, or put down. It says why a piece does not fit.
+- **Mouse:** a new piece follows the pointer until you click; one in the flat is dragged; dragging the floor moves the view.
+- **Touch:** drag the piece and press **Place**. On a phone the catalog hides while a piece is chosen.
+- **Keyboard:** arrows move, `R` turns, `Enter` puts down, `Esc` lets go, `Delete` stores, `Ctrl+Z` and `Ctrl+Shift+Z` undo and
+  redo.
+- **Ticket:** purchases, sales, total, balance and what is left. It cannot be paid without enough money.
+
+While it is open the characters are hidden and full inner walls are shown as half walls.
 
 ## Café dialog (TASK-041)
 

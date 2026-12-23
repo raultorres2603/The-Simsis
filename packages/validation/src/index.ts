@@ -4,16 +4,24 @@ import {
   CHARACTER_MODELS,
   DRINK_IDS,
   FOOD_IDS,
+  HOME_GRID,
   JOB_LEVELS,
+  MAX_HOME_ITEMS,
   ROOM_LIMITS,
   SHOP_IDS,
   getShopItem,
   type CosmeticSlot,
 } from '@the-simsis/game-config';
-import { ACTION_IDS, EMOTE_KINDS, NEEDS_WIRE_ACTIVITIES } from '@the-simsis/game-types';
+import {
+  ACTION_IDS,
+  EMOTE_KINDS,
+  HOME_SAVE_ERRORS,
+  NEEDS_WIRE_ACTIVITIES,
+} from '@the-simsis/game-types';
 import type {
   ChatMessage,
   ClientMessage,
+  HomeItem,
   PlayerState,
   ServerMessage,
   Vec2,
@@ -145,6 +153,48 @@ export const equipmentChangedMessageSchema = z.strictObject({
   type: z.literal('equipment-changed'),
 });
 
+/** TASK-076: cells of the home grid. Whether the piece fits there is the layout's business. */
+export const homePlacementSchema = z.strictObject({
+  x: z
+    .number()
+    .int()
+    .min(0)
+    .max(HOME_GRID.columns - 1),
+  z: z
+    .number()
+    .int()
+    .min(0)
+    .max(HOME_GRID.rows - 1),
+  rotation: z.number().int().min(0).max(3),
+});
+
+const skuSchema = z.string().regex(/^[a-z0-9-]{1,40}$/);
+const revisionSchema = z.number().int().min(0).max(2_147_483_647);
+const coinsSchema = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
+
+export const homeItemSchema = z.strictObject({
+  id: z.uuid(),
+  sku: skuSchema,
+  at: homePlacementSchema.nullable(),
+  paidCoins: coinsSchema.nullable(),
+});
+
+export const homeSaveMessageSchema = z.strictObject({
+  type: z.literal('home-save'),
+  requestId: z.uuid(),
+  revision: revisionSchema,
+  expectedTotal: z.number().int().min(-Number.MAX_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER),
+  changes: z.strictObject({
+    moves: z
+      .array(z.strictObject({ id: z.uuid(), at: homePlacementSchema.nullable() }))
+      .max(MAX_HOME_ITEMS),
+    sells: z.array(z.uuid()).max(MAX_HOME_ITEMS),
+    buys: z
+      .array(z.strictObject({ sku: skuSchema, at: homePlacementSchema.nullable() }))
+      .max(MAX_HOME_ITEMS),
+  }),
+});
+
 export const clientMessageSchema = z.discriminatedUnion('type', [
   joinMessageSchema,
   moveMessageSchema,
@@ -155,6 +205,7 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
   actionMessageSchema,
   shopExitMessageSchema,
   equipmentChangedMessageSchema,
+  homeSaveMessageSchema,
 ]);
 
 export const playerStateSchema = z.strictObject({
@@ -190,7 +241,6 @@ export const needsServerMessageSchema = z.strictObject({
   at: z.number().int().positive(),
 });
 
-const coinsSchema = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 const jobLevelSchema = z.number().int().min(1).max(JOB_LEVELS.length);
 
 export const payslipServerMessageSchema = z.strictObject({
@@ -261,6 +311,22 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
   needsServerMessageSchema,
   payslipServerMessageSchema,
   z.strictObject({
+    type: z.literal('home-saved'),
+    requestId: z.uuid(),
+    revision: revisionSchema,
+    coinsAfter: coinsSchema,
+    items: z.array(homeItemSchema).max(MAX_HOME_ITEMS),
+  }),
+  z.strictObject({
+    type: z.literal('home-save-rejected'),
+    requestId: z.uuid(),
+    code: z.enum(HOME_SAVE_ERRORS),
+  }),
+  z.strictObject({
+    type: z.literal('home-layout'),
+    revision: revisionSchema,
+  }),
+  z.strictObject({
     type: z.literal('error'),
     code: z.string().min(1).max(64),
     message: z.string().min(1).max(300),
@@ -276,6 +342,12 @@ export function parseClientMessage(input: unknown): ClientMessage | null {
 /** Safely parses untrusted server output on the client. */
 export function parseServerMessage(input: unknown): ServerMessage | null {
   const result = serverMessageSchema.safeParse(input);
+  return result.success ? result.data : null;
+}
+
+/** Safely parses the pieces of a home as the database returns them. */
+export function parseHomeItems(input: unknown): HomeItem[] | null {
+  const result = z.array(homeItemSchema).safeParse(input);
   return result.success ? result.data : null;
 }
 

@@ -23,7 +23,7 @@ import { createShopSurfaces } from './shopMaterials';
 import { SHOP_PALETTES } from './shopPalette';
 
 /** Slots that never cast a shadow: glass, glow, ground cover and tiny flowers. */
-const NO_SHADOW: ReadonlySet<MallSlot> = new Set([
+export const NO_SHADOW: ReadonlySet<MallSlot> = new Set([
   'glass',
   'water',
   'light',

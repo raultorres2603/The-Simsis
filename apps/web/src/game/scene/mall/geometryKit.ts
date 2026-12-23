@@ -39,6 +39,8 @@ export const MALL_SLOTS = [
   'taupe',
   'neon',
   'neonPink',
+  // TASK-076: brushed steel of kitchens, which must not turn black without reflections.
+  'steel',
 ] as const;
 export type MallSlot = (typeof MALL_SLOTS)[number];
 export type SlotGeometries = Partial<Record<MallSlot, THREE.BufferGeometry>>;

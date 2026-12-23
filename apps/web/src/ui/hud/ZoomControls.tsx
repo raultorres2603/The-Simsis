@@ -1,6 +1,7 @@
 import { WALL_VIEWS } from '@the-simsis/game-config';
-import { BrickWall, Maximize, Maximize2, Minimize2, ZoomIn, ZoomOut } from 'lucide-react';
+import { BrickWall, Maximize, Maximize2, Minimize2, Sofa, ZoomIn, ZoomOut } from 'lucide-react';
 import { useRef } from 'react';
+import { openHomeEditor } from '../../home/homeEditor';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
 import { useWorldStore } from '../../state/useWorldStore';
 import { IconButton } from '../components/IconButton';
@@ -29,6 +30,18 @@ function WallViewButton() {
       onClick={change}
     >
       <BrickWall size={20} aria-hidden="true" />
+    </IconButton>
+  );
+}
+
+/** At home, the way into the home editor (TASK-076); the Home panel has it too. */
+function EditHomeButton() {
+  const { t } = useTranslation();
+  const atHome = useWorldStore((state) => state.mapId === 'house');
+  if (!atHome) return null;
+  return (
+    <IconButton label={t('home.edit')} className="zoom-button" onClick={openHomeEditor}>
+      <Sofa size={20} aria-hidden="true" />
     </IconButton>
   );
 }
@@ -62,6 +75,7 @@ export function ZoomControls() {
       <NeedsHud />
       <CareButtons />
       <div className="hud-zoom__row">
+        <EditHomeButton />
         <WallViewButton />
         <EmoteButton />
       </div>

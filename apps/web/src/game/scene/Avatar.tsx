@@ -11,6 +11,7 @@ import { Html, RoundedBox } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type MutableRefObject, type ReactNode } from 'react';
 import * as THREE from 'three';
+import { useWorldStore } from '../../state/useWorldStore';
 import { ActionIndicator } from '../../ui/hud/ActionIndicator';
 
 export interface MotionState {
@@ -367,6 +368,11 @@ export function AvatarModel({ appearance, motion, scale = 1 }: AvatarModelProps)
   );
 }
 
+/** Labels are HTML over the canvas: hiding the character in the home editor does not hide them. */
+function useLabelsHidden(): boolean {
+  return useWorldStore((state) => state.homeEditor !== null);
+}
+
 export function NameTag({
   name,
   isSelf = false,
@@ -376,6 +382,7 @@ export function NameTag({
   isSelf?: boolean;
   action?: ActionId;
 }): ReactNode {
+  if (useLabelsHidden()) return null;
   return (
     <Html position={[0, 2.32, 0]} center zIndexRange={[60, 0]} style={{ pointerEvents: 'none' }}>
       <div className={`avatar-tag${isSelf ? ' is-self' : ''}`}>
@@ -388,6 +395,7 @@ export function NameTag({
 }
 
 export function SpeechBubble({ children }: { children: ReactNode }): ReactNode {
+  if (useLabelsHidden()) return null;
   return (
     <Html position={[0, 2.52, 0]} center zIndexRange={[55, 0]} style={{ pointerEvents: 'none' }}>
       <div className="avatar-bubble">{children}</div>

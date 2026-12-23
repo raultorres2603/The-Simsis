@@ -1,6 +1,7 @@
 import type { CafeId, DrinkId, FoodId, MapId, ShopId } from '@the-simsis/game-config';
 import { create } from 'zustand';
 import { resolveBootMapId } from '../game/maps/registry';
+import type { HomeEditor } from '../home/homeEditor';
 
 /**
  * A café item in the local avatar's hand (TASK-055). `orderId` is the purchase receipt the room
@@ -43,6 +44,8 @@ interface WorldState {
   heldItem: HeldItem | null;
   /** Shop whose fitting room is open, if any. The clerk dialog is closed meanwhile. */
   fittingShopId: ShopId | null;
+  /** The home editor while it is open (TASK-076); `home/homeEditor.ts` owns it. */
+  homeEditor: HomeEditor | null;
   /** A fade, travel, or leave is running; new world interactions are ignored. */
   busy: boolean;
 
@@ -56,6 +59,7 @@ interface WorldState {
   setHeldItem: (item: HeldItem | null) => void;
   openFittingRoom: (shopId: ShopId) => void;
   closeFittingRoom: () => void;
+  setHomeEditor: (editor: HomeEditor | null) => void;
   setBusy: (busy: boolean) => void;
 }
 
@@ -73,6 +77,7 @@ export const useWorldStore = create<WorldState>()((set) => ({
   cafeId: null,
   heldItem: null,
   fittingShopId: null,
+  homeEditor: null,
   busy: false,
 
   setMap: (mapId, entryId) =>
@@ -83,6 +88,7 @@ export const useWorldStore = create<WorldState>()((set) => ({
       shopId: null,
       cafeId: null,
       fittingShopId: null,
+      homeEditor: null,
     })),
   setCover: (cover) => set({ cover }),
   setRevealPending: (revealPending) => set({ revealPending }),
@@ -93,5 +99,6 @@ export const useWorldStore = create<WorldState>()((set) => ({
   setHeldItem: (heldItem) => set({ heldItem }),
   openFittingRoom: (shopId) => set({ shopId: null, fittingShopId: shopId }),
   closeFittingRoom: () => set({ fittingShopId: null }),
+  setHomeEditor: (homeEditor) => set({ homeEditor }),
   setBusy: (busy) => set({ busy }),
 }));

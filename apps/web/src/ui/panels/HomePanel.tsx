@@ -9,10 +9,11 @@ import {
   streetOfBuilding,
   unitPosition,
 } from '@the-simsis/game-config';
-import { DoorOpen, MapPin } from 'lucide-react';
+import { DoorOpen, MapPin, Sofa } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { travelTo } from '../../game/world/travel';
 import { refreshHome, type HomeState } from '../../home/homeApi';
+import { openHomeEditor } from '../../home/homeEditor';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
 import { useWorldStore } from '../../state/useWorldStore';
 import { WALL_VIEW_LABEL_KEYS } from '../data';
@@ -70,6 +71,25 @@ function WallViewPicker() {
         ))}
       </div>
       <p className="home-card__note">{t('home.walls.hint')}</p>
+    </div>
+  );
+}
+
+/** The way into the home editor (TASK-076), which only opens inside the flat. */
+function EditHome({ atHome }: { atHome: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <div className="home-edit">
+      <button
+        type="button"
+        className="button button--primary"
+        disabled={!atHome}
+        onClick={openHomeEditor}
+      >
+        <Sofa size={18} aria-hidden="true" />
+        {t('home.edit')}
+      </button>
+      <p className="home-card__note">{t(atHome ? 'home.edit.hint' : 'home.edit.enterFirst')}</p>
     </div>
   );
 }
@@ -138,9 +158,7 @@ export function HomePanel() {
           </button>
         </div>
         <WallViewPicker />
-        <p className="panel-notice" role="note">
-          {t('home.soon')}
-        </p>
+        <EditHome atHome={mapId === 'house'} />
       </section>
 
       <section className="home-neighbours" aria-labelledby="home-neighbours-title">

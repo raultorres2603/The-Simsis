@@ -1,11 +1,16 @@
 import { isHomeAddress } from '@the-simsis/game-config';
+import type { HomeItem } from '@the-simsis/game-types';
+import { parseHomeItems } from '@the-simsis/validation';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { accountLoaded } from '../account/accountPersistence';
 import { getSupabaseClient } from '../auth/client';
 import { useAuthStore } from '../auth/useAuthStore';
 import { useGameStore } from '../state/useGameStore';
 
-/** The account's home and its street (TASK-073). Read-only: the database hands out the addresses. */
+/**
+ * The account's home, its furniture and its street (TASK-073, TASK-076). Read-only: the database hands
+ * out the addresses, and the furniture is saved through the room of the home.
+ */
 
 export interface Resident {
   building: number;
@@ -21,15 +26,37 @@ export interface HomeState {
   rentCoins: number;
   /** Everyone on the street, the player included. */
   residents: readonly Resident[];
+  /** Goes up with every saved change of the furniture. */
+  layoutRevision: number;
+  items: readonly HomeItem[];
 }
 
-export function parseHome(row: unknown, residents: unknown): HomeState | null {
+/** Rows of `home_items` as the pieces the room sends. Null when any of them makes no sense. */
+function parseItemRows(rows: unknown): HomeItem[] | null {
+  if (!Array.isArray(rows)) return null;
+  return parseHomeItems(
+    rows.map((row: Record<string, unknown>) => ({
+      id: row.id,
+      sku: row.sku,
+      at: row.x === null ? null : { x: row.x, z: row.z, rotation: row.rotation },
+      paidCoins: row.paid_coins,
+    })),
+  );
+}
+
+export function parseHome(row: unknown, residents: unknown, itemRows: unknown): HomeState | null {
   if (typeof row !== 'object' || row === null) return null;
-  const { building, unit, square_metres, rent_coins } = row as Record<string, unknown>;
+  const { building, unit, square_metres, rent_coins, layout_revision } = row as Record<
+    string,
+    unknown
+  >;
+  const items = parseItemRows(itemRows);
   if (
     !isHomeAddress(building, unit) ||
     !Number.isSafeInteger(square_metres) ||
-    !Number.isSafeInteger(rent_coins)
+    !Number.isSafeInteger(rent_coins) ||
+    !Number.isSafeInteger(layout_revision) ||
+    !items
   ) {
     return null;
   }
@@ -51,22 +78,32 @@ export function parseHome(row: unknown, residents: unknown): HomeState | null {
           ]
         : [];
     }),
+    layoutRevision: layout_revision as number,
+    items,
   };
 }
 
-/** Throws when either read fails. */
+/** Throws when a read fails. */
 export async function loadHome(client: SupabaseClient, userId: string): Promise<HomeState | null> {
   const [home, street] = await Promise.all([
     client
       .from('homes')
-      .select('building, unit, square_metres, rent_coins')
+      .select('building, unit, square_metres, rent_coins, layout_revision')
       .eq('user_id', userId)
       .maybeSingle(),
     client.rpc('street_residents'),
   ]);
   if (home.error) throw home.error;
   if (street.error) throw street.error;
-  return parseHome(home.data, street.data);
+  // After the revision, never before: if a save falls between both reads the revision is the old one,
+  // and the room's `home-layout` makes this browser read again.
+  const items = await client
+    .from('home_items')
+    .select('id, sku, x, z, rotation, paid_coins')
+    .eq('user_id', userId)
+    .order('id');
+  if (items.error) throw items.error;
+  return parseHome(home.data, street.data, items.data);
 }
 
 /** Reads the signed-in account's home into the store. Returns false when it could not be read. */
@@ -78,7 +115,16 @@ export async function refreshHome(): Promise<boolean> {
   try {
     const home = await loadHome(getSupabaseClient(), userId);
     // The account can change while the read is in flight.
-    if (useAuthStore.getState().userId === userId) useGameStore.getState().setHome(home);
+    if (useAuthStore.getState().userId === userId) {
+      const known = useGameStore.getState().home;
+      // A save can finish while this read is in flight; and the same furniture is not built twice.
+      const keep = home && known && known.layoutRevision >= home.layoutRevision;
+      useGameStore
+        .getState()
+        .setHome(
+          keep ? { ...home, layoutRevision: known.layoutRevision, items: known.items } : home,
+        );
+    }
     return home !== null;
   } catch {
     return false;

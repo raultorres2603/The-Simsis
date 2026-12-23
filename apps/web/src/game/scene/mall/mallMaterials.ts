@@ -328,6 +328,7 @@ export function createMallMaterials(options: MaterialOptions): MallMaterials {
     red: make({ color: '#b9252b', roughness: 0.45, clearcoat: 0.5, clearcoatRoughness: 0.25 }),
     neon: glow('#38c8ff'),
     neonPink: glow('#ff5fb4'),
+    steel: make({ color: '#c3c8cc', roughness: 0.36, metalness: 0.4, envMapIntensity: 1.3 }),
   };
 
   const tileFloor = make({

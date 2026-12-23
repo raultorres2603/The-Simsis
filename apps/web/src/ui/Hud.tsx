@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { restoreHeldItem } from '../game/world/heldItem';
 import { refreshHome } from '../home/homeApi';
 import { refreshJob } from '../jobs/jobsApi';
+import { useWorldStore } from '../state/useWorldStore';
+import { HomeEditorHud } from './home/HomeEditorHud';
 import { ActionMenu } from './hud/ActionMenu';
 import { BottomDock } from './hud/BottomDock';
 import { ChatDock } from './hud/ChatDock';
@@ -13,12 +15,23 @@ import { PanelHost } from './panels/PanelHost';
 import { PayslipDialog } from './PayslipDialog';
 
 export function Hud() {
+  const editing = useWorldStore((state) => state.homeEditor !== null);
   // A café item bought before a reload is back in the hand while its receipt is still valid.
   useEffect(() => restoreHeldItem(), []);
   // The navigation shows a badge while the character has no job.
   useEffect(() => void refreshJob(), []);
   // The address decides which street and which door are the player's (TASK-073).
   useEffect(() => void refreshHome(), []);
+
+  if (editing) {
+    return (
+      <div className="hud-layer" data-ui-layer="true">
+        <HomeEditorHud />
+        <Toast />
+        <PayslipDialog />
+      </div>
+    );
+  }
 
   return (
     <div className="hud-layer" data-ui-layer="true">

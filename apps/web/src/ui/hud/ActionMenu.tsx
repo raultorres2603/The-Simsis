@@ -1,4 +1,5 @@
-import { ACTIONS, getAnchoredExecution, getInteractableById } from '@the-simsis/game-config';
+import { ACTIONS, getAnchoredExecution } from '@the-simsis/game-config';
+import { findInteractable } from '../../game/world/activeWorld';
 import type { ActionId } from '@the-simsis/game-types';
 import { X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
@@ -59,7 +60,7 @@ export function ActionMenu() {
   const full = menu ? isObjectFull(menu.objectId) : false;
 
   if (!menu) return null;
-  const object = getInteractableById(menu.objectId);
+  const object = findInteractable(menu.objectId);
   if (!object) return null;
 
   const actions = object.actions

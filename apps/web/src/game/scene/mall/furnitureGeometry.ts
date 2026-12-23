@@ -335,6 +335,64 @@ function buildBed(builder: PartBuilder): void {
   }
 }
 
+/** TASK-076: upholstered headboard, a mattress with a fold of white sheet, and two pillows. */
+function buildDoubleBed(builder: PartBuilder): void {
+  const { halfWidth, halfDepth, surfaceHeight } = SEATING_DEFINITIONS.doubleBed;
+  const length = halfWidth * 2;
+  const width = halfDepth * 2;
+  const mattress = 0.24;
+  const baseTop = surfaceHeight - mattress;
+  legs(builder, halfWidth - 0.1, halfDepth - 0.1, 0.12, 0.03, 'woodDark');
+  builder.box('wood', length - 0.04, baseTop - 0.1, width, { y: 0.1 + (baseTop - 0.1) / 2 }, 0.02);
+  builder.box(
+    'ceramic',
+    length - 0.14,
+    mattress,
+    width - 0.08,
+    { x: 0.03, y: baseTop + mattress / 2 },
+    0.06,
+  );
+  // Duvet over the foot two thirds, hanging a little at the sides, with the sheet folded on it.
+  builder.box(
+    'cloth2',
+    length * 0.62,
+    0.17,
+    width + 0.01,
+    { x: halfWidth * 0.36, y: surfaceHeight - 0.06 },
+    0.05,
+  );
+  builder.box(
+    'ceramic',
+    0.2,
+    0.05,
+    width + 0.015,
+    { x: -halfWidth * 0.2, y: surfaceHeight + 0.012 },
+    0.02,
+  );
+  for (const side of [-1, 1]) {
+    builder.box(
+      'ceramic',
+      0.36,
+      0.13,
+      width / 2 - 0.12,
+      { x: -halfWidth + 0.32, y: surfaceHeight + 0.055, z: side * (width / 4 - 0.01), rz: 0.12 },
+      0.055,
+    );
+  }
+  // Headboard in vertical padded panels.
+  const panels = builder.level === 'low' ? 1 : 5;
+  for (let index = 0; index < panels; index += 1) {
+    builder.box(
+      'fabric',
+      0.09,
+      0.85,
+      width / panels - 0.006,
+      { x: -halfWidth + 0.05, y: 0.6, z: -halfDepth + (width / panels) * (index + 0.5) },
+      0.03,
+    );
+  }
+}
+
 const BUILDERS: Record<SeatingKind, (builder: PartBuilder) => void> = {
   sofa: buildSofa,
   softBench: buildSoftBench,
@@ -342,6 +400,7 @@ const BUILDERS: Record<SeatingKind, (builder: PartBuilder) => void> = {
   chair: buildChair,
   gardenBench: buildGardenBench,
   bed: buildBed,
+  doubleBed: buildDoubleBed,
 };
 
 /** Builds the merged per-slot geometry of one seating kind. The caller owns disposal. */

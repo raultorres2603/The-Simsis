@@ -2,12 +2,12 @@ import {
   ACTIONS,
   getSeatExit,
   getAnchoredExecution,
-  getInteractableById,
   getSeatPose,
   isInsideInteractableFootprint,
   type ActionId,
   type ResolvedActionAnchor,
 } from '@the-simsis/game-config';
+import { findInteractable } from '../world/activeWorld';
 import type { Vec2 } from '@the-simsis/game-types';
 import { localPlayerRuntime } from '../systems/localPlayer';
 import type { CharacterActionPhase } from '../scene/characterAnimation';
@@ -152,7 +152,7 @@ export function cancelPendingSit(): void {
  * immediately, so the local seat flag is set here.
  */
 export function beginAnchored(objectId: string, seatIndex: number, actionId: ActionId): boolean {
-  const object = getInteractableById(objectId);
+  const object = findInteractable(objectId);
   const execution = getAnchoredExecution(actionId);
   if (!object || !execution) {
     cancelPendingSit();
@@ -216,7 +216,7 @@ export function cancelAnchoredEntry(options: CancelAnchoredOptions = {}): Action
 
   const execution = getAnchoredExecution(seated.actionId);
   const releaseActionId = execution?.releaseActionId ?? 'stand';
-  const object = getInteractableById(seated.objectId);
+  const object = findInteractable(seated.objectId);
   const pose = object ? getSeatPose(object, seated.seatIndex, seated.actionId) : null;
   const current = { ...localPlayerRuntime.position };
 
@@ -231,7 +231,7 @@ export function cancelAnchoredEntry(options: CancelAnchoredOptions = {}): Action
   localPlayerRuntime.moving = false;
   localPlayerRuntime.position = current;
 
-  if (object && pose && isInsideInteractableFootprint(object.id, current)) {
+  if (object && pose && isInsideInteractableFootprint(object, current)) {
     // Scripted catalog segment: walk out to the approach at normal speed, then
     // apply the latest requested destination. Normal collision resumes after.
     localPlayerRuntime.recovery = {
@@ -269,7 +269,7 @@ export function standUpLocal(pendingMovement?: PendingMovement): boolean {
   const execution = getAnchoredExecution(seated.actionId);
   if (!execution) return false;
 
-  const object = getInteractableById(seated.objectId);
+  const object = findInteractable(seated.objectId);
   const pose = object ? getSeatPose(object, seated.seatIndex, seated.actionId) : null;
   const startPosition = { ...localPlayerRuntime.position };
   const startRotation = localPlayerRuntime.rotation;
@@ -353,7 +353,7 @@ export function resetLocalActionState(): void {
 
   const seated = localPlayerRuntime.seated;
   if (seated) {
-    const object = getInteractableById(seated.objectId);
+    const object = findInteractable(seated.objectId);
     const pose = object ? getSeatPose(object, seated.seatIndex, seated.actionId) : null;
     if (object && pose) {
       const clear = getSeatExit(object, seated.seatIndex) ?? pose.approach;

@@ -17,6 +17,8 @@ export const SEATING_KINDS = [
   'gardenBench',
   // TASK-055: a single showroom bed. It advertises Sleep instead of Sit.
   'bed',
+  // TASK-076: the same bed for two, sold in the home editor. One player sleeps in the middle.
+  'doubleBed',
 ] as const;
 export type SeatingKind = (typeof SEATING_KINDS)[number];
 
@@ -41,6 +43,7 @@ export const SEATING_ACTIONS: Readonly<Record<SeatingKind, ActionId>> = {
   chair: 'sit',
   gardenBench: 'sit',
   bed: 'sleep',
+  doubleBed: 'sleep',
 };
 
 /**
@@ -91,6 +94,14 @@ export const SEATING_DEFINITIONS: Readonly<Record<SeatingKind, SeatingKindDefini
   bed: {
     halfWidth: 1.05,
     halfDepth: 0.5,
+    seatOffsets: [0.08],
+    surfaceHeight: 0.52,
+    interactionRadius: 1.6,
+    hipClearance: 0.12,
+  },
+  doubleBed: {
+    halfWidth: 1.05,
+    halfDepth: 0.72,
     seatOffsets: [0.08],
     surfaceHeight: 0.52,
     interactionRadius: 1.6,

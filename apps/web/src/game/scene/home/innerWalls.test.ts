@@ -116,7 +116,7 @@ describe('fading walls', () => {
   // On the way from the front door to each room and inside it.
   const inside = [
     { name: 'bathroom', x: -3.6, z: -1.9 },
-    { name: 'bathroom, by the wall', x: -3.2, z: -1.3 },
+    { name: 'bathroom, by the wall', x: -3.2, z: -1.35 },
     { name: 'bedroom', x: -2.4, z: 0.9 },
     { name: 'bedroom, far corner', x: -4.2, z: 2.2 },
     { name: 'bed', x: -3.9, z: 0.5 },

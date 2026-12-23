@@ -13,7 +13,6 @@ import {
   RouteWalker,
   clampToWorld,
   easeBodyRotation,
-  getInteractableById,
   getSeatStaging,
   moveBodyWithCollision,
   translate,
@@ -44,7 +43,7 @@ import { buildRemoteActionTrigger } from '../interactions/remoteActionTriggers';
 import { getGraphicsConfig, type GraphicsConfig } from '../settings/GraphicsConfig';
 import { useEffectiveGraphicsConfig } from '../settings/useEffectiveGraphicsConfig';
 import { localPlayerRuntime } from '../systems/localPlayer';
-import { getActiveNavGrid, getActiveWorld } from '../world/activeWorld';
+import { findInteractable, getActiveNavGrid, getActiveWorld } from '../world/activeWorld';
 import { completePendingPlace } from '../world/placeActions';
 import { cancelPendingPlace } from '../world/placeState';
 import { applySeatedObstacles } from '../systems/seatedObstacles';
@@ -68,7 +67,7 @@ function createFollower(target: { x: number; z: number }): PathFollowerState {
   const pending = localPlayerRuntime.pendingSit;
   const object =
     pending && pending.approach.x === target.x && pending.approach.z === target.z
-      ? getInteractableById(pending.objectId)
+      ? findInteractable(pending.objectId)
       : null;
   const walker =
     pending && object

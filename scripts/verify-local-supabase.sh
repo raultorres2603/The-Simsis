@@ -758,4 +758,20 @@ curl_split PATCH "/rest/v1/profiles?id=eq.$ALICE_ID" \
 json_check "d == []" "Bob must not change Alice's wall view"
 echo "PASS the wall view is saved with the account and only by its owner"
 
+# TASK-076: the furniture is readable by its owner and changed only by the room of the home.
+[ "$(count_rows "$ALICE_TOKEN" home_items)" -ge 20 ] || fail "Alice must read the furniture of her flat"
+curl_split PATCH "/rest/v1/home_items?user_id=eq.$ALICE_ID" \
+  -H "Authorization: Bearer $ALICE_TOKEN" -d '{"paid_coins":999999}'
+[ "$CODE" = 403 ] || fail "home_items PATCH returned $CODE (expected 403): $BODY"
+curl_split POST '/rest/v1/home_items' -H "Authorization: Bearer $ALICE_TOKEN" \
+  -d "{\"user_id\":\"$ALICE_ID\",\"sku\":\"fridge-steel\",\"paid_coins\":79900}"
+[ "$CODE" = 403 ] || fail "home_items POST returned $CODE (expected 403): $BODY"
+rpc "$ALICE_TOKEN" home_commit \
+  "{\"p_user\":\"$ALICE_ID\",\"p_key\":\"$ALICE_ID\",\"p_revision\":0,\"p_expected_total\":0,\"p_changes\":{}}"
+case "$CODE" in
+  401|403|404) ;;
+  *) fail "authenticated home_commit returned $CODE (expected a denial): $BODY" ;;
+esac
+echo "PASS the furniture is read-only and home_commit is closed to the browser"
+
 echo "PASS local Supabase auth and RLS verified"

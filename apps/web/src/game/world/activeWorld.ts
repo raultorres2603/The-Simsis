@@ -1,16 +1,43 @@
 import {
+  STARTER_HOUSE,
+  buildHouse,
   createWorldNavGrid,
+  getInteractableById,
+  getInteractablesForMap,
   getWorld,
+  type House,
+  type InteractableObject,
   type WalkabilityGrid,
   type WorldDefinition,
   type MapId,
 } from '@the-simsis/game-config';
+import type { HomeItem } from '@the-simsis/game-types';
+import { useGameStore } from '../../state/useGameStore';
 import { useWorldStore } from '../../state/useWorldStore';
 
 const navGrids = new Map<MapId, WalkabilityGrid>();
+let house: { items: readonly HomeItem[]; built: House; grid: WalkabilityGrid | null } | null = null;
 
-/** Nav grid of a map, built on first use and reused afterwards. */
+function activeHouse() {
+  const items = useGameStore.getState().home?.items;
+  if (house?.items !== items) {
+    house = items ? { items, built: buildHouse(items), grid: null } : null;
+  }
+  return house;
+}
+
+/**
+ * The player's flat with its own furniture (TASK-076). It is the starter flat until the account's
+ * home has been read.
+ */
+export function getActiveHouse(): House {
+  return activeHouse()?.built ?? STARTER_HOUSE;
+}
+
+/** Nav grid of a map, built on first use and reused until the furniture of the home changes. */
 export function getNavGrid(map: MapId): WalkabilityGrid {
+  const own = map === 'house' ? activeHouse() : null;
+  if (own) return (own.grid ??= createWorldNavGrid(own.built.world.geometry));
   let grid = navGrids.get(map);
   if (!grid) {
     grid = createWorldNavGrid(getWorld(map).geometry);
@@ -21,9 +48,22 @@ export function getNavGrid(map: MapId): WalkabilityGrid {
 
 /** World rules for the map the player is in. Read it per frame; never cache it. */
 export function getActiveWorld(): WorldDefinition {
-  return getWorld(useWorldStore.getState().mapId);
+  const { mapId } = useWorldStore.getState();
+  return mapId === 'house' ? getActiveHouse().world : getWorld(mapId);
 }
 
 export function getActiveNavGrid(): WalkabilityGrid {
   return getNavGrid(useWorldStore.getState().mapId);
+}
+
+/** The seats and beds of the map the player is in. */
+export function getActiveInteractables(): readonly InteractableObject[] {
+  const { mapId } = useWorldStore.getState();
+  return mapId === 'house' ? getActiveHouse().objects : getInteractablesForMap(mapId);
+}
+
+/** A seat or bed by id: of the player's own flat at home, of the map catalog anywhere else. */
+export function findInteractable(id: string): InteractableObject | null {
+  if (useWorldStore.getState().mapId !== 'house') return getInteractableById(id);
+  return getActiveHouse().objects.find((object) => object.id === id) ?? null;
 }

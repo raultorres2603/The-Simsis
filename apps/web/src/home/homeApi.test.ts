@@ -13,7 +13,25 @@ const { useGameStore } = await import('../state/useGameStore');
 const { useAuthStore } = await import('../auth/useAuthStore');
 const { parseHome, refreshHome } = await import('./homeApi');
 
-const ROW = { building: 3, unit: 2, square_metres: 65, rent_coins: 89_000 };
+const ROW = {
+  building: 3,
+  unit: 2,
+  square_metres: 65,
+  rent_coins: 89_000,
+  layout_revision: 2,
+};
+const ITEM_ID = '00000000-0000-4000-8000-000000000001';
+const ITEM_ROWS = [
+  { id: ITEM_ID, sku: 'plant', x: 3, z: 4, rotation: 1, paid_coins: 3_995 },
+  {
+    id: ITEM_ID.replace('1', '2'),
+    sku: 'toilet',
+    x: null,
+    z: null,
+    rotation: null,
+    paid_coins: null,
+  },
+];
 const STREET = [
   { building: 3, unit: 2, display_name: 'Ana' },
   { building: 4, unit: 1, display_name: 'Bea' },
@@ -27,10 +45,20 @@ const HOME = {
     { building: 3, unit: 2, name: 'Ana' },
     { building: 4, unit: 1, name: 'Bea' },
   ],
+  layoutRevision: 2,
+  items: [
+    { id: ITEM_ID, sku: 'plant', at: { x: 3, z: 4, rotation: 1 }, paidCoins: 3_995 },
+    { id: ITEM_ID.replace('1', '2'), sku: 'toilet', at: null, paidCoins: null },
+  ],
 };
 
-function answers(home: object, street: object) {
-  const query = { select: () => query, eq: () => query, maybeSingle: async () => home };
+function answers(home: object, street: object, items: unknown = ITEM_ROWS) {
+  const query = {
+    select: () => query,
+    eq: () => query,
+    maybeSingle: async () => home,
+    order: async () => ({ data: items, error: null }),
+  };
   from.mockReturnValue(query);
   rpc.mockResolvedValue(street);
 }
@@ -42,15 +70,17 @@ beforeEach(() => {
 
 describe('parseHome', () => {
   it('reads the address, the rent and the neighbours', () => {
-    expect(parseHome(ROW, STREET)).toEqual(HOME);
+    expect(parseHome(ROW, STREET, ITEM_ROWS)).toEqual(HOME);
   });
 
   it('refuses an impossible address and skips broken neighbours', () => {
-    expect(parseHome(null, STREET)).toBeNull();
-    expect(parseHome({ ...ROW, unit: 6 }, STREET)).toBeNull();
-    expect(parseHome({ ...ROW, rent_coins: 1.5 }, STREET)).toBeNull();
-    expect(parseHome(ROW, [null, { building: 3 }, STREET[0]])?.residents).toHaveLength(1);
-    expect(parseHome(ROW, null)?.residents).toEqual([]);
+    expect(parseHome(null, STREET, ITEM_ROWS)).toBeNull();
+    expect(parseHome({ ...ROW, unit: 6 }, STREET, ITEM_ROWS)).toBeNull();
+    expect(parseHome({ ...ROW, rent_coins: 1.5 }, STREET, ITEM_ROWS)).toBeNull();
+    expect(parseHome(ROW, STREET, [{ ...ITEM_ROWS[0], x: 99 }])).toBeNull();
+    expect(parseHome(ROW, STREET, null)).toBeNull();
+    expect(parseHome(ROW, [null, { building: 3 }, STREET[0]], [])?.residents).toHaveLength(1);
+    expect(parseHome(ROW, null, [])?.residents).toEqual([]);
   });
 });
 
@@ -79,6 +109,17 @@ describe('refreshHome', () => {
     answers({ data: ROW, error: null }, { data: null, error: { message: 'down' } });
     expect(await refreshHome()).toBe(false);
     expect(useGameStore.getState().home).toEqual(HOME);
+  });
+
+  it('keeps the furniture of a save that finished during the read, and does not build it twice', async () => {
+    answers({ data: ROW, error: null }, { data: STREET, error: null });
+    await refreshHome();
+    const { home } = useGameStore.getState();
+    await refreshHome();
+    expect(useGameStore.getState().home!.items).toBe(home!.items);
+    useGameStore.getState().setHome({ ...home!, layoutRevision: 3, items: [] });
+    await refreshHome();
+    expect(useGameStore.getState().home).toMatchObject({ layoutRevision: 3, items: [] });
   });
 
   it('drops an answer that arrives after the account changed', async () => {

@@ -112,7 +112,8 @@ export type ClientMessage =
     }
   | ActionClientMessage
   | ShopExitClientMessage
-  | EquipmentChangedClientMessage;
+  | EquipmentChangedClientMessage
+  | HomeSaveClientMessage;
 
 /**
  * Leave a shop (v2). The client names the shop only; the server checks the
@@ -127,6 +128,46 @@ export interface ShopExitClientMessage {
 /** TASK-060: the account's equipment changed. No item ids: the server reads them itself. */
 export interface EquipmentChangedClientMessage {
   type: 'equipment-changed';
+}
+
+/** Whole cells of the home grid, from the corner with the lowest x and z, and quarter turns. */
+export interface HomePlacement {
+  /** Cell of the footprint's corner with the lowest x and z, after the turn. */
+  readonly x: number;
+  readonly z: number;
+  /** The front looks to +z, +x, -z and -x for 0, 1, 2 and 3. */
+  readonly rotation: number;
+}
+
+/** A piece of furniture of one home (TASK-076). */
+export interface HomeItem {
+  readonly id: string;
+  readonly sku: string;
+  /** `null` while the piece is stored. */
+  readonly at: HomePlacement | null;
+  /** Price paid in coins; `null` for what the landlord left, which cannot be sold. */
+  readonly paidCoins: number | null;
+}
+
+/** What one save of the home editor asks for. */
+export interface HomeChanges {
+  readonly moves: readonly { readonly id: string; readonly at: HomePlacement | null }[];
+  /** Ids of the pieces sold. */
+  readonly sells: readonly string[];
+  readonly buys: readonly { readonly sku: string; readonly at: HomePlacement | null }[];
+}
+
+/**
+ * v9 (TASK-076): pay for the changes of the home editor. The room checks the layout and the database
+ * the ownership and the prices; `expectedTotal` is only a guard. A retry repeats the `requestId`.
+ */
+export interface HomeSaveClientMessage {
+  type: 'home-save';
+  requestId: string;
+  /** The layout the changes were made on. */
+  revision: number;
+  expectedTotal: number;
+  changes: HomeChanges;
 }
 
 export type ServerMessage =
@@ -179,6 +220,9 @@ export type ServerMessage =
     }
   | NeedsServerMessage
   | PayslipServerMessage
+  | HomeSavedServerMessage
+  | HomeSaveRejectedServerMessage
+  | HomeLayoutServerMessage
   | {
       type: 'error';
       code: string;
@@ -224,6 +268,38 @@ export interface PayslipServerMessage {
   coinsAfter: number;
 }
 
+/** v9 (TASK-076): the answer to `home-save`, only to the socket that sent it. */
+export interface HomeSavedServerMessage {
+  type: 'home-saved';
+  requestId: string;
+  revision: number;
+  coinsAfter: number;
+  items: HomeItem[];
+}
+
+export const HOME_SAVE_ERRORS = [
+  'unavailable',
+  'invalid-layout',
+  'stale-layout',
+  'price-changed',
+  'insufficient-funds',
+  'seated',
+  'rate-limited',
+] as const;
+export type HomeSaveError = (typeof HOME_SAVE_ERRORS)[number];
+
+export interface HomeSaveRejectedServerMessage {
+  type: 'home-save-rejected';
+  requestId: string;
+  code: HomeSaveError;
+}
+
+/** v9 (TASK-076): the layout this room walks by. A browser that shows another one reads it again. */
+export interface HomeLayoutServerMessage {
+  type: 'home-layout';
+  revision: number;
+}
+
 export type ConnectionStatus = 'offline' | 'connecting' | 'online' | 'reconnecting' | 'error';
 
 export interface RoomSnapshot {
@@ -252,8 +328,11 @@ export interface RoomSnapshot {
  *
  * v8 (TASK-072, TASK-073): `payslip` loses `newLevel`, because promotions are bought with gems, and
  * gains `rentCoins`. Adds the `street` and `house` rooms.
+ *
+ * v9 (TASK-076): every home has its own furniture. Adds `home-save`, `home-saved`,
+ * `home-save-rejected` and `home-layout`. A v8 browser would walk through what it does not draw.
  */
-export const PROTOCOL_VERSION = 8;
+export const PROTOCOL_VERSION = 9;
 
 export const EMOTE_KINDS = ['wave'] as const;
 export type EmoteKind = (typeof EMOTE_KINDS)[number];
