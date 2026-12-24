@@ -212,7 +212,7 @@ describe('snapToNearestReachable', () => {
 // ---------------------------------------------------------------------------
 
 /** Paths in one batch: see `pathTiming.ts`. */
-const SAMPLES = 100;
+const SAMPLES = 40;
 
 function expectWithinBudget(name: string, run: () => void): void {
   const { median, p95 } = timePaths(run, SAMPLES);

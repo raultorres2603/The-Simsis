@@ -31,10 +31,10 @@ ESLint with the limits of the task, on code without tests; Knip 6 and jscpd 5 fr
 They failed now and then, in CI (#72 and #73) and here, on code that had not changed: one pause of the machine was enough. The three
 copies of the measurement are one now (`pathTiming.ts`), which keeps the quietest of five batches and the same budgets.
 
-| `turbo run test --force`, six times each, with the containers running | Failed |
-| --------------------------------------------------------------------- | ------ |
-| Before                                                                | 4 of 6 |
-| After                                                                 | 0 of 6 |
+| `turbo run test --force`, with the containers running before the change | Failed |
+| ----------------------------------------------------------------------- | ------ |
+| Before                                                                  | 4 of 6 |
+| After                                                                   | 0 of 8 |
 
 A path that takes 6 ms is still over the budget of 5 ms. With twice as many busy loops as cores for the whole run, the new tests fail
 as well: there the machine is slow, not only disturbed.
