@@ -1,9 +1,14 @@
 import {
+  FINISH_UNIT_AREA,
+  HOME_CELL,
   RESALE_PERCENT,
+  finishKindKey,
+  finishVariantKey,
   formatMoney,
   getFurniture,
   type HomeTicket,
   type HomeTicketLine,
+  type HomeWorkLine,
 } from '@the-simsis/game-config';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { closeHomeEditor, patchHomeEditor, type HomeEditor } from '../../home/homeEditor';
@@ -100,11 +105,52 @@ function Lines({
   );
 }
 
+/** What is done to the flat: each work with its metres, and each finish with its area. */
+function Works({ lines }: { lines: readonly HomeWorkLine[] }) {
+  const { t, locale } = useTranslation();
+  if (lines.length === 0) return null;
+  const number = (amount: number) =>
+    new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(amount);
+  return (
+    <section className="editor-ticket__section">
+      <h3 className="editor-ticket__title">{t('editor.ticket.works')}</h3>
+      <ul className="editor-ticket__lines">
+        {lines.map((line) => {
+          const name =
+            'work' in line
+              ? t(`editor.ticket.${line.work}`)
+              : t('editor.ticket.finish', {
+                  kind: t(finishKindKey(line.finish.kind)),
+                  variant: t(finishVariantKey(line.finish)),
+                });
+          const measure =
+            'work' in line
+              ? line.work === 'door'
+                ? `× ${line.units}`
+                : t('editor.measure.metres', { amount: number(line.units * HOME_CELL) })
+              : t('editor.measure.squareMetres', {
+                  amount: number((line.units * FINISH_UNIT_AREA[line.finish.surface]) / 1000),
+                });
+          return (
+            <li key={'work' in line ? line.work : `${line.finish.surface}${line.finish.code}`}>
+              <span>
+                {name} <span className="editor-ticket__measure">{measure}</span>
+              </span>
+              <span>{formatMoney(line.coins, locale)}</span>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="editor-ticket__note">{t('editor.ticket.worksNote')}</p>
+    </section>
+  );
+}
+
 /** What the changes cost, before paying them. */
 export function HomeTicketDialog({ editor, ticket }: { editor: HomeEditor; ticket: HomeTicket }) {
   const { t, locale } = useTranslation();
   const coins = useGameStore((state) => state.coins);
-  const { bought, sold, total } = ticket;
+  const { bought, sold, works, total } = ticket;
   const money = (amount: number) => formatMoney(amount, locale);
   const saving = editor.save?.saving === true;
   const short = total - coins;
@@ -141,13 +187,16 @@ export function HomeTicketDialog({ editor, ticket }: { editor: HomeEditor; ticke
     >
       <div className="editor-ticket">
         <Lines title={t('editor.ticket.bought')} lines={bought} sign="" />
+        <Works lines={works} />
         <Lines title={t('editor.ticket.sold')} lines={sold} sign="−" />
         {sold.length > 0 ? (
           <p className="editor-ticket__note">
             {t('editor.ticket.soldNote', { percent: RESALE_PERCENT })}
           </p>
         ) : null}
-        {bought.length + sold.length === 0 ? <p>{t('editor.ticket.onlyMoves')}</p> : null}
+        {bought.length + sold.length + works.length === 0 ? (
+          <p>{t('editor.ticket.onlyMoves')}</p>
+        ) : null}
         <dl className="editor-ticket__sums">
           <div className="editor-ticket__total">
             <dt>{t(total < 0 ? 'editor.ticket.youReceive' : 'editor.ticket.total')}</dt>

@@ -26,9 +26,10 @@ import {
   Tag,
   Undo2,
   X,
+  LampCeiling,
   type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import {
   buyPiece,
   cancelCarry,
@@ -48,11 +49,20 @@ import {
   turnPiece,
   type HomeEditor,
 } from '../../home/homeEditor';
+import {
+  applyToolHere,
+  cancelTool,
+  nudgeTool,
+  setEditorMode,
+  setLookUp,
+} from '../../home/homeTools';
+import { homeBrush } from '../../home/homeBrush';
 import { getThumbnails, subscribeThumbnails } from '../../home/thumbnails';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
 import { useWorldStore } from '../../state/useWorldStore';
 import { IconButton } from '../components/IconButton';
 import { HomeDiscardDialog, HomeTicketDialog } from './HomeEditorDialogs';
+import { WorksCatalog, WorksTools } from './HomeWorksPanel';
 
 type Tab = FurnitureCategory | 'placed' | 'stored';
 
@@ -88,6 +98,19 @@ function onEditorKey(event: KeyboardEvent): void {
     return;
   }
   const arrow = ARROWS[event.key];
+  if (editor.tool) {
+    if (arrow) nudgeTool(...arrow);
+    else if (event.key === 'Escape') cancelTool();
+    // On a button, Enter presses it, until the arrows have taken the tool somewhere.
+    else if (
+      event.key === 'Enter' &&
+      (homeBrush.keyboard || !(event.target instanceof HTMLButtonElement))
+    ) {
+      applyToolHere();
+    } else return;
+    event.preventDefault();
+    return;
+  }
   if (arrow && editor.selectedId) {
     event.preventDefault();
     nudgePiece(...arrow);
@@ -151,7 +174,27 @@ function Card({
   );
 }
 
-function Catalog({ editor }: { editor: HomeEditor }) {
+/** Furniture, or the works on the flat itself (TASK-077). */
+function ModeSwitch({ mode }: { mode: HomeEditor['mode'] }) {
+  const { t } = useTranslation();
+  return (
+    <div className="segmented editor-modes" role="group" aria-label={t('editor.mode')}>
+      {(['furniture', 'works'] as const).map((id) => (
+        <button
+          key={id}
+          type="button"
+          className="segmented__button"
+          aria-pressed={mode === id}
+          onClick={() => setEditorMode(id)}
+        >
+          {t(`editor.mode.${id}`)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Catalog({ editor, modes }: { editor: HomeEditor; modes: ReactNode }) {
   const { t, locale } = useTranslation();
   const [tab, setTab] = useState<Tab>('living');
   const money = (coins: number) => formatMoney(coins, locale);
@@ -164,23 +207,27 @@ function Catalog({ editor }: { editor: HomeEditor }) {
 
   return (
     <section className="editor-catalog" aria-label={t('editor.category')}>
-      <div className="editor-tabs" role="group" aria-label={t('editor.category')}>
-        {TABS.map((id) => {
-          const Icon = CATEGORY_ICONS[id];
-          const count = id === 'placed' || id === 'stored' ? { count: mine(id).length } : undefined;
-          return (
-            <button
-              key={id}
-              type="button"
-              className="editor-tab"
-              aria-pressed={tab === id}
-              onClick={() => setTab(id)}
-            >
-              <Icon size={18} aria-hidden="true" />
-              {t(`editor.category.${id}`, count)}
-            </button>
-          );
-        })}
+      <div className="editor-tabs">
+        {modes}
+        <div className="editor-tabs__group" role="group" aria-label={t('editor.category')}>
+          {TABS.map((id) => {
+            const Icon = CATEGORY_ICONS[id];
+            const count =
+              id === 'placed' || id === 'stored' ? { count: mine(id).length } : undefined;
+            return (
+              <button
+                key={id}
+                type="button"
+                className="editor-tab"
+                aria-pressed={tab === id}
+                onClick={() => setTab(id)}
+              >
+                <Icon size={18} aria-hidden="true" />
+                {t(`editor.category.${id}`, count)}
+              </button>
+            );
+          })}
+        </div>
       </div>
       <div className="editor-cards" key={tab}>
         {own
@@ -320,7 +367,7 @@ export function HomeEditorHud() {
   const ticket = useMemo(
     () => (editor ? editorTicket(editor) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the ticket depends on nothing else
-    [editor?.before, editor?.draft],
+    [editor?.before, editor?.draft, editor?.structure],
   );
   if (!editor || !ticket) return null;
 
@@ -335,6 +382,8 @@ export function HomeEditorHud() {
         ? t('editor.total.receive', { amount })
         : t('editor.total.free');
 
+  const modes = <ModeSwitch mode={editor.mode} />;
+
   return (
     <div className="editor-hud">
       <header className="editor-bar">
@@ -344,6 +393,14 @@ export function HomeEditorHud() {
             {t('editor.ticket.balance')}: {formatMoney(coins, locale)}
           </p>
         </div>
+        <IconButton
+          label={t(editor.lookUp ? 'editor.lookDown' : 'editor.lookUp')}
+          className="editor-bar__look"
+          pressed={editor.lookUp}
+          onClick={() => setLookUp(!editor.lookUp)}
+        >
+          <LampCeiling size={20} aria-hidden="true" />
+        </IconButton>
         <div className="editor-bar__actions">
           <IconButton
             label={t('editor.undo')}
@@ -365,7 +422,12 @@ export function HomeEditorHud() {
           <button
             type="button"
             className="button button--primary"
-            disabled={!changed || editor.carry !== null || problem !== null}
+            disabled={
+              !changed ||
+              editor.carry !== null ||
+              problem !== null ||
+              editor.structureIssue !== null
+            }
             onClick={() => patchHomeEditor({ step: 'ticket' })}
           >
             <Save size={18} aria-hidden="true" />
@@ -379,21 +441,48 @@ export function HomeEditorHud() {
         ) : null}
       </header>
 
-      <div className="editor-bottom" data-piece={editor.selectedId !== null}>
+      <div className="editor-bottom" data-busy={editor.selectedId !== null || editor.tool !== null}>
         {problem && problemPiece && !editor.carry ? (
-          <button type="button" className="editor-problem" onClick={() => selectPiece(problem.id)}>
+          <button
+            type="button"
+            className="editor-problem"
+            onClick={() => {
+              if (editor.mode === 'works') setEditorMode('furniture');
+              setLookUp(false);
+              selectPiece(problem.id);
+            }}
+          >
             {t('editor.issues', {
               name: t(problemPiece.nameKey),
               issue: t(`editor.issue.${problem.issue}`),
             })}
           </button>
         ) : null}
+        {editor.structureIssue ? (
+          <p className="editor-problem" role="status">
+            {t(`editor.structure.${editor.structureIssue}`)}
+          </p>
+        ) : null}
         {editor.selectedId ? (
           <PieceTools editor={editor} />
+        ) : editor.tool ? (
+          <WorksTools tool={editor.tool} preview={editor.preview} />
         ) : (
-          <p className="editor-hint">{t('editor.hint')}</p>
+          <p className="editor-hint">
+            {t(
+              editor.mode === 'works'
+                ? 'editor.hint.works'
+                : editor.lookUp
+                  ? 'editor.lookUp.hint'
+                  : 'editor.hint',
+            )}
+          </p>
         )}
-        <Catalog editor={editor} />
+        {editor.mode === 'works' ? (
+          <WorksCatalog editor={editor} modes={modes} />
+        ) : (
+          <Catalog editor={editor} modes={modes} />
+        )}
       </div>
 
       {editor.step === 'ticket' ? <HomeTicketDialog editor={editor} ticket={ticket} /> : null}

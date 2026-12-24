@@ -1,4 +1,12 @@
-import { HOUSE_WORLD, MALL1_WORLD, MALL_WORLD, STREET_WORLD } from '@the-simsis/game-config';
+import {
+  HOUSE_WORLD,
+  MALL1_WORLD,
+  MALL_WORLD,
+  STARTER_HOME,
+  STREET_WORLD,
+  buildWall,
+  type HomeDesign,
+} from '@the-simsis/game-config';
 import { describe, expect, it } from 'vitest';
 import { PLAN_VIEW, buildWorldPlan, projectToPlan } from './mapPlan';
 
@@ -42,6 +50,27 @@ describe('mall plan', () => {
     expect(kinds(first).has('windows')).toBe(true);
     expect(kinds(first).has('shop')).toBe(false);
     expect(kinds(first).has('cafe')).toBe(true);
+  });
+});
+
+describe('the plan of the flat', () => {
+  it('has a name for each room and draws its own walls', () => {
+    const named = (home?: HomeDesign) =>
+      buildWorldPlan(HOUSE_WORLD, home).zones.flatMap(({ kind, labelKey }) =>
+        kind === 'room' && labelKey ? [labelKey] : [],
+      );
+    expect(named().sort()).toEqual([
+      'editor.room.bathroom',
+      'editor.room.bedroom',
+      'editor.room.kitchen-living',
+    ]);
+    const structure = buildWall(STARTER_HOME.structure, { axis: 'z', line: 26, from: 0, to: 26 })!;
+    expect(named({ ...STARTER_HOME, structure }).sort()).toEqual([
+      'editor.room.bathroom',
+      'editor.room.bedroom',
+      'editor.room.kitchen-living',
+      'editor.room.living',
+    ]);
   });
 });
 

@@ -939,6 +939,11 @@ size on High and Ultra (`selectTextureVariant` falls back to the largest availab
   with `scripts/prepare-mall-photoreal-assets.py`, recorded in `docs/reviews/TASK-044/asset-provenance.json`.
   Budget now 30,408,704 B absolute, 29,884,416 B effective, 13 MiB net, **120** files, `mall` group cap 2 MiB.
   Albedo keeps the photographed colour (no luma normalisation).
+- **TASK-077 home finishes:** three more CC0 Poly Haven materials (`red_brick`, `wood_floor`, `herringbone_parquet`)
+  ship as 21 WebP files in `textures/home/` (same ladder, 3,598,532 B), reproducible with
+  `scripts/prepare-home-finish-assets.py` and recorded in `docs/reviews/TASK-077/asset-provenance.json`. They fit
+  in the totals there were; **174** files now, `home` group cap 4 MiB. The other finishes are canvas textures
+  the game draws.
 
 ## Scale guardrails
 

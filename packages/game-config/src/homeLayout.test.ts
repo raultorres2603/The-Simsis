@@ -13,6 +13,7 @@ import {
   placementIssues,
   restingHeight,
 } from './homeLayout';
+import { STARTER_STRUCTURE } from './homeStructure';
 import { getMealSpot, getSeatPose } from './interactables';
 import { isCircleClear } from './world';
 import { HOUSE_BOUNDS, STARTER_HOME_ITEMS } from './worlds';
@@ -22,8 +23,11 @@ function piece(sku: string, x: number, z: number, rotation = 0, paidCoins = 1000
   return { id: `${sku}@${x},${z}`, sku, at: { x, z, rotation }, paidCoins };
 }
 
+/** These pieces within the walls of the starter flat. */
+const home = (items: readonly HomeItem[]) => ({ items, structure: STARTER_STRUCTURE });
+
 function issueOf(item: HomeItem, ...others: HomeItem[]) {
-  return placementIssues([item, ...others]).get(item.id) ?? null;
+  return placementIssues(home([item, ...others])).get(item.id) ?? null;
 }
 
 describe('home grid', () => {
@@ -36,7 +40,7 @@ describe('home grid', () => {
     for (const { sku, layer } of FURNITURE) {
       for (const rotation of [0, 1, 2, 3]) {
         const item = piece(sku, 20, 10, rotation);
-        const { world } = buildHouse([item]);
+        const { world } = buildHouse(home([item]));
         const cells = cellsToWorld(footprint(getFurniture(sku)!, item.at!));
         const box =
           world.geometry.colliders.find((entry) => entry.label === item.id) ??
@@ -58,8 +62,8 @@ describe('home grid', () => {
 
 describe('where furniture may stand', () => {
   it('accepts the flat as the landlord leaves it, and an empty one', () => {
-    expect([...homeIssues(STARTER_HOME_ITEMS)]).toEqual([]);
-    expect([...homeIssues([])]).toEqual([]);
+    expect([...homeIssues(home(STARTER_HOME_ITEMS))]).toEqual([]);
+    expect([...homeIssues(home([]))]).toEqual([]);
   });
 
   it('refuses what leaves the flat or crosses an inner wall', () => {
@@ -73,7 +77,7 @@ describe('where furniture may stand', () => {
 
   it('refuses two pieces on the same cells, on both of them', () => {
     const [a, b] = [piece('plant', 20, 10), piece('plant', 22, 12)];
-    expect([...placementIssues([a, b])]).toEqual([
+    expect([...placementIssues(home([a, b]))]).toEqual([
       [a.id, 'overlap'],
       [b.id, 'overlap'],
     ]);
@@ -140,11 +144,11 @@ describe('where furniture may stand', () => {
   it('says the same of one piece as the check of the whole flat', () => {
     const others = [...STARTER_HOME_ITEMS, piece('microwave', 20, 9)];
     for (const { sku } of FURNITURE) {
-      const check = placementChecker({ id: 'tried', sku }, others);
+      const check = placementChecker({ id: 'tried', sku }, home(others));
       for (let x = 0; x < HOME_GRID.columns; x += 3) {
         for (let z = 0; z < HOME_GRID.rows; z += 2) {
           const at = { x, z, rotation: (x + z) % 4 };
-          const whole = placementIssues([...others, { id: 'tried', sku, at, paidCoins: 1 }]);
+          const whole = placementIssues(home([...others, { id: 'tried', sku, at, paidCoins: 1 }]));
           expect(check(at), `${sku} at ${x},${z}`).toBe(whole.get('tried') ?? null);
         }
       }
@@ -160,15 +164,15 @@ describe('where furniture may stand', () => {
       piece('nightstand', 12, 15),
     ];
     const wardrobe = piece('wardrobe', 0, 20, 1);
-    expect([...homeIssues([...barrier, wardrobe])]).toEqual([[wardrobe.id, 'unreachable']]);
-    expect([...homeIssues([...barrier.slice(1), wardrobe])]).toEqual([]);
+    expect([...homeIssues(home([...barrier, wardrobe]))]).toEqual([[wardrobe.id, 'unreachable']]);
+    expect([...homeIssues(home([...barrier.slice(1), wardrobe]))]).toEqual([]);
   });
 
   it('serves a meal along the long side of a dining table', () => {
     const table = piece('dining-table-long', 20, 10);
     const chairs = [piece('dining-chair', 21, 7), piece('dining-chair', 24, 7)];
-    expect([...homeIssues([table, ...chairs])]).toEqual([]);
-    const { objects } = buildHouse([table, ...chairs]);
+    expect([...homeIssues(home([table, ...chairs]))]).toEqual([]);
+    const { objects } = buildHouse(home([table, ...chairs]));
     for (const chair of objects) {
       expect(chair.actions).toEqual(['sit', 'dine']);
       expect(getSeatPose(chair, 0, 'dine')).not.toBeNull();
@@ -182,19 +186,21 @@ describe('where furniture may stand', () => {
 describe('a character at home while the furniture changes', () => {
   it('stays put unless a piece now stands there or closes it in', () => {
     const spot = { x: 1.1, z: 0.6 };
-    expect(clearSpot(buildHouse([]), spot, 0)).toEqual(spot);
+    expect(clearSpot(buildHouse(home([])), spot, 0)).toEqual(spot);
     // 24,15 to 27,18 is x 1 to 1.75 and z 0.5 to 1.25.
-    const covered = buildHouse([piece('plant', 24, 15)]);
+    const covered = buildHouse(home([piece('plant', 24, 15)]));
     const moved = clearSpot(covered, spot, 0);
     expect(isCircleClear(moved, 0.2, covered.world.geometry)).toBe(true);
     expect(Math.hypot(moved.x - spot.x, moved.z - spot.z)).toBeLessThan(0.8);
     // Shut in the bedroom by a row of tables.
-    const shut = buildHouse([
-      piece('coffee-table', 0, 15),
-      piece('coffee-table', 4, 15),
-      piece('coffee-table', 8, 15),
-      piece('nightstand', 12, 15),
-    ]);
+    const shut = buildHouse(
+      home([
+        piece('coffee-table', 0, 15),
+        piece('coffee-table', 4, 15),
+        piece('coffee-table', 8, 15),
+        piece('nightstand', 12, 15),
+      ]),
+    );
     expect(clearSpot(shut, { x: -3, z: 2 }, 0).z).toBeLessThan(0.6);
   });
 });
@@ -204,11 +210,11 @@ describe('the ticket', () => {
   const landlord: HomeItem = { ...piece('plant', 30, 10), id: uuid(1), paidCoins: null };
   const sofa: HomeItem = { ...piece('sofa-grey', 20, 10), id: uuid(2), paidCoins: 44_900 };
   const chair: HomeItem = { ...piece('dining-chair', 20, 20), id: uuid(3), paidCoins: 4_995 };
-  const before = [landlord, sofa, chair];
+  const before = home([landlord, sofa, chair]);
 
   it('is empty when nothing changed', () => {
-    const ticket = homeTicket(before, [...before]);
-    expect(ticket).toMatchObject({ bought: [], sold: [], total: 0 });
+    const ticket = homeTicket(before, home([...before.items]));
+    expect(ticket).toMatchObject({ bought: [], sold: [], works: [], total: 0 });
     expect(ticket.changes).toEqual({ moves: [], sells: [], buys: [] });
   });
 
@@ -220,7 +226,7 @@ describe('the ticket', () => {
       piece('table-lamp', 1, 1),
       piece('table-lamp', 2, 2),
     ];
-    const ticket = homeTicket(before, after);
+    const ticket = homeTicket(before, home(after));
     expect(ticket.bought).toEqual([{ sku: 'table-lamp', count: 2, coins: 4_990 }]);
     expect(ticket.sold).toEqual([{ sku: 'sofa-grey', count: 1, coins: 42_655 }]);
     expect(ticket.total).toBe(4_990 - 42_655);
@@ -231,7 +237,7 @@ describe('the ticket', () => {
     // The room rebuilds the same home from the changes alone.
     const applied = applyHomeChanges(before, ticket.changes)!;
     const places = (items: readonly HomeItem[]) => items.map(({ sku, at: place }) => [sku, place]);
-    expect(places(applied)).toEqual(places(after));
+    expect(places(applied.items)).toEqual(places(after));
   });
 
   it('refuses changes that make no sense', () => {
@@ -245,7 +251,9 @@ describe('the ticket', () => {
     expect(applyHomeChanges(before, { ...none, buys: [{ sku: 'gold', at: null }] })).toBeNull();
     const many = Array.from({ length: MAX_HOME_ITEMS - 2 }, () => ({ sku: 'plant', at: null }));
     expect(applyHomeChanges(before, { ...none, buys: many })).toBeNull();
-    expect(applyHomeChanges(before, { ...none, buys: many.slice(1) })).toHaveLength(MAX_HOME_ITEMS);
+    expect(applyHomeChanges(before, { ...none, buys: many.slice(1) })!.items).toHaveLength(
+      MAX_HOME_ITEMS,
+    );
   });
 
   it('fits in one room message even when everything is replaced', () => {

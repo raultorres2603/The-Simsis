@@ -1,3 +1,4 @@
+import { STARTER_STRUCTURE } from '@the-simsis/game-config';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createHomeStore, createHomeStoreFromEnv } from './homeStore';
 
@@ -34,19 +35,23 @@ describe('homeStore', () => {
 
   it('reads the layout, trying twice', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const layout = { revision: 3, items: [ITEM] };
+    const layout = { revision: 3, items: [ITEM], structure: STARTER_STRUCTURE };
     const { store, fetchImpl } = storeWith(new Error('down'), Response.json(layout));
     expect(await store.load(UID)).toEqual(layout);
     expect(fetchImpl).toHaveBeenCalledTimes(2);
     expect(await storeWith(Response.json(null), Response.json({})).store.load(UID)).toBeNull();
+    const broken = { ...layout, structure: { ...STARTER_STRUCTURE, floor: 'a' } };
+    expect(
+      await storeWith(Response.json(broken), Response.json(broken)).store.load(UID),
+    ).toBeNull();
   });
 
   it('sends the request as it is and returns the new home and balance', async () => {
-    const saved = { revision: 4, items: [ITEM], coinsAfter: 100 };
+    const saved = { revision: 4, items: [ITEM], structure: STARTER_STRUCTURE, coinsAfter: 100 };
     const { store, fetchImpl } = storeWith(Response.json(saved));
     expect(await store.commit(UID, REQUEST)).toEqual({
       ok: true,
-      layout: { revision: 4, items: [ITEM] },
+      layout: { revision: 4, items: [ITEM], structure: STARTER_STRUCTURE },
       coinsAfter: 100,
     });
     const [url, init] = fetchImpl.mock.calls[0]!;
@@ -69,6 +74,7 @@ describe('homeStore', () => {
       );
     expect(await refused('insufficient_funds')).toEqual({ ok: false, code: 'insufficient-funds' });
     expect(await refused('stale_layout')).toEqual({ ok: false, code: 'stale-layout' });
+    expect(await refused('unknown_finish')).toEqual({ ok: false, code: 'invalid-layout' });
     expect(await refused('price_changed')).toEqual({ ok: false, code: 'price-changed' });
     expect(warn).not.toHaveBeenCalled();
     expect(await refused('something else')).toEqual({ ok: false, code: 'unavailable' });

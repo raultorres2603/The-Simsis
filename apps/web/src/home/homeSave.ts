@@ -3,7 +3,10 @@ import type {
   HomeSaveRejectedServerMessage,
   HomeSavedServerMessage,
 } from '@the-simsis/game-types';
+import { ROOM_LIMITS } from '@the-simsis/game-config';
+import { coverScreen, uncoverScreen, wait } from '../game/world/screenCover';
 import { useGameStore } from '../state/useGameStore';
+import { useWorldStore } from '../state/useWorldStore';
 import { refreshChangedHome } from './homeApi';
 import {
   closeHomeEditor,
@@ -15,6 +18,10 @@ import {
 
 /** How long a save waits for the room before the player may try again. */
 export const HOME_SAVE_TIMEOUT_MS = 15_000;
+/** Room for the type that the connection adds to the request. */
+const ENVELOPE_BYTES = 64;
+/** How long the screen stays black while the works are done. */
+const WORKS_MS = 500;
 
 let timer: ReturnType<typeof setTimeout> | null = null;
 
@@ -55,8 +62,16 @@ export function payTicket(send: SendSave): void {
   if (!editor || editor.save?.saving) return;
   const requestId = editor.save?.requestId ?? globalThis.crypto.randomUUID();
   const { changes, total } = editorTicket(editor);
-  if (!send({ requestId, revision: editor.revision, expectedTotal: total, changes })) {
-    patchHomeEditor({ save: { requestId, saving: false, error: 'editor.offline' } });
+  const request = { requestId, revision: editor.revision, expectedTotal: total, changes };
+  const refuse = (error: 'editor.offline' | 'editor.error.too-big') =>
+    patchHomeEditor({ save: { requestId, saving: false, error } });
+  // The room would drop it without an answer.
+  if (new Blob([JSON.stringify(request)]).size > ROOM_LIMITS.maxMessageBytes - ENVELOPE_BYTES) {
+    refuse('editor.error.too-big');
+    return;
+  }
+  if (!send(request)) {
+    refuse('editor.offline');
     return;
   }
   patchHomeEditor({ save: { requestId, saving: true, error: null } });
@@ -73,12 +88,25 @@ export function payTicket(send: SendSave): void {
 /** The room saved it. Also true when the answer arrives after the wait was given up. */
 export function homeSaved(message: HomeSavedServerMessage): void {
   const { home, gems, setHome, setWallet } = useGameStore.getState();
-  if (home) setHome({ ...home, layoutRevision: message.revision, items: message.items });
+  const { revision: layoutRevision, items, structure } = message;
+  const editor = getHomeEditor();
+  if (home) setHome({ ...home, layoutRevision, items, structure });
   setWallet({ coins: message.coinsAfter, gems });
-  if (getHomeEditor()?.save?.requestId !== message.requestId) return;
+  if (editor?.save?.requestId !== message.requestId) return;
+  const works = editorTicket(editor).works.length > 0;
   stopTimer();
   closeHomeEditor();
-  editorToast('editor.saved');
+  if (works) void finishWorks();
+  else editorToast('editor.saved');
+}
+
+/** The home is already as it was paid: a moment in black stands for the days of works. */
+async function finishWorks(): Promise<void> {
+  await coverScreen();
+  await wait(WORKS_MS);
+  // Leaving the flat meanwhile has its own cover, which goes when the other map is ready.
+  if (!useWorldStore.getState().revealPending) uncoverScreen();
+  editorToast('editor.worksDone');
 }
 
 export function homeSaveRejected({ requestId, code }: HomeSaveRejectedServerMessage): void {

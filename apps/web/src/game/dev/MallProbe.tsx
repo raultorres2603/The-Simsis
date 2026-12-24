@@ -1,4 +1,10 @@
-import { MALL1_WORLD, MALL_WORLD, STARTER_HOME_ITEMS, isWallView } from '@the-simsis/game-config';
+import {
+  MALL1_WORLD,
+  MALL_WORLD,
+  STARTER_HOME_ITEMS,
+  STARTER_STRUCTURE,
+  isWallView,
+} from '@the-simsis/game-config';
 import { Canvas } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import { useGameStore } from '../../state/useGameStore';
@@ -39,6 +45,7 @@ const SAMPLE_HOME = {
     name: `Vecino ${flat}`,
   })),
   layoutRevision: 0,
+  structure: STARTER_STRUCTURE,
   items: STARTER_HOME_ITEMS,
 };
 

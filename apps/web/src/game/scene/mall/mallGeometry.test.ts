@@ -5,6 +5,7 @@ import {
   MALL_WORLD,
   SEATING_DEFINITIONS,
   SEATING_KINDS,
+  STARTER_STRUCTURE,
   houseWorldWith,
   type FixtureKind,
 } from '@the-simsis/game-config';
@@ -51,6 +52,7 @@ describe('fixture geometry', () => {
   /** One of each piece the home editor sells. */
   const home = houseWorldWith(
     FURNITURE.map(({ sku }) => ({ id: sku, sku, at: { x: 9, z: 9, rotation: 0 }, paidCoins: 1 })),
+    STARTER_STRUCTURE,
   );
   const fixtures = [...MALL_WORLD.fixtures, ...MALL1_WORLD.fixtures, ...home.fixtures];
 

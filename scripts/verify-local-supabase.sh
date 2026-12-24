@@ -774,4 +774,12 @@ case "$CODE" in
 esac
 echo "PASS the furniture is read-only and home_commit is closed to the browser"
 
+# TASK-077: the walls are part of the home, which is read-only, and the prices are closed.
+curl_split PATCH "/rest/v1/homes?user_id=eq.$ALICE_ID" \
+  -H "Authorization: Bearer $ALICE_TOKEN" -d '{"structure":{}}'
+[ "$CODE" = 403 ] || fail "homes.structure PATCH returned $CODE (expected 403): $BODY"
+curl_split GET '/rest/v1/home_works?select=code' -H "Authorization: Bearer $ALICE_TOKEN"
+[ "$CODE" = 403 ] || fail "home_works GET returned $CODE (expected 403): $BODY"
+echo "PASS the walls are read-only and the prices of the works are closed to the browser"
+
 echo "PASS local Supabase auth and RLS verified"

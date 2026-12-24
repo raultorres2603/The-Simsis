@@ -7,7 +7,14 @@ import {
   STREET_BOUNDS,
   STREET_BUILDING_WIDTH,
   STREET_BUILDING_X,
+  STARTER_HOME,
   STREET_ROAD,
+  cellsToWorld,
+  homePlan,
+  rectanglesOf,
+  roomUse,
+  type GridRect,
+  type HomeDesign,
   type MessageKey,
   type WorldDefinition,
 } from '@the-simsis/game-config';
@@ -27,7 +34,8 @@ export type PlanZoneKind =
   | 'exit'
   | 'building'
   | 'road'
-  | 'room';
+  | 'room'
+  | 'wall';
 
 export interface PlanRect {
   readonly x: number;
@@ -39,7 +47,8 @@ export interface PlanRect {
 export interface PlanZone {
   readonly id: string;
   readonly kind: PlanZoneKind;
-  readonly labelKey: MessageKey;
+  /** Null for what has no name of its own. */
+  readonly labelKey: MessageKey | null;
   readonly rect: PlanRect;
 }
 
@@ -96,7 +105,7 @@ export interface WorldPlanData {
 }
 
 /** `[id, kind, label, minX, maxX, minZ, maxZ]` in world units. */
-type ZoneRow = readonly [string, PlanZoneKind, MessageKey, number, number, number, number];
+type ZoneRow = readonly [string, PlanZoneKind, MessageKey | null, number, number, number, number];
 
 function planOf(bounds: WorldRect, rows: readonly ZoneRow[]): WorldPlanData {
   const transform = planTransform(bounds);
@@ -147,22 +156,54 @@ function buildStreetPlan(world: WorldDefinition): WorldPlanData {
   ]);
 }
 
-function buildHousePlan(): WorldPlanData {
-  const { minX, maxX, minZ, maxZ } = HOUSE_BOUNDS;
+/** The rooms and walls of this home, each room named after its furniture (TASK-077). */
+function buildHousePlan({ items, structure }: HomeDesign): WorldPlanData {
+  const { maxX, minZ } = HOUSE_BOUNDS;
+  const { rooms, roomOf, walls } = homePlan(structure);
+  const rects = rectanglesOf(String.fromCharCode(...roomOf));
+  const size = ({ minX, maxX: right, minZ: top, maxZ }: GridRect) => (right - minX) * (maxZ - top);
+  const rows = rooms.flatMap((room) => {
+    const own = rects.filter((rect) => rect.code === String.fromCharCode(room.index));
+    const largest = Math.max(...own.map(size));
+    const named = own.findIndex((rect) => size(rect) === largest);
+    return own.map((rect, index): ZoneRow => {
+      const metres = cellsToWorld(rect);
+      return [
+        `room-${room.index}-${index}`,
+        'room',
+        index === named ? (`editor.room.${roomUse(room, items)}` as const) : null,
+        metres.minX,
+        metres.maxX,
+        metres.minZ,
+        metres.maxZ,
+      ];
+    });
+  });
+  // The names go over every rectangle and wall.
+  rows.sort((a, b) => Number(a[2] !== null) - Number(b[2] !== null));
   // Room for the title above the flat.
   return planOf({ ...HOUSE_BOUNDS, minZ: minZ - 0.8 }, [
-    ['bathroom', 'room', 'map.zone.bathroom', minX, -2.7, minZ, -0.95],
-    ['bedroom', 'room', 'map.zone.bedroom', minX, -1.6, -0.95, maxZ],
-    ['kitchen', 'room', 'map.zone.kitchen', -2.7, 2.8, minZ, -0.95],
-    ['living', 'room', 'map.zone.living', -1.6, maxX, -0.95, maxZ],
+    ...rows,
+    ...walls.map((wall): ZoneRow => [
+      wall.label!,
+      'wall',
+      null,
+      wall.minX,
+      wall.maxX,
+      wall.minZ,
+      wall.maxZ,
+    ]),
     ['door', 'exit', 'map.zone.street', HOUSE_DOOR_X - 1, maxX, minZ, minZ + 0.8],
   ]);
 }
 
 /** The plan of any map but the plaza, which has its own drawing. */
-export function buildWorldPlan(world: WorldDefinition): WorldPlanData {
+export function buildWorldPlan(
+  world: WorldDefinition,
+  home: HomeDesign = STARTER_HOME,
+): WorldPlanData {
   if (world.id === 'street') return buildStreetPlan(world);
-  if (world.id === 'house') return buildHousePlan();
+  if (world.id === 'house') return buildHousePlan(home);
   return buildMallPlan(world);
 }
 

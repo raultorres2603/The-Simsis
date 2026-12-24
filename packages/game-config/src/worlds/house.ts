@@ -1,11 +1,12 @@
-import type { HomeItem } from '@the-simsis/game-types';
+import type { HomeItem, HomeStructure } from '@the-simsis/game-types';
 import { furnish } from '../homeGrid';
-import type { RectCollider } from '../world';
+import { STARTER_STRUCTURE, homePlan } from '../homeStructure';
 import type { WorldDefinition } from './types';
 
 /**
- * The flat (TASK-073): 10 x 6.5 m, the 65 m² of `STARTER_FLAT`. The walls are the same for everyone;
- * the furniture is each player's own (TASK-076) and starts as `STARTER_HOME_ITEMS`.
+ * The flat (TASK-073): 10 x 6.5 m, the 65 m² of `STARTER_FLAT`. The furniture (TASK-076) and the
+ * inner walls (TASK-077) are each player's own, and start as `STARTER_HOME_ITEMS` and
+ * `STARTER_STRUCTURE`:
  *
  *   x -5   -2.75  -1.5                     5
  *        ┌──────┬──────────────────┬─door─┐ z=-3.25
@@ -15,42 +16,6 @@ import type { WorldDefinition } from './types';
  *        └────────┴───────────────────────┘ z= 3.25
  */
 export const HOUSE_BOUNDS = { minX: -5, maxX: 5, minZ: -3.25, maxZ: 3.25 } as const;
-
-const WALL = 0.1;
-
-/**
- * Inner walls, centred on lines of the home grid. The player chooses how high they are drawn; the
- * gaps are `HOUSE_DOORWAYS`.
- */
-export const HOUSE_WALLS: readonly RectCollider[] = [
-  // Bathroom, east side: the door is the gap next to the bedroom wall.
-  { minX: -2.8, maxX: -2.7, minZ: -3.25, maxZ: -2, label: 'house-wall-bath-e' },
-  // Between the bathroom and the bedroom, up to the hall.
-  { minX: -5, maxX: -1.45, minZ: -1.05, maxZ: -0.95, label: 'house-wall-bath-s' },
-  // Bedroom, east side, south of its door.
-  { minX: -1.55, maxX: -1.45, minZ: 0, maxZ: 3.25, label: 'house-wall-bed-e' },
-];
-
-/**
- * The gaps between the inner walls (TASK-074). Drawn as doors that open towards -x when the player
- * comes near; they block nobody, so they are not colliders.
- */
-export interface Doorway {
-  readonly id: string;
-  /** Centre of the wall the door is in, which runs along z. */
-  readonly x: number;
-  readonly minZ: number;
-  readonly maxZ: number;
-  /** End of the gap the hinges are on: the one where the open leaf rests along a wall. */
-  readonly hinge: 'min' | 'max';
-}
-
-export const HOUSE_WALL_THICKNESS = WALL;
-
-export const HOUSE_DOORWAYS: readonly Doorway[] = [
-  { id: 'house-door-bath', x: -2.75, minZ: -2, maxZ: -1.05, hinge: 'max' },
-  { id: 'house-door-bed', x: -1.5, minZ: -0.95, maxZ: 0, hinge: 'min' },
-];
 
 /** `[id, sku, x, z, rotation]`, in cells: see `HomePlacement`. */
 const STARTER: readonly (readonly [string, string, number, number, number])[] = [
@@ -102,14 +67,17 @@ export const STARTER_HOME_ITEMS: readonly HomeItem[] = STARTER.map(([id, sku, x,
 /** Centre x of the front door on the north wall. */
 export const HOUSE_DOOR_X = 3.8;
 
-/** The map of a flat with this furniture. */
-export function houseWorldWith(items: readonly HomeItem[]): WorldDefinition {
+/** The map of a flat with this furniture and these walls. */
+export function houseWorldWith(
+  items: readonly HomeItem[],
+  structure: HomeStructure,
+): WorldDefinition {
   const { seating, fixtures, colliders } = furnish(items);
   return {
     ...EMPTY_HOUSE,
     geometry: {
       bounds: HOUSE_BOUNDS,
-      colliders: [...HOUSE_WALLS, ...colliders],
+      colliders: [...homePlan(structure).walls, ...colliders],
       benches: [],
       fountain: null,
     },
@@ -140,4 +108,4 @@ const EMPTY_HOUSE: Omit<WorldDefinition, 'geometry' | 'seating' | 'fixtures'> = 
 };
 
 /** The flat as the landlord leaves it. */
-export const HOUSE_WORLD: WorldDefinition = houseWorldWith(STARTER_HOME_ITEMS);
+export const HOUSE_WORLD: WorldDefinition = houseWorldWith(STARTER_HOME_ITEMS, STARTER_STRUCTURE);

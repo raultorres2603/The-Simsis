@@ -5,7 +5,7 @@ import {
   ROOM_LIMITS,
   RUN_SPEED,
   SHOP_EXIT_COOLDOWN_MS,
-  STARTER_HOME_ITEMS,
+  STARTER_HOME,
   WORK_CHECK_INTERVAL_MS,
   applyHomeChanges,
   buildHouse,
@@ -24,15 +24,16 @@ import {
   sameEquipment,
   seatedObstacleCircles,
   stepEntersSeatedCircle,
+  structureIssue,
   worldForRoom,
   type ConsumableKind,
+  type HomeDesign,
   type House,
   type InteractableObject,
   type WorldDefinition,
 } from '@the-simsis/game-config';
 import type {
   ActionId,
-  HomeItem,
   HomeSaveClientMessage,
   HomeSaveError,
   PlayerState,
@@ -72,7 +73,6 @@ import {
 /** At most one save of the home editor in this time. */
 const HOME_SAVE_COOLDOWN_MS = 1000;
 
-const MAX_WIRE_MESSAGE_BYTES = 8 * 1024;
 const textEncoder = new TextEncoder();
 
 const CONSUME_ERRORS = {
@@ -129,7 +129,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
    * Only this room saves the home, so the copy stays true; after hibernation it is read again.
    */
   private home: { readonly house: House; readonly revision: number | null } | null = null;
-  private homeItems: readonly HomeItem[] = [];
+  private homeDesign: HomeDesign = STARTER_HOME;
   private homeLoad: Promise<void> | null = null;
   private lastHomeSaveAt = 0;
   private savingHome = false;
@@ -206,7 +206,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
       return;
     }
 
-    if (textEncoder.encode(message).byteLength > MAX_WIRE_MESSAGE_BYTES) {
+    if (textEncoder.encode(message).byteLength > ROOM_LIMITS.maxMessageBytes) {
       this.sendError(ws, 'invalid-message', 'Only small JSON text messages are accepted');
       return;
     }
@@ -814,7 +814,10 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
       else if (!this.home) {
         // Without a database everyone has the landlord's furniture. After a failed read the flat is
         // empty: the owner can walk but not sit down, and nothing can be saved over the real one.
-        this.home = { house: buildHouse(store ? [] : STARTER_HOME_ITEMS), revision: null };
+        this.home = {
+          house: buildHouse(store ? { ...STARTER_HOME, items: [] } : STARTER_HOME),
+          revision: null,
+        };
       }
       this.homeLoad = null;
     })();
@@ -822,8 +825,8 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
   }
 
   private setHome(layout: HomeLayout): void {
-    this.homeItems = layout.items;
-    this.home = { house: buildHouse(layout.items), revision: layout.revision };
+    this.homeDesign = layout;
+    this.home = { house: buildHouse(layout), revision: layout.revision };
   }
 
   /**
@@ -854,8 +857,10 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
       if (this.home?.revision == null) return reject('unavailable');
       // On another revision the database either refuses or repeats the answer of a save already made.
       if (this.home.revision === revision) {
-        const next = applyHomeChanges(this.homeItems, changes);
-        if (!next || homeIssues(next).size > 0) return reject('invalid-layout');
+        const next = applyHomeChanges(this.homeDesign, changes);
+        if (!next || structureIssue(next.structure) || homeIssues(next).size > 0) {
+          return reject('invalid-layout');
+        }
       }
       const result = await store.commit(owner, { requestId, revision, expectedTotal, changes });
       if (!result.ok) {
@@ -870,6 +875,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
         revision: result.layout.revision,
         coinsAfter: result.coinsAfter,
         items: [...result.layout.items],
+        structure: result.layout.structure,
       });
       this.broadcast({ type: 'home-layout', revision: result.layout.revision }, ws);
     } finally {

@@ -1,5 +1,6 @@
-import type { HomeChanges, HomeItem, HomeSaveError } from '@the-simsis/game-types';
-import { parseHomeItems } from '@the-simsis/validation';
+import type { HomeDesign } from '@the-simsis/game-config';
+import type { HomeChanges, HomeSaveError } from '@the-simsis/game-types';
+import { parseHomeItems, parseHomeStructure } from '@the-simsis/validation';
 import {
   createServiceRpc,
   serviceRpcOptions,
@@ -7,10 +8,9 @@ import {
   type ServiceRpcOptions,
 } from '../supabase/serviceRpc';
 
-/** The furniture of one home as stored. */
-export interface HomeLayout {
+/** The furniture and the walls of one home as stored. */
+export interface HomeLayout extends HomeDesign {
   readonly revision: number;
-  readonly items: readonly HomeItem[];
 }
 
 export type HomeCommit =
@@ -25,7 +25,7 @@ export interface HomeSaveRequest {
 }
 
 /**
- * TASK-076: reads and saves the furniture of a home through the service-role-only `home_layout` and
+ * TASK-076: reads and saves the furniture and, since TASK-077, the walls of a home through the service-role-only `home_layout` and
  * `home_commit`. The database decides ownership, prices and money; the room has already checked that
  * the layout can be walked.
  */
@@ -42,6 +42,8 @@ const COMMIT_ERRORS: Readonly<Record<string, HomeSaveError>> = {
   not_sellable: 'invalid-layout',
   unknown_sku: 'invalid-layout',
   too_many_items: 'invalid-layout',
+  invalid_structure: 'invalid-layout',
+  unknown_finish: 'invalid-layout',
   price_changed: 'price-changed',
   insufficient_funds: 'insufficient-funds',
 };
@@ -101,10 +103,11 @@ export function createHomeStoreFromEnv(
 
 function parseLayout(json: unknown): HomeLayout | null {
   if (typeof json !== 'object' || json === null) return null;
-  const { revision, items } = json as Record<string, unknown>;
-  const parsed = parseHomeItems(items);
-  return parsed && Number.isSafeInteger(revision)
-    ? { revision: revision as number, items: parsed }
+  const row = json as Record<string, unknown>;
+  const items = parseHomeItems(row.items);
+  const structure = parseHomeStructure(row.structure);
+  return items && structure && Number.isSafeInteger(row.revision)
+    ? { revision: row.revision as number, items, structure }
     : null;
 }
 

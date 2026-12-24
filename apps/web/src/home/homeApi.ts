@@ -1,6 +1,6 @@
-import { isHomeAddress } from '@the-simsis/game-config';
+import { isHomeAddress, type HomeDesign } from '@the-simsis/game-config';
 import type { HomeItem } from '@the-simsis/game-types';
-import { parseHomeItems } from '@the-simsis/validation';
+import { parseHomeItems, parseHomeStructure } from '@the-simsis/validation';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { accountLoaded } from '../account/accountPersistence';
 import { getSupabaseClient } from '../auth/client';
@@ -8,8 +8,8 @@ import { useAuthStore } from '../auth/useAuthStore';
 import { useGameStore } from '../state/useGameStore';
 
 /**
- * The account's home, its furniture and its street (TASK-073, TASK-076). Read-only: the database hands
- * out the addresses, and the furniture is saved through the room of the home.
+ * The account's home, its furniture, its walls and its street (TASK-073, 076, 077). Read-only: the
+ * database hands out the addresses, and the rest is saved through the room of the home.
  */
 
 export interface Resident {
@@ -18,7 +18,7 @@ export interface Resident {
   name: string;
 }
 
-export interface HomeState {
+export interface HomeState extends HomeDesign {
   building: number;
   unit: number;
   squareMetres: number;
@@ -26,9 +26,8 @@ export interface HomeState {
   rentCoins: number;
   /** Everyone on the street, the player included. */
   residents: readonly Resident[];
-  /** Goes up with every saved change of the furniture. */
+  /** Goes up with every saved change of the furniture or the walls. */
   layoutRevision: number;
-  items: readonly HomeItem[];
 }
 
 /** Rows of `home_items` as the pieces the room sends. Null when any of them makes no sense. */
@@ -46,17 +45,19 @@ function parseItemRows(rows: unknown): HomeItem[] | null {
 
 export function parseHome(row: unknown, residents: unknown, itemRows: unknown): HomeState | null {
   if (typeof row !== 'object' || row === null) return null;
-  const { building, unit, square_metres, rent_coins, layout_revision } = row as Record<
+  const { building, unit, square_metres, rent_coins, layout_revision, ...rest } = row as Record<
     string,
     unknown
   >;
   const items = parseItemRows(itemRows);
+  const structure = parseHomeStructure(rest.structure);
   if (
     !isHomeAddress(building, unit) ||
     !Number.isSafeInteger(square_metres) ||
     !Number.isSafeInteger(rent_coins) ||
     !Number.isSafeInteger(layout_revision) ||
-    !items
+    !items ||
+    !structure
   ) {
     return null;
   }
@@ -80,6 +81,7 @@ export function parseHome(row: unknown, residents: unknown, itemRows: unknown): 
     }),
     layoutRevision: layout_revision as number,
     items,
+    structure,
   };
 }
 
@@ -88,7 +90,7 @@ export async function loadHome(client: SupabaseClient, userId: string): Promise<
   const [home, street] = await Promise.all([
     client
       .from('homes')
-      .select('building, unit, square_metres, rent_coins, layout_revision')
+      .select('building, unit, square_metres, rent_coins, layout_revision, structure')
       .eq('user_id', userId)
       .maybeSingle(),
     client.rpc('street_residents'),
@@ -119,11 +121,16 @@ export async function refreshHome(): Promise<boolean> {
       const known = useGameStore.getState().home;
       // A save can finish while this read is in flight; and the same furniture is not built twice.
       const keep = home && known && known.layoutRevision >= home.layoutRevision;
-      useGameStore
-        .getState()
-        .setHome(
-          keep ? { ...home, layoutRevision: known.layoutRevision, items: known.items } : home,
-        );
+      useGameStore.getState().setHome(
+        keep
+          ? {
+              ...home,
+              layoutRevision: known.layoutRevision,
+              items: known.items,
+              structure: known.structure,
+            }
+          : home,
+      );
     }
     return home !== null;
   } catch {

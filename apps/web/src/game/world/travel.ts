@@ -18,36 +18,11 @@ import { localPlayerRuntime } from '../systems/localPlayer';
 import { getActiveWorld } from './activeWorld';
 import { portalDestination } from './homeTravel';
 import { placeLocalPlayer } from './placeLocalPlayer';
+import { coverScreen, fadeDurationMs, uncoverScreen, wait } from './screenCover';
 import { onWorldEvent } from './worldEvents';
 
-export const FADE_MS = 350;
 /** How long a shop exit waits for the server before it fades back in anyway. */
 const SHOP_EXIT_TIMEOUT_MS = 2500;
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
-}
-
-/** Reduced motion is an instant cut: no fade time at all. */
-export function fadeDurationMs(): number {
-  return prefersReducedMotion() ? 0 : FADE_MS;
-}
-
-const wait = (ms: number): Promise<void> =>
-  new Promise((resolve) => {
-    window.setTimeout(resolve, ms);
-  });
-
-export async function coverScreen(): Promise<void> {
-  useWorldStore.getState().setCover('black');
-  await wait(fadeDurationMs());
-}
-
-export function uncoverScreen(): void {
-  useWorldStore.getState().setCover('clear');
-}
 
 function toast(key: Parameters<typeof translate>[1], params?: TranslationParams): void {
   useGameStore.getState().showToast(translate(useGameStore.getState().locale, key, params));

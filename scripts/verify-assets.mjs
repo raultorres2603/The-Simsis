@@ -85,6 +85,7 @@ const TASK_024_PROVENANCE_PATH = path.join(
 // TASK-044 adds 14 shopping-center floor WebP derivatives (1,572,256 B, 2 materials x 7 files).
 // TASK-059 adds 21 garment fabric WebP derivatives (1,500,108 B, 7 CC0 Poly Haven materials x
 // albedo, normal and roughness 512), so both totals grow by 2 MiB.
+// TASK-077 adds 21 home finish WebP derivatives (3,598,532 B) within the same totals.
 const MAX_TOTAL_BYTES = 28_311_552 + 2_097_152 + 2_097_152;
 // TASK-021 section 15.1: the verified post-TASK-023/024 branch-cut baseline.
 const BASELINE_BYTES = 16_750_970;
@@ -108,7 +109,9 @@ const TASK_055_FILE_COUNT = 5;
 const MESH2MOTION_FILE_COUNT = 9;
 // TASK-059 garment fabric pack: 7 materials x albedo, normal and roughness 512.
 const TASK_059_FILE_COUNT = 21;
-const EXPECTED_FILE_COUNT = 153;
+// TASK-077 home finishes: brick, walnut and herringbone, each the full 512/1K/2K ladder.
+const TASK_077_FILE_COUNT = 21;
+const EXPECTED_FILE_COUNT = 174;
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 // These extensions are decoded by Three.js itself. Anything else (notably
 // Draco or Meshopt) would require fetching a third-party decoder.
@@ -195,6 +198,11 @@ const TASK_059_GROUP_CAPS = {
   garment: 1_835_008,
 };
 
+/** TASK-077 home finishes (full 512/1K/2K ladder in `textures/home`). */
+const TASK_077_GROUP_CAPS = {
+  home: 4_194_304,
+};
+
 /** TASK-016 and TASK-017 §4.6 group caps (plus the TASK-043 2K allowance), keyed by directory. */
 const GROUP_CAPS = {
   road: 1_310_720 + TASK_043_GROUP_EXTRA.road,
@@ -208,6 +216,7 @@ const GROUP_CAPS = {
   building: TASK_038_GROUP_CAPS.building + TASK_043_GROUP_EXTRA.building,
   ...TASK_044_GROUP_CAPS,
   ...TASK_059_GROUP_CAPS,
+  ...TASK_077_GROUP_CAPS,
 };
 
 /** Texture entries that must carry provenance fields. */
@@ -221,6 +230,9 @@ const PROVENANCE_TEXTURE_KEYS = [
   'bark',
   'mallMarble',
   'mallOak',
+  'homeBrick',
+  'homeWalnut',
+  'homeHerringbone',
   'carPaint',
   'foliage',
   'roof',
@@ -260,6 +272,19 @@ const TASK_044_PROVENANCE_PATH = path.join(
   'TASK-044',
   'asset-provenance.json',
 );
+const TASK_077_PROVENANCE_PATH = path.join(
+  ROOT,
+  'docs',
+  'reviews',
+  'TASK-077',
+  'asset-provenance.json',
+);
+/** TASK-077 home finishes: manifest key -> Poly Haven id. */
+const TASK_077_MATERIALS = {
+  homeBrick: 'red_brick',
+  homeWalnut: 'wood_floor',
+  homeHerringbone: 'herringbone_parquet',
+};
 /** TASK-044 shopping-center floors: manifest key -> Poly Haven id. */
 const TASK_044_MATERIALS = {
   mallMarble: 'marble_01',
@@ -362,7 +387,7 @@ const SCRIPTED_URLS = {
 for (const [key, id] of Object.entries(TASK_043_MATERIALS)) {
   SCRIPTED_URLS[key] = [...SCRIPTED_URLS[key], ...task043Urls(id)];
 }
-for (const [key, id] of Object.entries(TASK_044_MATERIALS)) {
+for (const [key, id] of Object.entries({ ...TASK_044_MATERIALS, ...TASK_077_MATERIALS })) {
   SCRIPTED_URLS[key] = task043Urls(id);
 }
 
@@ -385,6 +410,9 @@ const APPROVED_SCRIPTED_PAGES = {
   bark: 'https://polyhaven.com/a/bark_brown_02',
   mallMarble: 'https://polyhaven.com/a/marble_01',
   mallOak: 'https://polyhaven.com/a/oak_wood_planks',
+  homeBrick: 'https://polyhaven.com/a/red_brick',
+  homeWalnut: 'https://polyhaven.com/a/wood_floor',
+  homeHerringbone: 'https://polyhaven.com/a/herringbone_parquet',
   carPaint: 'https://polyhaven.com/a/blue_metal_plate',
   foliage: 'https://ambientcg.com/a/LeafSet001',
   sand: 'https://polyhaven.com/a/playground_sand',
@@ -1399,6 +1427,16 @@ function checkTask044Pack() {
   );
 }
 
+/** TASK-077: the home finish pack, same provenance contract. */
+function checkTask077Pack() {
+  return checkPhotorealPack(
+    'TASK-077',
+    TASK_077_PROVENANCE_PATH,
+    TASK_077_MATERIALS,
+    TASK_077_FILE_COUNT,
+  );
+}
+
 function checkPhotorealPack(label, provenancePath, materials, expectedFiles) {
   const provenance = readJson(provenancePath, `${label} asset-provenance.json`);
   if (!provenance) return 0;
@@ -1575,7 +1613,8 @@ function main() {
     TASK_044_FILE_COUNT +
     TASK_055_FILE_COUNT +
     MESH2MOTION_FILE_COUNT +
-    TASK_059_FILE_COUNT;
+    TASK_059_FILE_COUNT +
+    TASK_077_FILE_COUNT;
   if (expectedFileCount !== EXPECTED_FILE_COUNT) {
     fail(
       `accepted inventory yields ${expectedFileCount} files, expected exactly ${EXPECTED_FILE_COUNT}`,
@@ -1908,6 +1947,7 @@ function main() {
 
   const task043Bytes = checkTask043Pack();
   const task044Bytes = checkTask044Pack();
+  const task077Bytes = checkTask077Pack();
 
   checkIgnoreFiles();
   checkRawSourceIgnore();
@@ -1937,6 +1977,7 @@ function main() {
   console.log(`    group caps total ${groupCapSum} B`);
   console.log(`    TASK-043 2K pack ${task043Bytes} B (${TASK_043_FILE_COUNT} files)`);
   console.log(`    TASK-044 mall pack ${task044Bytes} B (${TASK_044_FILE_COUNT} files)`);
+  console.log(`    TASK-077 home pack ${task077Bytes} B (${TASK_077_FILE_COUNT} files)`);
   console.log(`    TASK-024 foliage ${task024FoliageBytes} B / cap ${TASK_024_FOLIAGE_CAP}`);
   console.log(`    TASK-019 props   ${task019PropsBytes} B / cap ${TASK_019_PROPS_CAP}`);
 

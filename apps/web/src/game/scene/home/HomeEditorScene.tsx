@@ -18,7 +18,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { getHomeEditor, homeCarry, type HomeEditor } from '../../../home/homeEditor';
 import { useWorldStore } from '../../../state/useWorldStore';
 import { HomeMeshes, type HomeKit } from './HomeFurniture';
+import { FinishThumbnails } from './FinishThumbnails';
 import { HomeThumbnails } from './HomeThumbnails';
+import { WorksScene } from './WorksScene';
 import { attachEditorPointer, outlinedBox } from './editorPointer';
 import { disposeHomeGeometries } from './homeGeometry';
 
@@ -222,15 +224,20 @@ function OpenEditor({ editor, ...kit }: HomeKit & { editor: HomeEditor }) {
     };
   }, [camera, canvas]);
 
+  // The grid would hide what is being painted.
+  const works = editor.mode === 'works';
+  const gridShown = !editor.lookUp && !(works && editor.tool?.kind === 'finish');
   return (
     <>
-      <lineSegments geometry={grid} position-y={LAYER.grid}>
+      <lineSegments geometry={grid} position-y={LAYER.grid} visible={gridShown}>
         <lineBasicMaterial color={COLOURS.grid} transparent opacity={0.4} depthWrite={false} />
       </lineSegments>
-      <DraftCells editor={editor} />
+      {editor.lookUp || (works && editor.issues.size === 0) ? null : <DraftCells editor={editor} />}
       {editor.carry ? <Carried key={editor.carry.id} {...kit} ids={editor.carry.ids} /> : null}
       <Selection />
+      {works ? <WorksScene editor={editor} /> : null}
       <HomeThumbnails {...kit} />
+      {works ? <FinishThumbnails /> : null}
     </>
   );
 }

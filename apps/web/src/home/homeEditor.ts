@@ -11,15 +11,18 @@ import {
   piecesOn,
   placementChecker,
   placementIssues,
+  structureIssue,
   translate,
   turnedSize,
   type FurnitureDefinition,
+  type HomeDesign,
   type HomeIssue,
   type HomeTicket,
   type MessageKey,
+  type StructureIssue,
   type TranslationParams,
 } from '@the-simsis/game-config';
-import type { HomeItem, HomePlacement } from '@the-simsis/game-types';
+import type { HomeItem, HomePlacement, HomeStructure } from '@the-simsis/game-types';
 import { cancelPendingSit } from '../game/interactions/localActions';
 import { localPlayerRuntime } from '../game/systems/localPlayer';
 import { cancelPendingPlace } from '../game/world/placeState';
@@ -28,23 +31,36 @@ import { useGameStore } from '../state/useGameStore';
 import { useRoomStore } from '../state/useRoomStore';
 import { useWorldStore } from '../state/useWorldStore';
 import { resetEditorView } from './editorView';
+import { forgetBrush, type HomeTool, type ToolPreview } from './homeBrush';
 
 /**
- * The home editor (TASK-076). Everything happens on a draft: nothing is bought, sold or moved until
+ * The home editor (TASK-076, TASK-077). Everything happens on a draft: nothing is bought, sold or moved until
  * the ticket is paid, and discarding is forgetting the draft. The state is in `useWorldStore`; these
  * functions are the only ones that change it.
  */
 export interface HomeEditor {
   /** The layout the draft started from, which the room must still have when it is saved. */
   readonly revision: number;
-  readonly before: readonly HomeItem[];
+  readonly before: HomeDesign;
+  /** The furniture of the draft. */
   readonly draft: readonly HomeItem[];
-  readonly past: readonly (readonly HomeItem[])[];
-  readonly future: readonly (readonly HomeItem[])[];
+  /** Its walls and finishes. */
+  readonly structure: HomeStructure;
+  readonly past: readonly HomeDesign[];
+  readonly future: readonly HomeDesign[];
   /** Why each badly placed piece of the draft is so. Saving waits until there is none. */
   readonly issues: ReadonlyMap<string, HomeIssue>;
+  /** What is wrong with the walls of the draft. Saving waits for this too. */
+  readonly structureIssue: StructureIssue | null;
   readonly selectedId: string | null;
   readonly carry: HomeCarry | null;
+  /** Furniture, or the works on walls, floors and ceilings (`homeTools.ts`). */
+  readonly mode: 'furniture' | 'works';
+  readonly tool: HomeTool | null;
+  /** What the tool would do where it points now. */
+  readonly preview: ToolPreview | null;
+  /** The ceilings, seen from below. */
+  readonly lookUp: boolean;
   /** The dialog on top of the editor. */
   readonly step: 'edit' | 'ticket' | 'discard';
   readonly save: HomeSave | null;
@@ -106,16 +122,25 @@ export function openHomeEditor(): boolean {
   closePanel();
   closeActionMenu();
   homeCarry.pieces = [];
+  forgetBrush();
   resetEditorView();
+  const { items, structure } = home;
+  const before: HomeDesign = { items, structure };
   useWorldStore.getState().setHomeEditor({
     revision: home.layoutRevision,
-    before: home.items,
-    draft: home.items,
+    before,
+    draft: items,
+    structure,
     past: [],
     future: [],
-    issues: homeIssues(home.items),
+    issues: homeIssues(before),
+    structureIssue: structureIssue(structure),
     selectedId: null,
     carry: null,
+    mode: 'furniture',
+    tool: null,
+    preview: null,
+    lookUp: false,
     step: 'edit',
     save: null,
   });
@@ -124,11 +149,17 @@ export function openHomeEditor(): boolean {
 
 export function closeHomeEditor(): void {
   homeCarry.pieces = [];
+  forgetBrush();
   useWorldStore.getState().setHomeEditor(null);
 }
 
+/** The home as the draft leaves it. */
+export function designOf({ draft, structure }: HomeEditor): HomeDesign {
+  return { items: draft, structure };
+}
+
 export function editorTicket(editor: HomeEditor): HomeTicket {
-  return homeTicket(editor.before, editor.draft);
+  return homeTicket(editor.before, designOf(editor));
 }
 
 /** Leaves at once without changes, and asks first with them. */
@@ -139,19 +170,43 @@ export function requestDiscard(): void {
   else closeHomeEditor();
 }
 
-function setDraft(draft: readonly HomeItem[], selectedId: string | null): void {
+/** What is wrong with a draft; painting changes neither. */
+function problemsOf(design: HomeDesign, editor: HomeEditor) {
+  const { items, structure } = design;
+  const sameWalls =
+    structure.wallsX === editor.structure.wallsX && structure.wallsZ === editor.structure.wallsZ;
+  return {
+    issues: sameWalls && items === editor.draft ? editor.issues : homeIssues(design),
+    structureIssue: sameWalls ? editor.structureIssue : structureIssue(structure),
+  };
+}
+
+function setDesign(design: HomeDesign, selectedId: string | null): void {
   const editor = getHomeEditor();
   if (!editor) return;
   homeCarry.pieces = [];
   patchHomeEditor({
-    draft,
-    past: [...editor.past, editor.draft].slice(-HISTORY_LIMIT),
+    draft: design.items,
+    structure: design.structure,
+    past: [...editor.past, designOf(editor)].slice(-HISTORY_LIMIT),
     future: [],
-    issues: homeIssues(draft),
+    ...problemsOf(design, editor),
     selectedId,
     carry: null,
+    preview: null,
     save: null,
   });
+}
+
+function setDraft(items: readonly HomeItem[], selectedId: string | null): void {
+  const editor = getHomeEditor();
+  if (editor) setDesign({ items, structure: editor.structure }, selectedId);
+}
+
+/** Puts some works in the draft. */
+export function setStructure(structure: HomeStructure): void {
+  const editor = getHomeEditor();
+  if (editor) setDesign({ items: editor.draft, structure }, null);
 }
 
 /** One step back (-1) or forward (1) in the changes. */
@@ -162,15 +217,18 @@ export function stepHistory(direction: -1 | 1): void {
     cancelCarry();
     return;
   }
-  const { past, future, draft } = editor;
+  const { past, future } = editor;
+  const now = designOf(editor);
   const target = direction < 0 ? past.at(-1) : future[0];
   if (!target) return;
   patchHomeEditor({
-    draft: target,
-    past: direction < 0 ? past.slice(0, -1) : [...past, draft],
-    future: direction < 0 ? [draft, ...future] : future.slice(1),
-    issues: homeIssues(target),
+    draft: target.items,
+    structure: target.structure,
+    past: direction < 0 ? past.slice(0, -1) : [...past, now],
+    future: direction < 0 ? [now, ...future] : future.slice(1),
+    ...problemsOf(target, editor),
     selectedId: null,
+    preview: null,
     save: null,
   });
 }
@@ -191,7 +249,10 @@ function draftWithCarry(editor: HomeEditor): HomeItem[] {
 }
 
 function carryIssue(editor: HomeEditor): HomeIssue | null {
-  const issues = placementIssues(draftWithCarry(editor));
+  const issues = placementIssues({
+    items: draftWithCarry(editor),
+    structure: editor.structure,
+  });
   for (const { id } of homeCarry.pieces) {
     const issue = issues.get(id);
     if (issue) return issue;
@@ -295,6 +356,7 @@ export function placementAt(
   piece: FurnitureDefinition,
   point: { x: number; z: number },
   rotation: number,
+  structure: HomeStructure,
 ): HomePlacement {
   const centred = (turn: number): HomePlacement => {
     const { columns, rows } = turnedSize(piece, turn);
@@ -307,7 +369,7 @@ export function placementAt(
     };
   };
   const straight = centred(rotation);
-  if (!piece.needsWall || backsOntoWall(piece, straight)) return straight;
+  if (!piece.needsWall || backsOntoWall(piece, straight, structure)) return straight;
 
   // What goes against a wall turns towards the nearest one within reach.
   let best = straight;
@@ -318,7 +380,7 @@ export function placementAt(
     for (let step = -WALL_REACH; step <= WALL_REACH; step += 1) {
       const at = rotated % 2 === 0 ? { ...base, z: base.z + step } : { ...base, x: base.x + step };
       const distance = Math.abs(step) + (turn === 0 ? 0 : 0.5);
-      if (distance < bestDistance && backsOntoWall(piece, at) && insideGrid(piece, at)) {
+      if (distance < bestDistance && backsOntoWall(piece, at, structure) && insideGrid(piece, at)) {
         best = at;
         bestDistance = distance;
       }
@@ -373,10 +435,16 @@ export function nudgePiece(dx: number, dz: number): void {
   if (insideGrid(getFurniture(base.sku)!, at)) moveCarry(at);
 }
 
-/** A free place for a new piece, the closest to the middle of the flat. */
+/** Places tried for one that leaves every piece within reach: a few milliseconds each. */
+const FREE_PLACE_TRIES = 12;
+
+/**
+ * A free place for a new piece, the closest to the middle of the flat among the ones that do not cut
+ * the way to another piece. When all of the ones tried do, the closest: the player will see why.
+ */
 export function findFreePlace(
   item: Pick<HomeItem, 'id' | 'sku'>,
-  draft: readonly HomeItem[],
+  { items: draft, structure }: HomeDesign,
 ): HomePlacement | null {
   const piece = getFurniture(item.sku);
   if (!piece) return null;
@@ -387,7 +455,7 @@ export function findFreePlace(
     for (let z = 0; z <= HOME_GRID.rows - rows; z += 1) {
       for (let x = 0; x <= HOME_GRID.columns - columns; x += 1) {
         const at = { x, z, rotation };
-        if (piece.needsWall && !backsOntoWall(piece, at)) continue;
+        if (piece.needsWall && !backsOntoWall(piece, at, structure)) continue;
         const distance = Math.hypot(
           x + columns / 2 - HOME_GRID.columns / 2,
           z + rows / 2 - HOME_GRID.rows / 2,
@@ -397,15 +465,27 @@ export function findFreePlace(
     }
   }
   spots.sort((a, b) => a.distance - b.distance);
-  const issueAt = placementChecker(item, others);
-  return spots.find(({ at }) => !issueAt(at))?.at ?? null;
+  const issueAt = placementChecker(item, { items: others, structure });
+  const isNear = (a: HomePlacement, b: HomePlacement) =>
+    a.rotation === b.rotation && Math.abs(a.x - b.x) + Math.abs(a.z - b.z) < 3;
+  const known = homeIssues({ items: others, structure }).size;
+  const tried: HomePlacement[] = [];
+  for (const { at } of spots) {
+    // The next cell over would have the same problem.
+    if (tried.some((other) => isNear(at, other)) || issueAt(at)) continue;
+    const next = [...others, { ...item, at, paidCoins: null }];
+    if (homeIssues({ items: next, structure }).size <= known) return at;
+    tried.push(at);
+    if (tried.length >= FREE_PLACE_TRIES) break;
+  }
+  return tried[0] ?? null;
 }
 
 function carryFromCatalog(item: HomeItem): void {
   const editor = getHomeEditor();
   if (!editor) return;
   if (editor.carry) cancelCarry();
-  const at = findFreePlace(item, editor.draft);
+  const at = findFreePlace(item, designOf(editor));
   if (at) beginCarry([{ ...item, at }], true);
   else editorToast('editor.noRoom');
 }

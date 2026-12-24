@@ -1,8 +1,6 @@
-import { STARTER_HOME_ITEMS } from '@the-simsis/game-config';
 import type { HomeItem } from '@the-simsis/game-types';
 import { useEffect, useMemo } from 'react';
 import type * as THREE from 'three';
-import { useGameStore } from '../../../state/useGameStore';
 import { useWorldStore } from '../../../state/useWorldStore';
 import type { DetailLevel } from '../../settings/GraphicsConfig';
 import { NO_SHADOW } from '../mall/MallFurnishing';
@@ -79,11 +77,12 @@ export function HomeMeshes({
 const NOTHING: readonly string[] = [];
 
 /** Every piece that stands in the home: the draft while it is edited, without what is in the air. */
-export function HomeFurniture({ library, palette }: HomeKit) {
-  const saved = useGameStore((state) => state.home?.items) ?? STARTER_HOME_ITEMS;
-  const draft = useWorldStore((state) => state.homeEditor?.draft);
+export function HomeFurniture({
+  items,
+  library,
+  palette,
+}: HomeKit & { items: readonly HomeItem[] }) {
   const inAir = useWorldStore((state) => state.homeEditor?.carry?.ids) ?? NOTHING;
-  const items: readonly HomeItem[] = draft ?? saved;
   const geometries = useMemo(
     () =>
       library.merge(

@@ -859,6 +859,123 @@ const FACADE: TextureAsset = {
   wrap: 'repeat',
 };
 
+const HOME_BRICK: TextureAsset = {
+  id: 'polyhaven-red-brick',
+  kind: 'texture',
+  title: 'Red Brick',
+  author: 'Rob Tuytel',
+  sourceUrl: 'https://polyhaven.com/a/red_brick',
+  license: CC0_LICENSE,
+  licenseUrl: CC0_URL,
+  modifications:
+    'Lanczos resize of the 2K Poly Haven JPG maps to WebP (albedo 2048/1024/512 quality 85, OpenGL +Y normal 1024/512 quality 92, roughness 1024/512 quality 88, method 6; the 1K and 512 tiers share the 512 data maps). Albedo keeps the photographed colour (no tone remap); data maps stay linear; metadata stripped. Mapped in metres (1.4 m per tile) on the exposed brick walls and the vaulted ceilings of the TASK-077 home editor; the painted and grey bricks are recoloured in the browser.',
+  retrievedAt: '2026-12-24',
+  provider: 'Poly Haven',
+  intakeMethod: 'scripted-download',
+  downloadUrls: [
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/red_brick/red_brick_diff_2k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/red_brick/red_brick_nor_gl_2k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/red_brick/red_brick_rough_2k.jpg',
+  ],
+  variants: {
+    '2k': {
+      albedo: '/assets/textures/home/red_brick_albedo_2048.webp',
+      normal: '/assets/textures/home/red_brick_normal_1024.webp',
+      roughness: '/assets/textures/home/red_brick_roughness_1024.webp',
+    },
+    '1k': {
+      albedo: '/assets/textures/home/red_brick_albedo_1024.webp',
+      normal: '/assets/textures/home/red_brick_normal_512.webp',
+      roughness: '/assets/textures/home/red_brick_roughness_512.webp',
+    },
+    '512': {
+      albedo: '/assets/textures/home/red_brick_albedo_512.webp',
+      normal: '/assets/textures/home/red_brick_normal_512.webp',
+      roughness: '/assets/textures/home/red_brick_roughness_512.webp',
+    },
+  },
+  repeat: [1, 1],
+  wrap: 'repeat',
+};
+
+const HOME_WALNUT: TextureAsset = {
+  id: 'polyhaven-wood-floor',
+  kind: 'texture',
+  title: 'Wood Floor',
+  author: 'Dimitrios Savva',
+  sourceUrl: 'https://polyhaven.com/a/wood_floor',
+  license: CC0_LICENSE,
+  licenseUrl: CC0_URL,
+  modifications:
+    'Lanczos resize of the 2K Poly Haven JPG maps to WebP (albedo 2048/1024/512 quality 85, OpenGL +Y normal 1024/512 quality 92, roughness 1024/512 quality 88, method 6; the 1K and 512 tiers share the 512 data maps). Albedo keeps the photographed colour (no tone remap); data maps stay linear; metadata stripped. Mapped in metres (1.7 m per tile) on the walnut floors, walls and beams of the TASK-077 home editor.',
+  retrievedAt: '2026-12-24',
+  provider: 'Poly Haven',
+  intakeMethod: 'scripted-download',
+  downloadUrls: [
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_floor/wood_floor_diff_2k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_floor/wood_floor_nor_gl_2k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_floor/wood_floor_rough_2k.jpg',
+  ],
+  variants: {
+    '2k': {
+      albedo: '/assets/textures/home/wood_floor_albedo_2048.webp',
+      normal: '/assets/textures/home/wood_floor_normal_1024.webp',
+      roughness: '/assets/textures/home/wood_floor_roughness_1024.webp',
+    },
+    '1k': {
+      albedo: '/assets/textures/home/wood_floor_albedo_1024.webp',
+      normal: '/assets/textures/home/wood_floor_normal_512.webp',
+      roughness: '/assets/textures/home/wood_floor_roughness_512.webp',
+    },
+    '512': {
+      albedo: '/assets/textures/home/wood_floor_albedo_512.webp',
+      normal: '/assets/textures/home/wood_floor_normal_512.webp',
+      roughness: '/assets/textures/home/wood_floor_roughness_512.webp',
+    },
+  },
+  repeat: [1, 1],
+  wrap: 'repeat',
+};
+
+const HOME_HERRINGBONE: TextureAsset = {
+  id: 'polyhaven-herringbone-parquet',
+  kind: 'texture',
+  title: 'Herringbone Parquet',
+  author: 'Dimitrios Savva',
+  sourceUrl: 'https://polyhaven.com/a/herringbone_parquet',
+  license: CC0_LICENSE,
+  licenseUrl: CC0_URL,
+  modifications:
+    'Lanczos resize of the 2K Poly Haven JPG maps to WebP (albedo 2048/1024/512 quality 85, OpenGL +Y normal 1024/512 quality 92, roughness 1024/512 quality 88, method 6; the 1K and 512 tiers share the 512 data maps). Albedo keeps the photographed colour (no tone remap); data maps stay linear; metadata stripped. Mapped in metres (3.4 m per tile) on the herringbone parquet of the TASK-077 home editor.',
+  retrievedAt: '2026-12-24',
+  provider: 'Poly Haven',
+  intakeMethod: 'scripted-download',
+  downloadUrls: [
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/herringbone_parquet/herringbone_parquet_diff_2k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/herringbone_parquet/herringbone_parquet_nor_gl_2k.jpg',
+    'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/herringbone_parquet/herringbone_parquet_rough_2k.jpg',
+  ],
+  variants: {
+    '2k': {
+      albedo: '/assets/textures/home/herringbone_parquet_albedo_2048.webp',
+      normal: '/assets/textures/home/herringbone_parquet_normal_1024.webp',
+      roughness: '/assets/textures/home/herringbone_parquet_roughness_1024.webp',
+    },
+    '1k': {
+      albedo: '/assets/textures/home/herringbone_parquet_albedo_1024.webp',
+      normal: '/assets/textures/home/herringbone_parquet_normal_512.webp',
+      roughness: '/assets/textures/home/herringbone_parquet_roughness_512.webp',
+    },
+    '512': {
+      albedo: '/assets/textures/home/herringbone_parquet_albedo_512.webp',
+      normal: '/assets/textures/home/herringbone_parquet_normal_512.webp',
+      roughness: '/assets/textures/home/herringbone_parquet_roughness_512.webp',
+    },
+  },
+  repeat: [1, 1],
+  wrap: 'repeat',
+};
+
 const BUILDING_STUCCO: TextureAsset = {
   id: 'polyhaven-white-stucco-02',
   kind: 'texture',
@@ -2031,6 +2148,9 @@ export const ASSET_ENTRIES = {
   facade: FACADE,
   mallMarble: MALL_MARBLE,
   mallOak: MALL_OAK,
+  homeBrick: HOME_BRICK,
+  homeWalnut: HOME_WALNUT,
+  homeHerringbone: HOME_HERRINGBONE,
   buildingStucco: BUILDING_STUCCO,
   buildingRender: BUILDING_RENDER,
   bark: BARK,
@@ -2101,6 +2221,9 @@ export const ALL_ASSET_ENTRIES: readonly AssetEntry[] = [
   FACADE,
   MALL_MARBLE,
   MALL_OAK,
+  HOME_BRICK,
+  HOME_WALNUT,
+  HOME_HERRINGBONE,
   BUILDING_STUCCO,
   BUILDING_RENDER,
   BARK,
@@ -2188,6 +2311,9 @@ export const ASSET_MANIFEST = {
     facade: FACADE,
     mallMarble: MALL_MARBLE,
     mallOak: MALL_OAK,
+    homeBrick: HOME_BRICK,
+    homeWalnut: HOME_WALNUT,
+    homeHerringbone: HOME_HERRINGBONE,
     buildingStucco: BUILDING_STUCCO,
     buildingRender: BUILDING_RENDER,
     bark: BARK,

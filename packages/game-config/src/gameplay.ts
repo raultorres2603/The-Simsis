@@ -6,6 +6,8 @@ export const ROOM_LIMITS = {
   maxPendingSockets: 5,
   maxSocketConnections: 20,
   maxMoveMessagesPerSecond: 25,
+  /** Largest message a browser may send, in UTF-8 bytes. */
+  maxMessageBytes: 8 * 1024,
   maxMoveElapsedSeconds: 0.5,
   minNameLength: 2,
   maxNameLength: 20,

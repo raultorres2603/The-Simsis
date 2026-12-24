@@ -1,4 +1,10 @@
-import type { HomeChanges, HomeItem, HomePlacement, Vec2 } from '@the-simsis/game-types';
+import type {
+  HomeChanges,
+  HomeItem,
+  HomePlacement,
+  HomeStructure,
+  Vec2,
+} from '@the-simsis/game-types';
 import {
   MAX_HOME_ITEMS,
   WALL_PIECE_CLEARANCE,
@@ -7,18 +13,21 @@ import {
   type FurnitureDefinition,
 } from './furniture';
 import { HOME_GRID, cellsToWorld, footprint, frontArea, type GridRect } from './homeGrid';
+import {
+  STARTER_STRUCTURE,
+  applyStructureChanges,
+  homePlan,
+  structureChanges,
+  structureCost,
+  type HomePlan,
+  type HomeRoom,
+  type HomeWorkLine,
+} from './homeStructure';
 import { getSeatStaging, seatingObject, type InteractableObject } from './interactables';
 import { createWorldNavGrid, planRoute } from './navigation';
 import { cellToWorld } from './pathfinding';
 import { isBodyWalkable } from './world';
-import {
-  HOUSE_BOUNDS,
-  HOUSE_DOORWAYS,
-  HOUSE_DOOR_X,
-  HOUSE_WALLS,
-  STARTER_HOME_ITEMS,
-  houseWorldWith,
-} from './worlds/house';
+import { HOUSE_BOUNDS, HOUSE_DOOR_X, STARTER_HOME_ITEMS, houseWorldWith } from './worlds/house';
 import type { WorldDefinition } from './worlds/types';
 
 /**
@@ -26,14 +35,20 @@ import type { WorldDefinition } from './worlds/types';
  * runs them again before it saves, so an accepted home can always be walked and used.
  */
 
+/** What a home is made of, as the player leaves it. */
+export interface HomeDesign {
+  readonly items: readonly HomeItem[];
+  readonly structure: HomeStructure;
+}
+
 /** A furnished home: its map and its seats and beds. */
 export interface House {
   readonly world: WorldDefinition;
   readonly objects: readonly InteractableObject[];
 }
 
-export function buildHouse(items: readonly HomeItem[]): House {
-  const world = houseWorldWith(items);
+export function buildHouse({ items, structure }: HomeDesign): House {
+  const world = houseWorldWith(items, structure);
   return {
     world,
     objects: world.seating.map((spec) =>
@@ -42,7 +57,11 @@ export function buildHouse(items: readonly HomeItem[]): House {
   };
 }
 
-export const STARTER_HOUSE: House = buildHouse(STARTER_HOME_ITEMS);
+export const STARTER_HOME: HomeDesign = {
+  items: STARTER_HOME_ITEMS,
+  structure: STARTER_STRUCTURE,
+};
+export const STARTER_HOUSE: House = buildHouse(STARTER_HOME);
 
 export type HomeIssue =
   | 'outside'
@@ -55,7 +74,6 @@ export type HomeIssue =
   | 'needs-surface'
   | 'unreachable';
 
-const WALLS = HOUSE_WALLS;
 /** Half the thickness of an inner wall, and a little: a piece may touch the line a wall is on. */
 const WALL_SLACK = 0.06;
 
@@ -68,21 +86,13 @@ function overlaps(a: GridRect, b: GridRect, slack = 0): boolean {
   );
 }
 
-/** Kept free, in metres: arriving home, and both sides of each inner door, where its leaf turns. */
-const DOOR_ZONES: readonly GridRect[] = [
-  {
-    minX: HOUSE_DOOR_X - 0.8,
-    maxX: HOUSE_DOOR_X + 0.95,
-    minZ: HOUSE_BOUNDS.minZ,
-    maxZ: HOUSE_BOUNDS.minZ + 2,
-  },
-  ...HOUSE_DOORWAYS.map((door) => ({
-    minX: door.x - 1,
-    maxX: door.x + 0.5,
-    minZ: door.minZ,
-    maxZ: door.maxZ,
-  })),
-];
+/** Kept free, in metres, to arrive home. So are the `doorZones` of the plan. */
+const ENTRANCE_ZONE: GridRect = {
+  minX: HOUSE_DOOR_X - 0.8,
+  maxX: HOUSE_DOOR_X + 0.95,
+  minZ: HOUSE_BOUNDS.minZ,
+  maxZ: HOUSE_BOUNDS.minZ + 2,
+};
 
 const GRID: GridRect = { minX: 0, maxX: HOME_GRID.columns, minZ: 0, maxZ: HOME_GRID.rows };
 
@@ -95,13 +105,17 @@ function inside(inner: GridRect, outer: GridRect): boolean {
   );
 }
 
-const crossesWall = (cells: GridRect): boolean => {
+const crossesWall = (cells: GridRect, { walls }: HomePlan): boolean => {
   const area = cellsToWorld(cells);
-  return WALLS.some((wall) => overlaps(area, wall, WALL_SLACK));
+  return walls.some((wall) => overlaps(area, wall, WALL_SLACK));
 };
 
 /** True when a wall runs behind the whole piece. */
-export function backsOntoWall(piece: FurnitureDefinition, at: HomePlacement): boolean {
+export function backsOntoWall(
+  piece: FurnitureDefinition,
+  at: HomePlacement,
+  structure: HomeStructure,
+): boolean {
   const area = cellsToWorld(footprint(piece, at));
   const alongX = at.rotation % 2 === 0;
   const line = [area.minZ, area.minX, area.maxZ, area.maxX][at.rotation]!;
@@ -111,7 +125,7 @@ export function backsOntoWall(piece: FurnitureDefinition, at: HomePlacement): bo
     : line === HOUSE_BOUNDS.minX || line === HOUSE_BOUNDS.maxX;
   return (
     outer ||
-    WALLS.some((wall) =>
+    homePlan(structure).walls.some((wall) =>
       alongX
         ? wall.minZ < line && wall.maxZ > line && wall.minX <= from && wall.maxX >= to
         : wall.minX < line && wall.maxX > line && wall.minZ <= from && wall.maxZ >= to,
@@ -165,18 +179,24 @@ function topOf(entry: Placed, all: readonly Placed[]): number {
   return base + entry.piece.height;
 }
 
-function ownIssue(entry: Placed, all: readonly Placed[]): HomeIssue | null {
+function ownIssue(
+  entry: Placed,
+  all: readonly Placed[],
+  structure: HomeStructure,
+): HomeIssue | null {
+  const plan = homePlan(structure);
   const { piece, at, area } = entry;
   if (!inside(area, GRID)) return 'outside';
   if (piece.layer === 'top') return supportOf(entry, all) ? null : 'needs-surface';
-  if (crossesWall(area)) return 'wall';
+  if (crossesWall(area, plan)) return 'wall';
   if (piece.layer === 'floor') {
     const metres = cellsToWorld(area);
-    if (DOOR_ZONES.some((zone) => overlaps(metres, zone, 1e-6))) return 'door';
+    const blocks = (zone: GridRect) => overlaps(metres, zone, 1e-6);
+    if (blocks(ENTRANCE_ZONE) || plan.doorZones.some(blocks)) return 'door';
   }
-  if (piece.needsWall && !backsOntoWall(piece, at)) return 'needs-wall';
+  if (piece.needsWall && !backsOntoWall(piece, at, structure)) return 'needs-wall';
   const front = frontArea(piece, at);
-  return front && (!inside(front, GRID) || crossesWall(front)) ? 'use' : null;
+  return front && (!inside(front, GRID) || crossesWall(front, plan)) ? 'use' : null;
 }
 
 function pairIssue(a: Placed, b: Placed, all: readonly Placed[]): HomeIssue | null {
@@ -200,13 +220,13 @@ function pairIssue(a: Placed, b: Placed, all: readonly Placed[]): HomeIssue | nu
 }
 
 /** What is wrong with where each piece is, by its cells alone. Cheap enough for every move. */
-export function placementIssues(items: readonly HomeItem[]): Map<string, HomeIssue> {
+export function placementIssues({ items, structure }: HomeDesign): Map<string, HomeIssue> {
   const all = placedPieces(items);
   const issues = new Map<string, HomeIssue>();
   const add = (id: string, issue: HomeIssue | null) => {
     if (issue && !issues.has(id)) issues.set(id, issue);
   };
-  for (const entry of all) add(entry.id, ownIssue(entry, all));
+  for (const entry of all) add(entry.id, ownIssue(entry, all, structure));
   all.forEach((a, index) => {
     for (const b of all.slice(index + 1)) {
       const issue = pairIssue(a, b, all);
@@ -223,7 +243,7 @@ export function placementIssues(items: readonly HomeItem[]): Map<string, HomeIss
  */
 export function placementChecker(
   item: Pick<HomeItem, 'id' | 'sku'>,
-  others: readonly HomeItem[],
+  { items: others, structure }: HomeDesign,
 ): (at: HomePlacement) => HomeIssue | null {
   const piece = getFurniture(item.sku);
   const placed = placedPieces(others);
@@ -231,7 +251,7 @@ export function placementChecker(
     if (!piece) return null;
     const entry: Placed = { id: item.id, piece, at, area: footprint(piece, at) };
     const all = [...placed, entry];
-    let issue = ownIssue(entry, all);
+    let issue = ownIssue(entry, all, structure);
     for (let index = 0; !issue && index < placed.length; index += 1) {
       issue = pairIssue(entry, placed[index]!, all);
     }
@@ -249,14 +269,14 @@ function standingPoints(cells: GridRect): Vec2[] {
 }
 
 /** Every issue of a home, walking to each piece from the front door included. */
-export function homeIssues(items: readonly HomeItem[]): Map<string, HomeIssue> {
-  const issues = placementIssues(items);
+export function homeIssues(home: HomeDesign): Map<string, HomeIssue> {
+  const issues = placementIssues(home);
   if (issues.size > 0) return issues;
-  const { world, objects } = buildHouse(items);
+  const { world, objects } = buildHouse(home);
   const grid = createWorldNavGrid(world.geometry);
   const from = world.entries[0]!.position;
   const reachable = (goals: readonly Vec2[]) => planRoute(grid, from, goals)?.exact === true;
-  for (const { id, piece, at } of placedPieces(items)) {
+  for (const { id, piece, at } of placedPieces(home.items)) {
     if (piece.use === 0) continue;
     const seats = objects.find((object) => object.id === id);
     const ok = seats
@@ -297,6 +317,7 @@ export interface HomeTicket {
   readonly changes: HomeChanges;
   readonly bought: readonly HomeTicketLine[];
   readonly sold: readonly HomeTicketLine[];
+  readonly works: readonly HomeWorkLine[];
   /** To pay, in coins; negative when the player receives money. */
   readonly total: number;
 }
@@ -315,41 +336,47 @@ function tally(lines: readonly { sku: string; coins: number }[]): HomeTicketLine
 }
 
 /** What changes from one home to another, and what it costs. New pieces are in `after` only. */
-export function homeTicket(before: readonly HomeItem[], after: readonly HomeItem[]): HomeTicket {
-  const old = new Map(before.map((item) => [item.id, item]));
-  const kept = new Set(after.map((item) => item.id));
-  const sold = before.filter((item) => !kept.has(item.id));
-  const bought = after.filter((item) => !old.has(item.id));
+export function homeTicket(before: HomeDesign, after: HomeDesign): HomeTicket {
+  const old = new Map(before.items.map((item) => [item.id, item]));
+  const kept = new Set(after.items.map((item) => item.id));
+  const sold = before.items.filter((item) => !kept.has(item.id));
+  const bought = after.items.filter((item) => !old.has(item.id));
+  const works = structureCost(before.structure, after.structure);
+  const structure = structureChanges(before.structure, after.structure);
   const buyLines = bought.map(({ sku }) => ({ sku, coins: getFurniture(sku)?.priceCoins ?? 0 }));
   const sellLines = sold.map(({ sku, paidCoins }) => ({ sku, coins: resaleValue(paidCoins) ?? 0 }));
   const sum = (lines: readonly { coins: number }[]) =>
     lines.reduce((total, line) => total + line.coins, 0);
   return {
     changes: {
-      moves: after
+      moves: after.items
         .filter((item) => old.has(item.id) && !samePlace(old.get(item.id)!.at, item.at))
         .map(({ id, at }) => ({ id, at })),
       sells: sold.map((item) => item.id),
       buys: bought.map(({ sku, at }) => ({ sku, at })),
+      ...(structure ? { structure } : {}),
     },
     bought: tally(buyLines),
     sold: tally(sellLines),
-    total: sum(buyLines) - sum(sellLines),
+    works,
+    total: sum(buyLines) + sum(works) - sum(sellLines),
   };
 }
 
-export function hasHomeChanges({ moves, sells, buys }: HomeChanges): boolean {
-  return moves.length + sells.length + buys.length > 0;
+export function hasHomeChanges({ moves, sells, buys, structure }: HomeChanges): boolean {
+  return moves.length + sells.length + buys.length > 0 || structure !== undefined;
 }
 
 /**
  * The home after a save, or null when the request makes no sense: a piece that is not there, one
- * named twice, a landlord's piece sold, an unknown product, or too many pieces.
+ * named twice, a landlord's piece sold, an unknown product, too many pieces, or half a door.
  */
 export function applyHomeChanges(
-  items: readonly HomeItem[],
+  { items, structure: before }: HomeDesign,
   changes: HomeChanges,
-): HomeItem[] | null {
+): HomeDesign | null {
+  const structure = applyStructureChanges(before, changes.structure);
+  if (!structure) return null;
   const byId = new Map(items.map((item) => [item.id, item]));
   const named = [...changes.moves.map((move) => move.id), ...changes.sells];
   if (new Set(named).size !== named.length || named.some((id) => !byId.has(id))) return null;
@@ -366,5 +393,25 @@ export function applyHomeChanges(
       paidCoins: getFurniture(sku)!.priceCoins,
     })),
   ];
-  return next.length <= MAX_HOME_ITEMS ? next : null;
+  return next.length <= MAX_HOME_ITEMS ? { items: next, structure } : null;
+}
+
+export type RoomUse = 'bathroom' | 'bedroom' | 'kitchen-living' | 'kitchen' | 'living' | 'room';
+
+/** What a room is for, judging by its furniture. */
+export function roomUse(room: HomeRoom, items: readonly HomeItem[]): RoomUse {
+  const cells = new Set(room.cells);
+  const inRoom = placedPieces(items).filter(({ area }) =>
+    cells.has(area.minZ * HOME_GRID.columns + area.minX),
+  );
+  const has = (...skus: string[]) =>
+    inRoom.some(({ piece }) => skus.some((sku) => piece.sku.startsWith(sku)));
+  if (has('toilet', 'shower', 'washbasin')) return 'bathroom';
+  if (has('bed-')) return 'bedroom';
+  const [kitchen, living] = [
+    has('kitchen-', 'oven-', 'fridge-'),
+    has('sofa-', 'armchair-', 'tv-unit'),
+  ];
+  if (kitchen && living) return 'kitchen-living';
+  return kitchen ? 'kitchen' : living ? 'living' : 'room';
 }
