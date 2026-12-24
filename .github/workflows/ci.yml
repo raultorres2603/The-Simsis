@@ -74,9 +74,6 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
 
-      - name: Reuse the container ignore file for Docker
-        run: cp .containerignore .dockerignore
-
       - name: Build application image
         run: docker build --file Containerfile --tag the-simsis-dev:ci .
 
