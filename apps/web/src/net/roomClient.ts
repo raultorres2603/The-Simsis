@@ -1,27 +1,17 @@
 import {
-  ACTIONS,
   DEFAULT_PLAYER_NAME,
   ROOM_LIMITS,
-  findSeatAtPosition,
   houseRoomId,
   roomIdForMap,
   streetOfBuilding,
-  getActionAnchor,
-  getAnchoredExecution,
-  getSeatPose,
-  translate,
-  type MapId,
-  type MessageKey,
   type ShopId,
 } from '@the-simsis/game-config';
-import { findInteractable, getActiveInteractables } from '../game/world/activeWorld';
 import type {
   ActionClientMessage,
   AvatarAppearance,
   ClientMessage,
   EmoteKind,
   HomeSaveClientMessage,
-  PlayerState,
   ServerMessage,
   Vec2,
 } from '@the-simsis/game-types';
@@ -29,28 +19,14 @@ import { PROTOCOL_VERSION } from '@the-simsis/game-types';
 import { parseServerMessage } from '@the-simsis/validation';
 import { getSupabaseClient, isAuthConfigured } from '../auth/client';
 import { useAuthStore } from '../auth/useAuthStore';
-import { handleActionError } from '../game/interactions/actionErrors';
-import { receiveChatMessage } from '../game/interactions/chatReactions';
 import { resetLocalActionState } from '../game/interactions/localActions';
-import { confirmConsumed, finishMeal, handleConsumeError } from '../game/world/heldItem';
-import { placeLocalPlayer } from '../game/world/placeLocalPlayer';
-import { emitWorldEvent } from '../game/world/worldEvents';
-import { refreshChangedHome } from '../home/homeApi';
-import { homeSaveRejected, homeSaved, isSavingHome, resumeSave } from '../home/homeSave';
-import { receivePayslip } from '../jobs/jobsApi';
+import { finishMeal } from '../game/world/heldItem';
 import { useGameStore } from '../state/useGameStore';
+import { useRoomStore } from '../state/useRoomStore';
 import { useWorldStore } from '../state/useWorldStore';
-import { useRoomStore, type ActionSeatInput } from '../state/useRoomStore';
 import { authRecoveryDecision, tokenProtocols } from './authProtocol';
-import {
-  beginRemoteTransition,
-  cancelRemoteTransition,
-  clearRemoteRuntime,
-  remoteRuntime,
-  removeRemoteRuntime,
-  setRemoteRuntime,
-  updateRemoteRuntime,
-} from './runtime';
+import { clearRemoteRuntime } from './runtime';
+import { handleServerMessage } from './serverMessages';
 
 const configuredUrl = import.meta.env.VITE_GAME_SERVER_URL?.trim() ?? '';
 const fallbackUrl = import.meta.env.DEV ? 'ws://localhost:8788' : '';
@@ -59,14 +35,7 @@ const MULTIPLAYER_ENABLED =
   import.meta.env.VITE_MULTIPLAYER !== 'off' && GAME_SERVER_URL.length > 0;
 
 const PING_INTERVAL_MS = 5000;
-
-const JOINED_NOTICE: Readonly<Record<MapId, MessageKey>> = {
-  plaza: 'chat.notice.joined',
-  mall: 'chat.notice.joinedMall',
-  mall1: 'chat.notice.joinedMall',
-  street: 'chat.notice.joinedStreet',
-  house: 'chat.notice.joinedStreet',
-};
+const MAX_BUFFERED_BYTES = 64 * 1024;
 
 interface Identity {
   name: string;
@@ -99,10 +68,6 @@ export function safeDisplayName(name: string): string {
     .trim();
 
   return cleaned.length >= ROOM_LIMITS.minNameLength ? cleaned : DEFAULT_PLAYER_NAME;
-}
-
-function t(key: Parameters<typeof translate>[1], params?: Record<string, string | number>): string {
-  return translate(useGameStore.getState().locale, key, params);
 }
 
 class RoomClient {
@@ -157,8 +122,7 @@ class RoomClient {
 
   /** TASK-060: ask the server to re-read what this account wears. Carries no item ids. */
   equipmentChanged(): void {
-    if (!this.joined || !this.socket || this.socket.readyState !== WebSocket.OPEN) return;
-    this.send({ type: 'equipment-changed' });
+    this.sendJoined({ type: 'equipment-changed' });
   }
 
   updateProfile(identity: Identity): void {
@@ -173,47 +137,35 @@ class RoomClient {
   }
 
   sendPosition(position: Vec2, rotation: number, moving: boolean, running?: boolean): void {
-    if (!this.joined || !this.socket || this.socket.readyState !== WebSocket.OPEN) return;
-    if (this.socket.bufferedAmount > 64 * 1024) return;
-
-    const message: ClientMessage =
-      running !== undefined
-        ? { type: 'move', position, rotation, moving, running }
-        : { type: 'move', position, rotation, moving };
-    this.send(message);
+    if (this.congested) return;
+    this.sendJoined({
+      type: 'move',
+      position,
+      rotation,
+      moving,
+      ...(running !== undefined ? { running } : {}),
+    });
   }
 
   sendChat(text: string): boolean {
-    if (!this.joined || !this.socket || this.socket.readyState !== WebSocket.OPEN) return false;
-    this.send({ type: 'chat', text });
-    return true;
+    return this.sendJoined({ type: 'chat', text });
   }
 
   sendEmote(emote: EmoteKind): boolean {
-    if (!this.joined || !this.socket || this.socket.readyState !== WebSocket.OPEN) return false;
-    if (this.socket.bufferedAmount > 64 * 1024) return false;
-    this.send({ type: 'emote', emote });
-    return true;
+    return !this.congested && this.sendJoined({ type: 'emote', emote });
   }
 
   sendAction(action: Omit<ActionClientMessage, 'type'>): boolean {
-    if (!this.joined || !this.socket || this.socket.readyState !== WebSocket.OPEN) return false;
-    if (this.socket.bufferedAmount > 64 * 1024) return false;
-    this.send({ type: 'action', ...action });
-    return true;
+    return !this.congested && this.sendJoined({ type: 'action', ...action });
   }
 
   sendShopExit(shopId: ShopId): boolean {
-    if (!this.joined || !this.socket || this.socket.readyState !== WebSocket.OPEN) return false;
-    this.send({ type: 'shop-exit', shopId });
-    return true;
+    return this.sendJoined({ type: 'shop-exit', shopId });
   }
 
   /** TASK-076: pay for the changes of the home editor. The answer arrives as `home-saved` or not. */
   sendHomeSave(request: Omit<HomeSaveClientMessage, 'type'>): boolean {
-    if (!this.joined || !this.socket || this.socket.readyState !== WebSocket.OPEN) return false;
-    this.send({ type: 'home-save', ...request });
-    return true;
+    return this.sendJoined({ type: 'home-save', ...request });
   }
 
   private async openSocket(): Promise<void> {
@@ -323,302 +275,15 @@ class RoomClient {
   }
 
   private handleMessage(message: ServerMessage): void {
-    const roomStore = useRoomStore.getState();
-
-    switch (message.type) {
-      case 'welcome': {
+    handleServerMessage(message, {
+      entry: this.destination.entry,
+      joined: () => {
         this.joined = true;
         this.reconnectAttempts = 0;
-        roomStore.setWelcome(message.selfId, message.roomId, message.players);
-        resumeSave((request) => this.sendHomeSave(request));
-        // A new room does not know the meal that was going on; the need was already restored.
-        finishMeal();
-        clearRemoteRuntime();
-        if (this.destination.entry) {
-          // The server picked our spot from the named entry; adopt it.
-          const self = message.players.find((player) => player.id === message.selfId);
-          if (self) placeLocalPlayer(self.position, self.rotation);
-        }
-        for (const player of message.players) {
-          if (player.id === message.selfId) continue;
-          const seat = findSeatAtPosition(player.position, undefined, getActiveInteractables());
-          if (seat) {
-            const object = findInteractable(seat.objectId);
-            const actionId =
-              object?.actions.find((id) => getAnchoredExecution(id) !== null) ?? 'sit';
-            roomStore.setPlayerAction(
-              player.id,
-              actionId,
-              Date.now(),
-              { ...seat, actionId },
-              Date.now(),
-            );
-            setRemoteRuntime(player.id, {
-              position: player.position,
-              rotation: player.rotation,
-              moving: player.moving,
-              seated: true,
-              actionId,
-            });
-          } else {
-            setRemoteRuntime(player.id, {
-              position: player.position,
-              rotation: player.rotation,
-              moving: player.moving,
-            });
-          }
-        }
-        return;
-      }
-
-      case 'player-joined': {
-        roomStore.addPlayer(message.player);
-        setRemoteRuntime(message.player.id, {
-          position: message.player.position,
-          rotation: message.player.rotation,
-          moving: message.player.moving,
-        });
-        useGameStore
-          .getState()
-          .appendSystemChat(
-            t(JOINED_NOTICE[useWorldStore.getState().mapId], { name: message.player.name }),
-          );
-        return;
-      }
-
-      case 'player-left': {
-        const name = roomStore.players.find((player) => player.id === message.playerId)?.name;
-        roomStore.removePlayer(message.playerId);
-        removeRemoteRuntime(message.playerId);
-        if (name) {
-          useGameStore.getState().appendSystemChat(t('chat.notice.left', { name }));
-        }
-        return;
-      }
-
-      case 'player-moved': {
-        if (message.playerId === roomStore.selfId) {
-          // Only the server's shop-exit teleport is addressed to ourselves.
-          placeLocalPlayer(message.position, message.rotation);
-          emitWorldEvent({ type: 'self-teleport' });
-          return;
-        }
-        updateRemoteRuntime(message.playerId, message.position, message.rotation, message.moving);
-        return;
-      }
-
-      case 'player-equipment':
-        roomStore.updatePlayerEquipment(message.playerId, message.equipment);
-        return;
-      case 'player-profile': {
-        roomStore.updatePlayerProfile(message.playerId, message.name, message.appearance);
-        return;
-      }
-
-      case 'player-emote': {
-        const authorId = message.playerId;
-        if (authorId !== roomStore.selfId && !roomStore.players.some((p) => p.id === authorId)) {
-          return;
-        }
-        roomStore.setPlayerEmote(authorId, message.emote, message.at, Date.now());
-        return;
-      }
-
-      case 'player-action': {
-        const playerId = message.playerId;
-        if (
-          playerId !== roomStore.selfId &&
-          !roomStore.players.some((player) => player.id === playerId)
-        ) {
-          return;
-        }
-
-        const seat: ActionSeatInput | null =
-          message.objectId !== undefined && message.seatIndex !== undefined
-            ? { objectId: message.objectId, seatIndex: message.seatIndex }
-            : null;
-        const execution = ACTIONS[message.actionId]?.execution;
-
-        // Remote positional transitions derive their phase profile and anchor
-        // from the shared catalog. The server sends ids only; no timing or
-        // geometry crosses the wire.
-        if (playerId !== roomStore.selfId) {
-          const runtime = remoteRuntime.get(playerId);
-          const player = roomStore.players.find((entry) => entry.id === playerId);
-
-          if (execution?.mode === 'anchored' && seat) {
-            const object = findInteractable(seat.objectId);
-            const pose = object ? getSeatPose(object, seat.seatIndex, message.actionId) : null;
-            const anchor = object
-              ? getActionAnchor(object, seat.seatIndex, message.actionId)
-              : null;
-            if (pose && anchor) {
-              beginRemoteTransition(
-                playerId,
-                {
-                  actionId: message.actionId,
-                  phase: 'enter',
-                  startPosition: runtime?.position ?? player?.position ?? pose.position,
-                  endPosition: pose.position,
-                  startRotation: runtime?.rotation ?? player?.rotation ?? pose.rotation,
-                  endRotation: pose.rotation,
-                  clipPhase: execution.enterPhase,
-                  anchor,
-                },
-                true,
-              );
-            }
-          } else if (execution?.mode === 'release') {
-            const previous = roomStore.latestActions[playerId];
-            const anchoredActionId =
-              runtime?.actionId ?? previous?.seated?.actionId ?? previous?.actionId ?? 'sit';
-            const anchoredExecution = getAnchoredExecution(anchoredActionId);
-            const objectId =
-              seat?.objectId ?? runtime?.anchor?.objectId ?? previous?.seated?.objectId;
-            const seatIndex =
-              seat?.seatIndex ?? runtime?.anchor?.seatIndex ?? previous?.seated?.seatIndex;
-            if (anchoredExecution && objectId !== undefined && seatIndex !== undefined) {
-              const object = findInteractable(objectId);
-              const pose = object ? getSeatPose(object, seatIndex, anchoredActionId) : null;
-              const anchor = object ? getActionAnchor(object, seatIndex, anchoredActionId) : null;
-              const leadInMs = (anchoredExecution.enterPhase.leadInSeconds ?? 0) * 1000;
-              const upright =
-                runtime?.transition === 'sitting-down' &&
-                previous?.actionId === anchoredActionId &&
-                Date.now() - previous.receivedAt < leadInMs;
-              if (upright) {
-                cancelRemoteTransition(playerId);
-              } else if (pose && anchor) {
-                beginRemoteTransition(
-                  playerId,
-                  {
-                    actionId: anchoredActionId,
-                    phase: 'exit',
-                    startPosition: runtime?.position ?? pose.position,
-                    endPosition: pose.approach,
-                    startRotation: runtime?.rotation ?? pose.rotation,
-                    endRotation: pose.approachRotation,
-                    clipPhase: anchoredExecution.exitPhase,
-                    anchor,
-                  },
-                  false,
-                );
-              }
-            }
-          }
-        }
-
-        const consumes = execution?.mode === 'overlay' && execution.consumes !== undefined;
-        roomStore.setPlayerAction(
-          playerId,
-          message.actionId,
-          message.at,
-          // An eat or drink names a seat only when the diner sits at a table.
-          seat ? { ...seat, actionId: consumes ? 'dine' : message.actionId } : null,
-          Date.now(),
-        );
-
-        // TASK-070: the room consumed a receipt; everyone sees that item being eaten.
-        const isSelf = playerId === roomStore.selfId;
-        if (consumes && message.itemId) {
-          const place = roomStore.startMeal(playerId, message.itemId);
-          if (isSelf) confirmConsumed(message.actionId, place);
-        }
-        if (isSelf && execution?.mode === 'release') {
-          if (roomStore.latestMeals[playerId]?.place === 'table') finishMeal();
-        }
-        return;
-      }
-
-      case 'chat': {
-        useGameStore.getState().appendChat({
-          author: message.message.author,
-          text: message.message.text,
-          self: message.message.playerId === roomStore.selfId,
-          system: false,
-        });
-        receiveChatMessage(message.message.playerId, message.message.text);
-        return;
-      }
-
-      case 'needs': {
-        // Owner-only snapshot; the server is the single source of truth for the values.
-        roomStore.setNeeds(message.needs, message.activity, message.at, Date.now());
-        return;
-      }
-
-      case 'payslip': {
-        void receivePayslip(message);
-        return;
-      }
-
-      case 'home-layout': {
-        // The room walks by another layout than the one shown: another window saved it.
-        if (isSavingHome()) return;
-        if (useGameStore.getState().home?.layoutRevision !== message.revision) {
-          void refreshChangedHome();
-        }
-        return;
-      }
-
-      case 'home-saved':
-        homeSaved(message);
-        return;
-
-      case 'home-save-rejected':
-        homeSaveRejected(message);
-        if (message.code === 'stale-layout') void refreshChangedHome();
-        return;
-
-      case 'pong': {
-        const latency = Math.max(0, Math.min(Date.now() - message.timestamp, 9999));
-        roomStore.setLatency(latency);
-        return;
-      }
-
-      case 'error': {
-        if (message.code === 'room-full') {
-          roomStore.setStatus('error');
-          roomStore.setError('room-full');
-          useGameStore.getState().appendSystemChat(t('chat.notice.full'));
-          return;
-        }
-        if (message.code === 'shop-too-far' || message.code === 'invalid-shop') {
-          emitWorldEvent({ type: 'shop-exit-error', code: message.code });
-          return;
-        }
-        if (message.code === 'rate-limited') {
-          useGameStore.getState().showToast(t('chat.rateLimited'));
-          return;
-        }
-        if (message.code === 'emote-rate-limited') {
-          useGameStore.getState().showToast(t('emote.wave.cooldown'));
-          return;
-        }
-        if (message.code === 'action-rate-limited') {
-          handleConsumeError(message.code);
-          // Also tells a waiting shop exit that the server refused it (shared cooldown).
-          emitWorldEvent({ type: 'shop-exit-error', code: 'action-rate-limited' });
-          useGameStore.getState().showToast(t('action.rateLimited'));
-          return;
-        }
-        if (handleConsumeError(message.code)) return;
-        if (
-          message.code === 'invalid-action' ||
-          message.code === 'invalid-object' ||
-          message.code === 'seat-occupied' ||
-          message.code === 'already-seated' ||
-          message.code === 'not-seated' ||
-          message.code === 'too-far'
-        ) {
-          handleActionError(message.code, () => {
-            this.send({ type: 'action', actionId: 'stand' });
-          });
-          return;
-        }
-        return;
-      }
-    }
+      },
+      sendStand: () => this.send({ type: 'action', actionId: 'stand' }),
+      sendHomeSave: (request) => this.sendHomeSave(request),
+    });
   }
 
   private async readAccessToken(): Promise<string | null> {
@@ -717,6 +382,18 @@ class RoomClient {
     }
   }
 
+  /** The network is behind: what is only of the moment is dropped instead of queued. */
+  private get congested(): boolean {
+    return (this.socket?.bufferedAmount ?? 0) > MAX_BUFFERED_BYTES;
+  }
+
+  /** False when the room has not let the player in or the socket is not open. */
+  private sendJoined(message: ClientMessage): boolean {
+    if (!this.joined || this.socket?.readyState !== WebSocket.OPEN) return false;
+    this.send(message);
+    return true;
+  }
+
   private send(message: ClientMessage): void {
     if (!this.socket || this.socket.readyState !== WebSocket.OPEN) return;
     this.socket.send(JSON.stringify(message));
@@ -731,7 +408,3 @@ useAuthStore.subscribe((state, previous) => {
     roomClient.handleAuthChange();
   }
 });
-
-export function playersForRender(players: PlayerState[], selfId: string | null): PlayerState[] {
-  return players.filter((player) => player.id !== selfId);
-}
