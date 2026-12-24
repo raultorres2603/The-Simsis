@@ -326,20 +326,11 @@ export function nearFoliageSelection(
   return { treeKeys, bushIndices };
 }
 
-export type PropPlacementKey = 'lamps' | 'flowerBeds' | 'swing' | 'seesaw';
-
 export const LAMP_POSITIONS = [
   [-8.8, -8.8],
   [8.8, -8.8],
   [-8.8, 8.8],
   [8.8, 8.8],
-] as const;
-
-export const FLOWER_BED_POSITIONS = [
-  [-4.8, -4.8],
-  [4.8, -4.8],
-  [-4.8, 4.8],
-  [4.8, 4.8],
 ] as const;
 
 export const PROP_FITS = {
@@ -362,9 +353,7 @@ export const SWING_SEAT_PIVOTS = ['seat-left', 'seat-right'] as const;
 export const SWING_SINE_FACTOR = 1.25;
 export const SWING_SINE_AMPLITUDE = 0.3;
 export const SWING_SEAT_PHASES = [0, 1.6] as const;
-export const SEESAW_BEAM_PIVOT = 'beam';
 export const TASK_019_ANIMATION_MIXER_COUNT = 0;
-
 /* ------------------------------------------------------------------ *
  * Composite canopy constants (spec section 4.4, locked).
  * ------------------------------------------------------------------ */
@@ -448,7 +437,7 @@ export const PLACEMENT_CAPACITY: Readonly<
   circularFlowerBed: { green: 4, pink: 0 },
 };
 
-export const INSTANCE_MATRIX_FLOATS = 16;
+const INSTANCE_MATRIX_FLOATS = 16;
 export const INSTANCE_MATRIX_BYTES =
   Object.values(INSTANCE_CAPACITY).reduce((sum, count) => sum + count, 0) *
   INSTANCE_MATRIX_FLOATS *
@@ -620,11 +609,6 @@ export function roleForMaterial(
 
 export function shadowRoleForMaterial(model: GLBModelKey, materialName: string | null): ShadowRole {
   return MODEL_ROLES[model].shadows[materialName ?? ''] ?? 'cast';
-}
-
-/** Every accepted source mesh casts or receives according to its model role. */
-export function isReceiveOnly(model: GLBModelKey, materialName: string | null): boolean {
-  return shadowRoleForMaterial(model, materialName) === 'receive-only';
 }
 
 /** Whether a textured material keeps its source colour instead of a role tint. */

@@ -131,6 +131,7 @@ services:
       - ./AGENTS.md:/app/AGENTS.md:ro,z
       - ./.github:/app/.github:ro,z
       - ./.claude:/app/.claude:ro,z
+      - ./.agents:/app/.agents:ro,z
       - ./supabase:/app/supabase:ro,z
       - ./compose.yaml:/app/compose.yaml:ro,z
       - ./Containerfile:/app/Containerfile:ro,z

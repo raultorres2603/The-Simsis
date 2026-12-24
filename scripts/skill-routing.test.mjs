@@ -40,6 +40,7 @@ test('existing shared and repository skill entry points remain available', async
     'worktree-cleanup',
     'browser-fps-benchmarks',
     'local-supabase-dev-stack',
+    'maintainable-code',
     'pi-agent-profile-routing',
   ]) {
     assert.ok(names.has(name), `missing skill ${name}`);
@@ -97,4 +98,15 @@ test('Three.js guides disclose their revision and shared asset policy is explici
   const instructions = await read('AGENTS.md');
   assert.match(instructions, /existing generic skills in `\.agents\/skills\/` are shared/);
   assert.match(instructions, /New generic skills belong in the agent's global setup/);
+});
+
+test('writing and reviewing code point to the maintainability skill', async () => {
+  const skillPath = '.agents/repo-skills/maintainable-code';
+  for (const text of [
+    await read('AGENTS.md'),
+    await skill('safe-code-change'),
+    await skill('review-checklist'),
+  ]) {
+    assert.ok(text.includes(skillPath));
+  }
 });

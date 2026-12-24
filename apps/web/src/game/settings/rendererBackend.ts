@@ -12,7 +12,7 @@
 import type { Scene } from 'three';
 
 /** The query parameter that opts the live game into `WebGPURenderer`. */
-export const RENDERER_QUERY = 'renderer';
+const RENDERER_QUERY = 'renderer';
 
 export type RendererBackendRequest = 'webgl' | 'webgpu';
 

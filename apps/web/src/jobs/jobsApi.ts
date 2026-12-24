@@ -73,10 +73,7 @@ export function parsePayslipRow(value: unknown): PayslipRow | null {
 }
 
 /** The account's job, `null` without one. Throws when the read fails. */
-export async function loadJob(
-  client: SupabaseClient,
-  userId: string,
-): Promise<CharacterJob | null> {
+async function loadJob(client: SupabaseClient, userId: string): Promise<CharacterJob | null> {
   const { data, error } = await client
     .from('character_jobs')
     .select('career_id, level, month_seconds')

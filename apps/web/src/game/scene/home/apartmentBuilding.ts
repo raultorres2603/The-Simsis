@@ -58,11 +58,11 @@ export type BuildingSlot = MallSlot | FacadeSlot;
 type FacadeBuilder<S extends string> = PartBuilder<S | BuildingSlot>;
 export type BuildingGeometries = Partial<Record<BuildingSlot, BufferGeometry>>;
 
-export const BUILDING_DEPTH = 9;
+const BUILDING_DEPTH = 9;
 export const GROUND_HEIGHT = 3.5;
 export const STOREY_HEIGHT = 3;
 const STOREYS = 3;
-export const BUILDING_HEIGHT = GROUND_HEIGHT + STOREY_HEIGHT * STOREYS;
+const BUILDING_HEIGHT = GROUND_HEIGHT + STOREY_HEIGHT * STOREYS;
 const HALF = STREET_BUILDING_WIDTH / 2;
 /** Middle of each of the two flats of a floor, on each side of the middle of the building. */
 const FLAT_X = 3.7;

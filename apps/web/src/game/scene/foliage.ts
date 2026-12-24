@@ -64,7 +64,7 @@ export const BUSH_CLUSTERS: readonly CanopyClusterDefinition[] = [
 ];
 
 /** The existing bush placement rotation rule: index * 0.9 radians. */
-export const BUSH_ROTATION_STEP = 0.9;
+const BUSH_ROTATION_STEP = 0.9;
 
 /** Authored coverage bounds from the specification. */
 export const MAX_CARD_AREA_RATIO = 1.25;
@@ -85,11 +85,11 @@ export const FOLIAGE_CORE_SCALE: Readonly<Record<FoliageLevel, number>> = {
 export const FOLIAGE_CORE_BASE_RADIUS = 0.5;
 
 /** Two world units of hysteresis on both LOD thresholds. */
-export const FOLIAGE_LOD_HYSTERESIS = 2;
+const FOLIAGE_LOD_HYSTERESIS = 2;
 
 /** Card dimensions relative to the original cluster ellipse. */
-export const CARD_WIDTH_FACTOR = 1.35;
-export const CARD_HEIGHT_FACTOR = 1.15;
+const CARD_WIDTH_FACTOR = 1.35;
+const CARD_HEIGHT_FACTOR = 1.15;
 
 /** Deterministic golden-angle rotation step per cluster card. */
 const CARD_ROTATION_STEP = 2.399963229728653;
@@ -355,7 +355,7 @@ export function resolveFoliageLod(
 }
 
 /** Squared XZ distance from the follow target to a placement. */
-export function placementDistanceSquared(
+function placementDistanceSquared(
   placement: FoliagePlacementLayout,
   followX: number,
   followZ: number,

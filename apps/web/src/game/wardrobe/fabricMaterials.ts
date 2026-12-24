@@ -64,7 +64,7 @@ function imageFor(url: string): Promise<TexImageSource> | null {
   return pending;
 }
 
-export function fabricMapUrl(fabric: FabricId, kind: MapKind): string | undefined {
+function fabricMapUrl(fabric: FabricId, kind: MapKind): string | undefined {
   return FABRIC_ASSETS[fabric].variants['512']?.[kind];
 }
 
@@ -112,10 +112,7 @@ export interface SlotLook {
 const materials = new Map<string, THREE.MeshStandardMaterial>();
 
 /** A shared fabric material for one slot look and tier. */
-export function fabricMaterial(
-  look: SlotLook,
-  quality: WardrobeQuality,
-): THREE.MeshStandardMaterial {
+function fabricMaterial(look: SlotLook, quality: WardrobeQuality): THREE.MeshStandardMaterial {
   const key = [
     look.fabric,
     look.color,
@@ -184,7 +181,7 @@ export function hardwareMaterial(kind: 'metal' | 'horn'): THREE.MeshStandardMate
 }
 
 /** `main`, `darker` or a hex colour. */
-export function resolveTrimColor(color: string, main: string): string {
+function resolveTrimColor(color: string, main: string): string {
   if (color === 'main') return main;
   if (color === 'darker') return `#${new THREE.Color(main).multiplyScalar(0.72).getHexString()}`;
   return color;
@@ -378,22 +375,4 @@ export function createSkinFillMaterial(
   material.name = 'garment-skin-fill';
   material.needsUpdate = true;
   return material;
-}
-
-/** Drops every shared fabric texture and material (tests and hot reload). */
-export function clearFabricCaches(): void {
-  for (const material of materials.values()) {
-    if (material.map && material.map.name === '') material.map.dispose();
-    material.dispose();
-  }
-  for (const texture of textures.values()) texture.dispose();
-  for (const material of hardware.values()) material.dispose();
-  materials.clear();
-  textures.clear();
-  hardware.clear();
-  images.clear();
-}
-
-export function fabricCacheStats(): { materials: number; textures: number } {
-  return { materials: materials.size, textures: textures.size };
 }

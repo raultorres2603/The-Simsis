@@ -57,7 +57,7 @@ export function estimateTextureBytes(texture: THREE.Texture): number {
 }
 
 /** Adds every texture-valued material property to `into`. */
-export function collectMaterialTextures(material: THREE.Material, into: Set<THREE.Texture>): void {
+function collectMaterialTextures(material: THREE.Material, into: Set<THREE.Texture>): void {
   const entries = Object.values(material as unknown as Record<string, unknown>);
   for (const value of entries) {
     if (value instanceof THREE.Texture) {

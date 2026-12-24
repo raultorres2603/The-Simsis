@@ -69,16 +69,16 @@ export interface AccountRepository {
 
 // The DB is the last line, not the first. Trim and apply the shared 2-20 rule,
 // falling back to the shipped default only for the first-sign-in migration.
-export function normalizeDisplayName(value: string): string | null {
+function normalizeDisplayName(value: string): string | null {
   const parsed = displayNameSchema.safeParse(value);
   return parsed.success ? parsed.data : null;
 }
 
-export function normalizeLocale(value: unknown): Locale {
+function normalizeLocale(value: unknown): Locale {
   return isLocale(value) ? value : DEFAULT_LOCALE;
 }
 
-export function normalizeWallView(value: unknown): WallView {
+function normalizeWallView(value: unknown): WallView {
   return isWallView(value) ? value : DEFAULT_WALL_VIEW;
 }
 
@@ -97,7 +97,7 @@ function normalizeBalance(value: unknown, fallback: number): number {
  * malformed value shows the shared starting balances instead of failing the
  * account load. The client never inserts a wallet.
  */
-export function normalizeWallet(value: unknown): WalletBalance {
+function normalizeWallet(value: unknown): WalletBalance {
   const record =
     value && typeof value === 'object'
       ? (value as { coins?: unknown; gems?: unknown })
@@ -394,7 +394,7 @@ export async function loadCosmetics(
   }
 }
 
-export function createSupabaseAccountRepository(client: SupabaseClient): AccountRepository {
+function createSupabaseAccountRepository(client: SupabaseClient): AccountRepository {
   return {
     async load(userId) {
       const [profileResult, characterResult, walletResult] = await Promise.all([

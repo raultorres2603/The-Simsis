@@ -35,7 +35,7 @@ function toast(key: Parameters<typeof translate>[1]): void {
 }
 
 /** Seat keys occupied by other players according to the latest broadcasts. */
-export function getOccupiedSeatKeys(): Set<string> {
+function getOccupiedSeatKeys(): Set<string> {
   const { latestActions, selfId } = useRoomStore.getState();
   const occupied = new Set<string>();
   for (const [playerId, action] of Object.entries(latestActions)) {
@@ -62,7 +62,7 @@ export function isObjectFull(objectId: string, occupied = getOccupiedSeatKeys())
 }
 
 /** Dining needs an item in hand that is not being consumed already. */
-export function canDine(): boolean {
+function canDine(): boolean {
   return useWorldStore.getState().heldItem?.status === 'held';
 }
 

@@ -111,7 +111,7 @@ function evictIdle(): void {
 }
 
 /** Starts loading a file (idempotent). Resolves when it loaded or failed. */
-export function loadResource(path: string): Promise<void> {
+function loadResource(path: string): Promise<void> {
   let entry = entries.get(path);
   if (entry?.value) return Promise.resolve();
   if (entry?.task) return entry.task;
@@ -161,7 +161,7 @@ export function wornFiles(ids: readonly string[], sex: BodySex): string[] {
 }
 
 /** Loaded, or given up on: waiting longer changes nothing. */
-export function isSettled(path: string): boolean {
+function isSettled(path: string): boolean {
   const entry = entries.get(path);
   return Boolean(entry && (entry.value || entry.failedAt));
 }

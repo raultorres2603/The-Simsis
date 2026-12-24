@@ -104,7 +104,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-export function parseEquipment(value: unknown): Equipment | null {
+function parseEquipment(value: unknown): Equipment | null {
   if (!isRecord(value)) return null;
   const equipment: Equipment = { ...EMPTY_EQUIPMENT };
   for (const slot of COSMETIC_SLOTS) {

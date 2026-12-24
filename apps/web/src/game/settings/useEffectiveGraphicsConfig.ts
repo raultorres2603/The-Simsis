@@ -56,7 +56,7 @@ export function useAdaptiveQualityActive(): boolean {
   return overrides.enabled ?? preference;
 }
 
-export function useAdaptiveLevel(): number {
+function useAdaptiveLevel(): number {
   return useSyncExternalStore(subscribe, getLevel, getLevel);
 }
 

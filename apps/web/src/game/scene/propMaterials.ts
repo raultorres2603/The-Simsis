@@ -400,8 +400,6 @@ export const PROP_COVERAGE = [
   readonly presets: readonly PropPresetId[];
 }[];
 
-export type PropCoverageKey = (typeof PROP_COVERAGE)[number]['key'];
-
 /** Total texture users per asset, useful for the probe and tests. */
 export function presetIdsForAsset(asset: TextureAsset): PropPresetId[] {
   return (Object.keys(PROP_MATERIAL_PRESETS) as PropPresetId[]).filter(

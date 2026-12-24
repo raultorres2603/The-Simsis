@@ -14,6 +14,7 @@ import {
   walkabilityGrid,
   worldToCell,
 } from './pathfinding';
+import { PATH_BUDGET, timePaths } from './pathTiming';
 
 // ---------------------------------------------------------------------------
 // TS-01 — Grid construction and invariants
@@ -210,81 +211,31 @@ describe('snapToNearestReachable', () => {
 // TS-07 — Performance benchmark (AC-08)
 // ---------------------------------------------------------------------------
 
-const SAMPLES = 200;
-const WARMUP = 200;
-// CI runners are shared and noisy: GitHub Actions measured p95 5.27 ms for a
-// path whose local p95 is ~0.4 ms. The reference budget stays strict locally;
-// CI asserts a documented jitter envelope so the suite is not flaky, and the
-// median keeps the algorithm honest in both environments. `process` is not
-// typed in this platform-neutral package, so the flag is read defensively.
-const onCi = Boolean(
-  (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.CI,
-);
-const MEDIAN_BUDGET_MS = onCi ? 10 : 5;
-const P95_BUDGET_MS = onCi ? 20 : 5;
+/** Paths in one batch: see `pathTiming.ts`. */
+const SAMPLES = 40;
+
+function expectWithinBudget(name: string, run: () => void): void {
+  const { median, p95 } = timePaths(run, SAMPLES);
+  console.log(`benchmark ${name}: median=${median.toFixed(3)}ms p95=${p95.toFixed(3)}ms`);
+  expect(median).toBeLessThan(PATH_BUDGET.median);
+  expect(p95).toBeLessThan(PATH_BUDGET.p95);
+}
 
 describe('benchmark', () => {
-  it('worst-case diagonal path stays inside the p95 budget over ' + SAMPLES + ' runs', () => {
+  it('keeps the longest diagonal of the plaza within the budget', () => {
     const from = { x: -12, z: -12 };
     const to = { x: 12, z: 12 };
-
-    const resultPath = findPath(from, to);
-    expect(resultPath).not.toBeNull();
-
-    // Warm up the JIT before any timing, then keep the measurement loop free of
-    // assertions and allocations.
-    for (let i = 0; i < WARMUP; i++) findPath(from, to);
-
-    const times = new Float64Array(SAMPLES);
-    for (let i = 0; i < SAMPLES; i++) {
-      const t0 = performance.now();
-      findPath(from, to);
-      times[i] = performance.now() - t0;
-    }
-    Array.from(times).sort((a, b) => a - b);
-    times.sort((a, b) => a - b);
-
-    const median = times[Math.floor(SAMPLES / 2)]!;
-    const p95 = times[Math.floor(SAMPLES * 0.95)]!;
-    console.log(
-      `benchmark: median=${median.toFixed(3)}ms p95=${p95.toFixed(3)}ms ` +
-        `budget(median=${MEDIAN_BUDGET_MS}, p95=${P95_BUDGET_MS}) ` +
-        `pathLength=${resultPath!.length} cells=${GRID_CELL_COUNT} ci=${onCi}`,
-    );
-
-    expect(median).toBeLessThan(MEDIAN_BUDGET_MS);
-    expect(p95).toBeLessThan(P95_BUDGET_MS);
+    expect(findPath(from, to)).not.toBeNull();
+    expectWithinBudget('plaza', () => findPath(from, to));
   });
-});
 
-describe('benchmark (mall grid, TASK-040)', () => {
-  it('worst-case path (back of one shop unit to the back of the far unit) on the 120 x 80 mall grid stays inside the p95 budget', () => {
+  // From the back of one shop unit to the back of the far one, on the 120 x 80 grid (TASK-040).
+  it('keeps the longest way of the shopping centre within the budget', () => {
     const grid = createNavGrid(MALL_GEOMETRY, { bodyAware: true });
     const from = { x: -21.2, z: -18.5 };
     const to = { x: 21.2, z: -18.5 };
-
-    const resultPath = findPath(from, to, undefined, grid);
-    expect(resultPath).not.toBeNull();
-
-    for (let i = 0; i < WARMUP; i++) findPath(from, to, undefined, grid);
-
-    const times = new Float64Array(SAMPLES);
-    for (let i = 0; i < SAMPLES; i++) {
-      const t0 = performance.now();
-      findPath(from, to, undefined, grid);
-      times[i] = performance.now() - t0;
-    }
-    times.sort((a, b) => a - b);
-
-    const median = times[Math.floor(SAMPLES / 2)]!;
-    const p95 = times[Math.floor(SAMPLES * 0.95)]!;
-    console.log(
-      `benchmark mall: median=${median.toFixed(3)}ms p95=${p95.toFixed(3)}ms ` +
-        `cells=${grid.columns * grid.rows} ci=${onCi}`,
-    );
-
-    expect(median).toBeLessThan(MEDIAN_BUDGET_MS);
-    expect(p95).toBeLessThan(P95_BUDGET_MS);
+    expect(findPath(from, to, undefined, grid)).not.toBeNull();
+    expectWithinBudget('mall', () => findPath(from, to, undefined, grid));
   });
 });
 

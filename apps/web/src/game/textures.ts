@@ -1,4 +1,3 @@
-import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 
 /**
@@ -12,8 +11,6 @@ export interface SurfaceTextures {
   readonly roughnessMap: THREE.Texture;
   dispose(): void;
 }
-
-export type SurfaceKind = 'plaster' | 'shingle' | 'stone';
 
 function createCanvas(size: number): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
@@ -235,101 +232,8 @@ function createPavementSampler(seed: number, size: number): SurfaceSampler {
   };
 }
 
-function createPlasterSampler(seed: number, size: number): SurfaceSampler {
-  return (x, y) => {
-    const stain = valueNoise(x, y, size, 3, seed);
-    const fine = valueNoise(x, y, size, 24, seed + 1);
-    const grain = hash2(x, y, seed + 2) - 0.5;
-    const tone = 0.95 + (stain - 0.5) * 0.07 + (fine - 0.5) * 0.03 + grain * 0.025;
-    return {
-      red: tone,
-      green: tone * 0.985,
-      blue: tone * 0.955,
-      height: 0.5 + (fine - 0.5) * 0.04 + grain * 0.01,
-      roughness: 0.88 + grain * 0.06 + (stain - 0.5) * 0.04,
-    };
-  };
-}
-
-function createShingleSampler(seed: number, size: number): SurfaceSampler {
-  const rowHeight = size / 8;
-  const tileWidth = size / 6;
-  const gap = Math.max(1.5, size / 128);
-
-  return (x, y) => {
-    const row = Math.floor(y / rowHeight);
-    const offset = (row % 2) * (tileWidth / 2);
-    const shiftedX = x + offset;
-    const column = Math.floor(shiftedX / tileWidth);
-    const localX = positiveModulo(shiftedX, tileWidth);
-    const localY = positiveModulo(y, rowHeight);
-    const edge = Math.min(localX, tileWidth - localX, localY, rowHeight - localY);
-    const tileHash = hash2(column, row, seed);
-    const grain = hash2(x, y, seed + 1) - 0.5;
-
-    if (edge < gap) {
-      return {
-        red: 0.48 + grain * 0.04,
-        green: 0.43 + grain * 0.04,
-        blue: 0.39 + grain * 0.04,
-        height: 0.15,
-        roughness: 0.96,
-      };
-    }
-
-    const bevel = clamp01((edge - gap) / 2.5);
-    const tone = 0.78 + (tileHash - 0.5) * 0.1 + grain * 0.03;
-    return {
-      red: tone,
-      green: tone * 0.96,
-      blue: tone * 0.9,
-      height: 0.52 + bevel * 0.3 + grain * 0.012,
-      roughness: 0.68 + tileHash * 0.16 + grain * 0.03,
-    };
-  };
-}
-
-function createStoneSampler(seed: number, size: number): SurfaceSampler {
-  return (x, y) => {
-    const stain = valueNoise(x, y, size, 5, seed);
-    const speckle = hash2(x, y, seed + 1);
-    const grain = hash2(x, y, seed + 2) - 0.5;
-    const tone = 0.85 + (stain - 0.5) * 0.09 + (speckle > 0.93 ? 0.08 : 0) + grain * 0.035;
-    return {
-      red: tone,
-      green: tone * 0.97,
-      blue: tone * 0.91,
-      height: 0.5 + (stain - 0.5) * 0.03 + grain * 0.02,
-      roughness: 0.78 + speckle * 0.12 + (stain - 0.5) * 0.05,
-    };
-  };
-}
-
 export function createPavementTextures(size = 512, anisotropy = 8, seed = 7): SurfaceTextures {
   return buildSurfaceTextures(size, anisotropy, 3.2, createPavementSampler(seed, size));
-}
-
-export function createPlasterTextures(size = 256, anisotropy = 8, seed = 11): SurfaceTextures {
-  return buildSurfaceTextures(size, anisotropy, 1.4, createPlasterSampler(seed, size));
-}
-
-export function createShingleTextures(size = 256, anisotropy = 8, seed = 13): SurfaceTextures {
-  return buildSurfaceTextures(size, anisotropy, 3, createShingleSampler(seed, size));
-}
-
-export function createStoneTextures(size = 256, anisotropy = 8, seed = 17): SurfaceTextures {
-  return buildSurfaceTextures(size, anisotropy, 1.8, createStoneSampler(seed, size));
-}
-
-export function createSurfaceTextures(
-  kind: SurfaceKind,
-  seed: number,
-  size = 256,
-  anisotropy = 8,
-): SurfaceTextures {
-  if (kind === 'shingle') return createShingleTextures(size, anisotropy, seed);
-  if (kind === 'stone') return createStoneTextures(size, anisotropy, seed);
-  return createPlasterTextures(size, anisotropy, seed);
 }
 
 /**
@@ -369,62 +273,6 @@ export function createWaterNormalTexture(size = 256, anisotropy = 4): THREE.Text
   const texture = createLinearTexture(heightToNormalCanvas(height, size, 5), anisotropy);
   texture.repeat.set(2, 2);
   return texture;
-}
-
-export interface SurfaceMaterialOptions {
-  envMapIntensity?: number;
-  normalScale?: number;
-  metalness?: number;
-  repeat?: number;
-  flatShading?: boolean;
-}
-
-/**
- * Builds a MeshStandardMaterial from a procedural surface set. The maps are
- * shared by every surface that uses the same material, so a building only pays
- * for one wall and one roof set. Roughness comes from the map (`roughness = 1`).
- */
-export function useSurfaceMaterial(
-  kind: SurfaceKind,
-  seed: number,
-  color: THREE.ColorRepresentation,
-  options: SurfaceMaterialOptions = {},
-): THREE.MeshStandardMaterial {
-  const envMapIntensity = options.envMapIntensity ?? 0.45;
-  const normalScale = options.normalScale ?? 1;
-  const metalness = options.metalness ?? 0;
-  const repeat = options.repeat ?? 2;
-  const flatShading = options.flatShading ?? false;
-  const textures = useMemo(() => createSurfaceTextures(kind, seed), [kind, seed]);
-
-  const material = useMemo(() => {
-    const scale = new THREE.Vector2(normalScale, normalScale);
-    const roughnessMap = textures.roughnessMap;
-    roughnessMap.repeat.set(repeat, repeat);
-    textures.map.repeat.set(repeat, repeat);
-    textures.normalMap.repeat.set(repeat, repeat);
-    return new THREE.MeshStandardMaterial({
-      color,
-      map: textures.map,
-      normalMap: textures.normalMap,
-      normalScale: scale,
-      roughnessMap,
-      roughness: 1,
-      metalness,
-      envMapIntensity,
-      flatShading,
-    });
-  }, [color, envMapIntensity, flatShading, metalness, normalScale, repeat, textures]);
-
-  useEffect(
-    () => () => {
-      material.dispose();
-      textures.dispose();
-    },
-    [material, textures],
-  );
-
-  return material;
 }
 
 export function createGrassTexture(): THREE.Texture {

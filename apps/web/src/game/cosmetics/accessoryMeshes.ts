@@ -23,7 +23,7 @@ export function getAccessoryGeometry(path: string): THREE.BufferGeometry | undef
 }
 
 /** Starts loading a GLB (idempotent). Resolves when loaded or failed. */
-export function loadAccessoryMesh(path: string): Promise<void> {
+function loadAccessoryMesh(path: string): Promise<void> {
   if (geometries.has(path) || failed.has(path)) return Promise.resolve();
   const existing = pending.get(path);
   if (existing) return existing;

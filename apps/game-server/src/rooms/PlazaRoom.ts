@@ -5,10 +5,7 @@ import {
   ROOM_LIMITS,
   RUN_SPEED,
   SHOP_EXIT_COOLDOWN_MS,
-  STARTER_HOME,
   WORK_CHECK_INTERVAL_MS,
-  applyHomeChanges,
-  buildHouse,
   canSendEmote,
   clampMoveStep,
   clearSpot,
@@ -16,7 +13,6 @@ import {
   getSeatExit,
   getSeatPose,
   getWorldEntry,
-  homeIssues,
   houseRoomOwner,
   moveBodyToReported,
   moveBudgetSeconds,
@@ -24,20 +20,19 @@ import {
   sameEquipment,
   seatedObstacleCircles,
   stepEntersSeatedCircle,
-  structureIssue,
   worldForRoom,
+  type AnchoredActionExecution,
   type ConsumableKind,
-  type HomeDesign,
-  type House,
   type InteractableObject,
   type WorldDefinition,
 } from '@the-simsis/game-config';
 import type {
   ActionId,
-  HomeSaveClientMessage,
+  ClientMessage,
   HomeSaveError,
   PlayerState,
   ServerMessage,
+  Vec2,
 } from '@the-simsis/game-types';
 import { PROTOCOL_VERSION } from '@the-simsis/game-types';
 import { parseClientMessage } from '@the-simsis/validation';
@@ -45,7 +40,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { AUTH_UID_HEADER, ACCEPTED_SUBPROTOCOL } from '../auth/socketAuth';
 import type { GameServerEnv } from '../env';
 import { createEquipmentStoreFromEnv, type EquipmentStore } from '../equipment/equipmentStore';
-import { createHomeStoreFromEnv, type HomeLayout, type HomeStore } from '../home/homeStore';
+import { createHomeStoreFromEnv, type HomeStore } from '../home/homeStore';
 import { createNeedsStoreFromEnv, type NeedsStore } from '../needs/needsStore';
 import {
   activityForSeat,
@@ -69,9 +64,24 @@ import {
   type SeatedState,
   type SocketAttachment,
 } from './attachment';
+import { HomeSession } from './homeSession';
+import { takeToken, type TokenLimit } from './tokenBucket';
 
 /** At most one save of the home editor in this time. */
 const HOME_SAVE_COOLDOWN_MS = 1000;
+
+const MOVE_LIMIT: TokenLimit = {
+  capacity: ROOM_LIMITS.maxMoveMessagesPerSecond,
+  perSecond: ROOM_LIMITS.maxMoveMessagesPerSecond,
+};
+const EQUIPMENT_LIMIT: TokenLimit = { capacity: EQUIPMENT_REFRESH_BURST, perSecond: 1 };
+
+type MessageOf<T extends ClientMessage['type']> = Extract<ClientMessage, { type: T }>;
+
+/** The state of a socket whose player is in the room. */
+type JoinedAttachment = SocketAttachment & { player: PlayerState };
+const isJoined = (attachment: SocketAttachment): attachment is JoinedAttachment =>
+  attachment.player !== null;
 
 const textEncoder = new TextEncoder();
 
@@ -84,61 +94,35 @@ const CONSUME_ERRORS = {
 } as const;
 
 export class PlazaRoom extends DurableObject<GameServerEnv> {
-  private needsStoreCache: NeedsStore | null | undefined;
-
-  /** Created on first use; null when the server has no service key. */
+  // Each store is made on first use, and is null when the server has no service key.
+  private needsStoreCache: NeedsStore | null = null;
   private get needsStore(): NeedsStore | null {
-    if (this.needsStoreCache === undefined) {
-      this.needsStoreCache = createNeedsStoreFromEnv(this.env ?? {});
-    }
-    return this.needsStoreCache;
+    return (this.needsStoreCache ??= createNeedsStoreFromEnv(this.env ?? {}));
   }
 
-  private equipmentStoreCache: EquipmentStore | null | undefined;
-
-  /** Created on first use; null when the server has no service key. */
+  private equipmentStoreCache: EquipmentStore | null = null;
   private get equipmentStore(): EquipmentStore | null {
-    if (this.equipmentStoreCache === undefined) {
-      this.equipmentStoreCache = createEquipmentStoreFromEnv(this.env ?? {});
-    }
-    return this.equipmentStoreCache;
+    return (this.equipmentStoreCache ??= createEquipmentStoreFromEnv(this.env ?? {}));
   }
 
-  private workStoreCache: WorkStore | null | undefined;
-
-  /** Created on first use; null when the server has no service key. */
+  private workStoreCache: WorkStore | null = null;
   private get workStore(): WorkStore | null {
-    if (this.workStoreCache === undefined) {
-      this.workStoreCache = createWorkStoreFromEnv(this.env ?? {});
-    }
-    return this.workStoreCache;
+    return (this.workStoreCache ??= createWorkStoreFromEnv(this.env ?? {}));
   }
 
-  private homeStoreCache: HomeStore | null | undefined;
-
-  /** Created on first use; null when the server has no service key. */
+  private homeStoreCache: HomeStore | null = null;
   private get homeStore(): HomeStore | null {
-    if (this.homeStoreCache === undefined) {
-      this.homeStoreCache = createHomeStoreFromEnv(this.env ?? {});
-    }
-    return this.homeStoreCache;
+    return (this.homeStoreCache ??= createHomeStoreFromEnv(this.env ?? {}));
   }
 
-  /**
-   * TASK-076: the furnished home this room simulates; null in any other room and until it is read.
-   * Only this room saves the home, so the copy stays true; after hibernation it is read again.
-   */
-  private home: { readonly house: House; readonly revision: number | null } | null = null;
-  private homeDesign: HomeDesign = STARTER_HOME;
-  private homeLoad: Promise<void> | null = null;
+  private readonly home = new HomeSession(() => this.homeStore);
   private lastHomeSaveAt = 0;
   private savingHome = false;
 
   /**
-   * Newest load per account. In memory on purpose: the object cannot hibernate while a load is
-   * pending, and an older answer must never overwrite a newer one.
+   * Per account, the sequence of the newest read that was shown. In memory on purpose: the object
+   * cannot hibernate while a load is pending, and an older answer must never overwrite a newer one.
    */
-  /** Per account, the sequence of the newest read that was shown. */
   private readonly equipmentShown = new Map<string, number>();
   private equipmentSequence = 0;
 
@@ -158,8 +142,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
       return new Response('Too many pending connections', { status: 429 });
     }
 
-    // A home that could not be read is asked for again by whoever comes next.
-    if (this.home?.revision === null && this.homeStore) this.home = null;
+    this.home.forgetFailedRead();
 
     const authUid = request.headers.get(AUTH_UID_HEADER) ?? undefined;
     const pair = new WebSocketPair();
@@ -192,7 +175,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
   override async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
     // Before anything is read from the socket: other messages may run during the wait.
     const homeOwner = houseRoomOwner(this.readAttachment(ws)?.roomId ?? '');
-    if (homeOwner && !this.home) await this.loadHome(homeOwner);
+    if (homeOwner && !this.home.house) await this.home.load(homeOwner);
 
     const attachment = this.readAttachment(ws);
     if (!attachment) {
@@ -200,482 +183,437 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
       ws.close(4000, 'Invalid session');
       return;
     }
+    const parsed = this.readMessage(ws, message);
+    if (!parsed) return;
 
-    if (typeof message !== 'string') {
-      this.sendError(ws, 'invalid-message', 'Only small JSON text messages are accepted');
+    if (parsed.type === 'join') {
+      if (isJoined(attachment))
+        this.sendError(ws, 'already-joined', 'This socket already joined the room');
+      else await this.onJoin(ws, attachment, parsed);
       return;
     }
-
-    if (textEncoder.encode(message).byteLength > ROOM_LIMITS.maxMessageBytes) {
-      this.sendError(ws, 'invalid-message', 'Only small JSON text messages are accepted');
+    if (!isJoined(attachment)) {
+      this.sendError(ws, 'join-required', 'Join the room before sending other messages');
       return;
     }
+    // TASK-071: work is counted while playing too. Not awaited: the message must not wait.
+    if (Date.now() - attachment.workCheckedAt >= WORK_CHECK_INTERVAL_MS) {
+      void this.settleWork(ws, attachment);
+    }
+    await this.onPlayerMessage(ws, attachment, parsed);
+  }
 
+  /** A message of the protocol, or null after telling the sender why it is not one. */
+  private readMessage(ws: WebSocket, message: string | ArrayBuffer): ClientMessage | null {
+    const { maxMessageBytes } = ROOM_LIMITS;
+    if (typeof message !== 'string' || textEncoder.encode(message).byteLength > maxMessageBytes) {
+      this.sendError(ws, 'invalid-message', 'Only small JSON text messages are accepted');
+      return null;
+    }
     let payload: unknown;
     try {
       payload = JSON.parse(message);
     } catch {
       this.sendError(ws, 'invalid-json', 'Message is not valid JSON');
-      return;
+      return null;
     }
-
     const parsed = parseClientMessage(payload);
-    if (!parsed) {
-      this.sendError(ws, 'invalid-message', 'Message failed validation');
+    if (!parsed) this.sendError(ws, 'invalid-message', 'Message failed validation');
+    return parsed;
+  }
+
+  private async onPlayerMessage(
+    ws: WebSocket,
+    attachment: JoinedAttachment,
+    message: Exclude<ClientMessage, MessageOf<'join'>>,
+  ): Promise<void> {
+    switch (message.type) {
+      case 'move':
+        return this.onMove(ws, attachment, message);
+      case 'profile':
+        return this.onProfile(ws, attachment, message);
+      case 'chat':
+        return this.onChat(ws, attachment, message);
+      case 'emote':
+        return this.onEmote(ws, attachment, message);
+      case 'action':
+        return this.onAction(ws, attachment, message);
+      case 'shop-exit':
+        return this.onShopExit(ws, attachment, message);
+      case 'equipment-changed':
+        return this.onEquipmentChanged(ws, attachment);
+      case 'home-save':
+        return this.onHomeSave(ws, attachment, message);
+      case 'ping':
+        return this.onPing(ws, attachment, message);
+    }
+  }
+
+  /**
+   * The room id picked at upgrade time fixes the map; nothing the client sends later can change
+   * which rules apply.
+   */
+  private worldOf(attachment: SocketAttachment): WorldDefinition {
+    return this.home.house?.world ?? worldForRoom(attachment.roomId);
+  }
+
+  private async onJoin(
+    ws: WebSocket,
+    attachment: SocketAttachment,
+    { protocolVersion, name, appearance, entry }: MessageOf<'join'>,
+  ): Promise<void> {
+    if (protocolVersion !== PROTOCOL_VERSION) {
+      this.sendError(ws, 'protocol-mismatch', 'Client protocol version is not supported');
+      ws.close(4001, 'Protocol version mismatch');
+      return;
+    }
+    if (this.players().length >= ROOM_LIMITS.maxPlayers) {
+      this.sendError(ws, 'room-full', 'The room has reached its player limit');
+      ws.close(4004, 'Room full');
       return;
     }
 
-    if (parsed.type !== 'join' && !attachment.player) {
-      this.sendError(ws, 'join-required', 'Join the room before sending other messages');
+    const world = this.worldOf(attachment);
+    const now = Date.now();
+    const player: PlayerState = {
+      id: attachment.playerId,
+      name,
+      appearance,
+      position: this.spawnPoint(world, entry),
+      rotation: getWorldEntry(world, entry).rotation,
+      moving: false,
+    };
+    const uid = attachment.authUid;
+    // TASK-055: an authenticated player's needs load after the welcome.
+    const loadNeeds = Boolean(uid && this.needsStore);
+    Object.assign(attachment, {
+      player,
+      lastMoveAt: now,
+      lastEmoteAt: 0,
+      lastActionAt: 0,
+      moveTokens: MOVE_LIMIT.capacity,
+      moveTokensUpdatedAt: now,
+      seat: null,
+      needs: uid ? (loadNeeds ? loadingNeeds(now) : unavailableNeeds(now)) : null,
+    } satisfies Partial<SocketAttachment>);
+    ws.serializeAttachment(attachment);
+
+    const others = this.players().filter((other) => other.id !== player.id);
+    this.send(ws, {
+      type: 'welcome',
+      selfId: player.id,
+      roomId: attachment.roomId,
+      players: [...others, player],
+    });
+    this.broadcast({ type: 'player-joined', player }, ws);
+    if (this.home.revision !== null) {
+      this.send(ws, { type: 'home-layout', revision: this.home.revision });
+    }
+    // Guests and servers without needs storage get an explicit "unavailable".
+    if (!loadNeeds) this.send(ws, needsMessage(attachment.needs, Date.now()));
+    if (!uid) return;
+    await Promise.all([
+      loadNeeds ? this.loadNeeds(ws, player.id, uid) : null,
+      this.refreshEquipment(uid),
+      this.settleWork(ws, attachment),
+    ]);
+  }
+
+  private onMove(ws: WebSocket, attachment: JoinedAttachment, message: MessageOf<'move'>): void {
+    // Seated players are locked to their seat until they send `stand`.
+    if (attachment.seat) return;
+    const now = Date.now();
+    const { allowed, bucket } = takeToken(
+      { tokens: attachment.moveTokens, updatedAt: attachment.moveTokensUpdatedAt },
+      MOVE_LIMIT,
+      now,
+    );
+    attachment.moveTokens = bucket.tokens;
+    attachment.moveTokensUpdatedAt = bucket.updatedAt;
+    if (!allowed) {
+      // Drop excess movement without rebroadcasting it or closing the socket. Serialize so the
+      // window counter survives hibernation.
+      ws.serializeAttachment(attachment);
       return;
     }
 
-    // TASK-071: work is counted while playing too. Not awaited: the message must not wait.
-    if (attachment.player && Date.now() - attachment.workCheckedAt >= WORK_CHECK_INTERVAL_MS) {
-      void this.settleWork(ws, attachment);
+    const { id, position: current } = attachment.player;
+    const rotation = normalizeRotation(message.rotation);
+    const target = clampMoveStep(
+      current,
+      message.position,
+      moveBudgetSeconds(attachment.lastMoveAt, now),
+      message.running === true ? RUN_SPEED : PLAYER_SPEED,
+    );
+    const { geometry } = this.worldOf(attachment);
+    const position = moveBodyToReported(current, target, rotation, geometry);
+    attachment.lastMoveAt = now;
+
+    if (this.entersSeatedPlayer(id, current, position)) {
+      // Keep the previous position and do not broadcast the overlapping step. Advancing the time
+      // budget prevents a later large catch-up step from tunnelling through the seated player.
+      ws.serializeAttachment(attachment);
+      return;
+    }
+    const { moving } = message;
+    attachment.player = { ...attachment.player, position, rotation, moving };
+    ws.serializeAttachment(attachment);
+    this.broadcast({ type: 'player-moved', playerId: id, position, rotation, moving }, ws);
+  }
+
+  private entersSeatedPlayer(playerId: string, from: Vec2, to: Vec2): boolean {
+    return this.seatedObstacles(playerId).some((seat) =>
+      seatedObstacleCircles(seat.position, seat.rotation).some((circle) =>
+        stepEntersSeatedCircle(from, to, circle, circle.radius),
+      ),
+    );
+  }
+
+  private onProfile(
+    ws: WebSocket,
+    attachment: JoinedAttachment,
+    { name, appearance }: MessageOf<'profile'>,
+  ): void {
+    attachment.player = { ...attachment.player, name, appearance };
+    ws.serializeAttachment(attachment);
+    this.broadcast({ type: 'player-profile', playerId: attachment.player.id, name, appearance });
+  }
+
+  private onChat(ws: WebSocket, attachment: JoinedAttachment, { text }: MessageOf<'chat'>): void {
+    const now = Date.now();
+    if (now - attachment.lastChatAt < ROOM_LIMITS.chatCooldownMs) {
+      this.sendError(ws, 'rate-limited', 'Please wait before sending another message');
+      return;
+    }
+    attachment.lastChatAt = now;
+    ws.serializeAttachment(attachment);
+    const { id: playerId, name: author } = attachment.player;
+    this.broadcast({
+      type: 'chat',
+      message: { id: crypto.randomUUID(), playerId, author, text, sentAt: now },
+    });
+  }
+
+  private onEmote(
+    ws: WebSocket,
+    attachment: JoinedAttachment,
+    { emote }: MessageOf<'emote'>,
+  ): void {
+    const now = Date.now();
+    if (isSleepingSeat(attachment.seat)) {
+      this.sendError(ws, 'action-busy', 'Wake up first');
+      return;
+    }
+    if (!canSendEmote(attachment.lastEmoteAt, now)) {
+      this.sendError(ws, 'emote-rate-limited', 'Please wait before waving again');
+      return;
+    }
+    attachment.lastEmoteAt = now;
+    ws.serializeAttachment(attachment);
+    this.broadcast({ type: 'player-emote', playerId: attachment.player.id, emote, at: now });
+  }
+
+  private async onAction(
+    ws: WebSocket,
+    attachment: JoinedAttachment,
+    message: MessageOf<'action'>,
+  ): Promise<void> {
+    const now = Date.now();
+    const action = ACTIONS[message.actionId];
+    if (!action) {
+      this.sendError(ws, 'invalid-action', 'Unknown action');
+      return;
+    }
+    const { execution } = action;
+    // Rate limits are catalog data. A zero limit is self-limiting: `stand` must be able to release
+    // a seat in the same frame as a sit.
+    if (
+      execution.rateLimitMs > 0 &&
+      attachment.lastActionAt > 0 &&
+      now - attachment.lastActionAt < execution.rateLimitMs
+    ) {
+      this.sendError(ws, 'action-rate-limited', 'Please wait before interacting again');
+      return;
+    }
+    // Asleep: only the release (wake up) is accepted.
+    if (execution.mode !== 'release' && isSleepingSeat(attachment.seat)) {
+      this.sendError(ws, 'action-busy', 'Wake up first');
+      return;
     }
 
-    // The room id picked at upgrade time fixes the map; nothing the client
-    // sends later can change which rules apply.
-    const world = this.home?.house.world ?? worldForRoom(attachment.roomId);
-
-    switch (parsed.type) {
-      case 'join': {
-        if (attachment.player) {
-          this.sendError(ws, 'already-joined', 'This socket already joined the room');
-          return;
-        }
-
-        if (parsed.protocolVersion !== PROTOCOL_VERSION) {
-          this.sendError(ws, 'protocol-mismatch', 'Client protocol version is not supported');
-          ws.close(4001, 'Protocol version mismatch');
-          return;
-        }
-
-        if (this.players().length >= ROOM_LIMITS.maxPlayers) {
-          this.sendError(ws, 'room-full', 'The room has reached its player limit');
-          ws.close(4004, 'Room full');
-          return;
-        }
-
-        const spawn = this.spawnPoint(world, parsed.entry);
-        const player: PlayerState = {
-          id: attachment.playerId,
-          name: parsed.name,
-          appearance: parsed.appearance,
-          position: spawn,
-          rotation: getWorldEntry(world, parsed.entry).rotation,
-          moving: false,
-        };
-
-        attachment.player = player;
-        attachment.lastMoveAt = Date.now();
-        attachment.lastEmoteAt = 0;
-        attachment.lastActionAt = 0;
-        attachment.moveTokens = ROOM_LIMITS.maxMoveMessagesPerSecond;
-        attachment.moveTokensUpdatedAt = attachment.lastMoveAt;
-        attachment.seat = null;
-        // TASK-055: an authenticated player's needs load after the welcome.
-        const loadNeeds = Boolean(attachment.authUid && this.needsStore);
-        attachment.needs = attachment.authUid
-          ? loadNeeds
-            ? loadingNeeds(attachment.lastMoveAt)
-            : unavailableNeeds(attachment.lastMoveAt)
-          : null;
-        ws.serializeAttachment(attachment);
-
-        const others = this.players().filter((entry) => entry.id !== player.id);
-        this.send(ws, {
-          type: 'welcome',
-          selfId: player.id,
-          roomId: attachment.roomId,
-          players: [...others, player],
-        });
-        this.broadcast({ type: 'player-joined', player }, ws);
-        if (this.home?.revision != null) {
-          this.send(ws, { type: 'home-layout', revision: this.home.revision });
-        }
-        // Guests and servers without needs storage get an explicit "unavailable".
-        if (!loadNeeds) this.send(ws, needsMessage(attachment.needs, Date.now()));
-        const uid = attachment.authUid;
-        if (uid) {
-          await Promise.all([
-            loadNeeds ? this.loadNeeds(ws, player.id, uid) : null,
-            this.refreshEquipment(uid),
-            this.settleWork(ws, attachment),
-          ]);
-        }
-        return;
-      }
-
-      case 'move': {
-        if (!attachment.player) return;
-
-        // Seated players are locked to their seat until they send `stand`.
-        if (attachment.seat) return;
-
-        const now = Date.now();
-
-        if (!consumeMoveRateLimit(attachment, now)) {
-          // Drop excess movement without rebroadcasting it or closing the
-          // socket. Serialize so the window counter survives hibernation.
-          ws.serializeAttachment(attachment);
-          return;
-        }
-
-        const running = parsed.running === true;
-        const maxSpeed = running ? RUN_SPEED : PLAYER_SPEED;
-        const current = attachment.player.position;
-        const elapsed = moveBudgetSeconds(attachment.lastMoveAt, now);
-        const target = clampMoveStep(current, parsed.position, elapsed, maxSpeed);
-        const next = moveBodyToReported(
-          current,
-          target,
-          normalizeRotation(parsed.rotation),
-          world.geometry,
-        );
-
-        const blockedBySeatedPlayer = this.seatedObstacles(attachment.player.id).some((seat) =>
-          seatedObstacleCircles(seat.position, seat.rotation).some((circle) =>
-            stepEntersSeatedCircle(current, next, circle, circle.radius),
-          ),
-        );
-        if (blockedBySeatedPlayer) {
-          // Keep the previous position and do not broadcast the overlapping
-          // step. Advancing the time budget prevents a later large catch-up
-          // step from tunnelling through the seated player.
-          attachment.lastMoveAt = now;
-          ws.serializeAttachment(attachment);
-          return;
-        }
-
-        attachment.player = {
-          ...attachment.player,
-          position: next,
-          rotation: normalizeRotation(parsed.rotation),
-          moving: parsed.moving,
-        };
-        attachment.lastMoveAt = now;
-        ws.serializeAttachment(attachment);
-
-        this.broadcast(
-          {
-            type: 'player-moved',
-            playerId: attachment.player.id,
-            position: next,
-            rotation: attachment.player.rotation,
-            moving: attachment.player.moving,
-          },
-          ws,
-        );
-        return;
-      }
-
-      case 'profile': {
-        if (!attachment.player) return;
-        attachment.player = {
-          ...attachment.player,
-          name: parsed.name,
-          appearance: parsed.appearance,
-        };
-        ws.serializeAttachment(attachment);
-        this.broadcast({
-          type: 'player-profile',
-          playerId: attachment.player.id,
-          name: parsed.name,
-          appearance: parsed.appearance,
-        });
-        return;
-      }
-
-      case 'chat': {
-        if (!attachment.player) return;
-        const now = Date.now();
-
-        if (now - attachment.lastChatAt < ROOM_LIMITS.chatCooldownMs) {
-          this.sendError(ws, 'rate-limited', 'Please wait before sending another message');
-          return;
-        }
-
-        attachment.lastChatAt = now;
-        ws.serializeAttachment(attachment);
-        this.broadcast({
-          type: 'chat',
-          message: {
-            id: crypto.randomUUID(),
-            playerId: attachment.player.id,
-            author: attachment.player.name,
-            text: parsed.text,
-            sentAt: now,
-          },
-        });
-        return;
-      }
-
-      case 'emote': {
-        if (!attachment.player) return;
-        const now = Date.now();
-
-        if (isSleepingSeat(attachment.seat)) {
-          this.sendError(ws, 'action-busy', 'Wake up first');
-          return;
-        }
-
-        if (!canSendEmote(attachment.lastEmoteAt, now)) {
-          this.sendError(ws, 'emote-rate-limited', 'Please wait before waving again');
-          return;
-        }
-
-        attachment.lastEmoteAt = now;
-        ws.serializeAttachment(attachment);
-        this.broadcast({
-          type: 'player-emote',
-          playerId: attachment.player.id,
-          emote: parsed.emote,
-          at: now,
-        });
-        return;
-      }
-
-      case 'action': {
-        if (!attachment.player) return;
-        const now = Date.now();
-        const action = ACTIONS[parsed.actionId];
-        if (!action) {
-          this.sendError(ws, 'invalid-action', 'Unknown action');
-          return;
-        }
-        const execution = action.execution;
-
-        // Rate limits are catalog data. A zero limit is self-limiting: `stand`
-        // must be able to release a seat in the same frame as a sit.
-        if (
-          execution.rateLimitMs > 0 &&
-          attachment.lastActionAt > 0 &&
-          now - attachment.lastActionAt < execution.rateLimitMs
-        ) {
-          this.sendError(ws, 'action-rate-limited', 'Please wait before interacting again');
-          return;
-        }
-
-        // Asleep: only the release (wake up) is accepted.
-        if (execution.mode !== 'release' && isSleepingSeat(attachment.seat)) {
-          this.sendError(ws, 'action-busy', 'Wake up first');
-          return;
-        }
-
-        if (execution.mode === 'anchored') {
-          if (attachment.seat) {
-            this.sendError(ws, 'already-seated', 'You are already seated');
-            return;
-          }
-
-          const objectId = parsed.objectId;
-          const seatIndex = parsed.seatIndex;
-          if (objectId === undefined || seatIndex === undefined) {
-            this.sendError(ws, 'invalid-object', 'A seat is required for this action');
-            return;
-          }
-
-          const object = this.findObject(objectId, world);
-          const pose = object ? getSeatPose(object, seatIndex, parsed.actionId) : null;
-          if (!object || !pose || !object.actions.includes(parsed.actionId)) {
-            this.sendError(ws, 'invalid-object', 'Object or seat not found');
-            return;
-          }
-
-          const occupant = this.seatedObstacles(attachment.player.id).find(
-            (seat) => seat.objectId === objectId && seat.seatIndex === seatIndex,
-          );
-          // While the furniture is being saved, the seat could be about to go.
-          if (occupant || this.savingHome) {
-            this.sendError(ws, 'seat-occupied', 'Seat is already occupied');
-            return;
-          }
-
-          const distanceToSeat = Math.hypot(
-            attachment.player.position.x - pose.position.x,
-            attachment.player.position.z - pose.position.z,
-          );
-          const distanceToApproach = Math.hypot(
-            attachment.player.position.x - pose.approach.x,
-            attachment.player.position.z - pose.approach.z,
-          );
-          if (Math.min(distanceToSeat, distanceToApproach) > execution.maxServerDistance) {
-            this.sendError(ws, 'too-far', 'Move closer to the seat');
-            return;
-          }
-
-          attachment.seat = {
-            actionId: parsed.actionId,
-            objectId,
-            seatIndex,
-            position: pose.position,
-            rotation: pose.rotation,
-          };
-          attachment.player = {
-            ...attachment.player,
-            position: pose.position,
-            rotation: pose.rotation,
-            moving: false,
-          };
-          attachment.lastActionAt = now;
-          attachment.lastMoveAt = now;
-          if (attachment.needs) {
-            attachment.needs = withActivity(attachment.needs, execution.needsActivity, now);
-          }
-          ws.serializeAttachment(attachment);
-
-          this.broadcast({
-            type: 'player-action',
-            playerId: attachment.player.id,
-            actionId: parsed.actionId,
-            objectId,
-            seatIndex,
-            at: now,
-          });
-          this.sendNeedsSnapshot(ws, attachment, now);
-          return;
-        }
-
-        if (execution.mode === 'release') {
-          if (!attachment.seat) {
-            this.sendError(ws, 'not-seated', 'You are not seated');
-            return;
-          }
-
-          const seat = attachment.seat;
-          const object = this.findObject(seat.objectId, world);
-          const pose = object ? getSeatPose(object, seat.seatIndex, seat.actionId) : null;
-          const exit = object ? getSeatExit(object, seat.seatIndex) : null;
-          if (pose && exit) {
-            attachment.player = {
-              ...attachment.player,
-              position: exit,
-              rotation: pose.approachRotation,
-              moving: false,
-            };
-          }
-          attachment.seat = null;
-          attachment.lastActionAt = now;
-          attachment.lastMoveAt = now;
-          if (attachment.needs) {
-            attachment.needs = withActivity(attachment.needs, 'none', now);
-          }
-          ws.serializeAttachment(attachment);
-
-          this.broadcast({
-            type: 'player-action',
-            playerId: attachment.player.id,
-            actionId: parsed.actionId,
-            objectId: seat.objectId,
-            seatIndex: seat.seatIndex,
-            at: now,
-          });
-          this.sendNeedsSnapshot(ws, attachment, now);
-          // Recovery just ended: persist it so a reload keeps the energy. Throttled so a
-          // sit/stand loop cannot turn into a write per release; close always saves.
-          if (releaseCheckpointDue(attachment.needs, now)) {
-            await this.checkpointNeeds(ws, attachment, now);
-          }
-          return;
-        }
-
-        if (execution.consumes) {
-          await this.consumeItem(
-            ws,
-            attachment,
-            parsed.actionId,
-            execution.consumes,
-            parsed.orderId,
-            now,
-          );
-          return;
-        }
-
-        // Cosmetic overlays are accepted and broadcast; seat rules only apply
-        // to anchored and release actions. Chat-triggered talk never travels
-        // through here.
-        attachment.lastActionAt = now;
-        ws.serializeAttachment(attachment);
-        this.broadcast({
-          type: 'player-action',
-          playerId: attachment.player.id,
-          actionId: parsed.actionId,
-          ...(parsed.objectId !== undefined ? { objectId: parsed.objectId } : {}),
-          ...(parsed.seatIndex !== undefined ? { seatIndex: parsed.seatIndex } : {}),
-          at: now,
-        });
-        return;
-      }
-
-      case 'shop-exit': {
-        if (!attachment.player) return;
-        const now = Date.now();
-
-        if (attachment.lastActionAt > 0 && now - attachment.lastActionAt < SHOP_EXIT_COOLDOWN_MS) {
-          this.sendError(ws, 'action-rate-limited', 'Please wait before interacting again');
-          return;
-        }
-
-        const exit = resolveShopExit(world, parsed.shopId, attachment.player.position);
-        if (!exit.ok) {
-          // `shop-too-far`, not `too-far`: the latter makes the client send `stand`.
-          this.sendError(
-            ws,
-            exit.code === 'too-far' ? 'shop-too-far' : 'invalid-shop',
-            exit.code === 'too-far' ? 'Move closer to the shop counter' : 'Shop not found',
-          );
-          return;
-        }
-
-        attachment.player = {
-          ...attachment.player,
-          position: exit.position,
-          rotation: exit.rotation,
-          moving: false,
-        };
-        attachment.lastActionAt = now;
-        attachment.lastMoveAt = now;
-        ws.serializeAttachment(attachment);
-
-        // Sent to every socket including the sender: a `player-moved` for your
-        // own id is the authoritative teleport.
-        this.broadcast({
-          type: 'player-moved',
-          playerId: attachment.player.id,
-          position: exit.position,
-          rotation: exit.rotation,
-          moving: false,
-        });
-        return;
-      }
-
-      case 'equipment-changed': {
-        if (!attachment.player || !attachment.authUid) return;
-        const allowed = consumeEquipmentRateLimit(attachment, Date.now());
-        ws.serializeAttachment(attachment);
-        if (allowed) await this.refreshEquipment(attachment.authUid);
-        return;
-      }
-
-      case 'home-save': {
-        await this.saveHome(ws, attachment, parsed);
-        return;
-      }
-
-      case 'ping': {
-        this.send(ws, { type: 'pong', timestamp: parsed.timestamp });
-        // Pings arrive every few seconds, so they pace the owner snapshot and
-        // the periodic checkpoint without any timer or alarm.
-        const needs = attachment.needs;
-        if (!attachment.player || !needs || needs.status !== 'ready') return;
-        const now = Date.now();
-        if (snapshotDue(needs, now)) this.sendNeedsSnapshot(ws, attachment, now);
-        if (checkpointDue(needs, now)) await this.checkpointNeeds(ws, attachment, now);
-        return;
-      }
+    if (execution.mode === 'anchored') this.sitDown(ws, attachment, message, execution, now);
+    else if (execution.mode === 'release') {
+      await this.standUp(ws, attachment, message.actionId, now);
+    } else if (execution.consumes) {
+      await this.consumeItem(ws, attachment, message, execution.consumes, now);
+    } else {
+      // Cosmetic overlays are accepted and broadcast; seat rules only apply to anchored and release
+      // actions. Chat-triggered talk never travels through here.
+      const { actionId, objectId, seatIndex } = message;
+      attachment.lastActionAt = now;
+      ws.serializeAttachment(attachment);
+      this.broadcast({
+        type: 'player-action',
+        playerId: attachment.player.id,
+        actionId,
+        ...(objectId !== undefined ? { objectId } : {}),
+        ...(seatIndex !== undefined ? { seatIndex } : {}),
+        at: now,
+      });
     }
+  }
+
+  private sitDown(
+    ws: WebSocket,
+    attachment: JoinedAttachment,
+    { actionId, objectId, seatIndex }: MessageOf<'action'>,
+    execution: AnchoredActionExecution,
+    now: number,
+  ): void {
+    if (attachment.seat) {
+      this.sendError(ws, 'already-seated', 'You are already seated');
+      return;
+    }
+    if (objectId === undefined || seatIndex === undefined) {
+      this.sendError(ws, 'invalid-object', 'A seat is required for this action');
+      return;
+    }
+    const object = this.findObject(objectId, this.worldOf(attachment));
+    const pose = object ? getSeatPose(object, seatIndex, actionId) : null;
+    if (!object || !pose || !object.actions.includes(actionId)) {
+      this.sendError(ws, 'invalid-object', 'Object or seat not found');
+      return;
+    }
+    const { player } = attachment;
+    const occupied = this.seatedObstacles(player.id).some(
+      (seat) => seat.objectId === objectId && seat.seatIndex === seatIndex,
+    );
+    // While the furniture is being saved, the seat could be about to go.
+    if (occupied || this.savingHome) {
+      this.sendError(ws, 'seat-occupied', 'Seat is already occupied');
+      return;
+    }
+    const away = ({ x, z }: Vec2) => Math.hypot(player.position.x - x, player.position.z - z);
+    if (Math.min(away(pose.position), away(pose.approach)) > execution.maxServerDistance) {
+      this.sendError(ws, 'too-far', 'Move closer to the seat');
+      return;
+    }
+
+    const { position, rotation } = pose;
+    attachment.seat = { actionId, objectId, seatIndex, position, rotation };
+    attachment.player = { ...player, position, rotation, moving: false };
+    attachment.lastActionAt = now;
+    attachment.lastMoveAt = now;
+    if (attachment.needs) {
+      attachment.needs = withActivity(attachment.needs, execution.needsActivity, now);
+    }
+    ws.serializeAttachment(attachment);
+    this.broadcast({
+      type: 'player-action',
+      playerId: player.id,
+      actionId,
+      objectId,
+      seatIndex,
+      at: now,
+    });
+    this.sendNeedsSnapshot(ws, attachment, now);
+  }
+
+  private async standUp(
+    ws: WebSocket,
+    attachment: JoinedAttachment,
+    actionId: ActionId,
+    now: number,
+  ): Promise<void> {
+    const { seat, player } = attachment;
+    if (!seat) {
+      this.sendError(ws, 'not-seated', 'You are not seated');
+      return;
+    }
+    const { objectId, seatIndex } = seat;
+    const object = this.findObject(objectId, this.worldOf(attachment));
+    const pose = object ? getSeatPose(object, seatIndex, seat.actionId) : null;
+    const exit = object ? getSeatExit(object, seatIndex) : null;
+    if (pose && exit) {
+      const rotation = pose.approachRotation;
+      attachment.player = { ...player, position: exit, rotation, moving: false };
+    }
+    attachment.seat = null;
+    attachment.lastActionAt = now;
+    attachment.lastMoveAt = now;
+    if (attachment.needs) attachment.needs = withActivity(attachment.needs, 'none', now);
+    ws.serializeAttachment(attachment);
+    this.broadcast({
+      type: 'player-action',
+      playerId: player.id,
+      actionId,
+      objectId,
+      seatIndex,
+      at: now,
+    });
+    this.sendNeedsSnapshot(ws, attachment, now);
+    // Recovery just ended: persist it so a reload keeps the energy. Throttled so a sit/stand loop
+    // cannot turn into a write per release; close always saves.
+    if (releaseCheckpointDue(attachment.needs, now)) {
+      await this.checkpointNeeds(ws, attachment, now);
+    }
+  }
+
+  private onShopExit(
+    ws: WebSocket,
+    attachment: JoinedAttachment,
+    { shopId }: MessageOf<'shop-exit'>,
+  ): void {
+    const now = Date.now();
+    if (attachment.lastActionAt > 0 && now - attachment.lastActionAt < SHOP_EXIT_COOLDOWN_MS) {
+      this.sendError(ws, 'action-rate-limited', 'Please wait before interacting again');
+      return;
+    }
+    const exit = resolveShopExit(this.worldOf(attachment), shopId, attachment.player.position);
+    if (!exit.ok) {
+      // `shop-too-far`, not `too-far`: the latter makes the client send `stand`.
+      if (exit.code === 'too-far') {
+        this.sendError(ws, 'shop-too-far', 'Move closer to the shop counter');
+      } else this.sendError(ws, 'invalid-shop', 'Shop not found');
+      return;
+    }
+    const { position, rotation } = exit;
+    attachment.player = { ...attachment.player, position, rotation, moving: false };
+    attachment.lastActionAt = now;
+    attachment.lastMoveAt = now;
+    ws.serializeAttachment(attachment);
+    // Sent to every socket including the sender: a `player-moved` for your own id is the
+    // authoritative teleport.
+    const playerId = attachment.player.id;
+    this.broadcast({ type: 'player-moved', playerId, position, rotation, moving: false });
+  }
+
+  private async onEquipmentChanged(ws: WebSocket, attachment: JoinedAttachment): Promise<void> {
+    if (!attachment.authUid) return;
+    const { allowed, bucket } = takeToken(
+      { tokens: attachment.equipmentTokens, updatedAt: attachment.equipmentTokensUpdatedAt },
+      EQUIPMENT_LIMIT,
+      Date.now(),
+    );
+    attachment.equipmentTokens = bucket.tokens;
+    attachment.equipmentTokensUpdatedAt = bucket.updatedAt;
+    ws.serializeAttachment(attachment);
+    if (allowed) await this.refreshEquipment(attachment.authUid);
+  }
+
+  private async onPing(
+    ws: WebSocket,
+    attachment: JoinedAttachment,
+    { timestamp }: MessageOf<'ping'>,
+  ): Promise<void> {
+    this.send(ws, { type: 'pong', timestamp });
+    // Pings arrive every few seconds, so they pace the owner snapshot and the periodic checkpoint
+    // without any timer or alarm.
+    const { needs } = attachment;
+    if (needs?.status !== 'ready') return;
+    const now = Date.now();
+    if (snapshotDue(needs, now)) this.sendNeedsSnapshot(ws, attachment, now);
+    if (checkpointDue(needs, now)) await this.checkpointNeeds(ws, attachment, now);
   }
 
   override async webSocketClose(
@@ -800,43 +738,16 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
 
   /** A seat only counts on the map it stands on; ids are unique across maps. */
   private findObject(id: string, world: WorldDefinition): InteractableObject | undefined {
-    if (this.home) return this.home.house.objects.find((object) => object.id === id);
+    const { house } = this.home;
+    if (house) return house.objects.find((object) => object.id === id);
     const found = getInteractableById(id);
     return found?.map === world.id ? found : undefined;
   }
 
-  /** Reads the furniture of this room's home once, however many messages wait for it. */
-  private loadHome(owner: string): Promise<void> {
-    this.homeLoad ??= (async () => {
-      const store = this.homeStore;
-      const layout = store ? await store.load(owner) : null;
-      if (layout) this.setHome(layout);
-      else if (!this.home) {
-        // Without a database everyone has the landlord's furniture. After a failed read the flat is
-        // empty: the owner can walk but not sit down, and nothing can be saved over the real one.
-        this.home = {
-          house: buildHouse(store ? { ...STARTER_HOME, items: [] } : STARTER_HOME),
-          revision: null,
-        };
-      }
-      this.homeLoad = null;
-    })();
-    return this.homeLoad;
-  }
-
-  private setHome(layout: HomeLayout): void {
-    this.homeDesign = layout;
-    this.home = { house: buildHouse(layout), revision: layout.revision };
-  }
-
-  /**
-   * TASK-076: one save of the home editor. The layout is checked here with the shared rules and the
-   * money in the database, which also refuses a layout that is not the one checked.
-   */
-  private async saveHome(
+  private async onHomeSave(
     ws: WebSocket,
-    attachment: SocketAttachment,
-    { requestId, revision, expectedTotal, changes }: HomeSaveClientMessage,
+    attachment: JoinedAttachment,
+    { requestId, revision, expectedTotal, changes }: MessageOf<'home-save'>,
   ): Promise<void> {
     const reject = (code: HomeSaveError) =>
       this.send(ws, { type: 'home-save-rejected', requestId, code });
@@ -853,31 +764,20 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     this.lastHomeSaveAt = now;
     this.savingHome = true;
     try {
-      if (this.home?.revision !== revision) await this.loadHome(owner);
-      if (this.home?.revision == null) return reject('unavailable');
-      // On another revision the database either refuses or repeats the answer of a save already made.
-      if (this.home.revision === revision) {
-        const next = applyHomeChanges(this.homeDesign, changes);
-        if (!next || structureIssue(next.structure) || homeIssues(next).size > 0) {
-          return reject('invalid-layout');
-        }
-      }
-      const result = await store.commit(owner, { requestId, revision, expectedTotal, changes });
-      if (!result.ok) {
-        if (result.code === 'stale-layout') await this.loadHome(owner);
-        return reject(result.code);
-      }
-      this.setHome(result.layout);
+      const request = { requestId, revision, expectedTotal, changes };
+      const result = await this.home.save(owner, store, request);
+      if (!result.ok) return reject(result.code);
+      const { layout, coinsAfter } = result;
       this.clearPlayers();
       this.send(ws, {
         type: 'home-saved',
         requestId,
-        revision: result.layout.revision,
-        coinsAfter: result.coinsAfter,
-        items: [...result.layout.items],
-        structure: result.layout.structure,
+        revision: layout.revision,
+        coinsAfter,
+        items: [...layout.items],
+        structure: layout.structure,
       });
-      this.broadcast({ type: 'home-layout', revision: result.layout.revision }, ws);
+      this.broadcast({ type: 'home-layout', revision: layout.revision }, ws);
     } finally {
       this.savingHome = false;
     }
@@ -885,12 +785,13 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
 
   /** Moves whoever stands where there is a piece of furniture now. */
   private clearPlayers(): void {
-    if (!this.home) return;
+    const { house } = this.home;
+    if (!house) return;
     for (const socket of this.ctx.getWebSockets()) {
       const attachment = this.readAttachment(socket);
       if (!attachment?.player) continue;
       const { position, rotation, id } = attachment.player;
-      const spot = clearSpot(this.home.house, position, rotation);
+      const spot = clearSpot(house, position, rotation);
       attachment.player = { ...attachment.player, position: spot, moving: false };
       attachment.lastMoveAt = Date.now();
       socket.serializeAttachment(attachment);
@@ -935,16 +836,15 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
    */
   private async consumeItem(
     ws: WebSocket,
-    attachment: SocketAttachment,
-    actionId: ActionId,
+    attachment: JoinedAttachment,
+    { actionId, orderId }: MessageOf<'action'>,
     kind: ConsumableKind,
-    orderId: string | undefined,
     now: number,
   ): Promise<void> {
     const store = this.needsStore;
     const uid = attachment.authUid;
-    const playerId = attachment.player?.id;
-    if (!store || !uid || !playerId || attachment.needs?.status !== 'ready') {
+    const playerId = attachment.player.id;
+    if (!store || !uid || attachment.needs?.status !== 'ready') {
       this.sendError(ws, 'needs-unavailable', 'Needs are unavailable');
       return;
     }
@@ -971,16 +871,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     if (fresh.needs) fresh.needs = withRestore(fresh.needs, restore.need, restore.amount, at);
     ws.serializeAttachment(fresh);
 
-    // Other tabs of the same account in this room share the row: give them the restore too,
-    // so their next save cannot overwrite it with the pre-consume value.
-    for (const other of this.ctx.getWebSockets()) {
-      if (other === ws) continue;
-      const sibling = this.readAttachment(other);
-      if (sibling?.authUid !== uid || sibling.needs?.status !== 'ready') continue;
-      sibling.needs = withRestore(sibling.needs, restore.need, restore.amount, at);
-      other.serializeAttachment(sibling);
-      this.sendNeedsSnapshot(other, sibling, at);
-    }
+    this.restoreOtherTabs(ws, uid, restore, at);
 
     // Everyone sees which item is eaten; the order id and the values stay private.
     // The seat tells a player who joined after the sit-down that this meal is at a table.
@@ -995,6 +886,26 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     });
     this.sendNeedsSnapshot(ws, fresh, at);
     await this.checkpointNeeds(ws, fresh, at);
+  }
+
+  /**
+   * Other tabs of the same account in this room share the row: they get the restore too, so their
+   * next save cannot overwrite it with the pre-consume value.
+   */
+  private restoreOtherTabs(
+    ws: WebSocket,
+    uid: string,
+    { need, amount }: (typeof CONSUMABLE_RESTORE)[ConsumableKind],
+    at: number,
+  ): void {
+    for (const other of this.ctx.getWebSockets()) {
+      if (other === ws) continue;
+      const sibling = this.readAttachment(other);
+      if (sibling?.authUid !== uid || sibling.needs?.status !== 'ready') continue;
+      sibling.needs = withRestore(sibling.needs, need, amount, at);
+      other.serializeAttachment(sibling);
+      this.sendNeedsSnapshot(other, sibling, at);
+    }
   }
 
   private players(): PlayerState[] {
@@ -1053,36 +964,6 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
       this.send(socket, message);
     }
   }
-}
-
-function consumeMoveRateLimit(attachment: SocketAttachment, now: number): boolean {
-  const capacity = ROOM_LIMITS.maxMoveMessagesPerSecond;
-  const refillPerMs = capacity / 1000;
-  const tokens = Number.isFinite(attachment.moveTokens) ? attachment.moveTokens : capacity;
-  const updatedAt = Number.isFinite(attachment.moveTokensUpdatedAt)
-    ? attachment.moveTokensUpdatedAt
-    : now;
-  const elapsed = Math.max(0, now - updatedAt);
-
-  attachment.moveTokens = Math.min(capacity, tokens + elapsed * refillPerMs);
-  attachment.moveTokensUpdatedAt = now;
-
-  if (attachment.moveTokens < 1) return false;
-
-  attachment.moveTokens -= 1;
-  return true;
-}
-
-function consumeEquipmentRateLimit(attachment: SocketAttachment, now: number): boolean {
-  const elapsed = Math.max(0, now - attachment.equipmentTokensUpdatedAt);
-  attachment.equipmentTokens = Math.min(
-    EQUIPMENT_REFRESH_BURST,
-    attachment.equipmentTokens + elapsed / 1000,
-  );
-  attachment.equipmentTokensUpdatedAt = now;
-  if (attachment.equipmentTokens < 1) return false;
-  attachment.equipmentTokens -= 1;
-  return true;
 }
 
 function normalizeRotation(rotation: number): number {

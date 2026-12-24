@@ -7,6 +7,7 @@ import {
   resaleValue,
   type FurnitureCategory,
   type FurnitureDefinition,
+  type HomeTicket,
 } from '@the-simsis/game-config';
 import type { HomeItem } from '@the-simsis/game-types';
 import {
@@ -78,59 +79,68 @@ const ARROWS: Readonly<Record<string, readonly [number, number]>> = {
   ArrowDown: [0, 1],
 };
 
-/** Shortcuts of the editor, off while a dialog is on top or the focus needs the key itself. */
-function onEditorKey(event: KeyboardEvent): void {
-  const editor = getHomeEditor();
-  if (!editor || editor.step !== 'edit' || document.querySelector('dialog[open]')) return;
-  if (event.ctrlKey || event.metaKey) {
-    const key = event.key.toLowerCase();
-    if (key !== 'z' && key !== 'y') return;
-    event.preventDefault();
-    stepHistory(key === 'y' || event.shiftKey ? 1 : -1);
-    return;
-  }
+/** On a button, Enter presses it. */
+const isPress = (event: KeyboardEvent): boolean => event.target instanceof HTMLButtonElement;
+
+/** Keys of one situation of the editor. True when the key was for it. */
+type Shortcut = (event: KeyboardEvent, editor: HomeEditor) => boolean;
+
+const historyKey: Shortcut = (event) => {
+  const key = event.key.toLowerCase();
+  if (key !== 'z' && key !== 'y') return false;
+  stepHistory(key === 'y' || event.shiftKey ? 1 : -1);
+  return true;
+};
+
+const toolKey: Shortcut = (event) => {
   const arrow = ARROWS[event.key];
-  if (editor.tool) {
-    if (arrow) {
-      nudgeTool(...arrow);
-      // Enter has to use the tool now, not press again the card it came from.
-      document.querySelector<HTMLElement>('.editor-tools')?.focus({ preventScroll: true });
-    } else if (event.key === 'Escape') cancelTool();
-    // On a button, Enter presses it.
-    else if (event.key === 'Enter' && !(event.target instanceof HTMLButtonElement)) {
-      applyToolHere();
-    } else return;
-    event.preventDefault();
-    return;
+  if (arrow) {
+    nudgeTool(...arrow);
+    // Enter has to use the tool now, not press again the card it came from.
+    document.querySelector<HTMLElement>('.editor-tools')?.focus({ preventScroll: true });
+    return true;
   }
-  if (arrow && editor.selectedId) {
-    event.preventDefault();
-    nudgePiece(...arrow);
-    return;
+  if (event.key === 'Escape') cancelTool();
+  else if (event.key === 'Enter' && !isPress(event)) applyToolHere();
+  else return false;
+  return true;
+};
+
+const pieceKey: Shortcut = (event, editor) => {
+  const arrow = ARROWS[event.key];
+  if (arrow) {
+    if (editor.selectedId) nudgePiece(...arrow);
+    return editor.selectedId !== null;
   }
   switch (event.key) {
     case 'r':
     case 'R':
       turnPiece();
-      break;
+      return true;
     case 'Escape':
       if (editor.carry) cancelCarry();
       else if (editor.selectedId) selectPiece(null);
       else requestDiscard();
-      break;
+      return true;
     case 'Enter':
-      // On a button, Enter presses it.
-      if (!editor.carry || event.target instanceof HTMLButtonElement) return;
+      if (!editor.carry || isPress(event)) return false;
       dropCarry();
-      break;
+      return true;
     case 'Delete':
     case 'Backspace':
       removePiece('store');
-      break;
+      return true;
     default:
-      return;
+      return false;
   }
-  event.preventDefault();
+};
+
+/** Shortcuts of the editor, off while a dialog is on top. */
+function onEditorKey(event: KeyboardEvent): void {
+  const editor = getHomeEditor();
+  if (editor?.step !== 'edit' || document.querySelector('dialog[open]')) return;
+  const shortcut = event.ctrlKey || event.metaKey ? historyKey : editor.tool ? toolKey : pieceKey;
+  if (shortcut(event, editor)) event.preventDefault();
 }
 
 function Card({
@@ -345,11 +355,109 @@ function PieceTools({ editor }: { editor: HomeEditor }) {
   );
 }
 
+/** What the changes cost, or what the player receives for them. */
+function useTotal(total: number): string {
+  const { t, locale } = useTranslation();
+  const amount = formatMoney(Math.abs(total), locale);
+  if (total > 0) return t('editor.total.pay', { amount });
+  return total < 0 ? t('editor.total.receive', { amount }) : t('editor.total.free');
+}
+
+/** Balance, undo, redo, the ways out and the total. */
+function EditorBar({ editor, ticket }: { editor: HomeEditor; ticket: HomeTicket }) {
+  const { t, locale } = useTranslation();
+  const coins = useGameStore((state) => state.coins);
+  const total = useTotal(ticket.total);
+  const changed = hasHomeChanges(ticket.changes);
+  const ready = !editor.carry && !firstIssue(editor) && !editor.structureIssue;
+  return (
+    <header className="editor-bar">
+      <div className="editor-bar__text">
+        <h1 className="editor-bar__title">{t('editor.title')}</h1>
+        <p className="editor-bar__balance">
+          {t('editor.ticket.balance')}: {formatMoney(coins, locale)}
+        </p>
+      </div>
+      <div className="editor-bar__actions">
+        <IconButton
+          label={t('editor.undo')}
+          disabled={editor.past.length === 0 && !editor.carry}
+          onClick={() => stepHistory(-1)}
+        >
+          <Undo2 size={20} aria-hidden="true" />
+        </IconButton>
+        <IconButton
+          label={t('editor.redo')}
+          disabled={editor.future.length === 0 || editor.carry !== null}
+          onClick={() => stepHistory(1)}
+        >
+          <Redo2 size={20} aria-hidden="true" />
+        </IconButton>
+        <button type="button" className="button button--ghost" onClick={requestDiscard}>
+          {t(changed ? 'editor.discard' : 'editor.exit')}
+        </button>
+        <button
+          type="button"
+          className="button button--primary"
+          disabled={!changed || !ready}
+          onClick={() => patchHomeEditor({ step: 'ticket' })}
+        >
+          <Save size={18} aria-hidden="true" />
+          {t('editor.save')}
+        </button>
+      </div>
+      {changed ? (
+        <p className="editor-bar__total" aria-live="polite">
+          {total}
+        </p>
+      ) : null}
+    </header>
+  );
+}
+
+/** What keeps the draft from being saved: the first piece badly placed, and the walls. */
+function EditorProblems({ editor }: { editor: HomeEditor }) {
+  const { t } = useTranslation();
+  const problem = editor.carry ? null : firstIssue(editor);
+  const piece = problem && getFurniture(problem.sku);
+  return (
+    <>
+      {problem && piece ? (
+        <button
+          type="button"
+          className="editor-problem"
+          onClick={() => {
+            if (editor.mode === 'works') setEditorMode('furniture');
+            selectPiece(problem.id);
+          }}
+        >
+          {t('editor.issues', {
+            name: t(piece.nameKey),
+            issue: t(`editor.issue.${problem.issue}`),
+          })}
+        </button>
+      ) : null}
+      {editor.structureIssue ? (
+        <p className="editor-problem" role="status">
+          {t(`editor.structure.${editor.structureIssue}`)}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+/** The piece or the tool in hand, or what can be done without one. */
+function EditorHand({ editor }: { editor: HomeEditor }) {
+  const { t } = useTranslation();
+  if (editor.selectedId) return <PieceTools editor={editor} />;
+  if (editor.tool) return <WorksTools tool={editor.tool} preview={editor.preview} />;
+  const hint = editor.mode === 'works' ? 'editor.hint.works' : 'editor.hint';
+  return <p className="editor-hint">{t(hint)}</p>;
+}
+
 /** The home editor over the scene (TASK-076). It takes the place of the usual HUD. */
 export function HomeEditorHud() {
-  const { t, locale } = useTranslation();
   const editor = useWorldStore((state) => state.homeEditor);
-  const coins = useGameStore((state) => state.coins);
 
   useEffect(() => {
     window.addEventListener('keydown', onEditorKey);
@@ -363,105 +471,19 @@ export function HomeEditorHud() {
   );
   if (!editor || !ticket) return null;
 
-  const changed = hasHomeChanges(ticket.changes);
-  const problem = firstIssue(editor);
-  const problemPiece = problem && getFurniture(problem.sku);
-  const amount = formatMoney(Math.abs(ticket.total), locale);
-  const total =
-    ticket.total > 0
-      ? t('editor.total.pay', { amount })
-      : ticket.total < 0
-        ? t('editor.total.receive', { amount })
-        : t('editor.total.free');
-
   const modes = <ModeSwitch mode={editor.mode} />;
-
   return (
     <div className="editor-hud">
-      <header className="editor-bar">
-        <div className="editor-bar__text">
-          <h1 className="editor-bar__title">{t('editor.title')}</h1>
-          <p className="editor-bar__balance">
-            {t('editor.ticket.balance')}: {formatMoney(coins, locale)}
-          </p>
-        </div>
-        <div className="editor-bar__actions">
-          <IconButton
-            label={t('editor.undo')}
-            disabled={editor.past.length === 0 && !editor.carry}
-            onClick={() => stepHistory(-1)}
-          >
-            <Undo2 size={20} aria-hidden="true" />
-          </IconButton>
-          <IconButton
-            label={t('editor.redo')}
-            disabled={editor.future.length === 0 || editor.carry !== null}
-            onClick={() => stepHistory(1)}
-          >
-            <Redo2 size={20} aria-hidden="true" />
-          </IconButton>
-          <button type="button" className="button button--ghost" onClick={requestDiscard}>
-            {t(changed ? 'editor.discard' : 'editor.exit')}
-          </button>
-          <button
-            type="button"
-            className="button button--primary"
-            disabled={
-              !changed ||
-              editor.carry !== null ||
-              problem !== null ||
-              editor.structureIssue !== null
-            }
-            onClick={() => patchHomeEditor({ step: 'ticket' })}
-          >
-            <Save size={18} aria-hidden="true" />
-            {t('editor.save')}
-          </button>
-        </div>
-        {changed ? (
-          <p className="editor-bar__total" aria-live="polite">
-            {total}
-          </p>
-        ) : null}
-      </header>
-
+      <EditorBar editor={editor} ticket={ticket} />
       <div className="editor-bottom" data-busy={editor.selectedId !== null || editor.tool !== null}>
-        {problem && problemPiece && !editor.carry ? (
-          <button
-            type="button"
-            className="editor-problem"
-            onClick={() => {
-              if (editor.mode === 'works') setEditorMode('furniture');
-              selectPiece(problem.id);
-            }}
-          >
-            {t('editor.issues', {
-              name: t(problemPiece.nameKey),
-              issue: t(`editor.issue.${problem.issue}`),
-            })}
-          </button>
-        ) : null}
-        {editor.structureIssue ? (
-          <p className="editor-problem" role="status">
-            {t(`editor.structure.${editor.structureIssue}`)}
-          </p>
-        ) : null}
-        {editor.selectedId ? (
-          <PieceTools editor={editor} />
-        ) : editor.tool ? (
-          <WorksTools tool={editor.tool} preview={editor.preview} />
-        ) : (
-          <p className="editor-hint">
-            {t(editor.mode === 'works' ? 'editor.hint.works' : 'editor.hint')}
-          </p>
-        )}
+        <EditorProblems editor={editor} />
+        <EditorHand editor={editor} />
         {editor.mode === 'works' ? (
           <WorksCatalog editor={editor} modes={modes} />
         ) : (
           <Catalog editor={editor} modes={modes} />
         )}
       </div>
-
       {editor.step === 'ticket' ? <HomeTicketDialog editor={editor} ticket={ticket} /> : null}
       {editor.step === 'discard' ? <HomeDiscardDialog /> : null}
     </div>

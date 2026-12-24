@@ -1,4 +1,4 @@
-export const ACCESS_TOKEN_PROTOCOL = 'access-token';
+const ACCESS_TOKEN_PROTOCOL = 'access-token';
 
 // The browser cannot set WebSocket headers, so the access token travels as a
 // second subprotocol entry. The server echoes only the marker, never the token.

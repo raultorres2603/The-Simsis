@@ -51,10 +51,6 @@ export function isCompressedAssetPilotRequested(search: string): boolean {
 let pilotEnabled =
   typeof window === 'undefined' || isCompressedAssetPilotRequested(window.location.search);
 
-export function isCompressedAssetPilotEnabled(): boolean {
-  return pilotEnabled;
-}
-
 /** Test hook; the app reads the URL once at module load. */
 export function setCompressedAssetPilotEnabled(enabled: boolean): void {
   pilotEnabled = enabled;

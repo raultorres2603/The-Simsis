@@ -1,6 +1,6 @@
 import { useWorldStore } from '../../state/useWorldStore';
 
-export const FADE_MS = 350;
+const FADE_MS = 350;
 
 function prefersReducedMotion(): boolean {
   return (

@@ -76,7 +76,7 @@ export interface MapPreloadResult {
 const DEFAULT_CONCURRENCY = 6;
 
 /** Streams one URL into the HTTP cache while reporting real byte progress. */
-export const fetchMapAsset: MapAssetLoader = async (asset, { signal, onProgress }) => {
+const fetchMapAsset: MapAssetLoader = async (asset, { signal, onProgress }) => {
   const response = await fetch(asset.url, {
     cache: 'force-cache',
     credentials: 'same-origin',
@@ -102,23 +102,6 @@ export const fetchMapAsset: MapAssetLoader = async (asset, { signal, onProgress 
   onProgress(1);
   return received;
 };
-
-/**
- * Loads one asset through the shared loader contract. Exported for a future
- * streaming caller; the boot runner uses the same path.
- */
-export async function loadMapAsset(
-  asset: MapAsset,
-  options: Pick<MapPreloadOptions, 'signal' | 'loadAsset'> & {
-    onProgress?: (fraction: number) => void;
-  } = {},
-): Promise<number | void> {
-  const loader = options.loadAsset ?? fetchMapAsset;
-  return loader(asset, {
-    signal: options.signal,
-    onProgress: options.onProgress ?? (() => {}),
-  });
-}
 
 /**
  * Preloads every asset and procedural kind in a descriptor with real progress.

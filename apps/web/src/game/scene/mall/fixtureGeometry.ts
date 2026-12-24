@@ -511,7 +511,7 @@ function rotated(width: number, height: number, ry: number): THREE.BufferGeometr
  * Escalator between the floors. `up` rises toward -z (ground floor, ends under the first
  * floor slab); `down` descends into a floor opening (first floor).
  */
-export function buildEscalatorGeometry(
+function buildEscalatorGeometry(
   shape: FixtureShape,
   direction: 'up' | 'down',
   detail: DetailLevel,

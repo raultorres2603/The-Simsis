@@ -111,6 +111,11 @@ to copy every new generic skill into this repository. New repository-specific sk
 `.agents/repo-skills/`; new generic skills belong in the agent's global setup unless the user approves
 sharing them here. Preserve existing skill names and paths unless a migration is planned.
 
+For every code change, read
+[`maintainable-code`](../../.agents/repo-skills/maintainable-code/SKILL.md): how code is split, named and cleaned up here. ESLint
+limits complexity (20), lines in a function (120) and nesting (4). `eslint-suppressions.json` counts what was already over them
+in TASK-079 and may only shrink.
+
 For application UI, use `frontend-design` for overall visual direction and `ui-ux-pro-max` for
 specific UX reference questions. Use `animate` to implement new UI motion and `emil-design-eng` to
 polish or review component interactions. `design-taste-frontend` is for an explicitly requested

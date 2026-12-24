@@ -3,15 +3,9 @@ import { useLoader, useThree } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
-import {
-  getTextureFilePaths,
-  selectTextureVariant,
-  type TextureAsset,
-  type TextureResolution,
-} from './assetManifest';
+import { selectTextureVariant, type TextureAsset, type TextureResolution } from './assetManifest';
 import { isKtx2Url, ktx2LoaderExtension, runtimeTextureUrl } from './compressedAssets';
 import { createTextureLifetimeRegistry } from './pbrTextureLifetime';
-import { clearAssetCachePaths } from './useAssetGLTF';
 import { getMaxAnisotropy } from '../settings/rendererBackend';
 
 export interface UsePBRMaterialOptions {
@@ -254,24 +248,4 @@ export function preloadPBRTexture(url: string, gl: THREE.WebGLRenderer): void {
   } else {
     useTexture.preload(url);
   }
-}
-
-/**
- * Releases the cached textures for one whole texture asset. Call only after all
- * materials using the set have unmounted; ordinary tier swaps must let the
- * per-URL lifetime release them instead.
- */
-export function disposePBRTextureAsset(asset: TextureAsset): void {
-  const paths = getTextureFilePaths(asset);
-  if (paths.length === 0) {
-    return;
-  }
-
-  textureLifetime.retire(paths);
-  clearAssetCachePaths(paths, (path) => useTexture.clear(path));
-}
-
-/** Current retained-user count for a URL; development/testing evidence only. */
-export function getPBRTextureUsers(url: string): number {
-  return textureLifetime.users(url);
 }

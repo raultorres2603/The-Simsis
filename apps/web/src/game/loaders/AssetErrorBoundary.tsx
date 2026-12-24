@@ -16,10 +16,7 @@ interface AssetErrorBoundaryState {
  * Changing `resetKey` clears a previous failure, so changing an asset path does
  * not permanently pin the boundary to an error fallback.
  */
-export class AssetErrorBoundary extends Component<
-  AssetErrorBoundaryProps,
-  AssetErrorBoundaryState
-> {
+class AssetErrorBoundary extends Component<AssetErrorBoundaryProps, AssetErrorBoundaryState> {
   override state: AssetErrorBoundaryState = { error: null };
 
   static getDerivedStateFromError(error: unknown): AssetErrorBoundaryState {

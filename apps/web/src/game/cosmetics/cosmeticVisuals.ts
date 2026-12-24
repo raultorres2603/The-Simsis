@@ -164,7 +164,7 @@ function hairpiece(parts: readonly CosmeticPart[]): HairpieceVisual {
 const HALF_PI = Math.PI / 2;
 
 /** Registry directory of the slice 40E accessory GLBs. */
-export const ACCESSORY_MODEL_DIR = '/assets/models/accessories';
+const ACCESSORY_MODEL_DIR = '/assets/models/accessories';
 
 function accessoryMesh(
   name: string,

@@ -293,6 +293,15 @@ function crossing(
   };
 }
 
+/** Where what begins at a cell of a line ends: a whole door, a stretch of wall, or one empty cell. */
+function runEnd(structure: HomeStructure, axis: WallAxis, line: number, at: number): number {
+  const edge = edgeAt(structure, axis, line, at);
+  if (edge === 'D') return at + DOOR_CELLS;
+  let to = at + 1;
+  while (edge === 'w' && edgeAt(structure, axis, line, to) === 'w') to += 1;
+  return to;
+}
+
 /** Runs of equal kind along a line: walls, or doors one by one. */
 function eachRun(
   structure: HomeStructure,
@@ -303,9 +312,7 @@ function eachRun(
     for (let line = 1; line < lastLine(axis); line += 1) {
       for (let at = 0; at < length;) {
         const edge = edgeAt(structure, axis, line, at);
-        let to = at + 1;
-        if (edge === 'D') to = at + DOOR_CELLS;
-        else if (edge === 'w') while (edgeAt(structure, axis, line, to) === 'w') to += 1;
+        const to = runEnd(structure, axis, line, at);
         if (edge !== '.') visit(axis, line, at, to, edge === 'D');
         at = to;
       }
@@ -396,26 +403,36 @@ function findRooms(structure: HomeStructure): { rooms: HomeRoom[]; roomOf: Int16
   return { rooms, roomOf };
 }
 
+/** The stretches of wall seen from one side of a line. */
+function facesOfSide(
+  structure: HomeStructure,
+  roomOf: Int16Array,
+  { axis, line, side }: Pick<WallFace, 'axis' | 'line' | 'side'>,
+): WallFace[] {
+  const faces: WallFace[] = [];
+  let from = -1;
+  for (let at = 0; at <= lengthAlong(axis); at += 1) {
+    const wall = edgeAt(structure, axis, line, at) !== '.';
+    const { before, after } = crossing(structure, axis, line, at);
+    // Another wall on this side ends it.
+    if (from >= 0 && (!wall || (side === 1 ? after : before))) {
+      const room = roomOf[cellBeside(axis, line, from, side)]!;
+      faces.push({ axis, line, side, from, to: at, room });
+      from = -1;
+    }
+    if (wall && from < 0) from = at;
+  }
+  return faces;
+}
+
 function findFaces(structure: HomeStructure, roomOf: Int16Array): WallFace[] {
   const faces: WallFace[] = [];
   for (const axis of ['x', 'z'] as const) {
     const last = lastLine(axis);
     for (let line = 0; line <= last; line += 1) {
-      for (const side of [1, -1] as const) {
-        if ((line === 0 && side === -1) || (line === last && side === 1)) continue;
-        let from = -1;
-        for (let at = 0; at <= lengthAlong(axis); at += 1) {
-          const wall = edgeAt(structure, axis, line, at) !== '.';
-          const { before, after } = crossing(structure, axis, line, at);
-          // Another wall on this side ends it.
-          if (from >= 0 && (!wall || (side === 1 ? after : before))) {
-            const room = roomOf[cellBeside(axis, line, from, side)]!;
-            faces.push({ axis, line, side, from, to: at, room });
-            from = -1;
-          }
-          if (wall && from < 0) from = at;
-        }
-      }
+      // Nothing is seen from outside the flat.
+      if (line < last) faces.push(...facesOfSide(structure, roomOf, { axis, line, side: 1 }));
+      if (line > 0) faces.push(...facesOfSide(structure, roomOf, { axis, line, side: -1 }));
     }
   }
   return faces;

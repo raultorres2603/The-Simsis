@@ -77,7 +77,7 @@ export function wardrobeHairStyle(appearance: AvatarAppearance, equipment: Equip
   return resolveHairStyle(appearance.hairStyle, barber);
 }
 
-export function wardrobeWearsHat(equipment: Equipment): boolean {
+function wardrobeWearsHat(equipment: Equipment): boolean {
   return equippedVisual(equipment, 'head') !== null;
 }
 

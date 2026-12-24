@@ -504,8 +504,10 @@ Then inspect:
 - [`packages/validation/src/index.ts`](../../packages/validation/src/index.ts) for the schemas.
 - [`apps/game-server/src/index.ts`](../../apps/game-server/src/index.ts) for routing and origin policy.
 - [`apps/game-server/src/rooms/PlazaRoom.ts`](../../apps/game-server/src/rooms/PlazaRoom.ts) for
-  admission, limits, movement, chat, and close codes.
-- [`apps/web/src/net/roomClient.ts`](../../apps/web/src/net/roomClient.ts) for the current client.
+  admission, limits, movement, chat, and close codes. The home it simulates is in `homeSession.ts` and the burst limits in
+  `tokenBucket.ts`, beside it.
+- [`apps/web/src/net/roomClient.ts`](../../apps/web/src/net/roomClient.ts) for the connection of the client, and
+  [`serverMessages.ts`](../../apps/web/src/net/serverMessages.ts) for what each message does to the game.
 
 For an end-to-end check, use the container smoke job:
 

@@ -96,7 +96,7 @@ export interface ModelFit {
  * SkinnedMesh. Three's skinned bounding box can already include the skeleton's
  * world scale; applying the mesh's world matrix again double-counts it.
  */
-export function computeStaticBounds(scene: THREE.Object3D): THREE.Box3 {
+function computeStaticBounds(scene: THREE.Object3D): THREE.Box3 {
   scene.updateMatrixWorld(true);
   const bounds = new THREE.Box3();
   const meshBox = new THREE.Box3();
@@ -163,44 +163,6 @@ export function findAnimationClip(
 }
 
 /**
- * Disposes a loaded object graph. Materials and textures are de-duplicated so
- * shared resources are released once. Only call this for an object graph that
- * owns its resources.
- */
-export function disposeObject3D(root: THREE.Object3D): void {
-  const geometries = new Set<THREE.BufferGeometry>();
-  const materials = new Set<THREE.Material>();
-
-  root.traverse((object) => {
-    if (!(object instanceof THREE.Mesh)) {
-      return;
-    }
-
-    geometries.add(object.geometry);
-    if (Array.isArray(object.material)) {
-      for (const material of object.material) {
-        materials.add(material);
-      }
-    } else {
-      materials.add(object.material);
-    }
-  });
-
-  for (const geometry of geometries) {
-    geometry.dispose();
-  }
-
-  for (const material of materials) {
-    for (const value of Object.values(material)) {
-      if (value instanceof THREE.Texture) {
-        value.dispose();
-      }
-    }
-    material.dispose();
-  }
-}
-
-/**
  * Clears one suspense-cache entry per path. The cache is keyed by a single
  * string, so passing an array as one key would leave every entry in place.
  */
@@ -221,26 +183,4 @@ export function clearAssetCachePaths(
  */
 export function forgetFailedAsset(path: string): void {
   clearAssetCachePaths([path], (target) => useGLTF.clear(runtimeModelUrl(target)));
-}
-
-/**
- * Releases cached GLBs and clears the suspense cache. Call only after every
- * rendered instance has unmounted; otherwise the next render will reload the
- * file and allocate new GPU resources.
- */
-export function disposeAssetCache(paths?: readonly string[]): void {
-  const targets = paths ? [...paths] : [...loadedAssets.keys()];
-  if (targets.length === 0) {
-    return;
-  }
-
-  for (const path of targets) {
-    const asset = loadedAssets.get(path);
-    if (asset) {
-      disposeObject3D(asset.scene);
-      loadedAssets.delete(path);
-    }
-  }
-
-  clearAssetCachePaths(targets, (path) => useGLTF.clear(runtimeModelUrl(path)));
 }

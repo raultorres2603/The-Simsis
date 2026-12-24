@@ -34,7 +34,7 @@ const xOf = (column: number) => originX + column * HOME_CELL;
 const zOf = (row: number) => originZ + row * HOME_CELL;
 
 /** Collects geometry for each finish and merges it. */
-export class SurfaceBuilder {
+class SurfaceBuilder {
   private readonly parts = new Map<FinishSlot, THREE.BufferGeometry[]>();
 
   add(slot: FinishSlot, geometry: THREE.BufferGeometry): void {

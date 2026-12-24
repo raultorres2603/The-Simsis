@@ -36,7 +36,7 @@ passing command is evidence; a claim without a command is not.
 | Render stability probe   | Forced context loss/restoration, composer cold cycles, asset re-suspension, projection/minimap counters, screenshot/black analysis.                | `scripts/render-stability-check.mjs`    |
 | Type checks              | Strict TypeScript across six workspace packages.                                                                                                   | `tsc --noEmit` per package              |
 | Production build         | Vite bundle plus `wrangler deploy --dry-run` for both Workers.                                                                                     | Turborepo                               |
-| Formatting and lint      | Prettier and ESLint across project-owned files.                                                                                                    | Root scripts                            |
+| Formatting and lint      | Prettier and ESLint across project-owned files, with limits of complexity, length and nesting that only shrink.                                    | Root scripts                            |
 | Container smoke          | Web/API/game-server health, join, emotes, sit → immediate stand, late-join seat/approach state, two seats, disconnect-free, collision, rate limit. | `scripts/container-smoke.mjs`           |
 | Browser interaction      | Desktop/mobile menu, source-window sit/stand, remote Wave/Talk mixer + NPC exclusion, active clips, badge, bubble, two-tab seat visibility.        | `scripts/browser-interaction-check.mjs` |
 | Container gate           | The full `pnpm check` inside the application image.                                                                                                | Compose `check` profile                 |
@@ -742,6 +742,8 @@ a two-browser check that a remote player sees the gestures but no values (spec T
 | `apps/web/src/game/scene/actionStateMachine.test.ts`    | Lead-in: no settling or lowering while the dish is served.                                   |
 | `apps/web/src/game/interactions/actionExecutor.test.ts` | Dine needs a held item; the receipt is sent only once seated.                                |
 | `apps/web/src/net/roomClient.test.ts`                   | Order of dine, eat and stand; late joiner; room change mid-meal; cancelled serving.          |
+| `apps/web/src/net/serverMessages.test.ts`               | What every other message of the room does: who comes and goes, teleports, chat, refusals.    |
+| `apps/game-server/src/rooms/tokenBucket.test.ts`        | Bursts, refill, clocks that go backwards and attachments of an earlier build.                |
 | `apps/game-server/src/rooms/needs.test.ts`              | Dine consumes nothing; the eat broadcast carries the item of the receipt; no table, no dine. |
 
 Not automated: how the poses look. Use the character probe with `motion=eat` and `motion=dine`.
