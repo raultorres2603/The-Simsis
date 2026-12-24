@@ -184,7 +184,7 @@ configuration without approval.
   add public read policies or a `profiles` delete policy. Only reference data (catalog, menus, salaries) has a policy that is not
   of ownership.
 - Economy tables are read-only for the browser: `SELECT` at most, never an INSERT, UPDATE or DELETE grant or policy. Value moves
-  only inside reviewed `SECURITY DEFINER` functions with a fixed `search_path`. Those that credit coins (`work_settle`,
+  only inside reviewed `SECURITY DEFINER` functions with a fixed `search_path`; those a browser may call require `auth.uid()`. Those that credit coins (`work_settle`,
   `home_commit`) are for `service_role` alone. Furniture sells for 95 % of the price paid, never more; there is no other sale and no
   trade between players. Nothing credits gems. One coin is one euro cent. A new table or function that moves value follows the same
   rule. Tables and functions: [who may move value](docs/technical/persistence.md#who-may-move-value).

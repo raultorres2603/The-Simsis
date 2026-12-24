@@ -133,10 +133,11 @@ passes. The rules of the `main` branch on GitHub are the real barrier.
 
 ### Vulnerability gate
 
-When the agent opens a pull request, by the GitHub MCP or with `gh pr create`, a hook runs
+When the agent opens a pull request, a hook runs
 [`scripts/security-scan.mjs`](../../scripts/security-scan.mjs) and refuses if there is a finding, if the scan cannot run, if there
-are changes without a commit, or if the current branch is not the one of the pull request. There is no way to skip it from the
-chat. What the scan covers is in [Testing](testing.md#vulnerability-scan).
+are changes without a commit, or if the current branch is not the one of the pull request. It recognises the
+GitHub MCP, `gh pr create`, and calls to the REST API with `gh api` or `curl`, also inside `bash -c`; a script in its own file or a
+GraphQL call passes, and then the job of CI is what is left. What the scan covers is in [Testing](testing.md#vulnerability-scan).
 
 OSV-Scanner (`osv-scanner experimental-mcp`) and Semgrep (`semgrep mcp`) have an MCP server too. The project does not use them: a
 model decides when to call an MCP tool, and a mandatory step cannot depend on that. The hook uses the same scanners.

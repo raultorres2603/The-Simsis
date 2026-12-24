@@ -29,6 +29,19 @@ test('recognises every way of opening a pull request', () => {
   assert.ok(opensPullRequest('mcp', { tool: 'github_create_pull_request', args: '{}' }));
   assert.ok(opensPullRequest('bash', { command: 'git push && gh pr create --fill' }));
   assert.ok(opensPullRequest('bash', { command: 'GH_TOKEN=x gh -R a/b pr create' }));
+  for (const command of [
+    'bash -c "gh pr create --fill"',
+    'timeout 60 gh pr create',
+    'echo "$(gh pr create --fill)"',
+    'gh api repos/a/b/pulls -f title=x -f head=y',
+    'curl -X POST https://api.github.com/repos/a/b/pulls -d @body.json',
+  ]) {
+    assert.ok(opensPullRequest('bash', { command }), command);
+  }
+  assert.ok(!opensPullRequest('bash', { command: 'gh api repos/a/b/pulls' }));
+  assert.ok(
+    !opensPullRequest('bash', { command: 'curl -s https://api.github.com/repos/a/b/pulls' }),
+  );
   assert.ok(!opensPullRequest('bash', { command: 'gh pr list' }));
   assert.ok(!opensPullRequest('bash', { command: 'git commit -m "gh pr create"' }));
   assert.ok(!opensPullRequest('github_get_pull_request', {}));

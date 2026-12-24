@@ -6,9 +6,15 @@ import { basename } from 'node:path';
  */
 
 const MAX_NESTING = 3;
+const MERGE_RISK = 'Merge of a pull request, which the user does';
 const DEFAULT_BRANCHES = new Set(['main', 'master']);
 const SOURCE_FOLDERS = new Set(['apps', 'packages', 'supabase', 'docs', '.git', '.agents']);
-const WRAPPERS = new Set(['npx', 'sudo', 'env', 'exec', 'command', 'time', 'nohup']);
+/** Words that come before the command that really runs. */
+const WRAPPERS = new Set(
+  'npx sudo env exec command time nohup timeout nice setsid xargs eval if then else elif while until do { !'.split(
+    ' ',
+  ),
+);
 const SHELLS = new Set(['bash', 'sh', 'zsh']);
 /** They name a file without showing or changing what is in it. */
 const NAME_ONLY_COMMANDS = new Set(['ls', 'test', '[', 'stat', 'git', 'echo', 'printf']);
@@ -40,18 +46,27 @@ function withoutDocuments(script: string): string {
   return code.replace(/^\s*#.*$/gm, '');
 }
 
+/** `$(...)` and backticks run inside double quotes, but not inside single ones. */
+function substitutionsIn(word: string): string[] {
+  if (!word.includes('"')) return [];
+  const runs = word.replace(/^'[^']*'$/, '').matchAll(/(?<!\\)(?:\$\(([^()]*)\)|`([^`]*)`)/g);
+  return [...runs].map((match) => match[1] ?? match[2] ?? '');
+}
+
 /** Splits a script into commands and words. Separators inside quotes do not split. */
-export function splitCommands(script: string): Command[] {
+function splitCommands(script: string): Command[] {
   const commands: Command[] = [[]];
+  const nested: Command[] = [];
   const words =
     /((?:\\[\s\S]|'[^']*'|"(?:\\[\s\S]|[^"\\])*"|[^\s;&|<>()`'"\\])+)|([;&|()`\n]+)|['"\\<>]/g;
   for (const [, word, separator] of withoutDocuments(script).matchAll(words)) {
     if (separator) commands.push([]);
     else if (word) {
       commands.at(-1)?.push(word.replace(/\\\n/g, '').replace(/\\(.)|['"]/g, '$1'));
+      nested.push(...substitutionsIn(word).flatMap(splitCommands));
     }
   }
-  return commands.filter((command) => command.length > 0);
+  return [...commands, ...nested].filter((command) => command.length > 0);
 }
 
 function withoutWrappers(command: Command): Command {
@@ -59,11 +74,23 @@ function withoutWrappers(command: Command): Command {
   while (start < command.length) {
     const word = command[start] ?? '';
     const isAssignment = /^\w+=/.test(word);
-    const isWrapperOption = start > 0 && word.startsWith('-');
+    const isWrapperOption = start > 0 && /^(?:-.*|[\d.]+[smhd]?)$/.test(word);
     if (!isAssignment && !isWrapperOption && !WRAPPERS.has(word)) break;
     start += 1;
   }
   return command.slice(start);
+}
+
+/** Every command that a script runs, without what wraps it and also inside `bash -c`. */
+export function commandsIn(script: string, depth = 0): Command[] {
+  return splitCommands(script).flatMap((words) => {
+    const command = withoutWrappers(words);
+    const inline = command.findIndex((word) => /^-[a-z]*c$/.test(word));
+    const inner = command[inline + 1];
+    const isShell = SHELLS.has(basename(command[0] ?? ''));
+    if (!isShell || inline < 0 || !inner || depth >= MAX_NESTING) return [command];
+    return commandsIn(inner, depth + 1);
+  });
 }
 
 const hasShortFlag = (args: string[], flag: string): boolean =>
@@ -91,6 +118,8 @@ function isRiskyGit(args: string[], currentBranch: string | undefined): boolean 
   switch (action) {
     case 'push':
       return isRiskyPush(rest, currentBranch);
+    case 'stash':
+      return rest[0] === 'clear';
     case 'reset':
       return rest.includes('--hard');
     case 'clean':
@@ -161,16 +190,16 @@ const writesProtectedFile = (script: string): boolean =>
     isProtectedFile(match[2] ?? ''),
   );
 
-function commandRisk(words: Command, branch: string | undefined, depth: number): string | null {
-  const [path = '', ...args] = withoutWrappers(words);
+const mergesPullRequest = (program: string, args: string[]): boolean =>
+  (program === 'gh' && /\bpr merge\b/.test(args.join(' '))) ||
+  (/^(?:gh|curl)$/.test(program) && args.some((arg) => /\/pulls\/\d+\/merge$/.test(arg)));
+
+function commandRisk(words: Command, branch: string | undefined): string | null {
+  const [path = '', ...args] = words;
   const program = basename(path);
-  if (SHELLS.has(program)) {
-    const script = args[args.findIndex((arg) => /^-[a-z]*c$/.test(arg)) + 1];
-    const isInline = args.some((arg) => /^-[a-z]*c$/.test(arg));
-    if (isInline && script && depth < MAX_NESTING) return shellRisk(script, branch, depth + 1);
-  }
   if (touchesProtectedFile(program, args)) return 'Command on a file that may hold secrets';
   if (isDeployment(program, args)) return 'Deployment';
+  if (mergesPullRequest(program, args)) return MERGE_RISK;
   if (program === 'git' && isRiskyGit(args, branch)) {
     return 'Git command that discards work or writes to a protected branch';
   }
@@ -180,10 +209,10 @@ function commandRisk(words: Command, branch: string | undefined, depth: number):
 }
 
 /** Why a shell command needs approval, or null when it does not. */
-export function shellRisk(script: string, currentBranch?: string, depth = 0): string | null {
+export function shellRisk(script: string, currentBranch?: string): string | null {
   if (writesProtectedFile(script)) return 'Command on a file that may hold secrets';
-  for (const words of splitCommands(script)) {
-    const risk = commandRisk(words, currentBranch, depth);
+  for (const words of commandsIn(script)) {
+    const risk = commandRisk(words, currentBranch);
     if (risk) return risk;
   }
   return null;
@@ -207,7 +236,7 @@ export function throughGateway(tool: string, input: ToolInput): { tool: string; 
 /** Why a call to the GitHub MCP needs approval, or null when it does not. */
 export function githubRisk(toolName: string, toolInput: ToolInput): string | null {
   const { tool, input } = throughGateway(toolName, toolInput);
-  if (/merge_pull_request$/.test(tool)) return 'Merge of a pull request, which the user does';
+  if (/merge_pull_request$/.test(tool)) return MERGE_RISK;
   if (!/(?:push_files|create_or_update_file)$/.test(tool)) return null;
   const branch = typeof input.branch === 'string' ? input.branch : 'main';
   return DEFAULT_BRANCHES.has(branch.replace(/^refs\/heads\//, ''))

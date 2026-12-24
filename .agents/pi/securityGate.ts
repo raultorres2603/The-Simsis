@@ -1,5 +1,6 @@
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
-import { splitCommands, throughGateway, type ToolInput } from './commandRisk.ts';
+import { basename } from 'node:path';
+import { commandsIn, throughGateway, type ToolInput } from './commandRisk.ts';
 
 /**
  * No pull request is opened without a clean vulnerability scan. The hook runs the scan itself, so it
@@ -9,15 +10,24 @@ import { splitCommands, throughGateway, type ToolInput } from './commandRisk.ts'
 const SCAN_TIMEOUT_MS = 20 * 60_000;
 const REPORT_TAIL = 6000;
 
-const isPullRequestCommand = (words: string[]): boolean => {
-  const start = words.findIndex((word) => /(?:^|\/)gh$/.test(word));
-  return start >= 0 && /\bpr (?:create|new)\b/.test(words.slice(start + 1).join(' '));
-};
+const PULLS_ENDPOINT = /repos\/[^/]+\/[^/]+\/pulls$/;
+const SENDS_DATA = /^(?:-X=?POST|POST|-[fFd].*|--(?:field|raw-field|input|data|json)\b.*)$/;
+
+function isPullRequestCommand([path = '', ...args]: string[]): boolean {
+  const program = basename(path);
+  if (program === 'gh' && /\bpr (?:create|new)\b/.test(args.join(' '))) return true;
+  const callsApi = program === 'gh' || program === 'curl';
+  return (
+    callsApi &&
+    args.some((arg) => PULLS_ENDPOINT.test(arg)) &&
+    args.some((arg) => SENDS_DATA.test(arg))
+  );
+}
 
 export function opensPullRequest(toolName: string, toolInput: ToolInput): boolean {
   if (toolName === 'bash') {
     const { command } = toolInput;
-    return typeof command === 'string' && splitCommands(command).some(isPullRequestCommand);
+    return typeof command === 'string' && commandsIn(command).some(isPullRequestCommand);
   }
   return /create_pull_request$/.test(throughGateway(toolName, toolInput).tool);
 }

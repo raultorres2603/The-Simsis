@@ -19,7 +19,9 @@ As specified in [TASK-081](../specs/TASK-081-agent-framework.md).
 ## Evidence
 
 - `node --test` on the four files of tests of the framework: 29 pass.
-- The approval hook over 1,328 shell commands of past sessions: 9 ask, all with a reason (8 on `.dev.vars` or a copy of an
+- The previous approval hook against the new one, over 99 combinations of risky commands and wrappers (`timeout`, `if`, `xargs`,
+  `bash -c`…): the new one asks in all that the old one did. A first version did not, and the review of the diff found it.
+- The approval hook over 1,351 shell commands of past sessions: 9 ask, all with a reason (8 on `.dev.vars` or a copy of an
   environment file, 1 `podman compose down -v`).
 - `pnpm security:scan`: no advisory in 550 packages and no finding in 515 files. In a copy with a planted `eval` and `lodash` 4.17.15
   it fails with both.
@@ -33,7 +35,7 @@ Self-reviewed by the author against the diff. No independent review.
 
 - The hooks were tested with a simulated Pi. The gate has not yet stopped a real pull request: a session loads the new hooks after
   `/reload`.
-- The approval hook reads text and is not a sandbox. The scan is not a proof of safety.
+- Both hooks read text and are not a sandbox: a script in its own file, or a GraphQL call to GitHub, passes them. The scan is not a proof of safety.
 - Whether skills are read more can only be seen in the next sessions.
 
 ## Documentation impact
