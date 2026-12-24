@@ -4,6 +4,7 @@ import {
   HOME_GRID,
   HOUSE_BOUNDS,
   HOUSE_WALL_THICKNESS,
+  HOUSE_WINDOWS,
   cellBeside,
   edgeAt,
   homePlan,
@@ -202,6 +203,26 @@ export function wallPlane(
   return mapByPlace(geometry, (x, y, z) => [sign * (axis === 'x' ? x - originX : z - originZ), y]);
 }
 
+type Range = readonly [from: number, to: number];
+
+/** A stretch of the west wall without its windows, as rectangles along it and up it. */
+export function aroundWindows([start, end]: Range): { along: Range; height: Range }[] {
+  const pieces: { along: Range; height: Range }[] = [];
+  let from = start;
+  const windows = [...HOUSE_WINDOWS].sort((a, b) => a.z - b.z);
+  for (const { z, width, height, centreY } of windows) {
+    const left = Math.max(from, z - width / 2);
+    const right = Math.min(end, z + width / 2);
+    if (left >= right) continue;
+    if (left > from) pieces.push({ along: [from, left], height: [0, WALL_HEIGHT] });
+    pieces.push({ along: [left, right], height: [0, centreY - height / 2] });
+    pieces.push({ along: [left, right], height: [centreY + height / 2, WALL_HEIGHT] });
+    from = right;
+  }
+  if (from < end) pieces.push({ along: [from, end], height: [0, WALL_HEIGHT] });
+  return pieces;
+}
+
 /**
  * The painted sides of the walls that never fade: the two tall outer ones, and the inner ones when
  * they are cut. Whole inner walls are in `FadingWalls`.
@@ -215,7 +236,13 @@ export function buildWallFaces(structure: HomeStructure, shown: WallView): Surfa
   ] as const;
   for (const run of outer) {
     for (const { code, start, end } of stripsOf(structure, run, 1)) {
-      builder.add(`wall:${code}`, wallPlane(run, 1, [start, end], [0, WALL_HEIGHT]));
+      const pieces =
+        run.axis === 'z'
+          ? aroundWindows([start, end])
+          : [{ along: [start, end], height: [0, WALL_HEIGHT] } as const];
+      for (const { along, height } of pieces) {
+        builder.add(`wall:${code}`, wallPlane(run, 1, along, height));
+      }
     }
   }
   if (shown !== 'half') return builder.build();

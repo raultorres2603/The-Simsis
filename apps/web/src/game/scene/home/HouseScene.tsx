@@ -22,6 +22,8 @@ import {
   type SurfaceGeometries,
 } from './homeSurfaces';
 import { buildHouseShell } from './houseShell';
+import { FlatSurroundings } from './surroundings/FlatSurroundings';
+import { OwnBalcony } from './surroundings/OwnBalcony';
 import { useFinishMaterials, useHomeMaterials } from './useHomeMaterials';
 import { useShownHome } from './useShownHome';
 import { useShownWallView } from './useShownWallView';
@@ -90,6 +92,8 @@ export function HouseSet() {
   return (
     <>
       <Lighting />
+      <FlatSurroundings />
+      <OwnBalcony materials={materials} detail={config.detail} />
       {config.hdrEnabled ? (
         <MallEnvironment intensity={config.materialQuality === 'physical' ? 0.6 : 0.45} />
       ) : null}

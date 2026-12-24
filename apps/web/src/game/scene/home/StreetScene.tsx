@@ -5,14 +5,12 @@ import {
   STREET_PARKED_CARS,
   STREET_ROAD,
   STREET_WORLD,
-  UNITS_PER_BUILDING,
   buildingSlot,
   buildingsOfStreet,
   streetOfBuilding,
 } from '@the-simsis/game-config';
 import { useEffect, useMemo } from 'react';
 import type * as THREE from 'three';
-import type { HomeState } from '../../../home/homeApi';
 import { useGameStore } from '../../../state/useGameStore';
 import { getGraphicsConfig } from '../../settings/GraphicsConfig';
 import { CameraRig } from '../../systems/CameraRig';
@@ -27,8 +25,11 @@ import { useFlatMaterial } from '../propMaterials';
 import { PortalGate } from '../world/PortalGate';
 import { DoorSign } from './DoorSign';
 import {
+  FACADE_COLOURS,
   FACADE_SLOTS,
+  NEXT_DOOR,
   buildApartmentBuilding,
+  flatStates,
   type BuildingGeometries,
   type FacadeSlot,
   type FlatState,
@@ -51,19 +52,7 @@ const CAR_TRANSFORMS = STREET_PARKED_CARS.map(({ x, z }, index) => ({
 }));
 const CAR_COLORS = STREET_PARKED_CARS.map((car) => car.color);
 
-/** The buildings at both ends belong to other streets: always lived in, never entered. */
-const NEXT_DOOR: readonly FlatState[] = ['occupied', 'vacant', 'occupied', 'occupied', 'vacant'];
 const NEXT_DOOR_X = [-9.5 - STREET_BUILDING_WIDTH, 9.5 + STREET_BUILDING_WIDTH] as const;
-
-function flatStates(building: number, home: HomeState | null | undefined): readonly FlatState[] {
-  return Array.from({ length: UNITS_PER_BUILDING }, (_, index) => {
-    const unit = index + 1;
-    if (home?.building === building && home.unit === unit) return 'own';
-    return home?.residents.some((entry) => entry.building === building && entry.unit === unit)
-      ? 'occupied'
-      : 'vacant';
-  });
-}
 
 interface BuildingMaterials extends Readonly<Record<FacadeSlot, THREE.Material>> {
   readonly base: MallMaterials;
@@ -221,9 +210,9 @@ export function StreetSet() {
   const plinth = usePhotoSurface('masonry.mineral', '#b9ae9b', 'plinth');
   const glass = useFlatMaterial(GLASS_TINT, { roughness: 0.06, envMapIntensity: 1.5 });
   const pane = useGlassSurface(glass, config.hdrEnabled);
-  const awning = useFlatMaterial('#d2691e', { roughness: 0.9 });
-  const terracotta = useFlatMaterial('#a95a3c', { roughness: 0.95 });
-  const shutter = useFlatMaterial('#87919a', { roughness: 0.55, metalness: 0.25 });
+  const awning = useFlatMaterial(FACADE_COLOURS.awning, { roughness: 0.9 });
+  const terracotta = useFlatMaterial(FACADE_COLOURS.terracotta, { roughness: 0.95 });
+  const shutter = useFlatMaterial(FACADE_COLOURS.shutter, { roughness: 0.55, metalness: 0.25 });
   const shared = { base, plinth: plinth.material, pane, awning, terracotta, shutter };
   const facades = [ochre.material, rose.material] as const;
   const buildings = buildingsOfStreet(home ? streetOfBuilding(home.building) : 1);
