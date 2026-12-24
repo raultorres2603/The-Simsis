@@ -9,6 +9,7 @@ import {
   homeIssues,
   homeTicket,
   piecesOn,
+  placementChecker,
   placementIssues,
   restingHeight,
 } from './homeLayout';
@@ -134,6 +135,20 @@ describe('where furniture may stand', () => {
     expect(restingHeight(microwave, [base, microwave])).toBe(0.9);
     expect(restingHeight(base, [base, microwave])).toBe(0);
     expect(piecesOn(base.id, [base, microwave, piece('plant', 30, 10)])).toEqual([microwave.id]);
+  });
+
+  it('says the same of one piece as the check of the whole flat', () => {
+    const others = [...STARTER_HOME_ITEMS, piece('microwave', 20, 9)];
+    for (const { sku } of FURNITURE) {
+      const check = placementChecker({ id: 'tried', sku }, others);
+      for (let x = 0; x < HOME_GRID.columns; x += 3) {
+        for (let z = 0; z < HOME_GRID.rows; z += 2) {
+          const at = { x, z, rotation: (x + z) % 4 };
+          const whole = placementIssues([...others, { id: 'tried', sku, at, paidCoins: 1 }]);
+          expect(check(at), `${sku} at ${x},${z}`).toBe(whole.get('tried') ?? null);
+        }
+      }
+    }
   });
 
   it('refuses a piece no one can walk to', () => {

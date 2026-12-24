@@ -41,6 +41,11 @@ function EditorDialog({
         event.preventDefault();
         if (!locked) patchHomeEditor({ step: 'edit' });
       }}
+      // A browser may refuse only the first Escape and close the dialog on the second.
+      onClose={(event) => {
+        if (locked) event.currentTarget.showModal();
+        else patchHomeEditor({ step: 'edit' });
+      }}
     >
       <div className="panel-surface">
         <header className="panel-header">

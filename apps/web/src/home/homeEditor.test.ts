@@ -31,7 +31,8 @@ const {
   takeOutPiece,
   turnPiece,
 } = editorModule;
-const { HOME_SAVE_TIMEOUT_MS, homeSaveRejected, homeSaved, payTicket } = await import('./homeSave');
+const { HOME_SAVE_TIMEOUT_MS, homeSaveRejected, homeSaved, payTicket, resumeSave } =
+  await import('./homeSave');
 const { findInteractable, getActiveHouse } = await import('../game/world/activeWorld');
 const { useAuthStore } = await import('../auth/useAuthStore');
 const { useGameStore } = await import('../state/useGameStore');
@@ -283,6 +284,18 @@ describe('paying the ticket', () => {
     removePiece('store');
     payTicket(send);
     expect(ids()[2]).not.toBe(ids()[0]);
+  });
+
+  it('sends the same payment again when the connection comes back, and only then', () => {
+    resumeSave(send);
+    expect(send).not.toHaveBeenCalled();
+    payTicket(send);
+    resumeSave(send);
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(send.mock.calls[1]).toEqual(send.mock.calls[0]);
+    homeSaved(saved(firstRequest()[0].requestId));
+    resumeSave(send);
+    expect(send).toHaveBeenCalledTimes(2);
   });
 
   it('says so when there is no connection', () => {

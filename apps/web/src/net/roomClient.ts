@@ -35,8 +35,8 @@ import { resetLocalActionState } from '../game/interactions/localActions';
 import { confirmConsumed, finishMeal, handleConsumeError } from '../game/world/heldItem';
 import { placeLocalPlayer } from '../game/world/placeLocalPlayer';
 import { emitWorldEvent } from '../game/world/worldEvents';
-import { refreshHome } from '../home/homeApi';
-import { homeSaveRejected, homeSaved } from '../home/homeSave';
+import { refreshChangedHome } from '../home/homeApi';
+import { homeSaveRejected, homeSaved, isSavingHome, resumeSave } from '../home/homeSave';
 import { receivePayslip } from '../jobs/jobsApi';
 import { useGameStore } from '../state/useGameStore';
 import { useWorldStore } from '../state/useWorldStore';
@@ -330,6 +330,7 @@ class RoomClient {
         this.joined = true;
         this.reconnectAttempts = 0;
         roomStore.setWelcome(message.selfId, message.roomId, message.players);
+        resumeSave((request) => this.sendHomeSave(request));
         // A new room does not know the meal that was going on; the need was already restored.
         finishMeal();
         clearRemoteRuntime();
@@ -553,7 +554,10 @@ class RoomClient {
 
       case 'home-layout': {
         // The room walks by another layout than the one shown: another window saved it.
-        if (useGameStore.getState().home?.layoutRevision !== message.revision) void refreshHome();
+        if (isSavingHome()) return;
+        if (useGameStore.getState().home?.layoutRevision !== message.revision) {
+          void refreshChangedHome();
+        }
         return;
       }
 
@@ -563,7 +567,7 @@ class RoomClient {
 
       case 'home-save-rejected':
         homeSaveRejected(message);
-        if (message.code === 'stale-layout') void refreshHome();
+        if (message.code === 'stale-layout') void refreshChangedHome();
         return;
 
       case 'pong': {

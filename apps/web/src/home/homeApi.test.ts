@@ -11,7 +11,7 @@ vi.mock('../auth/client', () => ({
 
 const { useGameStore } = await import('../state/useGameStore');
 const { useAuthStore } = await import('../auth/useAuthStore');
-const { parseHome, refreshHome } = await import('./homeApi');
+const { parseHome, refreshChangedHome, refreshHome } = await import('./homeApi');
 
 const ROW = {
   building: 3,
@@ -128,5 +128,37 @@ describe('refreshHome', () => {
     useAuthStore.setState({ userId: null });
     await read;
     expect(useGameStore.getState().home).toBeUndefined();
+  });
+});
+
+describe('refreshChangedHome', () => {
+  /** Answers each table; `during` runs while the balance is being read. */
+  function tables(coins: number, during = () => {}) {
+    answers({ data: ROW, error: null }, { data: STREET, error: null });
+    const rest = from();
+    const wallet = {
+      select: () => wallet,
+      eq: () => wallet,
+      maybeSingle: async () => {
+        during();
+        return { data: { coins }, error: null };
+      },
+    };
+    from.mockImplementation((table: string) => (table === 'wallets' ? wallet : rest));
+  }
+
+  it('reads the furniture and the money another window moved', async () => {
+    useGameStore.getState().setWallet({ coins: 200_000, gems: 7 });
+    tables(182_100);
+    await refreshChangedHome();
+    expect(useGameStore.getState()).toMatchObject({ coins: 182_100, gems: 7 });
+    expect(useGameStore.getState().home).toEqual(HOME);
+  });
+
+  it('keeps a balance that arrived during the read', async () => {
+    useGameStore.getState().setWallet({ coins: 200_000, gems: 7 });
+    tables(182_100, () => useGameStore.getState().setWallet({ coins: 150_000, gems: 7 }));
+    await refreshChangedHome();
+    expect(useGameStore.getState().coins).toBe(150_000);
   });
 });

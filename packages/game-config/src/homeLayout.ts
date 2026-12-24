@@ -217,6 +217,28 @@ export function placementIssues(items: readonly HomeItem[]): Map<string, HomeIss
   return issues;
 }
 
+/**
+ * The issue each placement of one piece would have among `others`: what `placementIssues` says of that
+ * piece, without comparing the others with each other. Trying every place in a full flat needs it.
+ */
+export function placementChecker(
+  item: Pick<HomeItem, 'id' | 'sku'>,
+  others: readonly HomeItem[],
+): (at: HomePlacement) => HomeIssue | null {
+  const piece = getFurniture(item.sku);
+  const placed = placedPieces(others);
+  return (at) => {
+    if (!piece) return null;
+    const entry: Placed = { id: item.id, piece, at, area: footprint(piece, at) };
+    const all = [...placed, entry];
+    let issue = ownIssue(entry, all);
+    for (let index = 0; !issue && index < placed.length; index += 1) {
+      issue = pairIssue(entry, placed[index]!, all);
+    }
+    return issue;
+  };
+}
+
 /** Points of a use area where a character could stand, the middle one first. */
 function standingPoints(cells: GridRect): Vec2[] {
   const { minX, maxX, minZ, maxZ } = cellsToWorld(cells);

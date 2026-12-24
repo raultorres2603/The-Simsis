@@ -68,23 +68,39 @@ at most 5 % less FPS and 10 % more p95. Medians of three repeats, FPS / p50 ms /
 - The harness runs without a signed-in player, with the starter furniture and the editor closed. A flat with 75 pieces and the
   editor on the higher tiers were not measured.
 
-## Known defects, not fixed
+## Second pass (2026-12-24)
 
-Found when the diff was reviewed again after opening the pull request:
+Three defects found when the diff was reviewed again, fixed and tried in the game against the local stack:
 
-- Pressing Escape twice while a payment is on its way closes the ticket (Chromium allows only one refusal). If the payment then fails, the
-  editor ignores the pointer and the keys until **Discard** and **Keep editing** are pressed.
-- In a nearly full flat (74 pieces) choosing a product takes up to 0.43 s, measured in Node: the search for a free place checks
-  every pair of pieces for each candidate.
-- Another window of the same account gets the new furniture but keeps the old balance on screen until it reads the account again.
+| Defect                                                                           | After the fix                                                                                 |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Two Escapes during a payment closed the ticket, and a failure blocked the editor | Seven Escapes: the ticket is there in every sampled frame, shows the error, and the keys work |
+| Choosing a product with 74 pieces at home took up to 432 ms (Node)               | 7 ms, with the same answer as the check of the whole flat (`homeLayout.test.ts`)              |
+| Another window kept the old balance                                              | It goes from 1,601 € to 1,541.05 € without reloading                                          |
+
+A payment whose answer is lost is now sent again by itself when the connection comes back.
+
+| Case that had not been tried                                                                         | Result |
+| ---------------------------------------------------------------------------------------------------- | ------ |
+| A whole purchase with the keyboard: open, choose, move, turn, put down and pay                       | Pass   |
+| A whole purchase by touch at 390 × 844, dragging the piece to its place                              | Pass   |
+| Storing six pieces, reloading, and taking the sofa out                                               | Pass   |
+| 1,947 € with 1,601 €: it says 346 € are missing and cannot be paid                                   | Pass   |
+| The connection cut after the database charged: solved in 1.2 s, one receipt, right figures all along | Pass   |
+| Moving a piece without stopping on High and Ultra: 30 FPS, the cap of the game, and no long tasks    | Pass   |
+| `pnpm local:up` to the end (4 min 39 s)                                                              | Pass   |
+
+The cut, the touch and the tier cases ran on a development server with the last code; the others on the images. The cut and
+the refused payment were made by a proxy in the browser. Also fixed: pale products lost their pattern in the catalog pictures on High.
+
+- [High](screenshots/editor-high.jpg), [Ultra](screenshots/editor-ultra.jpg), and
+  [touch, its ticket, and not enough money](screenshots/touch-and-short.jpg)
+
+**Seen, not changed:** the place the editor suggests is the free one closest to the middle, and in a furnished flat it can close the way
+to a chair. The editor says so and does not save until something is moved.
 
 ## Not run
 
-- Live: a whole purchase with the keyboard alone, putting a piece down by touch, storing and taking out, the ticket without enough
-  money, and the editor on High and Ultra. All but the last have automated tests of their logic or are plain buttons.
-
 - Discrete GPU, browsers other than Chromium, WebGPU, screen readers and a real phone.
 - The deployment order against a hosted database.
-- `pnpm local:up` to the end with the last code: the images were built with `podman build` and started with the same Compose file.
-  The external Compose provider sends 6 GB of context, most of it the `.turbo` cache, because it does not read `.containerignore`.
-- A lost connection in the middle of a payment, live: it is covered by tests of the three parts.
+- The frame-rate comparison again with the code of the second pass, which does not change what is drawn with the editor closed.

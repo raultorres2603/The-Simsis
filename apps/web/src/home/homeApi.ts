@@ -130,3 +130,29 @@ export async function refreshHome(): Promise<boolean> {
     return false;
   }
 }
+
+/** Another window saved the home: reads the furniture, and the money that save moved. */
+export async function refreshChangedHome(): Promise<void> {
+  await Promise.all([refreshHome(), refreshCoins()]);
+}
+
+async function refreshCoins(): Promise<void> {
+  const userId = useAuthStore.getState().userId;
+  if (!userId) return;
+  await accountLoaded();
+  const { coins: shown } = useGameStore.getState();
+  try {
+    const { data } = await getSupabaseClient()
+      .from('wallets')
+      .select('coins')
+      .eq('user_id', userId)
+      .maybeSingle();
+    const coins = (data as { coins?: unknown } | null)?.coins;
+    const store = useGameStore.getState();
+    // A payment or a payslip that arrived during the read is newer than it.
+    if (store.coins !== shown || useAuthStore.getState().userId !== userId) return;
+    if (Number.isSafeInteger(coins)) store.setWallet({ coins: coins as number, gems: store.gems });
+  } catch {
+    // The balance on screen stays; the next sign-in reads it again.
+  }
+}

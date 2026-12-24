@@ -9,6 +9,7 @@ import {
   homeIssues,
   homeTicket,
   piecesOn,
+  placementChecker,
   placementIssues,
   translate,
   turnedSize,
@@ -396,9 +397,8 @@ export function findFreePlace(
     }
   }
   spots.sort((a, b) => a.distance - b.distance);
-  const fits = ({ at }: { at: HomePlacement }) =>
-    !placementIssues([...others, { ...item, at, paidCoins: null }]).has(item.id);
-  return spots.find(fits)?.at ?? null;
+  const issueAt = placementChecker(item, others);
+  return spots.find(({ at }) => !issueAt(at))?.at ?? null;
 }
 
 function carryFromCatalog(item: HomeItem): void {

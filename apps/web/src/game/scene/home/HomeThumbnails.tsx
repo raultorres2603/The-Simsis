@@ -8,6 +8,8 @@ import type { HomeKit } from './HomeFurniture';
 import { disposeHomeGeometries, type HomeSlot } from './homeGeometry';
 
 const SIZE = 160;
+/** Sky, key and fill. */
+const LAMP_INTENSITY = [1.5, 2.6, 0.9] as const;
 
 /** Linear light to the 8-bit values a picture stores. */
 const TO_SRGB = Uint8ClampedArray.from({ length: 256 }, (_, value) => {
@@ -47,12 +49,15 @@ class PieceStudio {
   private readonly target = new THREE.WebGLRenderTarget(SIZE, SIZE, { samples: 4 });
   private readonly pixels = new Uint8Array(SIZE * SIZE * 4);
 
+  private readonly lamps: readonly THREE.Light[];
+
   constructor() {
-    const key = new THREE.DirectionalLight('#fff4e4', 2.6);
+    const key = new THREE.DirectionalLight('#fff4e4');
     key.position.set(2, 5, 4);
-    const fill = new THREE.DirectionalLight('#dfe9ff', 0.9);
+    const fill = new THREE.DirectionalLight('#dfe9ff');
     fill.position.set(5, 2, -1);
-    this.scene.add(new THREE.HemisphereLight('#ffffff', '#b9ad9c', 1.5), key, fill);
+    this.lamps = [new THREE.HemisphereLight('#ffffff', '#b9ad9c'), key, fill];
+    this.scene.add(...this.lamps);
   }
 
   /** Points the camera so that the corners of the piece fill the picture. */
@@ -89,6 +94,11 @@ class PieceStudio {
       subject.add(new THREE.Mesh(geometry, palette.get(slot as HomeSlot)));
     }
     scene.environment = environment;
+    // On the tiers with an environment the lamps add to it, and pale pieces would lose their pattern.
+    scene.environmentIntensity = 0.35;
+    this.lamps.forEach((lamp, index) => {
+      lamp.intensity = LAMP_INTENSITY[index]! * (environment ? 0.55 : 1);
+    });
     scene.add(subject);
     this.frame(subject);
 

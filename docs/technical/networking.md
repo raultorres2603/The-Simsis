@@ -414,7 +414,7 @@ the money. On success the sender gets `home-saved`, the other windows `home-layo
 piece now is moved with a `player-moved` that includes themselves.
 
 `home-save-rejected` carries one of `HOME_SAVE_ERRORS`: `unavailable`, `invalid-layout`, `stale-layout`, `price-changed`,
-`insufficient-funds`, `seated` or `rate-limited`. A client without an answer sends the same `requestId` again, which never charges
+`insufficient-funds`, `seated` or `rate-limited`. A client without an answer sends the same `requestId` again, by itself after a reconnection, which never charges
 twice.
 
 If the furniture cannot be read, the flat is empty for the room: the owner can walk, but not sit down or save. Without a
