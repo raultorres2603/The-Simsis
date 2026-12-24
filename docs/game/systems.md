@@ -9,7 +9,7 @@
 
 > **Player question:** What can I actually do today, and what is only a mock?
 
-> **In this build:** You can walk, zoom, see the room roster, chat with guests in the same room, and
+> **In this build:** You can walk, zoom, see the room roster, chat with the players in the same room, and
 > reconnect after a dropped socket. You can choose a man or a woman, tint five color groups, and select
 > Low, Medium, High, or Ultra graphics. Clicking a bench opens an action menu; you can sit on any of
 > its three seats, stand up, and talk while sitting. All solid props block movement, and chat messages
@@ -490,8 +490,8 @@ The Mixamo animation status is now:
 - The client sends movement only while joined, and skips the send if the socket's buffered amount is
   already above 64 KiB.
 
-> **In this build:** Guest identity is a random server-generated ID per socket. There is no login,
-> account recovery, moderation, ban system, or persistent social graph. The room is intended for local
+> **In this build:** Every player has a verified account, and a random server-generated ID per connection. There is no
+> moderation, ban system, or persistent social graph. The room is intended for local
 > prototype use, not as a public service.
 
 ## Related sources

@@ -33,24 +33,26 @@ capacity and is not called by the current web client.
 
 ### Game-server Worker
 
-| Endpoint                    | Method     | Response                                             |
-| --------------------------- | ---------- | ---------------------------------------------------- |
-| `/health`                   | `GET`      | `{ ok: true, service: 'the-simsis-game-server' }`.   |
-| `/rooms/:roomId`            | WS upgrade | Forwards to the matching `PlazaRoom` Durable Object. |
-| Invalid room path           | Any        | `404`.                                               |
-| Disallowed `Origin`         | Room path  | `403`; checked after the room path matches.          |
-| Valid room path, no upgrade | Room path  | `426`.                                               |
-| Invalid access token        | Room path  | `401` before any WebSocket is accepted.              |
+| Endpoint                      | Method     | Response                                             |
+| ----------------------------- | ---------- | ---------------------------------------------------- |
+| `/health`                     | `GET`      | `{ ok: true, service: 'the-simsis-game-server' }`.   |
+| `/rooms/:roomId`              | WS upgrade | Forwards to the matching `PlazaRoom` Durable Object. |
+| Invalid room path             | Any        | `404`.                                               |
+| Disallowed `Origin`           | Room path  | `403`; checked after the room path matches.          |
+| Valid room path, no upgrade   | Room path  | `426`.                                               |
+| No access token, or a bad one | Room path  | `401` before any WebSocket is accepted.              |
 
 The origin check applies when an `Origin` header is present. Browsers always send one; a non-browser
-client without the header is not blocked by this check. Admission and authentication are orthogonal:
+client without the header is not blocked by this check: the access token is what lets it in. Admission and authentication are orthogonal:
 a disallowed origin is `403` even with a valid token, and a token is never an origin pass.
 
-A session token is optional and travels as a WebSocket subprotocol because browsers cannot set
+A session token is required (TASK-080) and travels as a WebSocket subprotocol because browsers cannot set
 headers on `WebSocket`. The client offers `['access-token', <jwt>]`; the server selects and echoes
 only the `access-token` marker on the `101`, reads the second entry, and verifies it against
-`${SUPABASE_URL}/auth/v1/.well-known/jwks.json` before the upgrade reaches the Durable Object. With
-no token the join is exactly the guest path. With a valid token the socket attachment records
+`${SUPABASE_URL}/auth/v1/.well-known/jwks.json` before the upgrade reaches the Durable Object. It fails
+closed: without a token, or without `SUPABASE_URL` to verify it, the answer is `401`. Only `ALLOW_GUESTS=1`, which the local
+containers set for the smoke job, lets sockets in without one. A token that names an unknown key makes the server ask for the keys
+again at most every 30 seconds. With a valid token the socket attachment records
 `authUid`, while `playerId` stays the server-minted per-socket UUID; the wire messages and join
 fields are unchanged. The router sets the internal identity header only from the verified `sub` and
 strips any client-supplied value on the guest path, because non-browser clients can set arbitrary
@@ -228,6 +230,10 @@ malformed payloads are ignored.
 | -------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------ |
 | Joined players per room    | 10                                                             | The 11th join receives `room-full`, then close `4004`.             |
 | Pending (unjoined) sockets | 5                                                              | A new connection is rejected at the HTTP boundary with `429`.      |
+| Sockets of one account     | 3 per room                                                     | A new one is rejected with `429`; the browser tries again.         |
+| Messages of any kind       | 120 at once, then 60 per second                                | The connection is closed with `4008`.                              |
+| Profile changes            | 10 at once, then 1 per second                                  | Kept, but not repeated to the room.                                |
+| Silence                    | 75 s                                                           | Gives way to a new connection when there is no place left.         |
 | Total sockets per room     | 20                                                             | A new connection is rejected with `503`.                           |
 | Wire message size          | 8 KiB UTF-8 bytes                                              | Larger messages receive `invalid-message`; the socket stays open.  |
 | Binary frames              | Not accepted                                                   | Text JSON only; a binary frame receives `invalid-message`.         |

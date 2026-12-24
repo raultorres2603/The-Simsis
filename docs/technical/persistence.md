@@ -377,6 +377,9 @@ All user-owned tables (`profiles`, `characters`, `wallets` and the four per-acco
 the `shop_items` catalog enable row-level security. Anonymous clients have no table privileges.
 Only `authenticated` receives grants, and every policy derives ownership from `auth.uid()`.
 
+`profiles` and `characters` are the only tables the browser writes, so what it writes is bounded (TASK-080): an appearance has 2 KB at
+most, and a name has no control, invisible or direction characters nor `<` and `>`.
+
 | Table            | Policy                      | Command | Rule                   |
 | ---------------- | --------------------------- | ------- | ---------------------- |
 | `profiles`       | `profiles_select_own`       | SELECT  | `auth.uid() = id`      |

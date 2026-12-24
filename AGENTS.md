@@ -195,6 +195,8 @@ configuration without approval.
 
 ## Security and migrations
 
+- A room only lets in sockets with a verified token. `ALLOW_GUESTS` is for the local containers alone: never set it on a deployed
+  server. What a browser may send or write has a limit of size and of pace; a new message or column needs its own.
 - The production migration is Supabase-native: it uses the real `auth.users` and `auth.uid()`.
 - `supabase/local/**` is a local-only shim. It is not Supabase Auth, does not issue JWTs, must never
   be deployed, and must never be copied into `supabase/migrations/`.
