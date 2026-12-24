@@ -79,7 +79,10 @@ function storeyOf(states: readonly FlatState[], floor: number): Slice[] {
   return first.state === 'own' ? [CORE, first, second] : [first, CORE, second];
 }
 
-export type HomeAddressAndNeighbours = Pick<HomeState, 'building' | 'unit' | 'residents'>;
+type HomeAddressAndNeighbours = Pick<HomeState, 'building' | 'unit' | 'residents'>;
+
+/** Until the address is known, a first floor on the first street. */
+export const ANY_ADDRESS: HomeAddressAndNeighbours = { building: 1, unit: 1, residents: [] };
 
 export function planSurroundings(home: HomeAddressAndNeighbours): SurroundingsPlan {
   const { building, unit } = home;

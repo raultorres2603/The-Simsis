@@ -11,7 +11,7 @@ const TAPS = 8;
 
 /**
  * One pass of a Gaussian blur as a stack of shifted copies that add up to one. It needs no shader of
- * its own, so it looks the same with WebGL and WebGPU.
+ * its own. With WebGPU it should look the same, but that has not been seen.
  */
 function buildStack(stepX: number, stepY: number): THREE.BufferGeometry {
   const weights = Array.from({ length: TAPS * 2 + 1 }, (_, index) => {

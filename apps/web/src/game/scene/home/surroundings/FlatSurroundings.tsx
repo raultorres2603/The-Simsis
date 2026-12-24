@@ -3,11 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useGameStore } from '../../../../state/useGameStore';
 import { BlurredPicture } from './blurredPicture';
-import {
-  planSurroundings,
-  type HomeAddressAndNeighbours,
-  type SurroundingsPlan,
-} from './surroundingsPlan';
+import { ANY_ADDRESS, planSurroundings, type SurroundingsPlan } from './surroundingsPlan';
 import { SURROUNDINGS_COLOUR, buildSurroundings } from './surroundingsScene';
 
 /** Metres of the picture on the screen: the widest view, wherever the camera may move. */
@@ -19,9 +15,6 @@ const BLUR = 0.5;
 const TOWARDS_CAMERA = new THREE.Vector3(23, 27, 23).normalize();
 /** Behind everything there is in the flat. */
 const BEHIND = 40;
-
-/** Until the address is known, a first floor on the first street. */
-const ANY_ADDRESS: HomeAddressAndNeighbours = { building: 1, unit: 1, residents: [] };
 
 function pictureCamera(): THREE.OrthographicCamera {
   const [x, y] = [VIEW.width / 2, VIEW.height / 2];
