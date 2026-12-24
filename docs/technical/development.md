@@ -268,7 +268,7 @@ a rebuild for every source change.
 ### Container quality and smoke jobs
 
 - `check` runs `pnpm check` inside the application image: formatting, lint, typecheck, tests, build,
-  and the documentation check. It read-only mounts `docs`, `AGENTS.md`, `.github`, `.claude`,
+  and the documentation check. It read-only mounts `docs`, `AGENTS.md`, `.agents`, `.github`, `.claude`,
   `supabase`, and the container/config files so the gate validates the checkout. `.containerignore`
   keeps `docs`, `.claude`, and most repository metadata out of the runtime image, but `AGENTS.md`,
   `CLAUDE.md`, and `README.md` are baked in by `COPY . .`; this is a test-profile exception, not a
