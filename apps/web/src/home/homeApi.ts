@@ -86,7 +86,7 @@ export function parseHome(row: unknown, residents: unknown, itemRows: unknown): 
 }
 
 /** Throws when a read fails. */
-export async function loadHome(client: SupabaseClient, userId: string): Promise<HomeState | null> {
+async function loadHome(client: SupabaseClient, userId: string): Promise<HomeState | null> {
   const [home, street] = await Promise.all([
     client
       .from('homes')

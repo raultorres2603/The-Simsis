@@ -193,6 +193,18 @@ function findKey(keys: Jwk[], kid: string, algorithm: SigningAlgorithm): Jwk | n
   );
 }
 
+/** What a genuine token says: until when, issued by whom, for whom, and about which account. */
+function checkClaims(payload: JwtPayload, issuer: string, now: number): VerifyResult {
+  const { exp, iss, aud, sub } = payload;
+  if (typeof exp !== 'number' || !Number.isFinite(exp) || exp * 1000 <= now) {
+    return { ok: false, reason: 'expired' };
+  }
+  if (iss !== issuer) return { ok: false, reason: 'issuer' };
+  if (!audienceMatches(aud)) return { ok: false, reason: 'audience' };
+  if (typeof sub !== 'string' || sub === '') return { ok: false, reason: 'malformed' };
+  return { ok: true, uid: sub };
+}
+
 export async function verifySupabaseToken(
   token: string,
   options: VerifyOptions,
@@ -242,23 +254,5 @@ export async function verifySupabaseToken(
   }
   if (!verified) return { ok: false, reason: 'signature' };
 
-  const { payload } = parsed;
-  if (
-    typeof payload.exp !== 'number' ||
-    !Number.isFinite(payload.exp) ||
-    payload.exp * 1000 <= now
-  ) {
-    return { ok: false, reason: 'expired' };
-  }
-  if (payload.iss !== `${baseUrl}/auth/v1`) {
-    return { ok: false, reason: 'issuer' };
-  }
-  if (!audienceMatches(payload.aud)) {
-    return { ok: false, reason: 'audience' };
-  }
-  if (typeof payload.sub !== 'string' || payload.sub === '') {
-    return { ok: false, reason: 'malformed' };
-  }
-
-  return { ok: true, uid: payload.sub };
+  return checkClaims(parsed.payload, `${baseUrl}/auth/v1`, now);
 }

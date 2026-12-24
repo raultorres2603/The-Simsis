@@ -1,13 +1,13 @@
 /** Movement feel (TASK-057): speed ramps, gait cadence and body lean. Pure numbers, no state. */
 
 /** Units per second squared when speeding up. */
-export const ACCELERATION = 12;
+const ACCELERATION = 12;
 /** Braking after the movement keys are released. Short, so controls stay direct. */
-export const RELEASE_DECELERATION = 24;
+const RELEASE_DECELERATION = 24;
 /** Gentler braking into a click destination, where the distance is known. */
-export const ARRIVAL_DECELERATION = 10;
+const ARRIVAL_DECELERATION = 10;
 /** Slowest approach speed, far above the walker's stuck detection threshold. */
-export const MIN_ARRIVAL_SPEED = 1.2;
+const MIN_ARRIVAL_SPEED = 1.2;
 
 /** Moves `current` towards `target` without passing it. */
 export function rampSpeed(current: number, target: number, delta: number): number {

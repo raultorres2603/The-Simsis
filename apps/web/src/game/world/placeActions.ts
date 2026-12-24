@@ -10,7 +10,7 @@ import { travelThroughPortal } from './travel';
 /** Slightly looser than a seat: nothing snaps to a contact plane here. */
 const PLACE_ARRIVAL_TOLERANCE = Math.max(APPROACH_ARRIVAL_TOLERANCE, 0.45);
 
-export function approachOf(target: WorldTarget): Vec2 {
+function approachOf(target: WorldTarget): Vec2 {
   if (target.kind === 'shop') return target.shop.approach;
   if (target.kind === 'cafe') return target.cafe.approach;
   return target.portal.approach;

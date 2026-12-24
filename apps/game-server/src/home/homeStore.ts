@@ -25,9 +25,9 @@ export interface HomeSaveRequest {
 }
 
 /**
- * TASK-076: reads and saves the furniture and, since TASK-077, the walls of a home through the service-role-only `home_layout` and
- * `home_commit`. The database decides ownership, prices and money; the room has already checked that
- * the layout can be walked.
+ * TASK-076: reads and saves the furniture and, since TASK-077, the walls of a home through the
+ * service-role-only `home_layout` and `home_commit`. The database decides ownership, prices and
+ * money; the room has already checked that the layout can be walked.
  */
 export interface HomeStore {
   /** Null when the read failed. */

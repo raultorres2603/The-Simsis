@@ -1,5 +1,3 @@
-import type { PatternId } from '../cosmetics/cosmeticVisuals';
-
 /**
  * TASK-059 garment construction per catalog item (pure data).
  *
@@ -20,17 +18,6 @@ export type FabricId =
   | 'leather'
   | 'synthetic'
   | 'linen';
-
-export const FABRIC_IDS: readonly FabricId[] = [
-  'cotton_jersey',
-  'fleece',
-  'wool_knit',
-  'denim',
-  'wool_suiting',
-  'leather',
-  'synthetic',
-  'linen',
-];
 
 export interface FabricProfile {
   readonly roughness: number;
@@ -319,10 +306,4 @@ export function getGarmentSpec(itemId: string): GarmentSpec | undefined {
 /** Catalog ids of every garment build (for tests). */
 export function garmentItemIds(): string[] {
   return Object.keys(GARMENTS).sort();
-}
-
-export interface WornGarment {
-  readonly spec: GarmentSpec;
-  readonly color: string;
-  readonly pattern?: PatternId;
 }

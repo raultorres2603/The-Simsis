@@ -506,9 +506,6 @@ async function main() {
         const module = await import('/src/game/textures.ts');
         const jobs = [
           ['pavement', () => module.createPavementTextures(512, 8, 7)],
-          ['plaster', () => module.createPlasterTextures(256, 8, 11)],
-          ['shingle', () => module.createShingleTextures(256, 8, 13)],
-          ['stone', () => module.createStoneTextures(256, 8, 17)],
           ['waterNormal', () => module.createWaterNormalTexture(256, 4)],
           ['grass', () => module.createGrassTexture()],
         ];

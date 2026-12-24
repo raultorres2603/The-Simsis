@@ -246,9 +246,9 @@ const LOOK_COS = CAMERA_RUN / CAMERA_DISTANCE;
 /** Middle of a standing body: the hole in the wall is centred on it. */
 const BODY_CENTRE = 0.9;
 /** On-screen distance from the body, in metres: nothing is drawn within the first one… */
-export const CLEAR_RADIUS = 1.5;
+const CLEAR_RADIUS = 1.5;
 /** …and the wall is whole again from the second one. */
-export const SOLID_RADIUS = 2.6;
+const SOLID_RADIUS = 2.6;
 /** The wall starts to fade when the body crosses its line and is ready to be seen through here. */
 const GATE = 0.35;
 
@@ -272,7 +272,7 @@ function nearOnScreen(player: Ground, x: number, y: number, z: number): number {
 }
 
 /** 0 while the wall is behind the character, 1 once it stands between them and the camera. */
-export function wallInTheWay(wall: Pick<FadingWall, 'axis' | 'line'>, player: Ground): number {
+function wallInTheWay(wall: Pick<FadingWall, 'axis' | 'line'>, player: Ground): number {
   return smoothstep(0, GATE, wall.line - (wall.axis === 'x' ? player.z : player.x));
 }
 

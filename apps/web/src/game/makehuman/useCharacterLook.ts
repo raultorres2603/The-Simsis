@@ -68,7 +68,7 @@ export function useCharacterLook(
 }
 
 /** Longest wait for the first look; after it the character shows whatever has loaded. */
-export const FIRST_LOOK_WAIT_MS = 6000;
+const FIRST_LOOK_WAIT_MS = 6000;
 
 /**
  * True while a character that has never been drawn still waits for its skin, hair

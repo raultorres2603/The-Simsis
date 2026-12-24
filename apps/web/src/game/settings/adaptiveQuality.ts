@@ -77,7 +77,7 @@ const OPS: Record<AdaptiveOpId, (config: Mutable<GraphicsConfig>) => void> = {
   },
 };
 
-export const ADAPTIVE_OP_IDS = Object.freeze(Object.keys(OPS) as AdaptiveOpId[]);
+const ADAPTIVE_OP_IDS = Object.freeze(Object.keys(OPS) as AdaptiveOpId[]);
 
 /**
  * Automatic ladder, ordered by visual loss per millisecond saved: resolution
@@ -86,7 +86,7 @@ export const ADAPTIVE_OP_IDS = Object.freeze(Object.keys(OPS) as AdaptiveOpId[])
  * TASK-058), then SSAO (the most expensive full-screen pass), then the
  * remaining resolution, shadow texels and bloom.
  */
-export const ADAPTIVE_LADDER: readonly AdaptiveOpId[] = Object.freeze([
+const ADAPTIVE_LADDER: readonly AdaptiveOpId[] = Object.freeze([
   'dpr-step',
   'reflection-off',
   'ssao-off',
@@ -98,7 +98,7 @@ export const ADAPTIVE_LADDER: readonly AdaptiveOpId[] = Object.freeze([
 /** Frame-rate goal of every preset: the cap, because no canvas draws faster (TASK-075). */
 export const ADAPTIVE_TARGET_FPS = MAX_FPS;
 
-export function isAdaptiveOpId(value: string): value is AdaptiveOpId {
+function isAdaptiveOpId(value: string): value is AdaptiveOpId {
   return (ADAPTIVE_OP_IDS as readonly string[]).includes(value);
 }
 

@@ -29,7 +29,7 @@ export interface ReceivedAssetFile {
 }
 
 /** Declared fallback order, largest first. 2K ships only for the TASK-043 materials. */
-export const TEXTURE_RESOLUTIONS: readonly TextureResolution[] = ['2k', '1k', '512'];
+const TEXTURE_RESOLUTIONS: readonly TextureResolution[] = ['2k', '1k', '512'];
 
 export interface AssetAttribution {
   readonly id: string;

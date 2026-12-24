@@ -162,7 +162,7 @@ export interface SecondaryMotionStats {
   clothSteps: number;
 }
 
-export function secondaryMotionStats(): SecondaryMotionStats {
+function secondaryMotionStats(): SecondaryMotionStats {
   const stats: SecondaryMotionStats = {
     registered: 0,
     simulated: 0,

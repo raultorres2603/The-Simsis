@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import type { DetailLevel, MaterialQuality } from '../settings/GraphicsConfig';
-import { disposeSlots } from '../scene/mall/geometryKit';
 import {
   MODEL_SLOTS,
   ModelBuilder,
@@ -814,14 +813,4 @@ export function instantiateAccessoryModel(
     meshes.push(mesh);
   }
   return meshes;
-}
-
-/** Drops every cached geometry and material (tests and hot reload). */
-export function disposeAccessoryModelCaches(): void {
-  for (const geometries of geometryCache.values()) disposeSlots(geometries);
-  geometryCache.clear();
-  for (const materials of materialCache.values()) {
-    for (const material of Object.values(materials)) material.dispose();
-  }
-  materialCache.clear();
 }

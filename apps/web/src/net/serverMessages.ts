@@ -22,7 +22,7 @@ import { refreshChangedHome } from '../home/homeApi';
 import { homeSaveRejected, homeSaved, isSavingHome, resumeSave } from '../home/homeSave';
 import { receivePayslip } from '../jobs/jobsApi';
 import { useGameStore } from '../state/useGameStore';
-import { useRoomStore } from '../state/useRoomStore';
+import { useRoomStore, type ActionSeatInput } from '../state/useRoomStore';
 import { useWorldStore } from '../state/useWorldStore';
 import { sitDownRemote, standUpRemote } from './remoteActions';
 import {
@@ -135,6 +135,12 @@ function showMeal(playerId: string, actionId: ActionId, itemId: string): void {
   if (playerId === roomStore.selfId) confirmConsumed(actionId, place);
 }
 
+function moveRemoteBody(playerId: string, actionId: ActionId, seat: ActionSeatInput | null): void {
+  const execution = ACTIONS[actionId]?.execution;
+  if (execution?.mode === 'anchored' && seat) sitDownRemote(playerId, actionId, seat, execution);
+  if (execution?.mode === 'release') standUpRemote(playerId, seat);
+}
+
 function onPlayerAction(message: MessageOf<'player-action'>): void {
   const { playerId, actionId, objectId, seatIndex, itemId, at } = message;
   if (!isInRoom(playerId)) return;
@@ -145,10 +151,7 @@ function onPlayerAction(message: MessageOf<'player-action'>): void {
   const releases = execution?.mode === 'release';
   const consumes = execution?.mode === 'overlay' && execution.consumes !== undefined;
 
-  if (!isSelf) {
-    if (execution?.mode === 'anchored' && seat) sitDownRemote(playerId, actionId, seat, execution);
-    if (releases) standUpRemote(playerId, seat);
-  }
+  if (!isSelf) moveRemoteBody(playerId, actionId, seat);
   // An eat or drink names a seat only when the diner sits at a table.
   const seated = seat ? { ...seat, actionId: consumes ? ('dine' as const) : actionId } : null;
   setPlayerAction(playerId, actionId, at, seated, Date.now());

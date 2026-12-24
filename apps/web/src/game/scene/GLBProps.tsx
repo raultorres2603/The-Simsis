@@ -5,18 +5,15 @@ import { ASSET_PATHS } from '../loaders/assetManifest';
 import { StagedGLB } from '../loaders/StagedGLB';
 import { useClonedAssetScene, computeModelFit } from '../loaders/useAssetGLTF';
 import {
-  FLOWER_BED_POSITIONS,
   LAMP_POSITIONS,
   PLACEMENT_CAPACITY,
   PROP_FITS,
-  SEESAW_BEAM_PIVOT,
   SOURCE_BOUNDS,
   SWING_SEAT_PHASES,
   SWING_SEAT_PIVOTS,
   SWING_SINE_AMPLITUDE,
   SWING_SINE_FACTOR,
   computeFit,
-  computeFlowerBedFit,
   lampFacingRotation,
   placementMatrix,
 } from './glbModels';
@@ -37,21 +34,6 @@ const LAMP_PLACEMENTS: readonly GLBPlacement[] = LAMP_POSITIONS.map((position, i
   };
 });
 
-const FLOWER_BED_PLACEMENTS: readonly GLBPlacement[] = FLOWER_BED_POSITIONS.map(
-  (position, index) => {
-    const fit = computeFlowerBedFit(
-      SOURCE_BOUNDS.circularFlowerBed,
-      PROP_FITS.circularFlowerBed.footprint,
-    );
-    return {
-      key: `flower-bed-${index}`,
-      matrix: placementMatrix(fit, position, 0).elements,
-      variant: 'green',
-      active: true,
-    };
-  },
-);
-
 /** Four shared-instanced lamp posts; the point lights stay in the caller. */
 export function GLBLamps({ onReady, onError }: PropStageProps) {
   return (
@@ -62,22 +44,6 @@ export function GLBLamps({ onReady, onError }: PropStageProps) {
           scene={gltf.scene}
           authoredCapacity={PLACEMENT_CAPACITY.parkLampPost}
           placements={LAMP_PLACEMENTS}
-        />
-      )}
-    </StagedGLB>
-  );
-}
-
-/** Four shared-instanced circular beds; replaces pots, soil, leaves, flowers. */
-export function GLBFlowerBeds({ onReady, onError }: PropStageProps) {
-  return (
-    <StagedGLB path={ASSET_PATHS.circularFlowerBed} onReady={onReady} onError={onError}>
-      {(gltf) => (
-        <InstancedGLB
-          model="circularFlowerBed"
-          scene={gltf.scene}
-          authoredCapacity={PLACEMENT_CAPACITY.circularFlowerBed}
-          placements={FLOWER_BED_PLACEMENTS}
         />
       )}
     </StagedGLB>
@@ -171,24 +137,4 @@ export function GLBSeesaw({ onReady, onError }: PropStageProps) {
       {(gltf) => <SeesawClone scene={gltf.scene} />}
     </StagedGLB>
   );
-}
-
-/** Optional probe helper: reports the named pivots without mutating them. */
-export function swingPivotNames(scene: THREE.Object3D): readonly string[] {
-  const names: string[] = [];
-  scene.traverse((object) => {
-    if (SWING_SEAT_PIVOTS.includes(object.name as (typeof SWING_SEAT_PIVOTS)[number])) {
-      names.push(object.name);
-    }
-  });
-  return names;
-}
-
-/** Optional probe helper: reports the seesaw beam pivot without mutating it. */
-export function hasSeesawBeam(scene: THREE.Object3D): boolean {
-  let found = false;
-  scene.traverse((object) => {
-    if (object.name === SEESAW_BEAM_PIVOT) found = true;
-  });
-  return found;
 }

@@ -51,11 +51,6 @@ const blend = (a: Rgb, b: Rgb, t: number): Rgb => [
 ];
 const grey = (value: number): Rgb => [value, value, value];
 
-export function hexToRgb(hex: string): Rgb {
-  const value = Number.parseInt(hex.slice(1), 16);
-  return [value >> 16, (value >> 8) & 255, value & 255];
-}
-
 /** Smooth noise, 0 to 1, that repeats every `period` cells. */
 function valueNoise(seed: number, period: number): (u: number, v: number) => number {
   const random = seededRandom(seed);

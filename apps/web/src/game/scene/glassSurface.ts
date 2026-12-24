@@ -49,7 +49,7 @@ function glFloat(value: number): string {
 }
 
 /** Pure string transform, testable without a GL context. */
-export function patchGlassShader(
+function patchGlassShader(
   shader: GlassShaderLike,
   options: GlassSurfaceOptions,
   sky: { value: THREE.Color },

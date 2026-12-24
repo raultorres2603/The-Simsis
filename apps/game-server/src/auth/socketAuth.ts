@@ -1,6 +1,6 @@
 import { verifySupabaseToken, type TokenFailureReason } from './verifySupabaseToken';
 
-export const ACCESS_TOKEN_PROTOCOL = 'access-token';
+const ACCESS_TOKEN_PROTOCOL = 'access-token';
 /** Internal header set by the Worker after verification; never sent by a browser. */
 export const AUTH_UID_HEADER = 'x-simsis-auth-uid';
 

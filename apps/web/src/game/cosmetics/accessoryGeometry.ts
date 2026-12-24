@@ -21,12 +21,12 @@ export const MODEL_SLOTS = [
 export type ModelSlot = (typeof MODEL_SLOTS)[number];
 
 /** Texture tiles per metre for surface grain and weave. */
-export const UV_PER_METRE = 28;
+const UV_PER_METRE = 28;
 
 export const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 /** 0 (low) to 3 (ultra). */
-export function detailRank(detail: DetailLevel): number {
+function detailRank(detail: DetailLevel): number {
   return detail === 'low' ? 0 : detail === 'medium' ? 1 : detail === 'high' ? 2 : 3;
 }
 
@@ -147,7 +147,7 @@ export class ModelBuilder extends PartBuilder<ModelSlot> {
  * Rectangular-section strap along a smooth path. Faces are flat shaded per segment,
  * which reads as a stitched webbing edge and keeps the geometry non-indexed.
  */
-export function ribbonGeometry(
+function ribbonGeometry(
   points: THREE.Vector3[],
   width: number,
   thickness: number,
@@ -280,7 +280,7 @@ export function resmooth(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
  * its normal. Surface detail then has the same physical size on every part and no
  * stretching on extruded or deformed shapes.
  */
-export function worldUvs(geometry: THREE.BufferGeometry, perMetre: number): void {
+function worldUvs(geometry: THREE.BufferGeometry, perMetre: number): void {
   const position = geometry.getAttribute('position');
   const normal = geometry.getAttribute('normal');
   const uv = new Float32Array(position.count * 2);

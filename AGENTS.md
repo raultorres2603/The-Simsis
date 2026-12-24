@@ -166,6 +166,9 @@ configuration without approval.
 
 ## Coding rules
 
+- Write maintainable code: follow
+  [`.agents/repo-skills/maintainable-code/SKILL.md`](.agents/repo-skills/maintainable-code/SKILL.md) whenever you write, change or
+  review code. The linter limits complexity, length and nesting; `eslint-suppressions.json` may only shrink.
 - Strict TypeScript. No `any` unless unavoidable and justified. No unused code.
 - Keep network contracts in `@the-simsis/game-types` and schemas in `@the-simsis/validation`. Do not
   duplicate message shapes or validation logic.
@@ -284,6 +287,8 @@ code or the ignore configuration instead.
 Skills and helper tools that only make sense for The Simsis live in this repository, not in any
 agent's global setup. Read the one that matches your task before you start:
 
+- [`.agents/repo-skills/maintainable-code/SKILL.md`](.agents/repo-skills/maintainable-code/SKILL.md):
+  how code is split, named, commented and cleaned up here, and the linter ratchet. For every code change.
 - [`.agents/repo-skills/pi-agent-profile-routing/SKILL.md`](.agents/repo-skills/pi-agent-profile-routing/SKILL.md):
   discover actual Pi subagent roles and preserve the active provider when delegating.
 - [`.agents/repo-skills/browser-fps-benchmarks/SKILL.md`](.agents/repo-skills/browser-fps-benchmarks/SKILL.md):

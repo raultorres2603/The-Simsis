@@ -298,44 +298,6 @@ export function ringPoint(
     .addScaledVector(frame.v, Math.sin(angle) * radius);
 }
 
-/** Points along a polyline at even spacing (bind units), from `from` to `to` arc fractions. */
-export function samplePath(
-  path: readonly THREE.Vector3[],
-  rings: number,
-): { point: THREE.Vector3; tangent: THREE.Vector3; arc: number }[] {
-  const lengths = [0];
-  for (let i = 1; i < path.length; i += 1) {
-    lengths.push(lengths[i - 1]! + path[i]!.distanceTo(path[i - 1]!));
-  }
-  const total = lengths[lengths.length - 1]!;
-  const out: { point: THREE.Vector3; tangent: THREE.Vector3; arc: number }[] = [];
-  for (let r = 0; r < rings; r += 1) {
-    const arc = rings === 1 ? 0 : (r / (rings - 1)) * total;
-    let segment = 0;
-    while (segment + 2 < path.length && lengths[segment + 1]! < arc) segment += 1;
-    const a = path[segment]!;
-    const b = path[segment + 1]!;
-    const span = lengths[segment + 1]! - lengths[segment]!;
-    const t = span > 0 ? (arc - lengths[segment]!) / span : 0;
-    const point = a.clone().lerp(b, t);
-    // Blend tangents near joints so rings do not fold through each other.
-    const tangent = b.clone().sub(a).normalize();
-    const blend = 0.35;
-    if (t < blend && segment > 0) {
-      const previous = a
-        .clone()
-        .sub(path[segment - 1]!)
-        .normalize();
-      tangent.lerp(previous, 0.5 * (1 - t / blend)).normalize();
-    } else if (t > 1 - blend && segment + 2 < path.length) {
-      const next = path[segment + 2]!.clone().sub(b).normalize();
-      tangent.lerp(next, 0.5 * ((t - (1 - blend)) / blend)).normalize();
-    }
-    out.push({ point, tangent, arc });
-  }
-  return out;
-}
-
 export interface FittedRing {
   readonly frame: RingFrame;
   /** Radius per angle bin (bind units). */

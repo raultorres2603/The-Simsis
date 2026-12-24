@@ -9,7 +9,7 @@ import type { ShopRpcClient } from './shopApi';
  * the price it saw only as a guard; the server owns the real price.
  */
 
-export const CAFE_ERROR_CODES = [
+const CAFE_ERROR_CODES = [
   'not_authenticated',
   'missing_idempotency_key',
   'unknown_cafe',
@@ -67,7 +67,7 @@ const ERROR_KEYS: Record<CafeFailureCode, MessageKey> = {
   unknown: 'cafe.error.generic',
 };
 
-export function cafeErrorKey(code: CafeFailureCode): MessageKey {
+function cafeErrorKey(code: CafeFailureCode): MessageKey {
   return ERROR_KEYS[code];
 }
 

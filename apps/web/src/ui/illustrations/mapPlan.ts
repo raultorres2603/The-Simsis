@@ -67,7 +67,7 @@ interface WorldRect {
 }
 
 /** Uniform scale and offset that fit the world bounds inside the drawing. */
-export function planTransform(bounds: WorldRect) {
+function planTransform(bounds: WorldRect) {
   const width = bounds.maxX - bounds.minX;
   const depth = bounds.maxZ - bounds.minZ;
   const scale = Math.min(

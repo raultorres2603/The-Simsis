@@ -79,7 +79,7 @@ const SKIN_INSET_METRES = 0.0025;
 
 const cache = new Map<string, GarmentBuild>();
 
-export function garmentCacheKey(rig: BodyRig, specKey: string, quality: WardrobeQuality): string {
+function garmentCacheKey(rig: BodyRig, specKey: string, quality: WardrobeQuality): string {
   return `${rig.key}|${specKey}|${quality.garmentSegments}|${quality.garmentRingsPerMetre}|${quality.clothColumns}x${quality.clothRows}`;
 }
 
@@ -102,10 +102,6 @@ export function buildGarment(
 export function clearGarmentCache(): void {
   for (const build of cache.values()) build.geometry.dispose();
   cache.clear();
-}
-
-export function garmentCacheSize(): number {
-  return cache.size;
 }
 
 interface Region {

@@ -10,9 +10,6 @@ import type { PlayerActionState, PlayerOccupancy } from '../../state/useRoomStor
 import type { RemoteRuntime } from '../../net/runtime';
 import type { CharacterActionTrigger } from '../scene/characterAnimation';
 
-/** How long a chat-derived Talk stays eligible after the client observes it. */
-export const TALK_FRESH_MS = 3000;
-
 export interface RemoteTriggerInput {
   readonly action: PlayerActionState | undefined;
   readonly runtime: RemoteRuntime | undefined;

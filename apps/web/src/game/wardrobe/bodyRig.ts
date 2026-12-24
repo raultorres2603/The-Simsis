@@ -11,13 +11,11 @@ import { classifyCharacterMesh, type CharacterMeshPart } from '../scene/characte
  * cached by the body geometry and reused by every clone of the same model.
  */
 
-export const BODY_HEIGHT_METRES = 1.75;
+const BODY_HEIGHT_METRES = 1.75;
 
 export type Side = 'Left' | 'Right';
-export type ChainKind = 'arm' | 'leg' | 'torso';
-
 /** Bone suffixes used by the builders (Mixamo names without the prefix). */
-export const RIG_BONES = [
+const RIG_BONES = [
   'Hips',
   'Spine',
   'Spine1',
@@ -75,7 +73,7 @@ function boneSuffix(name: string): string {
   return name.replace(/^mixamorig[:_]?/i, '');
 }
 
-export function dominantBones(geometry: THREE.BufferGeometry): Int16Array {
+function dominantBones(geometry: THREE.BufferGeometry): Int16Array {
   const index = geometry.getAttribute('skinIndex');
   const weight = geometry.getAttribute('skinWeight');
   const out = new Int16Array(index.count);

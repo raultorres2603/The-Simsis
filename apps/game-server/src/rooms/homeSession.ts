@@ -7,7 +7,6 @@ import {
   type HomeDesign,
   type House,
 } from '@the-simsis/game-config';
-import type { HomeSaveError } from '@the-simsis/game-types';
 import type { HomeCommit, HomeLayout, HomeSaveRequest, HomeStore } from '../home/homeStore';
 
 /**
@@ -64,11 +63,7 @@ export class HomeSession {
    * One save of the home editor. The layout is checked here with the shared rules and the money in
    * the database, which also refuses a layout that is not the one checked.
    */
-  async save(
-    owner: string,
-    store: HomeStore,
-    request: HomeSaveRequest,
-  ): Promise<Extract<HomeCommit, { ok: true }> | { ok: false; code: HomeSaveError }> {
+  async save(owner: string, store: HomeStore, request: HomeSaveRequest): Promise<HomeCommit> {
     if (this.revision !== request.revision) await this.load(owner);
     if (this.revision === null) return { ok: false, code: 'unavailable' };
     // On another revision the database either refuses or repeats the answer of a save already made.

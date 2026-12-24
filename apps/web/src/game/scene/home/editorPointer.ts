@@ -78,6 +78,27 @@ interface Press {
   dragging: boolean;
 }
 
+/** What a tool of the works points to: a wall, or the floor. */
+function toolTarget(
+  { clientX, clientY }: Point,
+  camera: THREE.OrthographicCamera,
+  canvas: HTMLElement,
+): BrushTarget | null {
+  const editor = getHomeEditor();
+  const tool = editor?.tool;
+  const ray = screenRay(clientX, clientY, camera, canvas);
+  if (!tool || !ray) return null;
+  const wall = tool.kind === 'build' ? null : faceUnderRay(ray, editor.structure);
+  // Doors and demolitions: the place of the wall that is pointed at, whatever its height.
+  if (tool.kind !== 'finish' && wall && wall.face.line > 0) {
+    return { point: { x: wall.hit.x, z: wall.hit.z } };
+  }
+  const point = screenToWorld(clientX, clientY, camera, canvas, 0);
+  if (!point) return null;
+  const paints = tool.kind === 'finish' && tool.finish.surface === 'wall';
+  return paints && wall ? { point, face: wall.face } : { point };
+}
+
 /** Pointer handling of the home editor on the canvas. Returns the function that removes it. */
 export function attachEditorPointer(
   canvas: HTMLElement,
@@ -110,38 +131,19 @@ export function attachEditorPointer(
     moveCarry(placementAt(piece, at, base.at.rotation, structure));
   };
 
-  /** What a tool of the works points to: a wall, or the floor. */
-  const targetAt = (event: Point): BrushTarget | null => {
-    const editor = getHomeEditor();
-    const { tool } = editor ?? {};
-    const ray = screenRay(event.clientX, event.clientY, camera, canvas);
-    if (!editor || !tool || !ray) return null;
-    const wall = tool.kind === 'build' ? null : faceUnderRay(ray, editor.structure);
-    if (tool.kind !== 'finish') {
-      // Doors and demolitions: the place of the wall that is pointed at, whatever its height.
-      if (wall && wall.face.line > 0) return { point: { x: wall.hit.x, z: wall.hit.z } };
-    }
-    const point = pointAt(event, 0);
-    if (!point) return null;
-    const paints = tool.kind === 'finish' && tool.finish.surface === 'wall';
-    return paints && wall ? { point, face: wall.face } : { point };
+  const startPress = (event: PointerEvent, pieceId: string | null): Press => {
+    const at = { clientX: event.clientX, clientY: event.clientY };
+    const grip = { x: 0, z: 0 };
+    return { pointerId: event.pointerId, start: at, last: at, pieceId, grip, dragging: false };
   };
 
   const onDown = (event: PointerEvent) => {
     const editor = getHomeEditor();
-    if (!editor || editor.step !== 'edit' || event.button !== 0 || press) return;
+    if (editor?.step !== 'edit' || event.button !== 0 || press) return;
     canvas.setPointerCapture(event.pointerId);
     if (editor.mode === 'works') {
-      const at = { clientX: event.clientX, clientY: event.clientY };
-      press = {
-        pointerId: event.pointerId,
-        start: at,
-        last: at,
-        pieceId: null,
-        grip: { x: 0, z: 0 },
-        dragging: false,
-      };
-      const target = targetAt(event);
+      press = startPress(event, null);
+      const target = toolTarget(event, camera, canvas);
       if (target) {
         pointTool(target);
         pressTool(target);
@@ -152,58 +154,50 @@ export function attachEditorPointer(
     const carried = homeCarry.pieces[0];
     const all = [...editor.draft.filter((item) => item.id !== carried?.id), ...homeCarry.pieces];
     const item = ray && pieceUnderRay(ray, all);
-    press = {
-      pointerId: event.pointerId,
-      start: { clientX: event.clientX, clientY: event.clientY },
-      last: { clientX: event.clientX, clientY: event.clientY },
-      pieceId: item?.id ?? null,
-      grip: { x: 0, z: 0 },
-      dragging: false,
-    };
+    press = startPress(event, item?.id ?? null);
     // With a piece in the air, a press takes it there at once: on a touch screen nothing hovers.
     if (editor.carry && item?.id !== carried?.id) follow(event, press.grip);
   };
 
-  const onMove = (event: PointerEvent) => {
-    const editor = getHomeEditor();
-    if (!editor || editor.step !== 'edit') return;
-    if (editor.tool && (press || event.pointerType === 'mouse')) {
-      pointTool(targetAt(event));
-      return;
-    }
-    if (!press) {
-      if (editor.carry?.sticky && event.pointerType === 'mouse') follow(event, { x: 0, z: 0 });
-      return;
-    }
-    if (event.pointerId !== press.pointerId) return;
-    if (!press.dragging) {
-      if (
-        Math.hypot(event.clientX - press.start.clientX, event.clientY - press.start.clientY) <
-        DRAG_THRESHOLD
-      )
-        return;
-      press.dragging = true;
-      if (!editor.carry && press.pieceId) {
-        liftPiece(press.pieceId, false);
-        const base = homeCarry.pieces[0];
-        const from = pointAt(press.start, gripHeight(press.start));
-        if (base?.at && from) {
-          const centre = pieceCentre(getFurniture(base.sku)!, base.at);
-          press.grip = { x: centre.x - from.x, z: centre.z - from.z };
-        }
-      }
-    }
-    if (getHomeEditor()?.carry) {
-      follow(event, press.grip);
-      return;
-    }
+  /** Lifts the piece that is pressed, held by the point where it was taken. */
+  const liftPressed = (from: Press, pieceId: string) => {
+    liftPiece(pieceId, false);
+    const base = homeCarry.pieces[0];
+    const point = pointAt(from.start, gripHeight(from.start));
+    if (!base?.at || !point) return;
+    const centre = pieceCentre(getFurniture(base.sku)!, base.at);
+    from.grip = { x: centre.x - point.x, z: centre.z - point.z };
+  };
+
+  /** The floor goes with the pointer. */
+  const dragView = (from: Press, event: PointerEvent) => {
     // Both through the same camera, so the smoothing of its movement does not add up.
-    const [before, now] = [pointAt(press.last, 0), pointAt(event, 0)];
-    press.last = { clientX: event.clientX, clientY: event.clientY };
+    const [before, now] = [pointAt(from.last, 0), pointAt(event, 0)];
+    from.last = { clientX: event.clientX, clientY: event.clientY };
     if (!before || !now) return;
     const clamp = (value: number, limit: number) => Math.min(limit, Math.max(-limit, value));
     editorView.x = clamp(editorView.x + before.x - now.x, VIEW_LIMIT.x);
     editorView.z = clamp(editorView.z + before.z - now.z, VIEW_LIMIT.z);
+  };
+
+  const onDrag = (from: Press, event: PointerEvent) => {
+    if (!from.dragging) {
+      const { clientX, clientY } = from.start;
+      if (Math.hypot(event.clientX - clientX, event.clientY - clientY) < DRAG_THRESHOLD) return;
+      from.dragging = true;
+      if (!getHomeEditor()?.carry && from.pieceId) liftPressed(from, from.pieceId);
+    }
+    if (getHomeEditor()?.carry) follow(event, from.grip);
+    else dragView(from, event);
+  };
+
+  const onMove = (event: PointerEvent) => {
+    const editor = getHomeEditor();
+    if (editor?.step !== 'edit') return;
+    const hovers = event.pointerType === 'mouse';
+    if (editor.tool && (press || hovers)) pointTool(toolTarget(event, camera, canvas));
+    else if (press?.pointerId === event.pointerId) onDrag(press, event);
+    else if (!press && hovers && editor.carry?.sticky) follow(event, { x: 0, z: 0 });
   };
 
   const onUp = (event: PointerEvent) => {
@@ -211,7 +205,7 @@ export function attachEditorPointer(
     const { dragging, pieceId } = press;
     press = null;
     const editor = getHomeEditor();
-    if (!editor || editor.step !== 'edit') return;
+    if (editor?.step !== 'edit') return;
     if (editor.mode === 'works') {
       if (editor.tool) releaseTool();
       return;

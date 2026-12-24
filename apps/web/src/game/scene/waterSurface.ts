@@ -48,7 +48,7 @@ export function waterSurfaceLevel(setting: GraphicsSetting): WaterSurfaceLevel {
 }
 
 /** Warm sun direction from `Lighting.tsx` (`[14, 22, 10]`), normalised at use. */
-export const WATER_SUN_DIRECTION: readonly [number, number, number] = [14, 22, 10];
+const WATER_SUN_DIRECTION: readonly [number, number, number] = [14, 22, 10];
 
 export interface WaterPoolSpec {
   /** Disc radius in metres; drives the shallow-to-deep tint and rim foam. */

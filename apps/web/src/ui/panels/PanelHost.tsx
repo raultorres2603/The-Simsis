@@ -19,7 +19,7 @@ interface PanelMeta {
   subtitleKey?: MessageKey;
 }
 
-export const PANEL_META: Record<PanelId, PanelMeta> = {
+const PANEL_META: Record<PanelId, PanelMeta> = {
   missions: { titleKey: 'missions.title', subtitleKey: 'missions.subtitle' },
   friends: { titleKey: 'friends.title', subtitleKey: 'friends.subtitle' },
   jobs: { titleKey: 'job.title', subtitleKey: 'job.subtitle' },

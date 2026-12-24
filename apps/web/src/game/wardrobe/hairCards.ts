@@ -58,10 +58,6 @@ export function resolveHairStyle(
   return APPEARANCE_HAIR_STYLES[index]!;
 }
 
-export function isBarberHairStyle(itemId: string | null | undefined): boolean {
-  return Boolean(itemId && BARBER_STYLES[itemId]);
-}
-
 // ---------------------------------------------------------------------------
 // Head measurement
 // ---------------------------------------------------------------------------
@@ -374,7 +370,7 @@ export interface HairGeometry {
 
 const geometryCache = new Map<string, HairGeometry>();
 
-export function hairCacheKey(
+function hairCacheKey(
   rigKey: string,
   style: CardHairStyleId,
   hat: boolean,
@@ -703,7 +699,7 @@ const strandTextures = new Map<boolean, THREE.DataTexture>();
  * Four columns of strand clumps (one per card variant), each a few dozen
  * hairs with soft edges and a tapering alpha toward the tip.
  */
-export function getStrandTexture(facial = false): THREE.DataTexture {
+function getStrandTexture(facial = false): THREE.DataTexture {
   const cached = strandTextures.get(facial);
   if (cached) return cached;
   const width = 256;
@@ -795,7 +791,7 @@ export function hairCardMaterial(
   return material;
 }
 
-export function hairCapMaterial(color: string): THREE.MeshStandardMaterial {
+function hairCapMaterial(color: string): THREE.MeshStandardMaterial {
   const cached = capMaterials.get(color);
   if (cached) return cached;
   const material = new THREE.MeshStandardMaterial({

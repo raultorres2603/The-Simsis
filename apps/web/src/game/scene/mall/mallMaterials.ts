@@ -8,7 +8,7 @@ import {
   type WaterClock,
   type WaterSurfaceLevel,
 } from '../waterSurface';
-import { MALL_SLOTS, type MallSlot } from './geometryKit';
+import type { MallSlot } from './geometryKit';
 import {
   createLawn,
   createLawnNormal,
@@ -368,5 +368,3 @@ export function createMallMaterials(options: MaterialOptions): MallMaterials {
     },
   };
 }
-
-export { MALL_SLOTS };

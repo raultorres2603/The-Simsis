@@ -151,7 +151,7 @@ export function closeHomeEditor(): void {
 }
 
 /** The home as the draft leaves it. */
-export function designOf({ draft, structure }: HomeEditor): HomeDesign {
+function designOf({ draft, structure }: HomeEditor): HomeDesign {
   return { items: draft, structure };
 }
 

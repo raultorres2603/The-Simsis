@@ -586,13 +586,4 @@ export function Foliage({
 /** Probe helper: expands one tree definition for the development probe. */
 export { createFoliageCardGeometry };
 
-export function createProbeTree(
-  key: string,
-  position: readonly [number, number],
-  scale: number,
-  rotation = 0,
-): FoliageTreePlacement {
-  return { key, position, scale, rotation };
-}
-
 export type { FoliageClusterInstance };

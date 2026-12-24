@@ -17,7 +17,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-export const STATIC_MERGE_FLAG = 'staticMerge';
+const STATIC_MERGE_FLAG = 'staticMerge';
 /** Set on an object's `userData` to keep it (and its subtree) out of merges. */
 export const NO_MERGE_FLAG = 'noStaticMerge';
 
@@ -103,7 +103,7 @@ export function isMergeCandidate(mesh: THREE.Mesh): boolean {
 const inverseRoot = new THREE.Matrix4();
 
 /** Mesh transform in the root's space. Requires current world matrices. */
-export function relativeMatrix(
+function relativeMatrix(
   root: THREE.Object3D,
   mesh: THREE.Object3D,
   target = new THREE.Matrix4(),
@@ -117,7 +117,7 @@ export function relativeMatrix(
  * sources this module hid itself, so they still count as visible; `exclude`
  * holds meshes found to move and kept out for good.
  */
-export function collectMergeCandidates(
+function collectMergeCandidates(
   root: THREE.Object3D,
   hidden: ReadonlySet<THREE.Object3D> = new Set(),
   exclude: WeakSet<THREE.Object3D> = new WeakSet(),
@@ -280,7 +280,7 @@ export function checkStaticMerge(
 }
 
 /** Number of mergeable meshes under the root, counting hidden sources. */
-export function countMergeCandidates(
+function countMergeCandidates(
   root: THREE.Object3D,
   result: StaticMergeResult,
   exclude: WeakSet<THREE.Object3D>,

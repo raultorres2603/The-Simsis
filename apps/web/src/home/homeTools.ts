@@ -302,7 +302,7 @@ function cover(
  * What a tool would do on a draft, without touching it. Null out of the flat, and while a wall has
  * only a beginning.
  */
-export function previewTool(
+function previewTool(
   { items, structure }: HomeDesign,
   tool: HomeTool,
   target: BrushTarget,
@@ -322,21 +322,12 @@ export function previewTool(
   }
 }
 
-const samePreview = (a: ToolPreview | null, b: ToolPreview | null): boolean =>
-  a === b ||
-  (!!a &&
-    !!b &&
-    a.issue === b.issue &&
-    a.coins === b.coins &&
-    a.amount === b.amount &&
-    a.room === b.room &&
-    a.span?.axis === b.span?.axis &&
-    a.span?.line === b.span?.line &&
-    a.span?.from === b.span?.from &&
-    a.span?.to === b.span?.to &&
-    a.structure?.facesX === b.structure?.facesX &&
-    a.structure?.facesZ === b.structure?.facesZ &&
-    a.structure?.floor === b.structure?.floor);
+/** What the interface shows of a preview: two with the same are the same for React. */
+function previewKey(preview: ToolPreview | null): string {
+  if (!preview) return '';
+  const { structure, ...shown } = preview;
+  return JSON.stringify([shown, structure?.floor, structure?.facesX, structure?.facesZ]);
+}
 
 const totalOf = (before: HomeStructure, after: HomeStructure): number =>
   structureCost(before, after).reduce((sum, line) => sum + line.coins, 0);
@@ -366,7 +357,7 @@ function refreshPreview(): void {
       : 0,
   };
   // React only hears about it when something changes.
-  if (!samePreview(preview, editor.preview)) patchHomeEditor({ preview });
+  if (previewKey(preview) !== previewKey(editor.preview)) patchHomeEditor({ preview });
 }
 
 const cellKey = (target: BrushTarget | null): string => {

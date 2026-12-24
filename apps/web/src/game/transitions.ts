@@ -108,7 +108,7 @@ export function easeInOutCubic(progress: number): number {
   return t * t * (3 - 2 * t);
 }
 
-export function lerp(start: number, end: number, progress: number): number {
+function lerp(start: number, end: number, progress: number): number {
   return start + (end - start) * progress;
 }
 
@@ -129,11 +129,7 @@ export function interpolateRotation(start: number, end: number, progress: number
 }
 
 /** 0..1 progress inside a source-time window, clamped at both ends. */
-export function windowProgress(
-  elapsedSeconds: number,
-  startSeconds: number,
-  endSeconds: number,
-): number {
+function windowProgress(elapsedSeconds: number, startSeconds: number, endSeconds: number): number {
   if (!Number.isFinite(elapsedSeconds)) return 0;
   if (!(endSeconds > startSeconds)) return elapsedSeconds >= endSeconds ? 1 : 0;
   return clamp01((elapsedSeconds - startSeconds) / (endSeconds - startSeconds));
@@ -143,7 +139,7 @@ export function windowProgress(
  * Samples only the settle window. Before the window the position is exactly the
  * start; after it, exactly the end. There is no full-clip lerp.
  */
-export function sampleWindowedPosition(
+function sampleWindowedPosition(
   start: Vec2,
   end: Vec2,
   elapsedSeconds: number,
@@ -155,7 +151,7 @@ export function sampleWindowedPosition(
 }
 
 /** Vertical factor 0..1 sampled from its independent window. */
-export function sampleWindowedVertical(
+function sampleWindowedVertical(
   elapsedSeconds: number,
   verticalStartSeconds: number,
   verticalEndSeconds: number,

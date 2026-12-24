@@ -40,3 +40,4 @@ pnpm-debug.log*
 
 # Keep the runtime smoke script in the image.
 !scripts/container-smoke.mjs
+.playwright-mcp

@@ -9,3 +9,5 @@ supabase/supabase.lock
 docs/reference
 docs/LIFE_SIMULATOR_AI_ARCHITECTURE.md
 apps/web/public/libs
+# Written by ESLint.
+eslint-suppressions.json
