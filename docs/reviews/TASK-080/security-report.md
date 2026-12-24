@@ -35,6 +35,10 @@ in `auth/verifySupabaseToken.ts:92`; S-07 in `pnpm-workspace.yaml`.
 Also corrected: the ignore file of the containers only covered the root, so `apps/game-server/.dev.vars` was copied into the local
 image. It holds a public address, not a secret, and the image is never published.
 
+A second reading of the fix of S-02 found a defect in it, corrected with a test that failed before: a room that had hibernated took its
+live connections for silent ones, so a fourth window could close the other three of the same account. The attacks S-01 to S-04 and
+S-06 were repeated on the corrected version, with the same results. S-05 was not repeated: its code did not change.
+
 ## Left for the owner
 
 | ID   | Severity                       | Finding                                                                                                        | Proposal                                                                                             |
