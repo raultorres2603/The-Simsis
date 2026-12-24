@@ -1,7 +1,15 @@
-import { HOUSE_BOUNDS, HOUSE_DOOR_X, type WallView } from '@the-simsis/game-config';
+import {
+  HOUSE_BOUNDS,
+  HOUSE_DOOR_X,
+  HOUSE_WINDOWS,
+  homePlan,
+  type WallAxis,
+} from '@the-simsis/game-config';
+import type { HomeStructure } from '@the-simsis/game-types';
 import type { DetailLevel } from '../../settings/GraphicsConfig';
 import { PartBuilder, type SlotGeometries } from '../mall/geometryKit';
-import { WALL_HEIGHT, addInnerTrim } from './innerWalls';
+import { WALL_HEIGHT, type ShownWalls } from './homeSurfaces';
+import { addInnerTrim } from './innerWalls';
 
 const { minX, maxX, minZ, maxZ } = HOUSE_BOUNDS;
 const WIDTH = maxX - minX;
@@ -9,9 +17,8 @@ const DEPTH = maxZ - minZ;
 const OUTER = 0.2;
 /** The two outer walls nearest to the camera are only a kerb. */
 const KERB_HEIGHT = 0.16;
-
-/** The bathroom, the one room with a tiled floor. */
-export const BATHROOM = { minX, maxX: -2.7, minZ, maxZ: -0.95 } as const;
+/** The painted sides of the walls are this much in front of the walls. */
+const BEHIND_PAINT = 0.003;
 
 /** A window set into one of the two tall walls: frame, panes, sill and a pair of curtains. */
 function addWindow(
@@ -58,24 +65,32 @@ function addWindow(
 
 /**
  * Outer walls, windows, front door and what hangs on them, and the solid part of the inner walls in
- * the chosen view: in the same geometry they add no draw call.
+ * the chosen view: in the same geometry they add no draw call. The floors and the painted sides of
+ * the walls are in `homeSurfaces.ts`. Looking up there is no floor nor anything standing on it.
  */
-export function buildHouseShell(detail: DetailLevel, view: WallView): SlotGeometries {
+export function buildHouseShell(
+  detail: DetailLevel,
+  structure: HomeStructure,
+  shown: ShownWalls,
+): SlotGeometries {
   const builder = new PartBuilder(detail);
-  addInnerTrim(builder, view);
+  addInnerTrim(builder, structure, shown);
 
   // North and west walls, full height, with skirting; the south and east ones are a kerb.
   builder.box('plaster', WIDTH + OUTER * 2, WALL_HEIGHT, OUTER, {
     y: WALL_HEIGHT / 2,
-    z: minZ - OUTER / 2,
+    z: minZ - OUTER / 2 - BEHIND_PAINT,
   });
   builder.box('plaster', OUTER, WALL_HEIGHT, DEPTH + OUTER, {
-    x: minX - OUTER / 2,
+    x: minX - OUTER / 2 - BEHIND_PAINT,
     y: WALL_HEIGHT / 2,
     z: OUTER / 2,
   });
   builder.box('ceramic', WIDTH, 0.08, 0.015, { y: 0.04, z: minZ + 0.008 });
   builder.box('ceramic', 0.015, 0.08, DEPTH, { x: minX + 0.008, y: 0.04 });
+  addOpenings(builder);
+  if (detail !== 'low') addHangings(builder, structure);
+  if (shown === 'hanging') return builder.build();
   builder.box('taupe', WIDTH + OUTER * 2, KERB_HEIGHT, OUTER, {
     y: KERB_HEIGHT / 2,
     z: maxZ + OUTER / 2,
@@ -87,21 +102,11 @@ export function buildHouseShell(detail: DetailLevel, view: WallView): SlotGeomet
   });
   // The floor slab, so the flat reads as one storey of a building.
   builder.box('stone', WIDTH + OUTER * 2, 0.3, DEPTH + OUTER * 2, { y: -0.155 });
+  return builder.build();
+}
 
-  // White tiles on the bathroom's two outer walls.
-  const bathWidth = BATHROOM.maxX - BATHROOM.minX;
-  const bathDepth = BATHROOM.maxZ - BATHROOM.minZ;
-  builder.box('ceramic', bathWidth, 2.1, 0.02, {
-    x: (BATHROOM.minX + BATHROOM.maxX) / 2,
-    y: 1.05,
-    z: minZ + 0.01,
-  });
-  builder.box('ceramic', 0.02, 2.1, bathDepth, {
-    x: minX + 0.01,
-    y: 1.05,
-    z: (BATHROOM.minZ + BATHROOM.maxZ) / 2,
-  });
-
+/** The front door and the windows. */
+function addOpenings(builder: PartBuilder): void {
   // Front door on the north wall.
   builder.group({ x: HOUSE_DOOR_X, z: minZ }, () => {
     builder.box('wood', 0.9, 2.08, 0.05, { y: 1.04, z: 0.03 }, 0.01);
@@ -114,19 +119,33 @@ export function buildHouseShell(detail: DetailLevel, view: WallView): SlotGeomet
     builder.floorPlane('soil', 0.8, 0.5, { y: 0.014, z: 0.38 });
   });
 
-  // Windows: bedroom and kitchen side to the west and north.
-  addWindow(builder, { x: minX, z: 0.75, ry: Math.PI / 2 }, 1.5, 1.2, 1.5, true);
-  addWindow(builder, { x: minX, z: -1.6, ry: Math.PI / 2 }, 0.6, 0.6, 1.8, false);
+  for (const { z, width, height, centreY, curtains } of HOUSE_WINDOWS) {
+    addWindow(builder, { x: minX, z, ry: Math.PI / 2 }, width, height, centreY, curtains);
+  }
+}
 
-  if (detail !== 'low') {
-    // Coat hooks by the door, a picture over the bed side and a wall clock.
+/** Coat hooks by the door, a picture and a wall clock, unless a wall now stands in their place. */
+function addHangings(builder: PartBuilder, structure: HomeStructure): void {
+  /** Whether no inner wall reaches the outer one between two places along it, in metres. */
+  const free = (axis: WallAxis, from: number, to: number) =>
+    !homePlan(structure).walls.some((wall) => {
+      if (axis === 'x') {
+        return wall.axis === 'z' && wall.from === 0 && wall.minX < to && wall.maxX > from;
+      }
+      return wall.axis === 'x' && wall.from === 0 && wall.minZ < to && wall.maxZ > from;
+    });
+  if (free('x', 2.6, 3.3)) {
     builder.box('wood', 0.7, 0.09, 0.02, { x: 2.95, y: 1.7, z: minZ + 0.012 });
     for (const x of [2.7, 2.95, 3.2]) {
       builder.box('brass', 0.02, 0.05, 0.06, { x, y: 1.69, z: minZ + 0.045 });
     }
     builder.box('cloth2', 0.26, 0.7, 0.09, { x: 2.7, y: 1.36, z: minZ + 0.08 }, 0.04);
+  }
+  if (free('z', 1.98, 2.82)) {
     builder.box('woodDark', 0.03, 0.62, 0.84, { x: minX + 0.02, y: 1.55, z: 2.4 });
     builder.box('cloth4', 0.012, 0.52, 0.74, { x: minX + 0.042, y: 1.55, z: 2.4 });
+  }
+  if (free('x', 1.13, 1.43)) {
     builder.cylinder(
       'ceramic',
       0.15,
@@ -138,5 +157,4 @@ export function buildHouseShell(detail: DetailLevel, view: WallView): SlotGeomet
     builder.box('dark', 0.012, 0.1, 0.008, { x: 1.28, y: 2.09, z: minZ + 0.042 });
     builder.box('dark', 0.075, 0.012, 0.008, { x: 1.31, y: 2.05, z: minZ + 0.042 });
   }
-  return builder.build();
 }

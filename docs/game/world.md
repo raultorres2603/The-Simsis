@@ -271,7 +271,8 @@ A gate on the north side of the plaza, next to the one of the shopping centre, l
   shower; and a bedroom. You can sleep in the bed, sit on the sofa and eat at the table what you bring from a café. The
   kitchen and the bathroom are only furniture for now.
 - Everyone starts with the same furniture, left by the landlord. You change it in
-  [the home editor](systems.md#the-home-editor-task-076).
+  [the home editor](systems.md#the-home-editor-task-076), its inner walls, paint, floors and ceilings included (TASK-077). The
+  map of the flat shows your own walls, and names each room after its furniture.
 - **The inner walls** (TASK-074) are drawn as you prefer: only the skirting, half walls or full walls. The bathroom and the
   bedroom have doors in the last two, which open as you come near. Full walls fade little by little where they would hide
   you and come back when you leave; the skirting and the door frames always stay. The two outer walls at the front are

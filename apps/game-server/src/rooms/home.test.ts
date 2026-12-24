@@ -1,4 +1,13 @@
-import { STARTER_HOME_ITEMS, applyHomeChanges, homeTicket } from '@the-simsis/game-config';
+import {
+  STARTER_HOME_ITEMS,
+  STARTER_STRUCTURE,
+  applyHomeChanges,
+  buildWall,
+  demolish,
+  homeTicket,
+  openDoor,
+  structureChanges,
+} from '@the-simsis/game-config';
 import type { HomeChanges, HomeItem, ServerMessage } from '@the-simsis/game-types';
 import { PROTOCOL_VERSION } from '@the-simsis/game-types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -28,6 +37,7 @@ const ITEMS: readonly HomeItem[] = [
   ...STARTER_HOME_ITEMS.map((item, index) => ({ ...item, id: uuid(index) })),
   { id: uuid(90), sku: 'plant', at: { x: 30, z: 10, rotation: 0 }, paidCoins: 3_995 },
 ];
+const HOME = { items: ITEMS, structure: STARTER_STRUCTURE };
 const idOf = (name: string) => ITEMS[STARTER_HOME_ITEMS.findIndex((item) => item.id === name)]!.id;
 
 class FakeSocket {
@@ -54,7 +64,7 @@ class FakeSocket {
 
 /** Behaves as `home_commit`, without the money. */
 class FakeHomeStore implements HomeStore {
-  layout: HomeLayout | null = { revision: 4, items: ITEMS };
+  layout: HomeLayout | null = { revision: 4, ...HOME };
   refuse: HomeCommit | null = null;
   loads = 0;
   readonly commits: HomeSaveRequest[] = [];
@@ -66,10 +76,11 @@ class FakeHomeStore implements HomeStore {
     this.commits.push(request);
     if (this.refuse) return this.refuse;
     if (request.revision !== this.layout!.revision) return { ok: false, code: 'stale-layout' };
-    const items = applyHomeChanges(this.layout!.items, request.changes)!.map((item, index) =>
+    const next = applyHomeChanges(this.layout!, request.changes)!;
+    const items = next.items.map((item, index) =>
       item.id.startsWith('new-') ? { ...item, id: uuid(100 + index) } : item,
     );
-    this.layout = { revision: request.revision + 1, items };
+    this.layout = { revision: request.revision + 1, items, structure: next.structure };
     return { ok: true, layout: this.layout, coinsAfter: 1_000 };
   };
 }
@@ -147,10 +158,13 @@ describe('PlazaRoom homes (TASK-076)', () => {
     const { tab, other, store, join, save, send } = setup();
     await join(tab);
     await join(other);
-    const { changes } = homeTicket(ITEMS, [
-      ...ITEMS.slice(0, -1),
-      { id: 'x', sku: 'armchair-green', at: { x: 30, z: 10, rotation: 0 }, paidCoins: null },
-    ]);
+    const { changes } = homeTicket(HOME, {
+      ...HOME,
+      items: [
+        ...ITEMS.slice(0, -1),
+        { id: 'x', sku: 'armchair-green', at: { x: 30, z: 10, rotation: 0 }, paidCoins: null },
+      ],
+    });
     await save(changes);
     const saved = tab.last('home-saved')!;
     expect(saved).toMatchObject({ requestId: KEY, revision: 5, coinsAfter: 1_000 });
@@ -181,6 +195,57 @@ describe('PlazaRoom homes (TASK-076)', () => {
     expect(store!.commits).toHaveLength(0);
   });
 
+  it('walks by the walls it saved, and refuses the ones that break a rule (TASK-077)', async () => {
+    const { tab, store, join, save, send } = setup();
+    await join(tab);
+    const built = buildWall(STARTER_STRUCTURE, { axis: 'z', line: 24, from: 9, to: 26 })!;
+    const structure = (after: typeof built) => structureChanges(STARTER_STRUCTURE, after)!;
+    const bearing = demolish(STARTER_STRUCTURE, { axis: 'z', line: 9, from: 0, to: 5 })!;
+    const closed = buildWall(built, { axis: 'x', line: 9, from: 24, to: 40 })!;
+    for (const change of [
+      { structure: structure(bearing) },
+      { structure: structure(closed) },
+      { structure: { floor: 'a3' } },
+      { structure: { floor: '?1040' } },
+      // Through the table.
+      {
+        structure: structure(buildWall(built, { axis: 'z', line: 22, from: 9, to: 26 })!),
+      },
+    ]) {
+      vi.advanceTimersByTime(2_000);
+      await save(change);
+      expect(tab.sent.at(-1)).toMatchObject({ type: 'home-save-rejected', code: 'invalid-layout' });
+    }
+    expect(store!.commits).toHaveLength(0);
+
+    vi.advanceTimersByTime(2_000);
+    const good = openDoor(
+      buildWall(STARTER_STRUCTURE, { axis: 'z', line: 32, from: 0, to: 8 })!,
+      'z',
+      32,
+      2,
+    )!;
+    await save({ structure: structure(good) });
+    expect(tab.last('home-saved')).toMatchObject({ revision: 5, structure: good });
+    // From the hall to the kitchen, first through the wall and then through the door.
+    const walkWest = async (z: number) => {
+      tab.attachment.player!.position = { x: 3.4, z };
+      for (let step = 0; step < 12; step += 1) {
+        vi.advanceTimersByTime(200);
+        const { x } = tab.attachment.player!.position;
+        await send(tab, {
+          type: 'move',
+          position: { x: x - 0.3, z },
+          rotation: -Math.PI / 2,
+          moving: true,
+        });
+      }
+      return tab.attachment.player!.position.x;
+    };
+    expect(await walkWest(-1.6)).toBeGreaterThan(3);
+    expect(await walkWest(-2.25)).toBeLessThan(2.5);
+  });
+
   it('moves whoever stands where there is a piece now', async () => {
     const { tab, join, save } = setup();
     await join(tab);
@@ -204,7 +269,7 @@ describe('PlazaRoom homes (TASK-076)', () => {
     vi.advanceTimersByTime(2_000);
     store!.refuse = {
       ok: true,
-      layout: { revision: 4, items: ITEMS },
+      layout: { revision: 4, ...HOME },
       coinsAfter: 77,
     };
     await save({ sells: [uuid(999)] }, 3);
@@ -248,7 +313,7 @@ describe('PlazaRoom homes (TASK-076)', () => {
     expect(broken.commits).toHaveLength(0);
 
     // The next connection reads it again.
-    broken.layout = { revision: 4, items: ITEMS };
+    broken.layout = { revision: 4, ...HOME };
     await first.reconnect();
     await first.join(first.other);
     expect(first.other.last('home-layout')?.revision).toBe(4);

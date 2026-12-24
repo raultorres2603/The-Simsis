@@ -2189,3 +2189,125 @@ $$;
 rollback;
 
 \echo 'Home furniture verification passed.'
+
+-- ---------------------------------------------------------------------------
+-- TASK-077: walls and finishes
+-- ---------------------------------------------------------------------------
+
+\echo 'Verifying walls and finishes...'
+
+do $$
+declare
+  sig text;
+begin
+  if not (select relrowsecurity from pg_class where oid = 'public.home_works'::regclass)
+    or has_table_privilege('authenticated', 'public.home_works', 'SELECT, INSERT, UPDATE, DELETE')
+    or has_table_privilege('anon', 'public.home_works', 'SELECT, INSERT, UPDATE, DELETE')
+  then
+    raise exception 'home_works must be closed to the browser';
+  end if;
+  foreach sig in array array[
+    'public.starter_structure()', 'public.is_home_structure(jsonb)',
+    'public.decode_home_layer(text)', 'public.home_works_cost(jsonb, jsonb)'
+  ] loop
+    if has_function_privilege('anon', sig, 'EXECUTE')
+      or has_function_privilege('authenticated', sig, 'EXECUTE')
+    then
+      raise exception '% must be closed to the browser', sig;
+    end if;
+  end loop;
+  if exists (select 1 from public.homes where layout_revision = 0
+               and structure is distinct from public.starter_structure())
+  then
+    raise exception 'Every home must start with the walls of the landlord';
+  end if;
+  if public.decode_home_layer('a3b.2') <> 'aaab..' then
+    raise exception 'decode_home_layer must undo encodeLayer';
+  end if;
+end
+$$;
+
+begin;
+
+insert into auth.users (id, email, email_confirmed_at) values
+  ('00000000-0000-4000-8000-000000007701', 'task077-1@example.test', now());
+insert into public.profiles (id, display_name) values
+  ('00000000-0000-4000-8000-000000007701', 'Obra 1');
+
+do $$
+declare
+  ana constant uuid := '00000000-0000-4000-8000-000000007701';
+  key1 constant uuid := '00000000-0000-4000-9000-000000000071';
+  key2 constant uuid := '00000000-0000-4000-9000-000000000072';
+  old constant jsonb := public.starter_structure();
+  coins_before bigint;
+  walls text := old ->> 'wallsZ';
+  faces text := old ->> 'facesZ';
+  floor_after text;
+  -- A wall on line 26 from row 14 to 26: brick on its east side and new paint on the other.
+  first constant integer := (26 - 1) * 26 + 14 + 1;
+  cost bigint;
+  changes jsonb;
+  result jsonb;
+  wrong jsonb;
+begin
+  walls := overlay(walls placing 'wwwwDdddwwww' from first for 12);
+  for z in 14..25 loop
+    faces := overlay(faces placing 'au' from z * 40 + 25 + 1 for 2);
+  end loop;
+  -- 81 cells of white marble, which are 5.0625 square metres.
+  floor_after := replace(old ->> 'floor', 'l', 'm');
+  changes := jsonb_build_object('structure', jsonb_build_object(
+    'wallsZ', walls, 'facesZ', faces, 'floor', floor_after));
+  cost := 12 * 2750 + 24000 + round(4200 * 12 * 0.675) + 48094;
+
+  update public.wallets set coins = 200000 where user_id = ana returning coins into coins_before;
+  result := public.home_commit(ana, key1, 0, cost, changes);
+  if (result ->> 'coinsAfter')::bigint <> coins_before - cost
+    or (result ->> 'revision')::int <> 1
+    or result -> 'structure' ->> 'wallsZ' <> walls
+    or result -> 'structure' ->> 'ceiling' <> old ->> 'ceiling'
+    or (select works_coins from public.home_orders where user_id = ana) <> cost
+  then
+    raise exception 'home_commit must charge for the works: % of %', result ->> 'coinsAfter', cost;
+  end if;
+  result := public.home_commit(ana, key1, 0, cost, changes);
+  if (result ->> 'coinsAfter')::bigint <> coins_before - cost then
+    raise exception 'Repeated works must not be charged twice';
+  end if;
+
+  -- Refused: a price that is not the one, a finish nobody sells, a layer cut short, no money.
+  for wrong in select * from jsonb_array_elements(jsonb_build_array(
+    jsonb_build_array(0, '{"structure": {"floor": "a1040"}}'::jsonb, 'price_changed'),
+    jsonb_build_array(0, '{"structure": {"floor": "?1040"}}'::jsonb, 'unknown_finish'),
+    jsonb_build_array(0, '{"structure": {"floor": "a1039"}}'::jsonb, 'invalid_structure'),
+    jsonb_build_array(0, '{"structure": {"roof": "a3"}}'::jsonb, 'invalid_structure'),
+    jsonb_build_array(9500 * 65, '{"structure": {"floor": "n1040"}}'::jsonb, 'insufficient_funds')
+  )) loop
+    begin
+      perform public.home_commit(ana, key2, 1, (wrong ->> 0)::bigint, wrong -> 1);
+      raise exception 'not refused';
+    exception when raise_exception then
+      if sqlerrm <> wrong ->> 2 then
+        raise exception 'home_commit raised % instead of %', sqlerrm, wrong ->> 2;
+      end if;
+    end;
+  end loop;
+  if (select structure ->> 'floor' from public.homes where user_id = ana) <> floor_after
+    or (select coins from public.wallets where user_id = ana) <> coins_before - cost
+  then
+    raise exception 'Refused works must change nothing';
+  end if;
+
+  -- Pulling the wall down is paid too, and nothing comes back.
+  result := public.home_commit(ana, key2, 1, 12 * 1125, jsonb_build_object(
+    'structure', jsonb_build_object('wallsZ', old ->> 'wallsZ', 'facesZ', old ->> 'facesZ')));
+  if (result ->> 'coinsAfter')::bigint <> coins_before - cost - 12 * 1125 then
+    raise exception 'Demolition must be charged: %', result ->> 'coinsAfter';
+  end if;
+end
+$$;
+
+rollback;
+
+\echo 'Walls and finishes verification passed.'

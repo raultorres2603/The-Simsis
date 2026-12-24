@@ -43,7 +43,7 @@ function toPicture(pixels: Uint8Array): string | null {
 }
 
 /** A small set of its own, outside the scene of the game: lights, a camera and a picture to fill. */
-class PieceStudio {
+export class PieceStudio {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 40);
   private readonly target = new THREE.WebGLRenderTarget(SIZE, SIZE, { samples: 4 });
@@ -87,17 +87,29 @@ class PieceStudio {
     { library, palette }: HomeKit,
     environment: THREE.Texture | null,
   ): string | null {
-    const { scene, camera, target, pixels } = this;
     const geometries = library.single(piece);
     const subject = new THREE.Group();
     for (const [slot, geometry] of Object.entries(geometries)) {
       subject.add(new THREE.Mesh(geometry, palette.get(slot as HomeSlot)));
     }
+    const picture = this.shoot(gl, subject, environment);
+    disposeHomeGeometries(geometries);
+    return picture;
+  }
+
+  shoot(
+    gl: THREE.WebGLRenderer,
+    subject: THREE.Object3D,
+    environment: THREE.Texture | null,
+    /** More light, for what is flat and faces the camera. */
+    light = 1,
+  ): string | null {
+    const { scene, camera, target, pixels } = this;
     scene.environment = environment;
     // On the tiers with an environment the lamps add to it, and pale pieces would lose their pattern.
     scene.environmentIntensity = 0.35;
     this.lamps.forEach((lamp, index) => {
-      lamp.intensity = LAMP_INTENSITY[index]! * (environment ? 0.55 : 1);
+      lamp.intensity = LAMP_INTENSITY[index]! * (environment ? 0.55 : 1) * light;
     });
     scene.add(subject);
     this.frame(subject);
@@ -113,7 +125,6 @@ class PieceStudio {
     gl.setRenderTarget(previousTarget);
     gl.setClearColor(previousColour, previousAlpha);
     scene.remove(subject);
-    disposeHomeGeometries(geometries);
     return toPicture(pixels);
   }
 

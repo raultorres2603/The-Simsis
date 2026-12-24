@@ -310,7 +310,7 @@ The following screens look like systems but are deliberately inert. They are bui
 | ------------------ | --------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | Missions           | Three cards with progress, reward chips, and a disabled claim button.       | No progress tracking, no claim, no currency or XP change.                   |
 | Shop               | Six items in three tabs, with owned badges.                                 | No prices, no purchase button, no inventory mutation.                       |
-| Home               | Your address, rent and neighbours, and buttons to go in or to your street.  | Real (TASK-073), with the way into the home editor (TASK-076).              |
+| Home               | Your address, rent and neighbours, and buttons to go in or to your street.  | Real (TASK-073), with the way into the home editor (TASK-076, TASK-077).    |
 | Map                | A schematic neighborhood map, a live player dot, and disabled destinations. | No instance travel, no matchmaking, no permissions.                         |
 | Notifications      | Three read-only update cards.                                               | No read state, no reward, no real event schedule.                           |
 | Friends            | Demo neighbors merged with connected guests.                                | Invite is local-only; no friendship is stored or sent.                      |
@@ -375,6 +375,24 @@ ticket, and discarding leaves the flat and your money as they were.
 - **Selling** gives back 95 % of what you paid, at once. The landlord's furniture can be moved or stored, not sold.
 - **Storage** keeps the pieces you take out without selling. A home holds 75 pieces, stored ones included.
 - Furniture arrives assembled for now. The kitchen and the bathroom still cannot be used.
+
+#### Works and finishes (TASK-077)
+
+**Works** in the same editor changes the flat itself, on the same ticket:
+
+- **Partitions** go up along the grid (110 € a metre) and come down (45 €), and a door costs 240 €. The outer walls and the
+  short wall of the bathroom hold the building up and cannot be touched. Walls stay out of the windows and the way in, leave
+  at least half a metre between them, and every room needs a door. A door goes with the wall that held it.
+- **Walls:** flat paint, fine or coarse gotelé and Venetian stucco in ten colours; exposed brick, wallpaper, upholstery, tiles
+  and wood.
+- **Floors:** parquet, tiles, terrazzo, marble and carpet. **Ceilings:** plain, moulding, wooden beams and Catalan vault.
+- A finish covers a whole room, one wall, or a rectangle of floor or ceiling, and is paid by the square metre: walls are
+  measured whole, doors and windows included. You see it on the flat before you apply it.
+- **Ceilings** are only seen with the button that looks up, from below and without furniture.
+- Works give nothing back. A new wall comes painted white on both sides.
+
+The camera always looks from the same side, so a finish never shows on the walls that face away from it, although a whole room
+is painted and paid with all its walls.
 
 Authenticated clients can select only their own wallet, ownership, receipt and equipment rows and the
 shared catalog; there is no INSERT, UPDATE or DELETE grant or policy on any of them. Money is spent

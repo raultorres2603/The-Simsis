@@ -5,36 +5,39 @@ import {
   getInteractableById,
   getInteractablesForMap,
   getWorld,
+  type HomeDesign,
   type House,
   type InteractableObject,
   type WalkabilityGrid,
   type WorldDefinition,
   type MapId,
 } from '@the-simsis/game-config';
-import type { HomeItem } from '@the-simsis/game-types';
 import { useGameStore } from '../../state/useGameStore';
 import { useWorldStore } from '../../state/useWorldStore';
 
 const navGrids = new Map<MapId, WalkabilityGrid>();
-let house: { items: readonly HomeItem[]; built: House; grid: WalkabilityGrid | null } | null = null;
+let house: { design: HomeDesign; built: House; grid: WalkabilityGrid | null } | null = null;
 
 function activeHouse() {
-  const items = useGameStore.getState().home?.items;
-  if (house?.items !== items) {
-    house = items ? { items, built: buildHouse(items), grid: null } : null;
+  const { home } = useGameStore.getState();
+  if (!home) return (house = null);
+  const { items, structure } = home;
+  if (house?.design.items !== items || house.design.structure !== structure) {
+    const design = { items, structure };
+    house = { design, built: buildHouse(design), grid: null };
   }
   return house;
 }
 
 /**
- * The player's flat with its own furniture (TASK-076). It is the starter flat until the account's
+ * The player's flat with its own furniture (TASK-076) and walls (TASK-077). It is the starter flat until the account's
  * home has been read.
  */
 export function getActiveHouse(): House {
   return activeHouse()?.built ?? STARTER_HOUSE;
 }
 
-/** Nav grid of a map, built on first use and reused until the furniture of the home changes. */
+/** Nav grid of a map, built on first use and reused until the home changes. */
 export function getNavGrid(map: MapId): WalkabilityGrid {
   const own = map === 'house' ? activeHouse() : null;
   if (own) return (own.grid ??= createWorldNavGrid(own.built.world.geometry));

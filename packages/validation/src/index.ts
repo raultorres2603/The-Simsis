@@ -9,7 +9,9 @@ import {
   MAX_HOME_ITEMS,
   ROOM_LIMITS,
   SHOP_IDS,
+  STRUCTURE_LAYERS,
   getShopItem,
+  isHomeStructure,
   type CosmeticSlot,
 } from '@the-simsis/game-config';
 import {
@@ -22,6 +24,7 @@ import type {
   ChatMessage,
   ClientMessage,
   HomeItem,
+  HomeStructure,
   PlayerState,
   ServerMessage,
   Vec2,
@@ -179,6 +182,25 @@ export const homeItemSchema = z.strictObject({
   paidCoins: coinsSchema.nullable(),
 });
 
+/** TASK-077: the walls and finishes of a home, and every rule of how they are written. */
+export const homeStructureSchema = z
+  .strictObject({
+    wallsX: z.string().length(STRUCTURE_LAYERS.wallsX),
+    wallsZ: z.string().length(STRUCTURE_LAYERS.wallsZ),
+    floor: z.string().length(STRUCTURE_LAYERS.floor),
+    ceiling: z.string().length(STRUCTURE_LAYERS.ceiling),
+    facesX: z.string().length(STRUCTURE_LAYERS.facesX),
+    facesZ: z.string().length(STRUCTURE_LAYERS.facesZ),
+  })
+  .refine(isHomeStructure);
+
+/** A run-length encoded layer. What it says is the layout's business. */
+const encodedLayerSchema = z
+  .string()
+  .max(ROOM_LIMITS.maxMessageBytes)
+  .regex(/^(?:[!-/:-~][0-9]{0,4})+$/)
+  .optional();
+
 export const homeSaveMessageSchema = z.strictObject({
   type: z.literal('home-save'),
   requestId: z.uuid(),
@@ -192,6 +214,16 @@ export const homeSaveMessageSchema = z.strictObject({
     buys: z
       .array(z.strictObject({ sku: skuSchema, at: homePlacementSchema.nullable() }))
       .max(MAX_HOME_ITEMS),
+    structure: z
+      .strictObject({
+        wallsX: encodedLayerSchema,
+        wallsZ: encodedLayerSchema,
+        floor: encodedLayerSchema,
+        ceiling: encodedLayerSchema,
+        facesX: encodedLayerSchema,
+        facesZ: encodedLayerSchema,
+      })
+      .optional(),
   }),
 });
 
@@ -316,6 +348,7 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
     revision: revisionSchema,
     coinsAfter: coinsSchema,
     items: z.array(homeItemSchema).max(MAX_HOME_ITEMS),
+    structure: homeStructureSchema,
   }),
   z.strictObject({
     type: z.literal('home-save-rejected'),
@@ -348,6 +381,12 @@ export function parseServerMessage(input: unknown): ServerMessage | null {
 /** Safely parses the pieces of a home as the database returns them. */
 export function parseHomeItems(input: unknown): HomeItem[] | null {
   const result = z.array(homeItemSchema).safeParse(input);
+  return result.success ? result.data : null;
+}
+
+/** Safely parses the walls and finishes of a home as the database returns them. */
+export function parseHomeStructure(input: unknown): HomeStructure | null {
+  const result = homeStructureSchema.safeParse(input);
   return result.success ? result.data : null;
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AVATAR_OPTION_COUNTS } from '@the-simsis/game-config';
+import { AVATAR_OPTION_COUNTS, STARTER_STRUCTURE } from '@the-simsis/game-config';
 import { parseClientMessage, parseServerMessage } from './index';
 
 const legacyAppearance = {
@@ -503,10 +503,34 @@ describe('home messages (TASK-076)', () => {
     expect(parseClientMessage({ ...good, coins: 5 })).toBeNull();
   });
 
+  it('accepts encoded layers of the walls and nothing else (TASK-077)', () => {
+    const good = save({ structure: { floor: 'a1040', facesX: '.3Y9-.12' } });
+    expect(parseClientMessage(good)).toEqual(good);
+    for (const structure of [
+      { floor: '' },
+      { floor: '3a' },
+      { floor: 'a12345' },
+      { floor: 'a b' },
+      { floor: 'ñ3' },
+      { roof: 'a3' },
+    ]) {
+      expect(parseClientMessage(save({ structure })), JSON.stringify(structure)).toBeNull();
+    }
+  });
+
   it('accepts the answers of the room', () => {
     const items = [{ id, sku: 'plant', at, paidCoins: null }];
-    const saved = { type: 'home-saved', requestId: id, revision: 1, coinsAfter: 5, items };
+    const saved = {
+      type: 'home-saved',
+      requestId: id,
+      revision: 1,
+      coinsAfter: 5,
+      items,
+      structure: STARTER_STRUCTURE,
+    };
     expect(parseServerMessage(saved)).toEqual(saved);
+    const unpainted = { ...STARTER_STRUCTURE, facesX: '.'.repeat(1040) };
+    expect(parseServerMessage({ ...saved, structure: unpainted })).toBeNull();
     expect(
       parseServerMessage({ type: 'home-save-rejected', requestId: id, code: 'stale-layout' }),
     ).not.toBeNull();

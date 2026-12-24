@@ -1,3 +1,4 @@
+import { STARTER_STRUCTURE } from '@the-simsis/game-config';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const from = vi.fn();
@@ -19,6 +20,7 @@ const ROW = {
   square_metres: 65,
   rent_coins: 89_000,
   layout_revision: 2,
+  structure: STARTER_STRUCTURE,
 };
 const ITEM_ID = '00000000-0000-4000-8000-000000000001';
 const ITEM_ROWS = [
@@ -50,6 +52,7 @@ const HOME = {
     { id: ITEM_ID, sku: 'plant', at: { x: 3, z: 4, rotation: 1 }, paidCoins: 3_995 },
     { id: ITEM_ID.replace('1', '2'), sku: 'toilet', at: null, paidCoins: null },
   ],
+  structure: STARTER_STRUCTURE,
 };
 
 function answers(home: object, street: object, items: unknown = ITEM_ROWS) {
@@ -78,6 +81,7 @@ describe('parseHome', () => {
     expect(parseHome({ ...ROW, unit: 6 }, STREET, ITEM_ROWS)).toBeNull();
     expect(parseHome({ ...ROW, rent_coins: 1.5 }, STREET, ITEM_ROWS)).toBeNull();
     expect(parseHome(ROW, STREET, [{ ...ITEM_ROWS[0], x: 99 }])).toBeNull();
+    expect(parseHome({ ...ROW, structure: null }, STREET, ITEM_ROWS)).toBeNull();
     expect(parseHome(ROW, STREET, null)).toBeNull();
     expect(parseHome(ROW, [null, { building: 3 }, STREET[0]], [])?.residents).toHaveLength(1);
     expect(parseHome(ROW, null, [])?.residents).toEqual([]);

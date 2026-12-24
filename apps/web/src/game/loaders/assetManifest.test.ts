@@ -16,7 +16,7 @@ describe('asset manifest', () => {
   it('lists every published file under /assets with no duplicates', () => {
     const paths = getAllAssetPaths();
 
-    expect(paths).toHaveLength(155);
+    expect(paths).toHaveLength(176);
     expect(new Set(paths).size).toBe(paths.length);
     for (const path of paths) {
       expect(path.startsWith('/assets/')).toBe(true);
@@ -138,7 +138,7 @@ describe('asset manifest', () => {
     expect(garden.wrap).toBe('clamp');
     expect(getAssetFilePaths(garden)).toHaveLength(3);
     // Only the opaque albedo is a new file; both data URLs are counted once.
-    expect(getAllAssetPaths()).toHaveLength(155);
+    expect(getAllAssetPaths()).toHaveLength(176);
   });
 
   it('ships only 512 variants for the 512-only TASK-017 groups', () => {
@@ -187,6 +187,15 @@ describe('asset manifest', () => {
       expect(getAssetFilePaths(entry)).toHaveLength(7);
       expect(selectTextureVariant(entry, resolutionForTextureScale(2)).resolution).toBe('2k');
       expect(selectTextureVariant(entry, resolutionForTextureScale(0.5)).resolution).toBe('512');
+    }
+  });
+
+  it('ships the full 512, 1K and 2K ladder for the TASK-077 home finishes', () => {
+    for (const key of ['homeBrick', 'homeWalnut', 'homeHerringbone'] as const) {
+      const entry = ASSET_MANIFEST.textures[key];
+      expect(Object.keys(entry.variants).sort()).toEqual(['1k', '2k', '512']);
+      expect(entry.license).toBe('CC0 1.0');
+      expect(getAssetFilePaths(entry)).toHaveLength(7);
     }
   });
 
@@ -480,6 +489,9 @@ describe('asset manifest', () => {
       'buildingStucco',
       'facade',
       'grass',
+      'homeBrick',
+      'homeHerringbone',
+      'homeWalnut',
       'mallMarble',
       'mallOak',
       'pavement',

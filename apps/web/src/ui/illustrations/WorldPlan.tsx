@@ -1,7 +1,7 @@
 import { getWorld, type MapId, type MessageKey } from '@the-simsis/game-config';
 import { useMemo } from 'react';
 import type { LocalPosition } from '../../state/useGameStore';
-import { useTranslation } from '../../state/useGameStore';
+import { useGameStore, useTranslation } from '../../state/useGameStore';
 import { PLAN_VIEW, buildWorldPlan, projectToPlan, type PlanZoneKind } from './mapPlan';
 
 const ZONE_STYLE: Record<PlanZoneKind, { fill: string; stroke: string }> = {
@@ -15,7 +15,8 @@ const ZONE_STYLE: Record<PlanZoneKind, { fill: string; stroke: string }> = {
   exit: { fill: '#ffd78a', stroke: '#d9a53d' },
   building: { fill: '#ecd3a4', stroke: '#b98d55' },
   road: { fill: '#b4bcc6', stroke: '#8b95a2' },
-  room: { fill: '#f1e2cc', stroke: '#c9ae88' },
+  room: { fill: '#f1e2cc', stroke: '#f1e2cc' },
+  wall: { fill: '#8d7a5c', stroke: '#8d7a5c' },
 };
 
 const LABELLED: ReadonlySet<PlanZoneKind> = new Set([
@@ -40,7 +41,8 @@ const PLACE_NAME: Readonly<Record<MapId, MessageKey>> = {
 /** Top-down plan of one map. Zones come from the world catalog, the dot from the player. */
 export function WorldPlan({ map, position }: { map: MapId; position: LocalPosition }) {
   const { t } = useTranslation();
-  const plan = useMemo(() => buildWorldPlan(getWorld(map)), [map]);
+  const home = useGameStore((state) => (map === 'house' ? state.home : undefined));
+  const plan = useMemo(() => buildWorldPlan(getWorld(map), home ?? undefined), [map, home]);
   const marker = projectToPlan(plan.bounds, position);
   const place = t(PLACE_NAME[map]);
   const labelOnRight = marker.x < PLAN_VIEW.width / 2;
@@ -61,13 +63,13 @@ export function WorldPlan({ map, position }: { map: MapId; position: LocalPositi
             <g key={zone.id}>
               <rect
                 {...zone.rect}
-                rx="3"
+                rx={zone.kind === 'wall' || zone.kind === 'room' ? 0 : 3}
                 fill={style.fill}
                 stroke={style.stroke}
-                strokeWidth="1.5"
+                strokeWidth={zone.kind === 'wall' ? 0.5 : 1.5}
                 data-zone={zone.kind}
               />
-              {LABELLED.has(zone.kind) ? (
+              {zone.labelKey && LABELLED.has(zone.kind) ? (
                 <text
                   className="map-label"
                   x={zone.rect.x + zone.rect.width / 2}

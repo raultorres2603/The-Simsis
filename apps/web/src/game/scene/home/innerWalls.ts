@@ -1,23 +1,32 @@
 import {
-  HOUSE_DOORWAYS,
-  HOUSE_WALLS,
   HOUSE_WALL_THICKNESS,
+  homePlan,
   type Doorway,
-  type WallView,
+  type WallAxis,
 } from '@the-simsis/game-config';
+import type { HomeStructure } from '@the-simsis/game-types';
 import * as THREE from 'three';
 import type { DetailLevel } from '../../settings/GraphicsConfig';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PartBuilder, type SlotGeometries } from '../mall/geometryKit';
+import type { FinishSlot } from './finishMaterials';
+import {
+  CUT_HEIGHT,
+  DOOR_TOP,
+  HANG_FROM,
+  WALL_HEIGHT,
+  stripsOf,
+  wallPlane,
+  wallRuns,
+  type ShownWalls,
+} from './homeSurfaces';
 
 /**
- * The inner walls of the flat in the three views the player can choose (TASK-074), their doors, and
- * how much of a whole wall has to fade so it never hides the character.
+ * The inner walls of a home in the views the player can choose (TASK-074), their doors, and how much
+ * of a whole wall has to fade so it never hides the character. Where they stand is each player's own
+ * (TASK-077).
  */
 
-export const WALL_HEIGHT = 2.7;
-/** Height of the walls in the half view, so the camera sees into every room. */
-export const CUT_HEIGHT = 0.95;
 export const SKIRTING_HEIGHT = 0.09;
 /** Bottom of the door frame's head, and so the top of the leaf. */
 export const DOOR_HEIGHT = 2.05;
@@ -25,6 +34,8 @@ export const DOOR_HEIGHT = 2.05;
 /** Skirting, cap and door frames share one material, so they read as one line round the wall. */
 const TRIM = 'ceramic';
 const SKIRTING_OVERHANG = 0.012;
+/** The plaster inside a wall is a little thinner than it: its painted sides are over it. */
+const CORE_INSET = 0.003;
 /** How far the frame covers the wall beside the gap, and how far it comes into the gap. */
 const FRAME_OUT = 0.06;
 const FRAME_IN = 0.03;
@@ -32,9 +43,33 @@ const FRAME_DEPTH = HOUSE_WALL_THICKNESS + 0.04;
 const LEAF_THICKNESS = 0.04;
 const LEAF_GAP = 0.006;
 
-/** Skirting in every view; the half walls and their cap; the frames where there are doors. */
-export function addInnerTrim(builder: PartBuilder, view: WallView): void {
-  for (const wall of HOUSE_WALLS) {
+/** Skirting in every view; the inside and the cap of cut walls; the frames where there are doors. */
+export function addInnerTrim(
+  builder: PartBuilder,
+  structure: HomeStructure,
+  shown: ShownWalls,
+): void {
+  const { walls, doorways } = homePlan(structure);
+  if (shown === 'hanging') {
+    for (const { axis, start, end, across } of wallRuns(structure)) {
+      const [length, thick] = [end - start, HOUSE_WALL_THICKNESS];
+      const core = [length - CORE_INSET * 2, thick - CORE_INSET * 2] as const;
+      const middle = (start + end) / 2;
+      builder.box(
+        'plaster',
+        axis === 'x' ? core[0] : core[1],
+        WALL_HEIGHT - HANG_FROM,
+        axis === 'x' ? core[1] : core[0],
+        {
+          x: axis === 'x' ? middle : across,
+          y: (WALL_HEIGHT + HANG_FROM) / 2,
+          z: axis === 'x' ? across : middle,
+        },
+      );
+    }
+    return;
+  }
+  for (const wall of walls) {
     const width = wall.maxX - wall.minX;
     const depth = wall.maxZ - wall.minZ;
     const at = { x: (wall.minX + wall.maxX) / 2, z: (wall.minZ + wall.maxZ) / 2 };
@@ -43,34 +78,42 @@ export function addInnerTrim(builder: PartBuilder, view: WallView): void {
       ...at,
       y: SKIRTING_HEIGHT / 2,
     });
-    if (view !== 'half') continue;
-    builder.box('plaster', width, CUT_HEIGHT, depth, { ...at, y: CUT_HEIGHT / 2 });
+    if (shown !== 'half') continue;
+    const inset = CORE_INSET * 2;
+    builder.box('plaster', width - inset, CUT_HEIGHT, depth - inset, { ...at, y: CUT_HEIGHT / 2 });
     builder.box(TRIM, width + over, 0.035, depth + over, { ...at, y: CUT_HEIGHT + 0.0175 });
   }
-  if (view !== 'baseboard') {
-    for (const door of HOUSE_DOORWAYS) addFrame(builder, door);
+  if (shown !== 'baseboard') {
+    for (const door of doorways) addFrame(builder, door);
   }
 }
 
+/** Puts something that goes along a wall and through it where it is in the flat. */
+function onWall(axis: WallAxis, along: number, across: number): { x: number; z: number } {
+  return axis === 'x' ? { x: along, z: across } : { x: across, z: along };
+}
+
 /** Two posts and a head. They overlap the wall ends, so the trim runs into them without a gap. */
-function addFrame(builder: PartBuilder, door: Doorway): void {
+function addFrame(builder: PartBuilder, { axis, across, min, max }: Doorway): void {
   const post = FRAME_OUT + FRAME_IN;
   const top = DOOR_HEIGHT + post;
-  for (const z of [door.minZ - FRAME_OUT + post / 2, door.maxZ + FRAME_OUT - post / 2]) {
-    builder.box(TRIM, FRAME_DEPTH, DOOR_HEIGHT, post, { x: door.x, y: DOOR_HEIGHT / 2, z });
+  const box = (along: number, height: number, length: number, y: number) => {
+    const [width, depth] = axis === 'x' ? [length, FRAME_DEPTH] : [FRAME_DEPTH, length];
+    builder.box(TRIM, width, height, depth, { ...onWall(axis, along, across), y });
+  };
+  for (const along of [min - FRAME_OUT + post / 2, max + FRAME_OUT - post / 2]) {
+    box(along, DOOR_HEIGHT, post, DOOR_HEIGHT / 2);
   }
-  builder.box(TRIM, FRAME_DEPTH, post, door.maxZ - door.minZ + FRAME_OUT * 2, {
-    x: door.x,
-    y: top - post / 2,
-    z: (door.minZ + door.maxZ) / 2,
-  });
+  box((min + max) / 2, post, max - min + FRAME_OUT * 2, top - post / 2);
 }
 
 export interface DoorLeaf {
   readonly door: Doorway;
   /** Where the hinges are, on the floor. */
   readonly pivot: readonly [number, number, number];
-  /** Turn of the open leaf, in radians; closed is 0. */
+  /** Turn of the closed leaf about y, in radians: it is modelled along z. */
+  readonly closedAngle: number;
+  /** How far it turns to open. */
   readonly openAngle: number;
   /** Middle of the leaf in its own frame, whose origin is `pivot`. */
   readonly centreZ: number;
@@ -81,10 +124,12 @@ export interface DoorLeaf {
 const OPEN_ANGLE = (84 * Math.PI) / 180;
 
 export function buildDoorLeaf(door: Doorway, detail: DetailLevel): DoorLeaf {
+  const { axis, across, min, max } = door;
   const atMin = door.hinge === 'min';
-  // The leaf goes from the hinges to the other post: towards +z or -z.
-  const side = atMin ? 1 : -1;
-  const width = door.maxZ - door.minZ - (FRAME_IN + LEAF_GAP) * 2;
+  // The leaf goes from the hinges to the other post, along +z or -z of its own frame. On a wall along
+  // x that frame has a quarter turn, which takes its +z to -x.
+  const side = atMin === (axis === 'z') ? 1 : -1;
+  const width = max - min - (FRAME_IN + LEAF_GAP) * 2;
   const height = DOOR_HEIGHT - LEAF_GAP * 2;
   const centreZ = (side * width) / 2;
   const builder = new PartBuilder(detail);
@@ -109,9 +154,12 @@ export function buildDoorLeaf(door: Doorway, detail: DetailLevel): DoorLeaf {
     });
     builder.box('brass', 0.045, 0.016, 0.016, { x: surface + face * 0.024, y: 1.03, z: handleZ });
   }
+  const inset = FRAME_IN + LEAF_GAP;
+  const hinges = onWall(axis, atMin ? min + inset : max - inset, across);
   return {
     door,
-    pivot: [door.x, 0, atMin ? door.minZ + FRAME_IN + LEAF_GAP : door.maxZ - FRAME_IN - LEAF_GAP],
+    pivot: [hinges.x, 0, hinges.z],
+    closedAngle: axis === 'x' ? -Math.PI / 2 : 0,
     openAngle: -side * OPEN_ANGLE,
     centreZ,
     geometries: builder.build(),
@@ -128,12 +176,17 @@ export interface FadingWall {
   readonly count: number;
 }
 
+/** The plaster on the ends and the top of the walls, and any of the finishes. */
+export type FadingSlot = FinishSlot | 'plaster';
+
 /**
- * The whole walls in one mesh: each mesh is drawn up to three times a frame (colour, shadow and the
- * normals of the ambient occlusion). Vertices carry their own opacity in the alpha of `color`.
+ * The whole walls in one mesh, with a group for each stretch of a finish. Vertices carry their own
+ * opacity in the alpha of `color`.
  */
 export interface FadingWalls {
   readonly geometry: THREE.BufferGeometry;
+  /** Material of each group of the geometry. */
+  readonly slots: readonly FadingSlot[];
   /** Vertices are relative to it, so the renderer sorts the walls by where they stand. */
   readonly centre: readonly [number, number, number];
   readonly walls: readonly FadingWall[];
@@ -143,86 +196,62 @@ export interface FadingWalls {
 const CELL = 0.2;
 
 /**
- * A wall with a door is drawn in one piece round it, without the faces that the frame covers: they
+ * A wall with doors is drawn in one piece round them, without the faces that the frames cover: they
  * would show through when the wall is half faded. For the same reason the walls go from the farthest
- * from the camera to the nearest, which is the order they are drawn in.
+ * from the camera to the nearest: the groups of a mesh are drawn in their order. Null without any wall.
  */
-export function buildFadingWalls(): FadingWalls {
+export function buildFadingWalls(structure: HomeStructure): FadingWalls | null {
   const walls: FadingWall[] = [];
-  const farthestFirst = [...HOUSE_WALLS].sort(
-    (a, b) => a.minX + a.maxX + a.minZ + a.maxZ - (b.minX + b.maxX + b.minZ + b.maxZ),
+  const slots: FadingSlot[] = [];
+  const parts: THREE.BufferGeometry[] = [];
+  let vertices = 0;
+  const add = (slot: FadingSlot, geometry: THREE.BufferGeometry) => {
+    slots.push(slot);
+    parts.push(geometry);
+    vertices += geometry.getAttribute('position').count;
+  };
+  const farthestFirst = [...wallRuns(structure)].sort(
+    (a, b) => a.start + a.end + a.across * 2 - (b.start + b.end + b.across * 2),
   );
-  const parts = farthestFirst.map((wall) => {
-    const axis = wall.maxX - wall.minX > wall.maxZ - wall.minZ ? 'x' : 'z';
-    const line = axis === 'x' ? (wall.minZ + wall.maxZ) / 2 : (wall.minX + wall.maxX) / 2;
-    const door =
-      axis === 'z'
-        ? HOUSE_DOORWAYS.find(
-            (entry) =>
-              Math.abs(entry.x - line) < 1e-6 &&
-              (entry.minZ === wall.maxZ || entry.maxZ === wall.minZ),
-          )
-        : undefined;
-    const from = axis === 'x' ? wall.minX : wall.minZ;
-    const to = axis === 'x' ? wall.maxX : wall.maxZ;
-    const start = Math.min(from, door?.minZ ?? from);
-    const end = Math.max(to, door?.maxZ ?? to);
-    const builder = new PartBuilder('low');
-    const half = HOUSE_WALL_THICKNESS / 2;
-
-    /** `along` runs with the wall, `across` through it. */
-    const place = (along: number, across: number) =>
-      axis === 'x' ? { x: along, z: line + across } : { x: line + across, z: along };
-    const facing = axis === 'x' ? 0 : Math.PI / 2;
-    const plane = (width: number, height: number) =>
-      new THREE.PlaneGeometry(
-        width,
-        height,
-        Math.max(1, Math.ceil(width / CELL)),
-        Math.max(1, Math.ceil(height / CELL)),
-      );
-    const sides = (a: number, b: number, bottom: number) => {
-      for (const side of [1, -1]) {
-        builder.add('plaster', plane(b - a, WALL_HEIGHT - bottom), {
-          ...place((a + b) / 2, side * half),
-          y: (bottom + WALL_HEIGHT) / 2,
-          ry: facing + (side === 1 ? 0 : Math.PI),
-        });
+  const half = HOUSE_WALL_THICKNESS / 2;
+  for (const run of farthestFirst) {
+    const { axis, across, start, end } = run;
+    const from = vertices;
+    const sides = [-1, 1] as const;
+    const strips = sides.map((side) => stripsOf(structure, run, side));
+    sides.forEach((side, index) => {
+      for (const { code, door, start: a, end: b } of strips[index]!) {
+        const bottom = door ? DOOR_TOP : 0;
+        const at = { axis, across: across + side * half };
+        add(`wall:${code}`, wallPlane(at, side, [a, b], [bottom, WALL_HEIGHT], CELL));
       }
-    };
-    sides(from, to, 0);
-    // Inside the head of the frame.
-    if (door) sides(door.minZ, door.maxZ, DOOR_HEIGHT + FRAME_IN);
-    for (const [along, turn] of [
-      [start, -Math.PI / 2],
-      [end, Math.PI / 2],
+    });
+    const other = axis === 'x' ? 'z' : 'x';
+    const [first, last] = [strips[0]![0]!, strips[0]!.at(-1)!];
+    for (const [along, side, door] of [
+      [start, -1, first.door],
+      [end, 1, last.door],
     ] as const) {
-      const bottom = door && (along === door.minZ || along === door.maxZ) ? DOOR_HEIGHT : 0;
-      builder.add('plaster', plane(HOUSE_WALL_THICKNESS, WALL_HEIGHT - bottom), {
-        ...place(along, 0),
-        y: (bottom + WALL_HEIGHT) / 2,
-        ry: axis === 'x' ? turn : turn - Math.PI / 2,
-      });
+      const bottom = door ? DOOR_HEIGHT : 0;
+      const at = { axis: other, across: along } as const;
+      add(
+        'plaster',
+        wallPlane(at, side, [across - half, across + half], [bottom, WALL_HEIGHT], CELL),
+      );
     }
-    const top = plane(end - start, HOUSE_WALL_THICKNESS).rotateX(-Math.PI / 2);
-    builder.add('plaster', top, {
-      ...place((start + end) / 2, 0),
-      y: WALL_HEIGHT,
-      ry: axis === 'x' ? 0 : Math.PI / 2,
-    });
+    const top = new THREE.PlaneGeometry(
+      axis === 'x' ? end - start : HOUSE_WALL_THICKNESS,
+      axis === 'x' ? HOUSE_WALL_THICKNESS : end - start,
+      axis === 'x' ? Math.max(1, Math.ceil((end - start) / CELL)) : 1,
+      axis === 'x' ? 1 : Math.max(1, Math.ceil((end - start) / CELL)),
+    ).rotateX(-Math.PI / 2);
+    const middle = onWall(axis, (start + end) / 2, across);
+    add('plaster', top.translate(middle.x, WALL_HEIGHT, middle.z));
+    walls.push({ axis, line: across, start: from, count: vertices - from });
+  }
+  if (parts.length === 0) return null;
 
-    const geometry = builder.build().plaster!;
-    const last = walls.at(-1);
-    walls.push({
-      axis,
-      line,
-      start: last ? last.start + last.count : 0,
-      count: geometry.getAttribute('position').count,
-    });
-    return geometry;
-  });
-
-  const geometry = mergeGeometries(parts);
+  const geometry = mergeGeometries(parts, true);
   for (const part of parts) part.dispose();
   geometry.computeBoundingBox();
   const middle = geometry.boundingBox!.getCenter(new THREE.Vector3());
@@ -231,7 +260,7 @@ export function buildFadingWalls(): FadingWalls {
   const colour = new THREE.BufferAttribute(new Float32Array(count * 4).fill(1), 4);
   colour.setUsage(THREE.DynamicDrawUsage);
   geometry.setAttribute('color', colour);
-  return { geometry, centre: [middle.x, middle.y, middle.z], walls };
+  return { geometry, slots, centre: [middle.x, middle.y, middle.z], walls };
 }
 
 // The camera always looks from the same side (`CAMERA_OFFSET` of CameraRig): 23 m to +x and to +z,
@@ -314,5 +343,6 @@ export function leafOpacity(player: Ground, x: number, z: number): number {
 const DOOR_REACH = 1.15;
 
 export function doorIsOpen(door: Doorway, player: Ground): boolean {
-  return Math.hypot(player.x - door.x, player.z - (door.minZ + door.maxZ) / 2) < DOOR_REACH;
+  const { x, z } = onWall(door.axis, (door.min + door.max) / 2, door.across);
+  return Math.hypot(player.x - x, player.z - z) < DOOR_REACH;
 }

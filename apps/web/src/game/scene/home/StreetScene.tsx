@@ -215,7 +215,7 @@ export function StreetSet() {
   const graphics = useGameStore((state) => state.graphics);
   const home = useGameStore((state) => state.home);
   const config = getGraphicsConfig(graphics);
-  const base = useHomeMaterials(false);
+  const base = useHomeMaterials();
   const ochre = usePhotoSurface('building.stucco', '#dcab5f', 'wall');
   const rose = usePhotoSurface('building.render', '#c87c5c', 'wall');
   const plinth = usePhotoSurface('masonry.mineral', '#b9ae9b', 'plinth');

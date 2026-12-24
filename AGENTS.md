@@ -203,7 +203,7 @@ configuration without approval.
   `cafe_foods_select_active` and `job_levels_select_all`: the catalog, the menus and the salaries are reference data.
 - Economy tables are read-only for the browser. `wallets`, `shop_items`, `owned_items`, `purchases`,
   `purchase_lines`, `character_equipment`, `job_levels`, `character_jobs`, `payslips`, `job_promotions`, `homes`, `home_items` and `home_orders` have `SELECT` only: no INSERT,
-  UPDATE or DELETE grant or policy, and `furniture_items` no browser grant at all. Coins are debited, items granted and outfits changed only by the `SECURITY DEFINER`
+  UPDATE or DELETE grant or policy, and `furniture_items` and `home_works` no browser grant at all. Coins are debited, items granted and outfits changed only by the `SECURITY DEFINER`
   functions `purchase_items`, `order_drink` and `set_equipment` (fixed `search_path`, `auth.uid()` required, execute
   for `authenticated` only) and `take_job`. Coins are credited only by `work_settle` and, for sold
   furniture, by `home_commit` (TASK-076): 95 % of the price the player paid, never more. `service_role` alone may execute

@@ -1,4 +1,4 @@
-import { WORLDS, type MapId } from '@the-simsis/game-config';
+import { STARTER_STRUCTURE, WORLDS, type MapId } from '@the-simsis/game-config';
 import { describe, expect, it } from 'vitest';
 import { portalDestination } from './homeTravel';
 
@@ -11,6 +11,7 @@ const homeIn = (building: number) => ({
   residents: [],
   layoutRevision: 0,
   items: [],
+  structure: STARTER_STRUCTURE,
 });
 
 describe('portalDestination', () => {

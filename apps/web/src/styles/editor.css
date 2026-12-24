@@ -1,4 +1,4 @@
-/* Home editor (TASK-076): a bar on top, the tools of the chosen piece and the catalog below. */
+/* Home editor (TASK-076, TASK-077): a bar on top, the tools of the chosen piece and the catalog below. */
 .icon-button:disabled,
 .button:disabled {
   cursor: not-allowed;
@@ -188,6 +188,88 @@
   overflow-x: auto;
   border-bottom: 1px solid var(--glass-border);
   scrollbar-width: thin;
+}
+
+.editor-tabs__group {
+  display: flex;
+  gap: 4px;
+}
+
+/* Furniture or works: the switch stays while the tabs beside it scroll. */
+.editor-modes {
+  flex: none;
+  margin-right: 8px;
+  padding: 0;
+  border-radius: 12px;
+}
+
+.editor-modes .segmented__button {
+  border-radius: 11px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+/* As wide as the catalog: ten colours and the scope fit in one line. */
+.editor-tools--works {
+  width: min(1180px, 100%);
+}
+
+.editor-tools--works .editor-tools__text {
+  /* Two lines of help or one price: the buttons stay in their place. */
+  min-height: 58px;
+}
+
+.editor-swatch {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 9px;
+  overflow: hidden;
+}
+
+.editor-card__art .editor-swatch {
+  width: 58px;
+  height: 58px;
+}
+
+.editor-swatches {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.editor-swatch-button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 5px;
+  border: 2px solid transparent;
+  border-radius: 13px;
+  background: transparent;
+}
+
+.editor-swatch-button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.editor-swatch-button[aria-pressed='true'] {
+  border-color: var(--gold);
+}
+
+.editor-swatch img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* The sample fills it, without the empty corners of its picture. */
+  transform: scale(2.4);
+}
+
+.editor-ticket__measure {
+  color: var(--muted-strong);
+  white-space: nowrap;
 }
 
 .editor-tab {
@@ -408,12 +490,41 @@
     padding: 0 14px;
   }
 
+  /* The close button beside the name, and under them the colours and the scope. */
+  .editor-tools--works {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .editor-tools--works .editor-tools__text {
+    min-height: 0;
+  }
+
+  .editor-tools--works .editor-tools__actions {
+    display: contents;
+  }
+
+  .editor-tools--works .icon-button {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .editor-tools--works .editor-swatches,
+  .editor-tools--works .segmented {
+    grid-column: 1 / -1;
+  }
+
+  .editor-tools--works .segmented__button {
+    flex: 1 1 auto;
+    padding: 0 8px;
+  }
+
   .editor-tools__actions .button svg {
     display: none;
   }
 
-  /* With a piece in hand, what matters is the flat. */
-  .editor-bottom[data-piece='true'] .editor-catalog {
+  /* With a piece or a tool in hand, what matters is the flat. */
+  .editor-bottom[data-busy='true'] .editor-catalog {
     display: none;
   }
 
@@ -433,6 +544,12 @@
   }
 }
 
+@media (max-width: 440px) {
+  .editor-bar__actions .button svg {
+    display: none;
+  }
+}
+
 /* The four actions of the bar stay in one row on the narrowest phones. */
 @media (max-width: 380px) {
   .editor-bar__actions {
@@ -444,15 +561,11 @@
     padding: 0 8px;
     font-size: 13px;
   }
-
-  .editor-bar__actions .button svg {
-    display: none;
-  }
 }
 
 /* A short landscape screen keeps the catalog in one low row. */
 @media (max-height: 520px) {
-  .editor-bottom[data-piece='true'] .editor-catalog {
+  .editor-bottom[data-busy='true'] .editor-catalog {
     display: none;
   }
 

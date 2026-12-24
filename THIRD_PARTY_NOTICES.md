@@ -362,6 +362,48 @@ Two Poly Haven materials give the shopping-center floors their photographic surf
 | `/assets/textures/mall/oak_wood_planks_roughness_1024.webp` | 1024×1024  | 359132 | `62a50b52f35607f76d73feece9e3ff454686d5cc37dd1a371af4f6a2e8334b9b` |
 | `/assets/textures/mall/oak_wood_planks_roughness_512.webp`  | 512×512    |  76900 | `0dba2448572648b5e2d08fdf54d8f5b20fb94c04f9812edab4035474998af8ea` |
 
+### TASK-077 home finish textures
+
+Three Poly Haven materials give the exposed brick, the walnut and the herringbone parquet of the home editor their photographic surface, shipped as the full 512, 1K and 2K ladder (albedo 2048, 1024, 512; OpenGL +Y normal 1024, 512; roughness 1024, 512; WebP, metadata stripped). The painted and grey bricks and the wood-clad walls are recoloured from them in the browser. Licence: CC0 1.0 (<https://creativecommons.org/publicdomain/zero/1.0/>), reviewed 2026-12-24. The other finishes are drawn by the game itself.
+
+| Title               | Author          | Source                                        | Files                                                                                                                                                                                                                                                                                     |
+| ------------------- | --------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Red Brick           | Rob Tuytel      | <https://polyhaven.com/a/red_brick>           | `red_brick_albedo_2048.webp`, `red_brick_albedo_1024.webp`, `red_brick_albedo_512.webp`, `red_brick_normal_1024.webp`, `red_brick_normal_512.webp`, `red_brick_roughness_1024.webp`, `red_brick_roughness_512.webp`                                                                       |
+| Wood Floor          | Dimitrios Savva | <https://polyhaven.com/a/wood_floor>          | `wood_floor_albedo_2048.webp`, `wood_floor_albedo_1024.webp`, `wood_floor_albedo_512.webp`, `wood_floor_normal_1024.webp`, `wood_floor_normal_512.webp`, `wood_floor_roughness_1024.webp`, `wood_floor_roughness_512.webp`                                                                |
+| Herringbone Parquet | Dimitrios Savva | <https://polyhaven.com/a/herringbone_parquet> | `herringbone_parquet_albedo_2048.webp`, `herringbone_parquet_albedo_1024.webp`, `herringbone_parquet_albedo_512.webp`, `herringbone_parquet_normal_1024.webp`, `herringbone_parquet_normal_512.webp`, `herringbone_parquet_roughness_1024.webp`, `herringbone_parquet_roughness_512.webp` |
+
+#### Exact TASK-077 download URLs
+
+- **Red Brick** — <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/red_brick/red_brick_diff_2k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/red_brick/red_brick_nor_gl_2k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/red_brick/red_brick_rough_2k.jpg>
+- **Wood Floor** — <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_floor/wood_floor_diff_2k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_floor/wood_floor_nor_gl_2k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_floor/wood_floor_rough_2k.jpg>
+- **Herringbone Parquet** — <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/herringbone_parquet/herringbone_parquet_diff_2k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/herringbone_parquet/herringbone_parquet_nor_gl_2k.jpg>, <https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/herringbone_parquet/herringbone_parquet_rough_2k.jpg>
+
+#### TASK-077 derived texture inventory
+
+| File                                                            | Dimensions |  Bytes | SHA-256                                                            |
+| --------------------------------------------------------------- | ---------- | -----: | ------------------------------------------------------------------ |
+| `/assets/textures/home/red_brick_albedo_2048.webp`              | 2048×2048  | 638898 | `8b35076f313bccfb4ea9ebba30a1b73bbfc59758b32bf6a46ebce2bf3c47e6d4` |
+| `/assets/textures/home/red_brick_albedo_1024.webp`              | 1024×1024  | 136114 | `5513b637d6711c8259fa1dd5112da9618797dc024517b5c10f8055a3d535b463` |
+| `/assets/textures/home/red_brick_albedo_512.webp`               | 512×512    |  37030 | `115c9266a624560b7a060e34f40a4c9c09d3913a20ef59f4e87eba32abed2f51` |
+| `/assets/textures/home/red_brick_normal_1024.webp`              | 1024×1024  | 465466 | `dc21660db0baa26078cf2257c2e9e69601ced364609241c5297b1a98c77c7620` |
+| `/assets/textures/home/red_brick_normal_512.webp`               | 512×512    | 106994 | `90d24306037b61643426d45924e8e14a419aa0ce31bd84d98cf109491762e93d` |
+| `/assets/textures/home/red_brick_roughness_1024.webp`           | 1024×1024  |  13252 | `b15364b8b32f533c540116c4657ababcf227a921dbf73409c3331c590db8a00b` |
+| `/assets/textures/home/red_brick_roughness_512.webp`            | 512×512    |   5584 | `a78ab658fe090b93ac29a130ed402c1c728be0b6b8a5a2daec4ad754d66e7891` |
+| `/assets/textures/home/wood_floor_albedo_2048.webp`             | 2048×2048  | 628406 | `59531a63b81096ded3e2b0c518c9084e9b1db580dbe92710c82308740aac79dd` |
+| `/assets/textures/home/wood_floor_albedo_1024.webp`             | 1024×1024  | 144922 | `887fb5dcb2766d290015475aa95090b10884f1e78df9aa93b634d5d0c77b2389` |
+| `/assets/textures/home/wood_floor_albedo_512.webp`              | 512×512    |  27292 | `9d5bef25a0e9617f72bb772860758b683b44299e34bec9aa4b2a62cf45b562bd` |
+| `/assets/textures/home/wood_floor_normal_1024.webp`             | 1024×1024  |  38402 | `9d3961edda163e3ac80a372fa04085877b2e7c4e1693192ed350b7eaa9904217` |
+| `/assets/textures/home/wood_floor_normal_512.webp`              | 512×512    |   3404 | `4a236af599f53b867d3fe14259f198cbb72ef0e1d8a850a31d494cf1d34bb4aa` |
+| `/assets/textures/home/wood_floor_roughness_1024.webp`          | 1024×1024  | 109482 | `1605d3ac357d61392455a6921237908a99d123c5faa9f5dc61ae23296f3e6127` |
+| `/assets/textures/home/wood_floor_roughness_512.webp`           | 512×512    |  16868 | `bcc610f118eb842eb157e10a0cfd85ba0ea34ef2080c1de0b5492b00ca4f2a7a` |
+| `/assets/textures/home/herringbone_parquet_albedo_2048.webp`    | 2048×2048  | 852608 | `dfb6451eee77759032d834026277a3ca5ee6033b99a7662ade11951500a6675d` |
+| `/assets/textures/home/herringbone_parquet_albedo_1024.webp`    | 1024×1024  | 184084 | `857e5650fe6f899bee8eeebbb3905d75334f5da69c3f75cf6b7076e43e96700a` |
+| `/assets/textures/home/herringbone_parquet_albedo_512.webp`     | 512×512    |  43342 | `4d6c4116101855eed09cc31b2195bab48382638372a273316e60ff08ca25daa1` |
+| `/assets/textures/home/herringbone_parquet_normal_1024.webp`    | 1024×1024  |  30356 | `1075c55d246490bb911d1f76e5b255b225b517d240964854e81f375fbbe1c830` |
+| `/assets/textures/home/herringbone_parquet_normal_512.webp`     | 512×512    |   6394 | `bb36864dcae7e54c9c5d8becc5828976bae6a0b2a2b4f0a5209af8a184ff9dbc` |
+| `/assets/textures/home/herringbone_parquet_roughness_1024.webp` | 1024×1024  |  93426 | `f573a0a73796479a31656b034411b18826500da7ebdd973c7ae842010cd303c6` |
+| `/assets/textures/home/herringbone_parquet_roughness_512.webp`  | 512×512    |  16208 | `65a7b71dd4be11ec46bdfca4a3800239ec32716f6dab4bca5bcfe6df9f4746fe` |
+
 ### TASK-059 character garment fabrics
 
 Seven Poly Haven materials give the generated character garments their woven, knitted and leather surfaces (cotton jersey tees, fleece hoodies, wool knit, denim, wool suiting, leather and a synthetic stretch weave), shipped as 512 WebP albedo, OpenGL +Y normal and roughness maps. Work done by this project: Lanczos resize to 512 WebP (method 6; albedo quality 86, normal 92, roughness 88); albedo converted to Rec.709 luma and normalized to the 0.62–1.0 range with equal R/G/B so the runtime tints each garment with its catalog colour; data maps stay linear; metadata stripped. All are CC0 1.0 (<https://creativecommons.org/publicdomain/zero/1.0/>); the license was rechecked on 2026-12-17. The reproducible utility is `scripts/prepare-character-fabrics.py`; provenance is `docs/reviews/TASK-059/fabric-provenance.json`.

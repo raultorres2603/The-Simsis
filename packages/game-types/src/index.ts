@@ -149,12 +149,31 @@ export interface HomeItem {
   readonly paidCoins: number | null;
 }
 
+/**
+ * The inner walls and the finishes of a home (TASK-077). Each layer is a string of fixed length with
+ * one character per cell, or per edge between two cells; `homeStructure.ts` gives their order.
+ */
+export interface HomeStructure {
+  /** Edges that run along x: `.` nothing, `w` wall, `D` the first cell of a door and `d` the rest. */
+  readonly wallsX: string;
+  /** Edges that run along z. */
+  readonly wallsZ: string;
+  /** Finish code of each cell. */
+  readonly floor: string;
+  readonly ceiling: string;
+  /** Finish of the wall beside each cell that runs along x, and along z; `.` without a wall. */
+  readonly facesX: string;
+  readonly facesZ: string;
+}
+
 /** What one save of the home editor asks for. */
 export interface HomeChanges {
   readonly moves: readonly { readonly id: string; readonly at: HomePlacement | null }[];
   /** Ids of the pieces sold. */
   readonly sells: readonly string[];
   readonly buys: readonly { readonly sku: string; readonly at: HomePlacement | null }[];
+  /** The layers that change, whole and run-length encoded: `a12b3` is twelve `a` and three `b`. */
+  readonly structure?: Partial<HomeStructure> | undefined;
 }
 
 /**
@@ -275,6 +294,8 @@ export interface HomeSavedServerMessage {
   revision: number;
   coinsAfter: number;
   items: HomeItem[];
+  /** v10 (TASK-077). */
+  structure: HomeStructure;
 }
 
 export const HOME_SAVE_ERRORS = [
@@ -331,8 +352,10 @@ export interface RoomSnapshot {
  *
  * v9 (TASK-076): every home has its own furniture. Adds `home-save`, `home-saved`,
  * `home-save-rejected` and `home-layout`. A v8 browser would walk through what it does not draw.
+ *
+ * v10 (TASK-077): every home has its own walls. Adds `structure` to `home-save` and `home-saved`.
  */
-export const PROTOCOL_VERSION = 9;
+export const PROTOCOL_VERSION = 10;
 
 export const EMOTE_KINDS = ['wave'] as const;
 export type EmoteKind = (typeof EMOTE_KINDS)[number];

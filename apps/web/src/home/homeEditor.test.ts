@@ -1,6 +1,9 @@
 import {
+  FURNITURE,
   STARTER_HOME_ITEMS,
   STARTER_HOUSE,
+  STARTER_STRUCTURE,
+  coverCells,
   footprint,
   getFurniture,
   homeIssues,
@@ -47,6 +50,7 @@ const CHAIR: HomeItem = {
   paidCoins: 4_995,
 };
 const ITEMS = [...STARTER_HOME_ITEMS, CHAIR];
+const home = (items: readonly HomeItem[]) => ({ items, structure: STARTER_STRUCTURE });
 const editor = () => getHomeEditor()!;
 const inDraft = (id: string) => editor().draft.find((item) => item.id === id);
 
@@ -55,6 +59,7 @@ beforeEach(() => {
   vi.stubGlobal('window', {
     setTimeout: (handler: () => void, ms?: number) => setTimeout(handler, ms),
     clearTimeout: (id: ReturnType<typeof setTimeout>) => clearTimeout(id),
+    matchMedia: () => ({ matches: false }),
   });
   useAuthStore.setState({ status: 'signed-in' });
   useWorldStore.setState({ mapId: 'house', busy: false, homeEditor: null });
@@ -71,6 +76,7 @@ beforeEach(() => {
       residents: [],
       layoutRevision: 7,
       items: ITEMS,
+      structure: STARTER_STRUCTURE,
     },
   });
 });
@@ -169,10 +175,16 @@ describe('moving furniture', () => {
   it('turns what hangs on a wall towards the wall that is near', () => {
     const hood = getFurniture('extractor-hood')!;
     // By the north wall, and by the west one.
-    expect(placementAt(hood, { x: 2, z: -2.6 }, 1)).toMatchObject({ z: 0, rotation: 0 });
-    expect(placementAt(hood, { x: -4.5, z: 2 }, 0)).toMatchObject({ x: 0, rotation: 1 });
+    expect(placementAt(hood, { x: 2, z: -2.6 }, 1, STARTER_STRUCTURE)).toMatchObject({
+      z: 0,
+      rotation: 0,
+    });
+    expect(placementAt(hood, { x: -4.5, z: 2 }, 0, STARTER_STRUCTURE)).toMatchObject({
+      x: 0,
+      rotation: 1,
+    });
     // Too far from any of them it stays under the pointer.
-    expect(placementAt(hood, { x: 2, z: 1 }, 0).z).toBeGreaterThan(10);
+    expect(placementAt(hood, { x: 2, z: 1 }, 0, STARTER_STRUCTURE).z).toBeGreaterThan(10);
   });
 });
 
@@ -191,8 +203,18 @@ describe('buying, storing and selling', () => {
 
   it('finds a place for a piece on a table, and none without one', () => {
     const lamp = { id: 'lamp', sku: 'table-lamp' };
-    expect(findFreePlace(lamp, ITEMS)).not.toBeNull();
-    expect(findFreePlace(lamp, [])).toBeNull();
+    expect(findFreePlace(lamp, home(ITEMS))).not.toBeNull();
+    expect(findFreePlace(lamp, home([]))).toBeNull();
+  });
+
+  it('offers a place that leaves every other piece within reach', () => {
+    // The nearest free place to the middle would shut in the chairs of the table.
+    for (const { sku } of FURNITURE) {
+      const at = findFreePlace({ id: 'tried', sku }, home(ITEMS));
+      if (!at) continue;
+      const items = [...ITEMS, { id: 'tried', sku, at, paidCoins: 1 }];
+      expect([...homeIssues(home(items))], sku).toEqual([]);
+    }
   });
 
   it('sells what was paid for, and only stores what is the landlord’s', () => {
@@ -238,6 +260,7 @@ describe('paying the ticket', () => {
     revision: 8,
     coinsAfter: 104_745,
     items: STARTER_HOME_ITEMS.map((item) => ({ ...item })),
+    structure: STARTER_STRUCTURE,
   });
   const firstRequest = () => send.mock.calls[0]! as unknown as [{ requestId: string }];
 
@@ -298,6 +321,60 @@ describe('paying the ticket', () => {
     expect(send).toHaveBeenCalledTimes(2);
   });
 
+  it('pays for the works, and shows them done after a moment in black (TASK-077)', async () => {
+    const structure = coverCells(STARTER_STRUCTURE, 'floor', [0, 1], 'm');
+    editorModule.setStructure(structure);
+    payTicket(send);
+    expect(send.mock.calls[0]).toEqual([
+      expect.objectContaining({
+        changes: expect.objectContaining({ structure: { floor: expect.any(String) } }),
+      }),
+    ]);
+    homeSaved({ ...saved(firstRequest()[0].requestId), structure });
+    expect(getHomeEditor()).toBeNull();
+    expect(useGameStore.getState().home!.structure).toBe(structure);
+    expect(useWorldStore.getState().cover).toBe('black');
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(useWorldStore.getState().cover).toBe('clear');
+  });
+
+  it('does not send more than the room reads', () => {
+    // A different finish in every cell cannot be written in less.
+    const codes = 'abcdefghijklmnopq';
+    const mixed = Array.from({ length: 1040 }, (_, index) => codes[(index * 7) % 17]!).join('');
+    const walls = Array.from({ length: 1040 }, (_, index) => 'abcdefgh'[(index * 3) % 8]!).join('');
+    editorModule.setStructure({
+      wallsX: STARTER_STRUCTURE.wallsX,
+      wallsZ: STARTER_STRUCTURE.wallsZ,
+      floor: mixed,
+      ceiling: walls,
+      facesX: STARTER_STRUCTURE.facesX,
+      facesZ: STARTER_STRUCTURE.facesZ,
+    });
+    payTicket(send);
+    expect(send).toHaveBeenCalledTimes(1);
+    for (let index = 0; index < 74 - 28; index += 1) {
+      buyPiece('table-lamp');
+      dropCarry();
+    }
+    // Every piece moved and as many bought, besides.
+    const editorNow = editor();
+    useWorldStore.getState().setHomeEditor({
+      ...editorNow,
+      before: { ...editorNow.before, items: [] },
+      draft: Array.from({ length: 74 }, (_, index) => ({
+        ...CHAIR,
+        sku: 'kitchen-wall-unit',
+        id: `new-${index}`,
+      })),
+      structure: { ...editorNow.structure, facesX: mixed, facesZ: mixed },
+      save: null,
+    });
+    payTicket(send);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(editor().save).toMatchObject({ saving: false, error: 'editor.error.too-big' });
+  });
+
   it('says so when there is no connection', () => {
     payTicket(() => false);
     expect(editor().save).toMatchObject({ saving: false, error: 'editor.offline' });
@@ -308,7 +385,7 @@ describe('the flat the player walks in', () => {
   it('has the furniture of the account, and the starter one until it is known', () => {
     expect(findInteractable(CHAIR.id)?.type).toBe('chair');
     expect(getActiveHouse()).toBe(getActiveHouse());
-    expect([...homeIssues(ITEMS)]).toEqual([]);
+    expect([...homeIssues(home(ITEMS))]).toEqual([]);
     useGameStore.setState({ home: undefined });
     expect(getActiveHouse()).toBe(STARTER_HOUSE);
     useWorldStore.setState({ mapId: 'mall' });

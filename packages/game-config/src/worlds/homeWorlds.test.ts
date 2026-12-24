@@ -10,7 +10,8 @@ import {
 } from '../interactables';
 import { createWorldNavGrid, planRoute } from '../navigation';
 import { isWalkable } from '../world';
-import { HOUSE_DOORWAYS, HOUSE_WALLS, WORLDS, getWorldEntry, getWorldTargetAt } from './index';
+import { STARTER_STRUCTURE, homePlan } from '../homeStructure';
+import { WORLDS, getWorldEntry, getWorldTargetAt } from './index';
 
 describe.each(['street', 'house'] as const)('%s', (mapId) => {
   const world = WORLDS[mapId];
@@ -63,19 +64,21 @@ describe('the starter flat', () => {
   });
 
   it('has a doorway in each gap between two inner walls, free to walk through', () => {
-    for (const door of HOUSE_DOORWAYS) {
-      for (const z of [door.minZ, door.maxZ]) {
-        const touching = HOUSE_WALLS.filter(
+    const { doorways, walls } = homePlan(STARTER_STRUCTURE);
+    expect(doorways).toHaveLength(2);
+    for (const door of doorways) {
+      for (const z of [door.min, door.max]) {
+        const touching = walls.filter(
           (wall) =>
-            wall.minX <= door.x &&
-            wall.maxX >= door.x &&
+            wall.minX <= door.across &&
+            wall.maxX >= door.across &&
             Math.min(Math.abs(wall.minZ - z), Math.abs(wall.maxZ - z)) < 1e-9,
         );
         expect(touching, `${door.id} at ${z}`).toHaveLength(1);
       }
-      expect(isWalkable({ x: door.x, z: (door.minZ + door.maxZ) / 2 }, 0.22, world.geometry)).toBe(
-        true,
-      );
+      expect(
+        isWalkable({ x: door.across, z: (door.min + door.max) / 2 }, 0.22, world.geometry),
+      ).toBe(true);
     }
   });
 

@@ -14,7 +14,8 @@ import { getSupabaseClient } from '../../auth/client';
 import { useAuthStore } from '../../auth/useAuthStore';
 import { loadCosmetics } from '../../account/accountPersistence';
 import { AssetBoundary } from '../../game/loaders/AssetErrorBoundary';
-import { coverScreen, leaveShop } from '../../game/world/travel';
+import { coverScreen } from '../../game/world/screenCover';
+import { leaveShop } from '../../game/world/travel';
 import {
   EMPTY_FITTING,
   addToCart,

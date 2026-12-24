@@ -84,8 +84,8 @@ else, guests included. Visits are a later phase.
 
 ## Protocol v2
 
-`PROTOCOL_VERSION` is `9` (TASK-076: the four `home-` messages; a v8 browser would walk through furniture it does not
-draw). TASK-072 and TASK-073 bumped it to `8` (`payslip` loses `newLevel` and gains `rentCoins`; `street` and `house` rooms). TASK-071 bumped it to `7` (`payslip`, and coins are euro cents). TASK-040 slice 40B bumped it to `2` for the additive `join.entry` field
+`PROTOCOL_VERSION` is `10` (TASK-077: `structure` in `home-save` and `home-saved`; a v9 browser would walk through walls it does
+not draw). TASK-076 bumped it to `9` (the four `home-` messages). TASK-072 and TASK-073 bumped it to `8` (`payslip` loses `newLevel` and gains `rentCoins`; `street` and `house` rooms). TASK-071 bumped it to `7` (`payslip`, and coins are euro cents). TASK-040 slice 40B bumped it to `2` for the additive `join.entry` field
 and the `shop-exit` message; TASK-055 bumps it to `3` for the needs message, the `action.orderId`
 field and the `sleep`/`eat`/`drink` actions, so an older client cannot send an Eat/Drink without an
 order id or miss the owner snapshot. TASK-060 bumps it to `4` for equipment sync and
@@ -404,7 +404,7 @@ directly. A payday never changes the position (TASK-072).
 
 ## Home messages (TASK-076)
 
-A `house:` room reads the furniture of its owner once with `home_layout`, before it answers the first message, and builds
+A `house:` room reads the furniture and the walls of its owner once with `home_layout`, before it answers the first message, and builds
 the colliders and seats from it with the same code as the browser. After each `welcome` it sends `home-layout`; a browser
 that shows another revision reads its home again.
 
@@ -416,6 +416,12 @@ piece now is moved with a `player-moved` that includes themselves.
 `home-save-rejected` carries one of `HOME_SAVE_ERRORS`: `unavailable`, `invalid-layout`, `stale-layout`, `price-changed`,
 `insufficient-funds`, `seated` or `rate-limited`. A client without an answer sends the same `requestId` again, by itself after a reconnection, which never charges
 twice.
+
+**Walls and finishes (TASK-077).** `changes.structure` of `home-save` has the layers of `HomeStructure` that change, whole and
+run-length encoded (`a12b3`), so a retry says the same whatever the room has by then. The room decodes them, refuses what is not
+well formed (`isHomeStructure`) or breaks a rule (`structureIssue`), and then runs the furniture rules with the new walls.
+`home-saved` carries the six layers as stored. A request that would not fit in the 8 KiB of a room message is refused by the
+browser, which asks to save in parts.
 
 If the furniture cannot be read, the flat is empty for the room: the owner can walk, but not sit down or save. Without a
 database key it has the starter furniture.

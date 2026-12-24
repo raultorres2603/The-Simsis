@@ -1,12 +1,15 @@
-import { HOUSE_DOORWAYS } from '@the-simsis/game-config';
+import { homePlan } from '@the-simsis/game-config';
+import type { HomeStructure } from '@the-simsis/game-types';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useReducedMotion } from '../../../boot/useReducedMotion';
+import { useWorldStore } from '../../../state/useWorldStore';
 import type { DetailLevel } from '../../settings/GraphicsConfig';
 import { localPlayerRuntime } from '../../systems/localPlayer';
 import { disposeSlots } from '../mall/geometryKit';
 import type { MallMaterials } from '../mall/mallMaterials';
+import { CLEAR_ALPHA, type FinishMaterials } from './finishMaterials';
 import {
   buildDoorLeaf,
   buildFadingWalls,
@@ -15,21 +18,26 @@ import {
   leafOpacity,
   type DoorLeaf,
 } from './innerWalls';
-import { useShownWallView } from './useShownWallView';
+import type { ShownWalls } from './homeSurfaces';
 
 /** How fast a door turns: it is open in about a third of a second. */
 const DOOR_SPEED = 9;
-/** Faded this far, a wall leaves no depth behind that would hide or shade what it shows. */
-const CLEAR_ALPHA = 0.02;
+const NOWHERE = { x: 99, z: 99 } as const;
 
 interface Props {
   materials: MallMaterials;
+  finishes: FinishMaterials;
+  structure: HomeStructure;
+  /** Without the changes of the editor, where whole walls are never shown. */
+  saved: HomeStructure;
+  shown: ShownWalls;
   detail: DetailLevel;
 }
 
 /** A door leaf that opens for the player, and fades when it would hide them. */
 function Door({ leaf, materials }: { leaf: DoorLeaf; materials: MallMaterials }) {
   const pivot = useRef<THREE.Group>(null);
+  const turn = useRef(0);
   const reducedMotion = useReducedMotion();
   // Its own copies: the opacity is the door's, not the one of every piece of wood in the flat.
   const own = useMemo(() => {
@@ -51,11 +59,13 @@ function Door({ leaf, materials }: { leaf: DoorLeaf; materials: MallMaterials })
   useFrame((_, delta) => {
     const group = pivot.current;
     if (!group) return;
-    const player = localPlayerRuntime.position;
+    // Nobody goes through the doors of a flat that is being edited, nor behind them.
+    const player = useWorldStore.getState().homeEditor ? NOWHERE : localPlayerRuntime.position;
     const angle = doorIsOpen(leaf.door, player) ? leaf.openAngle : 0;
-    group.rotation.y = reducedMotion
+    turn.current = reducedMotion
       ? angle
-      : THREE.MathUtils.damp(group.rotation.y, angle, DOOR_SPEED, delta);
+      : THREE.MathUtils.damp(turn.current, angle, DOOR_SPEED, delta);
+    group.rotation.y = leaf.closedAngle + turn.current;
     const opacity = leafOpacity(
       player,
       leaf.pivot[0] + Math.sin(group.rotation.y) * leaf.centreZ,
@@ -67,7 +77,7 @@ function Door({ leaf, materials }: { leaf: DoorLeaf; materials: MallMaterials })
   });
 
   return (
-    <group ref={pivot} position={[...leaf.pivot]}>
+    <group ref={pivot} position={[...leaf.pivot]} rotation-y={leaf.closedAngle}>
       {(['wood', 'brass'] as const).map((slot) => (
         <mesh
           key={slot}
@@ -82,9 +92,13 @@ function Door({ leaf, materials }: { leaf: DoorLeaf; materials: MallMaterials })
 }
 
 /** The whole walls, which fade between the player and the camera. */
-function FullWalls({ materials }: { materials: MallMaterials }) {
-  const built = useMemo(() => buildFadingWalls(), []);
-  useEffect(() => () => built.geometry.dispose(), [built]);
+function FullWalls({
+  materials,
+  finishes,
+  saved,
+}: Pick<Props, 'materials' | 'finishes' | 'saved'>) {
+  const built = useMemo(() => buildFadingWalls(saved), [saved]);
+  useEffect(() => () => built?.geometry.dispose(), [built]);
   const plaster = useMemo(() => {
     const material = materials.slots.plaster.clone();
     material.transparent = true;
@@ -93,26 +107,30 @@ function FullWalls({ materials }: { materials: MallMaterials }) {
     return material;
   }, [materials]);
   useEffect(() => () => plaster.dispose(), [plaster]);
+  const painted = useMemo(
+    () => built?.slots.map((slot) => (slot === 'plaster' ? plaster : finishes.get(slot, true))),
+    [built, finishes, plaster],
+  );
 
-  const seenFrom = useRef({ x: Number.NaN, z: Number.NaN });
+  const seen = useRef<{ walls: unknown; x: number; z: number } | null>(null);
   useFrame(() => {
+    if (!built) return;
     const { x, z } = localPlayerRuntime.position;
-    const last = seenFrom.current;
-    if (last.x === x && last.z === z) return;
-    last.x = x;
-    last.z = z;
-    fadeWalls(built, last);
+    const last = seen.current;
+    if (last?.walls === built && last.x === x && last.z === z) return;
+    seen.current = { walls: built, x, z };
+    fadeWalls(built, { x, z });
   });
 
-  return (
+  return built && painted ? (
     <mesh
       geometry={built.geometry}
-      material={plaster}
+      material={painted}
       position={[...built.centre]}
       castShadow
       receiveShadow
     />
-  );
+  ) : null;
 }
 
 /**
@@ -120,9 +138,11 @@ function FullWalls({ materials }: { materials: MallMaterials }) {
  * is in the shell of the flat. They stay mounted while hidden: the boot compile covers them, so
  * changing the view links no shader.
  */
-export function HouseWalls({ materials, detail }: Props) {
-  const view = useShownWallView();
-  const leaves = useMemo(() => HOUSE_DOORWAYS.map((door) => buildDoorLeaf(door, detail)), [detail]);
+export function HouseWalls({ materials, finishes, structure, saved, shown, detail }: Props) {
+  const leaves = useMemo(
+    () => homePlan(structure).doorways.map((door) => buildDoorLeaf(door, detail)),
+    [structure, detail],
+  );
   useEffect(
     () => () => {
       for (const leaf of leaves) disposeSlots(leaf.geometries);
@@ -132,10 +152,10 @@ export function HouseWalls({ materials, detail }: Props) {
 
   return (
     <>
-      <group visible={view === 'full'}>
-        <FullWalls materials={materials} />
+      <group visible={shown === 'full'}>
+        <FullWalls materials={materials} finishes={finishes} saved={saved} />
       </group>
-      <group visible={view !== 'baseboard'}>
+      <group visible={shown === 'half' || shown === 'full'}>
         {leaves.map((leaf) => (
           <Door key={leaf.door.id} leaf={leaf} materials={materials} />
         ))}

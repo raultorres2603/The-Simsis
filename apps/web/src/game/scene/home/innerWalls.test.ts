@@ -1,27 +1,40 @@
-import { HOUSE_DOORWAYS, HOUSE_WALLS, type WallView } from '@the-simsis/game-config';
+import {
+  STARTER_STRUCTURE,
+  buildWall,
+  demolish,
+  homePlan,
+  openDoor,
+  type WallView,
+} from '@the-simsis/game-config';
+import type { HomeStructure } from '@the-simsis/game-types';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import type { DetailLevel } from '../../settings/GraphicsConfig';
 import { PartBuilder, boundsOf } from '../mall/geometryKit';
+import { CUT_HEIGHT, WALL_HEIGHT } from './homeSurfaces';
 import {
-  CUT_HEIGHT,
   DOOR_HEIGHT,
   GHOST_LEAF,
   SKIRTING_HEIGHT,
-  WALL_HEIGHT,
   addInnerTrim,
   buildDoorLeaf,
-  buildFadingWalls,
+  buildFadingWalls as buildFading,
   doorIsOpen,
   fadeWalls,
   leafOpacity,
 } from './innerWalls';
 
-const [bathDoor, bedDoor] = HOUSE_DOORWAYS;
+const { walls: HOUSE_WALLS, doorways: HOUSE_DOORWAYS } = homePlan(STARTER_STRUCTURE);
+const bathDoor = HOUSE_DOORWAYS.find((door) => door.hinge === 'max');
+const bedDoor = HOUSE_DOORWAYS.find((door) => door.hinge === 'min');
+const buildFadingWalls = (structure: HomeStructure = STARTER_STRUCTURE) => buildFading(structure)!;
+/** A flat with a door in a wall along x too. */
+const OPENED = openDoor(STARTER_STRUCTURE, 'x', 9, 1)!;
+const newDoor = homePlan(OPENED).doorways.find((door) => door.axis === 'x')!;
 
 function buildInnerTrim(view: WallView, detail: DetailLevel) {
   const builder = new PartBuilder(detail);
-  addInnerTrim(builder, view);
+  addInnerTrim(builder, STARTER_STRUCTURE, view);
   return builder.build();
 }
 
@@ -75,7 +88,7 @@ describe('the three views', () => {
       ).intersectObject(trim).length > 0;
     // Along the wall of each door, up one post, over the gap and down the other: one unbroken line.
     const y = view === 'half' ? CUT_HEIGHT + 0.02 : 0.04;
-    for (const { id, x, minZ, maxZ, hinge } of HOUSE_DOORWAYS) {
+    for (const { id, across: x, min: minZ, max: maxZ, hinge } of HOUSE_DOORWAYS) {
       // The wall is on the side of the handle; the hinges are against the wall across.
       const [edge, away] = hinge === 'min' ? [maxZ, 1] : [minZ, -1];
       for (let step = 0; step <= 1; step += 0.02) {
@@ -102,13 +115,32 @@ describe('the three views', () => {
     mesh.position.set(...built.centre);
     mesh.updateMatrixWorld();
     for (const door of HOUSE_DOORWAYS) {
-      const from = (y: number) => new THREE.Vector3(door.x + 0.3, y, (door.minZ + door.maxZ) / 2);
+      const from = (y: number) =>
+        new THREE.Vector3(door.across + 0.3, y, (door.min + door.max) / 2);
       const hits = (y: number) =>
         new THREE.Raycaster(from(y), new THREE.Vector3(-1, 0, 0), 0, 0.6).intersectObject(mesh)
           .length;
       expect(hits(1), door.id).toBe(0);
       expect(hits(2.4), door.id).toBe(2);
     }
+  });
+});
+
+describe('the finishes of whole walls', () => {
+  it('has a group for each stretch, and none without walls', () => {
+    const { slots, geometry, walls } = buildFadingWalls();
+    expect(geometry.groups).toHaveLength(slots.length);
+    expect(new Set(slots)).toEqual(new Set(['plaster', 'wall:b', 'wall:Y']));
+    expect(walls.at(-1)!.start + walls.at(-1)!.count).toBe(geometry.getAttribute('position').count);
+    let empty: HomeStructure = STARTER_STRUCTURE;
+    for (const { axis, line, from, to } of HOUSE_WALLS) {
+      empty = demolish(empty, { axis, line, from, to }) ?? empty;
+    }
+    expect(homePlan(empty).walls).toEqual([]);
+    expect(buildFading(empty)).toBeNull();
+    expect(
+      buildFadingWalls(buildWall(empty, { axis: 'x', line: 14, from: 10, to: 20 })!).walls,
+    ).toHaveLength(1);
   });
 });
 
@@ -171,14 +203,26 @@ describe('fading walls', () => {
 });
 
 describe('doors', () => {
-  it.each(HOUSE_DOORWAYS)('$id fills its gap and opens into the room', (door) => {
+  it.each([...HOUSE_DOORWAYS, newDoor])('$id fills its gap and opens into the room', (door) => {
     const leaf = buildDoorLeaf(door, 'high');
-    const closed = boundsOf(leaf.geometries).translate(new THREE.Vector3(...leaf.pivot));
-    expect(closed.min.z).toBeGreaterThan(door.minZ);
-    expect(closed.max.z).toBeLessThan(door.maxZ);
-    expect(closed.max.z - closed.min.z).toBeGreaterThan(door.maxZ - door.minZ - 0.1);
-    const middle = leaf.pivot[0] + Math.sin(leaf.openAngle) * leaf.centreZ;
-    expect(middle).toBeLessThan(door.x - 0.3);
+    const turned = (angle: number) => {
+      const bounds = boundsOf(leaf.geometries);
+      const matrix = new THREE.Matrix4()
+        .makeRotationY(leaf.closedAngle + angle)
+        .setPosition(...leaf.pivot);
+      return bounds.applyMatrix4(matrix);
+    };
+    const [along, across] = door.axis === 'x' ? (['x', 'z'] as const) : (['z', 'x'] as const);
+    const closed = turned(0);
+    expect(closed.min[along]).toBeGreaterThan(door.min);
+    expect(closed.max[along]).toBeLessThan(door.max);
+    expect(closed.max[along] - closed.min[along]).toBeGreaterThan(door.max - door.min - 0.1);
+    // Away from the camera, beside the hinges.
+    const open = turned(leaf.openAngle);
+    expect(open.min[across]).toBeLessThan(door.across - 0.8);
+    expect(open.max[across]).toBeLessThan(door.across + 0.15);
+    const hinge = door.hinge === 'min' ? door.min : door.max;
+    expect(Math.abs((open.min[along] + open.max[along]) / 2 - hinge)).toBeLessThan(0.2);
   });
 
   it('opens only near its own gap', () => {
@@ -188,7 +232,7 @@ describe('doors', () => {
   });
 
   it('fades to a ghost in front of the character and never disappears', () => {
-    expect(leafOpacity({ x: -3.4, z: -2 }, bathDoor!.x, -1.5)).toBeCloseTo(GHOST_LEAF);
-    expect(leafOpacity({ x: 2, z: 2 }, bathDoor!.x, -1.5)).toBe(1);
+    expect(leafOpacity({ x: -3.4, z: -2 }, bathDoor!.across, -1.5)).toBeCloseTo(GHOST_LEAF);
+    expect(leafOpacity({ x: 2, z: 2 }, bathDoor!.across, -1.5)).toBe(1);
   });
 });

@@ -18,3 +18,8 @@ export function subscribeThumbnails(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
+
+/** Key of the picture of a finish (TASK-077), beside the skus of the furniture. */
+export function finishPictureKey(finish: { surface: string; code: string }): string {
+  return `finish:${finish.surface}:${finish.code}`;
+}
