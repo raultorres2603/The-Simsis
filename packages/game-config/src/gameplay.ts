@@ -5,6 +5,19 @@ export const ROOM_LIMITS = {
   maxPlayers: 10,
   maxPendingSockets: 5,
   maxSocketConnections: 20,
+  /** Windows of one account in the same room, so nobody can fill it alone. */
+  maxSocketsPerAccount: 3,
+  /**
+   * After this long without a message a connection gives way to a new one when there is no place left.
+   * Browsers ping every few seconds, and once a minute from a tab in the background.
+   */
+  silentSocketMs: 75_000,
+  /** Messages of any kind from one socket: this burst, and then this many a second. */
+  messageBurst: 120,
+  maxMessagesPerSecond: 60,
+  /** Changes of name or look that are shown to the room. */
+  profileBurst: 10,
+  maxProfilesPerSecond: 1,
   maxMoveMessagesPerSecond: 25,
   /** Largest message a browser may send, in UTF-8 bytes. */
   maxMessageBytes: 8 * 1024,

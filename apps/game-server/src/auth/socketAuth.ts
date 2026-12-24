@@ -7,9 +7,11 @@ export const AUTH_UID_HEADER = 'x-simsis-auth-uid';
 export type SocketAuthorization =
   | { kind: 'guest' }
   | { kind: 'authenticated'; uid: string }
-  | { kind: 'rejected'; reason: TokenFailureReason | 'missing-token' };
+  | { kind: 'rejected'; reason: TokenFailureReason | 'missing-token' | 'not-configured' };
 
 export interface AuthorizeSocketOptions {
+  /** Lets sockets in without an account. Off unless asked for: see `ALLOW_GUESTS`. */
+  allowGuests?: boolean;
   supabaseUrl: string | undefined;
   /** Optional JWKS endpoint override for containers; issuer still uses supabaseUrl. */
   supabaseJwksUrl?: string | undefined;
@@ -19,7 +21,7 @@ export interface AuthorizeSocketOptions {
 }
 
 // Read the browser's WebSocket subprotocol offer. The client sends
-// `['access-token', <jwt>]`; a header without the marker means the guest path.
+// `['access-token', <jwt>]`; a header without the marker claims no identity.
 export function readAccessToken(header: string | null): string | null {
   if (!header) return null;
   const protocols = header.split(',').map((value) => value.trim());
@@ -30,20 +32,20 @@ export function readAccessToken(header: string | null): string | null {
 
 // Decide whether this upgrade may proceed before any WebSocket is accepted.
 // A claimed identity is never honored without verification, and an invalid
-// token is rejected rather than silently downgraded to guest.
+// token is rejected rather than silently downgraded to guest. Fails closed: with
+// nothing to verify against, nobody enters.
 export async function authorizeSocket(
   request: Request,
   options: AuthorizeSocketOptions,
 ): Promise<SocketAuthorization> {
   const token = readAccessToken(request.headers.get('Sec-WebSocket-Protocol'));
-  if (token === null) return { kind: 'guest' };
-  if (token === '') return { kind: 'rejected', reason: 'missing-token' };
+  if (token === null && options.allowGuests) return { kind: 'guest' };
+  if (!token) return { kind: 'rejected', reason: 'missing-token' };
 
   const supabaseUrl = options.supabaseUrl?.trim() ?? '';
   if (supabaseUrl === '') {
-    // Deploy-safe degradation: without a verifier endpoint, every join is a guest.
     options.onMissingConfig?.();
-    return { kind: 'guest' };
+    return options.allowGuests ? { kind: 'guest' } : { kind: 'rejected', reason: 'not-configured' };
   }
 
   const result = await verifySupabaseToken(token, {

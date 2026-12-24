@@ -73,7 +73,7 @@ describe('readAccessToken', () => {
     );
   });
 
-  it('treats an absent header or another protocol as guest', () => {
+  it('finds no token in an absent header or another protocol', () => {
     expect(readAccessToken(null)).toBeNull();
     expect(readAccessToken('chat, superchat')).toBeNull();
   });
@@ -88,16 +88,22 @@ describe('authorizeSocket', () => {
     resetJwksCacheForTests();
   });
 
-  it('lets a socket without a token join as a guest', async () => {
-    await expect(
-      authorizeSocket(upgradeRequest(null), { supabaseUrl: SUPABASE_URL }),
-    ).resolves.toEqual({ kind: 'guest' });
+  it('refuses a socket without a token, whatever else it offers', async () => {
+    for (const protocol of [null, 'chat']) {
+      await expect(
+        authorizeSocket(upgradeRequest(protocol), { supabaseUrl: SUPABASE_URL }),
+      ).resolves.toEqual({ kind: 'rejected', reason: 'missing-token' });
+    }
   });
 
-  it('lets any non-auth subprotocol join as a guest', async () => {
+  it('lets guests in only where they are asked for, and never with a bad token', async () => {
+    const options = { supabaseUrl: SUPABASE_URL, allowGuests: true };
+    await expect(authorizeSocket(upgradeRequest(null), options)).resolves.toEqual({
+      kind: 'guest',
+    });
     await expect(
-      authorizeSocket(upgradeRequest('chat'), { supabaseUrl: SUPABASE_URL }),
-    ).resolves.toEqual({ kind: 'guest' });
+      authorizeSocket(upgradeRequest('access-token, garbage'), options),
+    ).resolves.toEqual({ kind: 'rejected', reason: 'malformed' });
   });
 
   it('rejects a claimed identity with no token value', async () => {
@@ -152,13 +158,13 @@ describe('authorizeSocket', () => {
     expect(result).toEqual({ kind: 'authenticated', uid: 'user-123' });
   });
 
-  it('degrades to guest when SUPABASE_URL is unset and warns once', async () => {
+  it('lets nobody in when there is nothing to verify a token against', async () => {
     const onMissingConfig = vi.fn();
     const result = await authorizeSocket(upgradeRequest('access-token, token'), {
       supabaseUrl: undefined,
       onMissingConfig,
     });
-    expect(result).toEqual({ kind: 'guest' });
+    expect(result).toEqual({ kind: 'rejected', reason: 'not-configured' });
     expect(onMissingConfig).toHaveBeenCalledTimes(1);
   });
 });

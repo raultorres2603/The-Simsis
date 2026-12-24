@@ -34,6 +34,9 @@ export interface SocketAttachment {
   /** TASK-060: token bucket of `equipment-changed`. */
   equipmentTokens: number;
   equipmentTokensUpdatedAt: number;
+  /** TASK-080: token bucket of `profile`. */
+  profileTokens: number;
+  profileTokensUpdatedAt: number;
   /** TASK-071: last time the database counted this account's work. */
   workCheckedAt: number;
 }
@@ -60,6 +63,8 @@ export function createSocketAttachment(
     needs: null,
     equipmentTokens: EQUIPMENT_REFRESH_BURST,
     equipmentTokensUpdatedAt: 0,
+    profileTokens: ROOM_LIMITS.profileBurst,
+    profileTokensUpdatedAt: 0,
     workCheckedAt: 0,
   };
 }

@@ -20,6 +20,11 @@ export interface GameServerEnv {
    * never sent to a browser, never committed.
    */
   SUPABASE_SERVICE_ROLE_KEY?: string;
+  /**
+   * Set to `1` only in the local containers, whose smoke job has no accounts. Without it a socket
+   * needs a valid access token: there is no anonymous play. Never set it on a deployed server.
+   */
+  ALLOW_GUESTS?: string;
   /** Set to `1` locally to log verified account joins without token contents. */
   AUTH_DEBUG?: string;
 }

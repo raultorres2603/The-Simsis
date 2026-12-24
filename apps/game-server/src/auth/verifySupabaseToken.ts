@@ -64,6 +64,8 @@ function isSigningAlgorithm(value: unknown): value is SigningAlgorithm {
 interface JwksCacheEntry {
   keys: Jwk[];
   expiresAt: number;
+  /** Last time the keys were asked for again because a token named one that is not here. */
+  refreshedAt: number;
 }
 
 export interface JwtHeader {
@@ -83,6 +85,11 @@ export interface JwtPayload {
 const DEFAULT_TTL_MS = 10 * 60 * 1000;
 const MIN_TTL_MS = 60 * 1000;
 const MAX_TTL_MS = 60 * 60 * 1000;
+/**
+ * A token may name any key without being genuine, so looking for new ones has a pace: otherwise each
+ * false token would be a request to the account server.
+ */
+const REFRESH_COOLDOWN_MS = 30 * 1000;
 const ALLOWED_AUDIENCE = 'authenticated';
 
 const jwksCache = new Map<string, JwksCacheEntry>();
@@ -172,13 +179,16 @@ async function loadJwks(
   force: boolean,
 ): Promise<Jwk[] | null> {
   const cached = jwksCache.get(url);
-  if (!force && cached && cached.expiresAt > now) {
-    return cached.keys;
+  if (cached && cached.expiresAt > now) {
+    if (!force || now - cached.refreshedAt < REFRESH_COOLDOWN_MS) return cached.keys;
+    // Before the wait, so tokens that arrive together ask once.
+    cached.refreshedAt = now;
   }
 
   const fetched = await fetchJwks(url, fetchImpl);
   if (!fetched) return null;
-  jwksCache.set(url, { keys: fetched.keys, expiresAt: now + fetched.ttlMs });
+  const refreshedAt = force ? now : (cached?.refreshedAt ?? 0);
+  jwksCache.set(url, { keys: fetched.keys, expiresAt: now + fetched.ttlMs, refreshedAt });
   return fetched.keys;
 }
 
