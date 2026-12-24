@@ -50,8 +50,8 @@ class FakeSocket {
   }
 }
 
-function setup() {
-  const sockets: FakeSocket[] = [];
+/** `sockets` are the ones a room finds when it wakes up. */
+function setup(sockets: FakeSocket[] = []) {
   const room = new PlazaRoom({ getWebSockets: () => sockets } as never, {} as never);
   const say = (from: FakeSocket, message: object) =>
     room.webSocketMessage(from as unknown as WebSocket, JSON.stringify(message));
@@ -140,5 +140,19 @@ describe('the places of a room', () => {
     expect(first.closed).toEqual([4008]);
     expect(second.closed).toEqual([]);
     expect(second.count('player-left')).toBeGreaterThan(0);
+  });
+
+  it('are not taken from live windows because the room slept and forgot them', async () => {
+    const before = setup();
+    const tabs = [await before.enter(ANA), await before.enter(ANA), await before.enter(ANA)];
+    await vi.advanceTimersByTimeAsync(30_000);
+    const awake = setup(tabs);
+    expect(await awake.refusal(ANA)).toBe(429);
+    expect(tabs.flatMap((tab) => tab.closed)).toEqual([]);
+    // One that says nothing since then does give up its place.
+    await vi.advanceTimersByTimeAsync(ROOM_LIMITS.silentSocketMs + 1000);
+    await awake.say(tabs[0]!, { type: 'ping', timestamp: 1 });
+    expect(await awake.refusal(ANA)).toBeNull();
+    expect(tabs.map((tab) => tab.closed)).toEqual([[], [4008], [4008]]);
   });
 });

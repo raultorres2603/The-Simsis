@@ -7,12 +7,13 @@ const MESSAGE_LIMIT: TokenLimit = {
 };
 
 /**
- * How much each connection says (TASK-080). In memory on purpose: a room only forgets it by
- * hibernating, which it does when nobody has spoken for a while.
+ * How much each connection says (TASK-080), in memory. A room forgets it when it hibernates, a few
+ * seconds after the last message: what it does not remember counts from when it woke up.
  */
 export class Connections {
   private readonly heard = new WeakMap<WebSocket, TokenBucket>();
   private readonly closed = new WeakSet<WebSocket>();
+  private readonly awakeSince = Date.now();
 
   /** Counts from now the silence of a connection that has just opened. */
   opened(socket: WebSocket, now: number): void {
@@ -28,8 +29,8 @@ export class Connections {
   }
 
   isSilent(socket: WebSocket, now: number): boolean {
-    const last = this.heard.get(socket)?.updatedAt;
-    return last === undefined || now - last > ROOM_LIMITS.silentSocketMs;
+    const last = this.heard.get(socket)?.updatedAt ?? this.awakeSince;
+    return now - last > ROOM_LIMITS.silentSocketMs;
   }
 
   /** Closes it once. What was already on its way from it is no longer listened to. */
