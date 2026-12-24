@@ -1,17 +1,21 @@
-import { HOUSE_BOUNDS, HOUSE_DOOR_X, HOUSE_WORLD, translate } from '@the-simsis/game-config';
+import { HOUSE_BOUNDS, HOUSE_DOOR_X, translate } from '@the-simsis/game-config';
 import { useEffect, useMemo } from 'react';
 import { useGameStore } from '../../../state/useGameStore';
+import { useWorldStore } from '../../../state/useWorldStore';
 import { getGraphicsConfig } from '../../settings/GraphicsConfig';
 import { CameraRig } from '../../systems/CameraRig';
 import { PlayerAvatar, RemoteAvatars } from '../Characters';
 import { Lighting } from '../Lighting';
 import { MallEnvironment } from '../mall/MallAtmosphere';
-import { Fixtures, SeatingInstances, SlotMeshes } from '../mall/MallFurnishing';
+import { SlotMeshes } from '../mall/MallFurnishing';
 import { disposeSlots } from '../mall/geometryKit';
 import { DoorSign } from './DoorSign';
+import { HomeEditorScene } from './HomeEditorScene';
+import { HomeFurniture, useHomeKit } from './HomeFurniture';
 import { HouseWalls } from './HouseWalls';
 import { BATHROOM, buildHouseShell } from './houseShell';
 import { useHomeMaterials } from './useHomeMaterials';
+import { useShownWallView } from './useShownWallView';
 
 const { minX, maxX, minZ, maxZ } = HOUSE_BOUNDS;
 
@@ -28,7 +32,8 @@ export function HouseSet() {
   const locale = useGameStore((state) => state.locale);
   const config = getGraphicsConfig(graphics);
   const materials = useHomeMaterials(true);
-  const wallView = useGameStore((state) => state.wallView);
+  const wallView = useShownWallView();
+  const kit = useHomeKit(materials, config.detail);
   const shell = useMemo(() => buildHouseShell(config.detail, wallView), [config.detail, wallView]);
   useEffect(() => () => disposeSlots(shell), [shell]);
   const lamps = config.pointLights ? LAMPS.slice(0, config.maxPointLights) : [];
@@ -67,8 +72,8 @@ export function HouseSet() {
       </mesh>
       <SlotMeshes geometries={shell} materials={materials} />
       <HouseWalls materials={materials} detail={config.detail} />
-      <SeatingInstances world={HOUSE_WORLD} materials={materials} detail={config.detail} />
-      <Fixtures world={HOUSE_WORLD} materials={materials} detail={config.detail} floor={0} />
+      <HomeFurniture {...kit} />
+      <HomeEditorScene {...kit} />
       <DoorSign
         text={translate(locale, 'street.portal.leaveHome')}
         sign={[HOUSE_DOOR_X, 2.42, minZ + 0.06]}
@@ -81,11 +86,15 @@ export function HouseSet() {
 
 /** The inside of the player's own flat (TASK-073). */
 export function HouseScene() {
+  // Nobody stands in the way while the furniture is moved.
+  const editing = useWorldStore((state) => state.homeEditor !== null);
   return (
     <>
       <HouseSet />
-      <PlayerAvatar />
-      <RemoteAvatars />
+      <group visible={!editing}>
+        <PlayerAvatar />
+        <RemoteAvatars />
+      </group>
       <CameraRig />
     </>
   );

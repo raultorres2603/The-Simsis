@@ -197,15 +197,17 @@ configuration without approval.
   be deployed, and must never be copied into `supabase/migrations/`.
 - Every user-owned table enables RLS, revokes `anon`, grants only `authenticated`, and derives
   ownership from `auth.uid()`: `profiles`, `characters`, `wallets`, `owned_items`, `purchases`,
-  `purchase_lines`, `character_equipment`, `drink_orders`, `character_jobs`, `payslips`, `job_promotions` and `homes`. Do not add public read policies or a `profiles` delete
+  `purchase_lines`, `character_equipment`, `drink_orders`, `character_jobs`, `payslips`, `job_promotions`, `homes`,
+  `home_items` and `home_orders`. Do not add public read policies or a `profiles` delete
   policy. The only non-ownership policies are `shop_items_select_active`, `cafe_drinks_select_active`,
   `cafe_foods_select_active` and `job_levels_select_all`: the catalog, the menus and the salaries are reference data.
 - Economy tables are read-only for the browser. `wallets`, `shop_items`, `owned_items`, `purchases`,
-  `purchase_lines`, `character_equipment`, `job_levels`, `character_jobs`, `payslips`, `job_promotions` and `homes` have `SELECT` only: no INSERT, UPDATE or DELETE grant or
-  policy. Coins are debited, items granted and outfits changed only by the `SECURITY DEFINER`
+  `purchase_lines`, `character_equipment`, `job_levels`, `character_jobs`, `payslips`, `job_promotions`, `homes`, `home_items` and `home_orders` have `SELECT` only: no INSERT,
+  UPDATE or DELETE grant or policy, and `furniture_items` no browser grant at all. Coins are debited, items granted and outfits changed only by the `SECURITY DEFINER`
   functions `purchase_items`, `order_drink` and `set_equipment` (fixed `search_path`, `auth.uid()` required, execute
-  for `authenticated` only) and `take_job`. Coins are credited only by `work_settle`, which `service_role` alone may
-  execute. Gems are debited only by `promote_job` (TASK-072); nothing credits them. One coin is one euro cent. A new table or function that moves value follows the same rule.
+  for `authenticated` only) and `take_job`. Coins are credited only by `work_settle` and, for sold
+  furniture, by `home_commit` (TASK-076): 95 % of the price the player paid, never more. `service_role` alone may execute
+  both, and no other sale or trade between players exists. Gems are debited only by `promote_job` (TASK-072); nothing credits them. One coin is one euro cent. A new table or function that moves value follows the same rule.
 - Local database credentials (`simsis` / `simsis_local_dev` / `the_simsis`) are local-only and must
   never be reused for a hosted database.
 - Version every schema change. Do not edit a migration that has already been applied locally; reset

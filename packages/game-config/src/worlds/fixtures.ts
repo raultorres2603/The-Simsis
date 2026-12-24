@@ -34,15 +34,29 @@ export const FIXTURE_KINDS = [
   // TASK-055: an open furniture showroom with beds. Its walls are explicit colliders.
   'showroom',
   // TASK-073: what a basic flat comes with. Each piece is one fixture, against the wall at local -z.
-  'kitchenCounter',
   'fridge',
   'shower',
   'toilet',
   'washbasin',
   'wardrobe',
-  'nightstand',
-  'tvUnit',
   'bookshelf',
+  // TASK-076: the rest of what the home editor sells.
+  'lowTable',
+  'mediaUnit',
+  'diningTable',
+  'bedsideTable',
+  'kitchenBase',
+  'kitchenSink',
+  'kitchenWallUnit',
+  'ovenHob',
+  'extractorHood',
+  'dishwasher',
+  'washingMachine',
+  'microwave',
+  'coffeeMachine',
+  'television',
+  'floorLamp',
+  'tableLamp',
 ] as const;
 export type FixtureKind = (typeof FIXTURE_KINDS)[number];
 

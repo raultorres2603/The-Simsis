@@ -58,7 +58,9 @@ export function useKeyboard(): React.MutableRefObject<KeyboardState> {
   });
   const panelOpen = useGameStore((state) => state.panel !== null);
   const actionMenuOpen = useGameStore((state) => state.actionMenu !== null);
-  const shopOpen = useWorldStore((state) => state.shopId !== null || state.busy);
+  const shopOpen = useWorldStore(
+    (state) => state.shopId !== null || state.busy || state.homeEditor !== null,
+  );
 
   useEffect(() => {
     if (panelOpen || actionMenuOpen || shopOpen) resetKeys(keys.current);
@@ -91,7 +93,7 @@ export function useKeyboard(): React.MutableRefObject<KeyboardState> {
       const state = useGameStore.getState();
       if (state.panel !== null || state.actionMenu !== null) return;
       const world = useWorldStore.getState();
-      if (world.shopId !== null || world.busy) return;
+      if (world.shopId !== null || world.busy || world.homeEditor !== null) return;
       if (!MOVEMENT_KEYS.has(event.code)) return;
       event.preventDefault();
 

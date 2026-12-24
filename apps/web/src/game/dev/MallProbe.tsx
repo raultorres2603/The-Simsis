@@ -1,4 +1,4 @@
-import { MALL1_WORLD, MALL_WORLD, isWallView } from '@the-simsis/game-config';
+import { MALL1_WORLD, MALL_WORLD, STARTER_HOME_ITEMS, isWallView } from '@the-simsis/game-config';
 import { Canvas } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import { useGameStore } from '../../state/useGameStore';
@@ -38,6 +38,8 @@ const SAMPLE_HOME = {
     unit: ((flat - 1) % 5) + 1,
     name: `Vecino ${flat}`,
   })),
+  layoutRevision: 0,
+  items: STARTER_HOME_ITEMS,
 };
 
 function HomeProbe({ map }: { map: 'street' | 'house' }) {

@@ -5,13 +5,19 @@ import {
   ROOM_LIMITS,
   RUN_SPEED,
   SHOP_EXIT_COOLDOWN_MS,
+  STARTER_HOME_ITEMS,
   WORK_CHECK_INTERVAL_MS,
+  applyHomeChanges,
+  buildHouse,
   canSendEmote,
   clampMoveStep,
+  clearSpot,
   getInteractableById,
   getSeatExit,
   getSeatPose,
   getWorldEntry,
+  homeIssues,
+  houseRoomOwner,
   moveBodyToReported,
   moveBudgetSeconds,
   resolveShopExit,
@@ -20,15 +26,25 @@ import {
   stepEntersSeatedCircle,
   worldForRoom,
   type ConsumableKind,
+  type House,
+  type InteractableObject,
   type WorldDefinition,
 } from '@the-simsis/game-config';
-import type { ActionId, PlayerState, ServerMessage } from '@the-simsis/game-types';
+import type {
+  ActionId,
+  HomeItem,
+  HomeSaveClientMessage,
+  HomeSaveError,
+  PlayerState,
+  ServerMessage,
+} from '@the-simsis/game-types';
 import { PROTOCOL_VERSION } from '@the-simsis/game-types';
 import { parseClientMessage } from '@the-simsis/validation';
 import { DurableObject } from 'cloudflare:workers';
 import { AUTH_UID_HEADER, ACCEPTED_SUBPROTOCOL } from '../auth/socketAuth';
 import type { GameServerEnv } from '../env';
 import { createEquipmentStoreFromEnv, type EquipmentStore } from '../equipment/equipmentStore';
+import { createHomeStoreFromEnv, type HomeLayout, type HomeStore } from '../home/homeStore';
 import { createNeedsStoreFromEnv, type NeedsStore } from '../needs/needsStore';
 import {
   activityForSeat,
@@ -52,6 +68,9 @@ import {
   type SeatedState,
   type SocketAttachment,
 } from './attachment';
+
+/** At most one save of the home editor in this time. */
+const HOME_SAVE_COOLDOWN_MS = 1000;
 
 const MAX_WIRE_MESSAGE_BYTES = 8 * 1024;
 const textEncoder = new TextEncoder();
@@ -95,6 +114,26 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     return this.workStoreCache;
   }
 
+  private homeStoreCache: HomeStore | null | undefined;
+
+  /** Created on first use; null when the server has no service key. */
+  private get homeStore(): HomeStore | null {
+    if (this.homeStoreCache === undefined) {
+      this.homeStoreCache = createHomeStoreFromEnv(this.env ?? {});
+    }
+    return this.homeStoreCache;
+  }
+
+  /**
+   * TASK-076: the furnished home this room simulates; null in any other room and until it is read.
+   * Only this room saves the home, so the copy stays true; after hibernation it is read again.
+   */
+  private home: { readonly house: House; readonly revision: number | null } | null = null;
+  private homeItems: readonly HomeItem[] = [];
+  private homeLoad: Promise<void> | null = null;
+  private lastHomeSaveAt = 0;
+  private savingHome = false;
+
   /**
    * Newest load per account. In memory on purpose: the object cannot hibernate while a load is
    * pending, and an older answer must never overwrite a newer one.
@@ -118,6 +157,9 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     if (pending >= ROOM_LIMITS.maxPendingSockets) {
       return new Response('Too many pending connections', { status: 429 });
     }
+
+    // A home that could not be read is asked for again by whoever comes next.
+    if (this.home?.revision === null && this.homeStore) this.home = null;
 
     const authUid = request.headers.get(AUTH_UID_HEADER) ?? undefined;
     const pair = new WebSocketPair();
@@ -148,6 +190,10 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
   }
 
   override async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
+    // Before anything is read from the socket: other messages may run during the wait.
+    const homeOwner = houseRoomOwner(this.readAttachment(ws)?.roomId ?? '');
+    if (homeOwner && !this.home) await this.loadHome(homeOwner);
+
     const attachment = this.readAttachment(ws);
     if (!attachment) {
       this.sendError(ws, 'invalid-session', 'Missing socket state');
@@ -191,7 +237,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
 
     // The room id picked at upgrade time fixes the map; nothing the client
     // sends later can change which rules apply.
-    const world = worldForRoom(attachment.roomId);
+    const world = this.home?.house.world ?? worldForRoom(attachment.roomId);
 
     switch (parsed.type) {
       case 'join': {
@@ -246,6 +292,9 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
           players: [...others, player],
         });
         this.broadcast({ type: 'player-joined', player }, ws);
+        if (this.home?.revision != null) {
+          this.send(ws, { type: 'home-layout', revision: this.home.revision });
+        }
         // Guests and servers without needs storage get an explicit "unavailable".
         if (!loadNeeds) this.send(ws, needsMessage(attachment.needs, Date.now()));
         const uid = attachment.authUid;
@@ -428,9 +477,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
             return;
           }
 
-          // A seat only counts on the map it stands on; ids are unique across maps.
-          const found = getInteractableById(objectId);
-          const object = found?.map === world.id ? found : undefined;
+          const object = this.findObject(objectId, world);
           const pose = object ? getSeatPose(object, seatIndex, parsed.actionId) : null;
           if (!object || !pose || !object.actions.includes(parsed.actionId)) {
             this.sendError(ws, 'invalid-object', 'Object or seat not found');
@@ -440,7 +487,8 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
           const occupant = this.seatedObstacles(attachment.player.id).find(
             (seat) => seat.objectId === objectId && seat.seatIndex === seatIndex,
           );
-          if (occupant) {
+          // While the furniture is being saved, the seat could be about to go.
+          if (occupant || this.savingHome) {
             this.sendError(ws, 'seat-occupied', 'Seat is already occupied');
             return;
           }
@@ -497,8 +545,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
           }
 
           const seat = attachment.seat;
-          const found = getInteractableById(seat.objectId);
-          const object = found?.map === world.id ? found : undefined;
+          const object = this.findObject(seat.objectId, world);
           const pose = object ? getSeatPose(object, seat.seatIndex, seat.actionId) : null;
           const exit = object ? getSeatExit(object, seat.seatIndex) : null;
           if (pose && exit) {
@@ -609,6 +656,11 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
         const allowed = consumeEquipmentRateLimit(attachment, Date.now());
         ws.serializeAttachment(attachment);
         if (allowed) await this.refreshEquipment(attachment.authUid);
+        return;
+      }
+
+      case 'home-save': {
+        await this.saveHome(ws, attachment, parsed);
         return;
       }
 
@@ -746,6 +798,108 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     if (payslip) this.send(ws, { type: 'payslip', ...payslip });
   }
 
+  /** A seat only counts on the map it stands on; ids are unique across maps. */
+  private findObject(id: string, world: WorldDefinition): InteractableObject | undefined {
+    if (this.home) return this.home.house.objects.find((object) => object.id === id);
+    const found = getInteractableById(id);
+    return found?.map === world.id ? found : undefined;
+  }
+
+  /** Reads the furniture of this room's home once, however many messages wait for it. */
+  private loadHome(owner: string): Promise<void> {
+    this.homeLoad ??= (async () => {
+      const store = this.homeStore;
+      const layout = store ? await store.load(owner) : null;
+      if (layout) this.setHome(layout);
+      else if (!this.home) {
+        // Without a database everyone has the landlord's furniture. After a failed read the flat is
+        // empty: the owner can walk but not sit down, and nothing can be saved over the real one.
+        this.home = { house: buildHouse(store ? [] : STARTER_HOME_ITEMS), revision: null };
+      }
+      this.homeLoad = null;
+    })();
+    return this.homeLoad;
+  }
+
+  private setHome(layout: HomeLayout): void {
+    this.homeItems = layout.items;
+    this.home = { house: buildHouse(layout.items), revision: layout.revision };
+  }
+
+  /**
+   * TASK-076: one save of the home editor. The layout is checked here with the shared rules and the
+   * money in the database, which also refuses a layout that is not the one checked.
+   */
+  private async saveHome(
+    ws: WebSocket,
+    attachment: SocketAttachment,
+    { requestId, revision, expectedTotal, changes }: HomeSaveClientMessage,
+  ): Promise<void> {
+    const reject = (code: HomeSaveError) =>
+      this.send(ws, { type: 'home-save-rejected', requestId, code });
+    const owner = houseRoomOwner(attachment.roomId);
+    const store = this.homeStore;
+    if (!owner || attachment.authUid !== owner || !store) return reject('unavailable');
+    const now = Date.now();
+    if (this.savingHome || now - this.lastHomeSaveAt < HOME_SAVE_COOLDOWN_MS) {
+      return reject('rate-limited');
+    }
+    // The seat could be sold or moved under them.
+    if (this.seatedObstacles().length > 0) return reject('seated');
+
+    this.lastHomeSaveAt = now;
+    this.savingHome = true;
+    try {
+      if (this.home?.revision !== revision) await this.loadHome(owner);
+      if (this.home?.revision == null) return reject('unavailable');
+      // On another revision the database either refuses or repeats the answer of a save already made.
+      if (this.home.revision === revision) {
+        const next = applyHomeChanges(this.homeItems, changes);
+        if (!next || homeIssues(next).size > 0) return reject('invalid-layout');
+      }
+      const result = await store.commit(owner, { requestId, revision, expectedTotal, changes });
+      if (!result.ok) {
+        if (result.code === 'stale-layout') await this.loadHome(owner);
+        return reject(result.code);
+      }
+      this.setHome(result.layout);
+      this.clearPlayers();
+      this.send(ws, {
+        type: 'home-saved',
+        requestId,
+        revision: result.layout.revision,
+        coinsAfter: result.coinsAfter,
+        items: [...result.layout.items],
+      });
+      this.broadcast({ type: 'home-layout', revision: result.layout.revision }, ws);
+    } finally {
+      this.savingHome = false;
+    }
+  }
+
+  /** Moves whoever stands where there is a piece of furniture now. */
+  private clearPlayers(): void {
+    if (!this.home) return;
+    for (const socket of this.ctx.getWebSockets()) {
+      const attachment = this.readAttachment(socket);
+      if (!attachment?.player) continue;
+      const { position, rotation, id } = attachment.player;
+      const spot = clearSpot(this.home.house, position, rotation);
+      attachment.player = { ...attachment.player, position: spot, moving: false };
+      attachment.lastMoveAt = Date.now();
+      socket.serializeAttachment(attachment);
+      if (spot === position) continue;
+      // Includes its own socket: that is the authoritative teleport.
+      this.broadcast({
+        type: 'player-moved',
+        playerId: id,
+        position: spot,
+        rotation,
+        moving: false,
+      });
+    }
+  }
+
   /** Sends the owner-only snapshot. Remote players never receive needs. */
   private sendNeedsSnapshot(ws: WebSocket, attachment: SocketAttachment, now: number): void {
     if (!attachment.needs) return;
@@ -863,6 +1017,8 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
 
   private spawnPoint(world: WorldDefinition, entryId?: string): { x: number; z: number } {
     const entry = getWorldEntry(world, entryId);
+    // Indoors only the spot itself is kept free of furniture.
+    if (world.id === 'house') return { ...entry.position };
     const index = this.ctx.getWebSockets().length;
     const angle = ((index % 8) / 8) * Math.PI * 2;
     return {

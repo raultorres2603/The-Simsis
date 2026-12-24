@@ -69,7 +69,8 @@ RPC described in [Café drinks](#café-drinks).
 by 100 and replaces every price of the shop and café seeds. `20261220000200_jobs_and_offline_pay.sql` and
 `20261221000100_monthly_payslips.sql` add [Jobs and payslips](#jobs-and-payslips-task-071), and
 `20261223000100_gem_promotions.sql` sells promotions for gems (TASK-072). `20261223000200_homes_and_rent.sql` adds
-[Homes and rent](#homes-and-rent-task-073), and `20261224000100_wall_view.sql` adds `profiles.wall_view` (TASK-074).
+[Homes and rent](#homes-and-rent-task-073), `20261224000100_wall_view.sql` adds `profiles.wall_view` (TASK-074), and `20261225000100_home_editor.sql` the
+[home furniture](#home-furniture-task-076).
 
 ### `public.profiles`
 
@@ -115,7 +116,7 @@ Wallets are intentionally server-only: authenticated has `SELECT` and a single o
 policy. There is no INSERT, UPDATE or DELETE policy and no such grant, so a browser PATCH is refused
 before RLS runs. Coins are debited only by the reviewed `SECURITY DEFINER` functions
 `purchase_items`, `order_drink` and `order_food`, with a conditional `update ... where coins >= total`, and credited
-only by `work_settle`. Gems are debited only by `promote_job`, and nothing credits them yet. Any
+only by `work_settle` and by `home_commit`, which also debits them. Gems are debited only by `promote_job`, and nothing credits them yet. Any
 other spending, grants or balance mutation must likewise arrive through a reviewed
 `SECURITY DEFINER` function with server-side authorization, never through a table write from the
 client.
@@ -323,13 +324,35 @@ consumption.
 - `STARTER_FLAT`, `UNITS_PER_BUILDING` and `BUILDINGS_PER_STREET` in `packages/game-config/src/homes.ts` must match;
   `homes.test.ts` reads the migration and fails on drift.
 
+### Home furniture (TASK-076)
+
+- `public.furniture_items (sku, price_coins)`: the price authority, with no browser grant. `FURNITURE` in
+  `packages/game-config/src/furniture.ts` repeats the prices and holds the shapes and rules; `furniture.test.ts` reads the
+  migration and fails on drift of prices, starter furniture, resale share or piece limit.
+- `public.home_items (id, user_id, sku, x, z, rotation, paid_coins)`: one row per piece. The place is in cells of 25 cm
+  and quarter turns, all null while the piece is stored. `paid_coins` is null for the landlord's furniture, which cannot
+  be sold.
+- `public.home_orders (id, user_id, idempotency_key, request_hash, bought_coins, sold_coins, created_at)`: one receipt per save.
+- `homes.layout_revision` goes up with each save. Changes made on an older one are refused.
+- `home_items` and `home_orders` are `SELECT`-only for `authenticated`, own rows only.
+- `furnish_home(p_user)` (no runtime role may call it) leaves the starter furniture. The `homes_furnish` trigger calls it
+  for each new home, and the migration called it for the earlier ones.
+- `home_layout(p_user)` (`service_role` only) returns the revision and the pieces, as the room reads them.
+- `home_commit(p_user, p_key, p_revision, p_expected_total, p_changes)` (`service_role` only) saves moves, sales and
+  purchases at once or not at all. It takes prices from the table, gives back 95 % of `paid_coins` rounded down, and
+  returns the new layout and balance. A repeated key returns the current state without a second charge; the same key with
+  another request is refused. It does not check geometry: the room does, before calling it. Errors: `no_home`,
+  `idempotency_key_reused`, `stale_layout`, `unknown_item`, `not_sellable`, `unknown_sku`, `too_many_items`, `price_changed`,
+  `insufficient_funds`.
+
 ### Triggers
 
 `public.set_updated_at()` stamps `updated_at` on update. It uses a fixed empty `search_path` and no
 dynamic SQL. Separate `before update` triggers on `profiles`, `characters`, `wallets` and
 `character_equipment` call it.
 `public.create_wallet_for_profile()` is an `after insert` trigger on `profiles` that inserts the
-default wallet once, and `public.assign_home_for_profile()` the one that gives the home.
+default wallet once, and `public.assign_home_for_profile()` the one that gives the home. `public.furnish_new_home()` is
+the `after insert` trigger on `homes` that furnishes it.
 
 ## RLS, grants, and ownership
 

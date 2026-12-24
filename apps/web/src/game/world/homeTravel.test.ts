@@ -9,6 +9,8 @@ const homeIn = (building: number) => ({
   squareMetres: 65,
   rentCoins: 89_000,
   residents: [],
+  layoutRevision: 0,
+  items: [],
 });
 
 describe('portalDestination', () => {

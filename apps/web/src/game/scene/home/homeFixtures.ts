@@ -1,21 +1,34 @@
-import type { FixtureKind } from '@the-simsis/game-config';
+import { CAFE_TABLE_TOP_Y, type FixtureKind } from '@the-simsis/game-config';
 import type { MallSlot, PartBuilder } from '../mall/geometryKit';
 
 /**
- * Furniture and appliances of a basic flat (TASK-073). Local frame as every fixture: origin at the
+ * Furniture and appliances of a home (TASK-073, TASK-076). Local frame as every fixture: origin at the
  * footprint centre, +Y up, +Z the front; the back stands against a wall. Sizes are real ones.
  */
 export type HomeFixtureKind = Extract<
   FixtureKind,
-  | 'kitchenCounter'
   | 'fridge'
   | 'shower'
   | 'toilet'
   | 'washbasin'
   | 'wardrobe'
-  | 'nightstand'
-  | 'tvUnit'
   | 'bookshelf'
+  | 'lowTable'
+  | 'mediaUnit'
+  | 'diningTable'
+  | 'bedsideTable'
+  | 'kitchenBase'
+  | 'kitchenSink'
+  | 'kitchenWallUnit'
+  | 'ovenHob'
+  | 'extractorHood'
+  | 'dishwasher'
+  | 'washingMachine'
+  | 'microwave'
+  | 'coffeeMachine'
+  | 'television'
+  | 'floorLamp'
+  | 'tableLamp'
 >;
 
 interface Footprint {
@@ -45,119 +58,338 @@ function doors(
   }
 }
 
-function buildKitchenCounter(builder: PartBuilder, { halfX, halfZ }: Footprint): void {
+/** Carcass, recessed plinth and worktop of a kitchen unit; the front is the caller's. */
+function kitchenUnit(builder: PartBuilder, { halfX, halfZ }: Footprint, worktop = true): number {
   const width = halfX * 2;
-  const detailed = builder.level !== 'low';
-  const front = halfZ - 0.04;
-  const ovenX = halfX * 0.42;
-
-  // Base units on a recessed plinth, with the oven under the hob.
-  builder.box('dark', width - 0.04, 0.1, halfZ * 2 - 0.12, { y: 0.05, z: -0.04 });
+  builder.box('dark', width, 0.1, halfZ * 2 - 0.12, { y: 0.05, z: -0.04 });
   builder.box('ceramic', width, WORKTOP - 0.14, halfZ * 2 - 0.06, {
     y: 0.1 + (WORKTOP - 0.14) / 2,
     z: -0.03,
   });
-  const y = 0.1 + (WORKTOP - 0.14) / 2;
-  const height = WORKTOP - 0.18;
-  doors(builder, 'wood', { from: -halfX, to: ovenX - 0.3, count: 3, y, height, front });
-  doors(builder, 'wood', { from: ovenX + 0.3, to: halfX, count: 1, y, height, front });
-  builder.box('dark', 0.56, 0.52, 0.025, { x: ovenX, y: 0.42, z: front }, 0.01);
-  builder.box('chrome', 0.56, 0.12, 0.025, { x: ovenX, y: 0.76, z: front }, 0.005);
-  builder.cylinder(
-    'chrome',
-    0.01,
-    0.01,
-    0.46,
-    { x: ovenX, y: 0.66, z: front + 0.035, rz: Math.PI / 2 },
-    8,
-  );
-  builder.box('stone', width, 0.04, halfZ * 2, { y: WORKTOP - 0.02 }, 0.008);
+  // Flush ends, so the worktops of a row read as one.
+  if (worktop) builder.box('stone', width, 0.04, halfZ * 2, { y: WORKTOP - 0.02 });
+  return halfZ - 0.04;
+}
 
-  // Hob and sink.
-  builder.box('dark', 0.56, 0.01, 0.48, { x: ovenX, y: WORKTOP + 0.005 }, 0.004);
-  const sinkX = -halfX * 0.36;
-  builder.box('chrome', 0.52, 0.012, 0.42, { x: sinkX, y: WORKTOP + 0.004 }, 0.005);
-  builder.box('dark', 0.42, 0.014, 0.32, { x: sinkX, y: WORKTOP + 0.006 }, 0.005);
-  builder.cylinder('chrome', 0.014, 0.018, 0.26, { x: sinkX, y: 1.03, z: -halfZ + 0.1 }, 10);
-  builder.box('chrome', 0.022, 0.022, 0.17, { x: sinkX, y: 1.16, z: -halfZ + 0.18 });
-
-  // Tiled splashback, wall units and the extractor hood.
-  builder.box('ceramic', width, 0.56, 0.02, { y: WORKTOP + 0.28, z: -halfZ + 0.01 });
-  const wallDepth = 0.32;
-  const wallZ = -halfZ + wallDepth / 2;
-  const unitFront = -halfZ + wallDepth + 0.01;
-  const spans: [number, number, number][] = [
-    [-halfX, ovenX - 0.3, 3],
-    [ovenX + 0.3, halfX, 1],
-  ];
-  for (const [from, to, count] of spans) {
-    builder.box('ceramic', to - from, 0.66, wallDepth, { x: (from + to) / 2, y: 1.8, z: wallZ });
-    doors(builder, 'wood', { from, to, count, y: 1.8, height: 0.64, front: unitFront });
-  }
-  builder.box('chrome', 0.58, 0.08, 0.44, { x: ovenX, y: 1.52, z: -halfZ + 0.22 }, 0.01);
-  builder.box('chrome', 0.24, 0.6, 0.22, { x: ovenX, y: 1.84, z: -halfZ + 0.11 });
-  if (!detailed) return;
-
-  // Hob rings, oven knobs, a strip light, and what is left out on a real worktop.
-  for (const [dx, dz, radius] of [
-    [-0.14, -0.1, 0.075],
-    [0.14, -0.1, 0.09],
-    [-0.14, 0.12, 0.09],
-    [0.14, 0.12, 0.075],
-  ] as const) {
-    builder.cylinder('metal', radius, radius, 0.004, { x: ovenX + dx, y: WORKTOP + 0.012, z: dz });
-  }
-  for (const dx of [-0.2, -0.1, 0.1, 0.2]) {
-    builder.cylinder(
-      'dark',
-      0.018,
-      0.018,
-      0.02,
-      { x: ovenX + dx, y: 0.77, z: front + 0.02, rx: Math.PI / 2 },
-      10,
-    );
-  }
-  builder.box('light', ovenX - 0.3 + halfX - 0.1, 0.015, 0.03, {
-    x: (-halfX + ovenX - 0.3) / 2,
-    y: 1.46,
-    z: -halfZ + 0.24,
-  });
-  builder.cylinder('red', 0.09, 0.1, 0.15, { x: ovenX - 0.14, y: WORKTOP + 0.09, z: -0.1 });
-  builder.sphere('dark', 0.018, { x: ovenX - 0.14, y: WORKTOP + 0.175, z: -0.1 });
-  builder.box('woodDark', 0.24, 0.3, 0.02, {
-    x: -halfX + 0.3,
-    y: 1.06,
-    z: -halfZ + 0.06,
-    rx: -0.1,
-  });
-  builder.cylinder('ceramic', 0.07, 0.06, 0.14, { x: -halfX + 0.62, y: 0.97, z: -halfZ + 0.12 });
-  for (const [dx, lean] of [
-    [-0.02, 0.18],
-    [0.02, -0.14],
-    [0, 0.04],
-  ] as const) {
-    builder.box('wood', 0.018, 0.24, 0.012, {
-      x: -halfX + 0.62 + dx,
-      y: 1.1,
-      z: -halfZ + 0.12,
-      rz: lean,
+/** A horizontal bar handle on a front plane. */
+function barHandle(
+  builder: PartBuilder,
+  at: { x?: number; y: number; z: number },
+  length: number,
+): void {
+  const { x = 0, y, z } = at;
+  builder.cylinder('chrome', 0.008, 0.008, length, { x, y, z: z + 0.035, rz: Math.PI / 2 }, 10);
+  if (builder.level === 'low') return;
+  for (const side of [-1, 1]) {
+    builder.box('chrome', 0.012, 0.012, 0.035, {
+      x: x + side * (length / 2 - 0.03),
+      y,
+      z: z + 0.018,
     });
   }
 }
 
+/** Round control knobs in a row, facing the front. */
+function knobs(builder: PartBuilder, xs: readonly number[], y: number, z: number): void {
+  if (builder.level === 'low') return;
+  for (const x of xs) {
+    builder.cylinder('metal', 0.017, 0.019, 0.022, { x, y, z: z + 0.011, rx: Math.PI / 2 }, 16);
+    builder.box('chrome', 0.003, 0.014, 0.003, { x, y: y + 0.004, z: z + 0.023 });
+  }
+}
+
+function buildKitchenBase(builder: PartBuilder, shape: Footprint): void {
+  const front = kitchenUnit(builder, shape);
+  // A drawer over two doors.
+  const width = shape.halfX * 2 - 0.012;
+  builder.box('wood', width, 0.15, 0.02, { y: 0.775, z: front }, 0.004);
+  barHandle(builder, { y: 0.775, z: front + 0.01 }, 0.28);
+  doors(builder, 'wood', {
+    from: -shape.halfX,
+    to: shape.halfX,
+    count: 2,
+    y: 0.405,
+    height: 0.57,
+    front,
+  });
+}
+
+function buildKitchenSink(builder: PartBuilder, shape: Footprint): void {
+  const { halfX, halfZ } = shape;
+  const front = kitchenUnit(builder, shape);
+  doors(builder, 'wood', { from: -halfX, to: halfX, count: 2, y: 0.49, height: 0.74, front });
+  // Inset steel bowl: rim, walls going down into the unit and the drain.
+  const y = WORKTOP;
+  builder.box('steel', 0.6, 0.008, 0.44, { y: y + 0.003, z: 0.02 }, 0.004);
+  builder.box('metal', 0.5, 0.01, 0.34, { y: y + 0.004, z: 0.03 }, 0.004);
+  builder.box('steel', 0.47, 0.01, 0.31, { y: y + 0.006, z: 0.03 }, 0.004);
+  if (builder.level !== 'low') {
+    builder.cylinder('chrome', 0.035, 0.035, 0.004, { y: y + 0.013, z: 0.03 }, 20);
+    builder.cylinder('cloth4', 0.028, 0.032, 0.15, { x: 0.27, y: y + 0.075, z: -halfZ + 0.09 }, 14);
+    builder.cylinder('ceramic', 0.01, 0.01, 0.03, { x: 0.27, y: y + 0.165, z: -halfZ + 0.09 }, 8);
+  }
+  // Tall mixer tap: column, arc and lever.
+  const back = -halfZ + 0.09;
+  builder.cylinder('chrome', 0.022, 0.024, 0.03, { y: y + 0.015, z: back }, 16);
+  builder.cylinder('chrome', 0.012, 0.012, 0.22, { y: y + 0.13, z: back }, 12);
+  const arc = builder.level === 'low' ? 3 : 8;
+  const radius = 0.075;
+  for (let step = 0; step < arc; step += 1) {
+    const angle = (Math.PI * (step + 0.5)) / arc;
+    builder.cylinder(
+      'chrome',
+      0.012,
+      0.012,
+      (Math.PI * radius) / arc + 0.006,
+      {
+        y: y + 0.24 + Math.sin(angle) * radius,
+        z: back + radius - Math.cos(angle) * radius,
+        rx: Math.PI / 2 - angle + Math.PI / 2,
+      },
+      10,
+    );
+  }
+  builder.cylinder('chrome', 0.013, 0.013, 0.05, { y: y + 0.215, z: back + radius * 2 }, 10);
+  builder.box('chrome', 0.07, 0.01, 0.014, { x: 0.045, y: y + 0.07, z: back, rz: 0.25 }, 0.004);
+}
+
+function buildKitchenWallUnit(builder: PartBuilder, { halfX, halfZ }: Footprint): void {
+  const width = halfX * 2;
+  builder.box('ceramic', width, 0.66, halfZ * 2 - 0.02, { y: 1.8, z: -0.01 });
+  doors(builder, 'wood', {
+    from: -halfX,
+    to: halfX,
+    count: 2,
+    y: 1.8,
+    height: 0.64,
+    front: halfZ - 0.01,
+  });
+  // Tiled splashback down to the worktop, lit from under the unit.
+  builder.box('ceramic', width, 0.56, 0.012, { y: WORKTOP + 0.28, z: -halfZ + 0.006 });
+  builder.box('light', width - 0.08, 0.012, 0.03, { y: 1.463, z: 0.05 });
+}
+
+function buildOvenHob(builder: PartBuilder, shape: Footprint): void {
+  const { halfX } = shape;
+  const front = kitchenUnit(builder, shape);
+  const width = 0.6;
+  // Fillers beside the 60 cm oven, a drawer below it.
+  builder.box('wood', halfX * 2 - 0.012, 0.13, 0.02, { y: 0.175, z: front }, 0.004);
+  for (const side of [-1, 1]) {
+    builder.box('wood', halfX - width / 2 - 0.006, 0.6, 0.02, {
+      x: side * (halfX + width / 2) * 0.5,
+      y: 0.55,
+      z: front,
+    });
+  }
+  // Oven: steel control panel with a clock, glass door with a visible tray, bar handle.
+  builder.box('steel', width - 0.006, 0.11, 0.024, { y: 0.795, z: front }, 0.004);
+  builder.box('dark', 0.13, 0.05, 0.004, { y: 0.795, z: front + 0.013 });
+  builder.box('neon', 0.05, 0.014, 0.002, { y: 0.795, z: front + 0.016 });
+  knobs(builder, [-0.23, -0.15, 0.15, 0.23], 0.795, front + 0.012);
+  builder.box('dark', width - 0.006, 0.47, 0.026, { y: 0.49, z: front }, 0.006);
+  builder.box('metal', 0.42, 0.26, 0.004, { y: 0.46, z: front + 0.013 }, 0.002);
+  builder.box('glass', width - 0.02, 0.45, 0.004, { y: 0.49, z: front + 0.017 });
+  barHandle(builder, { y: 0.68, z: front + 0.012 }, 0.46);
+  if (builder.level !== 'low') {
+    for (const y of [0.4, 0.5]) {
+      builder.box('chrome', 0.38, 0.004, 0.004, { y, z: front + 0.016 });
+    }
+  }
+  // Ceramic hob flush on the worktop, with its cooking zones.
+  builder.box('dark', 0.58, 0.008, 0.5, { y: WORKTOP + 0.004 }, 0.003);
+  for (const [x, z, radius] of [
+    [-0.15, -0.11, 0.075],
+    [0.15, -0.11, 0.095],
+    [-0.15, 0.11, 0.095],
+    [0.15, 0.11, 0.075],
+  ] as const) {
+    builder.cylinder('metal', radius, radius, 0.002, { x, y: WORKTOP + 0.009, z });
+    if (builder.level !== 'low') {
+      builder.cylinder('dark', radius - 0.006, radius - 0.006, 0.002, {
+        x,
+        y: WORKTOP + 0.0096,
+        z,
+      });
+    }
+  }
+  if (builder.level !== 'low') {
+    for (const x of [-0.06, -0.02, 0.02, 0.06]) {
+      builder.cylinder('ceramic', 0.006, 0.006, 0.001, { x, y: WORKTOP + 0.0085, z: 0.225 }, 10);
+    }
+  }
+}
+
+function buildExtractorHood(builder: PartBuilder, { halfX, halfZ }: Footprint): void {
+  const width = halfX * 2;
+  builder.box('steel', width, 0.05, halfZ * 2, { y: 1.53 }, 0.006);
+  // The canopy narrows towards the flue.
+  for (const [y, scale] of [
+    [1.575, 0.86],
+    [1.615, 0.68],
+    [1.655, 0.52],
+  ] as const) {
+    builder.box('steel', width * scale, 0.042, halfZ * 2 * scale, {
+      y,
+      z: -halfZ * (1 - scale),
+    });
+  }
+  builder.box('steel', 0.26, 0.55, 0.24, { y: 1.93, z: -halfZ + 0.12 }, 0.004);
+  builder.box('metal', width - 0.08, 0.006, halfZ * 2 - 0.08, { y: 1.503 });
+  builder.box('ceramic', 0.75, 0.6, 0.012, { y: WORKTOP + 0.3, z: -halfZ + 0.006 });
+  if (builder.level === 'low') return;
+  for (const x of [-0.18, 0.18]) {
+    builder.cylinder('light', 0.03, 0.03, 0.006, { x, y: 1.5, z: 0.06 }, 16);
+  }
+  for (const x of [-0.05, 0, 0.05]) {
+    builder.cylinder(
+      'metal',
+      0.007,
+      0.007,
+      0.004,
+      { x, y: 1.53, z: halfZ + 0.001, rx: Math.PI / 2 },
+      10,
+    );
+  }
+}
+
+function buildDishwasher(builder: PartBuilder, shape: Footprint): void {
+  const front = kitchenUnit(builder, shape);
+  const width = shape.halfX * 2 - 0.012;
+  builder.box('ceramic', width, 0.63, 0.024, { y: 0.435, z: front }, 0.006);
+  builder.box('steel', width, 0.105, 0.026, { y: 0.81, z: front }, 0.006);
+  barHandle(builder, { y: 0.7, z: front + 0.01 }, 0.5);
+  if (builder.level === 'low') return;
+  builder.box('dark', 0.11, 0.035, 0.004, { x: 0.2, y: 0.815, z: front + 0.014 });
+  builder.box('neon', 0.04, 0.012, 0.002, { x: 0.2, y: 0.815, z: front + 0.017 });
+  for (const x of [-0.28, -0.24, -0.2]) {
+    builder.cylinder(
+      'metal',
+      0.008,
+      0.008,
+      0.006,
+      { x, y: 0.815, z: front + 0.014, rx: Math.PI / 2 },
+      12,
+    );
+  }
+}
+
+function buildWashingMachine(builder: PartBuilder, { halfX, halfZ }: Footprint): void {
+  const width = halfX * 2;
+  const depth = halfZ * 2 - 0.04;
+  const front = halfZ - 0.04;
+  builder.box('ceramic', width, 0.83, depth, { y: 0.435, z: -0.02 }, 0.018);
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      builder.cylinder(
+        'dark',
+        0.022,
+        0.026,
+        0.02,
+        { x: sx * 0.24, y: 0.01, z: sz * 0.22 - 0.02 },
+        10,
+      );
+    }
+  }
+  // Porthole: chrome ring, rubber seal, dark drum behind the glass.
+  const door = { y: 0.42, rx: Math.PI / 2 };
+  builder.cylinder('ceramic', 0.205, 0.212, 0.02, { ...door, z: front + 0.008 }, 40);
+  builder.cylinder('chrome', 0.186, 0.196, 0.026, { ...door, z: front + 0.014 }, 40);
+  builder.cylinder('metal', 0.15, 0.15, 0.012, { ...door, z: front + 0.024 }, 36);
+  builder.sphere('dark', 0.142, { y: 0.42, z: front + 0.02 }, [1, 1, 0.16]);
+  builder.sphere('glass', 0.146, { y: 0.42, z: front + 0.022 }, [1, 1, 0.22]);
+  // Control strip: detergent drawer, dial and display.
+  builder.box('taupe', width - 0.03, 0.002, 0.004, { y: 0.715, z: front + 0.001 });
+  builder.box('ceramic', 0.17, 0.085, 0.012, { x: -0.19, y: 0.775, z: front + 0.004 }, 0.006);
+  builder.cylinder(
+    'chrome',
+    0.03,
+    0.033,
+    0.024,
+    { x: 0.02, y: 0.775, z: front + 0.012, rx: Math.PI / 2 },
+    24,
+  );
+  if (builder.level === 'low') return;
+  builder.box('dark', 0.13, 0.045, 0.006, { x: 0.19, y: 0.78, z: front + 0.002 }, 0.002);
+  builder.box('neon', 0.05, 0.016, 0.002, { x: 0.19, y: 0.782, z: front + 0.006 });
+  builder.box('chrome', 0.016, 0.08, 0.03, { x: 0.185, y: 0.42, z: front + 0.03 }, 0.006);
+  builder.box('ceramic', 0.13, 0.09, 0.004, { x: -0.2, y: 0.085, z: front + 0.001 }, 0.002);
+}
+
+function buildMicrowave(builder: PartBuilder, { halfX, halfZ }: Footprint): void {
+  const width = halfX * 2;
+  const front = halfZ - 0.015;
+  builder.box('steel', width, 0.27, halfZ * 2 - 0.03, { y: 0.15, z: -0.015 }, 0.01);
+  for (const x of [-0.19, 0.19]) builder.box('dark', 0.03, 0.02, 0.28, { x, y: 0.01, z: -0.015 });
+  builder.box('steel', width - 0.008, 0.262, 0.012, { y: 0.15, z: front }, 0.004);
+  builder.box('dark', 0.31, 0.2, 0.006, { x: -0.06, y: 0.15, z: front + 0.008 }, 0.002);
+  builder.box('glass', 0.31, 0.2, 0.003, { x: -0.06, y: 0.15, z: front + 0.013 });
+  builder.box('chrome', 0.012, 0.19, 0.02, { x: 0.118, y: 0.15, z: front + 0.02 }, 0.005);
+  builder.box('dark', 0.082, 0.235, 0.005, { x: 0.185, y: 0.15, z: front + 0.007 }, 0.002);
+  if (builder.level === 'low') return;
+  builder.box('neon', 0.05, 0.018, 0.002, { x: 0.185, y: 0.235, z: front + 0.011 });
+  for (let row = 0; row < 4; row += 1) {
+    for (const column of [-1, 0, 1]) {
+      builder.box('taupe', 0.014, 0.01, 0.002, {
+        x: 0.185 + column * 0.02,
+        y: 0.19 - row * 0.022,
+        z: front + 0.011,
+      });
+    }
+  }
+}
+
+function buildCoffeeMachine(builder: PartBuilder, { halfX, halfZ }: Footprint): void {
+  const width = halfX * 2;
+  builder.box('dark', width, 0.035, halfZ * 2 - 0.02, { y: 0.0175 }, 0.008);
+  builder.box('steel', width, 0.3, 0.17, { y: 0.17, z: -halfZ + 0.1 }, 0.014);
+  builder.box('steel', width, 0.09, halfZ * 2 - 0.06, { y: 0.275, z: -0.02 }, 0.014);
+  builder.box('chrome', width - 0.03, 0.006, 0.13, { y: 0.04, z: 0.08 });
+  builder.cylinder('chrome', 0.018, 0.022, 0.04, { y: 0.212, z: 0.07 }, 16);
+  builder.box('chrome', width - 0.02, 0.006, 0.18, { y: 0.323, z: -0.05 }, 0.002);
+  if (builder.level === 'low') return;
+  builder.cylinder('ceramic', 0.034, 0.026, 0.055, { y: 0.071, z: 0.08 }, 18);
+  builder.cylinder('woodDark', 0.03, 0.03, 0.002, { y: 0.095, z: 0.08 }, 16);
+  for (const x of [-0.04, 0, 0.04]) {
+    builder.cylinder('chrome', 0.01, 0.01, 0.006, { x, y: 0.28, z: 0.142, rx: Math.PI / 2 }, 14);
+  }
+  for (const x of [-0.045, 0.045]) {
+    builder.cylinder('ceramic', 0.032, 0.024, 0.05, { x, y: 0.351, z: -0.06 }, 16);
+  }
+}
+
 function buildFridge(builder: PartBuilder, { halfX, halfZ }: Footprint): void {
-  const depth = halfZ * 2 - 0.05;
-  builder.box('ceramic', halfX * 2 - 0.02, 1.82, depth, { y: 0.94, z: -0.02 }, 0.02);
-  builder.box('dark', halfX * 2 - 0.06, 0.05, depth - 0.04, { y: 0.025, z: -0.02 });
+  const width = halfX * 2;
+  const depth = halfZ * 2 - 0.09;
+  builder.box('ceramic', width - 0.01, 1.8, depth, { y: 0.94, z: -0.035 }, 0.012);
+  builder.box('dark', width - 0.05, 0.05, depth - 0.04, { y: 0.025, z: -0.035 });
+  // Two thick doors, freezer below, with a dark gasket line round them.
   const front = halfZ - 0.045;
-  // Freezer drawer below, fridge above: the dark line between them.
-  builder.box('dark', halfX * 2 - 0.03, 0.012, 0.012, { y: 0.68, z: front });
+  builder.box('dark', width - 0.03, 1.77, 0.012, { y: 0.94, z: front - 0.03 });
   for (const [y, height] of [
-    [0.95, 0.34],
+    [1.245, 1.18],
+    [0.345, 0.6],
+  ] as const) {
+    builder.box('ceramic', width - 0.012, height, 0.045, { y, z: front }, 0.012);
+  }
+  for (const [y, height] of [
+    [0.98, 0.42],
     [0.5, 0.2],
   ] as const) {
-    builder.box('chrome', 0.022, height, 0.03, { x: halfX - 0.08, y, z: front + 0.02 }, 0.008);
+    const x = halfX - 0.06;
+    builder.box('chrome', 0.02, height, 0.014, { x, y, z: front + 0.05 }, 0.006);
+    if (builder.level === 'low') continue;
+    for (const end of [-1, 1]) {
+      builder.box('chrome', 0.014, 0.014, 0.03, {
+        x,
+        y: y + end * (height / 2 - 0.03),
+        z: front + 0.034,
+      });
+    }
   }
+  if (builder.level === 'low') return;
+  builder.box('dark', 0.1, 0.05, 0.003, { x: -halfX + 0.14, y: 1.62, z: front + 0.024 }, 0.001);
+  builder.box('neon', 0.05, 0.016, 0.002, { x: -halfX + 0.14, y: 1.622, z: front + 0.027 });
 }
 
 function buildShower(builder: PartBuilder, { halfX, halfZ }: Footprint): void {
@@ -237,19 +469,26 @@ function buildWardrobe(builder: PartBuilder, { halfX, halfZ }: Footprint): void 
   builder.box('cloth3', 0.5, 0.24, 0.36, { x: -0.18, y: height + 0.12 }, 0.03);
 }
 
-function buildNightstand(builder: PartBuilder, { halfX, halfZ }: Footprint): void {
-  builder.box('wood', halfX * 2 - 0.02, 0.44, halfZ * 2 - 0.04, { y: 0.27, z: -0.01 }, 0.012);
-  builder.box('ceramic', halfX * 2 - 0.07, 0.17, 0.015, { y: 0.34, z: halfZ - 0.028 }, 0.004);
-  builder.sphere('brass', 0.013, { y: 0.34, z: halfZ - 0.015 });
-  builder.cylinder('brass', 0.05, 0.06, 0.015, { x: 0.04, y: 0.5, z: -0.03 });
-  builder.cylinder('brass', 0.009, 0.009, 0.2, { x: 0.04, y: 0.6, z: -0.03 }, 8);
-  builder.cylinder('light', 0.065, 0.095, 0.15, { x: 0.04, y: 0.76, z: -0.03 });
-  if (builder.level !== 'low') {
-    builder.box('cloth2', 0.13, 0.025, 0.18, { x: -0.11, y: 0.503, z: 0.05, ry: 0.25 }, 0.004);
+function buildBedsideTable(builder: PartBuilder, { halfX, halfZ }: Footprint): void {
+  const width = halfX * 2;
+  builder.box('wood', width, 0.34, halfZ * 2 - 0.03, { y: 0.3, z: -0.015 }, 0.012);
+  builder.box('wood', width + 0.01, 0.025, halfZ * 2, { y: 0.4875 }, 0.008);
+  for (const y of [0.385, 0.225]) {
+    builder.box('ceramic', width - 0.05, 0.145, 0.018, { y, z: halfZ - 0.028 }, 0.004);
+    builder.sphere('brass', 0.013, { y, z: halfZ - 0.01 });
+  }
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      builder.cylinder('woodDark', 0.016, 0.011, 0.14, {
+        x: sx * (halfX - 0.04),
+        y: 0.07,
+        z: sz * (halfZ - 0.05),
+      });
+    }
   }
 }
 
-function buildTvUnit(builder: PartBuilder, { halfX, halfZ }: Footprint): void {
+function buildMediaUnit(builder: PartBuilder, { halfX, halfZ }: Footprint): void {
   const height = 0.46;
   builder.box('woodDark', halfX * 2 - 0.1, 0.08, halfZ * 2 - 0.08, { y: 0.04 });
   builder.box('wood', halfX * 2, height - 0.08, halfZ * 2 - 0.03, {
@@ -259,20 +498,87 @@ function buildTvUnit(builder: PartBuilder, { halfX, halfZ }: Footprint): void {
   doors(builder, 'ceramic', {
     from: -halfX + 0.02,
     to: halfX - 0.02,
-    count: 3,
+    count: 4,
     y: 0.27,
     height: height - 0.14,
     front: halfZ - 0.02,
   });
-  // A 50-inch screen on its foot.
-  builder.box('metal', 0.36, 0.015, 0.2, { y: height + 0.008, z: -0.04 });
-  builder.box('metal', 0.06, 0.1, 0.03, { y: height + 0.06, z: -0.07 });
-  builder.box('dark', 1.12, 0.64, 0.03, { y: height + 0.42, z: -0.06 }, 0.006);
-  builder.box('glass', 1.08, 0.6, 0.004, { y: height + 0.42, z: -0.042 });
-  if (builder.level !== 'low') {
-    builder.cylinder('ceramic', 0.055, 0.04, 0.09, { x: halfX - 0.14, y: height + 0.045 });
-    builder.sphere('leaf', 0.08, { x: halfX - 0.14, y: height + 0.15 }, [1, 0.9, 1]);
+}
+
+function buildTelevision(builder: PartBuilder, { halfX }: Footprint): void {
+  // A 50-inch screen on two slim feet.
+  const width = halfX * 2;
+  const centre = 0.075 + 0.325;
+  builder.box('dark', width, 0.65, 0.022, { y: centre, z: 0.005 }, 0.006);
+  builder.box('metal', width * 0.6, 0.36, 0.03, { y: centre - 0.05, z: -0.018 }, 0.01);
+  builder.box('metal', width, 0.012, 0.026, { y: 0.077, z: 0.005 }, 0.003);
+  builder.box('glass', width - 0.016, 0.63, 0.003, { y: centre + 0.004, z: 0.0185 });
+  for (const side of [-1, 1]) {
+    builder.box('metal', 0.02, 0.075, 0.02, { x: side * halfX * 0.72, y: 0.0425, z: 0.0 });
+    builder.box('metal', 0.02, 0.01, 0.19, { x: side * halfX * 0.72, y: 0.005 }, 0.003);
   }
+  if (builder.level !== 'low') {
+    builder.box('red', 0.006, 0.003, 0.002, { x: halfX - 0.05, y: 0.078, z: 0.0195 });
+  }
+}
+
+/** Four tapered legs under a top with softened edges; any size. */
+function buildDiningTable(builder: PartBuilder, { halfX, halfZ }: Footprint): void {
+  const top = CAFE_TABLE_TOP_Y;
+  builder.box('wood', halfX * 2, 0.035, halfZ * 2, { y: top - 0.0175 }, 0.012);
+  const inset = 0.07;
+  for (const side of [-1, 1]) {
+    builder.box('woodDark', (halfX - inset) * 2, 0.07, 0.022, {
+      y: top - 0.07,
+      z: side * (halfZ - inset),
+    });
+    builder.box('woodDark', 0.022, 0.07, (halfZ - inset) * 2, {
+      x: side * (halfX - inset),
+      y: top - 0.07,
+    });
+    for (const front of [-1, 1]) {
+      builder.cylinder('woodDark', 0.032, 0.02, top - 0.035, {
+        x: side * (halfX - inset),
+        y: (top - 0.035) / 2,
+        z: front * (halfZ - inset),
+      });
+    }
+  }
+}
+
+function buildLowTable(builder: PartBuilder, { halfX, halfZ }: Footprint): void {
+  builder.box('wood', halfX * 2, 0.04, halfZ * 2, { y: 0.4 }, 0.014);
+  builder.box('woodDark', halfX * 2 - 0.16, 0.022, halfZ * 2 - 0.12, { y: 0.15 }, 0.008);
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      builder.box('metal', 0.03, 0.38, 0.03, {
+        x: sx * (halfX - 0.05),
+        y: 0.19,
+        z: sz * (halfZ - 0.05),
+      });
+    }
+  }
+  if (builder.level === 'low') return;
+  // Magazines on the shelf: the top is free for what the player puts there.
+  builder.box('cloth1', 0.26, 0.02, 0.19, { x: -0.12, y: 0.171, ry: 0.15 }, 0.003);
+  builder.box('cloth3', 0.25, 0.018, 0.18, { x: -0.12, y: 0.19, ry: 0.32 }, 0.003);
+}
+
+function buildFloorLamp(builder: PartBuilder, { halfX }: Footprint): void {
+  builder.cylinder('metal', 0.14, 0.15, 0.022, { y: 0.011 }, 32);
+  builder.cylinder('brass', 0.011, 0.011, 1.3, { y: 0.67 }, 12);
+  builder.cylinder('brass', 0.022, 0.022, 0.05, { y: 1.3 }, 16);
+  // Linen shade: brighter inside, where the bulb is.
+  builder.cylinder('light', halfX * 0.72, halfX * 0.98, 0.25, { y: 1.45 }, 32);
+  builder.cylinder('brass', halfX * 0.725, halfX * 0.725, 0.008, { y: 1.577 }, 32);
+  builder.cylinder('brass', halfX * 0.985, halfX * 0.985, 0.008, { y: 1.323 }, 32);
+}
+
+function buildTableLamp(builder: PartBuilder, { halfX }: Footprint): void {
+  builder.sphere('ceramic', 0.055, { y: 0.075 }, [1, 1.25, 1]);
+  builder.cylinder('brass', 0.045, 0.05, 0.012, { y: 0.006 }, 24);
+  builder.cylinder('brass', 0.009, 0.009, 0.08, { y: 0.175 }, 10);
+  builder.cylinder('light', halfX * 0.68, halfX * 0.98, 0.15, { y: 0.275 }, 28);
 }
 
 const BOOK_SLOTS: readonly MallSlot[] = ['cloth1', 'cloth2', 'cloth3', 'cloth4', 'dark', 'taupe'];
@@ -322,13 +628,26 @@ export const HOME_FIXTURE_BUILDERS: Record<
   HomeFixtureKind,
   (builder: PartBuilder, shape: Footprint) => void
 > = {
-  kitchenCounter: buildKitchenCounter,
   fridge: buildFridge,
   shower: buildShower,
   toilet: buildToilet,
   washbasin: buildWashbasin,
   wardrobe: buildWardrobe,
-  nightstand: buildNightstand,
-  tvUnit: buildTvUnit,
   bookshelf: buildBookshelf,
+  lowTable: buildLowTable,
+  mediaUnit: buildMediaUnit,
+  diningTable: buildDiningTable,
+  bedsideTable: buildBedsideTable,
+  kitchenBase: buildKitchenBase,
+  kitchenSink: buildKitchenSink,
+  kitchenWallUnit: buildKitchenWallUnit,
+  ovenHob: buildOvenHob,
+  extractorHood: buildExtractorHood,
+  dishwasher: buildDishwasher,
+  washingMachine: buildWashingMachine,
+  microwave: buildMicrowave,
+  coffeeMachine: buildCoffeeMachine,
+  television: buildTelevision,
+  floorLamp: buildFloorLamp,
+  tableLamp: buildTableLamp,
 };

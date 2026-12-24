@@ -1,0 +1,483 @@
+import {
+  HOME_CELL,
+  HOME_GRID,
+  MAX_HOME_ITEMS,
+  backsOntoWall,
+  footprint,
+  getFurniture,
+  hasHomeChanges,
+  homeIssues,
+  homeTicket,
+  piecesOn,
+  placementChecker,
+  placementIssues,
+  translate,
+  turnedSize,
+  type FurnitureDefinition,
+  type HomeIssue,
+  type HomeTicket,
+  type MessageKey,
+  type TranslationParams,
+} from '@the-simsis/game-config';
+import type { HomeItem, HomePlacement } from '@the-simsis/game-types';
+import { cancelPendingSit } from '../game/interactions/localActions';
+import { localPlayerRuntime } from '../game/systems/localPlayer';
+import { cancelPendingPlace } from '../game/world/placeState';
+import { useAuthStore } from '../auth/useAuthStore';
+import { useGameStore } from '../state/useGameStore';
+import { useRoomStore } from '../state/useRoomStore';
+import { useWorldStore } from '../state/useWorldStore';
+import { resetEditorView } from './editorView';
+
+/**
+ * The home editor (TASK-076). Everything happens on a draft: nothing is bought, sold or moved until
+ * the ticket is paid, and discarding is forgetting the draft. The state is in `useWorldStore`; these
+ * functions are the only ones that change it.
+ */
+export interface HomeEditor {
+  /** The layout the draft started from, which the room must still have when it is saved. */
+  readonly revision: number;
+  readonly before: readonly HomeItem[];
+  readonly draft: readonly HomeItem[];
+  readonly past: readonly (readonly HomeItem[])[];
+  readonly future: readonly (readonly HomeItem[])[];
+  /** Why each badly placed piece of the draft is so. Saving waits until there is none. */
+  readonly issues: ReadonlyMap<string, HomeIssue>;
+  readonly selectedId: string | null;
+  readonly carry: HomeCarry | null;
+  /** The dialog on top of the editor. */
+  readonly step: 'edit' | 'ticket' | 'discard';
+  readonly save: HomeSave | null;
+}
+
+/** A piece in the air. It is not in the draft yet, or still in its old place there. */
+export interface HomeCarry {
+  readonly id: string;
+  /** It and the pieces that stand on it. Where they are is in `homeCarry`. */
+  readonly ids: readonly string[];
+  /** Follows the pointer without a button held, until a click puts it down. */
+  readonly sticky: boolean;
+  /** Why it cannot be put down where it is now. */
+  readonly issue: HomeIssue | null;
+}
+
+/** One checkout. A retry repeats the id, so the database charges once. */
+export interface HomeSave {
+  readonly requestId: string;
+  readonly saving: boolean;
+  readonly error: MessageKey | null;
+}
+
+/** Where the pieces in the air are. Mutable: it changes with the pointer and the scene reads it. */
+export const homeCarry: { pieces: readonly HomeItem[] } = { pieces: [] };
+
+const HISTORY_LIMIT = 50;
+
+export function getHomeEditor(): HomeEditor | null {
+  return useWorldStore.getState().homeEditor;
+}
+
+export function patchHomeEditor(patch: Partial<HomeEditor>): void {
+  const editor = getHomeEditor();
+  if (editor) useWorldStore.getState().setHomeEditor({ ...editor, ...patch });
+}
+
+export function editorToast(key: MessageKey, params?: TranslationParams): void {
+  const { locale, showToast } = useGameStore.getState();
+  showToast(translate(locale, key, params));
+}
+
+export function openHomeEditor(): boolean {
+  const { home, closePanel, closeActionMenu } = useGameStore.getState();
+  const { mapId, busy, homeEditor } = useWorldStore.getState();
+  if (mapId !== 'house' || busy || homeEditor) return false;
+  if (!home || useRoomStore.getState().status !== 'online') {
+    editorToast('editor.offline');
+    return false;
+  }
+  if (localPlayerRuntime.seated || localPlayerRuntime.transition) {
+    editorToast('editor.standUp');
+    return false;
+  }
+  cancelPendingSit();
+  cancelPendingPlace();
+  localPlayerRuntime.clickTarget = null;
+  localPlayerRuntime.activePath = null;
+  closePanel();
+  closeActionMenu();
+  homeCarry.pieces = [];
+  resetEditorView();
+  useWorldStore.getState().setHomeEditor({
+    revision: home.layoutRevision,
+    before: home.items,
+    draft: home.items,
+    past: [],
+    future: [],
+    issues: homeIssues(home.items),
+    selectedId: null,
+    carry: null,
+    step: 'edit',
+    save: null,
+  });
+  return true;
+}
+
+export function closeHomeEditor(): void {
+  homeCarry.pieces = [];
+  useWorldStore.getState().setHomeEditor(null);
+}
+
+export function editorTicket(editor: HomeEditor): HomeTicket {
+  return homeTicket(editor.before, editor.draft);
+}
+
+/** Leaves at once without changes, and asks first with them. */
+export function requestDiscard(): void {
+  const editor = getHomeEditor();
+  if (!editor) return;
+  if (hasHomeChanges(editorTicket(editor).changes)) patchHomeEditor({ step: 'discard' });
+  else closeHomeEditor();
+}
+
+function setDraft(draft: readonly HomeItem[], selectedId: string | null): void {
+  const editor = getHomeEditor();
+  if (!editor) return;
+  homeCarry.pieces = [];
+  patchHomeEditor({
+    draft,
+    past: [...editor.past, editor.draft].slice(-HISTORY_LIMIT),
+    future: [],
+    issues: homeIssues(draft),
+    selectedId,
+    carry: null,
+    save: null,
+  });
+}
+
+/** One step back (-1) or forward (1) in the changes. */
+export function stepHistory(direction: -1 | 1): void {
+  const editor = getHomeEditor();
+  if (!editor) return;
+  if (editor.carry) {
+    cancelCarry();
+    return;
+  }
+  const { past, future, draft } = editor;
+  const target = direction < 0 ? past.at(-1) : future[0];
+  if (!target) return;
+  patchHomeEditor({
+    draft: target,
+    past: direction < 0 ? past.slice(0, -1) : [...past, draft],
+    future: direction < 0 ? [draft, ...future] : future.slice(1),
+    issues: homeIssues(target),
+    selectedId: null,
+    save: null,
+  });
+}
+
+export function selectPiece(id: string | null): void {
+  if (getHomeEditor()?.carry) return;
+  patchHomeEditor({ selectedId: id });
+}
+
+/** The draft with the pieces in the air where they are now. */
+function draftWithCarry(editor: HomeEditor): HomeItem[] {
+  const inAir = new Map(homeCarry.pieces.map((item) => [item.id, item]));
+  const known = new Set(editor.draft.map((item) => item.id));
+  return [
+    ...editor.draft.map((item) => inAir.get(item.id) ?? item),
+    ...homeCarry.pieces.filter((item) => !known.has(item.id)),
+  ];
+}
+
+function carryIssue(editor: HomeEditor): HomeIssue | null {
+  const issues = placementIssues(draftWithCarry(editor));
+  for (const { id } of homeCarry.pieces) {
+    const issue = issues.get(id);
+    if (issue) return issue;
+  }
+  return null;
+}
+
+function beginCarry(pieces: readonly HomeItem[], sticky: boolean): void {
+  const editor = getHomeEditor();
+  if (!editor || !pieces[0]) return;
+  homeCarry.pieces = pieces;
+  const { id } = pieces[0];
+  patchHomeEditor({
+    selectedId: id,
+    carry: { id, ids: pieces.map((item) => item.id), sticky, issue: carryIssue(editor) },
+  });
+}
+
+/** Lifts a placed piece, with whatever stands on it. */
+export function liftPiece(id: string, sticky: boolean): void {
+  const editor = getHomeEditor();
+  if (!editor || editor.carry) return;
+  const ids = [id, ...piecesOn(id, editor.draft)];
+  const pieces = ids.map((entry) => editor.draft.find((item) => item.id === entry)!);
+  if (pieces[0]?.at) beginCarry(pieces, sticky);
+}
+
+/** Moves the pieces in the air; nothing happens while they stay on the same cells. */
+export function moveCarry(at: HomePlacement): void {
+  const editor = getHomeEditor();
+  const [base, ...tops] = homeCarry.pieces;
+  if (!editor?.carry || !base?.at) return;
+  const from = base.at;
+  if (from.x === at.x && from.z === at.z && from.rotation === at.rotation) return;
+  const piece = getFurniture(base.sku)!;
+  homeCarry.pieces = [
+    { ...base, at },
+    ...tops.map((top) => ({
+      ...top,
+      at: followBase(getFurniture(top.sku)!, top.at!, piece, from, at),
+    })),
+  ];
+  const issue = carryIssue(editor);
+  // React only hears about it when the reason changes.
+  if (issue !== editor.carry.issue) patchHomeEditor({ carry: { ...editor.carry, issue } });
+}
+
+/** Where a piece ends up when the one below goes from one placement to another. */
+export function followBase(
+  top: FurnitureDefinition,
+  topAt: HomePlacement,
+  base: FurnitureDefinition,
+  from: HomePlacement,
+  to: HomePlacement,
+): HomePlacement {
+  let local = footprint(top, topAt);
+  local = {
+    minX: local.minX - from.x,
+    maxX: local.maxX - from.x,
+    minZ: local.minZ - from.z,
+    maxZ: local.maxZ - from.z,
+  };
+  const turns = (to.rotation - from.rotation + 4) % 4;
+  for (let turn = 0; turn < turns; turn += 1) {
+    // A quarter turn takes the front from +z to +x, and the +x side to -z.
+    const { columns } = turnedSize(base, from.rotation + turn);
+    local = {
+      minX: local.minZ,
+      maxX: local.maxZ,
+      minZ: columns - local.maxX,
+      maxZ: columns - local.minX,
+    };
+  }
+  return { x: to.x + local.minX, z: to.z + local.minZ, rotation: (topAt.rotation + turns) % 4 };
+}
+
+/** Puts down what is in the air. Refused where it does not fit: the tools already say why. */
+export function dropCarry(): boolean {
+  const editor = getHomeEditor();
+  if (!editor?.carry) return false;
+  if (editor.carry.issue) return false;
+  const next = draftWithCarry(editor);
+  const same =
+    next.length === editor.draft.length && next.every((item, i) => item === editor.draft[i]);
+  if (same) cancelCarry();
+  else setDraft(next, editor.carry.id);
+  return true;
+}
+
+/** Back to where it was: its place, the storage or the shop. */
+export function cancelCarry(): void {
+  const editor = getHomeEditor();
+  if (!editor?.carry) return;
+  homeCarry.pieces = [];
+  const placed = editor.draft.some((item) => item.id === editor.carry!.id && item.at);
+  patchHomeEditor({ carry: null, selectedId: placed ? editor.carry.id : null });
+}
+
+/** The placement whose footprint is centred on a point of the floor, inside the flat. */
+export function placementAt(
+  piece: FurnitureDefinition,
+  point: { x: number; z: number },
+  rotation: number,
+): HomePlacement {
+  const centred = (turn: number): HomePlacement => {
+    const { columns, rows } = turnedSize(piece, turn);
+    const cell = (value: number, origin: number, size: number, limit: number) =>
+      Math.min(limit - size, Math.max(0, Math.round((value - origin) / HOME_CELL - size / 2)));
+    return {
+      x: cell(point.x, HOME_GRID.originX, columns, HOME_GRID.columns),
+      z: cell(point.z, HOME_GRID.originZ, rows, HOME_GRID.rows),
+      rotation: turn,
+    };
+  };
+  const straight = centred(rotation);
+  if (!piece.needsWall || backsOntoWall(piece, straight)) return straight;
+
+  // What goes against a wall turns towards the nearest one within reach.
+  let best = straight;
+  let bestDistance = WALL_REACH + 1;
+  for (let turn = 0; turn < 4; turn += 1) {
+    const rotated = (rotation + turn) % 4;
+    const base = centred(rotated);
+    for (let step = -WALL_REACH; step <= WALL_REACH; step += 1) {
+      const at = rotated % 2 === 0 ? { ...base, z: base.z + step } : { ...base, x: base.x + step };
+      const distance = Math.abs(step) + (turn === 0 ? 0 : 0.5);
+      if (distance < bestDistance && backsOntoWall(piece, at) && insideGrid(piece, at)) {
+        best = at;
+        bestDistance = distance;
+      }
+    }
+  }
+  return best;
+}
+
+/** Cells from which a wall attracts the pieces that need one. */
+const WALL_REACH = 5;
+
+function insideGrid(piece: FurnitureDefinition, at: HomePlacement): boolean {
+  const area = footprint(piece, at);
+  return (
+    area.minX >= 0 &&
+    area.minZ >= 0 &&
+    area.maxX <= HOME_GRID.columns &&
+    area.maxZ <= HOME_GRID.rows
+  );
+}
+
+/** Quarter turn of the selected piece, on the spot. It stays in the air when it does not fit. */
+export function turnPiece(): void {
+  const editor = getHomeEditor();
+  if (!editor?.selectedId) return;
+  const wasPlaced = !editor.carry;
+  if (wasPlaced) liftPiece(editor.selectedId, true);
+  const base = homeCarry.pieces[0];
+  if (!base?.at) return;
+  const piece = getFurniture(base.sku)!;
+  const { columns, rows } = turnedSize(piece, base.at.rotation);
+  // Truncating keeps four turns on the same cells.
+  const shift = Math.trunc((columns - rows) / 2);
+  const clamp = (value: number, size: number, limit: number) =>
+    Math.min(limit - size, Math.max(0, value));
+  moveCarry({
+    x: clamp(base.at.x + shift, rows, HOME_GRID.columns),
+    z: clamp(base.at.z - shift, columns, HOME_GRID.rows),
+    rotation: (base.at.rotation + 1) % 4,
+  });
+  if (wasPlaced && !getHomeEditor()?.carry?.issue) dropCarry();
+}
+
+/** One cell with the arrow keys. */
+export function nudgePiece(dx: number, dz: number): void {
+  const editor = getHomeEditor();
+  if (!editor?.selectedId) return;
+  if (!editor.carry) liftPiece(editor.selectedId, true);
+  const base = homeCarry.pieces[0];
+  if (!base?.at) return;
+  const at = { ...base.at, x: base.at.x + dx, z: base.at.z + dz };
+  if (insideGrid(getFurniture(base.sku)!, at)) moveCarry(at);
+}
+
+/** A free place for a new piece, the closest to the middle of the flat. */
+export function findFreePlace(
+  item: Pick<HomeItem, 'id' | 'sku'>,
+  draft: readonly HomeItem[],
+): HomePlacement | null {
+  const piece = getFurniture(item.sku);
+  if (!piece) return null;
+  const others = draft.filter((entry) => entry.id !== item.id);
+  const spots: { at: HomePlacement; distance: number }[] = [];
+  for (let rotation = 0; rotation < 4; rotation += 1) {
+    const { columns, rows } = turnedSize(piece, rotation);
+    for (let z = 0; z <= HOME_GRID.rows - rows; z += 1) {
+      for (let x = 0; x <= HOME_GRID.columns - columns; x += 1) {
+        const at = { x, z, rotation };
+        if (piece.needsWall && !backsOntoWall(piece, at)) continue;
+        const distance = Math.hypot(
+          x + columns / 2 - HOME_GRID.columns / 2,
+          z + rows / 2 - HOME_GRID.rows / 2,
+        );
+        spots.push({ at, distance: distance + rotation / 10 });
+      }
+    }
+  }
+  spots.sort((a, b) => a.distance - b.distance);
+  const issueAt = placementChecker(item, others);
+  return spots.find(({ at }) => !issueAt(at))?.at ?? null;
+}
+
+function carryFromCatalog(item: HomeItem): void {
+  const editor = getHomeEditor();
+  if (!editor) return;
+  if (editor.carry) cancelCarry();
+  const at = findFreePlace(item, editor.draft);
+  if (at) beginCarry([{ ...item, at }], true);
+  else editorToast('editor.noRoom');
+}
+
+/** Takes a new piece from the catalog. It is paid with the ticket. */
+export function buyPiece(sku: string): void {
+  const editor = getHomeEditor();
+  const piece = getFurniture(sku);
+  if (!editor || !piece) return;
+  if (editor.draft.length >= MAX_HOME_ITEMS) {
+    editorToast('editor.full', { count: MAX_HOME_ITEMS });
+    return;
+  }
+  const id = `new-${globalThis.crypto.randomUUID()}`;
+  carryFromCatalog({ id, sku, at: null, paidCoins: piece.priceCoins });
+}
+
+export function takeOutPiece(id: string): void {
+  const item = getHomeEditor()?.draft.find((entry) => entry.id === id);
+  if (item && !item.at) carryFromCatalog(item);
+}
+
+export function isNewPiece(item: Pick<HomeItem, 'id'>): boolean {
+  return item.id.startsWith('new-');
+}
+
+/** The selected piece, in the air or not. */
+export function selectedPiece(editor: HomeEditor): HomeItem | null {
+  if (!editor.selectedId) return null;
+  return (
+    editor.draft.find((item) => item.id === editor.selectedId) ??
+    homeCarry.pieces.find((item) => item.id === editor.selectedId) ??
+    null
+  );
+}
+
+/** Takes the selected piece out of the room: stored, or sold. What stands on it is stored. */
+export function removePiece(how: 'store' | 'sell'): void {
+  const editor = getHomeEditor();
+  const item = editor && selectedPiece(editor);
+  if (!editor || !item || (how === 'sell' && item.paidCoins === null)) return;
+  if (!editor.draft.some((entry) => entry.id === item.id)) {
+    // Never put down: it goes back to the shop.
+    cancelCarry();
+    return;
+  }
+  const tops = new Set(piecesOn(item.id, editor.draft));
+  // A new piece is not stored: it was never paid.
+  const gone = how === 'sell' || isNewPiece(item);
+  setDraft(
+    editor.draft
+      .filter((entry) => !(gone && entry.id === item.id))
+      .filter((entry) => !(tops.has(entry.id) && isNewPiece(entry)))
+      .map((entry) =>
+        entry.id === item.id || tops.has(entry.id) ? { ...entry, at: null } : entry,
+      ),
+    null,
+  );
+}
+
+/** First piece that keeps the draft from being saved, with its reason. */
+export function firstIssue(
+  editor: HomeEditor,
+): { sku: string; id: string; issue: HomeIssue } | null {
+  for (const [id, issue] of editor.issues) {
+    const item = editor.draft.find((entry) => entry.id === id);
+    if (item) return { id, sku: item.sku, issue };
+  }
+  return null;
+}
+
+// Signing out leaves no draft behind; travelling clears it in `setMap`.
+useAuthStore.subscribe((state) => {
+  if (state.status !== 'signed-in' && getHomeEditor()) closeHomeEditor();
+});

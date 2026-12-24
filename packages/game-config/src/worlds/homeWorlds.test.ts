@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CONTACT_STEP_MAX,
+  getInteractableById,
   getInteractablesForMap,
   getMealSpot,
   getSeatPose,
@@ -57,8 +58,8 @@ describe('the starter flat', () => {
   it('has a bed, a sofa and a table to eat at', () => {
     const actions = new Set(getInteractablesForMap('house').flatMap((object) => object.actions));
     expect([...actions].sort()).toEqual(['dine', 'sit', 'sleep']);
-    expect(getMealSpot('house-chair-n', 0)).not.toBeNull();
-    expect(getMealSpot('house-chair-s', 0)).not.toBeNull();
+    expect(getMealSpot(getInteractableById('house-chair-n'), 0)).not.toBeNull();
+    expect(getMealSpot(getInteractableById('house-chair-s'), 0)).not.toBeNull();
   });
 
   it('has a doorway in each gap between two inner walls, free to walk through', () => {

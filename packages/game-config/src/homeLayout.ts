@@ -1,0 +1,370 @@
+import type { HomeChanges, HomeItem, HomePlacement, Vec2 } from '@the-simsis/game-types';
+import {
+  MAX_HOME_ITEMS,
+  WALL_PIECE_CLEARANCE,
+  getFurniture,
+  resaleValue,
+  type FurnitureDefinition,
+} from './furniture';
+import { HOME_GRID, cellsToWorld, footprint, frontArea, type GridRect } from './homeGrid';
+import { getSeatStaging, seatingObject, type InteractableObject } from './interactables';
+import { createWorldNavGrid, planRoute } from './navigation';
+import { cellToWorld } from './pathfinding';
+import { isBodyWalkable } from './world';
+import {
+  HOUSE_BOUNDS,
+  HOUSE_DOORWAYS,
+  HOUSE_DOOR_X,
+  HOUSE_WALLS,
+  STARTER_HOME_ITEMS,
+  houseWorldWith,
+} from './worlds/house';
+import type { WorldDefinition } from './worlds/types';
+
+/**
+ * The rules of the home editor (TASK-076). The browser runs them to colour the grid and the room
+ * runs them again before it saves, so an accepted home can always be walked and used.
+ */
+
+/** A furnished home: its map and its seats and beds. */
+export interface House {
+  readonly world: WorldDefinition;
+  readonly objects: readonly InteractableObject[];
+}
+
+export function buildHouse(items: readonly HomeItem[]): House {
+  const world = houseWorldWith(items);
+  return {
+    world,
+    objects: world.seating.map((spec) =>
+      seatingObject('house', spec, world.fixtures, world.geometry),
+    ),
+  };
+}
+
+export const STARTER_HOUSE: House = buildHouse(STARTER_HOME_ITEMS);
+
+export type HomeIssue =
+  | 'outside'
+  | 'wall'
+  | 'overlap'
+  /** Something stands where a character needs to stand. */
+  | 'use'
+  | 'door'
+  | 'needs-wall'
+  | 'needs-surface'
+  | 'unreachable';
+
+const WALLS = HOUSE_WALLS;
+/** Half the thickness of an inner wall, and a little: a piece may touch the line a wall is on. */
+const WALL_SLACK = 0.06;
+
+function overlaps(a: GridRect, b: GridRect, slack = 0): boolean {
+  return (
+    a.minX + slack < b.maxX &&
+    b.minX + slack < a.maxX &&
+    a.minZ + slack < b.maxZ &&
+    b.minZ + slack < a.maxZ
+  );
+}
+
+/** Kept free, in metres: arriving home, and both sides of each inner door, where its leaf turns. */
+const DOOR_ZONES: readonly GridRect[] = [
+  {
+    minX: HOUSE_DOOR_X - 0.8,
+    maxX: HOUSE_DOOR_X + 0.95,
+    minZ: HOUSE_BOUNDS.minZ,
+    maxZ: HOUSE_BOUNDS.minZ + 2,
+  },
+  ...HOUSE_DOORWAYS.map((door) => ({
+    minX: door.x - 1,
+    maxX: door.x + 0.5,
+    minZ: door.minZ,
+    maxZ: door.maxZ,
+  })),
+];
+
+const GRID: GridRect = { minX: 0, maxX: HOME_GRID.columns, minZ: 0, maxZ: HOME_GRID.rows };
+
+function inside(inner: GridRect, outer: GridRect): boolean {
+  return (
+    inner.minX >= outer.minX &&
+    inner.maxX <= outer.maxX &&
+    inner.minZ >= outer.minZ &&
+    inner.maxZ <= outer.maxZ
+  );
+}
+
+const crossesWall = (cells: GridRect): boolean => {
+  const area = cellsToWorld(cells);
+  return WALLS.some((wall) => overlaps(area, wall, WALL_SLACK));
+};
+
+/** True when a wall runs behind the whole piece. */
+export function backsOntoWall(piece: FurnitureDefinition, at: HomePlacement): boolean {
+  const area = cellsToWorld(footprint(piece, at));
+  const alongX = at.rotation % 2 === 0;
+  const line = [area.minZ, area.minX, area.maxZ, area.maxX][at.rotation]!;
+  const [from, to] = alongX ? [area.minX, area.maxX] : [area.minZ, area.maxZ];
+  const outer = alongX
+    ? line === HOUSE_BOUNDS.minZ || line === HOUSE_BOUNDS.maxZ
+    : line === HOUSE_BOUNDS.minX || line === HOUSE_BOUNDS.maxX;
+  return (
+    outer ||
+    WALLS.some((wall) =>
+      alongX
+        ? wall.minZ < line && wall.maxZ > line && wall.minX <= from && wall.maxX >= to
+        : wall.minX < line && wall.maxX > line && wall.minZ <= from && wall.maxZ >= to,
+    )
+  );
+}
+
+interface Placed {
+  readonly id: string;
+  readonly piece: FurnitureDefinition;
+  readonly at: HomePlacement;
+  readonly area: GridRect;
+}
+
+function placedPieces(items: readonly HomeItem[]): Placed[] {
+  return items.flatMap(({ id, sku, at }) => {
+    const piece = getFurniture(sku);
+    return piece && at ? [{ id, piece, at, area: footprint(piece, at) }] : [];
+  });
+}
+
+/** The piece a `top` piece stands on. */
+function supportOf(top: Placed, all: readonly Placed[]): Placed | undefined {
+  return all.find(
+    ({ piece, area }) =>
+      piece.layer === 'floor' && piece.surface !== undefined && inside(top.area, area),
+  );
+}
+
+/** How high above the floor a piece is drawn: only what stands on another one is raised. */
+export function restingHeight(item: HomeItem, items: readonly HomeItem[]): number {
+  const [self] = placedPieces([item]);
+  return self?.piece.layer === 'top'
+    ? (supportOf(self, placedPieces(items))?.piece.surface ?? 0)
+    : 0;
+}
+
+/** The pieces that stand on another one, and so move with it. */
+export function piecesOn(id: string, items: readonly HomeItem[]): readonly string[] {
+  const all = placedPieces(items);
+  const base = all.find((entry) => entry.id === id);
+  if (base?.piece.surface === undefined) return [];
+  return all
+    .filter(({ piece, area }) => piece.layer === 'top' && inside(area, base.area))
+    .map((entry) => entry.id);
+}
+
+/** Height of the highest point, standing where it stands. */
+function topOf(entry: Placed, all: readonly Placed[]): number {
+  const base = entry.piece.layer === 'top' ? (supportOf(entry, all)?.piece.surface ?? 0) : 0;
+  return base + entry.piece.height;
+}
+
+function ownIssue(entry: Placed, all: readonly Placed[]): HomeIssue | null {
+  const { piece, at, area } = entry;
+  if (!inside(area, GRID)) return 'outside';
+  if (piece.layer === 'top') return supportOf(entry, all) ? null : 'needs-surface';
+  if (crossesWall(area)) return 'wall';
+  if (piece.layer === 'floor') {
+    const metres = cellsToWorld(area);
+    if (DOOR_ZONES.some((zone) => overlaps(metres, zone, 1e-6))) return 'door';
+  }
+  if (piece.needsWall && !backsOntoWall(piece, at)) return 'needs-wall';
+  const front = frontArea(piece, at);
+  return front && (!inside(front, GRID) || crossesWall(front)) ? 'use' : null;
+}
+
+function pairIssue(a: Placed, b: Placed, all: readonly Placed[]): HomeIssue | null {
+  if (a.piece.layer === b.piece.layer) {
+    if (overlaps(a.area, b.area)) return 'overlap';
+    if (a.piece.layer !== 'floor') return null;
+    const blocked = (used: Placed, other: Placed) => {
+      const front = frontArea(used.piece, used.at);
+      return front !== null && overlaps(front, other.area);
+    };
+    return blocked(a, b) || blocked(b, a) ? 'use' : null;
+  }
+  const wall = a.piece.layer === 'wall' ? a : b.piece.layer === 'wall' ? b : null;
+  if (!wall) return null;
+  const other = wall === a ? b : a;
+  return other.piece.layer !== 'rug' &&
+    topOf(other, all) > WALL_PIECE_CLEARANCE &&
+    overlaps(a.area, b.area)
+    ? 'overlap'
+    : null;
+}
+
+/** What is wrong with where each piece is, by its cells alone. Cheap enough for every move. */
+export function placementIssues(items: readonly HomeItem[]): Map<string, HomeIssue> {
+  const all = placedPieces(items);
+  const issues = new Map<string, HomeIssue>();
+  const add = (id: string, issue: HomeIssue | null) => {
+    if (issue && !issues.has(id)) issues.set(id, issue);
+  };
+  for (const entry of all) add(entry.id, ownIssue(entry, all));
+  all.forEach((a, index) => {
+    for (const b of all.slice(index + 1)) {
+      const issue = pairIssue(a, b, all);
+      add(a.id, issue);
+      add(b.id, issue);
+    }
+  });
+  return issues;
+}
+
+/**
+ * The issue each placement of one piece would have among `others`: what `placementIssues` says of that
+ * piece, without comparing the others with each other. Trying every place in a full flat needs it.
+ */
+export function placementChecker(
+  item: Pick<HomeItem, 'id' | 'sku'>,
+  others: readonly HomeItem[],
+): (at: HomePlacement) => HomeIssue | null {
+  const piece = getFurniture(item.sku);
+  const placed = placedPieces(others);
+  return (at) => {
+    if (!piece) return null;
+    const entry: Placed = { id: item.id, piece, at, area: footprint(piece, at) };
+    const all = [...placed, entry];
+    let issue = ownIssue(entry, all);
+    for (let index = 0; !issue && index < placed.length; index += 1) {
+      issue = pairIssue(entry, placed[index]!, all);
+    }
+    return issue;
+  };
+}
+
+/** Points of a use area where a character could stand, the middle one first. */
+function standingPoints(cells: GridRect): Vec2[] {
+  const { minX, maxX, minZ, maxZ } = cellsToWorld(cells);
+  const x = (minX + maxX) / 2;
+  const z = (minZ + maxZ) / 2;
+  const wide = maxX - minX > maxZ - minZ;
+  return [0, 0.25, -0.25].map((side) => ({ x: x + (wide ? side : 0), z: z + (wide ? 0 : side) }));
+}
+
+/** Every issue of a home, walking to each piece from the front door included. */
+export function homeIssues(items: readonly HomeItem[]): Map<string, HomeIssue> {
+  const issues = placementIssues(items);
+  if (issues.size > 0) return issues;
+  const { world, objects } = buildHouse(items);
+  const grid = createWorldNavGrid(world.geometry);
+  const from = world.entries[0]!.position;
+  const reachable = (goals: readonly Vec2[]) => planRoute(grid, from, goals)?.exact === true;
+  for (const { id, piece, at } of placedPieces(items)) {
+    if (piece.use === 0) continue;
+    const seats = objects.find((object) => object.id === id);
+    const ok = seats
+      ? seats.seats.some((seat) => reachable(getSeatStaging(seats, seat.index)))
+      : reachable(standingPoints(frontArea(piece, at)!));
+    if (!ok) issues.set(id, 'unreachable');
+  }
+  return issues;
+}
+
+/**
+ * Where a body ends up after the furniture changed: where it was, or the nearest place it can walk
+ * home from when a piece now stands there or closes it in.
+ */
+export function clearSpot(house: House, position: Vec2, rotation: number): Vec2 {
+  const { geometry, entries } = house.world;
+  const grid = createWorldNavGrid(geometry);
+  const door = entries[0]!.position;
+  const leads = (spot: Vec2) => planRoute(grid, door, [spot])?.exact === true;
+  if (isBodyWalkable(position, rotation, undefined, geometry) && leads(position)) return position;
+  const cells: Vec2[] = [];
+  grid.cells.forEach((open, index) => {
+    const column = index % grid.columns;
+    if (open) cells.push(cellToWorld(column, (index - column) / grid.columns, grid));
+  });
+  const away = (spot: Vec2) => Math.hypot(spot.x - position.x, spot.z - position.z);
+  return cells.sort((a, b) => away(a) - away(b)).find(leads) ?? { ...door };
+}
+
+export interface HomeTicketLine {
+  readonly sku: string;
+  readonly count: number;
+  /** Of the whole line, in coins. */
+  readonly coins: number;
+}
+
+export interface HomeTicket {
+  readonly changes: HomeChanges;
+  readonly bought: readonly HomeTicketLine[];
+  readonly sold: readonly HomeTicketLine[];
+  /** To pay, in coins; negative when the player receives money. */
+  readonly total: number;
+}
+
+function samePlace(a: HomePlacement | null, b: HomePlacement | null): boolean {
+  return a === b || (!!a && !!b && a.x === b.x && a.z === b.z && a.rotation === b.rotation);
+}
+
+function tally(lines: readonly { sku: string; coins: number }[]): HomeTicketLine[] {
+  const bySku = new Map<string, HomeTicketLine>();
+  for (const { sku, coins } of lines) {
+    const line = bySku.get(sku) ?? { sku, count: 0, coins: 0 };
+    bySku.set(sku, { sku, count: line.count + 1, coins: line.coins + coins });
+  }
+  return [...bySku.values()];
+}
+
+/** What changes from one home to another, and what it costs. New pieces are in `after` only. */
+export function homeTicket(before: readonly HomeItem[], after: readonly HomeItem[]): HomeTicket {
+  const old = new Map(before.map((item) => [item.id, item]));
+  const kept = new Set(after.map((item) => item.id));
+  const sold = before.filter((item) => !kept.has(item.id));
+  const bought = after.filter((item) => !old.has(item.id));
+  const buyLines = bought.map(({ sku }) => ({ sku, coins: getFurniture(sku)?.priceCoins ?? 0 }));
+  const sellLines = sold.map(({ sku, paidCoins }) => ({ sku, coins: resaleValue(paidCoins) ?? 0 }));
+  const sum = (lines: readonly { coins: number }[]) =>
+    lines.reduce((total, line) => total + line.coins, 0);
+  return {
+    changes: {
+      moves: after
+        .filter((item) => old.has(item.id) && !samePlace(old.get(item.id)!.at, item.at))
+        .map(({ id, at }) => ({ id, at })),
+      sells: sold.map((item) => item.id),
+      buys: bought.map(({ sku, at }) => ({ sku, at })),
+    },
+    bought: tally(buyLines),
+    sold: tally(sellLines),
+    total: sum(buyLines) - sum(sellLines),
+  };
+}
+
+export function hasHomeChanges({ moves, sells, buys }: HomeChanges): boolean {
+  return moves.length + sells.length + buys.length > 0;
+}
+
+/**
+ * The home after a save, or null when the request makes no sense: a piece that is not there, one
+ * named twice, a landlord's piece sold, an unknown product, or too many pieces.
+ */
+export function applyHomeChanges(
+  items: readonly HomeItem[],
+  changes: HomeChanges,
+): HomeItem[] | null {
+  const byId = new Map(items.map((item) => [item.id, item]));
+  const named = [...changes.moves.map((move) => move.id), ...changes.sells];
+  if (new Set(named).size !== named.length || named.some((id) => !byId.has(id))) return null;
+  if (changes.sells.some((id) => byId.get(id)!.paidCoins === null)) return null;
+  if (changes.buys.some(({ sku }) => !getFurniture(sku))) return null;
+  for (const { id, at } of changes.moves) byId.set(id, { ...byId.get(id)!, at });
+  for (const id of changes.sells) byId.delete(id);
+  const next = [
+    ...byId.values(),
+    ...changes.buys.map(({ sku, at }, index) => ({
+      id: `new-${index}`,
+      sku,
+      at,
+      paidCoins: getFurniture(sku)!.priceCoins,
+    })),
+  ];
+  return next.length <= MAX_HOME_ITEMS ? next : null;
+}

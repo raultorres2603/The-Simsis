@@ -4,17 +4,26 @@ export interface IconButtonProps {
   label: string;
   children: ReactNode;
   pressed?: boolean;
+  disabled?: boolean;
   onClick: () => void;
   className?: string;
 }
 
-export function IconButton({ label, children, pressed, onClick, className }: IconButtonProps) {
+export function IconButton({
+  label,
+  children,
+  pressed,
+  disabled,
+  onClick,
+  className,
+}: IconButtonProps) {
   return (
     <button
       type="button"
       className={className ? `icon-button ${className}` : 'icon-button'}
       aria-label={label}
       aria-pressed={pressed}
+      disabled={disabled}
       onClick={onClick}
     >
       {children}

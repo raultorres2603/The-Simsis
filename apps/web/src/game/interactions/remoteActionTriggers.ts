@@ -2,9 +2,9 @@ import {
   ACTIONS,
   defaultAnchoredActionId,
   getActionAnchor,
-  getInteractableById,
   type ResolvedActionAnchor,
 } from '@the-simsis/game-config';
+import { findInteractable } from '../world/activeWorld';
 import type { ActionId } from '@the-simsis/game-types';
 import type { PlayerActionState, PlayerOccupancy } from '../../state/useRoomStore';
 import type { RemoteRuntime } from '../../net/runtime';
@@ -24,7 +24,7 @@ function occupantActionId(occupancy: PlayerOccupancy | null): ActionId {
 
 function anchorForOccupancy(occupancy: PlayerOccupancy | null): ResolvedActionAnchor | null {
   if (!occupancy) return null;
-  const object = getInteractableById(occupancy.objectId);
+  const object = findInteractable(occupancy.objectId);
   if (!object) return null;
   return getActionAnchor(object, occupancy.seatIndex, occupantActionId(occupancy));
 }

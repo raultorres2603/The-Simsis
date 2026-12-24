@@ -4,23 +4,23 @@ import {
   ROOM_LIMITS,
   findSeatAtPosition,
   houseRoomId,
-  mapIdForRoom,
   roomIdForMap,
   streetOfBuilding,
   getActionAnchor,
   getAnchoredExecution,
-  getInteractableById,
   getSeatPose,
   translate,
   type MapId,
   type MessageKey,
   type ShopId,
 } from '@the-simsis/game-config';
+import { findInteractable, getActiveInteractables } from '../game/world/activeWorld';
 import type {
   ActionClientMessage,
   AvatarAppearance,
   ClientMessage,
   EmoteKind,
+  HomeSaveClientMessage,
   PlayerState,
   ServerMessage,
   Vec2,
@@ -35,6 +35,8 @@ import { resetLocalActionState } from '../game/interactions/localActions';
 import { confirmConsumed, finishMeal, handleConsumeError } from '../game/world/heldItem';
 import { placeLocalPlayer } from '../game/world/placeLocalPlayer';
 import { emitWorldEvent } from '../game/world/worldEvents';
+import { refreshChangedHome } from '../home/homeApi';
+import { homeSaveRejected, homeSaved, isSavingHome, resumeSave } from '../home/homeSave';
 import { receivePayslip } from '../jobs/jobsApi';
 import { useGameStore } from '../state/useGameStore';
 import { useWorldStore } from '../state/useWorldStore';
@@ -207,6 +209,13 @@ class RoomClient {
     return true;
   }
 
+  /** TASK-076: pay for the changes of the home editor. The answer arrives as `home-saved` or not. */
+  sendHomeSave(request: Omit<HomeSaveClientMessage, 'type'>): boolean {
+    if (!this.joined || !this.socket || this.socket.readyState !== WebSocket.OPEN) return false;
+    this.send({ type: 'home-save', ...request });
+    return true;
+  }
+
   private async openSocket(): Promise<void> {
     if (!MULTIPLAYER_ENABLED || !this.identity) return;
 
@@ -321,10 +330,10 @@ class RoomClient {
         this.joined = true;
         this.reconnectAttempts = 0;
         roomStore.setWelcome(message.selfId, message.roomId, message.players);
+        resumeSave((request) => this.sendHomeSave(request));
         // A new room does not know the meal that was going on; the need was already restored.
         finishMeal();
         clearRemoteRuntime();
-        const roomMap = mapIdForRoom(this.destination.roomId);
         if (this.destination.entry) {
           // The server picked our spot from the named entry; adopt it.
           const self = message.players.find((player) => player.id === message.selfId);
@@ -332,9 +341,9 @@ class RoomClient {
         }
         for (const player of message.players) {
           if (player.id === message.selfId) continue;
-          const seat = findSeatAtPosition(player.position, undefined, roomMap);
+          const seat = findSeatAtPosition(player.position, undefined, getActiveInteractables());
           if (seat) {
-            const object = getInteractableById(seat.objectId);
+            const object = findInteractable(seat.objectId);
             const actionId =
               object?.actions.find((id) => getAnchoredExecution(id) !== null) ?? 'sit';
             roomStore.setPlayerAction(
@@ -438,7 +447,7 @@ class RoomClient {
           const player = roomStore.players.find((entry) => entry.id === playerId);
 
           if (execution?.mode === 'anchored' && seat) {
-            const object = getInteractableById(seat.objectId);
+            const object = findInteractable(seat.objectId);
             const pose = object ? getSeatPose(object, seat.seatIndex, message.actionId) : null;
             const anchor = object
               ? getActionAnchor(object, seat.seatIndex, message.actionId)
@@ -469,7 +478,7 @@ class RoomClient {
             const seatIndex =
               seat?.seatIndex ?? runtime?.anchor?.seatIndex ?? previous?.seated?.seatIndex;
             if (anchoredExecution && objectId !== undefined && seatIndex !== undefined) {
-              const object = getInteractableById(objectId);
+              const object = findInteractable(objectId);
               const pose = object ? getSeatPose(object, seatIndex, anchoredActionId) : null;
               const anchor = object ? getActionAnchor(object, seatIndex, anchoredActionId) : null;
               const leadInMs = (anchoredExecution.enterPhase.leadInSeconds ?? 0) * 1000;
@@ -542,6 +551,24 @@ class RoomClient {
         void receivePayslip(message);
         return;
       }
+
+      case 'home-layout': {
+        // The room walks by another layout than the one shown: another window saved it.
+        if (isSavingHome()) return;
+        if (useGameStore.getState().home?.layoutRevision !== message.revision) {
+          void refreshChangedHome();
+        }
+        return;
+      }
+
+      case 'home-saved':
+        homeSaved(message);
+        return;
+
+      case 'home-save-rejected':
+        homeSaveRejected(message);
+        if (message.code === 'stale-layout') void refreshChangedHome();
+        return;
 
       case 'pong': {
         const latency = Math.max(0, Math.min(Date.now() - message.timestamp, 9999));

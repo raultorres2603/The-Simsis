@@ -2,7 +2,6 @@ import {
   APPROACH_ARRIVAL_TOLERANCE,
   chooseFreeSeat,
   getAnchoredExecution,
-  getInteractableById,
   getSeatPose,
   getSeatStaging,
   CONTACT_STEP_MAX,
@@ -22,7 +21,7 @@ import { roomClient } from '../../net/roomClient';
 import { useWorldStore } from '../../state/useWorldStore';
 import { requestConsume } from '../world/heldItem';
 import { localPlayerRuntime } from '../systems/localPlayer';
-import { getActiveNavGrid, getActiveWorld } from '../world/activeWorld';
+import { findInteractable, getActiveNavGrid, getActiveWorld } from '../world/activeWorld';
 import {
   beginAnchored,
   cancelAnchoredEntry,
@@ -57,7 +56,7 @@ export function occupiedMessageKey(
 
 /** True when every seat of the object is held by another player (display hint only). */
 export function isObjectFull(objectId: string, occupied = getOccupiedSeatKeys()): boolean {
-  const object = getInteractableById(objectId);
+  const object = findInteractable(objectId);
   if (!object || object.seats.length === 0) return false;
   return object.seats.every((_, index) => occupied.has(seatKey(object.id, index)));
 }
@@ -140,7 +139,7 @@ function chooseReachableSeat(
 export function requestObjectAction(objectId: string, actionId: ActionId): void {
   if (localPlayerRuntime.seated) return;
 
-  const object = getInteractableById(objectId);
+  const object = findInteractable(objectId);
   const nothingToEat = actionId === 'dine' && !canDine();
   if (
     !object ||

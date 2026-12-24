@@ -1,4 +1,8 @@
-import { getInteractableAt, getWorldTargetAt } from '@the-simsis/game-config';
+import {
+  findNearestInteractable,
+  getWorldTargetAt,
+  type InteractableObject,
+} from '@the-simsis/game-config';
 import { useStore, useThree } from '@react-three/fiber';
 import { Canvas } from '@react-three/fiber';
 import {
@@ -34,7 +38,7 @@ import {
 import { liveRendererProps } from './liveRendererFactory';
 import { localPlayerRuntime } from './systems/localPlayer';
 import { screenToWorld } from './systems/clickToMove';
-import { getActiveWorld } from './world/activeWorld';
+import { getActiveInteractables, getActiveWorld } from './world/activeWorld';
 import { requestWorldTarget } from './world/placeActions';
 import { cancelPendingPlace } from './world/placeState';
 
@@ -120,14 +124,14 @@ function ResizeRedraw() {
 const DOUBLE_CLICK_WINDOW_MS = 300;
 
 /** Furniture lookup for the map the player is in; each map has its own seating and fixtures. */
-function objectAt(x: number, z: number): ReturnType<typeof getInteractableAt> {
-  return getInteractableAt(x, z, useWorldStore.getState().mapId);
+function objectAt(x: number, z: number): InteractableObject | null {
+  return findNearestInteractable(getActiveInteractables(), x, z);
 }
 
-/** A fade, a travel, or an open shop dialog owns the screen: scene clicks wait. */
+/** A fade, a travel, a shop dialog or the home editor owns the screen: the character waits. */
 function worldInputBlocked(): boolean {
   const world = useWorldStore.getState();
-  return world.busy || world.shopId !== null;
+  return world.busy || world.shopId !== null || world.homeEditor !== null;
 }
 
 /**

@@ -38,6 +38,7 @@ import {
 import type { DiningStage } from './mealLayer';
 import { lyingProgress } from './proceduralPose';
 import type { VariantPicker } from './variantLayer';
+import { findInteractable } from '../world/activeWorld';
 
 /** Live lying pose written by the overlay and applied by the model after the mixer update. */
 export interface CharacterPoseState {
@@ -464,7 +465,7 @@ export function CharacterActionOverlay({
       if (stage === 'none') spotAnchorRef.current = null;
       else if (anchor && spotAnchorRef.current !== anchor) {
         spotAnchorRef.current = anchor;
-        poseRef.current.spot = getMealSpot(anchor.objectId, anchor.seatIndex);
+        poseRef.current.spot = getMealSpot(findInteractable(anchor.objectId), anchor.seatIndex);
       }
       if (stage === 'none') poseRef.current.spot = null;
       // Keep the last mode between clips (for example the frame locomotion takes over) so the

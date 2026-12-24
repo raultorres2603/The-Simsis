@@ -1980,3 +1980,212 @@ $$;
 rollback;
 
 \echo 'Wall view verification passed.'
+
+-- ---------------------------------------------------------------------------
+-- TASK-076: home furniture
+-- ---------------------------------------------------------------------------
+
+\echo 'Verifying home furniture...'
+
+do $$
+declare
+  sig text;
+  tab text;
+begin
+  foreach tab in array array['public.home_items', 'public.home_orders'] loop
+    if not (select relrowsecurity from pg_class where oid = tab::regclass)
+      or not has_table_privilege('authenticated', tab, 'SELECT')
+      or has_table_privilege('authenticated', tab, 'INSERT, UPDATE, DELETE, TRUNCATE')
+      or has_table_privilege('anon', tab, 'SELECT, INSERT, UPDATE, DELETE')
+    then
+      raise exception '% must have RLS, be SELECT-only for authenticated and closed to anon', tab;
+    end if;
+  end loop;
+  if not (select relrowsecurity from pg_class where oid = 'public.furniture_items'::regclass)
+    or has_table_privilege('authenticated', 'public.furniture_items', 'SELECT, INSERT, UPDATE, DELETE')
+    or has_table_privilege('anon', 'public.furniture_items', 'SELECT, INSERT, UPDATE, DELETE')
+  then
+    raise exception 'furniture_items must be closed to the browser';
+  end if;
+  foreach sig in array array[
+    'public.furnish_home(uuid)', 'public.furnish_new_home()', 'public.home_layout(uuid)',
+    'public.home_commit(uuid, uuid, integer, bigint, jsonb)'
+  ] loop
+    if exists (
+      select 1 from pg_proc p
+       where p.oid = sig::regprocedure
+         and (not p.prosecdef or p.proconfig is null or not ('search_path=""' = any (p.proconfig)))
+    ) then
+      raise exception '% must be security definer with search_path = ""', sig;
+    end if;
+    if has_function_privilege('anon', sig, 'EXECUTE')
+      or has_function_privilege('authenticated', sig, 'EXECUTE')
+    then
+      raise exception '% must be closed to the browser', sig;
+    end if;
+  end loop;
+  if not has_function_privilege('service_role', 'public.home_layout(uuid)', 'EXECUTE')
+    or not has_function_privilege(
+      'service_role', 'public.home_commit(uuid, uuid, integer, bigint, jsonb)', 'EXECUTE')
+  then
+    raise exception 'The room must be able to read and save homes';
+  end if;
+  if exists (
+    select 1 from public.homes h
+     where h.layout_revision = 0
+       and not exists (select 1 from public.home_items i where i.user_id = h.user_id)
+  ) then
+    raise exception 'Every home must be furnished';
+  end if;
+end
+$$;
+
+begin;
+
+insert into auth.users (id, email, email_confirmed_at) values
+  ('00000000-0000-4000-8000-000000007601', 'task076-1@example.test', now()),
+  ('00000000-0000-4000-8000-000000007602', 'task076-2@example.test', now());
+insert into public.profiles (id, display_name) values
+  ('00000000-0000-4000-8000-000000007601', 'Mueble 1'),
+  ('00000000-0000-4000-8000-000000007602', 'Mueble 2');
+
+do $$
+declare
+  ana constant uuid := '00000000-0000-4000-8000-000000007601';
+  bea constant uuid := '00000000-0000-4000-8000-000000007602';
+  key1 constant uuid := '00000000-0000-4000-9000-000000000001';
+  key2 constant uuid := '00000000-0000-4000-9000-000000000002';
+  key3 constant uuid := '00000000-0000-4000-9000-000000000003';
+  starter integer;
+  coins_before bigint;
+  buy constant jsonb := '{"moves": [], "sells": [], "buys": [
+    {"sku": "microwave", "at": null}, {"sku": "plant", "at": {"x": 30, "z": 10, "rotation": 1}}]}';
+  bought uuid;
+  landlord uuid;
+  result jsonb;
+
+  -- [revision, total, changes, expected error]
+  wrong jsonb;
+begin
+  select count(*) into starter from public.home_items where user_id = ana;
+  if starter < 20 or exists (
+    select 1 from public.home_items where user_id = ana and (x is null or paid_coins is not null)
+  ) then
+    raise exception 'A new home must come with the landlord''s furniture, all of it placed';
+  end if;
+  select coins into coins_before from public.wallets where user_id = ana;
+
+  -- Buying: the price is the database's, and the pieces remember it.
+  result := public.home_commit(ana, key1, 0, 8995 + 3995, buy);
+  if (result ->> 'revision')::int <> 1
+    or (result ->> 'coinsAfter')::bigint <> coins_before - 12990
+    or jsonb_array_length(result -> 'items') <> starter + 2
+    or (select paid_coins from public.home_items where user_id = ana and sku = 'microwave') <> 8995
+    or (select x is not null from public.home_items where user_id = ana and sku = 'microwave')
+    or not result -> 'items' @> '[{"sku": "plant", "at": {"x": 30, "z": 10, "rotation": 1}, "paidCoins": 3995}]'
+  then
+    raise exception 'home_commit must charge and place what was bought: %', result;
+  end if;
+
+  -- The same request again: the same answer and no second charge.
+  result := public.home_commit(ana, key1, 0, 8995 + 3995, buy);
+  if (result ->> 'coinsAfter')::bigint <> coins_before - 12990
+    or jsonb_array_length(result -> 'items') <> starter + 2
+  then
+    raise exception 'A repeated save must not charge twice: %', result;
+  end if;
+
+  select id into bought from public.home_items where user_id = ana and sku = 'microwave';
+  select id into landlord from public.home_items where user_id = ana and paid_coins is null limit 1;
+
+  -- Everything refused leaves the home and the wallet as they were.
+  for wrong in select * from jsonb_array_elements(jsonb_build_array(
+    jsonb_build_array(0, 3995, '{"buys": [{"sku": "plant", "at": null}]}'::jsonb, 'stale_layout'),
+    jsonb_build_array(1, 1, '{"buys": [{"sku": "plant", "at": null}]}'::jsonb, 'price_changed'),
+    jsonb_build_array(1, 0, '{"buys": [{"sku": "gold", "at": null}]}'::jsonb, 'unknown_sku'),
+    jsonb_build_array(1, 0, jsonb_build_object('sells', jsonb_build_array(landlord)), 'not_sellable'),
+    jsonb_build_array(1, -8545, jsonb_build_object('sells', jsonb_build_array(bought, bought)), 'unknown_item'),
+    jsonb_build_array(1, 0, jsonb_build_object('sells', jsonb_build_array(gen_random_uuid())), 'unknown_item'),
+    jsonb_build_array(1, 0, jsonb_build_object('moves', jsonb_build_array(
+      jsonb_build_object('id', gen_random_uuid(), 'at', null))), 'unknown_item'),
+    jsonb_build_array(1, 79900 * 4, jsonb_build_object('buys', (
+      select jsonb_agg(jsonb_build_object('sku', 'fridge-steel', 'at', null)) from generate_series(1, 4)
+    )), 'insufficient_funds'),
+    jsonb_build_array(1, 2495 * 75, jsonb_build_object('buys', (
+      select jsonb_agg(jsonb_build_object('sku', 'table-lamp', 'at', null)) from generate_series(1, 75)
+    )), 'too_many_items')
+  )) loop
+    begin
+      perform public.home_commit(
+        ana, key2, (wrong ->> 0)::int, (wrong ->> 1)::bigint, wrong -> 2);
+      raise exception 'not refused';
+    exception when raise_exception then
+      if sqlerrm <> wrong ->> 3 then
+        raise exception 'home_commit raised % instead of %', sqlerrm, wrong ->> 3;
+      end if;
+    end;
+  end loop;
+  begin
+    perform public.home_commit(ana, key1, 1, 0, '{"moves": []}');
+    raise exception 'not refused';
+  exception when raise_exception then
+    if sqlerrm <> 'idempotency_key_reused' then
+      raise exception 'A key must name one request: %', sqlerrm;
+    end if;
+  end;
+  -- Another player's piece is not there for Bea.
+  begin
+    perform public.home_commit(
+      bea, key2, 0, -8545, jsonb_build_object('sells', jsonb_build_array(bought)));
+    raise exception 'not refused';
+  exception when raise_exception then
+    if sqlerrm <> 'unknown_item' then
+      raise exception 'Bea must not sell the furniture of Ana: %', sqlerrm;
+    end if;
+  end;
+  if (select coins from public.wallets where user_id = ana) <> coins_before - 12990
+    or (select count(*) from public.home_items where user_id = ana) <> starter + 2
+    or (select layout_revision from public.homes where user_id = ana) <> 1
+    or (select count(*) from public.home_orders where user_id = ana) <> 1
+  then
+    raise exception 'A refused save must change nothing';
+  end if;
+
+  -- Selling gives back 95 % of the price paid, whatever the piece costs today; moving is free.
+  update public.furniture_items set price_coins = 50000 where sku = 'microwave';
+  result := public.home_commit(ana, key3, 1, -8545, jsonb_build_object(
+    'sells', jsonb_build_array(bought),
+    'moves', jsonb_build_array(jsonb_build_object('id', landlord, 'at', null))));
+  if (result ->> 'coinsAfter')::bigint <> coins_before - 12990 + 8545
+    or exists (select 1 from public.home_items where id = bought)
+    or (select x is not null from public.home_items where id = landlord)
+    or (select sold_coins from public.home_orders where user_id = ana and idempotency_key = key3) <> 8545
+  then
+    raise exception 'Selling must credit 95 %% of the price paid: %', result;
+  end if;
+end
+$$;
+
+-- Each player reads its own furniture, and writes none.
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000007602';
+do $$
+begin
+  if exists (select 1 from public.home_items where user_id <> '00000000-0000-4000-8000-000000007602')
+    or not exists (select 1 from public.home_items)
+    or exists (select 1 from public.home_orders)
+  then
+    raise exception 'RLS must show each player its own furniture only';
+  end if;
+  begin
+    update public.home_items set paid_coins = 999999;
+    raise exception 'authenticated UPDATE on home_items was not refused';
+  exception when insufficient_privilege then
+    null;
+  end;
+end
+$$;
+
+rollback;
+
+\echo 'Home furniture verification passed.'

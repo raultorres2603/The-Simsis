@@ -64,8 +64,8 @@ describe.each(MALL_MAPS)('%s seating', (mapId) => {
         expect(isWalkable(pose.approach, PLAYER_RADIUS, geometry), `${object.id} contact`).toBe(
           true,
         );
-        expect(isInsideInteractableFootprint(object.id, pose.position)).toBe(true);
-        expect(findSeatAtPosition(pose.position, undefined, mapId)).toEqual({
+        expect(isInsideInteractableFootprint(object, pose.position)).toBe(true);
+        expect(findSeatAtPosition(pose.position, undefined, objects)).toEqual({
           objectId: object.id,
           seatIndex: seat.index,
         });
@@ -187,7 +187,7 @@ describe('mall1 furniture showroom (TASK-055)', () => {
       for (const object of diners) {
         expect(object.type).toBe('chair');
         expect(object.actions[0]).toBe('sit');
-        const spot = getMealSpot(object.id, 0)!;
+        const spot = getMealSpot(object, 0)!;
         expect(spot.y).toBe(CAFE_TABLE_TOP_Y);
         const inside = tables.some(
           (table) =>
@@ -196,8 +196,8 @@ describe('mall1 furniture showroom (TASK-055)', () => {
         expect(inside, object.id).toBe(true);
       }
     }
-    expect(getMealSpot('bench-0', 0)).toBeNull();
-    expect(getMealSpot('nope', 0)).toBeNull();
+    expect(getMealSpot(getInteractableById('bench-0'), 0)).toBeNull();
+    expect(getMealSpot(null, 0)).toBeNull();
   });
 
   it('keeps chairs and sofas sit-only so sleep never appears without a bed', () => {

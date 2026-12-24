@@ -14,7 +14,7 @@ export interface ClickCanvas {
  * Pure screen-to-world conversion for the orthographic camera. Takes client
  * (CSS pixel) coordinates, as delivered by a DOM mouse event, and returns the
  * world `{ x, z }` where the ray from the camera through that pixel intersects
- * the ground plane at `y = 0`.
+ * the horizontal plane at `height`, the ground by default.
  *
  * The canvas is measured through `getBoundingClientRect()` so the conversion
  * always uses CSS pixels. The drawing buffer size must never be used here:
@@ -30,15 +30,31 @@ export function screenToWorld(
   clientY: number,
   camera: THREE.OrthographicCamera,
   canvas: ClickCanvas,
+  height = 0,
 ): { x: number; z: number } | null {
+  const ray = screenRay(clientX, clientY, camera, canvas);
+  // A ray parallel to the plane should not happen with our downward tilt.
+  if (!ray || Math.abs(ray.direction.y) < 1e-6) return null;
+
+  const t = (height - ray.origin.y) / ray.direction.y;
+  const x = ray.origin.x + ray.direction.x * t;
+  const z = ray.origin.z + ray.direction.z * t;
+  return Number.isFinite(x) && Number.isFinite(z) ? { x, z } : null;
+}
+
+/** The ray from the camera through a pixel, for the same coordinates as `screenToWorld`. */
+export function screenRay(
+  clientX: number,
+  clientY: number,
+  camera: THREE.OrthographicCamera,
+  canvas: ClickCanvas,
+): THREE.Ray | null {
   const rect = canvas.getBoundingClientRect();
-  const width = rect.width;
-  const height = rect.height;
-  if (width <= 0 || height <= 0) return null;
+  if (rect.width <= 0 || rect.height <= 0) return null;
 
   // Normalized device coordinates: x in [-1, 1], y in [-1, 1] (y up).
-  const ndcX = ((clientX - rect.left) / width) * 2 - 1;
-  const ndcY = -((clientY - rect.top) / height) * 2 + 1;
+  const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
+  const ndcY = -((clientY - rect.top) / rect.height) * 2 + 1;
 
   if (!Number.isFinite(ndcX) || !Number.isFinite(ndcY)) return null;
 
@@ -49,22 +65,7 @@ export function screenToWorld(
   // would compress off-center clicks toward the screen center.
   const nearPoint = new THREE.Vector3(ndcX, ndcY, -1).unproject(camera);
   const farPoint = new THREE.Vector3(ndcX, ndcY, 1).unproject(camera);
-  const direction = new THREE.Vector3().subVectors(farPoint, nearPoint);
-
-  // Intersect the ray (nearPoint + t * direction) with y = 0.
-  if (Math.abs(direction.y) < 1e-6) {
-    // Ray is parallel to the ground plane (shouldn't happen with our downward tilt).
-    return null;
-  }
-
-  const t = -nearPoint.y / direction.y;
-  if (!Number.isFinite(t)) return null;
-
-  const x = nearPoint.x + direction.x * t;
-  const z = nearPoint.z + direction.z * t;
-
-  if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
-  return { x, z };
+  return new THREE.Ray(nearPoint, farPoint.sub(nearPoint).normalize());
 }
 
 /**

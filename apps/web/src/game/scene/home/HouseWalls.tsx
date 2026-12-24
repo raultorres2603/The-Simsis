@@ -3,7 +3,6 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useReducedMotion } from '../../../boot/useReducedMotion';
-import { useGameStore } from '../../../state/useGameStore';
 import type { DetailLevel } from '../../settings/GraphicsConfig';
 import { localPlayerRuntime } from '../../systems/localPlayer';
 import { disposeSlots } from '../mall/geometryKit';
@@ -16,6 +15,7 @@ import {
   leafOpacity,
   type DoorLeaf,
 } from './innerWalls';
+import { useShownWallView } from './useShownWallView';
 
 /** How fast a door turns: it is open in about a third of a second. */
 const DOOR_SPEED = 9;
@@ -121,7 +121,7 @@ function FullWalls({ materials }: { materials: MallMaterials }) {
  * changing the view links no shader.
  */
 export function HouseWalls({ materials, detail }: Props) {
-  const view = useGameStore((state) => state.wallView);
+  const view = useShownWallView();
   const leaves = useMemo(() => HOUSE_DOORWAYS.map((door) => buildDoorLeaf(door, detail)), [detail]);
   useEffect(
     () => () => {

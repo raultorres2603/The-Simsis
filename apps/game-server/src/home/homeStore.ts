@@ -1,0 +1,114 @@
+import type { HomeChanges, HomeItem, HomeSaveError } from '@the-simsis/game-types';
+import { parseHomeItems } from '@the-simsis/validation';
+import {
+  createServiceRpc,
+  serviceRpcOptions,
+  type ServiceRpcEnv,
+  type ServiceRpcOptions,
+} from '../supabase/serviceRpc';
+
+/** The furniture of one home as stored. */
+export interface HomeLayout {
+  readonly revision: number;
+  readonly items: readonly HomeItem[];
+}
+
+export type HomeCommit =
+  | { readonly ok: true; readonly layout: HomeLayout; readonly coinsAfter: number }
+  | { readonly ok: false; readonly code: HomeSaveError };
+
+export interface HomeSaveRequest {
+  readonly requestId: string;
+  readonly revision: number;
+  readonly expectedTotal: number;
+  readonly changes: HomeChanges;
+}
+
+/**
+ * TASK-076: reads and saves the furniture of a home through the service-role-only `home_layout` and
+ * `home_commit`. The database decides ownership, prices and money; the room has already checked that
+ * the layout can be walked.
+ */
+export interface HomeStore {
+  /** Null when the read failed. */
+  load(userId: string): Promise<HomeLayout | null>;
+  commit(userId: string, request: HomeSaveRequest): Promise<HomeCommit>;
+}
+
+/** Codes raised by `home_commit`. Anything else is a failure on our side. */
+const COMMIT_ERRORS: Readonly<Record<string, HomeSaveError>> = {
+  stale_layout: 'stale-layout',
+  unknown_item: 'stale-layout',
+  not_sellable: 'invalid-layout',
+  unknown_sku: 'invalid-layout',
+  too_many_items: 'invalid-layout',
+  price_changed: 'price-changed',
+  insufficient_funds: 'insufficient-funds',
+};
+
+export function createHomeStore(options: ServiceRpcOptions): HomeStore {
+  const rpc = createServiceRpc(options);
+  return {
+    async load(userId) {
+      // One retry: without the furniture nobody can sit down at home.
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+          const { status, json } = await rpc('home_layout', { p_user: userId });
+          const layout = status === 200 ? parseLayout(json) : null;
+          if (layout) return layout;
+          logFailure('load', status);
+        } catch {
+          logFailure('load');
+        }
+      }
+      return null;
+    },
+
+    async commit(userId, { requestId, revision, expectedTotal, changes }) {
+      try {
+        const { status, json } = await rpc('home_commit', {
+          p_user: userId,
+          p_key: requestId,
+          p_revision: revision,
+          p_expected_total: expectedTotal,
+          p_changes: changes,
+        });
+        const layout = status === 200 ? parseLayout(json) : null;
+        const row = json as { coinsAfter?: unknown; message?: unknown } | null;
+        if (layout && Number.isSafeInteger(row?.coinsAfter)) {
+          return { ok: true, layout, coinsAfter: row!.coinsAfter as number };
+        }
+        const code = typeof row?.message === 'string' ? COMMIT_ERRORS[row.message] : undefined;
+        if (code) return { ok: false, code };
+        logFailure('save', status);
+      } catch {
+        // The database may have saved it: the same request again returns the result.
+        logFailure('save');
+      }
+      return { ok: false, code: 'unavailable' };
+    },
+  };
+}
+
+/** Returns null when the server has no service key: homes then have the landlord's furniture. */
+export function createHomeStoreFromEnv(
+  env: ServiceRpcEnv,
+  fetchImpl?: typeof fetch,
+): HomeStore | null {
+  const options = serviceRpcOptions(env);
+  return options && createHomeStore({ ...options, ...(fetchImpl ? { fetchImpl } : {}) });
+}
+
+function parseLayout(json: unknown): HomeLayout | null {
+  if (typeof json !== 'object' || json === null) return null;
+  const { revision, items } = json as Record<string, unknown>;
+  const parsed = parseHomeItems(items);
+  return parsed && Number.isSafeInteger(revision)
+    ? { revision: revision as number, items: parsed }
+    : null;
+}
+
+function logFailure(what: 'load' | 'save', status?: number): void {
+  // Never log the key, the user id, or the request body.
+  console.warn(`[home] ${what} failed${status ? ` (HTTP ${status})` : ''}`);
+}

@@ -310,7 +310,7 @@ The following screens look like systems but are deliberately inert. They are bui
 | ------------------ | --------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | Missions           | Three cards with progress, reward chips, and a disabled claim button.       | No progress tracking, no claim, no currency or XP change.                   |
 | Shop               | Six items in three tabs, with owned badges.                                 | No prices, no purchase button, no inventory mutation.                       |
-| Home               | Your address, rent and neighbours, and buttons to go in or to your street.  | Real (TASK-073). No furniture editor yet.                                   |
+| Home               | Your address, rent and neighbours, and buttons to go in or to your street.  | Real (TASK-073), with the way into the home editor (TASK-076).              |
 | Map                | A schematic neighborhood map, a live player dot, and disabled destinations. | No instance travel, no matchmaking, no permissions.                         |
 | Notifications      | Three read-only update cards.                                               | No read state, no reward, no real event schedule.                           |
 | Friends            | Demo neighbors merged with connected guests.                                | Invite is local-only; no friendship is stored or sent.                      |
@@ -360,6 +360,21 @@ diamond rings more than 1,000 €.
   district of Barcelona in the first half of 2026 ([source](../specs/TASK-073-starter-flats-and-rent.md#the-rent)).
 - Without a job there is no payslip and no rent, so nobody comes back from a break in debt.
 - See [Your street and your flat](world.md#your-street-and-your-flat-task-073).
+
+### The home editor (TASK-076)
+
+You can furnish the flat you rent. Everything happens on a draft: nothing is bought, sold or moved until you pay the
+ticket, and discarding leaves the flat and your money as they were.
+
+- **The grid** has a line every half metre and pieces fit every 25 cm, in quarter turns. A piece shows a green outline
+  where it fits and a red one, with the reason, where it does not.
+- **Blue cells** are where the character stands to use a piece, such as in front of the fridge. Nothing can stand on them.
+  The doors stay free too, and you must be able to walk to every piece you can use.
+- **The catalog** has 34 pieces: living room, bedroom, kitchen, appliances, bathroom and decor. Small ones, such as the
+  microwave or the television, stand on furniture and move with it. Wall units, the hood and the washbasin need a wall.
+- **Selling** gives back 95 % of what you paid, at once. The landlord's furniture can be moved or stored, not sold.
+- **Storage** keeps the pieces you take out without selling. A home holds 75 pieces, stored ones included.
+- Furniture arrives assembled for now. The kitchen and the bathroom still cannot be used.
 
 Authenticated clients can select only their own wallet, ownership, receipt and equipment rows and the
 shared catalog; there is no INSERT, UPDATE or DELETE grant or policy on any of them. Money is spent

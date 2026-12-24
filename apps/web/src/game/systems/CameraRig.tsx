@@ -9,6 +9,7 @@ import { useReducedMotion } from '../../boot/useReducedMotion';
 import { useGameStore } from '../../state/useGameStore';
 import { useWorldStore } from '../../state/useWorldStore';
 import { getActiveWorld } from '../world/activeWorld';
+import { editorView } from '../../home/editorView';
 import { localPlayerRuntime } from './localPlayer';
 
 const CAMERA_OFFSET = new THREE.Vector3(23, 27, 23);
@@ -18,6 +19,8 @@ const LOGIN_ORBIT_SPEED = 0.07;
 const LOGIN_LIFT = 0.7;
 const LOGIN_LIFT_SPEED = 0.05;
 const LOGIN_ZOOM = 0.94;
+/** The whole flat fits between the bar and the catalog of the home editor (TASK-076). */
+const EDITOR_ZOOM = 0.86;
 
 export function CameraRig() {
   const { camera, gl, size } = useThree();
@@ -87,14 +90,19 @@ export function CameraRig() {
     // Each map sets how closely the camera follows: the open plaza pans a
     // third of the way, the mall (a wide, shallow box) tracks the player.
     const { cameraFollow: follow, cameraZoom = 1 } = getActiveWorld();
-    target.current.set(
-      localPlayerRuntime.position.x * follow,
-      0.4,
-      localPlayerRuntime.position.z * follow,
-    );
+    const editing = useWorldStore.getState().homeEditor !== null;
+    if (editing) {
+      target.current.set(editorView.x, 0.4, editorView.z);
+    } else {
+      target.current.set(
+        localPlayerRuntime.position.x * follow,
+        0.4,
+        localPlayerRuntime.position.z * follow,
+      );
+    }
     desiredPosition.current.copy(target.current).add(CAMERA_OFFSET);
 
-    const desiredZoom = baseZoom * cameraZoom * zoomMultiplier;
+    const desiredZoom = baseZoom * cameraZoom * zoomMultiplier * (editing ? EDITOR_ZOOM : 1);
 
     if (snap.current) {
       camera.position.copy(desiredPosition.current);

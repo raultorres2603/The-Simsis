@@ -470,3 +470,49 @@ describe('facial hair and equipment (protocol v4)', () => {
     }
   });
 });
+
+describe('home messages (TASK-076)', () => {
+  const id = '00000000-0000-4000-8000-000000000001';
+  const at = { x: 39, z: 25, rotation: 3 };
+  const save = (changes: object) => ({
+    type: 'home-save',
+    requestId: id,
+    revision: 0,
+    expectedTotal: -100,
+    changes: { moves: [], sells: [], buys: [], ...changes },
+  });
+
+  it('accepts a save and refuses places outside the grid or anything extra', () => {
+    const good = save({
+      moves: [{ id, at: null }],
+      sells: [id],
+      buys: [{ sku: 'sofa-grey', at }],
+    });
+    expect(parseClientMessage(good)).toEqual(good);
+    for (const wrong of [
+      { ...at, x: 40 },
+      { ...at, z: -1 },
+      { ...at, rotation: 4 },
+      { ...at, x: 1.5 },
+      { ...at, y: 1 },
+    ]) {
+      expect(parseClientMessage(save({ buys: [{ sku: 'plant', at: wrong }] }))).toBeNull();
+    }
+    expect(parseClientMessage(save({ buys: [{ sku: 'plant', at, price: 1 }] }))).toBeNull();
+    expect(parseClientMessage(save({ sells: Array(76).fill(id) }))).toBeNull();
+    expect(parseClientMessage({ ...good, coins: 5 })).toBeNull();
+  });
+
+  it('accepts the answers of the room', () => {
+    const items = [{ id, sku: 'plant', at, paidCoins: null }];
+    const saved = { type: 'home-saved', requestId: id, revision: 1, coinsAfter: 5, items };
+    expect(parseServerMessage(saved)).toEqual(saved);
+    expect(
+      parseServerMessage({ type: 'home-save-rejected', requestId: id, code: 'stale-layout' }),
+    ).not.toBeNull();
+    expect(
+      parseServerMessage({ type: 'home-save-rejected', requestId: id, code: 'other' }),
+    ).toBeNull();
+    expect(parseServerMessage({ type: 'home-layout', revision: 2 })).not.toBeNull();
+  });
+});

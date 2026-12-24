@@ -20,7 +20,7 @@ import {
   type WorldGeometry,
 } from './world';
 import { WORLDS } from './worlds';
-import { CAFE_TABLE_TOP_Y } from './worlds/fixtures';
+import { CAFE_TABLE_TOP_Y, type WorldFixture } from './worlds/fixtures';
 import {
   SEATING_ACTIONS,
   SEATING_DEFINITIONS,
@@ -116,6 +116,8 @@ export interface InteractableObject {
   readonly interactionRadius: number;
   /** Approach/settle metadata keyed by advertised action id. */
   readonly actionProfiles: Partial<Record<ActionId, InteractableActionProfile>>;
+  /** Walking geometry around an object of a furnished home (TASK-076), which no map catalog has. */
+  readonly geometry?: WorldGeometry;
 }
 
 const BENCH_SEATS: readonly InteractableSeat[] = [
@@ -160,35 +162,58 @@ const TABLE_MAX_DISTANCE = 1.2;
 /** The plate sits between the table centre and the diner's edge. */
 const PLATE_EDGE_RATIO = 0.62;
 
-/** The place setting for a chair that faces a café table, or undefined. */
-function mealSpotFor(map: MapId, spec: SeatingSpec): SeatMealSpot | undefined {
+/** Free table edge in front of a chair at a home dining table, at most. */
+const DINING_EDGE_GAP = 0.5;
+/** Room a plate needs from the corner of a dining table. */
+const DINING_CORNER = 0.2;
+
+/** The place setting for a chair that faces a café or dining table, or undefined. */
+function mealSpotFor(
+  spec: SeatingSpec,
+  fixtures: readonly WorldFixture[],
+): SeatMealSpot | undefined {
   if (spec.kind !== 'chair') return undefined;
   const sin = Math.sin(spec.rotation);
   const cos = Math.cos(spec.rotation);
-  for (const item of WORLDS[map].fixtures) {
-    if (item.kind !== 'cafeTable') continue;
+  for (const item of fixtures) {
+    const dining = item.kind === 'diningTable';
+    if (!dining && item.kind !== 'cafeTable') continue;
     const dx = item.position.x - spec.position.x;
     const dz = item.position.z - spec.position.z;
     const ahead = dx * sin + dz * cos;
     const aside = Math.abs(dx * cos - dz * sin);
-    if (ahead <= 0 || ahead > TABLE_MAX_DISTANCE || aside > 0.15) continue;
+    // A dining table can be long: what counts is its size as seen from the chair.
+    const reach = dining
+      ? item.halfX * Math.abs(sin) + item.halfZ * Math.abs(cos)
+      : Math.min(item.halfX, item.halfZ);
+    const across = item.halfX * Math.abs(cos) + item.halfZ * Math.abs(sin);
+    const near = dining
+      ? ahead - reach - SEATING_DEFINITIONS.chair.halfDepth <= DINING_EDGE_GAP
+      : ahead <= TABLE_MAX_DISTANCE;
+    if (ahead <= 0 || !near || aside > (dining ? across - DINING_CORNER : 0.15)) continue;
     return {
-      forward:
-        ahead -
-        seatingSeatDepthOffset(spec.kind) -
-        Math.min(item.halfX, item.halfZ) * PLATE_EDGE_RATIO,
+      forward: ahead - seatingSeatDepthOffset(spec.kind) - reach * PLATE_EDGE_RATIO,
       height: CAFE_TABLE_TOP_Y,
     };
   }
   return undefined;
 }
 
-function seatingObject(map: MapId, spec: SeatingSpec): InteractableObject {
+/**
+ * The interactable object of one seat or bed. `fixtures` are the tables around it; `geometry` only
+ * for a home, whose furniture is not in the map catalog.
+ */
+export function seatingObject(
+  map: MapId,
+  spec: SeatingSpec,
+  fixtures: readonly WorldFixture[],
+  geometry?: WorldGeometry,
+): InteractableObject {
   const definition = SEATING_DEFINITIONS[spec.kind];
   const depthOffset = seatingSeatDepthOffset(spec.kind);
   const actionId = SEATING_ACTIONS[spec.kind];
   const lying = getAnchoredExecution(actionId)?.pose === 'lying';
-  const mealSpot = mealSpotFor(map, spec);
+  const mealSpot = mealSpotFor(spec, fixtures);
   const actionIds: readonly ActionId[] = mealSpot ? [actionId, 'dine'] : [actionId];
   const profile: InteractableActionProfile = {
     approachRule: 'seat-front-walkable',
@@ -213,6 +238,7 @@ function seatingObject(map: MapId, spec: SeatingSpec): InteractableObject {
     })),
     interactionRadius: definition.interactionRadius,
     actionProfiles: Object.fromEntries(actionIds.map((id) => [id, profile])),
+    ...(geometry ? { geometry } : {}),
   };
 }
 
@@ -220,7 +246,9 @@ function seatingObject(map: MapId, spec: SeatingSpec): InteractableObject {
 export const ALL_INTERACTABLES: readonly InteractableObject[] = [
   ...INTERACTABLES,
   ...MAP_IDS.flatMap((map) =>
-    map === DEFAULT_MAP ? [] : WORLDS[map].seating.map((spec) => seatingObject(map, spec)),
+    map === DEFAULT_MAP
+      ? []
+      : WORLDS[map].seating.map((spec) => seatingObject(map, spec, WORLDS[map].fixtures)),
   ),
 ];
 
@@ -239,6 +267,7 @@ export function getInteractablesForMap(map: MapId): readonly InteractableObject[
 
 /** Walking geometry of the map an object stands on. */
 export function geometryForObject(object: InteractableObject): WorldGeometry {
+  if (object.geometry) return object.geometry;
   return object.map === DEFAULT_MAP ? PLAZA_GEOMETRY : WORLDS[object.map].geometry;
 }
 
@@ -374,8 +403,7 @@ export interface MealSpot {
   readonly rotation: number;
 }
 
-export function getMealSpot(objectId: string, seatIndex: number): MealSpot | null {
-  const object = getInteractableById(objectId);
+export function getMealSpot(object: InteractableObject | null, seatIndex: number): MealSpot | null {
   const seat = object ? getSeat(object, seatIndex) : null;
   if (!object || !seat?.mealSpot) return null;
   const { forward, height } = seat.mealSpot;
@@ -447,7 +475,7 @@ const STAGING_OFFSETS: readonly (readonly [number, number])[] = [
   [-0.5, 0.35],
 ];
 
-const stagingCache = new Map<string, readonly Vec2[]>();
+const stagingCache = new WeakMap<InteractableObject, Map<number, readonly Vec2[]>>();
 
 /**
  * Points where a walk to a seat may end, best first: each has room for a body
@@ -456,9 +484,8 @@ const stagingCache = new Map<string, readonly Vec2[]>();
  * the same step leads back out after standing up.
  */
 export function getSeatStaging(object: InteractableObject, seatIndex: number): readonly Vec2[] {
-  const key = seatKey(object.id, seatIndex);
-  const cached = stagingCache.get(key);
-  if (cached && INTERACTABLE_BY_ID.get(object.id) === object) return cached;
+  const cached = stagingCache.get(object)?.get(seatIndex);
+  if (cached) return cached;
 
   const seat = getSeat(object, seatIndex);
   const pose = getSeatPose(object, seatIndex);
@@ -475,7 +502,8 @@ export function getSeatStaging(object: InteractableObject, seatIndex: number): r
     if (length > CONTACT_STEP_MAX || !isClearStep(point, pose.approach, geometry)) continue;
     points.push(point);
   }
-  if (INTERACTABLE_BY_ID.get(object.id) === object) stagingCache.set(key, points);
+  const seats = stagingCache.get(object) ?? new Map<number, readonly Vec2[]>();
+  stagingCache.set(object, seats.set(seatIndex, points));
   return points;
 }
 
@@ -513,10 +541,8 @@ export function canStepToContact(position: Vec2, contact: Vec2, geometry: WorldG
  * Used by sit cancellation to decide whether the catalog recovery segment is
  * required before normal walking resumes.
  */
-export function isInsideInteractableFootprint(objectId: string, position: Vec2): boolean {
-  const object = INTERACTABLE_BY_ID.get(objectId);
-  if (!object) return false;
-  const box = geometryForObject(object).colliders.find((collider) => collider.label === objectId);
+export function isInsideInteractableFootprint(object: InteractableObject, position: Vec2): boolean {
+  const box = geometryForObject(object).colliders.find((collider) => collider.label === object.id);
   if (!box) return false;
   return (
     position.x > box.minX && position.x < box.maxX && position.z > box.minZ && position.z < box.maxZ
@@ -565,9 +591,9 @@ export function getInteractableAt(
 export function findSeatAtPosition(
   position: Vec2,
   tolerance = SEAT_POSITION_TOLERANCE,
-  map: MapId = DEFAULT_MAP,
+  objects: readonly InteractableObject[] = INTERACTABLES,
 ): { objectId: string; seatIndex: number } | null {
-  for (const object of getInteractablesForMap(map)) {
+  for (const object of objects) {
     for (const seat of object.seats) {
       const pose = getSeatPose(object, seat.index);
       if (!pose) continue;
