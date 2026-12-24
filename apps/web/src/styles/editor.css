@@ -283,9 +283,12 @@
   color: var(--muted-strong);
 }
 
-.editor-dialog {
-  width: min(480px, calc(100vw - 32px));
-  max-width: min(480px, calc(100vw - 32px));
+/* Below this width every panel is a sheet across the bottom of the screen. */
+@media (min-width: 821px) {
+  .editor-dialog {
+    width: min(480px, calc(100vw - 32px));
+    max-width: min(480px, calc(100vw - 32px));
+  }
 }
 
 .editor-dialog__actions {
