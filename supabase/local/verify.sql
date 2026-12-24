@@ -2311,3 +2311,49 @@ $$;
 rollback;
 
 \echo 'Walls and finishes verification passed.'
+
+-- ---------------------------------------------------------------------------
+-- TASK-080: what an account writes about itself is bounded
+-- ---------------------------------------------------------------------------
+
+\echo 'Verifying the limits of what an account writes...'
+
+begin;
+
+insert into auth.users (id, email, email_confirmed_at) values
+  ('00000000-0000-4000-8000-000000008001', 'task080-1@example.test', now());
+
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000008001';
+
+do $$
+declare
+  ana constant uuid := '00000000-0000-4000-8000-000000008001';
+  bad text;
+begin
+  insert into public.profiles (id, display_name) values (ana, 'Núria Peña-2');
+  insert into public.characters (user_id) values (ana);
+  foreach bad in array array[
+    E'An\u202Ea', E'An\u200Ba', E'An\u0007a', E'An\nna', '<b>Ana</b>'
+  ] loop
+    begin
+      update public.profiles set display_name = bad where id = ana;
+      raise exception 'not refused: %', bad;
+    exception when check_violation then
+      null;
+    end;
+  end loop;
+  begin
+    update public.characters
+       set appearance = jsonb_build_object('x', repeat('a', 3000))
+     where user_id = ana;
+    raise exception 'An appearance of any size must not be stored';
+  exception when check_violation then
+    null;
+  end;
+end
+$$;
+
+rollback;
+
+\echo 'Limits of what an account writes verified.'

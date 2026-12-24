@@ -46,15 +46,16 @@ export default {
       return new Response('Invalid room', { status: 400 });
     }
 
-    // Admission stays fail-closed: an offered token is verified before the
-    // upgrade reaches the Durable Object, and a bad one is rejected with 401.
+    // Admission is fail-closed: the token is verified before the upgrade reaches
+    // the Durable Object, and a socket without a good one is rejected with 401.
     const authorization = await authorizeSocket(request, {
+      allowGuests: env.ALLOW_GUESTS === '1',
       supabaseUrl: env.SUPABASE_URL,
       supabaseJwksUrl: env.SUPABASE_JWKS_URL,
       onMissingConfig: () => {
         if (missingConfigWarned) return;
         missingConfigWarned = true;
-        console.log('[auth] SUPABASE_URL is not set; every room join runs as a guest');
+        console.log('[auth] SUPABASE_URL is not set; no token can be verified');
       },
     });
     if (authorization.kind === 'rejected') {

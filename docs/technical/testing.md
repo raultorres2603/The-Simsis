@@ -743,6 +743,7 @@ a two-browser check that a remote player sees the gestures but no values (spec T
 | `apps/web/src/game/interactions/actionExecutor.test.ts` | Dine needs a held item; the receipt is sent only once seated.                                |
 | `apps/web/src/net/roomClient.test.ts`                   | Order of dine, eat and stand; late joiner; room change mid-meal; cancelled serving.          |
 | `apps/web/src/net/serverMessages.test.ts`               | What every other message of the room does: who comes and goes, teleports, chat, refusals.    |
+| `apps/game-server/src/rooms/flood.test.ts`              | Floods of messages and names, sockets of one account, silent connections.                    |
 | `apps/game-server/src/rooms/tokenBucket.test.ts`        | Bursts, refill, clocks that go backwards and attachments of an earlier build.                |
 | `apps/game-server/src/rooms/needs.test.ts`              | Dine consumes nothing; the eat broadcast carries the item of the receipt; no table, no dine. |
 

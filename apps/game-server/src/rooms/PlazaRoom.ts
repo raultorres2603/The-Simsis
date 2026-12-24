@@ -64,6 +64,7 @@ import {
   type SeatedState,
   type SocketAttachment,
 } from './attachment';
+import { Connections } from './connections';
 import { HomeSession } from './homeSession';
 import { takeToken, type TokenLimit } from './tokenBucket';
 
@@ -73,6 +74,10 @@ const HOME_SAVE_COOLDOWN_MS = 1000;
 const MOVE_LIMIT: TokenLimit = {
   capacity: ROOM_LIMITS.maxMoveMessagesPerSecond,
   perSecond: ROOM_LIMITS.maxMoveMessagesPerSecond,
+};
+const PROFILE_LIMIT: TokenLimit = {
+  capacity: ROOM_LIMITS.profileBurst,
+  perSecond: ROOM_LIMITS.maxProfilesPerSecond,
 };
 const EQUIPMENT_LIMIT: TokenLimit = { capacity: EQUIPMENT_REFRESH_BURST, perSecond: 1 };
 
@@ -115,6 +120,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     return (this.homeStoreCache ??= createHomeStoreFromEnv(this.env ?? {}));
   }
 
+  private readonly connections = new Connections();
   private readonly home = new HomeSession(() => this.homeStore);
   private lastHomeSaveAt = 0;
   private savingHome = false;
@@ -132,23 +138,16 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     }
 
     const roomId = new URL(request.url).pathname.split('/').pop() ?? 'plaza:001';
-    const sockets = this.ctx.getWebSockets();
-    if (sockets.length >= ROOM_LIMITS.maxSocketConnections) {
-      return new Response('Room connection limit reached', { status: 503 });
-    }
-
-    const pending = sockets.filter((socket) => !this.readAttachment(socket)?.player).length;
-    if (pending >= ROOM_LIMITS.maxPendingSockets) {
-      return new Response('Too many pending connections', { status: 429 });
-    }
-
+    const authUid = request.headers.get(AUTH_UID_HEADER) ?? undefined;
+    const refusal = await this.refuseConnection(authUid);
+    if (refusal) return refusal;
     this.home.forgetFailedRead();
 
-    const authUid = request.headers.get(AUTH_UID_HEADER) ?? undefined;
     const pair = new WebSocketPair();
     const client = pair[0];
     const server = pair[1];
     this.ctx.acceptWebSocket(server);
+    this.connections.opened(server, Date.now());
 
     const attachment = createSocketAttachment(roomId, crypto.randomUUID(), authUid);
     server.serializeAttachment(attachment);
@@ -172,7 +171,45 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     });
   }
 
+  /** Why one more connection does not fit, or null when it does. */
+  private async refuseConnection(uid: string | undefined): Promise<Response | null> {
+    const { maxSocketConnections, maxPendingSockets, maxSocketsPerAccount } = ROOM_LIMITS;
+    const sockets = this.ctx.getWebSockets().filter((socket) => !this.connections.isClosed(socket));
+    if (!(await this.makeRoom(sockets, maxSocketConnections))) {
+      return new Response('Room connection limit reached', { status: 503 });
+    }
+    const pending = sockets.filter((socket) => !this.readAttachment(socket)?.player);
+    if (!(await this.makeRoom(pending, maxPendingSockets))) {
+      return new Response('Too many pending connections', { status: 429 });
+    }
+    const own = sockets.filter((socket) => uid && this.readAttachment(socket)?.authUid === uid);
+    if (!(await this.makeRoom(own, maxSocketsPerAccount))) {
+      return new Response('Too many connections of this account', { status: 429 });
+    }
+    return null;
+  }
+
+  /** Whether another one fits among `sockets`, after closing the silent ones when they are too many. */
+  private async makeRoom(sockets: readonly WebSocket[], limit: number): Promise<boolean> {
+    if (sockets.length < limit) return true;
+    const now = Date.now();
+    const silent = sockets.filter((socket) => this.connections.isSilent(socket, now));
+    for (const socket of silent) await this.expel(socket, 'Silent connection');
+    return sockets.length - silent.length < limit;
+  }
+
+  private async expel(socket: WebSocket, reason: string): Promise<void> {
+    this.connections.close(socket, 4008, reason);
+    await this.leave(socket);
+  }
+
   override async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
+    if (this.connections.isClosed(ws)) return;
+    // Before any work is done for it, so a flood costs as little as possible.
+    if (!this.connections.accepts(ws, Date.now())) {
+      await this.expel(ws, 'Too many messages');
+      return;
+    }
     // Before anything is read from the socket: other messages may run during the wait.
     const homeOwner = houseRoomOwner(this.readAttachment(ws)?.roomId ?? '');
     if (homeOwner && !this.home.house) await this.home.load(homeOwner);
@@ -374,8 +411,17 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     attachment: JoinedAttachment,
     { name, appearance }: MessageOf<'profile'>,
   ): void {
+    const { allowed, bucket } = takeToken(
+      { tokens: attachment.profileTokens, updatedAt: attachment.profileTokensUpdatedAt },
+      PROFILE_LIMIT,
+      Date.now(),
+    );
+    attachment.profileTokens = bucket.tokens;
+    attachment.profileTokensUpdatedAt = bucket.updatedAt;
+    // Kept even when it is not shown: whoever joins later sees the last one.
     attachment.player = { ...attachment.player, name, appearance };
     ws.serializeAttachment(attachment);
+    if (!allowed) return;
     this.broadcast({ type: 'player-profile', playerId: attachment.player.id, name, appearance });
   }
 
@@ -625,21 +671,24 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     // The peer (or the runtime) already closed this socket. Calling ws.close()
     // here throws an uncaught error in workerd and can tear down the room's
     // other connections. Only release the player record.
+    await this.leave(ws);
+  }
+
+  /** Takes the player of a socket out of the room, once. */
+  private async leave(ws: WebSocket): Promise<void> {
     const attachment = this.readAttachment(ws);
-    if (attachment?.player) {
-      this.broadcast({ type: 'player-left', playerId: attachment.player.id }, ws);
-      const needs = attachment.needs;
-      const uid = attachment.authUid;
-      attachment.player = null;
-      attachment.seat = null;
-      attachment.needs = null;
-      ws.serializeAttachment(attachment);
-      // Recovery stops with the connection; the final values are saved once.
-      const store = this.needsStore;
-      if (uid && store && needs?.status === 'ready') {
-        const final = tickNeeds(needs, Date.now());
-        await store.save(uid, final.values, final.tickAt);
-      }
+    if (!attachment?.player) return;
+    this.broadcast({ type: 'player-left', playerId: attachment.player.id }, ws);
+    const { needs, authUid: uid } = attachment;
+    attachment.player = null;
+    attachment.seat = null;
+    attachment.needs = null;
+    ws.serializeAttachment(attachment);
+    // Recovery stops with the connection; the final values are saved once.
+    const store = this.needsStore;
+    if (uid && store && needs?.status === 'ready') {
+      const final = tickNeeds(needs, Date.now());
+      await store.save(uid, final.values, final.tickAt);
     }
   }
 

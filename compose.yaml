@@ -92,6 +92,7 @@ services:
     environment:
       SUPABASE_URL: ${SUPABASE_URL:-}
       SUPABASE_JWKS_URL: ${SUPABASE_JWKS_URL:-}
+      ALLOW_GUESTS: ${ALLOW_GUESTS:-1}
       SUPABASE_REST_URL: ${SUPABASE_REST_URL:-}
       SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
     command:
@@ -100,6 +101,8 @@ services:
       - |
         set --
         if [ -n "$$SUPABASE_URL" ]; then set -- "$$@" --var "SUPABASE_URL:$$SUPABASE_URL"; fi
+        # Local only: the smoke job joins without an account. A deployed server never sets it.
+        set -- "$$@" --var "ALLOW_GUESTS:$${ALLOW_GUESTS:-1}"
         if [ -n "$$SUPABASE_JWKS_URL" ]; then set -- "$$@" --var "SUPABASE_JWKS_URL:$$SUPABASE_JWKS_URL"; fi
         if [ -n "$$SUPABASE_REST_URL" ]; then set -- "$$@" --var "SUPABASE_REST_URL:$$SUPABASE_REST_URL"; fi
         if [ -n "$$SUPABASE_SERVICE_ROLE_KEY" ]; then set -- "$$@" --var "SUPABASE_SERVICE_ROLE_KEY:$$SUPABASE_SERVICE_ROLE_KEY"; fi

@@ -8,3 +8,7 @@ packages:
 allowBuilds:
   esbuild: true
   workerd: true
+
+# Only used by the command line of glTF Transform, which asks for versions with known advisories.
+overrides:
+  '@donmccurdy/caporal>glob': ^14.0.0

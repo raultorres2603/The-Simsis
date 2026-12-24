@@ -195,6 +195,24 @@ describe('verifySupabaseToken', () => {
     expect(fetchImpl).toHaveBeenCalledWith(JWKS_URL);
   });
 
+  it('does not ask for the keys again for each false token', async () => {
+    const fetchImpl = jwksFetch([keys]);
+    const tokens = await Promise.all(
+      Array.from({ length: 20 }, (_, index) => signToken({ keys, kid: `made-up-${index}` })),
+    );
+    await verify(await signToken({ keys }), fetchImpl);
+    const results = await Promise.all(tokens.map((token) => verify(token, fetchImpl)));
+    expect(results.every((result) => !result.ok)).toBe(true);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    // A while later a new key is looked for again.
+    await verifySupabaseToken(tokens[0]!, {
+      supabaseUrl: SUPABASE_URL,
+      fetchImpl,
+      now: () => NOW + 31_000,
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+  });
+
   it('accepts after a refetch when a new key appears', async () => {
     const rotated = await createKeys('rotated-key');
     const token = await signToken({ keys: rotated, kid: 'rotated-key' });

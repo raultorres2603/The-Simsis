@@ -75,10 +75,9 @@ IDs. Every gameplay socket now carries a Supabase access token; the server verif
 the account id on the socket attachment, while the in-room identity stays a random per-socket
 `playerId` and the name and appearance remain untrusted input. A missing, expired, or rejected
 session returns the browser to the login gate: the web client never opens an anonymous socket and
-there is no guest entry path in the UI. The server itself is more permissive: a socket without an
-access token is admitted as a guest (no `authUid`), in any room including `mall:001`, and so is every
-join when `SUPABASE_URL` is unset; only a token that is present but empty, expired, or invalid is
-rejected. Closing that path is a separate server-auth change.
+there is no guest entry path in the UI. The server fails closed as well (TASK-080): it refuses a socket
+without a valid token, also when it has nothing to verify it with. The local containers are the
+exception, with `ALLOW_GUESTS=1`, because their smoke job has no accounts.
 
 The entry screen is a session gate in front of the live plaza. On boot the app reads the stored
 Supabase session: a valid session mounts the plaza after the loading screen only, while a missing,
@@ -334,7 +333,7 @@ the author's talk overlay. No bubble position or talk message travels on the wir
 
 | Boundary                  | Current reality                                                                                                                                                                                                                                                                                                          |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Authentication            | Required. Supabase email/password session; the game server verifies the access token against JWKS. The web client sends none without a session, but the server still admits a tokenless socket as a guest (every room, including `mall:001`).                                                                            |
+| Authentication            | Required. Supabase email/password session; the game server verifies the access token against JWKS. The server refuses a socket without a valid token.                                                                                                                                                                    |
 | Authorization / ownership | Supabase RLS on `profiles`, `characters`, and `wallets`; the browser uses the publishable key and can only read the account's own wallet.                                                                                                                                                                                |
 | Persistence               | Account profile, character appearance, locale, and wallet balance persist in Supabase; room positions and chat stay transient.                                                                                                                                                                                           |
 | Multiplayer capacity      | 10 players per room by configuration; not load-tested or guaranteed.                                                                                                                                                                                                                                                     |

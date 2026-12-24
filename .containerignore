@@ -24,9 +24,10 @@ compose.yaml
 Containerfile
 .containerignore
 
-.env
-.env.*
-.dev.vars*
+# At any depth: a pattern without `**/` only matches the root.
+**/.env
+**/.env.*
+**/.dev.vars*
 supabase/.temp
 
 *.log
