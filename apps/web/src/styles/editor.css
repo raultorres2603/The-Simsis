@@ -433,6 +433,23 @@
   }
 }
 
+/* The four actions of the bar stay in one row on the narrowest phones. */
+@media (max-width: 380px) {
+  .editor-bar__actions {
+    gap: 6px;
+  }
+
+  .editor-bar__actions .button {
+    min-width: 0;
+    padding: 0 8px;
+    font-size: 13px;
+  }
+
+  .editor-bar__actions .button svg {
+    display: none;
+  }
+}
+
 /* A short landscape screen keeps the catalog in one low row. */
 @media (max-height: 520px) {
   .editor-bottom[data-piece='true'] .editor-catalog {

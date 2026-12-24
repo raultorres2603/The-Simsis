@@ -92,10 +92,11 @@ A payment whose answer is lost is now sent again by itself when the connection c
 
 The cut, the touch and the tier cases ran on a development server with the last code; the others on the images. The cut and
 the refused payment were made by a proxy in the browser. Also fixed: on a phone
-the ticket left a gap on its right (measured now at 320, 390, 820, 821 and 1440 px wide), and pale products lost their pattern in the catalog pictures on High.
+the ticket left a gap on its right (measured now at 320, 390, 820, 821 and 1440 px wide), the save button left the bar at 320 px (measured now at 320, 360, 380 and
+390 px in both languages), and pale products lost their pattern in the catalog pictures on High.
 
 - [High](screenshots/editor-high.jpg), [Ultra](screenshots/editor-ultra.jpg), and
-  [touch, the ticket and the question before discarding at 390 × 844, and the ticket at 320 × 568](screenshots/touch-and-ticket.jpg)
+  [touch, the ticket and the question before discarding at 390 × 844, and the ticket and the bar at 320 × 568](screenshots/touch-and-ticket.jpg)
 
 **Seen, not changed:** the place the editor suggests is the free one closest to the middle, and in a furnished flat it can close the way
 to a chair. The editor says so and does not save until something is moved.
