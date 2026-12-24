@@ -21,6 +21,8 @@ function corsHeaders(request: Request, env: Env): Headers {
 
   const origin = request.headers.get('Origin');
   if (origin && allowedOrigins(env).includes(origin)) {
+    // The origin was found in the allowlist above.
+    // nosemgrep: javascript.express.security.cors-misconfiguration.cors-misconfiguration
     headers.set('access-control-allow-origin', origin);
     headers.set('access-control-allow-methods', 'GET,OPTIONS');
     headers.set('access-control-allow-headers', 'authorization,content-type');

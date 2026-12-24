@@ -69,6 +69,14 @@ test('website guidance excludes the game and defers to Playwright MCP', async ()
   }
 });
 
+test('skills outside the work of the game are only loaded by hand', async () => {
+  const instructions = await read('AGENTS.md');
+  for (const name of ['design-taste-frontend', 'find-skills', 'openai-docs']) {
+    assert.match((await skill(name)).split('---')[1], /^disable-model-invocation: true$/m);
+    assert.ok(instructions.includes(`\`${name}\``), `AGENTS.md does not explain ${name}`);
+  }
+});
+
 test('animation references available review guidance', async () => {
   const animation = await skill('animate');
   assert.match(animation, /emil-design-eng/);

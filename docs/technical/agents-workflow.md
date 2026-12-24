@@ -2,10 +2,10 @@
 
 > **Status:** living
 > **Owner:** agent-workflow
-> **Last reviewed:** 2026-12-13
+> **Last reviewed:** 2026-12-24
 > **Source of truth:** `AGENTS.md`, `CLAUDE.md`
-> **Related spec:** `docs/specs/TASK-064-pi-agent-workflow.md`
-> **Related code:** `scripts/check-docs.mjs`
+> **Related spec:** `docs/specs/TASK-064-pi-agent-workflow.md`, `docs/specs/TASK-081-agent-framework.md`
+> **Related code:** `.agents/pi/workflow.ts`, `.agents/pi/guardrails.ts`, `.agents/pi/commandRisk.ts`, `.agents/pi/skillRouting.ts`, `.agents/pi/securityGate.ts`, `scripts/security-scan.mjs`, `scripts/pi-workflow-hooks.test.mjs`
 
 ## Purpose
 
@@ -80,7 +80,7 @@ container's `pnpm check` cannot cover Pi settings because runtime images exclude
 Install the version verified for this repository on a computer with the project Node version:
 
 ```sh
-npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.10.0
+npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.11.0
 pi --version
 ```
 
@@ -92,7 +92,7 @@ installation. Use `/login` inside Pi to choose and authenticate an available pro
 
 - `/simsis-status` shows Git branch and working tree status; the startup hook shows a summary.
 - `/simsis-plan <task>` and `/simsis-review <change>` expand planning and review briefs.
-- The model tool `simsis_check` accepts `docs`, `assets` or `full` and runs the existing local check.
+- The model tool `simsis_check` accepts `docs`, `assets`, `security` or `full` and runs the existing local check.
 - Use `/skill:<name>` to load a specific skill. Delegate only when helpful and authorized; independent
   review requires a fresh context and must be described accurately.
 - Pi's native MCP support remains available for individually configured endpoints. This project
@@ -104,6 +104,50 @@ Pi packages and extensions run local code after trust. Review project changes be
 on another checkout. To inspect the project with its Pi resources ignored, use `pi --no-approve`.
 See [Pi installation](https://pi.dev/) and [Pi subagents](https://github.com/nicobailon/pi-subagents).
 
+### What runs by itself
+
+| Piece                                             | When it acts                                                                         |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `AGENTS.md`                                       | Always in context.                                                                   |
+| Approval hook                                     | Before each tool call; see below.                                                    |
+| Reminder hook                                     | Once per request that changed files: verification, and the skills that were not read |
+| Context hook                                      | After a compaction: branch and number of changes.                                    |
+| Skills                                            | When the model reads them. The list in `AGENTS.md` says which ones a task needs.     |
+| `/simsis-plan`, `/simsis-review`, `/skill:<name>` | Only when somebody types them. They are shortcuts; no rule depends on them.          |
+
+The reminder looks at the files of the branch and of the working tree, not at the words of the request, so it works in any
+language. It names each skill once per session; the agent reads it or says why it does not apply. It comes at the end of the work:
+the list in `AGENTS.md` is what makes the skill arrive before.
+
+The approval hook asks the user, and refuses when there is nobody to ask, before:
+
+- a push to `main`, a forced push (`--force-with-lease` is allowed), and Git commands that discard the working tree;
+- merging a pull request or writing to `main` through the GitHub MCP;
+- deployments, `supabase db push`, `supabase db reset` and `podman compose down -v`;
+- removing a whole folder of the project, the home folder or the root;
+- reading or writing `.env`, `.dev.vars` or credentials, and writing `.env.local`. Reading `.env.local` is allowed: it holds only
+  the values the browser receives.
+
+It reads the text of the command, so it stops mistakes and not a hidden command: a script that runs one of these from its own file
+passes. The rules of the `main` branch on GitHub are the real barrier.
+
+### Vulnerability gate
+
+When the agent opens a pull request, by the GitHub MCP or with `gh pr create`, a hook runs
+[`scripts/security-scan.mjs`](../../scripts/security-scan.mjs) and refuses if there is a finding, if the scan cannot run, if there
+are changes without a commit, or if the current branch is not the one of the pull request. There is no way to skip it from the
+chat. What the scan covers is in [Testing](testing.md#vulnerability-scan).
+
+OSV-Scanner (`osv-scanner experimental-mcp`) and Semgrep (`semgrep mcp`) have an MCP server too. The project does not use them: a
+model decides when to call an MCP tool, and a mandatory step cannot depend on that. The hook uses the same scanners.
+
+Claude Code and other tools do not load this hook. There the rule of `AGENTS.md` and the job of CI apply.
+
+### MCP servers
+
+Tool definitions travel with every request, so expose directly only the tools you use. Keep tokens in the environment and never in
+a configuration file, and pin versions instead of using `@latest`. This is user configuration, outside the repository.
+
 ## Skill selection and distribution
 
 The existing generic skills under `.agents/skills/` are versioned shared assets, not an instruction
@@ -111,8 +155,10 @@ to copy every new generic skill into this repository. New repository-specific sk
 `.agents/repo-skills/`; new generic skills belong in the agent's global setup unless the user approves
 sharing them here. Preserve existing skill names and paths unless a migration is planned.
 
-For every code change, read
-[`maintainable-code`](../../.agents/repo-skills/maintainable-code/SKILL.md): how code is split, named and cleaned up here. ESLint
+[`AGENTS.md`](../../AGENTS.md#skills) lists the skills for each kind of work. `design-taste-frontend`, `openai-docs` and
+`find-skills` have `disable-model-invocation`: Pi does not offer them to the model, and `/skill:<name>` loads them.
+
+[`maintainable-code`](../../.agents/repo-skills/maintainable-code/SKILL.md) says how code is split, named and cleaned up here. ESLint
 limits complexity (20), lines in a function (120) and nesting (4). `eslint-suppressions.json` counts what was already over them
 in TASK-079 and may only shrink.
 

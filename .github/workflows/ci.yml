@@ -20,17 +20,17 @@ jobs:
     timeout-minutes: 25
     steps:
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 12.26.0
 
       - name: Install Node.js
         # setup-node v6 limits automatic cache detection to npm, so the explicit
         # `cache: pnpm` input is required and must stay after pnpm/action-setup.
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: pnpm
@@ -58,12 +58,31 @@ jobs:
       - name: Check Pi agent profile restrictions
         run: node --test scripts/pi-agent-profile-routing.test.mjs
 
+      # The hooks that ask before risky operations, and the skills they call for.
+      - name: Check Pi workflow hooks
+        run: node --test scripts/pi-workflow-hooks.test.mjs
+
+      - name: Check the vulnerability gate
+        run: node --test scripts/security-scan.test.mjs
+
       # Skill assets are excluded from the runtime image, so check routing on the host checkout.
       - name: Check skill routing
         run: node --test scripts/skill-routing.test.mjs
 
       - name: Build
         run: pnpm build
+
+  security:
+    name: Vulnerability scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The script has no dependency to install: it needs Node.js and Docker, which the runner has.
+      - name: Scan dependencies (OSV-Scanner) and code (Semgrep)
+        run: node scripts/security-scan.mjs
 
   containers:
     name: Container build validation
@@ -72,7 +91,7 @@ jobs:
     timeout-minutes: 25
     steps:
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Build application image
         run: docker build --file Containerfile --tag the-simsis-dev:ci .
@@ -87,16 +106,16 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 12.26.0
 
       - name: Install Node.js
         # Keep `cache: pnpm` after pnpm/action-setup (setup-node v6 needs it explicitly).
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: pnpm
@@ -127,7 +146,7 @@ jobs:
 
       - name: Upload benchmark smoke results
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bench-smoke-low
           path: bench-smoke-results/

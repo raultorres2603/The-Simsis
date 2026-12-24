@@ -1,15 +1,18 @@
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import { Type } from 'typebox';
 import registerGuardrails from './guardrails.ts';
+import registerSecurityGate from './securityGate.ts';
 
 const checks = {
   docs: ['docs:check'],
   assets: ['exec', 'node', 'scripts/verify-assets.mjs'],
+  security: ['security:scan'],
   full: ['check'],
 } as const;
 
 export default function workflow(pi: ExtensionAPI) {
   registerGuardrails(pi);
+  registerSecurityGate(pi);
 
   async function gitSummary(cwd: string): Promise<string> {
     const result = await pi.exec('git', ['--no-optional-locks', 'status', '--porcelain=v1', '-b'], {
@@ -37,9 +40,14 @@ export default function workflow(pi: ExtensionAPI) {
     name: 'simsis_check',
     label: 'The Simsis check',
     description:
-      'Run one existing local repository check for docs, assets or the full quality gate.',
+      'Run one existing local repository check: docs, assets, security (vulnerabilities in dependencies and code) or the full quality gate.',
     parameters: Type.Object({
-      check: Type.Union([Type.Literal('docs'), Type.Literal('assets'), Type.Literal('full')]),
+      check: Type.Union([
+        Type.Literal('docs'),
+        Type.Literal('assets'),
+        Type.Literal('security'),
+        Type.Literal('full'),
+      ]),
     }),
     async execute(_id, { check }, signal, _update, ctx) {
       if (!Object.hasOwn(checks, check)) throw new Error('Unknown The Simsis check.');
