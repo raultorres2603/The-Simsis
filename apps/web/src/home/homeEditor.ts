@@ -235,7 +235,8 @@ export function stepHistory(direction: -1 | 1): void {
 
 export function selectPiece(id: string | null): void {
   if (getHomeEditor()?.carry) return;
-  patchHomeEditor({ selectedId: id });
+  // Furniture is not there while looking at the ceiling.
+  patchHomeEditor(id ? { selectedId: id, lookUp: false } : { selectedId: id });
 }
 
 /** The draft with the pieces in the air where they are now. */
@@ -267,6 +268,7 @@ function beginCarry(pieces: readonly HomeItem[], sticky: boolean): void {
   const { id } = pieces[0];
   patchHomeEditor({
     selectedId: id,
+    lookUp: false,
     carry: { id, ids: pieces.map((item) => item.id), sticky, issue: carryIssue(editor) },
   });
 }

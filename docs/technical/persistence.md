@@ -332,7 +332,7 @@ consumption.
 - `public.home_items (id, user_id, sku, x, z, rotation, paid_coins)`: one row per piece. The place is in cells of 25 cm
   and quarter turns, all null while the piece is stored. `paid_coins` is null for the landlord's furniture, which cannot
   be sold.
-- `public.home_orders (id, user_id, idempotency_key, request_hash, bought_coins, sold_coins, created_at)`: one receipt per save.
+- `public.home_orders (id, user_id, idempotency_key, request_hash, bought_coins, sold_coins, works_coins, created_at)`: one receipt per save.
 - `homes.layout_revision` goes up with each save. Changes made on an older one are refused.
 - `home_items` and `home_orders` are `SELECT`-only for `authenticated`, own rows only.
 - `furnish_home(p_user)` (no runtime role may call it) leaves the starter furniture. The `homes_furnish` trigger calls it
@@ -344,6 +344,21 @@ consumption.
   another request is refused. It does not check geometry: the room does, before calling it. Errors: `no_home`,
   `idempotency_key_reused`, `stale_layout`, `unknown_item`, `not_sellable`, `unknown_sku`, `too_many_items`, `price_changed`,
   `insufficient_funds`.
+
+### Home structure (TASK-077)
+
+- `homes.structure` keeps the inner walls and the finishes of a home in six strings of fixed length, one character per cell or
+  per edge between two cells: `wallsX`, `wallsZ`, `floor`, `ceiling`, `facesX` and `facesZ`.
+  `packages/game-config/src/homeStructure.ts` gives their order. The owner reads it with the rest of the row; no browser role
+  can write it. `starter_structure()` is the default and `is_home_structure()` the check constraint on the lengths.
+- `public.home_works (surface, code, price_coins)`: the price authority of walls, doors and finishes, with no browser grant.
+  `homeFinishes.test.ts` and `homeStructure.test.ts` read the migration and fail on drift of prices, areas or the starter flat.
+  A finish code is stored in every home: never give it to another finish.
+- `home_works_cost(old, new)` compares both structures cell by cell. Edges are charged when built or pulled down and doors one by
+  one; finishes by the square metre, rounded per finish. It is never negative. `structureCost` in the shared package gives the
+  ticket the same figure.
+- `home_commit` takes `structure` in `p_changes`, encoded; `decode_home_layer` undoes it. It adds the cost to the total, stores
+  the result and writes `home_orders.works_coins`. New errors: `invalid_structure` and `unknown_finish`.
 
 ### Triggers
 

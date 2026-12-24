@@ -11,7 +11,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../auth/client', () => ({ getSupabaseClient: () => null, isAuthConfigured: () => false }));
 
-const { editorTicket, getHomeEditor, openHomeEditor, stepHistory } = await import('./homeEditor');
+const { buyPiece, editorTicket, getHomeEditor, openHomeEditor, stepHistory } =
+  await import('./homeEditor');
 const {
   applyToolHere,
   cancelTool,
@@ -199,6 +200,15 @@ describe('finishes', () => {
     expect(editor().structure.ceiling).toContain('e');
     setLookUp(false);
     expect(editor()).toMatchObject({ lookUp: false, tool: null });
+  });
+});
+
+describe('looking at the ceiling', () => {
+  it('ends when a piece of furniture is taken', () => {
+    setEditorMode('furniture');
+    setLookUp(true);
+    buyPiece('plant');
+    expect(editor()).toMatchObject({ lookUp: false, carry: { sticky: true } });
   });
 });
 

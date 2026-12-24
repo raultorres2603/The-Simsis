@@ -209,6 +209,11 @@
   white-space: nowrap;
 }
 
+/* As wide as the catalog: ten colours and the scope fit in one line. */
+.editor-tools--works {
+  width: min(1180px, 100%);
+}
+
 .editor-tools--works .editor-tools__text {
   /* Two lines of help or one price: the buttons stay in their place. */
   min-height: 58px;
