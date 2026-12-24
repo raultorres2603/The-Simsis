@@ -1,5 +1,4 @@
 import { HOUSE_BOUNDS, HOUSE_DOOR_X, STARTER_STRUCTURE, translate } from '@the-simsis/game-config';
-import type { HomeStructure } from '@the-simsis/game-types';
 import { useEffect, useMemo } from 'react';
 import { useGameStore } from '../../../state/useGameStore';
 import { useWorldStore } from '../../../state/useWorldStore';
@@ -16,7 +15,6 @@ import { HomeFurniture, useHomeKit } from './HomeFurniture';
 import { HouseWalls } from './HouseWalls';
 import type { FinishMaterials, FinishSlot } from './finishMaterials';
 import {
-  buildCeiling,
   buildFloor,
   buildWallFaces,
   disposeSurfaces,
@@ -63,12 +61,6 @@ function SurfaceMeshes({
   );
 }
 
-/** The ceilings, which are only seen by looking up in the editor. */
-function Ceiling({ structure, finishes }: { structure: HomeStructure; finishes: FinishMaterials }) {
-  const surfaces = useMemo(() => buildCeiling(structure), [structure]);
-  return <SurfaceMeshes surfaces={surfaces} finishes={finishes} />;
-}
-
 /** Everything the flat is made of; the no-login visual probe renders it too. */
 export function HouseSet() {
   const graphics = useGameStore((state) => state.graphics);
@@ -80,7 +72,6 @@ export function HouseSet() {
   const saved = useGameStore((state) => state.home?.structure) ?? STARTER_STRUCTURE;
   const editing = useWorldStore((state) => state.homeEditor !== null);
   const shown = useShownWallView();
-  const lookUp = shown === 'hanging';
   const kit = useHomeKit(materials, config.detail);
   const shell = useMemo(
     () => buildHouseShell(config.detail, structure, shown),
@@ -112,11 +103,10 @@ export function HouseSet() {
           decay={2}
         />
       ))}
-      <group position-y={0.002} visible={!lookUp}>
+      <group position-y={0.002}>
         <SurfaceMeshes surfaces={floors} finishes={finishes} />
       </group>
       <SurfaceMeshes surfaces={faces} finishes={finishes} />
-      {lookUp ? <Ceiling structure={structure} finishes={finishes} /> : null}
       <SlotMeshes geometries={shell} materials={materials} />
       <HouseWalls
         materials={materials}
@@ -126,18 +116,14 @@ export function HouseSet() {
         shown={shown}
         detail={config.detail}
       />
-      <group visible={!lookUp}>
-        <HomeFurniture {...kit} items={items} />
-      </group>
+      <HomeFurniture {...kit} items={items} />
       <HomeEditorScene {...kit} />
-      {lookUp ? null : (
-        <DoorSign
-          text={translate(locale, 'street.portal.leaveHome')}
-          sign={[HOUSE_DOOR_X, 2.42, minZ + 0.06]}
-          mat={[HOUSE_DOOR_X, minZ + 0.45]}
-          width={1.3}
-        />
-      )}
+      <DoorSign
+        text={translate(locale, 'street.portal.leaveHome')}
+        sign={[HOUSE_DOOR_X, 2.42, minZ + 0.06]}
+        mat={[HOUSE_DOOR_X, minZ + 0.45]}
+        width={1.3}
+      />
     </>
   );
 }

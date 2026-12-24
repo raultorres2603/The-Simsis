@@ -15,9 +15,7 @@ const keys = [
 describe('the drawn finishes', () => {
   it('leave no finish without a look, but the plain ones', () => {
     const plain = FINISHES.filter(({ kind, variant }) => !hasTexture(kind, variant));
-    expect(new Set(plain.map((finish) => finish.kind))).toEqual(
-      new Set(['smooth', 'ceiling-smooth', 'moulding']),
-    );
+    expect(new Set(plain.map((finish) => finish.kind))).toEqual(new Set(['smooth']));
     // Every colour of a gotelé shares its drawing.
     expect(textureKey('gotele-fine', 'white')).toBe(textureKey('gotele-fine', 'navy'));
     expect(textureKey('brick', 'brick-red')).not.toBe(textureKey('brick', 'brick-grey'));

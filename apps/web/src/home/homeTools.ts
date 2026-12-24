@@ -6,7 +6,7 @@ import {
   buildWall,
   cellOf,
   cellUnder,
-  coverCells,
+  coverFloor,
   coverFaces,
   demolish,
   edgeAt,
@@ -36,7 +36,7 @@ import { cancelCarry, getHomeEditor, patchHomeEditor, setStructure } from './hom
 
 /**
  * The works of the home editor (TASK-077): building and pulling down walls, opening doors, and
- * covering walls, floors and ceilings. A tool points somewhere with the mouse, a finger or the arrow
+ * covering walls and floors. A tool points somewhere with the mouse, a finger or the arrow
  * keys; `ToolPreview` is what it would do there, and applying it puts that in the draft.
  */
 
@@ -56,26 +56,13 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 export function setEditorMode(mode: 'furniture' | 'works'): void {
   if (getHomeEditor()?.carry) cancelCarry();
   forgetBrush();
-  patchHomeEditor({ mode, tool: null, preview: null, selectedId: null, lookUp: false });
-}
-
-/** Ceilings are covered from below, and walls are moved from above. */
-export function setLookUp(lookUp: boolean): void {
-  const editor = getHomeEditor();
-  if (!editor || editor.lookUp === lookUp) return;
-  if (editor.carry) cancelCarry();
-  forgetBrush();
-  const { tool } = editor;
-  const fits = tool?.kind === 'finish' && (tool.finish.surface === 'ceiling') === lookUp;
-  patchHomeEditor({ lookUp, preview: null, selectedId: null, tool: fits ? tool : null });
+  patchHomeEditor({ mode, tool: null, preview: null, selectedId: null });
 }
 
 export function selectTool(tool: HomeTool | null): void {
-  const editor = getHomeEditor();
-  if (!editor) return;
+  if (!getHomeEditor()) return;
   forgetBrush();
-  const lookUp = tool ? tool.kind === 'finish' && tool.finish.surface === 'ceiling' : editor.lookUp;
-  patchHomeEditor({ tool, preview: null, lookUp });
+  patchHomeEditor({ tool, preview: null });
 }
 
 /** Another colour or design, or another scope, without leaving the place it points to. */
@@ -294,12 +281,11 @@ function cover(
     units = faces.reduce((sum, entry) => sum + entry.to - entry.from, 0);
   } else {
     const cells = scope === 'part' ? cellsBetween(inRoom, from.point, target.point) : inRoom.cells;
-    next = coverCells(structure, surface, cells, code);
+    next = coverFloor(structure, cells, code);
     units = cells.length;
   }
   const same =
     next.floor === structure.floor &&
-    next.ceiling === structure.ceiling &&
     next.facesX === structure.facesX &&
     next.facesZ === structure.facesZ;
   return {
@@ -350,8 +336,7 @@ const samePreview = (a: ToolPreview | null, b: ToolPreview | null): boolean =>
     a.span?.to === b.span?.to &&
     a.structure?.facesX === b.structure?.facesX &&
     a.structure?.facesZ === b.structure?.facesZ &&
-    a.structure?.floor === b.structure?.floor &&
-    a.structure?.ceiling === b.structure?.ceiling);
+    a.structure?.floor === b.structure?.floor);
 
 const totalOf = (before: HomeStructure, after: HomeStructure): number =>
   structureCost(before, after).reduce((sum, line) => sum + line.coins, 0);

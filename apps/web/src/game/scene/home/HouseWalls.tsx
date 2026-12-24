@@ -1,4 +1,4 @@
-import { homePlan } from '@the-simsis/game-config';
+import { homePlan, type WallView } from '@the-simsis/game-config';
 import type { HomeStructure } from '@the-simsis/game-types';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
@@ -18,7 +18,6 @@ import {
   leafOpacity,
   type DoorLeaf,
 } from './innerWalls';
-import type { ShownWalls } from './homeSurfaces';
 
 /** How fast a door turns: it is open in about a third of a second. */
 const DOOR_SPEED = 9;
@@ -30,7 +29,7 @@ interface Props {
   structure: HomeStructure;
   /** Without the changes of the editor, where whole walls are never shown. */
   saved: HomeStructure;
-  shown: ShownWalls;
+  shown: WallView;
   detail: DetailLevel;
 }
 

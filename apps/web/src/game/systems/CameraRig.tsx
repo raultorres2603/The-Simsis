@@ -9,13 +9,10 @@ import { useReducedMotion } from '../../boot/useReducedMotion';
 import { useGameStore } from '../../state/useGameStore';
 import { useWorldStore } from '../../state/useWorldStore';
 import { getActiveWorld } from '../world/activeWorld';
-import { editorView, resetEditorView } from '../../home/editorView';
+import { editorView } from '../../home/editorView';
 import { localPlayerRuntime } from './localPlayer';
 
 const CAMERA_OFFSET = new THREE.Vector3(23, 27, 23);
-/** From below the floor of the flat, to see its ceilings (TASK-077). */
-const LOOK_UP_OFFSET = new THREE.Vector3(20, -32, 20);
-const CEILING_HEIGHT = 2.7;
 const LOGIN_TARGET = new THREE.Vector3(0, 1.2, 0);
 const LOGIN_ORBIT_RADIANS = 0.1;
 const LOGIN_ORBIT_SPEED = 0.07;
@@ -24,8 +21,6 @@ const LOGIN_LIFT_SPEED = 0.05;
 const LOGIN_ZOOM = 0.94;
 /** The whole flat fits between the bar and the catalog of the home editor (TASK-076). */
 const EDITOR_ZOOM = 0.86;
-/** Seen more from below, it is taller on the screen. */
-const LOOK_UP_ZOOM = 0.76;
 
 export function CameraRig() {
   const { camera, gl, size } = useThree();
@@ -39,7 +34,6 @@ export function CameraRig() {
   const target = useRef(new THREE.Vector3());
   const desiredPosition = useRef(new THREE.Vector3());
   const snap = useRef(true);
-  const lookedUp = useRef(false);
 
   useEffect(() => {
     snap.current = true;
@@ -96,17 +90,9 @@ export function CameraRig() {
     // Each map sets how closely the camera follows: the open plaza pans a
     // third of the way, the mall (a wide, shallow box) tracks the player.
     const { cameraFollow: follow, cameraZoom = 1 } = getActiveWorld();
-    const { homeEditor } = useWorldStore.getState();
-    const editing = homeEditor !== null;
-    const lookUp = homeEditor?.lookUp === true;
-    // Turning over between both views would cross the floor: it is a cut.
-    if (lookUp !== lookedUp.current) {
-      lookedUp.current = lookUp;
-      resetEditorView(lookUp);
-      snap.current = true;
-    }
+    const editing = useWorldStore.getState().homeEditor !== null;
     if (editing) {
-      target.current.set(editorView.x, lookUp ? CEILING_HEIGHT : 0.4, editorView.z);
+      target.current.set(editorView.x, 0.4, editorView.z);
     } else {
       target.current.set(
         localPlayerRuntime.position.x * follow,
@@ -114,10 +100,9 @@ export function CameraRig() {
         localPlayerRuntime.position.z * follow,
       );
     }
-    desiredPosition.current.copy(target.current).add(lookUp ? LOOK_UP_OFFSET : CAMERA_OFFSET);
+    desiredPosition.current.copy(target.current).add(CAMERA_OFFSET);
 
-    const desiredZoom =
-      baseZoom * cameraZoom * zoomMultiplier * (lookUp ? LOOK_UP_ZOOM : editing ? EDITOR_ZOOM : 1);
+    const desiredZoom = baseZoom * cameraZoom * zoomMultiplier * (editing ? EDITOR_ZOOM : 1);
 
     if (snap.current) {
       camera.position.copy(desiredPosition.current);

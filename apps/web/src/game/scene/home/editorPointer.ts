@@ -23,7 +23,7 @@ import { editorView } from '../../../home/editorView';
 import { abandonTool, pointTool, pressTool, releaseTool } from '../../../home/homeTools';
 import { screenRay, screenToWorld } from '../../systems/clickToMove';
 import { pieceBox, pieceUnderRay } from './homeGeometry';
-import { CUT_HEIGHT, HANG_FROM, WALL_HEIGHT } from './homeSurfaces';
+import { CUT_HEIGHT, WALL_HEIGHT } from './homeSurfaces';
 
 /** The view cannot leave the flat behind. */
 const VIEW_LIMIT = { x: 5, z: 3.5 };
@@ -33,13 +33,12 @@ const DRAG_THRESHOLD = 6;
 const WALL_GRIP = 1.8;
 
 /**
- * The side of a wall that a ray meets first: the inner ones are cut, or hang from the ceiling, and of
- * the outer ones only two are drawn.
+ * The side of a wall that a ray meets first: the inner ones are cut, and of the
+ * outer ones only two are drawn.
  */
 export function faceUnderRay(
   ray: THREE.Ray,
   structure: HomeStructure,
-  lookUp: boolean,
 ): { readonly face: WallFace; readonly hit: THREE.Vector3 } | null {
   let nearest: { face: WallFace; hit: THREE.Vector3 } | null = null;
   let nearestDistance = Infinity;
@@ -57,9 +56,8 @@ export function faceUnderRay(
     if (distance <= 0 || distance >= nearestDistance) continue;
     const hit = ray.at(distance, new THREE.Vector3());
     const along = (axis === 'x' ? hit.x - originX : hit.z - originZ) / HOME_CELL;
-    const bottom = inner && lookUp ? HANG_FROM : 0;
-    const top = inner && !lookUp ? CUT_HEIGHT : WALL_HEIGHT;
-    if (along < from || along > to || hit.y < bottom || hit.y > top) continue;
+    const top = inner ? CUT_HEIGHT : WALL_HEIGHT;
+    if (along < from || along > to || hit.y < 0 || hit.y > top) continue;
     nearest = { face, hit };
     nearestDistance = distance;
   }
@@ -112,18 +110,18 @@ export function attachEditorPointer(
     moveCarry(placementAt(piece, at, base.at.rotation, structure));
   };
 
-  /** What a tool of the works points to: a wall, or the floor or the ceiling. */
+  /** What a tool of the works points to: a wall, or the floor. */
   const targetAt = (event: Point): BrushTarget | null => {
     const editor = getHomeEditor();
     const { tool } = editor ?? {};
     const ray = screenRay(event.clientX, event.clientY, camera, canvas);
     if (!editor || !tool || !ray) return null;
-    const wall = tool.kind === 'build' ? null : faceUnderRay(ray, editor.structure, editor.lookUp);
+    const wall = tool.kind === 'build' ? null : faceUnderRay(ray, editor.structure);
     if (tool.kind !== 'finish') {
       // Doors and demolitions: the place of the wall that is pointed at, whatever its height.
       if (wall && wall.face.line > 0) return { point: { x: wall.hit.x, z: wall.hit.z } };
     }
-    const point = pointAt(event, editor.lookUp ? WALL_HEIGHT : 0);
+    const point = pointAt(event, 0);
     if (!point) return null;
     const paints = tool.kind === 'finish' && tool.finish.surface === 'wall';
     return paints && wall ? { point, face: wall.face } : { point };
@@ -133,7 +131,7 @@ export function attachEditorPointer(
     const editor = getHomeEditor();
     if (!editor || editor.step !== 'edit' || event.button !== 0 || press) return;
     canvas.setPointerCapture(event.pointerId);
-    if (editor.mode === 'works' || editor.lookUp) {
+    if (editor.mode === 'works') {
       const at = { clientX: event.clientX, clientY: event.clientY };
       press = {
         pointerId: event.pointerId,
@@ -200,8 +198,7 @@ export function attachEditorPointer(
       return;
     }
     // Both through the same camera, so the smoothing of its movement does not add up.
-    const plane = editor.lookUp ? WALL_HEIGHT : 0;
-    const [before, now] = [pointAt(press.last, plane), pointAt(event, plane)];
+    const [before, now] = [pointAt(press.last, 0), pointAt(event, 0)];
     press.last = { clientX: event.clientX, clientY: event.clientY };
     if (!before || !now) return;
     const clamp = (value: number, limit: number) => Math.min(limit, Math.max(-limit, value));
@@ -215,7 +212,7 @@ export function attachEditorPointer(
     press = null;
     const editor = getHomeEditor();
     if (!editor || editor.step !== 'edit') return;
-    if (editor.mode === 'works' || editor.lookUp) {
+    if (editor.mode === 'works') {
       if (editor.tool) releaseTool();
       return;
     }

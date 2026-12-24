@@ -11,8 +11,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../auth/client', () => ({ getSupabaseClient: () => null, isAuthConfigured: () => false }));
 
-const { buyPiece, editorTicket, getHomeEditor, openHomeEditor, stepHistory } =
-  await import('./homeEditor');
+const { editorTicket, getHomeEditor, openHomeEditor, stepHistory } = await import('./homeEditor');
 const {
   abandonTool,
   applyToolHere,
@@ -24,7 +23,6 @@ const {
   releaseTool,
   selectTool,
   setEditorMode,
-  setLookUp,
   wallBetween,
 } = await import('./homeTools');
 const { homeBrush } = await import('./homeBrush');
@@ -193,15 +191,6 @@ describe('finishes', () => {
     expect(editor().preview!.structure!.facesX).toBe(white.facesX.replaceAll('a', 'j'));
     expect(editor().structure).toBe(STARTER_STRUCTURE);
   });
-
-  it('turn the view to the ceiling and back with the tool', () => {
-    selectTool({ kind: 'finish', finish: getFinish('ceiling', 'e')!, scope: 'room' });
-    expect(editor().lookUp).toBe(true);
-    drag(LIVING);
-    expect(editor().structure.ceiling).toContain('e');
-    setLookUp(false);
-    expect(editor()).toMatchObject({ lookUp: false, tool: null });
-  });
 });
 
 describe('giving up halfway', () => {
@@ -247,15 +236,6 @@ describe('giving up halfway', () => {
     expect(editor().structure).toBe(structure);
     stepHistory(-1);
     expect(editor().structure).toBe(STARTER_STRUCTURE);
-  });
-});
-
-describe('looking at the ceiling', () => {
-  it('ends when a piece of furniture is taken', () => {
-    setEditorMode('furniture');
-    setLookUp(true);
-    buyPiece('plant');
-    expect(editor()).toMatchObject({ lookUp: false, carry: { sticky: true } });
   });
 });
 

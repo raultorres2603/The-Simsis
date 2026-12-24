@@ -1,14 +1,13 @@
 import type { MessageKey } from './i18n';
 
 /**
- * What the walls, floors and ceilings of a home can be covered with (TASK-077), and what the works
- * cost. A finish is stored as one character of a layer of `HomeStructure`: never reuse a code.
+ * What the walls and floors of a home can be covered with (TASK-077), and what the works cost. A finish is stored as one character of a layer of `HomeStructure`: never reuse a code.
  *
  * The database charges for them: `home_works` in `20261226000100_home_structure.sql` repeats the
  * prices, and `homeFinishes.test.ts` fails when the two differ.
  */
 
-export const FINISH_SURFACES = ['wall', 'floor', 'ceiling'] as const;
+export const FINISH_SURFACES = ['wall', 'floor'] as const;
 export type FinishSurface = (typeof FINISH_SURFACES)[number];
 
 export const WALL_KINDS = [
@@ -23,9 +22,7 @@ export const WALL_KINDS = [
   'wall-wood',
 ] as const;
 export const FLOOR_KINDS = ['parquet', 'floor-tile', 'terrazzo', 'marble', 'carpet'] as const;
-export const CEILING_KINDS = ['ceiling-smooth', 'moulding', 'beams', 'vault'] as const;
-export type FinishKind =
-  (typeof WALL_KINDS)[number] | (typeof FLOOR_KINDS)[number] | (typeof CEILING_KINDS)[number];
+export type FinishKind = (typeof WALL_KINDS)[number] | (typeof FLOOR_KINDS)[number];
 
 export interface FinishDefinition {
   readonly surface: FinishSurface;
@@ -133,20 +130,6 @@ export const FINISHES: readonly FinishDefinition[] = [
     ['carpet-grey', '#8c9096'],
     ['carpet-green', '#6c8068'],
   ]),
-  ...kind('ceiling', 'ceiling-smooth', 6, 'abc', [
-    ['white', '#f6f4ef'],
-    ['cream', '#efe5d0'],
-    ['sky', '#bdd3df'],
-  ]),
-  ...kind('ceiling', 'moulding', 24, 'd', [['white', '#f6f4ef']]),
-  ...kind('ceiling', 'beams', 75, 'ef', [
-    ['wood-oak', '#b98f62'],
-    ['wood-walnut', '#6d4a33'],
-  ]),
-  ...kind('ceiling', 'vault', 90, 'gh', [
-    ['brick-red', '#a4573f'],
-    ['brick-white', '#e9e6df'],
-  ]),
 ];
 
 /** Kinds sold in colours of paint: their variants are the same but for the colour. */
@@ -155,7 +138,6 @@ const PAINTED: ReadonlySet<FinishKind> = new Set([
   'gotele-fine',
   'gotele-thick',
   'stucco',
-  'ceiling-smooth',
 ]);
 export const isPaint = ({ kind: kindName }: FinishDefinition): boolean => PAINTED.has(kindName);
 
@@ -163,7 +145,6 @@ export const isPaint = ({ kind: kindName }: FinishDefinition): boolean => PAINTE
 export const FINISH_KINDS: Readonly<Record<FinishSurface, readonly FinishKind[]>> = {
   wall: WALL_KINDS,
   floor: FLOOR_KINDS,
-  ceiling: CEILING_KINDS,
 };
 
 const BY_CODE: ReadonlyMap<string, FinishDefinition> = new Map(
@@ -188,20 +169,17 @@ export function finishVariantKey(finish: FinishDefinition): MessageKey {
 
 /** What a new wall comes with on both sides: plaster painted white. Must match `home_works_cost`. */
 export const NEW_WALL_FINISH = 'a';
-export const NEW_CEILING_FINISH = 'a';
 
 /** Works on the walls, in coins: per edge of 25 cm, and per door. */
 export const WORK_PRICES = { build: 2750, demolish: 1125, door: 24_000 } as const;
 export type WorkKind = keyof typeof WORK_PRICES;
 
 /**
- * Area of one cell of a floor or a ceiling, and of the wall beside one, in thousandths of a square
- * metre. Walls are measured whole, doors included, as painters do.
+ * Area of one cell of a floor, and of the wall beside one, in thousandths of a square metre. Walls are measured whole, doors included, as painters do.
  */
 export const FINISH_UNIT_AREA: Readonly<Record<FinishSurface, number>> = {
   wall: 675,
   floor: 62.5,
-  ceiling: 62.5,
 };
 
 /** Price of covering `units` cells, rounded to the nearest cent. Must match `home_works_cost`. */

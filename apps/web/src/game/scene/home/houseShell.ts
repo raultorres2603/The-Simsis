@@ -4,11 +4,12 @@ import {
   HOUSE_WINDOWS,
   homePlan,
   type WallAxis,
+  type WallView,
 } from '@the-simsis/game-config';
 import type { HomeStructure } from '@the-simsis/game-types';
 import type { DetailLevel } from '../../settings/GraphicsConfig';
 import { PartBuilder, type SlotGeometries } from '../mall/geometryKit';
-import { WALL_HEIGHT, type ShownWalls } from './homeSurfaces';
+import { WALL_HEIGHT } from './homeSurfaces';
 import { addInnerTrim } from './innerWalls';
 
 const { minX, maxX, minZ, maxZ } = HOUSE_BOUNDS;
@@ -66,12 +67,12 @@ function addWindow(
 /**
  * Outer walls, windows, front door and what hangs on them, and the solid part of the inner walls in
  * the chosen view: in the same geometry they add no draw call. The floors and the painted sides of
- * the walls are in `homeSurfaces.ts`. Looking up there is no floor nor anything standing on it.
+ * the walls are in `homeSurfaces.ts`.
  */
 export function buildHouseShell(
   detail: DetailLevel,
   structure: HomeStructure,
-  shown: ShownWalls,
+  shown: WallView,
 ): SlotGeometries {
   const builder = new PartBuilder(detail);
   addInnerTrim(builder, structure, shown);
@@ -90,7 +91,6 @@ export function buildHouseShell(
   builder.box('ceramic', 0.015, 0.08, DEPTH, { x: minX + 0.008, y: 0.04 });
   addOpenings(builder);
   if (detail !== 'low') addHangings(builder, structure);
-  if (shown === 'hanging') return builder.build();
   builder.box('taupe', WIDTH + OUTER * 2, KERB_HEIGHT, OUTER, {
     y: KERB_HEIGHT / 2,
     z: maxZ + OUTER / 2,

@@ -868,7 +868,7 @@ const HOME_BRICK: TextureAsset = {
   license: CC0_LICENSE,
   licenseUrl: CC0_URL,
   modifications:
-    'Lanczos resize of the 2K Poly Haven JPG maps to WebP (albedo 2048/1024/512 quality 85, OpenGL +Y normal 1024/512 quality 92, roughness 1024/512 quality 88, method 6; the 1K and 512 tiers share the 512 data maps). Albedo keeps the photographed colour (no tone remap); data maps stay linear; metadata stripped. Mapped in metres (1.4 m per tile) on the exposed brick walls and the vaulted ceilings of the TASK-077 home editor; the painted and grey bricks are recoloured in the browser.',
+    'Lanczos resize of the 2K Poly Haven JPG maps to WebP (albedo 2048/1024/512 quality 85, OpenGL +Y normal 1024/512 quality 92, roughness 1024/512 quality 88, method 6; the 1K and 512 tiers share the 512 data maps). Albedo keeps the photographed colour (no tone remap); data maps stay linear; metadata stripped. Mapped in metres (1.4 m per tile) on the exposed brick walls of the TASK-077 home editor; the painted and grey bricks are recoloured in the browser.',
   retrievedAt: '2026-12-24',
   provider: 'Poly Haven',
   intakeMethod: 'scripted-download',

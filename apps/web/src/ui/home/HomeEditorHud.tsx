@@ -26,7 +26,6 @@ import {
   Tag,
   Undo2,
   X,
-  LampCeiling,
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
@@ -49,13 +48,7 @@ import {
   turnPiece,
   type HomeEditor,
 } from '../../home/homeEditor';
-import {
-  applyToolHere,
-  cancelTool,
-  nudgeTool,
-  setEditorMode,
-  setLookUp,
-} from '../../home/homeTools';
+import { applyToolHere, cancelTool, nudgeTool, setEditorMode } from '../../home/homeTools';
 import { getThumbnails, subscribeThumbnails } from '../../home/thumbnails';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
 import { useWorldStore } from '../../state/useWorldStore';
@@ -392,14 +385,6 @@ export function HomeEditorHud() {
             {t('editor.ticket.balance')}: {formatMoney(coins, locale)}
           </p>
         </div>
-        <IconButton
-          label={t(editor.lookUp ? 'editor.lookDown' : 'editor.lookUp')}
-          className="editor-bar__look"
-          pressed={editor.lookUp}
-          onClick={() => setLookUp(!editor.lookUp)}
-        >
-          <LampCeiling size={20} aria-hidden="true" />
-        </IconButton>
         <div className="editor-bar__actions">
           <IconButton
             label={t('editor.undo')}
@@ -447,7 +432,6 @@ export function HomeEditorHud() {
             className="editor-problem"
             onClick={() => {
               if (editor.mode === 'works') setEditorMode('furniture');
-              setLookUp(false);
               selectPiece(problem.id);
             }}
           >
@@ -468,13 +452,7 @@ export function HomeEditorHud() {
           <WorksTools tool={editor.tool} preview={editor.preview} />
         ) : (
           <p className="editor-hint">
-            {t(
-              editor.mode === 'works'
-                ? 'editor.hint.works'
-                : editor.lookUp
-                  ? 'editor.lookUp.hint'
-                  : 'editor.hint',
-            )}
+            {t(editor.mode === 'works' ? 'editor.hint.works' : 'editor.hint')}
           </p>
         )}
         {editor.mode === 'works' ? (

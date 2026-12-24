@@ -3,7 +3,7 @@ import {
   STARTER_HOME_ITEMS,
   STARTER_HOUSE,
   STARTER_STRUCTURE,
-  coverCells,
+  coverFloor,
   footprint,
   getFurniture,
   homeIssues,
@@ -322,7 +322,7 @@ describe('paying the ticket', () => {
   });
 
   it('pays for the works, and shows them done after a moment in black (TASK-077)', async () => {
-    const structure = coverCells(STARTER_STRUCTURE, 'floor', [0, 1], 'm');
+    const structure = coverFloor(STARTER_STRUCTURE, [0, 1], 'm');
     editorModule.setStructure(structure);
     payTicket(send);
     expect(send.mock.calls[0]).toEqual([
@@ -342,12 +342,10 @@ describe('paying the ticket', () => {
     // A different finish in every cell cannot be written in less.
     const codes = 'abcdefghijklmnopq';
     const mixed = Array.from({ length: 1040 }, (_, index) => codes[(index * 7) % 17]!).join('');
-    const walls = Array.from({ length: 1040 }, (_, index) => 'abcdefgh'[(index * 3) % 8]!).join('');
     editorModule.setStructure({
       wallsX: STARTER_STRUCTURE.wallsX,
       wallsZ: STARTER_STRUCTURE.wallsZ,
       floor: mixed,
-      ceiling: walls,
       facesX: STARTER_STRUCTURE.facesX,
       facesZ: STARTER_STRUCTURE.facesZ,
     });
@@ -367,7 +365,13 @@ describe('paying the ticket', () => {
         sku: 'kitchen-wall-unit',
         id: `new-${index}`,
       })),
-      structure: { ...editorNow.structure, facesX: mixed, facesZ: mixed },
+      structure: {
+        ...editorNow.structure,
+        wallsX: 'w.'.repeat(500),
+        wallsZ: 'w.'.repeat(507),
+        facesX: mixed,
+        facesZ: mixed,
+      },
       save: null,
     });
     payTicket(send);

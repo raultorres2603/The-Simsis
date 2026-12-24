@@ -3,6 +3,7 @@ import {
   homePlan,
   type Doorway,
   type WallAxis,
+  type WallView,
 } from '@the-simsis/game-config';
 import type { HomeStructure } from '@the-simsis/game-types';
 import * as THREE from 'three';
@@ -10,16 +11,7 @@ import type { DetailLevel } from '../../settings/GraphicsConfig';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PartBuilder, type SlotGeometries } from '../mall/geometryKit';
 import type { FinishSlot } from './finishMaterials';
-import {
-  CUT_HEIGHT,
-  DOOR_TOP,
-  HANG_FROM,
-  WALL_HEIGHT,
-  stripsOf,
-  wallPlane,
-  wallRuns,
-  type ShownWalls,
-} from './homeSurfaces';
+import { CUT_HEIGHT, DOOR_TOP, WALL_HEIGHT, stripsOf, wallPlane, wallRuns } from './homeSurfaces';
 
 /**
  * The inner walls of a home in the views the player can choose (TASK-074), their doors, and how much
@@ -47,28 +39,9 @@ const LEAF_GAP = 0.006;
 export function addInnerTrim(
   builder: PartBuilder,
   structure: HomeStructure,
-  shown: ShownWalls,
+  shown: WallView,
 ): void {
   const { walls, doorways } = homePlan(structure);
-  if (shown === 'hanging') {
-    for (const { axis, start, end, across } of wallRuns(structure)) {
-      const [length, thick] = [end - start, HOUSE_WALL_THICKNESS];
-      const core = [length - CORE_INSET * 2, thick - CORE_INSET * 2] as const;
-      const middle = (start + end) / 2;
-      builder.box(
-        'plaster',
-        axis === 'x' ? core[0] : core[1],
-        WALL_HEIGHT - HANG_FROM,
-        axis === 'x' ? core[1] : core[0],
-        {
-          x: axis === 'x' ? middle : across,
-          y: (WALL_HEIGHT + HANG_FROM) / 2,
-          z: axis === 'x' ? across : middle,
-        },
-      );
-    }
-    return;
-  }
   for (const wall of walls) {
     const width = wall.maxX - wall.minX;
     const depth = wall.maxZ - wall.minZ;

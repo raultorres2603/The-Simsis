@@ -1,18 +1,10 @@
-import {
-  STARTER_STRUCTURE,
-  coverCells,
-  coverFaces,
-  homePlan,
-  openDoor,
-} from '@the-simsis/game-config';
+import { STARTER_STRUCTURE, coverFaces, homePlan, openDoor } from '@the-simsis/game-config';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { faceUnderRay } from './editorPointer';
 import {
   CUT_HEIGHT,
-  HANG_FROM,
   WALL_HEIGHT,
-  buildCeiling,
   buildFloor,
   buildWallFaces,
   slotsOf,
@@ -56,7 +48,7 @@ describe('the floor', () => {
 
 describe('the painted walls', () => {
   it('are as high as each view says', () => {
-    const inner = (shown: 'baseboard' | 'half' | 'hanging') => {
+    const inner = (shown: 'baseboard' | 'half') => {
       const faces = buildWallFaces(flat, shown);
       return Object.values(faces).reduce((sum, geometry) => sum + areaOf(geometry!), 0);
     };
@@ -64,10 +56,6 @@ describe('the painted walls', () => {
     expect(inner('baseboard')).toBeCloseTo(outer);
     // Three walls of 1.25, 3.55 and 3.25 m, on both sides.
     expect(inner('half')).toBeCloseTo(outer + (1.25 + 3.55 + 3.25) * 2 * CUT_HEIGHT);
-    // Over the doors there is wall too.
-    expect(inner('hanging')).toBeGreaterThan(
-      outer + (1.25 + 3.55 + 3.25 + 1.9) * 2 * (WALL_HEIGHT - HANG_FROM) - 0.01,
-    );
     expect(boundsOf(buildWallFaces(flat, 'half')).max.y).toBeCloseTo(WALL_HEIGHT);
   });
 
@@ -82,60 +70,25 @@ describe('the painted walls', () => {
   });
 });
 
-describe('the ceilings', () => {
-  const all = (code: string) =>
-    buildCeiling(
-      coverCells(
-        flat,
-        'ceiling',
-        Array.from({ length: 1040 }, (_, i) => i),
-        code,
-      ),
-    );
-
-  it('look down from the top of the walls', () => {
-    const plain = all('a');
-    expect(Object.keys(plain)).toEqual(['ceiling:a']);
-    expect(areaOf(plain['ceiling:a']!)).toBeCloseTo(65);
-    expect(plain['ceiling:a']!.attributes.normal!.getY(0)).toBeCloseTo(-1);
-  });
-
-  it.each(['d', 'e', 'g'])('give %s its relief, over everybody’s head', (code) => {
-    const surfaces = all(code);
-    expect(Object.keys(surfaces).sort()).toEqual([`ceiling:${code}`, `ceiling:${code}:relief`]);
-    const { min, max } = boundsOf(surfaces);
-    expect(min.y).toBeGreaterThan(2.4);
-    expect(max.y).toBeLessThanOrEqual(WALL_HEIGHT + 1e-6);
-    // Every face of a vault looks down.
-    if (code !== 'g') return;
-    const normal = surfaces['ceiling:g']!.attributes.normal!;
-    for (let index = 0; index < normal.count; index += 1)
-      expect(normal.getY(index)).toBeLessThan(0);
-  });
-});
-
 describe('the wall under the pointer', () => {
-  const towards = (x: number, y: number, z: number, up = false) => {
-    const direction = new THREE.Vector3(-23, up ? 27 : -27, -23).normalize();
+  const towards = (x: number, y: number, z: number) => {
+    const direction = new THREE.Vector3(-23, -27, -23).normalize();
     return new THREE.Ray(new THREE.Vector3(x, y, z).addScaledVector(direction, -30), direction);
   };
 
   it('is the first one the camera sees, as high as it is drawn', () => {
-    expect(faceUnderRay(towards(2, 1.5, -3.25), flat, false)?.face).toMatchObject({
+    expect(faceUnderRay(towards(2, 1.5, -3.25), flat)?.face).toMatchObject({
       axis: 'x',
       line: 0,
       side: 1,
     });
-    expect(faceUnderRay(towards(-1.45, 0.5, 2), flat, false)?.face).toMatchObject({
+    expect(faceUnderRay(towards(-1.45, 0.5, 2), flat)?.face).toMatchObject({
       axis: 'z',
       line: 14,
       side: 1,
     });
     // Over the cut wall the ray goes on to the floor.
-    expect(faceUnderRay(towards(1, 0, 2), flat, false)).toBeNull();
-    expect(faceUnderRay(towards(-1.45, 2.5, 2, true), flat, true)?.face).toMatchObject({
-      line: 14,
-    });
+    expect(faceUnderRay(towards(1, 0, 2), flat)).toBeNull();
   });
 });
 
