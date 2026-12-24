@@ -14,7 +14,8 @@ Cleanup of the code that changes most, deletion of what nothing uses, and rules 
 - **Added:** the `maintainable-code` skill; ESLint limits of complexity, length and nesting; tests of the room messages that had none
   and of the burst limit; `.dockerignore`.
 - **Changed:** one function for each room message, in the browser and in the server; the home a room simulates and the burst limits
-  have files of their own; the home editor is split into small parts.
+  have files of their own; the home editor is split into small parts; the timing tests of
+  the paths no longer fail when the machine pauses.
 - **Removed:** `GLTFModel.tsx`, 37 functions, constants and types that nothing used, and the `export` of what only its own file uses.
 
 ## Evidence

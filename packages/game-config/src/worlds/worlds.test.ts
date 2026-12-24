@@ -1,17 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYER_RADIUS, isBodyWalkable, isWalkable } from '../world';
 import { findPath, findPathWithTarget, snapToNearestReachable } from '../pathfinding';
+import { PATH_BUDGET, timePaths } from '../pathTiming';
 import { createWorldNavGrid } from '../navigation';
 import { MAP_IDS, houseRoomId, houseRoomOwner, mapIdForRoom, roomIdForMap } from '../maps';
 import { SHOP_IDS } from '../shop';
 import { translate } from '../i18n';
 import { WORLDS, getWorldEntry, getWorldTargetAt, resolveShopExit, worldForRoom } from './index';
-
-// `process` is not typed in this platform-neutral package, so read CI defensively.
-const onCi = Boolean(
-  (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.CI,
-);
-const P95_BUDGET_MS = onCi ? 20 : 5;
 import { MALL_WORLD } from './mall';
 import { PLAZA_WORLD } from './plaza';
 
@@ -114,7 +109,7 @@ describe('mall layout', () => {
     expect(snapToNearestReachable({ x: -24.5, z: -16 }, 5, grid)).not.toBeNull();
   });
 
-  it('keeps pathfinding p95 under 5 ms on the 60x40 grid', () => {
+  it('keeps every way across the shopping centre within the budget', () => {
     const from = { x: 0, z: 17 };
     const targets = [
       ...world.shops.map((shop) => shop.approach),
@@ -123,24 +118,12 @@ describe('mall layout', () => {
       { x: -27, z: 17 },
       { x: 27, z: -10 },
     ];
-    // Warm the JIT first so cold-start cost is not counted as path time.
-    for (const target of targets) findPathWithTarget(from, target, undefined, grid);
-    const samples: number[] = [];
-    for (let round = 0; round < 12; round += 1) {
-      for (const target of targets) {
-        const startedAt = performance.now();
-        findPathWithTarget(from, target, undefined, grid);
-        samples.push(performance.now() - startedAt);
-      }
+    for (const target of targets) {
+      const run = () => findPathWithTarget(from, target, undefined, grid);
+      const { median, p95 } = timePaths(run, 20);
+      expect(median, `${target.x}, ${target.z}`).toBeLessThan(PATH_BUDGET.median);
+      expect(p95, `${target.x}, ${target.z}`).toBeLessThan(PATH_BUDGET.p95);
     }
-    samples.sort((a, b) => a - b);
-    const median = samples[Math.floor(samples.length * 0.5)]!;
-    const p95 = samples[Math.floor(samples.length * 0.95)]!;
-    // Same policy as pathfinding.test.ts: strict locally, a documented jitter
-    // envelope on shared CI runners (they measured 5.4 to 11 ms for a ~0.5 ms
-    // local path), and the median keeps the algorithm honest in both places.
-    expect(median).toBeLessThan(onCi ? 10 : 5);
-    expect(p95).toBeLessThan(P95_BUDGET_MS);
   });
 
   function shop0() {
