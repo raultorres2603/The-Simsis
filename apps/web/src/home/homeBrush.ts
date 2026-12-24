@@ -56,10 +56,13 @@ export const homeBrush: {
   anchor: BrushTarget | null;
   /** The keyboard moves it: the scene shows where it is. */
   keyboard: boolean;
-} = { target: null, anchor: null, keyboard: false };
+  /** Escape was pressed after the last press. */
+  cancelled: boolean;
+} = { target: null, anchor: null, keyboard: false, cancelled: false };
 
 export function forgetBrush(): void {
   homeBrush.target = null;
   homeBrush.anchor = null;
   homeBrush.keyboard = false;
+  homeBrush.cancelled = false;
 }

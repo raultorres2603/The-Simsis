@@ -20,7 +20,7 @@ import {
   selectPiece,
 } from '../../../home/homeEditor';
 import { editorView } from '../../../home/editorView';
-import { pointTool, pressTool, releaseTool } from '../../../home/homeTools';
+import { abandonTool, pointTool, pressTool, releaseTool } from '../../../home/homeTools';
 import { screenRay, screenToWorld } from '../../systems/clickToMove';
 import { pieceBox, pieceUnderRay } from './homeGeometry';
 import { CUT_HEIGHT, HANG_FROM, WALL_HEIGHT } from './homeSurfaces';
@@ -227,7 +227,7 @@ export function attachEditorPointer(
   const onCancel = (event: PointerEvent) => {
     if (press?.pointerId !== event.pointerId) return;
     press = null;
-    pointTool(null);
+    abandonTool();
   };
 
   canvas.addEventListener('pointerdown', onDown);

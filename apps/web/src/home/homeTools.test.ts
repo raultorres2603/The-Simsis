@@ -14,6 +14,7 @@ vi.mock('../auth/client', () => ({ getSupabaseClient: () => null, isAuthConfigur
 const { buyPiece, editorTicket, getHomeEditor, openHomeEditor, stepHistory } =
   await import('./homeEditor');
 const {
+  abandonTool,
   applyToolHere,
   cancelTool,
   changeFinish,
@@ -200,6 +201,52 @@ describe('finishes', () => {
     expect(editor().structure.ceiling).toContain('e');
     setLookUp(false);
     expect(editor()).toMatchObject({ lookUp: false, tool: null });
+  });
+});
+
+describe('giving up halfway', () => {
+  const start = (point: { x: number; z: number }, to: { x: number; z: number }) => {
+    pointTool({ point });
+    pressTool({ point });
+    pointTool({ point: to });
+  };
+  const floorPart = () =>
+    selectTool({ kind: 'finish', finish: getFinish('floor', 'm')!, scope: 'part' });
+
+  it('applies nothing when Escape comes before letting go', () => {
+    selectTool({ kind: 'demolish' });
+    start({ x: -1.4, z: 1.1 }, { x: -1.4, z: 1.9 });
+    cancelTool();
+    releaseTool();
+    expect(editor().structure).toBe(STARTER_STRUCTURE);
+    floorPart();
+    start({ x: 1, z: 1 }, { x: 2, z: 2 });
+    cancelTool();
+    releaseTool();
+    expect(editor().structure).toBe(STARTER_STRUCTURE);
+    // The next press works as usual.
+    drag({ x: 1.1, z: 1.1 });
+    expect([...editor().structure.floor].filter((code) => code === 'm')).toHaveLength(1);
+  });
+
+  it('forgets where it started when the browser takes the pointer away', () => {
+    floorPart();
+    start({ x: -1, z: -1 }, { x: 0, z: 0 });
+    abandonTool();
+    drag({ x: 3.1, z: 2.6 });
+    expect([...editor().structure.floor].filter((code) => code === 'm')).toHaveLength(1);
+  });
+
+  it('undoes the start of a wall before anything else', () => {
+    selectTool({ kind: 'build' });
+    drag({ x: 3, z: 0 }, { x: 3, z: 1 });
+    const { structure } = editor();
+    drag({ x: 2, z: 0 });
+    stepHistory(-1);
+    expect(homeBrush.anchor).toBeNull();
+    expect(editor().structure).toBe(structure);
+    stepHistory(-1);
+    expect(editor().structure).toBe(STARTER_STRUCTURE);
   });
 });
 

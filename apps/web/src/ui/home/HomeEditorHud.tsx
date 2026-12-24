@@ -56,7 +56,6 @@ import {
   setEditorMode,
   setLookUp,
 } from '../../home/homeTools';
-import { homeBrush } from '../../home/homeBrush';
 import { getThumbnails, subscribeThumbnails } from '../../home/thumbnails';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
 import { useWorldStore } from '../../state/useWorldStore';
@@ -99,13 +98,13 @@ function onEditorKey(event: KeyboardEvent): void {
   }
   const arrow = ARROWS[event.key];
   if (editor.tool) {
-    if (arrow) nudgeTool(...arrow);
-    else if (event.key === 'Escape') cancelTool();
-    // On a button, Enter presses it, until the arrows have taken the tool somewhere.
-    else if (
-      event.key === 'Enter' &&
-      (homeBrush.keyboard || !(event.target instanceof HTMLButtonElement))
-    ) {
+    if (arrow) {
+      nudgeTool(...arrow);
+      // Enter has to use the tool now, not press again the card it came from.
+      document.querySelector<HTMLElement>('.editor-tools')?.focus({ preventScroll: true });
+    } else if (event.key === 'Escape') cancelTool();
+    // On a button, Enter presses it.
+    else if (event.key === 'Enter' && !(event.target instanceof HTMLButtonElement)) {
       applyToolHere();
     } else return;
     event.preventDefault();

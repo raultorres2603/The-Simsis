@@ -31,7 +31,7 @@ import { useGameStore } from '../state/useGameStore';
 import { useRoomStore } from '../state/useRoomStore';
 import { useWorldStore } from '../state/useWorldStore';
 import { resetEditorView } from './editorView';
-import { forgetBrush, type HomeTool, type ToolPreview } from './homeBrush';
+import { forgetBrush, homeBrush, type HomeTool, type ToolPreview } from './homeBrush';
 
 /**
  * The home editor (TASK-076, TASK-077). Everything happens on a draft: nothing is bought, sold or moved until
@@ -215,6 +215,11 @@ export function stepHistory(direction: -1 | 1): void {
   if (!editor) return;
   if (editor.carry) {
     cancelCarry();
+    return;
+  }
+  if (homeBrush.anchor) {
+    homeBrush.anchor = null;
+    patchHomeEditor({ preview: null });
     return;
   }
   const { past, future } = editor;

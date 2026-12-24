@@ -406,6 +406,12 @@ export function pointTool(target: BrushTarget | null, keyboard = false): void {
   refreshPreview();
 }
 
+/** The browser took the pointer away: nothing is applied and nothing stays started. */
+export function abandonTool(): void {
+  homeBrush.anchor = null;
+  pointTool(null);
+}
+
 /** A wall and a rectangle of floor go from one place to another. */
 const needsEnd = (tool: HomeTool): boolean =>
   tool.kind === 'finish'
@@ -416,6 +422,7 @@ const needsEnd = (tool: HomeTool): boolean =>
 export function pressTool(target: BrushTarget): void {
   const tool = getHomeEditor()?.tool;
   if (!tool) return;
+  homeBrush.cancelled = false;
   if (needsEnd(tool) || tool.kind === 'demolish') homeBrush.anchor ??= target;
   pointTool(target, homeBrush.keyboard);
 }
@@ -429,7 +436,8 @@ export function releaseTool(): void {
   if (!editor?.tool || (editor.tool.kind === 'build' && !editor.preview)) return;
   homeBrush.anchor = null;
   const { preview } = editor;
-  if (preview?.structure) setStructure(preview.structure);
+  if (homeBrush.cancelled) homeBrush.cancelled = false;
+  else if (preview?.structure) setStructure(preview.structure);
   lastKey = '';
   if (homeBrush.keyboard) refreshPreview();
 }
@@ -441,6 +449,8 @@ export function cancelTool(): void {
     return;
   }
   homeBrush.anchor = null;
+  // The button may still be held: letting go of it must not apply anything.
+  homeBrush.cancelled = true;
   refreshPreview();
 }
 

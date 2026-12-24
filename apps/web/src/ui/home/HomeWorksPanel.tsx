@@ -252,7 +252,7 @@ export function WorksTools({ tool, preview }: { tool: HomeTool; preview: ToolPre
       })
     : t(`editor.tool.${(tool as { kind: WorkKind }).kind}`);
   return (
-    <section className="editor-tools editor-tools--works" aria-label={name}>
+    <section tabIndex={-1} className="editor-tools editor-tools--works" aria-label={name}>
       <div className="editor-tools__text">
         <h2 className="editor-tools__name">{name}</h2>
         <p className={preview?.issue ? 'editor-tools__issue' : 'editor-tools__hint'} role="status">

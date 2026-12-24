@@ -4,14 +4,14 @@ Date: 2026-12-24. Baseline: `main` at `6d4a745`.
 
 ## Automated checks
 
-| Check                                                                                                           | Result |
-| --------------------------------------------------------------------------------------------------------------- | ------ |
-| `pnpm check`: format, docs, lint, types, tests and builds                                                       | Pass   |
-| `verify.sql` (Compose `migrate` service, clean volume)                                                          | Pass   |
-| `scripts/verify-local-supabase.sh` against the local Supabase stack                                             | Pass   |
-| `podman compose --profile test run --rm --no-deps smoke`                                                        | Pass   |
-| `scripts/verify-assets.mjs`: 174 files, 29,164,358 bytes, within the caps there were                            | Pass   |
-| 200 random flats: `home_works_cost` and `structureCost` give the same figure, and both decoders the same layers | Pass   |
+| Check                                                                                                                      | Result |
+| -------------------------------------------------------------------------------------------------------------------------- | ------ |
+| `pnpm check`: format, docs, lint, types, tests and builds                                                                  | Pass   |
+| `verify.sql`: a new plain Postgres with every migration, and the Compose `migrate` service on the volume of the day before | Pass   |
+| `scripts/verify-local-supabase.sh` against the local Supabase stack                                                        | Pass   |
+| `podman compose --profile test run --rm --no-deps smoke`                                                                   | Pass   |
+| `scripts/verify-assets.mjs`: 174 files, 29,164,358 bytes, within the caps there were                                       | Pass   |
+| 200 random flats: `home_works_cost` and `structureCost` give the same figure, and both decoders the same layers            | Pass   |
 
 The random comparison was made once with a script that is not in the repository.
 
@@ -55,6 +55,27 @@ panel; and a piece taken from the catalog while looking at the ceiling could not
 of the plaza (`Html` of drei) when the plaza is unmounted, on nodes that are no longer in the page; nothing visible happens. This
 change does not touch the plaza. It did not appear in 14 trips with `main`, so it may depend on how long the flat takes to load.
 
+## Second pass (2026-12-24)
+
+Four defects found by reading the committed diff again. The first three have a test that fails without the fix; the first and the
+last were also tried in the game, on the rebuilt images.
+
+| Defect                                                                                   | After the fix                                       |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Escape while dragging a demolition or a rectangle, and letting go: it was applied anyway | Nothing is applied                                  |
+| A touch that the browser cancels left its start: the next tap covered from there         | The next tap covers one cell                        |
+| Undo with a wall half drawn undid the work before it                                     | It forgets the start of the wall first              |
+| After using the arrows, Enter on any button used the tool again instead of the button    | Enter presses the button; the arrows take the focus |
+
+| Case that had not been tried in the game                            | Result |
+| ------------------------------------------------------------------- | ------ |
+| A ceiling chosen, placed and paid with the keyboard alone: 121.50 € | Pass   |
+| A wall pulled down and paid: 2 m, 90 €, and the balance matches     | Pass   |
+| A wall built with two clicks, and undone                            | Pass   |
+
+Offering a place for a new piece takes up to 37 ms with 74 pieces at home (Node); it was 7 ms before this change, which now also
+checks that nothing is shut in.
+
 ## Frame rate
 
 Production builds, map `house`, `?adaptive=0&fpsCap=0`, `--no-blur`, 1440 × 900 at DPR 1, 4 s warm-up, 15 s samples, Intel Raptor
@@ -71,11 +92,14 @@ at most 5 % less FPS and 10 % more p95. Medians of three repeats, FPS / p50 ms /
 - **Every tier passes.** The runs reach the 60 Hz of the screen, so they show no loss and not the margin that is left.
 - They have the starter flat, half walls and the editor closed. A flat with a finish in every room was only measured in the
   editor on High, above.
-- After the runs only the tool panel's width and the end of the view from below when taking furniture changed.
+- The runs are of commit `9f78aa7`. What changed later is in the editor, which was closed: the width of its panel, the end of the
+  view from below when taking furniture, and the second pass.
 
 ## Not run
 
 - Discrete GPU, browsers other than Chromium, WebGPU, screen readers and a real phone.
 - The deployment order against a hosted database.
-- A payment of works whose answer is lost, in the game: automated tests only.
+- The editor on Ultra: only the flat was seen on it, in the probe without an account.
+- In the game: a payment of works whose answer is lost, works without enough money, a request too big for one ticket, and a touch
+  cancelled by the browser. Automated tests cover the first, the third and the last.
 - An independent review.
