@@ -1759,3 +1759,18 @@ Food, plate and cutlery geometry is built once per item and bite and shared by e
 geometry or hides a mesh. An item adds one to seven meshes for its holder. The arm poses run only for characters
 that hold or eat something. Mall frame rates did not change, and nine characters eating at once stayed at 60 FPS
 on an Intel integrated GPU at Medium. Numbers: [evidence](../reviews/TASK-070/evidence.md).
+
+## TASK-078 surroundings of the flat
+
+The camera is orthographic and never turns, so what is around the flat moves on the screen as one flat picture. It is drawn once
+when the map opens, not every frame:
+
+- `surroundingsPlan.ts` works out, from the address, what there is at each side of the storey. It is pure and tested.
+- `surroundingsScene.ts` builds it as a scene of its own from the façades, street fixtures and furniture of the game, in their
+  Low shapes and flat materials on every tier.
+- `BlurredPicture` draws it into a 1008 × 756 half-float target and blurs it in two passes of 17 shifted copies. It needs no
+  shader of its own; WebGPU should give the same picture, but that has not been seen. `FlatSurroundings` shows the texture behind the flat: one draw call.
+
+It is drawn again when the address or the neighbours change, or after a lost context. The scene is thrown away each time; only the
+texture stays (about 6 MB, plus the depth buffer). `OwnBalcony` is real geometry in front of the picture. Measurements are in the
+[evidence](../reviews/TASK-078/evidence.md).

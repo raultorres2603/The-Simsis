@@ -188,7 +188,6 @@ export const homeStructureSchema = z
     wallsX: z.string().length(STRUCTURE_LAYERS.wallsX),
     wallsZ: z.string().length(STRUCTURE_LAYERS.wallsZ),
     floor: z.string().length(STRUCTURE_LAYERS.floor),
-    ceiling: z.string().length(STRUCTURE_LAYERS.ceiling),
     facesX: z.string().length(STRUCTURE_LAYERS.facesX),
     facesZ: z.string().length(STRUCTURE_LAYERS.facesZ),
   })
@@ -219,7 +218,6 @@ export const homeSaveMessageSchema = z.strictObject({
         wallsX: encodedLayerSchema,
         wallsZ: encodedLayerSchema,
         floor: encodedLayerSchema,
-        ceiling: encodedLayerSchema,
         facesX: encodedLayerSchema,
         facesZ: encodedLayerSchema,
       })

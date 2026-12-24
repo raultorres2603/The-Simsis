@@ -1,6 +1,6 @@
 import type { HomeItem, HomeStructure } from '@the-simsis/game-types';
 import { describe, expect, it } from 'vitest';
-import migration from '../../../supabase/migrations/20261226000100_home_structure.sql?raw';
+import migration from '../../../supabase/migrations/20261227000100_flats_without_ceilings.sql?raw';
 import { finishCost, getFinish, WORK_PRICES } from './homeFinishes';
 import { applyHomeChanges, homeIssues, homeTicket, roomUse } from './homeLayout';
 import {
@@ -12,7 +12,7 @@ import {
   buildWall,
   cellIndex,
   cellUnder,
-  coverCells,
+  coverFloor,
   coverFaces,
   decodeLayer,
   demolish,
@@ -83,14 +83,13 @@ describe('the wire format', () => {
 
   it('sends only what changed, and refuses what cannot be a home', () => {
     expect(structureChanges(flat, { ...flat })).toBeUndefined();
-    const painted = coverCells(flat, 'floor', [0], 'm');
+    const painted = coverFloor(flat, [0], 'm');
     const changes = structureChanges(flat, painted)!;
     expect(Object.keys(changes)).toEqual(['floor']);
     expect(applyStructureChanges(flat, changes)).toEqual(painted);
     expect(applyStructureChanges(flat, undefined)).toBe(flat);
     const refused: Partial<HomeStructure>[] = [
       { floor: '?1040' },
-      { ceiling: 'z1040' },
       { floor: 'a3' },
       // Half a door, and a door cut by the end of its line.
       { wallsX: encodeLayer(`Ddd${flat.wallsX.slice(3)}`) },
@@ -266,7 +265,7 @@ describe('what the works cost', () => {
     const bathroom = rooms[roomOf[0]!]!;
     const marble = getFinish('floor', 'm')!;
     // 9 x 9 cells are 5.0625 m².
-    expect(structureCost(flat, coverCells(flat, 'floor', bathroom.cells, 'm'))).toEqual([
+    expect(structureCost(flat, coverFloor(flat, bathroom.cells, 'm'))).toEqual([
       { finish: marble, units: 81, coins: Math.round(9_500 * 5.0625) },
     ]);
     expect(finishCost(marble, 81)).toBe(48_094);

@@ -4,7 +4,7 @@ import { useRef } from 'react';
 import type * as THREE from 'three';
 import { homeBrush, type HomeTool, type ToolPreview } from '../../../home/homeBrush';
 import type { HomeEditor } from '../../../home/homeEditor';
-import { CUT_HEIGHT, WALL_HEIGHT } from './homeSurfaces';
+import { CUT_HEIGHT } from './homeSurfaces';
 import { DOOR_HEIGHT } from './innerWalls';
 
 const COLOURS = { good: '#3fbf6b', bad: '#e5484d', gone: '#ff9f43' } as const;
@@ -48,7 +48,7 @@ function SpanMark({ tool, preview }: { tool: HomeTool; preview: ToolPreview }) {
 }
 
 /** Where the arrow keys, or the first click of a wall, have left the tool. */
-function BrushMark({ lookUp }: { lookUp: boolean }) {
+function BrushMark() {
   const mark = useRef<THREE.Mesh>(null);
   useFrame(() => {
     const mesh = mark.current;
@@ -56,7 +56,7 @@ function BrushMark({ lookUp }: { lookUp: boolean }) {
     const { target, anchor, keyboard } = homeBrush;
     const at = keyboard ? target : anchor;
     mesh.visible = at !== null;
-    if (at) mesh.position.set(at.point.x, lookUp ? WALL_HEIGHT - 0.05 : 0.05, at.point.z);
+    if (at) mesh.position.set(at.point.x, 0.05, at.point.z);
   });
   return (
     <mesh ref={mark} visible={false} renderOrder={10}>
@@ -68,12 +68,12 @@ function BrushMark({ lookUp }: { lookUp: boolean }) {
 
 /** What the tools of the works show over the flat (TASK-077). */
 export function WorksScene({ editor }: { editor: HomeEditor }) {
-  const { tool, preview, lookUp } = editor;
+  const { tool, preview } = editor;
   if (!tool) return null;
   return (
     <>
       {preview ? <SpanMark tool={tool} preview={preview} /> : null}
-      <BrushMark lookUp={lookUp} />
+      <BrushMark />
     </>
   );
 }

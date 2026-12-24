@@ -347,13 +347,15 @@ consumption.
 
 ### Home structure (TASK-077)
 
-- `homes.structure` keeps the inner walls and the finishes of a home in six strings of fixed length, one character per cell or
-  per edge between two cells: `wallsX`, `wallsZ`, `floor`, `ceiling`, `facesX` and `facesZ`.
+- `homes.structure` keeps the inner walls and the finishes of a home in five strings of fixed length, one character per cell or
+  per edge between two cells: `wallsX`, `wallsZ`, `floor`, `facesX` and `facesZ`.
   `packages/game-config/src/homeStructure.ts` gives their order. The owner reads it with the rest of the row; no browser role
   can write it. `starter_structure()` is the default and `is_home_structure()` the check constraint on the lengths.
 - `public.home_works (surface, code, price_coins)`: the price authority of walls, doors and finishes, with no browser grant.
   `homeFinishes.test.ts` and `homeStructure.test.ts` read the migration and fail on drift of prices, areas or the starter flat.
   A finish code is stored in every home: never give it to another finish.
+- `20261227000100_flats_without_ceilings.sql` (TASK-078) took away a sixth layer, `ceiling`, and its prices, and redefines
+  `starter_structure`, `is_home_structure` and `home_works_cost` without it.
 - `home_works_cost(old, new)` compares both structures cell by cell. Edges are charged when built or pulled down and doors one by
   one; finishes by the square metre, rounded per finish. It is never negative. `structureCost` in the shared package gives the
   ticket the same figure.

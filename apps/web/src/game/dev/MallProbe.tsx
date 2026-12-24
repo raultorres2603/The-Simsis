@@ -26,8 +26,9 @@ import { GraphicsEffects } from '../settings/GraphicsEffects';
  * Dev-only static view of a mall floor for visual review and screenshots. Open the dev server
  * with `?mallProbe=1&map=mall` (or `mall1`). No account, avatars or network: it renders the same
  * shell, signs, seating, fixtures and fit-outs as the game from the shared world catalog.
- * `map=street` and `map=house` show the TASK-073 maps with a sample home; in the flat, `walls` picks
- * the wall view and `px`/`pz` the place the walls make way for, marked with a figure.
+ * `map=street` and `map=house` show the TASK-073 maps with a sample home. In the flat, `building` and
+ * `unit` pick the address, `walls` the wall view, and `px`/`pz` the place the walls make way for,
+ * marked with a figure.
  */
 export default function MallProbe() {
   const map = new URLSearchParams(window.location.search).get('map');
@@ -56,6 +57,8 @@ function HomeProbe({ map }: { map: 'street' | 'house' }) {
   const cx = Number(params.get('cx') ?? 0);
   const cz = Number(params.get('cz') ?? 0);
   const walls = params.get('walls');
+  const building = Number(params.get('building') ?? SAMPLE_HOME.building);
+  const unit = Number(params.get('unit') ?? SAMPLE_HOME.unit);
   const px = Number(params.get('px') ?? 3.5);
   const pz = Number(params.get('pz') ?? -1.75);
   useEffect(() => {
@@ -63,9 +66,9 @@ function HomeProbe({ map }: { map: 'street' | 'house' }) {
     localPlayerRuntime.position = { x: px, z: pz };
   }, [walls, px, pz]);
   useEffect(() => {
-    useGameStore.getState().setHome(SAMPLE_HOME);
+    useGameStore.getState().setHome({ ...SAMPLE_HOME, building, unit });
     useWorldStore.getState().setMap(map, null);
-  }, [map]);
+  }, [map, building, unit]);
   return (
     <div style={{ position: 'fixed', inset: 0 }}>
       <Canvas

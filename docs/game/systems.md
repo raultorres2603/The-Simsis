@@ -385,10 +385,11 @@ ticket, and discarding leaves the flat and your money as they were.
   at least half a metre between them, and every room needs a door. A door goes with the wall that held it.
 - **Walls:** flat paint, fine or coarse gotelé and Venetian stucco in ten colours; exposed brick, wallpaper, upholstery, tiles
   and wood.
-- **Floors:** parquet, tiles, terrazzo, marble and carpet. **Ceilings:** plain, moulding, wooden beams and Catalan vault.
-- A finish covers a whole room, one wall, or a rectangle of floor or ceiling, and is paid by the square metre: walls are
+- **Floors:** parquet, tiles, terrazzo, marble and carpet.
+- A finish covers a whole room, one wall, or a rectangle of floor, and is paid by the square metre: walls are
   measured whole, doors and windows included. You see it on the flat before you apply it.
-- **Ceilings** are only seen with the button that looks up, from below and without furniture.
+- **No ceilings** (TASK-078): what is above a flat is the floor of the neighbour. In a home with several storeys, the floor of
+  each one will be the ceiling of the one below; roofs will come with the houses.
 - Works give nothing back. A new wall comes painted white on both sides.
 
 The camera always looks from the same side, so a finish never shows on the walls that face away from it, although a whole room

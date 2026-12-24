@@ -2266,7 +2266,7 @@ begin
   if (result ->> 'coinsAfter')::bigint <> coins_before - cost
     or (result ->> 'revision')::int <> 1
     or result -> 'structure' ->> 'wallsZ' <> walls
-    or result -> 'structure' ->> 'ceiling' <> old ->> 'ceiling'
+    or result -> 'structure' ->> 'wallsX' <> old ->> 'wallsX'
     or (select works_coins from public.home_orders where user_id = ana) <> cost
   then
     raise exception 'home_commit must charge for the works: % of %', result ->> 'coinsAfter', cost;
@@ -2281,7 +2281,7 @@ begin
     jsonb_build_array(0, '{"structure": {"floor": "a1040"}}'::jsonb, 'price_changed'),
     jsonb_build_array(0, '{"structure": {"floor": "?1040"}}'::jsonb, 'unknown_finish'),
     jsonb_build_array(0, '{"structure": {"floor": "a1039"}}'::jsonb, 'invalid_structure'),
-    jsonb_build_array(0, '{"structure": {"roof": "a3"}}'::jsonb, 'invalid_structure'),
+    jsonb_build_array(0, '{"structure": {"ceiling": "a1040"}}'::jsonb, 'invalid_structure'),
     jsonb_build_array(9500 * 65, '{"structure": {"floor": "n1040"}}'::jsonb, 'insufficient_funds')
   )) loop
     begin

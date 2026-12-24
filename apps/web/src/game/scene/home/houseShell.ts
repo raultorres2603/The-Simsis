@@ -4,11 +4,12 @@ import {
   HOUSE_WINDOWS,
   homePlan,
   type WallAxis,
+  type WallView,
 } from '@the-simsis/game-config';
 import type { HomeStructure } from '@the-simsis/game-types';
 import type { DetailLevel } from '../../settings/GraphicsConfig';
 import { PartBuilder, type SlotGeometries } from '../mall/geometryKit';
-import { WALL_HEIGHT, type ShownWalls } from './homeSurfaces';
+import { WALL_HEIGHT, aroundWindows } from './homeSurfaces';
 import { addInnerTrim } from './innerWalls';
 
 const { minX, maxX, minZ, maxZ } = HOUSE_BOUNDS;
@@ -20,7 +21,7 @@ const KERB_HEIGHT = 0.16;
 /** The painted sides of the walls are this much in front of the walls. */
 const BEHIND_PAINT = 0.003;
 
-/** A window set into one of the two tall walls: frame, panes, sill and a pair of curtains. */
+/** A window in its opening: frame, panes, sill and a pair of curtains. */
 function addWindow(
   builder: PartBuilder,
   at: { x: number; z: number; ry: number },
@@ -30,7 +31,6 @@ function addWindow(
   curtains: boolean,
 ): void {
   builder.group(at, () => {
-    builder.box('light', width - 0.06, height - 0.06, 0.012, { y: centreY, z: 0.012 });
     builder.box('glass', width - 0.06, height - 0.06, 0.012, { y: centreY, z: 0.03 });
     for (const side of [-1, 0, 1]) {
       builder.box('ceramic', 0.06, height, 0.06, {
@@ -66,12 +66,12 @@ function addWindow(
 /**
  * Outer walls, windows, front door and what hangs on them, and the solid part of the inner walls in
  * the chosen view: in the same geometry they add no draw call. The floors and the painted sides of
- * the walls are in `homeSurfaces.ts`. Looking up there is no floor nor anything standing on it.
+ * the walls are in `homeSurfaces.ts`.
  */
 export function buildHouseShell(
   detail: DetailLevel,
   structure: HomeStructure,
-  shown: ShownWalls,
+  shown: WallView,
 ): SlotGeometries {
   const builder = new PartBuilder(detail);
   addInnerTrim(builder, structure, shown);
@@ -81,16 +81,17 @@ export function buildHouseShell(
     y: WALL_HEIGHT / 2,
     z: minZ - OUTER / 2 - BEHIND_PAINT,
   });
-  builder.box('plaster', OUTER, WALL_HEIGHT, DEPTH + OUTER, {
-    x: minX - OUTER / 2 - BEHIND_PAINT,
-    y: WALL_HEIGHT / 2,
-    z: OUTER / 2,
-  });
+  for (const { along, height } of aroundWindows([minZ, maxZ + OUTER])) {
+    builder.box('plaster', OUTER, height[1] - height[0], along[1] - along[0], {
+      x: minX - OUTER / 2 - BEHIND_PAINT,
+      y: (height[0] + height[1]) / 2,
+      z: (along[0] + along[1]) / 2,
+    });
+  }
   builder.box('ceramic', WIDTH, 0.08, 0.015, { y: 0.04, z: minZ + 0.008 });
   builder.box('ceramic', 0.015, 0.08, DEPTH, { x: minX + 0.008, y: 0.04 });
   addOpenings(builder);
   if (detail !== 'low') addHangings(builder, structure);
-  if (shown === 'hanging') return builder.build();
   builder.box('taupe', WIDTH + OUTER * 2, KERB_HEIGHT, OUTER, {
     y: KERB_HEIGHT / 2,
     z: maxZ + OUTER / 2,

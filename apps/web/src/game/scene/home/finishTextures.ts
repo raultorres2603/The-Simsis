@@ -73,17 +73,6 @@ const PHOTOS: Readonly<Record<string, PhotoFinish>> = {
   'parquet/walnut': { asset: homeWalnut, metres: 1.7 },
   'parquet/herringbone': { asset: homeHerringbone, metres: 3.4 },
   'marble/marble-cream': { asset: mallMarble, metres: 3 },
-  'vault/brick-red': { asset: homeBrick, metres: 1.4 },
-  'vault/brick-white': {
-    asset: homeBrick,
-    metres: 1.4,
-    recolour: [
-      [176, 172, 164],
-      [248, 246, 240],
-    ],
-  },
-  'beams/wood-oak': { asset: mallOak, metres: 2.4 },
-  'beams/wood-walnut': { asset: homeWalnut, metres: 1.7 },
 };
 
 export function hasTexture(kind: string, variant: string): boolean {

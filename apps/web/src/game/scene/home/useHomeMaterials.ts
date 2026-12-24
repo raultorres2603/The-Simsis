@@ -22,7 +22,7 @@ export function useHomeMaterials(): MallMaterials {
 /** Pixels across the drawn finishes: a metre of them fills about 170 at the closest zoom. */
 const PATTERN_SIDE = { basic: 256, standard: 512, physical: 512 } as const;
 
-/** The walls, floors and ceilings of the flat (TASK-077). */
+/** The walls and floors of the flat (TASK-077). */
 export function useFinishMaterials(): FinishMaterials {
   const {
     materialQuality: quality,

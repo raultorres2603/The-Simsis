@@ -1,4 +1,9 @@
-import { getFinish, type FinishKind, type FinishSurface } from '@the-simsis/game-config';
+import {
+  getFinish,
+  type FinishDefinition,
+  type FinishKind,
+  type FinishSurface,
+} from '@the-simsis/game-config';
 import * as THREE from 'three';
 import type { MaterialQuality } from '../../settings/GraphicsConfig';
 import {
@@ -9,11 +14,8 @@ import {
   type FinishTextureOptions,
 } from './finishTextures';
 
-/**
- * A finish as a material (TASK-077). `relief` is what stands out of a ceiling: the plaster of a
- * moulding, or the timber between two vaults.
- */
-export type FinishSlot = `${FinishSurface}:${string}` | `ceiling:${string}:relief`;
+/** A finish as a material (TASK-077): its surface and its code. */
+export type FinishSlot = `${FinishSurface}:${string}`;
 
 interface Look {
   readonly roughness: number;
@@ -38,15 +40,8 @@ const LOOKS: Readonly<Record<FinishKind, Look>> = {
   terrazzo: { roughness: 0.24, clearcoat: 0.6, clearcoatRoughness: 0.1 },
   marble: { roughness: 0.2, normalScale: 0.5, clearcoat: 0.8, clearcoatRoughness: 0.06 },
   carpet: { roughness: 1, normalScale: 1, sheen: 0.5 },
-  'ceiling-smooth': { roughness: 0.95 },
-  moulding: { roughness: 0.9 },
-  beams: { roughness: 0.95 },
-  vault: { roughness: 1, normalScale: 1 },
 };
 
-/** How much of its own colour a ceiling gives back: no light of the scene comes from below. */
-const CEILING_GLOW = 0.65;
-const PLASTER = '#f6f4ef';
 /** Faded this far, a wall leaves no depth behind that would hide or shade what it shows. */
 export const CLEAR_ALPHA = 0.02;
 
@@ -121,41 +116,19 @@ export class FinishMaterials {
     };
   }
 
-  private describe(slot: FinishSlot) {
-    const [surface, code, relief] = slot.split(':') as [FinishSurface, string, string?];
-    const finish = getFinish(surface, code) ?? getFinish(surface, 'a')!;
-    const { kind } = finish;
-    // Between the beams there is plaster, and between the vaults timber.
-    const plaster = kind === 'moulding' || (kind === 'beams' && !relief);
-    const timber = kind === 'vault' && relief !== undefined;
-    return {
-      kind: timber ? ('beams' as const) : kind,
-      variant: timber ? 'wood-walnut' : finish.variant,
-      colour: plaster ? PLASTER : timber ? '#6d4a33' : finish.colour,
-      surface,
-      plaster,
-    };
-  }
-
   private textureOf(slot: FinishSlot): string {
-    const { kind, variant } = this.describe(slot);
+    const { kind, variant } = finishOf(slot);
     return textureKey(kind, variant);
   }
 
   private build(slot: FinishSlot): Shaded {
-    const { kind, variant, colour, surface, plaster } = this.describe(slot);
+    const { kind, variant, colour } = finishOf(slot);
     const { quality } = this.options;
     const look = LOOKS[kind];
-    const glow = surface === 'ceiling' ? CEILING_GLOW : 0;
-    const common = {
-      color: colour,
-      emissive: glow > 0 ? colour : '#000000',
-      emissiveIntensity: glow > 0 ? glow : 1,
-    };
-    const standard = { ...common, roughness: look.roughness, metalness: 0 };
+    const standard = { color: colour, roughness: look.roughness, metalness: 0 };
     const material =
       quality === 'basic'
-        ? new THREE.MeshLambertMaterial(common)
+        ? new THREE.MeshLambertMaterial({ color: colour })
         : quality === 'standard'
           ? new THREE.MeshStandardMaterial(standard)
           : new THREE.MeshPhysicalMaterial({
@@ -166,7 +139,7 @@ export class FinishMaterials {
               sheenColor: new THREE.Color('#ffffff'),
               sheenRoughness: 0.6,
             });
-    if (plaster || !hasTexture(kind, variant)) {
+    if (!hasTexture(kind, variant)) {
       this.ready.add(slot);
       return material;
     }
@@ -183,10 +156,6 @@ export class FinishMaterials {
         if (!loaded || this.textures.get(key) !== maps) return;
         material.map = loaded.map;
         if (!painted) material.color.set('#ffffff');
-        if (glow > 0) {
-          material.emissive.set(painted ? colour : '#ffffff');
-          material.emissiveMap = loaded.map;
-        }
         if (material instanceof THREE.MeshStandardMaterial) {
           material.normalMap = loaded.normalMap;
           material.normalScale.setScalar(look.normalScale ?? 0);
@@ -199,6 +168,11 @@ export class FinishMaterials {
     );
     return material;
   }
+}
+
+function finishOf(slot: FinishSlot): FinishDefinition {
+  const [surface, code] = slot.split(':') as [FinishSurface, string];
+  return getFinish(surface, code) ?? getFinish(surface, 'a')!;
 }
 
 function disposeMaps(maps: FinishMaps | null): void {

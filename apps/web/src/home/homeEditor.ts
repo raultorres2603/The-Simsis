@@ -54,13 +54,11 @@ export interface HomeEditor {
   readonly structureIssue: StructureIssue | null;
   readonly selectedId: string | null;
   readonly carry: HomeCarry | null;
-  /** Furniture, or the works on walls, floors and ceilings (`homeTools.ts`). */
+  /** Furniture, or the works on walls and floors (`homeTools.ts`). */
   readonly mode: 'furniture' | 'works';
   readonly tool: HomeTool | null;
   /** What the tool would do where it points now. */
   readonly preview: ToolPreview | null;
-  /** The ceilings, seen from below. */
-  readonly lookUp: boolean;
   /** The dialog on top of the editor. */
   readonly step: 'edit' | 'ticket' | 'discard';
   readonly save: HomeSave | null;
@@ -140,7 +138,6 @@ export function openHomeEditor(): boolean {
     mode: 'furniture',
     tool: null,
     preview: null,
-    lookUp: false,
     step: 'edit',
     save: null,
   });
@@ -240,8 +237,7 @@ export function stepHistory(direction: -1 | 1): void {
 
 export function selectPiece(id: string | null): void {
   if (getHomeEditor()?.carry) return;
-  // Furniture is not there while looking at the ceiling.
-  patchHomeEditor(id ? { selectedId: id, lookUp: false } : { selectedId: id });
+  patchHomeEditor({ selectedId: id });
 }
 
 /** The draft with the pieces in the air where they are now. */
@@ -273,7 +269,6 @@ function beginCarry(pieces: readonly HomeItem[], sticky: boolean): void {
   const { id } = pieces[0];
   patchHomeEditor({
     selectedId: id,
-    lookUp: false,
     carry: { id, ids: pieces.map((item) => item.id), sticky, issue: carryIssue(editor) },
   });
 }

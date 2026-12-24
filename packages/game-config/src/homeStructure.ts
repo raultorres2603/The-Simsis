@@ -2,7 +2,6 @@ import type { HomeStructure, Vec2 } from '@the-simsis/game-types';
 import { HOME_CELL } from './furniture';
 import {
   FINISHES,
-  NEW_CEILING_FINISH,
   NEW_WALL_FINISH,
   WORK_PRICES,
   finishCost,
@@ -54,7 +53,6 @@ export const STRUCTURE_LAYERS = {
   wallsX: COLUMNS * (ROWS - 1),
   wallsZ: ROWS * (COLUMNS - 1),
   floor: CELLS,
-  ceiling: CELLS,
   facesX: CELLS,
   facesZ: CELLS,
 } as const satisfies Record<keyof HomeStructure, number>;
@@ -158,7 +156,6 @@ export function applyStructureChanges(
 const CODES: Readonly<Record<FinishSurface, ReadonlySet<string>>> = {
   wall: new Set(FINISHES.filter((f) => f.surface === 'wall').map((f) => f.code)),
   floor: new Set(FINISHES.filter((f) => f.surface === 'floor').map((f) => f.code)),
-  ceiling: new Set(FINISHES.filter((f) => f.surface === 'ceiling').map((f) => f.code)),
 };
 
 /** Whether a cell has a wall along each axis, on either of its sides. */
@@ -187,7 +184,6 @@ export function isHomeStructure(structure: HomeStructure): boolean {
   }
   for (let index = 0; index < CELLS; index += 1) {
     if (!CODES.floor.has(structure.floor[index]!)) return false;
-    if (!CODES.ceiling.has(structure.ceiling[index]!)) return false;
     const { x, z } = cellOf(index);
     const { alongX, alongZ } = wallsBeside(structure, x, z);
     for (const [walls, face] of [
@@ -690,14 +686,13 @@ export function demolish(structure: HomeStructure, span: WallSpan): HomeStructur
   return next;
 }
 
-export function coverCells(
+export function coverFloor(
   structure: HomeStructure,
-  surface: 'floor' | 'ceiling',
   cells: Iterable<number>,
   code: string,
 ): HomeStructure {
   const changes = [...cells].map((index) => [index, code] as const);
-  return { ...structure, [surface]: withChars(structure[surface], changes) };
+  return { ...structure, floor: withChars(structure.floor, changes) };
 }
 
 export function coverFaces(
@@ -755,7 +750,7 @@ export function structureCost(before: HomeStructure, after: HomeStructure): Home
 
   const units = new Map<FinishDefinition, number>();
   for (const finish of FINISHES) units.set(finish, 0);
-  const count = (surface: FinishSurface, layer: 'floor' | 'ceiling' | 'facesX' | 'facesZ') => {
+  const count = (surface: FinishSurface, layer: 'floor' | 'facesX' | 'facesZ') => {
     const cells = new Map<string, number>();
     for (let index = 0; index < CELLS; index += 1) {
       const [was, is] = [before[layer][index]!, after[layer][index]!];
@@ -771,7 +766,6 @@ export function structureCost(before: HomeStructure, after: HomeStructure): Home
   count('wall', 'facesX');
   count('wall', 'facesZ');
   count('floor', 'floor');
-  count('ceiling', 'ceiling');
   for (const [finish, cells] of units) {
     if (cells > 0) lines.push({ finish, units: cells, coins: finishCost(finish, cells) });
   }
@@ -791,7 +785,6 @@ function starterStructure(): HomeStructure {
     wallsX: '.'.repeat(STRUCTURE_LAYERS.wallsX),
     wallsZ: '.'.repeat(STRUCTURE_LAYERS.wallsZ),
     floor: 'a'.repeat(CELLS),
-    ceiling: NEW_CEILING_FINISH.repeat(CELLS),
     facesX: '.'.repeat(CELLS),
     facesZ: '.'.repeat(CELLS),
   });
@@ -809,11 +802,11 @@ function starterStructure(): HomeStructure {
     faces.filter((face) => face.room === bathroom),
     'Y',
   );
-  return coverCells(flat, 'floor', rooms[bathroom]!.cells, 'l');
+  return coverFloor(flat, rooms[bathroom]!.cells, 'l');
 }
 
 /**
- * The database hands out the same one: `starter_structure()` in `20261226000100_home_structure.sql`,
- * and `homeStructure.test.ts` fails on drift.
+ * The database hands out the same one: `starter_structure()` in
+ * `20261227000100_flats_without_ceilings.sql`, and `homeStructure.test.ts` fails on drift.
  */
 export const STARTER_STRUCTURE: HomeStructure = starterStructure();

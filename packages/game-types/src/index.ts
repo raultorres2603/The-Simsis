@@ -160,7 +160,6 @@ export interface HomeStructure {
   readonly wallsZ: string;
   /** Finish code of each cell. */
   readonly floor: string;
-  readonly ceiling: string;
   /** Finish of the wall beside each cell that runs along x, and along z; `.` without a wall. */
   readonly facesX: string;
   readonly facesZ: string;
@@ -355,7 +354,7 @@ export interface RoomSnapshot {
  *
  * v10 (TASK-077): every home has its own walls. Adds `structure` to `home-save` and `home-saved`.
  */
-export const PROTOCOL_VERSION = 10;
+export const PROTOCOL_VERSION = 11;
 
 export const EMOTE_KINDS = ['wave'] as const;
 export type EmoteKind = (typeof EMOTE_KINDS)[number];

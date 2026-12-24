@@ -15,7 +15,6 @@ import {
   DoorOpen,
   Grid2x2,
   Hammer,
-  LampCeiling,
   PaintRoller,
   Ruler,
   X,
@@ -24,7 +23,7 @@ import {
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { HomeTool, ToolPreview } from '../../home/homeBrush';
 import type { HomeEditor } from '../../home/homeEditor';
-import { changeFinish, selectTool, setLookUp } from '../../home/homeTools';
+import { changeFinish, selectTool } from '../../home/homeTools';
 import { finishPictureKey, getThumbnails, subscribeThumbnails } from '../../home/thumbnails';
 import { useTranslation } from '../../state/useGameStore';
 import { IconButton } from '../components/IconButton';
@@ -35,7 +34,6 @@ const TABS: readonly (readonly [Tab, LucideIcon])[] = [
   ['structure', Ruler],
   ['wall', PaintRoller],
   ['floor', Grid2x2],
-  ['ceiling', LampCeiling],
 ];
 
 const WORK_TOOLS = [
@@ -112,7 +110,6 @@ export function WorksCatalog({ editor, modes }: { editor: HomeEditor; modes: Rea
   const openTab = (next: Tab) => {
     setTab(next);
     selectTool(null);
-    setLookUp(next === 'ceiling');
   };
 
   return (

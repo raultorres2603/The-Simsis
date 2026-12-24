@@ -1,5 +1,6 @@
 import { STREET_BUILDING_WIDTH, UNITS_PER_BUILDING, unitPosition } from '@the-simsis/game-config';
 import type { BufferGeometry } from 'three';
+import type { HomeState } from '../../../home/homeApi';
 import type { DetailLevel } from '../../settings/GraphicsConfig';
 import { PartBuilder, seededRandom, type MallSlot } from '../mall/geometryKit';
 
@@ -13,6 +14,29 @@ import { PartBuilder, seededRandom, type MallSlot } from '../mall/geometryKit';
  */
 export type FlatState = 'vacant' | 'occupied' | 'own';
 
+/** The buildings at both ends of a street belong to other ones: always lived in, never entered. */
+export const NEXT_DOOR: readonly FlatState[] = [
+  'occupied',
+  'vacant',
+  'occupied',
+  'occupied',
+  'vacant',
+];
+
+/** Who lives in each flat of a building, in unit order, as the player's home knows it. */
+export function flatStates(
+  building: number,
+  home: Pick<HomeState, 'building' | 'unit' | 'residents'> | null | undefined,
+): readonly FlatState[] {
+  return Array.from({ length: UNITS_PER_BUILDING }, (_, index) => {
+    const unit = index + 1;
+    if (home?.building === building && home.unit === unit) return 'own';
+    return home?.residents.some((entry) => entry.building === building && entry.unit === unit)
+      ? 'occupied'
+      : 'vacant';
+  });
+}
+
 /** Slots with a material of their own; the others come from the shared furniture set. */
 export const FACADE_SLOTS = [
   'facade',
@@ -22,22 +46,36 @@ export const FACADE_SLOTS = [
   'terracotta',
   'shutter',
 ] as const;
+/** Plain colours of the slots that are not photographed. */
+export const FACADE_COLOURS = {
+  awning: '#d2691e',
+  terracotta: '#a95a3c',
+  shutter: '#87919a',
+} as const;
 export type FacadeSlot = (typeof FACADE_SLOTS)[number];
 export type BuildingSlot = MallSlot | FacadeSlot;
+/** Any builder that also knows the slots of a façade. */
+type FacadeBuilder<S extends string> = PartBuilder<S | BuildingSlot>;
 export type BuildingGeometries = Partial<Record<BuildingSlot, BufferGeometry>>;
 
 export const BUILDING_DEPTH = 9;
-const GROUND = 3.5;
-const STOREY = 3;
+export const GROUND_HEIGHT = 3.5;
+export const STOREY_HEIGHT = 3;
 const STOREYS = 3;
-export const BUILDING_HEIGHT = GROUND + STOREY * STOREYS;
+export const BUILDING_HEIGHT = GROUND_HEIGHT + STOREY_HEIGHT * STOREYS;
 const HALF = STREET_BUILDING_WIDTH / 2;
-/** Window columns, two per flat on each side of the middle. */
+/** Middle of each of the two flats of a floor, on each side of the middle of the building. */
 const FLAT_X = 3.7;
+/** Window columns, two per flat. */
 const WINDOW_OFFSET = 1.45;
 
 /** A French window with its stone surround. `shut` closes the louvred shutters. */
-function frenchWindow(builder: PartBuilder<BuildingSlot>, x: number, y: number, shut: boolean) {
+export function addFrenchWindow<S extends string>(
+  builder: FacadeBuilder<S>,
+  x: number,
+  y: number,
+  shut: boolean,
+): void {
   const width = 1.25;
   const height = 2.25;
   const centre = y + height / 2;
@@ -94,7 +132,12 @@ function frenchWindow(builder: PartBuilder<BuildingSlot>, x: number, y: number, 
   }
 }
 
-function railing(builder: PartBuilder<BuildingSlot>, width: number, depth: number, y: number) {
+export function addRailing<S extends string>(
+  builder: FacadeBuilder<S>,
+  width: number,
+  depth: number,
+  y: number,
+): void {
   const height = 1;
   const bars = builder.level === 'low' ? 0.45 : builder.level === 'medium' ? 0.22 : 0.12;
   builder.box('metal', width, 0.045, 0.045, { y: y + height, z: depth });
@@ -124,58 +167,78 @@ function railing(builder: PartBuilder<BuildingSlot>, width: number, depth: numbe
   }
 }
 
-function flatBalcony(
+/** Where a flat is on its façade: the middle of it from the middle of the building, and its floor. */
+export function flatOnFacade(unit: number): { x: number; y: number } {
+  const { floor, door } = unitPosition(unit);
+  return {
+    x: isOnlyFlat(unit) ? 0 : door === 1 ? -FLAT_X : FLAT_X,
+    y: GROUND_HEIGHT + (floor - 1) * STOREY_HEIGHT,
+  };
+}
+
+const isOnlyFlat = (unit: number): boolean => unit === UNITS_PER_BUILDING;
+export const balconyWidth = (unit: number): number => (isOnlyFlat(unit) ? 7.4 : 5.4);
+
+/** A balcony and what its flat keeps on it, standing on `y = 0`. */
+export function addBalcony<S extends string>(
+  builder: FacadeBuilder<S>,
+  width: number,
+  state: FlatState,
+  random: () => number,
+): void {
+  const depth = 0.95;
+  builder.box('stone', width + 0.12, 0.16, depth + 0.1, { y: -0.08, z: (depth + 0.1) / 2 });
+  addRailing(builder, width, depth, 0);
+  if (state === 'vacant') return;
+
+  // Someone lives here: plants on the railing.
+  const pots = builder.level === 'low' ? 2 : 4;
+  for (let pot = 0; pot < pots; pot += 1) {
+    const x = -width / 2 + 0.6 + ((width - 1.2) * pot) / (pots - 1);
+    builder.box('terracotta', 0.62, 0.17, 0.2, { x, y: 0.88, z: depth + 0.14 }, 0.02);
+    const leaves = builder.level === 'low' ? 1 : 3;
+    for (let leaf = 0; leaf < leaves; leaf += 1) {
+      const dx = leaves === 1 ? 0 : (leaf - 1) * 0.19;
+      builder.sphere(
+        leaf % 2 ? 'leafLight' : 'leaf',
+        0.14,
+        { x: x + dx, y: 1.03, z: depth + 0.14 },
+        [1.2, 0.8, 0.9],
+      );
+      if (builder.level === 'low') continue;
+      const flower = random() < 0.5 ? 'flowerA' : 'flowerB';
+      builder.sphere(flower, 0.05, { x: x + dx, y: 1.13, z: depth + 0.2 });
+    }
+  }
+  if (state !== 'own') return;
+  // The player's own flat has its awning out, the one on the street.
+  builder.box('awning', width, 0.03, 1.35, { y: 2.42, z: 0.72, rx: 0.42 });
+  builder.box('awning', width, 0.2, 0.02, { y: 2.05, z: 1.34 });
+}
+
+function addFlatFront(
   builder: PartBuilder<BuildingSlot>,
   unit: number,
   state: FlatState,
   random: () => number,
-) {
-  const { floor, door } = unitPosition(unit);
-  const single = unit === UNITS_PER_BUILDING;
-  const y = GROUND + (floor - 1) * STOREY;
-  const width = single ? 7.4 : 5.4;
-  const depth = 0.95;
-  builder.group({ x: single ? 0 : door === 1 ? -FLAT_X : FLAT_X }, () => {
-    builder.box('stone', width + 0.12, 0.16, depth + 0.1, { y: y - 0.08, z: (depth + 0.1) / 2 });
-    railing(builder, width, depth, y);
-    const columns = single ? [-2.3, 0, 2.3] : [-WINDOW_OFFSET, WINDOW_OFFSET];
-    for (const x of columns) frenchWindow(builder, x, y + 0.02, state === 'vacant');
-    if (state === 'vacant') return;
-
-    // Someone lives here: plants on the railing and a chair outside.
-    const pots = builder.level === 'low' ? 2 : 4;
-    for (let pot = 0; pot < pots; pot += 1) {
-      const x = -width / 2 + 0.6 + ((width - 1.2) * pot) / (pots - 1);
-      builder.box('terracotta', 0.62, 0.17, 0.2, { x, y: y + 0.88, z: depth + 0.14 }, 0.02);
-      const leaves = builder.level === 'low' ? 1 : 3;
-      for (let leaf = 0; leaf < leaves; leaf += 1) {
-        const dx = leaves === 1 ? 0 : (leaf - 1) * 0.19;
-        builder.sphere(
-          leaf % 2 ? 'leafLight' : 'leaf',
-          0.14,
-          { x: x + dx, y: y + 1.03, z: depth + 0.14 },
-          [1.2, 0.8, 0.9],
-        );
-        if (builder.level === 'low') continue;
-        const flower = random() < 0.5 ? 'flowerA' : 'flowerB';
-        builder.sphere(flower, 0.05, { x: x + dx, y: y + 1.13, z: depth + 0.2 });
-      }
-    }
-    if (state !== 'own') return;
-    // The player's own flat has its awning out, the one on the street.
-    builder.box('awning', width, 0.03, 1.35, {
-      y: y + 2.42,
-      z: 0.72,
-      rx: 0.42,
-    });
-    builder.box('awning', width, 0.2, 0.02, { y: y + 2.05, z: 1.34 });
+): void {
+  builder.group(flatOnFacade(unit), () => {
+    const columns = isOnlyFlat(unit) ? [-2.3, 0, 2.3] : [-WINDOW_OFFSET, WINDOW_OFFSET];
+    for (const x of columns) addFrenchWindow(builder, x, 0.02, state === 'vacant');
+    addBalcony(builder, balconyWidth(unit), state, random);
   });
 }
 
 /** Ground floor: front door in the middle, a shop with its shutter down on each side. */
 function groundFloor(builder: PartBuilder<BuildingSlot>): void {
-  builder.box('plinth', STREET_BUILDING_WIDTH, GROUND, 0.16, { y: GROUND / 2, z: 0.02 });
-  builder.box('stone', STREET_BUILDING_WIDTH + 0.16, 0.2, 0.34, { y: GROUND - 0.1, z: 0.12 });
+  builder.box('plinth', STREET_BUILDING_WIDTH, GROUND_HEIGHT, 0.16, {
+    y: GROUND_HEIGHT / 2,
+    z: 0.02,
+  });
+  builder.box('stone', STREET_BUILDING_WIDTH + 0.16, 0.2, 0.34, {
+    y: GROUND_HEIGHT - 0.1,
+    z: 0.12,
+  });
 
   // Double front door, glazed over ironwork, two steps inside a stone portal.
   for (const side of [-1, 1]) {
@@ -220,9 +283,9 @@ function groundFloor(builder: PartBuilder<BuildingSlot>): void {
     }
     builder.box('metal', 3.9, 0.26, 0.24, { x, y: 2.86, z: 0.18 }, 0.02);
     for (const edge of [-1, 1]) {
-      builder.box('stone', 0.24, GROUND - 0.2, 0.2, {
+      builder.box('stone', 0.24, GROUND_HEIGHT - 0.2, 0.2, {
         x: x + edge * 2.02,
-        y: (GROUND - 0.2) / 2,
+        y: (GROUND_HEIGHT - 0.2) / 2,
         z: 0.14,
       });
     }
@@ -274,24 +337,24 @@ export function buildApartmentBuilding(
   });
   // Stone quoins at the corners and a thin course under each storey.
   for (const side of [-1, 1]) {
-    builder.box('stone', 0.34, STOREY * STOREYS, 0.1, {
+    builder.box('stone', 0.34, STOREY_HEIGHT * STOREYS, 0.1, {
       x: side * (HALF - 0.17),
-      y: GROUND + (STOREY * STOREYS) / 2,
+      y: GROUND_HEIGHT + (STOREY_HEIGHT * STOREYS) / 2,
       z: 0.05,
     });
   }
   for (let storey = 1; storey < STOREYS; storey += 1) {
     builder.box('stone', STREET_BUILDING_WIDTH, 0.12, 0.08, {
-      y: GROUND + storey * STOREY,
+      y: GROUND_HEIGHT + storey * STOREY_HEIGHT,
       z: 0.04,
     });
   }
   groundFloor(builder);
   roof(builder);
-  flats.forEach((state, index) => flatBalcony(builder, index + 1, state, random));
+  flats.forEach((state, index) => addFlatFront(builder, index + 1, state, random));
   // The third floor has one flat; two plain windows of the stairs complete the front.
   for (const side of [-1, 1]) {
-    frenchWindow(builder, side * 5.6, GROUND + 2 * STOREY + 0.3, false);
+    addFrenchWindow(builder, side * 5.6, GROUND_HEIGHT + 2 * STOREY_HEIGHT + 0.3, false);
   }
   return builder.build();
 }
