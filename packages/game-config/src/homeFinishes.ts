@@ -1,7 +1,8 @@
 import type { MessageKey } from './i18n';
 
 /**
- * What the walls and floors of a home can be covered with (TASK-077), and what the works cost. A finish is stored as one character of a layer of `HomeStructure`: never reuse a code.
+ * What the walls and floors of a home can be covered with (TASK-077), and what the works cost. A
+ * finish is stored as one character of a layer of `HomeStructure`: never reuse a code.
  *
  * The database charges for them: `home_works` in `20261226000100_home_structure.sql` repeats the
  * prices, and `homeFinishes.test.ts` fails when the two differ.
@@ -175,7 +176,8 @@ export const WORK_PRICES = { build: 2750, demolish: 1125, door: 24_000 } as cons
 export type WorkKind = keyof typeof WORK_PRICES;
 
 /**
- * Area of one cell of a floor, and of the wall beside one, in thousandths of a square metre. Walls are measured whole, doors included, as painters do.
+ * Area of one cell of a floor, and of the wall beside one, in thousandths of a square metre. Walls
+ * are measured whole, doors included, as painters do.
  */
 export const FINISH_UNIT_AREA: Readonly<Record<FinishSurface, number>> = {
   wall: 675,

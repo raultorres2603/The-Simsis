@@ -26,8 +26,9 @@ import { GraphicsEffects } from '../settings/GraphicsEffects';
  * Dev-only static view of a mall floor for visual review and screenshots. Open the dev server
  * with `?mallProbe=1&map=mall` (or `mall1`). No account, avatars or network: it renders the same
  * shell, signs, seating, fixtures and fit-outs as the game from the shared world catalog.
- * `map=street` and `map=house` show the TASK-073 maps with a sample home; in the flat, `building`
- * and `unit` pick the address, `walls` the wall view and `px`/`pz` the place the walls make way for, marked with a figure.
+ * `map=street` and `map=house` show the TASK-073 maps with a sample home. In the flat, `building` and
+ * `unit` pick the address, `walls` the wall view, and `px`/`pz` the place the walls make way for,
+ * marked with a figure.
  */
 export default function MallProbe() {
   const map = new URLSearchParams(window.location.search).get('map');

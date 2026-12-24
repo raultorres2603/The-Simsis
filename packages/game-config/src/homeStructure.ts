@@ -806,7 +806,7 @@ function starterStructure(): HomeStructure {
 }
 
 /**
- * The database hands out the same one: `starter_structure()` in `20261227000100_flats_without_ceilings.sql`,
- * and `homeStructure.test.ts` fails on drift.
+ * The database hands out the same one: `starter_structure()` in
+ * `20261227000100_flats_without_ceilings.sql`, and `homeStructure.test.ts` fails on drift.
  */
 export const STARTER_STRUCTURE: HomeStructure = starterStructure();

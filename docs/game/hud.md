@@ -211,12 +211,11 @@ It takes the place of the usual HUD while it is open. See [the rules](systems.md
 - **Keyboard:** arrows move, `R` turns, `Enter` puts down, `Esc` lets go, `Delete` stores, `Ctrl+Z` and `Ctrl+Shift+Z` undo and
   redo.
 - **Ticket:** purchases, works, sales, total, balance and what is left. It cannot be paid without enough money.
-- **Furniture / Works** (TASK-077) switches the catalog. Works has four tabs: partitions, walls, floors and ceilings. The tool in
+- **Furniture / Works** (TASK-077) switches the catalog. Works has three tabs: partitions, walls and floors. The tool in
   hand shows its colours, whether it covers the whole room or a part, and the metres and the price of what is under the pointer.
   - **Mouse:** drag to draw a partition, or click its two ends; click a partition to pull it down, or drag for a stretch.
   - **Touch:** the same with a finger. On a phone the catalog hides while a tool is in hand.
   - **Keyboard:** arrows move the tool, `Enter` uses it (twice for a partition or a rectangle), `Esc` puts it away.
-- **Look at the ceiling:** the lamp button of the bar. The Ceilings tab presses it by itself.
 
 While it is open the characters are hidden and full inner walls are shown as half walls.
 

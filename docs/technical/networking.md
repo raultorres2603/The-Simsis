@@ -84,8 +84,8 @@ else, guests included. Visits are a later phase.
 
 ## Protocol v2
 
-`PROTOCOL_VERSION` is `10` (TASK-077: `structure` in `home-save` and `home-saved`; a v9 browser would walk through walls it does
-not draw). TASK-076 bumped it to `9` (the four `home-` messages). TASK-072 and TASK-073 bumped it to `8` (`payslip` loses `newLevel` and gains `rentCoins`; `street` and `house` rooms). TASK-071 bumped it to `7` (`payslip`, and coins are euro cents). TASK-040 slice 40B bumped it to `2` for the additive `join.entry` field
+`PROTOCOL_VERSION` is `11` (TASK-078: `HomeStructure` has no `ceiling`, so a v10 browser would refuse every home). TASK-077
+bumped it to `10` (`structure` in `home-save` and `home-saved`; a v9 browser would walk through walls it does not draw). TASK-076 bumped it to `9` (the four `home-` messages). TASK-072 and TASK-073 bumped it to `8` (`payslip` loses `newLevel` and gains `rentCoins`; `street` and `house` rooms). TASK-071 bumped it to `7` (`payslip`, and coins are euro cents). TASK-040 slice 40B bumped it to `2` for the additive `join.entry` field
 and the `shop-exit` message; TASK-055 bumps it to `3` for the needs message, the `action.orderId`
 field and the `sleep`/`eat`/`drink` actions, so an older client cannot send an Eat/Drink without an
 order id or miss the owner snapshot. TASK-060 bumps it to `4` for equipment sync and
@@ -420,7 +420,7 @@ twice.
 **Walls and finishes (TASK-077).** `changes.structure` of `home-save` has the layers of `HomeStructure` that change, whole and
 run-length encoded (`a12b3`), so a retry says the same whatever the room has by then. The room decodes them, refuses what is not
 well formed (`isHomeStructure`) or breaks a rule (`structureIssue`), and then runs the furniture rules with the new walls.
-`home-saved` carries the six layers as stored. A request that would not fit in the 8 KiB of a room message is refused by the
+`home-saved` carries the five layers as stored. A request that would not fit in the 8 KiB of a room message is refused by the
 browser, which asks to save in parts.
 
 If the furniture cannot be read, the flat is empty for the room: the owner can walk, but not sit down or save. Without a
