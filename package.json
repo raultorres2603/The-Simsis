@@ -17,6 +17,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "docs:check": "node scripts/check-docs.mjs",
+    "security:scan": "node scripts/security-scan.mjs",
     "supabase:env": "node scripts/supabase-env.mjs",
     "local:up": "node scripts/local-stack.mjs up",
     "local:down": "node scripts/local-stack.mjs down",

@@ -371,6 +371,27 @@ dynamic SQL. Separate `before update` triggers on `profiles`, `characters`, `wal
 default wallet once, and `public.assign_home_for_profile()` the one that gives the home. `public.furnish_new_home()` is
 the `after insert` trigger on `homes` that furnishes it.
 
+## Who may move value
+
+`AGENTS.md` has the rules; this is the current list. Update it in the change that adds a table or a function.
+
+| Browser access                    | Tables                                                                                                                                                                                                                 |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SELECT`, own rows                | `wallets`, `owned_items`, `purchases`, `purchase_lines`, `character_equipment`, `character_needs`, `drink_orders`, `food_orders`, `character_jobs`, `payslips`, `job_promotions`, `homes`, `home_items`, `home_orders` |
+| `SELECT`, reference data          | `shop_items`, `cafe_drinks`, `cafe_foods`, `job_levels`                                                                                                                                                                |
+| None                              | `furniture_items`, `home_works`                                                                                                                                                                                        |
+| Writes own rows, no value in them | `profiles`, `characters`                                                                                                                                                                                               |
+
+| Function                    | Executed by     | Effect                                                                  |
+| --------------------------- | --------------- | ----------------------------------------------------------------------- |
+| `purchase_items`            | `authenticated` | Debits coins and grants items                                           |
+| `order_drink`, `order_food` | `authenticated` | Debit coins and leave a receipt                                         |
+| `set_equipment`             | `authenticated` | Changes the outfit                                                      |
+| `take_job`                  | `authenticated` | Starts a career; moves no value                                         |
+| `promote_job`               | `authenticated` | Debits gems, the only function that does; nothing credits them          |
+| `work_settle`               | `service_role`  | Credits the salary minus the rent                                       |
+| `home_commit`               | `service_role`  | Debits purchases and works; credits 95 % of the price paid when selling |
+
 ## RLS, grants, and ownership
 
 All user-owned tables (`profiles`, `characters`, `wallets` and the four per-account shop tables) and

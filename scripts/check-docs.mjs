@@ -1143,6 +1143,8 @@ function checkLocalServices() {
       addError(LOCAL_SERVICES_DOC, row.line, `row "${row.name}" has no absent behavior`);
     }
     const namesCompose = services.some((service) =>
+      // The name of the service is escaped.
+      // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
       new RegExp(`\\b${escapeRegExp(service)}\\b`, 'i').test(row.startedBy),
     );
     const namesCli =

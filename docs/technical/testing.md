@@ -852,11 +852,31 @@ scripts/verify-local-supabase.sh
 Not automated: how each item looks. For TASK-062, every item was rendered on both bodies, front and back, with the
 probe's `gallery` mode; a sample is in `docs/reviews/TASK-062/`.
 
+## Vulnerability scan
+
+`npx pnpm security:scan` runs two free scanners in containers, pinned by digest, without an account. It needs Podman or Docker and
+network access. The CI job `Vulnerability scan` runs the same file.
+
+| Scanner                   | Looks at                                                      | Fails with                                      |
+| ------------------------- | ------------------------------------------------------------- | ----------------------------------------------- |
+| OSV-Scanner (Google)      | Every package of `pnpm-lock.yaml`                             | Any known advisory, with or without a fix       |
+| Semgrep Community Edition | Code, workflows, containers, SQL and secrets left in the code | Any finding of the rule sets, and an empty scan |
+
+- Package names and versions go to the OSV database. The code stays in the computer, and the metrics of Semgrep are off.
+- Documents, tests, shipped libraries and the skills of third parties are not scanned. The excluded rules have their reason in the
+  script. A false positive gets a `nosemgrep` comment with the full name of the rule and a reason.
+- The rules come from the Semgrep registry on each run, and advisories are published every day: a branch that did not change can
+  start to fail. That is a finding to look at, not a broken job.
+- It is not a proof that the code is safe. The free rules follow data inside one function only: in the test of TASK-081 they found an
+  `eval` and five advisories of an old `lodash`, and missed an `exec` with text of the request.
+
+`node --test scripts/security-scan.test.mjs` checks the hook that makes it mandatory, with a simulated scan.
+
 ## Pi workflow hook checks
 
 `node --test scripts/pi-workflow-hooks.test.mjs` exercises registered hook handlers with a simulated
-Pi context. It covers ordinary and protected operations, headless refusal, approval, a bounded
-verification reminder, and the post-compaction context message. Run it on the host: the runtime
-container intentionally excludes `.agents`, and the root `pnpm test` does not run this check.
+Pi context. It covers ordinary and protected operations, in the shell and through the GitHub MCP, headless refusal, approval,
+the skills that a change calls for, a bounded verification reminder, and the post-compaction context message. CI runs it. Run it
+on the host: the runtime container intentionally excludes `.agents`, and the root `pnpm test` does not run this check.
 These tests do not establish a security sandbox or prove model-generated compaction summaries are
 complete; the hook deliberately retains Pi's built-in summarizer.

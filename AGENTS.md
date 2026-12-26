@@ -61,6 +61,10 @@ Each feature or bug-fix batch gets its own branch cut from `main` — never deve
 unrelated work into a feature branch. Use `feature/<slug>`, `fix/<slug>`, or `docs/<slug>`, one branch
 and one pull request per TASK (or one tightly-coupled TASK group).
 
+**The vulnerability scan is mandatory before every pull request:** `npx pnpm security:scan`, with everything committed. A finding is
+fixed; a false positive gets a `nosemgrep` comment with its reason on the line above, never a wider exclusion. In Pi a hook runs it
+and refuses to open the pull request without a clean result; with any other tool the agent runs it. CI repeats it.
+
 After verification and review, the current agent pushes the branch and opens a pull
 request against `main` with the GitHub MCP `create_pull_request` tool, following
 `.github/PULL_REQUEST_TEMPLATE.md`. The title is specific enough to identify the feature alone; the
@@ -89,59 +93,37 @@ green result — and never declare a PR done with a failing check.
 
 ## Commands
 
-Host path (optional, requires Node 24+ and pnpm 12):
+Host (Node 24+ and pnpm 12). `check` is the full gate: format, docs, lint, types, tests and build.
 
 ```sh
 npx pnpm install
 npx pnpm dev
-npx pnpm format
-npx pnpm format:check
-npx pnpm docs:check
-npx pnpm lint
-npx pnpm typecheck
-npx pnpm test
-npx pnpm build
 npx pnpm check
+npx pnpm format
+npx pnpm docs:check
+npx pnpm security:scan
 npx pnpm --filter @the-simsis/game-config exec vitest run src/world.test.ts
 ```
 
-Container path (canonical from a clean checkout; Podman plus a Compose provider):
-
-```sh
-podman compose up --build -d
-podman compose ps
-podman compose logs -f
-podman compose --profile test run --rm check
-podman compose --profile test run --rm smoke
-podman compose down
-podman compose down -v
-```
-
-One local start path for accounts (Supabase CLI stack plus Compose app stack):
+Local stack with accounts (Supabase CLI plus Compose), and containers alone (canonical from a clean checkout; Podman):
 
 ```sh
 npx pnpm local:up
 npx pnpm local:down
+podman compose up --build -d
+podman compose --profile test run --rm check
+podman compose --profile test run --rm smoke
+podman compose down
 ```
 
-`down` keeps the named database volume; `down -v` removes it and forces a clean bootstrap. Source is
-baked into the images, so host edits require `pnpm local:up` (it rebuilds) or `podman compose up --build -d`.
+`down` keeps the database volume; `down -v` deletes it. Source is baked into the images: rebuild after an edit on the host.
 
 ## Ports and environment boundaries
 
-| Service     | Host URL / port                                                  | Notes                               |
-| ----------- | ---------------------------------------------------------------- | ----------------------------------- |
-| Web         | `http://localhost:5173/`                                         | Vite dev server in the container    |
-| API         | `http://localhost:8787/health`                                   | Cloudflare Worker via Wrangler      |
-| Game server | `http://localhost:8788/health`                                   | Worker + `PlazaRoom` Durable Object |
-| Room        | `ws://localhost:8788/rooms/plaza:001`                            | Authenticated WebSocket path        |
-| Database    | `postgresql://simsis:simsis_local_dev@localhost:5432/the_simsis` | Local-only, bound to `127.0.0.1`    |
-
-Inside Compose, use `http://api:8787`, `http://game-server:8788`,
-`ws://game-server:8788/rooms/plaza:001`, and `postgresql://simsis:simsis_local_dev@db:5432/the_simsis`.
-
-The browser must use `http://localhost:5173` or `http://127.0.0.1:5173`; both are in the local Worker
-origin allowlist. The authoritative `ALLOWED_ORIGINS` values live in each `wrangler.jsonc`.
+- Web `http://localhost:5173/` (or `127.0.0.1:5173`: the only allowed origins, set in each `wrangler.jsonc`), API
+  `http://localhost:8787/health`, game server `http://localhost:8788/health`, rooms `ws://localhost:8788/rooms/plaza:001`, and a
+  local-only database on port 5432. Inside Compose the hosts are `api`, `game-server` and `db`.
+- Services, variables and credentials: [development](docs/technical/development.md#host-path).
 
 ## Module ownership map
 
@@ -166,9 +148,7 @@ configuration without approval.
 
 ## Coding rules
 
-- Write maintainable code: follow
-  [`.agents/repo-skills/maintainable-code/SKILL.md`](.agents/repo-skills/maintainable-code/SKILL.md) whenever you write, change or
-  review code. The linter limits complexity, length and nesting; `eslint-suppressions.json` may only shrink.
+- Write maintainable code, as the skill `maintainable-code` says. The linter limits complexity, length and nesting; `eslint-suppressions.json` may only shrink.
 - Strict TypeScript. No `any` unless unavoidable and justified. No unused code.
 - Keep network contracts in `@the-simsis/game-types` and schemas in `@the-simsis/validation`. Do not
   duplicate message shapes or validation logic.
@@ -184,7 +164,7 @@ configuration without approval.
 ## Performance, accessibility, and i18n
 
 - The 3D canvases are capped at 30 fps (TASK-075); hold that on a mid-range integrated GPU. DPR is
-  capped at 1.75; no post-processing or environment maps are added for TASK-001.
+  capped at 1.75. Post-processing and environment maps follow the quality preset; Low has neither.
 - No React state writes inside `useFrame` except the existing throttled minimap sample.
 - Movement snapshots stay at the existing 10 Hz cadence; chat only on submit; the server keeps its
   8 KiB (UTF-8 bytes) message cap, 750 ms chat cooldown, and movement clamp.
@@ -200,19 +180,14 @@ configuration without approval.
 - The production migration is Supabase-native: it uses the real `auth.users` and `auth.uid()`.
 - `supabase/local/**` is a local-only shim. It is not Supabase Auth, does not issue JWTs, must never
   be deployed, and must never be copied into `supabase/migrations/`.
-- Every user-owned table enables RLS, revokes `anon`, grants only `authenticated`, and derives
-  ownership from `auth.uid()`: `profiles`, `characters`, `wallets`, `owned_items`, `purchases`,
-  `purchase_lines`, `character_equipment`, `drink_orders`, `character_jobs`, `payslips`, `job_promotions`, `homes`,
-  `home_items` and `home_orders`. Do not add public read policies or a `profiles` delete
-  policy. The only non-ownership policies are `shop_items_select_active`, `cafe_drinks_select_active`,
-  `cafe_foods_select_active` and `job_levels_select_all`: the catalog, the menus and the salaries are reference data.
-- Economy tables are read-only for the browser. `wallets`, `shop_items`, `owned_items`, `purchases`,
-  `purchase_lines`, `character_equipment`, `job_levels`, `character_jobs`, `payslips`, `job_promotions`, `homes`, `home_items` and `home_orders` have `SELECT` only: no INSERT,
-  UPDATE or DELETE grant or policy, and `furniture_items` and `home_works` no browser grant at all. Coins are debited, items granted and outfits changed only by the `SECURITY DEFINER`
-  functions `purchase_items`, `order_drink` and `set_equipment` (fixed `search_path`, `auth.uid()` required, execute
-  for `authenticated` only) and `take_job`. Coins are credited only by `work_settle` and, for sold
-  furniture, by `home_commit` (TASK-076): 95 % of the price the player paid, never more. `service_role` alone may execute
-  both, and no other sale or trade between players exists. Gems are debited only by `promote_job` (TASK-072); nothing credits them. One coin is one euro cent. A new table or function that moves value follows the same rule.
+- Every user-owned table enables RLS, revokes `anon`, grants only `authenticated`, and derives ownership from `auth.uid()`. Do not
+  add public read policies or a `profiles` delete policy. Only reference data (catalog, menus, salaries) has a policy that is not
+  of ownership.
+- Economy tables are read-only for the browser: `SELECT` at most, never an INSERT, UPDATE or DELETE grant or policy. Value moves
+  only inside reviewed `SECURITY DEFINER` functions with a fixed `search_path`; those a browser may call require `auth.uid()`. Those that credit coins (`work_settle`,
+  `home_commit`) are for `service_role` alone. Furniture sells for 95 % of the price paid, never more; there is no other sale and no
+  trade between players. Nothing credits gems. One coin is one euro cent. A new table or function that moves value follows the same
+  rule. Tables and functions: [who may move value](docs/technical/persistence.md#who-may-move-value).
 - Local database credentials (`simsis` / `simsis_local_dev` / `the_simsis`) are local-only and must
   never be reused for a hosted database.
 - Version every schema change. Do not edit a migration that has already been applied locally; reset
@@ -220,28 +195,16 @@ configuration without approval.
 
 ## Container rules
 
-- **One local start path.** `pnpm local:up` starts the Supabase CLI stack, regenerates the
-  gitignored env files, rebuilds the Compose images, and starts Compose with the publishable values; `pnpm local:down` stops both.
-  Both also stop stacks that another branch of the same checkout left running (the CLI keys stacks by
-  directory and branch).
-  A new local-only service must be added to the main `compose.yaml` entry point (or to the wrapper
-  when it is a CLI/host process) and to the development Local services table, so it cannot become an
-  undocumented second start path.
-- Pinned public base images only: `node:24.23.0-bookworm-slim` and
-  `postgres:17.6-alpine`. Debian slim is required because Cloudflare's `workerd`
-  binary is glibc-only; do not switch the app base back to Alpine without a
-  supported musl `workerd`.
-- Application and migration images run as non-root users (`node`, `postgres`).
-- No secrets, `.env`, `.dev.vars`, or production credentials in image layers.
-- Source and dependencies are baked in; runtime services have no bind mounts, no host toolchain, and
-  no anonymous `node_modules` volumes. The test-only `check` service is the narrow exception: it
-  read-only mounts documentation and repository metadata solely so `pnpm check`/`docs:check` can
-  validate files intentionally excluded from the runtime image. This is not a runtime or hot-reload
-  mechanism and does not apply to `web`, `api`, `game-server`, `db`, or `migrate`.
-- Health checks and dependency ordering: `db` healthy → `migrate` exits 0 → web/API/game-server
-  healthy → smoke. `migrate` is one-shot with `restart: "no"`.
+- **One local start path:** `pnpm local:up` and `pnpm local:down`. A new local-only service goes in the main `compose.yaml` (or in
+  the wrapper when it is a CLI or host process) and in the Local services table of the development page.
+- Pinned public base images only. The app image stays on Debian slim: Cloudflare's `workerd` needs glibc.
+- Images run as non-root users and hold no secrets, `.env`, `.dev.vars` or production credentials.
+- Source and dependencies are baked in: runtime services have no bind mounts, host toolchain or anonymous volumes. Only the test
+  service `check` mounts documentation and metadata, read-only.
+- Order: `db` healthy → `migrate` exits 0 → web/API/game-server healthy → smoke. `migrate` runs once.
 - No Docker/Podman socket mount, privileged containers, host networking, `deploy:` sections, or paid
   registry. Local ports bind to `127.0.0.1`.
+- Detail: [development](docs/technical/development.md#container-path).
 
 ## Definition of done and evidence
 
@@ -261,6 +224,7 @@ A task is done only when:
 - The spec's Documentation impact is satisfied, the listed docs are updated in the same change, and
   `npx pnpm docs:check` passed.
 - Documentation and task records are updated in English.
+- `npx pnpm security:scan` passed on the committed branch.
 - The feature branch is pushed and a pull request against `main` is open for the user's final review,
   with a descriptive title and an Added / Changed / Removed summary backed by the evidence.
 - The implementation report lists commands actually run, exact results, known limitations, and any
@@ -284,33 +248,37 @@ Respect sites' automation restrictions, including the ShareTextures manual-only 
 from ESLint and Prettier. Do not edit tool assets to make a quality gate pass; fix the application
 code or the ignore configuration instead.
 
-## Repo skills
+## Skills
 
-Skills and helper tools that only make sense for The Simsis live in this repository, not in any
-agent's global setup. Read the one that matches your task before you start:
+Skills do not load by themselves: read the ones of this list before you start, without waiting for the user to name them. A task
+can match several lines. Questions and reports with no change need none.
 
-- [`.agents/repo-skills/maintainable-code/SKILL.md`](.agents/repo-skills/maintainable-code/SKILL.md):
-  how code is split, named, commented and cleaned up here, and the linter ratchet. For every code change.
-- [`.agents/repo-skills/pi-agent-profile-routing/SKILL.md`](.agents/repo-skills/pi-agent-profile-routing/SKILL.md):
-  discover actual Pi subagent roles and preserve the active provider when delegating.
-- [`.agents/repo-skills/browser-fps-benchmarks/SKILL.md`](.agents/repo-skills/browser-fps-benchmarks/SKILL.md):
-  matched before/after headless-Chromium FPS runs for rendering or scene changes.
-- [`.agents/repo-skills/local-supabase-dev-stack/SKILL.md`](.agents/repo-skills/local-supabase-dev-stack/SKILL.md):
-  local Supabase on Podman that mirrors hosted auth, RLS and the save guard.
+- **Any change of code:** `safe-code-change` and `maintainable-code`.
+- **A bug, a failing test or something unexpected:** `systematic-debugging`.
+- **A large or unclear task:** `feature-plan`.
+- **Shared code, public contracts, stored data or config:** `regression-guard`.
+- **3D scenes, models, materials, lights:** `threejs-rendering` and `browser-fps-benchmarks`. Without the benchmark it is not done.
+- **HUD, panels, styles:** `frontend-design`; `animate` for new motion, `emil-design-eng` to polish interactions.
+- **SQL, migrations, RLS:** `supabase-postgres`; `local-supabase-dev-stack` to check them live.
+- **Checking something in a browser:** `webapp-testing`.
+- **A risky or large diff, or a review:** `review-checklist`; `security-best-practices` when the user asks for a security review.
+- **Delegating to Pi subagents:** `pi-agent-profile-routing`.
+- **Servers, watchers or browsers were started:** `no-orphan-processes`.
+- **End of a task with a branch or a worktree:** `pr-branch-cleanup`, `worktree-cleanup`.
 
-Pi reads this file and discovers portable skills in `.agents/skills/`. Project settings also expose
-`.agents/repo-skills/` to Pi. The [Pi workflow](docs/technical/agents-workflow.md#pi-development-entry-point)
-documents installation, tools and independent review. Use subagents only when authorized by the user
-or the applicable workflow and use fresh context for independent review.
+In Pi a hook compares the changed files with the skills read and names the missing ones before the end
+([rules](.agents/pi/skillRouting.ts)). Change the list and the hook together.
 
-Scene and rendering work goes through React Three Fiber, and scene changes need the FPS benchmark
-above before they count as done.
+The skills of this project live in `.agents/repo-skills/`:
+[`maintainable-code`](.agents/repo-skills/maintainable-code/SKILL.md),
+[`browser-fps-benchmarks`](.agents/repo-skills/browser-fps-benchmarks/SKILL.md),
+[`local-supabase-dev-stack`](.agents/repo-skills/local-supabase-dev-stack/SKILL.md) and
+[`pi-agent-profile-routing`](.agents/repo-skills/pi-agent-profile-routing/SKILL.md). List a new one here in the same change.
+The existing generic skills in `.agents/skills/` are shared, versioned assets: keep their names and
+paths stable unless a migration is explicitly planned. New generic skills belong in the agent's global setup unless the user
+approves sharing them in this repository. These instructions and the art direction override generic skills.
 
-Add a new repo-specific skill under `.agents/repo-skills/<name>/SKILL.md` and list it in this
-section in the same change. The existing generic skills in `.agents/skills/` are shared, versioned
-assets retained for collaborator availability; keep their names and paths stable unless a migration
-is explicitly planned. New generic skills belong in the agent's global setup unless the user approves
-sharing them in this repository. Repository instructions and visual direction override generic skills.
+`design-taste-frontend` (standalone websites), `openai-docs` and `find-skills` are manual: Pi offers them only as `/skill:<name>`.
 
-Performance and memory probes from past investigations live in `scripts/perf/` (see its README).
-They are helpers, not part of `pnpm check`.
+The [Pi workflow](docs/technical/agents-workflow.md#pi-development-entry-point) documents installation, hooks, tools and
+independent review. Performance and memory probes live in `scripts/perf/` (see its README); they are not part of `pnpm check`.

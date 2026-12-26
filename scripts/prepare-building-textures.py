@@ -72,6 +72,8 @@ def fetch(url: str, target: Path) -> None:
     if target.exists():
         return
     request = urllib.request.Request(url, headers={"User-Agent": "the-simsis-asset-intake/1.0"})
+    # The scheme and the host were checked above.
+    # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
     with urllib.request.urlopen(request, timeout=60) as response:  # noqa: S310 - host checked above
         if urllib.parse.urlparse(response.geturl()).hostname != POLYHAVEN_HOST:
             raise SystemExit("refusing redirect to another host")

@@ -9,6 +9,8 @@ import { PROTOCOL_VERSION } from '../packages/game-types/src/index.ts';
 const WEB_URL = process.env.SMOKE_WEB_URL ?? 'http://web:5173/';
 const API_HEALTH_URL = process.env.SMOKE_API_HEALTH_URL ?? 'http://api:8787/health';
 const GAME_HEALTH_URL = process.env.SMOKE_GAME_HEALTH_URL ?? 'http://game-server:8788/health';
+// Inside the network of the containers there is no TLS.
+// nosemgrep: javascript.lang.security.detect-insecure-websocket.detect-insecure-websocket
 const ROOM_URL = process.env.SMOKE_ROOM_URL ?? 'ws://game-server:8788/rooms/plaza:001';
 const ATTEMPTS = Number(process.env.SMOKE_ATTEMPTS ?? 30);
 const RETRY_DELAY_MS = 1000;

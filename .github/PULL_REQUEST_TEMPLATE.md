@@ -39,6 +39,7 @@ its output. -->
 | ---------------------------------------------- | ------ |
 | `npx pnpm check`                               |        |
 | `npx pnpm docs:check`                          |        |
+| `npx pnpm security:scan` (mandatory)           |        |
 | `node scripts/verify-assets.mjs`               |        |
 | `podman compose --profile test run --rm smoke` |        |
 
@@ -63,6 +64,7 @@ Manual / browser verification:
 final status, plus the run link for any failure that was investigated. -->
 
 - `Quality gates`:
+- `Vulnerability scan`:
 - `Container build validation`:
 
 ## Review outcome

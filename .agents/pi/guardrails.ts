@@ -1,81 +1,78 @@
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
-import { basename } from 'node:path';
+import { githubRisk, holdsOnlyPublicValues, isProtectedFile, shellRisk } from './commandRisk.ts';
+import { missingSkills, skillsIn } from './skillRouting.ts';
 
-const protectedFile = (path: string): boolean => {
-  const name = basename(path.replaceAll('\\', '/')).toLowerCase();
-  return (
-    ((name === '.env' || name.startsWith('.env.')) &&
-      !name.endsWith('.example') &&
-      !name.endsWith('.sample')) ||
-    name === '.dev.vars' ||
-    name.startsWith('.dev.vars.') ||
-    name === 'auth.json' ||
-    name === 'credentials.json'
-  );
-};
+const VERIFICATION_REMINDER =
+  'Before finishing, review the actual diff and report verification results and any checks not run. Do not claim a check passed without evidence.';
 
-function riskyCommand(command: string): boolean {
-  return command.split(/[;&|\n]+/).some((part) => {
-    const dryRun = /(?:^|\s)--dry-run(?:\s|$)/i.test(part);
-    if (/\bwrangler\s+deploy\b/i.test(part)) return !dryRun;
-    if (/\bpnpm\s+(?:--filter|-F)\s+\S+\s+(?:run\s+)?deploy\b/i.test(part)) return !dryRun;
-    if (/\bpnpm\s+(?:run\s+)?deploy(?::[\w-]+)?\b/i.test(part)) return !dryRun;
-    if (/\bnpm\s+run\s+deploy(?::[\w-]+)?\b/i.test(part))
-      return !/\s--\s+--dry-run(?:\s|$)/i.test(part);
-    if (/\bsupabase\s+(?:db\s+push|functions\s+deploy)\b/i.test(part)) return !dryRun;
-    if (/\bgit\s+push\s+.*\b(?:main|master)\b/i.test(part)) return !dryRun;
-    if (/\bgit\s+reset\s+--hard\b/i.test(part)) return true;
-    if (/\bgit\s+clean\s+-[^\s]*f/i.test(part)) {
-      return !dryRun && !/\s-[a-z]*n[a-z]*(?:\s|$)/i.test(part);
-    }
-    return /\brm\s+-(?:[a-z]*r[a-z]*f|[a-z]*f[a-z]*r)\s+(?:\/\s*$|\.\s*$|\.git(?:\/|\s|$))/i.test(
-      part,
-    );
-  });
-}
+const skillReminder = (skills: string[]): string =>
+  ` These files call for skills that were not read in this session: ${skills.join(', ')}. Read them and check the diff against them, or say why one does not apply.`;
+
+const isGitPush = (command: string): boolean => /\bgit\b[^\n]*\bpush\b/.test(command);
 
 export default function registerGuardrails(pi: ExtensionAPI): void {
   let baseline = '';
   let reminded = false;
   let directEdit = false;
   let shellRan = false;
+  /** Skills read in this session, or already asked for once. */
+  const knownSkills = new Set<string>();
 
-  const status = async (cwd: string): Promise<string | null> => {
+  const git = async (cwd: string, args: string[]): Promise<string | null> => {
     try {
-      const result = await pi.exec(
-        'git',
-        ['--no-optional-locks', 'status', '--porcelain=v1', '-b'],
-        {
-          cwd,
-          timeout: 5000,
-          maxBuffer: 64 * 1024,
-        },
-      );
+      const result = await pi.exec('git', ['--no-optional-locks', ...args], {
+        cwd,
+        timeout: 5000,
+        maxBuffer: 256 * 1024,
+      });
       return result.code === 0 && !result.truncated ? result.stdout : null;
     } catch {
       return null;
     }
   };
 
+  const status = (cwd: string) => git(cwd, ['status', '--porcelain=v1', '-b']);
+
+  /** Files of the branch and of the working tree that differ from the remote default branch. */
+  const changedPaths = async (cwd: string): Promise<string[]> => {
+    const lists = await Promise.all([
+      git(cwd, ['diff', '--name-only', '-z', '--merge-base', 'origin/main']),
+      git(cwd, ['ls-files', '--others', '--exclude-standard', '-z']),
+    ]);
+    return lists.flatMap((list) => list?.split('\0') ?? []).filter(Boolean);
+  };
+
+  const riskOf = async (
+    toolName: string,
+    input: Record<string, unknown>,
+    cwd: string,
+  ): Promise<string | null> => {
+    const { path, command } = input;
+    if (['read', 'write', 'edit'].includes(toolName)) {
+      if (typeof path !== 'string' || !isProtectedFile(path)) return null;
+      const isHarmlessRead = toolName === 'read' && holdsOnlyPublicValues(path);
+      return isHarmlessRead ? null : 'Access to a file that may hold secrets';
+    }
+    if (toolName !== 'bash') return githubRisk(toolName, input);
+    if (typeof command !== 'string') return null;
+    const branch = isGitPush(command) ? await git(cwd, ['branch', '--show-current']) : null;
+    return shellRisk(command, branch?.trim());
+  };
+
   pi.on('tool_call', async (event, ctx) => {
-    const path = event.input.path;
-    const command = event.input.command;
-    const sensitive =
-      (event.toolName === 'write' || event.toolName === 'edit') &&
-      typeof path === 'string' &&
-      protectedFile(path);
-    const dangerous =
-      event.toolName === 'bash' && typeof command === 'string' && riskyCommand(command);
-    if (!sensitive && !dangerous) return;
-    const reason = sensitive
-      ? 'Write to a potentially sensitive file'
-      : 'Potentially destructive or deployment command';
-    if (!ctx.hasUI || !(await ctx.ui.confirm('Operation requires approval', reason))) {
+    const input = event.input as Record<string, unknown>;
+    const reason = await riskOf(event.toolName, input, ctx.cwd);
+    if (reason && (!ctx.hasUI || !(await ctx.ui.confirm('Operation requires approval', reason)))) {
       return { block: true, reason: `${reason} was not approved.` };
     }
+    const source = event.toolName === 'read' ? input.path : input.command;
+    if (typeof source === 'string') skillsIn(source).forEach((name) => knownSkills.add(name));
   });
 
-  pi.on('before_agent_start', async (_event, ctx) => {
+  pi.on('before_agent_start', async (event, ctx) => {
+    skillsIn(event.messageType === 'user' ? event.prompt : '').forEach((name) =>
+      knownSkills.add(name),
+    );
     baseline = (await status(ctx.cwd)) ?? '';
     reminded = false;
     directEdit = false;
@@ -95,6 +92,8 @@ export default function registerGuardrails(pi: ExtensionAPI): void {
     if (!directEdit && (!current || !baseline || (current === baseline && !(dirty && shellRan))))
       return;
     reminded = true;
+    const missing = missingSkills(await changedPaths(ctx.cwd), knownSkills);
+    missing.forEach((name) => knownSkills.add(name));
     return {
       entries: [
         ...event.entries,
@@ -102,8 +101,7 @@ export default function registerGuardrails(pi: ExtensionAPI): void {
           type: 'custom_message',
           customType: 'simsis-verification-reminder',
           display: false,
-          content:
-            'Before finishing, review the actual diff and report verification results and any checks not run. Do not claim a check passed without evidence.',
+          content: VERIFICATION_REMINDER + (missing.length ? skillReminder(missing) : ''),
         },
       ],
       continue: true,

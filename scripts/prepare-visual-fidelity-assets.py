@@ -310,6 +310,8 @@ def download(url: str, destination: Path, log: dict) -> dict:
 
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
+        # The scheme and the host were checked above.
+        # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
         with urllib.request.urlopen(request, timeout=120) as response:
             if response.status != 200:
                 raise SystemExit(f"error: HTTP {response.status} for {url}")
