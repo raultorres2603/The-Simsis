@@ -50,7 +50,8 @@ function beforeLoad(tier) {
   Date.now = () => window.__stoppedAt ?? now();
   const key = 'the-simsis-preferences';
   const saved = JSON.parse(localStorage.getItem(key) ?? '{"state":{}}');
-  Object.assign(saved.state, { graphics: tier, adaptiveQuality: false });
+  saved.state.graphics = tier;
+  saved.state.adaptiveQuality = false;
   localStorage.setItem(key, JSON.stringify({ version: 1, ...saved }));
 }
 

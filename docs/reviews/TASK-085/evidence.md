@@ -73,7 +73,7 @@ game. Average colour over them, old picture over a black page against new:
 | Ultra  | 0.01 of 255 darker | 0.04 of 255 darker |
 
 - On High and Ultra hair casts a shadow. three.js cut it at 0.5 with `alphaToCoverage`; now it is cut at 0.35, like the hair. It is a
-  little fuller: 288 pixels of 1,296,000 change, by 36 at most.
+  little fuller: 288 pixels of 1,296,000 change from far and 3,297 of 2,916,000 near, by 36 at most.
 - On Low the picture is drawn with several samples, so the edges of the cut-outs do change. The average is 0.02 darker, over the whole
   picture.
 
