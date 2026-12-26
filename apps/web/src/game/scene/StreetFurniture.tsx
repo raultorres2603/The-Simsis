@@ -11,6 +11,7 @@ import { ensureMeshBoxUVs } from './geometryUV';
 import { GLBLamps } from './GLBProps';
 import { FlowerInstances, type FlowerCluster } from './Nature';
 import { createPlazaPlanterGeometry, type PlazaPlanterGeometry } from './plazaDetailGeometry';
+import { useLeafSurface } from './foliageSurface/leafSurface';
 import { propMaterialOptions, useFlatMaterial, useStagedTint } from './propMaterials';
 
 interface BenchMaterialProps {
@@ -405,8 +406,8 @@ export function StreetFurniture() {
   const lampLens = useStagedTint(lens, lensFallback, '#ffe5ae', '#ffc76a', 1.6);
   const planterWood = useStagedTint(woodRaw, woodFallback, '#9b6a45');
   const soilMaterial = useStagedTint(soil, soilFallback, '#5f4634');
-  const leafDark = useStagedTint(garden, leafFallback, '#6e9d5d');
-  const leafLight = useStagedTint(garden, leafFallback, '#86b673');
+  const leafDark = useLeafSurface(useStagedTint(garden, leafFallback, '#6e9d5d'), graphics);
+  const leafLight = useLeafSurface(useStagedTint(garden, leafFallback, '#86b673'), graphics);
   const tableTop = useStagedTint(masonryCeramic, ceramicFallback, '#f2e7d8');
   const tableMetal = useStagedTint(metalStructural, metalFallback, '#4b4f56');
   const cup = useStagedTint(masonryCeramic, ceramicFallback, '#f7f1e8');

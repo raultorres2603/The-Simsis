@@ -7,7 +7,7 @@
  *
  * - blends two scrolling layers of the shared procedural normal map
  *   (Medium and above; Low keeps a single layer, Ultra adds a third fine one),
- * - tints from shallow at the rim to deep at the centre (all tiers),
+ * - tints from shallow at the rim to deep at the centre (Low),
  * - adds a cheap sky-coloured fresnel tint, while the real HDRI reflection
  *   comes from the scene environment on Medium and above (Low has none),
  * - emits soft sun sparkle (High and Ultra),
@@ -23,6 +23,15 @@
  *   the mall fountain), with no rim foam,
  * - High and Ultra can sample a selective planar reflection on top (see
  *   `reflections/planarReflection.ts`), chained after this patch.
+ *
+ * TASK-083 replaces the blue body of Medium and above with clear water over a tiled bottom,
+ * worked out in the shader without drawing the scene again:
+ * - the line of sight bends at the surface and is followed down to the bottom, `depth` metres
+ *   below, so the tiles sway with the waves,
+ * - water takes away red first and scatters blue, by the metres that light goes through it,
+ * - the net of light on the bottom (caustics) is in the alpha of the wave texture, made from the
+ *   same waves (`createWaterTexture`).
+ * It is opaque, so nothing is drawn twice under it.
  *
  * Everything animates from one shared `uWsTime` uniform that `useFrame` writes;
  * no React state changes per frame. Every material of one level shares one
@@ -57,6 +66,8 @@ export interface WaterPoolSpec {
   readonly rippleStrength: number;
   /** Sun sparkle strength on High and Ultra (default 0.45; indoor pools use less). */
   readonly sparkle?: number;
+  /** Metres of water over the bottom on Medium and above (default 0.5). */
+  readonly depth?: number;
 }
 
 /** Rectangular basins: constant mid depth, no ripples, no rim foam. */
@@ -72,6 +83,9 @@ export interface WaterUniforms {
   uWsRipple: { value: number };
   uWsSun: { value: THREE.Vector3 };
   uWsSparkle: { value: number };
+  uWsDepth: { value: number };
+  uWsFloor: { value: THREE.Color };
+  uWsScatter: { value: THREE.Color };
 }
 
 /** Shared uniform holder; `set` is the single per-frame write. */
@@ -95,10 +109,61 @@ export function waterSurfaceCacheKey(level: WaterSurfaceLevel): string {
 
 const VERTEX_HEADER = /* glsl */ `
 varying vec2 wsLocal;
+varying vec3 wsWorld;
 `;
 
 const VERTEX_LOCAL = /* glsl */ `
 wsLocal = position.xy;
+wsWorld = ( modelMatrix * vec4( position, 1.0 ) ).xyz;
+`;
+
+const NORMAL_MAP_CHUNK = '#include <normalmap_pars_fragment>';
+
+/** Clear water, Medium and above. The numbers per metre are pool water, a little bluer than life. */
+const FRAGMENT_BODY = /* glsl */ `
+uniform float uWsDepth;
+uniform vec3 uWsFloor;
+uniform vec3 uWsScatter;
+
+const vec3 WS_ABSORPTION = vec3( 1.5, 0.34, 0.2 );
+const float WS_TILE = 0.17;
+const float WS_CAUSTIC_TILE = 1.9;
+
+/** Small square tiles, each a little different, with joints that fade before they shimmer. */
+vec3 wsFloorAt( vec2 at ) {
+	vec2 grid = at / WS_TILE;
+	vec2 blur = fwidth( grid );
+	vec2 joint = abs( fract( grid ) - 0.5 );
+	float line = max( smoothstep( 0.44 - blur.x, 0.47 + blur.x, joint.x ), smoothstep( 0.44 - blur.y, 0.47 + blur.y, joint.y ) );
+	line *= 1.0 - smoothstep( 0.25, 0.7, max( blur.x, blur.y ) );
+	float shade = fract( sin( dot( floor( grid ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
+	return uWsFloor * mix( 0.82, 1.12, shade ) * ( 1.0 - 0.3 * line );
+}
+
+float wsCaustics( vec2 at ) {
+	vec2 uv = at / WS_CAUSTIC_TILE;
+	float net = texture2D( normalMap, uv + uWsTime * vec2( 0.021, 0.014 ) ).a;
+	#if WS_LEVEL >= 2
+		// Two nets that drift apart: light is only where both are bright, so it dances.
+		net = min( net, texture2D( normalMap, vec2( uv.y, - uv.x ) * 1.17 - uWsTime * vec2( 0.017, 0.023 ) ).a ) * 1.5;
+	#endif
+	return net;
+}
+
+vec3 wsBody( vec3 normalView, float rel ) {
+	vec3 up = inverseTransformDirection( normalView, viewMatrix );
+	vec3 view = inverseTransformDirection( isOrthographic ? vec3( 0.0, 0.0, 1.0 ) : normalize( vViewPosition ), viewMatrix );
+	vec3 below = refract( - view, up, 1.0 / 1.33 );
+	float depth = uWsDepth * ( uWsRadius > 0.0 ? smoothstep( 1.02, 0.8, rel ) : 1.0 );
+	float path = depth / max( - below.y, 0.25 );
+	vec2 at = wsWorld.xz + below.xz * path;
+	vec3 floorLit = wsFloorAt( at ) * ( 0.72 + wsCaustics( at ) * smoothstep( 0.0, 0.2, depth ) );
+	// Light comes down as well as back up, hence the longer way.
+	vec3 through = exp( - WS_ABSORPTION * ( path + depth ) );
+	vec3 body = mix( uWsScatter, floorLit, through );
+	// Jets and drops share the material: they are too thin to have a bottom.
+	return mix( vec3( 0.82, 0.91, 0.95 ), body, smoothstep( 0.35, 0.8, up.y ) );
+}
 `;
 
 function fragmentHeader(level: WaterSurfaceLevel): string {
@@ -114,6 +179,7 @@ uniform float uWsRipple;
 uniform vec3 uWsSun;
 uniform float uWsSparkle;
 varying vec2 wsLocal;
+varying vec3 wsWorld;
 `;
 }
 
@@ -170,18 +236,18 @@ function fragmentNormalAndColor(): string {
 	vec3 wsViewDir = isOrthographic ? vec3( 0.0, 0.0, 1.0 ) : normalize( vViewPosition );
 	float wsFres = pow( 1.0 - saturate( dot( normal, wsViewDir ) ), 4.0 );
 
-	vec3 wsColor = mix( uWsShallow, uWsDeep, wsDepth );
 	#if WS_LEVEL == 0
-		wsColor = mix( wsColor, uWsSky, wsFres * 0.35 );
+		diffuseColor.rgb = mix( mix( uWsShallow, uWsDeep, wsDepth ), uWsSky, wsFres * 0.35 );
+		diffuseColor.a = clamp( diffuseColor.a * mix( 0.8, 1.08, wsDepth ) + wsFres * 0.5, 0.0, 1.0 );
 	#else
-		wsColor = mix( wsColor, uWsSky, wsFres * 0.12 );
+		diffuseColor.rgb = mix( wsBody( normal, wsRel ), uWsSky, wsFres * 0.12 );
 	#endif
-	diffuseColor.rgb = wsColor;
-	diffuseColor.a = clamp( diffuseColor.a * mix( 0.8, 1.08, wsDepth ) + wsFres * 0.5, 0.0, 1.0 );
 
 	#if WS_LEVEL >= 2
 		vec3 wsSunView = normalize( mat3( viewMatrix ) * uWsSun );
-		vec3 wsHalf = normalize( wsSunView + wsViewDir );
+		// The true half vector asks for waves far steeper than a fountain has.
+		vec3 wsUpView = normalize( mat3( viewMatrix ) * vec3( 0.0, 1.0, 0.0 ) );
+		vec3 wsHalf = normalize( mix( wsUpView, normalize( wsSunView + wsViewDir ), 0.3 ) );
 		float wsNh = saturate( dot( normal, wsHalf ) );
 		float wsSpark = pow( wsNh, 520.0 );
 		#if WS_LEVEL >= 3
@@ -197,7 +263,6 @@ function fragmentNormalAndColor(): string {
 		float wsFoamNoise = 0.55 + 0.45 * wsMapN.x * 4.0;
 		float wsFoam = wsFoamBand * clamp( wsFoamNoise, 0.0, 1.0 );
 		diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.93, 0.98, 1.0 ), wsFoam * 0.5 );
-		diffuseColor.a = clamp( diffuseColor.a + wsFoam * 0.2, 0.0, 1.0 );
 	#endif
 #endif
 `;
@@ -221,6 +286,8 @@ export function patchWaterShaderSource(
     .replace('#include <project_vertex>', `#include <project_vertex>\n${VERTEX_LOCAL}`);
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', `#include <common>\n${fragmentHeader(level)}`)
+    // After the chunk that declares `normalMap`, which the body reads.
+    .replace(NORMAL_MAP_CHUNK, `${NORMAL_MAP_CHUNK}\n${level >= 1 ? FRAGMENT_BODY : ''}`)
     .replace('#include <normal_fragment_maps>', fragmentNormalAndColor());
 }
 
@@ -235,6 +302,10 @@ export interface WaterMaterialOptions {
 const SHALLOW = '#8fd9ea';
 const DEEP = '#1f7aa4';
 const SKY = '#cfeaf8';
+/** Pale tiles of the bottom, and the blue that water scatters. */
+const POOL_FLOOR = '#c3ddd8';
+const SCATTER = '#2b8fb4';
+const DEFAULT_DEPTH = 0.5;
 
 /**
  * Creates one patched water material. Only the uniform values differ between
@@ -252,19 +323,22 @@ export function createWaterMaterial(options: WaterMaterialOptions): THREE.MeshSt
     uWsRipple: { value: level >= 1 ? pool.rippleStrength : 0 },
     uWsSun: { value: new THREE.Vector3(...SUN_POSITION).normalize() },
     uWsSparkle: { value: level >= 2 ? (pool.sparkle ?? 0.45) : 0 },
+    uWsDepth: { value: pool.depth ?? DEFAULT_DEPTH },
+    uWsFloor: { value: new THREE.Color(POOL_FLOOR) },
+    uWsScatter: { value: new THREE.Color(SCATTER) },
   };
   const material = new THREE.MeshStandardMaterial({
     color: '#66c4e6',
     emissive: '#2a7f9e',
-    emissiveIntensity: level === 0 ? 0.14 : 0.08,
+    emissiveIntensity: level === 0 ? 0.14 : 0,
     roughness: level === 0 ? 0.34 : 0.12,
     metalness: 0,
     normalMap,
     normalScale: new THREE.Vector2(level === 0 ? 0.1 : 0.15, level === 0 ? 0.1 : 0.15),
     // Low has no HDRI, so the environment term is zero there anyway.
     envMapIntensity: level === 0 ? 0 : 1.25,
-    transparent: true,
-    opacity: 0.8,
+    transparent: level === 0,
+    opacity: level === 0 ? 0.8 : 1,
   });
   material.onBeforeCompile = (shader) => patchWaterShaderSource(shader, level, uniforms);
   material.customProgramCacheKey = () => waterSurfaceCacheKey(level);

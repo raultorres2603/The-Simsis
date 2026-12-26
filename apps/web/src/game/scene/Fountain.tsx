@@ -6,7 +6,7 @@ import { ParkedPBRMaterial } from '../loaders/ParkedPBRMaterial';
 import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManifest';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
 import { useEffectiveGraphicsConfig } from '../settings/useEffectiveGraphicsConfig';
-import { createWaterNormalTexture } from '../textures';
+import { createWaterTexture } from '../textures';
 import { createFountainArcGeometry } from './plazaDetailGeometry';
 import { propMaterialOptions, useFlatMaterial, useStagedTint } from './propMaterials';
 import {
@@ -27,9 +27,24 @@ const DROPLETS = Array.from({ length: 9 }, (_, index) => index);
 
 // Water falls from the upper basins onto the pool below; ripples spread outward
 // from the basin rim (lower pool), the middle lip (middle pool), and the jet.
-const LOWER_POOL: WaterPoolSpec = { radius: 3.02, rippleOrigin: 2.1, rippleStrength: 0.34 };
-const MIDDLE_POOL: WaterPoolSpec = { radius: 1.86, rippleOrigin: 1.0, rippleStrength: 0.3 };
-const TOP_POOL: WaterPoolSpec = { radius: 0.93, rippleOrigin: 0.08, rippleStrength: 0.26 };
+const LOWER_POOL: WaterPoolSpec = {
+  radius: 3.02,
+  rippleOrigin: 2.1,
+  rippleStrength: 0.34,
+  depth: 0.42,
+};
+const MIDDLE_POOL: WaterPoolSpec = {
+  radius: 1.86,
+  rippleOrigin: 1.0,
+  rippleStrength: 0.3,
+  depth: 0.24,
+};
+const TOP_POOL: WaterPoolSpec = {
+  radius: 0.93,
+  rippleOrigin: 0.08,
+  rippleStrength: 0.26,
+  depth: 0.14,
+};
 
 // TASK-058: only the lower pool gets the planar reflection (High and Ultra).
 // The upper basins are small and mostly see the sky, which the HDRI covers.
@@ -63,7 +78,7 @@ export function Fountain() {
   const stoneMaterial = useStagedTint(masonry, stoneFallback, '#d9cdbb');
   const stoneDarkMaterial = useStagedTint(masonry, stoneDarkFallback, '#c3b39d');
 
-  const waterNormal = useMemo(() => createWaterNormalTexture(256, 4), []);
+  const waterNormal = useMemo(() => createWaterTexture(256, 4), []);
   useEffect(() => () => waterNormal.dispose(), [waterNormal]);
   const fountainArcs = useMemo(
     () => createFountainArcGeometry(getGraphicsConfig(graphics).detail),
@@ -239,7 +254,7 @@ export function Fountain() {
       <mesh castShadow position={[0, 2.18, 0]} material={stoneMaterial}>
         <cylinderGeometry args={[1.08, 0.72, 0.18, 28]} />
       </mesh>
-      <mesh rotation-x={-Math.PI / 2} position={[0, 2.27, 0]} material={topWater}>
+      <mesh rotation-x={-Math.PI / 2} position={[0, 2.28, 0]} material={topWater}>
         <circleGeometry args={[0.93, 28]} />
       </mesh>
 

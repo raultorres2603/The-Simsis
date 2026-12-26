@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { TBNViewMatrix, vec3 } from 'three/tsl';
 import { describe, expect, it, vi } from 'vitest';
+import { applyLeafSurface } from '../scene/foliageSurface/leafSurface';
 import { createWaterClock, createWaterMaterial } from '../scene/waterSurface';
 import {
   applyPlanarReflection,
@@ -183,6 +184,16 @@ describe('WebGPU node material patches', () => {
       const converted = library.fromMaterial(hair) as THREE.MeshStandardNodeMaterial;
       expect(converted.colorNode).not.toBeNull();
       expect(converted.alphaTest).toBe(0.47);
+    });
+
+    it('covers foliage in the leaf mat, with holes where the gaps are', () => {
+      const library = fakeRenderer();
+      const hedge = new THREE.MeshStandardMaterial({ map: new THREE.Texture() });
+      applyLeafSurface(hedge);
+      const converted = library.fromMaterial(hedge) as THREE.MeshStandardNodeMaterial;
+      expect(converted.colorNode).not.toBeNull();
+      expect(converted.normalNode).not.toBeNull();
+      expect(converted.alphaTest).toBe(0.5);
     });
 
     it('registers no hair port when the hair has no texture', () => {

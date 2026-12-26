@@ -510,7 +510,11 @@ export function createFoliageCardGeometry(): THREE.BufferGeometry {
   geometry.setAttribute(
     'normal',
     new THREE.Float32BufferAttribute(
-      [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0],
+      // Out of the crown and up, as if each corner were on a ball of leaves (TASK-083).
+      [
+        -0.5, 0.35, 0.8, 0.5, 0.35, 0.8, 0.5, 0.85, 0.2, -0.5, 0.85, 0.2, 0.8, 0.35, -0.5, 0.8,
+        0.35, 0.5, 0.2, 0.85, 0.5, 0.2, 0.85, -0.5,
+      ],
       3,
     ),
   );

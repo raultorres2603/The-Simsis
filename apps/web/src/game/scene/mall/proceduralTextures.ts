@@ -397,7 +397,7 @@ export function createLawn(anisotropy: number): THREE.CanvasTexture | null {
     draw.ctx.fillStyle = light ? 'rgba(150,200,90,0.35)' : 'rgba(30,70,25,0.3)';
     draw.ctx.fillRect(random() * size, random() * size, 1 + random() * 2, 1 + random() * 3);
   }
-  return finish(draw.canvas, { repeatX: 3, repeatY: 3, anisotropy, srgb: true });
+  return finish(draw.canvas, { repeatX: 0.8, repeatY: 0.8, anisotropy, srgb: true });
 }
 
 /** Short blade relief keeps planted beds from reading as a flat green carpet. */
@@ -414,7 +414,7 @@ export function createLawnNormal(anisotropy: number): THREE.CanvasTexture | null
     draw.ctx.fillRect(random() * size, random() * size, 1, 1 + random() * 3);
   }
   const normal = normalFromHeight(draw.ctx, size, 2.1);
-  return normal ? finish(normal, { repeatX: 3, repeatY: 3, anisotropy, srgb: false }) : null;
+  return normal ? finish(normal, { repeatX: 0.8, repeatY: 0.8, anisotropy, srgb: false }) : null;
 }
 
 /** A woven living-room rug: bordered field with a repeating diamond motif. */

@@ -17,12 +17,15 @@ import * as THREE from 'three/webgpu';
 import {
   TBNViewMatrix,
   cameraViewMatrix,
+  cameraWorldMatrix,
   clearcoatRoughness,
   cos,
   exp,
   float,
+  fwidth,
   materialEmissive,
   max,
+  min,
   mix,
   normalView,
   normalViewGeometry,
@@ -31,6 +34,7 @@ import {
   positionWorld,
   pow,
   reference,
+  refract,
   roughness,
   select,
   smoothstep,
@@ -42,7 +46,13 @@ import {
   vec4,
 } from 'three/tsl';
 import { getNodePatches, type PlanarNodePatch, type WaterNodePatch } from '../scene/nodePatches';
-import { applyBuildingNodes, applyGlassNodes, applyHairNodes } from './surfaceNodePatches';
+import type { WaterUniforms } from '../scene/waterSurface';
+import {
+  applyBuildingNodes,
+  applyGlassNodes,
+  applyHairNodes,
+  applyLeavesNodes,
+} from './surfaceNodePatches';
 
 type FloatNode = THREE.Node<'float'>;
 type Vec2Node = THREE.Node<'vec2'>;
@@ -128,6 +138,46 @@ function waterShading(patch: WaterNodePatch, material: THREE.Material): WaterSha
   return { normal, mapX: xy.x, radius, rel, depth, fresnel };
 }
 
+/** GLSL `wsFloorAt`: small tiles, their joints and how each differs. */
+function poolFloor(at: Vec2Node, uniforms: WaterUniforms): Vec3Node {
+  const grid = at.div(0.17);
+  const blur = fwidth(grid);
+  const joint = grid.fract().sub(0.5).abs();
+  const edge = smoothstep(vec2(0.44).sub(blur), vec2(0.47).add(blur), joint);
+  const fade = float(1).sub(smoothstep(0.25, 0.7, max(blur.x, blur.y)));
+  const line = max(edge.x, edge.y).mul(fade);
+  const shade = grid.floor().dot(vec2(12.9898, 78.233)).sin().mul(43758.5453).fract();
+  return valueOf(uniforms.uWsFloor, 'color')
+    .mul(mix(0.82, 1.12, shade))
+    .mul(float(1).sub(line.mul(0.3)));
+}
+
+/** GLSL `wsBody`: the bent line of sight, the lit bottom and what the water takes and scatters. */
+function waterBody(patch: WaterNodePatch, normal: Vec3Node, rel: FloatNode): Vec3Node {
+  const { level, uniforms, normalMap } = patch;
+  const time = valueOf(uniforms.uWsTime, 'float');
+  const up = cameraWorldMatrix.mul(vec4(normal, 0)).xyz.normalize();
+  const view = cameraWorldMatrix.mul(vec4(positionViewDirection, 0)).xyz.normalize();
+  const below = refract(view.negate(), up, float(1 / 1.33));
+  const round = valueOf(uniforms.uWsRadius, 'float').greaterThan(0);
+  const depth = valueOf(uniforms.uWsDepth, 'float').mul(
+    select(round, smoothstep(1.02, 0.8, rel), float(1)),
+  );
+  const path = depth.div(max(below.y.negate(), 0.25));
+  const at = positionWorld.xz.add(below.xz.mul(path));
+
+  const mapUv = at.div(1.9);
+  let net: FloatNode = texture(normalMap, mapUv.add(vec2(0.021, 0.014).mul(time))).a;
+  if (level >= 2) {
+    const turned = vec2(mapUv.y, mapUv.x.negate()).mul(1.17).sub(vec2(0.017, 0.023).mul(time));
+    net = min(net, texture(normalMap, turned).a).mul(1.5);
+  }
+  const lit = poolFloor(at, uniforms).mul(net.mul(smoothstep(0, 0.2, depth)).add(0.72));
+  const through = exp(vec3(1.5, 0.34, 0.2).mul(path.add(depth)).negate());
+  const body = mix(valueOf(uniforms.uWsScatter, 'color'), lit, through);
+  return mix(vec3(0.82, 0.91, 0.95), body, smoothstep(0.35, 0.8, up.y));
+}
+
 function applyWaterNodes(
   material: THREE.MeshStandardNodeMaterial,
   patch: WaterNodePatch,
@@ -136,21 +186,31 @@ function applyWaterNodes(
   const shading = waterShading(patch, material);
   const { normal, depth, fresnel, radius, rel } = shading;
 
-  let color: Vec3Node = mix(
-    valueOf(uniforms.uWsShallow, 'color'),
-    valueOf(uniforms.uWsDeep, 'color'),
-    depth,
-  );
-  color = mix(color, valueOf(uniforms.uWsSky, 'color'), fresnel.mul(level === 0 ? 0.35 : 0.12));
-  let alpha: FloatNode = reference('opacity', 'float', material)
-    .mul(mix(0.8, 1.08, depth))
-    .add(fresnel.mul(0.5))
-    .clamp(0, 1);
+  const sky = valueOf(uniforms.uWsSky, 'color');
+  let color: Vec3Node;
+  let alpha: FloatNode;
+  if (level === 0) {
+    const tint = mix(
+      valueOf(uniforms.uWsShallow, 'color'),
+      valueOf(uniforms.uWsDeep, 'color'),
+      depth,
+    );
+    color = mix(tint, sky, fresnel.mul(0.35));
+    alpha = reference('opacity', 'float', material)
+      .mul(mix(0.8, 1.08, depth))
+      .add(fresnel.mul(0.5))
+      .clamp(0, 1);
+  } else {
+    color = mix(waterBody(patch, normal, rel), sky, fresnel.mul(0.12));
+    alpha = float(1);
+  }
   let emissive: Vec3Node = materialEmissive;
 
   if (level >= 2) {
     const sunView = cameraViewMatrix.mul(vec4(valueOf(uniforms.uWsSun, 'vec3'), 0)).xyz.normalize();
-    const nh = normal.dot(sunView.add(positionViewDirection).normalize()).saturate();
+    const upView = cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz.normalize();
+    const half = mix(upView, sunView.add(positionViewDirection).normalize(), 0.3).normalize();
+    const nh = normal.dot(half).saturate();
     let spark: FloatNode = pow(nh, 520);
     if (level >= 3) spark = spark.add(pow(nh, 1400).mul(1.6));
     emissive = emissive.add(
@@ -164,7 +224,6 @@ function applyWaterNodes(
     const band = select(ripple.greaterThan(0), max(rim, impact), rim);
     const foam = band.mul(float(0.55).add(shading.mapX.mul(1.8)).clamp(0, 1));
     color = mix(color, vec3(0.93, 0.98, 1), foam.mul(0.5));
-    alpha = alpha.add(foam.mul(0.2)).clamp(0, 1);
   }
 
   material.normalNode = normal;
@@ -316,6 +375,9 @@ export function installNodeMaterialPatches(renderer: THREE.WebGPURenderer): void
     }
     if (patches?.glass && converted instanceof THREE.NodeMaterial) {
       applyGlassNodes(converted, patches.glass);
+    }
+    if (patches?.leaves && converted instanceof THREE.MeshStandardNodeMaterial) {
+      applyLeavesNodes(converted, patches.leaves);
     }
     if (patches?.hair && converted instanceof THREE.NodeMaterial) {
       applyHairNodes(converted, patches.hair);

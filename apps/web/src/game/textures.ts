@@ -254,24 +254,99 @@ const WATER_WAVES: ReadonlyArray<readonly [number, number, number, number]> = [
   [-13, 9, 0.04, 3.9],
 ];
 
-/** Tileable ripple normal for the fountain water. */
-export function createWaterNormalTexture(size = 256, anisotropy = 4): THREE.Texture {
-  const height = new Float32Array(size * size);
-  for (let y = 0; y < size; y += 1) {
-    for (let x = 0; x < size; x += 1) {
-      const u = x / size;
-      const v = y / size;
-      let wave = 0;
-      for (const [kx, ky, amplitude, phase] of WATER_WAVES) {
-        wave += Math.sin((u * kx + v * ky) * Math.PI * 2 + phase) * amplitude;
-      }
-      // Choppy crests: sharpen the positive lobes a little, keep troughs soft.
-      height[y * size + x] = 0.5 + wave + Math.max(0, wave) * wave * 0.6;
+/** Turns differences of height between texels into slopes. */
+const WATER_STEEPNESS = 5;
+
+/** Height of the waves at a point of the tile, both from 0 to 1. */
+function waterHeight(u: number, v: number): number {
+  let wave = 0;
+  for (const [kx, ky, amplitude, phase] of WATER_WAVES) {
+    wave += Math.sin((u * kx + v * ky) * Math.PI * 2 + phase) * amplitude;
+  }
+  // Choppy crests: sharpen the positive lobes a little, keep troughs soft.
+  return 0.5 + wave + Math.max(0, wave) * wave * 0.6;
+}
+
+/** How far down the bottom is for the net of light, in tiles per unit of slope. */
+const CAUSTIC_THROW = 0.0052;
+/** Rays along each side of a texel. */
+const CAUSTIC_RAYS = 2;
+
+/**
+ * The net of light that waves throw on the bottom of a pool (TASK-083): rays fall straight on the
+ * surface, bend with its slope, and every texel of the bottom counts what lands on it. The result
+ * is from 0 to 1 with a mean near a quarter, and tiles like the waves do.
+ */
+export function waterCaustics(height: Float32Array, size: number): Float32Array {
+  const landed = new Float32Array(size * size);
+  const at = (x: number, y: number) =>
+    height[positiveModulo(y, size) * size + positiveModulo(x, size)]!;
+  const reach = CAUSTIC_THROW * size * size;
+  for (let ray = 0; ray < (size * CAUSTIC_RAYS) ** 2; ray += 1) {
+    const x = (ray % (size * CAUSTIC_RAYS)) / CAUSTIC_RAYS;
+    const y = Math.floor(ray / (size * CAUSTIC_RAYS)) / CAUSTIC_RAYS;
+    const column = Math.floor(x);
+    const row = Math.floor(y);
+    const slopeX = lerp(
+      at(column + 1, row) - at(column, row),
+      at(column + 2, row) - at(column + 1, row),
+      x - column,
+    );
+    const slopeY = lerp(
+      at(column, row + 1) - at(column, row),
+      at(column, row + 2) - at(column, row + 1),
+      y - row,
+    );
+    const toX = x + slopeX * reach;
+    const toY = y + slopeY * reach;
+    const left = Math.floor(toX);
+    const top = Math.floor(toY);
+    for (const [dx, dy] of [
+      [0, 0],
+      [1, 0],
+      [0, 1],
+      [1, 1],
+    ] as const) {
+      const share = (dx ? toX - left : 1 - toX + left) * (dy ? toY - top : 1 - toY + top);
+      landed[positiveModulo(top + dy, size) * size + positiveModulo(left + dx, size)]! += share;
     }
   }
+  const even = CAUSTIC_RAYS ** 2;
+  return landed.map((light) => clamp01((light / even) * 0.25));
+}
 
-  const texture = createLinearTexture(heightToNormalCanvas(height, size, 5), anisotropy);
+/** Tileable waves for every pool: the normal in the colour, the light on the bottom in the alpha. */
+export function createWaterTexture(size = 256, anisotropy = 4): THREE.DataTexture {
+  const height = new Float32Array(size * size);
+  for (let index = 0; index < height.length; index += 1) {
+    height[index] = waterHeight((index % size) / size, Math.floor(index / size) / size);
+  }
+  const caustics = waterCaustics(height, size);
+  const pixels = new Uint8Array(size * size * 4);
+  const at = (x: number, y: number) =>
+    height[positiveModulo(y, size) * size + positiveModulo(x, size)]!;
+  for (let index = 0; index < height.length; index += 1) {
+    const x = index % size;
+    const y = Math.floor(index / size);
+    const dx = (at(x - 1, y) - at(x + 1, y)) * WATER_STEEPNESS;
+    const dy = (at(x, y - 1) - at(x, y + 1)) * WATER_STEEPNESS;
+    const length = Math.hypot(dx, dy, 1);
+    pixels.set(
+      [dx / length / 2 + 0.5, dy / length / 2 + 0.5, 1 / length / 2 + 0.5, caustics[index]!].map(
+        toByte,
+      ),
+      index * 4,
+    );
+  }
+  const texture = new THREE.DataTexture(pixels, size, size);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.anisotropy = anisotropy;
   texture.repeat.set(2, 2);
+  texture.needsUpdate = true;
   return texture;
 }
 

@@ -21,6 +21,7 @@ import { GLASS_TINT, useGlassSurface } from '../glassSurface';
 import { Fixtures, SeatingInstances } from '../mall/MallFurnishing';
 import { MALL_SLOTS } from '../mall/geometryKit';
 import type { MallMaterials } from '../mall/mallMaterials';
+import { applyLawnPhoto } from '../mall/mallPhotoTextures';
 import { useFlatMaterial } from '../propMaterials';
 import { PortalGate } from '../world/PortalGate';
 import { DoorSign } from './DoorSign';
@@ -205,6 +206,11 @@ export function StreetSet() {
   const home = useGameStore((state) => state.home);
   const config = getGraphicsConfig(graphics);
   const base = useHomeMaterials();
+  const { materialQuality: quality, anisotropy } = config;
+  useEffect(
+    () => applyLawnPhoto(base.slots.lawn, { quality, anisotropy }),
+    [base, quality, anisotropy],
+  );
   const ochre = usePhotoSurface('building.stucco', '#dcab5f', 'wall');
   const rose = usePhotoSurface('building.render', '#c87c5c', 'wall');
   const plinth = usePhotoSurface('masonry.mineral', '#b9ae9b', 'plinth');
