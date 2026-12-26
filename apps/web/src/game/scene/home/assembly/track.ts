@@ -37,12 +37,12 @@ const PLACE = 0.17;
 const WALKING = 0.44;
 const PACE = 1.15;
 /** Turning round while they walk takes this long, and on the spot it goes by the angle. */
-const TURN_SECONDS = 0.8;
-const RADIANS_PER_SECOND = 3.8;
+const TURN_SECONDS = 0.95;
+const RADIANS_PER_SECOND = 3.4;
 /** A way shorter than this, in metres, is done sideways: they turn straight to what comes next. */
 const SIDESTEP = 0.7;
 /** The most of a step that goes in turning on the spot. */
-const TURNING = 0.2;
+const TURNING = 0.24;
 
 /** Lengths of time one after another, as phases. */
 function chain(parts: readonly (Omit<Phase, 'from' | 'to'> & { seconds: number })[]): Phase[] {
