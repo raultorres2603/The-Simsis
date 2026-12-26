@@ -1,7 +1,18 @@
 # TASK-083 evidence — photorealistic rendering enhancement
 
 Date: 2026-12-26. Baseline: `origin/main` at `34b101c`. The audit, technique by technique, is in the
-[specification](../../specs/TASK-083-photoreal-rendering.md#41-audit).
+[specification](../../specs/TASK-083-photoreal-rendering.md#41-audit). Merged as pull request #79.
+
+## What was seen on which commit
+
+Corrected in [TASK-085](../TASK-085/evidence.md): this file used to read as if every check had been made on the final commit. The last
+two commits that change what is drawn are `5b96075`, the colours of the skin, and `6d1ea6b`, a faster way to build the leaves.
+
+- **Before the final skin colours:** the four presets with an account, and the avatar creator with an account.
+- **With the final skin colours, before the faster leaves:** the tour of the maps. The geometry of the leaves was then compared
+  value by value: 4,380 parts and 42,565,660 values of the shopping centre, the street and the flat, with 0 differences.
+- **Once, by the author, and not repeated on the final commit:** the size of a phone, WebGPU, NVIDIA and the lost WebGL context.
+- **Not seen yet:** the avatar creator with the final skin colours.
 
 ## Automated checks
 
@@ -34,11 +45,11 @@ Headless Chromium, 1440 × 900 at DPR 1.5 unless said. "Probe" pages need no acc
 
 Seen again on the review, with the local stack and a signed-in account, 1440 × 900 at DPR 1:
 
-- The plaza on the four presets, with the player walking and the whole interface on: [Low, Medium, High and
-  Ultra](screenshots/signed-in-presets.jpg).
-- On High, through the doors and without reloading: [street, flat, editor of the flat, plaza and both floors of the shopping
-  centre](screenshots/signed-in-tour-high.jpg).
-- The avatar creator with a light, a brown and a dark skin, on High, and the avatar saved.
+- The plaza on the four presets, with the player walking and the whole interface on, before the final skin colours: [Low, Medium,
+  High and Ultra](screenshots/signed-in-presets.jpg).
+- On High, with the final skin colours, through the doors and without reloading: [street, flat, editor of the flat, plaza and both
+  floors of the shopping centre](screenshots/signed-in-tour-high.jpg).
+- The avatar creator with a light, a brown and a dark skin, on High, and the avatar saved, before the final skin colours.
 - No console errors, except the one about unmounting a root, which `main` has too.
 
 - Before on the left, after on the right: [plaza](screenshots/plaza-high.jpg), [fountain](screenshots/fountain-high.jpg),
@@ -67,7 +78,8 @@ pool was seen in the game.
 ### Known limit, seen on the review
 
 - At DPR 1 and from far away there are single white pixels on seams of clothes and on hair. `main` has them too; they can be seen
-  better now that the picture is not washed out. The edges of the texture islands are the likely cause, but it was not proved.
+  better now that the picture is not washed out. The edges of the texture islands were suspected here, and that was wrong: the page
+  behind the canvas showed through. Found and fixed in [TASK-085](../TASK-085/evidence.md).
 
 ### Found and fixed on the way
 

@@ -27,6 +27,8 @@ before/after runs.
 - **Travel and movement:** `travel-probe.mjs`, `travel-e2e.mjs`, `geo-track.mjs`. `geo-track.mjs`
   imports `geometry-tracker.mjs` from this folder.
 - **Texture and screenshot:** `tex-formats.mjs`, `shot.mjs`.
+- **White pixels and holes in the canvas:** `white-pixels.mjs` counts them on the neighbours of the plaza, without an account and
+  on the development server, and compares variants of a material on the same frame.
 - **Benchmark wrappers:** `matched.sh`, `round2.sh` to `round4.sh`, `t47-bench.sh`,
   `t49-*.sh`, `t50-bench.sh`. They call `scripts/benchmark-fps.mjs`. Each one has a hardcoded
   `REPO` path at the top, so edit that line before running them from another checkout.
