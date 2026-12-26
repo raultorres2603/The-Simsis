@@ -23,13 +23,13 @@ describe('mall material realism ladder', () => {
     materials.dispose();
   });
 
-  it('gives High and Ultra a bright clear-coated floor and reflective accents', () => {
+  it('gives High and Ultra a satin clear-coated floor and reflective accents', () => {
     const materials = createMallMaterials({ ...options, quality: 'physical' });
     const floor = materials.tileFloor as THREE.MeshPhysicalMaterial;
     expect(floor).toBeInstanceOf(THREE.MeshPhysicalMaterial);
     expect(floor.roughness).toBe(0.22);
     expect(floor.clearcoat).toBe(0.6);
-    expect(floor.clearcoatRoughness).toBe(0.055);
+    expect(floor.clearcoatRoughness).toBe(0.14);
     expect(floor.envMapIntensity).toBe(1.2);
     expect((materials.slots.chrome as THREE.MeshStandardMaterial).roughness).toBe(0.08);
     expect((materials.slots.glass as THREE.MeshStandardMaterial).envMapIntensity).toBe(1.5);
