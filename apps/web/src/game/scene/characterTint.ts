@@ -124,16 +124,19 @@ function refineLashMaterial(
 
 /**
  * The plaza sun clips a light palette tone to white, so skin is drawn darker and a
- * little warmer than its swatch, more so the lighter the tone.
+ * little warmer than its swatch, more so the lighter the tone. The film curve crushes
+ * the darkest tones instead, so those get some of it back or the face cannot be read;
+ * less in red, or they turn orange.
  */
-function skinTint(tone: string): THREE.Color {
+export function skinTint(tone: string): THREE.Color {
   const color = new THREE.Color(tone);
   const luma = 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b;
+  const dark = Math.exp(-luma / 0.1);
   const tint = tintColor(tone);
   return tint.setRGB(
-    tint.r * (0.79 - 0.12 * luma),
-    tint.g * (0.67 - 0.19 * luma),
-    tint.b * (0.6 - 0.22 * luma),
+    tint.r * (0.79 - 0.12 * luma + 0.75 * dark),
+    tint.g * (0.67 - 0.19 * luma + 0.95 * dark),
+    tint.b * (0.6 - 0.22 * luma + 1.3 * dark),
   );
 }
 

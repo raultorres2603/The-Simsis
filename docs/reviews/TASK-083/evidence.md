@@ -8,10 +8,12 @@ Date: 2026-12-26. Baseline: `origin/main` at `34b101c`. The audit, technique by 
 | Check                                                                                                                      | Result |
 | -------------------------------------------------------------------------------------------------------------------------- | ------ |
 | `pnpm check` on `34b101c`, before any change: 1,091 tests in the web                                                       | Pass   |
-| `pnpm check` on this branch: format, docs, lint, types, builds and 1,151 tests in the web, with `main` at `f924adf` merged | Pass   |
+| `pnpm check` on this branch: format, docs, lint, types, builds and 1,152 tests in the web, with `main` at `f924adf` merged | Pass   |
 | `eslint-suppressions.json`                                                                                                 | Equal  |
 | `node scripts/verify-assets.mjs`: 174 files, 29,164,358 bytes, the same as before                                          | Pass   |
 | `node scripts/bench-smoke.mjs` on the production build, Low on plaza and mall, software renderer (SwiftShader)             | Pass   |
+| `pnpm security:scan`                                                                                                       | Pass   |
+| Compose `check` and `smoke`                                                                                                | Pass   |
 
 ## Seen
 
@@ -30,6 +32,15 @@ Headless Chromium, 1440 × 900 at DPR 1.5 unless said. "Probe" pages need no acc
 | NVIDIA RTX 5070 (laptop), plaza High and mall Ultra: the same picture as on Intel, no shader errors                        | Pass   | Both  |
 | `?renderer=webgpu`, native, plaza High and mall Ultra: the same picture as WebGL, no validation errors                     | Pass   | Game  |
 
+Seen again on the review, with the local stack and a signed-in account, 1440 × 900 at DPR 1:
+
+- The plaza on the four presets, with the player walking and the whole interface on: [Low, Medium, High and
+  Ultra](screenshots/signed-in-presets.jpg).
+- On High, through the doors and without reloading: [street, flat, editor of the flat, plaza and both floors of the shopping
+  centre](screenshots/signed-in-tour-high.jpg).
+- The avatar creator with a light, a brown and a dark skin, on High, and the avatar saved.
+- No console errors, except the one about unmounting a root, which `main` has too.
+
 - Before on the left, after on the right: [plaza](screenshots/plaza-high.jpg), [fountain](screenshots/fountain-high.jpg),
   [café](screenshots/cafe-high.jpg), [indoors](screenshots/indoors-high.jpg),
   [foliage and street](screenshots/foliage-and-street-high.jpg), all on High, and [Low](screenshots/low.jpg)
@@ -39,6 +50,19 @@ Headless Chromium, 1440 × 900 at DPR 1.5 unless said. "Probe" pages need no acc
 
 The visual probe of the shopping centre draws its pool with the old flat water, because it does not ask for the animated one. The
 pool was seen in the game.
+
+### Found and fixed on the review
+
+- The two darkest skins lost their features: with one sun where there were two, the film curve crushed them. On the lit cheek one of
+  them went from 109 to 45 out of 255, and the light one from 198 to 151. Dark tones now get some of it back, in their own hue. The
+  six tones on both characters, before in the two rows above and after below: [High](screenshots/skin-tones-high.jpg) and
+  [Low](screenshots/skin-tones-low.jpg). [Characters](screenshots/characters-high.jpg) was taken before this. It is a number for each
+  material, so the benchmark was not run again.
+
+### Known limit, seen on the review
+
+- At DPR 1 and from far away there are single white pixels on seams of clothes and on hair. `main` has them too; they can be seen
+  better now that the picture is not washed out. The edges of the texture islands are the likely cause, but it was not proved.
 
 ### Found and fixed on the way
 
@@ -120,10 +144,7 @@ pair is run again if any other browser works during it.
   game behind the login card, with the card and its blur removed, and nobody walks. Both versions were measured the same way.
 - The whole `pnpm check` just before the last benchmark: lint, types and the tests of the settings had passed on `bfb26bf`, and the
   whole gate passed later.
-- The Compose `check` and `smoke`, and anything with a signed-in account: a room, other players, the editor of the home, travel
-  through the doors.
-- `scripts/render-stability-check.mjs` and `scripts/browser-interaction-check.mjs`, which need an account. Losing the context was
-  checked by hand, above.
+- Two players in the same room looking at each other, beyond what the container smoke checks.
+- `scripts/render-stability-check.mjs` and `scripts/browser-interaction-check.mjs`. Losing the context was checked by hand, above.
 - Frame rates on a discrete GPU, a real phone, Firefox or Safari, and WebGPU.
-- The character creator: it uses the skin of this change with its own lights.
 - An independent review.

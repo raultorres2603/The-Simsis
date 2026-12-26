@@ -1,3 +1,4 @@
+import { SKIN_TONES } from '@the-simsis/game-config';
 import type { AvatarAppearance } from '@the-simsis/game-types';
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
@@ -8,6 +9,7 @@ import {
   configureCharacterMeshes,
   disposeCharacterMaterials,
   resolveCharacterTint,
+  skinTint,
 } from './characterTint';
 import { SKIN_KEY } from './subsurface';
 
@@ -73,6 +75,14 @@ describe('character mesh classification', () => {
 });
 
 describe('character material tinting', () => {
+  it('lifts the darkest skin tones and keeps the six in order', () => {
+    const luma = (color: THREE.Color) => 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b;
+    const drawn = SKIN_TONES.map((tone) => luma(skinTint(tone)));
+    const kept = SKIN_TONES.map((tone, i) => drawn[i]! / luma(new THREE.Color(tone)));
+    expect(drawn).toEqual([...drawn].sort((a, b) => b - a));
+    expect(kept.at(-1)! / kept[2]!).toBeGreaterThan(1.7);
+  });
+
   it('lets light into the skin and into nothing else', () => {
     const root = new THREE.Group();
     for (const name of ['Body', 'Tops']) root.add(mesh(name, sourceMaterial()));

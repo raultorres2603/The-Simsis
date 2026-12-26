@@ -123,6 +123,7 @@ set of the grass photograph that already ships.
 
 - The art direction asks for a warm late afternoon with long shadows. The sun changes its side, not its hour.
 - The brightness of the skin was darkened in TASK-062 to stand the double sun. It is warmer again, on every preset.
+  The two darkest tones are also lifted, because with one sun the film curve hid their features.
 
 ### Risks and mitigations
 
