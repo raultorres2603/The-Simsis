@@ -14,6 +14,7 @@ import { buildFixtureGeometry, localFixtureShape } from '../../mall/fixtureGeome
 import { buildSeatingGeometry } from '../../mall/furnitureGeometry';
 import { PartBuilder, seededRandom, type MallSlot, type Placement } from '../../mall/geometryKit';
 import { createMallMaterials } from '../../mall/mallMaterials';
+import { SUN_POSITION } from '../../sunlight';
 import { HomePalette } from '../HomeFurniture';
 import {
   FACADE_COLOURS,
@@ -241,7 +242,7 @@ function addBuildings(builder: Builder, { drop, parts }: SurroundingsPlan): void
 
 function lights(): THREE.Light[] {
   const sun = new THREE.DirectionalLight('#fff2d8', 2.2);
-  sun.position.set(14, 22, 10);
+  sun.position.set(...SUN_POSITION);
   const fill = new THREE.DirectionalLight('#bcdcff', 0.4);
   fill.position.set(-12, 10, -10);
   return [new THREE.HemisphereLight('#e8f0ff', '#7d7466', 1.1), sun, fill];

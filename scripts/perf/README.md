@@ -30,6 +30,8 @@ before/after runs.
 - **Benchmark wrappers:** `matched.sh`, `round2.sh` to `round4.sh`, `t47-bench.sh`,
   `t49-*.sh`, `t50-bench.sh`. They call `scripts/benchmark-fps.mjs`. Each one has a hardcoded
   `REPO` path at the top, so edit that line before running them from another checkout.
+- **Cost of a frame:** `gl-cost.js` runs inside the page, injected by `benchmark-fps.mjs --gpu-cost`: GPU and CPU time, draw
+  calls, triangles, programs, textures and memory, also in production builds.
 - **Analysis:** `bench-analyze.py` (Python 3) summarises benchmark output.
 
 File names hint at the investigation each one came from. The code in each file is the reference

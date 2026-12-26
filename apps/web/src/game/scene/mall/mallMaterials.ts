@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { MaterialQuality } from '../../settings/GraphicsConfig';
+import { applyLeafCard, applyLeafSurface } from '../foliageSurface/leafSurface';
 import { applyGlassSurface, GLASS_SKY_TINT } from '../glassSurface';
 import {
   createWaterClock,
@@ -198,6 +199,23 @@ export function createMallMaterials(options: MaterialOptions): MallMaterials {
       sheenRoughness: 0.6,
     });
 
+  /** Crowns, shrubs and hedges; a flat colour on Low. */
+  const leaves = (color: string): THREE.Material => {
+    const material = make({ color, envMapIntensity: 0.55 });
+    if (material instanceof THREE.MeshStandardMaterial) applyLeafSurface(material);
+    return material;
+  };
+
+  const looseLeaves = make({
+    color: '#6d9c4d',
+    roughness: 0.72,
+    map: leafCluster,
+    alphaTest: 0.38,
+    side: THREE.DoubleSide,
+    envMapIntensity: 0.7,
+  });
+  if (looseLeaves instanceof THREE.MeshStandardMaterial) applyLeafCard(looseLeaves);
+
   const slots: Record<MallSlot, THREE.Material> = {
     fabric: make({
       color: '#ffffff',
@@ -251,21 +269,9 @@ export function createMallMaterials(options: MaterialOptions): MallMaterials {
       }),
     ),
     dark: make({ color: '#1c1e21', roughness: 0.68 }),
-    leaf: make({ color: '#356d34', roughness: 0.76, side: THREE.DoubleSide, envMapIntensity: 0.5 }),
-    leafLight: make({
-      color: '#78a94f',
-      roughness: 0.74,
-      side: THREE.DoubleSide,
-      envMapIntensity: 0.55,
-    }),
-    leafCard: make({
-      color: '#6d9c4d',
-      roughness: 0.72,
-      map: leafCluster,
-      alphaTest: 0.38,
-      side: THREE.DoubleSide,
-      envMapIntensity: 0.7,
-    }),
+    leaf: leaves('#356d34'),
+    leafLight: leaves('#78a94f'),
+    leafCard: looseLeaves,
     soil: make({ color: '#4a3626', roughness: 1 }),
     lawn: make({
       color: textured ? '#ffffff' : '#5c8f3c',
@@ -337,8 +343,8 @@ export function createMallMaterials(options: MaterialOptions): MallMaterials {
     map: tile,
     normalMap: tileNormal,
     normalScale: physical ? 0.16 : 0.28,
-    clearcoat: 0.92,
-    clearcoatRoughness: 0.055,
+    clearcoat: 0.6,
+    clearcoatRoughness: 0.14,
     envMapIntensity: physical ? 1.2 : 0.9,
   });
   const plankFloor = make({
@@ -347,8 +353,8 @@ export function createMallMaterials(options: MaterialOptions): MallMaterials {
     map: planks,
     normalMap: planksNormal,
     normalScale: 0.3,
-    clearcoat: 0.58,
-    clearcoatRoughness: 0.2,
+    clearcoat: 0.35,
+    clearcoatRoughness: 0.32,
     envMapIntensity: 0.8,
   });
   const wall = make({

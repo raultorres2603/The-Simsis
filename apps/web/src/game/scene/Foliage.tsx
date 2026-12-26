@@ -7,6 +7,7 @@ import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManife
 import { getGraphicsConfig, type GraphicsSetting } from '../settings/GraphicsConfig';
 import { useEffectiveGraphicsConfig } from '../settings/useEffectiveGraphicsConfig';
 import { localPlayerRuntime } from '../systems/localPlayer';
+import { useLeafCard, useLeafSurface } from './foliageSurface/leafSurface';
 import { propMaterialOptions, useStagedTint } from './propMaterials';
 import { GLBFoliage } from './GLBFoliage';
 import { CompositeCanopy } from './CompositeCanopy';
@@ -197,9 +198,13 @@ export function Foliage({
   );
 
   const [barkMaterial, setBarkMaterial] = useState<THREE.MeshStandardMaterial | null>(null);
-  const [cardMaterial, setCardMaterial] = useState<THREE.MeshStandardMaterial | null>(null);
+  const [stagedCards, setCardMaterial] = useState<THREE.MeshStandardMaterial | null>(null);
   const [gardenMaterial, setGardenMaterial] = useState<THREE.MeshStandardMaterial | null>(null);
-  const coreSurfaceMaterial = useStagedTint(gardenMaterial, coreMaterial, '#ffffff');
+  const cardMaterial = useLeafCard(stagedCards, tier);
+  const coreSurfaceMaterial = useLeafSurface(
+    useStagedTint(gardenMaterial, coreMaterial, '#ffffff'),
+    tier,
+  );
   /** The composite needs both staged materials before any trunk is shown. */
   const compositeMaterialsReady = cardMaterial !== null && gardenMaterial !== null;
 

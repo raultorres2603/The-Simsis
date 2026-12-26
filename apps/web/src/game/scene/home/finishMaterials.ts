@@ -35,7 +35,7 @@ const LOOKS: Readonly<Record<FinishKind, Look>> = {
   upholstery: { roughness: 0.95, normalScale: 0.9, sheen: 0.7 },
   'wall-tile': { roughness: 0.16, normalScale: 0.6, clearcoat: 0.7, clearcoatRoughness: 0.08 },
   'wall-wood': { roughness: 0.52, normalScale: 0.9, clearcoat: 0.15, clearcoatRoughness: 0.4 },
-  parquet: { roughness: 0.6, normalScale: 0.5, clearcoat: 0.45, clearcoatRoughness: 0.22 },
+  parquet: { roughness: 0.6, normalScale: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.36 },
   'floor-tile': { roughness: 0.34, normalScale: 0.6, clearcoat: 0.4, clearcoatRoughness: 0.16 },
   terrazzo: { roughness: 0.24, clearcoat: 0.6, clearcoatRoughness: 0.1 },
   marble: { roughness: 0.2, normalScale: 0.5, clearcoat: 0.8, clearcoatRoughness: 0.06 },

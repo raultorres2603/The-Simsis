@@ -8,7 +8,7 @@ import { getGraphicsConfig } from '../../settings/GraphicsConfig';
 import { useEffectiveGraphicsConfig } from '../../settings/useEffectiveGraphicsConfig';
 import { Npcs, PlayerAvatar, RemoteAvatars } from '../Characters';
 import { Lighting } from '../Lighting';
-import { createWaterNormalTexture } from '../../textures';
+import { createWaterTexture } from '../../textures';
 import { waterSurfaceLevel } from '../waterSurface';
 import { PortalGate } from '../world/PortalGate';
 import { MallAtmosphere } from './MallAtmosphere';
@@ -54,7 +54,7 @@ export function MallScene({ floor }: { floor: 0 | 1 }) {
   const waterLevel = waterSurfaceLevel(graphics);
   const effective = useEffectiveGraphicsConfig();
   const [floorReflection] = useState(createPlanarReflectionUniforms);
-  const waterNormal = useMemo(() => createWaterNormalTexture(256, 4), []);
+  const waterNormal = useMemo(() => createWaterTexture(256, 4), []);
   useEffect(() => () => waterNormal.dispose(), [waterNormal]);
 
   const materials = useMemo(() => {

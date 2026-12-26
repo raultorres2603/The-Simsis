@@ -6,7 +6,8 @@ import { ParkedPBRMaterial } from '../loaders/ParkedPBRMaterial';
 import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManifest';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
 import { buildingSurfaceLevel, useBuildingSurface } from './buildingSurface';
-import { GLASS_TINT, useGlassSurface } from './glassSurface';
+import { GLASS_GLOW, GLASS_TINT, useGlassSurface } from './glassSurface';
+import { useLeafSurface } from './foliageSurface/leafSurface';
 import { propMaterialOptions, useFlatMaterial, useStagedTint } from './propMaterials';
 
 interface WindowProps {
@@ -192,7 +193,7 @@ export function Cafe() {
   const signBacking = useStagedTint(woodRaw, flatWood, '#3f3330');
   const signPanel = useStagedTint(woodRaw, flatWood, '#4a3b36');
   const glassMaterial = useGlassSurface(
-    useStagedTint(glass, flatGlass, GLASS_TINT, '#ffc97c', 0.22),
+    useStagedTint(glass, flatGlass, GLASS_TINT, '#ffc97c', GLASS_GLOW),
     graphicsConfig.hdrEnabled,
   );
   const awningCream = useStagedTint(fabric, flatFabric, '#f7e6cc');
@@ -203,9 +204,9 @@ export function Cafe() {
   const handle = useStagedTint(metalHandle, flatMetal, '#d8b054');
   const lampLens = useStagedTint(lens, flatLens, '#ffe2a1', '#ffc76a', 1.5);
   const pot = useStagedTint(masonry, foundationFallback, '#a96b51');
-  const leafDark = useStagedTint(garden, flatLeaf, '#5f9558');
-  const leafMid = useStagedTint(garden, flatLeaf, '#7fb36f');
-  const leafLight = useStagedTint(garden, flatLeaf, '#8cbc77');
+  const leafDark = useLeafSurface(useStagedTint(garden, flatLeaf, '#5f9558'), graphics);
+  const leafMid = useLeafSurface(useStagedTint(garden, flatLeaf, '#7fb36f'), graphics);
+  const leafLight = useLeafSurface(useStagedTint(garden, flatLeaf, '#8cbc77'), graphics);
   const flowerPink = useStagedTint(garden, flatLeaf, '#f4a7b9');
   const flowerYellow = useStagedTint(garden, flatLeaf, '#f6d37a');
 

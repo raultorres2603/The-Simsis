@@ -9,6 +9,7 @@ import {
   type GLBModelKey,
   type MaterialPaletteRole,
 } from './glbModels';
+import { applyLeafSurface } from './foliageSurface/leafSurface';
 import { useWarmCompile } from './warmCompile';
 
 export type LeafVariant = 'green' | 'pink';
@@ -49,6 +50,17 @@ interface Resources {
   readonly depthMaterials: readonly THREE.Material[];
 }
 
+/** Crowns modelled as smooth lumps. They are only loaded on Medium and above. */
+const LEAFY_ROLES: ReadonlySet<MaterialPaletteRole> = new Set([
+  'blossomPrimary',
+  'blossomSecondary',
+  'broadleaf',
+  'shrubGreen',
+  'shrubPink',
+]);
+/** Petals are smaller than leaves. */
+const BLOSSOM = { leafScale: 0.55 } as const;
+
 function isMaskMaterial(material: THREE.Material): boolean {
   return material.alphaTest > 0 && !material.transparent;
 }
@@ -79,6 +91,7 @@ function paletteMaterial(
     material.emissiveIntensity = 1;
   }
   material.toneMapped = true;
+  if (LEAFY_ROLES.has(role)) applyLeafSurface(material, BLOSSOM);
   if (isMaskMaterial(source)) {
     material.alphaTest = 0.45;
     material.transparent = false;

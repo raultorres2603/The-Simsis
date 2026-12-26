@@ -1,8 +1,14 @@
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ASSET_ENTRIES } from '../../loaders/assetManifest';
 import { createMallMaterials } from './mallMaterials';
-import { applyMallPhotoTextures, MARBLE_TILE_METRES, OAK_REPEAT } from './mallPhotoTextures';
+import {
+  applyLawnPhoto,
+  applyMallPhotoTextures,
+  LAWN_TILE_METRES,
+  MARBLE_TILE_METRES,
+  OAK_REPEAT,
+} from './mallPhotoTextures';
 
 function fakeLoader() {
   const urls: string[] = [];
@@ -46,8 +52,8 @@ describe('mall photographic floors', () => {
       load: loader.load,
     });
     await flush();
-    expect(loader.urls).toHaveLength(6);
-    expect(loader.urls.every((url) => url.startsWith('/assets/textures/mall/'))).toBe(true);
+    expect(loader.urls).toHaveLength(9);
+    expect(loader.urls.filter((url) => url.startsWith('/assets/textures/mall/'))).toHaveLength(6);
     expect(loader.urls).toContain(ASSET_ENTRIES.mallMarble.variants['1k']?.albedo);
     expect(loader.urls).toContain(ASSET_ENTRIES.mallOak.variants['1k']?.albedo);
     expect(floor.map).not.toBe(procedural);
@@ -57,6 +63,22 @@ describe('mall photographic floors', () => {
     const planks = materials.plankFloor as THREE.MeshStandardMaterial;
     expect(planks.map?.repeat.toArray()).toEqual([...OAK_REPEAT]);
     stop();
+    materials.dispose();
+  });
+
+  it('lays the grass of the plaza on the garden beds, always from the small files', async () => {
+    const loader = fakeLoader();
+    const materials = createMallMaterials({ quality: 'physical', anisotropy: 4 });
+    const lawn = materials.slots.lawn as THREE.MeshStandardMaterial;
+    const stop = applyLawnPhoto(lawn, { quality: 'physical', anisotropy: 4, load: loader.load });
+    await flush();
+    const { albedo, normal, roughness } = ASSET_ENTRIES.grass.variants['512']!;
+    expect(loader.urls).toEqual([albedo, normal, roughness]);
+    expect(lawn.map?.repeat.x).toBeCloseTo(1 / LAWN_TILE_METRES);
+    const freed = vi.fn();
+    lawn.map!.addEventListener('dispose', freed);
+    stop();
+    expect(freed).toHaveBeenCalledOnce();
     materials.dispose();
   });
 

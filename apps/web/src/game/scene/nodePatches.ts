@@ -39,12 +39,19 @@ export interface HairNodePatch {
   readonly map: THREE.Texture;
 }
 
+/** Mat of leaves laid in metres; `uLfTile` is mats per metre. */
+export interface LeavesNodePatch {
+  readonly uLfMat: { value: THREE.Texture };
+  readonly uLfTile: { value: number };
+}
+
 export interface NodePatches {
   water?: WaterNodePatch;
   planar?: PlanarNodePatch;
   glass?: GlassNodePatch;
   building?: BuildingSurfaceOptions;
   hair?: HairNodePatch;
+  leaves?: LeavesNodePatch;
 }
 
 const registry = new WeakMap<THREE.Material, NodePatches>();

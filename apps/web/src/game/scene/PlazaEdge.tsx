@@ -6,6 +6,7 @@ import { ParkedPBRMaterial } from '../loaders/ParkedPBRMaterial';
 import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManifest';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
 import { FlowerInstances, type FlowerCluster } from './Nature';
+import { useLeafSurface } from './foliageSurface/leafSurface';
 import { propMaterialOptions, useFlatMaterial, useStagedTint } from './propMaterials';
 
 /**
@@ -192,7 +193,7 @@ function Hedges() {
   const resolution = resolutionForTextureScale(config.textureScale);
   const [garden, setGarden] = useState<THREE.MeshStandardMaterial | null>(null);
   const fallback = useFlatMaterial('#4f8a43', { roughness: 1, envMapIntensity: 0.15 });
-  const material = useStagedTint(garden, fallback, '#5c9a4c');
+  const material = useLeafSurface(useStagedTint(garden, fallback, '#5c9a4c'), graphics);
   const detail = config.detail === 'low' ? 0 : 1;
   const geometry = useMemo(() => createHedgeGeometry(HEDGE_RUNS, detail), [detail]);
   useEffect(() => () => geometry.dispose(), [geometry]);

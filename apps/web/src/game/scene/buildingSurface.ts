@@ -26,6 +26,7 @@
 import { ShaderChunk, type MeshStandardMaterial } from 'three';
 import { useEffect, useMemo } from 'react';
 import type { GraphicsSetting } from '../settings/GraphicsConfig';
+import { glFloat } from '../glsl';
 import { setNodePatch } from './nodePatches';
 
 export type BuildingSurfaceKind = 'wall' | 'plinth' | 'roof' | 'trim';
@@ -63,10 +64,6 @@ const MAP_UV_NAMES = /\b(?:vMapUv|vNormalMapUv|vRoughnessMapUv)\b/g;
 /** A built-in chunk with its UV varyings replaced by the world-space `bsUv`. */
 function worldUvChunk(name: keyof typeof ShaderChunk): string {
   return ShaderChunk[name].replace(MAP_UV_NAMES, 'bsUv');
-}
-
-function glFloat(value: number): string {
-  return Number.isInteger(value) ? `${value}.0` : String(value);
 }
 
 const VERTEX_HEADER = /* glsl */ `

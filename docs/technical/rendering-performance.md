@@ -2,7 +2,7 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-17
+> **Last reviewed:** 2026-12-26
 > **Source of truth:** `apps/web/src/game/GameCanvas.tsx`, `apps/web/src/game/settings/GraphicsConfig.ts`, `apps/web/src/game/loaders/mapPreload.ts`, `apps/web/src/game/maps/registry.ts`
 > **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`, `docs/specs/TASK-041-life-sim-realism.md`, `docs/specs/TASK-042-mall-atrium-redesign.md`, `docs/specs/TASK-043-photoreal-textures-plaza-rebuild.md`, `docs/specs/TASK-044-mall-density-photoreal-floors.md`
 > **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/settings/GraphicsEffects.tsx`, `apps/web/src/game/settings/WebGLContextGuard.tsx`, `apps/web/src/game/settings/contextLoss.ts`, `apps/web/src/game/settings/rendererInfo.ts`, `apps/web/src/game/dev/RenderStabilityProbe.tsx`, `apps/web/src/game/dev/AssetProbe.tsx`, `apps/web/src/game/dev/renderStats.ts`, `apps/web/src/game/dev/FpsCounter.tsx`, `apps/web/src/game/scene/Foliage.tsx`, `apps/web/src/game/scene/foliage.ts`, `apps/web/src/game/scene/glbModels.ts`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/scene/GLBFoliage.tsx`, `apps/web/src/game/scene/GLBProps.tsx`, `apps/web/src/game/loaders/StagedGLB.tsx`, `apps/web/src/game/loaders/useAssetGLTF.ts`, `apps/web/src/game/loaders/ParkedPBRMaterial.tsx`, `apps/web/src/game/loaders/pbrTextureLifetime.ts`, `apps/web/src/game/scene/propMaterials.ts`, `apps/web/src/game/scene/geometryUV.ts`, `apps/web/src/game/scene/NeighborhoodDecor.tsx`, `apps/web/src/game/scene/plazaDetailGeometry.ts`, `apps/web/src/game/scene/mall/MallAtmosphere.tsx`, `scripts/benchmark-fps.mjs`, `scripts/measure-entry.mjs`, `scripts/render-stability-check.mjs`, `scripts/verify-assets.mjs`
@@ -20,22 +20,22 @@ preference, a renderer-detection probe, and a zero-dependency Chromium/CDP bench
 `GameCanvas` creates one React Three Fiber `Canvas` with an orthographic camera. The renderer reads
 the persisted graphics tier and derives the canvas and effect settings from it.
 
-| Setting          | Current value                                                                                                    |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Camera           | Orthographic; initial position `[23, 27, 23]`, zoom `48`, near `0.1`, far `200`                                  |
-| Frame rate       | At most 30 FPS; see [Frame-rate cap](#frame-rate-cap-task-075).                                                  |
-| Camera follow    | `CameraRig` follows 32% of the local player position and smooths toward it.                                      |
-| Zoom             | Multiplier clamped to `0.72–1.9`; base zoom depends on viewport size.                                            |
-| Shadows          | Tiered: basic/hard at Low, percentage/PCF above Low; shadow-map size `512`/`1024`/`2048`/`2048`.                 |
-| Shadow camera    | Orthographic `[-24, 24, 24, -24, 1, 80]`; bias `-0.0004`, normal bias `0.025`.                                   |
-| DPR              | `[1, dprCap]` with `1.0`/`1.25`/`1.5`/`1.5` per tier.                                                            |
-| Background       | Sky color `#cfe6f3`; matching fog from near `55` to far `80`/`100`/`115`/`130`.                                  |
-| Antialiasing     | Enabled.                                                                                                         |
-| Power preference | Mapped from the adapter preference: `auto`/`discrete` → `high-performance`; `integrated` → `low-power`.          |
-| Post-processing  | Low none; Medium/High/Ultra use `EffectComposer` with ACES tone mapping plus tiered Bloom/SSAO/Vignette.         |
-| Composer MSAA    | `4` on Low (unused — no composer); `0` on Medium/High/Ultra. Canvas `antialias` covers Low.                      |
-| Environment map  | 1K Kiara late-afternoon HDRI on Medium/High/Ultra; Low disables it and keeps ambient `0.16` + hemisphere `0.32`. |
-| Physics          | None; movement uses the shared world functions.                                                                  |
+| Setting          | Current value                                                                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Camera           | Orthographic; initial position `[23, 27, 23]`, zoom `48`, near `0.1`, far `200`                                                 |
+| Frame rate       | At most 30 FPS; see [Frame-rate cap](#frame-rate-cap-task-075).                                                                 |
+| Camera follow    | `CameraRig` follows 32% of the local player position and smooths toward it.                                                     |
+| Zoom             | Multiplier clamped to `0.72–1.9`; base zoom depends on viewport size.                                                           |
+| Shadows          | Tiered: basic/hard at Low, percentage/PCF above Low; shadow-map size `512`/`1024`/`2048`/`2048`.                                |
+| Shadow camera    | Orthographic, half-width by map (plaza 24); bias `-0.0004`, normal bias one texel of the map (TASK-083).                        |
+| DPR              | `[1, dprCap]` with `1.0`/`1.25`/`1.5`/`1.5` per tier.                                                                           |
+| Background       | Sky color `#cfe6f3`; matching fog from `46` outdoors on Medium and above, else `55`, to `80`/`100`/`115`/`130`.                 |
+| Antialiasing     | The canvas on Low; SMAA after the effects on Medium and above (TASK-083).                                                       |
+| Power preference | Mapped from the adapter preference: `auto`/`discrete` → `high-performance`; `integrated` → `low-power`.                         |
+| Post-processing  | Low none; Medium/High/Ultra use `EffectComposer` with ACES tone mapping, SMAA and tiered bloom, contact shadows and vignette.   |
+| Composer MSAA    | `4` on Low (unused — no composer); `0` on Medium/High/Ultra. Canvas `antialias` covers Low.                                     |
+| Environment map  | 1K Kiara late-afternoon HDRI without its sun on Medium/High/Ultra; Low disables it and keeps the ambient and hemisphere lights. |
+| Physics          | None; movement uses the shared world functions.                                                                                 |
 
 The scene composition is `Lighting`, `Ground`, `DistantScene`, `Fountain`, `Cafe`, `Residence`,
 `House`, `Playground`, `Nature`, `StreetFurniture`, `Npcs`, `PlayerAvatar`, `RemoteAvatars`, and
@@ -55,7 +55,8 @@ source of truth. The values below summarize it; code wins if they drift.
 | HDRI enabled                 | No      | Yes        | Yes                 | Yes                 |
 | HDRI resolution config       | 1K      | 1K         | 2K*                 | 2K*                 |
 | Composer MSAA                | 4**     | 0          | 0                   | 0                   |
-| SSAO                         | Off     | Low (8)    | Medium (8)          | High (16)           |
+| SMAA (TASK-083)              | No      | Yes        | Yes                 | Yes                 |
+| Contact shadows (reads)      | Off     | 6          | 6                   | 10                  |
 | Bloom                        | Off     | Subtle     | Medium              | Full                |
 | Vignette                     | Off     | Off        | Subtle              | Medium              |
 | Point lights                 | 0       | 0          | 4                   | 4                   |
@@ -73,7 +74,7 @@ source of truth. The values below summarize it; code wins if they drift.
 | Target FPS (TASK-075)        | 30      | 30         | 30                  | 30                  |
 
 \* The 2K HDRI is not shipped. High/Ultra keep the 2K config label and the stronger environment
-intensity (`0.72`) but load the 1K file; Medium uses `0.62`. Low disables the HDRI.
+intensity (`1`) but load the 1K file; Medium uses `0.95`. Low disables the HDRI.
 
 † `textureScale` also selects the texture file size (`resolutionForTextureScale`: ≤0.5 → 512, ≥2 →
 2K, else 1K). Only six Poly Haven materials ship a 2K variant (road, pavement, facade, stucco, bark,
@@ -97,14 +98,14 @@ Two configuration details matter when reviewing the renderer:
 
 `GraphicsEffects` mounts no composer for Low. For the other tiers it renders:
 
-| Tier   | Effects                                                        |
-| ------ | -------------------------------------------------------------- |
-| Medium | Bloom subtle (`0.15`), SSAO low (8 samples), ACES tone mapping |
-| High   | Bloom medium (`0.2`), SSAO medium (8), Vignette subtle, ACES   |
-| Ultra  | Bloom full (`0.25`), SSAO high (16), Vignette medium, ACES     |
+| Tier   | Effects                                                         |
+| ------ | --------------------------------------------------------------- |
+| Medium | Contact shadows (6 reads), bloom `0.2`, ACES, SMAA              |
+| High   | Contact shadows (6), bloom `0.28`, subtle vignette, ACES, SMAA  |
+| Ultra  | Contact shadows (10), bloom `0.35`, medium vignette, ACES, SMAA |
 
-Composer MSAA is `0` for Medium/High/Ultra; the canvas `antialias` covers Low. The prior `4×`
-composer MSAA was the largest single per-pixel cost at high DPR and has been removed.
+Composer MSAA is `0` for Medium/High/Ultra: at high DPR it was the largest cost per pixel. How each effect works is in
+[TASK-083](#task-083-one-sun-contact-shadows-leaves-and-clear-water).
 
 The values are static: there is no bloom pulse, exposure adaptation, or animated vignette. That is
 why the pipeline needs no separate `prefers-reduced-motion` branch; reduced-motion still applies to
@@ -312,7 +313,7 @@ on every preset, the [frame-rate cap](#frame-rate-cap-task-075).
   (`game/settings/redrawOnResize.ts`) draws again in the same task, so the browser never paints the
   cleared (black or sky-coloured) canvas. A paused canvas is redrawn when its loop resumes.
 - **Runtime safety:** the EffectComposer resizes itself when `gl.getPixelRatio()` changes; toggling
-  SSAO rebuilds the composer behind the existing ready gate.
+  the ambient occlusion only rebuilds the effect pass.
 - **Diagnostics:** `?adaptive=0|1`, `?gfxLevel=N`, `?gfxOps=a,b` (also `lod-near`, `vignette-off`,
   `hdri-off`, `post-off` for A/B only), and `window.__simsisAdaptiveQuality()`.
 - **Measured:** Intel iGPU plaza Ultra 12.9 → 40.3 FPS, mall High 17.3 → 38.4 FPS; RTX 5070 Ultra
@@ -499,12 +500,10 @@ emissive color/intensity, and per-instance colors remain caller inputs because t
 is authoritative. A per-element tint clone shares the staged material's texture objects; it does not
 clone a texture or change a shared URL's transform.
 
-Current lighting uses the 1K HDRI for ambient and reflections; environment intensity is `0.72`
-for High/Ultra and `0.62` for Medium. Ambient is `0.16`, the plaza hemisphere fill is `0.38`, the warm
-sun is `2.5` at `[14, 22, 10]` (`#fff2d8`), and the plaza cool fill is `0.3` at `[-12, 10, -10]`
-(`#bcdcff`). Low disables the HDRI entirely; ambient `0.16` and hemisphere `0.32` remain. The
-`0.85` hemisphere fallback exists only inside the enabled-HDRI `AssetBoundary` while the HDRI is
-loading or has failed; it is not the Low-tier lighting.
+Current lighting uses the 1K HDRI, without its sun, for ambient and reflections. The values are in
+[`Lighting.tsx`](../../apps/web/src/game/scene/Lighting.tsx) and the place of the sun in
+[`sunlight.ts`](../../apps/web/src/game/scene/sunlight.ts). Low has no HDRI. The `0.85` hemisphere
+fallback exists only while an enabled HDRI is loading or has failed; it is not the Low-tier lighting.
 
 - **Ground:** a 96 × 96 grass plane uses the Poly Haven grass set with a `#b4f0c4` tint and the
   canonical `32 × 32` repeat. Medium/High/Ultra load the shipped 1K JPG set; Low selects the prepared
@@ -1390,6 +1389,9 @@ The mall frame cost was not measured in a matched benchmark; the Medium gate rem
 
 ## TASK-050 half-resolution ambient occlusion
 
+> Superseded by [TASK-083](#task-083-one-sun-contact-shadows-leaves-and-clear-water): there is no normal pass any more, and
+> every tier runs at half size. The WebGPU trial keeps its own occlusion.
+
 - **Rule.** `GraphicsConfig.ssaoResolutionScale` sets the SSAO resolution relative to the composer
   buffer: Medium and High 0.5, Ultra 1 (Low has no SSAO).
 - **How.** Below 1, `GraphicsEffects` passes `resolutionScale` to `EffectComposer`, which inserts a
@@ -1792,3 +1794,48 @@ texture stays (about 6 MB, plus the depth buffer). `OwnBalcony` is real geometry
 - To look at one moment without an account: `?mallProbe=1&map=house&deliver=fridge-white@30,9,0&at=12`.
 
 Measurements are in the [evidence](../reviews/TASK-082/evidence.md).
+
+## TASK-083 one sun, contact shadows, leaves and clear water
+
+[Specification with the audit](../specs/TASK-083-photoreal-rendering.md) · [Evidence](../reviews/TASK-083/evidence.md)
+
+- **One sun.** `SUN_POSITION` (`scene/sunlight.ts`) is the only place that says where it is: shadows, sparkles on water, the
+  surroundings of the flat and the turn of the sky read it. It stands to the left of the camera, so walls that face +z are lit and
+  walls that face +x are in shade. **A sun behind the camera hides every shadow behind its object.**
+- **The HDRI has no sun.** `withoutSun` (`scene/skyLight.ts`) limits the radiance to 6 when the file is decoded, through the
+  `extensions` hook of drei's `<Environment>`. **Do the same with any new outdoor HDRI**: the sun of a photograph lights walls
+  again, and the filtered map gives it no shadow.
+- **Contact shadows** (`settings/contactOcclusion.ts`). One pass at half size reads the depth of the finished picture, works out
+  the way each surface faces from it, and stores occlusion and distance. The effect pass takes the mean of 4 × 4 blocks, in which
+  every pixel looked in its own direction, weighted by distance. The composer has **no normal pass**: a frame is the main pass, the
+  shadow pass and the planar reflection, if any. Counting models of earlier tasks that add a third scene pass no longer hold.
+- **Edges.** `GraphicsConfig.smaa` adds SMAA after tone mapping. The glow (`settings/glow.ts`) works at half the size of the picture, which pays for most of it.
+- **Glow.** The threshold is 1.2, over a white wall in the sun. A new emissive surface glows only over that.
+- **Foliage** (`scene/foliageSurface/`). `useLeafSurface` covers any solid shape in the leaf mat, in metres, whatever its UVs;
+  `useLeafCard` lights cards of loose leaves like the crown they belong to. The mat is a 512 px texture drawn once per visit from the
+  six leaves of Leaf Set 001. On Low both return the material they are given.
+- **Scattered light** (`scene/subsurface.ts`) replaces `RE_Direct` for skin and leaves. It compiles to nothing with hard shadows.
+- **Water** (`scene/waterSurface.ts`). On Medium and above the body is opaque: the shader bends the line of sight, finds the point
+  of the bottom and applies the absorption of the way there and back. `createWaterTexture` holds the normal of the waves in RGB and
+  the light that the same waves throw on the bottom in alpha.
+- **Textures that change** must keep their size, like the leaf mat: WebGPU fails on a texture that is destroyed and made again
+  while something is using it.
+
+Measured cost of a frame (integrated Intel GPU, DPR 2, production builds, medians of three repeats):
+
+| Map   | Preset | GPU ms      | CPU ms    | Draw calls    | Texture memory (MB) |
+| ----- | ------ | ----------- | --------- | ------------- | ------------------- |
+| plaza | Low    | 4.6 → 4.6   | 4.7 → 4.7 | 1,386 → 1,394 | 90 → 90             |
+| plaza | Medium | 14.8 → 13.1 | 6.4 → 4.4 | 1,094 → 685   | 322 → 309           |
+| plaza | High   | 27.3 → 25.7 | 8.5 → 6.6 | 1,279 → 872   | 497 → 478           |
+| plaza | Ultra  | 49.2 → 27.6 | 9.2 → 6.7 | 1,276 → 869   | 552 → 479           |
+| mall  | Low    | 2.5 → 2.5   | 2.3 → 2.3 | 713 → 700     | 32 → 32             |
+| mall  | Medium | 16.2 → 14.0 | 4.7 → 3.3 | 1,312 → 889   | 144 → 135           |
+| mall  | High   | 30.6 → 28.4 | 5.1 → 3.8 | 1,398 → 947   | 313 → 298           |
+| mall  | Ultra  | 55.8 → 34.4 | 8.4 → 6.4 | 1,908 → 1,457 | 376 → 306           |
+| house | Low    | 0.9 → 0.9   | 0.5 → 0.5 | 92 → 92       | 32 → 32             |
+| house | Medium | 5.8 → 5.2   | 1.0 → 0.7 | 193 → 127     | 137 → 124           |
+| house | High   | 8.9 → 8.2   | 1.1 → 0.8 | 194 → 128     | 252 → 232           |
+| house | Ultra  | 12.7 → 8.6  | 1.2 → 0.8 | 194 → 128     | 306 → 232           |
+
+With vertical sync on, High gains 6 %, Ultra from 18 to 51 %, and Low and Medium stay within noise.

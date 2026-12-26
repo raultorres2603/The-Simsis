@@ -128,7 +128,8 @@ export const PROP_MATERIAL_PRESETS: Readonly<Record<PropPresetId, PropMaterialPr
     normalScale: 0.02,
     roughness: 0.06,
     metalness: 0,
-    envMapIntensity: 1.7,
+    // The sky alone reflects far less than the photographed sun did (TASK-083).
+    envMapIntensity: 5,
     flatShading: false,
     side: DoubleSide,
   }),

@@ -18,6 +18,7 @@
 import type * as THREE from 'three/webgpu';
 import {
   abs,
+  cameraViewMatrix,
   cross,
   dFdx,
   dFdy,
@@ -42,8 +43,14 @@ import {
   vec4,
 } from 'three/tsl';
 import { BUILDING_SURFACE_KINDS, type BuildingSurfaceOptions } from '../scene/buildingSurface';
+import { LEAF_MAT_MEAN } from '../scene/foliageSurface/leafMatSize';
 import { GLASS_F0 } from '../scene/glassSurface';
-import type { GlassNodePatch, HairNodePatch, NodePatches } from '../scene/nodePatches';
+import type {
+  GlassNodePatch,
+  HairNodePatch,
+  LeavesNodePatch,
+  NodePatches,
+} from '../scene/nodePatches';
 import { drawnProperty, drawnReference, drawnTexture, patchTexture } from './drawnMaterial';
 
 type FloatNode = THREE.Node<'float'>;
@@ -225,4 +232,39 @@ export function applyHairNodes(material: THREE.NodeMaterial, { map }: HairNodePa
   const strandLight = authored.rgb.dot(vec3(0.2126, 0.7152, 0.0722));
   const shade = strandLight.mul(1.65).add(0.65).clamp(0.65, 1.22);
   material.colorNode = vec4(drawnProperty('color', 'color').mul(shade), authored.a);
+}
+
+/**
+ * Mirrors `patchLeafShader`: the leaf mat from the side the surface faces, its gaps at the outline
+ * and the lean of every leaf. The light that gets through leaves stays with the WebGL material.
+ */
+export function applyLeavesNodes(
+  material: THREE.MeshStandardNodeMaterial,
+  { uLfMat, uLfTile }: LeavesNodePatch,
+): void {
+  const n = normalWorldGeometry.normalize();
+  const side = abs(n).add(positionWorld.yzx.mul(23).sin().mul(0.1));
+  const level = side.y.greaterThan(max(side.x, side.z));
+  const alongX = side.z.greaterThanEqual(side.x);
+  const across = select(level.or(alongX), vec3(1, 0, 0), vec3(0, 0, 1));
+  const up = select(level, vec3(0, 0, 1), vec3(0, 1, 0));
+  const tile = drawnReference('value', 'float', uLfTile, (patches) => patches.leaves?.uLfTile);
+  const at = vec2(positionWorld.dot(across), positionWorld.dot(up)).mul(tile);
+  const leaf = drawnTexture(
+    uLfMat.value,
+    at,
+    patchTexture((patches) => patches.leaves?.uLfMat.value),
+  );
+  const facing = abs(normalViewGeometry.z);
+  const age = mix(vec3(1.22, 1.04, 0.72), vec3(0.86, 0.96, 1.02), leaf.g);
+  const solid = select(leaf.r.lessThan(float(0.5).sub(facing.mul(1.5))), float(0), float(1));
+
+  material.colorNode = vec4(
+    drawnProperty('color', 'color').mul(leaf.r.div(LEAF_MAT_MEAN)).mul(age),
+    solid,
+  );
+  material.alphaTest = 0.5;
+  const lean = leaf.gb.mul(2).sub(1);
+  const leaned = n.add(across.mul(lean.x)).add(up.mul(lean.y));
+  material.normalNode = cameraViewMatrix.mul(vec4(leaned, 0)).xyz.normalize();
 }

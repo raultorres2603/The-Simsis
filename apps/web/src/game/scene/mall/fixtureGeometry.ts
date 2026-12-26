@@ -5,6 +5,7 @@ import {
   type WorldFixture,
 } from '@the-simsis/game-config';
 import * as THREE from 'three';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { DetailLevel } from '../../settings/GraphicsConfig';
 import { HOME_FIXTURE_BUILDERS } from '../home/homeFixtures';
 import {
@@ -36,6 +37,73 @@ const DENSITY: Record<DetailLevel, { shrubs: number; flowers: number; props: num
   ultra: { shrubs: 22, flowers: 140, props: 3 },
 };
 
+/** Depth of the bumps of a crown, as a share of its radius. */
+const LUMP_DEPTH = 0.13;
+const LUMP_DETAIL: Record<DetailLevel, number> = { low: 0, medium: 2, high: 3, ultra: 4 };
+
+const lumpBalls = new Map<number, THREE.BufferGeometry>();
+
+/**
+ * A ball whose triangles share their corners, so its normals can be smooth: polyhedra come in loose
+ * triangles. Joining them is slow and there are hundreds of lumps, so each ball is joined once.
+ */
+function lumpBall(detail: number): THREE.BufferGeometry {
+  const ready = lumpBalls.get(detail);
+  if (ready) return ready;
+  const loose = new THREE.IcosahedronGeometry(1, detail);
+  loose.deleteAttribute('normal');
+  loose.deleteAttribute('uv');
+  const ball = mergeVertices(loose, 1e-4);
+  loose.dispose();
+  // Nothing reads it, but the parts of a slot are merged and must have the same attributes.
+  const uv = new Float32Array(ball.getAttribute('position').count * 2);
+  ball.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  lumpBalls.set(detail, ball);
+  return ball;
+}
+
+/** A ball of leaves with bumps and hollows, never the same twice. A plain ball on Low. */
+function leafLump(
+  builder: PartBuilder,
+  slot: 'leaf' | 'leafLight',
+  radius: number,
+  center: { x: number; y: number; z: number },
+  scale: [number, number, number],
+): void {
+  if (builder.level === 'low') {
+    builder.sphere(slot, radius, center, scale);
+    return;
+  }
+  const lump = lumpBall(LUMP_DETAIL[builder.level]).clone();
+  const position = lump.getAttribute('position');
+  const point = new THREE.Vector3();
+  for (let index = 0; index < position.count; index += 1) {
+    point.fromBufferAttribute(position, index);
+    const x = point.x * 3.1 + center.x * 5;
+    const y = point.y * 3.1 + center.y * 5;
+    const z = point.z * 3.1 + center.z * 5;
+    const bump =
+      Math.sin(x + Math.sin(z * 1.3)) * Math.sin(y * 1.2 + 1) + Math.sin(z * 1.7 + y) / 2;
+    point.multiplyScalar(radius * (1 + bump * LUMP_DEPTH));
+    position.setXYZ(index, point.x * scale[0], point.y * scale[1], point.z * scale[2]);
+  }
+  lump.computeVertexNormals();
+  builder.add(slot, lump, center);
+}
+
+/** Lights a card of loose leaves like the ball it sticks out of, not like a sheet of paper. */
+function facingOutwards(card: THREE.BufferGeometry): THREE.BufferGeometry {
+  const position = card.getAttribute('position');
+  const out = new THREE.Vector3();
+  for (let index = 0; index < position.count; index += 1) {
+    out.fromBufferAttribute(position, index);
+    out.y += out.length() * 0.6;
+    out.normalize();
+    card.getAttribute('normal').setXYZ(index, out.x, out.y, out.z);
+  }
+  return card;
+}
+
 /** Crossed alpha-cut leaf cards break the smooth canopy core into individual leaf silhouettes. */
 function leafCards(
   builder: PartBuilder,
@@ -48,10 +116,14 @@ function leafCards(
   if (builder.level === 'low') return;
   const size = radius * 2.35;
   const turn = random() * Math.PI;
-  builder.wallPlane('leafCard', size, size, { x, y, z, ry: turn });
-  builder.wallPlane('leafCard', size, size, { x, y, z, ry: turn + Math.PI / 2 });
+  const upright = (ry: number) => {
+    builder.add('leafCard', facingOutwards(new THREE.PlaneGeometry(size, size)), { x, y, z, ry });
+  };
+  upright(turn);
+  upright(turn + Math.PI / 2);
   if (builder.level === 'high' || builder.level === 'ultra') {
-    builder.floorPlane('leafCard', size, size, { x, y: y + radius * 0.12, z });
+    const flat = new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2);
+    builder.add('leafCard', facingOutwards(flat), { x, y: y + radius * 0.12, z });
   }
 }
 
@@ -74,7 +146,7 @@ function tree(
       y: height * 0.7 + random() * 0.35,
       z: z + Math.sin(angle) * spread,
     };
-    builder.sphere(index % 2 === 0 ? 'leaf' : 'leafLight', radius * 0.78, center, [1, 0.85, 1]);
+    leafLump(builder, index % 2 === 0 ? 'leaf' : 'leafLight', radius * 0.85, center, [1, 0.85, 1]);
     leafCards(builder, center.x, center.y, center.z, radius, random);
   }
 }
@@ -119,14 +191,25 @@ function bigTree(
       y: baseY + height * (0.72 + layer * 0.11) + random() * 0.3,
       z: z + Math.sin(angle) * spread,
     };
-    builder.sphere(
+    leafLump(
+      builder,
       index % 2 === 0 ? 'leaf' : 'leafLight',
-      radius * 0.76,
+      radius * 0.84,
       center,
       [1.05, 0.82, 1.05],
     );
     leafCards(builder, center.x, center.y, center.z, radius, random);
   }
+}
+
+/** Ground with its UVs in metres, so the grass has one size in every bed. */
+function lawnPlane(width: number, depth: number): THREE.BufferGeometry {
+  const plane = new THREE.PlaneGeometry(width, depth).rotateX(-Math.PI / 2);
+  const uv = plane.getAttribute('uv');
+  for (let index = 0; index < uv.count; index += 1) {
+    uv.setXY(index, uv.getX(index) * width, uv.getY(index) * depth);
+  }
+  return plane;
 }
 
 function buildGardenBed(builder: PartBuilder, shape: FixtureShape): void {
@@ -170,7 +253,7 @@ function buildGardenBed(builder: PartBuilder, shape: FixtureShape): void {
     0.03,
   );
   builder.box('soil', halfX * 2 - curb * 2, 0.26, halfZ * 2 - curb * 2, { y: 0.13 });
-  builder.floorPlane('lawn', halfX * 2 - curb * 2, halfZ * 2 - curb * 2, { y: 0.27 });
+  builder.add('lawn', lawnPlane(halfX * 2 - curb * 2, halfZ * 2 - curb * 2), { y: 0.27 });
 
   const innerX = halfX - curb - 0.3;
   const innerZ = halfZ - curb - 0.3;
@@ -214,7 +297,7 @@ function buildGardenBed(builder: PartBuilder, shape: FixtureShape): void {
       y: 0.27 + radius * 0.6,
       z: (random() * 2 - 1) * (innerZ - 0.2),
     };
-    builder.sphere(index % 3 === 0 ? 'leafLight' : 'leaf', radius * 0.82, center, [1, 0.8, 1]);
+    leafLump(builder, index % 3 === 0 ? 'leafLight' : 'leaf', radius * 0.86, center, [1, 0.8, 1]);
     if (index % 2 === 0) leafCards(builder, center.x, center.y, center.z, radius * 1.25, random);
   }
 
@@ -250,7 +333,7 @@ function buildPlanter(builder: PartBuilder, shape: FixtureShape): void {
       y: 0.95 + random() * 0.35,
       z: (random() - 0.5) * halfZ * 1.4,
     };
-    builder.sphere(index % 2 === 0 ? 'leaf' : 'leafLight', radius * 0.82, center, [1, 1.2, 1]);
+    leafLump(builder, index % 2 === 0 ? 'leaf' : 'leafLight', radius * 0.86, center, [1, 1.2, 1]);
     leafCards(builder, center.x, center.y, center.z, radius, random);
   }
   if (builder.level === 'high' || builder.level === 'ultra') {

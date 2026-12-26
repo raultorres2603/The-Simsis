@@ -145,7 +145,7 @@ export function MallAtmosphere({ config, floor }: { config: GraphicsConfig; floo
   return (
     <>
       {config.hdrEnabled ? (
-        <MallEnvironment intensity={config.materialQuality === 'physical' ? 0.62 : 0.45} />
+        <MallEnvironment intensity={config.materialQuality === 'physical' ? 0.48 : 0.4} />
       ) : null}
       <MallLights config={config} floor={floor} />
     </>

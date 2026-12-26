@@ -7,7 +7,8 @@ import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManife
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
 import { buildingSurfaceLevel, useBuildingSurface } from './buildingSurface';
 import { MarketFront } from './MarketFront';
-import { GLASS_TINT, useGlassSurface } from './glassSurface';
+import { GLASS_GLOW, GLASS_TINT, useGlassSurface } from './glassSurface';
+import { useLeafSurface } from './foliageSurface/leafSurface';
 import { propMaterialOptions, useFlatMaterial, useStagedTint } from './propMaterials';
 
 /** Four storeys of 3.15 m plus the plinth: the market block reads as a mid-rise. */
@@ -215,7 +216,7 @@ export function Residence() {
   const door = useStagedTint(woodRaw, flatWood, '#4a5563');
   const handle = useStagedTint(metalHandle, flatMetal, '#d8b054');
   const glassMaterial = useGlassSurface(
-    useStagedTint(glass, flatGlass, GLASS_TINT, '#ffd79a', 0.2),
+    useStagedTint(glass, flatGlass, GLASS_TINT, '#ffd79a', GLASS_GLOW),
     graphicsConfig.hdrEnabled,
   );
   const railing = useStagedTint(metalStructural, flatMetal, '#4b5666');
@@ -227,8 +228,8 @@ export function Residence() {
   const hvacKnob = useStagedTint(metalFastener, flatMetal, '#899099');
   const pergola = useStagedTint(woodTrim, trimFallback, '#8b6b51');
   const pot = useStagedTint(masonry, stoneFallback, '#b77858');
-  const leafDark = useStagedTint(garden, flatLeaf, '#6da663');
-  const leafMid = useStagedTint(garden, flatLeaf, '#86b673');
+  const leafDark = useLeafSurface(useStagedTint(garden, flatLeaf, '#6da663'), graphics);
+  const leafMid = useLeafSurface(useStagedTint(garden, flatLeaf, '#86b673'), graphics);
   const flower = useStagedTint(garden, flatLeaf, '#f4a7b9');
   const tank = useStagedTint(metalStructural, flatMetal, '#9aa3ab');
   const tankCap = useStagedTint(metalStructural, flatMetal, '#7f8891');

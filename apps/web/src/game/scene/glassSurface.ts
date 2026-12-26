@@ -21,6 +21,7 @@
  */
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
+import { glFloat } from '../glsl';
 import { setNodePatch } from './nodePatches';
 
 export interface GlassSurfaceOptions {
@@ -42,10 +43,6 @@ const SKY_FLOOR = 0.16;
 
 export function glassCacheKey(options: GlassSurfaceOptions): string {
   return `glass:${options.transparent ? 't' : 'o'}:${options.sky === null ? 'env' : 'sky'}`;
-}
-
-function glFloat(value: number): string {
-  return Number.isInteger(value) ? `${value}.0` : String(value);
 }
 
 /** Pure string transform, testable without a GL context. */
@@ -116,6 +113,9 @@ export function applyGlassSurface(
  * dark from outside). The warm emissive still reads as a lit interior.
  */
 export const GLASS_TINT = '#4f7584';
+
+/** Light of a room seen from the street in daylight: hardly any. More makes the panes look like card. */
+export const GLASS_GLOW = 0.05;
 
 /** Low-tier sky tint (no environment map); matches the plaza's clear sky. */
 export const GLASS_SKY_TINT = '#5d7f94';

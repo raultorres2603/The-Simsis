@@ -19,8 +19,8 @@
  * 1 = 1K set (Medium), 2 = 2K set (High, Ultra). Procedural canvas textures
  * scale with it as well. Ultra raises anisotropy to 16.
  *
- * TASK-050: Medium and High run ambient occlusion at half resolution
- * (`ssaoResolutionScale: 0.5`); Ultra keeps it at full resolution.
+ * TASK-083: ambient occlusion runs at half resolution on every tier that has it
+ * (`ssaoResolutionScale: 0.5`), and those tiers smooth edges with SMAA.
  *
  * TASK-058: High and Ultra render one planar reflection per map
  * (`planarReflectionSize`); Ultra also lets the polished mall floors sample it.
@@ -74,10 +74,13 @@ export interface GraphicsConfig {
   anisotropy: number;
   composerMultisampling: number;
   /**
-   * Resolution of the ambient-occlusion pass relative to the composer buffer.
-   * Below 1 the normal pass, a depth-downsampling pass and the SSAO effect run
-   * at that scale and SSAO upsamples depth-aware (TASK-050). Ignored when SSAO
-   * is off.
+   * Smooths edges in the finished picture (TASK-083). The canvas does it by itself only when the
+   * scene is drawn straight to it, which is what Low does; with post-processing nothing did.
+   */
+  smaa: boolean;
+  /**
+   * Resolution of the ambient occlusion relative to the picture. The mean of 4 x 4 blocks that
+   * takes its grain away is weighted by depth (`contactOcclusion.ts`). Ignored when it is off.
    */
   ssaoResolutionScale: number;
   postProcessing: boolean;
@@ -138,6 +141,7 @@ const LOW: GraphicsConfig = Object.freeze({
   dprCap: 1.0,
   anisotropy: 1,
   composerMultisampling: 4,
+  smaa: false,
   ssaoResolutionScale: 1,
   postProcessing: false,
   staticMerge: false,
@@ -168,6 +172,7 @@ const MEDIUM: GraphicsConfig = Object.freeze({
   dprCap: 1.25,
   anisotropy: 2,
   composerMultisampling: 0,
+  smaa: true,
   ssaoResolutionScale: 0.5,
   postProcessing: true,
   staticMerge: true,
@@ -198,6 +203,7 @@ const HIGH: GraphicsConfig = Object.freeze({
   dprCap: 1.5,
   anisotropy: 4,
   composerMultisampling: 0,
+  smaa: true,
   ssaoResolutionScale: 0.5,
   postProcessing: true,
   staticMerge: true,
@@ -228,7 +234,8 @@ const ULTRA: GraphicsConfig = Object.freeze({
   dprCap: 1.5,
   anisotropy: 16,
   composerMultisampling: 0,
-  ssaoResolutionScale: 1,
+  smaa: true,
+  ssaoResolutionScale: 0.5,
   postProcessing: true,
   staticMerge: true,
   planarReflectionSize: 512,

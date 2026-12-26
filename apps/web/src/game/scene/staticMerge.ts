@@ -3,7 +3,7 @@
  *
  * Plaza buildings and street furniture are written as many small `<mesh>`
  * elements that share a handful of material objects. Each one is a separate
- * draw in the main, shadow, and SSAO normal passes. `mergeStaticMeshes` bakes
+ * draw in the main and shadow passes. `mergeStaticMeshes` bakes
  * every group of meshes that share a material object, shadow flags and a ground
  * cell (`MERGE_CELL_METRES`) into one
  * geometry in the root's space, adds that mesh under the root, and hides the

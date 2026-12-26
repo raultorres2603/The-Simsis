@@ -17,7 +17,8 @@ const POOL = { radius: 3, rippleOrigin: 2, rippleStrength: 0.3 } as const;
 function shader(): WaterShaderLike {
   return {
     vertexShader: '#include <common>\nvoid main() {\n#include <project_vertex>\n}',
-    fragmentShader: '#include <common>\nvoid main() {\n#include <normal_fragment_maps>\n}',
+    fragmentShader:
+      '#include <common>\n#include <normalmap_pars_fragment>\nvoid main() {\n#include <normal_fragment_maps>\n}',
     uniforms: {},
   };
 }
@@ -129,6 +130,20 @@ describe('water surface shading', () => {
     expect(swell).toBeGreaterThan(source.indexOf('#if WS_LEVEL >= 2'));
     expect(source).toContain('const vec2 wsDirC');
     expect(source).toContain('uWsRippleOrigin ) * 11.0');
+  });
+
+  it('shows a lit bottom under clear water on Medium and above, and nothing of it on Low', () => {
+    const low = patched(0);
+    const medium = patched(1);
+    expect(low.compiled.fragmentShader).not.toContain('vec3 wsBody(');
+    expect(low.material.transparent).toBe(true);
+    const source = medium.compiled.fragmentShader;
+    // The body reads `normalMap`, so it has to come after the chunk that declares it.
+    expect(source.indexOf('vec3 wsBody(')).toBeGreaterThan(
+      source.indexOf('#include <normalmap_pars_fragment>'),
+    );
+    expect(medium.material.transparent).toBe(false);
+    expect(medium.compiled.uniforms.uWsDepth).toEqual({ value: 0.5 });
   });
 
   it('supports constant-depth basins and per-pool sparkle', () => {
