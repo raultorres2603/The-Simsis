@@ -64,11 +64,13 @@ function isHidden(spot: Vec2, target: FloorRect, upright: readonly FloorRect[]):
     x: inside(spot.x, target.minX, target.maxX),
     z: inside(spot.z, target.minZ, target.maxZ),
   };
+  // One right below what is being fixed is not between them.
+  const boards = upright.filter((board) => distanceTo(board, near) > 0.002);
   const steps = Math.ceil(between(spot, near) / 0.015);
   for (let step = 0; step <= steps; step += 1) {
     const t = step / Math.max(1, steps);
     const point = { x: spot.x + (near.x - spot.x) * t, z: spot.z + (near.z - spot.z) * t };
-    if (upright.some((board) => distanceTo(board, point) < 0.002)) return true;
+    if (boards.some((board) => distanceTo(board, point) < 0.002)) return true;
   }
   return false;
 }
