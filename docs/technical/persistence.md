@@ -71,6 +71,7 @@ by 100 and replaces every price of the shop and café seeds. `20261220000200_job
 `20261223000100_gem_promotions.sql` sells promotions for gems (TASK-072). `20261223000200_homes_and_rent.sql` adds
 [Homes and rent](#homes-and-rent-task-073), `20261224000100_wall_view.sql` adds `profiles.wall_view` (TASK-074), and `20261225000100_home_editor.sql` the
 [home furniture](#home-furniture-task-076). `20261229000100_home_delivery.sql` adds [Home delivery](#home-delivery-task-082).
+`20261230000100_furniture_assembly.sql` adds [Furniture assembly](#furniture-assembly-task-084).
 
 ### `public.profiles`
 
@@ -376,6 +377,28 @@ consumption.
   must name exactly what is on order; the times come from `deliveryPlan` in `packages/game-config/src/homeDelivery.ts`. Starting
   twice changes nothing. Errors: `no_delivery`, `workers_on_the_way`, `wrong_items`. It moves no value.
 
+### Furniture assembly (TASK-084)
+
+- `furniture_items.assembly_steps`: 0 for what comes whole. `furniture.test.ts` and `homeAssembly.test.ts` read the migration and fail on
+  drift of products, prices, steps, fee or pace.
+- `home_items.assembly_by`: `player`, `workers` (paid on the ticket) or `called-workers` (paid later); null for what comes whole and for
+  what the player has finished. `assembly_done`: steps the player has finished. `assembly_started_at`: when the next one began, null while
+  nobody is at it.
+- A box is at home, for the player, when `assembly_by` is `player` and `installed_at` is past. With workers, `installed_at` is when they
+  finish, so nothing runs then either.
+- `assembly_fee(price)` (no runtime role may call it) is 15 % of the price, to the nearest cent, and 1,000 at least.
+- `home_commit` takes `assembly` in `p_changes`, the positions in `buys` of what the workers build, adds the fees to the total and writes
+  `home_orders.assembly_coins`. It stops whoever is building. New error: `nothing_to_assemble`.
+- `home_assembly_start(p_user, p_item)` (`service_role` only) starts the clock of a box and stops any other; returns the steps done.
+  Error: `nothing_to_assemble`.
+- `home_assembly_save(p_user, p_item, p_done, p_working)` (`service_role` only) keeps the steps the room has counted. It refuses to go
+  back or faster than 7.5 seconds a step by its own clock (`too_fast`), and a box nobody has started (`not_assembling`). With every step
+  done the piece is like any other. It moves no value.
+- `home_assembly_call(p_user, p_key, p_item, p_expected_coins)` (`service_role` only) charges the fee and puts the box on order again, for
+  the visit on its way or another one. A repeated key charges nothing. Errors: `no_home`, `idempotency_key_reused`, `delivery_running`,
+  `nothing_to_assemble`, `price_changed`, `insufficient_funds`.
+- `home_layout` returns the boxes apart, in `assembly`, by id: a room from before this migration still reads every home.
+
 ### Triggers
 
 `public.set_updated_at()` stamps `updated_at` on update. It uses a fixed empty `search_path` and no
@@ -396,16 +419,18 @@ the `after insert` trigger on `homes` that furnishes it.
 | None                              | `furniture_items`, `home_works`                                                                                                                                                                                        |
 | Writes own rows, no value in them | `profiles`, `characters`                                                                                                                                                                                               |
 
-| Function                    | Executed by     | Effect                                                                  |
-| --------------------------- | --------------- | ----------------------------------------------------------------------- |
-| `purchase_items`            | `authenticated` | Debits coins and grants items                                           |
-| `order_drink`, `order_food` | `authenticated` | Debit coins and leave a receipt                                         |
-| `set_equipment`             | `authenticated` | Changes the outfit                                                      |
-| `take_job`                  | `authenticated` | Starts a career; moves no value                                         |
-| `promote_job`               | `authenticated` | Debits gems, the only function that does; nothing credits them          |
-| `work_settle`               | `service_role`  | Credits the salary minus the rent                                       |
-| `home_commit`               | `service_role`  | Debits purchases and works; credits 95 % of the price paid when selling |
-| `home_delivery_start`       | `service_role`  | Says when what was bought can be used; moves no value                   |
+| Function                                    | Executed by     | Effect                                                                            |
+| ------------------------------------------- | --------------- | --------------------------------------------------------------------------------- |
+| `purchase_items`                            | `authenticated` | Debits coins and grants items                                                     |
+| `order_drink`, `order_food`                 | `authenticated` | Debit coins and leave a receipt                                                   |
+| `set_equipment`                             | `authenticated` | Changes the outfit                                                                |
+| `take_job`                                  | `authenticated` | Starts a career; moves no value                                                   |
+| `promote_job`                               | `authenticated` | Debits gems, the only function that does; nothing credits them                    |
+| `work_settle`                               | `service_role`  | Credits the salary minus the rent                                                 |
+| `home_commit`                               | `service_role`  | Debits purchases, works and assembly; credits 95 % of the price paid when selling |
+| `home_delivery_start`                       | `service_role`  | Says when what was bought can be used; moves no value                             |
+| `home_assembly_call`                        | `service_role`  | Debits the assembly of a box that is at home                                      |
+| `home_assembly_start`, `home_assembly_save` | `service_role`  | Keep how far the player is with a box; move no value                              |
 
 ## RLS, grants, and ownership
 

@@ -1795,6 +1795,22 @@ texture stays (about 6 MB, plus the depth buffer). `OwnBalcony` is real geometry
 
 Measurements are in the [evidence](../reviews/TASK-082/evidence.md).
 
+## TASK-084 furniture in parts
+
+- The builders of the furniture mark where the part of each step begins with `builder.step()`. The finished piece ignores it;
+  `StepBuilder` (`assembly/parts.ts`) collects one geometry per material for each step. `builder.inside()` draws what only shows while a
+  piece is built, and `builder.dressing()` what only the finished one has, such as books.
+- `AssemblyStage` puts parts, piles, screws, tool and hands where they are at a moment of a step, for a worker or for the player.
+  `partsLayout.ts` (piles on free floor), `standing.ts` (where to stand), `contacts.ts` (screws) and `track.ts` (what and when) decide, and
+  are pure. Nothing is stored between frames.
+- A closed box is one draw call. The parts are made when somebody opens it, and thrown away when the piece is finished and drawn with the
+  rest of the home. A piece being built costs from about 10 draw calls to some 40 for a wardrobe, and the same again for its shadows.
+- The player's character follows `performer.ts` while they build; the room keeps them where they began.
+- To look at one moment without an account: `?mallProbe=1&map=house&empty=1&build=1&box=wardrobe@28,0,0:0&at=60`, or
+  `deliver=desk@26,14:w` for the workers. The top of `MallProbe.tsx` has every option.
+
+Measurements are in the [evidence](../reviews/TASK-084/evidence.md).
+
 ## TASK-083 one sun, contact shadows, leaves and clear water
 
 [Specification with the audit](../specs/TASK-083-photoreal-rendering.md) · [Evidence](../reviews/TASK-083/evidence.md)

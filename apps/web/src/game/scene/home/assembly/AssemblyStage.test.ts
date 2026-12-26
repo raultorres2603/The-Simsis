@@ -107,7 +107,7 @@ describe('putting furniture together', () => {
           const place = object.getWorldPosition(new THREE.Vector3());
           const last = places.get(object);
           // A wide part goes round fast with a body that turns; what must not happen is a jump. In the
-          // first step is opened too, and all of it goes faster.
+          // first step the box is opened too, and all of it goes faster.
           const most = time < PLAYER_STEP_SECONDS + 0.1 ? 0.95 : 0.8;
           if (last) expect(place.distanceTo(last), `${where}, part ${index}`).toBeLessThan(most);
           places.set(object, place);

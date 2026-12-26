@@ -86,7 +86,8 @@ else, guests included. Visits are a later phase.
 
 ## Protocol v2
 
-`PROTOCOL_VERSION` is `12` (TASK-082: `home-delivery-open`, `home-delivery` and `delivery` in `home-saved`, which a v11 browser refuses). TASK-078
+`PROTOCOL_VERSION` is `13` (TASK-084: `home-assembly` both ways, `home-assembly-call`, and `assembly` in `home-save` and in the pieces, which a v12 browser refuses). TASK-082
+bumped it to `12` (`home-delivery-open`, `home-delivery` and `delivery` in `home-saved`). TASK-078
 bumped it to `11` (`HomeStructure` has no `ceiling`, so a v10 browser would refuse every home). TASK-077
 bumped it to `10` (`structure` in `home-save` and `home-saved`; a v9 browser would walk through walls it does not draw). TASK-076 bumped it to `9` (the four `home-` messages). TASK-072 and TASK-073 bumped it to `8` (`payslip` loses `newLevel` and gains `rentCoins`; `street` and `house` rooms). TASK-071 bumped it to `7` (`payslip`, and coins are euro cents). TASK-040 slice 40B bumped it to `2` for the additive `join.entry` field
 and the `shop-exit` message; TASK-055 bumps it to `3` for the needs message, the `action.orderId`
@@ -118,6 +119,8 @@ below that still say "v1" describe fields that are unchanged in v2.
 | `equipment-changed`  | none                                                | Strict object with no fields. Asks the server to re-read the sender's stored equipment.                       |
 | `home-save`          | `requestId`, `revision`, `expectedTotal`, `changes` | UUID; integers; `changes` has `moves`, `sells` and `buys`, at most 75 each, with cells inside the home grid.  |
 | `home-delivery-open` | none                                                | Strict object with no fields. Lets the workers in (TASK-082).                                                 |
+| `home-assembly`      | `action`, `itemId`                                  | `start` or `stop`, and a UUID (TASK-084).                                                                     |
+| `home-assembly-call` | `requestId`, `itemId`, `expectedCoins`              | UUIDs and a non-negative integer (TASK-084).                                                                  |
 
 The schemas are strict objects: unknown keys fail validation. The full definitions are in
 [`packages/game-types/src/index.ts`](../../packages/game-types/src/index.ts), and the runtime schemas
@@ -439,6 +442,17 @@ the clocks of the browsers cannot be trusted. `home-saved` carries the same as `
 when it loads. The browser moves the workers with the same plan. Until a piece is installed the room answers `invalid-object` to
 whoever tries to use it; its place is solid from the moment it is paid, so the walkable flat never changes with the clock.
 
+**Assembly (TASK-084).** `changes.assembly` of `home-save` lists which of the `buys`, from 0, the workers put together.
+`home-assembly` starts or stops the player at a box. The room starts it for the owner, standing up, within 2 m of the place of the piece,
+at most once a second and while nothing is being saved; otherwise it answers `assembly-refused`. It counts one step every 7.5 seconds with
+its own clock, kept with the socket (`assembling.ts`), saves them as pings arrive, and stops when the player says so, moves, sits, saves
+the home, begins in another window or disconnects. Of a connection that was lost it counts until 15 seconds after the last sign. Every
+window gets `home-assembly` when something changes, and on joining: `itemId`, `done`, `playerId` (null when nobody is at it) and
+`elapsedMs` since the next step began. The browser shows the steps by that and asks to stop when all have had their time.
+
+`home-assembly-call` pays workers to finish a box. It is answered like a `home-save`, with `home-saved` or `home-save-rejected`, and shares
+its limit of one a second and its `requestId`.
+
 If the furniture cannot be read, the flat is empty for the room: the owner can walk, but not sit down or save. Without a
 database key it has the starter furniture.
 
@@ -481,6 +495,7 @@ unexpected close stops the ping timer before the reconnect attempt is scheduled.
 | `order-expired`       | Error   | The order is older than the ten-minute hold window.                                                                                 |
 | `needs-unavailable`   | Error   | The room has no needs store, the saved row did not load, or the consume call failed or timed out (rarely after the order was used). |
 | `delivery-refused`    | Error   | `home-delivery-open` from far away, by somebody else, too soon, or with nobody waiting (TASK-082).                                  |
+| `assembly-refused`    | Error   | `home-assembly` start from far away, seated, too soon, or for something that is not a box at home (TASK-084).                       |
 | `shop-too-far`        | Error   | `shop-exit` arrived while the player was farther than the shop counter's interaction radius (3.2 units).                            |
 | `invalid-shop`        | Error   | `shop-exit` named a known shop id that is not in the room's world (for example any shop id in the plaza).                           |
 | `1011`                | Close   | Unexpected socket error; the room closes with “Socket error”.                                                                       |
