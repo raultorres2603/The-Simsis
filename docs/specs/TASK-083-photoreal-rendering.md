@@ -92,7 +92,8 @@ None. Nothing new is received, sent or stored.
 
 ## 10. Free-tier and deployment impact
 
-The web bundle grows by about 60 KB compressed, the tables of SMAA. The street downloads 200 KB of grass that the plaza already had.
+The web bundle grows by about 60 KB compressed, the tables of SMAA. The shopping centre and the street download 200 KB more, a small
+set of the grass photograph that already ships.
 
 ## 11. Acceptance criteria (testable)
 
