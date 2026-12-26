@@ -6,8 +6,11 @@
  * on this screen what can be seen of it is that the edge of the shade is soft and coloured, so
  * that is all this does: light reaches a little past the edge, in the colour of what is under the
  * surface. It replaces one function of three.js, which is called with the light already in shadow
- * or not, so nothing glows behind a wall. It costs a few sums per light and no texture.
+ * or not, so nothing glows behind a wall. It costs a few sums per light and no texture, and
+ * nothing at all on Low, which is the only tier with hard (`BASIC`) shadows.
  */
+import type { Material } from 'three';
+
 export interface SubsurfaceLook {
   /** How far past the edge of the shade light gets, as a cosine. */
   readonly wrap: number;
@@ -20,6 +23,9 @@ export const SKIN_SUBSURFACE: SubsurfaceLook = { wrap: 0.35, tint: [0.95, 0.34, 
 /** A leaf lets yellow green through. */
 export const LEAF_SUBSURFACE: SubsurfaceLook = { wrap: 0.6, tint: [0.95, 1.05, 0.35] };
 
+/** Key of the program of skin; every tone shares it. */
+export const SKIN_KEY = 'skin-subsurface';
+
 const LIGHTS_CHUNK = '#include <lights_physical_pars_fragment>';
 
 const glFloat = (value: number) => (Number.isInteger(value) ? `${value}.0` : String(value));
@@ -29,6 +35,7 @@ export function withSubsurface(fragmentShader: string, { wrap, tint }: Subsurfac
   return fragmentShader.replace(
     LIGHTS_CHUNK,
     /* glsl */ `${LIGHTS_CHUNK}
+#ifndef SHADOWMAP_TYPE_BASIC
 void RE_Direct_Subsurface( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {
 	RE_Direct_Physical( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
 	float ssNdL = dot( geometryNormal, directLight.direction );
@@ -37,6 +44,15 @@ void RE_Direct_Subsurface( const in IncidentLight directLight, const in vec3 geo
 	reflectedLight.directDiffuse += ssExtra * vec3( ${tint.map(glFloat).join(', ')} ) * directLight.color * BRDF_Lambert( material.diffuseContribution );
 }
 #undef RE_Direct
-#define RE_Direct RE_Direct_Subsurface`,
+#define RE_Direct RE_Direct_Subsurface
+#endif`,
   );
+}
+
+/** Makes a material that the caller owns scatter light like skin. */
+export function applySkinSurface(material: Material): void {
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = withSubsurface(shader.fragmentShader, SKIN_SUBSURFACE);
+  };
+  material.customProgramCacheKey = () => SKIN_KEY;
 }

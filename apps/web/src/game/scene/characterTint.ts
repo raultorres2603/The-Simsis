@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import type { BodyTextures } from '../makehuman/bodyTextures';
 import { tintColor } from '../makehuman/wornMaterials';
 import { setNodePatch } from './nodePatches';
+import { applySkinSurface } from './subsurface';
 
 export type CharacterMeshPart =
   'skin' | 'hair' | 'brows' | 'top' | 'bottom' | 'shoes' | 'eyes' | 'unknown';
@@ -130,9 +131,9 @@ function skinTint(tone: string): THREE.Color {
   const luma = 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b;
   const tint = tintColor(tone);
   return tint.setRGB(
-    tint.r * (0.74 - 0.12 * luma),
+    tint.r * (0.79 - 0.12 * luma),
     tint.g * (0.67 - 0.19 * luma),
-    tint.b * (0.66 - 0.22 * luma),
+    tint.b * (0.6 - 0.22 * luma),
   );
 }
 
@@ -170,6 +171,7 @@ function bodyMaterial(
   if (part === 'skin') {
     material.map = textures.skin;
     material.roughness = ROUGHNESS.skin;
+    applySkinSurface(material);
   } else {
     material.map = textures[part].map;
     material.normalMap = textures[part].normalMap;
@@ -201,6 +203,7 @@ function tintMaterial(
     part === 'skin' ? ROUGHNESS.skin : part === 'hair' ? ROUGHNESS.hair : ROUGHNESS.cloth;
 
   if (part === 'skin') {
+    applySkinSurface(material);
     material.normalScale.multiplyScalar(0.82);
     if (material instanceof THREE.MeshPhysicalMaterial) material.specularIntensity *= 0.78;
   } else if (part === 'hair') {

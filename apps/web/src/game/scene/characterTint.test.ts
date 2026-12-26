@@ -9,6 +9,7 @@ import {
   disposeCharacterMaterials,
   resolveCharacterTint,
 } from './characterTint';
+import { SKIN_KEY } from './subsurface';
 
 const appearance: AvatarAppearance = {
   characterModel: 'remy',
@@ -72,6 +73,17 @@ describe('character mesh classification', () => {
 });
 
 describe('character material tinting', () => {
+  it('lets light into the skin and into nothing else', () => {
+    const root = new THREE.Group();
+    for (const name of ['Body', 'Tops']) root.add(mesh(name, sourceMaterial()));
+    applyCharacterTint(root, appearance, captureOriginalMaterials(root));
+    const keys = root.children.map((child) =>
+      ((child as THREE.Mesh).material as THREE.Material).customProgramCacheKey(),
+    );
+    expect(keys[0]).toBe(SKIN_KEY);
+    expect(keys[1]).not.toBe(SKIN_KEY);
+  });
+
   it('tints Remy body, hair, top, bottom, and shoes without cloning the eyeballs', () => {
     const root = new THREE.Group();
     const originals = new Map<string, THREE.MeshStandardMaterial>();
