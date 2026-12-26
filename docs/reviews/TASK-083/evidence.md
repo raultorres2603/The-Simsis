@@ -59,6 +59,11 @@ pool was seen in the game.
   [Low](screenshots/skin-tones-low.jpg). [Characters](screenshots/characters-high.jpg) was taken before this. It is a number for each
   material, so the benchmark was not run again.
 
+- The shapes of the shopping centre took more than twice as long to build as on `main`, 2.3 s against 1.0 s for every fixture at every
+  detail in the unit test, because each ball of leaves joined its own triangles. GitHub found it: the test went over its 5 s. The
+  ball is joined once for each detail now, and the test takes 1.1 s. The 558 groups of leaves of both floors have the same
+  vertices, normals and UVs as before the fix.
+
 ### Known limit, seen on the review
 
 - At DPR 1 and from far away there are single white pixels on seams of clothes and on hair. `main` has them too; they can be seen

@@ -41,6 +41,27 @@ const DENSITY: Record<DetailLevel, { shrubs: number; flowers: number; props: num
 const LUMP_DEPTH = 0.13;
 const LUMP_DETAIL: Record<DetailLevel, number> = { low: 0, medium: 2, high: 3, ultra: 4 };
 
+const lumpBalls = new Map<number, THREE.BufferGeometry>();
+
+/**
+ * A ball whose triangles share their corners, so its normals can be smooth: polyhedra come in loose
+ * triangles. Joining them is slow and there are hundreds of lumps, so each ball is joined once.
+ */
+function lumpBall(detail: number): THREE.BufferGeometry {
+  const ready = lumpBalls.get(detail);
+  if (ready) return ready;
+  const loose = new THREE.IcosahedronGeometry(1, detail);
+  loose.deleteAttribute('normal');
+  loose.deleteAttribute('uv');
+  const ball = mergeVertices(loose, 1e-4);
+  loose.dispose();
+  // Nothing reads it, but the parts of a slot are merged and must have the same attributes.
+  const uv = new Float32Array(ball.getAttribute('position').count * 2);
+  ball.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  lumpBalls.set(detail, ball);
+  return ball;
+}
+
 /** A ball of leaves with bumps and hollows, never the same twice. A plain ball on Low. */
 function leafLump(
   builder: PartBuilder,
@@ -53,7 +74,7 @@ function leafLump(
     builder.sphere(slot, radius, center, scale);
     return;
   }
-  const lump = new THREE.IcosahedronGeometry(1, LUMP_DETAIL[builder.level]);
+  const lump = lumpBall(LUMP_DETAIL[builder.level]).clone();
   const position = lump.getAttribute('position');
   const point = new THREE.Vector3();
   for (let index = 0; index < position.count; index += 1) {
@@ -66,20 +87,8 @@ function leafLump(
     point.multiplyScalar(radius * (1 + bump * LUMP_DEPTH));
     position.setXYZ(index, point.x * scale[0], point.y * scale[1], point.z * scale[2]);
   }
-  builder.add(slot, withSmoothNormals(lump), center);
-}
-
-/** Polyhedra come in loose triangles, so their normals have to be joined where corners meet. */
-function withSmoothNormals(loose: THREE.BufferGeometry): THREE.BufferGeometry {
-  loose.deleteAttribute('normal');
-  loose.deleteAttribute('uv');
-  const joined = mergeVertices(loose, 1e-4);
-  loose.dispose();
-  joined.computeVertexNormals();
-  // Nothing reads it, but the parts of a slot are merged and must have the same attributes.
-  const uv = new Float32Array(joined.getAttribute('position').count * 2);
-  joined.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  return joined;
+  lump.computeVertexNormals();
+  builder.add(slot, lump, center);
 }
 
 /** Lights a card of loose leaves like the ball it sticks out of, not like a sheet of paper. */
