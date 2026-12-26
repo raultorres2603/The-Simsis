@@ -1,5 +1,5 @@
 import { getFurniture, isCircleClear, translate, type DeliveryJob } from '@the-simsis/game-config';
-import type { AvatarAppearance, CharacterEmoteTrigger } from '@the-simsis/game-types';
+import type { AvatarAppearance } from '@the-simsis/game-types';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type * as THREE from 'three';
@@ -13,12 +13,13 @@ import { useWarmCompile } from '../../warmCompile';
 import type { WorkPose } from '../../workLayer';
 import type { HomeKit } from '../HomeFurniture';
 import { deliverySeconds } from './deliveryClock';
+import { Hands } from './hands';
 import { JobProps } from './JobProps';
 import { jobMoment } from './jobTimeline';
 
-/** Seconds after the door opens at which the first worker waves, and at which they have said hello. */
-const WAVES_AT = 1.5;
+/** Seconds after the door opens at which the first worker says hello, with words and with the hand. */
 const HELLO = { from: 1.1, to: 3.3 } as const;
+const WAVE = { from: 1.6, to: 2.7 } as const;
 
 interface WorkerLook {
   readonly name: string;
@@ -92,6 +93,12 @@ function useJobProps(
   return props;
 }
 
+function waving(hands: Hands, seconds: number): WorkPose | null {
+  hands.reset();
+  if (seconds >= WAVE.from && seconds < WAVE.to) hands.wave(seconds);
+  return hands.pose();
+}
+
 /** One worker with what they carry, wherever the clock says (TASK-082). */
 export function DeliveryWorker({ index, jobs, kit, cardboard, detail, shown }: Props) {
   const { name, appearance } = CREW[index]!;
@@ -99,7 +106,6 @@ export function DeliveryWorker({ index, jobs, kit, cardboard, detail, shown }: P
   const [current, setCurrent] = useState(() => jobAt(jobs, deliverySeconds() ?? 0));
   const [hidden, setHidden] = useState(true);
   const [greeting, setGreeting] = useState(false);
-  const [wave, setWave] = useState<CharacterEmoteTrigger | null>(null);
   const job = jobs[Math.min(current, jobs.length - 1)]!;
   const props = useJobProps(job, { kit, cardboard, detail });
   const propsGroup = useRef<THREE.Group>(null);
@@ -109,6 +115,7 @@ export function DeliveryWorker({ index, jobs, kit, cardboard, detail, shown }: P
   const body = useRef<THREE.Group>(null);
   const motion = useRef<MotionState>({ moving: false, speed: 0 });
   const work = useRef<WorkPose | null>(null);
+  const hands = useMemo(() => new Hands(), []);
 
   useFrame(() => {
     const seconds = deliverySeconds();
@@ -121,7 +128,9 @@ export function DeliveryWorker({ index, jobs, kit, cardboard, detail, shown }: P
     group.rotation.y = moment.heading;
     motion.current.moving = moment.speed > 0;
     motion.current.speed = moment.speed;
-    work.current = props.update(moment);
+    // What they carry waits on the landing while they greet.
+    const handling = props.update(moment);
+    work.current = moment.stage === 'greeting' ? waving(hands, now) : handling;
 
     // React only hears when something of this changes.
     if (outside !== hidden) setHidden(outside);
@@ -129,9 +138,6 @@ export function DeliveryWorker({ index, jobs, kit, cardboard, detail, shown }: P
     if (next !== current) setCurrent(next);
     const says = index === 0 && now >= HELLO.from && now < HELLO.to;
     if (says !== greeting) setGreeting(says);
-    if (index === 0 && !wave && now >= WAVES_AT && now < WAVES_AT + 1) {
-      setWave({ emote: 'wave', revision: 1, receivedAt: Date.now() });
-    }
   });
 
   return (
@@ -143,7 +149,6 @@ export function DeliveryWorker({ index, jobs, kit, cardboard, detail, shown }: P
           motion={motion}
           work={work}
           lod={hidden ? 'hidden' : shown}
-          emote={wave}
           debugKey={`npc:${name}`}
           variantSeed={`npc:${name}`}
         />

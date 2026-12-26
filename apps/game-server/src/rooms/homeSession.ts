@@ -60,8 +60,6 @@ export class HomeSession {
   /** Lets the workers in: the shared plan says how long each piece takes, and the database starts the clock. */
   async startDelivery(owner: string, store: HomeStore): Promise<boolean> {
     if (!this.delivery) return false;
-    // Opened from another window already.
-    if (this.delivery.elapsedMs !== null) return true;
     const { jobs } = deliveryPlan(
       this.design,
       this.delivery.items.map((item) => item.id),

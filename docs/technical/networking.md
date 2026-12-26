@@ -432,7 +432,7 @@ well formed (`isHomeStructure`) or breaks a rule (`structureIssue`), and then ru
 browser, which asks to save in parts.
 
 **Delivery (TASK-082).** `home-delivery-open` opens the front door to the workers. The room answers `delivery-refused` unless it comes
-from the owner, within 1.5 m of the place beside the door, at most once a second and while nothing is being saved. It works out with
+from the owner, within 1.5 m of the place beside the door, at most once a second and while nothing is being saved. A second window that asks while the door is being opened, or is open already, is told so and not refused. It works out with
 `deliveryPlan` when each piece will be installed, `home_delivery_start` keeps those times, and every window gets `home-delivery`:
 `arrivesInMs`, `elapsedMs` since the door was opened and `readyInMs` for each piece, all counted from the moment it is sent, because
 the clocks of the browsers cannot be trusted. `home-saved` carries the same as `delivery`, and the browser reads it from the database

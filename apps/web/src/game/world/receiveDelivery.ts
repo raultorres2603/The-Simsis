@@ -6,6 +6,7 @@ import { roomClient } from '../../net/roomClient';
 import { useGameStore } from '../../state/useGameStore';
 import { useWorldStore } from '../../state/useWorldStore';
 import { createHandTarget } from '../scene/armRig';
+import { GREETING } from '../scene/home/delivery/jobTimeline';
 import { FRONT_DOOR } from '../scene/home/homeSurfaces';
 import type { WorkPose } from '../scene/workLayer';
 import { requestStandUp } from '../interactions/actionExecutor';
@@ -36,6 +37,28 @@ function handOnHandle(): WorkPose {
   );
   right.curl = 0.7;
   return { left: null, right, lean: 0.12, crouch: 0 };
+}
+
+const TURN_MS = 350;
+
+/** Turns the character little by little to whoever comes in, unless the player has walked away. */
+function faceWorker(): void {
+  const { rotation: from } = localPlayerRuntime;
+  const position = { ...localPlayerRuntime.position };
+  const { x, z } = GREETING.inside;
+  const to = Math.atan2(x - position.x, z - position.z);
+  const turn = Math.atan2(Math.sin(to - from), Math.cos(to - from));
+  const startedAt = performance.now();
+  const step = (now: number): void => {
+    const { x: nowX, z: nowZ } = localPlayerRuntime.position;
+    const walked = Math.hypot(nowX - position.x, nowZ - position.z) > 0.02;
+    if (walked || localPlayerRuntime.clickTarget) return;
+    const done = Math.min(1, (now - startedAt) / TURN_MS);
+    localPlayerRuntime.rotation = from + turn * done * (2 - done);
+    if (done < 1) requestAnimationFrame(step);
+    else roomClient.sendPosition(position, localPlayerRuntime.rotation, false);
+  };
+  requestAnimationFrame(step);
 }
 
 /** This window asked to open, so it is this character who greets. */
@@ -76,6 +99,7 @@ export function deliveryStarted(delivery: HomeDelivery): void {
     doorHand.current = handOnHandle();
     window.setTimeout(() => {
       doorHand.current = null;
+      faceWorker();
     }, LETS_GO_AFTER_MS);
     window.setTimeout(() => roomClient.sendEmote('wave'), GREET_AFTER_MS);
   }

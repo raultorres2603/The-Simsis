@@ -415,14 +415,18 @@ describe('PlazaRoom homes (TASK-076)', () => {
       tab.attachment.player!.position = { ...DELIVERY_DOOR_SPOT };
       other.attachment.player!.position = { ...DELIVERY_DOOR_SPOT };
       await Promise.all([open(), open(other)]);
-      vi.advanceTimersByTime(5_000);
+      vi.advanceTimersByTime(300);
+      await open(other);
+      // Whoever comes second finds the door open: that is not a refusal.
+      expect([tab, other].map((window) => window.last('error'))).toEqual([undefined, undefined]);
+      vi.advanceTimersByTime(4_700);
       await open(other);
       expect(store!.started).toHaveLength(1);
       expect(store!.started[0]!.map((piece) => piece.id).sort()).toEqual(
         [idOf('house-sofa'), idOf('house-bed')].sort(),
       );
       expect(other.last('home-delivery')!.delivery.elapsedMs).toBe(5_000);
-      expect(tab.last('home-delivery')).toEqual(other.last('home-delivery'));
+      expect(tab.last('home-delivery')!.delivery.elapsedMs).toBe(0);
     });
 
     it('opens to nobody from far away, without an order, or when the database refuses', async () => {
@@ -437,6 +441,13 @@ describe('PlazaRoom homes (TASK-076)', () => {
       tab.attachment.player!.position = { ...DELIVERY_DOOR_SPOT };
       store!.startDelivery = async () => null as never;
       await open();
+      expect(tab.sent.at(-1)).toMatchObject({ type: 'error', code: 'delivery-refused' });
+
+      // Both windows are told when the door they were opening together stays closed.
+      vi.advanceTimersByTime(2_000);
+      const before = tab.sent.length;
+      await Promise.all([open(), open()]);
+      expect(tab.sent.slice(before)).toHaveLength(2);
       expect(tab.sent.at(-1)).toMatchObject({ type: 'error', code: 'delivery-refused' });
 
       const empty = setup();

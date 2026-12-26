@@ -106,6 +106,12 @@ export class Hands {
     );
   }
 
+  /** The right hand up beside the head, moving from side to side. */
+  wave(seconds: number): void {
+    const sway = Math.sin(seconds * 11) * 0.09;
+    this.put('right', { x: -0.36 + sway, y: 1.72, z: 0.2 }, [-sway * 2.5, 1, 0.1], [0, 0, 1], 0.05);
+  }
+
   /** Null when the hands are free. */
   pose(): WorkPose | null {
     const used = (['left', 'right'] as const).filter((side) => this.used[side]);

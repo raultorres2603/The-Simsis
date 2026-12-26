@@ -26,7 +26,7 @@ export interface JobMoment {
 /** Metres of the route where the worker comes out from behind the wall. */
 const SEEN_FROM = 0.3;
 /** The first worker waits behind the door, steps in to greet, and goes back for the load. */
-const GREETING = {
+export const GREETING = {
   behind: { x: HOUSE_DOOR_X, z: -3.55 },
   inside: { x: 3.65, z: -2.6 },
   outside: { x: HOUSE_DOOR_X, z: -3.95 },

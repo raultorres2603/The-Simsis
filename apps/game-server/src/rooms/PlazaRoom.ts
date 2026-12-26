@@ -129,6 +129,8 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
   private lastHomeSaveAt = 0;
   private savingHome = false;
   private lastDeliveryOpenAt = 0;
+  /** The start of a delivery on its way to the database: whether the workers may come in. */
+  private openingDoor: Promise<boolean> | null = null;
 
   /**
    * Per account, the sequence of the newest read that was shown. In memory on purpose: the object
@@ -848,28 +850,35 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     const refuse = () => this.sendError(ws, 'delivery-refused', 'Nobody can come in now');
     const owner = houseRoomOwner(attachment.roomId);
     const store = this.homeStore;
-    const now = Date.now();
     const { x, z } = attachment.player.position;
     const away = Math.hypot(x - DELIVERY_DOOR_SPOT.x, z - DELIVERY_DOOR_SPOT.z);
-    if (
-      !owner ||
-      attachment.authUid !== owner ||
-      !store ||
-      away > DELIVERY_DOOR_REACH ||
-      this.savingHome ||
-      now - this.lastDeliveryOpenAt < DELIVERY_OPEN_COOLDOWN_MS
-    ) {
+    if (!owner || attachment.authUid !== owner || !store || away > DELIVERY_DOOR_REACH) {
+      return refuse();
+    }
+    const now = Date.now();
+    // Another window has opened the door, or is opening it: this one only needs to know how it went.
+    const visit = this.home.deliveryAt(now);
+    if (visit && visit.elapsedMs !== null) {
+      return this.send(ws, { type: 'home-delivery', delivery: visit });
+    }
+    if (this.openingDoor) {
+      if (!(await this.openingDoor)) refuse();
+      return;
+    }
+    if (this.savingHome || now - this.lastDeliveryOpenAt < DELIVERY_OPEN_COOLDOWN_MS) {
       return refuse();
     }
     this.lastDeliveryOpenAt = now;
     // The plan is of the saved home, so nobody may save another one meanwhile.
     this.savingHome = true;
+    this.openingDoor = this.home.startDelivery(owner, store);
     try {
-      if (!(await this.home.startDelivery(owner, store))) return refuse();
+      if (!(await this.openingDoor)) return refuse();
       const delivery = this.home.deliveryAt(Date.now());
       if (delivery) this.broadcast({ type: 'home-delivery', delivery });
     } finally {
       this.savingHome = false;
+      this.openingDoor = null;
     }
   }
 

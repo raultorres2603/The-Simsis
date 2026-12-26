@@ -14,6 +14,7 @@ import { doorOpening } from '../FrontDoor';
 import { PieceLibrary, disposeHomeGeometries } from '../homeGeometry';
 import { JobProps } from './JobProps';
 import { buildPlaceMarks } from './PlaceMarks';
+import { Hands } from './hands';
 import { CLOSED, Carton, FOLDED_HEIGHT } from './carton';
 import { jobMoment, openingAt, unrolledAt } from './jobTimeline';
 import { packageOf } from './packages';
@@ -84,6 +85,22 @@ describe('where a worker is', () => {
     expect(at(2.2).position.z).toBeGreaterThan(-3.1);
     expect(at(GREETING_SECONDS - 0.01).position.z).toBeLessThan(-3.9);
     expect(at(GREETING_SECONDS + 0.2).stage).toBe('carrying');
+  });
+});
+
+describe('greeting', () => {
+  it('raises the right hand over the shoulder, and moves it', () => {
+    const hands = new Hands();
+    const at = [1.7, 1.85].map((seconds) => {
+      hands.reset();
+      hands.wave(seconds);
+      const pose = hands.pose()!;
+      expect(pose.left).toBeNull();
+      expect(pose.crouch).toBe(0);
+      expect(pose.right!.wrist.y).toBeGreaterThan(1.55);
+      return pose.right!.wrist.x;
+    });
+    expect(Math.abs(at[0]! - at[1]!)).toBeGreaterThan(0.05);
   });
 });
 

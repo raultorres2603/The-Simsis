@@ -69,36 +69,49 @@ p95. Medians of three repeats, FPS / p50 ms / p95 ms:
 
 What a delivery costs, with three workers opening 13 appliances, in the development probe, without a frame cap, 9 s once each:
 
-| Tier  | Empty flat, FPS / p50 / p95 / longest ms | Three workers             |
-| ----- | ---------------------------------------- | ------------------------- |
-| High  | 111.2 / 8.4 / 12.6 / 16.7                | 98.3 / 8.4 / 12.6 / 20.8  |
-| Ultra | 82.7 / 12.5 / 16.7 / 25.0                | 75.5 / 12.5 / 20.8 / 25.1 |
+| Tier   | Empty flat, FPS / p50 / p95 / longest ms | Three workers             |
+| ------ | ---------------------------------------- | ------------------------- |
+| Low    | 239.9 / 4.2 / 4.3 / 8.4                  | 240.0 / 4.2 / 4.3 / 4.3   |
+| Medium | 135.8 / 8.3 / 12.5 / 16.7                | 112.2 / 8.3 / 12.6 / 20.8 |
+| High   | 111.2 / 8.4 / 12.6 / 16.7                | 98.3 / 8.4 / 12.6 / 20.8  |
+| Ultra  | 82.7 / 12.5 / 16.7 / 25.0                | 75.5 / 12.5 / 20.8 / 25.1 |
 
-No long tasks in any of them. The game is capped at 30 FPS (33.3 ms). The same was tried on Medium and gave 55.1 and 57.8 FPS, slower than High,
-so that session was disturbed and is not counted.
+No long tasks in any of them. The game is capped at 30 FPS (33.3 ms). Medium was measured again in the second pass, because its first figures were disturbed; the screen
+of the browser goes up to 240 Hz.
 
-## Corrections after reading the committed diff again (2026-12-26)
+## Second pass (2026-12-26)
 
-- The first version of this file said "by touch" and "with the keyboard alone": they were a mouse click at a phone size and a focus
-  set by the script. It also said that both greet: the wave of the player was not looked at closely, nor was the hand on the handle.
-- The frame rate runs are of commit `2b50dda`. What changed later is in the plan of a delivery, which was not running in them.
-- On the final images only the way from buying to the first box was seen, not a whole delivery.
+The first version of this file said more than had been tried, so the missing cases were tried in the game, against the local stack.
+They found two more defects.
 
-Known and not fixed: if two windows of the same account open the door within a second, the second one shows that the workers could
-not come in, although they have. It corrects itself. Found by reading the code.
+| Defect                                                                                                                              | After the fix                                                                                                                       |
+| ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Two windows of the account opening the door within a second: the second said that the workers could not come in                     | Each window is told that the door is open. Tried with both at once and a third try 0.4 s later; the room test fails without the fix |
+| The first worker never raised his hand, because the wave was asked for while he was still walking, and the player waved at the wall | He raises it once he has stopped, and the player turns to him                                                                       |
+
+| Case                                                                                                                                | Result |
+| ----------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| A delivery of 17 pieces from beginning to end on High, with three workers: 15 appliances and two lamps in 244 s, all in their place | Pass   |
+| Reaching **Open the door** with `Tab` (11 presses, with a visible focus) and pressing `Enter`                                       | Pass   |
+| Buying, storing, taking out and opening with taps on a touch screen of 390 × 844 (emulated) on Low                                  | Pass   |
+| A plant stored while on order leaves the visit, comes back to it when it is taken out, and nothing more is charged                  | Pass   |
+| The greeting seen close: both face each other with a hand up                                                                        | Pass   |
+| On the final images: a chair bought, brought and unpacked from beginning to end, with the door closed after the worker              | Pass   |
+| In the probe: the cardboard on Low without stripes, and the hand truck of a microwave beside the worktop                            | Pass   |
+
+- [The greeting](screenshots/greeting.jpg) and [three workers in the game](screenshots/three-workers.jpg)
+
+The hand of the player goes to the handle while the door opens, but their own body hides it from the camera.
 
 A home that already has something hanging in front of the front door keeps it, but cannot save other changes until it is moved: the
 editor names the piece.
 
+The frame rate runs of the table are of commit `2b50dda`. What changed later is only at work during a delivery.
+
 ## Not run
 
-- Touch events; reaching the button with `Tab`; the hand on the handle and the wave of the player, seen close.
-- After the last changes: the shadow of the cardboard on Low, and a microwave whose hand truck goes to the side.
-- High and Ultra in the game: they were seen in the development probe only.
+- Ultra in the game: it was seen in the development probe only.
 
 - A real phone, a discrete GPU, browsers other than Chromium, WebGPU and screen readers.
 - The deployment order against a hosted database.
-- In the game: three workers in a real delivery, and taking a stored piece on order out again. Automated tests cover the crew, and
-  `verify.sql` the stored piece.
-- Frame rate during a delivery on Low and, with valid figures, on Medium.
 - An independent review.
