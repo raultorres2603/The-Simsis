@@ -22,11 +22,11 @@ door and the state in the HUD.
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ---------- |
 | A microwave and a chair for 139.90 €: the ticket says the delivery is free, 2,000 € become 1,860.10 €, and the workers are on their way                                                              | Pass   | Containers |
 | About 10 seconds later the sign is over the door, with the notice and the button; blue tape marks the place of the chair                                                                             | Pass   | Containers |
-| Pressing the sign: the character walks, the door opens, both greet, and the first box comes in                                                                                                       | Pass   | Both       |
-| The same with the keyboard alone on the button of the HUD, and by touch at 390 × 844                                                                                                                 | Pass   | Vite       |
+| Pressing the sign: the character walks, the door opens, the worker steps in and says hello, and the first box comes in                                                                               | Pass   | Both       |
+| The same with `Enter` on the button of the HUD, focused by the script, and with a mouse click on it at 390 × 844                                                                                     | Pass   | Vite       |
 | From the sofa: the character stands up, walks and opens                                                                                                                                              | Pass   | Vite       |
 | A second window sees the order, the door and the work at the same time                                                                                                                               | Pass   | Vite       |
-| The chair on order cannot be used, and can once it is unpacked                                                                                                                                       | Pass   | Vite       |
+| The browser does not offer the chair on order as a seat, and does once it is unpacked (asked to its code, not by clicking)                                                                           | Pass   | Vite       |
 | The editor says to wait while they work                                                                                                                                                              | Pass   | Containers |
 | Reloading in the middle: 1 of 2 ready, and the second is ready on time                                                                                                                               | Pass   | Containers |
 | Closing the game in the middle and coming back: finished, and nobody inside                                                                                                                          | Pass   | Vite       |
@@ -77,7 +77,24 @@ What a delivery costs, with three workers opening 13 appliances, in the developm
 No long tasks in any of them. The game is capped at 30 FPS (33.3 ms). The same was tried on Medium and gave 55.1 and 57.8 FPS, slower than High,
 so that session was disturbed and is not counted.
 
+## Corrections after reading the committed diff again (2026-12-26)
+
+- The first version of this file said "by touch" and "with the keyboard alone": they were a mouse click at a phone size and a focus
+  set by the script. It also said that both greet: the wave of the player was not looked at closely, nor was the hand on the handle.
+- The frame rate runs are of commit `2b50dda`. What changed later is in the plan of a delivery, which was not running in them.
+- On the final images only the way from buying to the first box was seen, not a whole delivery.
+
+Known and not fixed: if two windows of the same account open the door within a second, the second one shows that the workers could
+not come in, although they have. It corrects itself. Found by reading the code.
+
+A home that already has something hanging in front of the front door keeps it, but cannot save other changes until it is moved: the
+editor names the piece.
+
 ## Not run
+
+- Touch events; reaching the button with `Tab`; the hand on the handle and the wave of the player, seen close.
+- After the last changes: the shadow of the cardboard on Low, and a microwave whose hand truck goes to the side.
+- High and Ultra in the game: they were seen in the development probe only.
 
 - A real phone, a discrete GPU, browsers other than Chromium, WebGPU and screen readers.
 - The deployment order against a hosted database.
