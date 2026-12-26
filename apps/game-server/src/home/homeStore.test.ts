@@ -109,6 +109,56 @@ describe('homeStore', () => {
     expect(JSON.stringify(warn.mock.calls)).not.toContain(UID);
   });
 
+  it('gives each piece what is left to put together of it (TASK-084)', async () => {
+    const layout = { revision: 3, items: [ITEM], structure: STARTER_STRUCTURE, delivery: null };
+    const assembly = { by: 'player', done: 4 };
+    const { store } = storeWith(Response.json({ ...layout, assembly: { [ITEM.id]: assembly } }));
+    expect((await store.load(UID))!.items).toEqual([{ ...ITEM, assembly }]);
+    const none = storeWith(Response.json({ ...layout, assembly: {} }));
+    expect((await none.store.load(UID))!.items).toEqual([ITEM]);
+  });
+
+  it('starts, keeps and hands over the work on a box (TASK-084)', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const sent = (fetchImpl: ReturnType<typeof storeWith>['fetchImpl']) => {
+      const [url, init] = fetchImpl.mock.calls[0]!;
+      return [String(url).split('/').at(-1), JSON.parse(String(init?.body)) as unknown];
+    };
+    const start = storeWith(Response.json(3));
+    expect(await start.store.startAssembly(UID, ITEM.id)).toBe(3);
+    expect(sent(start.fetchImpl)).toEqual([
+      'home_assembly_start',
+      { p_user: UID, p_item: ITEM.id },
+    ]);
+    const save = storeWith(Response.json(5));
+    expect(await save.store.saveAssembly(UID, ITEM.id, { done: 5, isWorking: true })).toBe(true);
+    expect(sent(save.fetchImpl)).toEqual([
+      'home_assembly_save',
+      { p_user: UID, p_item: ITEM.id, p_done: 5, p_working: true },
+    ]);
+    const refuse = (message: string) => storeWith(Response.json({ message }, { status: 400 }));
+    expect(await refuse('nothing_to_assemble').store.startAssembly(UID, ITEM.id)).toBeNull();
+    const tooFast = refuse('too_fast').store;
+    expect(await tooFast.saveAssembly(UID, ITEM.id, { done: 6, isWorking: false })).toBe(false);
+
+    const request = { requestId: REQUEST.requestId, itemId: ITEM.id, expectedCoins: 1_349 };
+    const layout = { revision: 4, items: [ITEM], structure: STARTER_STRUCTURE, delivery: null };
+    const call = storeWith(Response.json({ ...layout, coinsAfter: 7 }));
+    expect(await call.store.callAssemblers(UID, request)).toEqual({
+      ok: true,
+      layout,
+      coinsAfter: 7,
+    });
+    expect(sent(call.fetchImpl)).toEqual([
+      'home_assembly_call',
+      { p_user: UID, p_key: request.requestId, p_item: ITEM.id, p_expected_coins: 1_349 },
+    ]);
+    expect(await refuse('nothing_to_assemble').store.callAssemblers(UID, request)).toEqual({
+      ok: false,
+      code: 'stale-layout',
+    });
+  });
+
   it('is disabled without a service key', () => {
     expect(createHomeStoreFromEnv({ SUPABASE_URL: 'http://db.test' })).toBeNull();
   });
