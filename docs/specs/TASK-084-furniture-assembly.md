@@ -5,9 +5,9 @@
 - **Title:** TASK-084 — Furniture assembly, piece by piece, and the rest of the catalog
 - **Task ID:** TASK-084
 - **Spec path:** `docs/specs/TASK-084-furniture-assembly.md`
-- **Status:** implemented on branch `feature/task-084-furniture-assembly`, not merged, not deployed.
+- **Status:** implemented on branch `feature/task-084-furniture-assembly`, not merged or deployed.
 - **Dependencies:** TASK-076 (the editor and the ticket), TASK-082 (the workers and the boxes).
-- **Readiness:** no open decisions.
+- **Readiness:** open verification items are tracked below and in the evidence.
 
 ## 2. Context
 
@@ -120,19 +120,19 @@ whole as before. Between the migration and the deploy the old server still reads
 
 ## 11. Acceptance criteria (testable)
 
-- [ ] **AC-01 — Steps.** Every piece in parts has the approved steps, a part in each one, and together they are the piece
+- [x] **AC-01 — Steps.** Every piece in parts has the approved steps, a part in each one, and together they are the piece
       (`furniture.test.ts`, `parts.test.ts`).
-- [ ] **AC-02 — Money.** Fee, total, balance and resale are the database's, once (`verify.sql`).
-- [ ] **AC-03 — Clock.** The room counts whole steps, stops with the player, and the database refuses to go faster (`assembling.test.ts`,
+- [x] **AC-02 — Money.** Fee, total, balance and resale are the database's, once (`verify.sql`).
+- [x] **AC-03 — Clock.** The room counts whole steps, stops with the player, and the database refuses to go faster (`assembling.test.ts`,
       `home.test.ts`, `verify.sql`).
-- [ ] **AC-04 — Authority.** The browser cannot start, save, call or write a box (`verify-local-supabase.sh`).
-- [ ] **AC-05 — Visit.** Crew, order and times follow 4.1; a box is left without the service; a half-built one is finished
+- [x] **AC-04 — Authority.** The browser cannot start, save, call or write a box (`verify-local-supabase.sh`).
+- [x] **AC-05 — Visit.** Crew, order and times follow 4.1; a box is left without the service; a half-built one is finished
       (`homeDelivery.test.ts`).
 - [ ] **AC-06 — Seen.** Each kind of furniture, at several moments: hands on the parts, nothing under the floor, no jumps, right order
       (`AssemblyStage.test.ts`, and looked at).
 - [ ] **AC-07 — Live.** With an account: workers assembling, a box left, building, stopping, reloading and going on, calling a worker,
       without money, keyboard, 390 × 844, both languages and the four presets ([evidence](../reviews/TASK-084/evidence.md)).
-- [ ] **AC-08 — Performance.** The limits of section 5.
+- [x] **AC-08 — Performance.** The limits of section 5 passed on all four presets in the documented host benchmark.
 
 ## 12. Test scenarios
 
