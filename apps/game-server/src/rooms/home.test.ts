@@ -613,6 +613,26 @@ describe('PlazaRoom homes (TASK-076)', () => {
       expect(progress(other)).toMatchObject({ done: 1, playerId: null });
     });
 
+    it('goes on when the last message of the walk arrives after the beginning', async () => {
+      const { tab, store, send, act } = await boxed();
+      await act('start');
+      await send(tab, {
+        type: 'move',
+        position: { x: NEXT_TO_IT.x + 0.02, z: NEXT_TO_IT.z },
+        rotation: 1,
+        moving: false,
+      });
+      expect(tab.attachment.assembling).toMatchObject({ itemId: TABLE });
+      expect(store!.saved).toEqual([]);
+      await send(tab, {
+        type: 'move',
+        position: { x: NEXT_TO_IT.x + 0.4, z: NEXT_TO_IT.z },
+        rotation: 1,
+        moving: false,
+      });
+      expect(tab.attachment.assembling).toBeNull();
+    });
+
     it('refuses what is far away, built, unknown or too soon', async () => {
       const { tab, store, act } = await boxed();
       const refused = async (itemId?: string) => {

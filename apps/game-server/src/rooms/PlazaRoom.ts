@@ -77,6 +77,8 @@ const HOME_SAVE_COOLDOWN_MS = 1000;
 const DELIVERY_OPEN_COOLDOWN_MS = 1000;
 /** At most one box begun in this time. */
 const ASSEMBLY_START_COOLDOWN_MS = 1000;
+/** Whoever is told to be this close to where they were has not walked. */
+const STANDING_METRES = 0.1;
 
 const MOVE_LIMIT: TokenLimit = {
   capacity: ROOM_LIMITS.maxMoveMessagesPerSecond,
@@ -379,8 +381,11 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
   private onMove(ws: WebSocket, attachment: JoinedAttachment, message: MessageOf<'move'>): void {
     // Seated players are locked to their seat until they send `stand`.
     if (attachment.seat) return;
-    // Walking away from a box is another way to stop.
-    void this.stopAssembling(ws, attachment);
+    // Walking away from a box is another way to stop. The last message of the walk there may come after
+    // the work began, and says only that they stand.
+    const { x, z } = attachment.player.position;
+    const walked = Math.hypot(message.position.x - x, message.position.z - z);
+    if (message.moving || walked > STANDING_METRES) void this.stopAssembling(ws, attachment);
     const now = Date.now();
     const { allowed, bucket } = takeToken(
       { tokens: attachment.moveTokens, updatedAt: attachment.moveTokensUpdatedAt },

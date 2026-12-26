@@ -129,12 +129,15 @@ export function resumeAssemblyCall(send: SendCall): void {
   send({ requestId, itemId, expectedCoins });
 }
 
-/** The workers are paid: `homeSaved` has the new home and the balance. */
+/** The workers are paid: `homeSaved` has set the new home and the balance. */
 export function assemblyCallAnswered(requestId: string): boolean {
   const { assemblyCall, setAssemblyCall } = useWorldStore.getState();
   if (assemblyCall?.requestId !== requestId) return false;
   stopTimer();
   setAssemblyCall(null);
+  const { home, panel, closePanel } = useGameStore.getState();
+  // An empty list is of no use.
+  if (panel === 'boxes' && home && openBoxes(home.items, undefined).length === 0) closePanel();
   return true;
 }
 

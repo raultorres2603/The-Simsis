@@ -442,6 +442,11 @@
   border: 0;
 }
 
+.editor-assembly legend {
+  padding: 0;
+  font-weight: 700;
+}
+
 /* The whole line ticks the box. */
 .editor-assembly__line {
   display: flex;
