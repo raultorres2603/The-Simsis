@@ -92,6 +92,8 @@ interface PhotoSurface {
   readonly roughness: number;
   readonly normalScale: number;
   readonly color: string;
+  /** Over 1 for a photograph that is darker than the real thing. */
+  readonly brightness?: number;
 }
 
 function applyMaps(surface: PhotoSurface, maps: Maps): void {
@@ -101,7 +103,7 @@ function applyMaps(surface: PhotoSurface, maps: Maps): void {
   standard.normalScale.set(surface.normalScale, surface.normalScale);
   standard.roughnessMap = maps.roughness;
   standard.roughness = surface.roughness;
-  standard.color.set(surface.color);
+  standard.color.set(surface.color).multiplyScalar(surface.brightness ?? 1);
   standard.needsUpdate = true;
 }
 
@@ -145,6 +147,7 @@ function lawnSurface(lawn: THREE.Material): PhotoSurface {
     roughness: 1,
     normalScale: 1,
     color: '#bdf79c',
+    brightness: 1.45,
   };
 }
 

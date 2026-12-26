@@ -2,7 +2,7 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-17
+> **Last reviewed:** 2026-12-26
 > **Source of truth:** `apps/web/src/game/GameCanvas.tsx`, `apps/web/src/game/settings/GraphicsConfig.ts`, `apps/web/src/game/loaders/mapPreload.ts`, `apps/web/src/game/maps/registry.ts`
 > **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`, `docs/specs/TASK-041-life-sim-realism.md`, `docs/specs/TASK-042-mall-atrium-redesign.md`, `docs/specs/TASK-043-photoreal-textures-plaza-rebuild.md`, `docs/specs/TASK-044-mall-density-photoreal-floors.md`
 > **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/settings/GraphicsEffects.tsx`, `apps/web/src/game/settings/WebGLContextGuard.tsx`, `apps/web/src/game/settings/contextLoss.ts`, `apps/web/src/game/settings/rendererInfo.ts`, `apps/web/src/game/dev/RenderStabilityProbe.tsx`, `apps/web/src/game/dev/AssetProbe.tsx`, `apps/web/src/game/dev/renderStats.ts`, `apps/web/src/game/dev/FpsCounter.tsx`, `apps/web/src/game/scene/Foliage.tsx`, `apps/web/src/game/scene/foliage.ts`, `apps/web/src/game/scene/glbModels.ts`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/scene/GLBFoliage.tsx`, `apps/web/src/game/scene/GLBProps.tsx`, `apps/web/src/game/loaders/StagedGLB.tsx`, `apps/web/src/game/loaders/useAssetGLTF.ts`, `apps/web/src/game/loaders/ParkedPBRMaterial.tsx`, `apps/web/src/game/loaders/pbrTextureLifetime.ts`, `apps/web/src/game/scene/propMaterials.ts`, `apps/web/src/game/scene/geometryUV.ts`, `apps/web/src/game/scene/NeighborhoodDecor.tsx`, `apps/web/src/game/scene/plazaDetailGeometry.ts`, `apps/web/src/game/scene/mall/MallAtmosphere.tsx`, `scripts/benchmark-fps.mjs`, `scripts/measure-entry.mjs`, `scripts/render-stability-check.mjs`, `scripts/verify-assets.mjs`
@@ -1805,4 +1805,19 @@ texture stays (about 6 MB, plus the depth buffer). `OwnBalcony` is real geometry
 
 Measured cost of a frame (integrated Intel GPU, DPR 2, production builds, medians of three repeats):
 
-<!-- cost table -->
+| Map   | Preset | GPU ms      | CPU ms    | Draw calls    | Texture memory (MB) |
+| ----- | ------ | ----------- | --------- | ------------- | ------------------- |
+| plaza | Low    | 4.6 → 4.6   | 4.7 → 4.7 | 1,386 → 1,394 | 90 → 90             |
+| plaza | Medium | 14.8 → 13.1 | 6.4 → 4.4 | 1,094 → 685   | 322 → 309           |
+| plaza | High   | 27.3 → 25.7 | 8.5 → 6.6 | 1,279 → 872   | 497 → 478           |
+| plaza | Ultra  | 49.2 → 27.6 | 9.2 → 6.7 | 1,276 → 869   | 552 → 479           |
+| mall  | Low    | 2.5 → 2.5   | 2.3 → 2.3 | 713 → 700     | 32 → 32             |
+| mall  | Medium | 16.2 → 14.0 | 4.7 → 3.3 | 1,312 → 889   | 144 → 135           |
+| mall  | High   | 30.6 → 28.4 | 5.1 → 3.8 | 1,398 → 947   | 313 → 298           |
+| mall  | Ultra  | 55.8 → 34.4 | 8.4 → 6.4 | 1,908 → 1,457 | 376 → 306           |
+| house | Low    | 0.9 → 0.9   | 0.5 → 0.5 | 92 → 92       | 32 → 32             |
+| house | Medium | 5.8 → 5.2   | 1.0 → 0.7 | 193 → 127     | 137 → 124           |
+| house | High   | 8.9 → 8.2   | 1.1 → 0.8 | 194 → 128     | 252 → 232           |
+| house | Ultra  | 12.7 → 8.6  | 1.2 → 0.8 | 194 → 128     | 306 → 232           |
+
+With vertical sync on, High gains 6 %, Ultra from 18 to 51 %, and Low and Medium stay within noise.
