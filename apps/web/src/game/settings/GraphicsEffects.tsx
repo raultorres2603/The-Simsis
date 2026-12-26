@@ -1,66 +1,24 @@
-import {
-  Bloom,
-  EffectComposer,
-  EffectComposerContext,
-  SSAO,
-  ToneMapping,
-  Vignette,
-} from '@react-three/postprocessing';
-import { ToneMappingMode, type NormalPass } from 'postprocessing';
+import { Bloom, EffectComposer, ToneMapping, Vignette } from '@react-three/postprocessing';
+import { ToneMappingMode } from 'postprocessing';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Suspense, lazy, useCallback, useContext, useEffect, useLayoutEffect, useRef } from 'react';
-import {
-  BLOOM_PRESETS,
-  CONTACT_OCCLUSION,
-  SSAO_PRESETS,
-  VIGNETTE_PRESETS,
-  type SsaoPreset,
-} from './effectPresets';
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { ContactOcclusionEffect, type ContactOcclusionOptions } from './contactOcclusion';
+import { BLOOM_PRESETS, SSAO_PRESETS, VIGNETTE_PRESETS } from './effectPresets';
 import { isWebGPURenderer, withDisplayOutput } from './rendererBackend';
-import { softenOcclusion } from './softOcclusion';
 import { useEffectiveGraphicsConfig } from './useEffectiveGraphicsConfig';
 
 // The opt-in WebGPU chain (`docs/specs/webgpu-live-effects.md`); loaded only
 // when the live renderer is `WebGPURenderer`.
 const GraphicsEffectsWebGPU = lazy(() => import('../webgpu/GraphicsEffectsWebGPU'));
 
-/** Renders the composer normal pass at `scale`; the returned function restores full size. */
-function scaleNormalPass(normalPass: NormalPass, scale: number): () => void {
-  normalPass.resolution.scale = scale;
-  return () => {
-    normalPass.resolution.scale = 1;
-  };
-}
-
-/**
- * SSAO needs the composer's normal pass. The composer rebuilds asynchronously
- * when `enableNormalPass` flips, so wait for the buffer instead of constructing
- * the effect against a composer that does not have one yet.
- *
- * Below full resolution (TASK-050) the composer adds a depth-downsampling pass,
- * the SSAO effect inherits the composer `resolutionScale` and upsamples
- * depth-aware. The normal pass is a second full scene render, so it is scaled
- * down to the same resolution: the downsampling pass only samples it at the
- * reduced size.
- */
-function SsaoEffect({ preset, resolutionScale }: { preset: SsaoPreset; resolutionScale: number }) {
-  const { normalPass, downSamplingPass } = useContext(EffectComposerContext);
-
-  useEffect(() => {
-    if (!normalPass) return;
-    return scaleNormalPass(normalPass, resolutionScale);
-  }, [normalPass, resolutionScale]);
-
-  if (!normalPass && !downSamplingPass) return null;
-
-  return (
-    <SSAO
-      ref={softenOcclusion}
-      samples={preset.samples}
-      intensity={preset.strength}
-      {...CONTACT_OCCLUSION}
-    />
+function ContactOcclusion({ samples, strength, resolutionScale }: ContactOcclusionOptions) {
+  const camera = useThree((state) => state.camera);
+  const effect = useMemo(
+    () => new ContactOcclusionEffect(camera, { samples, strength, resolutionScale }),
+    [camera, samples, strength, resolutionScale],
   );
+  useEffect(() => () => effect.dispose(), [effect]);
+  return <primitive object={effect} dispose={null} />;
 }
 
 /**
@@ -94,8 +52,7 @@ function ComposerReadySignal({ onReady }: { onReady: (ready: boolean) => void })
  * `postProcessing: false` and mounts no composer.
  */
 export function GraphicsEffects() {
-  // Adaptive quality may drop SSAO and bloom below the preset. Toggling SSAO
-  // rebuilds the composer; the readiness gate below covers that frame.
+  // Adaptive quality may drop SSAO and bloom below the preset.
   const config = useEffectiveGraphicsConfig();
   const webgpu = isWebGPURenderer(useThree((state) => state.gl));
   const composerReady = useRef(false);
@@ -125,17 +82,8 @@ export function GraphicsEffects() {
   const bloom = config.bloom === 'off' ? null : BLOOM_PRESETS[config.bloom];
   const ssao = config.ssao === 'off' ? null : SSAO_PRESETS[config.ssao];
   const vignette = config.vignette === 'off' ? null : VIGNETTE_PRESETS[config.vignette];
-  // `undefined` keeps the full-resolution path without a downsampling pass.
-  const ssaoScale =
-    ssao !== null && config.ssaoResolutionScale < 1 ? config.ssaoResolutionScale : 1;
-
   return (
-    <EffectComposer
-      enableNormalPass={ssao !== null}
-      multisampling={config.composerMultisampling}
-      resolutionScale={ssaoScale < 1 ? ssaoScale : undefined}
-      renderPriority={2}
-    >
+    <EffectComposer multisampling={config.composerMultisampling} renderPriority={2}>
       <ComposerReadySignal onReady={setComposerReady} />
       {bloom ? (
         <Bloom
@@ -144,7 +92,13 @@ export function GraphicsEffects() {
           mipmapBlur
         />
       ) : null}
-      {ssao ? <SsaoEffect preset={ssao} resolutionScale={ssaoScale} /> : null}
+      {ssao ? (
+        <ContactOcclusion
+          samples={ssao.samples}
+          strength={ssao.strength}
+          resolutionScale={config.ssaoResolutionScale}
+        />
+      ) : null}
       {vignette ? <Vignette offset={vignette.offset} darkness={vignette.darkness} /> : null}
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
     </EffectComposer>

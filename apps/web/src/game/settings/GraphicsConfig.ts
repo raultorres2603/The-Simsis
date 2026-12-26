@@ -74,10 +74,8 @@ export interface GraphicsConfig {
   anisotropy: number;
   composerMultisampling: number;
   /**
-   * Resolution of the ambient-occlusion pass relative to the composer buffer.
-   * Below 1 the normal pass, a depth-downsampling pass and the SSAO effect run
-   * at that scale and SSAO upsamples depth-aware (TASK-050). Ignored when SSAO
-   * is off.
+   * Resolution of the ambient occlusion relative to the picture. The mean of 4 x 4 blocks that
+   * takes its grain away is weighted by depth (`contactOcclusion.ts`). Ignored when it is off.
    */
   ssaoResolutionScale: number;
   postProcessing: boolean;

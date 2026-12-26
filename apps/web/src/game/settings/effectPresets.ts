@@ -14,33 +14,12 @@ export const BLOOM_PRESETS = {
 
 /**
  * `radius` (metres) and `intensity` (share of the light removed) belong to the WebGPU pass;
- * `strength` multiplies the occlusion of the WebGL one, whose reach is in `CONTACT_OCCLUSION`.
+ * `strength` is how dark the contact shadows of the WebGL one are (`contactOcclusion.ts`).
  */
 export const SSAO_PRESETS = {
-  low: { samples: 8, radius: 0.3, intensity: 0.5, strength: 2.4 },
-  medium: { samples: 8, radius: 0.5, intensity: 0.7, strength: 3.4 },
-  high: { samples: 16, radius: 0.5, intensity: 0.8, strength: 3.8 },
-} as const;
-
-/**
- * What the WebGL occlusion looks for on every tier (TASK-083): the dark line where things touch.
- * The defaults of the component ignore anything nearer than half a metre and fade out on light
- * surfaces, so until then nothing of it could be seen.
- */
-export const CONTACT_OCCLUSION = {
-  /** Turns of the sampling spiral. Prime, so no sample count makes the directions repeat. */
-  rings: 5,
-  /** Reach, as a share of the height of the picture: about a metre at the usual zoom. */
-  radius: 0.06,
-  minRadiusScale: 1,
-  /** Metres over the surface before something counts, against stripes on flat ground. */
-  bias: 0.02,
-  fade: 0.02,
-  /** Metres in depth between which an occluder stops counting: a roof leaves no halo below. */
-  worldProximityThreshold: 0.9,
-  worldProximityFalloff: 0.7,
-  /** Light already bounces out of corners of white things. */
-  luminanceInfluence: 0.2,
+  low: { samples: 8, radius: 0.3, intensity: 0.5, strength: 1.6 },
+  medium: { samples: 8, radius: 0.5, intensity: 0.7, strength: 2 },
+  high: { samples: 12, radius: 0.5, intensity: 0.8, strength: 2 },
 } as const;
 
 export const VIGNETTE_PRESETS = {
