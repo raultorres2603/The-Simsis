@@ -117,6 +117,9 @@ export function applyGlassSurface(
  */
 export const GLASS_TINT = '#4f7584';
 
+/** Light of a room seen from the street in daylight: hardly any. More makes the panes look like card. */
+export const GLASS_GLOW = 0.05;
+
 /** Low-tier sky tint (no environment map); matches the plaza's clear sky. */
 export const GLASS_SKY_TINT = '#5d7f94';
 

@@ -6,7 +6,7 @@ import { ParkedPBRMaterial } from '../loaders/ParkedPBRMaterial';
 import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManifest';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
 import { buildingSurfaceLevel, useBuildingSurface } from './buildingSurface';
-import { GLASS_TINT, useGlassSurface } from './glassSurface';
+import { GLASS_GLOW, GLASS_TINT, useGlassSurface } from './glassSurface';
 import { useLeafSurface } from './foliageSurface/leafSurface';
 import { propMaterialOptions, useFlatMaterial, useStagedTint } from './propMaterials';
 
@@ -193,7 +193,7 @@ export function Cafe() {
   const signBacking = useStagedTint(woodRaw, flatWood, '#3f3330');
   const signPanel = useStagedTint(woodRaw, flatWood, '#4a3b36');
   const glassMaterial = useGlassSurface(
-    useStagedTint(glass, flatGlass, GLASS_TINT, '#ffc97c', 0.22),
+    useStagedTint(glass, flatGlass, GLASS_TINT, '#ffc97c', GLASS_GLOW),
     graphicsConfig.hdrEnabled,
   );
   const awningCream = useStagedTint(fabric, flatFabric, '#f7e6cc');

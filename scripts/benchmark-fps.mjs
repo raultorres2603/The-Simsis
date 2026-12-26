@@ -16,8 +16,10 @@
  *     [--chrome-arg=--no-sandbox] \
  *     [--map <plaza|mall|mall1|street|house>] [--no-blur] [--prefs '<json>'] \
  *     [--screenshot <file.png>] [--repeat <n>] [--counters] \
- *     [--probe '<js expr>'] [--warmup-seconds <n>] [--sample-seconds <n>]
+ *     [--probe '<js expr>'] [--warmup-seconds <n>] [--sample-seconds <n>] [--gpu-cost]
  *
+ * --gpu-cost adds `cost`: GPU and CPU time of a frame, draw calls, triangles, programs, textures
+ * and memory, from production builds too (`scripts/perf/gl-cost.js`).
  * --probe evaluates a page expression after sampling (repeatable). Results go
  * to `probes`; any error or undefined value is recorded as null.
  * --sample-seconds sets the sampling window (integer >= 6, default 30).
@@ -133,6 +135,7 @@ function parseArgs(argv) {
     screenshot: null,
     repeat: 1,
     counters: false,
+    gpuCost: false,
     probes: [],
     warmupSeconds: 3,
     sampleSeconds: 30,
@@ -154,6 +157,7 @@ function parseArgs(argv) {
     else if (a === '--repeat') args.repeat = Number(argv[++i]);
     else if (a.startsWith('--repeat=')) args.repeat = Number(a.slice('--repeat='.length));
     else if (a === '--counters') args.counters = true;
+    else if (a === '--gpu-cost') args.gpuCost = true;
     else if (a === '--probe') args.probes.push(argv[++i]);
     else if (a.startsWith('--probe=')) args.probes.push(a.slice('--probe='.length));
     else if (a === '--warmup-seconds') args.warmupSeconds = Number(argv[++i]);
@@ -263,6 +267,7 @@ Options:
   --screenshot <file.png>  Capture a PNG after sampling
   --repeat <n>             Repeat each scenario n times (default: 1)
   --counters               Record __simsisVisualFidelity counters
+  --gpu-cost               Record GPU and CPU frame time, draws, programs, textures
   --probe '<js expr>'      Repeatable; evaluate after sampling (errors -> null)
   --warmup-seconds <n>     Settle after canvas startup (default: 3)
   --sample-seconds <n>     Sampling window in seconds, integer >= 6 (default: 30)
@@ -482,6 +487,7 @@ async function main() {
             ? screenshotPathFor(rawArgs.screenshot, tier, dpr, run, total)
             : null,
           counters: rawArgs.counters,
+          gpuCost: rawArgs.gpuCost,
           probes: rawArgs.probes,
           warmupSeconds: rawArgs.warmupSeconds,
           sampleSeconds: rawArgs.sampleSeconds,
@@ -542,6 +548,7 @@ async function runScenario(opts) {
     prefs,
     screenshot,
     counters: wantCounters,
+    gpuCost,
     probes,
     warmupSeconds,
     sampleSeconds,
@@ -698,6 +705,10 @@ async function runScenario(opts) {
     }
   })();`;
   await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: seedSource });
+  if (gpuCost) {
+    const source = readFileSync(new URL('./perf/gl-cost.js', import.meta.url), 'utf8');
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source });
+  }
   if (session) {
     const stored = readFileSync(resolve(session), 'utf8');
     const sessionSource = `(() => {
@@ -887,6 +898,8 @@ async function runScenario(opts) {
     // keep the earlier sample
   }
 
+  if (gpuCost) await cdp.send('Runtime.evaluate', { expression: '__glCost.start()' });
+
   // Inject sampler
   await cdp.send('Runtime.evaluate', {
     expression: `(() => {
@@ -1031,6 +1044,15 @@ async function runScenario(opts) {
     }
   }
 
+  const cost = gpuCost
+    ? ((
+        await cdp.send('Runtime.evaluate', {
+          expression: '__glCost.report()',
+          returnByValue: true,
+        })
+      )?.result?.value ?? null)
+    : null;
+
   // --probe: evaluate each expression in the page after sampling. Any error,
   // exception or undefined result is recorded as null and never fails the run.
   const probeResults = probes && probes.length > 0 ? {} : null;
@@ -1094,6 +1116,7 @@ async function runScenario(opts) {
     prefs: prefs ?? null,
     counters: countersValue,
     probes: probeResults,
+    cost,
     warmupSeconds,
     sampleSeconds,
     screenshot: screenshotPath,

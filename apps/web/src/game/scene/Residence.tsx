@@ -7,7 +7,7 @@ import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManife
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
 import { buildingSurfaceLevel, useBuildingSurface } from './buildingSurface';
 import { MarketFront } from './MarketFront';
-import { GLASS_TINT, useGlassSurface } from './glassSurface';
+import { GLASS_GLOW, GLASS_TINT, useGlassSurface } from './glassSurface';
 import { useLeafSurface } from './foliageSurface/leafSurface';
 import { propMaterialOptions, useFlatMaterial, useStagedTint } from './propMaterials';
 
@@ -216,7 +216,7 @@ export function Residence() {
   const door = useStagedTint(woodRaw, flatWood, '#4a5563');
   const handle = useStagedTint(metalHandle, flatMetal, '#d8b054');
   const glassMaterial = useGlassSurface(
-    useStagedTint(glass, flatGlass, GLASS_TINT, '#ffd79a', 0.2),
+    useStagedTint(glass, flatGlass, GLASS_TINT, '#ffd79a', GLASS_GLOW),
     graphicsConfig.hdrEnabled,
   );
   const railing = useStagedTint(metalStructural, flatMetal, '#4b5666');
