@@ -18,14 +18,16 @@ export const BLOOM_PRESETS = {
   full: { luminanceThreshold: GLOW_THRESHOLD, intensity: 0.35 },
 } as const;
 
+export type BloomPreset = (typeof BLOOM_PRESETS)[keyof typeof BLOOM_PRESETS];
+
 /**
- * `radius` (metres) and `intensity` (share of the light removed) belong to the WebGPU pass;
- * `strength` is how dark the contact shadows of the WebGL one are (`contactOcclusion.ts`).
+ * `samples`, `radius` (metres) and `intensity` (share of the light removed) belong to the WebGPU
+ * pass; `reads` of the depth for each pixel and `strength` to the WebGL one (`contactOcclusion.ts`).
  */
 export const SSAO_PRESETS = {
-  low: { samples: 8, radius: 0.3, intensity: 0.5, strength: 1.6 },
-  medium: { samples: 8, radius: 0.5, intensity: 0.7, strength: 2 },
-  high: { samples: 12, radius: 0.5, intensity: 0.8, strength: 2 },
+  low: { samples: 8, reads: 6, radius: 0.3, intensity: 0.5, strength: 1.6 },
+  medium: { samples: 8, reads: 6, radius: 0.5, intensity: 0.7, strength: 2 },
+  high: { samples: 16, reads: 10, radius: 0.5, intensity: 0.8, strength: 2 },
 } as const;
 
 export const VIGNETTE_PRESETS = {

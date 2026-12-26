@@ -37,7 +37,7 @@ machine of the [evidence](../reviews/TASK-083/evidence.md).
 | Reflections and Fresnel  | One planar reflector for each map on High and Ultra, IBL, Fresnel glass and water (TASK-058).                                                                                                                                                                                          | **Keep.** It is good, and more reflectors would cost another scene render each.                                                                                                                                                                                     |
 | Water                    | Waves, ripples, foam and Fresnel over a flat blue. No bottom, refraction nor caustics. **Defect:** the water of the top bowl flickered with the stone under it.                                                                                                                        | **New body** (`waterSurface.ts`) on Medium and above: the line of sight bends and reaches a tiled bottom, light makes a net on it, and depth gives the colour. All in one shader, opaque, without another render.                                                   |
 | Volumetric fog and depth | Linear fog that started behind the whole picture, so it did nothing.                                                                                                                                                                                                                   | **Adjust:** a faint haze over the far side, outdoors. Ray-marched fog is **rejected**: the camera looks down at 20 m of a clear afternoon, so there is no depth for it to fill, and it needs a full-screen pass.                                                    |
-| Bloom                    | Mipmap bloom. **Defect:** the threshold was under the brightness of a white wall, so walls glowed.                                                                                                                                                                                     | **Fix:** the threshold is over it, so only what shines by itself glows. No second render for a selection. It is looked for at half size, which pays for half of the edge smoothing.                                                                                 |
+| Bloom                    | Mipmap bloom. **Defect:** the threshold was under the brightness of a white wall, so walls glowed.                                                                                                                                                                                     | **Fix:** the threshold is over it, so only what shines by itself glows. No second render for a selection. It is worked out at half size, which pays for most of the edge smoothing.                                                                                 |
 | ACES and colour          | Correct: linear half-float buffers, ACES once at the end, sRGB on output, data maps without colour space.                                                                                                                                                                              | **Keep.**                                                                                                                                                                                                                                                           |
 | Edges (not on the list)  | Jagged on Medium and above: the canvas cannot smooth what the composer draws.                                                                                                                                                                                                          | **New:** SMAA after the effects, 0.2 to 1.4 ms. MSAA in the composer cost 2 to 7 ms and does not smooth the inside of textures with holes: rejected.                                                                                                                |
 
@@ -47,7 +47,7 @@ machine of the [evidence](../reviews/TASK-083/evidence.md).
 | ----------------------- | --------------- | ------------------ | ------------------- | ---------------------- |
 | Side sun, bias by texel | yes             | yes                | yes                 | yes                    |
 | Sky without its sun     | no sky map      | yes                | yes                 | yes                    |
-| Contact shadows         | no              | 8 reads, half size | 8 reads, half size  | 12 reads, half size    |
+| Contact shadows         | no              | 6 reads, half size | 6 reads, half size  | 10 reads, half size    |
 | Leaves on foliage, SSS  | flat colour, no | yes                | yes                 | yes                    |
 | Photographic lawns      | flat colour     | yes                | yes                 | yes                    |
 | Water with a bottom     | blue, as before | one net of light   | two nets that drift | + third layer of waves |
@@ -70,17 +70,17 @@ Photoreal people, time of day and weather, new models, 4K textures, screen-space
 
 ## 7. Affected modules and files
 
-| Path                                                                              | Change                                                       |
-| --------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `apps/web/src/game/scene/sunlight.ts`, `skyLight.ts`, `Lighting.tsx`              | One sun, a sky without it, haze, shadow bias                 |
-| `apps/web/src/game/settings/contactOcclusion.ts`, `GraphicsEffects.tsx`           | Contact shadows, SMAA, selective glow                        |
-| `apps/web/src/game/settings/GraphicsConfig.ts`, `effectPresets.ts`                | `smaa`; occlusion at half size on Ultra too; glow threshold  |
-| `apps/web/src/game/scene/foliageSurface/`, `subsurface.ts`                        | Leaves and scattered light                                   |
-| `apps/web/src/game/scene/waterSurface.ts`, `fountainSpray.ts`, `game/textures.ts` | Clear water, caustics made from the waves, broken streams    |
-| `apps/web/src/game/scene/mall/`                                                   | Lumpy crowns, lit leaf cards, lawns, satin floors            |
-| `apps/web/src/game/webgpu/`                                                       | Water body and leaves as nodes                               |
-| `apps/web/src/game/scene/glassSurface.ts`, `propMaterials.ts`                     | Windows that reflect the sky by day                          |
-| `scripts/benchmark-fps.mjs`, `scripts/perf/gl-cost.js`                            | `--gpu-cost`: GPU and CPU time, draws, programs and textures |
+| Path                                                                               | Change                                                       |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `apps/web/src/game/scene/sunlight.ts`, `skyLight.ts`, `Lighting.tsx`               | One sun, a sky without it, haze, shadow bias                 |
+| `apps/web/src/game/settings/contactOcclusion.ts`, `glow.ts`, `GraphicsEffects.tsx` | Contact shadows, SMAA, selective glow                        |
+| `apps/web/src/game/settings/GraphicsConfig.ts`, `effectPresets.ts`                 | `smaa`; occlusion at half size on Ultra too; glow threshold  |
+| `apps/web/src/game/scene/foliageSurface/`, `subsurface.ts`                         | Leaves and scattered light                                   |
+| `apps/web/src/game/scene/waterSurface.ts`, `fountainSpray.ts`, `game/textures.ts`  | Clear water, caustics made from the waves, broken streams    |
+| `apps/web/src/game/scene/mall/`                                                    | Lumpy crowns, lit leaf cards, lawns, satin floors            |
+| `apps/web/src/game/webgpu/`                                                        | Water body and leaves as nodes                               |
+| `apps/web/src/game/scene/glassSurface.ts`, `propMaterials.ts`                      | Windows that reflect the sky by day                          |
+| `scripts/benchmark-fps.mjs`, `scripts/perf/gl-cost.js`                             | `--gpu-cost`: GPU and CPU time, draws, programs and textures |
 
 ## 8. Data and API contracts
 
@@ -100,7 +100,7 @@ set of the grass photograph that already ships.
 - [x] **AC-01 — One sun.** The sky keeps no radiance over 6, its glow and the sun agree, and only one visible side of a building is lit
       (`skyLight.test.ts`, `sunlight.test.ts`).
 - [x] **AC-02 — Contact shadows.** One pass a frame at half size, no second render of the scene, and they follow the zoom
-      (`contactOcclusion.test.ts`, and seen).
+      (`contactOcclusion.test.ts`, and seen). Only what is over a white wall glows (`glow.test.ts`).
 - [x] **AC-03 — Foliage.** One texture instead of three, one program for every size of leaf, and the maps of three.js are found
       (`leafSurface.test.ts`, `leafMat.test.ts`, and seen).
 - [x] **AC-04 — Water.** Medium and above have a bottom and caustics, which add no light (`waterSurface.test.ts`, `textures.test.ts`).

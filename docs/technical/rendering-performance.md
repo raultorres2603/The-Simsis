@@ -56,7 +56,7 @@ source of truth. The values below summarize it; code wins if they drift.
 | HDRI resolution config       | 1K      | 1K         | 2K*                 | 2K*                 |
 | Composer MSAA                | 4**     | 0          | 0                   | 0                   |
 | SMAA (TASK-083)              | No      | Yes        | Yes                 | Yes                 |
-| Contact shadows (reads)      | Off     | 8          | 8                   | 12                  |
+| Contact shadows (reads)      | Off     | 6          | 6                   | 10                  |
 | Bloom                        | Off     | Subtle     | Medium              | Full                |
 | Vignette                     | Off     | Off        | Subtle              | Medium              |
 | Point lights                 | 0       | 0          | 4                   | 4                   |
@@ -100,9 +100,9 @@ Two configuration details matter when reviewing the renderer:
 
 | Tier   | Effects                                                         |
 | ------ | --------------------------------------------------------------- |
-| Medium | Contact shadows (8 reads), bloom `0.2`, ACES, SMAA              |
-| High   | Contact shadows (8), bloom `0.28`, subtle vignette, ACES, SMAA  |
-| Ultra  | Contact shadows (12), bloom `0.35`, medium vignette, ACES, SMAA |
+| Medium | Contact shadows (6 reads), bloom `0.2`, ACES, SMAA              |
+| High   | Contact shadows (6), bloom `0.28`, subtle vignette, ACES, SMAA  |
+| Ultra  | Contact shadows (10), bloom `0.35`, medium vignette, ACES, SMAA |
 
 Composer MSAA is `0` for Medium/High/Ultra: at high DPR it was the largest cost per pixel. How each effect works is in
 [TASK-083](#task-083-one-sun-contact-shadows-leaves-and-clear-water).
@@ -1791,7 +1791,7 @@ texture stays (about 6 MB, plus the depth buffer). `OwnBalcony` is real geometry
   the way each surface faces from it, and stores occlusion and distance. The effect pass takes the mean of 4 × 4 blocks, in which
   every pixel looked in its own direction, weighted by distance. The composer has **no normal pass**: a frame is the main pass, the
   shadow pass and the planar reflection, if any. Counting models of earlier tasks that add a third scene pass no longer hold.
-- **Edges.** `GraphicsConfig.smaa` adds SMAA after tone mapping. The luminance pass of the bloom runs at half size.
+- **Edges.** `GraphicsConfig.smaa` adds SMAA after tone mapping. The glow (`settings/glow.ts`) works at half the size of the picture, which pays for most of it.
 - **Glow.** The threshold is 1.2, over a white wall in the sun. A new emissive surface glows only over that.
 - **Foliage** (`scene/foliageSurface/`). `useLeafSurface` covers any solid shape in the leaf mat, in metres, whatever its UVs;
   `useLeafCard` lights cards of loose leaves like the crown they belong to. The mat is a 512 px texture drawn once per visit from the

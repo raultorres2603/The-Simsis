@@ -1,9 +1,10 @@
-import { Bloom, EffectComposer, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing';
-import { ToneMappingMode, type BloomEffect } from 'postprocessing';
+import { EffectComposer, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing';
+import { ToneMappingMode } from 'postprocessing';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { ContactOcclusionEffect, type ContactOcclusionOptions } from './contactOcclusion';
-import { BLOOM_PRESETS, SSAO_PRESETS, VIGNETTE_PRESETS } from './effectPresets';
+import { BLOOM_PRESETS, SSAO_PRESETS, VIGNETTE_PRESETS, type BloomPreset } from './effectPresets';
+import { HalfSizeBloomEffect } from './glow';
 import { isWebGPURenderer, withDisplayOutput } from './rendererBackend';
 import { useEffectiveGraphicsConfig } from './useEffectiveGraphicsConfig';
 
@@ -11,12 +12,13 @@ import { useEffectiveGraphicsConfig } from './useEffectiveGraphicsConfig';
 // when the live renderer is `WebGPURenderer`.
 const GraphicsEffectsWebGPU = lazy(() => import('../webgpu/GraphicsEffectsWebGPU'));
 
-/**
- * What glows is looked for at half size. The blur starts from a picture of that size anyway, so
- * the only thing lost is the time of a full-screen pass.
- */
-function findGlowAtHalfSize(bloom: BloomEffect | null): void {
-  if (bloom) bloom.luminancePass.resolution.scale = 0.5;
+function Glow({ luminanceThreshold, intensity }: BloomPreset) {
+  const effect = useMemo(
+    () => new HalfSizeBloomEffect(luminanceThreshold, intensity),
+    [luminanceThreshold, intensity],
+  );
+  useEffect(() => () => effect.dispose(), [effect]);
+  return <primitive object={effect} dispose={null} />;
 }
 
 function ContactOcclusion({ samples, strength, resolutionScale }: ContactOcclusionOptions) {
@@ -93,17 +95,10 @@ export function GraphicsEffects() {
   return (
     <EffectComposer multisampling={config.composerMultisampling} renderPriority={2}>
       <ComposerReadySignal onReady={setComposerReady} />
-      {bloom ? (
-        <Bloom
-          ref={findGlowAtHalfSize}
-          luminanceThreshold={bloom.luminanceThreshold}
-          intensity={bloom.intensity}
-          mipmapBlur
-        />
-      ) : null}
+      {bloom ? <Glow {...bloom} /> : null}
       {ssao ? (
         <ContactOcclusion
-          samples={ssao.samples}
+          samples={ssao.reads}
           strength={ssao.strength}
           resolutionScale={config.ssaoResolutionScale}
         />

@@ -55,9 +55,11 @@ vec3 viewPosition( const in ivec2 texel ) {
   ivec2 size = textureSize( depthBuffer, 0 );
   ivec2 inside = clamp( texel, ivec2( 0 ), size - 1 );
   float depth = texelFetch( depthBuffer, inside, 0 ).r;
-  vec2 at = ( vec2( inside ) + 0.5 ) / vec2( size );
-  vec4 p = projectionInverse * ( vec4( at, depth, 1.0 ) * 2.0 - 1.0 );
-  return p.xyz / p.w;
+  vec3 p = vec3( ( vec2( inside ) + 0.5 ) / vec2( size ), depth ) * 2.0 - 1.0;
+  // The product with the matrix, without the twelve terms that are zero in every projection.
+  mat4 m = projectionInverse;
+  vec3 view = vec3( m[ 0 ][ 0 ] * p.x, m[ 1 ][ 1 ] * p.y, m[ 2 ][ 2 ] * p.z ) + m[ 3 ].xyz;
+  return view / ( m[ 2 ][ 3 ] * p.z + m[ 3 ][ 3 ] );
 }
 
 /** The slope towards the neighbour on the same surface: the one with the smaller step in depth. */
