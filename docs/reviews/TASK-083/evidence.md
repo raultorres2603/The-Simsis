@@ -101,10 +101,10 @@ interleaved repeats, which differ by less than 2 %. Medians, before → after:
 | house | Ultra  | 12.7 → 8.6  | 1.2 → 0.8 | 194 → 128     | 245,591 → 161,344     | 47 → 46  | 68 → 68   | 306 → 232           |
 
 - **No preset costs more on any map.** Medium saves 11 to 13 % of the GPU time, High 6 to 8 % and Ultra 32 to 44 %.
-- What pays for it: the scene is no longer drawn again for the ambient occlusion (from −2.6 ms on High to −19 ms on Ultra), and the
-  glow is worked out at half size. What it pays: SMAA 0.7 to 1.5 ms, contact shadows about 2 ms on High.
-- `N8AO`, which is already installed, looked the same as the contact shadows and cost 4.5 ms more on plaza Medium. MSAA in the
-  composer cost 2.3 to 6.7 ms. Both were left out.
+- What pays for it: the scene is no longer drawn again for the ambient occlusion, which saves 2 to 3.5 ms on Medium and High and 19 ms
+  on Ultra with the new contact shadows already counted, and the glow is worked out at half size. SMAA costs 0.8 to 2 ms.
+- `N8AO`, which is already installed, looked the same as the contact shadows and cost 4.5 ms more than the old occlusion on plaza
+  Medium. MSAA in the composer cost 2.3 to 6.7 ms. Both were left out.
 
 Raw files in `bench/`; `gpu-cost-uncapped.jsonl` has the second table, one run on each line.
 
