@@ -6,9 +6,13 @@ import { useEffectiveGraphicsConfig } from '../settings/useEffectiveGraphicsConf
 import { withoutSun } from './skyLight';
 import { SKY_ROTATION_Y, SUN_POSITION } from './sunlight';
 
-function SkyFallback({ indoor = false }: { indoor?: boolean }) {
-  // Indoor maps get a gentler fill: skylights and shop lighting, not an open sky.
-  return <hemisphereLight args={['#f1efe8', '#8a8070', indoor ? 0.42 : 0.85]} />;
+function SkyFallback() {
+  return <hemisphereLight args={['#f1efe8', '#8a8070', 0.85]} />;
+}
+
+/** Skylights and shop lighting, not an open sky. The soft boxes of the tier already give most of it. */
+function IndoorFill({ softBoxes }: { softBoxes: boolean }) {
+  return <hemisphereLight args={['#f1efe8', '#8a8070', softBoxes ? 0.14 : 0.42]} />;
 }
 
 // Half-width of the shadow frustum per map. The mall's lit shop fronts sit
@@ -28,7 +32,7 @@ export function Lighting() {
 
   return (
     <>
-      {outdoor ? null : <SkyFallback indoor />}
+      {outdoor ? null : <IndoorFill softBoxes={config.hdrEnabled} />}
       {config.hdrEnabled && outdoor ? (
         <AssetBoundary
           resetKey={ASSET_PATHS.environment1k}
@@ -50,7 +54,7 @@ export function Lighting() {
       <directionalLight
         castShadow
         color="#ffe9c9"
-        intensity={outdoor ? 3.1 : 1.6}
+        intensity={outdoor ? 3.1 : 2}
         position={[...SUN_POSITION]}
         shadow-mapSize-width={config.shadowMapSize}
         shadow-mapSize-height={config.shadowMapSize}
