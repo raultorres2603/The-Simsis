@@ -14,10 +14,20 @@ const BEND = { from: 1.05, to: 0.3 } as const;
 const MOST = { lean: 0.72, crouch: 0.44 } as const;
 /** Hands never go lower: the arms would not reach. */
 const LOWEST = 0.3;
-/** Who builds squats to pick up what lies flat on the floor (TASK-084). */
-const SQUAT = { from: 0.75, to: 0.06, lean: 0.62, crouch: 0.56, lowest: 0.09 } as const;
-/** Hands further ahead than the first figure need the back, and at the second one all of it. */
-const STRETCH = { from: 0.42, to: 0.85, lean: 0.55 } as const;
+/**
+ * Who builds bends as little as each hand needs to get where it goes (TASK-084). The figures are of the
+ * body: height of the shoulder, from the hip to it, and an arm that is not quite straight.
+ */
+const BUILDER = {
+  shoulder: 1.4,
+  back: 0.48,
+  arm: 0.52,
+  lean: 0.78,
+  crouch: 0.58,
+  lowest: 0.09,
+} as const;
+/** The knees bend from the first of these heights of the hands, and all they can at the second one. */
+const KNEES = { from: 1.05, to: 0.35 } as const;
 
 const outwards = (side: ArmSide): 1 | -1 => (side === 'left' ? 1 : -1);
 
@@ -49,7 +59,7 @@ export class Hands {
     const out = outwards(side);
     target.fingers.set(fingers[0] * out, fingers[1], fingers[2]).normalize();
     target.palm.set(palm[0] * out, palm[1], palm[2]).normalize();
-    const lowest = this.canSquat ? SQUAT.lowest : LOWEST;
+    const lowest = this.canSquat ? BUILDER.lowest : LOWEST;
     target.wrist.set(at.x, Math.max(lowest, at.y), at.z).addScaledVector(target.fingers, -PALM);
     target.curl = curl;
     this.used[side] = true;
@@ -161,12 +171,22 @@ export class Hands {
   }
 
   private squat(used: readonly ArmSide[], height: number): Pick<WorkPose, 'lean' | 'crouch'> {
-    const ahead = Math.max(...used.map((side) => this.targets[side].wrist.z));
-    const down = THREE.MathUtils.smoothstep(-height, -SQUAT.from, -SQUAT.to);
-    const far = THREE.MathUtils.clamp((ahead - STRETCH.from) / (STRETCH.to - STRETCH.from), 0, 1);
-    return {
-      lean: Math.min(0.8, Math.max(SQUAT.lean * down, STRETCH.lean * far)),
-      crouch: SQUAT.crouch * down,
+    const knees = THREE.MathUtils.clamp((KNEES.from - height) / (KNEES.from - KNEES.to), 0, 1);
+    const bodyAt = (amount: number) => ({
+      lean: BUILDER.lean * amount,
+      crouch: BUILDER.crouch * amount * knees,
+    });
+    const isEnough = (amount: number) => {
+      const { lean, crouch } = bodyAt(amount);
+      const y = BUILDER.shoulder - crouch - BUILDER.back * (1 - Math.cos(lean));
+      const z = BUILDER.back * Math.sin(lean);
+      return used.every((side) => {
+        const { wrist } = this.targets[side];
+        return Math.hypot(wrist.y - y, wrist.z - z) <= BUILDER.arm;
+      });
     };
+    let amount = 0;
+    while (amount < 1 && !isEnough(amount)) amount += 0.025;
+    return bodyAt(Math.min(1, amount));
   }
 }

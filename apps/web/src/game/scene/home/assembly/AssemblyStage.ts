@@ -37,7 +37,7 @@ const TOOL_ARRIVES = 0.16;
 const TOOL_GRIP = 0.155;
 const TOOL_LENGTH = 0.2;
 /** How far a hand gets: across, from the body, and up. */
-const REACH = { across: 0.78, left: 0.18, shoulder: 1.45, arm: 0.66 } as const;
+const REACH = { across: 0.74, left: 0.18, shoulder: 1.45, arm: 0.66 } as const;
 /** Room in front of a drawer to push it in. */
 const DRAWER_ROOM = 0.26;
 /** From the floor to a part that is carried, and from the body. */
