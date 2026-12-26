@@ -5,13 +5,13 @@ Date: 2026-12-26. Baseline: `origin/main` at `34b101c`. The audit, technique by 
 
 ## Automated checks
 
-| Check                                                                                                          | Result |
-| -------------------------------------------------------------------------------------------------------------- | ------ |
-| `pnpm check` on `34b101c`, before any change: 1,091 tests in the web                                           | Pass   |
-| `pnpm check` on this branch: format, docs, lint, types, builds and 1,126 tests in the web                      | Pass   |
-| `eslint-suppressions.json`                                                                                     | Equal  |
-| `node scripts/verify-assets.mjs`: 174 files, 29,164,358 bytes, the same as before                              | Pass   |
-| `node scripts/bench-smoke.mjs` on the production build, Low on plaza and mall, software renderer (SwiftShader) | Pass   |
+| Check                                                                                                                      | Result |
+| -------------------------------------------------------------------------------------------------------------------------- | ------ |
+| `pnpm check` on `34b101c`, before any change: 1,091 tests in the web                                                       | Pass   |
+| `pnpm check` on this branch: format, docs, lint, types, builds and 1,151 tests in the web, with `main` at `f924adf` merged | Pass   |
+| `eslint-suppressions.json`                                                                                                 | Equal  |
+| `node scripts/verify-assets.mjs`: 174 files, 29,164,358 bytes, the same as before                                          | Pass   |
+| `node scripts/bench-smoke.mjs` on the production build, Low on plaza and mall, software renderer (SwiftShader)             | Pass   |
 
 ## Seen
 
@@ -78,7 +78,8 @@ order turned in each repeat, each run alone on the machine. Medians, FPS / p50 m
   and all of them are counted above.
 - Plaza on Low and Medium moves between two speeds in both versions, from 46 to 60 FPS on Low: this GPU changes its clock when it is
   not full. The next table does not have that problem.
-- The only change after `bfb26bf` is the brightness of the lawn of the shopping centre, a number.
+- After `bfb26bf` came the brightness of the lawn of the shopping centre, a number, and the merge of `main` with the home delivery
+  (TASK-082), whose scene was seen with this light but not measured again.
 
 ### Cost of a frame
 
