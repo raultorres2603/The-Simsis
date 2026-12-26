@@ -34,6 +34,7 @@ const EXPECTED: Record<GraphicsSetting, GraphicsConfig> = {
     dprCap: 1.0,
     anisotropy: 1,
     composerMultisampling: 4,
+    smaa: false,
     ssaoResolutionScale: 1,
     postProcessing: false,
     staticMerge: false,
@@ -63,6 +64,7 @@ const EXPECTED: Record<GraphicsSetting, GraphicsConfig> = {
     dprCap: 1.25,
     anisotropy: 2,
     composerMultisampling: 0,
+    smaa: true,
     ssaoResolutionScale: 0.5,
     postProcessing: true,
     staticMerge: true,
@@ -92,6 +94,7 @@ const EXPECTED: Record<GraphicsSetting, GraphicsConfig> = {
     dprCap: 1.5,
     anisotropy: 4,
     composerMultisampling: 0,
+    smaa: true,
     ssaoResolutionScale: 0.5,
     postProcessing: true,
     staticMerge: true,
@@ -121,7 +124,8 @@ const EXPECTED: Record<GraphicsSetting, GraphicsConfig> = {
     dprCap: 1.5,
     anisotropy: 16,
     composerMultisampling: 0,
-    ssaoResolutionScale: 1,
+    smaa: true,
+    ssaoResolutionScale: 0.5,
     postProcessing: true,
     staticMerge: true,
     planarReflectionSize: 512,
@@ -185,10 +189,20 @@ describe('graphics config', () => {
     ]);
   });
 
-  it('runs ambient occlusion at half resolution on Medium/High only (TASK-050)', () => {
-    expect(getGraphicsConfig('medium').ssaoResolutionScale).toBe(0.5);
-    expect(getGraphicsConfig('high').ssaoResolutionScale).toBe(0.5);
-    expect(getGraphicsConfig('ultra').ssaoResolutionScale).toBe(1);
+  it('runs ambient occlusion at half resolution wherever it runs (TASK-083)', () => {
+    for (const setting of ['medium', 'high', 'ultra'] as const) {
+      expect(getGraphicsConfig(setting).ssaoResolutionScale).toBe(0.5);
+    }
+  });
+
+  it('smooths edges on every tier: the canvas on Low, SMAA after the effects on the rest', () => {
+    expect(GRAPHICS_SETTINGS.map((setting) => getGraphicsConfig(setting).smaa)).toEqual([
+      false,
+      true,
+      true,
+      true,
+    ]);
+    expect(getGraphicsConfig('low').postProcessing).toBe(false);
   });
 
   it('renders planar reflections on High and Ultra only, and floors on Ultra only (TASK-058)', () => {

@@ -6,10 +6,16 @@
  */
 import type { GraphicsConfig } from './GraphicsConfig';
 
+/**
+ * Only what shines by itself glows (TASK-083). A white wall in the sun reaches about 1 before tone
+ * mapping, so the threshold is over it: lamps, signs, sparkles on water and polished metal pass.
+ */
+const GLOW_THRESHOLD = 1.2;
+
 export const BLOOM_PRESETS = {
-  subtle: { luminanceThreshold: 0.9, intensity: 0.15 },
-  medium: { luminanceThreshold: 0.85, intensity: 0.2 },
-  full: { luminanceThreshold: 0.8, intensity: 0.25 },
+  subtle: { luminanceThreshold: GLOW_THRESHOLD, intensity: 0.2 },
+  medium: { luminanceThreshold: GLOW_THRESHOLD, intensity: 0.28 },
+  full: { luminanceThreshold: GLOW_THRESHOLD, intensity: 0.35 },
 } as const;
 
 /**

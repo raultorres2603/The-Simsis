@@ -1,5 +1,5 @@
-import { Bloom, EffectComposer, ToneMapping, Vignette } from '@react-three/postprocessing';
-import { ToneMappingMode } from 'postprocessing';
+import { Bloom, EffectComposer, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing';
+import { ToneMappingMode, type BloomEffect } from 'postprocessing';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { ContactOcclusionEffect, type ContactOcclusionOptions } from './contactOcclusion';
@@ -10,6 +10,14 @@ import { useEffectiveGraphicsConfig } from './useEffectiveGraphicsConfig';
 // The opt-in WebGPU chain (`docs/specs/webgpu-live-effects.md`); loaded only
 // when the live renderer is `WebGPURenderer`.
 const GraphicsEffectsWebGPU = lazy(() => import('../webgpu/GraphicsEffectsWebGPU'));
+
+/**
+ * What glows is looked for at half size. The blur starts from a picture of that size anyway, so
+ * the only thing lost is the time of a full-screen pass.
+ */
+function findGlowAtHalfSize(bloom: BloomEffect | null): void {
+  if (bloom) bloom.luminancePass.resolution.scale = 0.5;
+}
 
 function ContactOcclusion({ samples, strength, resolutionScale }: ContactOcclusionOptions) {
   const camera = useThree((state) => state.camera);
@@ -87,6 +95,7 @@ export function GraphicsEffects() {
       <ComposerReadySignal onReady={setComposerReady} />
       {bloom ? (
         <Bloom
+          ref={findGlowAtHalfSize}
           luminanceThreshold={bloom.luminanceThreshold}
           intensity={bloom.intensity}
           mipmapBlur
@@ -101,6 +110,7 @@ export function GraphicsEffects() {
       ) : null}
       {vignette ? <Vignette offset={vignette.offset} darkness={vignette.darkness} /> : null}
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+      {config.smaa ? <SMAA /> : null}
     </EffectComposer>
   );
 }
