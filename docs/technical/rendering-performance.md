@@ -1753,6 +1753,11 @@ Remaining gaps:
 - **Draw calls:** each worn piece is one skinned draw. Hidden skin is removed instead of drawn underneath.
 - **Hair:** alpha-tested strands write depth, so they need no sorting. There is no hair simulation on
   these meshes, so the per-frame spring work of TASK-059 runs only for bags.
+- **Cut-outs are solid** (TASK-085). **Do not use `alphaToCoverage` on anything**: three.js then leaves the softened edge in the
+  alpha of the picture instead of 1, and alpha in the canvas is opacity. The page behind it, almost white, shows through as single
+  white pixels on hair, seams and hems. The composer has one sample for each pixel, so nothing was gained either. The creator needs
+  the same rule more, because its canvas is transparent on purpose. The script `white-pixels.mjs` of
+  [`scripts/perf`](../../scripts/perf/README.md) counts such holes.
 - **Compilation:** the model stays hidden until its shaders link (3 s at most), as before.
 
 ## TASK-070 eating and drinking

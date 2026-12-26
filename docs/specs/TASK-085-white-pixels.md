@@ -5,7 +5,7 @@
 - **Title:** TASK-085 — White pixels on clothes and hair, and the follow-up of TASK-083
 - **Task ID:** TASK-085
 - **Spec path:** `docs/specs/TASK-085-white-pixels.md`
-- **Status:** READY for implementation
+- **Status:** implemented, waiting for review
 - **Inspected state:** 2026-12-26, `main` at `74f0b70`
 - **Dependencies:** [TASK-062](TASK-062-makehuman-characters.md), [TASK-083](TASK-083-photoreal-rendering.md)
 - **Readiness:** no open decisions
@@ -81,12 +81,13 @@ None.
 
 ## 11. Acceptance criteria (testable)
 
-- [ ] **AC-01 — No holes.** The script finds 0 pixels of the canvas that change with the colour of the page, on the four presets.
-- [ ] **AC-02 — Same colours.** The old picture over a black page is the new picture, except in the shadow of hair (section 13).
-- [ ] **AC-03 — Test.** The test over the shipped items fails on `74f0b70` and passes now.
-- [ ] **AC-04 — Worker.** With a failed download, and with a failed drawing, the worker is closed and the plain mat stays.
-- [ ] **AC-05 — Frame rate.** The limits of section 5.
-- [ ] **AC-06 — Seen.** Both bodies, several clothes, hairstyles, beards and colours, near and far, on the four presets.
+- [x] **AC-01 — No holes.** The script finds 0 pixels of the canvas that change with the colour of the page, on the four presets.
+- [x] **AC-02 — Same colours.** The old picture over a black page is the new picture, except in the shadow of hair (section 13).
+- [x] **AC-03 — Test.** The test over the shipped items fails on `74f0b70` and passes now.
+- [x] **AC-04 — Worker.** With a failed download, and with a failed drawing, the worker is closed and the plain mat stays.
+- [ ] **AC-05 — Frame rate.** The limits of section 5. Met on Low, Medium and Ultra, and in GPU time on the four. **Not met on High**:
+      p95 was over the limit in 4 of 15 repeats, all of 12 s; in the six of 30 s it was not. See the evidence.
+- [x] **AC-06 — Seen.** Both bodies, several clothes, hairstyles, beards and colours, near and far, on the four presets.
 
 ## 12. Test scenarios
 
