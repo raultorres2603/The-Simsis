@@ -111,6 +111,9 @@ describe('where furniture may stand', () => {
     expect(issueOf(piece('plant', 8, 6))).toBe('door');
     expect(issueOf(piece('plant', 14, 10))).toBe('door');
     expect(issueOf(piece('rug-small', 28, 3))).toBeNull();
+    // Nor does anything hang in front of the door that the workers open (TASK-082).
+    expect(issueOf(piece('kitchen-wall-unit', 34, 0))).toBe('door');
+    expect(issueOf(piece('kitchen-wall-unit', 30, 0))).not.toBe('door');
   });
 
   it('hangs wall pieces on a wall and only over low furniture', () => {

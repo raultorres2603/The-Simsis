@@ -3,6 +3,7 @@ import {
   HOME_CELL,
   HOME_GRID,
   HOUSE_BOUNDS,
+  HOUSE_DOOR_X,
   HOUSE_WALL_THICKNESS,
   HOUSE_WINDOWS,
   cellBeside,
@@ -205,18 +206,37 @@ export function wallPlane(
 
 type Range = readonly [from: number, to: number];
 
-/** A stretch of the west wall without its windows, as rectangles along it and up it. */
-export function aroundWindows([start, end]: Range): { along: Range; height: Range }[] {
+/** The leaf of the front door, and where its handle is from the middle of the opening. */
+export const FRONT_DOOR = { width: 0.9, height: 2.08, handle: { x: 0.34, y: 1.02 } } as const;
+
+/** What the two tall outer walls leave open: the windows to the west, the front door to the north. */
+const OPENINGS: Readonly<Record<WallAxis, readonly { along: Range; height: Range }[]>> = {
+  z: HOUSE_WINDOWS.map(({ z, width, height, centreY }) => ({
+    along: [z - width / 2, z + width / 2] as const,
+    height: [centreY - height / 2, centreY + height / 2] as const,
+  })).sort((a, b) => a.along[0] - b.along[0]),
+  x: [
+    {
+      along: [HOUSE_DOOR_X - FRONT_DOOR.width / 2, HOUSE_DOOR_X + FRONT_DOOR.width / 2],
+      height: [0, FRONT_DOOR.height],
+    },
+  ],
+};
+
+/** A stretch of an outer wall without its openings, as rectangles along it and up it. */
+export function aroundOpenings(
+  axis: WallAxis,
+  [start, end]: Range,
+): { along: Range; height: Range }[] {
   const pieces: { along: Range; height: Range }[] = [];
   let from = start;
-  const windows = [...HOUSE_WINDOWS].sort((a, b) => a.z - b.z);
-  for (const { z, width, height, centreY } of windows) {
-    const left = Math.max(from, z - width / 2);
-    const right = Math.min(end, z + width / 2);
+  for (const { along, height } of OPENINGS[axis]) {
+    const left = Math.max(from, along[0]);
+    const right = Math.min(end, along[1]);
     if (left >= right) continue;
     if (left > from) pieces.push({ along: [from, left], height: [0, WALL_HEIGHT] });
-    pieces.push({ along: [left, right], height: [0, centreY - height / 2] });
-    pieces.push({ along: [left, right], height: [centreY + height / 2, WALL_HEIGHT] });
+    if (height[0] > 0) pieces.push({ along: [left, right], height: [0, height[0]] });
+    pieces.push({ along: [left, right], height: [height[1], WALL_HEIGHT] });
     from = right;
   }
   if (from < end) pieces.push({ along: [from, end], height: [0, WALL_HEIGHT] });
@@ -236,11 +256,7 @@ export function buildWallFaces(structure: HomeStructure, shown: WallView): Surfa
   ] as const;
   for (const run of outer) {
     for (const { code, start, end } of stripsOf(structure, run, 1)) {
-      const pieces =
-        run.axis === 'z'
-          ? aroundWindows([start, end])
-          : [{ along: [start, end], height: [0, WALL_HEIGHT] } as const];
-      for (const { along, height } of pieces) {
+      for (const { along, height } of aroundOpenings(run.axis, [start, end])) {
         builder.add(`wall:${code}`, wallPlane(run, 1, along, height));
       }
     }

@@ -83,13 +83,15 @@ export function HomeFurniture({
   palette,
 }: HomeKit & { items: readonly HomeItem[] }) {
   const inAir = useWorldStore((state) => state.homeEditor?.carry?.ids) ?? NOTHING;
+  // The editor shows the home as it will be; out of it, only what the workers have installed.
+  const missing = useWorldStore((state) => (state.homeEditor ? null : state.delivery?.missing));
   const geometries = useMemo(
     () =>
       library.merge(
-        items.filter((item) => !inAir.includes(item.id)),
+        items.filter((item) => !inAir.includes(item.id) && !missing?.has(item.id)),
         items,
       ),
-    [library, items, inAir],
+    [library, items, inAir, missing],
   );
   useEffect(() => () => disposeHomeGeometries(geometries), [geometries]);
   return <HomeMeshes geometries={geometries} palette={palette} />;

@@ -3,6 +3,7 @@ import { Bell, Coins, Gem, Mail, Settings, UserRound } from 'lucide-react';
 import { useMemo } from 'react';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
 import { useRoomStore } from '../../state/useRoomStore';
+import { useWorldStore } from '../../state/useWorldStore';
 import { AvatarPortrait } from '../components/AvatarPortrait';
 import { IconButton } from '../components/IconButton';
 import { ProgressBar } from '../components/ProgressBar';
@@ -23,6 +24,9 @@ export function TopBar() {
   const players = useRoomStore((state) => state.players);
   const latencyMs = useRoomStore((state) => state.latencyMs);
   const lastError = useRoomStore((state) => state.lastError);
+
+  const expecting = useWorldStore((state) => state.delivery !== null);
+  const notifications = NOTIFICATION_COUNT + (expecting ? 1 : 0);
 
   const numberFormatter = useMemo(() => new Intl.NumberFormat(locale), [locale]);
   const xpText = t('profile.xp', {
@@ -85,14 +89,14 @@ export function TopBar() {
 
         <div className="hud-utility__buttons">
           <IconButton
-            label={`${t('top.notifications')} ${NOTIFICATION_COUNT}`}
+            label={`${t('top.notifications')} ${notifications}`}
             className="utility-button"
             pressed={panel === 'notifications'}
             onClick={() => openPanel('notifications')}
           >
             <Bell size={20} aria-hidden="true" />
             <span className="utility-button__badge" aria-hidden="true">
-              {NOTIFICATION_COUNT}
+              {notifications}
             </span>
           </IconButton>
 

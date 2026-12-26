@@ -1,11 +1,12 @@
 import { isHomeAddress, type HomeDesign } from '@the-simsis/game-config';
 import type { HomeItem } from '@the-simsis/game-types';
-import { parseHomeItems, parseHomeStructure } from '@the-simsis/validation';
+import { parseHomeDelivery, parseHomeItems, parseHomeStructure } from '@the-simsis/validation';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { accountLoaded } from '../account/accountPersistence';
 import { getSupabaseClient } from '../auth/client';
 import { useAuthStore } from '../auth/useAuthStore';
 import { useGameStore } from '../state/useGameStore';
+import { onThisClock, type DeliveryTimes } from './homeDelivery';
 
 /**
  * The account's home, its furniture, its walls and its street (TASK-073, 076, 077). Read-only: the
@@ -28,6 +29,8 @@ export interface HomeState extends HomeDesign {
   residents: readonly Resident[];
   /** Goes up with every saved change of the furniture or the walls. */
   layoutRevision: number;
+  /** What the workers bring (TASK-082). */
+  delivery: DeliveryTimes | null;
 }
 
 /** Rows of `home_items` as the pieces the room sends. Null when any of them makes no sense. */
@@ -43,7 +46,12 @@ function parseItemRows(rows: unknown): HomeItem[] | null {
   );
 }
 
-export function parseHome(row: unknown, residents: unknown, itemRows: unknown): HomeState | null {
+export function parseHome(
+  row: unknown,
+  residents: unknown,
+  itemRows: unknown,
+  visit: unknown = null,
+): HomeState | null {
   if (typeof row !== 'object' || row === null) return null;
   const { building, unit, square_metres, rent_coins, layout_revision, ...rest } = row as Record<
     string,
@@ -51,13 +59,15 @@ export function parseHome(row: unknown, residents: unknown, itemRows: unknown): 
   >;
   const items = parseItemRows(itemRows);
   const structure = parseHomeStructure(rest.structure);
+  const delivery = parseHomeDelivery(visit);
   if (
     !isHomeAddress(building, unit) ||
     !Number.isSafeInteger(square_metres) ||
     !Number.isSafeInteger(rent_coins) ||
     !Number.isSafeInteger(layout_revision) ||
     !items ||
-    !structure
+    !structure ||
+    delivery === undefined
   ) {
     return null;
   }
@@ -82,6 +92,7 @@ export function parseHome(row: unknown, residents: unknown, itemRows: unknown): 
     layoutRevision: layout_revision as number,
     items,
     structure,
+    delivery: onThisClock(delivery),
   };
 }
 
@@ -99,13 +110,23 @@ async function loadHome(client: SupabaseClient, userId: string): Promise<HomeSta
   if (street.error) throw street.error;
   // After the revision, never before: if a save falls between both reads the revision is the old one,
   // and the room's `home-layout` makes this browser read again.
-  const items = await client
-    .from('home_items')
-    .select('id, sku, x, z, rotation, paid_coins')
-    .eq('user_id', userId)
-    .order('id');
+  const [items, delivery] = await Promise.all([
+    client
+      .from('home_items')
+      .select('id, sku, x, z, rotation, paid_coins')
+      .eq('user_id', userId)
+      .order('id'),
+    client.rpc('home_delivery', { p_user: userId }),
+  ]);
   if (items.error) throw items.error;
-  return parseHome(home.data, street.data, items.data);
+  if (delivery.error) throw delivery.error;
+  return parseHome(home.data, street.data, items.data, delivery.data);
+}
+
+/** A save, or the opening of the door, can finish while a read is in flight: what is known is newer. */
+function newerDelivery(read: HomeState, known: HomeState): DeliveryTimes | null {
+  const opened = known.delivery?.startedAt != null && read.delivery?.startedAt === null;
+  return known.layoutRevision > read.layoutRevision || opened ? known.delivery : read.delivery;
 }
 
 /** Reads the signed-in account's home into the store. Returns false when it could not be read. */
@@ -128,6 +149,7 @@ export async function refreshHome(): Promise<boolean> {
               layoutRevision: known.layoutRevision,
               items: known.items,
               structure: known.structure,
+              delivery: newerDelivery(home, known),
             }
           : home,
       );

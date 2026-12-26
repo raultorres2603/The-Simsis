@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AVATAR_OPTION_COUNTS, STARTER_STRUCTURE } from '@the-simsis/game-config';
-import { parseClientMessage, parseServerMessage } from './index';
+import { parseClientMessage, parseHomeDelivery, parseServerMessage } from './index';
 
 const legacyAppearance = {
   skinTone: 2,
@@ -527,8 +527,24 @@ describe('home messages (TASK-076)', () => {
       coinsAfter: 5,
       items,
       structure: STARTER_STRUCTURE,
+      delivery: null,
     };
     expect(parseServerMessage(saved)).toEqual(saved);
+    const delivery = {
+      arrivesInMs: 0,
+      elapsedMs: 900,
+      items: [
+        { id, readyInMs: null },
+        { id: id.replace('1', '2'), readyInMs: -40 },
+      ],
+    };
+    expect(parseServerMessage({ ...saved, delivery })).toEqual({ ...saved, delivery });
+    expect(parseServerMessage({ type: 'home-delivery', delivery })).not.toBeNull();
+    expect(parseServerMessage({ type: 'home-delivery', delivery: null })).toBeNull();
+    expect(parseHomeDelivery(null)).toBeNull();
+    expect(parseHomeDelivery({ ...delivery, items: [] })).toBeUndefined();
+    expect(parseClientMessage({ type: 'home-delivery-open' })).not.toBeNull();
+    expect(parseClientMessage({ type: 'home-delivery-open', items: [] })).toBeNull();
     const unpainted = { ...STARTER_STRUCTURE, facesX: '.'.repeat(1040) };
     expect(parseServerMessage({ ...saved, structure: unpainted })).toBeNull();
     expect(

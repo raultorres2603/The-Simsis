@@ -187,6 +187,9 @@ export function HomeTicketDialog({ editor, ticket }: { editor: HomeEditor; ticke
     >
       <div className="editor-ticket">
         <Lines title={t('editor.ticket.bought')} lines={bought} sign="" />
+        {bought.length > 0 ? (
+          <p className="editor-ticket__note">{t('editor.ticket.deliveryNote')}</p>
+        ) : null}
         <Works lines={works} />
         <Lines title={t('editor.ticket.sold')} lines={sold} sign="−" />
         {sold.length > 0 ? (

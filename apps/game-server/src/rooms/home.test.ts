@@ -1,4 +1,5 @@
 import {
+  DELIVERY_DOOR_SPOT,
   STARTER_HOME_ITEMS,
   STARTER_STRUCTURE,
   applyHomeChanges,
@@ -11,7 +12,13 @@ import {
 import type { HomeChanges, HomeItem, ServerMessage } from '@the-simsis/game-types';
 import { PROTOCOL_VERSION } from '@the-simsis/game-types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { HomeCommit, HomeLayout, HomeSaveRequest, HomeStore } from '../home/homeStore';
+import type {
+  HomeCommit,
+  HomeLayout,
+  HomeSaveRequest,
+  HomeStore,
+  ReadyPiece,
+} from '../home/homeStore';
 import { createSocketAttachment, type SocketAttachment } from './attachment';
 
 vi.mock('cloudflare:workers', () => ({
@@ -64,10 +71,18 @@ class FakeSocket {
 
 /** Behaves as `home_commit`, without the money. */
 class FakeHomeStore implements HomeStore {
-  layout: HomeLayout | null = { revision: 4, ...HOME };
+  layout: HomeLayout | null = { revision: 4, ...HOME, delivery: null };
   refuse: HomeCommit | null = null;
   loads = 0;
   readonly commits: HomeSaveRequest[] = [];
+  readonly started: (readonly ReadyPiece[])[] = [];
+  /** Behaves as `home_delivery_start`. */
+  startDelivery = async (_uid: string, ready: readonly ReadyPiece[]) => {
+    this.started.push(ready);
+    const items = ready.map(({ id, seconds }) => ({ id, readyInMs: seconds * 1000 }));
+    this.layout = { ...this.layout!, delivery: { arrivesInMs: 0, elapsedMs: 0, items } };
+    return this.layout;
+  };
   load = async () => {
     this.loads += 1;
     return this.layout;
@@ -80,7 +95,12 @@ class FakeHomeStore implements HomeStore {
     const items = next.items.map((item, index) =>
       item.id.startsWith('new-') ? { ...item, id: uuid(100 + index) } : item,
     );
-    this.layout = { revision: request.revision + 1, items, structure: next.structure };
+    this.layout = {
+      revision: request.revision + 1,
+      items,
+      structure: next.structure,
+      delivery: null,
+    };
     return { ok: true, layout: this.layout, coinsAfter: 1_000 };
   };
 }
@@ -269,7 +289,7 @@ describe('PlazaRoom homes (TASK-076)', () => {
     vi.advanceTimersByTime(2_000);
     store!.refuse = {
       ok: true,
-      layout: { revision: 4, ...HOME },
+      layout: { revision: 4, ...HOME, delivery: null },
       coinsAfter: 77,
     };
     await save({ sells: [uuid(999)] }, 3);
@@ -313,7 +333,7 @@ describe('PlazaRoom homes (TASK-076)', () => {
     expect(broken.commits).toHaveLength(0);
 
     // The next connection reads it again.
-    broken.layout = { revision: 4, ...HOME };
+    broken.layout = { revision: 4, ...HOME, delivery: null };
     await first.reconnect();
     await first.join(first.other);
     expect(first.other.last('home-layout')?.revision).toBe(4);
@@ -338,5 +358,103 @@ describe('PlazaRoom homes (TASK-076)', () => {
     await join(tab);
     await save({});
     expect(tab.last('home-save-rejected')?.code).toBe('unavailable');
+  });
+
+  describe('the workers at the door (TASK-082)', () => {
+    /** The sofa and the bed are on order. */
+    function ordered() {
+      const room = setup();
+      const items = ['house-sofa', 'house-bed'].map((name) => ({
+        id: idOf(name),
+        readyInMs: null,
+      }));
+      room.store!.layout = {
+        revision: 4,
+        ...HOME,
+        delivery: { arrivesInMs: 0, elapsedMs: null, items },
+      };
+      const open = (from = room.tab) => room.send(from, { type: 'home-delivery-open' });
+      const sit = () => {
+        room.tab.attachment.player!.position = { x: 1.3, z: 2 };
+        return room.send(room.tab, {
+          type: 'action',
+          actionId: 'sit',
+          objectId: idOf('house-sofa'),
+          seatIndex: 1,
+        });
+      };
+      return { ...room, open, sit };
+    }
+
+    it('keeps what is on order closed until it is installed', async () => {
+      const { tab, store, join, open, sit } = ordered();
+      await join(tab);
+      await sit();
+      expect(tab.last('error')?.code).toBe('invalid-object');
+
+      tab.attachment.player!.position = { ...DELIVERY_DOOR_SPOT };
+      await open();
+      const { readyInMs } = tab
+        .last('home-delivery')!
+        .delivery.items.find((item) => item.id === idOf('house-sofa'))!;
+      expect(readyInMs).toBe(
+        store!.started[0]!.find((piece) => piece.id === idOf('house-sofa'))!.seconds * 1000,
+      );
+      vi.advanceTimersByTime(readyInMs! - 1_000);
+      await sit();
+      expect(tab.last('player-action')).toBeUndefined();
+      vi.advanceTimersByTime(1_001);
+      await sit();
+      expect(tab.last('player-action')?.objectId).toBe(idOf('house-sofa'));
+    });
+
+    it('starts once, for every window, with a time for each piece', async () => {
+      const { tab, other, store, join, open } = ordered();
+      await join(tab);
+      await join(other);
+      tab.attachment.player!.position = { ...DELIVERY_DOOR_SPOT };
+      other.attachment.player!.position = { ...DELIVERY_DOOR_SPOT };
+      await Promise.all([open(), open(other)]);
+      vi.advanceTimersByTime(300);
+      await open(other);
+      // Whoever comes second finds the door open: that is not a refusal.
+      expect([tab, other].map((window) => window.last('error'))).toEqual([undefined, undefined]);
+      vi.advanceTimersByTime(4_700);
+      await open(other);
+      expect(store!.started).toHaveLength(1);
+      expect(store!.started[0]!.map((piece) => piece.id).sort()).toEqual(
+        [idOf('house-sofa'), idOf('house-bed')].sort(),
+      );
+      expect(other.last('home-delivery')!.delivery.elapsedMs).toBe(5_000);
+      expect(tab.last('home-delivery')!.delivery.elapsedMs).toBe(0);
+    });
+
+    it('opens to nobody from far away, without an order, or when the database refuses', async () => {
+      const { tab, store, join, open } = ordered();
+      await join(tab);
+      tab.attachment.player!.position = { x: 0, z: 2 };
+      await open();
+      expect(tab.last('error')?.code).toBe('delivery-refused');
+      expect(store!.started).toHaveLength(0);
+
+      vi.advanceTimersByTime(2_000);
+      tab.attachment.player!.position = { ...DELIVERY_DOOR_SPOT };
+      store!.startDelivery = async () => null as never;
+      await open();
+      expect(tab.sent.at(-1)).toMatchObject({ type: 'error', code: 'delivery-refused' });
+
+      // Both windows are told when the door they were opening together stays closed.
+      vi.advanceTimersByTime(2_000);
+      const before = tab.sent.length;
+      await Promise.all([open(), open()]);
+      expect(tab.sent.slice(before)).toHaveLength(2);
+      expect(tab.sent.at(-1)).toMatchObject({ type: 'error', code: 'delivery-refused' });
+
+      const empty = setup();
+      await empty.join(empty.tab);
+      empty.tab.attachment.player!.position = { ...DELIVERY_DOOR_SPOT };
+      await empty.send(empty.tab, { type: 'home-delivery-open' });
+      expect(empty.tab.last('error')?.code).toBe('delivery-refused');
+    });
   });
 });

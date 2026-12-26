@@ -5,6 +5,7 @@ import { useWorldStore } from '../../state/useWorldStore';
 import { localPlayerRuntime } from '../systems/localPlayer';
 import { cancelPendingSit } from '../interactions/localActions';
 import { placeRuntime } from './placeState';
+import { openToWorkers } from './receiveDelivery';
 import { travelThroughPortal } from './travel';
 
 /** Slightly looser than a seat: nothing snaps to a contact plane here. */
@@ -34,7 +35,8 @@ export function requestWorldTarget(target: WorldTarget): void {
 /** Runs when the follower has stopped: act if close enough, explain if not. */
 export function completePendingPlace(): void {
   const pending = placeRuntime.pending;
-  if (!pending) return;
+  // Still standing up from a seat: the walk has not begun.
+  if (!pending || localPlayerRuntime.transition) return;
   placeRuntime.pending = null;
 
   const distance = Math.hypot(
@@ -44,6 +46,11 @@ export function completePendingPlace(): void {
   if (distance > PLACE_ARRIVAL_TOLERANCE) {
     const locale = useGameStore.getState().locale;
     useGameStore.getState().showToast(translate(locale, 'action.tooFar'));
+    return;
+  }
+
+  if (pending.target.kind === 'delivery') {
+    openToWorkers();
     return;
   }
 

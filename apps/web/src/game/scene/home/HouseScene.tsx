@@ -9,7 +9,9 @@ import { Lighting } from '../Lighting';
 import { MallEnvironment } from '../mall/MallAtmosphere';
 import { SlotMeshes } from '../mall/MallFurnishing';
 import { disposeSlots } from '../mall/geometryKit';
+import { DeliveryScene } from './delivery/DeliveryScene';
 import { DoorSign } from './DoorSign';
+import { FrontDoor } from './FrontDoor';
 import { HomeEditorScene } from './HomeEditorScene';
 import { HomeFurniture, useHomeKit } from './HomeFurniture';
 import { HouseWalls } from './HouseWalls';
@@ -112,6 +114,7 @@ export function HouseSet() {
       </group>
       <SurfaceMeshes surfaces={faces} finishes={finishes} />
       <SlotMeshes geometries={shell} materials={materials} />
+      <FrontDoor materials={materials} detail={config.detail} />
       <HouseWalls
         materials={materials}
         finishes={finishes}
@@ -122,6 +125,7 @@ export function HouseSet() {
       />
       <HomeFurniture {...kit} items={items} />
       <HomeEditorScene {...kit} />
+      {editing ? null : <DeliveryScene {...kit} items={items} />}
       <DoorSign
         text={translate(locale, 'street.portal.leaveHome')}
         sign={[HOUSE_DOOR_X, 2.42, minZ + 0.06]}
