@@ -34,10 +34,9 @@ export function createWornMaterial(
   });
   material.map = getTexture(id);
   material.normalMap = getTexture(`${id}.normal`);
-  if (texture?.cutout) {
-    material.alphaTest = kind === 'hair' ? 0.35 : 0.5;
-    material.alphaToCoverage = true;
-  }
+  // No `alphaToCoverage`: it leaves the alpha of the edge in the picture, and the page behind the
+  // canvas shines through there as white pixels (TASK-085).
+  if (texture?.cutout) material.alphaTest = kind === 'hair' ? 0.35 : 0.5;
   if (color) material.color.copy(texture?.tint ? tintColor(color) : new THREE.Color(color));
   else if (texture?.color && !texture.map) material.color.set(texture.color);
   return material;
