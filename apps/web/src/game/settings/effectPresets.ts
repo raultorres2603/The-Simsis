@@ -35,8 +35,6 @@ export const VIGNETTE_PRESETS = {
   medium: { offset: 0.25, darkness: 0.5 },
 } as const;
 
-export type SsaoPreset = (typeof SSAO_PRESETS)[keyof typeof SSAO_PRESETS];
-
 /** The resolved effect chain for one frame configuration. */
 export interface EffectSettings {
   samples: number;

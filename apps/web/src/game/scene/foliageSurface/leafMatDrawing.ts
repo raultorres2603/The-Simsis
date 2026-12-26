@@ -16,7 +16,7 @@ const LEAF_LENGTH = { min: 74, max: 118 } as const;
 /** How far a leaf leans, as the sideways part of its normal. */
 const LEAF_LEAN = 0.55;
 
-export interface LeafPlacement {
+interface LeafPlacement {
   readonly cell: number;
   readonly x: number;
   readonly y: number;

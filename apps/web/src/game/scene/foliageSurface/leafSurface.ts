@@ -14,12 +14,13 @@
 import { useEffect, useMemo } from 'react';
 import type * as THREE from 'three';
 import type { GraphicsSetting } from '../../settings/GraphicsConfig';
+import { glFloat } from '../../glsl';
 import { setNodePatch } from '../nodePatches';
 import { LEAF_SUBSURFACE, withSubsurface } from '../subsurface';
 import { leafMatTexture } from './leafMat';
 import { LEAF_MAT_MEAN, LEAF_MAT_METRES } from './leafMatSize';
 
-export interface LeafSurfaceOptions {
+interface LeafSurfaceOptions {
   /** 1 is a common shrub; blossom and small-leaved plants use less. */
   readonly leafScale: number;
 }
@@ -50,8 +51,6 @@ uniform float uLfTile;
 varying vec3 vLfPosition;
 varying vec3 vLfNormal;
 `;
-
-const glFloat = (value: number) => (Number.isInteger(value) ? `${value}.0` : String(value));
 
 /** The mat from the side the surface faces; the noise breaks the line where the side changes. */
 const FRAGMENT_LEAVES = /* glsl */ `

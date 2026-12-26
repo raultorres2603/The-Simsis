@@ -21,6 +21,7 @@
  */
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
+import { glFloat } from '../glsl';
 import { setNodePatch } from './nodePatches';
 
 export interface GlassSurfaceOptions {
@@ -42,10 +43,6 @@ const SKY_FLOOR = 0.16;
 
 export function glassCacheKey(options: GlassSurfaceOptions): string {
   return `glass:${options.transparent ? 't' : 'o'}:${options.sky === null ? 'env' : 'sky'}`;
-}
-
-function glFloat(value: number): string {
-  return Number.isInteger(value) ? `${value}.0` : String(value);
 }
 
 /** Pure string transform, testable without a GL context. */

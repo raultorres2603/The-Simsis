@@ -83,7 +83,7 @@ const ADAPTIVE_OP_IDS = Object.freeze(Object.keys(OPS) as AdaptiveOpId[]);
  * Automatic ladder, ordered by visual loss per millisecond saved: resolution
  * first (barely visible on a dense HiDPI panel), then the planar reflection (a
  * second scene render; surfaces fall back to environment reflections,
- * TASK-058), then SSAO (the most expensive full-screen pass), then the
+ * TASK-058), then the contact shadows (about 2 ms on an integrated GPU, TASK-083), then the
  * remaining resolution, shadow texels and bloom.
  */
 const ADAPTIVE_LADDER: readonly AdaptiveOpId[] = Object.freeze([

@@ -55,7 +55,7 @@ pool was seen in the game.
 Limits, written before measuring: against the baseline of the same repeat, at most 5 % fewer FPS and 10 % more p95.
 
 Production builds of `34b101c` and `bfb26bf`, `scripts/benchmark-fps.mjs --idle --no-blur --gpu-cost`, `?adaptive=0&fpsCap=0`,
-1440 × 900 at DPR 2, 6 s warm-up, 12 s samples, Intel Raptor Lake-S iGPU, headless Chromium 1255, both versions interleaved with the
+1440 × 900 at DPR 2, 6 s warm-up, 12 s samples, Intel Raptor Lake-S iGPU, headless Chrome 153.0.8010.12, both versions interleaved with the
 order turned in each repeat, each run alone on the machine. Medians, FPS / p50 ms / p95 ms:
 
 | Map   | Preset | Before             | After              | FPS   | p95   | Repeats outside |
@@ -73,9 +73,11 @@ order turned in each repeat, each run alone on the machine. Medians, FPS / p50 m
 | house | High   | 60.0 / 16.7 / 17.7 | 60.0 / 16.7 / 17.4 | 0 %   | −2 %  | 0 of 3          |
 | house | Ultra  | 51.0 / 19.6 / 21.2 | 60.0 / 16.6 / 17.5 | +18 % | −17 % | 0 of 3          |
 
-- **Every preset passes on every map by its median, and 44 of 46 pairs of runs are inside.** The two outside are one repeat of plaza
-  Low (−7 % FPS) and one of plaza Medium (−7 %). The other seven of each are inside, so five more repeats of these two were run
-  and all of them are counted above.
+- **Ten of the twelve cells pass: every repeat is inside. Plaza Low and plaza Medium do not pass by that rule**, because one repeat
+  of each is outside: number 2, with 7 % fewer FPS and 7 % more p50. It did not happen again: five more pairs of each were run, all
+  are counted above, and the other seven of each are inside, some faster and some slower. Their medians are inside.
+- What speaks against a regression in those two is the next table: with the GPU at full speed Low costs the same and Medium 11 % less,
+  in every repeat. Whether that is enough is for the reviewer to say.
 - Plaza on Low and Medium moves between two speeds in both versions, from 46 to 60 FPS on Low: this GPU changes its clock when it is
   not full. The next table does not have that problem.
 - After `bfb26bf` came the brightness of the lawn of the shopping centre, a number, and the merge of `main` with the home delivery
@@ -114,6 +116,10 @@ pair is run again if any other browser works during it.
 
 ## Not run
 
+- The benchmark with a signed-in player, which its procedure asks for. The runs show the map, the character and the neighbours of the
+  game behind the login card, with the card and its blur removed, and nobody walks. Both versions were measured the same way.
+- The whole `pnpm check` just before the last benchmark: lint, types and the tests of the settings had passed on `bfb26bf`, and the
+  whole gate passed later.
 - The Compose `check` and `smoke`, and anything with a signed-in account: a room, other players, the editor of the home, travel
   through the doors.
 - `scripts/render-stability-check.mjs` and `scripts/browser-interaction-check.mjs`, which need an account. Losing the context was

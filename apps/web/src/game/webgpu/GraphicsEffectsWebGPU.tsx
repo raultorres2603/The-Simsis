@@ -4,10 +4,10 @@
  * Mirrors `settings/GraphicsEffects.tsx` with Three.js's own node effects
  * instead of the WebGL-only `postprocessing` composer:
  * - one scene pass with MSAA from `composerMultisampling`; on SSAO tiers it
- *   also writes view normals (MRT) for GTAO, which replaces the composer's
- *   normal pass and runs at `ssaoResolutionScale`, capped by `gtaoQuality`,
- * - SSAO darkens the frame by `mix(1, ao, intensity)`, as the composer's
- *   multiply blend does,
+ *   also writes view normals (MRT) for GTAO, which runs at
+ *   `ssaoResolutionScale`, capped by `gtaoQuality`. The composer has contact
+ *   shadows of its own instead (`settings/contactOcclusion.ts`, TASK-083),
+ * - GTAO darkens the frame by `mix(1, ao, intensity)`,
  * - bloom keeps the per-tier threshold and intensity, and `MipmapBloomNode`
  *   repeats the composer's blur and screen blend,
  * - the vignette is the `postprocessing` default technique, line for line,
@@ -45,7 +45,7 @@ import { useEffectiveGraphicsConfig } from '../settings/useEffectiveGraphicsConf
 import { MipmapBloomNode, blendBloom } from './MipmapBloomNode';
 import { createOccluderNormalTargets, gtaoQuality } from './occluderNormals';
 
-/** GTAO radius is in world units; the composer's SSAO radius maps onto it 1:1. */
+/** Metres, like the radius of the presets. */
 const AO_THICKNESS = 1;
 
 function buildPipeline(

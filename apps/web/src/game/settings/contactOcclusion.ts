@@ -23,9 +23,10 @@ import {
   type Texture,
   type WebGLRenderer,
 } from 'three';
+import { glFloat } from '../glsl';
 
 /** Metres around a point in which something can shade it. */
-export const OCCLUSION_REACH = 1;
+const OCCLUSION_REACH = 1;
 /** Metres over a surface before something counts, against stripes on flat ground. */
 const SURFACE_BIAS = 0.012;
 /** Metres in depth at which a neighbour counts half as much in the mean. */
@@ -116,10 +117,6 @@ void mainImage( const in vec4 inputColor, const in vec2 uv, const in float depth
   outputColor = vec4( vec3( exp( - strength * hidden / total ) ), inputColor.a );
 }
 `;
-
-function glFloat(value: number): string {
-  return Number.isInteger(value) ? `${value}.0` : String(value);
-}
 
 export interface ContactOcclusionOptions {
   /** Reads of the depth for each pixel of the small target. */

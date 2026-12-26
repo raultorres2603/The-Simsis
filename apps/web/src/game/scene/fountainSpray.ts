@@ -22,8 +22,7 @@ float spWhole = smoothstep( 0.15, 0.7, 0.5 + 0.35 * sin( spRun ) + 0.25 * sin( s
 diffuseColor.a *= mix( 1.0, 0.12 + 0.88 * spWhole, smoothstep( 0.1, 0.65, vUv.x ) );
 `;
 
-/** Pure text, so it can be tested without a GPU. */
-export function patchSprayShader(shader: { vertexShader: string; fragmentShader: string }): void {
+function patchSprayShader(shader: { vertexShader: string; fragmentShader: string }): void {
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', `#include <common>\n${VERTEX_HEADER}`)
     .replace('#include <project_vertex>', `#include <project_vertex>\n${VERTEX_PHASE}`);

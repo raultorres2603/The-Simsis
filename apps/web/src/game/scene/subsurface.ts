@@ -10,8 +10,9 @@
  * nothing at all on Low, which is the only tier with hard (`BASIC`) shadows.
  */
 import type { Material } from 'three';
+import { glFloat } from '../glsl';
 
-export interface SubsurfaceLook {
+interface SubsurfaceLook {
   /** How far past the edge of the shade light gets, as a cosine. */
   readonly wrap: number;
   /** Colour of the light that comes out, which may be over 1. */
@@ -27,8 +28,6 @@ export const LEAF_SUBSURFACE: SubsurfaceLook = { wrap: 0.6, tint: [0.95, 1.05, 0
 export const SKIN_KEY = 'skin-subsurface';
 
 const LIGHTS_CHUNK = '#include <lights_physical_pars_fragment>';
-
-const glFloat = (value: number) => (Number.isInteger(value) ? `${value}.0` : String(value));
 
 /** Adds the scattered light to a physically based fragment shader; others stay as they are. */
 export function withSubsurface(fragmentShader: string, { wrap, tint }: SubsurfaceLook): string {

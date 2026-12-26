@@ -106,7 +106,8 @@ set of the grass photograph that already ships.
 - [x] **AC-04 — Water.** Medium and above have a bottom and caustics, which add no light (`waterSurface.test.ts`, `textures.test.ts`).
 - [x] **AC-05 — Low.** No post-processing, no environment map and none of the new shaders (`GraphicsConfig.test.ts`,
       `waterSurface.test.ts`, `fountainSpray.test.ts`; skin is identical to the pixel).
-- [x] **AC-06 — Speed.** The limits of section 5, on the four presets and three maps ([evidence](../reviews/TASK-083/evidence.md)).
+- [ ] **AC-06 — Speed.** The limits of section 5, on the four presets and three maps. Ten of twelve cells pass in every repeat; plaza Low
+      and Medium have one repeat of eight outside ([evidence](../reviews/TASK-083/evidence.md#frame-rate)).
 
 ## 12. Test scenarios
 
