@@ -10,6 +10,7 @@ const homeIn = (building: number) => ({
   rentCoins: 89_000,
   residents: [],
   layoutRevision: 0,
+  delivery: null,
   items: [],
   structure: STARTER_STRUCTURE,
 });

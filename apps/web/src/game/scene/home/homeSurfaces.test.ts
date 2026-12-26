@@ -11,7 +11,8 @@ import { faceUnderRay } from './editorPointer';
 import {
   CUT_HEIGHT,
   WALL_HEIGHT,
-  aroundWindows,
+  FRONT_DOOR,
+  aroundOpenings,
   buildFloor,
   buildWallFaces,
   slotsOf,
@@ -60,17 +61,16 @@ describe('the painted walls', () => {
       return Object.values(faces).reduce((sum, geometry) => sum + areaOf(geometry!), 0);
     };
     const windows = HOUSE_WINDOWS.reduce((sum, { width, height }) => sum + width * height, 0);
-    const outer = 16.5 * WALL_HEIGHT - windows;
+    const outer = 16.5 * WALL_HEIGHT - windows - FRONT_DOOR.width * FRONT_DOOR.height;
     expect(inner('baseboard')).toBeCloseTo(outer);
     // Three walls of 1.25, 3.55 and 3.25 m, on both sides.
     expect(inner('half')).toBeCloseTo(outer + (1.25 + 3.55 + 3.25) * 2 * CUT_HEIGHT);
     expect(boundsOf(buildWallFaces(flat, 'half')).max.y).toBeCloseTo(WALL_HEIGHT);
   });
 
-  it('leave the windows open', () => {
-    const pieces = aroundWindows([-3.25, 3.25]);
-    const covers = (z: number, y: number) =>
-      pieces.some(
+  it('leave the windows and the front door open', () => {
+    const covers = (z: number, y: number, axis: 'x' | 'z' = 'z') =>
+      aroundOpenings(axis, [-3.25, 5]).some(
         ({ along, height }) => along[0] <= z && z <= along[1] && height[0] <= y && y <= height[1],
       );
     for (const { z, width, centreY } of HOUSE_WINDOWS) {
@@ -78,8 +78,11 @@ describe('the painted walls', () => {
       expect(covers(z + width / 2 + 0.05, centreY)).toBe(true);
       expect(covers(z, 0.1) && covers(z, WALL_HEIGHT - 0.1)).toBe(true);
     }
+    // So does the front door, which reaches the floor (TASK-082).
+    expect(covers(3.8, 0.05, 'x') || covers(3.8, 2, 'x')).toBe(false);
+    expect(covers(3.8, 2.2, 'x') && covers(3.2, 1, 'x') && covers(4.3, 1, 'x')).toBe(true);
     // A stretch that starts in the middle of one.
-    expect(aroundWindows([0.75, 2])[0]).toEqual({ along: [0.75, 1.5], height: [0, 0.9] });
+    expect(aroundOpenings('z', [0.75, 2])[0]).toEqual({ along: [0.75, 1.5], height: [0, 0.9] });
   });
 
   it('show each finish on the side it was put on', () => {

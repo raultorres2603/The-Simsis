@@ -374,7 +374,7 @@ ticket, and discarding leaves the flat and your money as they were.
   microwave or the television, stand on furniture and move with it. Wall units, the hood and the washbasin need a wall.
 - **Selling** gives back 95 % of what you paid, at once. The landlord's furniture can be moved or stored, not sold.
 - **Storage** keeps the pieces you take out without selling. A home holds 75 pieces, stored ones included.
-- Furniture arrives assembled for now. The kitchen and the bathroom still cannot be used.
+- What you buy is brought by [workers](#home-delivery-task-082). The kitchen and the bathroom still cannot be used.
 
 #### Works and finishes (TASK-077)
 
@@ -394,6 +394,24 @@ ticket, and discarding leaves the flat and your money as they were.
 
 The camera always looks from the same side, so a finish never shows on the walls that face away from it, although a whole room
 is painted and paid with all its walls.
+
+### Home delivery (TASK-082)
+
+What you buy for your flat is yours when you pay, and workers bring it. Delivery and unpacking are free.
+
+- **At the door.** They arrive 10 seconds after the last purchase and wait for you without a limit, even if you leave the game.
+  A sign over the front door shows a head with a spanner. Press it, or the button on the screen, and your character goes to
+  the door, opens it and greets them.
+- **On order.** Until a piece is installed its place is marked on the floor with blue tape, nobody walks over it and nobody can
+  use it. While they wait you can still edit the flat: move, store or sell what is on order, or buy more for the same visit.
+- **The crew** is one worker for up to 2 minutes of unpacking, two for up to 5 and three for more.
+- **The boxes.** Appliances and heavy furniture come on a hand truck, small pieces in the arms and rugs rolled on the shoulder.
+  Each box is opened where the piece goes: 25 seconds for an appliance and 15 for anything else. Wall units go up from their box
+  to the wall. You can use each piece as soon as it is ready.
+- **The clock never stops.** If you leave, they go on; when you come back the work is where it should be, or finished. The
+  editor opens again when they have left.
+- Nothing hangs in front of the front door any more, because now it opens.
+- Furniture comes out of its box assembled for now. Assembling it piece by piece, by a worker or by you, is the next delivery.
 
 Authenticated clients can select only their own wallet, ownership, receipt and equipment rows and the
 shared catalog; there is no INSERT, UPDATE or DELETE grant or policy on any of them. Money is spent

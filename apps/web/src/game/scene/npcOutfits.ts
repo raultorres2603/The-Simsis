@@ -1,5 +1,10 @@
 import { EMPTY_EQUIPMENT, type Equipment, type MapId } from '@the-simsis/game-config';
 
+const CREW: Partial<Equipment> = {
+  top: 'top.olastreet.denim-dungarees',
+  shoes: 'shoes.stridelab.trail-boots',
+};
+
 /**
  * TASK-060: fixed NPC outfits from the existing shop catalog. Config only: NPCs own nothing and
  * no price or ownership rule is involved. Keyed by map because two maps have an NPC named Marta.
@@ -33,6 +38,12 @@ const OUTFITS: Readonly<Partial<Record<MapId, Readonly<Record<string, Partial<Eq
       shoes: 'shoes.kinetik.pulse-runners',
       head: 'head.kinetik.sport-cap',
     },
+  },
+  // The workers who bring what is bought for the home (TASK-082).
+  house: {
+    Toni: { ...CREW, head: 'head.kinetik.sport-cap' },
+    Merche: CREW,
+    Óscar: { ...CREW, head: 'head.kinetik.sport-cap' },
   },
   mall: {
     Vera: {

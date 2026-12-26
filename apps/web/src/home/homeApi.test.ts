@@ -12,6 +12,7 @@ vi.mock('../auth/client', () => ({
 
 const { useGameStore } = await import('../state/useGameStore');
 const { useAuthStore } = await import('../auth/useAuthStore');
+const { setHomeDelivery } = await import('./homeDelivery');
 const { parseHome, refreshChangedHome, refreshHome } = await import('./homeApi');
 
 const ROW = {
@@ -53,9 +54,15 @@ const HOME = {
     { id: ITEM_ID.replace('1', '2'), sku: 'toilet', at: null, paidCoins: null },
   ],
   structure: STARTER_STRUCTURE,
+  delivery: null,
 };
 
-function answers(home: object, street: object, items: unknown = ITEM_ROWS) {
+function answers(
+  home: object,
+  street: object,
+  items: unknown = ITEM_ROWS,
+  delivery: unknown = null,
+) {
   const query = {
     select: () => query,
     eq: () => query,
@@ -63,7 +70,9 @@ function answers(home: object, street: object, items: unknown = ITEM_ROWS) {
     order: async () => ({ data: items, error: null }),
   };
   from.mockReturnValue(query);
-  rpc.mockResolvedValue(street);
+  rpc.mockImplementation(async (name: string) =>
+    name === 'home_delivery' ? { data: delivery, error: null } : street,
+  );
 }
 
 beforeEach(() => {
@@ -124,6 +133,31 @@ describe('refreshHome', () => {
     useGameStore.getState().setHome({ ...home!, layoutRevision: 3, items: [] });
     await refreshHome();
     expect(useGameStore.getState().home).toMatchObject({ layoutRevision: 3, items: [] });
+  });
+
+  it('keeps the opening of the door that arrived during the read (TASK-082)', async () => {
+    const visit = (elapsedMs: number | null) => ({
+      arrivesInMs: 0,
+      elapsedMs,
+      items: [{ id: ITEM_ID, readyInMs: elapsedMs === null ? null : 30_000 }],
+    });
+    const home = [{ data: ROW, error: null }, { data: STREET, error: null }, ITEM_ROWS] as const;
+    answers(...home, visit(null));
+    await refreshHome();
+    expect(useGameStore.getState().home!.delivery).toMatchObject({ startedAt: null });
+    setHomeDelivery(visit(0));
+    const { delivery } = useGameStore.getState().home!;
+    await refreshHome();
+    expect(useGameStore.getState().home!.delivery).toBe(delivery);
+    // A later read says where they are by now, or that they have left.
+    answers(...home, visit(9_000));
+    await refreshHome();
+    expect(Date.now() - useGameStore.getState().home!.delivery!.startedAt!).toBeCloseTo(9_000, -2);
+    answers(...home);
+    await refreshHome();
+    expect(useGameStore.getState().home!.delivery).toBeNull();
+    answers(...home, { items: 3 });
+    expect(await refreshHome()).toBe(false);
   });
 
   it('drops an answer that arrives after the account changed', async () => {

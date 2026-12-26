@@ -73,6 +73,7 @@ import {
   type OriginalMaterials,
 } from './characterTint';
 import { gaitTimeScale, leanPitch, leanRoll, stepPhaseTime } from './locomotion';
+import { createWorkLayer, type WorkPose } from './workLayer';
 import { createPoseLayer, createVariantPicker, type VariantHit } from './variantLayer';
 
 export type CharacterLod = 'full' | 'low' | 'hidden';
@@ -105,6 +106,8 @@ export interface CharacterModelProps {
   heldItemId?: string | null;
   /** The confirmed meal that is being eaten, if any. */
   meal?: PlayerMealState | null;
+  /** What the hands work on (TASK-082), written again each frame by the owner. */
+  work?: MutableRefObject<WorkPose | null>;
   /** Dev gallery only: fitted items to show instead of the equipped ones. */
   fitted?: readonly WornLook[];
 }
@@ -224,6 +227,7 @@ interface CharacterModelContentProps {
   getPosition?: () => Vec2;
   heldItemId?: string | null;
   meal?: PlayerMealState | null;
+  work?: MutableRefObject<WorkPose | null>;
   fitted?: readonly WornLook[];
 }
 
@@ -247,6 +251,7 @@ function CharacterModelContent({
   getPosition,
   heldItemId = null,
   meal = null,
+  work,
   fitted,
 }: CharacterModelContentProps) {
   const characterGltf = useAssetGLTF(paths.character);
@@ -336,10 +341,13 @@ function CharacterModelContent({
   // TASK-057: deterministic variants, posture offsets and body lean.
   const picker = useMemo(() => createVariantPicker(variantSeed), [variantSeed]);
   const poseLayer = useMemo(() => createPoseLayer(scene), [scene]);
-  const mealLayer = useMemo(() => {
-    const rig = createArmRig(scene);
-    return rig && createMealLayer(scene, rig);
-  }, [scene]);
+  const armRig = useMemo(() => createArmRig(scene), [scene]);
+  const mealLayer = useMemo(() => armRig && createMealLayer(scene, armRig), [scene, armRig]);
+  const works = work !== undefined;
+  const workLayer = useMemo(
+    () => (works && armRig ? createWorkLayer(scene, armRig) : null),
+    [works, scene, armRig],
+  );
   useEffect(() => mealLayer?.attach(), [mealLayer]);
   /** Carrying or eating: posture variants would fight the hands or turn the face away. */
   const handsBusy = useRef(false);
@@ -602,6 +610,7 @@ function CharacterModelContent({
 
     // Posture offsets come off before the mixer writes the clip pose again.
     mealLayer?.restore();
+    workLayer?.restore();
     poseLayer.restore();
     mixer.update(safeDelta);
 
@@ -650,7 +659,8 @@ function CharacterModelContent({
       body.rotation.x += (leanPitch(acceleration) - body.rotation.x) * ease;
       body.rotation.z += (leanRoll(turn, speed) - body.rotation.z) * ease;
       state.lift += ((posture?.variant.lift ?? 0) - state.lift) * Math.min(1, safeDelta * 2);
-      body.position.y = state.lift / (scale > 0 ? scale : 1);
+      const lowered = workLayer?.advance(work?.current ?? null, safeDelta) ?? 0;
+      body.position.y = (state.lift - lowered) / (scale > 0 ? scale : 1);
     }
 
     // Layered after the mixer so the clip pose is the base (TASK-055).
@@ -681,6 +691,8 @@ function CharacterModelContent({
         delta: safeDelta,
       });
     }
+    const anchor = poseGroup?.parent;
+    if (anchor) workLayer?.apply(anchor);
   });
 
   // Springs and cloth read the pose the animation callback above just wrote.
@@ -978,6 +990,7 @@ export function CharacterModel({
   getPosition,
   heldItemId = null,
   meal = null,
+  work,
   fitted,
 }: CharacterModelProps) {
   const paths = CHARACTER_MODEL_ASSETS[appearance.characterModel];
@@ -1011,6 +1024,7 @@ export function CharacterModel({
             getPosition={getPosition}
             heldItemId={heldItemId}
             meal={meal}
+            work={work}
             fitted={fitted}
           />
         </AssetBoundary>

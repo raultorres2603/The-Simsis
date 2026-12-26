@@ -59,14 +59,21 @@ export function getActiveNavGrid(): WalkabilityGrid {
   return getNavGrid(useWorldStore.getState().mapId);
 }
 
+/** The seats and beds of the flat, without the ones the workers have not installed (TASK-082). */
+function usableObjects(): readonly InteractableObject[] {
+  const { objects } = getActiveHouse();
+  const missing = useWorldStore.getState().delivery?.missing;
+  return missing?.size ? objects.filter((object) => !missing.has(object.id)) : objects;
+}
+
 /** The seats and beds of the map the player is in. */
 export function getActiveInteractables(): readonly InteractableObject[] {
   const { mapId } = useWorldStore.getState();
-  return mapId === 'house' ? getActiveHouse().objects : getInteractablesForMap(mapId);
+  return mapId === 'house' ? usableObjects() : getInteractablesForMap(mapId);
 }
 
 /** A seat or bed by id: of the player's own flat at home, of the map catalog anywhere else. */
 export function findInteractable(id: string): InteractableObject | null {
   if (useWorldStore.getState().mapId !== 'house') return getInteractableById(id);
-  return getActiveHouse().objects.find((object) => object.id === id) ?? null;
+  return usableObjects().find((object) => object.id === id) ?? null;
 }

@@ -1,6 +1,8 @@
 import {
   ACTIONS,
   CONSUMABLE_RESTORE,
+  DELIVERY_DOOR_REACH,
+  DELIVERY_DOOR_SPOT,
   PLAYER_SPEED,
   ROOM_LIMITS,
   RUN_SPEED,
@@ -70,6 +72,8 @@ import { takeToken, type TokenLimit } from './tokenBucket';
 
 /** At most one save of the home editor in this time. */
 const HOME_SAVE_COOLDOWN_MS = 1000;
+/** At most one try at the door for the workers in this time. */
+const DELIVERY_OPEN_COOLDOWN_MS = 1000;
 
 const MOVE_LIMIT: TokenLimit = {
   capacity: ROOM_LIMITS.maxMoveMessagesPerSecond,
@@ -124,6 +128,9 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
   private readonly home = new HomeSession(() => this.homeStore);
   private lastHomeSaveAt = 0;
   private savingHome = false;
+  private lastDeliveryOpenAt = 0;
+  /** The start of a delivery on its way to the database: whether the workers may come in. */
+  private openingDoor: Promise<boolean> | null = null;
 
   /**
    * Per account, the sequence of the newest read that was shown. In memory on purpose: the object
@@ -281,6 +288,8 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
         return this.onEquipmentChanged(ws, attachment);
       case 'home-save':
         return this.onHomeSave(ws, attachment, message);
+      case 'home-delivery-open':
+        return this.onHomeDeliveryOpen(ws, attachment);
       case 'ping':
         return this.onPing(ws, attachment, message);
     }
@@ -788,7 +797,10 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
   /** A seat only counts on the map it stands on; ids are unique across maps. */
   private findObject(id: string, world: WorldDefinition): InteractableObject | undefined {
     const { house } = this.home;
-    if (house) return house.objects.find((object) => object.id === id);
+    if (house) {
+      if (this.home.isMissing(id, Date.now())) return undefined;
+      return house.objects.find((object) => object.id === id);
+    }
     const found = getInteractableById(id);
     return found?.map === world.id ? found : undefined;
   }
@@ -825,10 +837,48 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
         coinsAfter,
         items: [...layout.items],
         structure: layout.structure,
+        delivery: layout.delivery,
       });
       this.broadcast({ type: 'home-layout', revision: layout.revision }, ws);
     } finally {
       this.savingHome = false;
+    }
+  }
+
+  /** TASK-082: the player opens the front door to the workers, who start to bring what is on order. */
+  private async onHomeDeliveryOpen(ws: WebSocket, attachment: JoinedAttachment): Promise<void> {
+    const refuse = () => this.sendError(ws, 'delivery-refused', 'Nobody can come in now');
+    const owner = houseRoomOwner(attachment.roomId);
+    const store = this.homeStore;
+    const { x, z } = attachment.player.position;
+    const away = Math.hypot(x - DELIVERY_DOOR_SPOT.x, z - DELIVERY_DOOR_SPOT.z);
+    if (!owner || attachment.authUid !== owner || !store || away > DELIVERY_DOOR_REACH) {
+      return refuse();
+    }
+    const now = Date.now();
+    // Another window has opened the door, or is opening it: this one only needs to know how it went.
+    const visit = this.home.deliveryAt(now);
+    if (visit && visit.elapsedMs !== null) {
+      return this.send(ws, { type: 'home-delivery', delivery: visit });
+    }
+    if (this.openingDoor) {
+      if (!(await this.openingDoor)) refuse();
+      return;
+    }
+    if (this.savingHome || now - this.lastDeliveryOpenAt < DELIVERY_OPEN_COOLDOWN_MS) {
+      return refuse();
+    }
+    this.lastDeliveryOpenAt = now;
+    // The plan is of the saved home, so nobody may save another one meanwhile.
+    this.savingHome = true;
+    this.openingDoor = this.home.startDelivery(owner, store);
+    try {
+      if (!(await this.openingDoor)) return refuse();
+      const delivery = this.home.deliveryAt(Date.now());
+      if (delivery) this.broadcast({ type: 'home-delivery', delivery });
+    } finally {
+      this.savingHome = false;
+      this.openingDoor = null;
     }
   }
 

@@ -168,6 +168,11 @@ class RoomClient {
     return this.sendJoined({ type: 'home-save', ...request });
   }
 
+  /** TASK-082: open the door to the workers. The answer arrives as `home-delivery` or an error. */
+  sendDeliveryOpen(): boolean {
+    return this.sendJoined({ type: 'home-delivery-open' });
+  }
+
   private async openSocket(): Promise<void> {
     if (!MULTIPLAYER_ENABLED || !this.identity) return;
 

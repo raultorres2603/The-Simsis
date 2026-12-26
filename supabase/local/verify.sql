@@ -2357,3 +2357,161 @@ $$;
 rollback;
 
 \echo 'Limits of what an account writes verified.'
+
+-- ---------------------------------------------------------------------------
+-- TASK-082: workers bring what is bought
+-- ---------------------------------------------------------------------------
+
+\echo 'Verifying home delivery...'
+
+do $$
+begin
+  if has_function_privilege('anon', 'public.home_delivery(uuid)', 'EXECUTE')
+    or not has_function_privilege('authenticated', 'public.home_delivery(uuid)', 'EXECUTE')
+    or (select prosecdef from pg_proc where oid = 'public.home_delivery(uuid)'::regprocedure)
+  then
+    raise exception 'home_delivery must run with the rights of the player who calls it';
+  end if;
+  if has_function_privilege('anon', 'public.home_delivery_start(uuid, jsonb)', 'EXECUTE')
+    or has_function_privilege('authenticated', 'public.home_delivery_start(uuid, jsonb)', 'EXECUTE')
+    or not has_function_privilege('service_role', 'public.home_delivery_start(uuid, jsonb)', 'EXECUTE')
+  then
+    raise exception 'Only the room may let the workers in';
+  end if;
+  if exists (select 1 from public.home_items where paid_coins is null and installed_at is null) then
+    raise exception 'What the landlord leaves is never on order';
+  end if;
+end
+$$;
+
+begin;
+
+insert into auth.users (id, email, email_confirmed_at) values
+  ('00000000-0000-4000-8000-000000008201', 'task082-1@example.test', now()),
+  ('00000000-0000-4000-8000-000000008202', 'task082-2@example.test', now());
+insert into public.profiles (id, display_name) values
+  ('00000000-0000-4000-8000-000000008201', 'Pedido 1'),
+  ('00000000-0000-4000-8000-000000008202', 'Pedido 2');
+
+do $$
+declare
+  ana constant uuid := '00000000-0000-4000-8000-000000008201';
+  plant uuid;
+  lamp uuid;
+  result jsonb;
+  wrong jsonb;
+begin
+  if public.home_layout(ana) -> 'delivery' <> 'null'::jsonb then
+    raise exception 'A new home expects nobody';
+  end if;
+  result := public.home_commit(ana, gen_random_uuid(), 0, 3995 + 2495, '{"buys": [
+    {"sku": "plant", "at": {"x": 30, "z": 10, "rotation": 0}}, {"sku": "table-lamp", "at": null}]}');
+  select id into plant from public.home_items where user_id = ana and sku = 'plant' and paid_coins is not null;
+  select id into lamp from public.home_items where user_id = ana and sku = 'table-lamp' and paid_coins is not null;
+  -- What is stored on order waits for a place.
+  if result -> 'delivery' <> jsonb_build_object('arrivesInMs', 10000, 'elapsedMs', null,
+       'items', jsonb_build_array(jsonb_build_object('id', plant, 'readyInMs', null)))
+  then
+    raise exception 'Buying must send the workers: %', result -> 'delivery';
+  end if;
+
+  begin
+    perform public.home_delivery_start(ana, jsonb_build_array(jsonb_build_object('id', plant, 'seconds', 30)));
+    raise exception 'not refused';
+  exception when raise_exception then
+    if sqlerrm <> 'workers_on_the_way' then
+      raise exception 'Nobody can come in before arriving: %', sqlerrm;
+    end if;
+  end;
+  -- Moving what is on order, or taking the other piece out, does not delay who is already there.
+  update public.homes set delivery_arrives_at = now() - interval '1 hour' where user_id = ana;
+  result := public.home_commit(ana, gen_random_uuid(), 1, 0, jsonb_build_object('moves', jsonb_build_array(
+    jsonb_build_object('id', lamp, 'at', '{"x": 0, "z": 11, "rotation": 0}'::jsonb),
+    jsonb_build_object('id', plant, 'at', '{"x": 30, "z": 11, "rotation": 0}'::jsonb))));
+  if (result -> 'delivery' ->> 'arrivesInMs')::bigint <> 0
+    or jsonb_array_length(result -> 'delivery' -> 'items') <> 2
+  then
+    raise exception 'The workers must keep waiting: %', result -> 'delivery';
+  end if;
+
+  for wrong in select * from jsonb_array_elements(jsonb_build_array(
+    '[]'::jsonb,
+    jsonb_build_array(jsonb_build_object('id', plant, 'seconds', 30)),
+    jsonb_build_array(jsonb_build_object('id', plant, 'seconds', 30), jsonb_build_object('id', lamp, 'seconds', 0)),
+    jsonb_build_array(jsonb_build_object('id', plant, 'seconds', 30), jsonb_build_object('id', lamp, 'seconds', 40),
+      jsonb_build_object('id', gen_random_uuid(), 'seconds', 40))
+  )) loop
+    begin
+      perform public.home_delivery_start(ana, wrong);
+      raise exception 'not refused';
+    exception when raise_exception then
+      if sqlerrm <> 'wrong_items' then
+        raise exception 'home_delivery_start raised % for %', sqlerrm, wrong;
+      end if;
+    end;
+  end loop;
+
+  result := public.home_delivery_start(ana, jsonb_build_array(
+    jsonb_build_object('id', plant, 'seconds', 30.25), jsonb_build_object('id', lamp, 'seconds', 40)));
+  if result -> 'delivery' ->> 'elapsedMs' <> '0'
+    or not result -> 'delivery' -> 'items' @> jsonb_build_array(jsonb_build_object('id', plant, 'readyInMs', 30250))
+    or public.home_delivery_start(ana, '[]') -> 'delivery' <> result -> 'delivery'
+  then
+    raise exception 'The work must start once: %', result -> 'delivery';
+  end if;
+  begin
+    perform public.home_commit(ana, gen_random_uuid(), 2, 0, '{"moves": []}');
+    raise exception 'not refused';
+  exception when raise_exception then
+    if sqlerrm <> 'delivery_running' then
+      raise exception 'Nothing is saved while they work: %', sqlerrm;
+    end if;
+  end;
+
+  -- An hour later it is all there, with nothing to run, and the home can change again.
+  update public.home_items set installed_at = installed_at - interval '1 hour' where user_id = ana;
+  update public.homes set delivery_started_at = delivery_started_at - interval '1 hour' where user_id = ana;
+  if public.home_layout(ana) -> 'delivery' <> 'null'::jsonb then
+    raise exception 'A finished delivery must end: %', public.home_layout(ana) -> 'delivery';
+  end if;
+  begin
+    perform public.home_delivery_start('00000000-0000-4000-8000-000000008202', '[]');
+    raise exception 'not refused';
+  exception when raise_exception then
+    if sqlerrm <> 'no_delivery' then
+      raise exception 'Without an order nobody comes: %', sqlerrm;
+    end if;
+  end;
+  result := public.home_commit(ana, gen_random_uuid(), 2, 3995,
+    '{"buys": [{"sku": "plant", "at": {"x": 30, "z": 20, "rotation": 0}}]}');
+  if jsonb_array_length(result -> 'delivery' -> 'items') <> 1
+    or result -> 'delivery' -> 'elapsedMs' <> 'null'::jsonb
+    or result -> 'delivery' ->> 'arrivesInMs' <> '10000'
+  then
+    raise exception 'The next purchase must be another visit: %', result -> 'delivery';
+  end if;
+end
+$$;
+
+-- Each player sees their own workers only.
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000008202';
+do $$
+begin
+  if public.home_delivery('00000000-0000-4000-8000-000000008201') is not null then
+    raise exception 'RLS must hide the delivery of another player';
+  end if;
+end
+$$;
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000008201';
+do $$
+begin
+  if public.home_delivery('00000000-0000-4000-8000-000000008201') is null then
+    raise exception 'A player must see their own delivery';
+  end if;
+end
+$$;
+
+rollback;
+
+\echo 'Home delivery verification passed.'

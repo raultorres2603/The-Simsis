@@ -1774,3 +1774,21 @@ when the map opens, not every frame:
 It is drawn again when the address or the neighbours change, or after a lost context. The scene is thrown away each time; only the
 texture stays (about 6 MB, plus the depth buffer). `OwnBalcony` is real geometry in front of the picture. Measurements are in the
 [evidence](../reviews/TASK-078/evidence.md).
+
+## TASK-082 workers, boxes and the front door
+
+- `deliveryPlan` (shared with the room) says who does what and when; `jobTimeline.ts` turns the seconds since the door was opened
+  into where a worker is and how far the box is open. Both are pure. Nothing is stored between frames, so a reload in the middle
+  shows the same moment.
+- `JobProps` holds what one worker handles: hand truck, box, piece, protection and folded cardboard. A box is one geometry of some
+  60 to 140 quads (`Carton`) that is written again only while it moves; it costs one draw call. The cardboard is one drawn texture of
+  512 or 1024 pixels for all of them, and a plain colour on Low.
+- `workLayer.ts` puts the hands, back and knees of a character on something, over the clip and with the arm rig of TASK-070.
+  `legRig.ts` keeps the feet on the floor. It does nothing for a character without a `work` pose.
+- The workers are mounted, hidden, from the moment something is on order, so their models, clothes and shaders are ready when the
+  door opens.
+- The leaf of the front door left the shell of the flat to move on its own: two more draw calls at home, always. The rest exists only
+  during a delivery.
+- To look at one moment without an account: `?mallProbe=1&map=house&deliver=fridge-white@30,9,0&at=12`.
+
+Measurements are in the [evidence](../reviews/TASK-082/evidence.md).

@@ -204,8 +204,12 @@ function Catalog({ editor, modes }: { editor: HomeEditor; modes: ReactNode }) {
     editor.draft.filter((item) => (item.at !== null) === (at === 'placed'));
   const own = tab === 'placed' || tab === 'stored' ? mine(tab) : null;
 
-  const ownNote = (item: HomeItem) =>
-    item.paidCoins === null ? t('editor.landlord') : money(item.paidCoins);
+  const onOrder = useWorldStore((state) => state.delivery?.missing);
+
+  const ownNote = (item: HomeItem) => {
+    if (onOrder?.has(item.id)) return t('editor.onOrder');
+    return item.paidCoins === null ? t('editor.landlord') : money(item.paidCoins);
+  };
 
   return (
     <section className="editor-catalog" aria-label={t('editor.category')}>

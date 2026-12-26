@@ -103,7 +103,7 @@ export function editorToast(key: MessageKey, params?: TranslationParams): void {
 
 export function openHomeEditor(): boolean {
   const { home, closePanel, closeActionMenu } = useGameStore.getState();
-  const { mapId, busy, homeEditor } = useWorldStore.getState();
+  const { mapId, busy, homeEditor, delivery } = useWorldStore.getState();
   if (mapId !== 'house' || busy || homeEditor) return false;
   if (!home || useRoomStore.getState().status !== 'online') {
     editorToast('editor.offline');
@@ -111,6 +111,10 @@ export function openHomeEditor(): boolean {
   }
   if (localPlayerRuntime.seated || localPlayerRuntime.transition) {
     editorToast('editor.standUp');
+    return false;
+  }
+  if (delivery?.stage === 'working') {
+    editorToast('editor.waitForWorkers');
     return false;
   }
   cancelPendingSit();

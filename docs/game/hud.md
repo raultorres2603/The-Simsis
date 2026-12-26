@@ -219,6 +219,13 @@ It takes the place of the usual HUD while it is open. See [the rules](systems.md
 
 While it is open the characters are hidden and full inner walls are shown as half walls.
 
+## Home delivery (TASK-082)
+
+While something is on order, a bar over the bottom dock at home says where the workers are: on their way, at the door, or
+how many pieces they have unpacked. At the door it has a button, **Open the door**, that does the same as the sign over the front
+door in the scene; the sign cannot be reached with the keyboard, the button can. A notice says when they arrive and when everything
+is ready, wherever you are, and **Notifications** has a line about them. In the editor, **At home** marks what is still to be delivered.
+
 ## Café dialog (TASK-041)
 
 Clicking a café counter walks the avatar to the counter, then opens a modal dialog over the live

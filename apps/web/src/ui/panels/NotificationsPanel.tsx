@@ -1,6 +1,8 @@
 import { Gift, PartyPopper, Trophy } from 'lucide-react';
 import type { MessageKey } from '@the-simsis/game-config';
 import { useTranslation } from '../../state/useGameStore';
+import { useWorldStore } from '../../state/useWorldStore';
+import { WorkerIcon } from '../home/WorkerIcon';
 
 const NOTIFICATIONS: readonly {
   id: string;
@@ -34,11 +36,33 @@ function NotificationIcon({ kind }: { kind: 'gift' | 'event' | 'mission' }) {
   return <Trophy size={22} aria-hidden="true" />;
 }
 
+/** Where the workers with what was bought for the home are (TASK-082). */
+function DeliveryNotice() {
+  const { t } = useTranslation();
+  const delivery = useWorldStore((state) => state.delivery);
+  if (!delivery) return null;
+  const { stage, total, missing } = delivery;
+  return (
+    <article className="notification-card">
+      <span className="notification-card__icon notification-card__icon--mission" aria-hidden="true">
+        <WorkerIcon size={22} />
+      </span>
+      <div className="notification-card__body">
+        <h3 className="notification-card__title">
+          {t(`delivery.stage.${stage}`, { ready: total - missing.size, total })}
+        </h3>
+        <p className="notification-card__text">{t(`delivery.notice.${stage}`)}</p>
+      </div>
+    </article>
+  );
+}
+
 export function NotificationsPanel() {
   const { t } = useTranslation();
 
   return (
     <div className="notification-list">
+      <DeliveryNotice />
       {NOTIFICATIONS.map((notification) => (
         <article key={notification.id} className="notification-card">
           <span

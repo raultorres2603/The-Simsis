@@ -4,6 +4,7 @@ export * from './characters';
 export * from './characterVariants';
 export * from './gameplay';
 export * from './furniture';
+export * from './homeDelivery';
 export * from './homeFinishes';
 export * from './homeGrid';
 export * from './homeLayout';

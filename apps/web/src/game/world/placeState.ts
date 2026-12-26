@@ -1,9 +1,12 @@
 import type { WorldTarget } from '@the-simsis/game-config';
 import type { Vec2 } from '@the-simsis/game-types';
 
-/** Walk-to-act request for a shop counter or a portal (see `placeActions.ts`). */
+/** What a walk can end in: a place of the map, or opening the door to the workers (TASK-082). */
+export type PlaceTarget = WorldTarget | { readonly kind: 'delivery' };
+
+/** Walk-to-act request (see `placeActions.ts` and `receiveDelivery.ts`). */
 export interface PendingPlace {
-  target: WorldTarget;
+  target: PlaceTarget;
   approach: Vec2;
 }
 
