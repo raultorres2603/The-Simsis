@@ -19,12 +19,7 @@ import * as THREE from 'three';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { HomeKit } from '../HomeFurniture';
 import { AssemblyStage, type Performance } from './AssemblyStage';
-import {
-  PLAYER_OPENING_SECONDS,
-  playerPerformance,
-  playerSecondsOf,
-  workerSecondsOf,
-} from './playerPace';
+import { playerPerformance, playerSecondsOf, workerSecondsOf } from './playerPace';
 
 const material = new THREE.MeshBasicMaterial();
 afterAll(() => material.dispose());
@@ -111,8 +106,8 @@ describe('putting furniture together', () => {
         for (const { object, index } of partsOf(stage)) {
           const place = object.getWorldPosition(new THREE.Vector3());
           const last = places.get(object);
-          // Whole piles come out of the box in half a second each.
-          const most = time <= PLAYER_OPENING_SECONDS + 0.1 ? 0.9 : 0.75;
+          // In the first step the box is opened too, and all of it goes faster.
+          const most = time < PLAYER_STEP_SECONDS + 0.1 ? 0.95 : 0.75;
           if (last) expect(place.distanceTo(last), `${where}, part ${index}`).toBeLessThan(most);
           places.set(object, place);
         }

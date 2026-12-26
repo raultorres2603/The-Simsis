@@ -39,6 +39,8 @@ const PACE = 1.15;
 /** Turning round while they walk takes this long, and on the spot it goes by the angle. */
 const TURN_SECONDS = 0.8;
 const RADIANS_PER_SECOND = 3.8;
+/** A way shorter than this, in metres, is done sideways: they turn straight to what comes next. */
+const SIDESTEP = 0.7;
 /** The most of a step that goes in turning on the spot. */
 const TURNING = 0.2;
 
@@ -72,9 +74,15 @@ function walkTimes(seconds: number, lengths: readonly number[]): number[] {
   return lengths.map((length) => (total > 0 ? (budget * length) / total : 0));
 }
 
-/** Time to turn from one heading to another, even without a step. */
-function turnTime(seconds: number, from: number, to: number): number {
-  const angle = Math.abs(Math.atan2(Math.sin(to - from), Math.cos(to - from)));
+const angleBetween = (from: number, to: number): number =>
+  Math.abs(Math.atan2(Math.sin(to - from), Math.cos(to - from)));
+
+/** Time to turn towards a path and then to where they look at its end, even without a step. */
+function turnTime(seconds: number, path: readonly Vec2[], from: number, to: number): number {
+  const isDirect = pathLength(path) < SIDESTEP;
+  const angle = isDirect
+    ? angleBetween(from, to)
+    : angleBetween(from, headingAt(path, 0)) + angleBetween(headingAt(path, pathLength(path)), to);
   return Math.min(seconds * TURNING, angle / RADIANS_PER_SECOND);
 }
 
@@ -83,8 +91,8 @@ export function partPhases(plan: StepPlan): Phase[] {
   const { seconds, before, toPile, toPlace, pileHeading, placeHeading, home } = plan;
   const lengths = [toPile, toPlace, home ?? []].map(pathLength);
   const [walk, walkBack, back] = walkTimes(seconds, lengths) as [number, number, number];
-  const there = Math.max(walk, turnTime(seconds, before, pileHeading));
-  const carry = Math.max(walkBack, turnTime(seconds, pileHeading, placeHeading));
+  const there = Math.max(walk, turnTime(seconds, toPile, before, pileHeading));
+  const carry = Math.max(walkBack, turnTime(seconds, toPlace, pileHeading, placeHeading));
   const pick = seconds * PICK;
   const place = seconds * PLACE;
   const [atPile, atPlace] = [toPile.slice(-1), toPlace.slice(-1)];
@@ -113,7 +121,7 @@ export function turnPhases(
 ): Phase[] {
   const lengths = [way, home ?? []].map(pathLength);
   const [there, back] = walkTimes(seconds, lengths) as [number, number];
-  const walk = Math.max(there, turnTime(seconds, before, heading));
+  const walk = Math.max(there, turnTime(seconds, way, before, heading));
   return chain([
     { act: 'walk', seconds: walk, path: way, heading },
     { act: 'turn', seconds: seconds - walk - back, path: way.slice(-1), heading },
@@ -130,20 +138,28 @@ export function bodyAt(phases: readonly Phase[], seconds: number, before: number
   const progress = to > from ? Math.min(1, Math.max(0, (seconds - from) / (to - from))) : 1;
   const start = index === 0 ? before : phases[index - 1]!.heading;
   const length = pathLength(path);
-  if (length < 0.02) {
-    const turn = ramp(seconds, from, from + Math.min(TURN_SECONDS, Math.max(0.01, to - from)));
-    const heading = turned(start, phase.heading, turn);
-    return { act, progress, position: path.at(-1)!, heading, speed: 0 };
+  if (length < SIDESTEP) {
+    const until = length < 0.02 ? from + Math.min(TURN_SECONDS, to - from) : to;
+    const heading = turned(start, phase.heading, ramp(seconds, from, Math.max(from + 0.01, until)));
+    const speed = length < 0.02 ? 0 : length / (to - from);
+    return { act, progress, position: pointAt(path, length * progress), heading, speed };
   }
   const walked = length * progress;
   const ahead = headingAt(path, walked);
   const turning = Math.min(TURN_SECONDS, (to - from) / 2);
-  const leaving = turned(start, ahead, ramp(seconds, from, from + turning));
+  // One turn after the other, each to a direction that does not change: the shortest way round to one
+  // that does could change side in the middle.
+  const isLeaving = seconds < (from + to) / 2;
+  const along = headingAt(path, isLeaving ? 0 : length);
+  const turn = isLeaving
+    ? turned(start, along, ramp(seconds, from, from + turning))
+    : turned(along, phase.heading, ramp(seconds, to - turning, to));
+  const corner = Math.atan2(Math.sin(ahead - along), Math.cos(ahead - along));
   return {
     act,
     progress,
     position: pointAt(path, walked),
-    heading: turned(leaving, phase.heading, ramp(seconds, to - turning, to)),
+    heading: turn + corner,
     speed: length / (to - from),
   };
 }

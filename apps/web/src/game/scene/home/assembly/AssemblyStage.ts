@@ -35,6 +35,7 @@ const SCREW_OUT = 0.03;
 const TOOL_ARRIVES = 0.16;
 /** From the screw to the hand on the tool. */
 const TOOL_GRIP = 0.155;
+const TOOL_LENGTH = 0.2;
 /** How far a hand gets: across, from the body, and up. */
 const REACH = { across: 0.78, left: 0.18, shoulder: 1.45, arm: 0.66 } as const;
 /** Room in front of a drawer to push it in. */
@@ -566,6 +567,7 @@ export class AssemblyStage {
     this.shown.turn.copy(this.bundleSpot.turn);
     this.shown.between(this.shown, this.bundleSpot, amount);
     this.shown.position.y += Math.sin(Math.PI * amount) * 0.3;
+    this.shown.keepOffFloor(this.bundleHalf());
     this.shown.putOn(this.bundle);
     holdPart(this.hands, this.bundleHalf(), this.shown, this.bodily);
   }
@@ -640,7 +642,7 @@ export class AssemblyStage {
       shown.between(carried, near, arriving);
       shown.between(shown, final, going);
     }
-    liftOffFloor(shown, part.half);
+    shown.keepOffFloor(part.half);
     this.showLoose(part, shown);
     holdPart(this.hands, part.half, shown, this.bodily);
   }
@@ -717,6 +719,11 @@ export class AssemblyStage {
       .normalize();
     const facing = away.dot(toBody);
     if (facing < 0.35) away.addScaledVector(toBody, 0.75 - facing).normalize();
+    // Nor from under the floor.
+    if (at.y + away.y * TOOL_LENGTH < 0.03) {
+      away.y = Math.min(1, (0.05 - at.y) / TOOL_LENGTH + 0.25);
+      away.normalize();
+    }
   }
 
   /** The screws of the steps before `step`, and `driven` ones of its own. */
@@ -770,13 +777,6 @@ export class AssemblyStage {
     this.screws.geometry.dispose();
     this.screws.dispose();
   }
-}
-
-/** A part that turns near the floor goes up as much as its lowest corner needs. */
-function liftOffFloor(pose: Pose, half: THREE.Vector3): void {
-  const up = UP.clone().applyQuaternion(pose.turn.clone().invert());
-  const reach = Math.abs(up.x) * half.x + Math.abs(up.y) * half.y + Math.abs(up.z) * half.z;
-  pose.position.y = Math.max(pose.position.y, reach);
 }
 
 function blend(from: number, to: number, amount: number): number {

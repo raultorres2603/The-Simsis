@@ -94,6 +94,7 @@ export class LoosePart {
   unpack(amount: number, shown: Pose): void {
     shown.between(this.packed, this.piled, amount);
     shown.position.y += Math.sin(Math.PI * amount) * 0.22;
+    if (amount > 0) shown.keepOffFloor(this.half);
     shown.putOn(this.object);
     this.object.scale.lerpVectors(this.packedScale, ONE, amount);
   }
