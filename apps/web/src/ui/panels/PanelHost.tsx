@@ -5,6 +5,7 @@ import { useGameStore, useTranslation } from '../../state/useGameStore';
 import { PanelShell } from '../components/PanelShell';
 import { AccountPanel } from '../../auth/AccountPanel';
 import { AvatarPanel } from './AvatarPanel';
+import { BoxesPanel } from './BoxesPanel';
 import { FriendsPanel } from './FriendsPanel';
 import { HomePanel } from './HomePanel';
 import { JobsPanel } from './JobsPanel';
@@ -32,6 +33,7 @@ const PANEL_META: Record<PanelId, PanelMeta> = {
     titleKey: 'notifications.title',
     subtitleKey: 'notifications.subtitle',
   },
+  boxes: { titleKey: 'assembly.title', subtitleKey: 'assembly.subtitle' },
   account: { titleKey: 'account.title', subtitleKey: 'account.subtitle' },
 };
 
@@ -45,6 +47,7 @@ const PANEL_COMPONENTS: Record<PanelId, ComponentType> = {
   avatar: AvatarPanel,
   settings: SettingsPanel,
   notifications: NotificationsPanel,
+  boxes: BoxesPanel,
   account: AccountPanel,
 };
 

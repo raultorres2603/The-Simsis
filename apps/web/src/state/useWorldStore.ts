@@ -1,6 +1,7 @@
 import type { CafeId, DrinkId, FoodId, MapId, ShopId } from '@the-simsis/game-config';
 import { create } from 'zustand';
 import { resolveBootMapId } from '../game/maps/registry';
+import type { Assembling, AssemblyCall } from '../home/homeAssembly';
 import type { DeliveryView } from '../home/homeDelivery';
 import type { HomeEditor } from '../home/homeEditor';
 
@@ -49,6 +50,10 @@ interface WorldState {
   homeEditor: HomeEditor | null;
   /** What is on order for the home, wherever the player is (TASK-082); see `home/homeDelivery.ts`. */
   delivery: DeliveryView | null;
+  /** The box a player is putting together at home (TASK-084); `home/homeAssembly.ts` owns it. */
+  assembling: Assembling | null;
+  /** The payment to the workers who finish a box, until the room answers. */
+  assemblyCall: AssemblyCall | null;
   /** A fade, travel, or leave is running; new world interactions are ignored. */
   busy: boolean;
 
@@ -64,6 +69,8 @@ interface WorldState {
   closeFittingRoom: () => void;
   setHomeEditor: (editor: HomeEditor | null) => void;
   setDelivery: (delivery: DeliveryView | null) => void;
+  setAssembling: (assembling: Assembling | null) => void;
+  setAssemblyCall: (call: AssemblyCall | null) => void;
   setBusy: (busy: boolean) => void;
 }
 
@@ -83,6 +90,8 @@ export const useWorldStore = create<WorldState>()((set) => ({
   fittingShopId: null,
   homeEditor: null,
   delivery: null,
+  assembling: null,
+  assemblyCall: null,
   busy: false,
 
   setMap: (mapId, entryId) =>
@@ -94,6 +103,7 @@ export const useWorldStore = create<WorldState>()((set) => ({
       cafeId: null,
       fittingShopId: null,
       homeEditor: null,
+      assembling: null,
     })),
   setCover: (cover) => set({ cover }),
   setRevealPending: (revealPending) => set({ revealPending }),
@@ -106,5 +116,7 @@ export const useWorldStore = create<WorldState>()((set) => ({
   closeFittingRoom: () => set({ fittingShopId: null }),
   setHomeEditor: (homeEditor) => set({ homeEditor }),
   setDelivery: (delivery) => set({ delivery }),
+  setAssembling: (assembling) => set({ assembling }),
+  setAssemblyCall: (assemblyCall) => set({ assemblyCall }),
   setBusy: (busy) => set({ busy }),
 }));

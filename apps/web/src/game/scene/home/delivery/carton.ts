@@ -42,7 +42,7 @@ export class Carton {
   private next = 0;
   private shown: CartonPose | null = null;
 
-  constructor(private readonly size: THREE.Vector3) {
+  constructor(readonly size: THREE.Vector3) {
     this.bands = Math.max(2, Math.round(size.y / BAND / 2) * 2);
     // Walls, flaps, the underside, and the two halves of the tape.
     const quads = 4 * this.bands + 4 + 1 + 2;

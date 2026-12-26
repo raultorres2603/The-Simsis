@@ -45,7 +45,7 @@ import { useEffectiveGraphicsConfig } from '../settings/useEffectiveGraphicsConf
 import { localPlayerRuntime } from '../systems/localPlayer';
 import { findInteractable, getActiveNavGrid, getActiveWorld } from '../world/activeWorld';
 import { completePendingPlace } from '../world/placeActions';
-import { doorHand } from '../world/receiveDelivery';
+import { stopAssembly } from '../world/assembleFurniture';
 import { cancelPendingPlace } from '../world/placeState';
 import { applySeatedObstacles } from '../systems/seatedObstacles';
 import { resetKeyboardState, useKeyboard } from '../systems/useKeyboard';
@@ -53,6 +53,8 @@ import { NameTag, SpeechBubble, type MotionState } from './Avatar';
 import type { CharacterActionFrame } from './CharacterActionOverlay';
 import { CharacterModel, type CharacterLod } from './CharacterModel';
 import { arrivalSpeed, rampSpeed, updateRemoteGait, type RemoteGait } from './locomotion';
+import { ownPerformance, performanceOf, performer } from './home/assembly/performer';
+import { playerHands } from './playerHands';
 import { PlayerSpeechBubbles } from './SpeechBubbles';
 
 interface PathFollowerState {
@@ -582,10 +584,13 @@ export function PlayerAvatar() {
       localPlayerRuntime.position = applySeatedObstacles(current, next, seatedCircles);
     };
 
-    const seatedAtStart = localPlayerRuntime.seated !== null;
-    const transitionAtStart = localPlayerRuntime.transition;
     const anyKey =
       keys.current.forward || keys.current.backward || keys.current.left || keys.current.right;
+    // Wanting to go anywhere is a way to stop putting furniture together (TASK-084).
+    if (anyKey || localPlayerRuntime.clickTarget) stopAssembly();
+    const building = ownPerformance();
+    const seatedAtStart = localPlayerRuntime.seated !== null;
+    const transitionAtStart = localPlayerRuntime.transition;
 
     // Still at a seat contact with new movement: step back out the way in first,
     // because a body cannot walk or turn that close to the prop.
@@ -612,7 +617,13 @@ export function PlayerAvatar() {
       }
     }
 
-    if (localPlayerRuntime.recovery) {
+    if (building && !localPlayerRuntime.recovery) {
+      // Round the piece they build, wherever its steps say.
+      localPlayerRuntime.position = { ...building.position };
+      localPlayerRuntime.rotation = building.heading;
+      moving = building.speed > 0;
+      speed = building.speed;
+    } else if (localPlayerRuntime.recovery) {
       // Scripted catalog recovery out of a cancelled settle. It follows the
       // exact current-point → approach segment at Walk speed and ignores the
       // normal walker collision predicates only for that segment.
@@ -795,7 +806,7 @@ export function PlayerAvatar() {
         localPlayerRuntime.visualOffsetY,
         localPlayerRuntime.position.z,
       );
-      if (moving) {
+      if (moving && !building) {
         const world = getActiveWorld();
         localPlayerRuntime.rotation = easeBodyRotation(
           localPlayerRuntime.position,
@@ -829,6 +840,7 @@ export function PlayerAvatar() {
     if (networkClock.current > 0.095) {
       networkClock.current -= 0.1;
       if (
+        !building &&
         !localPlayerRuntime.transition &&
         !localPlayerRuntime.recovery &&
         (moving || wasMoving.current)
@@ -868,7 +880,7 @@ export function PlayerAvatar() {
         debugLocal
         heldItemId={carried ?? meal?.itemId ?? null}
         meal={meal}
-        work={doorHand}
+        work={playerHands}
         debugKey="local"
         variantSeed={selfId ?? 'local'}
         getPosition={getLocalPosition}
@@ -877,6 +889,18 @@ export function PlayerAvatar() {
       <PlayerSpeechBubbles playerId={selfId ?? LOCAL_SPEECH_BUBBLE_ID} />
     </group>
   );
+}
+
+/** Puts the avatar of another window where the piece it builds says (TASK-084). False when it builds none. */
+function followBuilder(body: THREE.Group, motion: MotionState, playerId: string): boolean {
+  const building = performanceOf(playerId);
+  if (!building) return false;
+  const { position, heading, speed } = building;
+  body.position.set(position.x, 0, position.z);
+  body.rotation.y = heading;
+  motion.moving = speed > 0;
+  motion.speed = speed;
+  return true;
 }
 
 interface RemoteAvatarProps {
@@ -894,6 +918,7 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
   const emote = latestEmotes[player.id] ?? null;
   const latestAction = useRoomStore((state) => state.latestActions[player.id]);
   const seated = latestAction?.seated != null;
+  const atHome = useWorldStore((state) => state.mapId === 'house');
   const meal = useRoomStore((state) => state.latestMeals[player.id]) ?? null;
   const seatedActionId = latestAction?.seated?.actionId ?? null;
   const action = buildRemoteActionTrigger({
@@ -955,6 +980,7 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
     if (!runtime || !group.current) return;
 
     const safeDelta = Math.min(delta, 0.05);
+    if (followBuilder(group.current, motion.current, player.id)) return;
     const fromX = group.current.position.x;
     const fromZ = group.current.position.z;
     target.current.set(runtime.position.x, 0, runtime.position.z);
@@ -998,6 +1024,7 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
         seated={seated}
         seatedActionId={seatedActionId}
         onActionFrame={handleActionFrame}
+        work={atHome ? performer.hands : undefined}
         debugKey={`remote:${player.id}`}
         variantSeed={player.id}
         getPosition={getRemotePosition}

@@ -11,6 +11,8 @@ import type {
   AvatarAppearance,
   ClientMessage,
   EmoteKind,
+  HomeAssemblyCallClientMessage,
+  HomeAssemblyClientMessage,
   HomeSaveClientMessage,
   ServerMessage,
   Vec2,
@@ -173,6 +175,16 @@ class RoomClient {
     return this.sendJoined({ type: 'home-delivery-open' });
   }
 
+  /** TASK-084: begin with a box, or stop. The answer arrives as `home-assembly` or an error. */
+  sendAssembly(action: HomeAssemblyClientMessage['action'], itemId: string): boolean {
+    return this.sendJoined({ type: 'home-assembly', action, itemId });
+  }
+
+  /** TASK-084: pay workers to finish a box. The answer arrives as `home-saved` or not. */
+  sendAssemblyCall(request: Omit<HomeAssemblyCallClientMessage, 'type'>): boolean {
+    return this.sendJoined({ type: 'home-assembly-call', ...request });
+  }
+
   private async openSocket(): Promise<void> {
     if (!MULTIPLAYER_ENABLED || !this.identity) return;
 
@@ -288,6 +300,7 @@ class RoomClient {
       },
       sendStand: () => this.send({ type: 'action', actionId: 'stand' }),
       sendHomeSave: (request) => this.sendHomeSave(request),
+      sendAssemblyCall: (request) => this.sendAssemblyCall(request),
     });
   }
 

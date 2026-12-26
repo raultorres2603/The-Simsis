@@ -14,6 +14,10 @@ const BEND = { from: 1.05, to: 0.3 } as const;
 const MOST = { lean: 0.72, crouch: 0.44 } as const;
 /** Hands never go lower: the arms would not reach. */
 const LOWEST = 0.3;
+/** Who builds squats to pick up what lies flat on the floor (TASK-084). */
+const SQUAT = { from: 0.75, to: 0.06, lean: 0.62, crouch: 0.56, lowest: 0.09 } as const;
+/** Hands further ahead than the first figure need the back, and at the second one all of it. */
+const STRETCH = { from: 0.42, to: 0.85, lean: 0.55 } as const;
 
 const outwards = (side: ArmSide): 1 | -1 => (side === 'left' ? 1 : -1);
 
@@ -22,7 +26,11 @@ export class Hands {
     left: createHandTarget(),
     right: createHandTarget(),
   };
+  private readonly scratch = new THREE.Vector3();
   private readonly used: Record<ArmSide, boolean> = { left: false, right: false };
+
+  /** `canSquat`: to the floor, as who puts furniture together. */
+  constructor(private readonly canSquat = false) {}
 
   reset(): void {
     this.used.left = false;
@@ -41,7 +49,8 @@ export class Hands {
     const out = outwards(side);
     target.fingers.set(fingers[0] * out, fingers[1], fingers[2]).normalize();
     target.palm.set(palm[0] * out, palm[1], palm[2]).normalize();
-    target.wrist.set(at.x, Math.max(LOWEST, at.y), at.z).addScaledVector(target.fingers, -PALM);
+    const lowest = this.canSquat ? SQUAT.lowest : LOWEST;
+    target.wrist.set(at.x, Math.max(lowest, at.y), at.z).addScaledVector(target.fingers, -PALM);
     target.curl = curl;
     this.used[side] = true;
   }
@@ -106,6 +115,27 @@ export class Hands {
     );
   }
 
+  /**
+   * A hand flat on something at a point, or round it when it is small (TASK-084). `inwards` goes from the
+   * hand into it.
+   */
+  hold(side: ArmSide, at: THREE.Vector3, inwards: THREE.Vector3, curl: number): void {
+    // The fingers go ahead and a little up or down, along the surface.
+    const fingers = this.scratch
+      .set(-0.15 * outwards(side), at.y < 0.5 ? -0.55 : 0.2, 0.9)
+      .addScaledVector(inwards, -this.scratch.dot(inwards));
+    if (fingers.lengthSq() < 0.05) fingers.set(0, 1, 0.2);
+    fingers.normalize();
+    const out = outwards(side);
+    this.put(
+      side,
+      at,
+      [fingers.x * out, fingers.y, fingers.z],
+      [inwards.x * out, inwards.y, inwards.z],
+      curl,
+    );
+  }
+
   /** The right hand up beside the head, moving from side to side. */
   wave(seconds: number): void {
     const sway = Math.sin(seconds * 11) * 0.09;
@@ -117,12 +147,26 @@ export class Hands {
     const used = (['left', 'right'] as const).filter((side) => this.used[side]);
     if (used.length === 0) return null;
     const height = Math.min(...used.map((side) => this.targets[side].wrist.y));
-    const bent = THREE.MathUtils.clamp((BEND.from - height) / (BEND.from - BEND.to), 0, 1);
+    const body = this.canSquat ? this.squat(used, height) : this.stoop(height);
     return {
       left: this.used.left ? this.targets.left : null,
       right: this.used.right ? this.targets.right : null,
-      lean: MOST.lean * bent,
-      crouch: MOST.crouch * bent,
+      ...body,
+    };
+  }
+
+  private stoop(height: number): Pick<WorkPose, 'lean' | 'crouch'> {
+    const bent = THREE.MathUtils.clamp((BEND.from - height) / (BEND.from - BEND.to), 0, 1);
+    return { lean: MOST.lean * bent, crouch: MOST.crouch * bent };
+  }
+
+  private squat(used: readonly ArmSide[], height: number): Pick<WorkPose, 'lean' | 'crouch'> {
+    const ahead = Math.max(...used.map((side) => this.targets[side].wrist.z));
+    const down = THREE.MathUtils.smoothstep(-height, -SQUAT.from, -SQUAT.to);
+    const far = THREE.MathUtils.clamp((ahead - STRETCH.from) / (STRETCH.to - STRETCH.from), 0, 1);
+    return {
+      lean: Math.min(0.8, Math.max(SQUAT.lean * down, STRETCH.lean * far)),
+      crouch: SQUAT.crouch * down,
     };
   }
 }

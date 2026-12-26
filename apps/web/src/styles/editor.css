@@ -435,6 +435,41 @@
   font-size: 13px;
 }
 
+.editor-assembly {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* The whole line ticks the box. */
+.editor-assembly__line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+
+.editor-assembly__line input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--gold);
+  cursor: inherit;
+}
+
+.editor-assembly__line input:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.editor-assembly__name {
+  flex: 1;
+}
+
 .editor-ticket__error {
   color: #ffc9c4;
   font-weight: 700;

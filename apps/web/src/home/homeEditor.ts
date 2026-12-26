@@ -2,6 +2,7 @@ import {
   HOME_CELL,
   HOME_GRID,
   MAX_HOME_ITEMS,
+  assemblySteps,
   backsOntoWall,
   footprint,
   getFurniture,
@@ -25,6 +26,7 @@ import {
 import type { HomeItem, HomePlacement, HomeStructure } from '@the-simsis/game-types';
 import { cancelPendingSit } from '../game/interactions/localActions';
 import { localPlayerRuntime } from '../game/systems/localPlayer';
+import { stopAssembly } from '../game/world/assembleFurniture';
 import { cancelPendingPlace } from '../game/world/placeState';
 import { useAuthStore } from '../auth/useAuthStore';
 import { useGameStore } from '../state/useGameStore';
@@ -102,6 +104,8 @@ export function editorToast(key: MessageKey, params?: TranslationParams): void {
 }
 
 export function openHomeEditor(): boolean {
+  // The room stops them too, before anything is saved.
+  stopAssembly();
   const { home, closePanel, closeActionMenu } = useGameStore.getState();
   const { mapId, busy, homeEditor, delivery } = useWorldStore.getState();
   if (mapId !== 'house' || busy || homeEditor) return false;
@@ -506,7 +510,30 @@ export function buyPiece(sku: string): void {
     return;
   }
   const id = `new-${globalThis.crypto.randomUUID()}`;
-  carryFromCatalog({ id, sku, at: null, paidCoins: piece.priceCoins });
+  const inParts = assemblySteps(piece) > 0;
+  carryFromCatalog({
+    id,
+    sku,
+    at: null,
+    paidCoins: piece.priceCoins,
+    ...(inParts ? { assembly: { by: 'player', done: 0 } } : {}),
+  });
+}
+
+/** Ticks on the ticket whether the workers put a new piece together (TASK-084). */
+export function orderAssembly(id: string, isOrdered: boolean): void {
+  const editor = getHomeEditor();
+  if (!editor || editor.save?.saving) return;
+  const by = isOrdered ? ('workers' as const) : ('player' as const);
+  patchHomeEditor({
+    draft: editor.draft.map((item) =>
+      item.id === id && isNewPiece(item) && item.assembly
+        ? { ...item, assembly: { by, done: 0 } }
+        : item,
+    ),
+    // Another ticket: a try of the one before must not be taken for this one.
+    save: null,
+  });
 }
 
 export function takeOutPiece(id: string): void {

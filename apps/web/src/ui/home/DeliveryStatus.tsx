@@ -11,11 +11,11 @@ export function DeliveryStatus() {
   if (!atHome || !delivery) return null;
   const { stage, total, missing } = delivery;
   return (
-    <section className="delivery-status" aria-label={t('delivery.title')}>
-      <span className="delivery-status__icon">
+    <section className="home-status__pill" aria-label={t('delivery.title')}>
+      <span className="home-status__icon">
         <WorkerIcon size={22} />
       </span>
-      <p className="delivery-status__text" role="status">
+      <p className="home-status__text" role="status">
         {t(`delivery.stage.${stage}`, { ready: total - missing.size, total })}
       </p>
       {stage === 'waiting' ? (

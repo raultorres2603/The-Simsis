@@ -1,16 +1,34 @@
-import { pathLength, type DeliveryJob, type FurnitureDefinition } from '@the-simsis/game-config';
-import type { Vec2 } from '@the-simsis/game-types';
+import {
+  WORKER_STEP_SECONDS,
+  pathLength,
+  type DeliveryJob,
+  type FurnitureDefinition,
+} from '@the-simsis/game-config';
+import type { HomeItem, Vec2 } from '@the-simsis/game-types';
 import * as THREE from 'three';
 import type { DetailLevel } from '../../../settings/GraphicsConfig';
 import { boundsOf, type SlotGeometries } from '../../mall/geometryKit';
 import type { WorkPose } from '../../workLayer';
+import type { AssemblyStage, Performance } from '../assembly/AssemblyStage';
+import type { AssemblyStages } from '../assembly/AssemblyStages';
+import { workerSecondsOf } from '../assembly/playerPace';
 import type { HomeKit } from '../HomeFurniture';
 import { disposeHomeGeometries, type HomeGeometries, type HomeSlot } from '../homeGeometry';
 import { CLOSED, Carton } from './carton';
 import { Hands } from './hands';
 import { openingAt, ramp, unrolledAt, type JobMoment, type Opening } from './jobTimeline';
-import { packageOf, type Package } from './packages';
-import { ROLL, TRUCK_GRIP, TRUCK_PLATE, buildFoam, buildHandTruck, buildRoll } from './props';
+import { flatPackage, packageOf, type Package } from './packages';
+import { Pose } from './pose';
+import {
+  BUNDLE,
+  ROLL,
+  TRUCK_GRIP,
+  TRUCK_PLATE,
+  buildBundle,
+  buildFoam,
+  buildHandTruck,
+  buildRoll,
+} from './props';
 
 /** Between the worker and the axle of the truck in front, in metres. */
 const TRUCK_AHEAD = 0.74;
@@ -24,39 +42,21 @@ const TURN_ASIDE = 0.9;
 const ARMS = { y: 0.84, z: 0.19 } as const;
 /** A rug on the right shoulder. */
 const SHOULDER = { x: -0.21, y: 1.55, z: 0.1 } as const;
-/** The folded cardboard, held upright. */
-const BUNDLE = { y: 1.02, z: 0.34, thickness: 0.045 } as const;
-
 const UP = new THREE.Vector3(0, 1, 0);
 const RIGHT = new THREE.Vector3(1, 0, 0);
 const ONE = new THREE.Vector3(1, 1, 1);
 
 interface JobPropsOptions {
   readonly job: DeliveryJob;
+  readonly item: HomeItem;
+  /** The boxes of the flat, where what comes in parts is put together. */
+  readonly stages: AssemblyStages;
   readonly piece: FurnitureDefinition;
   readonly kit: HomeKit;
   readonly cardboard: THREE.Material;
   readonly detail: DetailLevel;
   /** Whether the hand truck can be left at a point of the floor. */
   readonly isFree: (point: Vec2) => boolean;
-}
-
-/** A place and a turn. */
-class Pose {
-  readonly position = new THREE.Vector3();
-  readonly turn = new THREE.Quaternion();
-
-  putOn(object: THREE.Object3D): void {
-    object.position.copy(this.position);
-    object.quaternion.copy(this.turn);
-  }
-
-  /** From `a` to `b`, `amount` of the way. */
-  between(a: Pose, b: Pose, amount: number): this {
-    this.position.lerpVectors(a.position, b.position, amount);
-    this.turn.slerpQuaternions(a.turn, b.turn, amount);
-    return this;
-  }
 }
 
 /**
@@ -80,6 +80,10 @@ export class JobProps {
   private readonly geometries: (HomeGeometries | SlotGeometries)[] = [];
   /** Side of the worker on which the truck waits. */
   private readonly parkedSide: 1 | -1;
+  /** Where the piece is put together, if it comes in parts. */
+  private readonly stage: AssemblyStage | null = null;
+  /** What the body does while it is: it walks round, unlike with what comes whole. */
+  performance: Performance | null = null;
 
   // Written again each frame.
   private readonly worker = new THREE.Matrix4();
@@ -93,14 +97,10 @@ export class JobProps {
   private readonly turn = new THREE.Quaternion();
 
   constructor(private readonly options: JobPropsOptions) {
-    const { job, piece, kit, detail, cardboard } = options;
-    const geometries = kit.library.single(piece);
-    this.pack = packageOf(piece, boundsOf(geometries as SlotGeometries));
-    const { size, base, kind } = this.pack;
-
+    const { job, detail, cardboard } = options;
     this.parkedSide = this.pickSide();
-    this.content.add(this.meshes(geometries));
-    this.content.children[0]!.position.copy(base).negate();
+    this.pack = this.packPiece();
+    const { size, base, kind } = this.pack;
     this.box.add(this.content);
     if (kind === 'box') {
       this.carton = new Carton(size);
@@ -117,11 +117,11 @@ export class JobProps {
       this.foam = this.meshes(buildFoam(size.x, size.z, detail));
       this.group.add(this.foam);
     }
-    if (!this.pack.byHand) {
+    if (!this.pack.byHand && this.bringsSomething) {
       this.truck = this.meshes(buildHandTruck(detail));
       this.group.add(this.truck);
     }
-    this.bundle = this.buildBundle(cardboard);
+    this.bundle = buildBundle(size, cardboard);
     this.group.add(this.box, this.bundle);
 
     // Where the box is opened: its middle, over the place of the piece.
@@ -130,6 +130,40 @@ export class JobProps {
       .set(base.x, 0, base.z)
       .applyQuaternion(this.placed.turn)
       .add(this.point.set(job.box.x, job.box.y, job.box.z));
+    this.stage = this.borrowStage();
+  }
+
+  /** The whole piece in its box, or a flat box that says nothing of what is inside until it is opened. */
+  private packPiece(): Package {
+    const { job, piece, kit } = this.options;
+    if (piece.assembly && job.work !== 'unpack') {
+      return flatPackage(new THREE.Vector3(...piece.assembly.box));
+    }
+    const geometries = kit.library.single(piece);
+    const pack = packageOf(piece, boundsOf(geometries as SlotGeometries));
+    this.content.add(this.meshes(geometries));
+    this.content.children[0]!.position.copy(pack.base).negate();
+    return pack;
+  }
+
+  private get bringsSomething(): boolean {
+    return this.options.job.work !== 'finish';
+  }
+
+  private borrowStage(): AssemblyStage | null {
+    const { job, item, stages } = this.options;
+    if (job.work !== 'assemble' && job.work !== 'finish') return null;
+    const stage = stages.borrow(item);
+    stage?.begin(job.done, {
+      from: job.route.at(-1)!,
+      secondsOf: workerSecondsOf,
+      takesCardboard: true,
+    });
+    // Nothing is there until the box is; one from before is as the player left it.
+    if (stage && job.work === 'assemble') stage.group.visible = false;
+    else if (job.done > 0) stage?.rest(job.done);
+    else stage?.closed();
+    return stage;
   }
 
   private meshes(geometries: HomeGeometries | SlotGeometries): THREE.Group {
@@ -142,23 +176,6 @@ export class JobProps {
       group.add(mesh);
     }
     return group;
-  }
-
-  private buildBundle(cardboard: THREE.Material): THREE.Mesh {
-    const { x, y } = this.pack.size;
-    const geometry = new THREE.BoxGeometry(
-      Math.min(0.78, Math.max(0.36, x)),
-      Math.min(0.72, Math.max(0.3, y)),
-      BUNDLE.thickness,
-    );
-    // Only the plain half of the cardboard.
-    const uv = geometry.getAttribute('uv');
-    for (let index = 0; index < uv.count; index += 1) {
-      uv.setXY(index, uv.getX(index) * 0.48, 0.14 + uv.getY(index) * 0.8);
-    }
-    const mesh = new THREE.Mesh(geometry, cardboard);
-    mesh.castShadow = true;
-    return mesh;
   }
 
   private pickSide(): 1 | -1 {
@@ -181,6 +198,8 @@ export class JobProps {
     this.worker.compose(this.point.set(position.x, 0, position.z), this.turn, ONE);
     this.toWorker.copy(this.worker).invert();
     this.hands.reset();
+    this.performance = null;
+    if (stage === 'unpacking' && this.stage) return this.assemble(this.stage, moment);
     if (stage === 'leaving') this.leave(progress);
     else if (stage === 'unpacking') this.unpack(progress);
     else if (stage === 'dropping') this.bring(progress, this.isRaised ? 1 : 0);
@@ -206,6 +225,8 @@ export class JobProps {
    */
   private bring(drop: number, aside: number): void {
     this.bundle.visible = false;
+    this.box.visible = this.bringsSomething;
+    if (!this.bringsSomething) return;
     if (this.foam) this.foam.visible = false;
     const parked = Math.max(aside, ramp(drop, 0.62, 1));
     this.poseTruck((1 - ramp(drop, 0, 0.25)) * (1 - aside), parked);
@@ -478,15 +499,40 @@ export class JobProps {
   }
 
   // -------------------------------------------------------------------------
+  // In parts
+  // -------------------------------------------------------------------------
+
+  /** Opens the box and puts the piece together, step by step (TASK-084). */
+  private assemble(stage: AssemblyStage, moment: JobMoment): WorkPose | null {
+    const { opensAt, buildsAt, done } = this.options.job;
+    const opening = buildsAt - opensAt;
+    this.box.visible = false;
+    this.bundle.visible = false;
+    this.poseTruck(0, 1);
+    stage.group.visible = true;
+    const { working } = moment;
+    if (working < opening) this.performance = stage.open(working / opening);
+    else {
+      const built = working - opening;
+      const last = this.options.piece.assembly!.steps - 1;
+      const step = Math.min(last, done + Math.floor(built / WORKER_STEP_SECONDS));
+      this.performance = stage.build(step, built - (step - done) * WORKER_STEP_SECONDS);
+    }
+    return this.performance.work;
+  }
+
+  // -------------------------------------------------------------------------
   // The way out
   // -------------------------------------------------------------------------
 
   private leave(progress: number): void {
-    // From here the piece is part of the furniture of the home.
+    // From here the piece is part of the furniture of the home, or its box one of the boxes there.
     this.box.visible = false;
+    // A moment later, so that there is no gap while the furniture of the home is drawn again.
+    if (this.stage && progress > 0.03) this.stage.group.visible = false;
     if (this.roll) this.roll.visible = false;
     if (this.foam) this.foam.visible = false;
-    this.bundle.visible = this.pack.kind === 'box';
+    this.bundle.visible = this.pack.kind === 'box' && this.options.job.work !== 'leave';
     const taken = ramp(progress, 0, 0.12);
     this.poseTruck(taken, 1 - taken);
     if (!this.bundle.visible) return;
@@ -507,6 +553,7 @@ export class JobProps {
   }
 
   dispose(): void {
+    if (this.stage) this.options.stages.giveBack(this.options.job.itemId);
     for (const geometries of this.geometries) disposeHomeGeometries(geometries);
     this.carton?.dispose();
     this.bundle.geometry.dispose();

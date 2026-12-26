@@ -1,10 +1,16 @@
 import type { WorldTarget } from '@the-simsis/game-config';
 import type { Vec2 } from '@the-simsis/game-types';
 
-/** What a walk can end in: a place of the map, or opening the door to the workers (TASK-082). */
-export type PlaceTarget = WorldTarget | { readonly kind: 'delivery' };
+/**
+ * What a walk can end in: a place of the map, opening the door to the workers (TASK-082) or putting a
+ * piece of furniture together (TASK-084).
+ */
+export type PlaceTarget =
+  | WorldTarget
+  | { readonly kind: 'delivery' }
+  | { readonly kind: 'assembly'; readonly itemId: string };
 
-/** Walk-to-act request (see `placeActions.ts` and `receiveDelivery.ts`). */
+/** Walk-to-act request (see `placeActions.ts`, `receiveDelivery.ts` and `assembleFurniture.ts`). */
 export interface PendingPlace {
   target: PlaceTarget;
   approach: Vec2;
