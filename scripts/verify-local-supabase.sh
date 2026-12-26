@@ -774,6 +774,16 @@ case "$CODE" in
 esac
 echo "PASS the furniture is read-only and home_commit is closed to the browser"
 
+# TASK-082: the player reads who is coming, and only the room of the home lets them in.
+rpc "$ALICE_TOKEN" home_delivery "{\"p_user\":\"$ALICE_ID\"}"
+[ "$CODE" = 200 ] || fail "home_delivery returned $CODE (expected 200): $BODY"
+rpc "$ALICE_TOKEN" home_delivery_start "{\"p_user\":\"$ALICE_ID\",\"p_ready\":[]}"
+case "$CODE" in
+  401 | 403 | 404) ;;
+  *) fail "authenticated home_delivery_start returned $CODE (expected a denial): $BODY" ;;
+esac
+echo "PASS the delivery is readable and home_delivery_start is closed to the browser"
+
 # TASK-077: the walls are part of the home, which is read-only, and the prices are closed.
 curl_split PATCH "/rest/v1/homes?user_id=eq.$ALICE_ID" \
   -H "Authorization: Bearer $ALICE_TOKEN" -d '{"structure":{}}'

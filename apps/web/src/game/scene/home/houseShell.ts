@@ -9,7 +9,7 @@ import {
 import type { HomeStructure } from '@the-simsis/game-types';
 import type { DetailLevel } from '../../settings/GraphicsConfig';
 import { PartBuilder, type SlotGeometries } from '../mall/geometryKit';
-import { WALL_HEIGHT, aroundWindows } from './homeSurfaces';
+import { FRONT_DOOR, aroundOpenings } from './homeSurfaces';
 import { addInnerTrim } from './innerWalls';
 
 const { minX, maxX, minZ, maxZ } = HOUSE_BOUNDS;
@@ -77,18 +77,30 @@ export function buildHouseShell(
   addInnerTrim(builder, structure, shown);
 
   // North and west walls, full height, with skirting; the south and east ones are a kerb.
-  builder.box('plaster', WIDTH + OUTER * 2, WALL_HEIGHT, OUTER, {
-    y: WALL_HEIGHT / 2,
-    z: minZ - OUTER / 2 - BEHIND_PAINT,
-  });
-  for (const { along, height } of aroundWindows([minZ, maxZ + OUTER])) {
+  for (const { along, height } of aroundOpenings('x', [minX - OUTER, maxX + OUTER])) {
+    builder.box('plaster', along[1] - along[0], height[1] - height[0], OUTER, {
+      x: (along[0] + along[1]) / 2,
+      y: (height[0] + height[1]) / 2,
+      z: minZ - OUTER / 2 - BEHIND_PAINT,
+    });
+  }
+  for (const { along, height } of aroundOpenings('z', [minZ, maxZ + OUTER])) {
     builder.box('plaster', OUTER, height[1] - height[0], along[1] - along[0], {
       x: minX - OUTER / 2 - BEHIND_PAINT,
       y: (height[0] + height[1]) / 2,
       z: (along[0] + along[1]) / 2,
     });
   }
-  builder.box('ceramic', WIDTH, 0.08, 0.015, { y: 0.04, z: minZ + 0.008 });
+  for (const [from, to] of [
+    [minX, HOUSE_DOOR_X - FRONT_DOOR.width / 2],
+    [HOUSE_DOOR_X + FRONT_DOOR.width / 2, maxX],
+  ] as const) {
+    builder.box('ceramic', to - from, 0.08, 0.015, {
+      x: (from + to) / 2,
+      y: 0.04,
+      z: minZ + 0.008,
+    });
+  }
   builder.box('ceramic', 0.015, 0.08, DEPTH, { x: minX + 0.008, y: 0.04 });
   addOpenings(builder);
   if (detail !== 'low') addHangings(builder, structure);
@@ -106,17 +118,21 @@ export function buildHouseShell(
   return builder.build();
 }
 
-/** The front door and the windows. */
+/** The frame of the front door, whose leaf is in `FrontDoor.tsx`, and the windows. */
 function addOpenings(builder: PartBuilder): void {
   // Front door on the north wall.
   builder.group({ x: HOUSE_DOOR_X, z: minZ }, () => {
-    builder.box('wood', 0.9, 2.08, 0.05, { y: 1.04, z: 0.03 }, 0.01);
     for (const side of [-1, 1]) {
       builder.box('woodDark', 0.08, 2.16, 0.07, { x: side * 0.49, y: 1.08, z: 0.035 });
+      // The lining of the opening, and the light floor of the landing beyond: only an open door shows them.
+      builder.box('woodDark', 0.02, FRONT_DOOR.height, OUTER, {
+        x: (side * FRONT_DOOR.width) / 2,
+        y: FRONT_DOOR.height / 2,
+        z: -OUTER / 2,
+      });
     }
     builder.box('woodDark', 1.06, 0.08, 0.07, { y: 2.14, z: 0.035 });
-    builder.box('brass', 0.13, 0.025, 0.05, { x: -0.34, y: 1.02, z: 0.08 }, 0.008);
-    builder.cylinder('brass', 0.014, 0.014, 0.015, { y: 1.5, z: 0.06, rx: Math.PI / 2 }, 10);
+    builder.floorPlane('taupe', 2.4, 1.6, { y: -0.004, z: -OUTER - 0.8 });
     builder.floorPlane('soil', 0.8, 0.5, { y: 0.014, z: 0.38 });
   });
 

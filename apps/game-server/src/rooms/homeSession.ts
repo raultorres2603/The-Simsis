@@ -2,11 +2,13 @@ import {
   STARTER_HOME,
   applyHomeChanges,
   buildHouse,
+  deliveryPlan,
   homeIssues,
   structureIssue,
   type HomeDesign,
   type House,
 } from '@the-simsis/game-config';
+import type { HomeDelivery } from '@the-simsis/game-types';
 import type { HomeCommit, HomeLayout, HomeSaveRequest, HomeStore } from '../home/homeStore';
 
 /**
@@ -16,6 +18,9 @@ import type { HomeCommit, HomeLayout, HomeSaveRequest, HomeStore } from '../home
 export class HomeSession {
   private current: { readonly house: House; readonly revision: number | null } | null = null;
   private design: HomeDesign = STARTER_HOME;
+  private delivery: HomeDelivery | null = null;
+  /** When `delivery` was read: its times count from here. */
+  private deliveryReadAt = 0;
   private loading: Promise<void> | null = null;
 
   constructor(private readonly store: () => HomeStore | null) {}
@@ -28,6 +33,45 @@ export class HomeSession {
   /** Null as well while what is shown is not what the database has. */
   get revision(): number | null {
     return this.current?.revision ?? null;
+  }
+
+  /** Whether a piece is still on order or being unpacked, so nobody can use it (TASK-082). */
+  isMissing(itemId: string, now: number): boolean {
+    const piece = this.delivery?.items.find((item) => item.id === itemId);
+    if (!piece) return false;
+    return piece.readyInMs === null || piece.readyInMs > now - this.deliveryReadAt;
+  }
+
+  /** The visit of the workers, counted from now. */
+  deliveryAt(now: number): HomeDelivery | null {
+    if (!this.delivery) return null;
+    const gone = now - this.deliveryReadAt;
+    const { arrivesInMs, elapsedMs, items } = this.delivery;
+    return {
+      arrivesInMs: Math.max(0, arrivesInMs - gone),
+      elapsedMs: elapsedMs === null ? null : elapsedMs + gone,
+      items: items.map(({ id, readyInMs }) => ({
+        id,
+        readyInMs: readyInMs === null ? null : readyInMs - gone,
+      })),
+    };
+  }
+
+  /** Lets the workers in: the shared plan says how long each piece takes, and the database starts the clock. */
+  async startDelivery(owner: string, store: HomeStore): Promise<boolean> {
+    if (!this.delivery) return false;
+    // Opened from another window already.
+    if (this.delivery.elapsedMs !== null) return true;
+    const { jobs } = deliveryPlan(
+      this.design,
+      this.delivery.items.map((item) => item.id),
+    );
+    const layout = await store.startDelivery(
+      owner,
+      jobs.map(({ itemId, installedAt }) => ({ id: itemId, seconds: installedAt })),
+    );
+    if (layout) this.set(layout);
+    return layout !== null;
   }
 
   /** A home that could not be read is asked for again by whoever comes next. */
@@ -56,6 +100,8 @@ export class HomeSession {
 
   private set(layout: HomeLayout): void {
     this.design = layout;
+    this.delivery = layout.delivery;
+    this.deliveryReadAt = Date.now();
     this.current = { house: buildHouse(layout), revision: layout.revision };
   }
 

@@ -75,6 +75,7 @@ beforeEach(() => {
       rentCoins: 89_000,
       residents: [],
       layoutRevision: 7,
+      delivery: null,
       items: ITEMS,
       structure: STARTER_STRUCTURE,
     },
@@ -261,6 +262,7 @@ describe('paying the ticket', () => {
     coinsAfter: 104_745,
     items: STARTER_HOME_ITEMS.map((item) => ({ ...item })),
     structure: STARTER_STRUCTURE,
+    delivery: null,
   });
   const firstRequest = () => send.mock.calls[0]! as unknown as [{ requestId: string }];
 

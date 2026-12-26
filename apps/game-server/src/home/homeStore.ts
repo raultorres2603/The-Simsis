@@ -1,6 +1,6 @@
 import type { HomeDesign } from '@the-simsis/game-config';
-import type { HomeChanges, HomeSaveError } from '@the-simsis/game-types';
-import { parseHomeItems, parseHomeStructure } from '@the-simsis/validation';
+import type { HomeChanges, HomeDelivery, HomeSaveError } from '@the-simsis/game-types';
+import { parseHomeDelivery, parseHomeItems, parseHomeStructure } from '@the-simsis/validation';
 import {
   createServiceRpc,
   serviceRpcOptions,
@@ -8,9 +8,17 @@ import {
   type ServiceRpcOptions,
 } from '../supabase/serviceRpc';
 
-/** The furniture and the walls of one home as stored. */
+/** The furniture, the walls and the delivery of one home as stored. */
 export interface HomeLayout extends HomeDesign {
   readonly revision: number;
+  /** What the workers bring, counted from when it was read (TASK-082). */
+  readonly delivery: HomeDelivery | null;
+}
+
+/** How long after opening the door each piece is installed. */
+export interface ReadyPiece {
+  readonly id: string;
+  readonly seconds: number;
 }
 
 export type HomeCommit =
@@ -33,6 +41,8 @@ export interface HomeStore {
   /** Null when the read failed. */
   load(userId: string): Promise<HomeLayout | null>;
   commit(userId: string, request: HomeSaveRequest): Promise<HomeCommit>;
+  /** Null when the database refused: nothing on order, workers not there yet, or other pieces. */
+  startDelivery(userId: string, ready: readonly ReadyPiece[]): Promise<HomeLayout | null>;
 }
 
 /** Codes raised by `home_commit`. Anything else is a failure on our side. */
@@ -46,6 +56,7 @@ const COMMIT_ERRORS: Readonly<Record<string, HomeSaveError>> = {
   unknown_finish: 'invalid-layout',
   price_changed: 'price-changed',
   insufficient_funds: 'insufficient-funds',
+  delivery_running: 'delivery-running',
 };
 
 export function createHomeStore(options: ServiceRpcOptions): HomeStore {
@@ -89,6 +100,21 @@ export function createHomeStore(options: ServiceRpcOptions): HomeStore {
       }
       return { ok: false, code: 'unavailable' };
     },
+
+    async startDelivery(userId, ready) {
+      try {
+        const { status, json } = await rpc('home_delivery_start', {
+          p_user: userId,
+          p_ready: ready,
+        });
+        const layout = status === 200 ? parseLayout(json) : null;
+        if (layout) return layout;
+        logFailure('delivery', status);
+      } catch {
+        logFailure('delivery');
+      }
+      return null;
+    },
   };
 }
 
@@ -106,12 +132,13 @@ function parseLayout(json: unknown): HomeLayout | null {
   const row = json as Record<string, unknown>;
   const items = parseHomeItems(row.items);
   const structure = parseHomeStructure(row.structure);
-  return items && structure && Number.isSafeInteger(row.revision)
-    ? { revision: row.revision as number, items, structure }
+  const delivery = parseHomeDelivery(row.delivery);
+  return items && structure && delivery !== undefined && Number.isSafeInteger(row.revision)
+    ? { revision: row.revision as number, items, structure, delivery }
     : null;
 }
 
-function logFailure(what: 'load' | 'save', status?: number): void {
+function logFailure(what: 'load' | 'save' | 'delivery', status?: number): void {
   // Never log the key, the user id, or the request body.
   console.warn(`[home] ${what} failed${status ? ` (HTTP ${status})` : ''}`);
 }

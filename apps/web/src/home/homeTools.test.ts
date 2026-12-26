@@ -57,6 +57,7 @@ beforeEach(() => {
       rentCoins: 89_000,
       residents: [],
       layoutRevision: 1,
+      delivery: null,
       items: STARTER_HOME_ITEMS,
       structure: STARTER_STRUCTURE,
     },

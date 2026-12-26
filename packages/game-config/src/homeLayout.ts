@@ -94,6 +94,14 @@ const ENTRANCE_ZONE: GridRect = {
   maxZ: HOUSE_BOUNDS.minZ + 2,
 };
 
+/** The front door opens (TASK-082), so nothing hangs in front of it either. */
+const FRONT_DOOR_ZONE: GridRect = {
+  minX: HOUSE_DOOR_X - 0.5,
+  maxX: HOUSE_DOOR_X + 0.5,
+  minZ: HOUSE_BOUNDS.minZ,
+  maxZ: HOUSE_BOUNDS.minZ + 0.5,
+};
+
 const GRID: GridRect = { minX: 0, maxX: HOME_GRID.columns, minZ: 0, maxZ: HOME_GRID.rows };
 
 function inside(inner: GridRect, outer: GridRect): boolean {
@@ -189,8 +197,9 @@ function ownIssue(
   if (!inside(area, GRID)) return 'outside';
   if (piece.layer === 'top') return supportOf(entry, all) ? null : 'needs-surface';
   if (crossesWall(area, plan)) return 'wall';
+  const metres = cellsToWorld(area);
+  if (piece.layer === 'wall' && overlaps(metres, FRONT_DOOR_ZONE, 1e-6)) return 'door';
   if (piece.layer === 'floor') {
-    const metres = cellsToWorld(area);
     const blocks = (zone: GridRect) => overlaps(metres, zone, 1e-6);
     if (blocks(ENTRANCE_ZONE) || plan.doorZones.some(blocks)) return 'door';
   }

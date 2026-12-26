@@ -3,13 +3,16 @@ import {
   MALL_WORLD,
   STARTER_HOME_ITEMS,
   STARTER_STRUCTURE,
+  deliveryPlan,
   isWallView,
 } from '@the-simsis/game-config';
 import { Canvas } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import { useGameStore } from '../../state/useGameStore';
+import type { HomeState } from '../../home/homeApi';
 import { useWorldStore } from '../../state/useWorldStore';
 import { localPlayerRuntime } from '../systems/localPlayer';
+import { deliveryClock } from '../scene/home/delivery/deliveryClock';
 import { HouseSet } from '../scene/home/HouseScene';
 import { StreetSet } from '../scene/home/StreetScene';
 import { Lighting } from '../scene/Lighting';
@@ -28,14 +31,15 @@ import { GraphicsEffects } from '../settings/GraphicsEffects';
  * shell, signs, seating, fixtures and fit-outs as the game from the shared world catalog.
  * `map=street` and `map=house` show the TASK-073 maps with a sample home. In the flat, `building` and
  * `unit` pick the address, `walls` the wall view, and `px`/`pz` the place the walls make way for,
- * marked with a figure.
+ * marked with a figure. `deliver=sku@x,z,turns;…` has the workers bring some pieces (TASK-082), stopped
+ * `at` so many seconds after the door was opened, or running without it.
  */
 export default function MallProbe() {
   const map = new URLSearchParams(window.location.search).get('map');
   return map === 'street' || map === 'house' ? <HomeProbe map={map} /> : <MallFloorProbe />;
 }
 
-const SAMPLE_HOME = {
+const SAMPLE_HOME: HomeState = {
   building: 1,
   unit: 2,
   squareMetres: 65,
@@ -46,9 +50,31 @@ const SAMPLE_HOME = {
     name: `Vecino ${flat}`,
   })),
   layoutRevision: 0,
+  delivery: null,
   structure: STARTER_STRUCTURE,
   items: STARTER_HOME_ITEMS,
 };
+
+/** The sample home with some pieces on order, and the visit that brings them. */
+function sampleDelivery(order: string, at: number | null): HomeState {
+  const ordered = order.split(';').map((entry, index) => {
+    const [sku = '', place = ''] = entry.split('@');
+    const [x = 0, z = 0, rotation = 0] = place.split(',').map(Number);
+    return { id: `order-${index}`, sku, at: { x, z, rotation }, paidCoins: 1 };
+  });
+  const home = { ...SAMPLE_HOME, items: [...SAMPLE_HOME.items, ...ordered] };
+  const { jobs } = deliveryPlan(
+    home,
+    ordered.map((item) => item.id),
+  );
+  deliveryClock.frozenAt = at;
+  const startedAt = Date.now() - (at ?? 0) * 1000;
+  const items = jobs.map(({ itemId, installedAt }) => {
+    const stopped = at !== null && installedAt > at;
+    return { id: itemId, readyAt: stopped ? Infinity : startedAt + installedAt * 1000 };
+  });
+  return { ...home, delivery: { arrivesAt: startedAt, startedAt, items } };
+}
 
 function HomeProbe({ map }: { map: 'street' | 'house' }) {
   const params = new URLSearchParams(window.location.search);
@@ -61,14 +87,17 @@ function HomeProbe({ map }: { map: 'street' | 'house' }) {
   const unit = Number(params.get('unit') ?? SAMPLE_HOME.unit);
   const px = Number(params.get('px') ?? 3.5);
   const pz = Number(params.get('pz') ?? -1.75);
+  const deliver = params.get('deliver');
+  const at = params.get('at');
   useEffect(() => {
     if (isWallView(walls)) useGameStore.getState().setWallView(walls);
     localPlayerRuntime.position = { x: px, z: pz };
   }, [walls, px, pz]);
   useEffect(() => {
-    useGameStore.getState().setHome({ ...SAMPLE_HOME, building, unit });
+    const home = deliver ? sampleDelivery(deliver, at === null ? null : Number(at)) : SAMPLE_HOME;
+    useGameStore.getState().setHome({ ...home, building, unit });
     useWorldStore.getState().setMap(map, null);
-  }, [map, building, unit]);
+  }, [map, building, unit, deliver, at]);
   return (
     <div style={{ position: 'fixed', inset: 0 }}>
       <Canvas

@@ -35,7 +35,7 @@ describe('homeStore', () => {
 
   it('reads the layout, trying twice', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const layout = { revision: 3, items: [ITEM], structure: STARTER_STRUCTURE };
+    const layout = { revision: 3, items: [ITEM], structure: STARTER_STRUCTURE, delivery: null };
     const { store, fetchImpl } = storeWith(new Error('down'), Response.json(layout));
     expect(await store.load(UID)).toEqual(layout);
     expect(fetchImpl).toHaveBeenCalledTimes(2);
@@ -47,11 +47,12 @@ describe('homeStore', () => {
   });
 
   it('sends the request as it is and returns the new home and balance', async () => {
-    const saved = { revision: 4, items: [ITEM], structure: STARTER_STRUCTURE, coinsAfter: 100 };
+    const layout = { revision: 4, items: [ITEM], structure: STARTER_STRUCTURE, delivery: null };
+    const saved = { ...layout, coinsAfter: 100 };
     const { store, fetchImpl } = storeWith(Response.json(saved));
     expect(await store.commit(UID, REQUEST)).toEqual({
       ok: true,
-      layout: { revision: 4, items: [ITEM], structure: STARTER_STRUCTURE },
+      layout,
       coinsAfter: 100,
     });
     const [url, init] = fetchImpl.mock.calls[0]!;
@@ -75,6 +76,7 @@ describe('homeStore', () => {
     expect(await refused('insufficient_funds')).toEqual({ ok: false, code: 'insufficient-funds' });
     expect(await refused('stale_layout')).toEqual({ ok: false, code: 'stale-layout' });
     expect(await refused('unknown_finish')).toEqual({ ok: false, code: 'invalid-layout' });
+    expect(await refused('delivery_running')).toEqual({ ok: false, code: 'delivery-running' });
     expect(await refused('price_changed')).toEqual({ ok: false, code: 'price-changed' });
     expect(warn).not.toHaveBeenCalled();
     expect(await refused('something else')).toEqual({ ok: false, code: 'unavailable' });
@@ -82,6 +84,28 @@ describe('homeStore', () => {
       ok: false,
       code: 'unavailable',
     });
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(UID);
+  });
+
+  it('starts a delivery with the times of the room, and says when it could not (TASK-082)', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const delivery = {
+      arrivesInMs: 0,
+      elapsedMs: 0,
+      items: [{ id: ITEM.id, readyInMs: 30_000 }],
+    };
+    const layout = { revision: 4, items: [ITEM], structure: STARTER_STRUCTURE, delivery };
+    const { store, fetchImpl } = storeWith(Response.json(layout));
+    expect(await store.startDelivery(UID, [{ id: ITEM.id, seconds: 30 }])).toEqual(layout);
+    const [url, init] = fetchImpl.mock.calls[0]!;
+    expect(url).toBe('http://db.test/rest/v1/rpc/home_delivery_start');
+    expect(JSON.parse(String(init?.body))).toEqual({
+      p_user: UID,
+      p_ready: [{ id: ITEM.id, seconds: 30 }],
+    });
+    const refused = Response.json({ message: 'wrong_items' }, { status: 400 });
+    expect(await storeWith(refused).store.startDelivery(UID, [])).toBeNull();
+    expect(await storeWith(new Error('down')).store.startDelivery(UID, [])).toBeNull();
     expect(JSON.stringify(warn.mock.calls)).not.toContain(UID);
   });
 

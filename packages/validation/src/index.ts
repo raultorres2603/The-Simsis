@@ -23,6 +23,7 @@ import {
 import type {
   ChatMessage,
   ClientMessage,
+  HomeDelivery,
   HomeItem,
   HomeStructure,
   PlayerState,
@@ -225,6 +226,26 @@ export const homeSaveMessageSchema = z.strictObject({
   }),
 });
 
+export const homeDeliveryOpenMessageSchema = z.strictObject({
+  type: z.literal('home-delivery-open'),
+});
+
+const millisecondsSchema = z
+  .number()
+  .int()
+  .min(-Number.MAX_SAFE_INTEGER)
+  .max(Number.MAX_SAFE_INTEGER);
+
+/** TASK-082: the visit of the workers, as the database and the room tell it. */
+export const homeDeliverySchema = z.strictObject({
+  arrivesInMs: millisecondsSchema,
+  elapsedMs: millisecondsSchema.nullable(),
+  items: z
+    .array(z.strictObject({ id: z.uuid(), readyInMs: millisecondsSchema.nullable() }))
+    .min(1)
+    .max(MAX_HOME_ITEMS),
+});
+
 export const clientMessageSchema = z.discriminatedUnion('type', [
   joinMessageSchema,
   moveMessageSchema,
@@ -236,6 +257,7 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
   shopExitMessageSchema,
   equipmentChangedMessageSchema,
   homeSaveMessageSchema,
+  homeDeliveryOpenMessageSchema,
 ]);
 
 export const playerStateSchema = z.strictObject({
@@ -347,6 +369,11 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
     coinsAfter: coinsSchema,
     items: z.array(homeItemSchema).max(MAX_HOME_ITEMS),
     structure: homeStructureSchema,
+    delivery: homeDeliverySchema.nullable(),
+  }),
+  z.strictObject({
+    type: z.literal('home-delivery'),
+    delivery: homeDeliverySchema,
   }),
   z.strictObject({
     type: z.literal('home-save-rejected'),
@@ -386,6 +413,12 @@ export function parseHomeItems(input: unknown): HomeItem[] | null {
 export function parseHomeStructure(input: unknown): HomeStructure | null {
   const result = homeStructureSchema.safeParse(input);
   return result.success ? result.data : null;
+}
+
+/** Safely parses a visit of the workers. `undefined` when it makes no sense; there may be none. */
+export function parseHomeDelivery(input: unknown): HomeDelivery | null | undefined {
+  const result = homeDeliverySchema.nullable().safeParse(input);
+  return result.success ? result.data : undefined;
 }
 
 export function isVec2(value: unknown): value is Vec2 {

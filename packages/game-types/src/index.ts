@@ -113,7 +113,8 @@ export type ClientMessage =
   | ActionClientMessage
   | ShopExitClientMessage
   | EquipmentChangedClientMessage
-  | HomeSaveClientMessage;
+  | HomeSaveClientMessage
+  | HomeDeliveryOpenClientMessage;
 
 /**
  * Leave a shop (v2). The client names the shop only; the server checks the
@@ -188,6 +189,23 @@ export interface HomeSaveClientMessage {
   changes: HomeChanges;
 }
 
+/**
+ * v12 (TASK-082): open the front door to the workers. The room knows what is on order and works out
+ * how long it takes.
+ */
+export interface HomeDeliveryOpenClientMessage {
+  type: 'home-delivery-open';
+}
+
+/** The visit of the workers who bring what was bought, in milliseconds from now (TASK-082). */
+export interface HomeDelivery {
+  readonly arrivesInMs: number;
+  /** Since the player opened the door; `null` until then. */
+  readonly elapsedMs: number | null;
+  /** What the visit brings. `readyInMs` is null until the door is open, and negative once installed. */
+  readonly items: readonly { readonly id: string; readonly readyInMs: number | null }[];
+}
+
 export type ServerMessage =
   | {
       type: 'welcome';
@@ -241,6 +259,7 @@ export type ServerMessage =
   | HomeSavedServerMessage
   | HomeSaveRejectedServerMessage
   | HomeLayoutServerMessage
+  | HomeDeliveryServerMessage
   | {
       type: 'error';
       code: string;
@@ -295,6 +314,8 @@ export interface HomeSavedServerMessage {
   items: HomeItem[];
   /** v10 (TASK-077). */
   structure: HomeStructure;
+  /** v12 (TASK-082): `null` when nothing is on order. */
+  delivery: HomeDelivery | null;
 }
 
 export const HOME_SAVE_ERRORS = [
@@ -305,6 +326,7 @@ export const HOME_SAVE_ERRORS = [
   'insufficient-funds',
   'seated',
   'rate-limited',
+  'delivery-running',
 ] as const;
 export type HomeSaveError = (typeof HOME_SAVE_ERRORS)[number];
 
@@ -318,6 +340,12 @@ export interface HomeSaveRejectedServerMessage {
 export interface HomeLayoutServerMessage {
   type: 'home-layout';
   revision: number;
+}
+
+/** v12 (TASK-082): the player has opened the door and the work begins. To every window of the home. */
+export interface HomeDeliveryServerMessage {
+  type: 'home-delivery';
+  delivery: HomeDelivery;
 }
 
 export type ConnectionStatus = 'offline' | 'connecting' | 'online' | 'reconnecting' | 'error';
@@ -353,8 +381,11 @@ export interface RoomSnapshot {
  * `home-save-rejected` and `home-layout`. A v8 browser would walk through what it does not draw.
  *
  * v10 (TASK-077): every home has its own walls. Adds `structure` to `home-save` and `home-saved`.
+ *
+ * v12 (TASK-082): workers bring what is bought. Adds `home-delivery-open`, `home-delivery` and
+ * `delivery` in `home-saved`, which a v11 browser refuses.
  */
-export const PROTOCOL_VERSION = 11;
+export const PROTOCOL_VERSION = 12;
 
 export const EMOTE_KINDS = ['wave'] as const;
 export type EmoteKind = (typeof EMOTE_KINDS)[number];

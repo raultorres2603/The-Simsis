@@ -3,6 +3,7 @@ import { restoreHeldItem } from '../game/world/heldItem';
 import { refreshHome } from '../home/homeApi';
 import { refreshJob } from '../jobs/jobsApi';
 import { useWorldStore } from '../state/useWorldStore';
+import { DeliveryStatus } from './home/DeliveryStatus';
 import { HomeEditorHud } from './home/HomeEditorHud';
 import { ActionMenu } from './hud/ActionMenu';
 import { BottomDock } from './hud/BottomDock';
@@ -37,6 +38,7 @@ export function Hud() {
     <div className="hud-layer" data-ui-layer="true">
       <TopBar />
       <LeftNav />
+      <DeliveryStatus />
       <ChatDock />
       <BottomDock />
       <ZoomControls />

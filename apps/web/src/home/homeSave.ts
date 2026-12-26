@@ -3,11 +3,12 @@ import type {
   HomeSaveRejectedServerMessage,
   HomeSavedServerMessage,
 } from '@the-simsis/game-types';
-import { ROOM_LIMITS } from '@the-simsis/game-config';
+import { ROOM_LIMITS, type MessageKey } from '@the-simsis/game-config';
 import { coverScreen, uncoverScreen, wait } from '../game/world/screenCover';
 import { useGameStore } from '../state/useGameStore';
 import { useWorldStore } from '../state/useWorldStore';
 import { refreshChangedHome } from './homeApi';
+import { onThisClock } from './homeDelivery';
 import {
   closeHomeEditor,
   editorTicket,
@@ -90,23 +91,25 @@ export function homeSaved(message: HomeSavedServerMessage): void {
   const { home, gems, setHome, setWallet } = useGameStore.getState();
   const { revision: layoutRevision, items, structure } = message;
   const editor = getHomeEditor();
-  if (home) setHome({ ...home, layoutRevision, items, structure });
+  const delivery = onThisClock(message.delivery);
+  if (home) setHome({ ...home, layoutRevision, items, structure, delivery });
   setWallet({ coins: message.coinsAfter, gems });
   if (editor?.save?.requestId !== message.requestId) return;
-  const works = editorTicket(editor).works.length > 0;
+  const { works, bought } = editorTicket(editor);
   stopTimer();
   closeHomeEditor();
-  if (works) void finishWorks();
-  else editorToast('editor.saved');
+  const news = bought.length > 0 ? 'delivery.onTheWay' : null;
+  if (works.length > 0) void finishWorks(news ?? 'editor.worksDone');
+  else editorToast(news ?? 'editor.saved');
 }
 
 /** The home is already as it was paid: a moment in black stands for the days of works. */
-async function finishWorks(): Promise<void> {
+async function finishWorks(news: MessageKey): Promise<void> {
   await coverScreen();
   await wait(WORKS_MS);
   // Leaving the flat meanwhile has its own cover, which goes when the other map is ready.
   if (!useWorldStore.getState().revealPending) uncoverScreen();
-  editorToast('editor.worksDone');
+  editorToast(news);
 }
 
 export function homeSaveRejected({ requestId, code }: HomeSaveRejectedServerMessage): void {

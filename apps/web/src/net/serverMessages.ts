@@ -17,6 +17,7 @@ import { receiveChatMessage } from '../game/interactions/chatReactions';
 import { findInteractable, getActiveInteractables } from '../game/world/activeWorld';
 import { confirmConsumed, finishMeal, handleConsumeError } from '../game/world/heldItem';
 import { placeLocalPlayer } from '../game/world/placeLocalPlayer';
+import { deliveryRefused, deliveryStarted } from '../game/world/receiveDelivery';
 import { emitWorldEvent } from '../game/world/worldEvents';
 import { refreshChangedHome } from '../home/homeApi';
 import { homeSaveRejected, homeSaved, isSavingHome, resumeSave } from '../home/homeSave';
@@ -180,6 +181,9 @@ function onError({ code }: MessageOf<'error'>, connection: RoomConnection): void
     case 'invalid-shop':
       emitWorldEvent({ type: 'shop-exit-error', code });
       return;
+    case 'delivery-refused':
+      deliveryRefused();
+      return;
     case 'rate-limited':
       toast('chat.rateLimited');
       return;
@@ -225,6 +229,7 @@ const HANDLERS: Handlers = {
     void refreshChangedHome();
   },
   'home-saved': homeSaved,
+  'home-delivery': ({ delivery }) => deliveryStarted(delivery),
   'home-save-rejected': (message) => {
     homeSaveRejected(message);
     if (message.code === 'stale-layout') void refreshChangedHome();
