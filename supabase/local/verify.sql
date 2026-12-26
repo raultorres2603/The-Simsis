@@ -2515,3 +2515,273 @@ $$;
 rollback;
 
 \echo 'Home delivery verification passed.'
+
+-- ---------------------------------------------------------------------------
+-- TASK-084: furniture is put together, by workers for a fee or by the player
+-- ---------------------------------------------------------------------------
+
+\echo 'Verifying furniture assembly...'
+
+do $$
+declare
+  name text;
+begin
+  foreach name in array array[
+    'public.home_assembly_start(uuid, uuid)',
+    'public.home_assembly_save(uuid, uuid, integer, boolean)',
+    'public.home_assembly_call(uuid, uuid, uuid, bigint)'
+  ] loop
+    if has_function_privilege('anon', name, 'EXECUTE')
+      or has_function_privilege('authenticated', name, 'EXECUTE')
+      or not has_function_privilege('service_role', name, 'EXECUTE')
+    then
+      raise exception 'Only the room may call %', name;
+    end if;
+    if not (select p.prosecdef and p.proconfig @> array['search_path=""']
+              from pg_proc p where p.oid = name::regprocedure)
+    then
+      raise exception '% needs a fixed search_path', name;
+    end if;
+  end loop;
+  if has_function_privilege('authenticated', 'public.assembly_fee(integer)', 'EXECUTE') then
+    raise exception 'The fee is worked out by the server only';
+  end if;
+  if public.assembly_fee(44900) <> 6735 or public.assembly_fee(4995) <> 1000
+    or public.assembly_fee(8995) <> 1349
+  then
+    raise exception 'The assembly costs 15 per cent, and 10 euros at least';
+  end if;
+  -- What there was before has nothing to put together.
+  if exists (select 1 from public.home_items where paid_coins is null and assembly_by is not null) then
+    raise exception 'What the landlord leaves is built';
+  end if;
+end
+$$;
+
+begin;
+
+insert into auth.users (id, email, email_confirmed_at) values
+  ('00000000-0000-4000-8000-000000008401', 'task084-1@example.test', now()),
+  ('00000000-0000-4000-8000-000000008402', 'task084-2@example.test', now());
+insert into public.profiles (id, display_name) values
+  ('00000000-0000-4000-8000-000000008401', 'Montaje 1'),
+  ('00000000-0000-4000-8000-000000008402', 'Montaje 2');
+
+-- What a call raises, or 'nothing'.
+create function pg_temp.error_of(p_call text)
+returns text
+language plpgsql
+as $$
+begin
+  execute p_call;
+  return 'nothing';
+exception when raise_exception then
+  return sqlerrm;
+end;
+$$;
+
+do $$
+declare
+  ana constant uuid := '00000000-0000-4000-8000-000000008401';
+  eva constant uuid := '00000000-0000-4000-8000-000000008402';
+  key constant uuid := gen_random_uuid();
+  call_key constant uuid := gen_random_uuid();
+  buys constant jsonb := '[
+    {"sku": "dining-chair", "at": {"x": 30, "z": 10, "rotation": 0}},
+    {"sku": "coffee-table", "at": {"x": 30, "z": 14, "rotation": 0}},
+    {"sku": "plant", "at": {"x": 34, "z": 10, "rotation": 0}}]';
+  coins_before bigint;
+  coins_now bigint;
+  chair uuid;
+  tab uuid;
+  plant uuid;
+  result jsonb;
+  raised text;
+begin
+  update public.wallets set coins = 100000 where user_id in (ana, eva);
+  coins_before := 100000;
+
+  -- The fee is part of the total, only for what is asked, and never for what comes whole.
+  raised := pg_temp.error_of(format('select public.home_commit(%L, gen_random_uuid(), 0, %s, %L)',
+    ana, 4995 + 8995 + 3995, jsonb_build_object('buys', buys, 'assembly', '[0]'::jsonb)));
+  if raised <> 'price_changed' then
+    raise exception 'A ticket without the fee must be refused: %', raised;
+  end if;
+  raised := pg_temp.error_of(format('select public.home_commit(%L, gen_random_uuid(), 0, %s, %L)',
+    ana, 4995 + 8995 + 3995 + 1000, jsonb_build_object('buys', buys, 'assembly', '[2]'::jsonb)));
+  if raised <> 'nothing_to_assemble' then
+    raise exception 'A plant comes whole: %', raised;
+  end if;
+  result := public.home_commit(ana, key, 0, 4995 + 8995 + 3995 + 1000,
+    jsonb_build_object('buys', buys, 'assembly', '[0]'::jsonb));
+  if (result ->> 'coinsAfter')::bigint <> coins_before - 18985
+    or (select (bought_coins, assembly_coins) from public.home_orders where idempotency_key = key)
+         is distinct from (17985, 1000)
+  then
+    raise exception 'The chair and its assembly must be charged: %', result ->> 'coinsAfter';
+  end if;
+  select id into chair from public.home_items where user_id = ana and sku = 'dining-chair' and paid_coins is not null;
+  select id into tab from public.home_items where user_id = ana and sku = 'coffee-table' and paid_coins is not null;
+  select id into plant from public.home_items where user_id = ana and sku = 'plant' and paid_coins is not null;
+  if result -> 'assembly' <> jsonb_build_object(
+       chair, '{"by": "workers", "done": 0}'::jsonb, tab, '{"by": "player", "done": 0}'::jsonb)
+  then
+    raise exception 'Each piece must know who builds it: %', result -> 'assembly';
+  end if;
+
+  -- Nobody works on a box that has not come.
+  if pg_temp.error_of(format('select public.home_assembly_start(%L, %L)', ana, tab)) <> 'nothing_to_assemble'
+    or pg_temp.error_of(format('select public.home_assembly_call(%L, gen_random_uuid(), %L, 1349)', ana, tab))
+         <> 'nothing_to_assemble'
+  then
+    raise exception 'A box on the road cannot be built';
+  end if;
+  update public.homes set delivery_arrives_at = now() - interval '1 minute' where user_id = ana;
+  perform public.home_delivery_start(ana, jsonb_build_array(
+    jsonb_build_object('id', chair, 'seconds', 30), jsonb_build_object('id', tab, 'seconds', 8),
+    jsonb_build_object('id', plant, 'seconds', 30)));
+  if pg_temp.error_of(format('select public.home_assembly_call(%L, gen_random_uuid(), %L, 1349)', ana, tab))
+       <> 'delivery_running'
+  then
+    raise exception 'The workers finish first';
+  end if;
+  update public.home_items set installed_at = now() - interval '1 minute' where user_id = ana;
+
+  -- Only the owner, only a box, and only with time for each step.
+  if pg_temp.error_of(format('select public.home_assembly_start(%L, %L)', eva, tab)) <> 'nothing_to_assemble'
+    or pg_temp.error_of(format('select public.home_assembly_start(%L, %L)', ana, chair)) <> 'nothing_to_assemble'
+    or pg_temp.error_of(format('select public.home_assembly_start(%L, %L)', ana, plant)) <> 'nothing_to_assemble'
+    or pg_temp.error_of(format('select public.home_assembly_save(%L, %L, 1, true)', ana, tab)) <> 'not_assembling'
+  then
+    raise exception 'Only a box of the player can be built';
+  end if;
+  if public.home_assembly_start(ana, tab) <> 0 then
+    raise exception 'A new box has no steps done';
+  end if;
+  if pg_temp.error_of(format('select public.home_assembly_save(%L, %L, 1, true)', ana, tab)) <> 'too_fast' then
+    raise exception 'A step takes its time';
+  end if;
+  update public.home_items set assembly_started_at = now() - interval '16 seconds' where id = tab;
+  if pg_temp.error_of(format('select public.home_assembly_save(%L, %L, 3, true)', ana, tab)) <> 'too_fast'
+    or pg_temp.error_of(format('select public.home_assembly_save(%L, %L, 9, true)', ana, tab)) <> 'too_fast'
+    or pg_temp.error_of(format('select public.home_assembly_save(%L, %L, null, true)', ana, tab)) <> 'too_fast'
+    or pg_temp.error_of(format('select public.home_assembly_save(%L, %L, 2, true)', eva, tab)) <> 'not_assembling'
+  then
+    raise exception 'The database must count the time too';
+  end if;
+  perform public.home_assembly_save(ana, tab, 2, true);
+  -- The second that was left counts for the third step, and what was done cannot be undone.
+  if (select now() - assembly_started_at from public.home_items where id = tab) <> interval '1 second'
+    or pg_temp.error_of(format('select public.home_assembly_save(%L, %L, 1, true)', ana, tab)) <> 'too_fast'
+  then
+    raise exception 'The clock must go on from the last step';
+  end if;
+  perform public.home_assembly_save(ana, tab, 2, false);
+  if (select (assembly_by, assembly_done, assembly_started_at is null) from public.home_items where id = tab)
+       is distinct from ('player'::text, 2::smallint, true)
+  then
+    raise exception 'Stopping must keep the steps';
+  end if;
+
+  -- Calling workers later is paid once, with the fee of the database, and goes on from there.
+  if pg_temp.error_of(format('select public.home_assembly_call(%L, gen_random_uuid(), %L, 1)', ana, tab))
+       <> 'price_changed'
+    or pg_temp.error_of(format('select public.home_assembly_call(%L, gen_random_uuid(), %L, 1349)', eva, tab))
+       <> 'nothing_to_assemble'
+  then
+    raise exception 'The fee is the one of the database';
+  end if;
+  update public.wallets set coins = 1348 where user_id = ana;
+  if pg_temp.error_of(format('select public.home_assembly_call(%L, gen_random_uuid(), %L, 1349)', ana, tab))
+       <> 'insufficient_funds'
+    or (select assembly_by from public.home_items where id = tab) <> 'player'
+  then
+    raise exception 'Without money nothing changes';
+  end if;
+  update public.wallets set coins = 5000 where user_id = ana;
+  result := public.home_assembly_call(ana, call_key, tab, 1349);
+  if (result ->> 'coinsAfter')::bigint <> 3651
+    or (result ->> 'revision')::integer <> 2
+    or result -> 'assembly' -> tab::text <> '{"by": "called-workers", "done": 2}'::jsonb
+    or result -> 'delivery' <> jsonb_build_object('arrivesInMs', 10000, 'elapsedMs', null,
+         'items', jsonb_build_array(jsonb_build_object('id', tab, 'readyInMs', null)))
+  then
+    raise exception 'Workers must come for the rest: %', result;
+  end if;
+  if (public.home_assembly_call(ana, call_key, tab, 1349) ->> 'coinsAfter')::bigint <> 3651
+    or pg_temp.error_of(format('select public.home_assembly_call(%L, %L, %L, 1348)', ana, call_key, tab))
+         <> 'idempotency_key_reused'
+    or pg_temp.error_of(format('select public.home_assembly_call(%L, gen_random_uuid(), %L, 1349)', ana, tab))
+         <> 'nothing_to_assemble'
+    or pg_temp.error_of(format('select public.home_assembly_start(%L, %L)', ana, tab)) <> 'nothing_to_assemble'
+  then
+    raise exception 'It must be charged once, and left to the workers';
+  end if;
+  select coins into coins_now from public.wallets where user_id = ana;
+  if coins_now <> 3651 then
+    raise exception 'A repeated call must not be charged: %', coins_now;
+  end if;
+
+  -- Selling gives back 95 per cent of the piece and nothing of the assembly.
+  result := public.home_commit(ana, gen_random_uuid(), 2, -(4745 + 8545),
+    jsonb_build_object('sells', jsonb_build_array(chair, tab)));
+  if (result ->> 'coinsAfter')::bigint <> 3651 + 4745 + 8545 then
+    raise exception 'The assembly is never paid back: %', result ->> 'coinsAfter';
+  end if;
+end
+$$;
+
+-- The player builds a chair to the end, and it is like any other from then on.
+do $$
+declare
+  eva constant uuid := '00000000-0000-4000-8000-000000008402';
+  chair uuid;
+  other uuid;
+begin
+  perform public.home_commit(eva, gen_random_uuid(), 0, 2 * 4995, '{"buys": [
+    {"sku": "dining-chair", "at": {"x": 30, "z": 10, "rotation": 0}},
+    {"sku": "dining-chair", "at": {"x": 33, "z": 10, "rotation": 0}}]}');
+  select min(id::text)::uuid, max(id::text)::uuid into chair, other
+    from public.home_items where user_id = eva and paid_coins is not null;
+  update public.home_items set installed_at = now() where user_id = eva;
+  perform public.home_assembly_start(eva, other);
+  perform public.home_assembly_start(eva, chair);
+  if (select count(*) from public.home_items where user_id = eva and assembly_started_at is not null) <> 1 then
+    raise exception 'One box at a time';
+  end if;
+  update public.home_items set assembly_started_at = now() - interval '1 hour' where id = chair;
+  perform public.home_assembly_save(eva, chair, 6, true);
+  if (select num_nulls(assembly_by, assembly_done, assembly_started_at) from public.home_items where id = chair) <> 3
+    or public.home_layout(eva) -> 'assembly' ? chair::text
+  then
+    raise exception 'A finished piece has nothing left to do';
+  end if;
+  -- Saving other changes stops whoever is at a box.
+  perform public.home_assembly_start(eva, other);
+  perform public.home_commit(eva, gen_random_uuid(), 1, 0, '{}');
+  if exists (select 1 from public.home_items where user_id = eva and assembly_started_at is not null) then
+    raise exception 'A save must stop the assembly';
+  end if;
+end
+$$;
+
+-- The browser reads its own boxes and writes none.
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000008402';
+do $$
+begin
+  if (select count(*) from public.home_items where assembly_by = 'player') <> 1 then
+    raise exception 'A player reads their own boxes only';
+  end if;
+  begin
+    update public.home_items set assembly_by = null, assembly_done = null;
+    raise exception 'not refused';
+  exception when insufficient_privilege then
+    null;
+  end;
+end
+$$;
+
+rollback;
+
+\echo 'Furniture assembly verification passed.'

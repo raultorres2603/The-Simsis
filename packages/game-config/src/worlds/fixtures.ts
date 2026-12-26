@@ -57,6 +57,20 @@ export const FIXTURE_KINDS = [
   'television',
   'floorLamp',
   'tableLamp',
+  // TASK-084: everyday pieces that were missing.
+  'cubeShelf',
+  'desk',
+  'dresser',
+  'wasteBin',
+  'toaster',
+  'bathroomCabinet',
+  'laundryBasket',
+  'shoeCabinet',
+  'coatRack',
+  'floorMirror',
+  'wallShelf',
+  'abstractPicture',
+  'botanicalPicture',
 ] as const;
 export type FixtureKind = (typeof FIXTURE_KINDS)[number];
 
