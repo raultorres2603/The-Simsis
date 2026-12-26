@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useGameStore } from '../../state/useGameStore';
 import { useWorldStore } from '../../state/useWorldStore';
+import { stopAssembly } from '../world/assembleFurniture';
 import { cancelPendingPlace, placeRuntime } from '../world/placeState';
 import { requestStandUp } from '../interactions/actionExecutor';
 import { cancelPendingSit } from '../interactions/localActions';
@@ -116,6 +117,8 @@ export function useKeyboard(): React.MutableRefObject<KeyboardState> {
         localPlayerRuntime.clickTarget = null;
         localPlayerRuntime.activePath = null;
       }
+
+      stopAssembly();
 
       // In click-to-move mode, WASD/arrows do not drive the avatar but cancel
       // the current click target so the player can stop a walk immediately.

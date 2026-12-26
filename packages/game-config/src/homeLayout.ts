@@ -8,6 +8,8 @@ import type {
 import {
   MAX_HOME_ITEMS,
   WALL_PIECE_CLEARANCE,
+  assemblyCoins,
+  assemblySteps,
   getFurniture,
   resaleValue,
   type FurnitureDefinition,
@@ -322,9 +324,19 @@ export interface HomeTicketLine {
   readonly coins: number;
 }
 
+/** A piece bought in parts, and what the workers charge to put it together (TASK-084). */
+export interface HomeAssemblyLine {
+  readonly id: string;
+  readonly sku: string;
+  readonly coins: number;
+  /** Whether the player asked for it: only then it is part of the total. */
+  readonly isOrdered: boolean;
+}
+
 export interface HomeTicket {
   readonly changes: HomeChanges;
   readonly bought: readonly HomeTicketLine[];
+  readonly assembly: readonly HomeAssemblyLine[];
   readonly sold: readonly HomeTicketLine[];
   readonly works: readonly HomeWorkLine[];
   /** To pay, in coins; negative when the player receives money. */
@@ -344,6 +356,14 @@ function tally(lines: readonly { sku: string; coins: number }[]): HomeTicketLine
   return [...bySku.values()];
 }
 
+function assemblyLines(bought: readonly HomeItem[]): HomeAssemblyLine[] {
+  return bought.flatMap(({ id, sku, assembly }) => {
+    const piece = getFurniture(sku);
+    if (!piece || assemblySteps(piece) === 0) return [];
+    return [{ id, sku, coins: assemblyCoins(piece), isOrdered: assembly?.by === 'workers' }];
+  });
+}
+
 /** What changes from one home to another, and what it costs. New pieces are in `after` only. */
 export function homeTicket(before: HomeDesign, after: HomeDesign): HomeTicket {
   const old = new Map(before.items.map((item) => [item.id, item]));
@@ -353,6 +373,8 @@ export function homeTicket(before: HomeDesign, after: HomeDesign): HomeTicket {
   const works = structureCost(before.structure, after.structure);
   const structure = structureChanges(before.structure, after.structure);
   const buyLines = bought.map(({ sku }) => ({ sku, coins: getFurniture(sku)?.priceCoins ?? 0 }));
+  const assembly = assemblyLines(bought);
+  const ordered = assembly.filter((line) => line.isOrdered);
   const sellLines = sold.map(({ sku, paidCoins }) => ({ sku, coins: resaleValue(paidCoins) ?? 0 }));
   const sum = (lines: readonly { coins: number }[]) =>
     lines.reduce((total, line) => total + line.coins, 0);
@@ -363,12 +385,16 @@ export function homeTicket(before: HomeDesign, after: HomeDesign): HomeTicket {
         .map(({ id, at }) => ({ id, at })),
       sells: sold.map((item) => item.id),
       buys: bought.map(({ sku, at }) => ({ sku, at })),
+      ...(ordered.length > 0
+        ? { assembly: ordered.map((line) => bought.findIndex((item) => item.id === line.id)) }
+        : {}),
       ...(structure ? { structure } : {}),
     },
     bought: tally(buyLines),
+    assembly,
     sold: tally(sellLines),
     works,
-    total: sum(buyLines) + sum(works) - sum(sellLines),
+    total: sum(buyLines) + sum(ordered) + sum(works) - sum(sellLines),
   };
 }
 
@@ -376,9 +402,31 @@ export function hasHomeChanges({ moves, sells, buys, structure }: HomeChanges): 
   return moves.length + sells.length + buys.length > 0 || structure !== undefined;
 }
 
+/** What is bought, on order. Null when there is no such product, or no assembly for it. */
+function boughtPieces({ buys, assembly = [] }: HomeChanges): HomeItem[] | null {
+  const items: HomeItem[] = [];
+  const ordered = new Set(assembly);
+  if (assembly.some((index) => index >= buys.length)) return null;
+  for (const [index, { sku, at }] of buys.entries()) {
+    const piece = getFurniture(sku);
+    const inParts = piece !== undefined && assemblySteps(piece) > 0;
+    if (!piece || (ordered.has(index) && !inParts)) return null;
+    const by = ordered.has(index) ? 'workers' : 'player';
+    items.push({
+      id: `new-${index}`,
+      sku,
+      at,
+      paidCoins: piece.priceCoins,
+      ...(inParts ? { assembly: { by, done: 0 } } : {}),
+    });
+  }
+  return items;
+}
+
 /**
  * The home after a save, or null when the request makes no sense: a piece that is not there, one
- * named twice, a landlord's piece sold, an unknown product, too many pieces, or half a door.
+ * named twice, a landlord's piece sold, an unknown product, assembling what comes whole, too many pieces,
+ * or half a door.
  */
 export function applyHomeChanges(
   { items, structure: before }: HomeDesign,
@@ -390,18 +438,11 @@ export function applyHomeChanges(
   const named = [...changes.moves.map((move) => move.id), ...changes.sells];
   if (new Set(named).size !== named.length || named.some((id) => !byId.has(id))) return null;
   if (changes.sells.some((id) => byId.get(id)!.paidCoins === null)) return null;
-  if (changes.buys.some(({ sku }) => !getFurniture(sku))) return null;
+  const bought = boughtPieces(changes);
+  if (!bought) return null;
   for (const { id, at } of changes.moves) byId.set(id, { ...byId.get(id)!, at });
   for (const id of changes.sells) byId.delete(id);
-  const next = [
-    ...byId.values(),
-    ...changes.buys.map(({ sku, at }, index) => ({
-      id: `new-${index}`,
-      sku,
-      at,
-      paidCoins: getFurniture(sku)!.priceCoins,
-    })),
-  ];
+  const next = [...byId.values(), ...bought];
   return next.length <= MAX_HOME_ITEMS ? { items: next, structure } : null;
 }
 

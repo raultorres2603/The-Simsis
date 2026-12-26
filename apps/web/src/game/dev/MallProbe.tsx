@@ -6,13 +6,18 @@ import {
   deliveryPlan,
   isWallView,
 } from '@the-simsis/game-config';
-import { Canvas } from '@react-three/fiber';
-import { useEffect, useMemo } from 'react';
+import type { HomeItem } from '@the-simsis/game-types';
+import { Canvas, useFrame } from '@react-three/fiber';
+import { Suspense, useEffect, useMemo, useRef } from 'react';
+import type * as THREE from 'three';
 import { useGameStore } from '../../state/useGameStore';
 import type { HomeState } from '../../home/homeApi';
 import { useWorldStore } from '../../state/useWorldStore';
 import { localPlayerRuntime } from '../systems/localPlayer';
 import { deliveryClock } from '../scene/home/delivery/deliveryClock';
+import { performanceOf, performer } from '../scene/home/assembly/performer';
+import type { MotionState } from '../scene/Avatar';
+import { CharacterModel } from '../scene/CharacterModel';
 import { HouseSet } from '../scene/home/HouseScene';
 import { StreetSet } from '../scene/home/StreetScene';
 import { Lighting } from '../scene/Lighting';
@@ -32,7 +37,10 @@ import { GraphicsEffects } from '../settings/GraphicsEffects';
  * `map=street` and `map=house` show the TASK-073 maps with a sample home. In the flat, `building` and
  * `unit` pick the address, `walls` the wall view, and `px`/`pz` the place the walls make way for,
  * marked with a figure. `deliver=sku@x,z,turns;…` has the workers bring some pieces (TASK-082), stopped
- * `at` so many seconds after the door was opened, or running without it.
+ * `at` so many seconds after the door was opened, or running without it. After the turns, `:w` has them
+ * put the piece together, `:p` leave its box and `:c3` finish one with three steps done (TASK-084).
+ * `box=sku@x,z,turns:3;…` leaves boxes at home with those steps done, and `build=1` has a character build
+ * the first one, `at` so many seconds after beginning. `add=sku@x,z,turns;…` only puts pieces there.
  */
 export default function MallProbe() {
   const map = new URLSearchParams(window.location.search).get('map');
@@ -55,25 +63,97 @@ const SAMPLE_HOME: HomeState = {
   items: STARTER_HOME_ITEMS,
 };
 
-/** The sample home with some pieces on order, and the visit that brings them. */
-function sampleDelivery(order: string, at: number | null): HomeState {
-  const ordered = order.split(';').map((entry, index) => {
+/** `sku@x,z,turns:extra;…` as pieces of the home. */
+function parsePieces(text: string, prefix: string): { item: HomeItem; extra: string }[] {
+  return text.split(';').map((entry, index) => {
     const [sku = '', place = ''] = entry.split('@');
-    const [x = 0, z = 0, rotation = 0] = place.split(',').map(Number);
-    return { id: `order-${index}`, sku, at: { x, z, rotation }, paidCoins: 1 };
+    const [cells = '', extra = ''] = place.split(':');
+    const [x = 0, z = 0, rotation = 0] = cells.split(',').map(Number);
+    return { item: { id: `${prefix}-${index}`, sku, at: { x, z, rotation }, paidCoins: 1 }, extra };
   });
-  const home = { ...SAMPLE_HOME, items: [...SAMPLE_HOME.items, ...ordered] };
+}
+
+/** Who puts together what is on order: see the top of the file. */
+function orderedAssembly(extra: string): HomeItem['assembly'] {
+  if (extra === 'w') return { by: 'workers', done: 0 };
+  if (extra === 'p') return { by: 'player', done: 0 };
+  return extra.startsWith('c') ? { by: 'called-workers', done: Number(extra.slice(1)) } : null;
+}
+
+/** The sample home with what the address asks for, and the visit that brings what is on order. */
+function sampleHome(params: URLSearchParams): HomeState {
+  const parse = (name: string) => {
+    const text = params.get(name);
+    return text ? parsePieces(text, name) : [];
+  };
+  const ordered = parse('deliver').map(({ item, extra }) => ({
+    ...item,
+    assembly: orderedAssembly(extra),
+  }));
+  const boxes = parse('box').map(({ item, extra }) => ({
+    ...item,
+    assembly: { by: 'player' as const, done: Number(extra) },
+  }));
+  const items = [
+    ...(params.has('empty') ? [] : SAMPLE_HOME.items),
+    ...parse('add').map(({ item }) => item),
+    ...boxes,
+    ...ordered,
+  ];
+  const home = { ...SAMPLE_HOME, items };
+  const at = params.has('at') ? Number(params.get('at')) : null;
+  deliveryClock.frozenAt = at;
+  const [first] = boxes;
+  if (params.has('build') && first) {
+    useWorldStore.getState().setAssembling({
+      itemId: first.id,
+      playerId: PROBE_PLAYER,
+      isMine: false,
+      done: first.assembly.done,
+      startedAt: Date.now(),
+    });
+  }
+  if (ordered.length === 0) return home;
   const { jobs } = deliveryPlan(
     home,
     ordered.map((item) => item.id),
   );
-  deliveryClock.frozenAt = at;
   const startedAt = Date.now() - (at ?? 0) * 1000;
-  const items = jobs.map(({ itemId, installedAt }) => {
+  const times = jobs.map(({ itemId, installedAt }) => {
     const stopped = at !== null && installedAt > at;
     return { id: itemId, readyAt: stopped ? Infinity : startedAt + installedAt * 1000 };
   });
-  return { ...home, delivery: { arrivesAt: startedAt, startedAt, items } };
+  return { ...home, delivery: { arrivesAt: startedAt, startedAt, items: times } };
+}
+
+const PROBE_PLAYER = 'probe';
+const PROBE_LOOK = {
+  characterModel: 'kate',
+  skinTone: 1,
+  hairStyle: 2,
+  hairColor: 1,
+  topColor: 2,
+  bottomColor: 0,
+  shoeColor: 1,
+} as const;
+
+/** The character who builds, with whatever `PlayerAssembly` says. */
+function ProbeBuilder() {
+  const group = useRef<THREE.Group>(null);
+  const motion = useRef<MotionState>({ moving: false, speed: 0 });
+  useFrame(() => {
+    const performance = performanceOf(PROBE_PLAYER);
+    if (!group.current || !performance) return;
+    const { position, heading, speed } = performance;
+    group.current.position.set(position.x, 0, position.z);
+    group.current.rotation.y = heading;
+    motion.current = { moving: speed > 0, speed };
+  });
+  return (
+    <group ref={group}>
+      <CharacterModel appearance={PROBE_LOOK} motion={motion} work={performer.hands} />
+    </group>
+  );
 }
 
 function HomeProbe({ map }: { map: 'street' | 'house' }) {
@@ -87,17 +167,16 @@ function HomeProbe({ map }: { map: 'street' | 'house' }) {
   const unit = Number(params.get('unit') ?? SAMPLE_HOME.unit);
   const px = Number(params.get('px') ?? 3.5);
   const pz = Number(params.get('pz') ?? -1.75);
-  const deliver = params.get('deliver');
-  const at = params.get('at');
+  const builds = params.has('build');
   useEffect(() => {
     if (isWallView(walls)) useGameStore.getState().setWallView(walls);
     localPlayerRuntime.position = { x: px, z: pz };
   }, [walls, px, pz]);
   useEffect(() => {
-    const home = deliver ? sampleDelivery(deliver, at === null ? null : Number(at)) : SAMPLE_HOME;
-    useGameStore.getState().setHome({ ...home, building, unit });
     useWorldStore.getState().setMap(map, null);
-  }, [map, building, unit, deliver, at]);
+    const home = sampleHome(new URLSearchParams(window.location.search));
+    useGameStore.getState().setHome({ ...home, building, unit });
+  }, [map, building, unit]);
   return (
     <div style={{ position: 'fixed', inset: 0 }}>
       <Canvas
@@ -111,7 +190,12 @@ function HomeProbe({ map }: { map: 'street' | 'house' }) {
         <color attach="background" args={['#cfe6f3']} />
         <fog attach="fog" args={['#cfe6f3', 55, config.fogFar]} />
         {map === 'house' ? <HouseSet /> : <StreetSet />}
-        {map === 'house' ? (
+        {builds ? (
+          <Suspense fallback={null}>
+            <ProbeBuilder />
+          </Suspense>
+        ) : null}
+        {map === 'house' && !builds ? (
           <mesh position={[px, 0.875, pz]}>
             <capsuleGeometry args={[0.22, 1.31]} />
             <meshStandardMaterial color="#c8553d" />

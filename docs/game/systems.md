@@ -370,7 +370,7 @@ ticket, and discarding leaves the flat and your money as they were.
   where it fits and a red one, with the reason, where it does not.
 - **Blue cells** are where the character stands to use a piece, such as in front of the fridge. Nothing can stand on them.
   The doors stay free too, and you must be able to walk to every piece you can use.
-- **The catalog** has 34 pieces: living room, bedroom, kitchen, appliances, bathroom and decor. Small ones, such as the
+- **The catalog** has 48 pieces: living room, bedroom, kitchen, appliances, bathroom and decor. Small ones, such as the
   microwave or the television, stand on furniture and move with it. Wall units, the hood and the washbasin need a wall.
 - **Selling** gives back 95 % of what you paid, at once. The landlord's furniture can be moved or stored, not sold.
 - **Storage** keeps the pieces you take out without selling. A home holds 75 pieces, stored ones included.
@@ -404,14 +404,35 @@ What you buy for your flat is yours when you pay, and workers bring it. Delivery
   the door, opens it and greets them.
 - **On order.** Until a piece is installed its place is marked on the floor with blue tape, nobody walks over it and nobody can
   use it. While they wait you can still edit the flat: move, store or sell what is on order, or buy more for the same visit.
-- **The crew** is one worker for up to 2 minutes of unpacking, two for up to 5 and three for more.
+- **The crew** is one worker for up to 2 minutes of work, two for up to 5 and three for more.
 - **The boxes.** Appliances and heavy furniture come on a hand truck, small pieces in the arms and rugs rolled on the shoulder.
-  Each box is opened where the piece goes: 25 seconds for an appliance and 15 for anything else. Wall units go up from their box
+  Each box is opened where the piece goes: 25 seconds for an appliance and 15 for what comes whole. Wall units go up from their box
   to the wall. You can use each piece as soon as it is ready.
 - **The clock never stops.** If you leave, they go on; when you come back the work is where it should be, or finished. The
   editor opens again when they have left.
 - Nothing hangs in front of the front door any more, because now it opens.
-- Furniture comes out of its box assembled for now. Assembling it piece by piece, by a worker or by you, is the next delivery.
+- Furniture that comes in parts is [assembled](#furniture-assembly-task-084) by them, if you pay for it, or by you.
+
+### Furniture assembly (TASK-084)
+
+Sofas, chairs, tables, beds, wardrobes and cabinets come dismantled, in a flat box. Appliances always come unpacked and working.
+
+- **On the ticket** each of those pieces has a checkbox, **Assembly service**: 15 % of its price, and 10 € at least. The workers put
+  together what you tick and leave the box of the rest in its place. The service is not paid back when you sell the piece.
+- **Step by step.** The box opens, the parts are laid on the floor, and each one is picked up, taken to its place and fixed, in order:
+
+  | Piece                                                                      | Steps | A worker | You        |
+  | -------------------------------------------------------------------------- | ----- | -------- | ---------- |
+  | Chair, armchair, desk chair, coat stand                                    | 6     | 18 s     | 45 s       |
+  | Sofa, tables, desk, nightstand                                             | 8     | 24 s     | 1 min      |
+  | Shelves, chest of drawers, television, kitchen, bathroom and shoe cabinets | 10    | 30 s     | 1 min 15 s |
+  | Bed                                                                        | 14    | 42 s     | 1 min 45 s |
+  | Wardrobe                                                                   | 20    | 1 min    | 2 min 30 s |
+
+- **You do it** from the list of boxes, or by clicking on one. Your character walks there and builds. Go anywhere, or press **Stop**, and
+  the steps you have finished stay done: go on later from the next one. While the game is closed your work is paused.
+- **Send for a worker** at any time for a box, new or half built. You pay the service then, and they do the steps that are left.
+- A piece in its box cannot be used, but it can be moved, stored and sold. What you put on it waits on the floor beside it.
 
 Authenticated clients can select only their own wallet, ownership, receipt and equipment rows and the
 shared catalog; there is no INSERT, UPDATE or DELETE grant or policy on any of them. Money is spent

@@ -1931,3 +1931,55 @@
 .map-row--current .map-row__button {
   color: inherit;
 }
+
+/* The boxes at home (TASK-084) */
+.box-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.box-card {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-card, 18px);
+  background: var(--glass);
+}
+
+.box-card__text {
+  display: grid;
+  gap: 6px;
+}
+
+.box-card__name {
+  margin: 0;
+  font-size: 16px;
+}
+
+.box-card__progress,
+.box-card__note,
+.box-card__error {
+  margin: 0;
+  color: var(--muted-strong);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.box-card__error {
+  color: #ffc9c4;
+  font-weight: 700;
+}
+
+.box-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.box-card__actions .button {
+  flex: 1 1 auto;
+}

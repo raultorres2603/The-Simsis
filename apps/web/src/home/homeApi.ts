@@ -42,6 +42,7 @@ function parseItemRows(rows: unknown): HomeItem[] | null {
       sku: row.sku,
       at: row.x === null ? null : { x: row.x, z: row.z, rotation: row.rotation },
       paidCoins: row.paid_coins,
+      ...(row.assembly_by ? { assembly: { by: row.assembly_by, done: row.assembly_done } } : {}),
     })),
   );
 }
@@ -113,7 +114,7 @@ async function loadHome(client: SupabaseClient, userId: string): Promise<HomeSta
   const [items, delivery] = await Promise.all([
     client
       .from('home_items')
-      .select('id, sku, x, z, rotation, paid_coins')
+      .select('id, sku, x, z, rotation, paid_coins, assembly_by, assembly_done')
       .eq('user_id', userId)
       .order('id'),
     client.rpc('home_delivery', { p_user: userId }),
@@ -127,6 +128,16 @@ async function loadHome(client: SupabaseClient, userId: string): Promise<HomeSta
 function newerDelivery(read: HomeState, known: HomeState): DeliveryTimes | null {
   const opened = known.delivery?.startedAt != null && read.delivery?.startedAt === null;
   return known.layoutRevision > read.layoutRevision || opened ? known.delivery : read.delivery;
+}
+
+const boxState = ({ id, assembly }: HomeItem): string => `${id}${assembly?.by}${assembly?.done}`;
+
+/** The pieces after a read. The same ones are kept as they are, so that nothing is built twice. */
+function newerItems(read: HomeState, known: HomeState): HomeState['items'] {
+  if (known.layoutRevision > read.layoutRevision) return known.items;
+  // The steps of a box are saved without a new revision (TASK-084).
+  const isSame = read.items.map(boxState).join() === known.items.map(boxState).join();
+  return isSame ? known.items : read.items;
 }
 
 /** Reads the signed-in account's home into the store. Returns false when it could not be read. */
@@ -147,7 +158,7 @@ export async function refreshHome(): Promise<boolean> {
           ? {
               ...home,
               layoutRevision: known.layoutRevision,
-              items: known.items,
+              items: newerItems(home, known),
               structure: known.structure,
               delivery: newerDelivery(home, known),
             }

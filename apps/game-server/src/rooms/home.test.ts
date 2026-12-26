@@ -3,8 +3,10 @@ import {
   STARTER_HOME_ITEMS,
   STARTER_STRUCTURE,
   applyHomeChanges,
+  assemblySteps,
   buildWall,
   demolish,
+  getFurniture,
   homeTicket,
   openDoor,
   structureChanges,
@@ -13,6 +15,7 @@ import type { HomeChanges, HomeItem, ServerMessage } from '@the-simsis/game-type
 import { PROTOCOL_VERSION } from '@the-simsis/game-types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
+  AssemblyCall,
   HomeCommit,
   HomeLayout,
   HomeSaveRequest,
@@ -83,6 +86,47 @@ class FakeHomeStore implements HomeStore {
     this.layout = { ...this.layout!, delivery: { arrivesInMs: 0, elapsedMs: 0, items } };
     return this.layout;
   };
+  /** Behaves as `home_assembly_start` and `home_assembly_save`, without their clock. */
+  readonly begun: string[] = [];
+  readonly saved: { id: string; done: number; isWorking: boolean }[] = [];
+  startAssembly = async (_uid: string, id: string) => {
+    const box = this.layout!.items.find((item) => item.id === id);
+    if (box?.assembly?.by !== 'player') return null;
+    this.begun.push(id);
+    return box.assembly.done;
+  };
+  saveAssembly = async (
+    _uid: string,
+    id: string,
+    { done, isWorking }: { done: number; isWorking: boolean },
+  ) => {
+    this.saved.push({ id, done, isWorking });
+    const steps = assemblySteps(getFurniture(this.layout!.items.find((i) => i.id === id)!.sku)!);
+    this.patchItem(id, { assembly: done < steps ? { by: 'player', done } : null });
+    return true;
+  };
+  /** Behaves as `home_assembly_call`, without the money. */
+  readonly calls: AssemblyCall[] = [];
+  callAssemblers = async (_uid: string, call: AssemblyCall): Promise<HomeCommit> => {
+    this.calls.push(call);
+    if (this.refuse) return this.refuse;
+    const box = this.layout!.items.find((item) => item.id === call.itemId);
+    if (box?.assembly?.by !== 'player') return { ok: false, code: 'stale-layout' };
+    this.patchItem(call.itemId, { assembly: { by: 'called-workers', done: box.assembly.done } });
+    const items = [{ id: call.itemId, readyInMs: null }];
+    this.layout = {
+      ...this.layout!,
+      revision: this.layout!.revision + 1,
+      delivery: { arrivesInMs: 10_000, elapsedMs: null, items },
+    };
+    return { ok: true, layout: this.layout, coinsAfter: 900 };
+  };
+  private patchItem(id: string, change: Partial<HomeItem>): void {
+    const items = this.layout!.items.map((item) =>
+      item.id === id ? { ...item, ...change } : item,
+    );
+    this.layout = { ...this.layout!, items };
+  }
   load = async () => {
     this.loads += 1;
     return this.layout;
@@ -141,7 +185,9 @@ function setup(store: FakeHomeStore | null = new FakeHomeStore()) {
     room
       .fetch(new Request(`http://room/rooms/house:${UID}`, { headers: { Upgrade: 'websocket' } }))
       .catch(() => undefined);
-  return { tab, other, store, send, join, save, reconnect };
+  const leave = (from: FakeSocket) =>
+    room.webSocketClose(from as unknown as WebSocket, 1006, '', false);
+  return { tab, other, store, send, join, save, reconnect, leave };
 }
 
 describe('PlazaRoom homes (TASK-076)', () => {
@@ -191,11 +237,12 @@ describe('PlazaRoom homes (TASK-076)', () => {
     expect(saved.items.some((item) => item.sku === 'armchair-green')).toBe(true);
     expect(other.last('home-layout')?.revision).toBe(5);
     expect(other.last('home-saved')).toBeUndefined();
-    // The new armchair can be used at once.
+    // The new armchair comes in a box (TASK-084): nobody sits on it yet.
     const armchair = saved.items.find((item) => item.sku === 'armchair-green')!;
     tab.attachment.player!.position = { x: 3, z: 0.6 };
     await send(tab, { type: 'action', actionId: 'sit', objectId: armchair.id, seatIndex: 0 });
-    expect(tab.last('player-action')?.objectId).toBe(armchair.id);
+    expect(tab.last('error')?.code).toBe('invalid-object');
+    expect(armchair.assembly).toEqual({ by: 'player', done: 0 });
     expect(store!.commits).toHaveLength(1);
   });
 
@@ -455,6 +502,233 @@ describe('PlazaRoom homes (TASK-076)', () => {
       empty.tab.attachment.player!.position = { ...DELIVERY_DOOR_SPOT };
       await empty.send(empty.tab, { type: 'home-delivery-open' });
       expect(empty.tab.last('error')?.code).toBe('delivery-refused');
+    });
+  });
+
+  describe('putting a box together (TASK-084)', () => {
+    const TABLE = uuid(95);
+    const NEXT_TO_IT = { x: 3, z: 0.7 };
+    /** A coffee table in its box, of 8 steps, with some of them done. */
+    async function boxed(done = 0) {
+      const room = setup();
+      const table: HomeItem = {
+        id: TABLE,
+        sku: 'coffee-table',
+        at: { x: 33, z: 17, rotation: 0 },
+        paidCoins: 8_995,
+        assembly: { by: 'player', done },
+      };
+      const items = [...ITEMS, table];
+      room.store!.layout = { revision: 4, structure: STARTER_STRUCTURE, items, delivery: null };
+      await room.join(room.tab);
+      await room.join(room.other);
+      for (const { attachment } of [room.tab, room.other]) {
+        attachment.player!.position = { ...NEXT_TO_IT };
+      }
+      const act = (action: 'start' | 'stop', from = room.tab, itemId = TABLE) =>
+        room.send(from, { type: 'home-assembly', action, itemId });
+      const ping = () => room.send(room.tab, { type: 'ping', timestamp: 1 });
+      const call = (requestId = KEY) =>
+        room.send(room.tab, {
+          type: 'home-assembly-call',
+          requestId,
+          itemId: TABLE,
+          expectedCoins: 1_349,
+        });
+      /** What the runtime does when a window is closed. */
+      const close = (socket: FakeSocket) => room.leave(socket);
+      return { ...room, act, ping, call, close };
+    }
+    const progress = (socket: FakeSocket) => socket.last('home-assembly');
+
+    it('counts the steps with the clock of the room and keeps them when the player stops', async () => {
+      const { tab, other, store, act } = await boxed(2);
+      await act('start');
+      const { playerId } = tab.attachment;
+      for (const window of [tab, other]) {
+        expect(progress(window)).toMatchObject({ itemId: TABLE, done: 2, playerId, elapsedMs: 0 });
+      }
+      vi.advanceTimersByTime(7_400);
+      await act('stop');
+      // Not one more: the step was not finished.
+      expect(store!.saved).toEqual([{ id: TABLE, done: 2, isWorking: false }]);
+
+      await act('start');
+      vi.advanceTimersByTime(3 * 7_500 + 10);
+      await act('stop');
+      expect(progress(other)).toMatchObject({ done: 5, playerId: null });
+      expect(store!.saved.at(-1)).toEqual({ id: TABLE, done: 5, isWorking: false });
+    });
+
+    it('saves as it goes with the pings, and ends by itself', async () => {
+      const { tab, store, act, ping } = await boxed();
+      await act('start');
+      for (let second = 0; second < 60; second += 5) {
+        vi.advanceTimersByTime(5_000);
+        await ping();
+      }
+      await vi.runAllTimersAsync();
+      expect(store!.saved.map((entry) => entry.done)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+      expect(store!.saved.filter((entry) => !entry.isWorking)).toHaveLength(1);
+      expect(progress(tab)).toMatchObject({ done: 8, playerId: null });
+      // There is nothing left to do with it.
+      vi.advanceTimersByTime(2_000);
+      await act('start');
+      expect(tab.last('error')?.code).toBe('assembly-refused');
+    });
+
+    it('goes on from another window without counting anything twice', async () => {
+      const { tab, other, store, act, ping } = await boxed();
+      await act('start');
+      vi.advanceTimersByTime(7_600);
+      await ping();
+      vi.advanceTimersByTime(7_500);
+      await act('start', other);
+      expect(tab.attachment.assembling).toBeNull();
+      expect(store!.saved.at(-1)).toEqual({ id: TABLE, done: 2, isWorking: false });
+      expect(progress(tab)).toMatchObject({ done: 2, playerId: other.attachment.playerId });
+    });
+
+    it('stops when the game is closed, and does not count a connection that was lost', async () => {
+      const { tab, store, act, ping, close } = await boxed();
+      await act('start');
+      vi.advanceTimersByTime(8_000);
+      await ping();
+      vi.advanceTimersByTime(3_600_000);
+      await close(tab);
+      // 8 seconds, and the 15 of grace.
+      expect(store!.saved.at(-1)).toEqual({ id: TABLE, done: 3, isWorking: false });
+    });
+
+    it('stops when the player walks away, and tells whoever arrives what is going on', async () => {
+      const { tab, other, store, send, join, act } = await boxed();
+      await act('start');
+      vi.advanceTimersByTime(8_000);
+      other.attachment = createSocketAttachment(`house:${UID}`, 'late', UID);
+      await join(other);
+      expect(progress(other)).toMatchObject({ done: 0, elapsedMs: 8_000 });
+      await send(tab, { type: 'move', position: NEXT_TO_IT, rotation: 0, moving: true });
+      await vi.runAllTimersAsync();
+      expect(store!.saved).toEqual([{ id: TABLE, done: 1, isWorking: false }]);
+      expect(progress(other)).toMatchObject({ done: 1, playerId: null });
+    });
+
+    it('goes on when the last message of the walk arrives after the beginning', async () => {
+      const { tab, store, send, act } = await boxed();
+      await act('start');
+      await send(tab, {
+        type: 'move',
+        position: { x: NEXT_TO_IT.x + 0.02, z: NEXT_TO_IT.z },
+        rotation: 1,
+        moving: false,
+      });
+      expect(tab.attachment.assembling).toMatchObject({ itemId: TABLE });
+      expect(store!.saved).toEqual([]);
+      await send(tab, {
+        type: 'move',
+        position: { x: NEXT_TO_IT.x + 0.4, z: NEXT_TO_IT.z },
+        rotation: 1,
+        moving: false,
+      });
+      expect(tab.attachment.assembling).toBeNull();
+    });
+
+    it('does not start if the player walks away while storage confirms the start', async () => {
+      const { tab, other, store, send, act } = await boxed();
+      vi.spyOn(store!, 'startAssembly').mockImplementation(async () => {
+        vi.advanceTimersByTime(500);
+        await send(tab, {
+          type: 'move',
+          position: { x: NEXT_TO_IT.x - 0.4, z: NEXT_TO_IT.z },
+          rotation: 0,
+          moving: true,
+        });
+        expect(tab.attachment.player?.moving).toBe(true);
+        return 0;
+      });
+
+      await act('start');
+
+      expect(tab.attachment.assembling).toBeNull();
+      expect(store!.saved).toEqual([{ id: TABLE, done: 0, isWorking: false }]);
+      expect(progress(other)).toMatchObject({ itemId: TABLE, done: 0, playerId: null });
+    });
+
+    it('refuses what is far away, built, unknown or too soon', async () => {
+      const { tab, store, act } = await boxed();
+      const refused = async (itemId?: string) => {
+        vi.advanceTimersByTime(2_000);
+        const before = tab.sent.length;
+        await act('start', tab, itemId);
+        expect(tab.sent[before]).toMatchObject({ type: 'error', code: 'assembly-refused' });
+      };
+      await refused(uuid(90));
+      await refused(uuid(777));
+      tab.attachment.player!.position = { x: -4, z: 0 };
+      await refused();
+      tab.attachment.player!.position = { ...NEXT_TO_IT };
+      vi.advanceTimersByTime(2_000);
+      await act('start');
+      await act('stop');
+      await act('start');
+      expect(tab.last('error')?.code).toBe('assembly-refused');
+      expect(store!.begun).toEqual([TABLE]);
+    });
+
+    it('sends the workers for the rest, after keeping the steps of the player', async () => {
+      const { tab, other, store, act, call } = await boxed();
+      await act('start');
+      vi.advanceTimersByTime(15_100);
+      await call();
+      expect(store!.saved.at(-1)).toEqual({ id: TABLE, done: 2, isWorking: false });
+      const { items, delivery, coinsAfter } = tab.last('home-saved')!;
+      expect(coinsAfter).toBe(900);
+      expect(items.find((item) => item.id === TABLE)!.assembly).toEqual({
+        by: 'called-workers',
+        done: 2,
+      });
+      expect(delivery!.items).toEqual([{ id: TABLE, readyInMs: null }]);
+      expect(other.last('home-layout')?.revision).toBe(5);
+      // It is no longer for the player.
+      vi.advanceTimersByTime(2_000);
+      await act('start');
+      expect(tab.last('error')?.code).toBe('assembly-refused');
+    });
+
+    it('passes on why nobody can be paid, and takes one payment at a time', async () => {
+      const { tab, store, call } = await boxed();
+      store!.refuse = { ok: false, code: 'insufficient-funds' };
+      await call();
+      expect(tab.last('home-save-rejected')).toMatchObject({ code: 'insufficient-funds' });
+      await call();
+      expect(tab.last('home-save-rejected')).toMatchObject({ code: 'rate-limited' });
+      expect(store!.calls).toHaveLength(1);
+    });
+
+    it('stops everybody before the furniture is changed', async () => {
+      const { store, act, save } = await boxed();
+      await act('start');
+      vi.advanceTimersByTime(7_600);
+      await save({ moves: [{ id: TABLE, at: null }] });
+      expect(store!.saved).toEqual([{ id: TABLE, done: 1, isWorking: false }]);
+      expect(store!.commits).toHaveLength(1);
+    });
+
+    it('is not a seat until it is built', async () => {
+      const { tab, store, send } = await boxed();
+      const sofa = idOf('house-sofa');
+      const isBox = (item: HomeItem): HomeItem =>
+        item.id === sofa ? { ...item, assembly: { by: 'player', done: 7 } } : item;
+      store!.layout = { ...store!.layout!, items: store!.layout!.items.map(isBox) };
+      const fresh = setup(store!);
+      await fresh.join(fresh.tab);
+      fresh.tab.attachment.player!.position = { x: 1.3, z: 2 };
+      const sit = { type: 'action', actionId: 'sit', objectId: sofa, seatIndex: 1 };
+      await fresh.send(fresh.tab, sit);
+      expect(fresh.tab.last('error')?.code).toBe('invalid-object');
+      tab.attachment.player!.position = { x: 1.3, z: 2 };
+      await send(tab, sit);
+      expect(tab.last('player-action')?.objectId).toBe(sofa);
     });
   });
 });

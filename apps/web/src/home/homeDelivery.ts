@@ -1,5 +1,6 @@
 import {
   deliveryPlan,
+  isBoxed,
   translate,
   type DeliveryPlan,
   type MessageKey,
@@ -50,20 +51,19 @@ export function onThisClock(
   };
 }
 
-let planned: { home: HomeState; key: string; plan: DeliveryPlan } | null = null;
+let planned: { structure: HomeState['structure']; key: string; plan: DeliveryPlan } | null = null;
 
-/** Who brings what to the home on screen, or null without a visit. */
+/**
+ * Who brings what to the home on screen, or null without a visit. It is the plan of when the door opened:
+ * nothing can be moved meanwhile, and a box the player finishes must not send the workers elsewhere.
+ */
 export function getDeliveryPlan(): DeliveryPlan | null {
   const { home } = useGameStore.getState();
   if (!home?.delivery) return null;
   const ids = home.delivery.items.map((item) => item.id);
-  const key = ids.join();
-  if (
-    planned?.key !== key ||
-    planned.home.items !== home.items ||
-    planned.home.structure !== home.structure
-  ) {
-    planned = { home, key, plan: deliveryPlan(home, ids) };
+  const key = [home.layoutRevision, ...ids].join();
+  if (planned?.key !== key || planned.structure !== home.structure) {
+    planned = { structure: home.structure, key, plan: deliveryPlan(home, ids) };
   }
   return planned.plan;
 }
@@ -116,7 +116,10 @@ function update(): void {
     : { view: null, next: Infinity };
   if (view || before) useWorldStore.getState().setDelivery(view);
   if (before?.stage === 'coming' && view?.stage === 'waiting') toast('delivery.arrived');
-  if (before && before.missing.size > 0 && view?.missing.size === 0) toast('delivery.done');
+  if (before && before.missing.size > 0 && view?.missing.size === 0) {
+    const hasBoxes = useGameStore.getState().home?.items.some((item) => item.at && isBoxed(item));
+    toast(hasBoxes ? 'delivery.doneWithBoxes' : 'delivery.done');
+  }
   if (Number.isFinite(next)) timer = setTimeout(update, Math.max(0, next - now) + 5);
 }
 

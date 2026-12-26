@@ -243,6 +243,39 @@ describe('the ticket', () => {
     expect(places(applied.items)).toEqual(places(after));
   });
 
+  it('charges for the assembly of the pieces it was asked for, and of no other', () => {
+    const bought = (id: string, sku: string, by: 'player' | 'workers'): HomeItem => ({
+      ...piece(sku, 1, 1),
+      id,
+      assembly: { by, done: 0 },
+    });
+    const after = home([
+      ...before.items,
+      { ...piece('table-lamp', 2, 2), id: 'lamp' },
+      bought('a', 'dining-chair', 'player'),
+      bought('b', 'dining-chair', 'workers'),
+      bought('c', 'wardrobe', 'workers'),
+    ]);
+    const ticket = homeTicket(before, after);
+    expect(ticket.assembly).toEqual([
+      { id: 'a', sku: 'dining-chair', coins: 1_000, isOrdered: false },
+      { id: 'b', sku: 'dining-chair', coins: 1_000, isOrdered: true },
+      { id: 'c', sku: 'wardrobe', coins: 4_485, isOrdered: true },
+    ]);
+    expect(ticket.changes.assembly).toEqual([2, 3]);
+    expect(ticket.total).toBe(2_495 + 2 * 4_995 + 29_900 + 1_000 + 4_485);
+    const next = applyHomeChanges(before, ticket.changes)!;
+    expect(next.items.slice(-4).map((item) => item.assembly?.by)).toEqual([
+      undefined,
+      'player',
+      'workers',
+      'workers',
+    ]);
+    // A lamp comes whole, and there is no fourth piece.
+    expect(applyHomeChanges(before, { ...ticket.changes, assembly: [0] })).toBeNull();
+    expect(applyHomeChanges(before, { ...ticket.changes, assembly: [4] })).toBeNull();
+  });
+
   it('refuses changes that make no sense', () => {
     const none = { moves: [], sells: [], buys: [] };
     expect(applyHomeChanges(before, { ...none, sells: [uuid(9)] })).toBeNull();
@@ -273,6 +306,7 @@ describe('the ticket', () => {
           sku: longest,
           at: { x: 39, z: 25, rotation: 3 },
         })),
+        assembly: Array.from({ length: MAX_HOME_ITEMS }, (_, index) => index),
       },
     };
     expect(JSON.stringify(message).length).toBeLessThan(8 * 1024);

@@ -8,6 +8,7 @@ import {
 } from '@the-simsis/game-config';
 import type {
   ActionId,
+  HomeAssemblyCallClientMessage,
   HomeSaveClientMessage,
   PlayerState,
   ServerMessage,
@@ -17,9 +18,15 @@ import { receiveChatMessage } from '../game/interactions/chatReactions';
 import { findInteractable, getActiveInteractables } from '../game/world/activeWorld';
 import { confirmConsumed, finishMeal, handleConsumeError } from '../game/world/heldItem';
 import { placeLocalPlayer } from '../game/world/placeLocalPlayer';
+import { assemblyNews, assemblyRefused } from '../game/world/assembleFurniture';
 import { deliveryRefused, deliveryStarted } from '../game/world/receiveDelivery';
 import { emitWorldEvent } from '../game/world/worldEvents';
 import { refreshChangedHome } from '../home/homeApi';
+import {
+  assemblyCallAnswered,
+  assemblyCallRejected,
+  resumeAssemblyCall,
+} from '../home/homeAssembly';
 import { homeSaveRejected, homeSaved, isSavingHome, resumeSave } from '../home/homeSave';
 import { receivePayslip } from '../jobs/jobsApi';
 import { useGameStore } from '../state/useGameStore';
@@ -43,6 +50,7 @@ export interface RoomConnection {
   joined(): void;
   sendStand(): void;
   sendHomeSave(request: Omit<HomeSaveClientMessage, 'type'>): boolean;
+  sendAssemblyCall(request: Omit<HomeAssemblyCallClientMessage, 'type'>): boolean;
 }
 
 type MessageOf<T extends ServerMessage['type']> = Extract<ServerMessage, { type: T }>;
@@ -91,6 +99,7 @@ function onWelcome(message: MessageOf<'welcome'>, connection: RoomConnection): v
   connection.joined();
   useRoomStore.getState().setWelcome(selfId, roomId, players);
   resumeSave((request) => connection.sendHomeSave(request));
+  resumeAssemblyCall((request) => connection.sendAssemblyCall(request));
   // A new room does not know the meal that was going on; the need was already restored.
   finishMeal();
   clearRemoteRuntime();
@@ -184,6 +193,9 @@ function onError({ code }: MessageOf<'error'>, connection: RoomConnection): void
     case 'delivery-refused':
       deliveryRefused();
       return;
+    case 'assembly-refused':
+      assemblyRefused();
+      return;
     case 'rate-limited':
       toast('chat.rateLimited');
       return;
@@ -228,10 +240,15 @@ const HANDLERS: Handlers = {
     if (isSavingHome() || useGameStore.getState().home?.layoutRevision === revision) return;
     void refreshChangedHome();
   },
-  'home-saved': homeSaved,
+  'home-saved': (message) => {
+    homeSaved(message);
+    if (assemblyCallAnswered(message.requestId)) toast('assembly.called');
+  },
+  'home-assembly': assemblyNews,
   'home-delivery': ({ delivery }) => deliveryStarted(delivery),
   'home-save-rejected': (message) => {
     homeSaveRejected(message);
+    assemblyCallRejected(message);
     if (message.code === 'stale-layout') void refreshChangedHome();
   },
   pong: ({ timestamp }) =>
