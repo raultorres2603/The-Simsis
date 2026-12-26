@@ -10,6 +10,7 @@ import { NeighborhoodDecor } from '../scene/NeighborhoodDecor';
 import { PlazaEdge } from '../scene/PlazaEdge';
 import { Playground } from '../scene/Playground';
 import { Residence } from '../scene/Residence';
+import { fogStart } from '../scene/sunlight';
 import { StreetFurniture } from '../scene/StreetFurniture';
 import { useGameStore } from '../../state/useGameStore';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
@@ -35,7 +36,7 @@ export default function PlazaProbe() {
         onCreated={({ camera }) => camera.lookAt(cx, 0.4, cz)}
       >
         <color attach="background" args={['#cfe6f3']} />
-        <fog attach="fog" args={['#cfe6f3', 55, config.fogFar]} />
+        <fog attach="fog" args={['#cfe6f3', fogStart('plaza'), config.fogFar]} />
         <Lighting />
         <Ground />
         <DistantScene />

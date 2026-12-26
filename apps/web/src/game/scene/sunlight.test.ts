@@ -1,6 +1,6 @@
 import { Euler, Matrix4, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { SKY_ROTATION_Y, SUN_POSITION } from './sunlight';
+import { SKY_ROTATION_Y, SUN_POSITION, fogStart } from './sunlight';
 
 const sun = new Vector3(...SUN_POSITION).normalize();
 
@@ -22,5 +22,12 @@ describe('the sun', () => {
     glow.applyMatrix4(new Matrix4().makeRotationFromEuler(new Euler(0, SKY_ROTATION_Y, 0)));
     const flat = new Vector3(sun.x, 0, sun.z).normalize();
     expect(glow.dot(flat)).toBeCloseTo(1, 5);
+  });
+});
+
+describe('fogStart', () => {
+  it('leaves rooms clear', () => {
+    expect(fogStart('plaza')).toBeLessThan(fogStart('mall'));
+    expect(fogStart('street')).toBeLessThan(fogStart('house'));
   });
 });

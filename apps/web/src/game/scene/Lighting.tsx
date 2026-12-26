@@ -4,7 +4,7 @@ import { AssetBoundary } from '../loaders/AssetErrorBoundary';
 import { ASSET_PATHS } from '../loaders/assetManifest';
 import { useEffectiveGraphicsConfig } from '../settings/useEffectiveGraphicsConfig';
 import { withoutSun } from './skyLight';
-import { SKY_ROTATION_Y, SUN_POSITION } from './sunlight';
+import { SKY_ROTATION_Y, SUN_POSITION, isOutdoors } from './sunlight';
 
 function SkyFallback() {
   return <hemisphereLight args={['#f1efe8', '#8a8070', 0.85]} />;
@@ -22,7 +22,7 @@ const SHADOW_EXTENT = { plaza: 24, mall: 34, mall1: 34, street: 30, house: 8 } a
 export function Lighting() {
   const mapId = useWorldStore((state) => state.mapId);
   const extent = SHADOW_EXTENT[mapId];
-  const outdoor = mapId === 'plaza' || mapId === 'street';
+  const outdoor = isOutdoors(mapId);
   // Adaptive quality may halve the shadow map; `hdri-off` exists only as a
   // forced A/B op and is never part of the automatic ladder.
   const config = useEffectiveGraphicsConfig();

@@ -17,6 +17,7 @@ import { CameraRig } from '../../systems/CameraRig';
 import { PlayerAvatar, RemoteAvatars } from '../Characters';
 import { Lighting } from '../Lighting';
 import { TrafficCarBatch } from '../TrafficCars';
+import { useLeafSurface } from '../foliageSurface/leafSurface';
 import { GLASS_TINT, useGlassSurface } from '../glassSurface';
 import { Fixtures, SeatingInstances } from '../mall/MallFurnishing';
 import { MALL_SLOTS } from '../mall/geometryKit';
@@ -142,7 +143,8 @@ function StreetGround() {
   const passage = usePhotoSurface('pavement', '#cbb99f', 'trim');
   const kerb = usePhotoSurface('masonry.mineral', '#d6d0c4', 'trim');
   const grass = usePhotoSurface('grass', '#b4f0c4', 'wall');
-  const hedge = usePhotoSurface('grass', '#c4f0b4', 'wall');
+  const graphics = useGameStore((state) => state.graphics);
+  const hedge = useLeafSurface(useFlatMaterial('#3f7d3c', { roughness: 0.9 }), graphics);
   const paint = useFlatMaterial('#f1ede2', { roughness: 0.85 });
   const south = STREET_ROAD.maxZ;
   return (
@@ -152,7 +154,6 @@ function StreetGround() {
       {passage.loader}
       {kerb.loader}
       {grass.loader}
-      {hedge.loader}
       <Strip z={0} width={96} y={-0.09} material={grass.material} />
       <Strip z={ROAD_CENTRE} width={ROAD_WIDTH} y={-0.05} material={road.material} />
       <Strip
@@ -187,7 +188,7 @@ function StreetGround() {
       </mesh>
       <mesh
         position={[0, 0.62, STREET_BOUNDS.maxZ + 0.35]}
-        material={hedge.material}
+        material={hedge}
         castShadow
         receiveShadow
       >

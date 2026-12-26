@@ -28,7 +28,7 @@ describe('mall material realism ladder', () => {
     const floor = materials.tileFloor as THREE.MeshPhysicalMaterial;
     expect(floor).toBeInstanceOf(THREE.MeshPhysicalMaterial);
     expect(floor.roughness).toBe(0.22);
-    expect(floor.clearcoat).toBe(0.92);
+    expect(floor.clearcoat).toBe(0.6);
     expect(floor.clearcoatRoughness).toBe(0.055);
     expect(floor.envMapIntensity).toBe(1.2);
     expect((materials.slots.chrome as THREE.MeshStandardMaterial).roughness).toBe(0.08);

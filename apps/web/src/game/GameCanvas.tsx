@@ -19,6 +19,7 @@ import { useGameStore } from '../state/useGameStore';
 import { useWorldStore } from '../state/useWorldStore';
 import { requestStandUp } from './interactions/actionExecutor';
 import { cancelPendingSit } from './interactions/localActions';
+import { fogStart } from './scene/sunlight';
 import { WorldScene } from './scene/WorldScene';
 import { AdaptiveQualityMonitor } from './settings/AdaptiveQualityMonitor';
 import { getAdapterPowerPreference, getGraphicsConfig } from './settings/GraphicsConfig';
@@ -43,7 +44,6 @@ import { requestWorldTarget } from './world/placeActions';
 import { cancelPendingPlace } from './world/placeState';
 
 const SKY_COLOR = '#cfe6f3';
-const FOG_NEAR = 55;
 
 // The debug counter is compiled out of production builds and only requested
 // with ?debugFps=1. The DOM half lives outside the Canvas because the R3F
@@ -286,6 +286,7 @@ export function GameCanvas() {
   const config = getGraphicsConfig(graphics);
   // Only the DPR ceiling adapts here; the shadow type and fog stay on the preset.
   const effectiveConfig = useEffectiveGraphicsConfig();
+  const fogNear = useWorldStore((state) => fogStart(state.mapId));
   const debugFps = isDebugFpsRequested();
   const debugPath = isDebugPathRequested();
   const debugRenderStability = isRenderStabilityRequested();
@@ -310,7 +311,7 @@ export function GameCanvas() {
         gl={liveRendererProps(backend, powerPreference)}
       >
         <color attach="background" args={[SKY_COLOR]} />
-        <fog attach="fog" args={[SKY_COLOR, FOG_NEAR, config.fogFar]} />
+        <fog attach="fog" args={[SKY_COLOR, fogNear, config.fogFar]} />
         <WebGLContextGuard onRestored={setContextRestoreRevision} />
         <CappedFrameLoop paused={creatorOpen} />
         <ResizeRedraw />

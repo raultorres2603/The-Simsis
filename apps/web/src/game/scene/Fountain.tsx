@@ -7,6 +7,7 @@ import { ASSET_ENTRIES, resolutionForTextureScale } from '../loaders/assetManife
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
 import { useEffectiveGraphicsConfig } from '../settings/useEffectiveGraphicsConfig';
 import { createWaterTexture } from '../textures';
+import { createSprayMaterial } from './fountainSpray';
 import { createFountainArcGeometry } from './plazaDetailGeometry';
 import { propMaterialOptions, useFlatMaterial, useStagedTint } from './propMaterials';
 import {
@@ -106,20 +107,9 @@ export function Fountain() {
     [lowerWater, middleWater, topWater],
   );
 
-  // Jet and droplets are small and unlit by the pool shading: one plain translucent material.
   const sprayMaterial = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: '#e6f7ff',
-        emissive: '#7fc4de',
-        emissiveIntensity: 0.12,
-        roughness: 0.1,
-        metalness: 0,
-        envMapIntensity: waterLevel === 0 ? 0 : 1,
-        transparent: true,
-        opacity: 0.7,
-      }),
-    [waterLevel],
+    () => createSprayMaterial(waterLevel, waterTime),
+    [waterLevel, waterTime],
   );
   useEffect(() => () => sprayMaterial.dispose(), [sprayMaterial]);
 

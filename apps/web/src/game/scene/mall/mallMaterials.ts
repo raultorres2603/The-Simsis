@@ -343,8 +343,8 @@ export function createMallMaterials(options: MaterialOptions): MallMaterials {
     map: tile,
     normalMap: tileNormal,
     normalScale: physical ? 0.16 : 0.28,
-    clearcoat: 0.92,
-    clearcoatRoughness: 0.055,
+    clearcoat: 0.6,
+    clearcoatRoughness: 0.14,
     envMapIntensity: physical ? 1.2 : 0.9,
   });
   const plankFloor = make({
@@ -353,8 +353,8 @@ export function createMallMaterials(options: MaterialOptions): MallMaterials {
     map: planks,
     normalMap: planksNormal,
     normalScale: 0.3,
-    clearcoat: 0.58,
-    clearcoatRoughness: 0.2,
+    clearcoat: 0.35,
+    clearcoatRoughness: 0.32,
     envMapIntensity: 0.8,
   });
   const wall = make({
