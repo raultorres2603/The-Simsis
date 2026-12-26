@@ -286,7 +286,7 @@ export function GameCanvas() {
   const config = getGraphicsConfig(graphics);
   // Only the DPR ceiling adapts here; the shadow type and fog stay on the preset.
   const effectiveConfig = useEffectiveGraphicsConfig();
-  const fogNear = useWorldStore((state) => fogStart(state.mapId));
+  const mapId = useWorldStore((state) => state.mapId);
   const debugFps = isDebugFpsRequested();
   const debugPath = isDebugPathRequested();
   const debugRenderStability = isRenderStabilityRequested();
@@ -311,7 +311,10 @@ export function GameCanvas() {
         gl={liveRendererProps(backend, powerPreference)}
       >
         <color attach="background" args={[SKY_COLOR]} />
-        <fog attach="fog" args={[SKY_COLOR, fogNear, config.fogFar]} />
+        <fog
+          attach="fog"
+          args={[SKY_COLOR, fogStart(mapId, config.materialQuality), config.fogFar]}
+        />
         <WebGLContextGuard onRestored={setContextRestoreRevision} />
         <CappedFrameLoop paused={creatorOpen} />
         <ResizeRedraw />

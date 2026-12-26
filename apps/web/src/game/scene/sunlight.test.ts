@@ -1,6 +1,6 @@
 import { Euler, Matrix4, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { SKY_ROTATION_Y, SUN_POSITION, fogStart } from './sunlight';
+import { SKY_ROTATION_Y, SUN_POSITION, fogStart, shadowNormalBias } from './sunlight';
 
 const sun = new Vector3(...SUN_POSITION).normalize();
 
@@ -26,8 +26,16 @@ describe('the sun', () => {
 });
 
 describe('fogStart', () => {
-  it('leaves rooms clear', () => {
-    expect(fogStart('plaza')).toBeLessThan(fogStart('mall'));
-    expect(fogStart('street')).toBeLessThan(fogStart('house'));
+  it('brings haze to open maps, and leaves rooms and Low clear', () => {
+    expect(fogStart('plaza', 'physical')).toBeLessThan(fogStart('mall', 'physical'));
+    expect(fogStart('street', 'standard')).toBeLessThan(fogStart('house', 'standard'));
+    expect(fogStart('plaza', 'basic')).toBe(fogStart('mall', 'basic'));
+  });
+});
+
+describe('shadowNormalBias', () => {
+  it('is one texel of the shadow map', () => {
+    expect(shadowNormalBias(24, 2048)).toBeCloseTo(0.023, 3);
+    expect(shadowNormalBias(24, 512)).toBeCloseTo(0.094, 3);
   });
 });

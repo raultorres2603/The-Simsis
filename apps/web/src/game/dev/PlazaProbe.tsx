@@ -36,7 +36,10 @@ export default function PlazaProbe() {
         onCreated={({ camera }) => camera.lookAt(cx, 0.4, cz)}
       >
         <color attach="background" args={['#cfe6f3']} />
-        <fog attach="fog" args={['#cfe6f3', fogStart('plaza'), config.fogFar]} />
+        <fog
+          attach="fog"
+          args={['#cfe6f3', fogStart('plaza', config.materialQuality), config.fogFar]}
+        />
         <Lighting />
         <Ground />
         <DistantScene />

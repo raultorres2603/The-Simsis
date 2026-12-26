@@ -4,7 +4,7 @@ import { AssetBoundary } from '../loaders/AssetErrorBoundary';
 import { ASSET_PATHS } from '../loaders/assetManifest';
 import { useEffectiveGraphicsConfig } from '../settings/useEffectiveGraphicsConfig';
 import { withoutSun } from './skyLight';
-import { SKY_ROTATION_Y, SUN_POSITION, isOutdoors } from './sunlight';
+import { SKY_ROTATION_Y, SUN_POSITION, isOutdoors, shadowNormalBias } from './sunlight';
 
 function SkyFallback() {
   return <hemisphereLight args={['#f1efe8', '#8a8070', 0.85]} />;
@@ -59,7 +59,7 @@ export function Lighting() {
         shadow-mapSize-width={config.shadowMapSize}
         shadow-mapSize-height={config.shadowMapSize}
         shadow-bias={-0.0004}
-        shadow-normalBias={0.025}
+        shadow-normalBias={shadowNormalBias(extent, config.shadowMapSize)}
         shadow-radius={config.shadowType === 'hard' ? 0 : 2}
       >
         <orthographicCamera
