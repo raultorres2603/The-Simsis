@@ -79,6 +79,7 @@ Photoreal people, time of day and weather, new models, 4K textures, screen-space
 | `apps/web/src/game/scene/waterSurface.ts`, `fountainSpray.ts`, `game/textures.ts` | Clear water, caustics made from the waves, broken streams    |
 | `apps/web/src/game/scene/mall/`                                                   | Lumpy crowns, lit leaf cards, lawns, satin floors            |
 | `apps/web/src/game/webgpu/`                                                       | Water body and leaves as nodes                               |
+| `apps/web/src/game/scene/glassSurface.ts`, `propMaterials.ts`                     | Windows that reflect the sky by day                          |
 | `scripts/benchmark-fps.mjs`, `scripts/perf/gl-cost.js`                            | `--gpu-cost`: GPU and CPU time, draws, programs and textures |
 
 ## 8. Data and API contracts
@@ -123,11 +124,11 @@ The web bundle grows by about 60 KB compressed, the tables of SMAA. The street d
 
 ### Risks and mitigations
 
-| Risk                                             | Mitigation                                                                    |
-| ------------------------------------------------ | ----------------------------------------------------------------------------- |
-| three.js changes the chunks that the patches use | The tests of the patches run on the shaders of the installed version          |
-| The leaf mat is drawn when the page starts       | Once for each visit, after the photograph has loaded; until then, flat colour |
-| WebGPU cannot be seen on the machine used        | Nodes are built in the tests; the default renderer is still WebGL             |
+| Risk                                             | Mitigation                                                                            |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| three.js changes the chunks that the patches use | The tests of the patches run on the shaders of the installed version                  |
+| The leaf mat is drawn when the page starts       | Once for each visit, after the photograph has loaded; until then, flat colour         |
+| WebGPU (opt-in) drifts from WebGL                | Water and leaves have nodes with tests, and were seen next to WebGL on plaza and mall |
 
 ## 14. Documentation impact
 

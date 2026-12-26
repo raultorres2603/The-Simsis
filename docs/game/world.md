@@ -192,11 +192,9 @@ The scene rebuild changes how the plaza looks, not where you can go:
   and the outer sidewalk ring use the TASK-016 photographic pavement set; long strips and rings use
   geometry-generated UVs so the brick scale stays physical. The small painted ring marker uses the
   masonry set with a low normal scale. The procedural grass/pavement sets remain the local fallbacks.
-- **Lighting:** a 1K late-afternoon HDRI provides ambient light and brighter reflections on
-  Medium/High/Ultra (`0.62`/`0.72`). Low disables the HDRI and keeps ambient `0.16` + hemisphere `0.32`;
-  the `0.85` hemisphere fallback only appears while an enabled HDRI is loading or fails. The plaza's
-  warm sun is `2.5`, its hemisphere fill `0.38`, and its cool fill `0.3`; the shadow map still follows
-  the graphics tier.
+- **Lighting:** a warm late-afternoon sun comes from the left, so shadows fall to the right over the paving and one side of each
+  building is in shade (TASK-083). A photographed sky gives the light of the shade and the reflections on Medium/High/Ultra; Low
+  has none.
 - **Buildings and props:** every visible non-character surface now uses a typed preset from
   [`propMaterials.ts`](../../apps/web/src/game/scene/propMaterials.ts). Roofs use clay roof courses;
   café/residence/house trim, doors, shutters, fences, and pergola use wood; foundations, fountain
@@ -215,13 +213,14 @@ The scene rebuild changes how the plaza looks, not where you can go:
   120/220/320/420 grass tufts use one instanced draw. Flower/grass/shrub surfaces share the garden leaf
   albedo and foliage data maps, and their instance matrices are refreshed after a staged material
   swaps the batch.
-- **Fountain:** mineral masonry rings/tiers, animated water normals and ripple rings, plus merged
-  curved streams between all three bowls from Medium up. Low keeps the simpler central jet.
+- **Fountain:** mineral masonry rings/tiers and ripple rings. From Medium up the three bowls hold clear water over pale tiles,
+  with moving light on the bottom, and curved streams that break up on the way down (TASK-083). Low keeps blue water and the
+  simpler central jet.
 - **Outer decoration:** a glass-and-metal bus shelter, three bicycles, three bins, three flower boxes
   and two outer benches sit beyond the walkable bounds. They add reference-style detail without new
   collision or interaction rules.
 - **Atmosphere:** fog far distance follows the tier (`80`/`100`/`115`/`130`); post-processing adds
-  bloom, SSAO, vignette, and ACES tone mapping on the higher tiers.
+  bloom, contact shadows, vignette, smooth edges and ACES tone mapping on the higher tiers, and a faint haze over the far side.
 
 Only the 1K HDRI ships; no 2K HDRI is part of the build (TASK-043 added 2K only for six ground/wall/bark/grass materials on High and Ultra). The seven TASK-019 GLBs are
 the only new foliage/prop models; the environment remains authored geometry with photographic
@@ -432,8 +431,8 @@ The mall adapts to the graphics tier ([07 — Art Bible](art-bible.md), [renderi
 Low is flat-lit and stylized, Medium adds PBR surfaces with tile, plank, weave and grain detail, and
 High and Ultra add clearcoat polished floors, glass, fabric sheen, reflections and finer furniture
 (cushion piping, stitching, legs, planter foliage, more props). Stone and wood now have subtle relief,
-trees mix smaller opaque cores with alpha-cut leaf cards, and planted beds add purple, pink and yellow
-flowers. Indoor light combines a warm hemisphere and skylight-style sun with a shared procedural
+trees have lumpy crowns covered in leaves, hedges and shrubs too, and planted beds have photographic grass with purple, pink
+and yellow flowers. The pool has clear water over pale tiles. Indoor light combines a warm hemisphere and skylight-style sun with a shared procedural
 soft-box environment and tier-capped local lights; the no-login probe uses that same lighting and
 post-processing path, so its screenshots show the real material response.
 

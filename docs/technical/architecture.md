@@ -231,7 +231,7 @@ The client renderer is split into a scene shell, a settings layer, and a charact
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GameCanvas.tsx`                   | Canvas, orthographic camera, DPR, shadows, fog, effect composer, and the dev-only FPS overlay.                                                             |
 | `settings/GraphicsConfig.ts`       | Frozen Low/Medium/High/Ultra table; no React or Three imports, so it is safe to consume at a boundary.                                                     |
-| `settings/GraphicsEffects.tsx`     | Bloom, SSAO, Vignette, and ACES tone mapping driven by the tier.                                                                                           |
+| `settings/GraphicsEffects.tsx`     | Bloom, contact shadows, vignette, ACES and SMAA, driven by the tier.                                                                                       |
 | `scene/Lighting.tsx`               | 1K HDRI, ambient/hemisphere fill, warm sun, cool fill, and tiered shadow map.                                                                              |
 | `scene/Ground.tsx`                 | Grass/pavement photographic sets, geometry-tiled curbs/paths, the painted marker, and local procedural fallbacks.                                          |
 | `scene/propMaterials.ts`           | Canonical TASK-017 preset registry and the §2.3 visible-element coverage table; tint clones share staged textures.                                         |

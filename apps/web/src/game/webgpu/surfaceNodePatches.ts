@@ -43,7 +43,7 @@ import {
   vec4,
 } from 'three/tsl';
 import { BUILDING_SURFACE_KINDS, type BuildingSurfaceOptions } from '../scene/buildingSurface';
-import { LEAF_MAT_MEAN } from '../scene/foliageSurface/leafMat';
+import { LEAF_MAT_MEAN } from '../scene/foliageSurface/leafMatSize';
 import { GLASS_F0 } from '../scene/glassSurface';
 import type {
   GlassNodePatch,

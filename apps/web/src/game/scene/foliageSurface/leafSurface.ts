@@ -16,7 +16,8 @@ import type * as THREE from 'three';
 import type { GraphicsSetting } from '../../settings/GraphicsConfig';
 import { setNodePatch } from '../nodePatches';
 import { LEAF_SUBSURFACE, withSubsurface } from '../subsurface';
-import { LEAF_MAT_MEAN, LEAF_MAT_METRES, leafMatTexture } from './leafMat';
+import { leafMatTexture } from './leafMat';
+import { LEAF_MAT_MEAN, LEAF_MAT_METRES } from './leafMatSize';
 
 export interface LeafSurfaceOptions {
   /** 1 is a common shrub; blossom and small-leaved plants use less. */

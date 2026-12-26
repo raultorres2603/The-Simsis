@@ -366,6 +366,10 @@ manifest and [`asset-provenance.json`](../reviews/TASK-017/asset-provenance.json
 | Plastered Wall 02 | Charlotte Baglioni                                              | <https://polyhaven.com/a/plastered_wall_02>                 | scripted-download  | 2026-12-13 | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> |
 | Leaf Surface 512  | ambientCG                                                       | <https://ambientcg.com/a/LeafSet001>                        | repository-derived | 2026-12-08 | CC0 1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> |
 
+TASK-083 adds no file. In the browser, the leaves of Leaf Set 001 are laid over each other into one texture for all foliage
+(`apps/web/src/game/scene/foliageSurface/leafMat.ts`), and the sun is taken out of the Kiara 7 sky when it is decoded
+(`apps/web/src/game/scene/skyLight.ts`). CC0 allows both, and the notices already name the sources.
+
 The ShareTextures terms and license pages were reviewed on 2026-12-08. Terms §1 dedicates the
 downloadable assets under CC0 1.0 and permits modification and distribution; the same terms prohibit
 automated/bulk downloading, API use, hotlinking, direct-download redistribution, and embedded

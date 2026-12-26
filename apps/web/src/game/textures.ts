@@ -271,6 +271,8 @@ function waterHeight(u: number, v: number): number {
 const CAUSTIC_THROW = 0.0052;
 /** Rays along each side of a texel. */
 const CAUSTIC_RAYS = 2;
+/** Light on the bottom of still water, which leaves room for four times as much. */
+const CAUSTIC_MEAN = 0.25;
 
 /**
  * The net of light that waves throw on the bottom of a pool (TASK-083): rays fall straight on the
@@ -279,40 +281,41 @@ const CAUSTIC_RAYS = 2;
  */
 export function waterCaustics(height: Float32Array, size: number): Float32Array {
   const landed = new Float32Array(size * size);
-  const at = (x: number, y: number) =>
-    height[positiveModulo(y, size) * size + positiveModulo(x, size)]!;
   const reach = CAUSTIC_THROW * size * size;
-  for (let ray = 0; ray < (size * CAUSTIC_RAYS) ** 2; ray += 1) {
-    const x = (ray % (size * CAUSTIC_RAYS)) / CAUSTIC_RAYS;
-    const y = Math.floor(ray / (size * CAUSTIC_RAYS)) / CAUSTIC_RAYS;
+  const wrap = (texel: number) => positiveModulo(texel, size);
+  const at = (x: number, y: number) => height[wrap(y) * size + wrap(x)]!;
+  const land = (x: number, y: number, light: number) => {
     const column = Math.floor(x);
     const row = Math.floor(y);
-    const slopeX = lerp(
-      at(column + 1, row) - at(column, row),
-      at(column + 2, row) - at(column + 1, row),
-      x - column,
-    );
-    const slopeY = lerp(
-      at(column, row + 1) - at(column, row),
-      at(column, row + 2) - at(column, row + 1),
-      y - row,
-    );
-    const toX = x + slopeX * reach;
-    const toY = y + slopeY * reach;
-    const left = Math.floor(toX);
-    const top = Math.floor(toY);
-    for (const [dx, dy] of [
-      [0, 0],
-      [1, 0],
-      [0, 1],
-      [1, 1],
-    ] as const) {
-      const share = (dx ? toX - left : 1 - toX + left) * (dy ? toY - top : 1 - toY + top);
-      landed[positiveModulo(top + dy, size) * size + positiveModulo(left + dx, size)]! += share;
+    const right = x - column;
+    const down = y - row;
+    const [left, top] = [wrap(column), wrap(row) * size];
+    const [nextLeft, nextTop] = [wrap(column + 1), wrap(row + 1) * size];
+    landed[top + left]! += light * (1 - right) * (1 - down);
+    landed[top + nextLeft]! += light * right * (1 - down);
+    landed[nextTop + left]! += light * (1 - right) * down;
+    landed[nextTop + nextLeft]! += light * right * down;
+  };
+  const perRay = CAUSTIC_MEAN / CAUSTIC_RAYS ** 2;
+  for (let row = 0; row < size; row += 1) {
+    for (let column = 0; column < size; column += 1) {
+      const here = at(column, row);
+      const slopeX = at(column + 1, row) - here;
+      const slopeY = at(column, row + 1) - here;
+      const bendX = at(column + 2, row) - at(column + 1, row) - slopeX;
+      const bendY = at(column, row + 2) - at(column, row + 1) - slopeY;
+      for (let ray = 0; ray < CAUSTIC_RAYS ** 2; ray += 1) {
+        const right = (ray % CAUSTIC_RAYS) / CAUSTIC_RAYS;
+        const down = Math.floor(ray / CAUSTIC_RAYS) / CAUSTIC_RAYS;
+        land(
+          column + right + (slopeX + bendX * right) * reach,
+          row + down + (slopeY + bendY * down) * reach,
+          perRay,
+        );
+      }
     }
   }
-  const even = CAUSTIC_RAYS ** 2;
-  return landed.map((light) => clamp01((light / even) * 0.25));
+  return landed.map(clamp01);
 }
 
 /** Tileable waves for every pool: the normal in the colour, the light on the bottom in the alpha. */

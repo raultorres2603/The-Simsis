@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { LEAF_MAT_MEAN, leafLayers, leafMatTexture, packMat, wrappedCentres } from './leafMat';
-
-const SIDE = 512;
+import { leafMatTexture } from './leafMat';
+import { leafLayers, packMat, wrappedCentres } from './leafMatDrawing';
+import { LEAF_MAT_MEAN, LEAF_MAT_SIDE as SIDE } from './leafMatSize';
 
 describe('leafLayers', () => {
   it('lays the same leaves every time, all inside the mat', () => {

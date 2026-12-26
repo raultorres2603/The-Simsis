@@ -23,7 +23,7 @@ export const SKY_ROTATION_Y = HDRI_SUN_AZIMUTH - Math.atan2(SUN_POSITION[2], SUN
  * fog ends so near that it would hide the far side.
  */
 export function fogStart(map: MapId, quality: MaterialQuality): number {
-  return isOutdoors(map) && quality !== 'basic' ? 42 : 55;
+  return isOutdoors(map) && quality !== 'basic' ? 46 : 55;
 }
 
 /**

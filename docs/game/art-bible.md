@@ -82,17 +82,17 @@ keeps the approved stylized realism: authored geometry, warm light, readable pro
 existing palette tints stay authoritative. It does not add models, silhouettes, subdivision, or a
 photoreal character/city pivot.
 
-| Element                 | How it applies the direction                                                                                                                                                                                                                                                                           |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Roofs                   | The café, house/porch, and distant roofs keep their authored cones and flat-shaded silhouette and gain clay roof courses with modest normal scale. The palette browns (`#57443d`, `#6d4c45`, `#745650`) stay in charge.                                                                                |
-| Wood                    | Benches, doors, shutters, fences, pergola, menu/sign backing, chairs, and the playground timber/planks use fine wood grain. Painted trim lowers the normal scale so cream/coral frames read as painted wood; raw wood keeps more grain.                                                                |
-| Mineral masonry         | Foundations, fountain tiers, chimneys, steps, pots, and the painted plaza marker use a matte mineral plaster. The fountain keeps its light/dark stone tints; ceramic place settings use a lower roughness and normal scale so cups/plates read as glazed.                                              |
-| Metal                   | Lamps, rails, drainpipes, HVAC, supports, fasteners, handles, chrome, playground frames, and tires use brushed iron with per-role metalness (0.05 rubber-like to 0.70 chrome). The dark palette stays dark; the normal map is deliberately restrained.                                                 |
-| Fabric                  | The nine awning stripes, their valances, and the two umbrella canopies use woven linen with the exact alternating cream/coral palette.                                                                                                                                                                 |
-| Soil and sand           | Flower-bed soil uses a dark brown earth grain; the playground sand uses a warm sand grain, and the café pastry reuses it with a very low normal scale.                                                                                                                                                 |
-| Opaque leaf surface     | The 90 canopy cores, decorative shrub/planter clusters, 112 flowers, and 160 grass tufts use a single opaque leaf-surface albedo derived from the shipped Leaf Set 001, with the existing per-instance palette and the shared foliage normal/roughness maps. No alpha sort or new shrub card is added. |
-| Glass, lenses, and trim | Windows, doors, and car glazing reuse the clean TASK-016 car-paint crop as opaque glass; lamp/headlight/taillight lenses use the same crop with the current emissive values. Trims, bolts, and handles keep their current colors.                                                                      |
-| Coverage discipline     | Distant houses are materials-only; no downloaded prop model is used; the existing handle/log/stone geometry stays. Animated water remains the one intentionally procedural surface path. Characters, HUD, HDRI lighting, and the café DOM lettering are documented exclusions.                         |
+| Element                 | How it applies the direction                                                                                                                                                                                                                                                                                                                                                |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Roofs                   | The café, house/porch, and distant roofs keep their authored cones and flat-shaded silhouette and gain clay roof courses with modest normal scale. The palette browns (`#57443d`, `#6d4c45`, `#745650`) stay in charge.                                                                                                                                                     |
+| Wood                    | Benches, doors, shutters, fences, pergola, menu/sign backing, chairs, and the playground timber/planks use fine wood grain. Painted trim lowers the normal scale so cream/coral frames read as painted wood; raw wood keeps more grain.                                                                                                                                     |
+| Mineral masonry         | Foundations, fountain tiers, chimneys, steps, pots, and the painted plaza marker use a matte mineral plaster. The fountain keeps its light/dark stone tints; ceramic place settings use a lower roughness and normal scale so cups/plates read as glazed.                                                                                                                   |
+| Metal                   | Lamps, rails, drainpipes, HVAC, supports, fasteners, handles, chrome, playground frames, and tires use brushed iron with per-role metalness (0.05 rubber-like to 0.70 chrome). The dark palette stays dark; the normal map is deliberately restrained.                                                                                                                      |
+| Fabric                  | The nine awning stripes, their valances, and the two umbrella canopies use woven linen with the exact alternating cream/coral palette.                                                                                                                                                                                                                                      |
+| Soil and sand           | Flower-bed soil uses a dark brown earth grain; the playground sand uses a warm sand grain, and the café pastry reuses it with a very low normal scale.                                                                                                                                                                                                                      |
+| Opaque leaf surface     | Medium and above cover shapes with the leaf mat of TASK-083 instead. The 90 canopy cores, decorative shrub/planter clusters, 112 flowers, and 160 grass tufts use a single opaque leaf-surface albedo derived from the shipped Leaf Set 001, with the existing per-instance palette and the shared foliage normal/roughness maps. No alpha sort or new shrub card is added. |
+| Glass, lenses, and trim | Windows, doors, and car glazing reuse the clean TASK-016 car-paint crop as opaque glass; lamp/headlight/taillight lenses use the same crop with the current emissive values. Trims, bolts, and handles keep their current colors.                                                                                                                                           |
+| Coverage discipline     | Distant houses are materials-only; no downloaded prop model is used; the existing handle/log/stone geometry stays. Animated water remains the one intentionally procedural surface path. Characters, HUD, HDRI lighting, and the café DOM lettering are documented exclusions.                                                                                              |
 
 The canonical visual direction is [`docs/art-direction.md`](../art-direction.md). It owns the exact
 palette values, typography, interface anatomy, and avoid list. This chapter explains how the
@@ -203,13 +203,12 @@ meta text must stay at 12 px or larger at a 1280 px viewport, and contrast must 
 
 The normal plaza now uses:
 
-- a soft sky background, fog from near `55` to a tier-dependent far distance, and a 1K late-afternoon
-  HDRI (`kiara_7_late-afternoon_1k.hdr`) that provides ambient light and subtle reflections;
-- environment intensity `0.72` on High/Ultra and `0.62` on Medium; Low disables the HDRI and keeps
-  ambient `0.16` + hemisphere `0.32`. The `0.85` hemisphere fallback is only for an enabled HDRI that
-  is loading or fails to load, not the Low-tier lighting;
-- ambient `0.16`, a hemisphere fill at `0.38` (`#e8f6ff` / `#6f8f5c`), a warm sun at `2.5`
-  (`#fff2d8`, position `[14, 22, 10]`), and a cool fill at `0.3` (`#bcdcff`);
+- a warm late-afternoon sun from the left of the picture (TASK-083): one visible side of every building
+  is lit, the other is in cool shade, and shadows fall to the right on the ground, where they can be seen;
+- a 1K late-afternoon sky (`kiara_7_late-afternoon_1k.hdr`), without the sun of the photograph, for the
+  light of the shade and the reflections on Medium and above. Low has no sky map;
+- a faint haze over the far side of the plaza and the street on Medium and above;
+- a soft dark line where things touch the ground or each other on Medium and above;
 - a tiered shadow map (`512`, `1024`, `2048`, or `2048`) with a fixed orthographic shadow frustum;
 - a 1K grass PBR set tinted `#b4f0c4` with a canonical `32 × 32` repeat; pavement, curbs, borders,
   sidewalks, lane paint, and the plaza marker use the photographic pavement and masonry sets with
@@ -217,22 +216,24 @@ The normal plaza now uses:
 - photographic roof, wood, mineral masonry, brushed metal, linen, soil, sand, and opaque leaf presets
   on the café, residence, house, fountain, playground, street furniture, distant houses, cars, and
   vegetation; every one of them keeps its previous color and a local procedural/flat fallback;
-- a water material with an animated normal map (shared by the ripple rings at a lower normal scale),
-  merged curved fountain streams from Medium up, timber flower beds with tiered petalled flowers,
+- clear water over pale tiles on Medium and above, bluer where it is deeper, with a moving net of
+  light on the bottom; plain blue water on Low;
+- hedges, shrubs, crowns and cherry blossom covered in leaves or petals, each with its own light, on
+  Medium and above; smooth, flat-coloured shapes on Low;
+- merged curved fountain streams from Medium up, timber flower beds with tiered petalled flowers,
   120/220/320/420 grass tufts, and garden-textured tree/shrub cores;
 - three `bench.glb` benches with deterministic box-projected UVs and wood, plus a procedural fallback
   with wood and metal.
 
-Post-processing is tiered: Low has none; Medium adds subtle bloom, low SSAO (8 samples), and ACES tone
-mapping; High adds medium bloom, medium SSAO (8), subtle vignette, and ACES; Ultra adds full bloom,
-high SSAO (16), medium vignette, and ACES. Composer MSAA is removed on Medium/High/Ultra; the canvas
-`antialias` covers the Low default framebuffer. The effects use static values, so there is no pulsing or animated exposure.
+Post-processing is tiered: Low has none; the others have contact shadows, a glow around what shines by itself (lamps, signs,
+sparkles; never a white wall), a vignette from High up, ACES tone mapping and smooth edges. The values are in
+[Rendering and Performance](../technical/rendering-performance.md#effects-pipeline). Nothing pulses and the exposure is fixed.
 
 Only the 1K HDRI ships. High/Ultra keep the stronger environment intensity but do not request a 2K
 file. The 2K variant remains a documented future asset, not a current feature.
 
 > **Prototype note:** The scene is a hybrid: authored GLBs (characters and benches) sit inside an
-> authored-geometry environment whose visible surfaces are now photographic. The animated water is
+> authored-geometry environment whose visible surfaces are now photographic. The water is
 > the only intentionally procedural surface path. Do not describe the world as a fully asset-based
 > production scene, and do not treat headless screenshots as proof of frame rate.
 
