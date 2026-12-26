@@ -633,6 +633,33 @@ describe('PlazaRoom homes (TASK-076)', () => {
       expect(tab.attachment.assembling).toBeNull();
     });
 
+    it('does not start if the player walks away while storage confirms the start', async () => {
+      const { tab, other, store, send, act } = await boxed();
+      const started = Promise.withResolvers<void>();
+      const response = Promise.withResolvers<number | null>();
+      vi.spyOn(store!, 'startAssembly').mockImplementation(() => {
+        started.resolve();
+        return response.promise;
+      });
+
+      const pending = act('start');
+      await started.promise;
+      vi.advanceTimersByTime(500);
+      await send(tab, {
+        type: 'move',
+        position: { x: NEXT_TO_IT.x - 0.4, z: NEXT_TO_IT.z },
+        rotation: 0,
+        moving: true,
+      });
+      expect(tab.attachment.player?.moving).toBe(true);
+      response.resolve(0);
+      await pending;
+
+      expect(tab.attachment.assembling).toBeNull();
+      expect(store!.saved).toEqual([{ id: TABLE, done: 0, isWorking: false }]);
+      expect(progress(other)).toMatchObject({ itemId: TABLE, done: 0, playerId: null });
+    });
+
     it('refuses what is far away, built, unknown or too soon', async () => {
       const { tab, store, act } = await boxed();
       const refused = async (itemId?: string) => {

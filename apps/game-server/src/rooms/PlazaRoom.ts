@@ -926,8 +926,15 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     const startedAt = Date.now();
     const work: Assembling = { itemId, steps, done, startedAt, seenAt: startedAt };
     const fresh = this.readAttachment(ws);
-    // Gone while the database answered.
-    if (!fresh?.player) return this.keepSteps(attachment.roomId, work);
+    // Movement and seating can change while storage is confirming the start.
+    if (
+      !fresh?.player ||
+      fresh.seat ||
+      fresh.player.moving ||
+      this.home.stepsOfBox(itemId, fresh.player.position, startedAt) === null
+    ) {
+      return this.keepSteps(attachment.roomId, work);
+    }
     fresh.assembling = work;
     ws.serializeAttachment(fresh);
     const playerId = fresh.player.id;
