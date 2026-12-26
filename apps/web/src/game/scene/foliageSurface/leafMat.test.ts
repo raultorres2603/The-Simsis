@@ -40,8 +40,9 @@ describe('leafMatTexture', () => {
   it('is one shared texture that can be drawn before the photograph has loaded', () => {
     const texture = leafMatTexture();
     expect(leafMatTexture()).toBe(texture);
-    expect(texture.image.width).toBe(1);
+    // The size of the finished mat, so it never has to be made again on the GPU.
+    expect(texture.image.width).toBe(SIDE);
     // Middle grey, leaning nowhere.
-    expect([...(texture.image.data as Uint8Array)]).toEqual([128, 128, 128, 255]);
+    expect([...(texture.image.data as Uint8Array).slice(-4)]).toEqual([128, 128, 128, 255]);
   });
 });

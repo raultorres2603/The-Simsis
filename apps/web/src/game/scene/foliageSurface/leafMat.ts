@@ -152,15 +152,22 @@ function drawMat(sheet: HTMLImageElement): Uint8Array | null {
   return packMat(light.getImageData(...whole).data, lean.getImageData(...whole).data, SIDE);
 }
 
+/** Even grey leaning nowhere, in the size of the finished mat: storage on the GPU cannot grow. */
+function plainMat(): Uint8Array {
+  const pixels = new Uint8Array(SIDE * SIDE * 4).fill(byte(0.5));
+  for (let index = 3; index < pixels.length; index += 4) pixels[index] = 255;
+  return pixels;
+}
+
 let shared: DataTexture | null = null;
 
 /**
- * The mat every foliage surface reads, for the whole visit. It is one even grey texel until the
- * sheet has been read, and stays so if it cannot be.
+ * The mat every foliage surface reads, for the whole visit. It is plain until the sheet has been
+ * read, and stays so if it cannot be.
  */
 export function leafMatTexture(): DataTexture {
   if (shared) return shared;
-  const texture = new DataTexture(new Uint8Array([byte(LEAF_MAT_MEAN), 128, 128, 255]), 1, 1);
+  const texture = new DataTexture(plainMat(), SIDE, SIDE);
   texture.wrapS = RepeatWrapping;
   texture.wrapT = RepeatWrapping;
   texture.magFilter = LinearFilter;
@@ -174,9 +181,7 @@ export function leafMatTexture(): DataTexture {
   sheet.onload = () => {
     const pixels = drawMat(sheet);
     if (!pixels) return;
-    // The size changes, and storage on the GPU has a fixed one.
-    texture.dispose();
-    texture.image = { data: pixels, width: SIDE, height: SIDE };
+    texture.image.data = pixels;
     texture.needsUpdate = true;
   };
   sheet.src = ASSET_ENTRIES.foliage.variants['512']!.albedo;
