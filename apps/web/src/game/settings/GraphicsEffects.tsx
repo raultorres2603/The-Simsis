@@ -9,8 +9,15 @@ import {
 import { ToneMappingMode, type NormalPass } from 'postprocessing';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useContext, useEffect, useLayoutEffect, useRef } from 'react';
-import { BLOOM_PRESETS, SSAO_PRESETS, VIGNETTE_PRESETS, type SsaoPreset } from './effectPresets';
+import {
+  BLOOM_PRESETS,
+  CONTACT_OCCLUSION,
+  SSAO_PRESETS,
+  VIGNETTE_PRESETS,
+  type SsaoPreset,
+} from './effectPresets';
 import { isWebGPURenderer, withDisplayOutput } from './rendererBackend';
+import { softenOcclusion } from './softOcclusion';
 import { useEffectiveGraphicsConfig } from './useEffectiveGraphicsConfig';
 
 // The opt-in WebGPU chain (`docs/specs/webgpu-live-effects.md`); loaded only
@@ -47,7 +54,12 @@ function SsaoEffect({ preset, resolutionScale }: { preset: SsaoPreset; resolutio
   if (!normalPass && !downSamplingPass) return null;
 
   return (
-    <SSAO samples={preset.samples} rings={4} radius={preset.radius} intensity={preset.intensity} />
+    <SSAO
+      ref={softenOcclusion}
+      samples={preset.samples}
+      intensity={preset.strength}
+      {...CONTACT_OCCLUSION}
+    />
   );
 }
 

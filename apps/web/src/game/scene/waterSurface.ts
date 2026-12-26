@@ -36,6 +36,7 @@
 import * as THREE from 'three';
 import type { GraphicsSetting } from '../settings/GraphicsConfig';
 import { setNodePatch } from './nodePatches';
+import { SUN_POSITION } from './sunlight';
 
 /** 0 = Low, 1 = Medium, 2 = High, 3 = Ultra. */
 export type WaterSurfaceLevel = 0 | 1 | 2 | 3;
@@ -46,9 +47,6 @@ export function waterSurfaceLevel(setting: GraphicsSetting): WaterSurfaceLevel {
   if (setting === 'high') return 2;
   return 3;
 }
-
-/** Warm sun direction from `Lighting.tsx` (`[14, 22, 10]`), normalised at use. */
-const WATER_SUN_DIRECTION: readonly [number, number, number] = [14, 22, 10];
 
 export interface WaterPoolSpec {
   /** Disc radius in metres; drives the shallow-to-deep tint and rim foam. */
@@ -252,7 +250,7 @@ export function createWaterMaterial(options: WaterMaterialOptions): THREE.MeshSt
     uWsRadius: { value: pool.radius },
     uWsRippleOrigin: { value: pool.rippleOrigin },
     uWsRipple: { value: level >= 1 ? pool.rippleStrength : 0 },
-    uWsSun: { value: new THREE.Vector3(...WATER_SUN_DIRECTION).normalize() },
+    uWsSun: { value: new THREE.Vector3(...SUN_POSITION).normalize() },
     uWsSparkle: { value: level >= 2 ? (pool.sparkle ?? 0.45) : 0 },
   };
   const material = new THREE.MeshStandardMaterial({

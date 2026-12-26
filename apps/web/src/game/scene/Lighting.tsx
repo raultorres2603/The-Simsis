@@ -3,6 +3,8 @@ import { useWorldStore } from '../../state/useWorldStore';
 import { AssetBoundary } from '../loaders/AssetErrorBoundary';
 import { ASSET_PATHS } from '../loaders/assetManifest';
 import { useEffectiveGraphicsConfig } from '../settings/useEffectiveGraphicsConfig';
+import { withoutSun } from './skyLight';
+import { SKY_ROTATION_Y, SUN_POSITION } from './sunlight';
 
 function SkyFallback({ indoor = false }: { indoor?: boolean }) {
   // Indoor maps get a gentler fill: skylights and shop lighting, not an open sky.
@@ -22,7 +24,7 @@ export function Lighting() {
   const config = useEffectiveGraphicsConfig();
   // Only the 1K HDRI ships. High/Ultra keep the stronger intensity without
   // requesting a 2K file that does not exist.
-  const environmentIntensity = config.hdrResolution === '2k' ? 0.72 : 0.62;
+  const environmentIntensity = config.hdrResolution === '2k' ? 1 : 0.95;
 
   return (
     <>
@@ -36,18 +38,20 @@ export function Lighting() {
           <Environment
             files={ASSET_PATHS.environment1k}
             background={false}
+            extensions={withoutSun}
+            environmentRotation={[0, SKY_ROTATION_Y, 0]}
             environmentIntensity={environmentIntensity}
           />
         </AssetBoundary>
       ) : null}
 
-      <ambientLight intensity={0.16} />
+      <ambientLight color="#ffecd6" intensity={0.22} />
       <hemisphereLight args={['#e8f6ff', '#6f8f5c', outdoor ? 0.38 : 0.32]} />
       <directionalLight
         castShadow
-        color="#fff2d8"
-        intensity={outdoor ? 2.5 : 1.55}
-        position={[14, 22, 10]}
+        color="#ffe9c9"
+        intensity={outdoor ? 3.1 : 1.6}
+        position={[...SUN_POSITION]}
         shadow-mapSize-width={config.shadowMapSize}
         shadow-mapSize-height={config.shadowMapSize}
         shadow-bias={-0.0004}
@@ -59,11 +63,8 @@ export function Lighting() {
           args={[-extent, extent, extent, -extent, 1, 80]}
         />
       </directionalLight>
-      <directionalLight
-        color="#bcdcff"
-        intensity={outdoor ? 0.3 : 0.36}
-        position={[-12, 10, -10]}
-      />
+      {/* Sky seen by the walls that the sun does not reach. */}
+      <directionalLight color="#bcdcff" intensity={outdoor ? 0.3 : 0.36} position={[16, 9, 3]} />
     </>
   );
 }
