@@ -419,12 +419,14 @@
 /* The workers who bring what was bought (TASK-082) */
 .delivery-status {
   position: absolute;
-  top: calc(max(14px, var(--safe-top)) + 72px);
+  /* Over the dock; the notices have the top of the screen. */
+  bottom: calc(max(14px, var(--safe-bottom)) + 92px);
   left: 50%;
   z-index: 11;
   display: flex;
   align-items: center;
   gap: 10px;
+  width: max-content;
   max-width: calc(100vw - 28px);
   min-height: 52px;
   padding: 4px 18px 4px 8px;
@@ -438,6 +440,11 @@
 
 .delivery-status:has(.button) {
   padding-right: 4px;
+}
+
+.delivery-status .button {
+  flex: none;
+  white-space: nowrap;
 }
 
 .delivery-status__icon,
@@ -459,7 +466,9 @@
   margin: 0;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  line-height: 1.2;
+  /* Two lines on the narrowest phones, before the button is cut. */
+  min-width: 0;
 }
 
 .delivery-marker {
@@ -1504,6 +1513,16 @@
 
   .nav-button:hover {
     transform: translateY(-1px);
+  }
+
+  /* The chat has the bottom here; the notices make room for it. */
+  .delivery-status {
+    top: calc(var(--safe-top) + 224px);
+    bottom: auto;
+  }
+
+  .delivery-status ~ .hud-toast {
+    margin-top: 58px;
   }
 
   .hud-toast {

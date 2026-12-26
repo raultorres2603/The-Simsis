@@ -124,7 +124,7 @@ function addOpenings(builder: PartBuilder): void {
   builder.group({ x: HOUSE_DOOR_X, z: minZ }, () => {
     for (const side of [-1, 1]) {
       builder.box('woodDark', 0.08, 2.16, 0.07, { x: side * 0.49, y: 1.08, z: 0.035 });
-      // The lining of the opening, and the light floor of the landing beyond: only an open door shows them.
+      // The lining of the opening and the floor of the landing are only seen through the open door.
       builder.box('woodDark', 0.02, FRONT_DOOR.height, OUTER, {
         x: (side * FRONT_DOOR.width) / 2,
         y: FRONT_DOOR.height / 2,
@@ -132,7 +132,7 @@ function addOpenings(builder: PartBuilder): void {
       });
     }
     builder.box('woodDark', 1.06, 0.08, 0.07, { y: 2.14, z: 0.035 });
-    builder.floorPlane('taupe', 2.4, 1.6, { y: -0.004, z: -OUTER - 0.8 });
+    builder.floorPlane('taupe', 1, 0.8, { y: -0.004, z: -OUTER - 0.4 });
     builder.floorPlane('soil', 0.8, 0.5, { y: 0.014, z: 0.38 });
   });
 

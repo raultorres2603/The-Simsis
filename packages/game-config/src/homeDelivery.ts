@@ -27,8 +27,8 @@ const FREE_SPEED = 1.5;
 /** Two workers never cross in the doorway. */
 const DOORWAY_SECONDS = 1.6;
 
-/** Where the player stands to open: beside the way in, clear of the leaf. */
-export const DELIVERY_DOOR_SPOT: Vec2 = { x: 3.3, z: -2.45 };
+/** Where the player stands to open: beside the way in, on the side of the handle and clear of the leaf. */
+export const DELIVERY_DOOR_SPOT: Vec2 = { x: 4.45, z: -2.8 };
 /** How near that spot the room wants the player who opens. */
 export const DELIVERY_DOOR_REACH = 1.5;
 

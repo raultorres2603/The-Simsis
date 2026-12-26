@@ -27,9 +27,11 @@ export interface JobMoment {
 const SEEN_FROM = 0.3;
 /** The first worker waits behind the door, steps in to greet, and goes back for the load. */
 const GREETING = {
-  outside: -3.95,
-  behind: -3.55,
-  inside: -2.95,
+  behind: { x: HOUSE_DOOR_X, z: -3.55 },
+  inside: { x: 3.65, z: -2.6 },
+  outside: { x: HOUSE_DOOR_X, z: -3.95 },
+  /** Towards the player, who stands on the other side of the way in. */
+  heading: 1.35,
   steps: [0.9, 1.7],
   back: 2.5,
 } as const;
@@ -68,15 +70,18 @@ function headingAt(route: readonly Vec2[], distance: number): number {
 }
 
 function greetingMoment(seconds: number): JobMoment {
-  const { outside, behind, inside, steps, back } = GREETING;
+  const { outside, behind, inside, heading, steps, back } = GREETING;
   const leaving = ramp(seconds, back + 0.3, GREETING_SECONDS);
-  const z = behind + (inside - behind) * ramp(seconds, ...steps);
+  const arriving = ramp(seconds, ...steps);
+  const at = (axis: 'x' | 'z') => {
+    const near = behind[axis] + (inside[axis] - behind[axis]) * arriving;
+    return near + (outside[axis] - near) * leaving;
+  };
   return {
     stage: 'greeting',
     progress: clamp01(seconds / GREETING_SECONDS),
-    position: { x: HOUSE_DOOR_X, z: z + (outside - z) * leaving },
-    // Looks at the player, who is to the west of the door.
-    heading: -0.5 + (Math.PI + 0.5) * ramp(seconds, back, back + 0.5),
+    position: { x: at('x'), z: at('z') },
+    heading: heading * arriving + (Math.PI - heading) * ramp(seconds, back, back + 0.5),
     speed: (seconds > steps[0] && seconds < steps[1]) || leaving > 0 ? LOADED_SPEED : 0,
     hidden: leaving === 1,
   };

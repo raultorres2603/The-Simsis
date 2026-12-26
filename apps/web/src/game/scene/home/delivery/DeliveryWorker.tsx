@@ -147,7 +147,10 @@ export function DeliveryWorker({ index, jobs, kit, cardboard, detail, shown }: P
           debugKey={`npc:${name}`}
           variantSeed={`npc:${name}`}
         />
-        {greeting ? <SpeechBubble>{translate(locale, 'delivery.hello')}</SpeechBubble> : null}
+        {/* Over the name of the player, who is beside them. */}
+        <group position-y={0.45}>
+          {greeting ? <SpeechBubble>{translate(locale, 'delivery.hello')}</SpeechBubble> : null}
+        </group>
       </group>
       <group ref={propsGroup}>
         <primitive object={props.group} />

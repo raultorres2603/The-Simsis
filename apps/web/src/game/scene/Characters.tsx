@@ -45,6 +45,7 @@ import { useEffectiveGraphicsConfig } from '../settings/useEffectiveGraphicsConf
 import { localPlayerRuntime } from '../systems/localPlayer';
 import { findInteractable, getActiveNavGrid, getActiveWorld } from '../world/activeWorld';
 import { completePendingPlace } from '../world/placeActions';
+import { doorHand } from '../world/receiveDelivery';
 import { cancelPendingPlace } from '../world/placeState';
 import { applySeatedObstacles } from '../systems/seatedObstacles';
 import { resetKeyboardState, useKeyboard } from '../systems/useKeyboard';
@@ -867,6 +868,7 @@ export function PlayerAvatar() {
         debugLocal
         heldItemId={carried ?? meal?.itemId ?? null}
         meal={meal}
+        work={doorHand}
         debugKey="local"
         variantSeed={selfId ?? 'local'}
         getPosition={getLocalPosition}

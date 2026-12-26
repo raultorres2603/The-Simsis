@@ -106,7 +106,8 @@ export class JobProps {
       this.carton = new Carton(size);
       this.cartonMesh = new THREE.Mesh(this.carton.geometry, cardboard);
       this.cartonMesh.castShadow = true;
-      this.cartonMesh.receiveShadow = true;
+      // The hard shadows of Low draw stripes on something this thin.
+      this.cartonMesh.receiveShadow = detail !== 'low';
       this.box.add(this.cartonMesh);
     } else {
       this.roll = this.meshes(buildRoll(size.x, detail));

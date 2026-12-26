@@ -86,7 +86,8 @@ else, guests included. Visits are a later phase.
 
 ## Protocol v2
 
-`PROTOCOL_VERSION` is `11` (TASK-078: `HomeStructure` has no `ceiling`, so a v10 browser would refuse every home). TASK-077
+`PROTOCOL_VERSION` is `12` (TASK-082: `home-delivery-open`, `home-delivery` and `delivery` in `home-saved`, which a v11 browser refuses). TASK-078
+bumped it to `11` (`HomeStructure` has no `ceiling`, so a v10 browser would refuse every home). TASK-077
 bumped it to `10` (`structure` in `home-save` and `home-saved`; a v9 browser would walk through walls it does not draw). TASK-076 bumped it to `9` (the four `home-` messages). TASK-072 and TASK-073 bumped it to `8` (`payslip` loses `newLevel` and gains `rentCoins`; `street` and `house` rooms). TASK-071 bumped it to `7` (`payslip`, and coins are euro cents). TASK-040 slice 40B bumped it to `2` for the additive `join.entry` field
 and the `shop-exit` message; TASK-055 bumps it to `3` for the needs message, the `action.orderId`
 field and the `sleep`/`eat`/`drink` actions, so an older client cannot send an Eat/Drink without an
@@ -104,18 +105,19 @@ below that still say "v1" describe fields that are unchanged in v2.
 
 ### Client messages
 
-| Type                | Fields                                              | Validation notes                                                                                              |
-| ------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `join`              | `protocolVersion`, `name`, `appearance`, `entry?`   | Positive integer version; name 2–20; appearance valid; `entry` matches `^[a-z0-9-]+$`, at most 32 characters. |
-| `move`              | `position {x,z}`, `rotation`, `moving`, `running?`  | Finite coordinates in `[-1000, 1000]`; finite rotation; booleans; `running` optional.                         |
-| `profile`           | `name`, `appearance`                                | Same name and appearance schemas as join.                                                                     |
-| `chat`              | `text`                                              | Trimmed, 1–200 characters.                                                                                    |
-| `ping`              | `timestamp`                                         | Finite number.                                                                                                |
-| `emote`             | `emote`                                             | Closed enum: `'wave'`. Strict object, no extra keys.                                                          |
-| `action`            | `actionId`, `objectId?`, `seatIndex?`, `orderId?`   | Action id enum; object id 1–64 chars; seat index integer 0–15; `orderId` a UUID (TASK-055 Eat/Drink only).    |
-| `shop-exit`         | `shopId`                                            | Closed enum `SHOP_IDS` (shared with the catalog); anything else is `invalid-message`.                         |
-| `equipment-changed` | none                                                | Strict object with no fields. Asks the server to re-read the sender's stored equipment.                       |
-| `home-save`         | `requestId`, `revision`, `expectedTotal`, `changes` | UUID; integers; `changes` has `moves`, `sells` and `buys`, at most 75 each, with cells inside the home grid.  |
+| Type                 | Fields                                              | Validation notes                                                                                              |
+| -------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `join`               | `protocolVersion`, `name`, `appearance`, `entry?`   | Positive integer version; name 2–20; appearance valid; `entry` matches `^[a-z0-9-]+$`, at most 32 characters. |
+| `move`               | `position {x,z}`, `rotation`, `moving`, `running?`  | Finite coordinates in `[-1000, 1000]`; finite rotation; booleans; `running` optional.                         |
+| `profile`            | `name`, `appearance`                                | Same name and appearance schemas as join.                                                                     |
+| `chat`               | `text`                                              | Trimmed, 1–200 characters.                                                                                    |
+| `ping`               | `timestamp`                                         | Finite number.                                                                                                |
+| `emote`              | `emote`                                             | Closed enum: `'wave'`. Strict object, no extra keys.                                                          |
+| `action`             | `actionId`, `objectId?`, `seatIndex?`, `orderId?`   | Action id enum; object id 1–64 chars; seat index integer 0–15; `orderId` a UUID (TASK-055 Eat/Drink only).    |
+| `shop-exit`          | `shopId`                                            | Closed enum `SHOP_IDS` (shared with the catalog); anything else is `invalid-message`.                         |
+| `equipment-changed`  | none                                                | Strict object with no fields. Asks the server to re-read the sender's stored equipment.                       |
+| `home-save`          | `requestId`, `revision`, `expectedTotal`, `changes` | UUID; integers; `changes` has `moves`, `sells` and `buys`, at most 75 each, with cells inside the home grid.  |
+| `home-delivery-open` | none                                                | Strict object with no fields. Lets the workers in (TASK-082).                                                 |
 
 The schemas are strict objects: unknown keys fail validation. The full definitions are in
 [`packages/game-types/src/index.ts`](../../packages/game-types/src/index.ts), and the runtime schemas
@@ -420,7 +422,7 @@ the money. On success the sender gets `home-saved`, the other windows `home-layo
 piece now is moved with a `player-moved` that includes themselves.
 
 `home-save-rejected` carries one of `HOME_SAVE_ERRORS`: `unavailable`, `invalid-layout`, `stale-layout`, `price-changed`,
-`insufficient-funds`, `seated` or `rate-limited`. A client without an answer sends the same `requestId` again, by itself after a reconnection, which never charges
+`insufficient-funds`, `seated`, `rate-limited` or `delivery-running`. A client without an answer sends the same `requestId` again, by itself after a reconnection, which never charges
 twice.
 
 **Walls and finishes (TASK-077).** `changes.structure` of `home-save` has the layers of `HomeStructure` that change, whole and
@@ -428,6 +430,14 @@ run-length encoded (`a12b3`), so a retry says the same whatever the room has by 
 well formed (`isHomeStructure`) or breaks a rule (`structureIssue`), and then runs the furniture rules with the new walls.
 `home-saved` carries the five layers as stored. A request that would not fit in the 8 KiB of a room message is refused by the
 browser, which asks to save in parts.
+
+**Delivery (TASK-082).** `home-delivery-open` opens the front door to the workers. The room answers `delivery-refused` unless it comes
+from the owner, within 1.5 m of the place beside the door, at most once a second and while nothing is being saved. It works out with
+`deliveryPlan` when each piece will be installed, `home_delivery_start` keeps those times, and every window gets `home-delivery`:
+`arrivesInMs`, `elapsedMs` since the door was opened and `readyInMs` for each piece, all counted from the moment it is sent, because
+the clocks of the browsers cannot be trusted. `home-saved` carries the same as `delivery`, and the browser reads it from the database
+when it loads. The browser moves the workers with the same plan. Until a piece is installed the room answers `invalid-object` to
+whoever tries to use it; its place is solid from the moment it is paid, so the walkable flat never changes with the clock.
 
 If the furniture cannot be read, the flat is empty for the room: the owner can walk, but not sit down or save. Without a
 database key it has the starter furniture.
@@ -470,6 +480,7 @@ unexpected close stops the ping timer before the reconnect attempt is scheduled.
 | `order-consumed`      | Error   | The order was already eaten or drunk.                                                                                               |
 | `order-expired`       | Error   | The order is older than the ten-minute hold window.                                                                                 |
 | `needs-unavailable`   | Error   | The room has no needs store, the saved row did not load, or the consume call failed or timed out (rarely after the order was used). |
+| `delivery-refused`    | Error   | `home-delivery-open` from far away, by somebody else, too soon, or with nobody waiting (TASK-082).                                  |
 | `shop-too-far`        | Error   | `shop-exit` arrived while the player was farther than the shop counter's interaction radius (3.2 units).                            |
 | `invalid-shop`        | Error   | `shop-exit` named a known shop id that is not in the room's world (for example any shop id in the plaza).                           |
 | `1011`                | Close   | Unexpected socket error; the room closes with “Socket error”.                                                                       |

@@ -5,7 +5,7 @@ import { WorkerIcon } from '../../../../ui/home/WorkerIcon';
 import { requestDelivery } from '../../../world/receiveDelivery';
 
 /** Over the sign of the front door. */
-const HEIGHT = 3.05;
+const HEIGHT = 3.4;
 
 /**
  * The icon that says the workers are at the door (TASK-082). The scene is hidden from screen readers

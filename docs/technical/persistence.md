@@ -70,7 +70,7 @@ by 100 and replaces every price of the shop and café seeds. `20261220000200_job
 `20261221000100_monthly_payslips.sql` add [Jobs and payslips](#jobs-and-payslips-task-071), and
 `20261223000100_gem_promotions.sql` sells promotions for gems (TASK-072). `20261223000200_homes_and_rent.sql` adds
 [Homes and rent](#homes-and-rent-task-073), `20261224000100_wall_view.sql` adds `profiles.wall_view` (TASK-074), and `20261225000100_home_editor.sql` the
-[home furniture](#home-furniture-task-076).
+[home furniture](#home-furniture-task-076). `20261229000100_home_delivery.sql` adds [Home delivery](#home-delivery-task-082).
 
 ### `public.profiles`
 
@@ -362,6 +362,20 @@ consumption.
 - `home_commit` takes `structure` in `p_changes`, encoded; `decode_home_layer` undoes it. It adds the cost to the total, stores
   the result and writes `home_orders.works_coins`. New errors: `invalid_structure` and `unknown_finish`.
 
+### Home delivery (TASK-082)
+
+- `home_items.installed_at`: null while the piece is on order, in the future while it is being unpacked, and in the past once it is
+  installed. Nothing runs when the work ends: every state is a comparison with `now()`.
+- `homes.delivery_arrives_at` and `delivery_started_at`: when the workers of the last order are at the door, and when the player
+  opened to them (null until then).
+- `home_commit` leaves purchases on order and sends the workers, 10 seconds after the last purchase. It refuses any save while they
+  work (`delivery_running`). A piece stored on order stays so, and comes with the visit after it is placed.
+- `home_delivery(p_user)` (`authenticated` and `service_role`, with the rights of the caller, so RLS applies) returns the visit in
+  milliseconds from now, or null without one. `home_layout` includes it.
+- `home_delivery_start(p_user, p_ready)` (`service_role` only) starts the work. `p_ready` says how many seconds each piece takes and
+  must name exactly what is on order; the times come from `deliveryPlan` in `packages/game-config/src/homeDelivery.ts`. Starting
+  twice changes nothing. Errors: `no_delivery`, `workers_on_the_way`, `wrong_items`. It moves no value.
+
 ### Triggers
 
 `public.set_updated_at()` stamps `updated_at` on update. It uses a fixed empty `search_path` and no
@@ -391,6 +405,7 @@ the `after insert` trigger on `homes` that furnishes it.
 | `promote_job`               | `authenticated` | Debits gems, the only function that does; nothing credits them          |
 | `work_settle`               | `service_role`  | Credits the salary minus the rent                                       |
 | `home_commit`               | `service_role`  | Debits purchases and works; credits 95 % of the price paid when selling |
+| `home_delivery_start`       | `service_role`  | Says when what was bought can be used; moves no value                   |
 
 ## RLS, grants, and ownership
 

@@ -143,9 +143,9 @@ describe('the visit', () => {
 
 describe('the door', () => {
   it('has room beside it for the player, however close the furniture is', () => {
-    const crowded = withPieces(bought('bookshelf', 27, 3, 0), bought('plant', 29, 7));
+    const crowded = withPieces(bought('plant', 37, 8), bought('plant', 29, 7));
     const { geometry } = buildHouse(crowded).world;
-    expect(isBodyWalkable(DELIVERY_DOOR_SPOT, 0.8, undefined, geometry)).toBe(true);
+    expect(isBodyWalkable(DELIVERY_DOOR_SPOT, -2.4, undefined, geometry)).toBe(true);
     expect(homeIssues(STARTER_HOME).size).toBe(0);
   });
 });

@@ -206,8 +206,8 @@ export function wallPlane(
 
 type Range = readonly [from: number, to: number];
 
-/** The leaf of the front door. */
-export const FRONT_DOOR = { width: 0.9, height: 2.08 } as const;
+/** The leaf of the front door, and where its handle is from the middle of the opening. */
+export const FRONT_DOOR = { width: 0.9, height: 2.08, handle: { x: 0.34, y: 1.02 } } as const;
 
 /** What the two tall outer walls leave open: the windows to the west, the front door to the north. */
 const OPENINGS: Readonly<Record<WallAxis, readonly { along: Range; height: Range }[]>> = {
