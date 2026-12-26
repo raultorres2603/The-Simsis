@@ -32,7 +32,7 @@ export interface DeliveryView {
 }
 
 /** The door closes behind the last worker. */
-export const DOOR_CLOSES_SECONDS = 1;
+const DOOR_CLOSES_SECONDS = 1;
 
 export function onThisClock(
   delivery: HomeDelivery | null,
@@ -74,7 +74,7 @@ function endOf(times: DeliveryTimes): number {
 }
 
 /** The moment of a visit, and when it changes next. */
-export function viewDelivery(
+function viewDelivery(
   times: DeliveryTimes,
   endsAt: number,
   now: number,

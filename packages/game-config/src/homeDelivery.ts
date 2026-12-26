@@ -41,6 +41,9 @@ const INSIDE: Vec2 = { x: HOUSE_DOOR_X, z: -2.75 };
 const STAND_GAP = { min: 0.2, ideal: 0.35, max: 1.4 } as const;
 /** What standing at the side of a piece counts, in metres, against standing in front. */
 const SIDE_PENALTY = 0.45;
+/** Metres two workers keep between them, and what standing closer counts. */
+const ELBOW_ROOM = 0.6;
+const CROWD_PENALTY = 2;
 /** Height at which a hanging piece is unpacked when there is furniture below, at most. */
 const WORKTOP_HEIGHT = 0.92;
 
@@ -130,11 +133,18 @@ function isWalled(walls: readonly GridRect[], a: Vec2, b: Vec2): boolean {
   return false;
 }
 
-/** The way to the best place to work on a piece: close to it, in front, and on its side of the walls. */
+const standOf = (job: DeliveryJob): Vec2 => job.route.at(-1)!;
+const isClose = (a: Vec2, b: Vec2): boolean => Math.hypot(a.x - b.x, a.z - b.z) < ELBOW_ROOM;
+
+/**
+ * The way to the best place to work on a piece: close to it, in front, on its side of the walls and away
+ * from where others are working.
+ */
 function routeBeside(
   { item, piece, area }: Load,
   grid: WalkabilityGrid,
   walls: readonly GridRect[],
+  others: readonly Vec2[],
 ): Route | null {
   const centre = pieceCentre(piece, item.at!);
   const front = { x: Math.sin(centre.rotation), z: Math.cos(centre.rotation) };
@@ -150,8 +160,12 @@ function routeBeside(
     if (gap < STAND_GAP.min || gap > STAND_GAP.max) return;
     const ahead = (point.x - middle.x) * front.x + (point.z - middle.z) * front.z;
     const side = Math.abs((point.x - middle.x) * front.z - (point.z - middle.z) * front.x);
+    const crowded = others.some((other) => isClose(other, point));
     const score =
-      Math.abs(gap - STAND_GAP.ideal) + side / 10 + (ahead < depth / 2 ? SIDE_PENALTY : 0);
+      Math.abs(gap - STAND_GAP.ideal) +
+      side / 10 +
+      (ahead < depth / 2 ? SIDE_PENALTY : 0) +
+      (crowded ? CROWD_PENALTY : 0);
     spots.push({ point, score });
   });
   spots.sort((a, b) => a.score - b.score);
@@ -214,7 +228,9 @@ export function deliveryPlan(home: HomeDesign, ids: readonly string[]): Delivery
   const jobs: DeliveryJob[] = [];
   for (const load of loads) {
     const { item, piece, area } = load;
-    const inside = routeBeside(load, grid, walls)?.waypoints ?? [];
+    const worker = freeAt.indexOf(Math.min(...freeAt));
+    const busy = jobs.filter((job) => job.installedAt > freeAt[worker]!);
+    const inside = routeBeside(load, grid, walls, busy.map(standOf))?.waypoints ?? [];
     const route = [...LANDING, INSIDE, ...inside];
     const length = pathLength(route);
     const carry = length / LOADED_SPEED;
@@ -225,15 +241,17 @@ export function deliveryPlan(home: HomeDesign, ids: readonly string[]): Delivery
       const other = loads.find((entry) => entry.item.id === job.itemId)!;
       return LAYER_ORDER[other.piece.layer] < LAYER_ORDER[piece.layer] && overlap(other.area, area);
     });
-    const ready = Math.max(0, ...below.map((job) => job.installedAt)) - carry - DROP_SECONDS;
-    const worker = freeAt.indexOf(Math.min(...freeAt));
+    const built = Math.max(0, ...below.map((job) => job.installedAt)) - DROP_SECONDS;
+    // Where there is only one spot to work from, whoever is there finishes first.
+    const stand = route.at(-1)!;
+    const inTheWay = busy.filter((job) => isClose(standOf(job), stand));
+    const clear = Math.max(0, ...inTheWay.map((job) => job.installedAt));
     const away = carry + DROP_SECONDS + unpack;
     const startsAt = doorway.book(
-      Math.max(freeAt[worker]!, ready),
+      Math.max(freeAt[worker]!, Math.max(built, clear) - carry),
       toDoor / LOADED_SPEED,
       away + (length - toDoor) / FREE_SPEED,
     );
-    const stand = route.at(-1)!;
     const { x, z, rotation } = pieceCentre(piece, item.at!);
     const goneAt = startsAt + away + length / FREE_SPEED;
     freeAt[worker] = goneAt;

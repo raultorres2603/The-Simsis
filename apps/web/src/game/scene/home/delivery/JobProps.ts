@@ -31,7 +31,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 const RIGHT = new THREE.Vector3(1, 0, 0);
 const ONE = new THREE.Vector3(1, 1, 1);
 
-export interface JobPropsOptions {
+interface JobPropsOptions {
   readonly job: DeliveryJob;
   readonly piece: FurnitureDefinition;
   readonly kit: HomeKit;

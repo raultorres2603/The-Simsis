@@ -5,7 +5,7 @@ import { solveElbow } from './armRig';
  * Bends the knees while the feet stay where they are (TASK-082). It works on the pose of the frame, so
  * no bone axis is assumed: each bone is turned from where it points to where it has to point.
  */
-export interface LegRig {
+interface LegRig {
   /** Undoes the last frame. Call before the mixer. */
   restore(): void;
   /** The body has been lowered by `drop` metres: puts the feet back on the floor. */

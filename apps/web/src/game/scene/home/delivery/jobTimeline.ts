@@ -9,7 +9,7 @@ import {
 import type { Vec2 } from '@the-simsis/game-types';
 
 /** What a worker is doing at each moment of a job (TASK-082). Pure: the scene only draws it. */
-export type JobStage = 'greeting' | 'carrying' | 'dropping' | 'unpacking' | 'leaving' | 'gone';
+type JobStage = 'greeting' | 'carrying' | 'dropping' | 'unpacking' | 'leaving' | 'gone';
 
 export interface JobMoment {
   readonly stage: JobStage;

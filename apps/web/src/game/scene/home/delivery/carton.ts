@@ -31,7 +31,7 @@ const SIDES = [
   { out: [1, 0], along: [0, -1] },
 ] as const;
 
-export type CartonPose = Pick<Opening, 'flaps' | 'fold'>;
+type CartonPose = Pick<Opening, 'flaps' | 'fold'>;
 export const CLOSED: CartonPose = { flaps: [0, 0, 0, 0], fold: 0 };
 
 export class Carton {

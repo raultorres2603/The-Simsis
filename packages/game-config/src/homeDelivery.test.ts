@@ -85,6 +85,27 @@ describe('the visit', () => {
     expect(plan.endsAt).toBe(Math.max(...plan.jobs.map((job) => job.goneAt)));
   });
 
+  it('never has two workers at the same spot', () => {
+    // A row of plants against each other: the best place to work on each is the same few cells.
+    const plants = [28, 31, 34, 37].flatMap((x) =>
+      [17, 20, 23].map((z) => ({ ...bought('plant', x, z), id: `plant-${x}-${z}` })),
+    );
+    const keep = STARTER_HOME.items.filter((item) => !item.id.startsWith('house-plant'));
+    const home = { ...STARTER_HOME, items: [...keep, ...plants] };
+    const { crew, jobs } = deliveryPlan(home, [...STARTER_IDS, ...plants.map((item) => item.id)]);
+    expect(crew).toBe(3);
+    for (const a of jobs) {
+      for (const b of jobs) {
+        const together =
+          Math.min(a.installedAt, b.installedAt) - Math.max(a.arrivesAt, b.arrivesAt);
+        if (a.worker >= b.worker || together < 0.05) continue;
+        const [here, there] = [a.route.at(-1)!, b.route.at(-1)!];
+        const apart = Math.hypot(here.x - there.x, here.z - there.z);
+        expect(apart, `${a.itemId} and ${b.itemId}`).toBeGreaterThan(0.45);
+      }
+    }
+  });
+
   it('waits for what a piece stands on, hangs over or lies under', () => {
     const { jobs } = plan;
     const after = (later: string, earlier: string) =>

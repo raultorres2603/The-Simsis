@@ -102,17 +102,17 @@ the server and the web together;** open tabs must reload (protocol 12). What hom
 
 ## 11. Acceptance criteria (testable)
 
-- [ ] **AC-01 — Plan.** Every product, wherever it goes, has a worker who can walk to it; crews, order and times follow 4.3
+- [x] **AC-01 — Plan.** Every product, wherever it goes, has a worker who can walk to it; crews, order and times follow 4.3
       (`homeDelivery.test.ts`).
-- [ ] **AC-02 — Database.** Purchases are on order; only the exact list starts, once, and not before the workers arrive; nothing
+- [x] **AC-02 — Database.** Purchases are on order; only the exact list starts, once, and not before the workers arrive; nothing
       is saved while they work (`verify.sql`).
-- [ ] **AC-03 — Authority.** The browser cannot install a piece nor open for another player (`verify-local-supabase.sh`), and the
+- [x] **AC-03 — Authority.** The browser cannot install a piece nor open for another player (`verify-local-supabase.sh`), and the
       room refuses from far away and keeps the seats on order closed (`home.test.ts`).
-- [ ] **AC-04 — Door.** Icon and HUD button take the character to the door, which opens; both greet (live).
-- [ ] **AC-05 — Boxes.** A box with hand truck, one by hand, one on a worktop, one for the wall and a rug are carried and opened
+- [x] **AC-04 — Door.** Icon and HUD button take the character to the door, which opens; both greet (live).
+- [x] **AC-05 — Boxes.** A box with hand truck, one by hand, one on a worktop, one for the wall and a rug are carried and opened
       without anything out of place (seen at several moments of each).
-- [ ] **AC-06 — Clock.** After a reload in the middle the work goes on where it was; after leaving, it is finished (live).
-- [ ] **AC-07 — Interface.** Desktop and mobile, both languages, keyboard ([evidence](../reviews/TASK-082/evidence.md)).
+- [x] **AC-06 — Clock.** After a reload in the middle the work goes on where it was; after leaving, it is finished (live).
+- [x] **AC-07 — Interface.** Desktop and mobile, both languages, keyboard ([evidence](../reviews/TASK-082/evidence.md)).
 
 ## 12. Test scenarios
 

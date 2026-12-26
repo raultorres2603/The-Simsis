@@ -16,7 +16,7 @@ export interface WorkPose {
   readonly crouch: number;
 }
 
-export interface WorkLayer {
+interface WorkLayer {
   /** Undoes the last frame. Call before the mixer. */
   restore(): void;
   /** Eases towards a pose; the result is how much the body has to be lowered before `apply`. */
