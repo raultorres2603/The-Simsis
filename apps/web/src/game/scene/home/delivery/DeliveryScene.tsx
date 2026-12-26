@@ -1,3 +1,4 @@
+import { STARTER_STRUCTURE } from '@the-simsis/game-config';
 import type { HomeItem } from '@the-simsis/game-types';
 import { useEffect, useLayoutEffect, useMemo } from 'react';
 import { getDeliveryPlan } from '../../../../home/homeDelivery';
@@ -32,7 +33,7 @@ export function DeliveryScene(props: Props) {
 function BoxesScene({ items, boxes, ...kit }: Props & { boxes: readonly HomeItem[] }) {
   const delivery = useWorldStore((state) => state.delivery);
   const assembling = useWorldStore((state) => state.assembling);
-  const structure = useGameStore((state) => state.home?.structure);
+  const structure = useGameStore((state) => state.home?.structure) ?? STARTER_STRUCTURE;
   const {
     detail,
     materialQuality: quality,
@@ -49,13 +50,14 @@ function BoxesScene({ items, boxes, ...kit }: Props & { boxes: readonly HomeItem
   const shared = useMemo(() => ({ library, palette }), [library, palette]);
   const { material } = cardboard;
   const stages = useMemo(
-    () => new AssemblyStages({ kit: shared, cardboard: material, detail }),
+    () => new AssemblyStages({ kit: shared, cardboard: material, detail }, { items, structure }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `show` tells it what changes later
     [shared, material, detail],
   );
   useEffect(() => () => stages.dispose(), [stages]);
   // Before anybody borrows one. Who stops or finishes gives theirs back, and it is shown as it is left.
   useLayoutEffect(() => {
-    if (structure) stages.show({ items, structure }, boxes);
+    stages.show({ items, structure }, boxes);
   }, [stages, items, structure, boxes, assembling]);
 
   const plan = getDeliveryPlan();

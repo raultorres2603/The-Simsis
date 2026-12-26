@@ -45,7 +45,7 @@ const propsOf = (job: DeliveryJob, isFree: () => boolean = () => true) =>
   new JobProps({
     job,
     item: STARTER_HOME.items.find((item) => item.id === job.itemId)!,
-    stages: new AssemblyStages({ kit, cardboard: material, detail: 'low' }),
+    stages: new AssemblyStages({ kit, cardboard: material, detail: 'low' }, STARTER_HOME),
     piece: getFurniture(job.sku)!,
     kit,
     cardboard: material,

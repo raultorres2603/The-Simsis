@@ -19,7 +19,7 @@ const TOO_FAR = 4;
 const WALK = 0.3;
 const ASIDE = 0.25;
 /** Standing on a pile, or in the place of the piece, which is only for what cannot be reached. */
-const ON_A_PILE = 0.7;
+const ON_A_PILE = 1.1;
 const IN_THE_PLACE = 0.35;
 const THROUGH_A_BOARD = 1.5;
 /** What a metre towards the camera counts: from there the body hides the work. The camera looks from +x +z. */
@@ -78,7 +78,7 @@ function costOf(spot: Spot, { target, from, piles, upright = [] }: Need): number
   const middle = middleOf(target);
   const aside = between(spot, middle) - reach;
   const towardsCamera = (spot.x - middle.x + spot.z - middle.z) / Math.SQRT2;
-  const onPile = piles.some((pile) => distanceTo(pile, spot) < 0.08);
+  const onPile = piles.some((pile) => distanceTo(pile, spot) < 0.14);
   return (
     Math.max(0, CLOSE - reach) * TOO_CLOSE +
     Math.max(0, reach - FAR) * TOO_FAR +

@@ -31,8 +31,14 @@ const WORK_DEPTH = 0.55;
 /** Most screws of a step, and how far one sticks out before it goes in. */
 const SCREWS = 2;
 const SCREW_OUT = 0.03;
-/** The first step begins from here on the screws of a step, in shares of fixing. */
-const TOOL_REACH = 0.16;
+/** Share of the time of a screw in which the tool goes to it. */
+const TOOL_ARRIVES = 0.16;
+/** From the screw to the hand on the tool. */
+const TOOL_GRIP = 0.155;
+/** How far a hand gets: across, from the body, and up. */
+const REACH = { across: 0.78, left: 0.18, shoulder: 1.45, arm: 0.66 } as const;
+/** Room in front of a drawer to push it in. */
+const DRAWER_ROOM = 0.26;
 /** From the floor to a part that is carried, and from the body. */
 const CARRY = { y: 1, z: 0.27, floor: 0.06 } as const;
 
@@ -201,8 +207,8 @@ export class AssemblyStage {
     const { floor, stand } = this.options;
     const { width, height } = (this.bundle.geometry as THREE.BoxGeometry).parameters;
     const taken = [...floor.taken, ...this.piles.map((pile) => pile.rect)];
-    const bounds = floor.bounds;
-    const { x, z, isTurned, rect } = placeOnFloor(width, height, stand, work, { bounds, taken });
+    const free = { ...floor, taken };
+    const { x, z, isTurned, rect } = placeOnFloor(width, height, stand, work, free);
     this.bundleSpot.position.set(x, 0.012 + BUNDLE.thickness / 2, z);
     this.bundleSpot.turn
       .setFromAxisAngle(UP, isTurned ? Math.PI / 2 : 0)
@@ -346,14 +352,14 @@ export class AssemblyStage {
 
   private planPart(step: number): StepPlan {
     const part = this.parts[step]!;
-    const { spot: before } = this.spotBefore(step);
+    const { spot: before, heading } = this.spotBefore(step);
     const pileRects = this.piles.map((pile) => pile.rect);
     const pile = this.piles.find((entry) => entry.parts.some(({ index }) => index === step))!;
     const others = pileRects.filter((rect) => rect !== pile.rect);
     const atPile = this.spots.best({ target: pile.rect, from: before, piles: others });
 
     const world = this.placeOf(part, step);
-    const target = this.rectOf(this.boxes[step]!);
+    const target = this.targetOf(step);
     const built = this.boxes.slice(0, step).flatMap((box) => (box ? [this.rectOf(box)] : []));
     const inside = freeInside(this.options.place, [...built, target]);
     const upright = this.uprightBoards(step);
@@ -361,9 +367,10 @@ export class AssemblyStage {
     const look = this.lookAt(spot, target, world);
     return {
       spot,
-      holes: this.chooseHoles(step, spot),
+      holes: this.chooseHoles(step, spot, look),
       phases: partPhases({
         seconds: this.lengthOf(step),
+        before: heading,
         toPile: this.spots.way(before, atPile),
         toPlace: this.spots.way(atPile, spot),
         pileHeading: headingTo(atPile, middle(pile.rect)),
@@ -371,6 +378,16 @@ export class AssemblyStage {
         home: this.wayHome(step, spot),
       }),
     };
+  }
+
+  /** What the hands do in a step, seen from above. A drawer is pushed in from further away. */
+  private targetOf(step: number): FloorRect {
+    const box = this.boxes[step]!;
+    if (this.steps[step]!.fix !== 'slide') return this.rectOf(box);
+    const front = box.clone();
+    front.min.z = front.max.z;
+    front.max.z += DRAWER_ROOM;
+    return this.rectOf(front);
   }
 
   /** What is built and high enough to be in the way, seen from above. */
@@ -392,12 +409,13 @@ export class AssemblyStage {
   }
 
   private planTurn(step: number): StepPlan {
-    const { spot: before } = this.spotBefore(step);
+    const { spot: before, heading } = this.spotBefore(step);
     const { stand, centre } = this.options;
     const way = this.spots.way(before, stand);
     const phases = turnPhases(
       this.lengthOf(step),
       way,
+      heading,
       headingTo(stand, centre),
       this.wayHome(step, stand),
     );
@@ -405,16 +423,25 @@ export class AssemblyStage {
   }
 
   /** The screws that can be reached best, seen from where the work is done. */
-  private chooseHoles(step: number, spot: Vec2): ScrewHole[] {
+  private chooseHoles(step: number, spot: Vec2, heading: number): ScrewHole[] {
     const { fix = 'screw' } = this.steps[step]!;
     if (fix !== 'screw') return [];
     const before = this.boxes.slice(0, step).filter((box) => box !== null);
     const world = new THREE.Vector3();
+    /** Across the floor, and too much for an arm when it is not finite. */
     const cost = ({ at }: ScrewHole) => {
       world.copy(at).applyMatrix4(this.body.matrixWorld);
-      return Math.hypot(world.x - spot.x, world.z - spot.z) + Math.abs(world.y - 0.9) * 0.3;
+      const across = Math.hypot(world.x - spot.x, world.z - spot.z);
+      const up = world.y + TOOL_GRIP - REACH.shoulder;
+      const isFar = across > REACH.across || Math.hypot(up, Math.max(0, across - 0.2)) > REACH.arm;
+      // The tool is in the right hand: it does not cross the body.
+      const left = (world.x - spot.x) * Math.cos(heading) - (world.z - spot.z) * Math.sin(heading);
+      if ((up > 0 && isFar) || across > REACH.across || left > REACH.left) return Infinity;
+      return across + Math.max(0, left);
     };
-    const holes = screwHoles(this.boxes[step]!, before).sort((a, b) => cost(a) - cost(b));
+    const holes = screwHoles(this.boxes[step]!, before)
+      .filter((hole) => Number.isFinite(cost(hole)))
+      .sort((a, b) => cost(a) - cost(b));
     const chosen = holes.slice(0, 1);
     const second = holes.find((hole) => hole.at.distanceTo(chosen[0]!.at) > 0.12);
     if (second && this.lengthOf(step) > 4) chosen.push(second);
@@ -613,6 +640,7 @@ export class AssemblyStage {
       shown.between(carried, near, arriving);
       shown.between(shown, final, going);
     }
+    liftOffFloor(shown, part.half);
     this.showLoose(part, shown);
     holdPart(this.hands, part.half, shown, this.bodily);
   }
@@ -664,7 +692,7 @@ export class AssemblyStage {
     const share = 1 / holes.length;
     const index = Math.min(holes.length - 1, Math.floor(progress / share));
     const own = progress / share - index;
-    const driven = ramp(own, TOOL_REACH, 0.85);
+    const driven = ramp(own, TOOL_ARRIVES, 0.85);
     this.showScrews(step, index + driven, holes);
     const { at, out } = holes[index]!;
     const world = this.point.copy(at).applyMatrix4(this.body.matrixWorld);
@@ -676,7 +704,7 @@ export class AssemblyStage {
     this.tool.quaternion
       .setFromUnitVectors(UP, away)
       .multiply(this.turn.setFromAxisAngle(UP, driven * Math.PI * 10));
-    const grip = world.addScaledVector(away, 0.155).applyMatrix4(this.inverse);
+    const grip = world.addScaledVector(away, TOOL_GRIP).applyMatrix4(this.inverse);
     this.hands.hold('right', grip, away.negate().transformDirection(this.inverse), 0.8);
     holdPart(this.hands, part.half, pose, this.bodily, 'left');
   }
@@ -742,6 +770,13 @@ export class AssemblyStage {
     this.screws.geometry.dispose();
     this.screws.dispose();
   }
+}
+
+/** A part that turns near the floor goes up as much as its lowest corner needs. */
+function liftOffFloor(pose: Pose, half: THREE.Vector3): void {
+  const up = UP.clone().applyQuaternion(pose.turn.clone().invert());
+  const reach = Math.abs(up.x) * half.x + Math.abs(up.y) * half.y + Math.abs(up.z) * half.z;
+  pose.position.y = Math.max(pose.position.y, reach);
 }
 
 function blend(from: number, to: number, amount: number): number {

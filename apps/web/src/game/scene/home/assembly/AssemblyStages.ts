@@ -2,6 +2,7 @@ import {
   cellsToWorld,
   footprint,
   getFurniture,
+  homePlan,
   parkedTops,
   pieceCentre,
   wayToPiece,
@@ -37,9 +38,11 @@ export class AssemblyStages {
   private readonly closed = new Map<string, { carton: Carton; mesh: THREE.Mesh }>();
   private readonly borrowed = new Set<string>();
   private waiting: ReadonlySet<string> = new Set();
-  private home: HomeDesign | null = null;
 
-  constructor(private readonly options: StagesOptions) {}
+  constructor(
+    private readonly options: StagesOptions,
+    private home: HomeDesign,
+  ) {}
 
   /** The boxes that are at home and nobody works on, as they are. The rest is taken away. */
   show(home: HomeDesign, boxes: readonly HomeItem[]): void {
@@ -63,7 +66,7 @@ export class AssemblyStages {
 
   /** The stage of a piece for who puts it together, until they give it back. Null without a place. */
   borrow(item: HomeItem): AssemblyStage | null {
-    if (!this.home || !item.at || !getFurniture(item.sku)?.assembly) return null;
+    if (!item.at || !getFurniture(item.sku)?.assembly) return null;
     this.borrowed.add(item.id);
     const stage = this.stageOf(item);
     this.removeClosed(item.id);
@@ -83,7 +86,7 @@ export class AssemblyStages {
     const { home } = this;
     const { geometry, entries } = getActiveWorld();
     const place = cellsToWorld(footprint(piece, item.at!));
-    const way = wayToPiece(home!, item.id, entries[0]!.position);
+    const way = wayToPiece(home, item.id, entries[0]!.position);
     const stage = new AssemblyStage({
       ...this.options,
       piece,
@@ -91,7 +94,11 @@ export class AssemblyStages {
       centre: pieceCentre(piece, item.at!),
       stand: way?.goal ?? { x: place.maxX + 0.35, z: (place.minZ + place.maxZ) / 2 },
       grid: getActiveNavGrid(),
-      floor: { bounds: geometry.bounds, taken: [...geometry.colliders, ...this.onTheFloor()] },
+      floor: {
+        bounds: geometry.bounds,
+        taken: [...geometry.colliders, ...this.onTheFloor()],
+        walls: homePlan(home.structure).walls,
+      },
     });
     this.stages.set(item.id, stage);
     this.group.add(stage.group);
@@ -108,7 +115,7 @@ export class AssemblyStages {
     });
     return [
       ...[...this.stages.values()].flatMap((stage) => stage.rects),
-      ...[...parkedTops(this.home!, (item) => isUnbuilt(item)).values()].map(aroundPoint),
+      ...[...parkedTops(this.home, (item) => isUnbuilt(item)).values()].map(aroundPoint),
     ];
   }
 

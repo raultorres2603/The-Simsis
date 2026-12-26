@@ -36,7 +36,11 @@ const PLACE = 0.17;
 /** The most of a step that goes in walking, and the pace when there is time. */
 const WALKING = 0.44;
 const PACE = 1.15;
-const TURN_SECONDS = 0.35;
+/** Turning round while they walk takes this long, and on the spot it goes by the angle. */
+const TURN_SECONDS = 0.8;
+const RADIANS_PER_SECOND = 3.8;
+/** The most of a step that goes in turning on the spot. */
+const TURNING = 0.2;
 
 /** Lengths of time one after another, as phases. */
 function chain(parts: readonly (Omit<Phase, 'from' | 'to'> & { seconds: number })[]): Phase[] {
@@ -50,6 +54,8 @@ function chain(parts: readonly (Omit<Phase, 'from' | 'to'> & { seconds: number }
 
 interface StepPlan {
   readonly seconds: number;
+  /** Where they look when it begins. */
+  readonly before: number;
   /** To the pile and from there to where the part goes. */
   readonly toPile: readonly Vec2[];
   readonly toPlace: readonly Vec2[];
@@ -66,11 +72,19 @@ function walkTimes(seconds: number, lengths: readonly number[]): number[] {
   return lengths.map((length) => (total > 0 ? (budget * length) / total : 0));
 }
 
+/** Time to turn from one heading to another, even without a step. */
+function turnTime(seconds: number, from: number, to: number): number {
+  const angle = Math.abs(Math.atan2(Math.sin(to - from), Math.cos(to - from)));
+  return Math.min(seconds * TURNING, angle / RADIANS_PER_SECOND);
+}
+
 /** The phases of putting a part in its place. */
 export function partPhases(plan: StepPlan): Phase[] {
-  const { seconds, toPile, toPlace, pileHeading, placeHeading, home } = plan;
+  const { seconds, before, toPile, toPlace, pileHeading, placeHeading, home } = plan;
   const lengths = [toPile, toPlace, home ?? []].map(pathLength);
-  const [there, carry, back] = walkTimes(seconds, lengths) as [number, number, number];
+  const [walk, walkBack, back] = walkTimes(seconds, lengths) as [number, number, number];
+  const there = Math.max(walk, turnTime(seconds, before, pileHeading));
+  const carry = Math.max(walkBack, turnTime(seconds, pileHeading, placeHeading));
   const pick = seconds * PICK;
   const place = seconds * PLACE;
   const [atPile, atPlace] = [toPile.slice(-1), toPlace.slice(-1)];
@@ -93,11 +107,13 @@ export function partPhases(plan: StepPlan): Phase[] {
 export function turnPhases(
   seconds: number,
   way: readonly Vec2[],
+  before: number,
   heading: number,
   home: readonly Vec2[] | null,
 ): Phase[] {
   const lengths = [way, home ?? []].map(pathLength);
-  const [walk, back] = walkTimes(seconds, lengths) as [number, number];
+  const [there, back] = walkTimes(seconds, lengths) as [number, number];
+  const walk = Math.max(there, turnTime(seconds, before, heading));
   return chain([
     { act: 'walk', seconds: walk, path: way, heading },
     { act: 'turn', seconds: seconds - walk - back, path: way.slice(-1), heading },
