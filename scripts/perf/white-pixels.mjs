@@ -83,6 +83,8 @@ async function installProbe() {
   const draw = (seconds = 0) => {
     const state = store.getState();
     window.__stoppedAt += seconds * 1000;
+    // WebGPURenderer draws its scene pass once for each turn of its own loop, which is stopped.
+    state.gl._nodes?.nodeFrame.update();
     state.advance(state.clock.elapsedTime + seconds);
   };
   const without = (materials) => {
