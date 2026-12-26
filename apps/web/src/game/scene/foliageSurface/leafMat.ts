@@ -10,6 +10,7 @@
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping } from 'three';
 import { ASSET_ENTRIES } from '../../loaders/assetManifest';
 import { LEAF_MAT_MEAN, LEAF_MAT_SIDE as SIDE } from './leafMatSize';
+import type { LeafMatAnswer } from './leafMatWorker';
 
 /** Even grey leaning nowhere, in the size of the finished mat: storage on the GPU cannot grow. */
 function plainMat(): Uint8Array {
@@ -38,10 +39,11 @@ export function leafMatTexture(): DataTexture {
 
   const worker = new Worker(new URL('./leafMatWorker.ts', import.meta.url), { type: 'module' });
   worker.onerror = () => worker.terminate();
-  worker.onmessage = ({ data }: MessageEvent<Uint8Array<ArrayBuffer>>) => {
-    texture.image.data = data;
-    texture.needsUpdate = true;
+  worker.onmessage = ({ data: mat }: MessageEvent<LeafMatAnswer>) => {
     worker.terminate();
+    if (!mat) return;
+    texture.image.data = mat;
+    texture.needsUpdate = true;
   };
   worker.postMessage(new URL(ASSET_ENTRIES.foliage.variants['512']!.albedo, location.href).href);
   return texture;
