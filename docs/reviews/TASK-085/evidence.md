@@ -166,7 +166,7 @@ All inside 3 % in the median. Single repeats: Low 0, +3, −1 %; High 0, 0, +6 %
 
 ## Automated checks
 
-Run on the last commit of the branch.
+Run on `d599848`, the last commit that changes anything outside the review documentation.
 
 | Check                                                                                                       | Result |
 | ----------------------------------------------------------------------------------------------------------- | ------ |
@@ -175,15 +175,26 @@ Run on the last commit of the branch.
 | `pnpm security:scan`                                                                                        | Pass   |
 | `node scripts/verify-assets.mjs`. No file under `public/` changed, so sizes and texture memory are the same | Pass   |
 | `eslint-suppressions.json`                                                                                  | Equal  |
+| `podman compose --profile test run --rm check` and `smoke`                                                  | Pass   |
+
+The Podman verification started the local stack, waited for HTTP 200 on the web root and both health endpoints, checked that the
+migration job had completed, ran the full container gate and the container-network room smoke test, then stopped the stack. The
+first health request raced Worker startup and was retried; no product or container configuration changed.
 
 The production bundle of the web has the same name, `index-BFFzZvjL.js`, as the one that was measured.
 
+## Account verification
+
+A maintainer checked the live, signed-in avatar creator on `d599848`, with local Supabase and room networking disabled for the preview.
+At [1440 × 900](screenshots/account-desktop.jpg), the masculine body with Ebony skin, dark curls and a moustache kept readable facial
+features and a solid hair silhouette. At [390 × 844](screenshots/account-mobile.jpg), the feminine body with Caramel skin and dark
+braided hair rendered within the preview, with no visible white flecks or horizontal clipping. The checker did not save the test styles.
+These were visual spot checks, not a second alpha-count benchmark.
+
 ## Not run
 
-- Anything with an account: the local stack belonged to another task. The avatar creator was seen as a component, not in its panel, and
-  the fitting room, which uses the same component, was not opened.
+- The shop fitting room in the signed-in flow.
 - A player walking. The frames were half a second apart, of neighbours that stand.
 - NVIDIA, a phone, Firefox and Safari. WebGPU was seen in Chromium on Intel, and its frame rate was not measured.
 - Near views on WebGPU, and the pictures of the other maps, which were only counted.
-- Compose `check` and `smoke`.
-- An independent review.
+- An independent full review.

@@ -8,7 +8,7 @@
 - **Status:** implemented, waiting for review
 - **Inspected state:** 2026-12-26, `main` at `74f0b70`
 - **Dependencies:** [TASK-062](TASK-062-makehuman-characters.md), [TASK-083](TASK-083-photoreal-rendering.md)
-- **Readiness:** no open decisions
+- **Readiness:** the High frame-time criterion (AC-05) remains open.
 
 ## 2. Context
 

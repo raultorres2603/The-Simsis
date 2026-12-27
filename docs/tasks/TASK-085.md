@@ -28,7 +28,8 @@ See [the evidence file](../reviews/TASK-085/evidence.md).
 
 ## Review and limitations
 
-Self-reviewed by the author against the diff. No independent review yet.
+The author self-reviewed the diff. The coordinating agent reviewed the patch and raw benchmark data and verified the signed-in
+avatar creator at desktop and mobile widths. No independent full review.
 
 - **AC-05 is not met on High by the rule written beforehand:** p95 was outside in 4 of 15 repeats. The baseline against itself varied as
   much, the cost of a frame is the same, and samples of 30 s show no difference, so the change cannot be told from the noise.
