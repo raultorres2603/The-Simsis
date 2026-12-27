@@ -16,6 +16,7 @@ const ZONE_STYLE: Record<PlanZoneKind, { fill: string; stroke: string }> = {
   building: { fill: '#ecd3a4', stroke: '#b98d55' },
   road: { fill: '#b4bcc6', stroke: '#8b95a2' },
   room: { fill: '#f1e2cc', stroke: '#f1e2cc' },
+  terrace: { fill: '#dcb096', stroke: '#b9866a' },
   wall: { fill: '#8d7a5c', stroke: '#8d7a5c' },
 };
 
@@ -28,6 +29,7 @@ const LABELLED: ReadonlySet<PlanZoneKind> = new Set([
   'building',
   'road',
   'room',
+  'terrace',
 ]);
 
 const PLACE_NAME: Readonly<Record<MapId, MessageKey>> = {

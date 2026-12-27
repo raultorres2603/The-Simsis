@@ -2785,3 +2785,57 @@ $$;
 rollback;
 
 \echo 'Furniture assembly verification passed.'
+
+-- ---------------------------------------------------------------------------
+-- TASK-086: the terrace
+-- ---------------------------------------------------------------------------
+
+\echo 'Verifying the terrace...'
+
+begin;
+
+insert into auth.users (id, email, email_confirmed_at) values
+  ('00000000-0000-4000-8000-000000008601', 'task086-1@example.test', now());
+insert into public.profiles (id, display_name) values
+  ('00000000-0000-4000-8000-000000008601', 'Terraza 1');
+
+do $$
+declare
+  eva constant uuid := '00000000-0000-4000-8000-000000008601';
+  result jsonb;
+  place record;
+begin
+  -- A new flat leaves the door to the terrace free.
+  if exists (
+    select 1 from public.home_items i
+     where i.user_id = eva and i.x between 0 and 3 and i.z between 9 and 12
+  ) or (select i.z from public.home_items i where i.user_id = eva and i.sku = 'wardrobe') <> 21 then
+    raise exception 'The furniture of a new flat must leave the door to the terrace free';
+  end if;
+  if has_function_privilege('authenticated', 'public.furnish_home(uuid)', 'EXECUTE') then
+    raise exception 'furnish_home must stay closed to the browser';
+  end if;
+
+  result := public.home_commit(eva, gen_random_uuid(), 0, 3995,
+    '{"buys": [{"sku": "plant", "at": {"x": -8, "z": 2, "rotation": 0}}]}');
+  if not result -> 'items' @> '[{"sku": "plant", "at": {"x": -8, "z": 2, "rotation": 0}}]' then
+    raise exception 'A plant must stand on the terrace: %', result;
+  end if;
+
+  -- Over the street, in the wall, and at both sides of the terrace.
+  for place in select * from (values (-9, 10), (-1, 10), (-5, 1), (-5, 24), (40, 10)) as p (x, z) loop
+    begin
+      perform public.home_commit(eva, gen_random_uuid(), 1, 3995, jsonb_build_object('buys',
+        jsonb_build_array(jsonb_build_object('sku', 'plant', 'at',
+          jsonb_build_object('x', place.x, 'z', place.z, 'rotation', 0)))));
+      raise exception 'not refused';
+    exception when check_violation then
+      null;
+    end;
+  end loop;
+end
+$$;
+
+rollback;
+
+\echo 'Terrace verification passed.'

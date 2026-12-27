@@ -11,6 +11,7 @@ import {
   ROOM_LIMITS,
   SHOP_IDS,
   STRUCTURE_LAYERS,
+  TERRACE,
   getShopItem,
   isHomeStructure,
   type CosmeticSlot,
@@ -159,12 +160,12 @@ export const equipmentChangedMessageSchema = z.strictObject({
   type: z.literal('equipment-changed'),
 });
 
-/** TASK-076: cells of the home grid. Whether the piece fits there is the layout's business. */
+/** TASK-076: cells of the home grid and, since TASK-086, of the terrace. Whether the piece fits there is the layout's business. */
 export const homePlacementSchema = z.strictObject({
   x: z
     .number()
     .int()
-    .min(0)
+    .min(TERRACE.minX)
     .max(HOME_GRID.columns - 1),
   z: z
     .number()

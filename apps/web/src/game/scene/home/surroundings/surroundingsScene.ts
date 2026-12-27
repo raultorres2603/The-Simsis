@@ -27,7 +27,8 @@ import {
   type FacadeSlot,
 } from '../apartmentBuilding';
 import { PieceLibrary, type HomeSlot } from '../homeGeometry';
-import { HALF_DEPTH, OUTER_WALL, type StoreyPart, type SurroundingsPlan } from './surroundingsPlan';
+import { OUTER_WALL } from '../facade';
+import { HALF_DEPTH, type StoreyPart, type SurroundingsPlan } from './surroundingsPlan';
 
 /**
  * The surroundings of a flat as a scene of its own (TASK-078), in the frame of the flat. It is drawn
@@ -231,10 +232,10 @@ function addBuildings(builder: Builder, { drop, parts }: SurroundingsPlan): void
       if (part.state !== 'own') builder.group({ z: middle(part) }, () => addFlatWalls(builder));
       builder.group({ x: FAR_ROW_X, z: middle(part), ry: Math.PI }, () => addFlatWalls(builder));
     }
-    if (part.balcony > 0 && part.state && part.state !== 'own') {
-      const { balcony, state } = part;
+    const { state } = part;
+    if (state && state !== 'own') {
       builder.group({ x: -HALF_DEPTH, z: middle(part), ry: TO_STREET }, () =>
-        addBalcony(builder, balcony, state, random),
+        addBalcony(builder, state, random),
       );
     }
   }

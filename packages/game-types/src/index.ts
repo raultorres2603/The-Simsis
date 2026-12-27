@@ -133,7 +133,10 @@ export interface EquipmentChangedClientMessage {
   type: 'equipment-changed';
 }
 
-/** Whole cells of the home grid, from the corner with the lowest x and z, and quarter turns. */
+/**
+ * Whole cells of the home grid, from the corner with the lowest x and z, and quarter turns. On the
+ * terrace `x` is negative.
+ */
 export interface HomePlacement {
   /** Cell of the footprint's corner with the lowest x and z, after the turn. */
   readonly x: number;
@@ -441,8 +444,10 @@ export interface RoomSnapshot {
  *
  * v13 (TASK-084): furniture is put together. Adds `home-assembly` both ways, `home-assembly-call`,
  * `assembly` in `home-save` and in the pieces, which a v12 browser refuses.
+ *
+ * v14 (TASK-086): furniture on the terrace, at negative `x`, which a v13 browser refuses.
  */
-export const PROTOCOL_VERSION = 13;
+export const PROTOCOL_VERSION = 14;
 
 export const EMOTE_KINDS = ['wave'] as const;
 export type EmoteKind = (typeof EMOTE_KINDS)[number];

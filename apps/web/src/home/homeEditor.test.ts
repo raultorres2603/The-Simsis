@@ -118,7 +118,7 @@ describe('moving furniture', () => {
 
   it('leaves the draft alone until the piece is put down, and refuses a bad place', () => {
     liftPiece(CHAIR.id, true);
-    moveCarry({ x: 0, z: 13, rotation: 0 });
+    moveCarry({ x: 0, z: 15, rotation: 0 });
     expect(editor().carry?.issue).toBe('overlap');
     expect(dropCarry()).toBe(false);
     expect(inDraft(CHAIR.id)).toEqual(CHAIR);
@@ -145,6 +145,44 @@ describe('moving furniture', () => {
     selectPiece(CHAIR.id);
     for (let step = 0; step < 30; step += 1) nudgePiece(1, 0);
     expect(homeCarry.pieces[0]!.at).toEqual({ x: 38, z: 14, rotation: 0 });
+  });
+
+  it('goes over the wall of the terrace with the arrows, and back (TASK-086)', () => {
+    selectPiece(CHAIR.id);
+    const at = () => homeCarry.pieces[0]!.at;
+    for (let step = 0; step < 30; step += 1) nudgePiece(-1, 0);
+    expect(at()).toEqual({ x: 0, z: 14, rotation: 0 });
+    nudgePiece(-1, 0);
+    expect(at()).toEqual({ x: -3, z: 14, rotation: 0 });
+    expect(editor().carry?.issue).toBeNull();
+    for (let step = 0; step < 30; step += 1) nudgePiece(0, 1);
+    expect(at()).toEqual({ x: -3, z: 22, rotation: 0 });
+    for (let step = 0; step < 30; step += 1) nudgePiece(-1, 0);
+    expect(at()!.x).toBe(-8);
+    for (let step = 0; step < 6; step += 1) nudgePiece(1, 0);
+    expect(at()!.x).toBe(0);
+  });
+
+  it('follows the pointer out to the terrace, and turns there (TASK-086)', () => {
+    const [chair, shelf] = [getFurniture('dining-chair')!, getFurniture('wall-shelf')!];
+    const place = { x: -6, z: 1.75 };
+    const at = placementAt(chair, place, 0, STARTER_STRUCTURE);
+    expect(at).toEqual({ x: -5, z: 19, rotation: 0 });
+    expect(placementAt(chair, { x: -20, z: 20 }, 0, STARTER_STRUCTURE)).toMatchObject({
+      x: -8,
+      z: 22,
+    });
+    // What hangs stays with the walls of the flat.
+    expect(placementAt(shelf, place, 0, STARTER_STRUCTURE).x).toBeGreaterThanOrEqual(0);
+    liftPiece(CHAIR.id, true);
+    moveCarry(at);
+    dropCarry();
+    turnPiece();
+    expect(inDraft(CHAIR.id)!.at).toEqual({ x: -5, z: 19, rotation: 1 });
+    expect(editorTicket(editor()).changes.moves).toHaveLength(1);
+    selectPiece(CHAIR.id);
+    removePiece('store');
+    expect(inDraft(CHAIR.id)!.at).toBeNull();
   });
 
   it('takes along what stands on a piece, on every turn', () => {

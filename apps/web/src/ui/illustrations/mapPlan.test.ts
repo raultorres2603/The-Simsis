@@ -54,7 +54,7 @@ describe('mall plan', () => {
 });
 
 describe('the plan of the flat', () => {
-  it('has a name for each room and draws its own walls', () => {
+  it('has a name for the terrace and each room, and draws its own walls', () => {
     const named = (home?: HomeDesign) =>
       buildWorldPlan(HOUSE_WORLD, home).zones.flatMap(({ kind, labelKey }) =>
         kind === 'room' && labelKey ? [labelKey] : [],
@@ -64,6 +64,8 @@ describe('the plan of the flat', () => {
       'editor.room.bedroom',
       'editor.room.kitchen-living',
     ]);
+    const [terrace] = buildWorldPlan(HOUSE_WORLD).zones.filter(({ kind }) => kind === 'terrace');
+    expect(terrace?.labelKey).toBe('map.zone.terrace');
     const structure = buildWall(STARTER_HOME.structure, { axis: 'z', line: 26, from: 0, to: 26 })!;
     expect(named({ ...STARTER_HOME, structure }).sort()).toEqual([
       'editor.room.bathroom',

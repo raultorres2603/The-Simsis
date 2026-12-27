@@ -8,7 +8,7 @@ import {
 import { WORKER_STEP_SECONDS, isBoxed, parkedTops } from './homeAssembly';
 import { cellsToWorld, footprint, pieceCentre, type GridRect } from './homeGrid';
 import { buildHouse, restingHeight, type HomeDesign } from './homeLayout';
-import { homePlan } from './homeStructure';
+import { solidWalls } from './homeStructure';
 import { createWorldNavGrid, planRoute, type Route } from './navigation';
 import { cellToWorld, type WalkabilityGrid } from './pathfinding';
 import { HOUSE_BOUNDS, HOUSE_DOOR_X } from './worlds/house';
@@ -179,7 +179,7 @@ const nearestIn = ({ minX, maxX, minZ, maxZ }: GridRect, { x, z }: Vec2): Vec2 =
   z: Math.min(maxZ, Math.max(minZ, z)),
 });
 
-/** Whether an inner wall stands between two points. */
+/** Whether a wall stands between two points. */
 function isWalled(walls: readonly GridRect[], a: Vec2, b: Vec2): boolean {
   const steps = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.04);
   for (let step = 0; step < steps; step += 1) {
@@ -242,7 +242,7 @@ export function wayToPiece(home: HomeDesign, itemId: string, from: Vec2): Route 
   const area = cellsToWorld(footprint(piece, item.at));
   const grid = createWorldNavGrid(buildHouse(home).world.geometry);
   const centre = pieceCentre(piece, item.at);
-  return routeBeside({ area, centre }, grid, homePlan(home.structure).walls, [], from);
+  return routeBeside({ area, centre }, grid, solidWalls(home.structure), [], from);
 }
 
 /** How high something can be put down on a piece, or on its box while it is not put together. */
@@ -302,7 +302,7 @@ export function deliveryPlan(home: HomeDesign, ids: readonly string[]): Delivery
     .sort((a, b) => LAYER_ORDER[a.piece.layer] - LAYER_ORDER[b.piece.layer]);
   const crew = crewSize(loads.map(({ item }) => item));
   const grid = createWorldNavGrid(buildHouse(home).world.geometry);
-  const { walls } = homePlan(home.structure);
+  const walls = solidWalls(home.structure);
 
   const freeAt = Array.from({ length: crew }, () => GREETING_SECONDS);
   const doorway = new Doorway();

@@ -99,19 +99,34 @@ export function wallBetween(start: Vec2, end: Vec2): WallSpan | null {
   return { axis, line, from: Math.min(from, to), to: Math.max(from, to) };
 }
 
+type Refusal = Exclude<StructureIssue, 'closed-room'>;
+
 /** A closed room is not a reason to refuse a wall: its door comes next. */
-function refusal(structure: HomeStructure): Exclude<StructureIssue, 'closed-room'> | null {
+function refusal(structure: HomeStructure): Refusal | null {
   const issue = structureIssue(structure);
   return issue === 'closed-room' ? null : issue;
+}
+
+/**
+ * The bearing wall is the only one that cannot come down. Any other rule still broken was broken
+ * before: a home from before the terrace may need several walls taken away, one at a time.
+ */
+function pullDownRefusal(structure: HomeStructure): Refusal | null {
+  return structureIssue(structure) === 'bearing' ? 'bearing' : null;
+}
+
+interface WorkOptions {
+  readonly unit?: 'metres' | 'door';
+  readonly refusalOf?: (structure: HomeStructure) => Refusal | null;
 }
 
 function works(
   structure: HomeStructure | null,
   otherwise: ToolIssue,
   span: WallSpan | null,
-  unit: 'metres' | 'door' = 'metres',
+  { unit = 'metres', refusalOf = refusal }: WorkOptions = {},
 ): Outcome {
-  const issue = structure ? refusal(structure) : otherwise;
+  const issue = structure ? refusalOf(structure) : otherwise;
   return {
     structure: issue ? null : structure,
     issue,
@@ -157,7 +172,7 @@ function door(structure: HomeStructure, point: Vec2): Outcome {
   // The nearest place that is right, or why the nearest one is not.
   for (const span of doorPlaces(structure, point).slice(0, DOOR_TRIES)) {
     const next = openDoor(structure, span.axis, span.line, span.from);
-    const outcome = works(next, 'no-door', span, 'door');
+    const outcome = works(next, 'no-door', span, { unit: 'door' });
     if (!outcome.issue) return outcome;
     nearest ??= outcome;
   }
@@ -220,7 +235,7 @@ function pullDown(structure: HomeStructure, point: Vec2, anchor: Vec2 | null): O
     const [from, to] = [Math.min(start.at, end.at), Math.max(start.at, end.at) + 1];
     span = { axis: start.axis, line: start.line, from, to };
   }
-  return works(demolish(structure, span), 'no-wall', span);
+  return works(demolish(structure, span), 'no-wall', span, { refusalOf: pullDownRefusal });
 }
 
 /** The face of a room nearest to a point inside it. */

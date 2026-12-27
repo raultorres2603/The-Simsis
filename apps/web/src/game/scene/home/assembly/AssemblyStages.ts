@@ -2,9 +2,9 @@ import {
   cellsToWorld,
   footprint,
   getFurniture,
-  homePlan,
   parkedTops,
   pieceCentre,
+  solidWalls,
   wayToPiece,
   type HomeDesign,
 } from '@the-simsis/game-config';
@@ -97,7 +97,7 @@ export class AssemblyStages {
       floor: {
         bounds: geometry.bounds,
         taken: [...geometry.colliders, ...this.onTheFloor()],
-        walls: homePlan(home.structure).walls,
+        walls: solidWalls(home.structure),
       },
     });
     this.stages.set(item.id, stage);

@@ -1,6 +1,7 @@
 import {
   findNearestInteractable,
   getWorldTargetAt,
+  isOutside,
   type InteractableObject,
 } from '@the-simsis/game-config';
 import { useStore, useThree } from '@react-three/fiber';
@@ -41,6 +42,8 @@ import { localPlayerRuntime } from './systems/localPlayer';
 import { screenRay, screenToWorld } from './systems/clickToMove';
 import { getActiveInteractables, getActiveWorld } from './world/activeWorld';
 import { openBoxes } from '../home/homeAssembly';
+import { stopAtFacade } from './scene/home/facade';
+import { facadeView } from './scene/home/facadeView';
 import { pieceUnderRay } from './scene/home/homeGeometry';
 import { requestWorldTarget } from './world/placeActions';
 import { cancelPendingPlace } from './world/placeState';
@@ -125,9 +128,33 @@ function ResizeRedraw() {
 
 const DOUBLE_CLICK_WINDOW_MS = 300;
 
-/** Furniture lookup for the map the player is in; each map has its own seating and fixtures. */
-function objectAt(x: number, z: number): InteractableObject | null {
-  return findNearestInteractable(getActiveInteractables(), x, z);
+/** Where a click goes: a place to walk to, and the seat or bed that is there. */
+interface Pointed {
+  readonly world: { readonly x: number; readonly z: number };
+  readonly object: InteractableObject | null;
+}
+
+/** Each map has its own seating and fixtures. Null when the pointer is out of the world. */
+function pointedAt(
+  { clientX, clientY }: MouseEvent,
+  camera: THREE.OrthographicCamera,
+  canvas: HTMLElement,
+): Pointed | null {
+  const floor = screenToWorld(clientX, clientY, camera, canvas);
+  if (!floor) return null;
+  const objects = getActiveInteractables();
+  if (useWorldStore.getState().mapId !== 'house') {
+    return { world: floor, object: findNearestInteractable(objects, floor.x, floor.z) };
+  }
+  // At home, a click on the wall of the terrace is not one on what is behind it.
+  const ray = facadeView.isDown ? null : screenRay(clientX, clientY, camera, canvas);
+  const foot = ray && stopAtFacade(ray);
+  const outside = !foot && isOutside(floor);
+  const sameSide = objects.filter((object) => isOutside(object.position) === outside);
+  return {
+    world: foot ?? floor,
+    object: findNearestInteractable(sameSide, floor.x, floor.z),
+  };
 }
 
 /** The box of a piece to put together under the pointer (TASK-084). They may be tall: it is not the floor. */
@@ -141,7 +168,11 @@ function isOnBox(
   if (mapId !== 'house' || !items) return false;
   const boxes = openBoxes(items, delivery?.missing);
   const ray = boxes.length > 0 ? screenRay(event.clientX, event.clientY, camera, canvas) : null;
-  return ray !== null && pieceUnderRay(ray, boxes) !== null;
+  if (!ray) return false;
+  // The wall of the terrace hides the ones outside, whose cells are negative.
+  const isWall = !facadeView.isDown && stopAtFacade(ray) !== null;
+  const seen = isWall ? boxes.filter(({ at }) => at !== null && at.x >= 0) : boxes;
+  return pieceUnderRay(ray, seen) !== null;
 }
 
 /** A fade, a travel, a shop dialog or the home editor owns the screen: the character waits. */
@@ -161,11 +192,11 @@ function ClickToMoveInput() {
   const lastClickAt = useRef<number>(0);
 
   const resolveWorldTarget = useCallback(
-    (event: MouseEvent): { x: number; z: number } | null => {
+    (event: MouseEvent): Pointed | null => {
       if (!(camera instanceof THREE.OrthographicCamera)) return null;
-      // screenToWorld measures the canvas itself, so the click is mapped with
+      // `pointedAt` measures the canvas itself, so the click is mapped with
       // CSS pixels and stays under the cursor on high-DPR displays.
-      return screenToWorld(event.clientX, event.clientY, camera, gl.domElement);
+      return pointedAt(event, camera, gl.domElement);
     },
     [camera, gl],
   );
@@ -175,14 +206,14 @@ function ClickToMoveInput() {
       const state = useGameStore.getState();
       if (state.panel !== null || state.actionMenu !== null || worldInputBlocked()) return;
 
-      const world = resolveWorldTarget(event);
-      if (!world) return;
+      const pointed = resolveWorldTarget(event);
+      if (!pointed) return;
+      const { world, object } = pointed;
 
       // A positional transition owns the body. A ground click is queued (stand)
       // or cancels the sit and resumes walking; object clicks are ignored until
       // the character has finished standing.
       if (localPlayerRuntime.transition) {
-        const object = objectAt(world.x, world.z);
         if (localPlayerRuntime.transition === 'standing-up') {
           if (!object) requestStandUp(world);
         } else {
@@ -193,7 +224,6 @@ function ClickToMoveInput() {
 
       // Seated characters cannot walk; any ground click stands first.
       if (localPlayerRuntime.seated) {
-        const object = objectAt(world.x, world.z);
         requestStandUp(object ? undefined : world);
         return;
       }
@@ -209,7 +239,6 @@ function ClickToMoveInput() {
         return;
       }
 
-      const object = objectAt(world.x, world.z);
       if (object) {
         cancelPendingPlace();
         cancelPendingSit();
@@ -253,23 +282,24 @@ function ClickToMoveInput() {
       const state = useGameStore.getState();
       if (state.panel !== null || state.actionMenu !== null || worldInputBlocked()) return;
 
-      const world = resolveWorldTarget(event);
-      if (!world) return;
+      const pointed = resolveWorldTarget(event);
+      if (!pointed) return;
+      const { world, object } = pointed;
 
       if (localPlayerRuntime.transition) {
-        if (localPlayerRuntime.transition === 'standing-up' && !objectAt(world.x, world.z)) {
+        if (localPlayerRuntime.transition === 'standing-up' && !object) {
           requestStandUp(world, true);
         }
         if (localPlayerRuntime.transition === 'sitting-down') {
-          requestStandUp(objectAt(world.x, world.z) ? undefined : world, true);
+          requestStandUp(object ? undefined : world, true);
         }
         return;
       }
       if (localPlayerRuntime.seated) {
-        requestStandUp(objectAt(world.x, world.z) ? undefined : world, true);
+        requestStandUp(object ? undefined : world, true);
         return;
       }
-      if (objectAt(world.x, world.z)) return;
+      if (object) return;
       if (getWorldTargetAt(getActiveWorld(), world.x, world.z)) return;
       if (state.controlMode !== 'click') return;
 

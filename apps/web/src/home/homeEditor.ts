@@ -1,4 +1,5 @@
 import {
+  HOME_AREAS,
   HOME_CELL,
   HOME_GRID,
   MAX_HOME_ITEMS,
@@ -7,6 +8,8 @@ import {
   footprint,
   getFurniture,
   hasHomeChanges,
+  homeAreaBeside,
+  homeAreaOf,
   homeIssues,
   homeTicket,
   piecesOn,
@@ -16,6 +19,7 @@ import {
   translate,
   turnedSize,
   type FurnitureDefinition,
+  type GridRect,
   type HomeDesign,
   type HomeIssue,
   type HomeTicket,
@@ -361,22 +365,37 @@ export function cancelCarry(): void {
   patchHomeEditor({ carry: null, selectedId: placed ? editor.carry.id : null });
 }
 
-/** The placement whose footprint is centred on a point of the floor, inside the flat. */
+/** The cells of a piece inside a part of the home, as near as it can be to a place. */
+function clampTo(
+  { minX, maxX, minZ, maxZ }: GridRect,
+  { columns, rows }: { columns: number; rows: number },
+  { x, z, rotation }: HomePlacement,
+): HomePlacement {
+  const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+  return { x: clamp(x, minX, maxX - columns), z: clamp(z, minZ, maxZ - rows), rotation };
+}
+
+/** The placement whose footprint is centred on a point of the floor, inside the flat or its terrace. */
 export function placementAt(
   piece: FurnitureDefinition,
   point: { x: number; z: number },
   rotation: number,
   structure: HomeStructure,
 ): HomePlacement {
+  const [column, row] = [
+    (point.x - HOME_GRID.originX) / HOME_CELL,
+    (point.z - HOME_GRID.originZ) / HOME_CELL,
+  ];
+  // Outside there is no wall for what needs one.
+  const area = homeAreaBeside(piece.needsWall ? 0 : column);
   const centred = (turn: number): HomePlacement => {
-    const { columns, rows } = turnedSize(piece, turn);
-    const cell = (value: number, origin: number, size: number, limit: number) =>
-      Math.min(limit - size, Math.max(0, Math.round((value - origin) / HOME_CELL - size / 2)));
-    return {
-      x: cell(point.x, HOME_GRID.originX, columns, HOME_GRID.columns),
-      z: cell(point.z, HOME_GRID.originZ, rows, HOME_GRID.rows),
+    const size = turnedSize(piece, turn);
+    const at = {
+      x: Math.round(column - size.columns / 2),
+      z: Math.round(row - size.rows / 2),
       rotation: turn,
     };
+    return clampTo(area, size, at);
   };
   const straight = centred(rotation);
   if (!piece.needsWall || backsOntoWall(piece, straight, structure)) return straight;
@@ -390,7 +409,7 @@ export function placementAt(
     for (let step = -WALL_REACH; step <= WALL_REACH; step += 1) {
       const at = rotated % 2 === 0 ? { ...base, z: base.z + step } : { ...base, x: base.x + step };
       const distance = Math.abs(step) + (turn === 0 ? 0 : 0.5);
-      if (distance < bestDistance && backsOntoWall(piece, at, structure) && insideGrid(piece, at)) {
+      if (distance < bestDistance && backsOntoWall(piece, at, structure) && fitsAtHome(piece, at)) {
         best = at;
         bestDistance = distance;
       }
@@ -402,14 +421,8 @@ export function placementAt(
 /** Cells from which a wall attracts the pieces that need one. */
 const WALL_REACH = 5;
 
-function insideGrid(piece: FurnitureDefinition, at: HomePlacement): boolean {
-  const area = footprint(piece, at);
-  return (
-    area.minX >= 0 &&
-    area.minZ >= 0 &&
-    area.maxX <= HOME_GRID.columns &&
-    area.maxZ <= HOME_GRID.rows
-  );
+function fitsAtHome(piece: FurnitureDefinition, at: HomePlacement): boolean {
+  return homeAreaOf(footprint(piece, at)) !== null;
 }
 
 /** Quarter turn of the selected piece, on the spot. It stays in the air when it does not fit. */
@@ -424,14 +437,32 @@ export function turnPiece(): void {
   const { columns, rows } = turnedSize(piece, base.at.rotation);
   // Truncating keeps four turns on the same cells.
   const shift = Math.trunc((columns - rows) / 2);
-  const clamp = (value: number, size: number, limit: number) =>
-    Math.min(limit - size, Math.max(0, value));
-  moveCarry({
-    x: clamp(base.at.x + shift, rows, HOME_GRID.columns),
-    z: clamp(base.at.z - shift, columns, HOME_GRID.rows),
+  const turned = {
+    x: base.at.x + shift,
+    z: base.at.z - shift,
     rotation: (base.at.rotation + 1) % 4,
-  });
+  };
+  moveCarry(clampTo(homeAreaBeside(base.at.x), { columns: rows, rows: columns }, turned));
   if (wasPlaced && !getHomeEditor()?.carry?.issue) dropCarry();
+}
+
+/** One cell further, or over the wall between the flat and the terrace. Null at the end of the home. */
+function oneCellFurther(
+  piece: FurnitureDefinition,
+  at: HomePlacement,
+  dx: number,
+  dz: number,
+): HomePlacement | null {
+  const next = { ...at, x: at.x + dx, z: at.z + dz };
+  if (fitsAtHome(piece, next)) return next;
+  const here = homeAreaBeside(at.x);
+  const beyond = HOME_AREAS.find((area) =>
+    dx < 0 ? area.maxX < here.minX : dx > 0 && area.minX > here.maxX,
+  );
+  if (!beyond) return null;
+  // Against the wall it has just gone over.
+  const across = clampTo(beyond, turnedSize(piece, at.rotation), next);
+  return fitsAtHome(piece, across) ? across : null;
 }
 
 /** One cell with the arrow keys. */
@@ -441,8 +472,20 @@ export function nudgePiece(dx: number, dz: number): void {
   if (!editor.carry) liftPiece(editor.selectedId, true);
   const base = homeCarry.pieces[0];
   if (!base?.at) return;
-  const at = { ...base.at, x: base.at.x + dx, z: base.at.z + dz };
-  if (insideGrid(getFurniture(base.sku)!, at)) moveCarry(at);
+  const at = oneCellFurther(getFurniture(base.sku)!, base.at, dx, dz);
+  if (at) moveCarry(at);
+}
+
+/** Every place of the home where a piece fits, whatever there is in it. */
+function placesOf(piece: FurnitureDefinition, rotation: number): HomePlacement[] {
+  const { columns, rows } = turnedSize(piece, rotation);
+  const places: HomePlacement[] = [];
+  for (const { minX, maxX, minZ, maxZ } of HOME_AREAS) {
+    for (let z = minZ; z <= maxZ - rows; z += 1) {
+      for (let x = minX; x <= maxX - columns; x += 1) places.push({ x, z, rotation });
+    }
+  }
+  return places;
 }
 
 /** Places tried for one that leaves every piece within reach: a few milliseconds each. */
@@ -462,16 +505,13 @@ export function findFreePlace(
   const spots: { at: HomePlacement; distance: number }[] = [];
   for (let rotation = 0; rotation < 4; rotation += 1) {
     const { columns, rows } = turnedSize(piece, rotation);
-    for (let z = 0; z <= HOME_GRID.rows - rows; z += 1) {
-      for (let x = 0; x <= HOME_GRID.columns - columns; x += 1) {
-        const at = { x, z, rotation };
-        if (piece.needsWall && !backsOntoWall(piece, at, structure)) continue;
-        const distance = Math.hypot(
-          x + columns / 2 - HOME_GRID.columns / 2,
-          z + rows / 2 - HOME_GRID.rows / 2,
-        );
-        spots.push({ at, distance: distance + rotation / 10 });
-      }
+    for (const at of placesOf(piece, rotation)) {
+      if (piece.needsWall && !backsOntoWall(piece, at, structure)) continue;
+      const distance = Math.hypot(
+        at.x + columns / 2 - HOME_GRID.columns / 2,
+        at.z + rows / 2 - HOME_GRID.rows / 2,
+      );
+      spots.push({ at, distance: distance + rotation / 10 });
     }
   }
   spots.sort((a, b) => a.distance - b.distance);

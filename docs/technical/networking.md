@@ -86,7 +86,8 @@ else, guests included. Visits are a later phase.
 
 ## Protocol v2
 
-`PROTOCOL_VERSION` is `13` (TASK-084: `home-assembly` both ways, `home-assembly-call`, and `assembly` in `home-save` and in the pieces, which a v12 browser refuses). TASK-082
+`PROTOCOL_VERSION` is `14` (TASK-086: pieces on the terrace, with a negative `x`, which a v13 browser refuses). TASK-084
+bumped it to `13` (`home-assembly` both ways, `home-assembly-call`, and `assembly` in `home-save` and in the pieces). TASK-082
 bumped it to `12` (`home-delivery-open`, `home-delivery` and `delivery` in `home-saved`). TASK-078
 bumped it to `11` (`HomeStructure` has no `ceiling`, so a v10 browser would refuse every home). TASK-077
 bumped it to `10` (`structure` in `home-save` and `home-saved`; a v9 browser would walk through walls it does not draw). TASK-076 bumped it to `9` (the four `home-` messages). TASK-072 and TASK-073 bumped it to `8` (`payslip` loses `newLevel` and gains `rentCoins`; `street` and `house` rooms). TASK-071 bumped it to `7` (`payslip`, and coins are euro cents). TASK-040 slice 40B bumped it to `2` for the additive `join.entry` field
@@ -106,21 +107,21 @@ below that still say "v1" describe fields that are unchanged in v2.
 
 ### Client messages
 
-| Type                 | Fields                                              | Validation notes                                                                                              |
-| -------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `join`               | `protocolVersion`, `name`, `appearance`, `entry?`   | Positive integer version; name 2–20; appearance valid; `entry` matches `^[a-z0-9-]+$`, at most 32 characters. |
-| `move`               | `position {x,z}`, `rotation`, `moving`, `running?`  | Finite coordinates in `[-1000, 1000]`; finite rotation; booleans; `running` optional.                         |
-| `profile`            | `name`, `appearance`                                | Same name and appearance schemas as join.                                                                     |
-| `chat`               | `text`                                              | Trimmed, 1–200 characters.                                                                                    |
-| `ping`               | `timestamp`                                         | Finite number.                                                                                                |
-| `emote`              | `emote`                                             | Closed enum: `'wave'`. Strict object, no extra keys.                                                          |
-| `action`             | `actionId`, `objectId?`, `seatIndex?`, `orderId?`   | Action id enum; object id 1–64 chars; seat index integer 0–15; `orderId` a UUID (TASK-055 Eat/Drink only).    |
-| `shop-exit`          | `shopId`                                            | Closed enum `SHOP_IDS` (shared with the catalog); anything else is `invalid-message`.                         |
-| `equipment-changed`  | none                                                | Strict object with no fields. Asks the server to re-read the sender's stored equipment.                       |
-| `home-save`          | `requestId`, `revision`, `expectedTotal`, `changes` | UUID; integers; `changes` has `moves`, `sells` and `buys`, at most 75 each, with cells inside the home grid.  |
-| `home-delivery-open` | none                                                | Strict object with no fields. Lets the workers in (TASK-082).                                                 |
-| `home-assembly`      | `action`, `itemId`                                  | `start` or `stop`, and a UUID (TASK-084).                                                                     |
-| `home-assembly-call` | `requestId`, `itemId`, `expectedCoins`              | UUIDs and a non-negative integer (TASK-084).                                                                  |
+| Type                 | Fields                                              | Validation notes                                                                                                               |
+| -------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `join`               | `protocolVersion`, `name`, `appearance`, `entry?`   | Positive integer version; name 2–20; appearance valid; `entry` matches `^[a-z0-9-]+$`, at most 32 characters.                  |
+| `move`               | `position {x,z}`, `rotation`, `moving`, `running?`  | Finite coordinates in `[-1000, 1000]`; finite rotation; booleans; `running` optional.                                          |
+| `profile`            | `name`, `appearance`                                | Same name and appearance schemas as join.                                                                                      |
+| `chat`               | `text`                                              | Trimmed, 1–200 characters.                                                                                                     |
+| `ping`               | `timestamp`                                         | Finite number.                                                                                                                 |
+| `emote`              | `emote`                                             | Closed enum: `'wave'`. Strict object, no extra keys.                                                                           |
+| `action`             | `actionId`, `objectId?`, `seatIndex?`, `orderId?`   | Action id enum; object id 1–64 chars; seat index integer 0–15; `orderId` a UUID (TASK-055 Eat/Drink only).                     |
+| `shop-exit`          | `shopId`                                            | Closed enum `SHOP_IDS` (shared with the catalog); anything else is `invalid-message`.                                          |
+| `equipment-changed`  | none                                                | Strict object with no fields. Asks the server to re-read the sender's stored equipment.                                        |
+| `home-save`          | `requestId`, `revision`, `expectedTotal`, `changes` | UUID; integers; `changes` has `moves`, `sells` and `buys`, at most 75 each, with cells inside the home grid or on the terrace. |
+| `home-delivery-open` | none                                                | Strict object with no fields. Lets the workers in (TASK-082).                                                                  |
+| `home-assembly`      | `action`, `itemId`                                  | `start` or `stop`, and a UUID (TASK-084).                                                                                      |
+| `home-assembly-call` | `requestId`, `itemId`, `expectedCoins`              | UUIDs and a non-negative integer (TASK-084).                                                                                   |
 
 The schemas are strict objects: unknown keys fail validation. The full definitions are in
 [`packages/game-types/src/index.ts`](../../packages/game-types/src/index.ts), and the runtime schemas

@@ -1,6 +1,7 @@
 import type { HomeItem, HomeStructure } from '@the-simsis/game-types';
 import { furnish } from '../homeGrid';
-import { STARTER_STRUCTURE, homePlan } from '../homeStructure';
+import { STARTER_STRUCTURE, solidWalls } from '../homeStructure';
+import { HOME_BOUNDS } from '../homeTerrace';
 import type { WorldDefinition } from './types';
 
 /**
@@ -14,6 +15,8 @@ import type { WorldDefinition } from './types';
  *        ├──────┴─┐    table              │ z=-1
  *        │ bedroom│    tv · rug · sofa    │
  *        └────────┴───────────────────────┘ z= 3.25
+ *
+ * The terrace is to the west of it, and its door in the bedroom: see `homeTerrace.ts`.
  */
 export const HOUSE_BOUNDS = { minX: -5, maxX: 5, minZ: -3.25, maxZ: 3.25 } as const;
 
@@ -37,10 +40,10 @@ const STARTER: readonly (readonly [string, string, number, number, number])[] = 
   ['house-chair-n', 'dining-chair', 21, 6, 0],
   ['house-chair-s', 'dining-chair', 21, 14, 2],
   // Bedroom.
-  ['house-bed', 'bed-single', 0, 13, 0],
-  ['house-nightstand', 'nightstand', 0, 11, 1],
-  ['house-bedside-lamp', 'table-lamp', 0, 11, 1],
-  ['house-wardrobe', 'wardrobe', 0, 20, 1],
+  ['house-bed', 'bed-single', 0, 15, 0],
+  ['house-nightstand', 'nightstand', 0, 13, 1],
+  ['house-bedside-lamp', 'table-lamp', 0, 13, 1],
+  ['house-wardrobe', 'wardrobe', 0, 21, 1],
   ['house-bedroom-rug', 'rug-small', 4, 18, 0],
   // Living room.
   ['house-bookshelf', 'bookshelf', 26, 0, 0],
@@ -55,7 +58,7 @@ const STARTER: readonly (readonly [string, string, number, number, number])[] = 
 
 /**
  * What the landlord leaves in every flat. The database hands out the same list, with its own ids:
- * `furnish_home` in `20261225000100_home_editor.sql`, and `furniture.test.ts` fails on drift.
+ * `furnish_home` in `20261231000100_playable_terraces.sql`, and `furniture.test.ts` fails on drift.
  */
 export const STARTER_HOME_ITEMS: readonly HomeItem[] = STARTER.map(([id, sku, x, z, rotation]) => ({
   id,
@@ -67,7 +70,7 @@ export const STARTER_HOME_ITEMS: readonly HomeItem[] = STARTER.map(([id, sku, x,
 /** Centre x of the front door on the north wall. */
 export const HOUSE_DOOR_X = 3.8;
 
-/** The map of a flat with this furniture and these walls. */
+/** The map of a flat with this furniture and these walls, and its terrace. */
 export function houseWorldWith(
   items: readonly HomeItem[],
   structure: HomeStructure,
@@ -76,8 +79,8 @@ export function houseWorldWith(
   return {
     ...EMPTY_HOUSE,
     geometry: {
-      bounds: HOUSE_BOUNDS,
-      colliders: [...homePlan(structure).walls, ...colliders],
+      bounds: HOME_BOUNDS,
+      colliders: [...solidWalls(structure), ...colliders],
       benches: [],
       fountain: null,
     },

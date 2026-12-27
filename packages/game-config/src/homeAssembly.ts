@@ -2,6 +2,7 @@ import type { HomeItem, Vec2 } from '@the-simsis/game-types';
 import { getFurniture } from './furniture';
 import { cellsToWorld, footprint, type GridRect } from './homeGrid';
 import { buildHouse, piecesOn, type HomeDesign } from './homeLayout';
+import { isOutside } from './homeTerrace';
 import { isCircleClear, type WorldGeometry } from './world';
 
 /**
@@ -57,8 +58,11 @@ function freePoint(
   geometry: WorldGeometry,
   taken: readonly Parked[],
 ): Vec2 | undefined {
+  // On the same side of the wall of the terrace as its table.
+  const side = isOutside({ x: area.minX, z: area.minZ });
   return pointsAround(area).find(
     (point) =>
+      isOutside(point) === side &&
       isCircleClear(point, radius, geometry) &&
       taken.every(
         (other) => Math.hypot(other.x - point.x, other.z - point.z) > other.radius + radius,

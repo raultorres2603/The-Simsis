@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import migration from '../../../supabase/migrations/20261225000100_home_editor.sql?raw';
+import terraceMigration from '../../../supabase/migrations/20261231000100_playable_terraces.sql?raw';
 import assemblyMigration from '../../../supabase/migrations/20261230000100_furniture_assembly.sql?raw';
 import {
   ASSEMBLY_MIN_COINS,
@@ -112,7 +113,7 @@ describe('the migrations', () => {
   });
 
   it('leave the same furniture in every flat', () => {
-    expect(rows('from (values', 'as s (sku')).toEqual(
+    expect(rows('from (values', 'as s (sku', terraceMigration)).toEqual(
       STARTER_HOME_ITEMS.map(({ sku, at }) => `${sku}', ${at!.x}, ${at!.z}, ${at!.rotation}`),
     );
   });

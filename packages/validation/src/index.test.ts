@@ -489,8 +489,12 @@ describe('home messages (TASK-076)', () => {
       buys: [{ sku: 'sofa-grey', at }],
     });
     expect(parseClientMessage(good)).toEqual(good);
+    // On the terrace (TASK-086).
+    const outside = save({ buys: [{ sku: 'plant', at: { x: -8, z: 2, rotation: 0 } }] });
+    expect(parseClientMessage(outside)).toEqual(outside);
     for (const wrong of [
       { ...at, x: 40 },
+      { ...at, x: -9 },
       { ...at, z: -1 },
       { ...at, rotation: 4 },
       { ...at, x: 1.5 },

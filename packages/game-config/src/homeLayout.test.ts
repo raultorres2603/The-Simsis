@@ -161,12 +161,12 @@ describe('where furniture may stand', () => {
   it('refuses a piece no one can walk to', () => {
     // Low tables from wall to wall across the bedroom, with the wardrobe behind them.
     const barrier = [
-      piece('coffee-table', 0, 15),
-      piece('coffee-table', 4, 15),
-      piece('coffee-table', 8, 15),
-      piece('nightstand', 12, 15),
+      piece('coffee-table', 0, 14),
+      piece('coffee-table', 4, 14),
+      piece('coffee-table', 8, 14),
+      piece('nightstand', 12, 14),
     ];
-    const wardrobe = piece('wardrobe', 0, 20, 1);
+    const wardrobe = piece('wardrobe', 0, 21, 1);
     expect([...homeIssues(home([...barrier, wardrobe]))]).toEqual([[wardrobe.id, 'unreachable']]);
     expect([...homeIssues(home([...barrier.slice(1), wardrobe]))]).toEqual([]);
   });

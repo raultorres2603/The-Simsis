@@ -280,10 +280,19 @@ A gate on the north side of the plaza, next to the one of the shopping centre, l
   never raised. You choose in [the Home panel or with a button at home](hud.md#home-panel-task-073), and your account
   remembers it.
 
+- **The terrace** (TASK-086) is 5.5 × 1.75 m, over the street, the same in every flat. A glazed door in the bedroom, opposite the
+  one from the living room, opens as you come near. While you are outside, the wall between both and the awning go away so
+  that you can see it, and a click on the wall from inside takes you up to it. You
+  [furnish it](systems.md#the-home-editor-task-076) like the rest of the home. Its clay floor, its railing and that wall stay as
+  they are.
+
+  This is a rule for every home the game will have: a terrace or balcony that can be seen can be walked on, and furnished when it
+  is at least 1.25 m deep, which is a chair and room to walk past it. Its door is where terraces have it: in the living room, the main
+  bedroom, or both.
+
 - **What is around it** (TASK-078) is the real place of your flat, dark and out of focus: the storey you live on, cut open at
   your height.
-  - **Behind the windows, the street:** your balcony with its plants, the orange awning over the wall, and the road, trees and
-    cars below. The higher your floor, the further down they are.
+  - **Behind the windows, the street:** your terrace, the orange awning over the wall, and the road, trees and cars below. The higher your floor, the further down they are.
   - **At the back, the courtyard:** the rear windows and galleries of the floors below, the washing and the yards.
   - **At the sides, the rest of the storey:** the landing with the lift and the stairs behind your front door, and the flats
     next door, furnished when somebody lives there and empty when not. Which side they are on depends on your door and on your

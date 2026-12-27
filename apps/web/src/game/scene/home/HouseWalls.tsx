@@ -11,6 +11,7 @@ import { disposeSlots } from '../mall/geometryKit';
 import type { MallMaterials } from '../mall/mallMaterials';
 import { CLEAR_ALPHA, type FinishMaterials } from './finishMaterials';
 import {
+  DOOR_SPEED,
   buildDoorLeaf,
   buildFadingWalls,
   doorIsOpen,
@@ -19,8 +20,6 @@ import {
   type DoorLeaf,
 } from './innerWalls';
 
-/** How fast a door turns: it is open in about a third of a second. */
-const DOOR_SPEED = 9;
 const NOWHERE = { x: 99, z: 99 } as const;
 
 interface Props {

@@ -14,10 +14,11 @@ import {
   resaleValue,
   type FurnitureDefinition,
 } from './furniture';
-import { HOME_GRID, cellsToWorld, footprint, frontArea, type GridRect } from './homeGrid';
+import { cellsToWorld, footprint, frontArea, type GridRect } from './homeGrid';
 import {
   STARTER_STRUCTURE,
   applyStructureChanges,
+  cellIndex,
   homePlan,
   structureChanges,
   structureCost,
@@ -25,6 +26,7 @@ import {
   type HomeRoom,
   type HomeWorkLine,
 } from './homeStructure';
+import { TERRACE_DOOR_ZONE, homeAreaOf, isWithin } from './homeTerrace';
 import { getSeatStaging, seatingObject, type InteractableObject } from './interactables';
 import { createWorldNavGrid, planRoute } from './navigation';
 import { cellToWorld } from './pathfinding';
@@ -104,16 +106,8 @@ const FRONT_DOOR_ZONE: GridRect = {
   maxZ: HOUSE_BOUNDS.minZ + 0.5,
 };
 
-const GRID: GridRect = { minX: 0, maxX: HOME_GRID.columns, minZ: 0, maxZ: HOME_GRID.rows };
-
-function inside(inner: GridRect, outer: GridRect): boolean {
-  return (
-    inner.minX >= outer.minX &&
-    inner.maxX <= outer.maxX &&
-    inner.minZ >= outer.minZ &&
-    inner.maxZ <= outer.maxZ
-  );
-}
+/** Nothing hangs on the door to the terrace either: no wall is behind. */
+const NOTHING_HANGS: readonly GridRect[] = [FRONT_DOOR_ZONE, TERRACE_DOOR_ZONE];
 
 const crossesWall = (cells: GridRect, { walls }: HomePlan): boolean => {
   const area = cellsToWorld(cells);
@@ -161,7 +155,7 @@ function placedPieces(items: readonly HomeItem[]): Placed[] {
 function supportOf(top: Placed, all: readonly Placed[]): Placed | undefined {
   return all.find(
     ({ piece, area }) =>
-      piece.layer === 'floor' && piece.surface !== undefined && inside(top.area, area),
+      piece.layer === 'floor' && piece.surface !== undefined && isWithin(top.area, area),
   );
 }
 
@@ -179,7 +173,7 @@ export function piecesOn(id: string, items: readonly HomeItem[]): readonly strin
   const base = all.find((entry) => entry.id === id);
   if (base?.piece.surface === undefined) return [];
   return all
-    .filter(({ piece, area }) => piece.layer === 'top' && inside(area, base.area))
+    .filter(({ piece, area }) => piece.layer === 'top' && isWithin(area, base.area))
     .map((entry) => entry.id);
 }
 
@@ -196,18 +190,19 @@ function ownIssue(
 ): HomeIssue | null {
   const plan = homePlan(structure);
   const { piece, at, area } = entry;
-  if (!inside(area, GRID)) return 'outside';
+  const part = homeAreaOf(area);
+  if (!part) return 'outside';
   if (piece.layer === 'top') return supportOf(entry, all) ? null : 'needs-surface';
   if (crossesWall(area, plan)) return 'wall';
   const metres = cellsToWorld(area);
-  if (piece.layer === 'wall' && overlaps(metres, FRONT_DOOR_ZONE, 1e-6)) return 'door';
+  const blocks = (zone: GridRect) => overlaps(metres, zone, 1e-6);
+  if (piece.layer === 'wall' && NOTHING_HANGS.some(blocks)) return 'door';
   if (piece.layer === 'floor') {
-    const blocks = (zone: GridRect) => overlaps(metres, zone, 1e-6);
-    if (blocks(ENTRANCE_ZONE) || plan.doorZones.some(blocks)) return 'door';
+    if ([ENTRANCE_ZONE, TERRACE_DOOR_ZONE, ...plan.doorZones].some(blocks)) return 'door';
   }
   if (piece.needsWall && !backsOntoWall(piece, at, structure)) return 'needs-wall';
   const front = frontArea(piece, at);
-  return front && (!inside(front, GRID) || crossesWall(front, plan)) ? 'use' : null;
+  return front && (!isWithin(front, part) || crossesWall(front, plan)) ? 'use' : null;
 }
 
 function pairIssue(a: Placed, b: Placed, all: readonly Placed[]): HomeIssue | null {
@@ -451,8 +446,9 @@ export type RoomUse = 'bathroom' | 'bedroom' | 'kitchen-living' | 'kitchen' | 'l
 /** What a room is for, judging by its furniture. */
 export function roomUse(room: HomeRoom, items: readonly HomeItem[]): RoomUse {
   const cells = new Set(room.cells);
-  const inRoom = placedPieces(items).filter(({ area }) =>
-    cells.has(area.minZ * HOME_GRID.columns + area.minX),
+  const inRoom = placedPieces(items).filter(
+    // The cells of the terrace have no number: with a negative column it would be the one of another.
+    ({ area }) => area.minX >= 0 && cells.has(cellIndex(area.minX, area.minZ)),
   );
   const has = (...skus: string[]) =>
     inRoom.some(({ piece }) => skus.some((sku) => piece.sku.startsWith(sku)));

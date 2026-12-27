@@ -1,6 +1,7 @@
 import {
   HOUSE_WINDOWS,
   STARTER_STRUCTURE,
+  TERRACE_DOORWAY,
   coverFaces,
   homePlan,
   openDoor,
@@ -10,9 +11,11 @@ import { describe, expect, it } from 'vitest';
 import { faceUnderRay } from './editorPointer';
 import {
   CUT_HEIGHT,
+  DOOR_TOP,
   WALL_HEIGHT,
   FRONT_DOOR,
   aroundOpenings,
+  buildFacadeFaces,
   buildFloor,
   buildWallFaces,
   slotsOf,
@@ -42,9 +45,11 @@ const boundsOf = (surfaces: SurfaceGeometries): THREE.Box3 =>
   }, new THREE.Box3());
 
 describe('the floor', () => {
-  it('covers the flat once, with one geometry for each finish', () => {
+  it('covers the flat and its terrace once, with one geometry for each finish', () => {
     const floor = buildFloor(flat.floor);
-    expect(Object.keys(floor).sort()).toEqual(['floor:a', 'floor:l']);
+    expect(Object.keys(floor).sort()).toEqual(['floor:a', 'floor:f', 'floor:l']);
+    // As far as the wall between them, which is a little thinner than its cells.
+    expect(areaOf(floor['floor:f']!)).toBeCloseTo(5.5 * 1.8);
     expect(areaOf(floor['floor:l']!)).toBeCloseTo(81 / 16);
     expect(areaOf(floor['floor:a']!)).toBeCloseTo(65 - 81 / 16);
     // Looks up, and its pattern is in metres.
@@ -56,19 +61,20 @@ describe('the floor', () => {
 
 describe('the painted walls', () => {
   it('are as high as each view says', () => {
-    const inner = (shown: 'baseboard' | 'half') => {
-      const faces = buildWallFaces(flat, shown);
-      return Object.values(faces).reduce((sum, geometry) => sum + areaOf(geometry!), 0);
-    };
-    const windows = HOUSE_WINDOWS.reduce((sum, { width, height }) => sum + width * height, 0);
-    const outer = 16.5 * WALL_HEIGHT - windows - FRONT_DOOR.width * FRONT_DOOR.height;
-    expect(inner('baseboard')).toBeCloseTo(outer);
+    const total = (faces: SurfaceGeometries) =>
+      Object.values(faces).reduce((sum, geometry) => sum + areaOf(geometry!), 0);
+    const north = 10 * WALL_HEIGHT - FRONT_DOOR.width * FRONT_DOOR.height;
+    expect(total(buildWallFaces(flat, 'baseboard'))).toBeCloseTo(north);
     // Three walls of 1.25, 3.55 and 3.25 m, on both sides.
-    expect(inner('half')).toBeCloseTo(outer + (1.25 + 3.55 + 3.25) * 2 * CUT_HEIGHT);
+    const inner = (1.25 + 3.55 + 3.25) * 2 * CUT_HEIGHT;
+    expect(total(buildWallFaces(flat, 'half'))).toBeCloseTo(north + inner);
+    const windows = HOUSE_WINDOWS.reduce((sum, { width, height }) => sum + width * height, 0);
+    const doorway = (TERRACE_DOORWAY.max - TERRACE_DOORWAY.min) * DOOR_TOP;
+    expect(total(buildFacadeFaces(flat))).toBeCloseTo(6.5 * WALL_HEIGHT - windows - doorway);
     expect(boundsOf(buildWallFaces(flat, 'half')).max.y).toBeCloseTo(WALL_HEIGHT);
   });
 
-  it('leave the windows and the front door open', () => {
+  it('leave the windows and both doors to the outside open', () => {
     const covers = (z: number, y: number, axis: 'x' | 'z' = 'z') =>
       aroundOpenings(axis, [-3.25, 5]).some(
         ({ along, height }) => along[0] <= z && z <= along[1] && height[0] <= y && y <= height[1],
@@ -81,8 +87,13 @@ describe('the painted walls', () => {
     // So does the front door, which reaches the floor (TASK-082).
     expect(covers(3.8, 0.05, 'x') || covers(3.8, 2, 'x')).toBe(false);
     expect(covers(3.8, 2.2, 'x') && covers(3.2, 1, 'x') && covers(4.3, 1, 'x')).toBe(true);
+    // And the one of the terrace (TASK-086).
+    expect(covers(-0.5, 0.05) || covers(-0.5, 2)).toBe(false);
+    expect(covers(-0.5, 2.2) && covers(0.2, 1)).toBe(true);
     // A stretch that starts in the middle of one.
-    expect(aroundOpenings('z', [0.75, 2])[0]).toEqual({ along: [0.75, 1.5], height: [0, 0.9] });
+    const [sill] = aroundOpenings('z', [0.75, 2]);
+    expect(sill!.along[1]).toBeCloseTo(1.55);
+    expect(sill).toMatchObject({ along: [0.75, expect.any(Number)], height: [0, 0.9] });
   });
 
   it('show each finish on the side it was put on', () => {
@@ -119,8 +130,8 @@ describe('the wall under the pointer', () => {
 });
 
 describe('the finishes in use', () => {
-  it('are the ones of the floors and the walls', () => {
-    expect(slotsOf(flat)).toEqual(new Set(['floor:a', 'floor:l', 'wall:b', 'wall:Y']));
+  it('are the ones of the floors, the walls and the terrace', () => {
+    expect(slotsOf(flat)).toEqual(new Set(['floor:a', 'floor:l', 'floor:f', 'wall:b', 'wall:Y']));
     expect(slotsOf(openDoor(flat, 'x', 9, 1)!)).toEqual(slotsOf(flat));
   });
 });

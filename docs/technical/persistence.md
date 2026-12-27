@@ -377,6 +377,16 @@ consumption.
   must name exactly what is on order; the times come from `deliveryPlan` in `packages/game-config/src/homeDelivery.ts`. Starting
   twice changes nothing. Errors: `no_delivery`, `workers_on_the_way`, `wrong_items`. It moves no value.
 
+### The terrace (TASK-086)
+
+- The columns of the grid go on to the west of the flat: column −1 is the wall, and −8 to −2 are the terrace, in rows 2 to 23.
+  `TERRACE` in `packages/game-config/src/homeTerrace.ts` has them, and `home_items_place_range` repeats them;
+  `homeTerrace.test.ts` fails when they differ. That a piece is whole in one of both parts is checked by the room.
+- `furnish_home` leaves the door to the terrace free. The migration moves the bed, the nightstand, its lamp and the wardrobe of the homes whose
+  bedroom nobody had changed, neither its furniture nor its walls: `20261231000200_terrace_changed_walls.sql` puts back what the first one moved
+  in homes with other walls. In the others the editor says what is in the way, and nothing can be saved until it is moved or taken down.
+- The structure of a home does not change: the outer walls and their doors are not stored.
+
 ### Furniture assembly (TASK-084)
 
 - `furniture_items.assembly_steps`: 0 for what comes whole. `furniture.test.ts` and `homeAssembly.test.ts` read the migration and fail on

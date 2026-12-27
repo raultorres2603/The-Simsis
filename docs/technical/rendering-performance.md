@@ -1782,6 +1782,19 @@ It is drawn again when the address or the neighbours change, or after a lost con
 texture stays (about 6 MB, plus the depth buffer). `OwnBalcony` is real geometry in front of the picture. Measurements are in the
 [evidence](../reviews/TASK-078/evidence.md).
 
+## TASK-086 the wall of the terrace
+
+The wall between the flat and its terrace is between the terrace and the camera, so it is no longer in the shell of the flat:
+
+- `facade.ts` builds what goes away (`buildFacade`), the kerb and the frame of the door, which stay in the shell, and the two glazed
+  leaves. `stopAtFacade` is for the pointer: a click on the wall is not one on the terrace behind it.
+- `facadeView.ts` decides when it is down. `TerraceFacade` works it out every frame and only changes `visible` on a group that is
+  always mounted, so nothing is built, compiled or rendered by React when the player goes through the door. The awning follows it.
+- It goes at once and not little by little: a fade needs transparent copies of its materials, and moving it needs motion.
+- To look at it without an account: `?mallProbe=1&map=house&px=-6.2&pz=-0.3&cx=-2.5&add=dining-chair@-8,14,0`.
+
+It adds some twenty draw calls while it is up, and none of its own but the door while it is down. Measurements are in the [evidence](../reviews/TASK-086/evidence.md).
+
 ## TASK-082 workers, boxes and the front door
 
 - `deliveryPlan` (shared with the room) says who does what and when; `jobTimeline.ts` turns the seconds since the door was opened
