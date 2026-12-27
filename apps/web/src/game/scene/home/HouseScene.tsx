@@ -15,14 +15,9 @@ import { FrontDoor } from './FrontDoor';
 import { HomeEditorScene } from './HomeEditorScene';
 import { HomeFurniture, useHomeKit } from './HomeFurniture';
 import { HouseWalls } from './HouseWalls';
-import type { FinishMaterials, FinishSlot } from './finishMaterials';
-import {
-  buildFloor,
-  buildWallFaces,
-  disposeSurfaces,
-  slotsOf,
-  type SurfaceGeometries,
-} from './homeSurfaces';
+import { SurfaceMeshes } from './SurfaceMeshes';
+import { TerraceFacade } from './TerraceFacade';
+import { buildFloor, buildWallFaces, slotsOf } from './homeSurfaces';
 import { buildHouseShell } from './houseShell';
 import { FlatSurroundings } from './surroundings/FlatSurroundings';
 import { OwnBalcony } from './surroundings/OwnBalcony';
@@ -38,32 +33,6 @@ const LAMPS: readonly (readonly [number, number, number, number])[] = [
   [-3.6, 2.4, 1, 3.5],
   [-0.4, 2.4, -1.9, 3.5],
 ];
-
-/** One mesh for each finish of a surface. */
-function SurfaceMeshes({
-  surfaces,
-  finishes,
-  castShadow = false,
-}: {
-  surfaces: SurfaceGeometries;
-  finishes: FinishMaterials;
-  castShadow?: boolean;
-}) {
-  useEffect(() => () => disposeSurfaces(surfaces), [surfaces]);
-  return (
-    <>
-      {Object.entries(surfaces).map(([key, geometry]) => (
-        <mesh
-          key={key}
-          geometry={geometry}
-          material={finishes.get(key as FinishSlot)}
-          castShadow={castShadow}
-          receiveShadow
-        />
-      ))}
-    </>
-  );
-}
 
 /** Everything the flat is made of; the no-login visual probe renders it too. */
 export function HouseSet() {
@@ -115,6 +84,12 @@ export function HouseSet() {
       <SurfaceMeshes surfaces={faces} finishes={finishes} />
       <SlotMeshes geometries={shell} materials={materials} />
       <FrontDoor materials={materials} detail={config.detail} />
+      <TerraceFacade
+        materials={materials}
+        finishes={finishes}
+        structure={structure}
+        detail={config.detail}
+      />
       <HouseWalls
         materials={materials}
         finishes={finishes}

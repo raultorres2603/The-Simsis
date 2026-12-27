@@ -1,4 +1,5 @@
 import {
+  HOME_BOUNDS,
   HOUSE_BOUNDS,
   HOUSE_DOOR_X,
   MALL_UNIT_BACK_Z,
@@ -9,6 +10,7 @@ import {
   STREET_BUILDING_X,
   STARTER_HOME,
   STREET_ROAD,
+  TERRACE,
   cellsToWorld,
   homePlan,
   rectanglesOf,
@@ -35,6 +37,7 @@ export type PlanZoneKind =
   | 'building'
   | 'road'
   | 'room'
+  | 'terrace'
   | 'wall';
 
 export interface PlanRect {
@@ -156,9 +159,10 @@ function buildStreetPlan(world: WorldDefinition): WorldPlanData {
   ]);
 }
 
-/** The rooms and walls of this home, each room named after its furniture (TASK-077). */
+/** The terrace, the rooms and the walls of this home, each room named after its furniture (TASK-077). */
 function buildHousePlan({ items, structure }: HomeDesign): WorldPlanData {
-  const { maxX, minZ } = HOUSE_BOUNDS;
+  const { minX: facade, maxX, minZ } = HOUSE_BOUNDS;
+  const terrace = cellsToWorld(TERRACE);
   const { rooms, roomOf, walls } = homePlan(structure);
   const rects = rectanglesOf(String.fromCharCode(...roomOf));
   const size = ({ minX, maxX: right, minZ: top, maxZ }: GridRect) => (right - minX) * (maxZ - top);
@@ -182,7 +186,8 @@ function buildHousePlan({ items, structure }: HomeDesign): WorldPlanData {
   // The names go over every rectangle and wall.
   rows.sort((a, b) => Number(a[2] !== null) - Number(b[2] !== null));
   // Room for the title above the flat.
-  return planOf({ ...HOUSE_BOUNDS, minZ: minZ - 0.8 }, [
+  return planOf({ ...HOME_BOUNDS, minZ: minZ - 0.8 }, [
+    ['terrace', 'terrace', 'map.zone.terrace', terrace.minX, facade, terrace.minZ, terrace.maxZ],
     ...rows,
     ...walls.map((wall): ZoneRow => [
       wall.label!,

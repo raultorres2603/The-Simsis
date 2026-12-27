@@ -313,6 +313,33 @@ describe('PlazaRoom homes (TASK-076)', () => {
     expect(await walkWest(-2.25)).toBeLessThan(2.5);
   });
 
+  it('goes out to the terrace by its door, and keeps furniture there (TASK-086)', async () => {
+    const { tab, join, save, send } = setup();
+    await join(tab);
+    const walkOut = async (z: number) => {
+      tab.attachment.player!.position = { x: -4.4, z };
+      for (let step = 0; step < 14; step += 1) {
+        vi.advanceTimersByTime(200);
+        const position = { x: tab.attachment.player!.position.x - 0.3, z };
+        await send(tab, { type: 'move', position, rotation: -Math.PI / 2, moving: true });
+      }
+      return tab.attachment.player!.position.x;
+    };
+    expect(await walkOut(1.75)).toBeGreaterThan(-5);
+    const railing = await walkOut(-0.5);
+    expect(railing).toBeLessThan(-6);
+    expect(railing).toBeGreaterThan(-7);
+
+    const at = { x: -4, z: 14, rotation: 0 };
+    // Across the wall, and then clear of it.
+    await save({ buys: [{ sku: 'plant', at: { ...at, x: -2 } }] });
+    expect(tab.sent.at(-1)).toMatchObject({ type: 'home-save-rejected', code: 'invalid-layout' });
+    vi.advanceTimersByTime(2_000);
+    await save({ sells: [uuid(90)], buys: [{ sku: 'plant', at }] });
+    const saved = tab.last('home-saved')!;
+    expect(saved.items.some((item) => item.sku === 'plant' && item.at?.x === at.x)).toBe(true);
+  });
+
   it('moves whoever stands where there is a piece now', async () => {
     const { tab, join, save } = setup();
     await join(tab);

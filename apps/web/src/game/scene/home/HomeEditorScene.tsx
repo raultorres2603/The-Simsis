@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/immutability -- the outline and the pieces in the air follow the pointer inside useFrame, which is the supported R3F render-loop pattern. */
 import {
+  HOME_AREAS,
   HOME_CELL,
-  HOUSE_BOUNDS,
   cellsToWorld,
   footprint,
   getFurniture,
@@ -36,11 +36,12 @@ const COLOURS = {
 const LAYER = { grid: 0.018, use: 0.021, footprint: 0.024 } as const;
 
 function lineGrid(): THREE.BufferGeometry {
-  const { minX, maxX, minZ, maxZ } = HOUSE_BOUNDS;
   const points: number[] = [];
   const step = HOME_CELL * 2;
-  for (let x = minX; x <= maxX + 1e-6; x += step) points.push(x, 0, minZ, x, 0, maxZ);
-  for (let z = minZ; z <= maxZ + 1e-6; z += step) points.push(minX, 0, z, maxX, 0, z);
+  for (const { minX, maxX, minZ, maxZ } of HOME_AREAS.map(cellsToWorld)) {
+    for (let x = maxX; x >= minX - 1e-6; x -= step) points.push(x, 0, minZ, x, 0, maxZ);
+    for (let z = minZ; z <= maxZ + 1e-6; z += step) points.push(minX, 0, z, maxX, 0, z);
+  }
   return new THREE.BufferGeometry().setAttribute(
     'position',
     new THREE.Float32BufferAttribute(points, 3),

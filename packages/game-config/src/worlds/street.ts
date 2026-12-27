@@ -66,7 +66,19 @@ export const STREET_SEATING: readonly SeatingSpec[] = [
   { id: 'street-bench-s3', kind: 'gardenBench', position: { x: 3.4, z: 7.4 }, rotation: -HALF_PI },
 ];
 
+/** The gate to the plaza stands a little out of the passage, where the balconies do not hide its sign. */
+const PLAZA_GATE = { x: 0, z: -6.6 } as const;
+/** Where its two posts are, to each side of it, and half their side. */
+const GATE_POST = { x: 1.5, half: 0.15 } as const;
+
 export const STREET_COLLIDERS: readonly RectCollider[] = [
+  ...[-1, 1].map((side) => ({
+    minX: PLAZA_GATE.x + side * GATE_POST.x - GATE_POST.half,
+    maxX: PLAZA_GATE.x + side * GATE_POST.x + GATE_POST.half,
+    minZ: PLAZA_GATE.z - GATE_POST.half,
+    maxZ: PLAZA_GATE.z + GATE_POST.half,
+    label: `street-gate-${side}`,
+  })),
   ...STREET_FIXTURES.map(fixtureCollider),
   ...STREET_SEATING.map(seatingCollider),
   ...STREET_PARKED_CARS.map((car, index) => ({
@@ -106,9 +118,9 @@ export const STREET_WORLD: WorldDefinition = {
     {
       id: 'plaza-gate',
       labelKey: 'mall.portal.toPlaza',
-      position: { x: 0, z: -7.4 },
+      position: PLAZA_GATE,
       clickRadius: 1.8,
-      approach: { x: 0, z: -6.3 },
+      approach: { x: 0, z: -5.7 },
       target: { map: 'plaza', entry: 'street-gate' },
     },
     ...STREET_BUILDING_X.map((x, slot) => ({

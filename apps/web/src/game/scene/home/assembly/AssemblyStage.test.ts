@@ -9,8 +9,9 @@ import {
   createWorldNavGrid,
   footprint,
   getFurniture,
-  homePlan,
+  isOutside,
   pieceCentre,
+  solidWalls,
   wayToPiece,
   type FurnitureDefinition,
 } from '@the-simsis/game-config';
@@ -26,12 +27,12 @@ afterAll(() => material.dispose());
 const kit = { palette: { get: () => material } } as unknown as HomeKit;
 const IN_PARTS = FURNITURE.filter((piece) => assemblySteps(piece) > 0);
 
-/** A piece in the living room of the flat of the landlord, without the big furniture there. */
-function stageOf(piece: FurnitureDefinition) {
+/** A piece in the flat of the landlord, by default in the living room without the big furniture there. */
+function stageOf(piece: FurnitureDefinition, at = { x: 25, z: 14, rotation: 0 }) {
   const item: HomeItem = {
     id: 'new',
     sku: piece.sku,
-    at: { x: 25, z: 14, rotation: 0 },
+    at,
     paidCoins: 1,
   };
   const gone = new Set(['house-sofa', 'house-coffee-table']);
@@ -52,7 +53,7 @@ function stageOf(piece: FurnitureDefinition) {
     floor: {
       bounds: geometry.bounds,
       taken: geometry.colliders,
-      walls: homePlan(home.structure).walls,
+      walls: solidWalls(home.structure),
     },
   });
   return { stage, stand, centre };
@@ -160,6 +161,24 @@ describe('putting furniture together', () => {
     expect(size.y).toBeCloseTo(up, 1);
     expect(size.z).toBeCloseTo(deep);
     stage.dispose();
+  });
+
+  it('stays on the terrace with a piece of the terrace (TASK-086)', () => {
+    for (const sku of ['dining-chair', 'coffee-table', 'sofa-grey']) {
+      const { stage, stand } = stageOf(getFurniture(sku)!, { x: -8, z: 14, rotation: 1 });
+      expect(isOutside(stand), sku).toBe(true);
+      const total = steps(sku);
+      stage.begin(0, { from: stand, secondsOf: playerSecondsOf, takesCardboard: false });
+      for (let time = 0; time < total * PLAYER_STEP_SECONDS; time += 0.5) {
+        const { position } = playerPerformance(stage, 0, total, time)!;
+        expect(isOutside(position), `${sku} at ${time}`).toBe(true);
+      }
+      // The long parts of a sofa do not fit on the floor that is left beside it.
+      if (sku !== 'sofa-grey') {
+        for (const { maxX } of stage.rects) expect(maxX, sku).toBeLessThanOrEqual(-5);
+      }
+      stage.dispose();
+    }
   });
 
   it('puts every part on free floor when there is room', () => {

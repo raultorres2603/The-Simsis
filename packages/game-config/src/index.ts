@@ -10,6 +10,7 @@ export * from './homeFinishes';
 export * from './homeGrid';
 export * from './homeLayout';
 export * from './homeStructure';
+export * from './homeTerrace';
 export * from './homes';
 export * from './i18n';
 export * from './jobs';

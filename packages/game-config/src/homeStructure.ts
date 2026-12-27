@@ -10,6 +10,7 @@ import {
   type WorkKind,
 } from './homeFinishes';
 import { HOME_GRID, type GridRect } from './homeGrid';
+import { TERRACE_WALLS, TERRACE_WAY } from './homeTerrace';
 import type { RectCollider } from './world';
 
 /**
@@ -40,14 +41,17 @@ export const MAX_WALL_EDGES = 240;
 /** The short wall of the bathroom holds the building up: it cannot be pulled down or opened. */
 const BEARING = { axis: 'z', line: 9, from: 0, to: 5 } as const;
 
-/** The windows of the west wall, in metres: the middle along z, the size and the height. */
+/**
+ * The windows of the west wall, in metres: the middle along z, the size and the height. The one of the
+ * bedroom is beside the door to the terrace.
+ */
 export const HOUSE_WINDOWS = [
-  { z: 0.75, width: 1.5, height: 1.2, centreY: 1.5, curtains: true },
+  { z: 1, width: 1.1, height: 1.2, centreY: 1.5, curtains: true },
   { z: -1.6, width: 0.6, height: 0.6, centreY: 1.8, curtains: false },
 ] as const;
 
 /** Cells kept clear of walls where one comes into the flat. */
-const ENTRANCE = { minX: 32, maxX: 39, minZ: 0, maxZ: 8 } as const;
+const ENTRANCE: GridRect = { minX: 32, maxX: 39, minZ: 0, maxZ: 8 };
 
 export const STRUCTURE_LAYERS = {
   wallsX: COLUMNS * (ROWS - 1),
@@ -257,6 +261,11 @@ export interface HomePlan {
   readonly faces: readonly WallFace[];
 }
 
+/** Everything built that nobody walks or works through: the inner walls and the one of the façade. */
+export function solidWalls(structure: HomeStructure): readonly RectCollider[] {
+  return [...homePlan(structure).walls, ...TERRACE_WALLS];
+}
+
 const plans = new WeakMap<HomeStructure, HomePlan>();
 
 /** Built once for each structure. */
@@ -447,6 +456,8 @@ export type StructureIssue =
   | 'bearing'
   | 'window'
   | 'entrance'
+  /** The door to the terrace would open onto a wall. */
+  | 'terrace'
   /** Less than half a metre between two walls. */
   | 'too-close'
   /** A door without a wall at each side. */
@@ -466,6 +477,15 @@ const WINDOW_LINES: ReadonlySet<number> = new Set(
   ),
 );
 
+/** Whether a stretch of wall is strictly inside some cells: a wall may close them. */
+function standsIn({ axis, line, from, to }: WallSpan, cells: GridRect): boolean {
+  const [alongMin, alongMax, acrossMin, acrossMax] =
+    axis === 'x'
+      ? [cells.minX, cells.maxX, cells.minZ, cells.maxZ]
+      : [cells.minZ, cells.maxZ, cells.minX, cells.maxX];
+  return line > acrossMin && line < acrossMax && from < alongMax && to > alongMin;
+}
+
 /** The first rule a structure breaks. The room runs it before saving; the editor, on every change. */
 export function structureIssue(structure: HomeStructure): StructureIssue | null {
   let edges = 0;
@@ -479,14 +499,8 @@ export function structureIssue(structure: HomeStructure): StructureIssue | null 
   eachRun(structure, (axis, line, from, to, door) => {
     edges += to - from;
     if (axis === 'x' && from === 0 && WINDOW_LINES.has(line)) report('window');
-    // Strictly inside the entrance: a wall may close it.
-    const [alongMin, alongMax, acrossMin, acrossMax] =
-      axis === 'x'
-        ? [ENTRANCE.minX, ENTRANCE.maxX, ENTRANCE.minZ, ENTRANCE.maxZ]
-        : [ENTRANCE.minZ, ENTRANCE.maxZ, ENTRANCE.minX, ENTRANCE.maxX];
-    if (line > acrossMin && line < acrossMax && from < alongMax && to > alongMin) {
-      report('entrance');
-    }
+    if (standsIn({ axis, line, from, to }, ENTRANCE)) report('entrance');
+    if (standsIn({ axis, line, from, to }, TERRACE_WAY)) report('terrace');
     if (door) {
       const issue = doorIssue(structure, axis, line, from, to);
       if (issue) report(issue);

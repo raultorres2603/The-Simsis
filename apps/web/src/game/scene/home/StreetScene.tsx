@@ -245,7 +245,9 @@ export function StreetSet() {
             />
             <DoorSign
               text={String(building)}
-              sign={[x, 3.03, FACADE_Z + 0.39]}
+              // Beside the door: over it, the balconies would hide it.
+              sign={[x - 1.85, 1.8, FACADE_Z + 0.2]}
+              width={0.7}
               mat={[x, FACADE_Z + 0.62]}
               highlighted={own}
             />

@@ -1,4 +1,5 @@
 import {
+  HOME_BOUNDS,
   HOUSE_WALL_THICKNESS,
   HOME_CELL,
   HOME_GRID,
@@ -25,8 +26,8 @@ import { screenRay, screenToWorld } from '../../systems/clickToMove';
 import { pieceBox, pieceUnderRay } from './homeGeometry';
 import { CUT_HEIGHT, WALL_HEIGHT } from './homeSurfaces';
 
-/** The view cannot leave the flat behind. */
-const VIEW_LIMIT = { x: 5, z: 3.5 };
+/** The view cannot leave the home behind. */
+const VIEW_LIMIT = { minX: HOME_BOUNDS.minX, maxX: 5, minZ: -3.5, maxZ: 3.5 } as const;
 /** Movement in pixels from which a press is a drag and not a click. */
 const DRAG_THRESHOLD = 6;
 /** Height at which a hanging piece is held. */
@@ -175,9 +176,10 @@ export function attachEditorPointer(
     const [before, now] = [pointAt(from.last, 0), pointAt(event, 0)];
     from.last = { clientX: event.clientX, clientY: event.clientY };
     if (!before || !now) return;
-    const clamp = (value: number, limit: number) => Math.min(limit, Math.max(-limit, value));
-    editorView.x = clamp(editorView.x + before.x - now.x, VIEW_LIMIT.x);
-    editorView.z = clamp(editorView.z + before.z - now.z, VIEW_LIMIT.z);
+    const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+    const { minX, maxX, minZ, maxZ } = VIEW_LIMIT;
+    editorView.x = clamp(editorView.x + before.x - now.x, minX, maxX);
+    editorView.z = clamp(editorView.z + before.z - now.z, minZ, maxZ);
   };
 
   const onDrag = (from: Press, event: PointerEvent) => {

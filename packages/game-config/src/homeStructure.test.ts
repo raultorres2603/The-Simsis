@@ -191,7 +191,7 @@ describe('the rules', () => {
     expect(structureIssue(wall(opened, 'x', 14, 18, 26))).toBeNull();
     expect(structureIssue(openDoor(wall(flat, 'z', 38, 12, 26), 'z', 38, 14)!)).toBeNull();
     // Against the outer wall it could not open.
-    const narrow = openDoor(wall(open, 'z', 3, 9, 26), 'z', 3, 20)!;
+    const narrow = openDoor(wall(open, 'x', 3, 14, 30), 'x', 3, 18)!;
     expect(structureIssue(narrow)).toBe('door-clear');
   });
 

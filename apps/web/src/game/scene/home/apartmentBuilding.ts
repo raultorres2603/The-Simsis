@@ -1,4 +1,10 @@
-import { STREET_BUILDING_WIDTH, UNITS_PER_BUILDING, unitPosition } from '@the-simsis/game-config';
+import {
+  HOME_CELL,
+  STREET_BUILDING_WIDTH,
+  TERRACE,
+  UNITS_PER_BUILDING,
+  unitPosition,
+} from '@the-simsis/game-config';
 import type { BufferGeometry } from 'three';
 import type { HomeState } from '../../../home/homeApi';
 import type { DetailLevel } from '../../settings/GraphicsConfig';
@@ -177,17 +183,26 @@ export function flatOnFacade(unit: number): { x: number; y: number } {
 }
 
 const isOnlyFlat = (unit: number): boolean => unit === UNITS_PER_BUILDING;
-export const balconyWidth = (unit: number): number => (isOnlyFlat(unit) ? 7.4 : 5.4);
+
+/**
+ * The terrace of a flat, the one its player walks on (TASK-086): up to its railing, from the outside of
+ * the wall, which is 5 cm thinner than its row of cells.
+ */
+const BALCONY = {
+  width: (TERRACE.maxZ - TERRACE.minZ) * HOME_CELL,
+  depth: (TERRACE.maxX - TERRACE.minX) * HOME_CELL + 0.05,
+} as const;
 
 /** A balcony and what its flat keeps on it, standing on `y = 0`. */
 export function addBalcony<S extends string>(
   builder: FacadeBuilder<S>,
-  width: number,
   state: FlatState,
   random: () => number,
 ): void {
-  const depth = 0.95;
+  const { width, depth } = BALCONY;
   builder.box('stone', width + 0.12, 0.16, depth + 0.1, { y: -0.08, z: (depth + 0.1) / 2 });
+  // Clay tiles, as the ones the player walks on.
+  builder.floorPlane('terracotta', width, depth, { y: 0.001, z: depth / 2 });
   addRailing(builder, width, depth, 0);
   if (state === 'vacant') return;
 
@@ -211,9 +226,9 @@ export function addBalcony<S extends string>(
     }
   }
   if (state !== 'own') return;
-  // The player's own flat has its awning out, the one on the street.
-  builder.box('awning', width, 0.03, 1.35, { y: 2.42, z: 0.72, rx: 0.42 });
-  builder.box('awning', width, 0.2, 0.02, { y: 2.05, z: 1.34 });
+  // The player's own flat has its awning out, past the balcony above so that the street shows it.
+  builder.box('awning', width, 0.03, 2.5, { y: 2.3, z: 1.22, rx: 0.34 });
+  builder.box('awning', width, 0.2, 0.02, { y: 1.8, z: 2.39 });
 }
 
 function addFlatFront(
@@ -223,9 +238,9 @@ function addFlatFront(
   random: () => number,
 ): void {
   builder.group(flatOnFacade(unit), () => {
-    const columns = isOnlyFlat(unit) ? [-2.3, 0, 2.3] : [-WINDOW_OFFSET, WINDOW_OFFSET];
-    for (const x of columns) addFrenchWindow(builder, x, 0.02, state === 'vacant');
-    addBalcony(builder, balconyWidth(unit), state, random);
+    for (const x of [-WINDOW_OFFSET, WINDOW_OFFSET])
+      addFrenchWindow(builder, x, 0.02, state === 'vacant');
+    addBalcony(builder, state, random);
   });
 }
 

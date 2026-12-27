@@ -372,6 +372,9 @@ ticket, and discarding leaves the flat and your money as they were.
   The doors stay free too, and you must be able to walk to every piece you can use.
 - **The catalog** has 48 pieces: living room, bedroom, kitchen, appliances, bathroom and decor. Small ones, such as the
   microwave or the television, stand on furniture and move with it. Wall units, the hood and the washbasin need a wall.
+- **The terrace** (TASK-086) has its own grid. A piece is whole inside or whole outside, and the arrow keys take it over the wall.
+  What needs a wall behind it stays inside, and nothing can stand or hang on either side of the door. The wall is down while you move furniture, and
+  up while you hold something that hangs or change the flat itself.
 - **Selling** gives back 95 % of what you paid, at once. The landlord's furniture can be moved or stored, not sold.
 - **Storage** keeps the pieces you take out without selling. A home holds 75 pieces, stored ones included.
 - What you buy is brought by [workers](#home-delivery-task-082). The kitchen and the bathroom still cannot be used.
@@ -381,8 +384,8 @@ ticket, and discarding leaves the flat and your money as they were.
 **Works** in the same editor changes the flat itself, on the same ticket:
 
 - **Partitions** go up along the grid (110 € a metre) and come down (45 €), and a door costs 240 €. The outer walls and the
-  short wall of the bathroom hold the building up and cannot be touched. Walls stay out of the windows and the way in, leave
-  at least half a metre between them, and every room needs a door. A door goes with the wall that held it.
+  short wall of the bathroom hold the building up and cannot be touched. Walls stay out of the windows, the way in
+  and the door to the terrace, leave at least half a metre between them, and every room needs a door. A door goes with the wall that held it.
 - **Walls:** flat paint, fine or coarse gotelé and Venetian stucco in ten colours; exposed brick, wallpaper, upholstery, tiles
   and wood.
 - **Floors:** parquet, tiles, terrazzo, marble and carpet.

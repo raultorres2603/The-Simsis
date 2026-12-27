@@ -32,6 +32,8 @@ There is no guest entry or anonymous play. It is a development foundation, not a
 - **i18n is mandatory for user-facing copy.** Use `useTranslation()` and keys from
   `@the-simsis/game-config`. Spanish is the default; English must stay complete. Proper nouns, emoji,
   numeric values, locale codes, and café signage are the only copy exceptions.
+- **Every terrace is playable.** A terrace or balcony of a home has a door to a living room or a bedroom of its starter layout, ground to
+  walk on and, from 1.25 m deep, cells for furniture. No model has one that is only scenery (TASK-086, `homeTerrace.ts`).
 - **English artifacts.** Code identifiers, comments, tests, docs, reports, commit messages, and
   agent-to-agent messages are English. In-game copy is localized through the shared dictionary.
 - **No architecture changes.** If a task needs a stack, cost, security, or visual-direction change,

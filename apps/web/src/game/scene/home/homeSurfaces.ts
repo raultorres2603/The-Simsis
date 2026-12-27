@@ -6,10 +6,13 @@ import {
   HOUSE_DOOR_X,
   HOUSE_WALL_THICKNESS,
   HOUSE_WINDOWS,
+  TERRACE,
+  TERRACE_DOORWAY,
   cellBeside,
   edgeAt,
   homePlan,
   rectanglesOf,
+  type GridRect,
   type WallAxis,
   type WallView,
 } from '@the-simsis/game-config';
@@ -55,9 +58,9 @@ class SurfaceBuilder {
   }
 }
 
-/** The finishes a home has on its floors and walls. */
+/** The finishes a home has on its floors and walls, the terrace included. */
 export function slotsOf({ floor, facesX, facesZ }: HomeStructure): Set<string> {
-  const slots = new Set([...new Set(floor)].map((code) => `floor:${code}`));
+  const slots = new Set([...new Set(floor)].map((code) => `floor:${code}`)).add(TERRACE_FLOOR);
   for (const code of new Set(facesX + facesZ)) if (code !== '.') slots.add(`wall:${code}`);
   return slots;
 }
@@ -79,17 +82,20 @@ export function mapByPlace(
   return geometry;
 }
 
+/** Clay tiles, as on the flat roofs of the city. Nobody can change them. */
+export const TERRACE_FLOOR: FinishSlot = 'floor:f';
+
+function floorPlane({ minX, maxX, minZ, maxZ }: GridRect): THREE.BufferGeometry {
+  const geometry = new THREE.PlaneGeometry((maxX - minX) * HOME_CELL, (maxZ - minZ) * HOME_CELL)
+    .rotateX(-Math.PI / 2)
+    .translate(xOf((minX + maxX) / 2), 0, zOf((minZ + maxZ) / 2));
+  return mapByPlace(geometry, (x, _, z) => [x - originX, originZ - z]);
+}
+
 export function buildFloor(floor: string): SurfaceGeometries {
   const builder = new SurfaceBuilder();
-  for (const { code, minX, maxX, minZ, maxZ } of rectanglesOf(floor)) {
-    const geometry = new THREE.PlaneGeometry((maxX - minX) * HOME_CELL, (maxZ - minZ) * HOME_CELL)
-      .rotateX(-Math.PI / 2)
-      .translate(xOf((minX + maxX) / 2), 0, zOf((minZ + maxZ) / 2));
-    builder.add(
-      `floor:${code}`,
-      mapByPlace(geometry, (x, _, z) => [x - originX, originZ - z]),
-    );
-  }
+  for (const rect of rectanglesOf(floor)) builder.add(`floor:${rect.code}`, floorPlane(rect));
+  builder.add(TERRACE_FLOOR, floorPlane({ ...TERRACE, maxX: TERRACE.maxX + 0.2 }));
   return builder.build();
 }
 
@@ -209,12 +215,18 @@ type Range = readonly [from: number, to: number];
 /** The leaf of the front door, and where its handle is from the middle of the opening. */
 export const FRONT_DOOR = { width: 0.9, height: 2.08, handle: { x: 0.34, y: 1.02 } } as const;
 
-/** What the two tall outer walls leave open: the windows to the west, the front door to the north. */
+/**
+ * What the two tall outer walls leave open: the windows and the terrace to the west, the front door to
+ * the north.
+ */
 const OPENINGS: Readonly<Record<WallAxis, readonly { along: Range; height: Range }[]>> = {
-  z: HOUSE_WINDOWS.map(({ z, width, height, centreY }) => ({
-    along: [z - width / 2, z + width / 2] as const,
-    height: [centreY - height / 2, centreY + height / 2] as const,
-  })).sort((a, b) => a.along[0] - b.along[0]),
+  z: [
+    ...HOUSE_WINDOWS.map(({ z, width, height, centreY }) => ({
+      along: [z - width / 2, z + width / 2] as const,
+      height: [centreY - height / 2, centreY + height / 2] as const,
+    })),
+    { along: [TERRACE_DOORWAY.min, TERRACE_DOORWAY.max] as const, height: [0, DOOR_TOP] as const },
+  ].sort((a, b) => a.along[0] - b.along[0]),
   x: [
     {
       along: [HOUSE_DOOR_X - FRONT_DOOR.width / 2, HOUSE_DOOR_X + FRONT_DOOR.width / 2],
@@ -243,24 +255,34 @@ export function aroundOpenings(
   return pieces;
 }
 
+/** The painted side of a tall outer wall, round its openings. */
+function addOuterFaces(builder: SurfaceBuilder, structure: HomeStructure, axis: WallAxis): void {
+  const { minX, maxX, minZ, maxZ } = HOUSE_BOUNDS;
+  const run =
+    axis === 'x'
+      ? { axis, line: 0, from: 0, to: columns, start: minX, end: maxX, across: minZ }
+      : { axis, line: 0, from: 0, to: rows, start: minZ, end: maxZ, across: minX };
+  for (const { code, start, end } of stripsOf(structure, run, 1)) {
+    for (const { along, height } of aroundOpenings(axis, [start, end])) {
+      builder.add(`wall:${code}`, wallPlane(run, 1, along, height));
+    }
+  }
+}
+
+/** The painted side of the wall that comes down when the terrace is used (TASK-086). */
+export function buildFacadeFaces(structure: HomeStructure): SurfaceGeometries {
+  const builder = new SurfaceBuilder();
+  addOuterFaces(builder, structure, 'z');
+  return builder.build();
+}
+
 /**
- * The painted sides of the walls that never fade: the two tall outer ones, and the inner ones when
- * they are cut. Whole inner walls are in `FadingWalls`.
+ * The painted sides of the walls that are always there: the north one, and the inner ones when they are
+ * cut. Whole inner walls are in `FadingWalls`.
  */
 export function buildWallFaces(structure: HomeStructure, shown: WallView): SurfaceGeometries {
   const builder = new SurfaceBuilder();
-  const { minX, maxX, minZ, maxZ } = HOUSE_BOUNDS;
-  const outer = [
-    { axis: 'x', line: 0, from: 0, to: columns, start: minX, end: maxX, across: minZ },
-    { axis: 'z', line: 0, from: 0, to: rows, start: minZ, end: maxZ, across: minX },
-  ] as const;
-  for (const run of outer) {
-    for (const { code, start, end } of stripsOf(structure, run, 1)) {
-      for (const { along, height } of aroundOpenings(run.axis, [start, end])) {
-        builder.add(`wall:${code}`, wallPlane(run, 1, along, height));
-      }
-    }
-  }
+  addOuterFaces(builder, structure, 'x');
   if (shown !== 'half') return builder.build();
   for (const run of wallRuns(structure)) {
     for (const side of [1, -1] as const) {

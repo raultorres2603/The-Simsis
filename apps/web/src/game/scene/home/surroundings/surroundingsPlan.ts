@@ -7,13 +7,8 @@ import {
   unitPosition,
 } from '@the-simsis/game-config';
 import type { HomeState } from '../../../../home/homeApi';
-import {
-  NEXT_DOOR,
-  balconyWidth,
-  flatOnFacade,
-  flatStates,
-  type FlatState,
-} from '../apartmentBuilding';
+import { NEXT_DOOR, flatOnFacade, flatStates, type FlatState } from '../apartmentBuilding';
+import { OUTER_WALL } from '../facade';
 
 /**
  * What there is around a flat (TASK-078), from its address: the building cut at the height of its
@@ -23,8 +18,6 @@ import {
  * block to the east; and the rest of the storey to the north, where the front door is, and the south.
  */
 
-/** Thickness of an outer wall of a flat. */
-export const OUTER_WALL = 0.2;
 /** Half of a flat with its outer walls, across the façade and along it. */
 export const HALF_DEPTH = HOUSE_BOUNDS.maxX + OUTER_WALL;
 const FLAT_WIDTH = HOUSE_BOUNDS.maxZ - HOUSE_BOUNDS.minZ + OUTER_WALL * 2;
@@ -42,7 +35,6 @@ export interface StoreyPart {
   readonly kind: PartKind;
   /** Who lives there; null where nobody can. */
   readonly state: FlatState | null;
-  readonly balcony: number;
   readonly minZ: number;
   readonly maxZ: number;
 }
@@ -56,10 +48,10 @@ export interface SurroundingsPlan {
   readonly parts: readonly StoreyPart[];
 }
 
-type Slice = Pick<StoreyPart, 'kind' | 'state' | 'balcony'>;
+type Slice = Pick<StoreyPart, 'kind' | 'state'>;
 
-const CORE: Slice = { kind: 'core', state: null, balcony: 0 };
-const PASSAGE: Slice = { kind: 'passage', state: null, balcony: 0 };
+const CORE: Slice = { kind: 'core', state: null };
+const PASSAGE: Slice = { kind: 'passage', state: null };
 const WIDTHS: Readonly<Record<PartKind, number>> = {
   flat: FLAT_WIDTH,
   core: CORE_WIDTH,
@@ -71,7 +63,7 @@ function storeyOf(states: readonly FlatState[], floor: number): Slice[] {
   const flats = states.flatMap((state, index): Slice[] => {
     const unit = index + 1;
     if (unitPosition(unit).floor !== floor) return [];
-    return [{ kind: 'flat', state, balcony: balconyWidth(unit) }];
+    return [{ kind: 'flat', state }];
   });
   const [first, second] = flats as [Slice, Slice?];
   if (!second) return [CORE, first, CORE];

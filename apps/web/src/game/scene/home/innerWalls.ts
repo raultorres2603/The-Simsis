@@ -312,10 +312,15 @@ export function leafOpacity(player: Ground, x: number, z: number): number {
   return 1 - (1 - GHOST_LEAF) * inFront * nearOnScreen(player, x, DOOR_HEIGHT / 2, z);
 }
 
+/** How fast a door turns: it is open in about a third of a second. */
+export const DOOR_SPEED = 9;
 /** Distance from the middle of the gap at which the door opens. */
 const DOOR_REACH = 1.15;
 
-export function doorIsOpen(door: Doorway, player: Ground): boolean {
+export function doorIsOpen(
+  door: Pick<Doorway, 'axis' | 'across' | 'min' | 'max'>,
+  player: Ground,
+): boolean {
   const { x, z } = onWall(door.axis, (door.min + door.max) / 2, door.across);
   return Math.hypot(player.x - x, player.z - z) < DOOR_REACH;
 }
