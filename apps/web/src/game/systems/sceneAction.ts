@@ -1,6 +1,6 @@
 /**
  * The right click of the scene (TASK-087): with a mouse, its other button; on a touch screen, a finger that stays.
- * What it does is of who listens. Left clicks are not looked at here, except the one that the browser sends
+ * What it does is up to who listens. Left clicks are not looked at here, except the one that the browser sends
  * when the finger goes up after a long press.
  */
 
@@ -12,6 +12,8 @@ export const LONG_PRESS_MS = 500;
 const LONG_PRESS_SLOP = 12;
 /** The same press can arrive as a long press and as a `contextmenu`: they are one. */
 const ONE_PRESS_MS = 700;
+/** The click of a finger comes right after it goes up. */
+const LIFT_CLICK_MS = 300;
 
 interface Press extends ScenePoint {
   readonly pointerId: number;
@@ -22,9 +24,12 @@ interface Press extends ScenePoint {
 export function attachSceneAction(
   canvas: HTMLElement,
   onAction: (point: ScenePoint) => void,
+  page: EventTarget = window,
 ): () => void {
   let press: Press | null = null;
   let lastAt = -Infinity;
+  /** Until when a click is the one of the finger that acted: without end while it stays. */
+  let liftUntil = 0;
 
   const act = (point: ScenePoint): void => {
     const now = Date.now();
@@ -39,10 +44,11 @@ export function attachSceneAction(
 
   const onContextMenu = (event: MouseEvent): void => {
     event.preventDefault();
-    const isTouch = press !== null;
+    const isTouch = press !== null || isFromTouch(event);
     forget();
     // Clicking twice with the mouse asks twice.
-    if (!isTouch && (event as PointerEvent).pointerType !== 'touch') lastAt = -Infinity;
+    if (isTouch) liftUntil = Infinity;
+    else lastAt = -Infinity;
     act(event);
   };
   const onDown = (event: PointerEvent): void => {
@@ -51,6 +57,7 @@ export function attachSceneAction(
     const { pointerId, clientX, clientY } = event;
     const timer = setTimeout(() => {
       press = null;
+      liftUntil = Infinity;
       act({ clientX, clientY });
     }, LONG_PRESS_MS);
     press = { pointerId, clientX, clientY, timer };
@@ -63,11 +70,21 @@ export function attachSceneAction(
   const onEnd = (event: PointerEvent): void => {
     if (press?.pointerId === event.pointerId) forget();
   };
-  /** The click that ends a long press is not one to walk. */
-  const onClick = (event: MouseEvent): void => {
-    if (event.button === 0 && Date.now() - lastAt < ONE_PRESS_MS && isFromTouch(event)) {
-      event.stopImmediatePropagation();
-    }
+  const onAnyDown = (): void => {
+    liftUntil = 0;
+  };
+  const onAnyEnd = (): void => {
+    if (liftUntil === Infinity) liftUntil = Date.now() + LIFT_CLICK_MS;
+  };
+  /**
+   * The click that ends a long press is not one to walk, nor one on what has opened under the finger: the
+   * middle of the action menu closes it. So the whole page is watched and not only the canvas.
+   */
+  const onAnyClick = (event: Event): void => {
+    if (Date.now() >= liftUntil || !isFromTouch(event)) return;
+    liftUntil = 0;
+    event.preventDefault();
+    event.stopImmediatePropagation();
   };
 
   canvas.addEventListener('contextmenu', onContextMenu);
@@ -75,7 +92,10 @@ export function attachSceneAction(
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerup', onEnd);
   canvas.addEventListener('pointercancel', onEnd);
-  canvas.addEventListener('click', onClick, true);
+  page.addEventListener('pointerdown', onAnyDown, true);
+  page.addEventListener('pointerup', onAnyEnd, true);
+  page.addEventListener('pointercancel', onAnyEnd, true);
+  page.addEventListener('click', onAnyClick, true);
   return () => {
     forget();
     canvas.removeEventListener('contextmenu', onContextMenu);
@@ -83,8 +103,11 @@ export function attachSceneAction(
     canvas.removeEventListener('pointermove', onMove);
     canvas.removeEventListener('pointerup', onEnd);
     canvas.removeEventListener('pointercancel', onEnd);
-    canvas.removeEventListener('click', onClick, true);
+    page.removeEventListener('pointerdown', onAnyDown, true);
+    page.removeEventListener('pointerup', onAnyEnd, true);
+    page.removeEventListener('pointercancel', onAnyEnd, true);
+    page.removeEventListener('click', onAnyClick, true);
   };
 }
 
-const isFromTouch = (event: MouseEvent): boolean => (event as PointerEvent).pointerType === 'touch';
+const isFromTouch = (event: Event): boolean => (event as PointerEvent).pointerType === 'touch';

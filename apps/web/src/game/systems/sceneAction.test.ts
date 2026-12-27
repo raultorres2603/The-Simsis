@@ -10,12 +10,15 @@ const makeEvent = (type: string, init: Record<string, unknown> = {}): Event => {
 };
 
 let canvas: FakeCanvas;
+/** The page, which hears of everything before what is in it. */
+let page: EventTarget;
 let detach: () => void;
 const onAction = vi.fn();
 const onWalk = vi.fn();
 const fire = (type: string, init?: Record<string, unknown>) => {
   const event = makeEvent(type, init);
-  canvas.dispatchEvent(event);
+  page.dispatchEvent(event);
+  if (!event.cancelBubble) canvas.dispatchEvent(event);
   return event;
 };
 const touch = { pointerType: 'touch' };
@@ -26,7 +29,8 @@ beforeEach(() => {
   onAction.mockClear();
   onWalk.mockClear();
   canvas = new FakeCanvas();
-  detach = attachSceneAction(canvas as unknown as HTMLElement, onAction);
+  page = new EventTarget();
+  detach = attachSceneAction(canvas as unknown as HTMLElement, onAction, page);
   canvas.addEventListener('click', onWalk);
 });
 afterEach(() => {
@@ -65,6 +69,24 @@ describe('the right click of the scene (TASK-087)', () => {
     vi.advanceTimersByTime(1_000);
     fire('click', touch);
     expect(onWalk).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the click of the lifted finger from the menu that opened under it', () => {
+    fire('pointerdown', touch);
+    // Much longer than it takes to act.
+    vi.advanceTimersByTime(4_000);
+    expect(onAction).toHaveBeenCalledTimes(1);
+    const lift = (type: string) => {
+      const event = makeEvent(type, touch);
+      page.dispatchEvent(event);
+      return event;
+    };
+    lift('pointerup');
+    expect(lift('click').cancelBubble).toBe(true);
+    // The next one is to choose from the menu, however soon.
+    lift('pointerdown');
+    lift('pointerup');
+    expect(lift('click').cancelBubble).toBe(false);
   });
 
   it('does not act with a tap, a finger that moves or two fingers', () => {

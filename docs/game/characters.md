@@ -110,7 +110,8 @@ drawn on either body in the hair color. Without a saved value an account shows n
 
 ### Preview and saving
 
-The Avatar panel is a character creator with a studio preview: the actual character, lit by a
+The Avatar panel opens at the [wardrobe](systems.md#the-wardrobe-task-087) of the player's home, and nowhere else (TASK-087). It is a character
+creator with a studio preview: the actual character, lit by a
 neutral stage with a soft ground shadow and a gentle idle animation. The preview applies each selection
 as soon as its files are ready, and dragging turns the view freely around the character. A
 sun/moon toggle swaps a light or dark studio and is remembered as a local UI preference.
@@ -154,17 +155,17 @@ slows down, and the body leans into turns. Details:
 
 The sit flow is driven by the shared bench catalog and the room's action validation:
 
-| Moment                            | Animation      | What the player sees                                               |
-| --------------------------------- | -------------- | ------------------------------------------------------------------ |
-| Sit selected, walking to the seat | Idle/Walk      | The avatar uses the existing A\* follower to the contact point.    |
-| Approach reached                  | SitDown        | Shins touch the bench; settles only during source `1.8–2.9 s`.     |
-| SitDown transition complete       | Sitting        | Looping seated idle at the catalog seat centre.                    |
-| Movement during sit-down          | Idle/Walk      | Sit-down cancels at the current XZ; `stand` frees the server seat. |
-| Movement or click while seated    | StandUp        | Rises in place, then the short contact step during `1.2–2.4 s`.    |
-| StandUp complete                  | Idle/Walk      | A queued click target starts; held movement keys resume.           |
-| Click another object while seated | StandUp        | The new object action is ignored until the player stands again.    |
-| Chat sent while standing          | Talking        | Three-second loop, then back to locomotion.                        |
-| Chat sent while seated            | SittingTalking | Three-second loop, then back to Sitting.                           |
+| Moment                             | Animation      | What the player sees                                               |
+| ---------------------------------- | -------------- | ------------------------------------------------------------------ |
+| Sit selected, walking to the seat  | Idle/Walk      | The avatar uses the existing A\* follower to the contact point.    |
+| Approach reached                   | SitDown        | Shins touch the bench; settles only during source `1.8–2.9 s`.     |
+| SitDown transition complete        | Sitting        | Looping seated idle at the catalog seat centre.                    |
+| Movement during sit-down           | Idle/Walk      | Sit-down cancels at the current XZ; `stand` frees the server seat. |
+| Movement or click while seated     | StandUp        | Rises in place, then the short contact step during `1.2–2.4 s`.    |
+| StandUp complete                   | Idle/Walk      | A queued click target starts; held movement keys resume.           |
+| Right-click another seat or a door | StandUp        | Only stands up: ask again after it.                                |
+| Chat sent while standing           | Talking        | Three-second loop, then back to locomotion.                        |
+| Chat sent while seated             | SittingTalking | Three-second loop, then back to Sitting.                           |
 
 The server owns seat occupancy: two players cannot share a seat, a seated player cannot be pushed,
 and the seat is freed when the player stands or disconnects. Remote guests receive the same anchor
@@ -200,8 +201,8 @@ is a smooth cubic whose peak velocity factor is `1.5`, so the measured `0.34`-un
 stays far below the `0.17`-unit per-50 ms step budget.
 
 A click target or held movement key is queued during StandUp and starts only after its visible end.
-A ground click while seated records that destination as the queued target. Clicking another object
-while seated stands the character and ignores the new object action; click again after standing.
+A left click while seated records that destination as the queued target. A right click on another seat
+or on a door while seated only stands the character up; ask again after standing.
 
 Sitting down can be interrupted. If the player moves or clicks during the settle, the transition
 cancels at its current XZ, the client sends the anchor's release action (`stand`) to free the server

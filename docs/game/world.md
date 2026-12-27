@@ -267,8 +267,9 @@ A gate on the north side of the plaza, next to the one of the shopping centre, l
 - **The doors.** Only the door of your own building opens; the other one tells you your number. The passage between the
   buildings goes back to the plaza.
 - **The flat** measures 65 m²: a living room with a sofa, a television and a table for two; a kitchen; a bathroom with a
-  shower; and a bedroom. You can sleep in the bed, sit on the sofa and eat at the table what you bring from a café. The
-  kitchen and the bathroom are only furniture for now.
+  shower; and a bedroom. You can sleep in the bed, sit on the sofa and eat at the table what you bring from a café. You
+  [cook in the kitchen](systems.md#cooking-task-087) and change at [the wardrobe](systems.md#the-wardrobe-task-087) (TASK-087); the bathroom is only
+  furniture for now.
 - Everyone starts with the same furniture, left by the landlord. You change it in
   [the home editor](systems.md#the-home-editor-task-076), its inner walls, paint and floors included (TASK-077). The
   map of the flat shows your own walls, and names each room after its furniture. What you buy is brought to your front door by
@@ -396,7 +397,7 @@ can use and a table you see blocks you.
 Chairs that face a café table also have a place setting: the dine action puts the plate there. The
 table's own cup stands to one side to leave room for it.
 
-Every seat uses the same sit and stand flow as the plaza benches (click, walk to the approach point,
+Every seat uses the same sit and stand flow as the plaza benches (right click, walk to the approach point,
 sit, stand). The server only accepts a seat on the map that owns it. Non-seat props are fixtures:
 café tables, coffee tables, planters, garden beds, the atrium void, display units, the escalator, café
 counters and rugs, plus the TASK-042 dressing: pavilion, sculpture, info desk, fountain pool, food kiosk,
@@ -405,14 +406,14 @@ tech island, playground, tree planter, lamp post, totem, window shop and escalat
 ### Moving around
 
 - **Travel.** Portals are the exit gate, the escalator up and the escalator down (plus the plaza's
-  "Ir al centro comercial" gate between the café and the residence, portal `mall-gate`). Clicking a
+  "Ir al centro comercial" gate between the café and the residence, portal `mall-gate`). Right-clicking a
   portal walks the avatar to its approach point, then fades to black, reconnects to the other map's
   room and arrives at the entry spawn. The fade is instant under `prefers-reduced-motion`.
-- **Shops.** Clicking a counter (or its clerk) walks the avatar to the counter's approach point
+- **Shops.** Right-clicking a counter (or its clerk) walks the avatar to the counter's approach point
   (`counter z + 1.6`) and opens the shop dialog: shop name, clerk name, a greeting, "Try on clothes"
   (clothing shops) or "Try on hair" (Barbería Marea) and "Leave". Leave asks the server to teleport the
   player to the shop's exit anchor on the concourse (z −10.8); Escape only dismisses the dialog.
-- **Cafés.** Clicking a café counter walks to it and opens the café menu: a Drinks tab (eight
+- **Cafés.** Right-clicking a café counter walks to it and opens the café menu: a Drinks tab (eight
   drinks, 1.60 to 4.50 €) and a Food tab (sandwich, croissant, salad). Paying debits money on the
   server and puts the item in your hand for ten minutes; you can then sit at a terrace table, or
   stay standing, and drink or eat it, or put it on the table and eat there. See [04 — Systems](systems.md).

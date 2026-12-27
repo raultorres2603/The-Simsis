@@ -28,7 +28,7 @@ are washed. Every step is seen: doors open, food is cut, the oven lights up. Lef
 - **Right click** acts on what is under the pointer, on every map: seats, beds, counters, doors, boxes, the wardrobe, the fridge, food and
   plates. Where there is nothing to do it does nothing.
 - On a touch screen, holding a finger for half a second is the right click.
-- It works in both control modes. What can be done at home by right click also has a button in the HUD.
+- It works in both control modes. The wardrobe, the fridge, the dish on the worktop and the dirty plates also have a button in the HUD.
 
 ### 4.2 The wardrobe
 
@@ -103,17 +103,17 @@ and the result, not the work of the hands.
 
 ## 7. Affected modules and files
 
-| Path                                                               | Change                                                                      |
-| ------------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| `supabase/migrations/20270101000100_home_kitchen.sql`              | Recipes, the dish being cooked, food, plates, the online clock              |
-| `packages/game-config/src/recipes.ts`, `kitchen.ts`                | Recipes and steps; which piece does what, where to stand, where things rest |
-| `packages/game-config/src/meals.ts`                                | Home dishes are eaten like the food of the cafés                            |
-| `packages/game-types`, `packages/validation`                       | Protocol 15                                                                 |
-| `apps/game-server/src/kitchen/`, `rooms/HomeKitchen.ts`            | The room pays, counts the time, serves and washes                           |
-| `apps/web/src/home/homeKitchen.ts`, `game/world/useFurniture.ts`   | What the browser knows of the kitchen, and what the character is asked      |
-| `apps/web/src/game/scene/home/activity/`                           | The furniture that opens, the food, and what the body does                  |
-| `apps/web/src/game/systems/sceneAction.ts`, `game/GameCanvas.tsx`  | Right click and long press                                                  |
-| `apps/web/src/ui/panels/KitchenPanel.tsx`, `ui/hud/ActionMenu.tsx` | The kitchen, and one menu for seats, food and plates                        |
+| Path                                                                                | Change                                                                      |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `supabase/migrations/20270101000100_home_kitchen.sql`                               | Recipes, the dish being cooked, food, plates, the online clock              |
+| `packages/game-config/src/recipes.ts`, `kitchen.ts`                                 | Recipes and steps; which piece does what, where to stand, where things rest |
+| `packages/game-config/src/meals.ts`                                                 | Home dishes are eaten like the food of the cafés                            |
+| `packages/game-types`, `packages/validation`                                        | Protocol 15                                                                 |
+| `apps/game-server/src/kitchen/`, `rooms/HomeKitchen.ts`                             | The room pays, counts the time, serves and washes                           |
+| `apps/web/src/home/homeKitchen.ts`, `game/world/homeActivity.ts`                    | What the browser knows of the kitchen, and what the character is asked      |
+| `apps/web/src/game/scene/home/activity/`                                            | The furniture that opens, the food, and what the body does                  |
+| `apps/web/src/game/systems/sceneAction.ts`, `sceneTarget.ts`, `game/GameCanvas.tsx` | Right click and long press                                                  |
+| `apps/web/src/ui/panels/KitchenPanel.tsx`, `ui/hud/ActionMenu.tsx`                  | The kitchen, and one menu for seats, food and plates                        |
 
 Untouched: the handbook, the art direction, the shops, the plaza scene and the home editor.
 
@@ -145,18 +145,18 @@ The database is described in [Persistence](../technical/persistence.md#the-kitch
 
 ## 11. Acceptance criteria (testable)
 
-- [ ] **AC-01.** Left click on a seat, a counter or a door only walks; right click acts. Same with a long press.
-- [ ] **AC-02.** The editor of the character opens only at a wardrobe, after its doors are open, and they close after it.
-- [ ] **AC-03.** Choosing a recipe charges its price for the servings, once, however many times the request arrives.
-- [ ] **AC-04.** Without an oven, roast chicken says so and cannot be chosen. The same for each piece.
-- [ ] **AC-05.** Each recipe shows its own steps, with the food cut, cooked and in the lit oven.
-- [ ] **AC-06.** Stopping keeps the finished steps, also after a reload.
-- [ ] **AC-07.** Servings are counted down, from the worktop and from the fridge.
-- [ ] **AC-08.** Food goes off with the time connected and not with the time away, and then it cannot be served.
-- [ ] **AC-09.** A plated dish leaves a dirty plate where it was eaten; the baguette does not.
-- [ ] **AC-10.** Washing up ends with the plate in the cabinet. The dishwasher is disabled without one.
-- [ ] **AC-11.** The browser can neither write the tables nor call the functions.
-- [ ] **AC-12.** `pnpm check` passes, and the flat holds the limits of section 5.
+- [x] **AC-01.** Left click on a seat, a counter or a door only walks; right click acts. Same with a long press.
+- [x] **AC-02.** The editor of the character opens only at a wardrobe, after its doors are open, and they close after it.
+- [x] **AC-03.** Choosing a recipe charges its price for the servings, once, however many times the request arrives.
+- [x] **AC-04.** Without an oven, roast chicken says so and cannot be chosen. The same for each piece.
+- [x] **AC-05.** Each recipe shows its own steps, with the food cut, cooked and in the lit oven.
+- [x] **AC-06.** Stopping keeps the finished steps, also after a reload.
+- [x] **AC-07.** Servings are counted down, from the worktop and from the fridge.
+- [x] **AC-08.** Food goes off with the time connected and not with the time away, and then it cannot be served.
+- [x] **AC-09.** A plated dish leaves a dirty plate where it was eaten; the baguette does not.
+- [x] **AC-10.** Washing up ends with the plate in the cabinet. The dishwasher is disabled without one.
+- [x] **AC-11.** The browser can neither write the tables nor call the functions.
+- [x] **AC-12.** `pnpm check` passes, and the flat holds the limits of section 5.
 
 ## 12. Test scenarios
 
