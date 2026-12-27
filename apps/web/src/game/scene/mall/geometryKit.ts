@@ -139,6 +139,19 @@ export interface AssemblyStep {
   readonly turnsOver?: boolean;
 }
 
+/** A door, or something that slides out, of a piece that is used (TASK-087). */
+export interface LeafMotion {
+  /** Parts with the same name move together. */
+  readonly id: string;
+  /** A point of its hinges. What slides has none that matters. */
+  readonly hinge: readonly [number, number, number];
+  /** Turns about an upright or a level axis, in radians, or slides out these metres to the front. */
+  readonly motion:
+    { readonly axis: 'x' | 'y'; readonly angle: number } | { readonly slide: number };
+  /** Where a hand takes it, closed. */
+  readonly handle: readonly [number, number, number];
+}
+
 /** Collects primitives per slot and merges them. Disposes every source geometry. */
 /**
  * `S` is the slot vocabulary: the mall's by default, a smaller one for worn accessories.
@@ -196,6 +209,21 @@ export class PartBuilder<S extends string = MallSlot> {
   /** What the finished piece has and does not come in the box, as the books of a shelf. */
   dressing(draw: () => void): this {
     draw();
+    return this;
+  }
+
+  /**
+   * What moves when the piece is used. It changes nothing in the closed piece: `ArticulatedBuilder` is the one
+   * that listens, as with `hollow`.
+   */
+  leaf(_motion: LeafMotion, draw: () => void): this {
+    draw();
+    return this;
+  }
+
+  /** A closed piece is a block; the one that opens has an inside. */
+  hollow(solid: () => void, _open: () => void): this {
+    solid();
     return this;
   }
 

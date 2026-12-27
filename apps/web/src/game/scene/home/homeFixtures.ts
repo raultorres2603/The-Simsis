@@ -1,5 +1,5 @@
 import { CAFE_TABLE_TOP_Y, type FixtureKind } from '@the-simsis/game-config';
-import type { MallSlot, PartBuilder } from '../mall/geometryKit';
+import type { LeafMotion, MallSlot, PartBuilder } from '../mall/geometryKit';
 import { BOARD, back, divider, drawer, shelf, sides, type Carcass } from './cabinet';
 import { EVERYDAY_FIXTURE_BUILDERS, type EverydayFixtureKind } from './everydayFixtures';
 
@@ -50,11 +50,31 @@ interface DoorRow {
   readonly front: number;
 }
 
-function doorHandle(builder: PartBuilder, row: DoorRow, index: number): void {
+/** Across, the middle of the handle of a door: on the side where two of them meet. */
+function handleOf(row: DoorRow, index: number): number {
   const width = (row.to - row.from) / row.count;
   const side = index % 2 === 0 ? 1 : -1;
+  return row.from + width * (index + 0.5) + side * (width / 2 - 0.06);
+}
+
+/** How far a cabinet door opens: clear of what is inside, and not into the next one. */
+const DOOR_ANGLE = 1.85;
+
+/** Each door hangs from the side away from its handle. */
+function doorMotion(row: DoorRow, index: number): LeafMotion {
+  const width = (row.to - row.from) / row.count;
+  const isLeft = index % 2 === 0;
+  return {
+    id: `door-${index}`,
+    hinge: [row.from + width * (index + (isLeft ? 0 : 1)), row.y, row.front - 0.01],
+    motion: { axis: 'y', angle: isLeft ? -DOOR_ANGLE : DOOR_ANGLE },
+    handle: [handleOf(row, index), row.y, row.front + 0.035],
+  };
+}
+
+function doorHandle(builder: PartBuilder, row: DoorRow, index: number): void {
   builder.box('metal', 0.015, Math.min(0.22, row.height * 0.5), 0.025, {
-    x: row.from + width * (index + 0.5) + side * (width / 2 - 0.06),
+    x: handleOf(row, index),
     y: row.y,
     z: row.front + 0.02,
   });
@@ -71,20 +91,64 @@ function doors(
   for (let index = 0; index < row.count; index += 1) {
     const x = row.from + width * (index + 0.5);
     builder.step();
-    builder.box(slot, width - 0.015, row.height, 0.02, { x, y: row.y, z: row.front }, 0.004);
-    if (builder.level === 'low' || row.bare) continue;
-    doorHandle(builder, row, index);
+    builder.leaf(doorMotion(row, index), () => {
+      builder.box(slot, width - 0.015, row.height, 0.02, { x, y: row.y, z: row.front }, 0.004);
+      if (builder.level !== 'low' && !row.bare) doorHandle(builder, row, index);
+    });
   }
 }
 
+/** The room inside an appliance: its walls are what is left of the block around it. */
+interface Cavity {
+  readonly halfX: number;
+  readonly from: number;
+  readonly to: number;
+  readonly slot: MallSlot;
+}
+
+/** A block with a cavity open to the front, in the frame of the piece. */
+function hollowBlock(
+  builder: PartBuilder,
+  block: { halfX: number; bottom: number; top: number; back: number; front: number },
+  { halfX, from, to, slot }: Cavity,
+): void {
+  const depth = block.front - block.back;
+  const z = (block.front + block.back) / 2;
+  const wall = block.halfX - halfX;
+  for (const side of [-1, 1]) {
+    const x = side * (block.halfX - wall / 2);
+    const y = (block.top + block.bottom) / 2;
+    builder.box('ceramic', wall, block.top - block.bottom, depth, { x, y, z });
+    builder.box(slot, 0.004, to - from, depth - 0.02, { x: side * halfX, y: (from + to) / 2, z });
+  }
+  for (const [low, high] of [
+    [block.bottom, from],
+    [to, block.top],
+  ] as const) {
+    builder.box('ceramic', halfX * 2, high - low, depth, { y: (low + high) / 2, z });
+  }
+  for (const y of [from, to]) builder.box(slot, halfX * 2, 0.004, depth - 0.02, { y, z });
+  builder.box(slot, halfX * 2, to - from, 0.02, { y: (from + to) / 2, z: block.back + 0.03 });
+}
+
 /** Carcass, recessed plinth and worktop of a kitchen unit; the front is the caller's. */
-function kitchenUnit(builder: PartBuilder, { halfX, halfZ }: Footprint, worktop = true): number {
+function kitchenUnit(
+  builder: PartBuilder,
+  { halfX, halfZ }: Footprint,
+  cavity: Cavity,
+  worktop = true,
+): number {
   const width = halfX * 2;
   builder.box('dark', width, 0.1, halfZ * 2 - 0.12, { y: 0.05, z: -0.04 });
-  builder.box('ceramic', width, WORKTOP - 0.14, halfZ * 2 - 0.06, {
-    y: 0.1 + (WORKTOP - 0.14) / 2,
-    z: -0.03,
-  });
+  const block = { halfX, bottom: 0.1, top: WORKTOP - 0.04, back: -halfZ, front: halfZ - 0.06 };
+  builder.hollow(
+    () =>
+      builder.box('ceramic', width, WORKTOP - 0.14, halfZ * 2 - 0.06, {
+        y: 0.1 + (WORKTOP - 0.14) / 2,
+        z: -0.03,
+      }),
+    () => hollowBlock(builder, block, cavity),
+  );
   // Flush ends, so the worktops of a row read as one.
   if (worktop) builder.box('stone', width, 0.04, halfZ * 2, { y: WORKTOP - 0.02 });
   return halfZ - 0.04;
@@ -141,11 +205,34 @@ function kitchenWorktop(builder: PartBuilder, { halfX, halfZ }: Footprint): void
   builder.box('stone', halfX * 2, 0.04, halfZ * 2, { y: WORKTOP - 0.02 });
 }
 
+/** Top of the shelf in the middle of a base unit. */
+export const BASE_UNIT_SHELF = 0.429;
+
+/** Wood inside a white cabinet, so that what is in it is seen. */
+function lining(
+  builder: PartBuilder,
+  { halfX, halfZ }: Footprint,
+  levels: readonly number[],
+): void {
+  builder.hollow(
+    () => undefined,
+    () => {
+      for (const y of levels) {
+        builder.box('woodDark', (halfX - BOARD) * 2, 0.004, halfZ * 2 - 0.09, { y, z: -0.02 });
+      }
+    },
+  );
+}
+
 function buildKitchenBase(builder: PartBuilder, shape: Footprint): void {
   const front = kitchenCarcass(builder, shape);
   const { halfX, halfZ } = shape;
+  lining(builder, shape, [0.1 + BOARD + 0.002, BASE_UNIT_SHELF - 0.001]);
   builder.step();
-  builder.box('ceramic', halfX * 2 - BOARD * 2, BOARD, halfZ * 2 - 0.14, { y: 0.42, z: -0.03 });
+  builder.box('ceramic', halfX * 2 - BOARD * 2, BOARD, halfZ * 2 - 0.14, {
+    y: BASE_UNIT_SHELF - BOARD / 2,
+    z: -0.03,
+  });
   kitchenWorktop(builder, shape);
   // A drawer over two doors.
   const width = halfX * 2 - 0.012;
@@ -207,9 +294,30 @@ function buildKitchenSink(builder: PartBuilder, shape: Footprint): void {
   doors(builder, 'wood', { from: -halfX, to: halfX, count: 2, y: 0.49, height: 0.74, front });
 }
 
+/** Top of the shelf in the middle of a wall unit. */
+export const WALL_UNIT_SHELF = 1.79;
+
 function buildKitchenWallUnit(builder: PartBuilder, { halfX, halfZ }: Footprint): void {
   const width = halfX * 2;
-  builder.box('ceramic', width, 0.66, halfZ * 2 - 0.02, { y: 1.8, z: -0.01 });
+  const carcass: Carcass = {
+    halfX,
+    bottom: 1.47,
+    top: 2.13,
+    back: -halfZ,
+    front: halfZ - 0.02,
+    slot: 'ceramic',
+  };
+  builder.hollow(
+    () => builder.box('ceramic', width, 0.66, halfZ * 2 - 0.02, { y: 1.8, z: -0.01 }),
+    () => {
+      sides(builder, carcass);
+      back(builder, carcass);
+      for (const y of [1.47 + BOARD / 2, WALL_UNIT_SHELF - BOARD / 2, 2.13 - BOARD / 2]) {
+        shelf(builder, carcass, y);
+      }
+    },
+  );
+  lining(builder, { halfX, halfZ }, [1.47 + BOARD + 0.001, WALL_UNIT_SHELF + 0.001]);
   doors(builder, 'wood', {
     from: -halfX,
     to: halfX,
@@ -223,9 +331,25 @@ function buildKitchenWallUnit(builder: PartBuilder, { halfX, halfZ }: Footprint)
   builder.box('light', width - 0.08, 0.012, 0.03, { y: 1.463, z: 0.05 });
 }
 
+/** The inside of the oven, half as wide as `halfX` says, and the height of its rack. */
+export const OVEN_CAVITY = { halfX: 0.25, from: 0.29, to: 0.69 } as const;
+export const OVEN_RACK = 0.335;
+
+/** The door with a window that is seen through: the same outline as the closed one. */
+function ovenDoorFrame(builder: PartBuilder, width: number, front: number): void {
+  const [halfWindow, low, high] = [0.21, 0.33, 0.6];
+  const side = width / 2 - halfWindow;
+  for (const sign of [-1, 1]) {
+    const x = sign * (halfWindow + side / 2);
+    builder.box('dark', side, 0.47, 0.026, { x, y: 0.49, z: front });
+  }
+  builder.box('dark', halfWindow * 2, low - 0.255, 0.026, { y: (low + 0.255) / 2, z: front });
+  builder.box('dark', halfWindow * 2, 0.725 - high, 0.026, { y: (high + 0.725) / 2, z: front });
+}
+
 function buildOvenHob(builder: PartBuilder, shape: Footprint): void {
   const { halfX } = shape;
-  const front = kitchenUnit(builder, shape);
+  const front = kitchenUnit(builder, shape, { ...OVEN_CAVITY, slot: 'dark' });
   const width = 0.6;
   // Fillers beside the 60 cm oven, a drawer below it.
   builder.box('wood', halfX * 2 - 0.012, 0.13, 0.02, { y: 0.175, z: front }, 0.004);
@@ -241,15 +365,40 @@ function buildOvenHob(builder: PartBuilder, shape: Footprint): void {
   builder.box('dark', 0.13, 0.05, 0.004, { y: 0.795, z: front + 0.013 });
   builder.box('neon', 0.05, 0.014, 0.002, { y: 0.795, z: front + 0.016 });
   knobs(builder, [-0.23, -0.15, 0.15, 0.23], 0.795, front + 0.012);
-  builder.box('dark', width - 0.006, 0.47, 0.026, { y: 0.49, z: front }, 0.006);
-  builder.box('metal', 0.42, 0.26, 0.004, { y: 0.46, z: front + 0.013 }, 0.002);
-  builder.box('glass', width - 0.02, 0.45, 0.004, { y: 0.49, z: front + 0.017 });
-  barHandle(builder, { y: 0.68, z: front + 0.012 }, 0.46);
-  if (builder.level !== 'low') {
+  builder.hollow(
+    () => undefined,
+    () => {
+      for (const x of [-0.2, -0.12, -0.04, 0.04, 0.12, 0.2]) {
+        builder.box('chrome', 0.005, 0.005, 0.48, { x, y: OVEN_RACK - 0.004, z: -0.02 });
+      }
+      builder.box('chrome', 0.48, 0.006, 0.006, { y: OVEN_RACK - 0.004, z: front - 0.05 });
+    },
+  );
+  const door: LeafMotion = {
+    id: 'door',
+    hinge: [0, 0.258, front],
+    motion: { axis: 'x', angle: 1.5 },
+    handle: [0, 0.68, front + 0.05],
+  };
+  builder.leaf(door, () => {
+    builder.hollow(
+      () => {
+        builder.box('dark', width - 0.006, 0.47, 0.026, { y: 0.49, z: front }, 0.006);
+        builder.box('metal', 0.42, 0.26, 0.004, { y: 0.46, z: front + 0.013 }, 0.002);
+      },
+      () => ovenDoorFrame(builder, width - 0.006, front),
+    );
+    builder.box('glass', width - 0.02, 0.45, 0.004, { y: 0.49, z: front + 0.017 });
+    barHandle(builder, { y: 0.68, z: front + 0.012 }, 0.46);
+    if (builder.level === 'low') return;
     for (const y of [0.4, 0.5]) {
-      builder.box('chrome', 0.38, 0.004, 0.004, { y, z: front + 0.016 });
+      // Seen through the glass of the closed one; the one that opens has its own rack.
+      builder.hollow(
+        () => builder.box('chrome', 0.38, 0.004, 0.004, { y, z: front + 0.016 }),
+        () => undefined,
+      );
     }
-  }
+  });
   // Ceramic hob flush on the worktop, with its cooking zones.
   builder.box('dark', 0.58, 0.008, 0.5, { y: WORKTOP + 0.004 }, 0.003);
   for (const [x, z, radius] of [
@@ -307,25 +456,60 @@ function buildExtractorHood(builder: PartBuilder, { halfX, halfZ }: Footprint): 
   }
 }
 
-function buildDishwasher(builder: PartBuilder, shape: Footprint): void {
-  const front = kitchenUnit(builder, shape);
-  const width = shape.halfX * 2 - 0.012;
-  builder.box('ceramic', width, 0.63, 0.024, { y: 0.435, z: front }, 0.006);
-  builder.box('steel', width, 0.105, 0.026, { y: 0.81, z: front }, 0.006);
-  barHandle(builder, { y: 0.7, z: front + 0.01 }, 0.5);
-  if (builder.level === 'low') return;
-  builder.box('dark', 0.11, 0.035, 0.004, { x: 0.2, y: 0.815, z: front + 0.014 });
-  builder.box('neon', 0.04, 0.012, 0.002, { x: 0.2, y: 0.815, z: front + 0.017 });
-  for (const x of [-0.28, -0.24, -0.2]) {
-    builder.cylinder(
-      'metal',
-      0.008,
-      0.008,
-      0.006,
-      { x, y: 0.815, z: front + 0.014, rx: Math.PI / 2 },
-      12,
-    );
+/** The inside of the dishwasher, and the height of the bottom of its rack. */
+const DISHWASHER_CAVITY = { halfX: 0.29, from: 0.16, to: 0.72 } as const;
+export const DISHWASHER_RACK = 0.24;
+
+function buildDishRack(builder: PartBuilder): void {
+  const y = DISHWASHER_RACK;
+  for (const side of [-1, 1]) {
+    builder.box('chrome', 0.006, 0.09, 0.46, { x: side * 0.26, y: y + 0.04, z: -0.04 });
+    builder.box('chrome', 0.52, 0.09, 0.006, { y: y + 0.04, z: side * 0.23 - 0.04 });
   }
+  // The pegs that keep the plates upright.
+  for (let peg = 0; peg < 9; peg += 1) {
+    builder.box('chrome', 0.5, 0.004, 0.004, { y, z: -0.24 + peg * 0.05 });
+    for (const x of [-0.12, 0.12]) {
+      builder.box('chrome', 0.004, 0.09, 0.004, { x, y: y + 0.045, z: -0.24 + peg * 0.05 });
+    }
+  }
+}
+
+function buildDishwasher(builder: PartBuilder, shape: Footprint): void {
+  const front = kitchenUnit(builder, shape, { ...DISHWASHER_CAVITY, slot: 'steel' });
+  const width = shape.halfX * 2 - 0.012;
+  builder.hollow(
+    () => undefined,
+    () =>
+      builder.leaf(
+        { id: 'rack', hinge: [0, 0, 0], motion: { slide: 0.4 }, handle: [0, 0.33, 0.19] },
+        () => buildDishRack(builder),
+      ),
+  );
+  const door: LeafMotion = {
+    id: 'door',
+    hinge: [0, 0.13, front],
+    motion: { axis: 'x', angle: 1.52 },
+    handle: [0, 0.7, front + 0.05],
+  };
+  builder.leaf(door, () => {
+    builder.box('ceramic', width, 0.63, 0.024, { y: 0.435, z: front }, 0.006);
+    builder.box('steel', width, 0.105, 0.026, { y: 0.81, z: front }, 0.006);
+    barHandle(builder, { y: 0.7, z: front + 0.01 }, 0.5);
+    if (builder.level === 'low') return;
+    builder.box('dark', 0.11, 0.035, 0.004, { x: 0.2, y: 0.815, z: front + 0.014 });
+    builder.box('neon', 0.04, 0.012, 0.002, { x: 0.2, y: 0.815, z: front + 0.017 });
+    for (const x of [-0.28, -0.24, -0.2]) {
+      builder.cylinder(
+        'metal',
+        0.008,
+        0.008,
+        0.006,
+        { x, y: 0.815, z: front + 0.014, rx: Math.PI / 2 },
+        12,
+      );
+    }
+  });
 }
 
 function buildWashingMachine(builder: PartBuilder, { halfX, halfZ }: Footprint): void {
@@ -412,38 +596,98 @@ function buildCoffeeMachine(builder: PartBuilder, { halfX, halfZ }: Footprint): 
   }
 }
 
-function buildFridge(builder: PartBuilder, { halfX, halfZ }: Footprint): void {
+/** The part of the fridge over the freezer, and its three glass shelves. */
+const FRIDGE_CAVITY = { from: 0.7, to: 1.78 } as const;
+export const FRIDGE_SHELVES = [0.72, 1.04, 1.36] as const;
+
+/** Lit, with glass shelves and what is always in a fridge. */
+function buildFridgeInside(builder: PartBuilder, { halfX, halfZ }: Footprint): void {
+  const inner = halfX - 0.045;
+  const block = {
+    halfX: halfX - 0.005,
+    bottom: 0.04,
+    top: 1.84,
+    back: -halfZ + 0.01,
+    front: halfZ - 0.08,
+  };
+  hollowBlock(builder, block, { halfX: inner, ...FRIDGE_CAVITY, slot: 'ceramic' });
+  builder.box('light', inner * 1.4, 0.008, 0.05, { y: FRIDGE_CAVITY.to - 0.008, z: 0.05 });
+  for (const y of FRIDGE_SHELVES.slice(1)) {
+    builder.box('glass', inner * 2, 0.008, halfZ * 2 - 0.18, { y: y - 0.004, z: -0.03 });
+    builder.box('chrome', inner * 2, 0.01, 0.008, { y: y - 0.004, z: halfZ - 0.12 });
+  }
+  // A drawer of vegetables, jars and a bottle, at the back.
+  builder.box('glass', inner * 1.9, 0.16, 0.02, { y: 0.8, z: halfZ - 0.13 });
+  builder.sphere('leaf', 0.06, { x: -0.14, y: 0.78, z: -0.02 });
+  builder.sphere('red', 0.045, { x: 0.02, y: 0.765, z: 0 });
+  builder.sphere('flowerB', 0.045, { x: 0.13, y: 0.765, z: -0.03 });
+  const jars: readonly (readonly [MallSlot, number, number, number])[] = [
+    ['red', -0.2, 1.36, 0.1],
+    ['flowerB', -0.11, 1.36, 0.08],
+    ['cloth4', 0.2, 1.36, 0.13],
+    ['ceramic', 0.2, 1.04, 0.18],
+  ];
+  for (const [slot, x, y, height] of jars) {
+    builder.cylinder(slot, 0.034, 0.034, height, { x, y: y + height / 2, z: -0.16 }, 14);
+    builder.cylinder('metal', 0.035, 0.035, 0.014, { x, y: y + height + 0.007, z: -0.16 }, 14);
+  }
+}
+
+function buildFridge(builder: PartBuilder, shape: Footprint): void {
+  const { halfX, halfZ } = shape;
   const width = halfX * 2;
   const depth = halfZ * 2 - 0.09;
-  builder.box('ceramic', width - 0.01, 1.8, depth, { y: 0.94, z: -0.035 }, 0.012);
+  builder.hollow(
+    () => builder.box('ceramic', width - 0.01, 1.8, depth, { y: 0.94, z: -0.035 }, 0.012),
+    () => buildFridgeInside(builder, shape),
+  );
   builder.box('dark', width - 0.05, 0.05, depth - 0.04, { y: 0.025, z: -0.035 });
   // Two thick doors, freezer below, with a dark gasket line round them.
   const front = halfZ - 0.045;
-  builder.box('dark', width - 0.03, 1.77, 0.012, { y: 0.94, z: front - 0.03 });
-  for (const [y, height] of [
-    [1.245, 1.18],
-    [0.345, 0.6],
-  ] as const) {
+  builder.hollow(
+    () => builder.box('dark', width - 0.03, 1.77, 0.012, { y: 0.94, z: front - 0.03 }),
+    () => builder.box('dark', width - 0.03, 0.62, 0.012, { y: 0.35, z: front - 0.03 }),
+  );
+  const x = halfX - 0.06;
+  const panel = (y: number, height: number, grip: readonly [number, number]): void => {
     builder.box('ceramic', width - 0.012, height, 0.045, { y, z: front }, 0.012);
-  }
-  for (const [y, height] of [
-    [0.98, 0.42],
-    [0.5, 0.2],
-  ] as const) {
-    const x = halfX - 0.06;
-    builder.box('chrome', 0.02, height, 0.014, { x, y, z: front + 0.05 }, 0.006);
-    if (builder.level === 'low') continue;
+    const [gripY, gripHeight] = grip;
+    builder.box('chrome', 0.02, gripHeight, 0.014, { x, y: gripY, z: front + 0.05 }, 0.006);
+    if (builder.level === 'low') return;
     for (const end of [-1, 1]) {
       builder.box('chrome', 0.014, 0.014, 0.03, {
         x,
-        y: y + end * (height / 2 - 0.03),
+        y: gripY + end * (gripHeight / 2 - 0.03),
         z: front + 0.034,
       });
     }
-  }
-  if (builder.level === 'low') return;
-  builder.box('dark', 0.1, 0.05, 0.003, { x: -halfX + 0.14, y: 1.62, z: front + 0.024 }, 0.001);
-  builder.box('neon', 0.05, 0.016, 0.002, { x: -halfX + 0.14, y: 1.622, z: front + 0.027 });
+  };
+  panel(0.345, 0.6, [0.5, 0.2]);
+  const door: LeafMotion = {
+    id: 'door',
+    hinge: [-halfX + 0.01, 1.245, front],
+    motion: { axis: 'y', angle: -1.8 },
+    handle: [x, 1.02, front + 0.055],
+  };
+  builder.leaf(door, () => {
+    panel(1.245, 1.18, [0.98, 0.42]);
+    if (builder.level === 'low') return;
+    builder.box('dark', 0.1, 0.05, 0.003, { x: -halfX + 0.14, y: 1.62, z: front + 0.024 }, 0.001);
+    builder.box('neon', 0.05, 0.016, 0.002, { x: -halfX + 0.14, y: 1.622, z: front + 0.027 });
+    // Racks on the inside, with bottles.
+    builder.hollow(
+      () => undefined,
+      () => {
+        for (const y of [0.76, 1.2]) {
+          builder.box('glass', width - 0.12, 0.07, 0.008, { y: y + 0.035, z: front - 0.1 });
+          builder.box('ceramic', width - 0.12, 0.01, 0.08, { y, z: front - 0.06 });
+        }
+        builder.cylinder('leafLight', 0.032, 0.032, 0.22, { x: -0.1, y: 0.88, z: front - 0.06 });
+        builder.cylinder('ceramic', 0.036, 0.036, 0.2, { x: 0.02, y: 0.87, z: front - 0.06 });
+        builder.cylinder('red', 0.026, 0.026, 0.15, { x: 0.06, y: 1.28, z: front - 0.06 });
+      },
+    );
+  });
 }
 
 function buildShower(builder: PartBuilder, { halfX, halfZ }: Footprint): void {
@@ -504,10 +748,36 @@ function buildWashbasin(builder: PartBuilder, { halfX, halfZ }: Footprint): void
   builder.box('cloth2', 0.012, 0.05, 0.008, { x: halfX - 0.09, y: 1.0, z: -0.12, rz: 0.2 });
 }
 
+/** What is seen when a wardrobe is opened: clothes on the rail and folded on the shelves. */
+function wardrobeClothes(builder: PartBuilder, right: number, end: number): void {
+  const colours: readonly MallSlot[] = ['cloth1', 'taupe', 'cloth2', 'cloth4', 'dark', 'cloth3'];
+  const count = builder.level === 'low' ? 4 : 9;
+  for (let index = 0; index < count; index += 1) {
+    const x = right + ((end - right) * (index + 0.7)) / (count + 0.4);
+    const long = 0.62 + (index % 3) * 0.12;
+    const slot = colours[index % colours.length]!;
+    builder.box(slot, 0.03, long, 0.36, { x, y: 1.64 - long / 2, z: -0.02 }, 0.012);
+    builder.box('chrome', 0.004, 0.05, 0.004, { x, y: 1.665, z: -0.02 });
+  }
+  for (const [shelfIndex, y] of [0.5, 0.88, 1.26].entries()) {
+    for (const [pile, x] of [-0.42, -0.17].entries()) {
+      for (let fold = 0; fold < 3; fold += 1) {
+        const slot = colours[(shelfIndex * 2 + pile + fold) % colours.length]!;
+        const at = { x, y: y + BOARD / 2 + 0.03 + fold * 0.055, z: 0.02 };
+        builder.box(slot, 0.21, 0.05, 0.32, at, 0.018);
+      }
+    }
+  }
+}
+
 /** Boards inside a wardrobe: shelves on the left, and a rail over two drawers on the right. */
 function wardrobeInside(builder: PartBuilder, carcass: Carcass): void {
   const { halfX, bottom, top, front } = carcass;
   const [right, end] = [BOARD / 2, halfX - BOARD];
+  builder.hollow(
+    () => undefined,
+    () => wardrobeClothes(builder, right, end),
+  );
   builder.step();
   builder.inside(() => divider(builder, carcass, 0, bottom, top - BOARD));
   for (const y of [0.5, 0.88, 1.26, 1.64]) {
@@ -569,7 +839,7 @@ function buildWardrobe(builder: PartBuilder, { halfX, halfZ }: Footprint): void 
   doors(builder, 'ceramic', { ...row, bare: true });
   for (const index of [0, 1]) {
     builder.step();
-    doorHandle(builder, row, index);
+    builder.leaf(doorMotion(row, index), () => doorHandle(builder, row, index));
   }
   if (builder.level === 'low') return;
   builder.dressing(() =>

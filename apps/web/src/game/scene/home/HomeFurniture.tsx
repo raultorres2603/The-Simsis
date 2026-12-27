@@ -89,6 +89,8 @@ export function HomeFurniture({
   // The editor shows the home as it will be; out of it, only what is delivered and put together.
   const isEditing = useWorldStore((state) => state.homeEditor !== null);
   const missing = useWorldStore((state) => state.delivery?.missing);
+  // What somebody is using is drawn apart, because it opens (TASK-087).
+  const inUse = useWorldStore((state) => state.activity?.usedIds);
   const structure = useGameStore((state) => state.home?.structure);
   const geometries = useMemo(() => {
     if (isEditing) {
@@ -96,10 +98,12 @@ export function HomeFurniture({
       return library.merge(still, items);
     }
     const isWaiting = (item: HomeItem) => isUnbuilt(item, missing);
-    const ready = items.filter((item) => !missing?.has(item.id) && !isWaiting(item));
+    const ready = items.filter(
+      (item) => !missing?.has(item.id) && !isWaiting(item) && !inUse?.has(item.id),
+    );
     const parked = structure ? parkedTops({ items, structure }, isWaiting) : undefined;
     return library.merge(ready, items, parked);
-  }, [library, items, inAir, missing, isEditing, structure]);
+  }, [library, items, inAir, missing, inUse, isEditing, structure]);
   useEffect(() => () => disposeHomeGeometries(geometries), [geometries]);
   return <HomeMeshes geometries={geometries} palette={palette} />;
 }

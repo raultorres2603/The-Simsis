@@ -9,6 +9,7 @@ import { BoxesPanel } from './BoxesPanel';
 import { FriendsPanel } from './FriendsPanel';
 import { HomePanel } from './HomePanel';
 import { JobsPanel } from './JobsPanel';
+import { KitchenPanel } from './KitchenPanel';
 import { MapPanel } from './MapPanel';
 import { MissionsPanel } from './MissionsPanel';
 import { NotificationsPanel } from './NotificationsPanel';
@@ -34,6 +35,7 @@ const PANEL_META: Record<PanelId, PanelMeta> = {
     subtitleKey: 'notifications.subtitle',
   },
   boxes: { titleKey: 'assembly.title', subtitleKey: 'assembly.subtitle' },
+  kitchen: { titleKey: 'kitchen.title', subtitleKey: 'kitchen.subtitle' },
   account: { titleKey: 'account.title', subtitleKey: 'account.subtitle' },
 };
 
@@ -48,11 +50,12 @@ const PANEL_COMPONENTS: Record<PanelId, ComponentType> = {
   settings: SettingsPanel,
   notifications: NotificationsPanel,
   boxes: BoxesPanel,
+  kitchen: KitchenPanel,
   account: AccountPanel,
 };
 
 const CREATOR_PANELS: ReadonlySet<PanelId> = new Set(['avatar']);
-const WIDE_PANELS: ReadonlySet<PanelId> = new Set(['map', 'shop', 'home']);
+const WIDE_PANELS: ReadonlySet<PanelId> = new Set(['map', 'shop', 'home', 'kitchen']);
 
 export function PanelHost() {
   const { t } = useTranslation();

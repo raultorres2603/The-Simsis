@@ -1,9 +1,11 @@
-import type { CafeId, DrinkId, FoodId, MapId, ShopId } from '@the-simsis/game-config';
+import type { CafeId, DrinkId, FoodId, MapId, RecipeId, ShopId } from '@the-simsis/game-config';
 import { create } from 'zustand';
 import { resolveBootMapId } from '../game/maps/registry';
 import type { Assembling, AssemblyCall } from '../home/homeAssembly';
 import type { DeliveryView } from '../home/homeDelivery';
 import type { HomeEditor } from '../home/homeEditor';
+import type { CookOrder, KitchenView } from '../home/homeKitchen';
+import type { HomeActivity } from '../game/world/homeActivity';
 
 /**
  * A café item in the local avatar's hand (TASK-055). `orderId` is the purchase receipt the room
@@ -20,7 +22,7 @@ export type HeldItem =
     }
   | {
       kind: 'food';
-      itemId: FoodId;
+      itemId: FoodId | RecipeId;
       orderId: string;
       expiresAt: number;
       status: HeldItemStatus;
@@ -54,6 +56,12 @@ interface WorldState {
   assembling: Assembling | null;
   /** The payment to the workers who finish a box, until the room answers. */
   assemblyCall: AssemblyCall | null;
+  /** The food and the plates at home (TASK-087); `home/homeKitchen.ts` owns it. Null anywhere else. */
+  kitchen: KitchenView | null;
+  /** The payment of a recipe, until the room answers. */
+  cookOrder: CookOrder | null;
+  /** What the character does with the furniture; `game/world/homeActivity.ts` owns it. */
+  activity: HomeActivity | null;
   /** A fade, travel, or leave is running; new world interactions are ignored. */
   busy: boolean;
 
@@ -71,6 +79,9 @@ interface WorldState {
   setDelivery: (delivery: DeliveryView | null) => void;
   setAssembling: (assembling: Assembling | null) => void;
   setAssemblyCall: (call: AssemblyCall | null) => void;
+  setKitchen: (kitchen: KitchenView | null) => void;
+  setCookOrder: (order: CookOrder | null) => void;
+  setActivity: (activity: HomeActivity | null) => void;
   setBusy: (busy: boolean) => void;
 }
 
@@ -92,6 +103,9 @@ export const useWorldStore = create<WorldState>()((set) => ({
   delivery: null,
   assembling: null,
   assemblyCall: null,
+  kitchen: null,
+  cookOrder: null,
+  activity: null,
   busy: false,
 
   setMap: (mapId, entryId) =>
@@ -104,6 +118,9 @@ export const useWorldStore = create<WorldState>()((set) => ({
       fittingShopId: null,
       homeEditor: null,
       assembling: null,
+      kitchen: null,
+      cookOrder: null,
+      activity: null,
     })),
   setCover: (cover) => set({ cover }),
   setRevealPending: (revealPending) => set({ revealPending }),
@@ -118,5 +135,8 @@ export const useWorldStore = create<WorldState>()((set) => ({
   setDelivery: (delivery) => set({ delivery }),
   setAssembling: (assembling) => set({ assembling }),
   setAssemblyCall: (assemblyCall) => set({ assemblyCall }),
+  setKitchen: (kitchen) => set({ kitchen }),
+  setCookOrder: (cookOrder) => set({ cookOrder }),
+  setActivity: (activity) => set({ activity }),
   setBusy: (busy) => set({ busy }),
 }));

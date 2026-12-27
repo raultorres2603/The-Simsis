@@ -1,10 +1,17 @@
-import { getDrink, getFood, type FoodDefinition } from '@the-simsis/game-config';
+import { getDrink, getFood, getRecipe, type FoodDefinition } from '@the-simsis/game-config';
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import {
+  crockery as ceramic,
+  cutlerySteel as steel,
+  foodMaterial as surface,
+  merged,
+  painted,
+} from './foodPaint';
 import { buildHeldDrink } from './heldDrinkMesh';
+import { HOME_PLATE, homePlateGeometry, servingStages } from './homeDishes';
 
 /**
- * Café items that shrink bite by bite (TASK-070), procedural and built in metres. Geometry is
+ * What is eaten and shrinks bite by bite (TASK-070): café items and home dishes (TASK-087), procedural and built in metres. Geometry is
  * built once per item and stage and shared by every character; showing the next bite only swaps a
  * geometry, so nothing is allocated per frame.
  *
@@ -19,14 +26,6 @@ export interface MealItemVisual {
   readonly size: number;
   setTaken(taken: number): void;
 }
-
-const surface = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 });
-const ceramic = new THREE.MeshStandardMaterial({
-  color: '#f4f1ea',
-  roughness: 0.25,
-  side: THREE.DoubleSide,
-});
-const steel = new THREE.MeshStandardMaterial({ color: '#c9ccd0', roughness: 0.28, metalness: 0.9 });
 
 const CRUMB = new THREE.Color('#f3e2bd');
 
@@ -110,23 +109,6 @@ function loafGeometry(shape: BreadShape, u1: number): THREE.BufferGeometry {
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   return geometry;
-}
-
-/** Paints a plain geometry so it can be merged into the shared vertex-coloured material. */
-function painted(geometry: THREE.BufferGeometry, color: THREE.ColorRepresentation) {
-  const { r, g, b } = new THREE.Color(color);
-  const count = geometry.getAttribute('position').count;
-  const values = new Float32Array(count * 3);
-  for (let index = 0; index < count; index += 1) values.set([r, g, b], index * 3);
-  geometry.setAttribute('color', new THREE.BufferAttribute(values, 3));
-  geometry.deleteAttribute('uv');
-  return geometry;
-}
-
-function merged(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
-  const result = mergeGeometries(parts.map((part) => (part.index ? part.toNonIndexed() : part)));
-  for (const part of parts) part.dispose();
-  return result;
 }
 
 const roundedEnds = (u: number, sharpness: number): number =>
@@ -248,6 +230,31 @@ function getSaladStages(food: FoodDefinition): readonly THREE.BufferGeometry[] {
   return saladStages;
 }
 
+/** A serving of a home dish (TASK-087): on its plate, or a baguette for the hand. */
+function buildServing(recipeId: string): MealItemVisual | null {
+  const recipe = getRecipe(recipeId);
+  if (!recipe) return null;
+  const isDished = recipe.servedOn === 'plate';
+  const object = new THREE.Group();
+  object.name = `serving-${recipeId}`;
+  if (isDished) object.add(new THREE.Mesh(homePlateGeometry(), ceramic));
+  const stages = servingStages(recipeId);
+  const food = new THREE.Mesh(stages[0], surface);
+  if (isDished) food.position.y = HOME_PLATE.surface;
+  object.add(food);
+  return {
+    object,
+    shape: isDished ? 'bowl' : 'bread',
+    radius: isDished ? HOME_PLATE.radius : 0.036,
+    size: isDished ? HOME_PLATE.height : 0.22,
+    // The last stage is what stays on the plate: crumbs, sauce or a bone.
+    setTaken: (taken) => {
+      food.visible = isDished || taken < stages.length - 1;
+      food.geometry = stages[Math.min(taken, stages.length - 1)]!;
+    },
+  };
+}
+
 /** Null for an unknown item id, so callers can skip attaching. */
 export function buildMealItem(itemId: string): MealItemVisual | null {
   const drink = getDrink(itemId);
@@ -256,7 +263,7 @@ export function buildMealItem(itemId: string): MealItemVisual | null {
     return built && { ...built, shape: 'cup' };
   }
   const food = getFood(itemId);
-  if (!food) return null;
+  if (!food) return buildServing(itemId);
   const object = new THREE.Group();
   object.name = `held-food-${food.id}`;
 
@@ -352,8 +359,8 @@ const morselMaterials = {
 
 /** The mouthful on the fork, in the colour of the dish. */
 export function buildMorsel(itemId: string): THREE.Mesh {
-  const material =
-    getFood(itemId)?.shape === 'bowl' ? morselMaterials.salad : morselMaterials.bread;
+  const isGreen = getFood(itemId)?.shape === 'bowl' || itemId === 'garden-salad';
+  const material = isGreen ? morselMaterials.salad : morselMaterials.bread;
   const mesh = new THREE.Mesh(morselGeometry, material);
   mesh.position.z = CUTLERY_LENGTH - 0.014;
   return mesh;

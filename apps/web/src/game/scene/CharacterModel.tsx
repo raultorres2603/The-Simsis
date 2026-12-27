@@ -561,7 +561,8 @@ function CharacterModelContent({
     const now = Date.now() / 1000;
     if (!wavePlayback.current.active && !actionPlayback.current.active) {
       let requested = resolveAvailableClip(decision.current.clip, available);
-      if (requested === 'Idle' && !handsBusy.current) {
+      // Who works with the hands stands plainly: no hand on the hip, no folded arms (TASK-087).
+      if (requested === 'Idle' && !handsBusy.current && !work?.current) {
         const hit = picker('idle', now);
         const { clip, oneShot } = hit.variant;
         const action = clip ? actions[clip] : undefined;
@@ -632,7 +633,8 @@ function CharacterModelContent({
       overlayClip === null &&
       !moving &&
       !wavePlayback.current.active &&
-      !handsBusy.current
+      !handsBusy.current &&
+      !work?.current
     ) {
       posture = picker('idle', now);
       blend = VARIANT_SETS.idle.blendSeconds;

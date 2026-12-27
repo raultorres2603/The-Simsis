@@ -5,6 +5,7 @@ import { useWorldStore } from '../../state/useWorldStore';
 import { localPlayerRuntime } from '../systems/localPlayer';
 import { cancelPendingSit } from '../interactions/localActions';
 import { beginAssembly } from './assembleFurniture';
+import { beginActivity } from './homeActivity';
 import { placeRuntime } from './placeState';
 import { openToWorkers } from './receiveDelivery';
 import { travelThroughPortal } from './travel';
@@ -19,7 +20,7 @@ function approachOf(target: WorldTarget): Vec2 {
 }
 
 /**
- * Click on a shop counter or a portal: walk to its approach point first, then
+ * Right click on a shop counter or a portal: walk to its approach point first, then
  * act. The walk reuses the click-to-move follower; the avatar calls
  * `completePendingPlace` when that follower stops, the same way a seat does.
  */
@@ -57,6 +58,11 @@ export function completePendingPlace(): void {
 
   if (pending.target.kind === 'assembly') {
     beginAssembly(pending.target.itemId);
+    return;
+  }
+
+  if (pending.target.kind === 'activity') {
+    beginActivity(pending.target.request);
     return;
   }
 

@@ -1,7 +1,7 @@
 import {
   CONSUMABLE_HOLD_MS,
   getDrink,
-  getFood,
+  getEdible,
   mealDurationMs,
   translate,
   type ActionId,
@@ -10,12 +10,14 @@ import {
   type FoodId,
   type MealPlace,
   type MessageKey,
+  type RecipeId,
 } from '@the-simsis/game-config';
 import { useGameStore } from '../../state/useGameStore';
 import { useWorldStore, type HeldItem } from '../../state/useWorldStore';
 
 /**
- * The drink or food the local avatar carries after a café order (TASK-041, TASK-055).
+ * The drink or food the local avatar carries after a café order (TASK-041, TASK-055) or from the kitchen
+ * (TASK-087).
  *
  * The receipt id is kept only so the room can look the order up; it proves nothing by itself.
  * The room checks ownership, expiry and single use in the database before restoring a need, and
@@ -36,7 +38,7 @@ export function consumeActionFor(kind: ConsumableKind): ActionId {
 
 function itemNameKey(item: Pick<HeldItem, 'kind' | 'itemId'>): MessageKey | null {
   if (item.kind === 'drink') return getDrink(item.itemId)?.nameKey ?? null;
-  return getFood(item.itemId)?.nameKey ?? null;
+  return getEdible(item.itemId)?.nameKey ?? null;
 }
 
 export function heldItemName(item: Pick<HeldItem, 'kind' | 'itemId'>): string {
@@ -92,8 +94,8 @@ export function parseStoredHeldItem(raw: unknown, now: number): HeldItem | null 
   if (kind === 'drink' && getDrink(itemId)) {
     return { kind, itemId: itemId as DrinkId, orderId, expiresAt, status: 'held' };
   }
-  if (kind === 'food' && getFood(itemId)) {
-    return { kind, itemId: itemId as FoodId, orderId, expiresAt, status: 'held' };
+  if (kind === 'food' && getEdible(itemId)) {
+    return { kind, itemId: itemId as FoodId | RecipeId, orderId, expiresAt, status: 'held' };
   }
   return null;
 }
@@ -126,7 +128,7 @@ function setItem(item: HeldItem | null): void {
 /** Puts a freshly served item in the hand. One item at a time. */
 export function holdItem(
   kind: ConsumableKind,
-  itemId: DrinkId | FoodId,
+  itemId: DrinkId | FoodId | RecipeId,
   orderId: string,
   now = Date.now(),
 ): void {
@@ -135,7 +137,7 @@ export function holdItem(
   const item: HeldItem =
     kind === 'drink'
       ? { kind, itemId: itemId as DrinkId, ...base }
-      : { kind, itemId: itemId as FoodId, ...base };
+      : { kind, itemId: itemId as FoodId | RecipeId, ...base };
   setItem(item);
   scheduleExpiry(item);
 }

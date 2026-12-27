@@ -116,26 +116,30 @@ function halfDepth(piece: FurnitureDefinition): number {
 
 /**
  * Where to stand in front of a piece, `away` metres from its front if there is room, or else as near to
- * that as there is. Null when there is no room at all.
+ * that as there is, and `aside` to the right of who uses it if that is free too. Null when there is no
+ * room at all.
  */
-export function standBefore(item: HomeItem, away: number, geometry: WorldGeometry): Vec2 | null {
+export function standBefore(
+  item: HomeItem,
+  away: number,
+  geometry: WorldGeometry,
+  aside = 0,
+): Vec2 | null {
   const piece = getFurniture(item.sku);
   if (!piece || !item.at) return null;
-  const { x, z, rotation } = pieceCentre(piece, item.at);
-  const at = (distance: number): Vec2 => ({
-    x: x + Math.sin(rotation) * (halfDepth(piece) + distance),
-    z: z + Math.cos(rotation) * (halfDepth(piece) + distance),
-  });
+  const at = (distance: number, side: number): Vec2 =>
+    pointOnPiece(item, side, halfDepth(piece) + distance);
+  const isFree = (point: Vec2) => isCircleClear(point, CHARACTER_STANDING_HALF_WIDTH, geometry);
   const distances: number[] = [];
   for (let distance = away; distance >= STAND.closest; distance -= STAND.step)
     distances.push(distance);
   for (let distance = away + STAND.step; distance <= STAND.furthest; distance += STAND.step) {
     distances.push(distance);
   }
-  const found = distances.find((distance) =>
-    isCircleClear(at(distance), CHARACTER_STANDING_HALF_WIDTH, geometry),
-  );
-  return found === undefined ? null : at(found);
+  const found = distances.find((distance) => isFree(at(distance, 0)));
+  if (found === undefined) return null;
+  const beside = at(found, aside);
+  return aside !== 0 && isFree(beside) ? beside : at(found, 0);
 }
 
 /** How near a plate somebody has to be to take it, from the middle of the body. */

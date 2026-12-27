@@ -23,3 +23,6 @@ export function subscribeThumbnails(listener: () => void): () => void {
 export function finishPictureKey(finish: { surface: string; code: string }): string {
   return `finish:${finish.surface}:${finish.code}`;
 }
+
+/** Key of the picture of a recipe (TASK-087). */
+export const recipePictureKey = (recipeId: string): string => `recipe:${recipeId}`;

@@ -9,6 +9,7 @@ import {
 import type {
   ActionId,
   HomeAssemblyCallClientMessage,
+  HomeCookStartClientMessage,
   HomeSaveClientMessage,
   PlayerState,
   ServerMessage,
@@ -17,6 +18,7 @@ import { handleActionError } from '../game/interactions/actionErrors';
 import { receiveChatMessage } from '../game/interactions/chatReactions';
 import { findInteractable, getActiveInteractables } from '../game/world/activeWorld';
 import { confirmConsumed, finishMeal, handleConsumeError } from '../game/world/heldItem';
+import { kitchenNews, kitchenRefused, servingArrived } from '../game/world/homeActivity';
 import { placeLocalPlayer } from '../game/world/placeLocalPlayer';
 import { assemblyNews, assemblyRefused } from '../game/world/assembleFurniture';
 import { deliveryRefused, deliveryStarted } from '../game/world/receiveDelivery';
@@ -27,6 +29,7 @@ import {
   assemblyCallRejected,
   resumeAssemblyCall,
 } from '../home/homeAssembly';
+import { resumeCookOrder } from '../home/homeKitchen';
 import { homeSaveRejected, homeSaved, isSavingHome, resumeSave } from '../home/homeSave';
 import { receivePayslip } from '../jobs/jobsApi';
 import { useGameStore } from '../state/useGameStore';
@@ -51,6 +54,7 @@ export interface RoomConnection {
   sendStand(): void;
   sendHomeSave(request: Omit<HomeSaveClientMessage, 'type'>): boolean;
   sendAssemblyCall(request: Omit<HomeAssemblyCallClientMessage, 'type'>): boolean;
+  sendCookStart(order: Omit<HomeCookStartClientMessage, 'type'>): boolean;
 }
 
 type MessageOf<T extends ServerMessage['type']> = Extract<ServerMessage, { type: T }>;
@@ -100,6 +104,7 @@ function onWelcome(message: MessageOf<'welcome'>, connection: RoomConnection): v
   useRoomStore.getState().setWelcome(selfId, roomId, players);
   resumeSave((request) => connection.sendHomeSave(request));
   resumeAssemblyCall((request) => connection.sendAssemblyCall(request));
+  resumeCookOrder((order) => connection.sendCookStart(order));
   // A new room does not know the meal that was going on; the need was already restored.
   finishMeal();
   clearRemoteRuntime();
@@ -245,6 +250,9 @@ const HANDLERS: Handlers = {
     if (assemblyCallAnswered(message.requestId)) toast('assembly.called');
   },
   'home-assembly': assemblyNews,
+  'home-kitchen': kitchenNews,
+  'home-serving': servingArrived,
+  'home-kitchen-rejected': kitchenRefused,
   'home-delivery': ({ delivery }) => deliveryStarted(delivery),
   'home-save-rejected': (message) => {
     homeSaveRejected(message);

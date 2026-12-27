@@ -1,3 +1,4 @@
+import { requestWardrobe } from '../../game/world/homeActivity';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
 import { useRoomStore } from '../../state/useRoomStore';
 import { AvatarPortrait } from '../components/AvatarPortrait';
@@ -61,7 +62,8 @@ export function BottomDock() {
           type="button"
           className={`dock-card dock-card--${card.id}`}
           aria-pressed={panel === card.id}
-          onClick={() => openPanel(card.id)}
+          // The character is changed at a wardrobe (TASK-087): this walks there.
+          onClick={() => (card.id === 'avatar' ? requestWardrobe() : openPanel(card.id))}
         >
           <span className="dock-card__art" aria-hidden="true">
             {card.art}

@@ -4,9 +4,11 @@ import {
   STARTER_HOME_ITEMS,
   STARTER_STRUCTURE,
   deliveryPlan,
+  getMealSpot,
   isWallView,
+  type RecipeId,
 } from '@the-simsis/game-config';
-import type { HomeItem } from '@the-simsis/game-types';
+import type { HomeItem, HomePlate } from '@the-simsis/game-types';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import type * as THREE from 'three';
@@ -14,6 +16,10 @@ import { useGameStore } from '../../state/useGameStore';
 import type { HomeState } from '../../home/homeApi';
 import { useWorldStore } from '../../state/useWorldStore';
 import { localPlayerRuntime } from '../systems/localPlayer';
+import { getActiveHouse } from '../world/activeWorld';
+import { beginActivity, startCooking, type ActivityRequest } from '../world/homeActivity';
+import { activityPerformer } from '../scene/home/activity/activityPerformer';
+import { playerHands } from '../scene/playerHands';
 import { deliveryClock } from '../scene/home/delivery/deliveryClock';
 import { performanceOf, performer } from '../scene/home/assembly/performer';
 import type { MotionState } from '../scene/Avatar';
@@ -41,6 +47,10 @@ import { GraphicsEffects } from '../settings/GraphicsEffects';
  * put the piece together, `:p` leave its box and `:c3` finish one with three steps done (TASK-084).
  * `box=sku@x,z,turns:3;…` leaves boxes at home with those steps done, and `build=1` has a character build
  * the first one, `at` so many seconds after beginning. `add=sku@x,z,turns;…` only puts pieces there.
+ * `do=` has the character use the furniture (TASK-087): `cook:roast-chicken:4`, `serve:tomato-pasta:fridge`,
+ * `serve:ham-baguette:worktop`, `store:garden-salad`, `wash:sink`, `wash:dishwasher` or `dress`; stopped `at` so many
+ * seconds, or running. `dish=recipe:servings:left` leaves a dish on the worktop, and `plates=1` a dirty plate on the
+ * table.
  */
 export default function MallProbe() {
   const map = new URLSearchParams(window.location.search).get('map');
@@ -103,6 +113,8 @@ function sampleHome(params: URLSearchParams): HomeState {
   const home = { ...SAMPLE_HOME, items };
   const at = params.has('at') ? Number(params.get('at')) : null;
   deliveryClock.frozenAt = at;
+  // To look at one moment after another without loading the page again.
+  Object.assign(window, { __simsisProbeClock: deliveryClock });
   const [first] = boxes;
   if (params.has('build') && first) {
     useWorldStore.getState().setAssembling({
@@ -156,6 +168,79 @@ function ProbeBuilder() {
   );
 }
 
+/** A dish that was made for `servings` and has `left`. */
+const probeDish = (
+  recipeId: RecipeId,
+  servings: number,
+  left: number,
+  place: 'worktop' | 'fridge',
+) => ({
+  id: 'probe-dish',
+  recipeId,
+  servings: left,
+  cookedServings: servings,
+  place,
+  goesOffAt: Number.MAX_SAFE_INTEGER,
+});
+
+function probePlate(): HomePlate {
+  const chair = getActiveHouse().objects.find((object) => object.actions.includes('dine'));
+  const { x, z } = getMealSpot(chair ?? null, 0) ?? { x: 2, z: 0.5 };
+  return { id: 'probe-plate', recipeId: 'roast-chicken', x, z };
+}
+
+/** What `do=` says, as the character would be asked for it. */
+function probeRequest(text: string): ActivityRequest {
+  const [kind, what = '', more = ''] = text.split(':');
+  switch (kind) {
+    case 'cook':
+      return { kind, recipeId: what as RecipeId, servings: Number(more || 2) };
+    case 'serve':
+      return { kind, dish: probeDish(what as RecipeId, 4, 4, more as 'worktop' | 'fridge') };
+    case 'store':
+      return { kind, dish: probeDish(what as RecipeId, 4, 4, 'worktop') };
+    case 'wash':
+      return { kind, plate: probePlate(), how: what as 'sink' | 'dishwasher' };
+    default:
+      return { kind: 'dress', itemId: 'house-wardrobe' };
+  }
+}
+
+/** Puts the kitchen as the address says, once the home is there. */
+function setUpKitchen(params: URLSearchParams): void {
+  const [recipeId, servings = '4', left = servings] = params.get('dish')?.split(':') ?? [];
+  const plates = params.has('plates') ? [probePlate()] : [];
+  const dish = recipeId
+    ? [probeDish(recipeId as RecipeId, Number(servings), Number(left), 'worktop')]
+    : [];
+  useWorldStore.getState().setKitchen({ cooking: null, dishes: dish, plates });
+  const text = params.get('do');
+  if (!text) return;
+  const request = probeRequest(text);
+  if (request.kind === 'cook')
+    startCooking(request.recipeId, request.servings, Number(params.get('from') ?? 0));
+  else beginActivity(request);
+}
+
+/** The character who uses the furniture, with whatever the scene says. */
+function ProbeUser() {
+  const group = useRef<THREE.Group>(null);
+  const motion = useRef<MotionState>({ moving: false, speed: 0 });
+  useFrame(() => {
+    const { performance } = activityPerformer;
+    if (!group.current || !performance) return;
+    const { position, heading, speed } = performance;
+    group.current.position.set(position.x, 0, position.z);
+    group.current.rotation.y = heading;
+    motion.current = { moving: speed > 0, speed };
+  });
+  return (
+    <group ref={group}>
+      <CharacterModel appearance={PROBE_LOOK} motion={motion} work={playerHands} debugKey="probe" />
+    </group>
+  );
+}
+
 function HomeProbe({ map }: { map: 'street' | 'house' }) {
   const params = new URLSearchParams(window.location.search);
   const config = getGraphicsConfig(useGameStore((state) => state.graphics));
@@ -168,6 +253,7 @@ function HomeProbe({ map }: { map: 'street' | 'house' }) {
   const px = Number(params.get('px') ?? 3.5);
   const pz = Number(params.get('pz') ?? -1.75);
   const builds = params.has('build');
+  const uses = params.has('do');
   useEffect(() => {
     if (isWallView(walls)) useGameStore.getState().setWallView(walls);
     localPlayerRuntime.position = { x: px, z: pz };
@@ -176,6 +262,7 @@ function HomeProbe({ map }: { map: 'street' | 'house' }) {
     useWorldStore.getState().setMap(map, null);
     const home = sampleHome(new URLSearchParams(window.location.search));
     useGameStore.getState().setHome({ ...home, building, unit });
+    if (map === 'house') setUpKitchen(new URLSearchParams(window.location.search));
   }, [map, building, unit]);
   return (
     <div style={{ position: 'fixed', inset: 0 }}>
@@ -195,7 +282,12 @@ function HomeProbe({ map }: { map: 'street' | 'house' }) {
             <ProbeBuilder />
           </Suspense>
         ) : null}
-        {map === 'house' && !builds ? (
+        {uses ? (
+          <Suspense fallback={null}>
+            <ProbeUser />
+          </Suspense>
+        ) : null}
+        {map === 'house' && !builds && !uses ? (
           <mesh position={[px, 0.875, pz]}>
             <capsuleGeometry args={[0.22, 1.31]} />
             <meshStandardMaterial color="#c8553d" />

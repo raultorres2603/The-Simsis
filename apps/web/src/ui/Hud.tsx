@@ -6,6 +6,7 @@ import { useWorldStore } from '../state/useWorldStore';
 import { AssemblyStatus } from './home/AssemblyStatus';
 import { DeliveryStatus } from './home/DeliveryStatus';
 import { HomeEditorHud } from './home/HomeEditorHud';
+import { KitchenStatus } from './home/KitchenStatus';
 import { ActionMenu } from './hud/ActionMenu';
 import { BottomDock } from './hud/BottomDock';
 import { ChatDock } from './hud/ChatDock';
@@ -42,6 +43,7 @@ export function Hud() {
       <div className="home-status">
         <DeliveryStatus />
         <AssemblyStatus />
+        <KitchenStatus />
       </div>
       <ChatDock />
       <BottomDock />
