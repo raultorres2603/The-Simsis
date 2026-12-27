@@ -39,7 +39,7 @@ Chromium, the local stack with a new confirmed account, Spanish. High unless it 
 | A table and two chairs bought and placed outside with the pointer; 248.90 € paid of 2,000 €               | 1440 × 900 | Pass   |
 | A plant on the way out is refused with its reason; a shelf in hand brings the wall back                   | 1440 × 900 | Pass   |
 | Workers bring everything, put the chairs together outside, and leave the box of the table                 | 1440 × 900 | Pass   |
-| The player builds the table outside, and sits on a chair there                                            | 1440 × 900 | Pass   |
+| The player puts the table together outside, stops before the end and sits on a chair there                | 1440 × 900 | Pass   |
 | The plan names the terrace and shows the player on it                                                     | 1440 × 900 | Pass   |
 | At home, on the terrace, and the editor in both modes                                                     | 390 × 844  | Pass   |
 | The flat on Low                                                                                           | 1440 × 900 | Pass   |
