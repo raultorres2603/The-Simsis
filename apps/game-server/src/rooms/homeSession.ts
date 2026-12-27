@@ -49,6 +49,10 @@ export class HomeSession {
     return this.current?.revision ?? null;
   }
 
+  get items(): readonly HomeItem[] {
+    return this.design.items;
+  }
+
   private item(itemId: string): HomeItem | undefined {
     return this.design.items.find((item) => item.id === itemId);
   }

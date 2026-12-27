@@ -1,6 +1,5 @@
 import {
   ACTIONS,
-  CONSUMABLE_RESTORE,
   DELIVERY_DOOR_REACH,
   DELIVERY_DOOR_SPOT,
   PLAYER_SPEED,
@@ -14,8 +13,10 @@ import {
   getInteractableById,
   getSeatExit,
   getSeatPose,
+  getRecipe,
   getWorldEntry,
   houseRoomOwner,
+  mealRestore,
   moveBodyToReported,
   moveBudgetSeconds,
   resolveShopExit,
@@ -43,6 +44,7 @@ import { AUTH_UID_HEADER, ACCEPTED_SUBPROTOCOL } from '../auth/socketAuth';
 import type { GameServerEnv } from '../env';
 import { createEquipmentStoreFromEnv, type EquipmentStore } from '../equipment/equipmentStore';
 import { createHomeStoreFromEnv, type HomeCommit, type HomeStore } from '../home/homeStore';
+import { createKitchenStoreFromEnv, type KitchenStore } from '../kitchen/kitchenStore';
 import { createNeedsStoreFromEnv, type NeedsStore } from '../needs/needsStore';
 import {
   activityForSeat,
@@ -68,6 +70,7 @@ import {
   type SocketAttachment,
 } from './attachment';
 import { Connections } from './connections';
+import { HomeKitchen } from './HomeKitchen';
 import { HomeSession } from './homeSession';
 import { takeToken, type TokenLimit } from './tokenBucket';
 
@@ -77,6 +80,8 @@ const HOME_SAVE_COOLDOWN_MS = 1000;
 const DELIVERY_OPEN_COOLDOWN_MS = 1000;
 /** At most one box begun in this time. */
 const ASSEMBLY_START_COOLDOWN_MS = 1000;
+/** How often the database counts the time a player is connected (TASK-087): as the needs are saved. */
+const CLOCK_TICK_INTERVAL_MS = 60_000;
 /** Whoever is told to be this close to where they were has not walked. */
 const STANDING_METRES = 0.1;
 
@@ -129,8 +134,20 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     return (this.homeStoreCache ??= createHomeStoreFromEnv(this.env ?? {}));
   }
 
+  private kitchenStoreCache: KitchenStore | null = null;
+  private get kitchenStore(): KitchenStore | null {
+    return (this.kitchenStoreCache ??= createKitchenStoreFromEnv(this.env ?? {}));
+  }
+
   private readonly connections = new Connections();
   private readonly home = new HomeSession(() => this.homeStore);
+  private readonly kitchen = new HomeKitchen({
+    store: () => this.kitchenStore,
+    home: this.home,
+    members: () => this.members(),
+    send: (socket, message) => this.send(socket, message),
+    isSavingHome: () => this.savingHome,
+  });
   private lastHomeSaveAt = 0;
   private savingHome = false;
   private lastDeliveryOpenAt = 0;
@@ -302,9 +319,43 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
           : this.stopAssembling(ws, attachment);
       case 'home-assembly-call':
         return this.onHomeAssemblyCall(ws, attachment, message);
+      case 'home-cook-start':
+        return this.onHomeCookStart(ws, attachment, message);
+      case 'home-cook':
+        return this.onHomeCook(ws, attachment, message);
+      case 'home-food':
+        return this.kitchen.food({ socket: ws, attachment }, this.ownerOf(attachment), message);
+      case 'home-plate':
+        return this.kitchen.wash({ socket: ws, attachment }, this.ownerOf(attachment), message);
       case 'ping':
         return this.onPing(ws, attachment, message);
     }
+  }
+
+  /** The account of the sender when this is their own home, or null. */
+  private ownerOf({ roomId, authUid }: SocketAttachment): string | null {
+    const owner = houseRoomOwner(roomId);
+    return owner !== null && owner === authUid ? owner : null;
+  }
+
+  /** TASK-087: the work of who cooks. Nobody puts furniture together at the same time. */
+  private async onHomeCook(
+    ws: WebSocket,
+    attachment: JoinedAttachment,
+    { action }: MessageOf<'home-cook'>,
+  ): Promise<void> {
+    if (action === 'resume') void this.stopAssembling(ws, attachment);
+    await this.kitchen.work({ socket: ws, attachment }, this.ownerOf(attachment), action);
+  }
+
+  /** TASK-087: the ingredients of a recipe, paid at once. */
+  private async onHomeCookStart(
+    ws: WebSocket,
+    attachment: JoinedAttachment,
+    { requestId, recipeId, servings, expectedCoins }: MessageOf<'home-cook-start'>,
+  ): Promise<void> {
+    const order = { requestId, recipeId, servings, expectedCoins };
+    await this.kitchen.start({ socket: ws, attachment }, this.ownerOf(attachment), order);
   }
 
   /**
@@ -371,11 +422,22 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     // Guests and servers without needs storage get an explicit "unavailable".
     if (!loadNeeds) this.send(ws, needsMessage(attachment.needs, Date.now()));
     if (!uid) return;
+    this.tickClock(ws, attachment, now);
     await Promise.all([
       loadNeeds ? this.loadNeeds(ws, player.id, uid) : null,
       this.refreshEquipment(uid),
       this.settleWork(ws, attachment),
+      this.ownerOf(attachment) ? this.kitchen.enter(ws, uid) : null,
     ]);
+  }
+
+  /** TASK-087: food goes off by the time its owner is connected, in any room. Not awaited. */
+  private tickClock(ws: WebSocket, attachment: SocketAttachment, now: number): void {
+    const { authUid: uid, clockTickedAt } = attachment;
+    if (!uid || now - clockTickedAt < CLOCK_TICK_INTERVAL_MS) return;
+    attachment.clockTickedAt = now;
+    ws.serializeAttachment(attachment);
+    void this.kitchenStore?.tickClock(uid, false);
   }
 
   private onMove(ws: WebSocket, attachment: JoinedAttachment, message: MessageOf<'move'>): void {
@@ -573,6 +635,8 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     }
 
     void this.stopAssembling(ws, attachment);
+    const uid = this.ownerOf(attachment);
+    if (uid) void this.kitchen.stop({ socket: ws, attachment }, uid);
     const { position, rotation } = pose;
     attachment.seat = { actionId, objectId, seatIndex, position, rotation };
     attachment.player = { ...player, position, rotation, moving: false };
@@ -684,6 +748,9 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     // Pings arrive every few seconds, so they pace the owner snapshot and the periodic checkpoint
     // without any timer or alarm.
     this.keepAssembling(ws, attachment, Date.now());
+    this.tickClock(ws, attachment, Date.now());
+    const owner = this.ownerOf(attachment);
+    if (owner) void this.kitchen.keep({ socket: ws, attachment }, owner);
     const { needs } = attachment;
     if (needs?.status !== 'ready') return;
     const now = Date.now();
@@ -709,6 +776,9 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     if (!attachment?.player) return;
     this.broadcast({ type: 'player-left', playerId: attachment.player.id }, ws);
     const { needs, assembling, authUid: uid } = attachment;
+    const owner = this.ownerOf(attachment);
+    // Before the player goes: it takes them out of the kitchen.
+    const cooked = owner && this.kitchen.stop({ socket: ws, attachment }, owner, true);
     attachment.player = null;
     attachment.seat = null;
     attachment.assembling = null;
@@ -717,6 +787,9 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     if (assembling) {
       await this.keepSteps(attachment.roomId, advanceToClose(assembling, Date.now()));
     }
+    await cooked;
+    const isGone = !this.members().some((other) => other.attachment.authUid === uid);
+    if (uid && isGone) await this.kitchenStore?.tickClock(uid, true);
     // Recovery stops with the connection; the final values are saved once.
     const store = this.needsStore;
     if (uid && store && needs?.status === 'ready') {
@@ -749,6 +822,8 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     }
     if (!Number.isFinite(attachment.workCheckedAt)) attachment.workCheckedAt = 0;
     attachment.assembling ??= null;
+    attachment.cooking ??= null;
+    if (!Number.isFinite(attachment.clockTickedAt)) attachment.clockTickedAt = 0;
     if (!attachment.seat) {
       attachment.seat = null;
     } else if (!attachment.seat.actionId) {
@@ -874,8 +949,8 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     this.lastHomeSaveAt = now;
     this.savingHome = true;
     try {
-      // The box could be moved, sold or given to the workers.
-      await this.stopEveryAssembling(ws);
+      // The box could be moved, sold or given to the workers, and so could the hob.
+      await Promise.all([this.stopEveryAssembling(ws), this.kitchen.stopAll(owner)]);
       const result = await pay(owner, store);
       if (!result.ok) return reject(result.code);
       const { layout, coinsAfter } = result;
@@ -917,7 +992,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     this.savingHome = true;
     let done: number | null;
     try {
-      await this.stopEveryAssembling(ws);
+      await Promise.all([this.stopEveryAssembling(ws), this.kitchen.stopAll(owner)]);
       done = await this.home.startAssembly(owner, store, itemId);
     } finally {
       this.savingHome = false;
@@ -1138,7 +1213,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     }
 
     const at = Date.now();
-    const restore = CONSUMABLE_RESTORE[kind];
+    const restore = mealRestore(kind, result.itemId);
     if (fresh.needs) fresh.needs = withRestore(fresh.needs, restore.need, restore.amount, at);
     ws.serializeAttachment(fresh);
 
@@ -1156,7 +1231,12 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
       at,
     });
     this.sendNeedsSnapshot(ws, fresh, at);
-    await this.checkpointNeeds(ws, fresh, at);
+    await Promise.all([
+      this.checkpointNeeds(ws, fresh, at),
+      this.ownerOf(fresh) && getRecipe(result.itemId)
+        ? this.kitchen.leavePlate({ socket: ws, attachment: fresh }, uid, orderId)
+        : null,
+    ]);
   }
 
   /**
@@ -1166,7 +1246,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
   private restoreOtherTabs(
     ws: WebSocket,
     uid: string,
-    { need, amount }: (typeof CONSUMABLE_RESTORE)[ConsumableKind],
+    { need, amount }: ReturnType<typeof mealRestore>,
     at: number,
   ): void {
     for (const other of this.ctx.getWebSockets()) {
@@ -1179,13 +1259,16 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     }
   }
 
-  private players(): PlayerState[] {
-    const players: PlayerState[] = [];
-    for (const socket of this.ctx.getWebSockets()) {
+  /** Everybody who has joined, with their state as it is now. */
+  private members(): { socket: WebSocket; attachment: SocketAttachment }[] {
+    return this.ctx.getWebSockets().flatMap((socket) => {
       const attachment = this.readAttachment(socket);
-      if (attachment?.player) players.push(attachment.player);
-    }
-    return players;
+      return attachment?.player ? [{ socket, attachment }] : [];
+    });
+  }
+
+  private players(): PlayerState[] {
+    return this.members().map(({ attachment }) => attachment.player!);
   }
 
   /**

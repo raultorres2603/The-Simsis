@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { AVATAR_OPTION_COUNTS, STARTER_STRUCTURE } from '@the-simsis/game-config';
-import { parseClientMessage, parseHomeDelivery, parseHomeItems, parseServerMessage } from './index';
+import {
+  parseClientMessage,
+  parseHomeDelivery,
+  parseHomeItems,
+  parseHomeKitchen,
+  parseServerMessage,
+} from './index';
 
 const legacyAppearance = {
   skinTone: 2,
@@ -599,5 +605,50 @@ describe('home messages (TASK-076)', () => {
     expect(parseServerMessage(news)).toEqual(news);
     expect(parseServerMessage({ ...news, playerId: null })).not.toBeNull();
     expect(parseServerMessage({ ...news, done: -1 })).toBeNull();
+  });
+});
+
+describe('the kitchen (TASK-087)', () => {
+  const id = '00000000-0000-4000-8000-000000000001';
+  const start = {
+    type: 'home-cook-start',
+    requestId: id,
+    recipeId: 'roast-chicken',
+    servings: 4,
+    expectedCoins: 1_120,
+  };
+
+  it('accepts what the browser may ask, and nothing else', () => {
+    expect(parseClientMessage(start)).toEqual(start);
+    expect(parseClientMessage({ ...start, recipeId: 'caviar' })).toBeNull();
+    expect(parseClientMessage({ ...start, servings: 9 })).toBeNull();
+    expect(parseClientMessage({ ...start, expectedCoins: -1 })).toBeNull();
+    expect(parseClientMessage({ type: 'home-cook', action: 'finish' })).toBeNull();
+    expect(parseClientMessage({ type: 'home-cook', action: 'resume', doneMs: 5 })).toBeNull();
+    expect(parseClientMessage({ type: 'home-food', action: 'serve', dishId: 'x' })).toBeNull();
+    expect(parseClientMessage({ type: 'home-plate', plateId: id, how: 'sink' })).not.toBeNull();
+    expect(parseClientMessage({ type: 'home-plate', plateId: id, how: 'throw' })).toBeNull();
+  });
+
+  it('reads a kitchen and the meal of a recipe', () => {
+    const kitchen = {
+      cooking: { recipeId: 'tomato-pasta', servings: 2, doneMs: 8_000, playerId: null },
+      dishes: [
+        {
+          id,
+          recipeId: 'garden-salad',
+          servings: 1,
+          cookedServings: 4,
+          place: 'fridge',
+          keepsMs: 0,
+        },
+      ],
+      plates: [{ id, recipeId: 'roast-chicken', x: 1.5, z: -0.25 }],
+    };
+    expect(parseHomeKitchen(kitchen)).toEqual(kitchen);
+    expect(parseHomeKitchen({ ...kitchen, plates: Array(9).fill(kitchen.plates[0]) })).toBeNull();
+    expect(parseServerMessage({ type: 'home-kitchen', kitchen })).not.toBeNull();
+    const meal = { type: 'player-action', playerId: 'p', actionId: 'eat', at: 1 };
+    expect(parseServerMessage({ ...meal, itemId: 'roast-chicken' })).not.toBeNull();
   });
 });
