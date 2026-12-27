@@ -46,8 +46,10 @@ No home shows a terrace that its player cannot use. It is not a new flat model, 
 
 ### 4.4 Homes from before
 
-- The bed, the nightstand with its lamp and the wardrobe make way for the door when nobody has changed that bedroom.
-- In any other home everything stays, and the editor asks to clear the door before the next save.
+- The bed, the nightstand with its lamp and the wardrobe make way for the door when nobody has changed that bedroom, neither its
+  furniture nor its walls. Paint does not count.
+- In any other home everything stays, and the editor asks to clear the door before the next save. Old walls in front of it come
+  down one at a time.
 
 ## 5. Non-functional requirements
 
@@ -74,6 +76,8 @@ Outdoor furniture, other floors for the terrace, more than one door, moving the 
 | `apps/web/src/home/homeEditor.ts`, `ui/illustrations/mapPlan.ts`                | Editing outside, and the plan                                |
 | `packages/game-config/src/worlds/street.ts`, `StreetScene.tsx`                  | The gate and the numbers, clear of the deeper balconies      |
 | `supabase/migrations/20261231000100_playable_terraces.sql`                      | Cells accepted, and the bedroom                              |
+| `supabase/migrations/20261231000200_terrace_changed_walls.sql`                  | The bedroom stays where its walls were changed               |
+| `apps/web/src/home/homeTools.ts`                                                | Old walls in front of the door can be taken down             |
 
 ## 8. Data and API contracts
 
@@ -97,6 +101,8 @@ None. Migrate, then deploy the server and the web together; open tabs must reloa
 - [x] **AC-03 — Furniture.** Pieces are accepted outside, and refused across the wall, at the door or when they do not fit
       (`homeTerrace.test.ts`, `homeEditor.test.ts`).
 - [x] **AC-04 — Works.** No wall in front of the door (`homeTerrace.test.ts`).
+- [x] **AC-04b — Old walls.** Two walls in front of the door come down one at a time, and then the home can be saved
+      (`homeTools.test.ts`).
 - [x] **AC-05 — Workers.** What goes outside is delivered and put together from outside (`homeTerrace.test.ts`).
 - [x] **AC-06 — Database.** It accepts those cells and no others, and furnishes like the game (`verify.sql`, `furniture.test.ts`).
 - [x] **AC-07 — Seen.** Going out, sitting, and editing outside, on desktop and mobile

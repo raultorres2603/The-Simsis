@@ -1,6 +1,7 @@
 import type { HomeItem } from '@the-simsis/game-types';
 import { describe, expect, it } from 'vitest';
 import migration from '../../../supabase/migrations/20261231000100_playable_terraces.sql?raw';
+import wallsMigration from '../../../supabase/migrations/20261231000200_terrace_changed_walls.sql?raw';
 import { parkedTops } from './homeAssembly';
 import { deliveryPlan, wayToPiece } from './homeDelivery';
 import { HOME_GRID, cellsToWorld } from './homeGrid';
@@ -16,6 +17,7 @@ import {
   STARTER_STRUCTURE,
   buildWall,
   cellIndex,
+  cellOf,
   homePlan,
   structureIssue,
   type WallSpan,
@@ -175,7 +177,29 @@ describe('workers on the terrace', () => {
   });
 });
 
-describe('the migration', () => {
+describe('the migrations', () => {
+  it('compare the walls of the bedroom, and know where its furniture is', () => {
+    const { rooms, roomOf } = homePlan(STARTER_STRUCTURE);
+    const cells = rooms[roomOf[cellIndex(0, TERRACE_DOOR.from)]!]!.cells.map(cellOf);
+    const [columns, firstRow] = [
+      Math.max(...cells.map(({ x }) => x)) + 1,
+      Math.min(...cells.map(({ z }) => z)),
+    ];
+    const rows = HOME_GRID.rows - firstRow;
+    for (const part of [
+      `generate_series(${firstRow}, ${HOME_GRID.rows - 1})`,
+      `'wallsX', (line - 1) * ${HOME_GRID.columns} + 1, ${columns})`,
+      `generate_series(1, ${columns})`,
+      `'wallsZ', (line - 1) * ${HOME_GRID.rows} + ${firstRow + 1}, ${rows})`,
+    ]) {
+      expect(wallsMigration).toContain(part);
+    }
+    for (const sku of ['bed-single', 'nightstand', 'table-lamp', 'wardrobe']) {
+      const { x, z, rotation } = STARTER_HOME.items.find((item) => item.sku === sku)!.at!;
+      expect(wallsMigration).toContain(`('${sku}', ${x}, ${z}, ${rotation}, `);
+    }
+  });
+
   it('accepts the same cells', () => {
     const { minX, maxX, minZ, maxZ } = TERRACE;
     expect(migration).toContain(

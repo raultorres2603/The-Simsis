@@ -17,6 +17,8 @@ main bedroom, and takes furniture when it is big enough. Applied to the only fla
 - **Changed:** balconies are deeper on the façades, with clay floors, and the one of the third floor is like the others; the bed, the nightstand and the
   wardrobe of a new flat make way for the door; the window of the bedroom is narrower; the wall over the terrace goes away while the terrace is used;
   the number of each building is beside its door, and the gate to the plaza stands 80 cm further out, so that the balconies hide neither.
+- **Fixed in review:** a home from before with two walls in front of the new door could not be saved, and the migration moved the
+  bedroom furniture of homes with changed walls.
 - **Removed:** the picture on the bedroom wall, where the door is now.
 
 ## Evidence

@@ -383,7 +383,8 @@ consumption.
   `TERRACE` in `packages/game-config/src/homeTerrace.ts` has them, and `home_items_place_range` repeats them;
   `homeTerrace.test.ts` fails when they differ. That a piece is whole in one of both parts is checked by the room.
 - `furnish_home` leaves the door to the terrace free. The migration moves the bed, the nightstand, its lamp and the wardrobe of the homes whose
-  bedroom nobody had changed. In the others the editor says what is in the way, and nothing can be saved until it is moved.
+  bedroom nobody had changed, neither its furniture nor its walls: `20261231000200_terrace_changed_walls.sql` puts back what the first one moved
+  in homes with other walls. In the others the editor says what is in the way, and nothing can be saved until it is moved or taken down.
 - The structure of a home does not change: the outer walls and their doors are not stored.
 
 ### Furniture assembly (TASK-084)

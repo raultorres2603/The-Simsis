@@ -4,28 +4,40 @@ Date: 2026-12-27. Baseline: `main` at `e890829`, where 1,713 tests passed. [Spec
 
 ## Automated checks
 
-| Check                                                                          | Result                                                                                                                                                |
-| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-|                                                                                | `pnpm docs:check`, `lint`, `typecheck`, `test` and `build` on the host                                                                                | Pass: 1,735 tests |
-| Prettier on every tracked file                                                 | Pass. `pnpm check` itself stops on an ignored file that an earlier browser session left in `.playwright-mcp/`                                         |
-| `pnpm local:up`; `podman compose ps`; web, API and game server                 | Pass: healthy, HTTP 200. The migration was applied to the volume there was                                                                            |
-| `verify.sql` in the Compose `migrate` service, with the new terrace block      | Pass                                                                                                                                                  |
-| `bash scripts/verify-local-supabase.sh`                                        | Pass                                                                                                                                                  |
-| `podman compose --profile test run --rm check` after building the images again | Pass: 1,735 tests                                                                                                                                     |
-| `podman compose --profile test run --rm smoke`                                 | 5 of 6 runs pass. The first one timed out waiting for the second sit on a bench of the plaza, which this task does not touch; the cause was not found |                   |
+| Check                                                                          | Result                                                                                                                                                                                  |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm docs:check`, `lint`, `typecheck`, `test` and `build` on the host         | Pass: 1,737 tests                                                                                                                                                                       |
+| Prettier on every tracked file                                                 | Pass. `pnpm check` itself stops on ignored files that browser sessions leave in `.playwright-mcp/`                                                                                      |
+| `pnpm local:up`; `podman compose ps`; web, API and game server                 | Pass: healthy, HTTP 200. Both migrations were applied to the volume there was                                                                                                           |
+| `verify.sql` in the Compose `migrate` service, with the new terrace block      | Pass                                                                                                                                                                                    |
+| `bash scripts/verify-local-supabase.sh`                                        | Pass                                                                                                                                                                                    |
+| `podman compose --profile test run --rm check` after building the images again | Pass: 1,737 tests                                                                                                                                                                       |
+| `podman compose --profile test run --rm smoke`                                 | 11 of 12 runs pass, the last six on the final code. The first one timed out waiting for the second sit on a bench of the plaza, which this task does not touch; the cause was not found |
+
+The CI of the pull request builds the images, but does not run the smoke test.
 
 ## The homes from before
 
-A scratch database with every migration but the new one and four homes, and then the new one:
+A scratch database with every migration but the two new ones and nine homes, and then the new ones:
 
-| Home                                                     | Result                                               |
-| -------------------------------------------------------- | ---------------------------------------------------- |
-| As the landlord left it                                  | Bed, nightstand, lamp and wardrobe clear of the door |
-| The bed moved by the player                              | Nothing moves                                        |
-| A plant of the player in the bedroom                     | Nothing moves                                        |
-| A rug of the player there and a plant in the living room | Moved like the first one                             |
+| Home                                                                 | Result                                               |
+| -------------------------------------------------------------------- | ---------------------------------------------------- |
+| As the landlord left it                                              | Bed, nightstand, lamp and wardrobe clear of the door |
+| The bed moved by the player                                          | Nothing moves                                        |
+| A plant of the player in the bedroom                                 | Nothing moves                                        |
+| A rug of the player there and a plant in the living room             | Moved like the first one                             |
+| A wall of the player in the living room, or new paint in the bedroom | Moved like the first one                             |
+| A partition with a door in the bedroom                               | Nothing moves                                        |
+| The wall between the bedroom and the living room gone                | Nothing moves                                        |
+| A partition and a plant of the player in the bedroom                 | Nothing moves                                        |
 
-The same pieces before and after, and `verify.sql` passed on that database.
+The same 256 pieces before and after, and only their row changes. The first migration alone moved the furniture of the homes with a partition or without
+that wall: it looked only at furniture. The second one puts it back. `verify.sql` passes on another scratch database with every migration.
+
+A home with two walls in front of the new door could not be saved: the editor refused to take either down, because the
+other was still there. Now they come down one at a time (`homeTools.test.ts`, which failed before the fix). In the game, with an account whose
+home had them, on the default graphics: at 1440 × 900 each wall is marked and comes down with a click, saving stays closed until both are gone, and the room
+saves it for 56.25 €; at 390 × 844 both come down too, without saving.
 
 ## Seen in the game
 
@@ -53,7 +65,8 @@ Found by looking and fixed: the door was hidden behind the wardrobe, so it moved
 buildings and the sign of the gate were hidden by the deeper balconies; a click on the wall opened the menu of the bed, or went outside;
 the corner of the terrace was cut on a phone when the editor opened.
 
-The console had the known errors of drei (`synchronously unmount a root`) and no others.
+The console had the known errors of drei (`synchronously unmount a root`), and two HTTP 400 of `auth/v1/token?grant_type=refresh_token`, when the
+page was opened. They look like sessions kept from an earlier local stack, which was not confirmed. They did not come back in the later session.
 
 ## Frame rate
 
@@ -76,10 +89,12 @@ FPS and 10 % more p95 than the baseline of the same repeat. Medians of three rep
 millisecond in both directions. The flat was measured with the wall up, which is its dearest state. The owner was playing another game on the
 NVIDIA GPU meanwhile, with some four cores in use: it affects both versions the same.
 
-After those builds, the code only changed what a click on a box behind the wall does.
+After those builds, the code only changed what a click on a box behind the wall does and which walls the editor takes down. Neither draws
+anything, so it was not measured again.
 
 ## Known limits
 
+- Whoever has old walls in front of the door pays the usual price to take them down before saving anything else.
 - Bookcases, pictures and wall units against that wall seem to float while it is down, as on the cut inner walls.
 - While workers are outside and the player is not, the wall hides them.
 - The long parts of a sofa put together on the terrace do not fit beside it, and some lie over the kerb.
@@ -87,6 +102,10 @@ After those builds, the code only changed what a click on a box behind the wall 
 
 ## Not run
 
+- Clicks on a box behind the raised wall: that fix has no test and was not tried in the game.
+- In the game: the plaza gate in its new place, moving, storing or selling something that is already on the terrace, the last step of a piece put together
+  outside, and walking with the keyboard. Selling there has no test of its own.
+- Looking at Medium, Ultra and the English texts, and the frame rate with the wall down.
 - Firefox, Safari, a real phone, a screen reader, WebGPU and a discrete GPU.
 - The migration on a hosted database: the project is not deployed.
 - An independent review.

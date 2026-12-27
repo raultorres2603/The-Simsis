@@ -2,6 +2,7 @@ import {
   STARTER_HOME_ITEMS,
   STARTER_STRUCTURE,
   WORK_PRICES,
+  buildWall,
   edgeAt,
   finishCost,
   getFinish,
@@ -152,6 +153,28 @@ describe('demolition', () => {
     expect(editor().preview).toMatchObject({ issue: 'bearing', structure: null });
     pointTool({ point: { x: 3, z: 2 } });
     expect(editor().preview).toMatchObject({ issue: 'no-wall', span: null });
+  });
+
+  it('clears the door to the terrace one wall at a time in a home from before (TASK-086)', () => {
+    const one = buildWall(STARTER_STRUCTURE, { axis: 'x', line: 11, from: 0, to: 3 })!;
+    const structure = buildWall(one, { axis: 'z', line: 3, from: 11, to: 13 })!;
+    const { home } = useGameStore.getState();
+    useGameStore.setState({ home: { ...home!, structure } });
+    useWorldStore.setState({ homeEditor: null });
+    openHomeEditor();
+    setEditorMode('works');
+    expect(editor().structureIssue).toBe('terrace');
+
+    selectTool({ kind: 'demolish' });
+    pointTool({ point: { x: -2.75, z: -2.8 } });
+    expect(editor().preview).toMatchObject({ issue: 'bearing', structure: null });
+    drag({ x: -4.6, z: -0.5 });
+    expect(edgeAt(editor().structure, 'x', 11, 0)).toBe('.');
+    // The other one is still there, so it cannot be saved yet.
+    expect(editor().structureIssue).toBe('terrace');
+    drag({ x: -4.25, z: -0.25 });
+    expect(edgeAt(editor().structure, 'z', 3, 11)).toBe('.');
+    expect(editor().structureIssue).toBeNull();
   });
 });
 
