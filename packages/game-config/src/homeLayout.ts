@@ -26,7 +26,7 @@ import {
   type HomeRoom,
   type HomeWorkLine,
 } from './homeStructure';
-import { TERRACE_DOOR_ZONE, homeAreaOf, inside } from './homeTerrace';
+import { TERRACE_DOOR_ZONE, homeAreaOf, isWithin } from './homeTerrace';
 import { getSeatStaging, seatingObject, type InteractableObject } from './interactables';
 import { createWorldNavGrid, planRoute } from './navigation';
 import { cellToWorld } from './pathfinding';
@@ -155,7 +155,7 @@ function placedPieces(items: readonly HomeItem[]): Placed[] {
 function supportOf(top: Placed, all: readonly Placed[]): Placed | undefined {
   return all.find(
     ({ piece, area }) =>
-      piece.layer === 'floor' && piece.surface !== undefined && inside(top.area, area),
+      piece.layer === 'floor' && piece.surface !== undefined && isWithin(top.area, area),
   );
 }
 
@@ -173,7 +173,7 @@ export function piecesOn(id: string, items: readonly HomeItem[]): readonly strin
   const base = all.find((entry) => entry.id === id);
   if (base?.piece.surface === undefined) return [];
   return all
-    .filter(({ piece, area }) => piece.layer === 'top' && inside(area, base.area))
+    .filter(({ piece, area }) => piece.layer === 'top' && isWithin(area, base.area))
     .map((entry) => entry.id);
 }
 
@@ -202,7 +202,7 @@ function ownIssue(
   }
   if (piece.needsWall && !backsOntoWall(piece, at, structure)) return 'needs-wall';
   const front = frontArea(piece, at);
-  return front && (!inside(front, part) || crossesWall(front, plan)) ? 'use' : null;
+  return front && (!isWithin(front, part) || crossesWall(front, plan)) ? 'use' : null;
 }
 
 function pairIssue(a: Placed, b: Placed, all: readonly Placed[]): HomeIssue | null {

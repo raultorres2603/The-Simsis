@@ -168,7 +168,11 @@ function isOnBox(
   if (mapId !== 'house' || !items) return false;
   const boxes = openBoxes(items, delivery?.missing);
   const ray = boxes.length > 0 ? screenRay(event.clientX, event.clientY, camera, canvas) : null;
-  return ray !== null && pieceUnderRay(ray, boxes) !== null;
+  if (!ray) return false;
+  // The wall of the terrace hides the ones outside, whose cells are negative.
+  const isWall = !facadeView.isDown && stopAtFacade(ray) !== null;
+  const seen = isWall ? boxes.filter(({ at }) => at !== null && at.x >= 0) : boxes;
+  return pieceUnderRay(ray, seen) !== null;
 }
 
 /** A fade, a travel, a shop dialog or the home editor owns the screen: the character waits. */

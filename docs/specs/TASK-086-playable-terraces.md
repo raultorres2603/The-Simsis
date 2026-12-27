@@ -92,15 +92,16 @@ None. Migrate, then deploy the server and the web together; open tabs must reloa
 
 ## 11. Acceptance criteria (testable)
 
-- [ ] **AC-01 — Way out.** From the front door to anywhere on the terrace on foot, and never through the wall (`homeTerrace.test.ts`).
-- [ ] **AC-02 — Room.** In the landlord's flat the door opens into the bedroom (`homeTerrace.test.ts`).
-- [ ] **AC-03 — Furniture.** Pieces are accepted outside, and refused across the wall, at the door or when they do not fit
+- [x] **AC-01 — Way out.** From the front door to anywhere on the terrace on foot, and never through the wall (`homeTerrace.test.ts`).
+- [x] **AC-02 — Room.** In the landlord's flat the door opens into the bedroom (`homeTerrace.test.ts`).
+- [x] **AC-03 — Furniture.** Pieces are accepted outside, and refused across the wall, at the door or when they do not fit
       (`homeTerrace.test.ts`, `homeEditor.test.ts`).
-- [ ] **AC-04 — Works.** No wall in front of the door (`homeTerrace.test.ts`).
-- [ ] **AC-05 — Workers.** What goes outside is delivered and put together from outside (`homeTerrace.test.ts`).
-- [ ] **AC-06 — Database.** It accepts those cells and no others, and furnishes like the game (`verify.sql`, `furniture.test.ts`).
-- [ ] **AC-07 — Seen.** Going out, sitting, and editing outside, on desktop and mobile.
-- [ ] **AC-08 — Frame rate.** Every tier within the limits.
+- [x] **AC-04 — Works.** No wall in front of the door (`homeTerrace.test.ts`).
+- [x] **AC-05 — Workers.** What goes outside is delivered and put together from outside (`homeTerrace.test.ts`).
+- [x] **AC-06 — Database.** It accepts those cells and no others, and furnishes like the game (`verify.sql`, `furniture.test.ts`).
+- [x] **AC-07 — Seen.** Going out, sitting, and editing outside, on desktop and mobile
+      ([evidence](../reviews/TASK-086/evidence.md)).
+- [x] **AC-08 — Frame rate.** Every tier within the limits ([evidence](../reviews/TASK-086/evidence.md#frame-rate)).
 
 ## 12. Test scenarios
 

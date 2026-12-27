@@ -1793,7 +1793,7 @@ The wall between the flat and its terrace is between the terrace and the camera,
 - It goes at once and not little by little: a fade needs transparent copies of its materials, and moving it needs motion.
 - To look at it without an account: `?mallProbe=1&map=house&px=-6.2&pz=-0.3&cx=-2.5&add=dining-chair@-8,14,0`.
 
-It adds some ten draw calls while it is up. Measurements are in the [evidence](../reviews/TASK-086/evidence.md).
+It adds some twenty draw calls while it is up, and none of its own but the door while it is down. Measurements are in the [evidence](../reviews/TASK-086/evidence.md).
 
 ## TASK-082 workers, boxes and the front door
 

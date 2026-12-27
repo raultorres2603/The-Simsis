@@ -29,7 +29,8 @@ export const HOME_AREAS: readonly GridRect[] = canFurnishTerrace(TERRACE)
   ? [FLAT, TERRACE]
   : [FLAT];
 
-export function inside(inner: GridRect, outer: GridRect): boolean {
+/** Whether some cells are whole in others. */
+export function isWithin(inner: GridRect, outer: GridRect): boolean {
   return (
     inner.minX >= outer.minX &&
     inner.maxX <= outer.maxX &&
@@ -40,7 +41,7 @@ export function inside(inner: GridRect, outer: GridRect): boolean {
 
 /** The part of the home that holds some cells, or null when none has them all. */
 export function homeAreaOf(cells: GridRect): GridRect | null {
-  return HOME_AREAS.find((area) => inside(cells, area)) ?? null;
+  return HOME_AREAS.find((area) => isWithin(cells, area)) ?? null;
 }
 
 /** The part of the home nearest to a column of cells, which may be out of all of them. */
