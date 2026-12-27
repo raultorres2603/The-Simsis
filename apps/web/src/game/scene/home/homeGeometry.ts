@@ -116,8 +116,12 @@ export function pieceBox(item: HomeItem, all: readonly HomeItem[]): THREE.Box3 |
   );
 }
 
-/** The piece a ray from the camera meets first. */
-export function pieceUnderRay(ray: THREE.Ray, items: readonly HomeItem[]): HomeItem | null {
+/** The piece a ray from the camera meets first. `at` takes the point where it meets it. */
+export function pieceUnderRay(
+  ray: THREE.Ray,
+  items: readonly HomeItem[],
+  at?: THREE.Vector3,
+): HomeItem | null {
   const hit = new THREE.Vector3();
   let nearest: HomeItem | null = null;
   let nearestDistance = Infinity;
@@ -128,6 +132,7 @@ export function pieceUnderRay(ray: THREE.Ray, items: readonly HomeItem[]): HomeI
     if (distance < nearestDistance) {
       nearest = item;
       nearestDistance = distance;
+      at?.copy(hit);
     }
   }
   return nearest;

@@ -45,7 +45,7 @@ export function KitchenThings({ palette, items }: HomeKit & { items: readonly Ho
 
 const NONE: readonly HomePlate[] = [];
 
-/** While somebody is still at the table, their plate is the one they eat from. */
+/** While somebody eats, or is still at the table after it, their plate is the one they eat from. */
 function useShownPlates(plates: readonly HomePlate[]): readonly HomePlate[] {
   const { seated } = useSyncExternalStore(
     subscribeLocalAction,

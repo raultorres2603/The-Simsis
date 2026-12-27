@@ -2,6 +2,7 @@ import {
   ACTIONS,
   getAnchoredExecution,
   type ActionIcon,
+  type HomePieces,
   type MessageKey,
 } from '@the-simsis/game-config';
 import {
@@ -81,10 +82,12 @@ function dishOptions(dishId: string): MenuOption[] {
 }
 
 /** A dirty plate (TASK-087): by hand, or in the dishwasher when there is one. */
-export function plateOptions(plateId: string): MenuOption[] {
+export function plateOptions(
+  plateId: string,
+  { sink, dishwasher }: HomePieces = usablePieces(),
+): MenuOption[] {
   const plate = useWorldStore.getState().kitchen?.plates.find((entry) => entry.id === plateId);
   if (!plate) return [];
-  const { sink, dishwasher } = usablePieces();
   return [
     {
       id: 'sink',
@@ -106,7 +109,7 @@ export function plateOptions(plateId: string): MenuOption[] {
 const OPTIONS: Readonly<Record<MenuTarget['kind'], (id: string) => MenuOption[]>> = {
   object: seatOptions,
   dish: dishOptions,
-  plate: plateOptions,
+  plate: (id) => plateOptions(id),
 };
 
 export function menuOptions({ kind, id }: MenuTarget): MenuOption[] {

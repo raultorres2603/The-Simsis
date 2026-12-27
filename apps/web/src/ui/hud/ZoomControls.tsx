@@ -48,6 +48,7 @@ function EditHomeButton() {
 
 export function ZoomControls() {
   const { t } = useTranslation();
+  const controlMode = useGameStore((state) => state.controlMode);
   const nudgeZoom = useGameStore((state) => state.nudgeZoom);
   const resetCamera = useGameStore((state) => state.resetCamera);
   const showToast = useGameStore((state) => state.showToast);
@@ -105,7 +106,7 @@ export function ZoomControls() {
           )}
         </IconButton>
       </div>
-      <p className="hud-hint">{t('hud.hint')}</p>
+      <p className="hud-hint">{t(controlMode === 'click' ? 'hud.hint.click' : 'hud.hint')}</p>
     </div>
   );
 }

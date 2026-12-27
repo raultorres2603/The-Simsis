@@ -10,7 +10,7 @@
  * - submits chat from the desktop tab and asserts the observer's remote Talk
  *   overlay and bubble arrive within 250 ms;
  * - checks the local standing Wave → talk precedence;
- * - clicks a bench, checks the radial menu and its localized label;
+ * - right clicks a bench (or holds a finger on it), checks the radial menu and its localized label;
  * - clicks Sit, then stands immediately and checks the server broadcast, the
  *   cleared badge, and the active `StandUp` clip;
  * - sits again, checks the active `SitDown` then `Sitting` clips, and asserts the
@@ -321,6 +321,21 @@ async function tap(cdp, x, y) {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 }
 
+/** The scene acts on the right button, and on a finger that stays (TASK-087). */
+async function rightClick(cdp, x, y) {
+  const at = { x, y, button: 'right', clickCount: 1 };
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', ...at });
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...at });
+}
+
+const LONG_PRESS_MS = 700;
+
+async function longPress(cdp, x, y) {
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  await new Promise((resolve) => setTimeout(resolve, LONG_PRESS_MS));
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
+
 async function doubleClick(cdp, x, y) {
   await click(cdp, x, y);
   await cdp.send('Input.dispatchMouseEvent', {
@@ -377,7 +392,7 @@ function screenPointForVisibleBench(cdp, viewport) {
 async function openMenuAndSit(page, options = {}) {
   const activate = page.viewport.mobile ? tap : click;
   const bench = await screenPointForVisibleBench(page.cdp, page.viewport);
-  await activate(page.cdp, bench.x, bench.y);
+  await (page.viewport.mobile ? longPress : rightClick)(page.cdp, bench.x, bench.y);
 
   const menu = await waitFor(
     async () => {

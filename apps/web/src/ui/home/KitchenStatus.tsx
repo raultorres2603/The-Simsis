@@ -19,6 +19,7 @@ import { useWorldStore } from '../../state/useWorldStore';
 import { ProgressBar } from '../components/ProgressBar';
 import { chooseOption, plateOptions } from '../hud/menuOptions';
 import { servingsText } from './kitchenText';
+import { usePieces } from './usePieces';
 
 const LOOK_MS = 400;
 
@@ -131,13 +132,15 @@ function Ready({ dish }: { dish: KitchenDish }) {
 /** The dirty plates: washes the first one. The menu of a plate says why there is no dishwasher. */
 function DirtyPlates({ plateId, count }: { plateId: string; count: number }) {
   const { t } = useTranslation();
+  // The home may be read after the kitchen, and a dishwasher can arrive at any time.
+  const pieces = usePieces();
   return (
     <Pill
       label={t('kitchen.plates.actions')}
       icon={<Droplets size={20} />}
       text={<p>{count === 1 ? t('kitchen.plates.one') : t('kitchen.plates.many', { count })}</p>}
     >
-      {plateOptions(plateId)
+      {plateOptions(plateId, pieces)
         .filter((option) => option.blocked === null)
         .map((option, index) => (
           <button

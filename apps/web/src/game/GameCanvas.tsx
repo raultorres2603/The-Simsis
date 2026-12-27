@@ -213,6 +213,16 @@ function SceneInput() {
       walkTo(point, true);
     };
 
+    if (import.meta.env.DEV) {
+      // For browser checks: the page coordinates of a point of the world.
+      const project = (x: number, y: number, z: number) => {
+        const { left, top, width, height } = canvas.getBoundingClientRect();
+        const point = new THREE.Vector3(x, y, z).project(camera);
+        return { x: left + ((point.x + 1) / 2) * width, y: top + ((1 - point.y) / 2) * height };
+      };
+      Object.assign(window, { __simsisProject: project });
+    }
+
     const detach = attachSceneAction(canvas, onAction);
     canvas.addEventListener('click', onClick);
     canvas.addEventListener('dblclick', onDoubleClick);

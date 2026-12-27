@@ -56,14 +56,29 @@ function readPointer(
   return { floor, ray, wall: isHome && !facadeView.isDown ? stopAtFacade(ray) : null };
 }
 
-/** Where a left click goes. Null when the pointer is out of the world. */
+/** The furniture that is seen: the wall of the terrace hides what is outside. */
+function seenPieces({ wall }: Pointer): HomeItem[] {
+  if (useWorldStore.getState().mapId !== 'house') return [];
+  const items = useGameStore.getState().home?.items ?? [];
+  return items.filter(
+    ({ sku, at }) => at !== null && getFurniture(sku)?.layer !== 'rug' && (!wall || at.x >= 0),
+  );
+}
+
+/**
+ * Where a left click goes. On a piece of furniture it is its foot, and not the floor behind it that the
+ * pointer would reach through it. Null when the pointer is out of the world.
+ */
 export function floorUnder(
   point: ScenePoint,
   camera: THREE.OrthographicCamera,
   canvas: HTMLElement,
 ): { readonly x: number; readonly z: number } | null {
   const pointer = readPointer(point, camera, canvas);
-  return pointer && (pointer.wall ?? pointer.floor);
+  if (!pointer) return null;
+  const foot = new THREE.Vector3();
+  if (pieceUnderRay(pointer.ray, seenPieces(pointer), foot)) return { x: foot.x, z: foot.z };
+  return pointer.wall ?? pointer.floor;
 }
 
 /** The food and the plates, which are small and stand on other things. */
@@ -96,13 +111,8 @@ function targetOf(item: HomeItem): SceneTarget | null {
   return isGoodFor('wardrobe') ? { kind: 'wardrobe', itemId: item.id } : null;
 }
 
-/** The furniture that is seen under the pointer: the wall of the terrace hides what is outside. */
-function pieceUnder({ ray, wall }: Pointer): SceneTarget | null {
-  const items = useGameStore.getState().home?.items ?? [];
-  const seen = items.filter(
-    ({ sku, at }) => at !== null && getFurniture(sku)?.layer !== 'rug' && (!wall || at.x >= 0),
-  );
-  const item = pieceUnderRay(ray, seen);
+function pieceUnder(pointer: Pointer): SceneTarget | null {
+  const item = pieceUnderRay(pointer.ray, seenPieces(pointer));
   return item && targetOf(item);
 }
 

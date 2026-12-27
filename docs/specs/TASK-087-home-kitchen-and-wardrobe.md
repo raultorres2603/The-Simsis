@@ -42,16 +42,16 @@ are washed. Every step is seen: doors open, food is cut, the oven lights up. Lef
 
 A right click on the fridge opens the kitchen: the recipes, and what is inside.
 
-| Recipe              | Price a serving | Hunger | Keeps in the fridge | On a plate | It needs, besides the fridge and a kitchen cabinet |
-| ------------------- | --------------- | ------ | ------------------- | ---------- | -------------------------------------------------- |
-| Ham baguette        | 1.60 €          | 35     | 2 h                 | no         | worktop                                            |
-| Garden salad        | 1.90 €          | 35     | 2 h                 | yes        | worktop                                            |
-| Potato omelette     | 1.30 €          | 45     | 4 h                 | yes        | worktop, hob                                       |
-| Pasta with tomato   | 1.20 €          | 50     | 4 h                 | yes        | worktop, hob                                       |
-| Grilled salmon      | 4.50 €          | 55     | 3 h                 | yes        | worktop, hob                                       |
-| Roast chicken       | 2.80 €          | 65     | 4 h                 | yes        | worktop, oven                                      |
-| Vegetable lasagna   | 2.40 €          | 60     | 5 h                 | yes        | worktop, hob, oven                                 |
-| Margherita pizza    | 2.10 €          | 55     | 4 h                 | yes        | worktop, oven                                      |
+| Recipe            | Price a serving | Hunger | Keeps in the fridge | On a plate | It needs, besides the fridge and a kitchen cabinet |
+| ----------------- | --------------- | ------ | ------------------- | ---------- | -------------------------------------------------- |
+| Ham baguette      | 1.60 €          | 35     | 2 h                 | no         | worktop                                            |
+| Garden salad      | 1.90 €          | 35     | 2 h                 | yes        | worktop                                            |
+| Potato omelette   | 1.30 €          | 45     | 4 h                 | yes        | worktop, hob                                       |
+| Pasta with tomato | 1.20 €          | 50     | 4 h                 | yes        | worktop, hob                                       |
+| Grilled salmon    | 4.50 €          | 55     | 3 h                 | yes        | worktop, hob                                       |
+| Roast chicken     | 2.80 €          | 65     | 4 h                 | yes        | worktop, oven                                      |
+| Vegetable lasagna | 2.40 €          | 60     | 5 h                 | yes        | worktop, hob, oven                                 |
+| Margherita pizza  | 2.10 €          | 55     | 4 h                 | yes        | worktop, oven                                      |
 
 - The player chooses 1, 2, 4, 6 or 8 servings. The price is for all of them and is charged when the recipe is chosen.
 - What is missing is said on the recipe, which cannot be chosen. A piece counts when it is in its place, delivered and put together, and a
@@ -103,17 +103,17 @@ and the result, not the work of the hands.
 
 ## 7. Affected modules and files
 
-| Path                                                               | Change                                                                 |
-| ------------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| `supabase/migrations/20270101000100_home_kitchen.sql`              | Recipes, the dish being cooked, food, plates, the online clock         |
+| Path                                                               | Change                                                                      |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| `supabase/migrations/20270101000100_home_kitchen.sql`              | Recipes, the dish being cooked, food, plates, the online clock              |
 | `packages/game-config/src/recipes.ts`, `kitchen.ts`                | Recipes and steps; which piece does what, where to stand, where things rest |
-| `packages/game-config/src/meals.ts`                                | Home dishes are eaten like the food of the cafés                       |
-| `packages/game-types`, `packages/validation`                       | Protocol 15                                                            |
-| `apps/game-server/src/kitchen/`, `rooms/HomeKitchen.ts`            | The room pays, counts the time, serves and washes                      |
-| `apps/web/src/home/homeKitchen.ts`, `game/world/useFurniture.ts`   | What the browser knows of the kitchen, and what the character is asked |
-| `apps/web/src/game/scene/home/activity/`                           | The furniture that opens, the food, and what the body does             |
-| `apps/web/src/game/systems/sceneAction.ts`, `game/GameCanvas.tsx`  | Right click and long press                                             |
-| `apps/web/src/ui/panels/KitchenPanel.tsx`, `ui/hud/ActionMenu.tsx` | The kitchen, and one menu for seats, food and plates                   |
+| `packages/game-config/src/meals.ts`                                | Home dishes are eaten like the food of the cafés                            |
+| `packages/game-types`, `packages/validation`                       | Protocol 15                                                                 |
+| `apps/game-server/src/kitchen/`, `rooms/HomeKitchen.ts`            | The room pays, counts the time, serves and washes                           |
+| `apps/web/src/home/homeKitchen.ts`, `game/world/useFurniture.ts`   | What the browser knows of the kitchen, and what the character is asked      |
+| `apps/web/src/game/scene/home/activity/`                           | The furniture that opens, the food, and what the body does                  |
+| `apps/web/src/game/systems/sceneAction.ts`, `game/GameCanvas.tsx`  | Right click and long press                                                  |
+| `apps/web/src/ui/panels/KitchenPanel.tsx`, `ui/hud/ActionMenu.tsx` | The kitchen, and one menu for seats, food and plates                        |
 
 Untouched: the handbook, the art direction, the shops, the plaza scene and the home editor.
 
@@ -137,11 +137,11 @@ The database is described in [Persistence](../technical/persistence.md#the-kitch
 
 ## 10. Free-tier and deployment impact
 
-| Area              | Task use                                                  | Guardrail                                          |
-| ----------------- | --------------------------------------------------------- | -------------------------------------------------- |
+| Area              | Task use                                                  | Guardrail                                                       |
+| ----------------- | --------------------------------------------------------- | --------------------------------------------------------------- |
 | Database requests | One a minute for each connected player, for the clock     | Same pace as the needs; a failed one is made up for by the next |
-| Database rows     | At most 9 dishes, 8 plates and one unfinished dish a home | Limits in the functions                            |
-| Deployment        | A migration that only adds, then both workers and the web | Protocol 15 makes old tabs reload                  |
+| Database rows     | At most 9 dishes, 8 plates and one unfinished dish a home | Limits in the functions                                         |
+| Deployment        | A migration that only adds, then both workers and the web | Protocol 15 makes old tabs reload                               |
 
 ## 11. Acceptance criteria (testable)
 
@@ -178,11 +178,11 @@ local stack, with pictures of each step on desktop and mobile. Results are in th
 
 ### Risks and mitigations
 
-| Risk                                            | Mitigation                                                                             |
-| ----------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Players do not find the right click             | The hint of the controls says it, and a left click on something to use reminds of it once |
-| A kitchen where the pieces are far apart        | Walking is part of each step and adapts to the distance                                |
-| Changing the furniture with food or plates out  | Their place is worked out from the furniture there is, not stored as a height          |
+| Risk                                           | Mitigation                                                                                |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Players do not find the right click            | The hint of the controls says it, and a left click on something to use reminds of it once |
+| A kitchen where the pieces are far apart       | Walking is part of each step and adapts to the distance                                   |
+| Changing the furniture with food or plates out | Their place is worked out from the furniture there is, not stored as a height             |
 
 ## 14. Documentation impact
 

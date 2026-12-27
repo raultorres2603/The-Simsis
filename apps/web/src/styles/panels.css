@@ -1087,7 +1087,7 @@
     color 160ms ease;
 }
 
-.segmented__option:not(:disabled):hover {
+.segmented__option:not(:disabled, [aria-pressed='true'], [aria-selected='true']):hover {
   background: rgba(255, 255, 255, 0.07);
 }
 
@@ -2076,6 +2076,7 @@
 
 /* Food looks like food on something pale, as on a table cloth. */
 .recipe-picture {
+  position: relative;
   display: grid;
   place-items: center;
   aspect-ratio: 4 / 3;
@@ -2086,14 +2087,20 @@
 }
 
 .recipe-picture img {
+  position: absolute;
+  inset: 2% 4%;
   width: 92%;
-  height: 100%;
+  height: 96%;
   object-fit: contain;
 }
 
 .recipe-card[data-missing='true'] .recipe-picture img {
   filter: grayscale(0.85);
   opacity: 0.6;
+}
+
+.recipe-order .recipe-picture {
+  aspect-ratio: 16 / 8;
 }
 
 .recipe-order {
@@ -2201,10 +2208,6 @@
 
   .recipe-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .recipe-order .recipe-picture {
-    aspect-ratio: 16 / 9;
   }
 
   .dish-row {

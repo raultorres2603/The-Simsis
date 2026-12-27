@@ -7,7 +7,6 @@ import {
   missingFor,
   recipeCoins,
   recipeStations,
-  type HomePieces,
   type KitchenStation,
   type RecipeDefinition,
   type RecipeId,
@@ -16,7 +15,6 @@ import { ArrowLeft, ChefHat, Clock3, Drumstick, Refrigerator } from 'lucide-reac
 import {
   useEffect,
   useId,
-  useMemo,
   useState,
   useSyncExternalStore,
   type KeyboardEvent,
@@ -29,13 +27,7 @@ import {
   requestServing,
   requestStoring,
 } from '../../game/world/homeActivity';
-import {
-  dishOnWorktop,
-  hasGoneOff,
-  payRecipe,
-  usablePieces,
-  type KitchenDish,
-} from '../../home/homeKitchen';
+import { dishOnWorktop, hasGoneOff, payRecipe, type KitchenDish } from '../../home/homeKitchen';
 import { getThumbnails, recipePictureKey, subscribeThumbnails } from '../../home/thumbnails';
 import { roomClient } from '../../net/roomClient';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
@@ -43,17 +35,10 @@ import { useWorldStore } from '../../state/useWorldStore';
 import { usePanelClose } from '../components/PanelShell';
 import { durationText } from '../home/assemblyText';
 import { keepsText, servingsText } from '../home/kitchenText';
+import { usePieces } from '../home/usePieces';
 
 type Tab = 'cook' | 'fridge';
 const TABS: readonly Tab[] = ['cook', 'fridge'];
-
-/** What the kitchen has now, worked out again when the furniture or the visit of the workers changes. */
-function usePieces(): HomePieces {
-  const items = useGameStore((state) => state.home?.items);
-  const missing = useWorldStore((state) => state.delivery?.missing);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- `usablePieces` reads both from the stores
-  return useMemo(() => usablePieces(), [items, missing]);
-}
 
 /** `la encimera, el horno y la nevera`, in the language of the player. */
 function useStationList(): (stations: readonly KitchenStation[]) => string {
@@ -206,6 +191,13 @@ function InTheWay() {
   const close = usePanelClose();
   const cooking = useWorldStore((state) => state.kitchen?.cooking);
   const dish = useWorldStore((state) => dishOnWorktop(state.kitchen));
+  if (cooking?.by === 'me') {
+    return (
+      <div className="kitchen-notice" role="note">
+        <p>{t('kitchen.working', { name: t(getRecipe(cooking.recipeId)!.nameKey) })}</p>
+      </div>
+    );
+  }
   if (cooking) {
     return (
       <div className="kitchen-notice" role="note">
