@@ -114,7 +114,9 @@ export type ClientMessage =
   | ShopExitClientMessage
   | EquipmentChangedClientMessage
   | HomeSaveClientMessage
-  | HomeDeliveryOpenClientMessage;
+  | HomeDeliveryOpenClientMessage
+  | HomeAssemblyClientMessage
+  | HomeAssemblyCallClientMessage;
 
 /**
  * Leave a shop (v2). The client names the shop only; the server checks the
@@ -140,6 +142,20 @@ export interface HomePlacement {
   readonly rotation: number;
 }
 
+/**
+ * Who puts a piece of furniture together (TASK-084): the player, the workers who bring it, or workers
+ * called later for a box that was already at home.
+ */
+export const HOME_ASSEMBLERS = ['player', 'workers', 'called-workers'] as const;
+export type HomeAssembler = (typeof HOME_ASSEMBLERS)[number];
+
+/** A piece that comes in parts. */
+export interface HomeAssembly {
+  readonly by: HomeAssembler;
+  /** Steps the player has finished. Workers go on from there. */
+  readonly done: number;
+}
+
 /** A piece of furniture of one home (TASK-076). */
 export interface HomeItem {
   readonly id: string;
@@ -148,6 +164,8 @@ export interface HomeItem {
   readonly at: HomePlacement | null;
   /** Price paid in coins; `null` for what the landlord left, which cannot be sold. */
   readonly paidCoins: number | null;
+  /** Null or absent once the player has put it together, and for what comes whole (TASK-084). */
+  readonly assembly?: HomeAssembly | null | undefined;
 }
 
 /**
@@ -172,6 +190,8 @@ export interface HomeChanges {
   /** Ids of the pieces sold. */
   readonly sells: readonly string[];
   readonly buys: readonly { readonly sku: string; readonly at: HomePlacement | null }[];
+  /** Which of `buys`, from 0, the workers put together, for a fee (TASK-084). */
+  readonly assembly?: readonly number[] | undefined;
   /** The layers that change, whole and run-length encoded: `a12b3` is twelve `a` and three `b`. */
   readonly structure?: Partial<HomeStructure> | undefined;
 }
@@ -195,6 +215,27 @@ export interface HomeSaveClientMessage {
  */
 export interface HomeDeliveryOpenClientMessage {
   type: 'home-delivery-open';
+}
+
+/**
+ * v13 (TASK-084): the player starts to put together the box they stand by, or stops. The room keeps the
+ * clock and counts the steps: the browser only says when it stops.
+ */
+export interface HomeAssemblyClientMessage {
+  type: 'home-assembly';
+  action: 'start' | 'stop';
+  itemId: string;
+}
+
+/**
+ * v13 (TASK-084): pay workers to finish a box that is at home. The database knows the fee;
+ * `expectedCoins` is only a guard. A retry repeats the `requestId`. Answered as a `home-save`.
+ */
+export interface HomeAssemblyCallClientMessage {
+  type: 'home-assembly-call';
+  requestId: string;
+  itemId: string;
+  expectedCoins: number;
 }
 
 /** The visit of the workers who bring what was bought, in milliseconds from now (TASK-082). */
@@ -260,6 +301,7 @@ export type ServerMessage =
   | HomeSaveRejectedServerMessage
   | HomeLayoutServerMessage
   | HomeDeliveryServerMessage
+  | HomeAssemblyServerMessage
   | {
       type: 'error';
       code: string;
@@ -348,6 +390,18 @@ export interface HomeDeliveryServerMessage {
   delivery: HomeDelivery;
 }
 
+/** v13 (TASK-084): how far the player has got with a box. To every window of the home. */
+export interface HomeAssemblyServerMessage {
+  type: 'home-assembly';
+  itemId: string;
+  /** Steps finished; all of them when the piece can be used. */
+  done: number;
+  /** Who is at it, or null when nobody is. */
+  playerId: string | null;
+  /** Since the step after `done` began. */
+  elapsedMs: number;
+}
+
 export type ConnectionStatus = 'offline' | 'connecting' | 'online' | 'reconnecting' | 'error';
 
 export interface RoomSnapshot {
@@ -384,8 +438,11 @@ export interface RoomSnapshot {
  *
  * v12 (TASK-082): workers bring what is bought. Adds `home-delivery-open`, `home-delivery` and
  * `delivery` in `home-saved`, which a v11 browser refuses.
+ *
+ * v13 (TASK-084): furniture is put together. Adds `home-assembly` both ways, `home-assembly-call`,
+ * `assembly` in `home-save` and in the pieces, which a v12 browser refuses.
  */
-export const PROTOCOL_VERSION = 12;
+export const PROTOCOL_VERSION = 13;
 
 export const EMOTE_KINDS = ['wave'] as const;
 export type EmoteKind = (typeof EMOTE_KINDS)[number];

@@ -1,3 +1,4 @@
+import { parkedTops } from '@the-simsis/game-config';
 import type { HomeItem } from '@the-simsis/game-types';
 import { useEffect, useMemo } from 'react';
 import type * as THREE from 'three';
@@ -6,6 +7,8 @@ import type { DetailLevel } from '../../settings/GraphicsConfig';
 import { NO_SHADOW } from '../mall/MallFurnishing';
 import type { MallSlot } from '../mall/geometryKit';
 import type { MallMaterials } from '../mall/mallMaterials';
+import { useGameStore } from '../../../state/useGameStore';
+import { isUnbuilt } from './assembly/boxes';
 import {
   PieceLibrary,
   disposeHomeGeometries,
@@ -83,16 +86,20 @@ export function HomeFurniture({
   palette,
 }: HomeKit & { items: readonly HomeItem[] }) {
   const inAir = useWorldStore((state) => state.homeEditor?.carry?.ids) ?? NOTHING;
-  // The editor shows the home as it will be; out of it, only what the workers have installed.
-  const missing = useWorldStore((state) => (state.homeEditor ? null : state.delivery?.missing));
-  const geometries = useMemo(
-    () =>
-      library.merge(
-        items.filter((item) => !inAir.includes(item.id) && !missing?.has(item.id)),
-        items,
-      ),
-    [library, items, inAir, missing],
-  );
+  // The editor shows the home as it will be; out of it, only what is delivered and put together.
+  const isEditing = useWorldStore((state) => state.homeEditor !== null);
+  const missing = useWorldStore((state) => state.delivery?.missing);
+  const structure = useGameStore((state) => state.home?.structure);
+  const geometries = useMemo(() => {
+    if (isEditing) {
+      const still = items.filter((item) => !inAir.includes(item.id));
+      return library.merge(still, items);
+    }
+    const isWaiting = (item: HomeItem) => isUnbuilt(item, missing);
+    const ready = items.filter((item) => !missing?.has(item.id) && !isWaiting(item));
+    const parked = structure ? parkedTops({ items, structure }, isWaiting) : undefined;
+    return library.merge(ready, items, parked);
+  }, [library, items, inAir, missing, isEditing, structure]);
   useEffect(() => () => disposeHomeGeometries(geometries), [geometries]);
   return <HomeMeshes geometries={geometries} palette={palette} />;
 }

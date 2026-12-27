@@ -1,5 +1,5 @@
 import { getFurniture, isCircleClear, translate, type DeliveryJob } from '@the-simsis/game-config';
-import type { AvatarAppearance } from '@the-simsis/game-types';
+import type { AvatarAppearance, HomeItem } from '@the-simsis/game-types';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type * as THREE from 'three';
@@ -11,6 +11,7 @@ import { CharacterModel, type CharacterLod } from '../../CharacterModel';
 import { npcEquipment } from '../../npcOutfits';
 import { useWarmCompile } from '../../warmCompile';
 import type { WorkPose } from '../../workLayer';
+import type { AssemblyStages } from '../assembly/AssemblyStages';
 import type { HomeKit } from '../HomeFurniture';
 import { deliverySeconds } from './deliveryClock';
 import { Hands } from './hands';
@@ -61,6 +62,8 @@ interface Props {
   index: number;
   /** In the order they are done. */
   jobs: readonly DeliveryJob[];
+  items: readonly HomeItem[];
+  stages: AssemblyStages;
   kit: HomeKit;
   cardboard: THREE.Material;
   detail: DetailLevel;
@@ -76,19 +79,24 @@ function jobAt(jobs: readonly DeliveryJob[], seconds: number): number {
 
 function useJobProps(
   job: DeliveryJob,
-  { kit, cardboard, detail }: Pick<Props, 'kit' | 'cardboard' | 'detail'>,
+  { items, stages, kit, cardboard, detail }: Omit<Props, 'index' | 'jobs' | 'shown'>,
 ): JobProps {
+  // What is known of the piece changes while others are put together; this one was chosen at the door.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- see above
+  const item = useMemo(() => items.find((entry) => entry.id === job.itemId)!, [job]);
   const props = useMemo(() => {
     const { geometry } = getActiveWorld();
     return new JobProps({
       job,
+      item,
+      stages,
       piece: getFurniture(job.sku)!,
       kit,
       cardboard,
       detail,
       isFree: (point) => isCircleClear(point, 0.22, geometry),
     });
-  }, [job, kit, cardboard, detail]);
+  }, [job, item, stages, kit, cardboard, detail]);
   useEffect(() => () => props.dispose(), [props]);
   return props;
 }
@@ -100,14 +108,15 @@ function waving(hands: Hands, seconds: number): WorkPose | null {
 }
 
 /** One worker with what they carry, wherever the clock says (TASK-082). */
-export function DeliveryWorker({ index, jobs, kit, cardboard, detail, shown }: Props) {
+export function DeliveryWorker({ index, jobs, shown, ...props }: Props) {
+  const { cardboard } = props;
   const { name, appearance } = CREW[index]!;
   const locale = useGameStore((state) => state.locale);
   const [current, setCurrent] = useState(() => jobAt(jobs, deliverySeconds() ?? 0));
   const [hidden, setHidden] = useState(true);
   const [greeting, setGreeting] = useState(false);
   const job = jobs[Math.min(current, jobs.length - 1)]!;
-  const props = useJobProps(job, { kit, cardboard, detail });
+  const load = useJobProps(job, props);
   const propsGroup = useRef<THREE.Group>(null);
   // Linked while the workers wait outside, so nothing stops when they come in.
   useWarmCompile(propsGroup, cardboard);
@@ -124,12 +133,14 @@ export function DeliveryWorker({ index, jobs, kit, cardboard, detail, shown }: P
     const now = seconds ?? -1;
     const moment = jobMoment(job, now, index === 0 && current === 0);
     const outside = seconds === null || moment.hidden || moment.stage === 'gone';
-    group.position.set(moment.position.x, 0, moment.position.z);
-    group.rotation.y = moment.heading;
-    motion.current.moving = moment.speed > 0;
-    motion.current.speed = moment.speed;
     // What they carry waits on the landing while they greet.
-    const handling = props.update(moment);
+    const handling = load.update(moment);
+    const { position, heading, speed } = load.performance ?? moment;
+    group.position.set(position.x, 0, position.z);
+    // Turning to the piece on arrival is the business of the job.
+    group.rotation.y = moment.working > 0.5 ? heading : moment.heading;
+    motion.current.moving = speed > 0;
+    motion.current.speed = speed;
     work.current = moment.stage === 'greeting' ? waving(hands, now) : handling;
 
     // React only hears when something of this changes.
@@ -158,7 +169,7 @@ export function DeliveryWorker({ index, jobs, kit, cardboard, detail, shown }: P
         </group>
       </group>
       <group ref={propsGroup}>
-        <primitive object={props.group} />
+        <primitive object={load.group} />
       </group>
     </>
   );

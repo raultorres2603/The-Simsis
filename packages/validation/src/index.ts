@@ -6,6 +6,7 @@ import {
   FOOD_IDS,
   HOME_GRID,
   JOB_LEVELS,
+  MAX_ASSEMBLY_STEPS,
   MAX_HOME_ITEMS,
   ROOM_LIMITS,
   SHOP_IDS,
@@ -17,6 +18,7 @@ import {
 import {
   ACTION_IDS,
   EMOTE_KINDS,
+  HOME_ASSEMBLERS,
   HOME_SAVE_ERRORS,
   NEEDS_WIRE_ACTIVITIES,
 } from '@the-simsis/game-types';
@@ -176,11 +178,20 @@ const skuSchema = z.string().regex(/^[a-z0-9-]{1,40}$/);
 const revisionSchema = z.number().int().min(0).max(2_147_483_647);
 const coinsSchema = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 
+const assemblyStepSchema = z.number().int().min(0).max(MAX_ASSEMBLY_STEPS);
+
+/** TASK-084: who puts a piece together, and how far the player got. */
+export const homeAssemblySchema = z.strictObject({
+  by: z.enum(HOME_ASSEMBLERS),
+  done: assemblyStepSchema,
+});
+
 export const homeItemSchema = z.strictObject({
   id: z.uuid(),
   sku: skuSchema,
   at: homePlacementSchema.nullable(),
   paidCoins: coinsSchema.nullable(),
+  assembly: homeAssemblySchema.nullish(),
 });
 
 /** TASK-077: the walls and finishes of a home, and every rule of how they are written. */
@@ -214,6 +225,16 @@ export const homeSaveMessageSchema = z.strictObject({
     buys: z
       .array(z.strictObject({ sku: skuSchema, at: homePlacementSchema.nullable() }))
       .max(MAX_HOME_ITEMS),
+    assembly: z
+      .array(
+        z
+          .number()
+          .int()
+          .min(0)
+          .max(MAX_HOME_ITEMS - 1),
+      )
+      .max(MAX_HOME_ITEMS)
+      .optional(),
     structure: z
       .strictObject({
         wallsX: encodedLayerSchema,
@@ -228,6 +249,19 @@ export const homeSaveMessageSchema = z.strictObject({
 
 export const homeDeliveryOpenMessageSchema = z.strictObject({
   type: z.literal('home-delivery-open'),
+});
+
+export const homeAssemblyMessageSchema = z.strictObject({
+  type: z.literal('home-assembly'),
+  action: z.enum(['start', 'stop']),
+  itemId: z.uuid(),
+});
+
+export const homeAssemblyCallMessageSchema = z.strictObject({
+  type: z.literal('home-assembly-call'),
+  requestId: z.uuid(),
+  itemId: z.uuid(),
+  expectedCoins: coinsSchema,
 });
 
 const millisecondsSchema = z
@@ -258,6 +292,8 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
   equipmentChangedMessageSchema,
   homeSaveMessageSchema,
   homeDeliveryOpenMessageSchema,
+  homeAssemblyMessageSchema,
+  homeAssemblyCallMessageSchema,
 ]);
 
 export const playerStateSchema = z.strictObject({
@@ -374,6 +410,13 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('home-delivery'),
     delivery: homeDeliverySchema,
+  }),
+  z.strictObject({
+    type: z.literal('home-assembly'),
+    itemId: z.uuid(),
+    done: assemblyStepSchema,
+    playerId: z.string().min(1).max(64).nullable(),
+    elapsedMs: millisecondsSchema,
   }),
   z.strictObject({
     type: z.literal('home-save-rejected'),

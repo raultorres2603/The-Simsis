@@ -3,8 +3,8 @@ import * as THREE from 'three';
 
 /**
  * How each piece travels (TASK-082): in a box of its size, on the hand truck or in the arms, and rugs
- * rolled up. A box that would not go through the front door is smaller than the piece, which unfolds
- * as it comes out; delivery 4 of the home editor replaces that with assembling it.
+ * rolled up. What comes in parts (TASK-084) has a flat box. Furniture ordered before that still comes
+ * whole, and unfolds from a box that goes through the front door.
  */
 export interface Package {
   readonly kind: 'box' | 'roll';
@@ -52,6 +52,33 @@ function carryTurnOf(size: THREE.Vector3): THREE.Quaternion {
   // The wide side faces the worker, unless it does not go through the door.
   const sideways = across > DOOR_LIMIT.x && along <= DOOR_LIMIT.x;
   return sideways ? turn.premultiply(new THREE.Quaternion().setFromAxisAngle(Y, QUARTER)) : turn;
+}
+
+/** What fits in the arms, standing on its end: a flat box is light but gets in the way. */
+const FLAT_ARMS = { volume: 0.2, across: 0.66, height: 1 } as const;
+
+/** The flat box of a piece in parts: it is carried standing on its end, with its wide side ahead. */
+export function flatPackage(size: THREE.Vector3): Package {
+  const carryTurn = new THREE.Quaternion();
+  if (size.x >= size.y) {
+    carryTurn
+      .setFromAxisAngle(Y, QUARTER)
+      .multiply(new THREE.Quaternion().setFromAxisAngle(Z, QUARTER));
+  }
+  const carrySize = turnedBox(size, carryTurn);
+  return {
+    kind: 'box',
+    size,
+    fit: new THREE.Vector3(1, 1, 1),
+    base: new THREE.Vector3(),
+    byHand:
+      size.x * size.y * size.z <= FLAT_ARMS.volume &&
+      carrySize.x <= FLAT_ARMS.across &&
+      carrySize.y <= FLAT_ARMS.height,
+    carryTurn,
+    carrySize,
+    foam: false,
+  };
 }
 
 /** `drawn` is the box around the piece as it is drawn. */

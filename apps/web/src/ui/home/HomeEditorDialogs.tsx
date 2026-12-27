@@ -6,12 +6,18 @@ import {
   finishVariantKey,
   formatMoney,
   getFurniture,
+  type HomeAssemblyLine,
   type HomeTicket,
   type HomeTicketLine,
   type HomeWorkLine,
 } from '@the-simsis/game-config';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { closeHomeEditor, patchHomeEditor, type HomeEditor } from '../../home/homeEditor';
+import {
+  closeHomeEditor,
+  orderAssembly,
+  patchHomeEditor,
+  type HomeEditor,
+} from '../../home/homeEditor';
 import { payTicket } from '../../home/homeSave';
 import { roomClient } from '../../net/roomClient';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
@@ -105,6 +111,54 @@ function Lines({
   );
 }
 
+/** Names of pieces that repeat get a number: `Silla (2 de 4)`. */
+function numbered(lines: readonly HomeAssemblyLine[]) {
+  const counts = new Map<string, number>();
+  for (const { sku } of lines) counts.set(sku, (counts.get(sku) ?? 0) + 1);
+  const seen = new Map<string, number>();
+  return lines.map((line) => {
+    const number = (seen.get(line.sku) ?? 0) + 1;
+    seen.set(line.sku, number);
+    return { ...line, number, count: counts.get(line.sku)! };
+  });
+}
+
+/** Which pieces the workers put together, one by one (TASK-084). */
+function AssemblyService({
+  lines,
+  isLocked,
+}: {
+  lines: readonly HomeAssemblyLine[];
+  isLocked: boolean;
+}) {
+  const { t, locale } = useTranslation();
+  if (lines.length === 0) return null;
+  return (
+    <fieldset className="editor-assembly" disabled={isLocked}>
+      <legend className="editor-ticket__title">{t('editor.ticket.assembly')}</legend>
+      {numbered(lines).map(({ id, sku, coins, isOrdered, number, count }) => {
+        const piece = getFurniture(sku);
+        if (!piece) return null;
+        const name = t(piece.nameKey);
+        return (
+          <label key={id} className="editor-assembly__line">
+            <input
+              type="checkbox"
+              checked={isOrdered}
+              onChange={(event) => orderAssembly(id, event.target.checked)}
+            />
+            <span className="editor-assembly__name">
+              {count > 1 ? t('editor.ticket.numbered', { name, number, count }) : name}
+            </span>
+            <span>{formatMoney(coins, locale)}</span>
+          </label>
+        );
+      })}
+      <p className="editor-ticket__note">{t('editor.ticket.assemblyNote')}</p>
+    </fieldset>
+  );
+}
+
 /** What is done to the flat: each work with its metres, and each finish with its area. */
 function Works({ lines }: { lines: readonly HomeWorkLine[] }) {
   const { t, locale } = useTranslation();
@@ -150,7 +204,7 @@ function Works({ lines }: { lines: readonly HomeWorkLine[] }) {
 export function HomeTicketDialog({ editor, ticket }: { editor: HomeEditor; ticket: HomeTicket }) {
   const { t, locale } = useTranslation();
   const coins = useGameStore((state) => state.coins);
-  const { bought, sold, works, total } = ticket;
+  const { bought, assembly, sold, works, total } = ticket;
   const money = (amount: number) => formatMoney(amount, locale);
   const saving = editor.save?.saving === true;
   const short = total - coins;
@@ -190,6 +244,7 @@ export function HomeTicketDialog({ editor, ticket }: { editor: HomeEditor; ticke
         {bought.length > 0 ? (
           <p className="editor-ticket__note">{t('editor.ticket.deliveryNote')}</p>
         ) : null}
+        <AssemblyService lines={assembly} isLocked={saving} />
         <Works lines={works} />
         <Lines title={t('editor.ticket.sold')} lines={sold} sign="−" />
         {sold.length > 0 ? (

@@ -4,6 +4,7 @@ import { useGameStore } from '../../state/useGameStore';
 import { useWorldStore } from '../../state/useWorldStore';
 import { localPlayerRuntime } from '../systems/localPlayer';
 import { cancelPendingSit } from '../interactions/localActions';
+import { beginAssembly } from './assembleFurniture';
 import { placeRuntime } from './placeState';
 import { openToWorkers } from './receiveDelivery';
 import { travelThroughPortal } from './travel';
@@ -51,6 +52,11 @@ export function completePendingPlace(): void {
 
   if (pending.target.kind === 'delivery') {
     openToWorkers();
+    return;
+  }
+
+  if (pending.target.kind === 'assembly') {
+    beginAssembly(pending.target.itemId);
     return;
   }
 

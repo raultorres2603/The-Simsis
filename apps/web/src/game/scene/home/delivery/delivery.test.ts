@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { afterAll, describe, expect, it } from 'vitest';
 import { boundsOf, type SlotGeometries } from '../../mall/geometryKit';
 import { doorOpening } from '../FrontDoor';
+import { AssemblyStages } from '../assembly/AssemblyStages';
 import { PieceLibrary, disposeHomeGeometries } from '../homeGeometry';
 import { JobProps } from './JobProps';
 import { buildPlaceMarks } from './PlaceMarks';
@@ -39,11 +40,14 @@ const packed = (sku: string) => {
   disposeHomeGeometries(geometries);
   return packageOf(piece, bounds);
 };
+const kit = { library, palette: { get: () => material } } as never;
 const propsOf = (job: DeliveryJob, isFree: () => boolean = () => true) =>
   new JobProps({
     job,
+    item: STARTER_HOME.items.find((item) => item.id === job.itemId)!,
+    stages: new AssemblyStages({ kit, cardboard: material, detail: 'low' }, STARTER_HOME),
     piece: getFurniture(job.sku)!,
-    kit: { library, palette: { get: () => material } } as never,
+    kit,
     cardboard: material,
     detail: 'low',
     isFree,

@@ -4,6 +4,7 @@ import {
   formatMoney,
   getFurniture,
   hasHomeChanges,
+  isBoxed,
   resaleValue,
   type FurnitureCategory,
   type FurnitureDefinition,
@@ -208,6 +209,7 @@ function Catalog({ editor, modes }: { editor: HomeEditor; modes: ReactNode }) {
 
   const ownNote = (item: HomeItem) => {
     if (onOrder?.has(item.id)) return t('editor.onOrder');
+    if (isBoxed(item)) return t('editor.boxed');
     return item.paidCoins === null ? t('editor.landlord') : money(item.paidCoins);
   };
 

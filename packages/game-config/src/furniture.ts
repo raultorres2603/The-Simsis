@@ -6,8 +6,8 @@ import type { SeatingKind } from './worlds/seating';
  * What a player can buy for their home (TASK-076).
  *
  * Shapes and rules live here, for the browser and the room. The database only knows the price of
- * each piece: `furniture_items` in `20261225000100_home_editor.sql`, and `furniture.test.ts` fails
- * when the two differ.
+ * each piece and its assembly steps: `furniture_items`, filled by `20261225000100_home_editor.sql` and
+ * `20261230000100_furniture_assembly.sql`. `furniture.test.ts` fails when they differ.
  */
 
 /** Side of a home cell in metres. The grid drawn in the editor has a line every two cells. */
@@ -21,6 +21,13 @@ export const MAX_HOME_ITEMS = 75;
 
 /** Share of the price paid that selling gives back, in percent. Must match `home_commit`. */
 export const RESALE_PERCENT = 95;
+
+/**
+ * What the workers charge to put a piece together (TASK-084): this share of its price, in percent, and at
+ * least these coins. Approved by the owner on 2026-12-23. Must match `assembly_fee`.
+ */
+export const ASSEMBLY_PERCENT = 15;
+export const ASSEMBLY_MIN_COINS = 1000;
 
 export const FURNITURE_CATEGORIES = [
   'living',
@@ -37,6 +44,14 @@ export type FurnitureCategory = (typeof FURNITURE_CATEGORIES)[number];
  * over low floor pieces; a `top` piece stands on one with a `surface`.
  */
 export type FurnitureLayer = 'floor' | 'rug' | 'wall' | 'top';
+
+/** A piece that comes in parts, in a flat box (TASK-084). */
+export interface AssemblyDefinition {
+  /** One part put in its place, or turning over what is done so far. Its model says which. */
+  readonly steps: number;
+  /** The cardboard box in metres, as it is left in the place of the piece: across, up and deep. */
+  readonly box: readonly [number, number, number];
+}
 
 export interface FurnitureDefinition {
   readonly sku: string;
@@ -66,6 +81,8 @@ export interface FurnitureDefinition {
   readonly needsWall?: boolean;
   /** Drawn at the back of its cells. The pieces used from the front always are. */
   readonly backed?: boolean;
+  /** Without it the piece comes whole: appliances, sanitary ware, what hangs and what is not wood. */
+  readonly assembly?: AssemblyDefinition;
 }
 
 /** Floor pieces up to this height may have a wall piece over them. */
@@ -85,13 +102,29 @@ function group(
   }));
 }
 
-const sofa = { model: { seating: 'sofa' }, layer: 'floor', width: 9, depth: 4, use: 2 } as const;
+/**
+ * Steps the owner approved on 2026-12-23: 6 for a chair, 8 for a small table or a sofa, 10 for a shelf
+ * unit, 14 for a bed and 20 for a wardrobe. The rest go by the one they are most like.
+ */
+const inParts = (steps: 6 | 8 | 10 | 14 | 20, ...box: AssemblyDefinition['box']) => ({
+  assembly: { steps, box },
+});
+
+const sofa = {
+  model: { seating: 'sofa' },
+  layer: 'floor',
+  width: 9,
+  depth: 4,
+  use: 2,
+  ...inParts(8, 1.9, 0.6, 0.78),
+} as const;
 const armchair = {
   model: { seating: 'armchair' },
   layer: 'floor',
   width: 4,
   depth: 4,
   use: 2,
+  ...inParts(6, 0.88, 0.6, 0.78),
 } as const;
 const unit = { layer: 'floor', width: 3, depth: 3, use: 2 } as const;
 
@@ -112,6 +145,7 @@ export const FURNITURE: readonly FurnitureDefinition[] = [
       use: 0,
       height: 0.42,
       surface: 0.42,
+      ...inParts(8, 0.94, 0.16, 0.6),
     },
     {
       sku: 'tv-unit',
@@ -124,6 +158,7 @@ export const FURNITURE: readonly FurnitureDefinition[] = [
       height: 0.46,
       surface: 0.46,
       backed: true,
+      ...inParts(10, 1.7, 0.22, 0.46),
     },
     {
       sku: 'bookshelf',
@@ -134,6 +169,7 @@ export const FURNITURE: readonly FurnitureDefinition[] = [
       depth: 2,
       use: 2,
       height: 1.9,
+      ...inParts(10, 0.62, 1.92, 0.3),
     },
     {
       sku: 'dining-table',
@@ -145,6 +181,7 @@ export const FURNITURE: readonly FurnitureDefinition[] = [
       use: 0,
       height: 0.76,
       surface: 0.76,
+      ...inParts(8, 0.94, 0.16, 0.8),
     },
     {
       sku: 'dining-table-long',
@@ -156,6 +193,7 @@ export const FURNITURE: readonly FurnitureDefinition[] = [
       use: 0,
       height: 0.76,
       surface: 0.76,
+      ...inParts(8, 1.64, 0.16, 0.8),
     },
     {
       sku: 'dining-chair',
@@ -166,6 +204,45 @@ export const FURNITURE: readonly FurnitureDefinition[] = [
       depth: 2,
       use: 1,
       height: 0.92,
+      ...inParts(6, 0.48, 0.24, 0.48),
+    },
+    {
+      sku: 'cube-shelf',
+      euros: 69.95,
+      model: { fixture: 'cubeShelf', halfX: 0.39, halfZ: 0.195 },
+      layer: 'floor',
+      width: 4,
+      depth: 2,
+      use: 1,
+      height: 0.79,
+      surface: 0.79,
+      backed: true,
+      ...inParts(10, 0.8, 0.26, 0.42),
+    },
+    {
+      sku: 'desk',
+      euros: 119,
+      model: { fixture: 'desk', halfX: 0.6, halfZ: 0.3 },
+      layer: 'floor',
+      width: 5,
+      depth: 3,
+      use: 0,
+      height: 0.75,
+      surface: 0.75,
+      backed: true,
+      ...inParts(8, 1.22, 0.18, 0.64),
+    },
+    {
+      sku: 'office-chair',
+      euros: 89.95,
+      model: { seating: 'officeChair' },
+      layer: 'floor',
+      width: 3,
+      depth: 3,
+      use: 1,
+      height: 1.0,
+      tint: '#4c5866',
+      ...inParts(6, 0.62, 0.34, 0.62),
     },
   ]),
   ...group('bedroom', [
@@ -179,6 +256,7 @@ export const FURNITURE: readonly FurnitureDefinition[] = [
       use: 2,
       height: 0.95,
       tint: '#cbb99e',
+      ...inParts(14, 2, 0.3, 0.8),
     },
     {
       sku: 'bed-double',
@@ -190,6 +268,7 @@ export const FURNITURE: readonly FurnitureDefinition[] = [
       use: 2,
       height: 1.05,
       tint: '#e4ddd0',
+      ...inParts(14, 2, 0.4, 0.84),
     },
     {
       sku: 'nightstand',
@@ -202,6 +281,7 @@ export const FURNITURE: readonly FurnitureDefinition[] = [
       height: 0.5,
       surface: 0.5,
       backed: true,
+      ...inParts(8, 0.48, 0.32, 0.44),
     },
     {
       sku: 'wardrobe',
@@ -212,6 +292,19 @@ export const FURNITURE: readonly FurnitureDefinition[] = [
       depth: 3,
       use: 2,
       height: 2.1,
+      ...inParts(20, 0.7, 2, 0.5),
+    },
+    {
+      sku: 'dresser',
+      euros: 149,
+      model: { fixture: 'dresser', halfX: 0.48, halfZ: 0.23 },
+      layer: 'floor',
+      width: 4,
+      depth: 2,
+      use: 2,
+      height: 0.82,
+      surface: 0.82,
+      ...inParts(10, 0.96, 0.28, 0.48),
     },
   ]),
   ...group('kitchen', [
@@ -222,6 +315,7 @@ export const FURNITURE: readonly FurnitureDefinition[] = [
       ...unit,
       height: 0.9,
       surface: 0.9,
+      ...inParts(10, 0.74, 0.3, 0.62),
     },
     {
       sku: 'kitchen-sink',
@@ -229,6 +323,7 @@ export const FURNITURE: readonly FurnitureDefinition[] = [
       model: { fixture: 'kitchenSink', halfX: 0.375, halfZ: 0.32 },
       ...unit,
       height: 1.2,
+      ...inParts(10, 0.74, 0.34, 0.62),
     },
     {
       sku: 'kitchen-wall-unit',
@@ -240,6 +335,16 @@ export const FURNITURE: readonly FurnitureDefinition[] = [
       use: 0,
       height: 2.13,
       needsWall: true,
+    },
+    {
+      sku: 'waste-bin',
+      euros: 29.95,
+      model: { fixture: 'wasteBin', halfX: 0.15, halfZ: 0.15 },
+      layer: 'floor',
+      width: 2,
+      depth: 2,
+      use: 0,
+      height: 0.6,
     },
   ]),
   ...group('appliances', [
@@ -321,6 +426,16 @@ export const FURNITURE: readonly FurnitureDefinition[] = [
       use: 0,
       height: 0.75,
     },
+    {
+      sku: 'toaster',
+      euros: 29.95,
+      model: { fixture: 'toaster', halfX: 0.15, halfZ: 0.09 },
+      layer: 'top',
+      width: 2,
+      depth: 1,
+      use: 0,
+      height: 0.2,
+    },
   ]),
   ...group('bathroom', [
     {
@@ -353,6 +468,27 @@ export const FURNITURE: readonly FurnitureDefinition[] = [
       use: 2,
       height: 2,
       needsWall: true,
+    },
+    {
+      sku: 'bathroom-cabinet',
+      euros: 99.95,
+      model: { fixture: 'bathroomCabinet', halfX: 0.2, halfZ: 0.17 },
+      layer: 'floor',
+      width: 2,
+      depth: 2,
+      use: 2,
+      height: 1.8,
+      ...inParts(10, 0.42, 1.8, 0.34),
+    },
+    {
+      sku: 'laundry-basket',
+      euros: 24.95,
+      model: { fixture: 'laundryBasket', halfX: 0.2, halfZ: 0.2 },
+      layer: 'floor',
+      width: 2,
+      depth: 2,
+      use: 0,
+      height: 0.55,
     },
   ]),
   ...group('decor', [
@@ -406,6 +542,74 @@ export const FURNITURE: readonly FurnitureDefinition[] = [
       use: 0,
       height: 0.36,
     },
+    {
+      sku: 'shoe-cabinet',
+      euros: 79.95,
+      model: { fixture: 'shoeCabinet', halfX: 0.36, halfZ: 0.12 },
+      layer: 'floor',
+      width: 3,
+      depth: 1,
+      use: 1,
+      height: 1.15,
+      surface: 1.15,
+      backed: true,
+      ...inParts(10, 0.74, 1.15, 0.22),
+    },
+    {
+      sku: 'coat-rack',
+      euros: 39.95,
+      model: { fixture: 'coatRack', halfX: 0.24, halfZ: 0.24 },
+      layer: 'floor',
+      width: 2,
+      depth: 2,
+      use: 1,
+      height: 1.75,
+      ...inParts(6, 0.3, 0.94, 0.3),
+    },
+    {
+      sku: 'floor-mirror',
+      euros: 79.95,
+      model: { fixture: 'floorMirror', halfX: 0.3, halfZ: 0.15 },
+      layer: 'floor',
+      width: 3,
+      depth: 2,
+      use: 1,
+      height: 1.65,
+      backed: true,
+    },
+    {
+      sku: 'wall-shelf',
+      euros: 24.95,
+      model: { fixture: 'wallShelf', halfX: 0.4, halfZ: 0.11 },
+      layer: 'wall',
+      width: 4,
+      depth: 1,
+      use: 0,
+      height: 1.8,
+      needsWall: true,
+    },
+    {
+      sku: 'picture-abstract',
+      euros: 34.95,
+      model: { fixture: 'abstractPicture', halfX: 0.4, halfZ: 0.02 },
+      layer: 'wall',
+      width: 4,
+      depth: 1,
+      use: 0,
+      height: 2.05,
+      needsWall: true,
+    },
+    {
+      sku: 'picture-botanical',
+      euros: 29.95,
+      model: { fixture: 'botanicalPicture', halfX: 0.24, halfZ: 0.02 },
+      layer: 'wall',
+      width: 2,
+      depth: 1,
+      use: 0,
+      height: 2.1,
+      needsWall: true,
+    },
   ]),
 ];
 
@@ -420,4 +624,17 @@ export function getFurniture(sku: string): FurnitureDefinition | undefined {
 /** What selling a piece gives back; `null` for the landlord's, which cannot be sold. */
 export function resaleValue(paidCoins: number | null): number | null {
   return paidCoins === null ? null : Math.floor((paidCoins * RESALE_PERCENT) / 100);
+}
+
+/** 0 for what comes whole. */
+export function assemblySteps(piece: FurnitureDefinition): number {
+  return piece.assembly?.steps ?? 0;
+}
+
+export const MAX_ASSEMBLY_STEPS = Math.max(...FURNITURE.map(assemblySteps));
+
+/** What the workers charge to put a piece together, in coins; nothing for what comes whole. */
+export function assemblyCoins({ assembly, priceCoins }: FurnitureDefinition): number {
+  if (!assembly) return 0;
+  return Math.max(ASSEMBLY_MIN_COINS, Math.round((priceCoins * ASSEMBLY_PERCENT) / 100));
 }

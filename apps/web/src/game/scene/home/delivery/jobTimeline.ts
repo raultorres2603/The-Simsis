@@ -15,6 +15,8 @@ export interface JobMoment {
   readonly stage: JobStage;
   /** How far the stage has got, 0 to 1. */
   readonly progress: number;
+  /** Seconds since the box was put down: for who puts the piece together (TASK-084). */
+  readonly working: number;
   readonly position: Vec2;
   readonly heading: number;
   /** Metres a second. */
@@ -46,10 +48,10 @@ export function ramp(value: number, from: number, to: number): number {
   return t * t * (3 - 2 * t);
 }
 
-const turned = (from: number, to: number, amount: number): number =>
+export const turned = (from: number, to: number, amount: number): number =>
   from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * amount;
 
-function pointAt(route: readonly Vec2[], distance: number): Vec2 {
+export function pointAt(route: readonly Vec2[], distance: number): Vec2 {
   let left = Math.max(0, distance);
   for (let index = 1; index < route.length; index += 1) {
     const [from, to] = [route[index - 1]!, route[index]!];
@@ -64,7 +66,7 @@ function pointAt(route: readonly Vec2[], distance: number): Vec2 {
 }
 
 /** Looks a little ahead and behind, so corners are turned and not snapped. */
-function headingAt(route: readonly Vec2[], distance: number): number {
+export function headingAt(route: readonly Vec2[], distance: number): number {
   const [from, to] = [pointAt(route, distance - 0.15), pointAt(route, distance + 0.3)];
   return Math.atan2(to.x - from.x, to.z - from.z);
 }
@@ -79,6 +81,7 @@ function greetingMoment(seconds: number): JobMoment {
   };
   return {
     stage: 'greeting',
+    working: 0,
     progress: clamp01(seconds / GREETING_SECONDS),
     position: { x: at('x'), z: at('z') },
     heading: heading * arriving + (Math.PI - heading) * ramp(seconds, back, back + 0.5),
@@ -97,6 +100,7 @@ export function jobMoment(job: DeliveryJob, seconds: number, first: boolean): Jo
     const walked = Math.max(0, (seconds - startsAt) * LOADED_SPEED);
     return {
       stage: 'carrying',
+      working: 0,
       progress: walked / length,
       position: pointAt(route, walked),
       heading: headingAt(route, walked),
@@ -109,6 +113,7 @@ export function jobMoment(job: DeliveryJob, seconds: number, first: boolean): Jo
     const working = seconds >= opensAt;
     return {
       stage: working ? 'unpacking' : 'dropping',
+      working: Math.max(0, seconds - opensAt),
       progress: working
         ? (seconds - opensAt) / (installedAt - opensAt)
         : (seconds - arrivesAt) / (opensAt - arrivesAt),
@@ -123,6 +128,7 @@ export function jobMoment(job: DeliveryJob, seconds: number, first: boolean): Jo
   const walked = (seconds - installedAt) * speed;
   return {
     stage: seconds < goneAt ? 'leaving' : 'gone',
+    working: installedAt - opensAt,
     progress: clamp01(walked / length),
     position: pointAt(back, walked),
     heading: turned(

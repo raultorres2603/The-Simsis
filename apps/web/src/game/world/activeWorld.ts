@@ -5,6 +5,7 @@ import {
   getInteractableById,
   getInteractablesForMap,
   getWorld,
+  isBoxed,
   type HomeDesign,
   type House,
   type InteractableObject,
@@ -59,11 +60,14 @@ export function getActiveNavGrid(): WalkabilityGrid {
   return getNavGrid(useWorldStore.getState().mapId);
 }
 
-/** The seats and beds of the flat, without the ones the workers have not installed (TASK-082). */
+/** The seats and beds of the flat, without the ones on order (TASK-082) or in their box (TASK-084). */
 function usableObjects(): readonly InteractableObject[] {
   const { objects } = getActiveHouse();
   const missing = useWorldStore.getState().delivery?.missing;
-  return missing?.size ? objects.filter((object) => !missing.has(object.id)) : objects;
+  const boxes = useGameStore.getState().home?.items.filter(isBoxed) ?? [];
+  if (!missing?.size && boxes.length === 0) return objects;
+  const closed = new Set([...(missing ?? []), ...boxes.map((item) => item.id)]);
+  return objects.filter((object) => !closed.has(object.id));
 }
 
 /** The seats and beds of the map the player is in. */

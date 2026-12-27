@@ -5,7 +5,7 @@ import {
   restingHeight,
   type FurnitureDefinition,
 } from '@the-simsis/game-config';
-import type { HomeItem } from '@the-simsis/game-types';
+import type { HomeItem, Vec2 } from '@the-simsis/game-types';
 import * as THREE from 'three';
 import type { DetailLevel } from '../../settings/GraphicsConfig';
 import { buildFixtureGeometry } from '../mall/fixtureGeometry';
@@ -16,7 +16,8 @@ import { PartBuilder, disposeSlots, type MallSlot, type SlotGeometries } from '.
 export type HomeSlot = MallSlot | `${MallSlot}#${string}`;
 export type HomeGeometries = Partial<Record<HomeSlot, THREE.BufferGeometry>>;
 
-function slotFor(piece: FurnitureDefinition, slot: MallSlot): HomeSlot {
+/** The material a slot of a piece has: some are sold in several colours. */
+export function slotFor(piece: FurnitureDefinition, slot: MallSlot): HomeSlot {
   if (piece.tint && slot === 'fabric') return `fabric${piece.tint as `#${string}`}`;
   return piece.finish === 'steel' && slot === 'ceramic' ? 'steel' : slot;
 }
@@ -47,16 +48,24 @@ export class PieceLibrary {
     return slots;
   }
 
-  /** The placed pieces in one geometry per material: a whole home costs a handful of draw calls. */
-  merge(items: readonly HomeItem[], all: readonly HomeItem[] = items): HomeGeometries {
+  /**
+   * The placed pieces in one geometry per material: a whole home costs a handful of draw calls. What is
+   * `parked` stands on the floor, waiting for its table (TASK-084).
+   */
+  merge(
+    items: readonly HomeItem[],
+    all: readonly HomeItem[] = items,
+    parked?: ReadonlyMap<string, Vec2>,
+  ): HomeGeometries {
     const builder = new PartBuilder<HomeSlot>(this.detail);
     for (const item of items) {
       const piece = getFurniture(item.sku);
       if (!piece || !item.at) continue;
-      const { x, z, rotation } = pieceCentre(piece, item.at);
-      builder.group({ x, y: restingHeight(item, all), z, ry: rotation }, () =>
-        this.addTo(builder, piece),
-      );
+      const centre = pieceCentre(piece, item.at);
+      const spot = parked?.get(item.id);
+      const { x, z } = spot ?? centre;
+      const y = spot ? 0 : restingHeight(item, all);
+      builder.group({ x, y, z, ry: centre.rotation }, () => this.addTo(builder, piece));
     }
     return builder.build();
   }

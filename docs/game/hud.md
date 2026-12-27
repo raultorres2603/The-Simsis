@@ -222,9 +222,18 @@ While it is open the characters are hidden and full inner walls are shown as hal
 ## Home delivery (TASK-082)
 
 While something is on order, a bar over the bottom dock at home says where the workers are: on their way, at the door, or
-how many pieces they have unpacked. At the door it has a button, **Open the door**, that does the same as the sign over the front
+how many pieces are ready. At the door it has a button, **Open the door**, that does the same as the sign over the front
 door in the scene; the sign cannot be reached with the keyboard, the button can. A notice says when they arrive and when everything
 is ready, wherever you are, and **Notifications** has a line about them. In the editor, **At home** marks what is still to be delivered.
+
+## Furniture assembly (TASK-084)
+
+- **On the ticket** of the editor, **Assembly service** has a checkbox with its price for each piece that comes in parts. Pieces that
+  repeat are numbered. The total changes as you tick.
+- **At home** a second bar says how many boxes there are, with **See boxes**. The list says the steps and the time left of each one, with
+  **Assemble** or **Keep assembling**, and **Send for a worker** with its price. A click on a box in the scene opens the same list.
+- **While you build** the bar has the name of the piece, the step and **Stop**. A notice says when the piece can be used.
+- In the editor, **At home** marks the boxes with **To be assembled**.
 
 ## Café dialog (TASK-041)
 

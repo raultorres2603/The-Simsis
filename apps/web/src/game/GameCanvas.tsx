@@ -38,8 +38,10 @@ import {
 } from './settings/rendererBackend';
 import { liveRendererProps } from './liveRendererFactory';
 import { localPlayerRuntime } from './systems/localPlayer';
-import { screenToWorld } from './systems/clickToMove';
+import { screenRay, screenToWorld } from './systems/clickToMove';
 import { getActiveInteractables, getActiveWorld } from './world/activeWorld';
+import { openBoxes } from '../home/homeAssembly';
+import { pieceUnderRay } from './scene/home/homeGeometry';
 import { requestWorldTarget } from './world/placeActions';
 import { cancelPendingPlace } from './world/placeState';
 
@@ -128,6 +130,20 @@ function objectAt(x: number, z: number): InteractableObject | null {
   return findNearestInteractable(getActiveInteractables(), x, z);
 }
 
+/** The box of a piece to put together under the pointer (TASK-084). They may be tall: it is not the floor. */
+function isOnBox(
+  event: MouseEvent,
+  camera: THREE.OrthographicCamera,
+  canvas: HTMLElement,
+): boolean {
+  const { mapId, delivery } = useWorldStore.getState();
+  const items = useGameStore.getState().home?.items;
+  if (mapId !== 'house' || !items) return false;
+  const boxes = openBoxes(items, delivery?.missing);
+  const ray = boxes.length > 0 ? screenRay(event.clientX, event.clientY, camera, canvas) : null;
+  return ray !== null && pieceUnderRay(ray, boxes) !== null;
+}
+
 /** A fade, a travel, a shop dialog or the home editor owns the screen: the character waits. */
 function worldInputBlocked(): boolean {
   const world = useWorldStore.getState();
@@ -188,6 +204,11 @@ function ClickToMoveInput() {
         return;
       }
 
+      if (isOnBox(event, camera as THREE.OrthographicCamera, gl.domElement)) {
+        state.openPanel('boxes');
+        return;
+      }
+
       const object = objectAt(world.x, world.z);
       if (object) {
         cancelPendingPlace();
@@ -224,7 +245,7 @@ function ClickToMoveInput() {
 
       localPlayerRuntime.clickTarget = world;
     },
-    [resolveWorldTarget],
+    [resolveWorldTarget, camera, gl],
   );
 
   const handleDoubleClick = useCallback(

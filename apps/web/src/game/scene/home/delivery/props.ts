@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import type { DetailLevel } from '../../../settings/GraphicsConfig';
 import { PartBuilder, type SlotGeometries } from '../../mall/geometryKit';
 import { ROLL_RADIUS } from './packages';
@@ -63,6 +64,34 @@ export function buildRoll(length: number, detail: DetailLevel): SlotGeometries {
     builder.cylinder('dark', 1.04, 1.04, 0.03, { x: side * length * 0.3, rz: Math.PI / 2 }, 18);
   }
   // Scaled across to the radius it has at each moment.
+  return builder.build();
+}
+
+/** The folded cardboard, held upright in front of the body. */
+export const BUNDLE = { y: 1.02, z: 0.34, thickness: 0.045 } as const;
+
+/** What is left of a box, folded: its owner disposes the geometry. */
+export function buildBundle(box: THREE.Vector3, cardboard: THREE.Material) {
+  const geometry = new THREE.BoxGeometry(
+    Math.min(0.78, Math.max(0.36, box.x)),
+    Math.min(0.72, Math.max(0.3, box.y)),
+    BUNDLE.thickness,
+  );
+  // Only the plain half of the cardboard.
+  const uv = geometry.getAttribute('uv');
+  for (let index = 0; index < uv.count; index += 1) {
+    uv.setXY(index, uv.getX(index) * 0.48, 0.14 + uv.getY(index) * 0.8);
+  }
+  const mesh = new THREE.Mesh(geometry, cardboard);
+  mesh.castShadow = true;
+  return mesh;
+}
+
+/** A screwdriver with its tip at the origin and the handle towards +y. */
+export function buildScrewdriver(detail: DetailLevel): SlotGeometries {
+  const builder = new PartBuilder(detail);
+  builder.cylinder('chrome', 0.004, 0.003, 0.1, { y: 0.05 }, 8);
+  builder.cylinder('red', 0.015, 0.012, 0.1, { y: 0.15 }, 12);
   return builder.build();
 }
 

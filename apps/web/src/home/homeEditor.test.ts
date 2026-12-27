@@ -18,6 +18,7 @@ const {
   buyPiece,
   cancelCarry,
   dropCarry,
+  editorTicket,
   findFreePlace,
   followBase,
   getHomeEditor,
@@ -26,6 +27,7 @@ const {
   moveCarry,
   nudgePiece,
   openHomeEditor,
+  orderAssembly,
   placementAt,
   removePiece,
   requestDiscard,
@@ -309,6 +311,37 @@ describe('paying the ticket', () => {
     removePiece('store');
     payTicket(send);
     expect(ids()[2]).not.toBe(ids()[0]);
+  });
+
+  it('pays for the assembly that is ticked, one piece at a time (TASK-084)', () => {
+    const before = useGameStore.getState().home!.items;
+    for (const sku of ['dining-chair', 'dining-chair', 'toaster']) {
+      buyPiece(sku);
+      expect(dropCarry(), sku).toBe(true);
+    }
+    const [first, second] = editorTicket(editor()).assembly;
+    expect([first, second]).toMatchObject([
+      { sku: 'dining-chair', coins: 1_000, isOrdered: false },
+      { sku: 'dining-chair', coins: 1_000, isOrdered: false },
+    ]);
+    const without = editorTicket(editor()).total;
+    payTicket(send);
+    vi.advanceTimersByTime(HOME_SAVE_TIMEOUT_MS);
+    orderAssembly(second!.id, true);
+    // It is another ticket, so the first try cannot answer for this one.
+    expect(editor().save).toBeNull();
+    payTicket(send);
+    const [, request] = send.mock.calls as unknown as [
+      [{ expectedTotal: number; changes: { assembly?: number[] } }],
+    ][];
+    expect(request![0]).toMatchObject({
+      expectedTotal: without + 1_000,
+      changes: { assembly: [1] },
+    });
+    // Nothing changes while it is being paid, nor on what is not new.
+    orderAssembly(second!.id, false);
+    expect(editorTicket(editor()).total).toBe(without + 1_000);
+    expect(useGameStore.getState().home!.items).toBe(before);
   });
 
   it('sends the same payment again when the connection comes back, and only then', () => {

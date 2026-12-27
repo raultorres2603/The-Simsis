@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AVATAR_OPTION_COUNTS, STARTER_STRUCTURE } from '@the-simsis/game-config';
-import { parseClientMessage, parseHomeDelivery, parseServerMessage } from './index';
+import { parseClientMessage, parseHomeDelivery, parseHomeItems, parseServerMessage } from './index';
 
 const legacyAppearance = {
   skinTone: 2,
@@ -554,5 +554,46 @@ describe('home messages (TASK-076)', () => {
       parseServerMessage({ type: 'home-save-rejected', requestId: id, code: 'other' }),
     ).toBeNull();
     expect(parseServerMessage({ type: 'home-layout', revision: 2 })).not.toBeNull();
+  });
+
+  it('accepts the messages about a box, and nothing the browser could cheat with (TASK-084)', () => {
+    const start = { type: 'home-assembly', action: 'start', itemId: id };
+    const call = {
+      type: 'home-assembly-call',
+      requestId: id,
+      itemId: id,
+      expectedCoins: 1_349,
+    };
+    expect(parseClientMessage(start)).toEqual(start);
+    expect(parseClientMessage({ ...start, action: 'stop' })).not.toBeNull();
+    expect(parseClientMessage(call)).toEqual(call);
+    for (const wrong of [
+      { ...start, done: 8 },
+      { ...start, seconds: 60 },
+      { ...start, action: 'finish' },
+      { ...start, itemId: 'box' },
+      { ...call, expectedCoins: -1 },
+      { ...call, userId: id },
+    ]) {
+      expect(parseClientMessage(wrong), JSON.stringify(wrong)).toBeNull();
+    }
+
+    const ordered = save({ buys: [{ sku: 'desk', at }], assembly: [0] });
+    expect(parseClientMessage(ordered)).toEqual(ordered);
+    expect(parseClientMessage(save({ assembly: [75] }))).toBeNull();
+    expect(parseClientMessage(save({ assembly: Array(76).fill(0) }))).toBeNull();
+    expect(parseClientMessage(save({ assembly: [{ index: 0, coins: 1 }] }))).toBeNull();
+  });
+
+  it('reads how far a box is, by itself and in the pieces of a home (TASK-084)', () => {
+    const item = { id, sku: 'desk', at, paidCoins: 11_900 };
+    const boxed = { ...item, assembly: { by: 'player', done: 3 } };
+    expect(parseHomeItems([item, boxed, { ...item, assembly: null }])).toHaveLength(3);
+    expect(parseHomeItems([{ ...item, assembly: { by: 'somebody', done: 3 } }])).toBeNull();
+    expect(parseHomeItems([{ ...item, assembly: { by: 'player', done: 21 } }])).toBeNull();
+    const news = { type: 'home-assembly', itemId: id, done: 3, playerId: 'p1', elapsedMs: 40 };
+    expect(parseServerMessage(news)).toEqual(news);
+    expect(parseServerMessage({ ...news, playerId: null })).not.toBeNull();
+    expect(parseServerMessage({ ...news, done: -1 })).toBeNull();
   });
 });

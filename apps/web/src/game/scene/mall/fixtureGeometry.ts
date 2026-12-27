@@ -1419,6 +1419,14 @@ export function localFixtureShape(item: WorldFixture): FixtureShape {
   return { id, kind, halfX: quarter ? halfZ : halfX, halfZ: quarter ? halfX : halfZ };
 }
 
+/** Adds one fixture to a builder. */
+export function drawFixture(
+  builder: PartBuilder,
+  shape: FixtureShape & { readonly kind: Exclude<FixtureKind, 'escalator'> },
+): void {
+  BUILDERS[shape.kind](builder, shape);
+}
+
 /** Builds the merged per-slot geometry of one fixture. The caller owns disposal. */
 export function buildFixtureGeometry(
   shape: FixtureShape,

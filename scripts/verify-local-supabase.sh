@@ -784,6 +784,25 @@ case "$CODE" in
 esac
 echo "PASS the delivery is readable and home_delivery_start is closed to the browser"
 
+# TASK-084: only the room says how far a box is, and only it takes the money of the workers.
+for call in \
+  "home_assembly_start {\"p_user\":\"$ALICE_ID\",\"p_item\":\"$ALICE_ID\"}" \
+  "home_assembly_save {\"p_user\":\"$ALICE_ID\",\"p_item\":\"$ALICE_ID\",\"p_done\":8,\"p_working\":false}" \
+  "home_assembly_call {\"p_user\":\"$ALICE_ID\",\"p_key\":\"$ALICE_ID\",\"p_item\":\"$ALICE_ID\",\"p_expected_coins\":0}"; do
+  rpc "$ALICE_TOKEN" "${call%% *}" "${call#* }"
+  case "$CODE" in
+    401 | 403 | 404) ;;
+    *) fail "authenticated ${call%% *} returned $CODE (expected a denial): $BODY" ;;
+  esac
+done
+curl_split PATCH "/rest/v1/home_items?user_id=eq.$ALICE_ID" \
+  -H "Authorization: Bearer $ALICE_TOKEN" -d '{"assembly_by":null,"assembly_done":null}'
+[ "$CODE" = 403 ] || fail "home_items PATCH of the assembly returned $CODE (expected 403): $BODY"
+curl_split GET '/rest/v1/home_items?select=assembly_by,assembly_done&limit=1' \
+  -H "Authorization: Bearer $ALICE_TOKEN"
+[ "$CODE" = 200 ] || fail "home_items GET of the assembly returned $CODE (expected 200): $BODY"
+echo "PASS the boxes are readable and their assembly is closed to the browser"
+
 # TASK-077: the walls are part of the home, which is read-only, and the prices are closed.
 curl_split PATCH "/rest/v1/homes?user_id=eq.$ALICE_ID" \
   -H "Authorization: Bearer $ALICE_TOKEN" -d '{"structure":{}}'

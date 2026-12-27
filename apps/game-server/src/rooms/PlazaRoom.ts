@@ -42,7 +42,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { AUTH_UID_HEADER, ACCEPTED_SUBPROTOCOL } from '../auth/socketAuth';
 import type { GameServerEnv } from '../env';
 import { createEquipmentStoreFromEnv, type EquipmentStore } from '../equipment/equipmentStore';
-import { createHomeStoreFromEnv, type HomeStore } from '../home/homeStore';
+import { createHomeStoreFromEnv, type HomeCommit, type HomeStore } from '../home/homeStore';
 import { createNeedsStoreFromEnv, type NeedsStore } from '../needs/needsStore';
 import {
   activityForSeat,
@@ -60,6 +60,7 @@ import {
   withRestore,
 } from '../needs/needsSession';
 import { createWorkStoreFromEnv, type WorkStore } from '../work/workStore';
+import { advanceTo, advanceToClose, isFinished, type Assembling } from './assembling';
 import {
   EQUIPMENT_REFRESH_BURST,
   createSocketAttachment,
@@ -74,6 +75,10 @@ import { takeToken, type TokenLimit } from './tokenBucket';
 const HOME_SAVE_COOLDOWN_MS = 1000;
 /** At most one try at the door for the workers in this time. */
 const DELIVERY_OPEN_COOLDOWN_MS = 1000;
+/** At most one box begun in this time. */
+const ASSEMBLY_START_COOLDOWN_MS = 1000;
+/** Whoever is told to be this close to where they were has not walked. */
+const STANDING_METRES = 0.1;
 
 const MOVE_LIMIT: TokenLimit = {
   capacity: ROOM_LIMITS.maxMoveMessagesPerSecond,
@@ -129,6 +134,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
   private lastHomeSaveAt = 0;
   private savingHome = false;
   private lastDeliveryOpenAt = 0;
+  private lastAssemblyStartAt = 0;
   /** The start of a delivery on its way to the database: whether the workers may come in. */
   private openingDoor: Promise<boolean> | null = null;
 
@@ -290,6 +296,12 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
         return this.onHomeSave(ws, attachment, message);
       case 'home-delivery-open':
         return this.onHomeDeliveryOpen(ws, attachment);
+      case 'home-assembly':
+        return message.action === 'start'
+          ? this.startAssembling(ws, attachment, message.itemId)
+          : this.stopAssembling(ws, attachment);
+      case 'home-assembly-call':
+        return this.onHomeAssemblyCall(ws, attachment, message);
       case 'ping':
         return this.onPing(ws, attachment, message);
     }
@@ -355,6 +367,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     if (this.home.revision !== null) {
       this.send(ws, { type: 'home-layout', revision: this.home.revision });
     }
+    this.tellAssembling(ws, now);
     // Guests and servers without needs storage get an explicit "unavailable".
     if (!loadNeeds) this.send(ws, needsMessage(attachment.needs, Date.now()));
     if (!uid) return;
@@ -368,6 +381,11 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
   private onMove(ws: WebSocket, attachment: JoinedAttachment, message: MessageOf<'move'>): void {
     // Seated players are locked to their seat until they send `stand`.
     if (attachment.seat) return;
+    // Walking away from a box is another way to stop. The last message of the walk there may come after
+    // the work began, and says only that they stand.
+    const { x, z } = attachment.player.position;
+    const walked = Math.hypot(message.position.x - x, message.position.z - z);
+    if (message.moving || walked > STANDING_METRES) void this.stopAssembling(ws, attachment);
     const now = Date.now();
     const { allowed, bucket } = takeToken(
       { tokens: attachment.moveTokens, updatedAt: attachment.moveTokensUpdatedAt },
@@ -554,6 +572,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
       return;
     }
 
+    void this.stopAssembling(ws, attachment);
     const { position, rotation } = pose;
     attachment.seat = { actionId, objectId, seatIndex, position, rotation };
     attachment.player = { ...player, position, rotation, moving: false };
@@ -664,6 +683,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     this.send(ws, { type: 'pong', timestamp });
     // Pings arrive every few seconds, so they pace the owner snapshot and the periodic checkpoint
     // without any timer or alarm.
+    this.keepAssembling(ws, attachment, Date.now());
     const { needs } = attachment;
     if (needs?.status !== 'ready') return;
     const now = Date.now();
@@ -688,11 +708,15 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     const attachment = this.readAttachment(ws);
     if (!attachment?.player) return;
     this.broadcast({ type: 'player-left', playerId: attachment.player.id }, ws);
-    const { needs, authUid: uid } = attachment;
+    const { needs, assembling, authUid: uid } = attachment;
     attachment.player = null;
     attachment.seat = null;
+    attachment.assembling = null;
     attachment.needs = null;
     ws.serializeAttachment(attachment);
+    if (assembling) {
+      await this.keepSteps(attachment.roomId, advanceToClose(assembling, Date.now()));
+    }
     // Recovery stops with the connection; the final values are saved once.
     const store = this.needsStore;
     if (uid && store && needs?.status === 'ready') {
@@ -724,6 +748,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
       attachment.equipmentTokensUpdatedAt = 0;
     }
     if (!Number.isFinite(attachment.workCheckedAt)) attachment.workCheckedAt = 0;
+    attachment.assembling ??= null;
     if (!attachment.seat) {
       attachment.seat = null;
     } else if (!attachment.seat.actionId) {
@@ -810,6 +835,32 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     attachment: JoinedAttachment,
     { requestId, revision, expectedTotal, changes }: MessageOf<'home-save'>,
   ): Promise<void> {
+    const request = { requestId, revision, expectedTotal, changes };
+    await this.payAtHome(ws, attachment, requestId, async (owner, store) => {
+      // The seat could be sold or moved under them.
+      if (this.seatedObstacles().length > 0) return { ok: false, code: 'seated' };
+      return this.home.save(owner, store, request);
+    });
+  }
+
+  /** TASK-084: workers come to finish a box that is at home, and are paid now. */
+  private async onHomeAssemblyCall(
+    ws: WebSocket,
+    attachment: JoinedAttachment,
+    { requestId, itemId, expectedCoins }: MessageOf<'home-assembly-call'>,
+  ): Promise<void> {
+    await this.payAtHome(ws, attachment, requestId, (owner, store) =>
+      this.home.callAssemblers(owner, store, { requestId, itemId, expectedCoins }),
+    );
+  }
+
+  /** One payment at a time for the home of the sender, who gets the new home or the reason. */
+  private async payAtHome(
+    ws: WebSocket,
+    attachment: JoinedAttachment,
+    requestId: string,
+    pay: (owner: string, store: HomeStore) => Promise<HomeCommit>,
+  ): Promise<void> {
     const reject = (code: HomeSaveError) =>
       this.send(ws, { type: 'home-save-rejected', requestId, code });
     const owner = houseRoomOwner(attachment.roomId);
@@ -819,14 +870,13 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     if (this.savingHome || now - this.lastHomeSaveAt < HOME_SAVE_COOLDOWN_MS) {
       return reject('rate-limited');
     }
-    // The seat could be sold or moved under them.
-    if (this.seatedObstacles().length > 0) return reject('seated');
 
     this.lastHomeSaveAt = now;
     this.savingHome = true;
     try {
-      const request = { requestId, revision, expectedTotal, changes };
-      const result = await this.home.save(owner, store, request);
+      // The box could be moved, sold or given to the workers.
+      await this.stopEveryAssembling(ws);
+      const result = await pay(owner, store);
       if (!result.ok) return reject(result.code);
       const { layout, coinsAfter } = result;
       this.clearPlayers();
@@ -842,6 +892,128 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
       this.broadcast({ type: 'home-layout', revision: layout.revision }, ws);
     } finally {
       this.savingHome = false;
+    }
+  }
+
+  /**
+   * TASK-084: the player begins, or goes on, with the box they stand by. One at a time in a home: another
+   * window of the account stops.
+   */
+  private async startAssembling(
+    ws: WebSocket,
+    attachment: JoinedAttachment,
+    itemId: string,
+  ): Promise<void> {
+    const refuse = () => this.sendError(ws, 'assembly-refused', 'This cannot be put together now');
+    const owner = houseRoomOwner(attachment.roomId);
+    const store = this.homeStore;
+    const now = Date.now();
+    const steps = this.home.stepsOfBox(itemId, attachment.player.position, now);
+    if (!owner || attachment.authUid !== owner || !store || steps === null) return refuse();
+    const isTooSoon = now - this.lastAssemblyStartAt < ASSEMBLY_START_COOLDOWN_MS;
+    if (this.savingHome || attachment.seat || isTooSoon) return refuse();
+
+    this.lastAssemblyStartAt = now;
+    this.savingHome = true;
+    let done: number | null;
+    try {
+      await this.stopEveryAssembling(ws);
+      done = await this.home.startAssembly(owner, store, itemId);
+    } finally {
+      this.savingHome = false;
+    }
+    if (done === null) return refuse();
+    const startedAt = Date.now();
+    const work: Assembling = { itemId, steps, done, startedAt, seenAt: startedAt };
+    const fresh = this.readAttachment(ws);
+    // Movement and seating can change while storage is confirming the start.
+    if (
+      !fresh?.player ||
+      fresh.seat ||
+      fresh.player.moving ||
+      this.home.stepsOfBox(itemId, fresh.player.position, startedAt) === null
+    ) {
+      return this.keepSteps(attachment.roomId, work);
+    }
+    fresh.assembling = work;
+    ws.serializeAttachment(fresh);
+    const playerId = fresh.player.id;
+    this.broadcast({ type: 'home-assembly', itemId, done, playerId, elapsedMs: 0 });
+  }
+
+  /** Everybody who is putting something together. */
+  private assemblers(): { socket: WebSocket; attachment: SocketAttachment; work: Assembling }[] {
+    return this.ctx.getWebSockets().flatMap((socket) => {
+      const attachment = this.readAttachment(socket);
+      return attachment?.player && attachment.assembling
+        ? [{ socket, attachment, work: attachment.assembling }]
+        : [];
+    });
+  }
+
+  /** `sender` is known to be there; the connection of another window may have been lost. */
+  private async stopEveryAssembling(sender: WebSocket): Promise<void> {
+    await Promise.all(
+      this.assemblers().map(({ socket, attachment }) =>
+        this.stopAssembling(socket, attachment, socket === sender ? advanceTo : advanceToClose),
+      ),
+    );
+  }
+
+  /** Stops the work of a player, if there is any. Nothing of the attachment is read after waiting. */
+  private async stopAssembling(
+    ws: WebSocket,
+    attachment: SocketAttachment,
+    advance: typeof advanceTo = advanceTo,
+  ): Promise<void> {
+    const { assembling, roomId } = attachment;
+    if (!assembling) return;
+    attachment.assembling = null;
+    ws.serializeAttachment(attachment);
+    await this.keepSteps(roomId, advance(assembling, Date.now()));
+  }
+
+  /** Saves the steps of somebody who has stopped, and tells every window. */
+  private async keepSteps(roomId: string, work: Assembling): Promise<void> {
+    const owner = houseRoomOwner(roomId);
+    const store = this.homeStore;
+    if (!owner || !store) return;
+    const done = await this.home.saveAssembly(owner, store, work, false);
+    const { itemId } = work;
+    this.broadcast({ type: 'home-assembly', itemId, done, playerId: null, elapsedMs: 0 });
+  }
+
+  /**
+   * The game is still open: saves the steps finished since the last time, and ends a piece. Not awaited:
+   * the state of the socket may change while the database answers.
+   */
+  private keepAssembling(ws: WebSocket, attachment: SocketAttachment, now: number): void {
+    const { assembling, roomId } = attachment;
+    const owner = houseRoomOwner(roomId);
+    const store = this.homeStore;
+    if (!assembling || !owner || !store) return;
+    const work = advanceTo(assembling, now);
+    if (isFinished(work)) {
+      void this.stopAssembling(ws, attachment);
+      return;
+    }
+    attachment.assembling = work;
+    ws.serializeAttachment(attachment);
+    if (work.done > assembling.done) void this.home.saveAssembly(owner, store, work, true);
+  }
+
+  /** Tells a window that opens what is being put together in another one. */
+  private tellAssembling(ws: WebSocket, now: number): void {
+    for (const { attachment, work } of this.assemblers()) {
+      const { itemId, done, startedAt } = work;
+      const playerId = attachment.player!.id;
+      this.send(ws, {
+        type: 'home-assembly',
+        itemId,
+        done,
+        playerId,
+        elapsedMs: now - startedAt,
+      });
     }
   }
 

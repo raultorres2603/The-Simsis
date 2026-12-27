@@ -1,15 +1,27 @@
 import {
+  ASSEMBLY_REACH,
   STARTER_HOME,
   applyHomeChanges,
+  assemblySteps,
   buildHouse,
   deliveryPlan,
+  distanceToPiece,
+  getFurniture,
   homeIssues,
+  isBoxed,
   structureIssue,
   type HomeDesign,
   type House,
 } from '@the-simsis/game-config';
-import type { HomeDelivery } from '@the-simsis/game-types';
-import type { HomeCommit, HomeLayout, HomeSaveRequest, HomeStore } from '../home/homeStore';
+import type { HomeDelivery, HomeItem, Vec2 } from '@the-simsis/game-types';
+import type {
+  AssemblyCall,
+  HomeCommit,
+  HomeLayout,
+  HomeSaveRequest,
+  HomeStore,
+} from '../home/homeStore';
+import { isFinished, type Assembling } from './assembling';
 
 /**
  * TASK-076: the furnished home that the room of a home simulates. Only that room saves it, so the
@@ -22,6 +34,8 @@ export class HomeSession {
   /** When `delivery` was read: its times count from here. */
   private deliveryReadAt = 0;
   private loading: Promise<void> | null = null;
+  /** The last thing written about a box: they go one after another, in order. */
+  private assemblyWrite: Promise<unknown> = Promise.resolve();
 
   constructor(private readonly store: () => HomeStore | null) {}
 
@@ -35,11 +49,72 @@ export class HomeSession {
     return this.current?.revision ?? null;
   }
 
-  /** Whether a piece is still on order or being unpacked, so nobody can use it (TASK-082). */
+  private item(itemId: string): HomeItem | undefined {
+    return this.design.items.find((item) => item.id === itemId);
+  }
+
+  /** Whether a piece is on order, being unpacked or in its box, so nobody can use it. */
   isMissing(itemId: string, now: number): boolean {
+    const item = this.item(itemId);
+    return (item !== undefined && isBoxed(item)) || this.isOnOrder(itemId, now);
+  }
+
+  /** Whether the workers have not left a piece in its place yet (TASK-082). */
+  private isOnOrder(itemId: string, now: number): boolean {
     const piece = this.delivery?.items.find((item) => item.id === itemId);
     if (!piece) return false;
     return piece.readyInMs === null || piece.readyInMs > now - this.deliveryReadAt;
+  }
+
+  /** The steps of a box that somebody standing at a point can put together, or null (TASK-084). */
+  stepsOfBox(itemId: string, from: Vec2, now: number): number | null {
+    const item = this.item(itemId);
+    const piece = item && getFurniture(item.sku);
+    if (!piece || !isBoxed(item) || this.isOnOrder(itemId, now)) return null;
+    const distance = distanceToPiece(item, from);
+    return distance !== null && distance <= ASSEMBLY_REACH ? assemblySteps(piece) : null;
+  }
+
+  private writeAssembly<T>(write: () => Promise<T>): Promise<T> {
+    const next = this.assemblyWrite.then(write);
+    this.assemblyWrite = next;
+    return next;
+  }
+
+  /** The player begins with a box: the steps already done, or null when the database refuses. */
+  startAssembly(owner: string, store: HomeStore, itemId: string): Promise<number | null> {
+    return this.writeAssembly(() => store.startAssembly(owner, itemId));
+  }
+
+  /**
+   * Keeps the finished steps of a box, and says how many there are: the ones of the database when it
+   * refused.
+   */
+  saveAssembly(
+    owner: string,
+    store: HomeStore,
+    work: Assembling,
+    isWorking: boolean,
+  ): Promise<number> {
+    return this.writeAssembly(async () => {
+      const { itemId, done, steps } = work;
+      if (!(await store.saveAssembly(owner, itemId, { done, isWorking }))) {
+        await this.load(owner);
+        const item = this.item(itemId);
+        return item ? (item.assembly?.done ?? steps) : 0;
+      }
+      const assembly = isFinished(work) ? null : ({ by: 'player', done } as const);
+      const items = this.design.items.map((item) =>
+        item.id === itemId ? { ...item, assembly } : item,
+      );
+      this.design = { ...this.design, items };
+      return done;
+    });
+  }
+
+  /** Pays workers to finish a box that is at home. */
+  async callAssemblers(owner: string, store: HomeStore, call: AssemblyCall): Promise<HomeCommit> {
+    return this.settle(owner, await store.callAssemblers(owner, call));
   }
 
   /** The visit of the workers, counted from now. */
@@ -117,7 +192,11 @@ export class HomeSession {
         return { ok: false, code: 'invalid-layout' };
       }
     }
-    const result = await store.commit(owner, request);
+    return this.settle(owner, await store.commit(owner, request));
+  }
+
+  /** Takes the home as a payment left it, or reads it again when it was not the one known here. */
+  private async settle(owner: string, result: HomeCommit): Promise<HomeCommit> {
     if (result.ok) this.set(result.layout);
     else if (result.code === 'stale-layout') await this.load(owner);
     return result;

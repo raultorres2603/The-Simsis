@@ -8,6 +8,7 @@ import { useWorldStore } from '../../state/useWorldStore';
 import { createHandTarget } from '../scene/armRig';
 import { GREETING } from '../scene/home/delivery/jobTimeline';
 import { FRONT_DOOR } from '../scene/home/homeSurfaces';
+import { playerHands } from '../scene/playerHands';
 import type { WorkPose } from '../scene/workLayer';
 import { requestStandUp } from '../interactions/actionExecutor';
 import { cancelPendingSit } from '../interactions/localActions';
@@ -19,9 +20,6 @@ import { placeRuntime } from './placeState';
 /** The hand leaves the handle, and then the character greets. */
 const LETS_GO_AFTER_MS = 650;
 const GREET_AFTER_MS = 1_100;
-
-/** The hand of the player on the handle of the door, while it opens. */
-export const doorHand: { current: WorkPose | null } = { current: null };
 
 /** The handle as the character sees it: x to their left and z ahead. */
 function handOnHandle(): WorkPose {
@@ -96,9 +94,9 @@ export function openToWorkers(): void {
 export function deliveryStarted(delivery: HomeDelivery): void {
   setHomeDelivery(delivery);
   if (asked) {
-    doorHand.current = handOnHandle();
+    playerHands.current = handOnHandle();
     window.setTimeout(() => {
-      doorHand.current = null;
+      playerHands.current = null;
       faceWorker();
     }, LETS_GO_AFTER_MS);
     window.setTimeout(() => roomClient.sendEmote('wave'), GREET_AFTER_MS);

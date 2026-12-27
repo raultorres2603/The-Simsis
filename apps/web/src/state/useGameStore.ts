@@ -44,6 +44,7 @@ export type PanelId =
   | 'avatar'
   | 'settings'
   | 'notifications'
+  | 'boxes'
   | 'account';
 
 /** A payslip waiting to be shown (TASK-071). */

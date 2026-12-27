@@ -128,6 +128,17 @@ const quaternion = new THREE.Quaternion();
 const position = new THREE.Vector3();
 const unit = new THREE.Vector3(1, 1, 1);
 
+/** One step of putting a piece of furniture together (TASK-084). */
+export interface AssemblyStep {
+  /**
+   * How its part is held: with screws, by turning it like the leg of a table, by pressing on it like a
+   * cushion, or by pushing it in like a drawer.
+   */
+  readonly fix?: 'screw' | 'twist' | 'press' | 'slide';
+  /** It has no part: what is done so far, upside down until here, is turned over. */
+  readonly turnsOver?: boolean;
+}
+
 /** Collects primitives per slot and merges them. Disposes every source geometry. */
 /**
  * `S` is the slot vocabulary: the mall's by default, a smaller one for worn accessories.
@@ -166,6 +177,25 @@ export class PartBuilder<S extends string = MallSlot> {
     const list = this.parts.get(slot) ?? [];
     list.push(geometry);
     this.parts.set(slot, list);
+    return this;
+  }
+
+  /**
+   * What is added from here on is the part of the next step of the assembly. It changes nothing in the
+   * finished piece: `StepBuilder` is the one that listens.
+   */
+  step(_how: AssemblyStep = {}): this {
+    return this;
+  }
+
+  /** What is only seen while the piece is put together, because the rest covers it. */
+  inside(_draw: () => void): this {
+    return this;
+  }
+
+  /** What the finished piece has and does not come in the box, as the books of a shelf. */
+  dressing(draw: () => void): this {
+    draw();
     return this;
   }
 

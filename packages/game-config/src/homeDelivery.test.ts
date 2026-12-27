@@ -1,4 +1,4 @@
-import type { HomeItem } from '@the-simsis/game-types';
+import type { HomeAssembler, HomeItem } from '@the-simsis/game-types';
 import { describe, expect, it } from 'vitest';
 import { FURNITURE, MAX_HOME_ITEMS, getFurniture } from './furniture';
 import {
@@ -6,7 +6,8 @@ import {
   GREETING_SECONDS,
   crewSize,
   deliveryPlan,
-  unpackSeconds,
+  LAY_OUT_SECONDS,
+  workSeconds,
   type DeliveryJob,
 } from './homeDelivery';
 import { cellsToWorld, footprint } from './homeGrid';
@@ -25,14 +26,35 @@ const withPieces = (...items: HomeItem[]): HomeDesign => ({
   items: [...STARTER_HOME.items, ...items],
 });
 const jobOf = (jobs: readonly DeliveryJob[], id: string) => jobs.find((job) => job.itemId === id)!;
-const pieces = (...skus: string[]) => skus.map((sku) => getFurniture(sku)!);
+/** A piece in parts, and who puts them together. */
+const inParts = (item: HomeItem, by: HomeAssembler, done = 0): HomeItem => ({
+  ...item,
+  assembly: { by, done },
+});
 
 describe('the crew', () => {
-  it('grows with the time it takes to unpack everything', () => {
-    expect(unpackSeconds(getFurniture('fridge-white')!)).toBe(25);
-    expect(unpackSeconds(getFurniture('sofa-grey')!)).toBe(15);
-    const plants = (count: number) => pieces(...Array.from({ length: count }, () => 'plant'));
-    expect([1, 8, 9, 20, 21].map((count) => crewSize(plants(count)))).toEqual([1, 1, 2, 2, 3]);
+  const many = (count: number, item: HomeItem) => Array.from({ length: count }, () => item);
+
+  it('works 25 s on an appliance, 15 s on what comes whole and 3 s on each step', () => {
+    expect(workSeconds(bought('fridge-white', 0, 0))).toBe(25);
+    expect(workSeconds(bought('plant', 0, 0))).toBe(15);
+    // What was on order before there was assembly comes whole too.
+    expect(workSeconds(bought('sofa-grey', 0, 0))).toBe(15);
+    const work = (sku: string) => workSeconds(inParts(bought(sku, 0, 0), 'workers'));
+    expect(
+      ['dining-chair', 'coffee-table', 'sofa-grey', 'bookshelf', 'bed-double', 'wardrobe'].map(
+        work,
+      ),
+    ).toEqual([18, 24, 24, 30, 42, 60]);
+    expect(workSeconds(inParts(bought('wardrobe', 0, 0), 'player'))).toBe(0);
+    expect(workSeconds(inParts(bought('wardrobe', 0, 0), 'called-workers', 15))).toBe(15);
+  });
+
+  it('is one worker up to 2 min of work, two up to 5 and three beyond', () => {
+    const plants = [1, 8, 9, 20, 21].map((count) => crewSize(many(count, bought('plant', 0, 0))));
+    expect(plants).toEqual([1, 1, 2, 2, 3]);
+    const wardrobe = inParts(bought('wardrobe', 0, 0), 'workers');
+    expect([2, 3, 5, 6].map((count) => crewSize(many(count, wardrobe)))).toEqual([1, 2, 2, 3]);
   });
 });
 
@@ -74,7 +96,8 @@ describe('the visit', () => {
         expect(job.startsAt).toBeGreaterThanOrEqual(free);
         expect(job.arrivesAt).toBeGreaterThan(job.startsAt);
         expect(job.opensAt).toBeCloseTo(job.arrivesAt + 2, 1);
-        expect(job.installedAt - job.opensAt).toBeCloseTo(unpackSeconds(getFurniture(job.sku)!), 1);
+        const item = STARTER_HOME.items.find((entry) => entry.id === job.itemId)!;
+        expect(job.installedAt - job.opensAt).toBeCloseTo(workSeconds(item), 1);
         expect(job.goneAt).toBeGreaterThan(job.installedAt);
         free = job.goneAt - 0.02;
         crossings.push(job.startsAt + 1.21, job.goneAt - 0.93);
@@ -159,6 +182,57 @@ describe('the visit', () => {
     );
     expect(jobs).toHaveLength(extra.length);
     expect(performance.now() - start).toBeLessThan(2_000);
+  });
+});
+
+describe('furniture in parts (TASK-084)', () => {
+  const wardrobe = bought('wardrobe', 28, 14);
+  const planOf = (item: HomeItem) => deliveryPlan(withPieces(item), [item.id]).jobs[0]!;
+
+  it('is put together after its box is opened, 3 s a step', () => {
+    const job = planOf(inParts(wardrobe, 'workers'));
+    expect(job).toMatchObject({ work: 'assemble', done: 0 });
+    expect(job.opensAt - job.arrivesAt).toBeCloseTo(2, 1);
+    expect(job.buildsAt - job.opensAt).toBeCloseTo(LAY_OUT_SECONDS, 1);
+    expect(job.installedAt - job.buildsAt).toBeCloseTo(60, 1);
+  });
+
+  it('is left in its box for the player when nobody pays for it', () => {
+    const job = planOf(inParts(wardrobe, 'player'));
+    expect(job.work).toBe('leave');
+    expect(job.installedAt - job.arrivesAt).toBeCloseTo(2, 1);
+  });
+
+  it('is finished from the step the player left, without bringing anything', () => {
+    const job = planOf(inParts(wardrobe, 'called-workers', 12));
+    expect(job).toMatchObject({ work: 'finish', done: 12 });
+    expect([job.opensAt, job.buildsAt]).toEqual([job.arrivesAt, job.arrivesAt]);
+    expect(job.installedAt - job.buildsAt).toBeCloseTo(8 * 3, 1);
+    // A box nobody has touched has to be opened first.
+    const closed = planOf(inParts(wardrobe, 'called-workers'));
+    expect(closed.installedAt - closed.opensAt).toBeCloseTo(LAY_OUT_SECONDS + 60, 1);
+  });
+
+  it('holds nothing until it is built: what goes on it waits on the floor beside it', () => {
+    const table = bought('dining-table-long', 28, 14);
+    const lamp = bought('table-lamp', 30, 15);
+    const jobs = (by: HomeAssembler) =>
+      deliveryPlan(withPieces(inParts(table, by), lamp), [table.id, lamp.id]).jobs;
+    const [built, onTop] = jobs('workers');
+    expect(onTop!.box).toMatchObject({ y: 0.76 });
+    expect(onTop!.opensAt).toBeGreaterThanOrEqual(built!.installedAt - 0.02);
+    const beside = jobOf(jobs('player'), lamp.id);
+    const area = cellsToWorld(footprint(getFurniture(table.sku)!, table.at!));
+    expect(beside.box.y).toBe(0);
+    const { x, z } = beside.box;
+    expect(x > area.minX && x < area.maxX && z > area.minZ && z < area.maxZ).toBe(false);
+  });
+
+  it('has something to stand the box of a cupboard on while it is a box itself', () => {
+    const base = inParts(bought('kitchen-base', 32, 0), 'player');
+    const cupboard = bought('kitchen-wall-unit', 32, 0);
+    const { jobs } = deliveryPlan(withPieces(base, cupboard), [base.id, cupboard.id]);
+    expect(jobOf(jobs, cupboard.id).box.y).toBe(0.3);
   });
 });
 

@@ -1,5 +1,11 @@
-import type { HomeItem, Vec2 } from '@the-simsis/game-types';
-import { getFurniture, type FurnitureDefinition, type FurnitureLayer } from './furniture';
+import type { HomeAssembler, HomeItem, Vec2 } from '@the-simsis/game-types';
+import {
+  assemblySteps,
+  getFurniture,
+  type FurnitureDefinition,
+  type FurnitureLayer,
+} from './furniture';
+import { WORKER_STEP_SECONDS, isBoxed, parkedTops } from './homeAssembly';
 import { cellsToWorld, footprint, pieceCentre, type GridRect } from './homeGrid';
 import { buildHouse, restingHeight, type HomeDesign } from './homeLayout';
 import { homePlan } from './homeStructure';
@@ -8,14 +14,20 @@ import { cellToWorld, type WalkabilityGrid } from './pathfinding';
 import { HOUSE_BOUNDS, HOUSE_DOOR_X } from './worlds/house';
 
 /**
- * The visit of the workers who bring what was bought (TASK-082): who carries each piece, by where and
- * when. The room works it out once, to tell the database when each piece is installed; the browser
- * works it out again to move the workers. Both start from the saved home, so they agree.
+ * The visit of the workers who bring what was bought (TASK-082) and put it together (TASK-084): who does
+ * each piece, by where and when. The room works it out once, to tell the database when each piece is
+ * installed; the browser works it out again to move the workers. Both start from the saved home, so they
+ * agree.
  */
 
 /** Seconds to open a box and leave the piece ready. */
 const UNPACK_SECONDS = { appliance: 25, other: 15 } as const;
-/** One worker up to this many seconds of unpacking, two up to the second figure, three beyond. */
+/**
+ * Taking the parts out of their box and laying them on the floor. Like the way in, it is not part of the
+ * steps, and does not count for how many workers come.
+ */
+export const LAY_OUT_SECONDS = 5;
+/** One worker up to this many seconds of unpacking and putting together, two up to the second figure, three beyond. */
 const CREW_LIMITS = [120, 300] as const;
 /** From the hand truck, or the arms, to the place of the piece. */
 const DROP_SECONDS = 2;
@@ -49,9 +61,18 @@ const WORKTOP_HEIGHT = 0.92;
 
 const LAYER_ORDER: Readonly<Record<FurnitureLayer, number>> = { rug: 0, floor: 1, wall: 2, top: 3 };
 
+/**
+ * What a worker does with a piece (TASK-084): takes it out whole, leaves its box for the player, or puts
+ * it together, from a box they bring or from one that was at home.
+ */
+export type DeliveryWork = 'unpack' | 'leave' | 'assemble' | 'finish';
+
 export interface DeliveryJob {
   readonly itemId: string;
   readonly sku: string;
+  readonly work: DeliveryWork;
+  /** Steps that were already done, for `finish`. */
+  readonly done: number;
   /** From 0. */
   readonly worker: number;
   /** All the times are in seconds since the door was opened. The worker comes in. */
@@ -60,7 +81,9 @@ export interface DeliveryJob {
   readonly arrivesAt: number;
   /** The box is down. */
   readonly opensAt: number;
-  /** The piece can be used, and the worker leaves with the cardboard. */
+  /** The first step of the assembly begins; the same as `opensAt` without one. */
+  readonly buildsAt: number;
+  /** The piece can be used, or its box has been left, and the worker leaves with the cardboard. */
   readonly installedAt: number;
   readonly goneAt: number;
   /** From the landing to where the worker stands. */
@@ -86,14 +109,36 @@ interface Load {
   readonly item: HomeItem;
   readonly piece: FurnitureDefinition;
   readonly area: GridRect;
+  /** Its middle, and the way its front looks. */
+  readonly centre: ReturnType<typeof pieceCentre>;
 }
 
-export function unpackSeconds(piece: FurnitureDefinition): number {
-  return piece.category === 'appliances' ? UNPACK_SECONDS.appliance : UNPACK_SECONDS.other;
+const WORK_BY = {
+  player: 'leave',
+  workers: 'assemble',
+  'called-workers': 'finish',
+} as const satisfies Record<HomeAssembler, DeliveryWork>;
+
+function workOn({ assembly }: HomeItem): DeliveryWork {
+  return assembly ? WORK_BY[assembly.by] : 'unpack';
 }
 
-export function crewSize(pieces: readonly FurnitureDefinition[]): number {
-  const work = pieces.reduce((sum, piece) => sum + unpackSeconds(piece), 0);
+/** Seconds of work on a piece once its box is in its place: what decides how many workers come. */
+export function workSeconds(item: HomeItem): number {
+  const piece = getFurniture(item.sku);
+  if (!piece) return 0;
+  switch (workOn(item)) {
+    case 'unpack':
+      return piece.category === 'appliances' ? UNPACK_SECONDS.appliance : UNPACK_SECONDS.other;
+    case 'leave':
+      return 0;
+    default:
+      return (assemblySteps(piece) - item.assembly!.done) * WORKER_STEP_SECONDS;
+  }
+}
+
+export function crewSize(items: readonly HomeItem[]): number {
+  const work = items.reduce((sum, item) => sum + workSeconds(item), 0);
   return 1 + CREW_LIMITS.filter((limit) => work > limit).length;
 }
 
@@ -106,10 +151,22 @@ export function pathLength(points: readonly Vec2[]): number {
   return length;
 }
 
-function loadsOf(items: readonly HomeItem[]): Load[] {
-  return items.flatMap((item) => {
+/** Half the side of the place on the floor of what waits for its table. */
+const PARKED_HALF = 0.15;
+
+function loadsOf(home: HomeDesign): Load[] {
+  const parked = parkedTops(home, isBoxed);
+  return home.items.flatMap((item) => {
     const piece = getFurniture(item.sku);
-    return piece && item.at ? [{ item, piece, area: cellsToWorld(footprint(piece, item.at)) }] : [];
+    if (!piece || !item.at) return [];
+    const centre = pieceCentre(piece, item.at);
+    const spot = parked.get(item.id);
+    if (!spot) return [{ item, piece, area: cellsToWorld(footprint(piece, item.at)), centre }];
+    const { x, z } = spot;
+    const [minX, maxX, minZ, maxZ] = [-1, 1, -1, 1].map(
+      (side, index) => (index < 2 ? x : z) + side * PARKED_HALF,
+    ) as [number, number, number, number];
+    return [{ item, piece, area: { minX, maxX, minZ, maxZ }, centre: { ...centre, x, z } }];
   });
 }
 
@@ -141,12 +198,12 @@ const isClose = (a: Vec2, b: Vec2): boolean => Math.hypot(a.x - b.x, a.z - b.z) 
  * from where others are working.
  */
 function routeBeside(
-  { item, piece, area }: Load,
+  { area, centre }: Pick<Load, 'area' | 'centre'>,
   grid: WalkabilityGrid,
   walls: readonly GridRect[],
   others: readonly Vec2[],
+  from: Vec2 = INSIDE,
 ): Route | null {
-  const centre = pieceCentre(piece, item.at!);
   const front = { x: Math.sin(centre.rotation), z: Math.cos(centre.rotation) };
   const depth = Math.abs(front.x) > 0.5 ? area.maxX - area.minX : area.maxZ - area.minZ;
   const middle = { x: (area.minX + area.maxX) / 2, z: (area.minZ + area.maxZ) / 2 };
@@ -171,26 +228,51 @@ function routeBeside(
   spots.sort((a, b) => a.score - b.score);
   for (const { point } of spots) {
     if (isWalled(walls, point, nearestIn(area, point))) continue;
-    const route = planRoute(grid, INSIDE, [point]);
+    const route = planRoute(grid, from, [point]);
     if (route?.exact) return route;
   }
-  return planRoute(grid, INSIDE, [middle], { snap: true });
+  return planRoute(grid, from, [middle], { snap: true });
+}
+
+/** The way of a character to where they put a piece together, or null when it cannot be reached. */
+export function wayToPiece(home: HomeDesign, itemId: string, from: Vec2): Route | null {
+  const item = home.items.find((entry) => entry.id === itemId);
+  const piece = item && getFurniture(item.sku);
+  if (!piece || !item.at) return null;
+  const area = cellsToWorld(footprint(piece, item.at));
+  const grid = createWorldNavGrid(buildHouse(home).world.geometry);
+  const centre = pieceCentre(piece, item.at);
+  return routeBeside({ area, centre }, grid, homePlan(home.structure).walls, [], from);
+}
+
+/** How high something can be put down on a piece, or on its box while it is not put together. */
+function topHeight({ item, piece }: Load): number {
+  if (isBoxed(item) && piece.assembly) return piece.assembly.box[1];
+  return piece.surface ?? piece.height;
 }
 
 /** How high the box of a piece is put down: on a table, on the worktop under a cupboard, or on the floor. */
-function boxHeight({ item, piece, area }: Load, all: readonly Load[]): number {
+function boxHeight({ item, piece, area, centre }: Load, all: readonly Load[]): number {
   if (piece.layer === 'top') {
-    return restingHeight(
-      item,
-      all.map((load) => load.item),
-    );
+    const own = pieceCentre(piece, item.at!);
+    const isParked = own.x !== centre.x || own.z !== centre.z;
+    const items = all.map((load) => load.item);
+    return isParked ? 0 : restingHeight(item, items);
   }
   if (piece.layer !== 'wall') return 0;
   const below = all.filter((load) => load.piece.layer === 'floor' && overlap(load.area, area));
-  return Math.max(
-    0,
-    ...below.map((load) => Math.min(load.piece.surface ?? load.piece.height, WORKTOP_HEIGHT)),
-  );
+  return Math.max(0, ...below.map((load) => Math.min(topHeight(load), WORKTOP_HEIGHT)));
+}
+
+/** How long a worker stays with a piece: putting the box down, taking the parts out, and the work. */
+function stayWith(item: HomeItem): { drop: number; layOut: number; work: number } {
+  const kind = workOn(item);
+  const isOpened = kind === 'assemble' || (kind === 'finish' && item.assembly!.done === 0);
+  return {
+    drop: kind === 'finish' ? 0 : DROP_SECONDS,
+    layOut: isOpened ? LAY_OUT_SECONDS : 0,
+    work: workSeconds(item),
+  };
 }
 
 /** Times to the hundredth, so both sides say the same. */
@@ -213,12 +295,12 @@ class Doorway {
 
 /** The visit that brings the pieces `ids` of a home. Pieces that are stored or unknown are left out. */
 export function deliveryPlan(home: HomeDesign, ids: readonly string[]): DeliveryPlan {
-  const all = loadsOf(home.items);
+  const all = loadsOf(home);
   const wanted = new Set(ids);
   const loads = all
     .filter(({ item }) => wanted.has(item.id))
     .sort((a, b) => LAYER_ORDER[a.piece.layer] - LAYER_ORDER[b.piece.layer]);
-  const crew = crewSize(loads.map(({ piece }) => piece));
+  const crew = crewSize(loads.map(({ item }) => item));
   const grid = createWorldNavGrid(buildHouse(home).world.geometry);
   const { walls } = homePlan(home.structure);
 
@@ -234,34 +316,37 @@ export function deliveryPlan(home: HomeDesign, ids: readonly string[]): Delivery
     const route = [...LANDING, INSIDE, ...inside];
     const length = pathLength(route);
     const carry = length / LOADED_SPEED;
-    const unpack = unpackSeconds(piece);
+    const { drop, layOut, work } = stayWith(item);
 
     // What it stands on or over has to be there before.
     const below = jobs.filter((job) => {
       const other = loads.find((entry) => entry.item.id === job.itemId)!;
       return LAYER_ORDER[other.piece.layer] < LAYER_ORDER[piece.layer] && overlap(other.area, area);
     });
-    const built = Math.max(0, ...below.map((job) => job.installedAt)) - DROP_SECONDS;
+    const built = Math.max(0, ...below.map((job) => job.installedAt)) - drop;
     // Where there is only one spot to work from, whoever is there finishes first.
     const stand = route.at(-1)!;
     const inTheWay = busy.filter((job) => isClose(standOf(job), stand));
     const clear = Math.max(0, ...inTheWay.map((job) => job.installedAt));
-    const away = carry + DROP_SECONDS + unpack;
+    const away = carry + drop + layOut + work;
     const startsAt = doorway.book(
       Math.max(freeAt[worker]!, Math.max(built, clear) - carry),
       toDoor / LOADED_SPEED,
       away + (length - toDoor) / FREE_SPEED,
     );
-    const { x, z, rotation } = pieceCentre(piece, item.at!);
+    const { x, z, rotation } = load.centre;
     const goneAt = startsAt + away + length / FREE_SPEED;
     freeAt[worker] = goneAt;
     jobs.push({
       itemId: item.id,
       sku: item.sku,
+      work: workOn(item),
+      done: item.assembly?.done ?? 0,
       worker,
       startsAt: rounded(startsAt),
       arrivesAt: rounded(startsAt + carry),
-      opensAt: rounded(startsAt + carry + DROP_SECONDS),
+      opensAt: rounded(startsAt + carry + drop),
+      buildsAt: rounded(startsAt + carry + drop + layOut),
       installedAt: rounded(startsAt + away),
       goneAt: rounded(goneAt),
       route,
