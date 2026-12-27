@@ -36,7 +36,9 @@ import {
   resetResourcesForTests,
   type WornGeometry,
 } from './wornLoader';
+import wornAssets from './wornAssets.json';
 import { resolveWornLooks, type WornLook } from './wornLooks';
+import { createWornMaterial } from './wornMaterials';
 import { WornOutfit } from './wornOutfit';
 import { cutAtHeight, legCut, readShape } from './wornShape';
 
@@ -143,6 +145,28 @@ describe('the shipped pack', () => {
     });
     expect(looks.find((look) => look.slot === 'top')?.covers).toEqual(['top', 'bottom']);
     expect(looks.some((look) => look.slot === 'bottom')).toBe(false);
+  });
+});
+
+describe('the material of a worn item', () => {
+  // Alpha in the picture is opacity of the canvas: with less than 1 the bright page behind it shows
+  // through as white pixels (TASK-085). three.js writes 1 only for a material that is all of this.
+  it.each(['cloth', 'hair'] as const)('leaves no hole in the canvas, as %s', (kind) => {
+    const holed = Object.keys(wornAssets).filter((id) => {
+      const material = createWornMaterial(id, kind);
+      return (
+        material.transparent ||
+        material.alphaToCoverage ||
+        material.blending !== THREE.NormalBlending
+      );
+    });
+    expect(holed).toEqual([]);
+  });
+
+  it('still cuts out the texture of hair and torn clothes', () => {
+    expect(createWornMaterial('hair-sys-long01', 'hair').alphaTest).toBeGreaterThan(0);
+    expect(createWornMaterial('bottom-pleated', 'cloth').alphaTest).toBeGreaterThan(0);
+    expect(createWornMaterial('bottom-tailored', 'cloth').alphaTest).toBe(0);
   });
 });
 
