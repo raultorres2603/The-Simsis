@@ -13,7 +13,9 @@ Date: 2026-12-27. Baseline: `main` at `a0af336`. [Specification](../../specs/TAS
 | `scripts/browser-interaction-check.mjs`, now with the right click and the held finger: four accounts, desktop and 390 × 844 | Pass **on the GPU, with a temporary copy**. As it is, with software rendering, the second tab does not load in its 30 s on this machine, and the script of `main` stops at the same place |
 | Geometry of every piece of furniture in the four tiers, against the baseline                                                | The same vertices                                                                                                                                                                         |
 
-`podman compose --profile test run --rm check` and `smoke` were not run.
+`npx pnpm security:scan` on the committed branch: no findings. The images built from it start in order and are healthy, and
+`podman compose --profile test run --rm smoke` passes (one run). The `check` service was not run in containers. That a recipe without its
+oven cannot be chosen or paid was checked with unit tests of the rules and of the room, not in the browser.
 
 ## Seen in the game
 
