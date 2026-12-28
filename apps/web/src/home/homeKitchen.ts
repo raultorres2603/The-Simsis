@@ -189,12 +189,7 @@ export function cookOrderRejected({ requestId, code }: HomeKitchenRejectedServer
   const { cookOrder, setCookOrder } = useWorldStore.getState();
   if (!requestId || cookOrder?.requestId !== requestId) return false;
   stopTimer();
-  setCookOrder({
-    ...cookOrder,
-    // Refused, it can be asked for again as something new.
-    requestId: globalThis.crypto.randomUUID(),
-    isWaiting: false,
-    error: `kitchen.error.${code}`,
-  });
+  // The id stays: the room also says no when the answer of the database was lost, and then it is paid.
+  setCookOrder({ ...cookOrder, isWaiting: false, error: `kitchen.error.${code}` });
   return true;
 }

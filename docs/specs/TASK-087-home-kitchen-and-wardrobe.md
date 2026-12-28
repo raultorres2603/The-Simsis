@@ -137,11 +137,11 @@ The database is described in [Persistence](../technical/persistence.md#the-kitch
 
 ## 10. Free-tier and deployment impact
 
-| Area              | Task use                                                  | Guardrail                                                       |
-| ----------------- | --------------------------------------------------------- | --------------------------------------------------------------- |
-| Database requests | One a minute for each connected player, for the clock     | Same pace as the needs; a failed one is made up for by the next |
-| Database rows     | At most 9 dishes, 8 plates and one unfinished dish a home | Limits in the functions                                         |
-| Deployment        | A migration that only adds, then both workers and the web | Protocol 15 makes old tabs reload                               |
+| Area              | Task use                                                                                                                | Guardrail                                                       |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Database requests | One a minute for each connected player, for the clock                                                                   | Same pace as the needs; a failed one is made up for by the next |
+| Database rows     | At most 9 dishes, 8 plates and one unfinished dish a home                                                               | Limits in the functions                                         |
+| Deployment        | A migration that adds and replaces `consume_order`, which still takes the orders of the cafés; then game server and web | Protocol 15 makes old tabs reload                               |
 
 ## 11. Acceptance criteria (testable)
 

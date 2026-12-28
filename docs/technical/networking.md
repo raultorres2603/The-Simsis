@@ -463,9 +463,10 @@ window gets `home-assembly` when something changes, and on joining: `itemId`, `d
 its limit of one a second and its `requestId`.
 
 **The kitchen (TASK-087).** Every kitchen message is for the owner in their own home; the room takes the account from the verified socket, checks with
-`kitchenIssue` that the furniture is there, and shares one limit between them: 6 at once and 1 a second. `home-cook-start` pays; a retry repeats its
+`missingFor` and `homePieces` that the furniture is there, and shares one limit between them: 6 at once and 1 a second. `home-cook-start` pays; a retry repeats its
 `requestId`. `home-cook` starts and stops the work, which the room counts with its own clock, as an assembly, and saves as pings arrive;
-walking away, sitting, saving the home or leaving stops it. Every window gets `home-kitchen`, the whole of it, on joining and after each change, with
+sitting, saving the home or leaving stops it. Walking away stops it because the browser says so: the room does not look at where the
+player is, for this or for food and plates. Every window gets `home-kitchen`, the whole of it, on joining and after each change, with
 `paid` (the request and the balance) only for who paid. `home-serving` is the receipt that `eat` or `dine` uses up, and only its owner
 gets it; when it is used up the room leaves the plate where the player is. `home-kitchen-rejected` carries one of `KITCHEN_ERRORS`. What the
 hands do is only seen in the window of who does it.

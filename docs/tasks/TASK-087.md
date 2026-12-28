@@ -14,7 +14,7 @@ kitchen cooks in the way of The Sims 4, with every step seen and the plates to w
 
 - **Added:** eight recipes that need their furniture, paid by the serving; cooking step by step, with doors, food that is cut, hob and oven that
   light up; servings from the worktop or the fridge; food that goes off with the time connected; dirty plates, washed at the sink or in the
-  dishwasher; the kitchen panel and a bar over the scene; protocol 15 and one migration that only adds.
+  dishwasher; the kitchen panel and a bar over the scene; protocol 15 and one migration, which also replaces `consume_order`.
 - **Changed:** in every map the left click only walks, and the right click or a held finger uses seats, beds, counters, doors and
   boxes. The avatar card and the profile chip take the character to the wardrobe, whose doors open before the editor.
 - **Removed:** opening the character editor from anywhere.

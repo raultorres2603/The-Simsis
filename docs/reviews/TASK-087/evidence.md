@@ -47,7 +47,9 @@ Found by looking and fixed: on a phone, the click of the lifted finger landed on
 Production builds of `a0af336` and `b751372`, `?adaptive=0&fpsCap=0`, `--idle --no-blur`, 1440 × 900 at DPR 1, 4 s warm-up, 12 s samples, Intel
 Raptor Lake-S iGPU, headless Chromium, interleaved with the order rotated. Limits, set before: at most 5 % less FPS and 10 % more p95 than the
 baseline of the same repeat. Medians of three repeats, FPS / p50 ms / p95 ms; raw files in `bench/`. The development server, the local stack and
-light editing of documents ran at the same time, for both versions.
+light editing of documents ran at the same time, for both versions. Two differences from the usual matrix: nobody was signed in, and only the build of
+this branch had the address of the local Supabase, so it had the login screen (hidden by `--no-blur`) and the baseline did not. Both drew the
+same number of calls.
 
 | Map and tier | Before             | After              | Repeats outside | GPU ms    | Draw calls |
 | ------------ | ------------------ | ------------------ | --------------- | --------- | ---------- |
@@ -76,6 +78,14 @@ Cooking, on the **development** build with the probe, a lasagna for eight during
 There are single frames of 52 to 73 ms while cooking, against 20 to 29 ms without it. Where they come from was not looked into.
 
 ## Known limits
+
+- The room checks the furniture, the money and the time of cooking, but not where the player is when they serve, store or wash: a changed browser
+  can skip the walk and the animation. It gains no value by it.
+- Going from one map to another can leave up to a minute out of the time connected, when the old room closes after the new one opens. Food then
+  keeps a little longer. Found by reading the code; not measured.
+- If the answer to a serving is lost after the database has given it, that serving is lost.
+- `scripts/render-stability-check.mjs`, `scripts/check-auth-gate.mjs` and `scripts/capture-plaza.mjs` were not run. The first one opens every panel from the HUD, and the avatar
+  card does not open one any more; by its code it goes on without it.
 
 - Other windows see the character walk and the result, not the work of the hands.
 - Opening the game with `?map=mall` in the address starts the character away from where the room has it, so the first seat is refused

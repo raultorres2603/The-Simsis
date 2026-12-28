@@ -174,12 +174,15 @@ describe('paying for a recipe', () => {
     expect(room.sendCook).toHaveBeenCalledWith('resume');
   });
 
-  it('says why it was refused, and asks for it as something new', () => {
+  it('says why it was refused, and asks again with the same id: it may have been paid', () => {
     payRecipe(salad, 1, room.sendCookStart);
     const { requestId } = order();
     kitchenRefused({ type: 'home-kitchen-rejected', requestId, code: 'insufficient-funds' });
     expect(order()).toMatchObject({ isWaiting: false, error: 'kitchen.error.insufficient-funds' });
-    expect(order().requestId).not.toBe(requestId);
+    kitchenRefused({ type: 'home-kitchen-rejected', requestId, code: 'unavailable' });
+    payRecipe(salad, 1, room.sendCookStart);
+    expect(room.sendCookStart).toHaveBeenLastCalledWith(expect.objectContaining({ requestId }));
+    kitchenRefused({ type: 'home-kitchen-rejected', requestId, code: 'unavailable' });
     payRecipe(salad, 1, () => false);
     expect(order().error).toBe('kitchen.offline');
   });
