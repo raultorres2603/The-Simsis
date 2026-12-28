@@ -46,21 +46,11 @@
   "requestedPowerPreference": "high-performance",
   "headed": false,
   "tier": "ultra",
-  "css": [
-    1440,
-    900
-  ],
+  "css": [1440, 900],
   "deviceScaleFactor": 1,
-  "canvas": [
-    1497,
-    936
-  ],
+  "canvas": [1497, 936],
   "devicePixelRatio": 1,
-  "scenario": [
-    "walk",
-    "chat",
-    "zoom"
-  ],
+  "scenario": ["walk", "chat", "zoom"],
   "frames": 288,
   "durationMs": 8004,
   "avgFps": 36,
