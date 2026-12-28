@@ -19,7 +19,7 @@ import { createTwistLayer } from './twistLayer';
  * 7. `finish`: the twist joints follow the arms as they ended up.
  */
 
-export interface MotionInput {
+interface MotionInput {
   readonly delta: number;
   /** Ground speed in metres per second. */
   readonly speed: number;
@@ -39,7 +39,7 @@ export interface PlantOptions {
   readonly enabled: boolean;
 }
 
-export interface CharacterMotion {
+interface CharacterMotion {
   readonly mode: GaitMode;
   /** True while the walking clips have the body. */
   readonly walking: boolean;
@@ -48,6 +48,8 @@ export interface CharacterMotion {
   readonly planted: readonly [left: boolean, right: boolean];
   /** Advances the gait. Returns true on the frame in which it gives the body back to the idle clips. */
   drive(input: MotionInput): boolean;
+  /** Another animation has the body on this frame: where the character goes meanwhile is no step or turn. */
+  pause(): void;
   /** Another animation takes the body: `next` starts under it at full weight. */
   release(next: THREE.AnimationAction | undefined): void;
   restorePlanting(): void;
@@ -57,7 +59,7 @@ export interface CharacterMotion {
   finish(): void;
 }
 
-export interface CharacterMotionOptions {
+interface CharacterMotionOptions {
   readonly scene: THREE.Object3D;
   readonly mixer: THREE.AnimationMixer;
   readonly clips: ReadonlyMap<LocomotionClip, THREE.AnimationClip>;
@@ -167,6 +169,10 @@ export function createCharacterMotion(options: CharacterMotionOptions): Characte
       if (!walked && gait.played.length > 0) mixer.stopAllAction();
       play();
       return walked && playing.size === 0;
+    },
+    pause() {
+      last = null;
+      gait.release();
     },
     release(next) {
       if (playing.size === 0) return;

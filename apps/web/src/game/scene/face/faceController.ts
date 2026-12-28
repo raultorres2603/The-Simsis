@@ -1,4 +1,5 @@
 import { hashSeed } from '@the-simsis/game-config';
+import { fadeOf } from '../locomotion';
 import {
   EXPRESSIONS,
   FACE_SHAPES,
@@ -35,7 +36,7 @@ export interface Face {
   readonly gaze: { readonly yaw: number; readonly pitch: number };
 }
 
-export interface FaceController {
+interface FaceController {
   readonly face: Face;
   update(input: FaceInput): Face;
 }
@@ -84,7 +85,6 @@ const SPOKEN: readonly Viseme[] = [
   'CH',
 ];
 
-const fadeOf = (halfLife: number, delta: number): number => Math.pow(0.5, delta / halfLife);
 const smooth = (value: number): number => {
   const t = Math.min(1, Math.max(0, value));
   return t * t * (3 - 2 * t);

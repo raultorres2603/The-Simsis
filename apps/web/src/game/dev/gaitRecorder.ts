@@ -18,7 +18,7 @@ export const GAIT_ROUTES: readonly GaitRoute[] = [
   'spin',
 ];
 
-export interface RoutePose {
+interface RoutePose {
   x: number;
   z: number;
   yaw: number;
@@ -82,7 +82,7 @@ const TRACKED = [
 ] as const;
 const LIMIT = 3600;
 
-export interface GaitSample {
+interface GaitSample {
   readonly t: number;
   readonly root: readonly number[];
   readonly speed: number;

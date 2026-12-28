@@ -28,7 +28,7 @@ interface Joint extends Difference {
   readonly clip: THREE.Quaternion;
 }
 
-export interface InertialBlend {
+interface InertialBlend {
   /** Gives the bones back the pose of the clip. Call before the mixer. */
   restore(): void;
   /** Call right after the mixer. `cut` says that the clip changed on this frame. */

@@ -4,7 +4,7 @@ import type { Face } from './faceController';
 
 /** TASK-089: puts a face on the model: the shapes of its meshes and the turn of its eyes. */
 
-export interface FaceRig {
+interface FaceRig {
   apply(face: Face): void;
 }
 

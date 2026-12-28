@@ -18,7 +18,7 @@ interface Twist {
 const FOREARM_SHARE = 0.6;
 const SHOULDER_SHARE = -0.65;
 
-export interface TwistLayer {
+interface TwistLayer {
   apply(): void;
 }
 

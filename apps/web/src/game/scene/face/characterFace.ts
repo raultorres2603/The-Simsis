@@ -6,7 +6,7 @@ import { createFaceRig } from './faceRig';
 
 /** TASK-089: the face of one character, as long as somebody is close enough to see it. */
 
-export interface FaceFrame {
+interface FaceFrame {
   readonly delta: number;
   readonly moment: FaceMoment;
   readonly mouthful: { readonly bite: number; readonly chewing: boolean };
@@ -16,7 +16,7 @@ export interface FaceFrame {
   readonly distance: number;
 }
 
-export interface CharacterFace {
+interface CharacterFace {
   update(frame: FaceFrame): void;
 }
 

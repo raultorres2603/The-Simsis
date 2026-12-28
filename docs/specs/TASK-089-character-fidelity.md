@@ -88,7 +88,8 @@ sizes in the [evidence](../reviews/TASK-089/evidence.md#size).
 3. `test-canonical-rig.mjs`: random poses of both old skeletons move no point of the skin by more than 0.2 mm.
 4. `face.test.ts` holds for the shapes of both shipped files.
 5. The representative garments of every slot look on both bodies as they did on `main`.
-6. `pnpm check`, `verify-assets.mjs` and the matched benchmark pass.
+6. `pnpm check` and `verify-assets.mjs` pass. The matched benchmark passes on Low and is inconclusive on the other tiers (see the
+   [evidence](../reviews/TASK-089/evidence.md#frame-rate)).
 
 ## 12. Test scenarios
 

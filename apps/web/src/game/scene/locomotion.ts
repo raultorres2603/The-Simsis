@@ -26,6 +26,9 @@ export function arrivalSpeed(remaining: number, cruise: number): number {
   return Math.min(cruise, Math.max(MIN_ARRIVAL_SPEED, braking));
 }
 
+/** What is left of a difference after `delta` seconds when half of it goes every `halfLife`. */
+export const fadeOf = (halfLife: number, delta: number): number => Math.pow(0.5, delta / halfLife);
+
 const clamp = (value: number, limit: number): number => Math.min(limit, Math.max(-limit, value));
 
 /** Forward lean in radians: forward while speeding up, back while braking. */

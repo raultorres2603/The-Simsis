@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createLegSolver } from '../legRig';
-import { fadeOf, FootTrack, type Ground, type TrackInput } from './footTrack';
+import { fadeOf } from '../locomotion';
+import { FootTrack, type Ground, type TrackInput } from './footTrack';
 
 export type { Ground } from './footTrack';
 
@@ -17,7 +18,7 @@ export type { Ground } from './footTrack';
 /** The floor of every map of the game today. */
 export const FLAT_GROUND: Ground = { height: () => 0 };
 
-export interface PlantInput {
+interface PlantInput {
   /** Which feet should hold their place. */
   readonly planted: readonly [left: boolean, right: boolean];
   /** The character stands: a foot that was left away from the body is brought back with a step. */
@@ -32,7 +33,7 @@ export interface PlantInput {
   readonly delta: number;
 }
 
-export interface FootPlanting {
+interface FootPlanting {
   /** Gives the bones back the pose they had. Call before the mixer. */
   restore(): void;
   apply(input: PlantInput): void;

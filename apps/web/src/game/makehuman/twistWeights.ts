@@ -23,7 +23,7 @@ interface TwistSpan {
   readonly share: (along: number) => number;
 }
 
-export type TwistRig = readonly TwistSpan[];
+type TwistRig = readonly TwistSpan[];
 
 const smoothstep = (from: number, to: number, value: number): number => {
   const t = Math.min(1, Math.max(0, (value - from) / (to - from)));

@@ -599,6 +599,7 @@ function CharacterModelContent({
     const yaw = world ? Math.atan2(world[8]!, world[10]!) : 0;
     const free = !wavePlayback.current.active && !actionPlayback.current.active;
     const [x, z] = [world?.[12] ?? 0, world?.[14] ?? 0];
+    if (!free) bodyMotionLayer.pause();
     const stopped = free && bodyMotionLayer.drive({ delta: safeDelta, speed, x, z, yaw });
     if (bodyMotionLayer.walking) {
       currentClip.current = speed > RUN_ANIMATION_SPEED ? 'Run' : 'Walk';

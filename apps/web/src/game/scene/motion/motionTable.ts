@@ -23,7 +23,7 @@ interface ClipEntry {
 }
 
 const CLIPS = table.clips as Readonly<Record<LocomotionClip, ClipEntry>>;
-export const CLIP_FPS = table.fps;
+const CLIP_FPS = table.fps;
 export const LOCOMOTION_CLIPS = Object.keys(CLIPS) as LocomotionClip[];
 
 export const clipOf = (clip: LocomotionClip): ClipEntry => CLIPS[clip];
@@ -101,7 +101,7 @@ function feetDistance(a: FeetState, b: FeetState): number {
   return Math.sqrt(sum);
 }
 
-export interface Match {
+interface Match {
   readonly clip: LocomotionClip;
   readonly seconds: number;
   readonly cost: number;

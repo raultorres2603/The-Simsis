@@ -46,8 +46,8 @@ At the game's 30 frames per second a test limits any jump to 320 m/s².
 
 ## Seen in the browser
 
-Pictures were taken from the running page and looked at. Desktop sizes only: characters are drawn by the same canvas on a phone, and
-no panel changed.
+Pictures were taken from the running page and looked at, on desktop sizes. At 390 × 844 the plaza with an account, a jog and a
+conversation were looked at too.
 
 | What                                                                                                            | Picture                                                                                                                                                           | Result                                                                                                        |
 | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
@@ -63,23 +63,29 @@ or a turn; two runs mixed out of step; soles floating over a slope; feet pulled 
 
 ## Frame rate
 
-Production builds, plaza, 1440 × 900, integrated Intel GPU (RPL-S), no limit of frames, runs interleaved. Medians of three.
-Limits: 5 % fewer frames or 1.5 ms more at p95.
+**Verdict: Low passes. Medium, High and Ultra are not proven.** The limit was that no repeat may lose more than 5 % of the frames or
+1.5 ms at p95, and repeats of those three tiers do. They fail in both directions and no tier is worse in every series, which points to the clock of the GPU
+and not to the change, but that is a reading and not a proof.
 
-| Tier   | FPS         | p95 ms      | GPU ms      | Draw calls  | Verdict          |
-| ------ | ----------- | ----------- | ----------- | ----------- | ---------------- |
-| Low    | 60.0 → 60.0 | 18.5 → 18.6 | 7.1 → 6.2   | 1393 → 1395 | Pass             |
-| Medium | 48.6 → 49.6 | see below   | see below   | 684 → 696   | Pass on 12 pairs |
-| High   | 39.3 → 39.6 | 30.8 → 31.4 | 18.4 → 18.2 | 871 → 889   | Pass             |
-| Ultra  | 37.2 → 39.9 | 32.3 → 32.2 | 19.8 → 18.2 | 868 → 886   | Pass             |
+Production builds, plaza, 1440 × 900, dpr 1, integrated Intel GPU (RPL-S), no limit of frames, runs interleaved. Medians of three.
 
-**Single repeats do go outside the limits, in both directions.** The clock of this GPU moves by up to 30 % between runs, most on
-Medium. There the first series said +10 % and the second −9 %, so it was run six more times with the order changed each time: −3 % by
-the median of those, between −16 % and +23 %. The mean of all 12 pairs is in the table. No tier is worse in every series. The game
-itself is limited to 30 frames. Raw files: [`bench/`](bench/) (`first` was measured before the last changes of the code).
+| Tier   | FPS         | p95 ms      | GPU ms      | Draw calls  | Repeats outside | Verdict      |
+| ------ | ----------- | ----------- | ----------- | ----------- | --------------- | ------------ |
+| Low    | 60.0 → 60.0 | 18.5 → 18.6 | 7.1 → 6.2   | 1393 → 1395 | 0 of 3          | Pass         |
+| Medium | 48.5 → 44.6 | 26.5 → 27.7 | 13.2 → 15.8 | 684 → 696   | 3 of 3          | Inconclusive |
+| High   | 39.3 → 39.6 | 30.8 → 31.4 | 18.4 → 18.2 | 871 → 889   | 1 of 3          | Inconclusive |
+| Ultra  | 37.2 → 39.9 | 32.3 → 32.2 | 19.8 → 18.2 | 868 → 886   | 2 of 3          | Inconclusive |
+
+Medium was run six more times with the order changed each time: between −16 % and +23 %, −3 % by the medians, 2 of 6 outside. The first
+series, before the last changes of the code, had said +10 %. The game itself is limited to 30 frames.
+
+Not as the benchmark asks: nobody was signed in, so the plaza had its neighbours and the local character but no other players; the
+files do not say whether the adaptive quality acted; and the two fixes of the review below came after the runs. Raw files:
+[`bench/`](bench/).
 
 Twelve walking characters hold 60 frames on every tier in both builds; they use 43 textures instead of 112. Posing one costs 0.026 ms
-(Node, one core). Not measured: an AMD or a phone GPU.
+(Node, one core). That test page is held at 60 frames by the browser, so it shows no cost
+below that. Not measured: a discrete, an AMD or a phone GPU.
 
 ## Size
 
@@ -96,15 +102,27 @@ No limit of `verify-assets.mjs` was raised.
 | Command                                         | Result                                                                                                                                       |
 | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm docs:check`, `lint`, `typecheck`, `build` | Pass; `eslint-suppressions.json` is unchanged                                                                                                |
-| `pnpm test`                                     | 1,913 tests: web 1,335, configuration 380, room 161, validation 37                                                                           |
+| `pnpm test`                                     | 1,916 tests: web 1,338, configuration 380, room 161, validation 37                                                                           |
 | `node --test scripts/test-canonical-rig.mjs`    | 4 of 4: random poses move the skin by less than 0.2 mm                                                                                       |
 | `node --test` of the two older clip converters  | 13 and 7 of 7                                                                                                                                |
 | `node scripts/verify-assets.mjs`                | Pass: 171 files, and 1,407 in the MakeHuman pack                                                                                             |
+| `podman compose --profile test run --rm smoke`  | Pass                                                                                                                                         |
 | `pnpm local:up`, `pnpm local:down`              | Every service healthy; two accounts played; nothing left running                                                                             |
 | `node scripts/browser-interaction-check.mjs`    | **Does not finish here, on `main` either:** Chromium stops drawing the tab behind, so its wave never ends. Replaced by two separate browsers |
 
 `pnpm format:check` stops at an old file of the Playwright tool in `.playwright-mcp/`, which Git ignores; every file of the repository
 passes.
+
+## Found by reviewing the diff
+
+The author reviewed the finished diff against the skills of the project. Tests and CI had passed with both of these:
+
+- **Trousers could vanish.** A helper that cuts a garment returned the garment itself when there was nothing to cut, and its caller
+  then freed it. It returns a copy again.
+- **People could turn around after getting up.** The gait controller did not hear that a seat had turned the character, and took it
+  for a turn on the spot. `pause()` tells it.
+
+Each has a test that fails without the fix.
 
 ## Known limits
 

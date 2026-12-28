@@ -14,7 +14,7 @@ export interface LegChain {
   readonly toe: THREE.Object3D | null;
 }
 
-export interface LegSolver {
+interface LegSolver {
   readonly legs: readonly LegChain[];
   /** Remembers the pose of the frame. Call before the first `reach` of a frame. */
   save(): void;

@@ -179,6 +179,16 @@ describe('interruptions', () => {
     expect(walker.motion.mode).toBe('still');
   });
 
+  it('does not turn around because a seat turned the character', async () => {
+    const walker = await createWalker('male');
+    const place = new THREE.Vector3();
+    for (let frame = 0; frame < 20; frame += 1) walker.step(FRAME, place, 0, 0);
+    walker.motion.pause();
+    walker.step(FRAME, place, Math.PI, 0);
+    expect(walker.motion.mode).toBe('still');
+    expect(walker.motion.bodyLag).toBe(0);
+  });
+
   it('hands the body over at once and starts again', async () => {
     const walker = await createWalker('male');
     measure(walker, 'straight', 3.4, 1);

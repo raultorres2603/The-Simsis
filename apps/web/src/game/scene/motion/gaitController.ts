@@ -1,4 +1,5 @@
 import { hashSeed } from '@the-simsis/game-config';
+import { fadeOf } from '../locomotion';
 import {
   STANDING_FEET,
   clipOf,
@@ -29,7 +30,7 @@ import {
 
 export type GaitMode = 'still' | 'start' | 'move' | 'stop' | 'turn';
 
-export interface GaitInput {
+interface GaitInput {
   /** Seconds. */
   readonly delta: number;
   /** Ground speed in metres per second; 0 when the character does not walk. */
@@ -43,7 +44,7 @@ export interface GaitInput {
   readonly turned: number;
 }
 
-export interface PlayedClip {
+interface PlayedClip {
   readonly clip: LocomotionClip;
   weight: number;
   seconds: number;
@@ -101,8 +102,6 @@ const STEADY_SECONDS = 0.1;
 
 /** Seconds until the body has made up half of the turn it is behind. */
 const BODY_HALF_LIFE = { standing: 0.25, walking: 0.06 };
-
-const fadeOf = (halfLife: number, delta: number): number => Math.pow(0.5, delta / halfLife);
 
 const clamp = (value: number, low: number, high: number): number =>
   Math.min(high, Math.max(low, value));

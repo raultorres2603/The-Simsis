@@ -15,6 +15,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { analyzeBodyRig, jointOf } from '../wardrobe/bodyRig';
 import {
   BODY_VERTEX_COUNT,
+  coveredBody,
   decodeVertexBits,
   disposeSharedGeometry,
   unionBits,
@@ -185,6 +186,35 @@ describe('body vertex bits', () => {
     const a = decodeVertexBits(btoa('\x01'));
     const b = decodeVertexBits(btoa('\x04\x80'));
     expect([...unionBits([a, b]).slice(0, 3)]).toEqual([5, 0x80, 0]);
+  });
+});
+
+describe('cutting a shared geometry', () => {
+  const shaped = () => {
+    const geometry = new THREE.BoxGeometry(1, 1, 1);
+    const count = geometry.getAttribute('position').count;
+    geometry.setAttribute('_vid', new THREE.BufferAttribute(new Uint16Array(count), 1));
+    geometry.morphAttributes.position = [new THREE.BufferAttribute(new Float32Array(count * 3), 3)];
+    geometry.morphTargetsRelative = true;
+    return geometry;
+  };
+
+  it('always gives a copy that can be released without harming the source', () => {
+    const source = shaped();
+    const copy = cutAtHeight(source, -100, 'below');
+    expect(copy).not.toBe(source);
+    disposeSharedGeometry(copy);
+    expect(source.getAttribute('position').count).toBe(24);
+  });
+
+  it('copies the skin only when something covers it, with the shapes of the face', () => {
+    const source = shaped();
+    expect(coveredBody(source, new Uint8Array(1))).toBe(source);
+    const covered = coveredBody(source, new Uint8Array([1]));
+    expect(covered).not.toBe(source);
+    expect(covered.getIndex()!.count).toBe(0);
+    expect(covered.morphAttributes.position).toBe(source.morphAttributes.position);
+    expect(covered.morphTargetsRelative).toBe(true);
   });
 });
 

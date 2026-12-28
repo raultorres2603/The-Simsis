@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { LegChain } from '../legRig';
+import { fadeOf } from '../locomotion';
 
 /**
  * TASK-089: where one foot has to be. It compares where the clip puts the foot with where the foot was
@@ -54,8 +55,6 @@ const UP = new THREE.Vector3(0, 1, 0);
 const IDENTITY = new THREE.Quaternion();
 const normal = new THREE.Vector3();
 const ball = new THREE.Vector3();
-
-export const fadeOf = (halfLife: number, delta: number): number => Math.pow(0.5, delta / halfLife);
 
 export class FootTrack {
   /** World offset from where the clip has the ankle to where it has to be. */
