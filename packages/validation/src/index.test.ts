@@ -621,7 +621,9 @@ describe('the kitchen (TASK-087)', () => {
   it('accepts what the browser may ask, and nothing else', () => {
     expect(parseClientMessage(start)).toEqual(start);
     expect(parseClientMessage({ ...start, recipeId: 'caviar' })).toBeNull();
-    expect(parseClientMessage({ ...start, servings: 9 })).toBeNull();
+    for (const servings of [0, 3, 9]) {
+      expect(parseClientMessage({ ...start, servings })).toBeNull();
+    }
     expect(parseClientMessage({ ...start, expectedCoins: -1 })).toBeNull();
     expect(parseClientMessage({ type: 'home-cook', action: 'finish' })).toBeNull();
     expect(parseClientMessage({ type: 'home-cook', action: 'resume', doneMs: 5 })).toBeNull();

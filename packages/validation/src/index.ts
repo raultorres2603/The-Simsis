@@ -10,6 +10,7 @@ import {
   MAX_HOME_ITEMS,
   MAX_FRIDGE_DISHES,
   MAX_SERVINGS,
+  SERVING_CHOICES,
   PLATE_COUNT,
   ROOM_LIMITS,
   SHOP_IDS,
@@ -296,7 +297,7 @@ export const homeCookStartMessageSchema = z.strictObject({
   type: z.literal('home-cook-start'),
   requestId: z.uuid(),
   recipeId: recipeIdSchema,
-  servings: servingsSchema,
+  servings: z.literal(SERVING_CHOICES),
   expectedCoins: coinsSchema,
 });
 
