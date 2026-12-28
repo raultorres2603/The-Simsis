@@ -182,7 +182,7 @@ function RecipeOrder({
   );
 }
 
-/** What stops another recipe: no news of the kitchen, a dish not done yet, or one on the worktop. */
+/** What stops another recipe: no news of the kitchen, a dish not done yet or one on the worktop. */
 function InTheWay() {
   const { t } = useTranslation();
   const close = usePanelClose();
