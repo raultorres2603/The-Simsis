@@ -131,10 +131,13 @@ preferences. If the GLB or WebGL is unavailable, a themed 2D stage stands in wit
 - **Retargeting:** only quaternion tracks are kept. Root translation and scale are dropped, assimp
   helper-node rotations are remapped to the base bone, and unresolved tracks are ignored. This keeps
   the avatar in place and works on both skeletons without Blender.
-- **Walking:** people walk slowly, jog at the player's speed of `3.4` and run above that, with recorded
+- **Walking:** a click walks at `1.6` m/s and a double click jogs at `3.4` (TASK-090), with recorded
   starts, stops and turns. Their feet stay where they step. Each person has a way of walking of their own.
 - **Faces:** people blink, look around, talk with their lips, smile, laugh, open the mouth for the fork and
   chew. Asleep, their eyes are shut.
+- **Working and eating:** hands go to a thing before it moves, close on it and take it with them, and the
+  back, the hips, the shoulders and the eyes go with the hands. At a table people lean over the plate, take
+  the fork to the mouth with the elbow out, and sit up to chew.
 - **Interaction overlays:** SitDown (one-shot) crossfades to a Sitting loop; StandUp (one-shot)
   returns to locomotion. Talking loops for three seconds when standing; SittingTalking loops for
   three seconds while seated, then returns to Sitting. Sit is upper-body-compatible through the

@@ -2,7 +2,7 @@
 
 > **Status:** living
 > **Owner:** game-design
-> **Last reviewed:** 2026-12-27
+> **Last reviewed:** 2026-12-28
 > **Source of truth:** `apps/web/src/game/systems/useKeyboard.ts`
 > **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-010-smooth-object-animations.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`
 > **Related code:** `apps/web/src/game/systems/CameraRig.tsx`, `apps/web/src/game/systems/sceneContextMenu.ts`, `apps/web/src/game/interactions/actionExecutor.ts`, `apps/web/src/ui/hud/ActionMenu.tsx`, `apps/web/src/ui/hud/ZoomControls.tsx`, `apps/web/src/ui/hud/useFullscreen.ts`, `apps/web/src/ui/components/PanelShell.tsx`, `apps/web/src/ui/panels/AvatarPanel.tsx`, `apps/web/src/ui/panels/SettingsPanel.tsx`
@@ -22,10 +22,10 @@
 
 | Action                  | Input                                                            | What happens                                                                                                                    |
 | ----------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Move (click mode)       | Click on the ground, or tap it                                   | The avatar computes a path around obstacles and walks toward the target at 3.4 units/s. A click on furniture walks to its foot. |
-| Run (click mode)        | Double-click on the ground                                       | The avatar runs toward the target at 5.8 units/s along a computed path.                                                         |
+| Move (click mode)       | Click on the ground, or tap it                                   | The avatar computes a path around obstacles and walks toward the target at 1.6 units/s. A click on furniture walks to its foot. |
+| Jog (click mode)        | Double-click on the ground, or tap it twice                      | The avatar jogs toward the target at 3.4 units/s along a computed path. The next single click walks again.                      |
 | Cancel click target     | Any WASD or arrow key press while in click mode                  | Clears the click target; the avatar stops.                                                                                      |
-| Move (keyboard mode)    | `W` `A` `S` `D` or the arrow keys                                | The avatar moves in the isometric plane at 3.4 units per second.                                                                |
+| Move (keyboard mode)    | `W` `A` `S` `D` or the arrow keys                                | The avatar walks in the isometric plane at 1.6 units per second, and jogs at 3.4 while `Shift` is held.                         |
 | Zoom in / out           | Mouse wheel over the scene                                       | Changes the zoom multiplier by ±0.07 per wheel step.                                                                            |
 | Zoom in / out           | On-screen zoom buttons                                           | Changes the zoom multiplier by ±0.12 per press.                                                                                 |
 | Reset camera            | On-screen reset button or the settings panel                     | Restores the default zoom and snaps the camera to the player.                                                                   |
@@ -49,7 +49,7 @@
 | Stand up                | Any click or movement key while seated                           | Plays stand-up, takes the short contact step, and unlocks queued movement.                                                      |
 | Talk while chatting     | Send a chat message                                              | Plays a 3-second talk overlay and shows a speech bubble over the author.                                                        |
 
-The default control mode is **click-to-move**. Click the ground to walk, double-click to run. The
+The default control mode is **click-to-move**. Click the ground to walk, double-click to jog. The
 movement keys are tracked as held or not held, not as discrete presses. There is no gamepad support
 or touch joystick.
 
@@ -57,12 +57,12 @@ or touch joystick.
 
 The Settings panel exposes two control modes:
 
-- **Click** (default): single click walks to the target at 3.4 units/s; double-click runs at 5.8
+- **Click** (default): single click walks to the target at 1.6 units/s; double-click jogs at 3.4
   units/s; a WASD or arrow press cancels the current click target. The canvas cursor becomes a
   crosshair in click mode. A click inside a prop walks to the nearest reachable spot beside it. When
   the way is blocked, the avatar tries up to three other routes, then stops and says "I can't get
   there." Seated players are walked around.
-- **Keyboard**: WASD/arrows drive the avatar directly; left clicks on the canvas are ignored.
+- **Keyboard**: WASD/arrows drive the avatar directly, at a walk or, with `Shift`, at a jog; left clicks on the canvas are ignored.
 
 The active mode is persisted in `the-simsis-preferences` alongside the locale and graphics tier.
 Switching modes resets the click target and keyboard state so the new mode starts clean.
@@ -178,7 +178,7 @@ does not trap focus when no panel is open.
 
 ## Mobile and small screens
 
-- A tap walks and a double tap runs, in click mode. Holding a finger still for half a second acts, like the right click
+- A tap walks and a double tap jogs, in click mode. Holding a finger still for half a second acts, like the right click
   ([`sceneAction.ts`](../../apps/web/src/game/systems/sceneAction.ts)).
 - Zoom buttons and other icon controls remain at least 44 × 44 CSS pixels. The zoom stack also holds
   the fullscreen button; it is reachable at 390 × 844 and exposes the same localized label.
@@ -226,8 +226,8 @@ The control labels are player-facing strings, so they live in
 
 | Key                          | Spanish                                                                                       | English                                                                                    |
 | ---------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `hud.hint`                   | `WASD o flechas para moverte · Clic derecho para usar`                                        | `WASD or arrows to move · Right-click to use`                                              |
-| `hud.hint.click`             | `Clic para moverte · Clic derecho para usar`                                                  | `Click to move · Right-click to use`                                                       |
+| `hud.hint`                   | `WASD o flechas para caminar · Mayús para trotar · Clic derecho para usar`                    | `WASD or arrows to walk · Shift to jog · Right-click to use`                               |
+| `hud.hint.click`             | `Clic para caminar · Doble clic para trotar · Clic derecho para usar`                         | `Click to walk · Double-click to jog · Right-click to use`                                 |
 | `hud.zoomIn`                 | `Acercar`                                                                                     | `Zoom in`                                                                                  |
 | `hud.zoomOut`                | `Alejar`                                                                                      | `Zoom out`                                                                                 |
 | `hud.resetView`              | `Centrar cámara`                                                                              | `Reset camera`                                                                             |
@@ -237,8 +237,8 @@ The control labels are player-facing strings, so they live in
 | `settings.controls.mode`     | `Modo de control`                                                                             | `Control mode`                                                                             |
 | `settings.controls.click`    | `Clic`                                                                                        | `Click`                                                                                    |
 | `settings.controls.keyboard` | `Teclado`                                                                                     | `Keyboard`                                                                                 |
-| `settings.controls.hint`     | `Clic para moverte · Doble clic para correr · Clic derecho, o el dedo quieto, para usar algo` | `Click to move · Double-click to run · Right-click, or hold your finger, to use something` |
-| `settings.controls.move`     | `WASD o flechas: moverte`                                                                     | `WASD or arrows: move`                                                                     |
+| `settings.controls.hint`     | `Clic para caminar · Doble clic para trotar · Clic derecho, o el dedo quieto, para usar algo` | `Click to walk · Double-click to jog · Right-click, or hold your finger, to use something` |
+| `settings.controls.move`     | `WASD o flechas: caminar; con Mayús, trotar`                                                  | `WASD or arrows: walk; with Shift, jog`                                                    |
 | `settings.controls.zoom`     | `Rueda del ratón: zoom`                                                                       | `Mouse wheel: zoom`                                                                        |
 | `settings.controls.chat`     | `Enter: enviar mensaje`                                                                       | `Enter: send message`                                                                      |
 | `chat.placeholder`           | `Escribe un mensaje…`                                                                         | `Write a message…`                                                                         |

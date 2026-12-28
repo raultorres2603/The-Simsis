@@ -1843,6 +1843,14 @@ Measurements are in the [evidence](../reviews/TASK-082/evidence.md).
 
 Measurements are in the [evidence](../reviews/TASK-084/evidence.md).
 
+## TASK-090 hands that work
+
+[Specification](../specs/TASK-090-fluid-animation.md) · [Evidence](../reviews/TASK-090/evidence.md)
+
+Only the pose of who works or eats costs more: one more joint in each shoulder, the hips and two joints of the back, for one or two
+people at a time. No asset, draw call or material changed. In the plaza, Low passes its limits; Medium, High and Ultra are not
+proven, because single repeats of those tiers are outside in a comparison of the same scene.
+
 ## TASK-089 gaits, feet and faces
 
 [Specification](../specs/TASK-089-character-fidelity.md) · [Evidence](../reviews/TASK-089/evidence.md) ·

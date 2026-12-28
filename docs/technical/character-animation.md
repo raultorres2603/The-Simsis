@@ -4,7 +4,7 @@
 > **Owner:** engineering
 > **Last reviewed:** 2026-12-28
 > **Source of truth:** `packages/game-config/src/characterVariants.ts`, `apps/web/src/game/scene/CharacterModel.tsx`
-> **Related spec:** `docs/specs/TASK-057-character-animation-variants.md`, `docs/specs/TASK-059-character-realism.md`, `docs/specs/TASK-089-character-fidelity.md`
+> **Related spec:** `docs/specs/TASK-057-character-animation-variants.md`, `docs/specs/TASK-059-character-realism.md`, `docs/specs/TASK-089-character-fidelity.md`, `docs/specs/TASK-090-fluid-animation.md`
 > **Related code:** `apps/web/src/game/scene/motion/`, `apps/web/src/game/scene/face/`, `apps/web/src/game/scene/variantLayer.ts`, `apps/web/src/game/scene/locomotion.ts`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/scene/characterAnimation.ts`
 
 ## Purpose
@@ -38,7 +38,7 @@ gives back what it found, in the opposite order, before the next frame, so nothi
 | 3     | Inertial blend               | The jump between two motions                               |
 | 4     | Posture offsets              | Torso, neck and seated postures (variants)                 |
 | 5     | Foot planting                | Legs and the height of the hips                            |
-| 6     | Work and meal layers         | Arms, fingers, bending; crouching puts the feet back       |
+| 6     | Work and meal layers         | Arms, shoulders, back and head; the hips over the feet     |
 | 7     | Twist joints, then the face  | Forearm and shoulder skin; face shapes and eyes            |
 | 8     | Springs and cloth (wardrobe) | Hair, bags and skirts, over the finished pose              |
 
@@ -75,6 +75,32 @@ the offsets after it, so offsets never accumulate. Thicker lying poses also lift
 Four Mesh2Motion clips stand like a fighter, one foot half a metre ahead. Only their upper body is used
 (`usedPart` in `characterAnimation.ts`); the legs come from the idle clip.
 
+## Working with the hands (TASK-082, TASK-090)
+
+Whoever cooks, washes up, delivers or puts furniture together has a stage that says, for any second, where
+everything is and where each hand belongs (`WorkPose`). It never says how to get there.
+[`workLayer.ts`](../../apps/web/src/game/scene/workLayer.ts) does that part, the same for all of them:
+
+- **The way of a hand** ([`handPath.ts`](../../apps/web/src/game/scene/motion/handPath.ts)). When the place of
+  a hand jumps to another thing, the hand leaves with the speed it had, goes there by an arc in 0.2 to 0.5 s,
+  by the distance, opens on the way and closes on it. Once there it is exactly on it, however that moves.
+- **The body follows from the hands.** The back turns to the hand that is further, the weight goes to its
+  side, the shoulder gives when the arm is almost straight, and the head turns to what the hands do, or to
+  `look`. When an arm is still too short, the back bends by what is missing (`shortOf`).
+- **Bending** ([`posture.ts`](../../apps/web/src/game/scene/motion/posture.ts)). Low things are for the knees,
+  far ones for the back, and 60 % of a lean is in the hips, with the feet put back by the leg solver. The same
+  numbers say where a dish is before a chest that has bent (`withPosture`), so it never goes through the face.
+- **Wrists** do not bend more than 60 degrees from the forearm.
+
+What an act has to do ([`kitchenActs.ts`](../../apps/web/src/game/scene/home/activity/kitchenActs.ts),
+[`tableActs.ts`](../../apps/web/src/game/scene/home/activity/tableActs.ts)): tell a hand its next place some
+0.4 s before the thing begins to move, and call `workDoor`, `workCabinet` or `stoop` before asking where the
+chest is. [`contact.test.ts`](../../apps/web/src/game/scene/home/activity/contact.test.ts) plays every recipe
+and errand with the bones of both bodies and fails when something moves with no palm on it, when a dish gets
+to the face or when a hand goes faster than 6 m/s.
+
+Remote players: the room says that somebody cooks, not how, so others do not see these movements.
+
 ## Carrying and eating (TASK-070)
 
 No clip is involved. After the mixer and the posture offsets, `createMealLayer`
@@ -90,6 +116,9 @@ local axes. The layer saves each bone it turns and `restore()` puts it back befo
 - The dine action is an anchored action like Sit with `leadInSeconds` in its enter phase. The sit-down
   clip is held on its first frame while the dish is served; every window shifts by the lead-in.
 - The plate position is the seat's `mealSpot`, derived from the café table in front of the chair.
+- Cutlery has a hold over a plate on the table, one over a dish in the other hand and one at the mouth
+  (`CUTLERY` in `mealLayer.ts`, TASK-090). The hand goes on behind the tool, the index finger lies along it, and
+  the elbow goes out as the fork goes up. The back leans to the plate and to the fork, and rises to chew.
 - Posture and gesture variants, standing and seated, pause while an item is held: looking around would
   move the face away from the fork.
 - A change between carrying, serving, eating and leaving blends from the last pose, relative to the body.
@@ -99,13 +128,13 @@ local axes. The layer saves each bone it turns and `restore()` puts it back befo
 
 ## Locomotion
 
-The game moves the character ([`locomotion.ts`](../../apps/web/src/game/scene/locomotion.ts): 12 units/s² up,
-a short glide down). [`gaitController.ts`](../../apps/web/src/game/scene/motion/gaitController.ts) only
+The game moves the character ([`locomotion.ts`](../../apps/web/src/game/scene/locomotion.ts)): a click walks at
+1.6 m/s and a double click, or Shift, jogs at 3.4 (`WALK_SPEED` and `JOG_SPEED`, TASK-090). A walk gets to its speed
+at 4.5 m/s² and a jog at 12. [`gaitController.ts`](../../apps/web/src/game/scene/motion/gaitController.ts) only
 follows, with the 19 clips of `locomotion.glb`:
 
 - **Walking, jogging and running** are loops that share the same moment of the step, so any mix of them is a
-  step. The mix comes from the speed: a walk up to 1.75 m/s, a jog from 2.25, towards a run from 3. The
-  player's 3.4 m/s is a jog, as it is for people. The cadence comes from the stride of the mix and from the
+  step. The mix comes from the speed: a walk up to 2 m/s, a jog from 2.5, towards a run above 3.4. The cadence comes from the stride of the mix and from the
   ground really covered, so the feet do not slide, step back while the body still turns, and stop at a wall.
 - **Setting off** plays a recorded start by the ground covered, and **stopping** the recorded stop whose
   feet and distance left are nearest to those of the moment (`matchFeet`).
@@ -115,8 +144,9 @@ follows, with the 19 clips of `locomotion.glb`:
   half-life of 0.07 s ([`inertialBlend.ts`](../../apps/web/src/game/scene/motion/inertialBlend.ts)).
 - **Everybody walks a little differently:** the seed mixes two recorded ways of walking and says which foot
   goes first. Every client computes the same.
-- Remote avatars estimate their speed from interpolation, with hysteresis, because the server only sends a
-  `moving` flag. Told to stop, they coast for 0.08 s in the choice of the clip.
+- Setting off at a walk plays the start of a walk, also when the speed is there from one frame to the next.
+- Remote avatars estimate their speed from interpolation, because the server only sends a `moving` flag. So
+  nothing but the interpolation may place them while they walk: neither a render nor the action overlay. Told to stop, they coast for 0.08 s in the choice of the clip.
 
 ## Feet on the floor
 
@@ -178,8 +208,9 @@ tier cap; the rest hold their rest pose. Details and tiers:
 - Feet still slide 0.2 m/s in a jog and 0.8 in a run, where the foot rolls off the floor, and 0.4 when the
   player turns around at full speed: the game reverses in one frame and a body cannot.
 - Text cannot direct the generated motion, so cooking and talking have no generated clips
-  ([ADR-0008](../adr/ADR-0008-generated-motion-and-one-skeleton.md)).
-- Hands reach what the meal and work layers tell them to. Nothing puts them on a table or an armrest.
+  ([ADR-0008](../adr/ADR-0008-generated-motion-and-one-skeleton.md)). Work is posed, as described above.
+- Skin shows at the collar of the default shirt when both arms are far ahead, as at a table.
+- Hands reach what the meal and work layers tell them to. Nothing else puts them on a table or an armrest.
 - Position messages that arrive 200 ms or more late can show a remote player in the wrong gait for
   a moment.
 - Variants depend on each client's clock; very different clocks can show different variants.
@@ -211,6 +242,10 @@ node scripts/capture-character.mjs --url http://localhost:5173/ --out OUT --plan
 node scripts/gait-metrics.mjs OUT/jog.gait.json
 ```
 
+To see somebody work, from any side and without signing in, open
+`?mallProbe=1&map=house&walls=down&zoom=380&do=cook:roast-chicken:4&follow=60,18`; `do=` also takes `serve:`, `store:`, `wash:`
+and `dress`. For a table, `?characterProbe=1&motion=dine&item=roast-chicken&cam=table`.
+
 Routes: `straight`, `stops`, `reverse`, `corners`, `speeds` and `spin`; `ground=slope|stairs` for a floor that
 is not flat; `face=jawOpen:0.4,browDown:1` holds a face; `motion=talk|sleep|eat|dine|sit`.
 
@@ -221,6 +256,8 @@ is not flat; `face=jawOpen:0.4,browDown:1` holds a face; `motion=talk|sleep|eat|
 - [TASK-059 spec](../specs/TASK-059-character-realism.md) and [record](../tasks/TASK-059.md)
 - [TASK-089 spec](../specs/TASK-089-character-fidelity.md), [record](../tasks/TASK-089.md) and
   [evidence](../reviews/TASK-089/evidence.md)
+- [TASK-090 spec](../specs/TASK-090-fluid-animation.md), [record](../tasks/TASK-090.md) and
+  [evidence](../reviews/TASK-090/evidence.md)
 - [Motion pipeline](../../scripts/motion/README.md)
 - [Characters guide](../game/characters.md)
 - [Assets and licensing](assets-licensing.md)

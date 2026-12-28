@@ -136,17 +136,17 @@ are in [`packages/validation/src/index.ts`](../../packages/validation/src/index.
 
 The `move` client message now carries an optional `running: boolean` field. The change is additive:
 old clients omit the field, and the server treats it as `false`. New clients send `running: true`
-when the player is running (double-click in click-to-move mode) or omit it for normal walks. The
+while the player goes faster than a walk (a double click, Shift, or a hurried step in the kitchen) and omit it otherwise. The
 server selects the clamp speed accordingly:
 
 ```
-maxSpeed = running ? RUN_SPEED : PLAYER_SPEED  // 5.8 or 3.4 units/s
+maxSpeed = running ? JOG_SPEED : WALK_SPEED  // 3.4 or 1.6 units/s (TASK-090)
 target   = clampMoveStep(current, desired, elapsed, maxSpeed)
 ```
 
 `PROTOCOL_VERSION` stays at `1` (at the time) because the change adds an optional field without altering message
 semantics. The `running` flag does not unlock new actions; it only relaxes the per-message distance
-budget. A malicious client that always sends `running: true` is still clamped to `5.8` units/s, which
+budget. A malicious client that always sends `running: true` is still clamped to `3.4` units/s, which
 is the fastest speed the server will accept.
 
 ### Equipment sync (protocol v4, TASK-060)
@@ -273,8 +273,8 @@ did not change.
    about 10 Hz while moving.
 2. The room consumes one move token. If the bucket is empty, it drops the message silently.
 3. The room computes `moveBudgetSeconds(lastAcceptedAt, now)`, capped at 0.5 s.
-4. It selects the clamp speed: `RUN_SPEED` (5.8 units/s) when the client reports `running: true`,
-   otherwise `PLAYER_SPEED` (3.4 units/s).
+4. It selects the clamp speed: `JOG_SPEED` (3.4 units/s) when the client reports `running: true`,
+   otherwise `WALK_SPEED` (1.6 units/s).
 5. It clamps the requested position to a circular distance budget around the current position at the
    selected speed, then applies `moveWithCollision` for bounds, the fountain, every solid prop, and
    the four buildings.

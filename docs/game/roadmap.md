@@ -12,7 +12,7 @@
 > **In this build:** TASK-001 is approved. TASK-003 Phases 3.1–3.5 approved. TASK-004 approved.
 > TASK-005 approved: tier retune, graphics-adapter preference, renderer detection, benchmark harness.
 > TASK-006 approved: networked Wave emote with 2s server-authoritative cooldown.
-> TASK-007 approved: click-to-move (default) + double-click to run, WASD toggle, persisted preference.
+> TASK-007 approved: click-to-move (default) + double-click to run (a jog since TASK-090), WASD toggle, persisted preference.
 > TASK-008 approved: A* pathfinding on a 54×54 grid, client-side follower with re-pathing.
 > TASK-009 approved: interaction menu, sit/stand/talk animations, prop collision, seated-player
 > collision, and chat speech bubbles.
