@@ -13,30 +13,9 @@ import {
   pileSpot,
   plateSpotOn,
 } from './places';
-import { arc, type Workbench } from './Workbench';
+import { arc, raised, type Workbench } from './Workbench';
 
 /** Serving, storing, washing up and the wardrobe (TASK-087). */
-
-type TableAct = Extract<
-  Act,
-  | 'take-plate'
-  | 'dish-up'
-  | 'dish-up-inside'
-  | 'take-portion'
-  | 'take-portion-inside'
-  | 'store-dish'
-  | 'pick-plate'
-  | 'scrub'
-  | 'put-plate'
-  | 'load-plate'
-  | 'open-doors'
-  | 'close-doors'
->;
-
-const raised = (point: THREE.Vector3, up: number): THREE.Vector3 => {
-  point.y += up;
-  return point;
-};
 
 /** From the middle of a plate to each hand. */
 const PLATE_GRIP = 0.12;
@@ -280,7 +259,7 @@ function wardrobe(bench: Workbench, amount: number, areHandsOn: boolean): void {
 const openDoors: ActShow = ({ bench, t }) => wardrobe(bench, ramp(t, 0.22, 0.88), t < 0.9);
 const closeDoors: ActShow = ({ bench, t }) => wardrobe(bench, 1 - ramp(t, 0.08, 0.82), t < 0.9);
 
-export const TABLE_ACTS: Readonly<Record<TableAct, ActShow>> = {
+export const TABLE_ACTS = {
   'take-plate': takePlate,
   'dish-up': dishUp,
   'dish-up-inside': dishUpInside,
@@ -293,4 +272,4 @@ export const TABLE_ACTS: Readonly<Record<TableAct, ActShow>> = {
   'load-plate': loadPlate,
   'open-doors': openDoors,
   'close-doors': closeDoors,
-};
+} satisfies Partial<Record<Act, ActShow>>;

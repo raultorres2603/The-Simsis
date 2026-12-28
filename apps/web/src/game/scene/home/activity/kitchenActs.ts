@@ -22,28 +22,9 @@ import {
   toolsSpot,
 } from './places';
 import { BOARD_SIZE, PAN, type SlicedIngredient } from './props';
-import { arc, type Workbench } from './Workbench';
+import { arc, raised, type Workbench } from './Workbench';
 
 /** Every act of cooking (TASK-087), from the fridge to the dish on the worktop. */
-
-type CookingAct = Extract<
-  Act,
-  | 'take-food'
-  | 'put-food'
-  | 'take-tools'
-  | 'put-tools'
-  | 'chop'
-  | 'lift-pan'
-  | 'stir'
-  | 'pan-off'
-  | 'pour'
-  | 'garnish'
-  | 'lift-dish'
-  | 'load-oven'
-  | 'watch-oven'
-  | 'empty-oven'
-  | 'put-dish'
->;
 
 const QUARTER = Math.PI / 2;
 
@@ -53,11 +34,6 @@ const FROM_PARCEL = 0.25;
 /** Between two angles, the short way round. */
 const between = (from: number, to: number, amount: number): number =>
   from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * amount;
-
-const raised = (point: THREE.Vector3, up: number): THREE.Vector3 => {
-  point.y += up;
-  return point;
-};
 
 /** What is being made, in the pan or in its dish: `main` and `cut` from 0 to 1. */
 function fill({ pan, dish, ovenLight }: StageProps, servings: number, main: number, cut: number) {
@@ -483,7 +459,7 @@ const putDish: ActShow = (moment) => {
   if (t < 0.66) bench.carry(raised(at.clone(), 0.03), DISH_GRIP);
 };
 
-export const KITCHEN_ACTS: Readonly<Record<CookingAct, ActShow>> = {
+export const KITCHEN_ACTS = {
   'take-food': takeFood,
   'put-food': putFood,
   'take-tools': takeTools,
@@ -499,4 +475,4 @@ export const KITCHEN_ACTS: Readonly<Record<CookingAct, ActShow>> = {
   'watch-oven': watchOven,
   'empty-oven': emptyOven,
   'put-dish': putDish,
-};
+} satisfies Partial<Record<Act, ActShow>>;

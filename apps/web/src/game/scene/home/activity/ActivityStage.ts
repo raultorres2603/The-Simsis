@@ -340,7 +340,7 @@ export class ActivityStage {
   // -------------------------------------------------------------------------
 
   private reset(): void {
-    for (const piece of this.articulated) piece.openAll(0);
+    for (const piece of this.articulated) piece.closeAll();
     for (const object of this.propObjects()) object.visible = false;
   }
 

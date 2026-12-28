@@ -39,7 +39,7 @@ interface Footprint {
   readonly halfZ: number;
 }
 
-const WORKTOP = 0.9;
+export const WORKTOP = 0.9;
 
 interface DoorRow {
   readonly from: number;
@@ -294,14 +294,16 @@ function buildKitchenSink(builder: PartBuilder, shape: Footprint): void {
   doors(builder, 'wood', { from: -halfX, to: halfX, count: 2, y: 0.49, height: 0.74, front });
 }
 
-/** Top of the shelf in the middle of a wall unit. */
-export const WALL_UNIT_SHELF = 1.79;
+const WALL_UNIT_BOTTOM = 1.47;
+/** Top of the lower board of a wall unit, and of the shelf in its middle. */
+export const WALL_UNIT_FLOOR = WALL_UNIT_BOTTOM + BOARD;
+const WALL_UNIT_SHELF = 1.79;
 
 function buildKitchenWallUnit(builder: PartBuilder, { halfX, halfZ }: Footprint): void {
   const width = halfX * 2;
   const carcass: Carcass = {
     halfX,
-    bottom: 1.47,
+    bottom: WALL_UNIT_BOTTOM,
     top: 2.13,
     back: -halfZ,
     front: halfZ - 0.02,
@@ -312,12 +314,16 @@ function buildKitchenWallUnit(builder: PartBuilder, { halfX, halfZ }: Footprint)
     () => {
       sides(builder, carcass);
       back(builder, carcass);
-      for (const y of [1.47 + BOARD / 2, WALL_UNIT_SHELF - BOARD / 2, 2.13 - BOARD / 2]) {
+      for (const y of [
+        WALL_UNIT_BOTTOM + BOARD / 2,
+        WALL_UNIT_SHELF - BOARD / 2,
+        2.13 - BOARD / 2,
+      ]) {
         shelf(builder, carcass, y);
       }
     },
   );
-  lining(builder, { halfX, halfZ }, [1.47 + BOARD + 0.001, WALL_UNIT_SHELF + 0.001]);
+  lining(builder, { halfX, halfZ }, [WALL_UNIT_FLOOR + 0.001, WALL_UNIT_SHELF + 0.001]);
   doors(builder, 'wood', {
     from: -halfX,
     to: halfX,
@@ -332,7 +338,7 @@ function buildKitchenWallUnit(builder: PartBuilder, { halfX, halfZ }: Footprint)
 }
 
 /** The inside of the oven, half as wide as `halfX` says, and the height of its rack. */
-export const OVEN_CAVITY = { halfX: 0.25, from: 0.29, to: 0.69 } as const;
+const OVEN_CAVITY = { halfX: 0.25, from: 0.29, to: 0.69 } as const;
 export const OVEN_RACK = 0.335;
 
 /** The door with a window that is seen through: the same outline as the closed one. */
