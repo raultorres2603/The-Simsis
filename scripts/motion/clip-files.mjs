@@ -1,9 +1,11 @@
 // Writes animation-only GLBs on the canonical skeleton (TASK-089).
 import { Document } from '@gltf-transform/core';
-import { io } from '../makehuman/gltf-tools.mjs';
+import { io, load } from '../makehuman/gltf-tools.mjs';
 import { canonicalRig } from '../makehuman/canonical-rig.mjs';
 import { PREFIX } from '../makehuman/rig.mjs';
 import { reduceKeys } from '../prepare-mesh2motion-clips.mjs';
+
+const { dedup } = await load('@gltf-transform/functions');
 
 /** Degrees a joint may stray between two kept keys. */
 const TOLERANCE_DEGREES = 0.25;
@@ -82,12 +84,6 @@ export async function writeClips(path, clips) {
       add('Hips', 'translation', 'VEC3', new Float32Array(values), times, false);
     }
   }
-  await document.transform(
-    (
-      await import('../makehuman/gltf-tools.mjs').then(({ load }) =>
-        load('@gltf-transform/functions'),
-      )
-    ).dedup(),
-  );
+  await document.transform(dedup());
   await io.write(path, document);
 }

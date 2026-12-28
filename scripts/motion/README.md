@@ -63,4 +63,6 @@ hunch or hold their arms up: about one in five walks could be used. Then look at
 - **Every loop starts when the left foot lands.** `retarget.py` stops when a take has no such step, because
   loops are mixed in step.
 - **Clips do not move the character.** The path is in the table, not in the GLB.
+- The takes that ship are kept in the git-ignored `assets-src/kimodo/`, next to the Mixamo sources, in the
+  same folders `generate.py` writes: give it to `retarget.py` as `CANDIDATES` when no GPU is at hand.
 - Nothing of Kimodo, and no BVH or Blender file, enters the repository.
