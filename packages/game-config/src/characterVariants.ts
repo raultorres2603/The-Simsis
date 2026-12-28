@@ -35,10 +35,16 @@ export type PoseOffsets = Partial<Record<PoseBone, BoneOffset>>;
 
 /** Extra clip roles that only variants use. */
 export type VariantClipRole =
-  | 'IdleRelaxed'
   | 'IdleArmsFolded'
   | 'IdleHandOnHip'
-  | 'IdleShake'
+  | 'IdleShift'
+  | 'IdleLook'
+  | 'IdleSigh'
+  | 'TalkHappy'
+  | 'TalkShrug'
+  | 'TalkLaugh'
+  | 'TalkExplain'
+  | 'Acknowledge'
   | 'TalkingGesture'
   | 'TalkingNod'
   | 'WaveGreeting'
@@ -78,10 +84,11 @@ export const VARIANT_SETS: Record<VariantSetId, VariantSet> = {
     blendSeconds: 0.45,
     variants: [
       { id: 'neutral', weight: 5 },
-      { id: 'relaxed', weight: 3, clip: 'IdleRelaxed' },
       { id: 'armsFolded', weight: 2, clip: 'IdleArmsFolded', cooldown: 2 },
       { id: 'handOnHip', weight: 2, clip: 'IdleHandOnHip', cooldown: 2 },
-      { id: 'shake', weight: 1, clip: 'IdleShake', oneShot: true, cooldown: 4 },
+      { id: 'shift', weight: 5, clip: 'IdleShift' },
+      { id: 'look', weight: 2, clip: 'IdleLook', oneShot: true, cooldown: 3 },
+      { id: 'sigh', weight: 1, clip: 'IdleSigh', oneShot: true, cooldown: 6 },
       { id: 'lookLeft', weight: 1, bones: { Neck: [0, 18, 0], Head: [0, 22, 0] }, cooldown: 2 },
       { id: 'lookRight', weight: 1, bones: { Neck: [0, -18, 0], Head: [0, -22, 0] }, cooldown: 2 },
     ],
@@ -93,6 +100,10 @@ export const VARIANT_SETS: Record<VariantSetId, VariantSet> = {
       { id: 'talk', weight: 3 },
       { id: 'gesture', weight: 3, clip: 'TalkingGesture' },
       { id: 'nod', weight: 1, clip: 'TalkingNod', cooldown: 2 },
+      { id: 'explain', weight: 3, clip: 'TalkExplain' },
+      { id: 'happy', weight: 1, clip: 'TalkHappy', cooldown: 3 },
+      { id: 'shrug', weight: 1, clip: 'TalkShrug', cooldown: 3 },
+      { id: 'laugh', weight: 1, clip: 'TalkLaugh', cooldown: 4 },
     ],
   },
   sittingTalking: {
@@ -109,6 +120,7 @@ export const VARIANT_SETS: Record<VariantSetId, VariantSet> = {
     variants: [
       { id: 'wave', weight: 2 },
       { id: 'greeting', weight: 1, clip: 'WaveGreeting' },
+      { id: 'acknowledge', weight: 1, clip: 'Acknowledge' },
     ],
   },
   sitting: {

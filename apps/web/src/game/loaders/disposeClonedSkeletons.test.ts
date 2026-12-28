@@ -36,6 +36,18 @@ describe('disposeClonedSkeletons (TASK-048)', () => {
     expect(sourceDispose).not.toHaveBeenCalled();
   });
 
+  it('gives the meshes of one character one skeleton, and two characters two', () => {
+    const source = skinnedScene();
+    const [first] = source.children as THREE.SkinnedMesh[];
+    const second = new THREE.SkinnedMesh(first!.geometry, first!.material);
+    second.bind(new THREE.Skeleton(first!.skeleton.bones, first!.skeleton.boneInverses));
+    source.add(second);
+    const [one, other] = [cloneAssetScene(source), cloneAssetScene(source)];
+    expect(new Set(skeletons(one)).size).toBe(1);
+    expect(skeletons(one)[0]).not.toBe(skeletons(other)[0]);
+    expect(skeletons(one)[0]!.bones[0]).not.toBe(first!.skeleton.bones[0]);
+  });
+
   it('frees the bone texture and disposes a shared skeleton once', () => {
     const root = skinnedScene();
     const [skeleton] = skeletons(root);

@@ -1,63 +1,8 @@
-import { RECIPES, STARTER_HOME, homePieces } from '@the-simsis/game-config';
-import type { HomeItem, HomePlate } from '@the-simsis/game-types';
 import * as THREE from 'three';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { REQUESTS, stageFor, type Request } from './stage.testutil';
 
-vi.mock('../../../../auth/client', () => ({
-  getSupabaseClient: () => null,
-  isAuthConfigured: () => false,
-}));
-
-const { useWorldStore } = await import('../../../../state/useWorldStore');
-const { ActivityStage } = await import('./ActivityStage');
-type StageOptions = ConstructorParameters<typeof ActivityStage>[0];
-type Request = StageOptions['request'];
-
-const DISHWASHER: HomeItem = {
-  id: 'dw',
-  sku: 'dishwasher',
-  at: { x: 30, z: 8, rotation: 0 },
-  paidCoins: 1,
-};
-const ITEMS = [...STARTER_HOME.items, DISHWASHER];
-const material = new THREE.MeshBasicMaterial();
-const kit = { palette: { get: () => material }, library: {} } as unknown as StageOptions['kit'];
-
-function stageFor(request: Request, fromSeconds = 0) {
-  useWorldStore.getState().setMap('house', null);
-  return new ActivityStage({
-    request,
-    pieces: homePieces(ITEMS, () => true),
-    items: ITEMS,
-    dirtyPlates: 1,
-    kit,
-    detail: 'high',
-    from: { x: 3.5, z: -1.75 },
-    heading: 0,
-    fromSeconds,
-  });
-}
-
-const dish = (recipeId: (typeof RECIPES)[number]['id'], place: 'worktop' | 'fridge') => ({
-  id: 'd',
-  recipeId,
-  servings: 3,
-  cookedServings: 4,
-  place,
-  goesOffAt: 0,
-});
-const plate: HomePlate = { id: 'p', recipeId: 'roast-chicken', x: 0.5, z: -0.8 };
-const REQUESTS: readonly (readonly [string, Request])[] = [
-  ...RECIPES.map(({ id }) => [`cook ${id}`, { kind: 'cook', recipeId: id, servings: 4 }] as const),
-  ['serve', { kind: 'serve', dish: dish('roast-chicken', 'worktop') }],
-  ['serve from the fridge', { kind: 'serve', dish: dish('tomato-pasta', 'fridge') }],
-  ['take a baguette', { kind: 'serve', dish: dish('ham-baguette', 'worktop') }],
-  ['take a baguette from the fridge', { kind: 'serve', dish: dish('ham-baguette', 'fridge') }],
-  ['store', { kind: 'store', dish: dish('garden-salad', 'worktop') }],
-  ['wash up', { kind: 'wash', plate, how: 'sink' }],
-  ['load the dishwasher', { kind: 'wash', plate, how: 'dishwasher' }],
-  ['dress', { kind: 'dress', itemId: 'house-wardrobe' }],
-];
+type Stage = ReturnType<typeof stageFor>;
 
 const visible = (root: THREE.Object3D): THREE.Mesh[] => {
   const found: THREE.Mesh[] = [];
@@ -92,7 +37,7 @@ describe('somebody who uses the furniture', () => {
 
   it('shows the same at a moment whichever way it got there', () => {
     const request: Request = { kind: 'cook', recipeId: 'vegetable-lasagna', servings: 2 };
-    const places = (stage: InstanceType<typeof ActivityStage>, seconds: number) => {
+    const places = (stage: Stage, seconds: number) => {
       stage.update(seconds);
       return visible(stage.group).map((mesh) => {
         mesh.updateWorldMatrix(true, false);
@@ -109,8 +54,8 @@ describe('somebody who uses the furniture', () => {
     const request: Request = { kind: 'cook', recipeId: 'roast-chicken', servings: 4 };
     const from = { x: 3.5, z: -1.75 };
     // The cutting begins: the walk is from where they are now, and not from the last place.
-    const stage = stageFor(request, 16);
-    expect(stage.update(16).position).toEqual(from);
+    const stage = stageFor(request, 17);
+    expect(stage.update(17).position).toEqual(from);
     expect(visible(stage.group).length).toBeGreaterThan(10);
   });
 

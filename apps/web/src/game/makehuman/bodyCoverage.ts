@@ -35,7 +35,8 @@ export function isMakeHumanBody(geometry: THREE.BufferGeometry): boolean {
 
 /**
  * The body without the triangles whose three corners are covered. It shares
- * every vertex buffer with `source`; release it with `disposeSharedGeometry`.
+ * every vertex buffer with `source`; release it with `disposeSharedGeometry`. It is `source` itself when
+ * nothing is covered.
  */
 export function coveredBody(
   source: THREE.BufferGeometry,
@@ -49,7 +50,13 @@ export function coveredBody(
     const id = ids.getX(i);
     covered[i] = (hidden[id >> 3] ?? 0) & (1 << (id & 7)) ? 1 : 0;
   }
-  return withoutTriangles(source, (a, b, c) => Boolean(covered[a] && covered[b] && covered[c]));
+  const hides = (a: number, b: number, c: number) =>
+    Boolean(covered[a] && covered[b] && covered[c]);
+  // Nothing to hide: sharing the source also shares what the GPU keeps for its face shapes.
+  let any = false;
+  for (let i = 0; i < index.count && !any; i += 3)
+    any = hides(index.getX(i), index.getX(i + 1), index.getX(i + 2));
+  return any ? withoutTriangles(source, hides) : source;
 }
 
 /**
@@ -60,11 +67,6 @@ export function withoutTriangles(
   source: THREE.BufferGeometry,
   drop: (a: number, b: number, c: number) => boolean,
 ): THREE.BufferGeometry {
-  const out = new THREE.BufferGeometry();
-  out.name = source.name;
-  for (const [name, attribute] of Object.entries(source.attributes)) {
-    out.setAttribute(name, attribute);
-  }
   const index = source.getIndex()!;
   const kept: number[] = [];
   for (let i = 0; i < index.count; i += 3) {
@@ -73,6 +75,15 @@ export function withoutTriangles(
     const c = index.getX(i + 2);
     if (!drop(a, b, c)) kept.push(a, b, c);
   }
+  const out = new THREE.BufferGeometry();
+  out.name = source.name;
+  for (const [name, attribute] of Object.entries(source.attributes)) {
+    out.setAttribute(name, attribute);
+  }
+  for (const [name, targets] of Object.entries(source.morphAttributes)) {
+    out.morphAttributes[name as 'position'] = targets;
+  }
+  out.morphTargetsRelative = source.morphTargetsRelative;
   out.setIndex(kept);
   out.boundingBox = source.boundingBox;
   out.boundingSphere = source.boundingSphere;

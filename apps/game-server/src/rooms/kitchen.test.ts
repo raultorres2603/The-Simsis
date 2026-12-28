@@ -245,8 +245,8 @@ describe('cooking (TASK-087)', () => {
     // The browser says that it is over long before it can be.
     vi.advanceTimersByTime(12_000);
     await cook('stop');
-    expect(store.saves).toEqual([{ doneMs: 8_000, isWorking: false }]);
-    expect(tab.kitchen).toMatchObject({ cooking: { doneMs: 8_000, playerId: null }, dishes: [] });
+    expect(store.saves).toEqual([{ doneMs: 9_500, isWorking: false }]);
+    expect(tab.kitchen).toMatchObject({ cooking: { doneMs: 9_500, playerId: null }, dishes: [] });
     await cook('resume');
     vi.advanceTimersByTime(45_000);
     await cook('stop');
@@ -265,7 +265,7 @@ describe('cooking (TASK-087)', () => {
       await vi.advanceTimersByTimeAsync(0);
     }
     expect(store.saves.map((save) => save.doneMs)).toEqual(
-      [8, 16, 27, 35, 45, 53].map((s) => s * 1000),
+      [9.5, 17, 27, 35, 45, 53].map((s) => s * 1000),
     );
     expect(tab.kitchen.dishes).toHaveLength(1);
     expect(tab.attachment.cooking).toBeNull();
@@ -287,7 +287,7 @@ describe('cooking (TASK-087)', () => {
     });
     await vi.advanceTimersByTimeAsync(0);
     expect(tab.last('player-action')?.actionId).toBe('sit');
-    expect(store.saves).toEqual([{ doneMs: 16_000, isWorking: false }]);
+    expect(store.saves).toEqual([{ doneMs: 17_000, isWorking: false }]);
     // Seated, nobody cooks.
     await cook('resume');
     expect(tab.attachment.cooking).toBeNull();

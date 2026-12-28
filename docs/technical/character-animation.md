@@ -2,16 +2,48 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-17
+> **Last reviewed:** 2026-12-28
 > **Source of truth:** `packages/game-config/src/characterVariants.ts`, `apps/web/src/game/scene/CharacterModel.tsx`
-> **Related spec:** `docs/specs/TASK-057-character-animation-variants.md`, `docs/specs/TASK-059-character-realism.md`
-> **Related code:** `apps/web/src/game/scene/variantLayer.ts`, `apps/web/src/game/scene/locomotion.ts`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/scene/characterAnimation.ts`
+> **Related spec:** `docs/specs/TASK-057-character-animation-variants.md`, `docs/specs/TASK-059-character-realism.md`, `docs/specs/TASK-089-character-fidelity.md`, `docs/specs/TASK-090-fluid-animation.md`
+> **Related code:** `apps/web/src/game/scene/motion/`, `apps/web/src/game/scene/face/`, `apps/web/src/game/scene/variantLayer.ts`, `apps/web/src/game/scene/locomotion.ts`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/scene/characterAnimation.ts`
 
 ## Purpose
 
-How characters vary their poses and how movement speeds up, slows down, and turns. All of it is
+How characters walk, stand, turn, keep their feet on the floor and move their faces, and how they vary their
+poses. All of it is
 cosmetic and client-side: the server, the action catalog's triggers, and the wire protocol do not
 know about variants.
+
+## The skeleton (TASK-089)
+
+Both bodies stand on one canonical skeleton with the joint names of Mixamo
+([`canonical-rig.mjs`](../../scripts/makehuman/canonical-rig.mjs)). A clip holds local rotations on it and
+does the same on both. Three kinds of joints are new: the eyes, a twist joint in each forearm and one in
+each upper arm. New joints go at the end of the list: a garment file refers to its joints by number.
+
+A forearm used to turn as one piece. Now the skin between elbow and wrist follows the twist joint, which
+rolls 60 % of the way with the hand ([`twistLayer.ts`](../../apps/web/src/game/scene/motion/twistLayer.ts)).
+Garments get the same split of weights when they are first worn
+([`twistWeights.ts`](../../apps/web/src/game/makehuman/twistWeights.ts)), so cloth and skin stay together.
+
+## Who poses the body, and in which order
+
+[`characterMotion.ts`](../../apps/web/src/game/scene/motion/characterMotion.ts) lists the layers. Each one
+gives back what it found, in the opposite order, before the next frame, so nothing adds up.
+
+| Order | Layer                        | Owns                                                       |
+| ----- | ---------------------------- | ---------------------------------------------------------- |
+| 1     | Gait controller              | Which walking clips play, at which moment and how strongly |
+| 2     | Mixer                        | The pose of the clips                                      |
+| 3     | Inertial blend               | The jump between two motions                               |
+| 4     | Posture offsets              | Torso, neck and seated postures (variants)                 |
+| 5     | Foot planting                | Legs and the height of the hips                            |
+| 6     | Work and meal layers         | Arms, shoulders, back and head; the hips over the feet     |
+| 7     | Twist joints, then the face  | Forearm and shoulder skin; face shapes and eyes            |
+| 8     | Springs and cloth (wardrobe) | Hair, bags and skirts, over the finished pose              |
+
+Whoever moves a character does it with the frame priority `MOVE_FIRST`, before the character is posed:
+feet meet the floor where the character stands now.
 
 ## Variants
 
@@ -24,9 +56,9 @@ or the NPC name.
 
 | Situation               | Variants                                                                          |
 | ----------------------- | --------------------------------------------------------------------------------- |
-| Standing                | idle, relaxed, arms folded, hand on hip, a one-shot shake, look left or right     |
-| Talking (stand or seat) | the base clip, a gesture clip, a nod                                              |
-| Waving                  | the shipped wave or a greeting                                                    |
+| Standing                | idle, shifting the weight, arms folded, hand on hip, look around, a sigh          |
+| Talking (stand or seat) | the base clip, gestures, explaining, a shrug, a laugh, a nod                      |
+| Waving                  | the shipped wave, a greeting or a nod with the hand                               |
 | Sitting                 | neutral, relaxed, lean forward, casual legs, plus small head and posture gestures |
 | Sleeping                | on the back, on the side, curled                                                  |
 
@@ -40,12 +72,34 @@ falls back to the base clip.
 blends between postures. Each frame it restores the clip pose **before** `mixer.update` and applies
 the offsets after it, so offsets never accumulate. Thicker lying poses also lift the body a little.
 
-## Two track conventions
+Four Mesh2Motion clips stand like a fighter, one foot half a metre ahead. Only their upper body is used
+(`usedPart` in `characterAnimation.ts`); the legs come from the idle clip.
 
-The Mixamo clips rotate the helper nodes of the runtime rigs
-(`<bone>_$AssimpFbx$_Rotation`). The Mesh2Motion clips rotate the base bones. Playing or holding
-both for one joint adds the two rotations (arms crossed over the chest), so tracks are matched by
-joint, with the helper suffix removed (`jointOfTrack` in `characterAnimation.ts`).
+## Working with the hands (TASK-082, TASK-090)
+
+Whoever cooks, washes up, delivers or puts furniture together has a stage that says, for any second, where
+everything is and where each hand belongs (`WorkPose`). It never says how to get there.
+[`workLayer.ts`](../../apps/web/src/game/scene/workLayer.ts) does that part, the same for all of them:
+
+- **The way of a hand** ([`handPath.ts`](../../apps/web/src/game/scene/motion/handPath.ts)). When the place of
+  a hand jumps to another thing, the hand leaves with the speed it had, goes there by an arc in 0.2 to 0.5 s,
+  by the distance, opens on the way and closes on it. Once there it is exactly on it, however that moves.
+- **The body follows from the hands.** The back turns to the hand that is further, the weight goes to its
+  side, the shoulder gives when the arm is almost straight, and the head turns to what the hands do, or to
+  `look`. When an arm is still too short, the back bends by what is missing (`shortOf`).
+- **Bending** ([`posture.ts`](../../apps/web/src/game/scene/motion/posture.ts)). Low things are for the knees,
+  far ones for the back, and 60 % of a lean is in the hips, with the feet put back by the leg solver. The same
+  numbers say where a dish is before a chest that has bent (`withPosture`), so it never goes through the face.
+- **Wrists** do not bend more than 60 degrees from the forearm.
+
+What an act has to do ([`kitchenActs.ts`](../../apps/web/src/game/scene/home/activity/kitchenActs.ts),
+[`tableActs.ts`](../../apps/web/src/game/scene/home/activity/tableActs.ts)): tell a hand its next place some
+0.4 s before the thing begins to move, and call `workDoor`, `workCabinet` or `stoop` before asking where the
+chest is. [`contact.test.ts`](../../apps/web/src/game/scene/home/activity/contact.test.ts) plays every recipe
+and errand with the bones of both bodies and fails when something moves with no palm on it, when a dish gets
+to the face or when a hand goes faster than 6 m/s.
+
+Remote players: the room says that somebody cooks, not how, so others do not see these movements.
 
 ## Carrying and eating (TASK-070)
 
@@ -62,6 +116,9 @@ local axes. The layer saves each bone it turns and `restore()` puts it back befo
 - The dine action is an anchored action like Sit with `leadInSeconds` in its enter phase. The sit-down
   clip is held on its first frame while the dish is served; every window shifts by the lead-in.
 - The plate position is the seat's `mealSpot`, derived from the café table in front of the chair.
+- Cutlery has a hold over a plate on the table, one over a dish in the other hand and one at the mouth
+  (`CUTLERY` in `mealLayer.ts`, TASK-090). The hand goes on behind the tool, the index finger lies along it, and
+  the elbow goes out as the fork goes up. The back leans to the plate and to the fork, and rises to chew.
 - Posture and gesture variants, standing and seated, pause while an item is held: looking around would
   move the face away from the fork.
 - A change between carrying, serving, eating and leaving blends from the last pose, relative to the body.
@@ -71,14 +128,53 @@ local axes. The layer saves each bone it turns and `restore()` puts it back befo
 
 ## Locomotion
 
-- Speed ramps up at 12 units/s², brakes near a click target, and glides briefly after keys are
-  released (`locomotion.ts`).
-- Walk and Run playback follows the ground speed within 0.7–1.45× and 0.8–1.35×. Switching between
-  them keeps the step phase.
-- The body pitches with acceleration and banks into turns (at most 0.1 and 0.12 rad). The lean is
-  visual only; collision and position do not change.
-- Remote avatars estimate their own speed from interpolation, with hysteresis between walk and run,
-  because the server only sends a `moving` flag.
+The game moves the character ([`locomotion.ts`](../../apps/web/src/game/scene/locomotion.ts)): a click walks at
+1.6 m/s and a double click, or Shift, jogs at 3.4 (`WALK_SPEED` and `JOG_SPEED`, TASK-090). A walk gets to its speed
+at 4.5 m/s² and a jog at 12. [`gaitController.ts`](../../apps/web/src/game/scene/motion/gaitController.ts) only
+follows, with the 19 clips of `locomotion.glb`:
+
+- **Walking, jogging and running** are loops that share the same moment of the step, so any mix of them is a
+  step. The mix comes from the speed: a walk up to 2 m/s, a jog from 2.5, towards a run above 3.4. The cadence comes from the stride of the mix and from the
+  ground really covered, so the feet do not slide, step back while the body still turns, and stop at a wall.
+- **Setting off** plays a recorded start by the ground covered, and **stopping** the recorded stop whose
+  feet and distance left are nearest to those of the moment (`matchFeet`).
+- **Turning on the spot** by more than 0.6 rad plays a recorded turn by the angle; the body follows the
+  heading of the game with a short delay, only on screen.
+- **Every change is a cut** to the new motion. The difference with what was on screen dies away with a
+  half-life of 0.07 s ([`inertialBlend.ts`](../../apps/web/src/game/scene/motion/inertialBlend.ts)).
+- **Everybody walks a little differently:** the seed mixes two recorded ways of walking and says which foot
+  goes first. Every client computes the same.
+- Setting off at a walk plays the start of a walk, also when the speed is there from one frame to the next.
+- Remote avatars estimate their speed from interpolation, because the server only sends a `moving` flag. So
+  nothing but the interpolation may place them while they walk: neither a render nor the action overlay. Told to stop, they coast for 0.08 s in the choice of the clip.
+
+## Feet on the floor
+
+[`footPlanting.ts`](../../apps/web/src/game/scene/motion/footPlanting.ts) and
+[`footTrack.ts`](../../apps/web/src/game/scene/motion/footTrack.ts), with the two-bone legs of `legRig.ts`:
+
+- A foot that is down stays where it is, up to 16 cm from where the clip has it. In the air the correction
+  dies away.
+- A foot is never inside the floor. On a slope the sole turns with it; the hips come down for the lower
+  foot, at most 35 cm. The floor is a function `height(x, z)` (prop `ground`); every map is flat today.
+- Who stands with a foot out of place brings it back with a small step, one at a time.
+- On a chair the hips stay, and feet more than 14 cm over the floor hang.
+- A character that was moved more than 60 cm in a frame forgets where its feet were.
+- On Low only the local player's feet are planted.
+
+## Faces
+
+Both bodies have a `Face` mesh with 19 shapes with ARKit names, teeth and a tongue
+([`faceShapes.ts`](../../apps/web/src/game/scene/face/faceShapes.ts)).
+[`faceController.ts`](../../apps/web/src/game/scene/face/faceController.ts) blinks every two to six seconds,
+moves the eyes, talks, bites and chews, on top of an expression that `expressionOf.ts` takes from what the
+body does. A beard takes the movement of the skin under it (`beardShapes.ts`).
+
+- **For a future voice:** pass `viseme` (the 15 Oculus names) and the lips follow it instead of the
+  syllables the controller makes up.
+- **Reduced motion:** the eyes do not wander and the brows stay calm; blinking stays.
+- **Distance:** faces move up to 5, 9, 14 and 20 m on Low, Medium, High and Ultra. Further away they rest,
+  and nothing is computed. Teeth and tongue are drawn only behind open lips.
 
 ## Secondary motion (TASK-059)
 
@@ -107,10 +203,14 @@ tier cap; the rest hold their rest pose. Details and tiers:
 - Other players see an empty plate being served; the food or cup replaces it when the diner starts to eat,
   because the room learns the item from the consumed receipt. Someone who joins during a meal sees the
   diner sitting without a dish until the next one.
-- Mouths do not open; the characters have no jaw bone.
-- The walk clip was authored at about 1.55 units/s and the game walks at 3.4, so some foot sliding
-  remains. A faster authored walk clip would be needed to remove it.
-- There are no authored start, stop, or turn clips and no foot IK.
+- The jaw opens at most 55 %: wider, the inside of the mouth comes out through the chin.
+- Lips move with made-up syllables: there is no voice to follow yet.
+- Feet still slide 0.2 m/s in a jog and 0.8 in a run, where the foot rolls off the floor, and 0.4 when the
+  player turns around at full speed: the game reverses in one frame and a body cannot.
+- Text cannot direct the generated motion, so cooking and talking have no generated clips
+  ([ADR-0008](../adr/ADR-0008-generated-motion-and-one-skeleton.md)). Work is posed, as described above.
+- Skin shows at the collar of the default shirt when both arms are far ahead, as at a table.
+- Hands reach what the meal and work layers tell them to. Nothing else puts them on a table or an armrest.
 - Position messages that arrive 200 ms or more late can show a remote player in the wrong gait for
   a moment.
 - Variants depend on each client's clock; very different clocks can show different variants.
@@ -125,16 +225,39 @@ tier cap; the rest hold their rest pose. Details and tiers:
 
 ```sh
 npx pnpm --filter @the-simsis/game-config exec vitest run src/characterVariants.test.ts
-npx pnpm --filter @the-simsis/web exec vitest run src/game/scene/variantLayer.test.ts src/game/scene/locomotion.test.ts
+npx pnpm --filter @the-simsis/web exec vitest run src/game/scene
+node --test scripts/test-canonical-rig.mjs
 node --test scripts/test-prepare-mesh2motion-clips.mjs
 node scripts/verify-assets.mjs
 npx pnpm --filter @the-simsis/web exec vitest run src/game/wardrobe
 ```
+
+To see and measure the feet, start the web server and give
+[`capture-character.mjs`](../../scripts/capture-character.mjs) a plan with `gait`:
+
+```sh
+echo '[{"name":"jog","tier":"high","wait":3,"gait":4,
+  "query":"model=kate&motion=route&route=straight&speed=3.4&cam=followSide"}]' > plan.json
+node scripts/capture-character.mjs --url http://localhost:5173/ --out OUT --plan plan.json
+node scripts/gait-metrics.mjs OUT/jog.gait.json
+```
+
+To see somebody work, from any side and without signing in, open
+`?mallProbe=1&map=house&walls=down&zoom=380&do=cook:roast-chicken:4&follow=60,18`; `do=` also takes `serve:`, `store:`, `wash:`
+and `dress`. For a table, `?characterProbe=1&motion=dine&item=roast-chicken&cam=table`.
+
+Routes: `straight`, `stops`, `reverse`, `corners`, `speeds` and `spin`; `ground=slope|stairs` for a floor that
+is not flat; `face=jawOpen:0.4,browDown:1` holds a face; `motion=talk|sleep|eat|dine|sit`.
 
 ## Related sources
 
 - [TASK-057 spec](../specs/TASK-057-character-animation-variants.md) and
   [record](../tasks/TASK-057.md)
 - [TASK-059 spec](../specs/TASK-059-character-realism.md) and [record](../tasks/TASK-059.md)
+- [TASK-089 spec](../specs/TASK-089-character-fidelity.md), [record](../tasks/TASK-089.md) and
+  [evidence](../reviews/TASK-089/evidence.md)
+- [TASK-090 spec](../specs/TASK-090-fluid-animation.md), [record](../tasks/TASK-090.md) and
+  [evidence](../reviews/TASK-090/evidence.md)
+- [Motion pipeline](../../scripts/motion/README.md)
 - [Characters guide](../game/characters.md)
 - [Assets and licensing](assets-licensing.md)

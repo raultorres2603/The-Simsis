@@ -6,7 +6,7 @@ import {
   type ActionId,
   type ClipPhaseProfile,
 } from './actions';
-import { PLAYER_SPEED } from './gameplay';
+import { WALK_SPEED } from './gameplay';
 import { DEFAULT_MAP, MAP_IDS, type MapId } from './maps';
 import {
   CHARACTER_STANDING_HALF_WIDTH,
@@ -788,9 +788,9 @@ function validateSettleSpeed(
   // Smooth cubic ease peak velocity factor: 1.5. Keep settle speed under the
   // normal walk speed so the scripted segment can never outrun a walker.
   const peakSpeed = (settleDistance * 1.5) / duration;
-  if (peakSpeed > PLAYER_SPEED + 1e-9) {
+  if (peakSpeed > WALK_SPEED + 1e-9) {
     errors.push(
-      `${path}: peak settle speed ${peakSpeed.toFixed(3)} exceeds walk speed ${PLAYER_SPEED}`,
+      `${path}: peak settle speed ${peakSpeed.toFixed(3)} exceeds walk speed ${WALK_SPEED}`,
     );
   }
 }

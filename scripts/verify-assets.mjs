@@ -111,7 +111,10 @@ const MESH2MOTION_FILE_COUNT = 9;
 const TASK_059_FILE_COUNT = 21;
 // TASK-077 home finishes: brick, walnut and herringbone, each the full 512/1K/2K ladder.
 const TASK_077_FILE_COUNT = 21;
-const EXPECTED_FILE_COUNT = 174;
+// TASK-089: one locomotion set replaces the four gait clips, two sets of standing and conversation
+// motions come in, and two Mesh2Motion idles leave.
+const TASK_089_FILE_COUNT = 3 - 4 - 2;
+const EXPECTED_FILE_COUNT = 171;
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 // These extensions are decoded by Three.js itself. Anything else (notably
 // Draco or Meshopt) would require fetching a third-party decoder.
@@ -1613,6 +1616,7 @@ function main() {
     TASK_044_FILE_COUNT +
     TASK_055_FILE_COUNT +
     MESH2MOTION_FILE_COUNT +
+    TASK_089_FILE_COUNT +
     TASK_059_FILE_COUNT +
     TASK_077_FILE_COUNT;
   if (expectedFileCount !== EXPECTED_FILE_COUNT) {

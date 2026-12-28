@@ -3,7 +3,7 @@
 // The node names, hierarchy and rest rotations stay exactly those the animation clips were
 // authored for; only the joint positions change. The MakeHuman mesh keeps its relaxed A-pose, so
 // the inverse bind matrix of each limb bone also carries the rotation between the two bind poses.
-const THREE = await import(
+export const THREE = await import(
   new URL('../../apps/web/node_modules/three/build/three.module.js', import.meta.url).href
 );
 
@@ -152,5 +152,7 @@ export function solveRig(rig, measured, scale) {
     );
     return bind.invert().toArray();
   });
-  return { nodes, joints: rig.joints, inverseBind };
+  /** Turn from the authored rest pose to the bind pose, by node name. */
+  const turns = new Map([...delta].map(([i, turn]) => [rig.nodes[i].name, turn]));
+  return { nodes, joints: rig.joints, inverseBind, turns };
 }

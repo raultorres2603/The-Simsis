@@ -67,11 +67,11 @@ const isOnHob = ({ steps }: RecipeDefinition): boolean => steps.includes('cook')
 function stepBeats(step: CookStep, recipe: RecipeDefinition): Beat[] {
   switch (step) {
     case 'gather':
-      return [beat('take-food', 'fridge', 5), beat('put-food', 'worktop', 3)];
+      return [beat('take-food', 'fridge', 6.1), beat('put-food', 'worktop', 3.4)];
     case 'tools':
-      return [beat('take-tools', 'cupboard', 4.8), beat('put-tools', 'worktop', 3.2)];
+      return [beat('take-tools', 'cupboard', 4.6), beat('put-tools', 'worktop', 2.9)];
     case 'chop':
-      return [beat('chop', 'worktop', 11)];
+      return [beat('chop', 'worktop', 10)];
     case 'cook':
       return [beat('lift-pan', 'worktop', 1.8), beat('stir', 'hob', 12.2)];
     case 'oven-in':
@@ -157,8 +157,8 @@ export const CLOSING_BEAT: Beat = beat('close-doors', 'wardrobe', 1.3);
 // Where and when
 // ---------------------------------------------------------------------------
 
-/** Metres a second with something in the hands, and radians a second. */
-const PACE = 1.7;
+/** Metres a second from one place to the next, with the first and last steps, and radians a second. */
+const PACE = 1.4;
 const TURN_PACE = 3.6;
 /** The most of a beat that goes in walking, when its time is fixed. */
 const MOST_WALKING = 0.5;

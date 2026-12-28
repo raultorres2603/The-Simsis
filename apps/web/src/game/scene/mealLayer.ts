@@ -124,6 +124,28 @@ function buildProps(itemId: string): ItemProps | null {
 /** What the hands are doing; a change blends from the last pose instead of jumping. */
 type PoseMode = 'none' | 'hand' | 'serving' | 'table' | 'eating';
 const BLEND_SECONDS = 0.5;
+type ToolHold = Readonly<
+  Record<'tool' | 'fingers' | 'palm', readonly [inward: number, up: number, ahead: number]>
+>;
+
+/**
+ * How cutlery is held (TASK-090), as directions towards the middle of the body, up and ahead. The hand goes on
+ * behind the tool, so the wrist hardly bends: over the plate the forearm comes from the edge of the table, and at the
+ * mouth from the side, with the elbow out.
+ */
+const CUTLERY: Readonly<Record<'held' | 'plate' | 'mouth', ToolHold>> = {
+  /** Over a dish that the other hand holds before the chest, where there is no room behind the tool. */
+  held: { tool: [0.5, -0.72, 0.48], fingers: [0.6, 0.08, 0.76], palm: [0.15, -0.95, 0] },
+  plate: { tool: [0.3, -0.45, 0.84], fingers: [0.24, -0.22, 0.94], palm: [0.3, -0.92, -0.2] },
+  mouth: { tool: [0.86, 0.1, -0.5], fingers: [0.8, 0.42, -0.34], palm: [0.2, -0.62, -0.76] },
+};
+/** Share of the length of the tool between its tip and the fingers. */
+const TOOL_GRIP = 0.74;
+/** The fingers round the handle, and the index finger along it. */
+const TOOL_CURL = { fingers: 0.92, index: 0.42 } as const;
+/** How the elbows hang: out and back for each metre down, and how far out the one that feeds goes. */
+const ELBOW = { out: 0.35, back: 0.25, raised: 0.75 } as const;
+
 /** Time for an arm to leave the clip and reach the item, or to go back. */
 const ARM_SECONDS = 0.45;
 
@@ -158,6 +180,8 @@ interface ArmState {
   readonly target: HandTarget;
   wanted: number;
   weight: number;
+  /** From 0 to 1, how much the elbow is out. */
+  raised: number;
 }
 
 export function createMealLayer(root: THREE.Object3D, rig: ArmRig): MealLayer {
@@ -177,8 +201,8 @@ export function createMealLayer(root: THREE.Object3D, rig: ArmRig): MealLayer {
   const fromPose = createSnapshot();
 
   const arms: Record<ArmSide, ArmState> = {
-    left: { target: createHandTarget(), wanted: 0, weight: 0 },
-    right: { target: createHandTarget(), wanted: 0, weight: 0 },
+    left: { target: createHandTarget(), wanted: 0, weight: 0, raised: 0 },
+    right: { target: createHandTarget(), wanted: 0, weight: 0, raised: 0 },
   };
 
   const forward = new THREE.Vector3();
@@ -427,14 +451,14 @@ export function createMealLayer(root: THREE.Object3D, rig: ArmRig): MealLayer {
     const eating = progress?.grip ?? 0;
     itemPosition
       .copy(chest)
-      .addScaledVector(UP, mix(-0.32, -0.25, eating))
+      .addScaledVector(UP, mix(-0.32, -0.34, eating))
       .addScaledVector(forward, 0.3);
     itemQuaternion.copy(bodyYaw);
     bowlHand('left', visual, 1);
     bowlHand('right', visual, 1 - swap);
     if (progress && props?.fork) {
       scratch.copy(itemPosition).addScaledVector(UP, visual.size * 0.8);
-      poseFork('right', scratch, progress, eating);
+      poseFork('right', scratch, progress, eating, 'held');
     }
   };
 
@@ -502,28 +526,39 @@ export function createMealLayer(root: THREE.Object3D, rig: ArmRig): MealLayer {
     dishPoint: THREE.Vector3,
     progress: MealProgress,
     on: number,
+    over: 'plate' | 'held' = 'plate',
   ): void => {
     if (!props?.fork) return;
     const { target } = arms[side];
     const { reach, work } = progress;
-    direction(side, 0.3, -0.75, 0.6, toolDirection);
-    direction(side, 0.55, 0.05, -0.8, toolAtMouth);
+    const dish = CUTLERY[over];
+    const atMouth = CUTLERY.mouth;
+    direction(side, ...dish.tool, toolDirection);
+    direction(side, ...atMouth.tool, toolAtMouth);
+    // It waits over the dish while they chew.
     tip
       .copy(dishPoint)
-      .addScaledVector(UP, 0.03 - work * 0.03)
+      .addScaledVector(UP, mix(0.05, 0, Math.min(1, work * 1.6)))
       .addScaledVector(leftward, (side === 'right' ? -1 : 1) * 0.02);
     tipAtMouth.copy(mouth).addScaledVector(forward, 0.004);
     tip.lerp(tipAtMouth, reach);
     // Arc outwards so the fork does not cut through the chest.
-    tip.addScaledVector(forward, Math.sin(reach * Math.PI) * 0.06);
-    toolDirection.lerp(toolAtMouth, reach).normalize();
-    grip.copy(tip).addScaledVector(toolDirection, -CUTLERY_LENGTH * 0.78);
+    tip.addScaledVector(forward, Math.sin(reach * Math.PI) * 0.05);
+    // Level on the way, so that nothing falls off.
+    toolDirection
+      .lerp(toolAtMouth, reach)
+      .addScaledVector(UP, Math.sin(reach * Math.PI) * 0.45)
+      .normalize();
+    grip.copy(tip).addScaledVector(toolDirection, -CUTLERY_LENGTH * TOOL_GRIP);
+    arms[side].raised = mix(0.4, 1, reach) * on;
 
-    const fingers = blendDirection(side, [0.25, -0.35, 0.9], [0.6, 0.62, -0.25], reach, scratch);
+    const fingers = blendDirection(side, dish.fingers, atMouth.fingers, reach, scratch);
+    fingers.addScaledVector(UP, Math.sin(reach * Math.PI) * 0.3).normalize();
     target.fingers.lerp(fingers, on).normalize();
-    const palmTo = blendDirection(side, [0.35, -0.9, -0.2], [0.35, -0.3, -0.85], reach, scratch);
+    const palmTo = blendDirection(side, dish.palm, atMouth.palm, reach, scratch);
     target.palm.lerp(palmTo, on).normalize();
-    target.curl = mix(target.curl, 0.7, on);
+    target.curl = mix(target.curl, TOOL_CURL.fingers, on);
+    target.index = mix(target.curl, TOOL_CURL.index, on);
     const palmLength = rig.lengths(side)[2];
     scratch
       .copy(grip)
@@ -542,17 +577,20 @@ export function createMealLayer(root: THREE.Object3D, rig: ArmRig): MealLayer {
   const poseKnife = (side: ArmSide, progress: MealProgress, on: number): void => {
     if (!props?.knife) return;
     const { target } = arms[side];
-    direction(side, 0.35, -0.6, 0.72, toolDirection);
-    const saw = Math.sin(progress.work * Math.PI * 6) * 0.018;
+    const cuts = Math.min(1, progress.work * 1.6);
+    direction(side, ...CUTLERY.plate.tool, toolDirection);
+    const saw = Math.sin(progress.work * Math.PI * 5) * 0.02 * cuts;
+    // Meanwhile it rests on the edge of the plate.
     tip
       .copy(spotPoint)
-      .addScaledVector(UP, mix(0.06, 0.022, progress.work))
-      .addScaledVector(leftward, (side === 'right' ? -1 : 1) * 0.035)
-      .addScaledVector(spotForward, saw);
-    grip.copy(tip).addScaledVector(toolDirection, -CUTLERY_LENGTH * 0.72);
-    direction(side, 0.25, -0.35, 0.9, target.fingers);
-    direction(side, 0.35, -0.9, -0.2, target.palm);
-    target.curl = 0.7;
+      .addScaledVector(UP, mix(0.035, 0.02, cuts))
+      .addScaledVector(leftward, (side === 'right' ? -1 : 1) * mix(0.075, 0.03, cuts))
+      .addScaledVector(spotForward, saw - (1 - cuts) * 0.03);
+    grip.copy(tip).addScaledVector(toolDirection, -CUTLERY_LENGTH * TOOL_GRIP);
+    direction(side, ...CUTLERY.plate.fingers, target.fingers);
+    direction(side, ...CUTLERY.plate.palm, target.palm);
+    target.curl = TOOL_CURL.fingers;
+    target.index = TOOL_CURL.index;
     const palmLength = rig.lengths(side)[2];
     target.wrist
       .copy(grip)
@@ -660,8 +698,8 @@ export function createMealLayer(root: THREE.Object3D, rig: ArmRig): MealLayer {
     // Spanish table manners: fork in the left hand when there is a knife, otherwise in the right.
     const forkSide: ArmSide = props?.knife ? 'left' : 'right';
     const { target } = arms[forkSide];
-    direction(forkSide, 0.25, -0.35, 0.9, target.fingers);
-    direction(forkSide, 0.35, -0.9, -0.2, target.palm);
+    direction(forkSide, ...CUTLERY.plate.fingers, target.fingers);
+    direction(forkSide, ...CUTLERY.plate.palm, target.palm);
     scratch
       .copy(spotPoint)
       .addScaledVector(UP, visual.shape === 'bowl' ? visual.size * 0.85 : 0.03);
@@ -757,6 +795,10 @@ export function createMealLayer(root: THREE.Object3D, rig: ArmRig): MealLayer {
 
       arms.left.wanted = 0;
       arms.right.wanted = 0;
+      arms.left.target.index = undefined;
+      arms.right.target.index = undefined;
+      arms.left.raised = 0;
+      arms.right.raised = 0;
       let leanWanted = 0;
       let nodWanted = 0;
       let chew = 0;
@@ -782,8 +824,10 @@ export function createMealLayer(root: THREE.Object3D, rig: ArmRig): MealLayer {
           leanWanted = 0.52 * down * (1 - back);
           nodWanted = 0.25 * (1 - back);
         } else if (dining && stage === 'seated' && progress) {
-          leanWanted = 0.2 * progress.grip;
-          nodWanted = mix(0.22, 0.02, progress.reach) * progress.grip;
+          // They go to meet what comes on the fork, and sit up to chew it.
+          const busy = Math.max(progress.work, progress.reach);
+          leanWanted = mix(0.24, 0.42, busy) * progress.grip;
+          nodWanted = mix(mix(0, 0.16, progress.work), -0.12, progress.reach) * progress.grip;
         } else if (!dining && progress) {
           nodWanted = mix(0.12, 0, progress.reach) * progress.grip;
         }
@@ -796,7 +840,7 @@ export function createMealLayer(root: THREE.Object3D, rig: ArmRig): MealLayer {
       swap += ((frame.waving && !dining ? 1 : 0) - swap) * ease;
       lean += (leanWanted - lean) * ease;
       nod += (nodWanted - nod) * ease;
-      rig.bend(forward, lean, nod + chew);
+      rig.bend(forward, { lean, nod: nod + chew });
 
       hideAll();
       if (active && props) {
@@ -845,11 +889,11 @@ export function createMealLayer(root: THREE.Object3D, rig: ArmRig): MealLayer {
         const arm = arms[side];
         const step = delta / ARM_SECONDS;
         arm.weight += Math.min(step, Math.max(-step, arm.wanted - arm.weight));
-        // Elbows hang down and slightly out.
+        const out = ELBOW.out + ELBOW.raised * arm.raised;
         pole
           .set(0, -1, 0)
-          .addScaledVector(leftward, side === 'right' ? -0.35 : 0.35)
-          .addScaledVector(forward, -0.25);
+          .addScaledVector(leftward, side === 'right' ? -out : out)
+          .addScaledVector(forward, -ELBOW.back);
         rig.pose(side, arm.target, pole, smooth(arm.weight, 0, 1));
       }
       return active;

@@ -28,10 +28,9 @@ import {
   findRoleClip,
   isOneShotActionClip,
   prepareCharacterClip,
-  resolveAvailableClip,
+  usedPart,
   type ActionOverlayPlayback,
   type CharacterActionTrigger,
-  type CharacterClipDecision,
   type CharacterClipRole,
   PROCEDURAL_SLEEP_ROLES,
 } from './characterAnimation';
@@ -54,7 +53,15 @@ export interface CharacterPoseState {
   spot: MealSpot | null;
 }
 
-const TALK_VARIANT_ROLES = ['TalkingGesture', 'TalkingNod', 'SittingChat'] as const;
+const TALK_VARIANT_ROLES = [
+  'TalkingGesture',
+  'TalkingNod',
+  'TalkExplain',
+  'TalkHappy',
+  'TalkShrug',
+  'TalkLaugh',
+  'SittingChat',
+] as const;
 
 const PROCEDURAL_SLEEP_DURATION: Record<(typeof PROCEDURAL_SLEEP_ROLES)[number], number> = {
   LieDown: LIE_DOWN_ENTER_PHASE.sourceDurationSeconds,
@@ -119,6 +126,8 @@ interface ActionClipLoaderProps {
   licensedActions?: WeakSet<THREE.AnimationAction>;
   /** Fills the bones the clip has no track for; see `completeWithPose`. */
   restPose?: THREE.AnimationClip | null;
+  /** Where the hips of this body rest, for the clips that sway them. */
+  hipsRest?: THREE.Vector3;
 }
 
 export function ActionClipLoader({
@@ -129,14 +138,15 @@ export function ActionClipLoader({
   registryRef,
   licensedActions,
   restPose,
+  hipsRest,
 }: ActionClipLoaderProps) {
   const gltf = useAssetGLTF(path);
   const action = useMemo(() => {
     const source = findRoleClip(gltf.animations, role);
     if (!source) return null;
-    const prepared = prepareCharacterClip(source, role, boneNames);
+    const prepared = prepareCharacterClip(source, role, boneNames, hipsRest);
     if (!prepared) return null;
-    const clip = restPose ? completeWithPose(prepared, restPose) : prepared;
+    const clip = restPose ? completeWithPose(usedPart(prepared, role), restPose) : prepared;
 
     const next = mixer.clipAction(clip);
     if (isOneShotActionClip(role)) {
@@ -146,7 +156,7 @@ export function ActionClipLoader({
       next.setLoop(THREE.LoopRepeat, Infinity);
     }
     return next;
-  }, [boneNames, gltf.animations, mixer, restPose, role]);
+  }, [boneNames, gltf.animations, hipsRest, mixer, restPose, role]);
 
   useLayoutEffect(() => {
     if (!action) return;
@@ -166,9 +176,7 @@ export function ActionClipLoader({
 const TALK_FAMILY: ReadonlySet<string> = new Set<CharacterClipRole>([
   'Talking',
   'SittingTalking',
-  'TalkingGesture',
-  'TalkingNod',
-  'SittingChat',
+  ...TALK_VARIANT_ROLES,
 ]);
 
 export interface CharacterActionFrame {
@@ -210,8 +218,6 @@ export interface CharacterActionOverlayProps {
   seatedActionId?: ActionId | null;
   active: boolean;
   motionRef: MutableRefObject<MotionState>;
-  decisionRef: MutableRefObject<CharacterClipDecision>;
-  available: ReadonlySet<CharacterClipRole>;
   actions: Partial<Record<CharacterClipRole, THREE.AnimationAction>>;
   currentClipRef: MutableRefObject<CharacterClipRole>;
   playbackRef: MutableRefObject<ActionOverlayPlayback>;
@@ -227,6 +233,8 @@ export interface CharacterActionOverlayProps {
   debugRef?: MutableRefObject<ActionOverlayDebug | null>;
   /** Licensed Idle clip used as the procedural sleep source (TASK-055). */
   idleClip?: THREE.AnimationClip | null;
+  /** Where the hips of this body rest, for the clips that sway them. */
+  hipsRest?: THREE.Vector3;
   /** Receives the lying pose every frame. */
   poseRef?: MutableRefObject<CharacterPoseState>;
   /** Picks the talking variant of the moment. */
@@ -249,8 +257,6 @@ export function CharacterActionOverlay({
   seatedActionId,
   active,
   motionRef,
-  decisionRef,
-  available,
   actions,
   currentClipRef,
   playbackRef,
@@ -260,6 +266,7 @@ export function CharacterActionOverlay({
   debugLocal = false,
   debugRef,
   idleClip = null,
+  hipsRest,
   poseRef,
   picker,
 }: CharacterActionOverlayProps) {
@@ -329,16 +336,15 @@ export function CharacterActionOverlay({
     currentActionRef.current = next;
   };
 
-  const fadeToLocomotion = (): void => {
+  const fadeToStanding = (): void => {
     const previous = currentActionRef.current;
-    const role = resolveAvailableClip(decisionRef.current.clip, available);
-    const target = actions[role] ?? actions.Idle;
+    const target = actions.Idle;
     if (target) {
       target.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
       if (previous && previous !== target) {
         target.crossFadeFrom(previous, CHARACTER_CROSSFADE_SECONDS, false);
       }
-      currentClipRef.current = role;
+      currentClipRef.current = 'Idle';
     }
 
     currentActionRef.current = null;
@@ -378,7 +384,7 @@ export function CharacterActionOverlay({
         currentActionRef.current.paused = true;
       }
     } else if (decision.transition.type === 'exit') {
-      fadeToLocomotion();
+      fadeToStanding();
     }
 
     // Chat variants swap the clip while the talk lasts.
@@ -535,6 +541,7 @@ export function CharacterActionOverlay({
               registryRef={registryRef}
               licensedActions={licensedActions}
               restPose={idleClip}
+              hipsRest={hipsRest}
             />
           </AssetBoundary>
         );

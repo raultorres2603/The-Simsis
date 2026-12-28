@@ -22,7 +22,7 @@
 ## Your avatar
 
 The live player avatar is a rigged GLB character: a man or a woman made with MakeHuman. The runtime fits
-each body to about `1.75` world units, plays an Idle/Walk/Run mixer, and tints the named meshes from the
+each body to about `1.75` world units, plays its clips on a mixer, and tints the named meshes from the
 shared palettes. `AvatarModel` still exists as the procedural fallback when an asset cannot load.
 
 The saved and sent value is still `remy` (man) or `kate` (woman). Those were the names of the Mixamo
@@ -124,17 +124,20 @@ preferences. If the GLB or WebGL is unavailable, a themed 2D stage stands in wit
 
 ## Animation and tinting
 
-- **Sources:** each character loads a character GLB plus separate idle, walk, and run GLBs. The
+- **Sources:** each character loads a character GLB plus a separate idle GLB and the shared walking set. The
   body files carry no clip; the man plays `remy-idle.glb` and the woman `kate-idle.glb`. Five shared
   animation-only GLBs add SitDown, Sitting, StandUp, Talking, and SittingTalking. Smaller shared
   Mesh2Motion GLBs add the idle, talking, and greeting variants.
 - **Retargeting:** only quaternion tracks are kept. Root translation and scale are dropped, assimp
   helper-node rotations are remapped to the base bone, and unresolved tracks are ignored. This keeps
   the avatar in place and works on both skeletons without Blender.
-- **State machine:** standing still plays Idle; moving below `4.2` units/s plays Walk; moving at or
-  above `4.2` units/s for `0.25` seconds plays Run. Crossfades last `0.2` seconds. Current movement
-  speed is `3.4`, so normal play uses Walk; Run is wired and unit-tested for a future sprint.
-  A missing clip degrades Run → Walk → Idle.
+- **Walking:** a click walks at `1.6` m/s and a double click jogs at `3.4` (TASK-090), with recorded
+  starts, stops and turns. Their feet stay where they step. Each person has a way of walking of their own.
+- **Faces:** people blink, look around, talk with their lips, smile, laugh, open the mouth for the fork and
+  chew. Asleep, their eyes are shut.
+- **Working and eating:** hands go to a thing before it moves, close on it and take it with them, and the
+  back, the hips, the shoulders and the eyes go with the hands. At a table people lean over the plate, take
+  the fork to the mouth with the elbow out, and sit up to chew.
 - **Interaction overlays:** SitDown (one-shot) crossfades to a Sitting loop; StandUp (one-shot)
   returns to locomotion. Talking loops for three seconds when standing; SittingTalking loops for
   three seconds while seated, then returns to Sitting. Sit is upper-body-compatible through the

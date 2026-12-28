@@ -1,26 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import {
-  RUN_ANIMATION_SPEED,
-  RUN_HOLD_SECONDS,
   WAVE_FRESH_MS,
   IDLE_WAVE_ARBITRATION,
   advanceWavePlayback,
   arbitrateWave,
-  availableCharacterClips,
   clearPreparedCharacterClipCache,
   findRoleClip,
   getPreparedCharacterClips,
   isOneShotActionClip,
   prepareCharacterClip,
   prepareCharacterClips,
-  resolveAvailableClip,
-  selectCharacterClip,
-  type CharacterClipDecision,
   type WaveArbitrationState,
+  usedPart,
 } from './characterAnimation';
-
-const IDLE: CharacterClipDecision = { clip: 'Idle', runHold: 0 };
 
 function quaternionTrack(name: string, keys = 2): THREE.QuaternionKeyframeTrack {
   const times = Array.from({ length: keys }, (_, index) => index);
@@ -31,50 +24,6 @@ function quaternionTrack(name: string, keys = 2): THREE.QuaternionKeyframeTrack 
 function clip(name: string, tracks: THREE.KeyframeTrack[], duration = 1): THREE.AnimationClip {
   return new THREE.AnimationClip(name, duration, tracks);
 }
-
-describe('character animation state machine', () => {
-  it('stays idle while standing still', () => {
-    expect(selectCharacterClip({ moving: false }, { clip: 'Run', runHold: 0.2 }, 0.5)).toEqual(
-      IDLE,
-    );
-  });
-
-  it('walks at the current player speed', () => {
-    expect(selectCharacterClip({ moving: true, speed: 3.4 }, IDLE, 0.5).clip).toBe('Walk');
-  });
-
-  it('requires the run threshold and the full hold before running', () => {
-    const first = selectCharacterClip({ moving: true, speed: RUN_ANIMATION_SPEED }, IDLE, 0.1);
-    expect(first.clip).toBe('Walk');
-    expect(first.runHold).toBeCloseTo(0.1, 6);
-
-    const second = selectCharacterClip(
-      { moving: true, speed: RUN_ANIMATION_SPEED },
-      first,
-      RUN_HOLD_SECONDS - 0.1,
-    );
-    expect(second.clip).toBe('Run');
-    expect(second.runHold).toBeCloseTo(RUN_HOLD_SECONDS, 6);
-  });
-
-  it('resets the hold when speed drops below the run threshold', () => {
-    const held = selectCharacterClip({ moving: true, speed: 5 }, IDLE, 0.2);
-    const slowed = selectCharacterClip({ moving: true, speed: 3.4 }, held, 0.1);
-    expect(slowed).toEqual({ clip: 'Walk', runHold: 0 });
-  });
-
-  it('defaults an omitted speed to the normal player speed', () => {
-    expect(selectCharacterClip({ moving: true }, IDLE, 0.5).clip).toBe('Walk');
-  });
-
-  it('degrades Run → Walk → Idle when clips are unavailable', () => {
-    expect(resolveAvailableClip('Run', new Set(['Idle', 'Walk', 'Run']))).toBe('Run');
-    expect(resolveAvailableClip('Run', new Set(['Idle', 'Walk']))).toBe('Walk');
-    expect(resolveAvailableClip('Run', new Set(['Idle']))).toBe('Idle');
-    expect(resolveAvailableClip('Walk', new Set(['Idle']))).toBe('Idle');
-    expect(resolveAvailableClip('Idle', new Set(['Idle']))).toBe('Idle');
-  });
-});
 
 describe('rotation-only clip preparation', () => {
   const bones = new Set(['mixamorigHips', 'mixamorigSpine1', 'mixamorigLeftArm']);
@@ -138,6 +87,23 @@ describe('rotation-only clip preparation', () => {
   });
 });
 
+describe('hips that sway', () => {
+  const bones = new Set(['mixamorigHips']);
+  const source = clip('Walk', [
+    quaternionTrack('mixamorigHips'),
+    new THREE.VectorKeyframeTrack('mixamorigHips.position', [0, 1], [0, 0, 0, 0.02, -0.1, 0]),
+  ]);
+
+  it('turns the shares of the file into the place of the hips of this body', () => {
+    const rest = new THREE.Vector3(1, 90, 2);
+    const prepared = prepareCharacterClip(source, 'Walk', bones, rest);
+    const track = prepared?.tracks.find(({ name }) => name === 'mixamorigHips.position');
+    [1, 90, 2, 1 + 1.8, 81, 2].forEach((value, i) =>
+      expect(track?.values[i]).toBeCloseTo(value, 4),
+    );
+  });
+});
+
 describe('character clip set', () => {
   const bones = new Set(['mixamorigHips']);
   const idle = clip('Idle', [quaternionTrack('mixamorigHips')]);
@@ -145,39 +111,25 @@ describe('character clip set', () => {
   const run = clip('Run', [quaternionTrack('mixamorigHips')]);
 
   it('throws when the separate idle source has no usable Idle clip', () => {
-    expect(() => prepareCharacterClips({ idle: [walk], walk: [walk], run: [run] }, bones)).toThrow(
+    expect(() => prepareCharacterClips({ idle: [walk], locomotion: [walk, run] }, bones)).toThrow(
       /Idle/,
     );
   });
 
-  it('degrades a missing gait source to Idle', () => {
-    clearPreparedCharacterClipCache();
-    const prepared = prepareCharacterClips({ idle: [idle] }, bones);
+  it('leaves out the walking clips that are missing or have no usable tracks', () => {
+    const broken = clip('Run', [quaternionTrack('elsewhere')]);
+    const prepared = prepareCharacterClips({ idle: [idle], locomotion: [walk, broken] }, bones);
     expect(prepared.Idle.name).toBe('Idle');
-    expect(prepared.Walk).toBeUndefined();
-    expect(prepared.Run).toBeUndefined();
-    expect(availableCharacterClips(prepared)).toEqual(new Set(['Idle']));
-    expect(resolveAvailableClip('Run', availableCharacterClips(prepared))).toBe('Idle');
+    expect([...prepared.locomotion.keys()]).toEqual(['Walk']);
+    expect(prepareCharacterClips({ idle: [idle] }, bones).locomotion.size).toBe(0);
   });
 
   it('caches prepared clips by preset key', () => {
     clearPreparedCharacterClipCache();
-    const sources = { idle: [idle], walk: [walk], run: [run] };
+    const sources = { idle: [idle], locomotion: [walk, run] };
     const first = getPreparedCharacterClips('remy', sources, bones);
-    const second = getPreparedCharacterClips('remy', sources, bones);
-    expect(second).toBe(first);
-    expect(first.Walk?.name).toBe('Walk');
-    expect(first.Run?.name).toBe('Run');
-    clearPreparedCharacterClipCache();
-  });
-
-  it('prepares an optional Wave clip when a wave source is provided', () => {
-    clearPreparedCharacterClipCache();
-    const wave = clip('Wave', [quaternionTrack('mixamorigHips')]);
-    const sources = { idle: [idle], walk: [walk], run: [run], wave: [wave] };
-    const prepared = prepareCharacterClips(sources, bones);
-    expect(prepared.Wave).toBeDefined();
-    expect(prepared.Wave?.name).toBe('Wave');
+    expect(getPreparedCharacterClips('remy', sources, bones)).toBe(first);
+    expect(first.locomotion.get('Run')?.name).toBe('Run');
     clearPreparedCharacterClipCache();
   });
 
@@ -186,23 +138,15 @@ describe('character clip set', () => {
     expect(findRoleClip([mixamo], 'Wave')).toBe(mixamo);
   });
 
-  it('returns no Wave clip when the wave source is missing', () => {
-    clearPreparedCharacterClipCache();
-    const sources = { idle: [idle], walk: [walk] };
-    const prepared = prepareCharacterClips(sources, bones);
-    expect(prepared.Wave).toBeUndefined();
-    clearPreparedCharacterClipCache();
-  });
-
-  it('excludes Wave from locomotion available clips even when present', () => {
-    const wave = clip('Wave', [quaternionTrack('mixamorigHips')]);
-    const prepared = { Idle: idle, Walk: walk, Wave: wave };
-    const available = availableCharacterClips(prepared);
-    // Wave is NOT in the available set used for locomotion resolution
-    expect(available.has('Idle')).toBe(true);
-    expect(available.has('Walk')).toBe(true);
-    // availableCharacterClips only includes Idle/Walk/Run for locomotion
-    expect(resolveAvailableClip('Walk', available)).toBe('Walk');
+  it('takes only the upper body of the clips that stand like a fighter', () => {
+    const source = clip('IdleArmsFolded', [
+      quaternionTrack('mixamorigHips'),
+      quaternionTrack('mixamorigLeftFoot'),
+      quaternionTrack('mixamorigLeftArm'),
+    ]);
+    const names = (used: THREE.AnimationClip) => used.tracks.map((track) => track.name);
+    expect(names(usedPart(source, 'IdleArmsFolded'))).toEqual(['mixamorigLeftArm.quaternion']);
+    expect(names(usedPart(source, 'IdleShift'))).toHaveLength(3);
   });
 });
 

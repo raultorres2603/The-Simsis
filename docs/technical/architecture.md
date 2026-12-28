@@ -105,7 +105,7 @@ its label to that descriptor. The session gate does not depend on which map is c
 
 1. The client predicts movement locally and sends an absolute position at about 10 Hz while moving.
 2. The room consumes a move token, computes the elapsed-time budget (capped at 0.5 s), clamps the
-   requested step to 3.4 units/s, then applies the shared world collision.
+   requested step to 1.6 units/s, or 3.4 for who jogs, then applies the shared world collision.
 3. The room stores the accepted state in the socket attachment and broadcasts `player-moved` to
    every other joined socket.
 4. The sender does not receive its own movement broadcast; the client interpolation path handles

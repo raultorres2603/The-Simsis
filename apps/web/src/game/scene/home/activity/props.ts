@@ -154,6 +154,26 @@ export class PlatePile {
 }
 
 const SLICES = 9;
+/** Share of the sweep in which the slices are brought together, and in which they are in the air. */
+const GATHERED = 0.3;
+const OVER_DISH = 0.88;
+
+const smooth01 = (value: number): number => {
+  const t = clamp01(value);
+  return t * t * (3 - 2 * t);
+};
+
+/** Where a handful of slices is on its way from the board to over the dish, and down into it. */
+export function carriedSlices(
+  board: THREE.Vector3,
+  over: THREE.Vector3,
+  swept: number,
+): THREE.Vector3 {
+  const way = smooth01((swept - GATHERED) / (OVER_DISH - GATHERED));
+  const at = board.clone().lerp(over, way);
+  at.y += Math.sin(way * Math.PI) * 0.05 - smooth01((swept - OVER_DISH) / (1 - OVER_DISH)) * 0.04;
+  return at;
+}
 
 /** An ingredient that is cut slice by slice, from its right end. It lies along x, on y = 0. */
 export class SlicedIngredient {
@@ -192,11 +212,13 @@ export class SlicedIngredient {
   }
 
   /**
-   * `cut` from 0 to 1. `swept` takes the slices one after another to `target`, a point in the frame of this
+   * `cut` from 0 to 1. `swept` gathers the slices and takes them to `target`, a point in the frame of this
    * object.
    */
   show(cut: number, swept: number, target: THREE.Vector3): void {
     const done = Math.floor(clamp01(cut) * SLICES + 1e-6);
+    const gathered = smooth01(swept / GATHERED);
+    const pile = carriedSlices(new THREE.Vector3(), target, swept);
     this.slices.forEach((slice, index) => {
       // The first one that is cut is the last of the row.
       const order = SLICES - 1 - index;
@@ -206,13 +228,10 @@ export class SlicedIngredient {
       slice.rotation.set(0, 0, -fallen * (0.55 + (order % 3) * 0.22));
       const x = home + fallen * (0.012 + (done - order) * 0.004);
       slice.position.set(x, this.radius * (1 - fallen * 0.18), fallen * ((order % 3) - 1) * 0.008);
-      // Three of them are in the air at once.
-      const lift = clamp01((swept * (SLICES + 3) - order) / 3);
-      if (lift > 0) {
-        slice.position.lerp(target, lift);
-        slice.position.y += Math.sin(lift * Math.PI) * 0.09;
-      }
-      slice.visible = lift < 1;
+      const [column, row] = [(index % 3) - 1, Math.floor(index / 3)];
+      const inPile = new THREE.Vector3(column * 0.022, 0.012 + row * 0.012, (row - 1) * 0.014);
+      slice.position.lerp(inPile.add(pile), gathered);
+      slice.visible = swept < 1;
     });
   }
 

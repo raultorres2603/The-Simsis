@@ -11,3 +11,5 @@ docs/LIFE_SIMULATOR_AI_ARCHITECTURE.md
 apps/web/public/libs
 # Written by ESLint.
 eslint-suppressions.json
+# Written by scripts/motion/pack-locomotion.mjs.
+apps/web/src/game/scene/motion/locomotionClips.json

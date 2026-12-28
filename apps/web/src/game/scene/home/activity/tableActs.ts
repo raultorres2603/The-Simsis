@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DISHWASHER_RACK } from '../homeFixtures';
+import { DISHWASHER_RACK, WORKTOP } from '../homeFixtures';
 import { ramp } from '../delivery/jobTimeline';
 import type { ActMoment, ActShow } from './ActivityStage';
 import type { Act } from './activityPlan';
@@ -29,10 +29,13 @@ const takePlate: ActShow = ({ bench, props, t, cleanPlates }) => {
   const cupboard = bench.piece('cupboard');
   const { pile, plate } = props;
   if (!pile || !plate) return;
-  const hand = workCabinet(bench, cupboard, t, { opens: [0.06, 0.28], closes: [0.72, 0.93] });
+  const inside = onPile(cupboard, cleanPlates - 1);
+  bench.stoop(inside, ramp(t, 0, 0.2) * (1 - 0.5 * ramp(t, 0.42, 0.62)) * (1 - ramp(t, 0.74, 1)));
+  const hand = workCabinet(bench, cupboard, t, { opens: [0.04, 0.2], closes: [0.66, 0.82] });
   bench.put(pile.object, pileSpot(cupboard), cupboard.rotation);
   pile.show(cleanPlates - 1);
-  const at = arc(onPile(cupboard, cleanPlates - 1), carried(bench), ramp(t, 0.38, 0.62), 0.05);
+  const at = arc(inside, carried(bench), ramp(t, 0.33, 0.55), 0.05);
+  at.lerp(onLeftHand(bench), ramp(t, 0.55, 0.63) * (1 - ramp(t, 0.83, 1)));
   bench.put(plate.object, at);
   plate.show({});
   if (hand === null) bench.carry(at, PLATE_GRIP);
@@ -52,15 +55,24 @@ function scoop(
   const u = Math.min(0.9999, Math.max(0, amount)) * SCOOPS;
   const index = Math.floor(u);
   const part = u - index;
-  // There with food, back without it.
-  const towards = ramp(part, 0.12, 0.55) * (1 - ramp(part, 0.7, 1));
-  const at = arc(raised(dish.clone(), 0.045), raised(plate.clone(), 0.04), towards, 0.1);
-  if (spoon && amount > 0 && amount < 1) {
-    bench.put(spoon, at, bench.heading + Math.PI, { x: 0.6, z: -0.25 * towards });
+  // It digs in, goes there with food, turns over and comes back without it.
+  const digs = Math.sin(ramp(part, 0, 0.26) * Math.PI);
+  const towards = ramp(part, 0.24, 0.56) * (1 - ramp(part, 0.72, 1));
+  const tips = ramp(part, 0.5, 0.62) * (1 - ramp(part, 0.72, 0.9));
+  const at = arc(raised(dish.clone(), 0.045), raised(plate.clone(), 0.045), towards, 0.07);
+  if (spoon && amount > -0.12 && amount < 1.04) {
+    raised(at, -0.022 * digs).addScaledVector(
+      bench.onBody(0, 0, 1).sub(bench.onBody(0, 0, 0)),
+      0.03 * digs,
+    );
+    bench.put(spoon, at, bench.heading + Math.PI, {
+      x: 0.6 + digs * 0.3,
+      z: -0.2 * towards - tips * 0.7,
+    });
     spoon.updateMatrix();
-    bench.pinch('right', new THREE.Vector3(0, 0.19, 0).applyMatrix4(spoon.matrix));
+    bench.pinch('right', new THREE.Vector3(0, 0.17, 0).applyMatrix4(spoon.matrix));
   }
-  return amount >= 1 ? 1 : (index + ramp(part, 0.5, 0.68)) / SCOOPS;
+  return amount >= 1 ? 1 : (index + ramp(part, 0.54, 0.7)) / SCOOPS;
 }
 
 const dishUp: ActShow = (moment) => {
@@ -69,15 +81,15 @@ const dishUp: ActShow = (moment) => {
   const { dish, plate } = props;
   if (!dish || !plate) return;
   const from = dishSpotOn(worktop);
-  const down = ramp(t, 0, 0.13);
-  const up = ramp(t, 0.84, 1);
+  const down = ramp(t, 0, 0.14);
+  const up = ramp(t, 0.89, 1);
   const at = arc(arc(carried(bench), plateSpotOn(worktop), down, 0.03), carried(bench), up, 0.03);
   bench.put(dish.object, from, worktop.rotation);
   bench.put(plate.object, at, worktop.rotation);
-  const full = scoop(moment, from, at, (t - 0.18) / 0.62);
+  const full = scoop(moment, from, at, (t - 0.23) / 0.55);
   plate.show({ food: full });
   dish.show({ servings: full > 0.6 ? servings - 1 : servings, ...WHOLE });
-  if (t < 0.16 || t > 0.82) bench.carry(at, PLATE_GRIP);
+  if (t < 0.15 || t > 0.8) bench.carry(at, PLATE_GRIP);
   else bench.touch('left', raised(at.clone(), 0.02).add(leftOf(bench, 0.1)), [-0.7, -0.4, 0], 0.3);
 };
 
@@ -90,31 +102,31 @@ const dishUpInside: ActShow = (moment) => {
   const fridge = bench.piece('fridge');
   const { dish, plate } = props;
   if (!dish || !plate) return;
-  const isAtDoor = workDoor(bench, fridge, t, { opens: [0.06, 0.2], closes: [0.84, 0.97] });
+  const isAtDoor = workDoor(bench, fridge, t, { opens: [0.08, 0.2], closes: [0.88, 0.98] });
   const from = fridgeShelf(fridge, 0.02, 0.06);
   bench.put(dish.object, from, fridge.rotation);
   const aside = ramp(t, 0, 0.06) * (1 - ramp(t, 0.96, 1));
   const at = carried(bench).lerp(onLeftHand(bench), aside);
   bench.put(plate.object, at);
-  const full = scoop(moment, from, at, (t - 0.25) / 0.55);
+  const full = scoop(moment, from, at, (t - 0.31) / 0.46);
   plate.show({ food: full });
   dish.show({ servings: full > 0.6 ? servings - 1 : servings, ...WHOLE });
   bench.support('left', raised(at.clone(), -0.004));
   if (!isAtDoor && t >= 0.97) bench.carry(at, PLATE_GRIP);
 };
 
-const inRightHand = (bench: Workbench): THREE.Vector3 => bench.onBody(-0.14, 1.08, 0.36);
+const inRightHand = (bench: Workbench): THREE.Vector3 => bench.onChest(-0.14, 1.08, 0.36);
 
 /** A baguette, from the dish to the hand. */
 function takeInHand({ bench, props, t, servings }: ActMoment, from: THREE.Vector3): void {
   const { dish, portion } = props;
   if (!dish || !portion) return;
-  const taken = ramp(t, 0.4, 0.75);
   dish.show({ servings: t > 0.4 ? servings - 1 : servings, ...WHOLE });
+  const taken = ramp(t, 0.44, 0.78);
   const at = arc(raised(from.clone(), 0.05), inRightHand(bench), taken, 0.06);
   bench.put(portion.object, at, bench.heading + (Math.PI / 2) * (1 - taken));
   portion.object.visible = t > 0.4;
-  if (t > 0.12) bench.touch('right', at, [0.2, -0.6, 0.5], 0.55);
+  bench.touch('right', at, [0.2, -0.6, 0.5], 0.55);
 }
 
 const takePortion: ActShow = (moment) => {
@@ -128,14 +140,14 @@ const takePortion: ActShow = (moment) => {
 const takePortionInside: ActShow = (moment) => {
   const { bench, props, t } = moment;
   const fridge = bench.piece('fridge');
-  const times = { opens: [0.06, 0.28], closes: [0.8, 0.97] } as const;
+  const times = { opens: [0.08, 0.26], closes: [0.8, 0.97] } as const;
   const from = fridgeShelf(fridge, 0.02, 0.06);
   if (props.dish) bench.put(props.dish.object, from, fridge.rotation);
   // The left hand closes: the right one has the baguette.
   if (t < times.opens[1]) workDoor(bench, fridge, t, times);
   else {
     fridge.open('door', openness(t, times));
-    if (t > times.closes[0] - 0.05) bench.grip('left', fridge.handle('door', new THREE.Vector3()));
+    if (t > times.closes[0] - 0.12) bench.grip('left', fridge.handle('door', new THREE.Vector3()));
   }
   if (t >= times.opens[1]) takeInHand(moment, from);
   else props.dish?.show({ servings: moment.servings, ...WHOLE });
@@ -145,15 +157,15 @@ const storeDish: ActShow = ({ bench, props, t, servings }) => {
   const fridge = bench.piece('fridge');
   const { dish } = props;
   if (!dish) return;
-  const isAtDoor = workDoor(bench, fridge, t, { opens: [0.06, 0.26], closes: [0.74, 0.94] });
+  const isAtDoor = workDoor(bench, fridge, t, { opens: [0.1, 0.26], closes: [0.78, 0.95] });
   const held = bench
-    .onBody(0, 1.0, 0.41)
-    .lerp(onLeftHand(bench), ramp(t, 0, 0.06) * (1 - ramp(t, 0.26, 0.34)));
-  const at = arc(held, fridgeShelf(fridge, 0.02, 0.06), ramp(t, 0.36, 0.64), 0.03);
+    .onChest(0, 1.0, 0.41)
+    .lerp(onLeftHand(bench), ramp(t, 0, 0.07) * (1 - ramp(t, 0.26, 0.38)));
+  const at = arc(held, fridgeShelf(fridge, 0.02, 0.06), ramp(t, 0.4, 0.64), 0.03);
   bench.put(dish.object, at, fridge.rotation);
   dish.show({ servings, ...WHOLE });
-  if (t > 0 && t < 0.28) bench.support('left', raised(at.clone(), -0.005));
-  else if (!isAtDoor && t < 0.68) bench.carry(raised(at.clone(), 0.03), 0.16);
+  if (isAtDoor && t < 0.27) bench.support('left', raised(at.clone(), -0.005));
+  else if (!isAtDoor && t < 0.66) bench.carry(raised(at.clone(), 0.03), 0.16);
 };
 
 // ---------------------------------------------------------------------------
@@ -163,10 +175,10 @@ const storeDish: ActShow = ({ bench, props, t, servings }) => {
 const pickPlate: ActShow = ({ bench, props, t, platePoint }) => {
   const { plate } = props;
   if (!plate || !platePoint) return;
-  const at = arc(platePoint.clone(), carried(bench), ramp(t, 0.42, 0.92), 0.04);
+  const at = arc(platePoint.clone(), carried(bench), ramp(t, 0.3, 0.92), 0.04);
   bench.put(plate.object, at);
   plate.show({ dirt: 1 });
-  if (t > 0) bench.carry(raised(at.clone(), 0.012), PLATE_GRIP);
+  bench.carry(raised(at.clone(), 0.012), PLATE_GRIP);
 };
 
 /** Shares of the scrubbing: with the sponge, and then under the tap. */
@@ -189,13 +201,18 @@ const scrub: ActShow = ({ bench, props, t, clock }) => {
     water.visible = t > 0.1 && t < 0.86;
     water.scale.x = 1 + Math.sin(clock * 23) * 0.12;
   }
-  const isScrubbing = t > SCRUB.from && t < SCRUB.to;
+  const isScrubbing = t > SCRUB.from - 0.06 && t < SCRUB.to;
   if (isScrubbing && sponge) {
-    const angle = clock * 7;
+    // Rounds that grow and shrink, over all of the plate.
+    const angle = clock * 6.5;
+    const wide = 0.045 + Math.sin(clock * 1.1) * 0.025;
     plate.object.updateMatrix();
-    const on = new THREE.Vector3(Math.cos(angle) * 0.05, 0.02, Math.sin(angle) * 0.05).applyMatrix4(
+    const on = new THREE.Vector3(Math.cos(angle) * wide, 0.02, Math.sin(angle) * wide).applyMatrix4(
       plate.object.matrix,
     );
+    // From the edge of the sink, where the hand goes for it.
+    const fetched = ramp(t, SCRUB.from, SCRUB.from + 0.05);
+    on.lerp(sink.point(0.24, WORKTOP, 0.16), 1 - fetched);
     bench.put(sponge, on, sink.rotation, { x: 0.85 });
     bench.touch('right', raised(on.clone(), 0.035), [0.1, -0.8, 0.5], 0.35);
     bench.touch('left', at.clone().add(leftOf(bench, 0.115)), [-0.9, 0, 0.1], 0.35);
@@ -207,39 +224,44 @@ const putPlate: ActShow = ({ bench, props, t, cleanPlates }) => {
   const { pile, plate, sponge } = props;
   if (!pile || !plate) return;
   if (sponge) sponge.visible = false;
-  const times = { opens: [0.06, 0.28], closes: [0.74, 0.95] } as const;
+  const inside = onPile(cupboard, cleanPlates);
+  bench.stoop(inside, ramp(t, 0.02, 0.28) * (1 - ramp(t, 0.8, 1)));
+  const times = { opens: [0.1, 0.27], closes: [0.76, 0.93] } as const;
   const hand = workCabinet(bench, cupboard, t, times);
   bench.put(pile.object, pileSpot(cupboard), cupboard.rotation);
   pile.show(cleanPlates);
   // On the left hand while the doors open, and down on the pile it came from.
-  const held = carried(bench).lerp(onLeftHand(bench), ramp(t, 0, 0.06) * (1 - ramp(t, 0.28, 0.36)));
-  const at = arc(held, onPile(cupboard, cleanPlates), ramp(t, 0.36, 0.62), 0.05);
+  const aside = ramp(t, 0, 0.07) * (1 - ramp(t, 0.27, 0.38));
+  const held = carried(bench).lerp(onLeftHand(bench), aside);
+  const at = arc(held, inside, ramp(t, 0.4, 0.62), 0.05);
   bench.put(plate.object, at);
   plate.show({});
   if (hand === 'open') bench.support('left', raised(at.clone(), -0.004));
-  else if (hand === null && t < 0.68) bench.carry(at, PLATE_GRIP);
+  else if (hand === null && t < 0.64) bench.carry(at, PLATE_GRIP);
 };
 
 const loadPlate: ActShow = ({ bench, props, t }) => {
   const dishwasher = bench.piece('dishwasher');
   const { plate } = props;
   if (!plate) return;
-  const isAtDoor = workDoor(bench, dishwasher, t, { opens: [0.05, 0.2], closes: [0.8, 0.96] });
-  const out = ramp(t, 0.22, 0.34) * (1 - ramp(t, 0.66, 0.78));
+  const rack = (out: number) => dishwasher.point(0, DISHWASHER_RACK + 0.1, 0.06 + out * 0.4);
+  bench.stoop(rack(1), ramp(t, 0, 0.24) * (1 - ramp(t, 0.84, 1)));
+  const isAtDoor = workDoor(bench, dishwasher, t, { opens: [0.08, 0.2], closes: [0.82, 0.95] });
+  const out = ramp(t, 0.28, 0.38) * (1 - ramp(t, 0.68, 0.76));
   dishwasher.open('rack', out);
   // Between two pegs, on its edge, and it goes in with the rack.
   const slot = dishwasher.point(-0.12, DISHWASHER_RACK + 0.115, 0.06 + out * 0.4);
-  const placed = ramp(t, 0.38, 0.6);
-  const held = carried(bench).lerp(onLeftHand(bench), ramp(t, 0, 0.05) * (1 - ramp(t, 0.34, 0.4)));
+  const placed = ramp(t, 0.47, 0.61);
+  const held = carried(bench).lerp(onLeftHand(bench), ramp(t, 0, 0.06) * (1 - ramp(t, 0.38, 0.46)));
   const at = arc(held, slot, placed, 0.04);
   bench.put(plate.object, at, dishwasher.rotation, { x: (placed * Math.PI) / 2 - placed * 0.12 });
   plate.show({ dirt: 1 });
-  const rack = dishwasher.handle('rack', new THREE.Vector3());
-  if (t === 0) return bench.carry(at, PLATE_GRIP);
-  if (t < 0.36) bench.support('left', raised(at.clone(), -0.004));
+  if (t === 0 && !isAtDoor) return bench.carry(at, PLATE_GRIP);
+  if (t < 0.38) bench.support('left', raised(at.clone(), -0.004));
   if (isAtDoor) return;
-  if (t < 0.36 || (t > 0.62 && t < 0.78)) bench.grip('right', rack);
-  else if (t < 0.62) bench.touch('right', at, [0.3, -0.3, 0.6], 0.5);
+  if (t < 0.39 || (t > 0.62 && t < 0.77)) {
+    bench.grip('right', dishwasher.handle('rack', new THREE.Vector3()));
+  } else if (t < 0.62) bench.touch('right', raised(at.clone(), 0.06), [0.2, -0.8, 0.4], 0.5);
 };
 
 // ---------------------------------------------------------------------------
@@ -256,8 +278,8 @@ function wardrobe(bench: Workbench, amount: number, areHandsOn: boolean): void {
   bench.grip('right', piece.handle('door-1', new THREE.Vector3()));
 }
 
-const openDoors: ActShow = ({ bench, t }) => wardrobe(bench, ramp(t, 0.22, 0.88), t < 0.9);
-const closeDoors: ActShow = ({ bench, t }) => wardrobe(bench, 1 - ramp(t, 0.08, 0.82), t < 0.9);
+const openDoors: ActShow = ({ bench, t }) => wardrobe(bench, ramp(t, 0.1, 0.86), t < 0.9);
+const closeDoors: ActShow = ({ bench, t }) => wardrobe(bench, 1 - ramp(t, 0.36, 0.9), t < 0.93);
 
 export const TABLE_ACTS = {
   'take-plate': takePlate,

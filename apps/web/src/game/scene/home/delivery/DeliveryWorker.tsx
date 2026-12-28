@@ -7,6 +7,7 @@ import { useGameStore } from '../../../../state/useGameStore';
 import type { DetailLevel } from '../../../settings/GraphicsConfig';
 import { getActiveWorld } from '../../../world/activeWorld';
 import { SpeechBubble, type MotionState } from '../../Avatar';
+import { MOVE_FIRST } from '../../motion/characterMotion';
 import { CharacterModel, type CharacterLod } from '../../CharacterModel';
 import { npcEquipment } from '../../npcOutfits';
 import { useWarmCompile } from '../../warmCompile';
@@ -149,7 +150,7 @@ export function DeliveryWorker({ index, jobs, shown, ...props }: Props) {
     if (next !== current) setCurrent(next);
     const says = index === 0 && now >= HELLO.from && now < HELLO.to;
     if (says !== greeting) setGreeting(says);
-  });
+  }, MOVE_FIRST);
 
   return (
     <>

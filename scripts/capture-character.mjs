@@ -13,6 +13,10 @@
  * plan.json: [{ "name": "remy-idle-front", "tier": "high", "query": "model=remy&cam=front",
  *               "wait": 4, "measure": 0 }]
  *
+ * `gait: <seconds>` writes the feet recorded by `motion=route` to `<name>.gait.json` (see
+ * `gait-metrics.mjs`), and `strip: { "count": 12, "every": 80 }` takes that many pictures with that
+ * many milliseconds in between, as `<name>-00.png` and so on.
+ *
  * A shot can require `expectBackend` (webgl2, webgpu, or webgpu-webgl2-fallback)
  * and/or `expectClip` (the first character's active overlay, such as Sitting).
  *
@@ -219,6 +223,22 @@ for (const shot of plan) {
     };
   } else {
     await sleep(400);
+  }
+  if (ready && shot.gait) {
+    await evaluate(`window.__simsisGait.length = 0`);
+    await sleep(Number(shot.gait) * 1000);
+    const samples = await evaluate(`[...window.__simsisGait]`);
+    await writeFile(resolve(args.out, `${shot.name}.gait.json`), JSON.stringify(samples));
+  }
+  for (let i = 0; ready && i < (shot.strip?.count ?? 0); i += 1) {
+    const taken = Date.now();
+    const picture = await send('Page.captureScreenshot', { format: 'png' });
+    const number = String(i).padStart(2, '0');
+    await writeFile(
+      resolve(args.out, `${shot.name}-${number}.png`),
+      Buffer.from(picture.data, 'base64'),
+    );
+    await sleep(Math.max(0, shot.strip.every - (Date.now() - taken)));
   }
   const info = ready ? await evaluate(`window.__simsisCharacterProbe.info()`) : null;
   const character = ready

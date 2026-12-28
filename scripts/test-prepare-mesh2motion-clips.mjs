@@ -93,10 +93,8 @@ test('ships the Mesh2Motion clips under semantic roles only', () => {
     MESH2MOTION_CLIPS.map((clip) => [clip.library, clip.clip, clip.out]),
     [
       ['Consume_Item', 'Eat', 'eat.glb'],
-      ['Idle_Subtle', 'IdleRelaxed', 'idle-relaxed.glb'],
       ['Idle_FoldArms', 'IdleArmsFolded', 'idle-arms-folded.glb'],
       ['Idle_Listening', 'IdleHandOnHip', 'idle-hand-on-hip.glb'],
-      ['Idle_ShakeOff', 'IdleShake', 'idle-shake.glb'],
       ['Idle_Talking', 'TalkingGesture', 'talking-gesture.glb'],
       ['Head_Nod', 'TalkingNod', 'talking-nod.glb'],
       ['Greeting', 'WaveGreeting', 'wave-greeting.glb'],

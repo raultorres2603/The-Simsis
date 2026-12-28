@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  PLAYER_SPEED,
+  WALK_SPEED,
   ROOM_LIMITS,
-  RUN_SPEED,
+  JOG_SPEED,
   canSendEmote,
   clampMoveStep,
   moveBudgetSeconds,
@@ -25,7 +25,7 @@ describe('time-authoritative movement', () => {
       lastMoveAt = now;
     }
 
-    const allowedDistance = PLAYER_SPEED * (20 / 1000);
+    const allowedDistance = WALK_SPEED * (20 / 1000);
     const travelled = Math.hypot(position.x - START.x, position.z - START.z);
 
     expect(travelled).toBeGreaterThan(0);
@@ -39,14 +39,14 @@ describe('time-authoritative movement', () => {
     for (let snapshot = 0; snapshot < 10; snapshot += 1) {
       const now = lastMoveAt + 100;
       // West along the plaza is clear of the fountain, benches, and beds.
-      const desired = { x: position.x - PLAYER_SPEED * 0.1, z: position.z };
+      const desired = { x: position.x - WALK_SPEED * 0.1, z: position.z };
       const elapsed = moveBudgetSeconds(lastMoveAt, now);
       const target = clampMoveStep(position, desired, elapsed);
       position = moveWithCollision(position, target.x - position.x, target.z - position.z);
       lastMoveAt = now;
     }
 
-    expect(position.x).toBeCloseTo(START.x - PLAYER_SPEED, 6);
+    expect(position.x).toBeCloseTo(START.x - WALK_SPEED, 6);
     expect(position.z).toBeCloseTo(START.z, 6);
   });
 
@@ -55,7 +55,7 @@ describe('time-authoritative movement', () => {
     expect(elapsed).toBe(ROOM_LIMITS.maxMoveElapsedSeconds);
 
     const target = clampMoveStep(START, { x: 100, z: START.z }, elapsed);
-    expect(target.x - START.x).toBeCloseTo(PLAYER_SPEED * ROOM_LIMITS.maxMoveElapsedSeconds, 6);
+    expect(target.x - START.x).toBeCloseTo(WALK_SPEED * ROOM_LIMITS.maxMoveElapsedSeconds, 6);
     expect(target.z).toBe(START.z);
   });
 
@@ -64,18 +64,18 @@ describe('time-authoritative movement', () => {
     expect(clampMoveStep(START, desired, 0.2)).toEqual(desired);
   });
 
-  it('clamps to RUN_SPEED when running', () => {
+  it('clamps to JOG_SPEED when running', () => {
     const start = { x: 0, z: 0 };
     const target = { x: 10, z: 0 }; // 10 units away
     const elapsed = 0.1; // 100ms
-    const result = clampMoveStep(start, target, elapsed, RUN_SPEED);
-    // Expected: distance capped at RUN_SPEED * elapsed = 5.8 * 0.1 = 0.58
+    const result = clampMoveStep(start, target, elapsed, JOG_SPEED);
+    // Expected: distance capped at JOG_SPEED * elapsed = 3.4 * 0.1 = 0.34
     const distance = Math.hypot(result.x - start.x, result.z - start.z);
-    expect(distance).toBeCloseTo(0.58, 2);
+    expect(distance).toBeCloseTo(0.34, 2);
   });
 
-  it('RUN_SPEED is greater than PLAYER_SPEED', () => {
-    expect(RUN_SPEED).toBeGreaterThan(PLAYER_SPEED);
+  it('JOG_SPEED is greater than WALK_SPEED', () => {
+    expect(JOG_SPEED).toBeGreaterThan(WALK_SPEED);
   });
 });
 

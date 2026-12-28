@@ -87,8 +87,8 @@ export type ClientMessage =
       rotation: number;
       moving: boolean;
       /**
-       * Optional flag indicating the client is running (double-click or sprint input).
-       * When true, the server clamps step length to RUN_SPEED instead of PLAYER_SPEED.
+       * Optional flag indicating that the client goes faster than a walk (double-click or Shift).
+       * When true, the server clamps step length to JOG_SPEED instead of WALK_SPEED.
        * Old clients omit this field; the server treats it as false.
        */
       running?: boolean;

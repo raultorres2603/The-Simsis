@@ -13,6 +13,8 @@ export interface KeyboardState {
   backward: boolean;
   left: boolean;
   right: boolean;
+  /** Shift is held. */
+  jog: boolean;
 }
 
 const MOVEMENT_KEYS = new Set([
@@ -41,6 +43,7 @@ function resetKeys(keys: KeyboardState): void {
   keys.backward = false;
   keys.left = false;
   keys.right = false;
+  keys.jog = false;
 }
 
 /**
@@ -57,6 +60,7 @@ export function useKeyboard(): React.MutableRefObject<KeyboardState> {
     backward: false,
     left: false,
     right: false,
+    jog: false,
   });
   const panelOpen = useGameStore((state) => state.panel !== null);
   const actionMenuOpen = useGameStore((state) => state.actionMenu !== null);
@@ -96,6 +100,7 @@ export function useKeyboard(): React.MutableRefObject<KeyboardState> {
       if (state.panel !== null || state.actionMenu !== null) return;
       const world = useWorldStore.getState();
       if (world.shopId !== null || world.busy || world.homeEditor !== null) return;
+      keys.current.jog = event.shiftKey;
       if (!MOVEMENT_KEYS.has(event.code)) return;
       event.preventDefault();
 
@@ -133,6 +138,7 @@ export function useKeyboard(): React.MutableRefObject<KeyboardState> {
     };
 
     const onKeyUp = (event: KeyboardEvent) => {
+      keys.current.jog = event.shiftKey;
       if (!MOVEMENT_KEYS.has(event.code)) return;
       // In click mode we never stored key state, so there is nothing to clear.
       if (useGameStore.getState().controlMode === 'click') return;

@@ -1,0 +1,184 @@
+{
+  "parts": {
+    "Eyes": "eyes",
+    "Eyelashes": "lashes",
+    "Eyebrows": "brows",
+    "Teeth": "unpacked/makehuman_system_assets/teeth/teeth_base",
+    "Tongue": "unpacked/makehuman_system_assets/tongue/tongue01"
+  },
+  "shapes": [
+    {
+      "name": "eyeBlinkLeft",
+      "targets": [
+        {
+          "path": "faceunits01/targets/faceunits/eyeBlinkLeft.target"
+        }
+      ]
+    },
+    {
+      "name": "eyeBlinkRight",
+      "targets": [
+        {
+          "path": "faceunits01/targets/faceunits/eyeBlinkRight.target"
+        }
+      ]
+    },
+    {
+      "name": "eyeWide",
+      "targets": [
+        {
+          "path": "faceunits01/targets/faceunits/eyeWideLeft.target"
+        },
+        {
+          "path": "faceunits01/targets/faceunits/eyeWideRight.target"
+        }
+      ]
+    },
+    {
+      "name": "eyeSquint",
+      "targets": [
+        {
+          "path": "faceunits01/targets/faceunits/eyeSquintLeft.target"
+        },
+        {
+          "path": "faceunits01/targets/faceunits/eyeSquintRight.target"
+        }
+      ]
+    },
+    {
+      "name": "browInnerUp",
+      "targets": [
+        {
+          "path": "faceunits01/targets/faceunits/browInnerUp.target"
+        }
+      ]
+    },
+    {
+      "name": "browDown",
+      "targets": [
+        {
+          "path": "faceunits01/targets/faceunits/browDownLeft.target"
+        },
+        {
+          "path": "faceunits01/targets/faceunits/browDownRight.target"
+        }
+      ]
+    },
+    {
+      "name": "browOuterUpLeft",
+      "targets": [
+        {
+          "path": "faceunits01/targets/faceunits/browOuterUpLeft.target"
+        }
+      ]
+    },
+    {
+      "name": "browOuterUpRight",
+      "targets": [
+        {
+          "path": "faceunits01/targets/faceunits/browOuterUpRight.target"
+        }
+      ]
+    },
+    {
+      "name": "jawOpen",
+      "targets": [
+        {
+          "path": "faceunits01/targets/faceunits/jawOpen.target"
+        }
+      ]
+    },
+    {
+      "name": "mouthClose",
+      "targets": [
+        {
+          "path": "faceunits01/targets/faceunits/mouthClose.target"
+        }
+      ]
+    },
+    {
+      "name": "mouthFunnel",
+      "targets": [
+        {
+          "path": "faceunits01/targets/faceunits/mouthFunnel.target"
+        }
+      ]
+    },
+    {
+      "name": "mouthPucker",
+      "targets": [
+        {
+          "path": "faceunits01/targets/faceunits/mouthPucker.target"
+        }
+      ]
+    },
+    {
+      "name": "mouthSmileLeft",
+      "targets": [
+        {
+          "path": "faceunits01/targets/faceunits/mouthSmileLeft.target"
+        }
+      ]
+    },
+    {
+      "name": "mouthSmileRight",
+      "targets": [
+        {
+          "path": "faceunits01/targets/faceunits/mouthSmileRight.target"
+        }
+      ]
+    },
+    {
+      "name": "mouthFrown",
+      "targets": [
+        {
+          "path": "faceunits01/targets/faceunits/mouthFrownLeft.target"
+        },
+        {
+          "path": "faceunits01/targets/faceunits/mouthFrownRight.target"
+        }
+      ]
+    },
+    {
+      "name": "mouthPress",
+      "targets": [
+        {
+          "path": "faceunits01/targets/faceunits/mouthPressLeft.target"
+        },
+        {
+          "path": "faceunits01/targets/faceunits/mouthPressRight.target"
+        }
+      ]
+    },
+    {
+      "name": "mouthUpperUp",
+      "targets": [
+        {
+          "path": "faceunits01/targets/faceunits/mouthUpperUpLeft.target"
+        },
+        {
+          "path": "faceunits01/targets/faceunits/mouthUpperUpRight.target"
+        }
+      ]
+    },
+    {
+      "name": "mouthLowerDown",
+      "targets": [
+        {
+          "path": "faceunits01/targets/faceunits/mouthLowerDownLeft.target"
+        },
+        {
+          "path": "faceunits01/targets/faceunits/mouthLowerDownRight.target"
+        }
+      ]
+    },
+    {
+      "name": "cheekPuff",
+      "targets": [
+        {
+          "path": "faceunits01/targets/faceunits/cheekPuff.target"
+        }
+      ]
+    }
+  ]
+}

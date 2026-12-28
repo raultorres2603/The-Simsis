@@ -9,31 +9,18 @@
 //                         plus `extras.hidden`, a bit set of the body vertices it covers
 //   textures/<id>.webp    shared by both bodies
 // and apps/web/src/game/makehuman/wornAssets.json with what the runtime must know per item.
-import { createRequire } from 'node:module';
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Document, NodeIO } from '@gltf-transform/core';
-import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions';
+import { Document } from '@gltf-transform/core';
+import { EXTMeshoptCompression } from '@gltf-transform/extensions';
+import { io, load, MeshoptSimplifier, sharp } from './gltf-tools.mjs';
 import { solveRig } from './rig.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
-// gltf-transform's CLI already depends on these; the repository does not add them itself.
-const cli = createRequire(
-  realpathSync(join(root, 'node_modules/@gltf-transform/cli/package.json')),
-);
-// The ES build, so it shares one `@gltf-transform/core` with the import above.
-const load = async (name) => {
-  const path = cli.resolve(name);
-  const esm = path.replace(/\.cjs$/, '.js');
-  return import(existsSync(esm) ? esm : path);
-};
 const { weld, quantize, dedup, prune } = await load('@gltf-transform/functions');
-const { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } = await load('meshoptimizer');
-const sharp = (await load('sharp')).default;
-await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]);
 
 const argv = process.argv.slice(2);
 const option = (name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : null);
@@ -46,10 +33,6 @@ const UNITS = 100;
 const BODY_VERTICES = 13380;
 /** Linear mean every tintable texture is normalised to; the runtime divides by it. */
 const TINT_MEAN = 0.6;
-const io = new NodeIO()
-  .registerExtensions(ALL_EXTENSIONS)
-  .registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
-
 for (const dir of ['bodies', 'worn', 'textures'])
   await mkdir(join(publicDir, dir), { recursive: true });
 

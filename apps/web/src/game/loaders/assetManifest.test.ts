@@ -11,12 +11,13 @@ import {
   selectTextureVariant,
 } from './assetManifest';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
+import { LOCOMOTION_CLIPS } from '../scene/motion/motionTable';
 
 describe('asset manifest', () => {
   it('lists every published file under /assets with no duplicates', () => {
     const paths = getAllAssetPaths();
 
-    expect(paths).toHaveLength(176);
+    expect(paths).toHaveLength(173);
     expect(new Set(paths).size).toBe(paths.length);
     for (const path of paths) {
       expect(path.startsWith('/assets/')).toBe(true);
@@ -138,7 +139,7 @@ describe('asset manifest', () => {
     expect(garden.wrap).toBe('clamp');
     expect(getAssetFilePaths(garden)).toHaveLength(3);
     // Only the opaque albedo is a new file; both data URLs are counted once.
-    expect(getAllAssetPaths()).toHaveLength(176);
+    expect(getAllAssetPaths()).toHaveLength(173);
   });
 
   it('ships only 512 variants for the 512-only TASK-017 groups', () => {
@@ -232,15 +233,11 @@ describe('asset manifest', () => {
     expect(ASSET_MANIFEST.animations.kateIdle.requiredClips).toEqual(['Idle']);
   });
 
-  it('registers four gait clips with their manifest roles', () => {
-    expect(ASSET_MANIFEST.animations.remyWalk.clipRole).toBe('Walk');
-    expect(ASSET_MANIFEST.animations.remyRun.clipRole).toBe('Run');
-    expect(ASSET_MANIFEST.animations.kateWalk.clipRole).toBe('Walk');
-    expect(ASSET_MANIFEST.animations.kateRun.clipRole).toBe('Run');
-    expect(ASSET_MANIFEST.animations.remyWalk.requiredClips).toEqual(['Walk']);
-    expect(ASSET_MANIFEST.animations.remyRun.requiredClips).toEqual(['Run']);
-    expect(ASSET_MANIFEST.animations.kateWalk.requiredClips).toEqual(['Walk']);
-    expect(ASSET_MANIFEST.animations.kateRun.requiredClips).toEqual(['Run']);
+  it('registers the locomotion set and the clips it cannot do without', () => {
+    const { locomotion } = ASSET_MANIFEST.animations;
+    expect(locomotion.path).toBe('/assets/models/animations/locomotion.glb');
+    expect(locomotion.clips).toEqual(LOCOMOTION_CLIPS);
+    expect(locomotion.requiredClips).toEqual(['Walk', 'Jog', 'Run']);
   });
 
   it('maps each preset to fixed character and animation paths', () => {
@@ -258,10 +255,16 @@ describe('asset manifest', () => {
       Eat: '/assets/models/animations/eat.glb',
     };
     const sharedVariantClips = {
-      IdleRelaxed: '/assets/models/animations/idle-relaxed.glb',
+      IdleShift: '/assets/models/animations/idle-motions.glb',
+      IdleLook: '/assets/models/animations/idle-motions.glb',
+      IdleSigh: '/assets/models/animations/idle-motions.glb',
+      TalkHappy: '/assets/models/animations/talk-motions.glb',
+      TalkShrug: '/assets/models/animations/talk-motions.glb',
+      TalkLaugh: '/assets/models/animations/talk-motions.glb',
+      TalkExplain: '/assets/models/animations/talk-motions.glb',
+      Acknowledge: '/assets/models/animations/talk-motions.glb',
       IdleArmsFolded: '/assets/models/animations/idle-arms-folded.glb',
       IdleHandOnHip: '/assets/models/animations/idle-hand-on-hip.glb',
-      IdleShake: '/assets/models/animations/idle-shake.glb',
       TalkingGesture: '/assets/models/animations/talking-gesture.glb',
       TalkingNod: '/assets/models/animations/talking-nod.glb',
       WaveGreeting: '/assets/models/animations/wave-greeting.glb',
@@ -271,8 +274,7 @@ describe('asset manifest', () => {
       remy: {
         character: '/assets/makehuman/bodies/male.glb',
         idle: '/assets/models/animations/remy-idle.glb',
-        walk: '/assets/models/animations/remy-walk.glb',
-        run: '/assets/models/animations/remy-run.glb',
+        locomotion: '/assets/models/animations/locomotion.glb',
         wave: '/assets/models/animations/wave.glb',
         actionClips: sharedActionClips,
         variantClips: sharedVariantClips,
@@ -280,8 +282,7 @@ describe('asset manifest', () => {
       kate: {
         character: '/assets/makehuman/bodies/female.glb',
         idle: '/assets/models/animations/kate-idle.glb',
-        walk: '/assets/models/animations/kate-walk.glb',
-        run: '/assets/models/animations/kate-run.glb',
+        locomotion: '/assets/models/animations/locomotion.glb',
         wave: '/assets/models/animations/wave.glb',
         actionClips: sharedActionClips,
         variantClips: sharedVariantClips,
@@ -289,12 +290,8 @@ describe('asset manifest', () => {
     });
     expect(ASSET_PATHS.remy).toBe(CHARACTER_MODEL_ASSETS.remy.character);
     expect(ASSET_PATHS.remyIdle).toBe(CHARACTER_MODEL_ASSETS.remy.idle);
-    expect(ASSET_PATHS.remyWalk).toBe(CHARACTER_MODEL_ASSETS.remy.walk);
-    expect(ASSET_PATHS.remyRun).toBe(CHARACTER_MODEL_ASSETS.remy.run);
     expect(ASSET_PATHS.kate).toBe(CHARACTER_MODEL_ASSETS.kate.character);
     expect(ASSET_PATHS.kateIdle).toBe(CHARACTER_MODEL_ASSETS.kate.idle);
-    expect(ASSET_PATHS.kateWalk).toBe(CHARACTER_MODEL_ASSETS.kate.walk);
-    expect(ASSET_PATHS.kateRun).toBe(CHARACTER_MODEL_ASSETS.kate.run);
     expect(ASSET_PATHS.wave).toBe('/assets/models/animations/wave.glb');
   });
 

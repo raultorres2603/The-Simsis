@@ -1,47 +1,46 @@
-/** Movement feel (TASK-057): speed ramps, gait cadence and body lean. Pure numbers, no state. */
+import { JOG_SPEED, WALK_SPEED } from '@the-simsis/game-config';
 
-/** Units per second squared when speeding up. */
-const ACCELERATION = 12;
-/** Braking after the movement keys are released. Short, so controls stay direct. */
-const RELEASE_DECELERATION = 24;
-/** Gentler braking into a click destination, where the distance is known. */
-const ARRIVAL_DECELERATION = 10;
-/** Slowest approach speed, far above the walker's stuck detection threshold. */
-const MIN_ARRIVAL_SPEED = 1.2;
+/**
+ * Movement feel (TASK-057): speed ramps and body lean. Pure numbers, no state. What the legs do about
+ * a speed is in `motion/gaitController.ts`.
+ */
+
+/** Metres a second squared at a walk and at a jog; between them, in proportion. */
+interface Pace {
+  readonly walk: number;
+  readonly jog: number;
+}
+/** Setting off. A walk takes a step to get to its speed. */
+const ACCELERATION: Pace = { walk: 4.5, jog: 12 };
+/** Braking once the movement keys are let go. Short, so controls stay direct. */
+const RELEASE: Pace = { walk: 9, jog: 20 };
+/** Gentler braking into a destination, where the distance is known. */
+const ARRIVAL: Pace = { walk: 4, jog: 10 };
+/** Slowest approach speed: the walker takes less than this for being stuck. */
+const MIN_ARRIVAL_SPEED = 0.55;
+
+/** What a pace has at a speed. */
+function atSpeed({ walk, jog }: Pace, speed: number): number {
+  const share = (speed - WALK_SPEED) / (JOG_SPEED - WALK_SPEED);
+  return walk + (jog - walk) * Math.min(1, Math.max(0, share));
+}
 
 /** Moves `current` towards `target` without passing it. */
 export function rampSpeed(current: number, target: number, delta: number): number {
   const step = Math.max(0, delta);
   return target >= current
-    ? Math.min(target, current + ACCELERATION * step)
-    : Math.max(target, current - RELEASE_DECELERATION * step);
+    ? Math.min(target, current + atSpeed(ACCELERATION, target) * step)
+    : Math.max(target, current - atSpeed(RELEASE, current) * step);
 }
 
 /** Fastest speed that can still brake smoothly over `remaining` units. */
 export function arrivalSpeed(remaining: number, cruise: number): number {
-  const braking = Math.sqrt(2 * ARRIVAL_DECELERATION * Math.max(0, remaining));
+  const braking = Math.sqrt(2 * atSpeed(ARRIVAL, cruise) * Math.max(0, remaining));
   return Math.min(cruise, Math.max(MIN_ARRIVAL_SPEED, braking));
 }
 
-/**
- * The gait clips were authored for slower movement than the game's, so matching the stride exactly
- * would double the cadence. The cadence follows the ground speed within these limits instead.
- */
-const GAIT = {
-  Walk: { reference: 2.6, min: 0.7, max: 1.45 },
-  Run: { reference: 4.8, min: 0.8, max: 1.35 },
-} as const;
-
-export function gaitTimeScale(clip: keyof typeof GAIT, speed: number): number {
-  const { reference, min, max } = GAIT[clip];
-  const scale = speed / reference;
-  return Number.isFinite(scale) ? Math.min(max, Math.max(min, scale)) : 1;
-}
-
-/** Time in the next gait clip at the same step phase, so the feet do not jump. */
-export function stepPhaseTime(time: number, duration: number, nextDuration: number): number {
-  return duration > 0 ? ((time / duration) % 1) * nextDuration : 0;
-}
+/** What is left of a difference after `delta` seconds when half of it goes every `halfLife`. */
+export const fadeOf = (halfLife: number, delta: number): number => Math.pow(0.5, delta / halfLife);
 
 const clamp = (value: number, limit: number): number => Math.min(limit, Math.max(-limit, value));
 
@@ -55,30 +54,17 @@ export function leanRoll(turnRate: number, speed: number): number {
   return clamp(-turnRate * speed * 0.006, 0.12);
 }
 
-export interface RemoteGait {
-  speed: number;
-  running: boolean;
-}
-
 /**
  * Speed of a remote avatar from how far it moved on screen. The room only sends `moving`, and the
- * raw value wobbles between position messages, so running has its own hysteresis.
+ * raw value wobbles between position messages.
  */
-export function updateRemoteGait(
-  gait: RemoteGait,
+export function updateRemoteSpeed(
+  speed: number,
   distance: number,
   delta: number,
   moving: boolean,
 ): number {
-  if (!moving || delta <= 0) {
-    gait.speed = 0;
-    gait.running = false;
-    return 0;
-  }
-  gait.speed += (distance / delta - gait.speed) * Math.min(1, delta * 4);
-  if (gait.speed > 4.6) gait.running = true;
-  else if (gait.speed < 3.8) gait.running = false;
-  return gait.running
-    ? Math.max(4.4, Math.min(5.8, gait.speed))
-    : Math.min(4, Math.max(MIN_ARRIVAL_SPEED, gait.speed));
+  if (!moving || delta <= 0) return 0;
+  const seen = speed + (distance / delta - speed) * Math.min(1, delta * 4);
+  return Math.min(JOG_SPEED * 1.1, Math.max(MIN_ARRIVAL_SPEED, seen));
 }

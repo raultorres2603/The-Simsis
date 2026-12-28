@@ -1,4 +1,4 @@
-import { PLAYER_SPEED } from '../gameplay';
+import { WALK_SPEED } from '../gameplay';
 import { RouteWalker } from '../navigation';
 import type { RouteBlocker, WalkabilityGrid } from '../pathfinding';
 import { easeBodyRotation, moveBodyWithCollision, stepEntersSeatedCircle } from '../world';
@@ -29,6 +29,8 @@ export interface FollowerOptions {
   readonly snap?: boolean;
   readonly arrivalTolerance?: number;
   readonly blockers?: readonly RouteBlocker[];
+  /** Metres a second; a walk by default. */
+  readonly speed?: number;
 }
 
 export function simulateFollower(
@@ -73,7 +75,7 @@ export function simulateFollower(
     const dx = state.waypoint.x - position.x;
     const dz = state.waypoint.z - position.z;
     const dist = Math.hypot(dx, dz);
-    const step = PLAYER_SPEED * dt;
+    const step = (options.speed ?? WALK_SPEED) * dt;
     const directionX = dist > 0.001 ? dx / dist : 0;
     const directionZ = dist > 0.001 ? dz / dist : 0;
     const next =

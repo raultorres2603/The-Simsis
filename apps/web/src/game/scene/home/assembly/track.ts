@@ -129,6 +129,20 @@ export function turnPhases(
   ]);
 }
 
+/** Seconds to get to the pace of a walk, and the same to stop, but never more than this share of the way. */
+const GATHER_PACE = { seconds: 0.45, most: 0.4 } as const;
+
+/** How far along a way somebody is at a share of its time, and how fast, over the pace of the whole way. */
+function strideAt(progress: number, seconds: number): { done: number; pace: number } {
+  const ramp = Math.min(GATHER_PACE.most, GATHER_PACE.seconds / Math.max(0.01, seconds));
+  const top = 1 / (1 - ramp);
+  const left = 1 - progress;
+  if (progress < ramp)
+    return { done: (top * progress * progress) / (2 * ramp), pace: (top * progress) / ramp };
+  if (left < ramp) return { done: 1 - (top * left * left) / (2 * ramp), pace: (top * left) / ramp };
+  return { done: top * (progress - ramp / 2), pace: top };
+}
+
 /** Where the body is `seconds` after a step began. `before` is where it looked then. */
 export function bodyAt(phases: readonly Phase[], seconds: number, before: number): BodyMoment {
   const found = phases.findIndex((entry) => seconds < entry.to);
@@ -141,10 +155,12 @@ export function bodyAt(phases: readonly Phase[], seconds: number, before: number
   if (length < SIDESTEP) {
     const until = length < 0.02 ? from + Math.min(TURN_SECONDS, to - from) : to;
     const heading = turned(start, phase.heading, ramp(seconds, from, Math.max(from + 0.01, until)));
-    const speed = length < 0.02 ? 0 : length / (to - from);
-    return { act, progress, position: pointAt(path, length * progress), heading, speed };
+    const { done, pace } = strideAt(progress, to - from);
+    const speed = length < 0.02 ? 0 : (pace * length) / (to - from);
+    return { act, progress, position: pointAt(path, length * done), heading, speed };
   }
-  const walked = length * progress;
+  const { done, pace } = strideAt(progress, to - from);
+  const walked = length * done;
   const ahead = headingAt(path, walked);
   const turning = Math.min(TURN_SECONDS, (to - from) / 2);
   // One turn after the other, each to a direction that does not change: the shortest way round to one
@@ -160,6 +176,6 @@ export function bodyAt(phases: readonly Phase[], seconds: number, before: number
     progress,
     position: pointAt(path, walked),
     heading: turn + corner,
-    speed: length / (to - from),
+    speed: (pace * length) / (to - from),
   };
 }

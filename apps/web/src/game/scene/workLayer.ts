@@ -1,11 +1,18 @@
 import * as THREE from 'three';
-import { createHandTarget, type ArmRig, type ArmSide, type HandTarget } from './armRig';
-import { createLegRig } from './legRig';
+import type { ArmRig, ArmSide, HandTarget } from './armRig';
+import { createLegRig, type LegRig } from './legRig';
+import { HandPath, reachLeft } from './motion/handPath';
+import { HIPS_SHARE, hipsAhead, type Posture } from './motion/posture';
+import { Spring } from './motion/spring';
 
 /**
- * Hands on things, bending and crouching (TASK-082). It runs after the mixer, over whatever the clip
- * does with the rest of the body. Everything is in the frame of the character: origin between the feet,
- * looking to +z, in metres.
+ * Hands on things, bending and crouching (TASK-082), with the whole body behind them (TASK-090). It runs
+ * after the mixer, over whatever the clip does with the rest of the body. Everything is in the frame of
+ * the character: origin between the feet, looking to +z, in metres.
+ *
+ * Whoever works only says where the hands belong. The way there is of `HandPath`, and the rest follows
+ * from it: the back turns to the hand that is further, the weight goes to its side, the hips go back
+ * when the chest goes forward, the shoulders give and the eyes go to what the hands do.
  */
 export interface WorkPose {
   readonly left: HandTarget | null;
@@ -14,6 +21,8 @@ export interface WorkPose {
   readonly lean: number;
   /** Metres the hips go down. */
   readonly crouch: number;
+  /** What they look at. Without it, at what the hands do. */
+  readonly look?: THREE.Vector3 | null;
 }
 
 interface WorkLayer {
@@ -26,89 +35,281 @@ interface WorkLayer {
 }
 
 const SIDES = ['left', 'right'] as const satisfies readonly ArmSide[];
-/** Seconds an arm takes to leave the clip, or to go back to it. */
-const ARM_SECONDS = 0.35;
-/** How fast the hands and the body follow what they are told, per second. */
-const FOLLOW = 11;
-const BODY_FOLLOW = 6;
+/** Seconds an arm takes to leave the clip, and to go back to it. */
+const ARM_SECONDS = { least: 0.3, perMetre: 0.45, most: 0.7, leave: 0.55 } as const;
+/** Radians the back bends by itself, over what it was told, when an arm is too short. */
+const MOST_HELP = 0.35;
+/** A hand that lets go first goes up and back to the body, in metres, and opens. */
+const LET_GO = { up: 0.05, back: 0.1 } as const;
+/** How fast each part of the body follows, per second. The eyes are the first. */
+const RATE = { lean: 11, crouch: 12, twist: 7, shift: 6, look: 12, attention: 6 } as const;
+/** Where a hand is when it does nothing, for the turn of the back. */
+const REST_HAND = { x: 0.2, z: 0.2 } as const;
+/** Radians for each metre that one hand is ahead of the other, or that both are to a side. */
+const TWIST = { ahead: 0.55, aside: 0.75, most: 0.42 } as const;
+/** Metres the hips go to the side of the hands, and back for each radian the chest leans. */
+const SHIFT = { aside: 0.22, most: 0.055 } as const;
+/** How far the head follows the eyes. */
+const HEAD_SHARE = 0.6;
+/** Nobody stands still: a slow change of weight, in metres and radians a second. */
+const SWAY = { metres: 0.007, rate: 1.1 } as const;
 
 interface Arm {
-  /** Where the hand is, on its way to the target. */
-  readonly shown: HandTarget;
+  readonly path: HandPath;
   readonly world: HandTarget;
-  wanted: HandTarget | null;
+  /** From 0, the clip has it, to 1, in a straight line. */
   weight: number;
+  isWanted: boolean;
+  /** Seconds from the clip to the target: longer when it is far. */
+  seconds: number;
 }
 
-const newArm = (): Arm => ({
-  shown: createHandTarget(),
-  world: createHandTarget(),
-  wanted: null,
-  weight: 0,
+const copyTarget = (from: HandTarget): HandTarget => ({
+  wrist: from.wrist.clone(),
+  fingers: from.fingers.clone(),
+  palm: from.palm.clone(),
+  curl: from.curl,
 });
 
-function follow(shown: HandTarget, target: HandTarget, amount: number): void {
-  shown.wrist.lerp(target.wrist, amount);
-  shown.fingers.lerp(target.fingers, amount).normalize();
-  shown.palm.lerp(target.palm, amount).normalize();
-  shown.curl += (target.curl - shown.curl) * amount;
+function newArm(): Arm {
+  const path = new HandPath();
+  return {
+    path,
+    world: copyTarget(path.shown),
+    weight: 0,
+    isWanted: false,
+    seconds: ARM_SECONDS.least,
+  };
+}
+
+/** `hand` is where the clip has the hand, in the frame of the character. */
+function advanceArm(
+  arm: Arm,
+  target: HandTarget | null,
+  hand: THREE.Vector3 | null,
+  delta: number,
+): void {
+  arm.isWanted = target !== null;
+  if (target) {
+    // From the clip straight to the target: the weight already eases it.
+    if (arm.weight === 0) {
+      arm.path.forget();
+      const way = hand?.distanceTo(target.wrist) ?? 0;
+      arm.seconds = Math.min(ARM_SECONDS.most, ARM_SECONDS.least + ARM_SECONDS.perMetre * way);
+    }
+    arm.path.follow(target, delta);
+  }
+  const change = target ? delta / arm.seconds : -delta / ARM_SECONDS.leave;
+  arm.weight = Math.min(1, Math.max(0, arm.weight + change));
+}
+
+/** From the weight of an arm to how much of it applies: it starts and ends at rest. */
+const share = (weight: number): number => 1 - reachLeft(weight);
+
+const clamp = (value: number, limit: number): number => Math.min(limit, Math.max(-limit, value));
+
+/** The turn of the back and the side the weight goes to, for where the hands are. */
+function bodyFor({ left, right }: WorkPose): { twist: number; aside: number } {
+  const [lx, lz] = left ? [left.wrist.x, left.wrist.z] : [REST_HAND.x, REST_HAND.z];
+  const [rx, rz] = right ? [right.wrist.x, right.wrist.z] : [-REST_HAND.x, REST_HAND.z];
+  const middle = (lx + rx) / 2;
+  return {
+    // Turning to the left takes the right shoulder ahead.
+    twist: clamp((rz - lz) * TWIST.ahead + middle * TWIST.aside, TWIST.most),
+    aside: clamp(middle * SHIFT.aside, SHIFT.most),
+  };
+}
+
+/** What the eyes go to when nobody says: between the hands that do something. */
+function handsMiddle({ left, right }: WorkPose, out: THREE.Vector3): boolean {
+  const used = [left, right].filter((hand) => hand !== null);
+  if (used.length === 0) return false;
+  out.setScalar(0);
+  for (const { wrist, fingers } of used) out.add(wrist).addScaledVector(fingers, 0.1);
+  out.divideScalar(used.length);
+  return true;
+}
+
+function findBone(root: THREE.Object3D, name: RegExp): THREE.Object3D | null {
+  let found: THREE.Object3D | null = null;
+  root.traverse((object) => {
+    if (!found && name.test(object.name)) found = object;
+  });
+  return found;
+}
+
+interface Hips {
+  restore(): void;
+  /** Takes the hips to a side and ahead and turns them, over feet that stay. The body has been lowered by `crouch`. */
+  lean(aside: number, posture: Posture): void;
+}
+
+/** The hips over the legs. `across` and `forward` are the directions of the character in the world. */
+function createHips(
+  root: THREE.Object3D,
+  legs: LegRig | null,
+  across: THREE.Vector3,
+  forward: THREE.Vector3,
+): Hips {
+  const hips = findBone(root, /Hips$/);
+  const savedPlace = new THREE.Vector3();
+  const savedTurn = new THREE.Quaternion();
+  const place = new THREE.Vector3();
+  const tilt = new THREE.Quaternion();
+  const turn = new THREE.Quaternion();
+  let isMoved = false;
+  return {
+    restore() {
+      legs?.restore();
+      if (hips && isMoved) {
+        hips.position.copy(savedPlace);
+        hips.quaternion.copy(savedTurn);
+      }
+      isMoved = false;
+    },
+    lean(aside, posture) {
+      if (!hips?.parent || !legs) return;
+      legs.hold();
+      savedPlace.copy(hips.position);
+      savedTurn.copy(hips.quaternion);
+      isMoved = true;
+      place
+        .setFromMatrixPosition(hips.matrixWorld)
+        .addScaledVector(across, aside)
+        .addScaledVector(forward, hipsAhead(posture));
+      hips.position.copy(hips.parent.worldToLocal(place));
+      tilt.setFromAxisAngle(across, posture.lean * HIPS_SHARE);
+      hips.getWorldQuaternion(turn).premultiply(tilt);
+      hips.quaternion.copy(hips.parent.getWorldQuaternion(tilt).invert().multiply(turn));
+      hips.updateWorldMatrix(false, true);
+      legs.plant(posture.crouch, forward);
+    },
+  };
+}
+
+/** Where the eyes go, always a little behind what they are told. */
+class Gaze {
+  /** How much the head follows them, from 0 to 1. */
+  readonly attention = new Spring(RATE.attention);
+  private readonly place = [new Spring(RATE.look), new Spring(RATE.look), new Spring(RATE.look)];
+  private readonly wanted = new THREE.Vector3();
+
+  follow(pose: WorkPose | null, delta: number): void {
+    const { wanted, attention, place } = this;
+    if (pose?.look) wanted.copy(pose.look);
+    const isLooking = Boolean(pose && (pose.look || handsMiddle(pose, wanted)));
+    const isNew = attention.value < 0.02;
+    attention.follow(isLooking ? 1 : 0, delta);
+    if (!isLooking) return;
+    wanted.toArray().forEach((value, axis) => {
+      if (isNew) place[axis]!.value = value;
+      else place[axis]!.follow(value, delta);
+    });
+  }
+
+  /** In the frame of the character. */
+  at(out: THREE.Vector3): THREE.Vector3 {
+    const [x, y, z] = this.place.map(({ value }) => value) as [number, number, number];
+    return out.set(x, y, z);
+  }
 }
 
 export function createWorkLayer(root: THREE.Object3D, arms: ArmRig): WorkLayer {
   const legs = createLegRig(root);
-  const state: Record<ArmSide, Arm> = { left: newArm(), right: newArm() };
-  let lean = 0;
-  let crouch = 0;
   const forward = new THREE.Vector3();
   const across = new THREE.Vector3();
+  const hips = createHips(root, legs, across, forward);
+  const gaze = new Gaze();
+  const wrists = { left: findBone(root, /LeftHand$/), right: findBone(root, /RightHand$/) };
+  /** From the world to the character, on the frame before. */
+  const toCharacter = new THREE.Matrix4();
+  const clipHand = new THREE.Vector3();
+  const state: Record<ArmSide, Arm> = { left: newArm(), right: newArm() };
+  const lean = new Spring(RATE.lean);
+  const crouch = new Spring(RATE.crouch);
+  const twist = new Spring(RATE.twist);
+  const aside = new Spring(RATE.shift);
+  let clock = 0;
+  const lookAt = new THREE.Vector3();
   const pole = new THREE.Vector3();
   const turn = new THREE.Quaternion();
-  const smooth = (value: number) => value * value * (3 - 2 * value);
+
+  /** Where a hand belongs now, in the world. */
+  const placeHand = (side: ArmSide, anchor: THREE.Object3D): void => {
+    const { path, world, weight, isWanted } = state[side];
+    const { shown } = path;
+    const letGo = isWanted ? 0 : reachLeft(weight);
+    world.wrist.copy(shown.wrist);
+    world.wrist.y += LET_GO.up * letGo;
+    world.wrist.z -= LET_GO.back * letGo;
+    world.wrist.applyMatrix4(anchor.matrixWorld);
+    world.fingers.copy(shown.fingers).applyQuaternion(turn);
+    world.palm.copy(shown.palm).applyQuaternion(turn);
+    world.curl = shown.curl * (1 - letGo * 0.7);
+  };
+
+  /** When an arm is too short for where its hand belongs, the back does the rest. */
+  const helpArms = (): void => {
+    let more = 0;
+    for (const side of SIDES) {
+      const { world, weight } = state[side];
+      if (weight === 0) continue;
+      more = Math.max(more, arms.shortOf(side, world.wrist, forward) * share(weight));
+    }
+    if (more > 0) arms.bend(forward, { lean: Math.min(MOST_HELP, more) });
+  };
+
+  const poseArm = (side: ArmSide): void => {
+    const { world, weight } = state[side];
+    if (weight === 0) return;
+    // Elbows down and slightly out, and behind the hand. The left of the character is +x.
+    pole
+      .set(0, -1, 0)
+      .addScaledVector(across, side === 'left' ? 0.5 : -0.5)
+      .addScaledVector(forward, -0.35)
+      .addScaledVector(world.fingers, -0.35);
+    arms.pose(side, world, pole, share(weight));
+  };
 
   return {
-    restore() {
-      legs?.restore();
-    },
+    restore: () => hips.restore(),
     advance(pose, delta) {
       const step = Math.max(0, delta);
+      clock += step;
       for (const side of SIDES) {
-        const arm = state[side];
-        arm.wanted = pose?.[side] ?? null;
-        // From the clip straight to the target: the weight already eases it.
-        if (arm.wanted)
-          follow(arm.shown, arm.wanted, arm.weight === 0 ? 1 : 1 - Math.exp(-FOLLOW * step));
-        const change = step / ARM_SECONDS;
-        arm.weight = Math.min(1, Math.max(0, arm.weight + (arm.wanted ? change : -change)));
+        const bone = wrists[side];
+        if (bone) clipHand.setFromMatrixPosition(bone.matrixWorld).applyMatrix4(toCharacter);
+        advanceArm(state[side], pose?.[side] ?? null, bone && clipHand, step);
       }
-      const ease = 1 - Math.exp(-BODY_FOLLOW * step);
-      lean += ((pose?.lean ?? 0) - lean) * ease;
-      crouch += ((legs ? (pose?.crouch ?? 0) : 0) - crouch) * ease;
-      return crouch;
+      const body = pose ? bodyFor(pose) : { twist: 0, aside: 0 };
+      lean.follow(pose?.lean ?? 0, step);
+      twist.follow(body.twist, step);
+      aside.follow(body.aside, step);
+      gaze.follow(pose, step);
+      return crouch.follow(legs ? (pose?.crouch ?? 0) : 0, step);
     },
     apply(anchor) {
-      const idle = state.left.weight + state.right.weight < 1e-3 && lean < 1e-3 && crouch < 1e-3;
-      if (idle) return;
-      root.updateWorldMatrix(true, false);
+      toCharacter.copy(anchor.matrixWorld).invert();
+      const { attention } = gaze;
+      const handsWeight = Math.max(state.left.weight, state.right.weight);
+      const isBusy = [lean, crouch, twist, aside, attention].some(
+        ({ value }) => Math.abs(value) > 1e-3,
+      );
+      if (!isBusy && handsWeight === 0) return;
+      root.updateWorldMatrix(true, true);
       anchor.getWorldQuaternion(turn);
       forward.set(0, 0, 1).applyQuaternion(turn);
       across.set(1, 0, 0).applyQuaternion(turn);
-      legs?.plant(crouch, forward);
-      // The head keeps looking at the hands and not at the floor.
-      arms.bend(forward, lean, 0.18 - lean * 0.25);
-      for (const side of SIDES) {
-        const { shown, world, weight } = state[side];
-        if (weight === 0) continue;
-        world.wrist.copy(shown.wrist).applyMatrix4(anchor.matrixWorld);
-        world.fingers.copy(shown.fingers).applyQuaternion(turn);
-        world.palm.copy(shown.palm).applyQuaternion(turn);
-        world.curl = shown.curl;
-        // Elbows down and slightly out. The left of the character is +x.
-        pole
-          .set(0, -1, 0)
-          .addScaledVector(across, side === 'left' ? 0.5 : -0.5)
-          .addScaledVector(forward, -0.35);
-        arms.pose(side, world, pole, smooth(weight));
-      }
+      const sway = Math.sin(clock * SWAY.rate) * SWAY.metres;
+      hips.lean(aside.value + sway * Math.max(attention.value, handsWeight), {
+        lean: lean.value,
+        crouch: crouch.value,
+      });
+      arms.bend(forward, { lean: lean.value * (1 - HIPS_SHARE), twist: twist.value });
+      for (const side of SIDES) placeHand(side, anchor);
+      helpArms();
+      arms.look(gaze.at(lookAt).applyMatrix4(anchor.matrixWorld), attention.value * HEAD_SHARE);
+      for (const side of SIDES) poseArm(side);
     },
   };
 }

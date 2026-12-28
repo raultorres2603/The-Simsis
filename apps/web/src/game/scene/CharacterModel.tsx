@@ -1,9 +1,4 @@
-import {
-  EMPTY_EQUIPMENT,
-  PLAYER_SPEED,
-  VARIANT_SETS,
-  type Equipment,
-} from '@the-simsis/game-config';
+import { EMPTY_EQUIPMENT, WALK_SPEED, VARIANT_SETS, type Equipment } from '@the-simsis/game-config';
 import type { AvatarAppearance, CharacterEmoteTrigger, Vec2 } from '@the-simsis/game-types';
 import { useFrame } from '@react-three/fiber';
 import {
@@ -49,17 +44,14 @@ import { applyLyingTransform } from './proceduralPose';
 import {
   CHARACTER_CROSSFADE_SECONDS,
   IDLE_WAVE_ARBITRATION,
+  RUN_ANIMATION_SPEED,
   advanceWavePlayback,
   arbitrateWave,
-  availableCharacterClips,
   collectCharacterBoneNames,
   getPreparedCharacterClips,
   prepareCharacterClip,
-  resolveAvailableClip,
-  selectCharacterClip,
   type ActionOverlayPlayback,
   type CharacterActionTrigger,
-  type CharacterClipDecision,
   type CharacterClipRole,
   type WaveArbitrationState,
   type WavePlaybackState,
@@ -72,7 +64,14 @@ import {
   resolveCharacterTint,
   type OriginalMaterials,
 } from './characterTint';
-import { gaitTimeScale, leanPitch, leanRoll, stepPhaseTime } from './locomotion';
+import { leanPitch, leanRoll } from './locomotion';
+import { createCharacterMotion } from './motion/characterMotion';
+import type { GaitMode } from './motion/gaitController';
+import { bodyStance } from './motion/stance';
+import type { Ground } from './motion/footPlanting';
+import { createCharacterFace } from './face/characterFace';
+import { mouthfulOf } from './face/expressionOf';
+import { useReducedMotion } from '../../boot/useReducedMotion';
 import { createWorkLayer, type WorkPose } from './workLayer';
 import { createPoseLayer, createVariantPicker, type VariantHit } from './variantLayer';
 
@@ -110,12 +109,22 @@ export interface CharacterModelProps {
   work?: MutableRefObject<WorkPose | null>;
   /** Dev gallery only: fitted items to show instead of the equipped ones. */
   fitted?: readonly WornLook[];
+  /** Floor that is not flat, for the feet. No map of the game has one yet. */
+  ground?: Ground;
 }
 
 /** Every preset is fitted to the same world height regardless of source units. */
 const CHARACTER_TARGET_HEIGHT = 1.75;
 
-const IDLE_VARIANT_ROLES = ['IdleRelaxed', 'IdleArmsFolded', 'IdleHandOnHip', 'IdleShake'] as const;
+const IDLE_VARIANT_ROLES = [
+  'IdleArmsFolded',
+  'IdleHandOnHip',
+  'IdleShift',
+  'IdleLook',
+  'IdleSigh',
+] as const;
+/** Clips that only characters who can wave need. */
+const WAVE_VARIANT_ROLES = ['WaveGreeting', 'Acknowledge'] as const;
 
 /** Clip roles during which the seated posture offsets stay on. */
 const SEATED_CLIPS: ReadonlySet<string> = new Set<CharacterClipRole>([
@@ -134,8 +143,10 @@ export interface CharacterDebugSnapshot {
   readonly emoteCapable: boolean;
   readonly state: string;
   readonly clip: string | null;
-  /** Locomotion or idle-variant role on the mixer when no overlay owns the body. */
+  /** Idle-variant role on the mixer, or the gait, when no overlay owns the body. */
   readonly baseClip: CharacterClipRole;
+  /** What the gait controller is doing (TASK-089). */
+  readonly gait: GaitMode;
   /** Posture variant applied this frame (TASK-057), or null. */
   readonly posture: string | null;
   /** Secondary seated gesture applied this frame, or null. */
@@ -229,6 +240,7 @@ interface CharacterModelContentProps {
   meal?: PlayerMealState | null;
   work?: MutableRefObject<WorkPose | null>;
   fitted?: readonly WornLook[];
+  ground?: Ground;
 }
 
 function CharacterModelContent({
@@ -253,12 +265,12 @@ function CharacterModelContent({
   meal = null,
   work,
   fitted,
+  ground,
 }: CharacterModelContentProps) {
   const characterGltf = useAssetGLTF(paths.character);
   const idleGltf = useAssetGLTF(paths.idle);
-  const walkGltf = useAssetGLTF(paths.walk);
-  const runGltf = useAssetGLTF(paths.run);
-  const clipCacheKey = [paths.character, paths.idle, paths.walk, paths.run].join('|');
+  const locomotionGltf = useAssetGLTF(paths.locomotion);
+  const clipCacheKey = [paths.character, paths.idle, paths.locomotion].join('|');
 
   const scene = useClonedAssetScene(characterGltf.scene);
   // TASK-062: the body file has no textures and the clothes are separate files.
@@ -311,30 +323,29 @@ function CharacterModelContent({
     [hipWorldY],
   );
 
+  // The source scene is never animated, so its hips are where they rest.
+  const hipsRest = useMemo(
+    () => characterGltf.scene.getObjectByName('mixamorigHips')?.position,
+    [characterGltf.scene],
+  );
   const clips = useMemo(
     () =>
       getPreparedCharacterClips(
         clipCacheKey,
-        {
-          idle: idleGltf.animations,
-          walk: walkGltf.animations,
-          run: runGltf.animations,
-        },
+        { idle: idleGltf.animations, locomotion: locomotionGltf.animations },
         boneNames,
+        hipsRest,
       ),
-    [boneNames, clipCacheKey, idleGltf.animations, runGltf.animations, walkGltf.animations],
+    [boneNames, clipCacheKey, hipsRest, idleGltf.animations, locomotionGltf.animations],
   );
 
   const mixer = useMemo(() => new THREE.AnimationMixer(scene), [scene]);
   const actions = useMemo(() => {
-    const map: Partial<Record<CharacterClipRole, THREE.AnimationAction>> = {};
-    for (const role of ['Idle', 'Walk', 'Run'] as const) {
-      const clip = clips[role];
-      if (clip) map[role] = mixer.clipAction(clip);
-    }
+    const map: Partial<Record<CharacterClipRole, THREE.AnimationAction>> = {
+      Idle: mixer.clipAction(clips.Idle),
+    };
     return map;
   }, [clips, mixer]);
-  const available = useMemo(() => availableCharacterClips(clips), [clips]);
   // Variant clips are added to the same map as they load.
   const actionsRef = useMemo(() => ({ current: actions }), [actions]);
 
@@ -342,6 +353,21 @@ function CharacterModelContent({
   const picker = useMemo(() => createVariantPicker(variantSeed), [variantSeed]);
   const poseLayer = useMemo(() => createPoseLayer(scene), [scene]);
   const armRig = useMemo(() => createArmRig(scene), [scene]);
+  const bodyMotionLayer = useMemo(
+    () =>
+      createCharacterMotion({
+        scene,
+        mixer,
+        clips: clips.locomotion,
+        seed: variantSeed,
+        hipHeight: (hipWorldY ?? 0.9) / (scale > 0 ? scale : 1),
+        soleOffset: fit.offsetY,
+        ground,
+      }),
+    [clips, fit, ground, hipWorldY, mixer, scale, scene, variantSeed],
+  );
+  const face = useMemo(() => createCharacterFace(scene, variantSeed), [scene, variantSeed]);
+  const calm = useReducedMotion();
   const mealLayer = useMemo(() => armRig && createMealLayer(scene, armRig), [scene, armRig]);
   const works = work !== undefined;
   const workLayer = useMemo(
@@ -360,7 +386,6 @@ function CharacterModelContent({
   const ownedMaterials = useRef<THREE.Material[]>([]);
   const idleMotion = useRef<MotionState>({ moving: false, speed: 0 });
   const activeMotion = motion ?? idleMotion;
-  const decision = useRef<CharacterClipDecision>({ clip: 'Idle', runHold: 0 });
   const currentClip = useRef<CharacterClipRole>('Idle');
   const wavePlayback = useRef<WavePlaybackState>({ active: false, elapsed: 0 });
   const waveActionRef = useRef<THREE.AnimationAction | null>(null);
@@ -378,31 +403,34 @@ function CharacterModelContent({
     if (!action) return;
     playingWaveRef.current = action;
 
-    const role = resolveAvailableClip(decision.current.clip, available);
-    const base = actions[currentClip.current] ?? actions[role] ?? actions.Idle;
+    if (bodyMotionLayer.walking) {
+      bodyMotionLayer.release(actions.Idle);
+      currentClip.current = 'Idle';
+    }
+    const base = actions[currentClip.current] ?? actions.Idle;
     action.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
     if (base) action.crossFadeFrom(base, CHARACTER_CROSSFADE_SECONDS, false);
     wavePlayback.current = { active: true, elapsed: 0 };
-  }, [actions, available, picker]);
+  }, [actions, bodyMotionLayer, picker]);
 
   /**
-   * Stops an in-flight Wave when the sit/stand/talk overlay takes over. The
-   * locomotion action is reset so the action overlay has a clean base to
+   * Stops an in-flight Wave or the steps when the sit/stand/talk overlay takes over. The
+   * idle action is reset so the action overlay has a clean base to
    * crossfade from; the already-consumed emote revision is not replayed.
    */
   const cancelWaveForAction = useCallback(() => {
+    if (bodyMotionLayer.walking) {
+      bodyMotionLayer.release(actions.Idle);
+      currentClip.current = 'Idle';
+    }
     if (!wavePlayback.current.active) return;
 
-    const role = resolveAvailableClip(decision.current.clip, available);
-    const base = actions[role] ?? actions.Idle;
-    if (base) {
-      base.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
-      currentClip.current = role;
-    }
+    actions.Idle?.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+    currentClip.current = 'Idle';
 
     playingWaveRef.current?.stop();
     wavePlayback.current = { active: false, elapsed: 0 };
-  }, [actions, available]);
+  }, [actions, bodyMotionLayer]);
 
   useEffect(() => {
     if (!import.meta.env.DEV || !debugLocal) return;
@@ -489,10 +517,12 @@ function CharacterModelContent({
   });
 
   useEffect(() => {
-    const idle = actions.Idle;
-    idle?.reset().play();
-    currentClip.current = 'Idle';
-    decision.current = { clip: 'Idle', runHold: 0 };
+    // This runs again whenever the character is shown after loading something, and a character may
+    // appear walking: Idle must not start over the steps.
+    if (!bodyMotionLayer.walking) {
+      actions.Idle?.reset().play();
+      currentClip.current = 'Idle';
+    }
     if (!animated) {
       // A still idle frame reads as a natural pose, unlike the bind pose.
       mixer.setTime(0.45);
@@ -501,9 +531,10 @@ function CharacterModelContent({
     return () => {
       mixer.stopAllAction();
     };
-  }, [actions, animated, mixer]);
+  }, [actions, animated, bodyMotionLayer, mixer]);
 
-  useFrame((_, delta) => {
+  const place = useMemo(() => new THREE.Vector3(), []);
+  useFrame(({ camera }, delta) => {
     if (!animated) return;
     const safeDelta = Math.min(delta, 0.05);
     const moving = activeMotion.current.moving;
@@ -528,8 +559,6 @@ function CharacterModelContent({
 
     if (!active) return;
 
-    decision.current = selectCharacterClip(activeMotion.current, decision.current, safeDelta);
-
     // The object/talk overlay always owns the body; stop any in-flight Wave.
     if (actionPlayback.current.active) cancelWaveForAction();
 
@@ -542,14 +571,13 @@ function CharacterModelContent({
       wavePlayback.current = advanceWavePlayback(previous, moving, safeDelta, duration);
 
       if (!wavePlayback.current.active) {
-        // Wave finished or canceled — crossfade back to locomotion
-        const locomotion = resolveAvailableClip(decision.current.clip, available);
-        const locomotionAction = actions[locomotion];
-        if (locomotionAction && waveAction) {
-          locomotionAction.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
-          locomotionAction.crossFadeFrom(waveAction, CHARACTER_CROSSFADE_SECONDS, false);
+        // Wave finished or canceled — crossfade back to standing
+        const idle = actions.Idle;
+        if (idle && waveAction) {
+          idle.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+          idle.crossFadeFrom(waveAction, CHARACTER_CROSSFADE_SECONDS, false);
         }
-        currentClip.current = locomotion;
+        currentClip.current = 'Idle';
         // Keep the action ref so a later wave revision can reset and replay
         // it; only the WaveOverlay lifecycle owns clearing the ref.
         waveAction?.stop();
@@ -557,12 +585,26 @@ function CharacterModelContent({
     }
 
     // Locomotion transitions (only when no overlay owns the body)
-    const speed = moving ? (activeMotion.current.speed ?? PLAYER_SPEED) : 0;
+    const speed = moving ? (activeMotion.current.speed ?? WALK_SPEED) : 0;
     const now = Date.now() / 1000;
-    if (!wavePlayback.current.active && !actionPlayback.current.active) {
-      let requested = resolveAvailableClip(decision.current.clip, available);
+    // Whoever moves the character has done it already (`MOVE_FIRST`), but nothing has been drawn yet.
+    const placed = poseGroupRef.current?.parent;
+    placed?.updateWorldMatrix(true, false);
+    const world = placed?.matrixWorld.elements;
+    const yaw = world ? Math.atan2(world[8]!, world[10]!) : 0;
+    const free = !wavePlayback.current.active && !actionPlayback.current.active;
+    const [x, z] = [world?.[12] ?? 0, world?.[14] ?? 0];
+    if (!free) bodyMotionLayer.pause();
+    const stopped = free && bodyMotionLayer.drive({ delta: safeDelta, speed, x, z, yaw });
+    if (bodyMotionLayer.walking) {
+      currentClip.current = speed > RUN_ANIMATION_SPEED ? 'Run' : 'Walk';
+    } else if (stopped) {
+      actions.Idle?.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+      currentClip.current = 'Idle';
+    } else if (free) {
+      let requested: CharacterClipRole = 'Idle';
       // Who works with the hands stands plainly: no hand on the hip, no folded arms (TASK-087).
-      if (requested === 'Idle' && !handsBusy.current && !work?.current) {
+      if (!handsBusy.current && !work?.current) {
         const hit = picker('idle', now);
         const { clip, oneShot } = hit.variant;
         const action = clip ? actions[clip] : undefined;
@@ -582,25 +624,10 @@ function CharacterModelContent({
       const currentAction = actions[currentClip.current];
 
       if (nextAction && nextAction !== currentAction) {
-        const gaitSwitch =
-          (requested === 'Walk' && currentClip.current === 'Run') ||
-          (requested === 'Run' && currentClip.current === 'Walk');
         nextAction.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
-        if (currentAction) {
-          // Keep the step phase so the feet do not jump between walk and run.
-          if (gaitSwitch) {
-            mixer.clipAction(nextAction.getClip()).time = stepPhaseTime(
-              currentAction.time,
-              currentAction.getClip().duration,
-              nextAction.getClip().duration,
-            );
-          }
+        if (currentAction)
           nextAction.crossFadeFrom(currentAction, CHARACTER_CROSSFADE_SECONDS, false);
-        }
         currentClip.current = requested;
-      }
-      if (nextAction && (requested === 'Walk' || requested === 'Run')) {
-        nextAction.setEffectiveTimeScale(gaitTimeScale(requested, speed));
       }
     }
 
@@ -609,11 +636,15 @@ function CharacterModelContent({
       wavePlayback.current = { active: false, elapsed: 0 };
     }
 
-    // Posture offsets come off before the mixer writes the clip pose again.
+    // The layers come off in the opposite order before the mixer writes the clip pose again
+    // (`motion/characterMotion.ts` lists them).
     mealLayer?.restore();
     workLayer?.restore();
+    bodyMotionLayer.restorePlanting();
     poseLayer.restore();
+    bodyMotionLayer.restoreBlend();
     mixer.update(safeDelta);
+    bodyMotionLayer.blend(safeDelta);
 
     const overlayClip = actionPlayback.current.active ? actionPlayback.current.clip : null;
     let posture: VariantHit | null = null;
@@ -631,7 +662,7 @@ function CharacterModelContent({
       }
     } else if (
       overlayClip === null &&
-      !moving &&
+      !bodyMotionLayer.walking &&
       !wavePlayback.current.active &&
       !handsBusy.current &&
       !work?.current
@@ -644,13 +675,11 @@ function CharacterModelContent({
     shownVariants.current.fidget = fidget?.variant.id ?? null;
 
     // Lean with acceleration and into turns, and lift the thicker lying poses.
+    let lowered = 0;
     const body = bodyGroupRef.current;
     if (body) {
       const state = bodyMotion.current;
       const acceleration = safeDelta > 0 ? (speed - state.speed) / safeDelta : 0;
-      // The outer group's matrix is one frame old, which is enough for a lean.
-      const world = poseGroupRef.current?.parent?.matrixWorld.elements;
-      const yaw = world ? Math.atan2(world[8]!, world[10]!) : 0;
       const turn =
         state.yaw === null || safeDelta <= 0
           ? 0
@@ -658,10 +687,13 @@ function CharacterModelContent({
       state.speed = speed;
       state.yaw = yaw;
       const ease = Math.min(1, safeDelta * 8);
-      body.rotation.x += (leanPitch(acceleration) - body.rotation.x) * ease;
+      // The recorded starts and stops lean by themselves.
+      const pitch = bodyMotionLayer.mode === 'move' ? leanPitch(acceleration) : 0;
+      body.rotation.x += (pitch - body.rotation.x) * ease;
+      body.rotation.y = bodyMotionLayer.bodyLag;
       body.rotation.z += (leanRoll(turn, speed) - body.rotation.z) * ease;
       state.lift += ((posture?.variant.lift ?? 0) - state.lift) * Math.min(1, safeDelta * 2);
-      const lowered = workLayer?.advance(work?.current ?? null, safeDelta) ?? 0;
+      lowered = workLayer?.advance(work?.current ?? null, safeDelta) ?? 0;
       body.position.y = (state.lift - lowered) / (scale > 0 ? scale : 1);
     }
 
@@ -678,6 +710,12 @@ function CharacterModelContent({
         pose.clipDriven ? 'yaw' : 'tilt',
       );
     }
+    bodyMotionLayer.plant({
+      delta: safeDelta,
+      stance: bodyStance(overlayClip),
+      lowered,
+      enabled: graphicsSetting !== 'low' || debugLocal,
+    });
     // TASK-070: last, so the hands reach the item from the final body pose.
     if (mealLayer) {
       const { stage, stageSeconds, spot, lying } = poseState.current;
@@ -695,6 +733,21 @@ function CharacterModelContent({
     }
     const anchor = poseGroup?.parent;
     if (anchor) workLayer?.apply(anchor);
+    bodyMotionLayer.finish();
+    face?.update({
+      delta: safeDelta,
+      moment: {
+        clip: overlayClip,
+        variant: shownVariants.current.posture,
+        waving: wavePlayback.current.active,
+        working: Boolean(work?.current),
+        speed,
+      },
+      mouthful: mouthfulOf(heldItemId, meal && { ...meal, elapsedMs: Date.now() - meal.startedAt }),
+      calm,
+      detail: graphicsConfig.detail,
+      distance: camera.position.distanceTo(place.set(x, 1.5, z)),
+    });
   });
 
   // Springs and cloth read the pose the animation callback above just wrote.
@@ -747,6 +800,7 @@ function CharacterModelContent({
         state: actionDebug?.state ?? 'none',
         clip: actionDebug?.clip ?? null,
         baseClip: currentClip.current,
+        gait: bodyMotionLayer.mode,
         posture: shownVariants.current.posture,
         fidget: shownVariants.current.fidget,
         leanPitch: bodyGroupRef.current?.rotation.x ?? 0,
@@ -770,7 +824,7 @@ function CharacterModelContent({
       };
     };
     return registerCharacterDebug(debugKey, getter);
-  }, [activeMotion, debugKey, emoteCapable, getPosition, lod]);
+  }, [activeMotion, bodyMotionLayer, debugKey, emoteCapable, getPosition, lod]);
 
   // DEV-only body measurement. The collider constants in `game-config` are
   // derived from these Box3 extents; the probe records them for both presets.
@@ -802,7 +856,7 @@ function CharacterModelContent({
           </group>
         </group>
       </group>
-      {IDLE_VARIANT_ROLES.map((role) => (
+      {[...IDLE_VARIANT_ROLES, ...(emoteCapable ? WAVE_VARIANT_ROLES : [])].map((role) => (
         <VariantClip
           key={role}
           path={paths.variantClips[role]}
@@ -811,18 +865,9 @@ function CharacterModelContent({
           boneNames={boneNames}
           registryRef={actionsRef}
           restPose={clips.Idle}
+          hipsRest={hipsRest}
         />
       ))}
-      {emoteCapable ? (
-        <VariantClip
-          path={paths.variantClips.WaveGreeting}
-          role="WaveGreeting"
-          mixer={mixer}
-          boneNames={boneNames}
-          registryRef={actionsRef}
-          restPose={clips.Idle}
-        />
-      ) : null}
       {emoteCapable ? (
         <AssetBoundary
           resetKey={`${paths.character}|${paths.wave}`}
@@ -848,8 +893,6 @@ function CharacterModelContent({
           active={active}
           onActionStart={cancelWaveForAction}
           motionRef={activeMotion}
-          decisionRef={decision}
-          available={available}
           actions={actions}
           currentClipRef={currentClip}
           playbackRef={actionPlayback}
@@ -858,6 +901,7 @@ function CharacterModelContent({
           debugLocal={debugLocal}
           debugRef={overlayDebug}
           idleClip={clips.Idle}
+          hipsRest={hipsRest}
           poseRef={poseState}
           picker={picker}
         />
@@ -994,9 +1038,10 @@ export function CharacterModel({
   meal = null,
   work,
   fitted,
+  ground,
 }: CharacterModelProps) {
   const paths = CHARACTER_MODEL_ASSETS[appearance.characterModel];
-  const resetKey = `${paths.character}|${paths.idle}|${paths.walk}|${paths.run}`;
+  const resetKey = `${paths.character}|${paths.idle}|${paths.locomotion}`;
 
   return (
     <>
@@ -1028,6 +1073,7 @@ export function CharacterModel({
             meal={meal}
             work={work}
             fitted={fitted}
+            ground={ground}
           />
         </AssetBoundary>
       </group>

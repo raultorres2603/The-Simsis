@@ -22,10 +22,10 @@ type Spot = (piece: ArticulatedPiece) => THREE.Vector3;
 export const boardSpot: Spot = (piece) => piece.point(-0.19, WORKTOP, 0.13);
 /** The dish that is being made, on the right: where it also stays at the end. */
 export const dishSpotOn: Spot = (piece) => piece.point(DISH_OFFSET.x, WORKTOP, DISH_OFFSET.z);
-export const knifeSpot: Spot = (piece) => piece.point(-0.024, WORKTOP, 0.1);
-export const parcelSpot: Spot = (piece) => piece.point(0.2, WORKTOP, -0.22);
-export const foodSpot = (piece: ArticulatedPiece, index: number): THREE.Vector3 =>
-  piece.point(-0.3 + index * 0.115, WORKTOP, -0.13);
+export const parcelSpot: Spot = (piece) => piece.point(0.17, WORKTOP, -0.17);
+/** Behind the board, as near to it as something of that length can lie. */
+export const foodSpot = (piece: ArticulatedPiece, index: number, length: number): THREE.Vector3 =>
+  piece.point(-0.3 + index * 0.115, WORKTOP, 0.005 - length / 2);
 /** The plate that is being filled, where the board was. */
 export const plateSpotOn: Spot = (piece) => piece.point(-0.17, WORKTOP, 0.12);
 /** Over the board: from where a pan is put down. */
@@ -63,6 +63,7 @@ export function onPile(piece: ArticulatedPiece, count: number): THREE.Vector3 {
 
 /** What is in both hands, before the chest. */
 export const carried = (bench: Workbench): THREE.Vector3 =>
-  bench.onBody(0, CARRY.y, CARRY.z + 0.03);
+  bench.onChest(0, CARRY.y, CARRY.z + 0.03);
 /** What is on the left hand while the right one opens a door. */
-export const onLeftHand = (bench: Workbench): THREE.Vector3 => bench.onBody(0.15, CARRY.y, CARRY.z);
+export const onLeftHand = (bench: Workbench): THREE.Vector3 =>
+  bench.onChest(0.15, CARRY.y, CARRY.z);

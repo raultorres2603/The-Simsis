@@ -201,7 +201,7 @@ const REMY: ModelAsset = {
   license: 'CC0 1.0',
   licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
   modifications:
-    'Built by scripts/makehuman from the MakeHuman base mesh and system assets (eyes, eyelashes, eyebrows and the default outfit): posed, skinned to the Remy bone hierarchy of the existing Mixamo clips, simplified and meshopt compressed. Underwear is painted into the skin textures, which load apart. Idle comes from remy-idle.glb. Root translation and scale are removed at runtime; only quaternion tracks play.',
+    'Built by scripts/makehuman from the MakeHuman base mesh and system assets (eyes, eyelashes, eyebrows and the default outfit): posed, simplified and meshopt compressed. Since TASK-089 both bodies share one skeleton with the joint names of Mixamo, twist and eye joints, and have teeth, a tongue and 19 face shapes made from the CC0 ARKit face units of Mika Suominen. Underwear is painted into the skin textures, which load apart. Idle comes from remy-idle.glb.',
   path: '/assets/makehuman/bodies/male.glb',
 };
 
@@ -214,7 +214,7 @@ const KATE: ModelAsset = {
   license: 'CC0 1.0',
   licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
   modifications:
-    'Built by scripts/makehuman from the MakeHuman base mesh and system assets (eyes, eyelashes, eyebrows and the default outfit): posed, skinned to the Kate bone hierarchy of the existing Mixamo clips, simplified and meshopt compressed. Underwear is painted into the skin textures, which load apart. Idle comes from kate-idle.glb. Root translation and scale are removed at runtime; only quaternion tracks play.',
+    'Built by scripts/makehuman from the MakeHuman base mesh and system assets (eyes, eyelashes, eyebrows and the default outfit): posed, simplified and meshopt compressed. Since TASK-089 both bodies share one skeleton with the joint names of Mixamo, twist and eye joints, and have teeth, a tongue and 19 face shapes made from the CC0 ARKit face units of Mika Suominen. Underwear is painted into the skin textures, which load apart. Idle comes from kate-idle.glb.',
   path: '/assets/makehuman/bodies/female.glb',
 };
 
@@ -227,7 +227,7 @@ const REMY_IDLE: ModelAsset = {
   license: MIXAMO_LICENSE,
   licenseUrl: MIXAMO_LICENSE_URL,
   modifications:
-    'Converted from the user-provided male-locomotion idle.fbx to glTF 2.0 with assimp, recompressed with glTF Transform without geometry or texture compression to preserve keyframes, and renamed Idle. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones.',
+    'Converted from the user-provided male-locomotion idle.fbx to glTF 2.0 with assimp, recompressed with glTF Transform without geometry or texture compression to preserve keyframes, and renamed Idle. Stored on the canonical skeleton since TASK-089 (scripts/motion/canonical-clips.mjs).',
   path: '/assets/models/animations/remy-idle.glb',
   clips: ['Idle'],
   requiredClips: ['Idle'],
@@ -243,76 +243,91 @@ const KATE_IDLE: ModelAsset = {
   license: MIXAMO_LICENSE,
   licenseUrl: MIXAMO_LICENSE_URL,
   modifications:
-    'Converted from the user-provided female-locomotion idle.fbx to glTF 2.0 with assimp, recompressed with glTF Transform without geometry or texture compression to preserve keyframes, and renamed Idle. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones.',
+    'Converted from the user-provided female-locomotion idle.fbx to glTF 2.0 with assimp, recompressed with glTF Transform without geometry or texture compression to preserve keyframes, and renamed Idle. Stored on the canonical skeleton since TASK-089 (scripts/motion/canonical-clips.mjs).',
   path: '/assets/models/animations/kate-idle.glb',
   clips: ['Idle'],
   requiredClips: ['Idle'],
   clipRole: 'Idle',
 };
 
-const REMY_WALK: ModelAsset = {
-  id: 'mixamo-remy-walk',
+const KIMODO_SOURCE = 'https://huggingface.co/nvidia/Kimodo-SOMA-RP-v1.2';
+
+const LOCOMOTION: ModelAsset = {
+  id: 'kimodo-locomotion',
   kind: 'model',
-  title: 'Remy Walk',
-  author: 'Mixamo (Adobe)',
-  sourceUrl: MIXAMO_SOURCE,
-  license: MIXAMO_LICENSE,
-  licenseUrl: MIXAMO_LICENSE_URL,
+  title: 'Locomotion set',
+  author: 'The Simsis, generated with NVIDIA Kimodo-SOMA-RP-v1.2',
+  sourceUrl: KIMODO_SOURCE,
+  originalSourceUrl: 'https://github.com/nv-tlabs/kimodo',
+  license: 'Original output; the model is under the NVIDIA Open Model License',
+  licenseUrl:
+    'https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/',
+  retrievedAt: '2026-12-28',
   modifications:
-    'Converted from the user-provided male-locomotion walking.fbx to glTF 2.0 with assimp, recompressed with glTF Transform without geometry or texture compression to preserve keyframes, and renamed Walk. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones.',
-  path: '/assets/models/animations/remy-walk.glb',
-  clips: ['Walk'],
-  requiredClips: ['Walk'],
-  clipRole: 'Walk',
+    'Generated offline from root paths alone (empty prompt, fixed seeds) by scripts/motion/generate.py, chosen by eye, retargeted and cut in Blender by scripts/motion/retarget.py, and packed by scripts/motion/pack-locomotion.mjs. 19 clips with rotations and the sway of the hips; the path over the floor is left out. Shared by both bodies.',
+  path: '/assets/models/animations/locomotion.glb',
+  clips: [
+    'Walk',
+    'WalkEasy',
+    'Jog',
+    'JogEasy',
+    'Run',
+    'RunEasy',
+    'JogStartRight',
+    'JogStartLeft',
+    'WalkStart',
+    'JogStopA',
+    'JogStopB',
+    'JogStopC',
+    'JogStopD',
+    'WalkStopA',
+    'WalkStopB',
+    'TurnLeft90',
+    'TurnRight90',
+    'TurnLeft180',
+    'TurnRight180',
+  ],
+  requiredClips: ['Walk', 'Jog', 'Run'],
 };
 
-const REMY_RUN: ModelAsset = {
-  id: 'mixamo-remy-run',
-  kind: 'model',
-  title: 'Remy Run',
-  author: 'Mixamo (Adobe)',
-  sourceUrl: MIXAMO_SOURCE,
-  license: MIXAMO_LICENSE,
-  licenseUrl: MIXAMO_LICENSE_URL,
-  modifications:
-    'Converted from the user-provided male-locomotion running.fbx to glTF 2.0 with assimp, recompressed with glTF Transform without geometry or texture compression to preserve keyframes, and renamed Run. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones.',
-  path: '/assets/models/animations/remy-run.glb',
-  clips: ['Run'],
-  requiredClips: ['Run'],
-  clipRole: 'Run',
-};
+function mixamoSet(
+  id: string,
+  title: string,
+  file: string,
+  sources: string,
+  clips: readonly string[],
+): ModelAsset {
+  return {
+    id,
+    kind: 'model',
+    title,
+    author: 'Mixamo (Adobe)',
+    sourceUrl: MIXAMO_SOURCE,
+    license: MIXAMO_LICENSE,
+    licenseUrl: MIXAMO_LICENSE_URL,
+    retrievedAt: '2026-12-28',
+    modifications: `User-provided ${sources} (common gestures), retargeted in Blender onto the canonical skeleton by scripts/motion/retarget.py with the sway of the hips, without fingers, and packed by scripts/motion/pack-locomotion.mjs.`,
+    path: `/assets/models/animations/${file}`,
+    clips,
+    requiredClips: clips,
+  };
+}
 
-const KATE_WALK: ModelAsset = {
-  id: 'mixamo-kate-walk',
-  kind: 'model',
-  title: 'Kate Walk',
-  author: 'Mixamo (Adobe)',
-  sourceUrl: MIXAMO_SOURCE,
-  license: MIXAMO_LICENSE,
-  licenseUrl: MIXAMO_LICENSE_URL,
-  modifications:
-    'Converted from the user-provided female-locomotion walking.fbx to glTF 2.0 with assimp, recompressed with glTF Transform without geometry or texture compression to preserve keyframes, and renamed Walk. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones.',
-  path: '/assets/models/animations/kate-walk.glb',
-  clips: ['Walk'],
-  requiredClips: ['Walk'],
-  clipRole: 'Walk',
-};
+const IDLE_MOTIONS = mixamoSet(
+  'mixamo-idle-motions',
+  'Standing motions',
+  'idle-motions.glb',
+  '`weight shift.fbx`, `looking.fbx` and `relieved sigh.fbx`',
+  ['IdleShift', 'IdleLook', 'IdleSigh'],
+);
 
-const KATE_RUN: ModelAsset = {
-  id: 'mixamo-kate-run',
-  kind: 'model',
-  title: 'Kate Run',
-  author: 'Mixamo (Adobe)',
-  sourceUrl: MIXAMO_SOURCE,
-  license: MIXAMO_LICENSE,
-  licenseUrl: MIXAMO_LICENSE_URL,
-  modifications:
-    'Converted from the user-provided female-locomotion running.fbx to glTF 2.0 with assimp, recompressed with glTF Transform without geometry or texture compression to preserve keyframes, and renamed Run. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones.',
-  path: '/assets/models/animations/kate-run.glb',
-  clips: ['Run'],
-  requiredClips: ['Run'],
-  clipRole: 'Run',
-};
+const TALK_MOTIONS = mixamoSet(
+  'mixamo-talk-motions',
+  'Conversation motions',
+  'talk-motions.glb',
+  '`happy hand gesture.fbx`, `shrugging.fbx`, `laughing.fbx`, `talking-2.fbx` and `acknowledging.fbx`',
+  ['TalkHappy', 'TalkShrug', 'TalkLaugh', 'TalkExplain', 'Acknowledge'],
+);
 
 const WAVE: ModelAsset = {
   id: 'mixamo-wave',
@@ -323,7 +338,7 @@ const WAVE: ModelAsset = {
   license: MIXAMO_LICENSE,
   licenseUrl: MIXAMO_LICENSE_URL,
   modifications:
-    'Converted from the user-provided waving.fbx to glTF 2.0 with assimp, recompressed with glTF Transform without geometry or texture compression to preserve keyframes, and renamed Wave. Animation-only: no meshes, skins, textures, or cameras. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones. Shared by both Remy and Kate presets.',
+    'Converted from the user-provided waving.fbx to glTF 2.0 with assimp, recompressed with glTF Transform without geometry or texture compression to preserve keyframes, and renamed Wave. Animation-only: no meshes, skins, textures, or cameras. Stored on the canonical skeleton since TASK-089 (scripts/motion/canonical-clips.mjs). Shared by both Remy and Kate presets.',
   path: '/assets/models/animations/wave.glb',
   clips: ['Wave'],
   requiredClips: ['Wave'],
@@ -339,7 +354,7 @@ const SIT_DOWN: ModelAsset = {
   license: MIXAMO_LICENSE,
   licenseUrl: MIXAMO_LICENSE_URL,
   modifications:
-    'Converted from the user-provided common-gestures sitting.fbx to glTF 2.0 with assimp, recompressed with glTF Transform without geometry or texture compression to preserve keyframes, and renamed SitDown. Animation-only: no meshes, skins, textures, or cameras. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones. Shared by both Remy and Kate presets.',
+    'Converted from the user-provided common-gestures sitting.fbx to glTF 2.0 with assimp, recompressed with glTF Transform without geometry or texture compression to preserve keyframes, and renamed SitDown. Animation-only: no meshes, skins, textures, or cameras. Stored on the canonical skeleton since TASK-089 (scripts/motion/canonical-clips.mjs). Shared by both Remy and Kate presets.',
   path: '/assets/models/animations/sit-down.glb',
   clips: ['SitDown'],
   requiredClips: ['SitDown'],
@@ -355,7 +370,7 @@ const SITTING: ModelAsset = {
   license: MIXAMO_LICENSE,
   licenseUrl: MIXAMO_LICENSE_URL,
   modifications:
-    'Converted from the user-provided male-locomotion sitting idle.fbx to glTF 2.0 with assimp, recompressed with glTF Transform without geometry or texture compression to preserve keyframes, and renamed Sitting. Animation-only: no meshes, skins, textures, or cameras. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones. Shared by both Remy and Kate presets.',
+    'Converted from the user-provided male-locomotion sitting idle.fbx to glTF 2.0 with assimp, recompressed with glTF Transform without geometry or texture compression to preserve keyframes, and renamed Sitting. Animation-only: no meshes, skins, textures, or cameras. Stored on the canonical skeleton since TASK-089 (scripts/motion/canonical-clips.mjs). Shared by both Remy and Kate presets.',
   path: '/assets/models/animations/sitting.glb',
   clips: ['Sitting'],
   requiredClips: ['Sitting'],
@@ -371,7 +386,7 @@ const STAND_UP: ModelAsset = {
   license: MIXAMO_LICENSE,
   licenseUrl: MIXAMO_LICENSE_URL,
   modifications:
-    'Converted from the user-provided common-gestures stand up.fbx to glTF 2.0 with assimp, recompressed with glTF Transform without geometry or texture compression to preserve keyframes, and renamed StandUp. Animation-only: no meshes, skins, textures, or cameras. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones. Shared by both Remy and Kate presets.',
+    'Converted from the user-provided common-gestures stand up.fbx to glTF 2.0 with assimp, recompressed with glTF Transform without geometry or texture compression to preserve keyframes, and renamed StandUp. Animation-only: no meshes, skins, textures, or cameras. Stored on the canonical skeleton since TASK-089 (scripts/motion/canonical-clips.mjs). Shared by both Remy and Kate presets.',
   path: '/assets/models/animations/stand-up.glb',
   clips: ['StandUp'],
   requiredClips: ['StandUp'],
@@ -387,7 +402,7 @@ const TALKING: ModelAsset = {
   license: MIXAMO_LICENSE,
   licenseUrl: MIXAMO_LICENSE_URL,
   modifications:
-    'Converted from the user-provided common-gestures talking-1.fbx to glTF 2.0 with assimp, recompressed with glTF Transform without geometry or texture compression to preserve keyframes, and renamed Talking. Animation-only: no meshes, skins, textures, or cameras. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones. Shared by both Remy and Kate presets.',
+    'Converted from the user-provided common-gestures talking-1.fbx to glTF 2.0 with assimp, recompressed with glTF Transform without geometry or texture compression to preserve keyframes, and renamed Talking. Animation-only: no meshes, skins, textures, or cameras. Stored on the canonical skeleton since TASK-089 (scripts/motion/canonical-clips.mjs). Shared by both Remy and Kate presets.',
   path: '/assets/models/animations/talking.glb',
   clips: ['Talking'],
   requiredClips: ['Talking'],
@@ -403,7 +418,7 @@ const SITTING_TALKING: ModelAsset = {
   license: MIXAMO_LICENSE,
   licenseUrl: MIXAMO_LICENSE_URL,
   modifications:
-    'Converted from the user-provided common-gestures sitting talking.fbx to glTF 2.0 with assimp, recompressed with glTF Transform without geometry or texture compression to preserve keyframes, and renamed SittingTalking. Animation-only: no meshes, skins, textures, or cameras. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones. Shared by both Remy and Kate presets.',
+    'Converted from the user-provided common-gestures sitting talking.fbx to glTF 2.0 with assimp, recompressed with glTF Transform without geometry or texture compression to preserve keyframes, and renamed SittingTalking. Animation-only: no meshes, skins, textures, or cameras. Stored on the canonical skeleton since TASK-089 (scripts/motion/canonical-clips.mjs). Shared by both Remy and Kate presets.',
   path: '/assets/models/animations/sitting-talking.glb',
   clips: ['SittingTalking'],
   requiredClips: ['SittingTalking'],
@@ -419,7 +434,7 @@ const DRINK_CLIP: ModelAsset = {
   license: MIXAMO_LICENSE,
   licenseUrl: MIXAMO_LICENSE_URL,
   modifications:
-    'Converted from the Mixamo Drinking clip (drinking.fbx). Downloaded from Mixamo as FBX Binary, Without Skin, 30 fps, and converted to animation-only glTF 2.0 by scripts/prepare-needs-clips.mjs (assimp, then glTF Transform without geometry, texture, or keyframe compression). Only rotation channels are kept; trimmed to the 1.6–6.1 s sip and mirrored left to right so the right hand, which holds the item, drinks. Renamed Drink. No meshes, skins, textures, or cameras. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones. Shared by both Remy and Kate presets (TASK-055).',
+    'Converted from the Mixamo Drinking clip (drinking.fbx). Downloaded from Mixamo as FBX Binary, Without Skin, 30 fps, and converted to animation-only glTF 2.0 by scripts/prepare-needs-clips.mjs (assimp, then glTF Transform without geometry, texture, or keyframe compression). Only rotation channels are kept; trimmed to the 1.6–6.1 s sip and mirrored left to right so the right hand, which holds the item, drinks. Renamed Drink. No meshes, skins, textures, or cameras. Stored on the canonical skeleton since TASK-089 (scripts/motion/canonical-clips.mjs). Shared by both Remy and Kate presets (TASK-055).',
   path: '/assets/models/animations/drink.glb',
   clips: ['Drink'],
   requiredClips: ['Drink'],
@@ -435,7 +450,7 @@ const SITTING_DRINK_CLIP: ModelAsset = {
   license: MIXAMO_LICENSE,
   licenseUrl: MIXAMO_LICENSE_URL,
   modifications:
-    'Converted from the Mixamo Sitting Drinking clip (sitting drinking.fbx). Downloaded from Mixamo as FBX Binary, Without Skin, 30 fps, and converted to animation-only glTF 2.0 by scripts/prepare-needs-clips.mjs (assimp, then glTF Transform without geometry, texture, or keyframe compression). Only rotation channels are kept; trimmed to the seated 7.2–11.7 s sip. Renamed SittingDrink. No meshes, skins, textures, or cameras. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones. Shared by both Remy and Kate presets (TASK-055).',
+    'Converted from the Mixamo Sitting Drinking clip (sitting drinking.fbx). Downloaded from Mixamo as FBX Binary, Without Skin, 30 fps, and converted to animation-only glTF 2.0 by scripts/prepare-needs-clips.mjs (assimp, then glTF Transform without geometry, texture, or keyframe compression). Only rotation channels are kept; trimmed to the seated 7.2–11.7 s sip. Renamed SittingDrink. No meshes, skins, textures, or cameras. Stored on the canonical skeleton since TASK-089 (scripts/motion/canonical-clips.mjs). Shared by both Remy and Kate presets (TASK-055).',
   path: '/assets/models/animations/sitting-drink.glb',
   clips: ['SittingDrink'],
   requiredClips: ['SittingDrink'],
@@ -478,7 +493,7 @@ function mesh2MotionVariant(
     license: 'CC0 1.0',
     licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
     retrievedAt: '2026-12-16',
-    modifications: `Exported from the Mesh2Motion library animation ${title} through the Use Your Rigged Model page, retargeted onto the Kate rig with its Assimp helper nodes folded into the bones, as GLB with Skeleton + Animations contents (no meshes). Converted by scripts/prepare-mesh2motion-clips.mjs: only rotation channels are kept, bone names restored to mixamorig:*, each rotation re-expressed under the runtime helper nodes, and the clip renamed ${clip}. ${playback} Shared by both Remy and Kate presets.`,
+    modifications: `Exported from the Mesh2Motion library animation ${title} through the Use Your Rigged Model page, retargeted onto the Kate rig with its Assimp helper nodes folded into the bones, as GLB with Skeleton + Animations contents (no meshes). Converted by scripts/prepare-mesh2motion-clips.mjs: only rotation channels are kept, bone names restored to mixamorig:*, each rotation expressed on the canonical skeleton, and the clip renamed ${clip}. ${playback} Shared by both Remy and Kate presets.`,
     path: `/assets/models/animations/${file}`,
     clips: [clip],
     requiredClips: [clip],
@@ -489,13 +504,6 @@ function mesh2MotionVariant(
 const LOOPED = 'Looped.';
 const ONE_SHOT = 'Played once; the baked repeat of the first frame at the end is dropped.';
 
-const IDLE_RELAXED_CLIP = mesh2MotionVariant(
-  'mesh2motion-idle-relaxed',
-  'Idle_Subtle',
-  'idle-relaxed.glb',
-  'IdleRelaxed',
-  LOOPED,
-);
 const IDLE_ARMS_FOLDED_CLIP = mesh2MotionVariant(
   'mesh2motion-idle-arms-folded',
   'Idle_FoldArms',
@@ -509,13 +517,6 @@ const IDLE_HAND_ON_HIP_CLIP = mesh2MotionVariant(
   'idle-hand-on-hip.glb',
   'IdleHandOnHip',
   LOOPED,
-);
-const IDLE_SHAKE_CLIP = mesh2MotionVariant(
-  'mesh2motion-idle-shake',
-  'Idle_ShakeOff',
-  'idle-shake.glb',
-  'IdleShake',
-  ONE_SHOT,
 );
 const TALKING_GESTURE_CLIP = mesh2MotionVariant(
   'mesh2motion-talking-gesture',
@@ -555,7 +556,7 @@ const SLEEPING_CLIP: ModelAsset = {
   license: MIXAMO_LICENSE,
   licenseUrl: MIXAMO_LICENSE_URL,
   modifications:
-    'Converted from the Mixamo Laying Sleeping clip (laying sleeping.fbx). Downloaded from Mixamo as FBX Binary, Without Skin, 30 fps, and converted to animation-only glTF 2.0 by scripts/prepare-needs-clips.mjs (assimp, then glTF Transform without geometry, texture, or keyframe compression). Only rotation channels are kept; no keyframe edits. Renamed Sleeping. No meshes, skins, textures, or cameras. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones. Shared by both Remy and Kate presets (TASK-055).',
+    'Converted from the Mixamo Laying Sleeping clip (laying sleeping.fbx). Downloaded from Mixamo as FBX Binary, Without Skin, 30 fps, and converted to animation-only glTF 2.0 by scripts/prepare-needs-clips.mjs (assimp, then glTF Transform without geometry, texture, or keyframe compression). Only rotation channels are kept; no keyframe edits. Renamed Sleeping. No meshes, skins, textures, or cameras. Stored on the canonical skeleton since TASK-089 (scripts/motion/canonical-clips.mjs). Shared by both Remy and Kate presets (TASK-055).',
   path: '/assets/models/animations/sleeping.glb',
   clips: ['Sleeping'],
   requiredClips: ['Sleeping'],
@@ -571,7 +572,7 @@ const LIE_DOWN_CLIP: ModelAsset = {
   license: MIXAMO_LICENSE,
   licenseUrl: MIXAMO_LICENSE_URL,
   modifications:
-    'Converted from the Mixamo Laying Down On An Exam Table/Bed clip (lying down.fbx). Downloaded from Mixamo as FBX Binary, Without Skin, 30 fps, and converted to animation-only glTF 2.0 by scripts/prepare-needs-clips.mjs (assimp, then glTF Transform without geometry, texture, or keyframe compression). Only rotation channels are kept; no keyframe edits. Renamed LieDown. No meshes, skins, textures, or cameras. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones. Shared by both Remy and Kate presets (TASK-055).',
+    'Converted from the Mixamo Laying Down On An Exam Table/Bed clip (lying down.fbx). Downloaded from Mixamo as FBX Binary, Without Skin, 30 fps, and converted to animation-only glTF 2.0 by scripts/prepare-needs-clips.mjs (assimp, then glTF Transform without geometry, texture, or keyframe compression). Only rotation channels are kept; no keyframe edits. Renamed LieDown. No meshes, skins, textures, or cameras. Stored on the canonical skeleton since TASK-089 (scripts/motion/canonical-clips.mjs). Shared by both Remy and Kate presets (TASK-055).',
   path: '/assets/models/animations/lie-down.glb',
   clips: ['LieDown'],
   requiredClips: ['LieDown'],
@@ -587,7 +588,7 @@ const WAKE_UP_CLIP: ModelAsset = {
   license: MIXAMO_LICENSE,
   licenseUrl: MIXAMO_LICENSE_URL,
   modifications:
-    'Converted from the Mixamo Laying Down On An Exam Table/Bed (reversed) clip (lying down.fbx). Downloaded from Mixamo as FBX Binary, Without Skin, 30 fps, and converted to animation-only glTF 2.0 by scripts/prepare-needs-clips.mjs (assimp, then glTF Transform without geometry, texture, or keyframe compression). Only rotation channels are kept; every channel is played backwards so the body sits up and slides off the bed. Renamed WakeUp. No meshes, skins, textures, or cameras. Root translation and scale are removed at runtime; helper-node rotations are remapped to base bones. Shared by both Remy and Kate presets (TASK-055).',
+    'Converted from the Mixamo Laying Down On An Exam Table/Bed (reversed) clip (lying down.fbx). Downloaded from Mixamo as FBX Binary, Without Skin, 30 fps, and converted to animation-only glTF 2.0 by scripts/prepare-needs-clips.mjs (assimp, then glTF Transform without geometry, texture, or keyframe compression). Only rotation channels are kept; every channel is played backwards so the body sits up and slides off the bed. Renamed WakeUp. No meshes, skins, textures, or cameras. Stored on the canonical skeleton since TASK-089 (scripts/motion/canonical-clips.mjs). Shared by both Remy and Kate presets (TASK-055).',
   path: '/assets/models/animations/wake-up.glb',
   clips: ['WakeUp'],
   requiredClips: ['WakeUp'],
@@ -2117,10 +2118,9 @@ export const ASSET_ENTRIES = {
   kate: KATE,
   remyIdle: REMY_IDLE,
   kateIdle: KATE_IDLE,
-  remyWalk: REMY_WALK,
-  remyRun: REMY_RUN,
-  kateWalk: KATE_WALK,
-  kateRun: KATE_RUN,
+  locomotion: LOCOMOTION,
+  idleMotions: IDLE_MOTIONS,
+  talkMotions: TALK_MOTIONS,
   wave: WAVE,
   sitDown: SIT_DOWN,
   sitting: SITTING,
@@ -2130,10 +2130,8 @@ export const ASSET_ENTRIES = {
   drinking: DRINK_CLIP,
   sittingDrink: SITTING_DRINK_CLIP,
   eating: EAT_CLIP,
-  idleRelaxed: IDLE_RELAXED_CLIP,
   idleArmsFolded: IDLE_ARMS_FOLDED_CLIP,
   idleHandOnHip: IDLE_HAND_ON_HIP_CLIP,
-  idleShake: IDLE_SHAKE_CLIP,
   talkingGesture: TALKING_GESTURE_CLIP,
   talkingNod: TALKING_NOD_CLIP,
   waveGreeting: WAVE_GREETING_CLIP,
@@ -2189,10 +2187,9 @@ export const ALL_ASSET_ENTRIES: readonly AssetEntry[] = [
   KATE,
   REMY_IDLE,
   KATE_IDLE,
-  REMY_WALK,
-  REMY_RUN,
-  KATE_WALK,
-  KATE_RUN,
+  LOCOMOTION,
+  IDLE_MOTIONS,
+  TALK_MOTIONS,
   WAVE,
   SIT_DOWN,
   SITTING,
@@ -2203,10 +2200,8 @@ export const ALL_ASSET_ENTRIES: readonly AssetEntry[] = [
   SITTING_DRINK_CLIP,
 
   EAT_CLIP,
-  IDLE_RELAXED_CLIP,
   IDLE_ARMS_FOLDED_CLIP,
   IDLE_HAND_ON_HIP_CLIP,
-  IDLE_SHAKE_CLIP,
   TALKING_GESTURE_CLIP,
   TALKING_NOD_CLIP,
   WAVE_GREETING_CLIP,
@@ -2268,10 +2263,9 @@ export const ASSET_MANIFEST = {
   animations: {
     remyIdle: REMY_IDLE,
     kateIdle: KATE_IDLE,
-    remyWalk: REMY_WALK,
-    remyRun: REMY_RUN,
-    kateWalk: KATE_WALK,
-    kateRun: KATE_RUN,
+    locomotion: LOCOMOTION,
+    idleMotions: IDLE_MOTIONS,
+    talkMotions: TALK_MOTIONS,
     wave: WAVE,
     sitDown: SIT_DOWN,
     sitting: SITTING,
@@ -2345,10 +2339,9 @@ export const ASSET_PATHS = {
   kate: KATE.path,
   remyIdle: REMY_IDLE.path,
   kateIdle: KATE_IDLE.path,
-  remyWalk: REMY_WALK.path,
-  remyRun: REMY_RUN.path,
-  kateWalk: KATE_WALK.path,
-  kateRun: KATE_RUN.path,
+  locomotion: LOCOMOTION.path,
+  idleMotions: IDLE_MOTIONS.path,
+  talkMotions: TALK_MOTIONS.path,
   wave: WAVE.path,
   sitDown: SIT_DOWN.path,
   sitting: SITTING.path,
@@ -2381,8 +2374,8 @@ export const ASSET_PATHS = {
 export interface CharacterModelAssets {
   readonly character: string;
   readonly idle: string;
-  readonly walk: string;
-  readonly run: string;
+  /** Walking, running, starting, stopping and turning (TASK-089). */
+  readonly locomotion: string;
   readonly wave: string;
   /** Action-overlay clip paths keyed by catalog role; Wave stays a named field. */
   readonly actionClips: Partial<Record<CharacterClipRole, string>>;
@@ -2391,10 +2384,16 @@ export interface CharacterModelAssets {
 }
 
 const SHARED_VARIANT_CLIPS: Record<VariantClipRole, string> = {
-  IdleRelaxed: IDLE_RELAXED_CLIP.path,
+  IdleShift: IDLE_MOTIONS.path,
+  IdleLook: IDLE_MOTIONS.path,
+  IdleSigh: IDLE_MOTIONS.path,
+  TalkHappy: TALK_MOTIONS.path,
+  TalkShrug: TALK_MOTIONS.path,
+  TalkLaugh: TALK_MOTIONS.path,
+  TalkExplain: TALK_MOTIONS.path,
+  Acknowledge: TALK_MOTIONS.path,
   IdleArmsFolded: IDLE_ARMS_FOLDED_CLIP.path,
   IdleHandOnHip: IDLE_HAND_ON_HIP_CLIP.path,
-  IdleShake: IDLE_SHAKE_CLIP.path,
   TalkingGesture: TALKING_GESTURE_CLIP.path,
   TalkingNod: TALKING_NOD_CLIP.path,
   WaveGreeting: WAVE_GREETING_CLIP.path,
@@ -2429,8 +2428,7 @@ export const CHARACTER_MODEL_ASSETS: Record<CharacterModel, CharacterModelAssets
   remy: {
     character: REMY.path,
     idle: REMY_IDLE.path,
-    walk: REMY_WALK.path,
-    run: REMY_RUN.path,
+    locomotion: LOCOMOTION.path,
     wave: WAVE.path,
     actionClips: SHARED_ACTION_CLIPS,
     variantClips: SHARED_VARIANT_CLIPS,
@@ -2438,8 +2436,7 @@ export const CHARACTER_MODEL_ASSETS: Record<CharacterModel, CharacterModelAssets
   kate: {
     character: KATE.path,
     idle: KATE_IDLE.path,
-    walk: KATE_WALK.path,
-    run: KATE_RUN.path,
+    locomotion: LOCOMOTION.path,
     wave: WAVE.path,
     actionClips: SHARED_ACTION_CLIPS,
     variantClips: SHARED_VARIANT_CLIPS,

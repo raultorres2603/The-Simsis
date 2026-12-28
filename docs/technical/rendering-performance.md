@@ -740,8 +740,8 @@ TASK-019 foliage/park models (superseded by TASK-024: 76 files / 16,750,970 byte
 - **Retargeting:** only quaternion tracks are kept. Root translation and scale are dropped,
   `_$AssimpFbx$_Rotation` helper targets fall back to the base bone, unresolved tracks are ignored,
   and duplicates keep the exact target.
-- **Mixer:** Idle/Walk/Run with a `0.2` s crossfade. Run requires `4.2` units/s for `0.25` s; current
-  movement is `3.4`, so normal play uses Walk. Missing clips degrade Run → Walk → Idle.
+- **Mixer:** idle variants and actions with a `0.2` s crossfade; walking through the gait controller
+  ([TASK-089](#task-089-gaits-feet-and-faces)).
 - **Wave emote:** Optional one-shot override from `/assets/models/animations/wave.glb`. `LoopOnce`,
   `clampWhenFinished = true`, 0.2 s crossfade in/out. Movement cancels immediately. A trigger is
   eligible for `500 ms` after the client observes it; a fresh revision blocked by an overlay, clip
@@ -1842,6 +1842,35 @@ Measurements are in the [evidence](../reviews/TASK-082/evidence.md).
   `deliver=desk@26,14:w` for the workers. The top of `MallProbe.tsx` has every option.
 
 Measurements are in the [evidence](../reviews/TASK-084/evidence.md).
+
+## TASK-090 hands that work
+
+[Specification](../specs/TASK-090-fluid-animation.md) · [Evidence](../reviews/TASK-090/evidence.md)
+
+Only the pose of who works or eats costs more: one more joint in each shoulder, the hips and two joints of the back, for one or two
+people at a time. No asset, draw call or material changed. In the plaza, Low passes its limits; Medium, High and Ultra are not
+proven, because single repeats of those tiers are outside in a comparison of the same scene.
+
+## TASK-089 gaits, feet and faces
+
+[Specification](../specs/TASK-089-character-fidelity.md) · [Evidence](../reviews/TASK-089/evidence.md) ·
+[How it works](character-animation.md)
+
+- **One skeleton for all meshes of a character.** Every mesh of a clone used to have a copy, and each one worked out and
+  uploaded all bone matrices. `cloneAssetScene` shares one. Twelve people use 43 textures instead of 112.
+- **The face is a mesh of its own** with 3,401 vertices, so only they carry the 19 shapes: about 1 MB of video memory for each
+  body, shared by everybody who has it. Hats and hoods that cut the face make a copy; most do not touch it.
+- **Teeth and tongue are drawn only behind open lips.** A person costs one draw call more, and one more in the shadow pass.
+- **Posing costs about 0.03 ms** for each person and frame with the mixer, the feet and the twist joints.
+
+| Setting | Feet on the floor | Faces move up to |
+| ------- | ----------------- | ---------------- |
+| Low     | Local player      | 5 m              |
+| Medium  | Everybody         | 9 m              |
+| High    | Everybody         | 14 m             |
+| Ultra   | Everybody         | 20 m             |
+
+People further away than the character LOD distance are silhouettes and pose nothing.
 
 ## TASK-083 one sun, contact shadows, leaves and clear water
 

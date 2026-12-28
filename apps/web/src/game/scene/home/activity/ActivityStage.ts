@@ -13,7 +13,9 @@ import type { DetailLevel } from '../../../settings/GraphicsConfig';
 import { getActiveHouse, getActiveNavGrid } from '../../../world/activeWorld';
 import { headingTo, standAt, standNear, type ActivityRequest } from '../../../world/homeActivity';
 import type { Performance } from '../assembly/AssemblyStage';
+import type { BodyMoment } from '../assembly/track';
 import type { HomeKit } from '../HomeFurniture';
+import { ramp } from '../delivery/jobTimeline';
 import {
   ActivityTimeline,
   CLOSING_BEAT,
@@ -91,7 +93,7 @@ export interface ActMoment {
  */
 export type ActShow = (moment: ActMoment) => void;
 
-/** What somebody goes to with nothing in the hands: they swing until the body is there. */
+/** What somebody goes to with nothing in the hands: they swing until the body is almost there. */
 const EMPTY_HANDED: ReadonlySet<Act> = new Set([
   'take-food',
   'take-tools',
@@ -102,7 +104,14 @@ const EMPTY_HANDED: ReadonlySet<Act> = new Set([
   'watch-oven',
   'pick-plate',
   'open-doors',
+  'lift-dish',
+  'lift-pan',
 ]);
+
+/** Seconds before arriving at which the hands go to what is first. */
+const REACH_AHEAD_SECONDS = 0.4;
+/** Cosines of the angles to it from which something is before them, and from which it is straight ahead. */
+const FACING = { from: 0.88, to: 0.98 } as const;
 
 const ACTS: Readonly<Record<Act, ActShow>> = { ...KITCHEN_ACTS, ...TABLE_ACTS };
 
@@ -149,7 +158,7 @@ export class ActivityStage {
   private readonly spots: readonly BeatSpot[];
   private readonly timeline: ActivityTimeline;
   private readonly bench: Workbench;
-  private readonly props: StageProps;
+  readonly props: StageProps;
   private readonly articulated: readonly ArticulatedPiece[];
   private readonly owned: { dispose(): void }[] = [];
   private readonly platePoint: THREE.Vector3 | null;
@@ -185,6 +194,11 @@ export class ActivityStage {
   /** All of it, in seconds. */
   get seconds(): number {
     return this.timeline.seconds;
+  }
+
+  /** What they do at a moment, or walk to do. */
+  actAt(seconds: number): Act {
+    return this.timeline.beats[this.timeline.indexAt(seconds)]!.beat.act;
   }
 
   // -------------------------------------------------------------------------
@@ -356,6 +370,19 @@ export class ActivityStage {
     });
   }
 
+  /**
+   * From 0 to 1 while the body gets close to where it acts and already looks at it, so that the hands may go
+   * ahead.
+   */
+  private arriving(index: number, { heading }: BodyMoment, seconds: number): number {
+    const { actsAt } = this.timeline.beats[index]!;
+    if (seconds >= actsAt) return 1;
+    const facing = Math.cos(heading - this.spots[index]!.heading);
+    return (
+      ramp(seconds, actsAt - REACH_AHEAD_SECONDS, actsAt) * ramp(facing, FACING.from, FACING.to)
+    );
+  }
+
   /** Puts everything where it is `seconds` after the beginning, and says what the body does. */
   update(seconds: number): Performance {
     const { timeline, bench } = this;
@@ -368,7 +395,8 @@ export class ActivityStage {
     }
     const { act } = timeline.beats[now]!.beat;
     const t = timeline.progress(now, seconds);
-    if (t > 0 || !EMPTY_HANDED.has(act)) bench.freeHands();
+    bench.arriving = this.arriving(now, moment, seconds);
+    if (bench.arriving > 0 || !EMPTY_HANDED.has(act)) bench.freeHands();
     this.show(act, t, seconds);
     const { position, heading, speed } = moment;
     return { position, heading, speed, work: bench.pose() };
@@ -382,6 +410,7 @@ export class ActivityStage {
     this.reset();
     bench.begin(moment);
     bench.freeHands();
+    bench.arriving = 1;
     this.show(CLOSING_BEAT.act, t, seconds);
     const { position, heading, speed } = moment;
     return { performance: { position, heading, speed, work: bench.pose() }, isDone: t === 1 };
