@@ -26,9 +26,9 @@ export type CookStep =
 
 /** Seconds of each step, with the walk to where it is done. */
 export const COOK_STEP_SECONDS: Readonly<Record<CookStep, number>> = {
-  gather: 8,
-  tools: 8,
-  chop: 11,
+  gather: 9.5,
+  tools: 7.5,
+  chop: 10,
   cook: 14,
   'oven-in': 8,
   bake: 10,

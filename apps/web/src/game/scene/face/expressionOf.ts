@@ -30,7 +30,7 @@ const BY_CLIP: Readonly<Record<string, Expression>> = {
 };
 const BY_VARIANT: Readonly<Record<string, Expression>> = { sigh: 'relieved' };
 /** Running this fast shows on the face, in metres per second. */
-const EFFORT_SPEED = 4.6;
+const EFFORT_SPEED = 3;
 const SPEECH = /^(Talk|SittingTalking|SittingChat)/;
 
 export function expressionOf(moment: FaceMoment): Expression {

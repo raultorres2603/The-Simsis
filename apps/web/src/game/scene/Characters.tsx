@@ -4,9 +4,9 @@ import {
   DEFAULT_PLAYER_NAME,
   MALL1_WORLD,
   MALL_WORLD,
-  PLAYER_SPEED,
+  JOG_SPEED,
+  WALK_SPEED,
   ROOM_LIMITS,
-  RUN_SPEED,
   EMPTY_EQUIPMENT,
   type MapId,
   type WorldDefinition,
@@ -54,34 +54,27 @@ import { NameTag, SpeechBubble, type MotionState } from './Avatar';
 import type { CharacterActionFrame } from './CharacterActionOverlay';
 import { MOVE_FIRST } from './motion/characterMotion';
 import { CharacterModel, type CharacterLod } from './CharacterModel';
-import { arrivalSpeed, rampSpeed, updateRemoteGait, type RemoteGait } from './locomotion';
+import { arrivalSpeed, rampSpeed, updateRemoteSpeed } from './locomotion';
 import { activityPerformer } from './home/activity/activityPerformer';
 import { ownPerformance, performanceOf, performer } from './home/assembly/performer';
 import { playerHands } from './playerHands';
 import { PlayerSpeechBubbles } from './SpeechBubbles';
 
-interface PathFollowerState {
-  walker: RouteWalker;
-  running: boolean;
-}
-
 /**
  * Walker for a new click target. A walk to a seat ends at one of the seat's
  * body-clear staging points; any other click may snap next to a blocked point.
  */
-function createFollower(target: { x: number; z: number }): PathFollowerState {
+function createFollower(target: { x: number; z: number }): RouteWalker {
   const pending = localPlayerRuntime.pendingSit;
   const object =
     pending && pending.approach.x === target.x && pending.approach.z === target.z
       ? findInteractable(pending.objectId)
       : null;
-  const walker =
-    pending && object
-      ? new RouteWalker(getActiveNavGrid(), getSeatStaging(object, pending.seatIndex), {
-          arrivalTolerance: STAGING_ARRIVAL_TOLERANCE,
-        })
-      : new RouteWalker(getActiveNavGrid(), [target], { snap: true });
-  return { walker, running: localPlayerRuntime.running };
+  return pending && object
+    ? new RouteWalker(getActiveNavGrid(), getSeatStaging(object, pending.seatIndex), {
+        arrivalTolerance: STAGING_ARRIVAL_TOLERANCE,
+      })
+    : new RouteWalker(getActiveNavGrid(), [target], { snap: true });
 }
 
 const DEFAULT_LOD_NEAR = 18;
@@ -470,7 +463,7 @@ export function PlayerAvatar() {
   const carried = heldItem && heldItem.status !== 'consumed' ? heldItem.itemId : null;
   const meal = carried ? null : (latestMeal ?? null);
   const lastRunningSent = useRef<boolean | undefined>(undefined);
-  const pathFollowerRef = useRef<PathFollowerState | null>(null);
+  const pathFollowerRef = useRef<RouteWalker | null>(null);
   const prevClickTargetRef = useRef<{ x: number; z: number } | null>(null);
   const completedStand = useRef<{ count: number; position: { x: number; z: number } } | null>(null);
   const localAction = useSyncExternalStore(
@@ -638,7 +631,7 @@ export function PlayerAvatar() {
       const dx = recovery.approach.x - localPlayerRuntime.position.x;
       const dz = recovery.approach.z - localPlayerRuntime.position.z;
       const dist = Math.hypot(dx, dz);
-      const step = PLAYER_SPEED * safeDelta;
+      const step = WALK_SPEED * safeDelta;
       if (dist > 0.001) {
         directionX = dx / dist;
         directionZ = dz / dist;
@@ -646,7 +639,7 @@ export function PlayerAvatar() {
       if (step >= dist) {
         localPlayerRuntime.position = { x: recovery.approach.x, z: recovery.approach.z };
         moving = true;
-        speed = PLAYER_SPEED;
+        speed = WALK_SPEED;
         localPlayerRuntime.recovery = null;
         // A click made during the step out is newer than the one that started it.
         if (recovery.destination && !localPlayerRuntime.clickTarget) {
@@ -666,7 +659,7 @@ export function PlayerAvatar() {
           getActiveWorld().geometry,
         );
         moving = true;
-        speed = PLAYER_SPEED;
+        speed = WALK_SPEED;
       }
       localPlayerRuntime.activePath = null;
       pathFollowerRef.current = null;
@@ -712,7 +705,7 @@ export function PlayerAvatar() {
           prevClickTargetRef.current = { x: target.x, z: target.z };
         }
 
-        const { walker, running } = pathFollowerRef.current;
+        const walker = pathFollowerRef.current;
         const state = walker.next(localPlayerRuntime.position, safeDelta, seatedCircles);
         localPlayerRuntime.activePath = walker.path;
         localPlayerRuntime.walkRetries = walker.retries;
@@ -730,7 +723,7 @@ export function PlayerAvatar() {
           const dx = state.waypoint.x - localPlayerRuntime.position.x;
           const dz = state.waypoint.z - localPlayerRuntime.position.z;
           const dist = Math.hypot(dx, dz);
-          const cruise = running ? RUN_SPEED : PLAYER_SPEED;
+          const cruise = localPlayerRuntime.running ? JOG_SPEED : WALK_SPEED;
           const currentSpeed = rampSpeed(
             walkSpeed.current,
             arrivalSpeed(state.remaining, cruise),
@@ -756,7 +749,8 @@ export function PlayerAvatar() {
       directionZ = -forward - strafe;
       const length = Math.hypot(directionX, directionZ);
       const pressed = length > 0.01;
-      speed = rampSpeed(walkSpeed.current, pressed ? PLAYER_SPEED : 0, safeDelta);
+      const cruise = keys.current.jog ? JOG_SPEED : WALK_SPEED;
+      speed = rampSpeed(walkSpeed.current, pressed ? cruise : 0, safeDelta);
       moving = speed > 0.01;
 
       if (pressed) {
@@ -852,7 +846,9 @@ export function PlayerAvatar() {
         !localPlayerRuntime.recovery &&
         (moving || wasMoving.current)
       ) {
-        const runningFlag = moving && localPlayerRuntime.running ? true : undefined;
+        // The room allows no more than a walk to who does not say that they go faster.
+        const isFaster = localPlayerRuntime.running || speed > WALK_SPEED;
+        const runningFlag = moving && isFaster ? true : undefined;
         if (runningFlag !== lastRunningSent.current) {
           lastRunningSent.current = runningFlag;
         }
@@ -920,7 +916,13 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
   const group = useRef<THREE.Group>(null);
   const motion = useRef<MotionState>({ moving: false, speed: 0 });
   const target = useRef(new THREE.Vector3(player.position.x, 0, player.position.z));
-  const gait = useRef<RemoteGait>({ speed: 0, running: false });
+  // Only where they appear (TASK-090): with the place of each message here, every render would put them there at
+  // once, ten times a second, and the frames in between would have nothing left to smooth.
+  const [spawn] = useState<[number, number, number]>(() => [
+    player.position.x,
+    0,
+    player.position.z,
+  ]);
   const latestEmotes = useRoomStore((state) => state.latestEmotes);
   const emote = latestEmotes[player.id] ?? null;
   const latestAction = useRoomStore((state) => state.latestActions[player.id]);
@@ -974,7 +976,10 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
         }
       }
 
-      if (group.current) {
+      // The overlay says something on every frame. Only when it moves the body is this its business: anybody who
+      // walks is on the way to their last known place, and putting them there at once would show it (TASK-090).
+      const isPlaced = frame.position || frame.completed || runtime.transition || runtime.seated;
+      if (group.current && isPlaced) {
         group.current.position.set(runtime.position.x, runtime.visualOffsetY, runtime.position.z);
         group.current.rotation.y = runtime.rotation;
       }
@@ -1009,8 +1014,8 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
     }
 
     motion.current.moving = runtime.moving && !runtime.seated && !runtime.transition;
-    motion.current.speed = updateRemoteGait(
-      gait.current,
+    motion.current.speed = updateRemoteSpeed(
+      motion.current.speed ?? 0,
       Math.hypot(group.current.position.x - fromX, group.current.position.z - fromZ),
       delta,
       motion.current.moving,
@@ -1018,7 +1023,7 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
   }, MOVE_FIRST);
 
   return (
-    <group ref={group} position={[player.position.x, 0, player.position.z]}>
+    <group ref={group} position={spawn}>
       <CharacterModel
         appearance={player.appearance}
         equipment={player.equipment ?? EMPTY_EQUIPMENT}

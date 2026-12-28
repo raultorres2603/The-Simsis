@@ -77,11 +77,15 @@ const TURNS = ['TurnLeft90', 'TurnRight90', 'TurnLeft180', 'TurnRight180'] as co
 
 /** Metres per second. Slower than this is standing. */
 const STILL_SPEED = 0.05;
-/** Between these speeds a walk becomes a jog; people change at about 2 m/s. */
-const WALK_LIMIT = 1.75;
-const JOG_FROM = 2.25;
+/** Between these speeds a walk becomes a jog; people change a little over 2 m/s. */
+const WALK_LIMIT = 2;
+const JOG_FROM = 2.5;
 /** Braking or speeding up harder than this is stopping or setting off, in m/s². */
 const HARD_CHANGE = 5;
+/** Speeding up harder than this from standing is setting off at a jog, in m/s². */
+const JOG_PUSH = 8;
+/** A speed that is there from one frame to the next is what it says, however hard that would be. */
+const AT_ONCE = 0.9;
 /** A turn on the spot smaller than this needs no steps, in radians. */
 const SMALL_TURN = 0.6;
 const HALF_TURN = 2.2;
@@ -235,7 +239,7 @@ class Gait implements GaitController {
 
   private stop({ delta }: GaitInput): void {
     if (!this.walking || this.braking >= 1) this.advanceStop(delta);
-    else if (this.speed < WALK_LIMIT && -this.braking > HARD_CHANGE) this.enterStart();
+    else if (this.speed < WALK_LIMIT && -this.braking > 1) this.enterStart();
     else this.enterMove();
   }
 
@@ -266,7 +270,8 @@ class Gait implements GaitController {
 
   private enterStart(): void {
     const foot = (this.starts + (this.nature.leftFirst ? 0 : 1)) % 2;
-    const clip = -this.braking > HARD_CHANGE ? JOG_STARTS[foot]! : 'WalkStart';
+    const isJog = this.speed > WALK_LIMIT || (this.speed < AT_ONCE && -this.braking > JOG_PUSH);
+    const clip = isJog ? JOG_STARTS[foot]! : 'WalkStart';
     this.starts += 1;
     this.travelled = 0;
     this.steady = 0;
@@ -320,7 +325,9 @@ class Gait implements GaitController {
     const step = 1 / 30;
     const covers = travelAt(now.clip, now.seconds + step) - travelAt(now.clip, now.seconds);
     const recorded = (covers / step) * this.hipHeight;
-    const off = Math.abs(recorded - this.speed) > 0.35 * Math.max(1, this.speed);
+    // Setting off for a jog that stays a walk is no start at all.
+    const isMistaken = now.clip !== 'WalkStart' && this.speed < WALK_LIMIT;
+    const off = isMistaken || Math.abs(recorded - this.speed) > 0.35 * Math.max(1, this.speed);
     this.steady = Math.abs(this.braking) < 1 && off ? this.steady + delta : 0;
     if (now.seconds >= clipSeconds(now.clip) - step || this.steady > STEADY_SECONDS)
       this.enterMove();

@@ -9,7 +9,7 @@ import {
   getSeatStaging,
   isClearStep,
 } from './interactables';
-import { PLAYER_SPEED, clampMoveStep } from './gameplay';
+import { JOG_SPEED, WALK_SPEED, clampMoveStep } from './gameplay';
 import { MAX_REPLANS, RouteWalker, createWorldNavGrid, planRoute } from './navigation';
 import {
   PLAYER_RADIUS,
@@ -80,7 +80,7 @@ function reportedLag(
       const dx = state.waypoint.x - client.x;
       const dz = state.waypoint.z - client.z;
       const distance = Math.hypot(dx, dz);
-      const k = Math.min(1, (PLAYER_SPEED * dt) / Math.max(distance, 1e-9));
+      const k = Math.min(1, (WALK_SPEED * dt) / Math.max(distance, 1e-9));
       client = moveBodyWithCollision(client, dx * k, dz * k, rotation, geometry);
       if (distance > 0.001) {
         const desired = Math.atan2(dx, dz);
@@ -88,7 +88,7 @@ function reportedLag(
       }
     }
     if (frame % 6 === 0 || state.kind !== 'walking') {
-      const target = clampMoveStep(reported, client, 6 * dt, PLAYER_SPEED);
+      const target = clampMoveStep(reported, client, 6 * dt, WALK_SPEED);
       reported = moveBodyToReported(reported, target, rotation, geometry);
     }
     if (state.kind !== 'walking') break;
@@ -157,7 +157,7 @@ describe.each(MAPS)('%s: walking to furniture', (map) => {
     }
   }, 30_000);
 
-  it('reaches every seat, counter and portal at 60 and 20 fps without entering a prop', () => {
+  it('reaches every seat, counter and portal, walking or jogging, at 60 and 20 fps without entering a prop', () => {
     const targets = [
       ...seats.map(({ name, object, seat }) => ({
         name,
@@ -173,7 +173,7 @@ describe.each(MAPS)('%s: walking to furniture', (map) => {
     const failures: string[] = [];
     targets.forEach((target, t) => {
       starts.forEach((start, s) => {
-        // Each pair runs once; the frame rate and facing alternate across the sweep.
+        // Each pair runs once; the frame rate, the pace and the facing alternate across the sweep.
         if ((s + t) % 3 !== 0) return;
         const fps = (s + t) % 2 === 0 ? 60 : 20;
         const rotation = ((s + t) % 8) * (Math.PI / 4);
@@ -182,6 +182,7 @@ describe.each(MAPS)('%s: walking to furniture', (map) => {
           goals: target.goals,
           snap: false,
           arrivalTolerance: target.tolerance,
+          speed: (s + t) % 4 < 2 ? WALK_SPEED : JOG_SPEED,
         });
         const inside = outcome.trail.find(
           (point) => !isWalkable(point, INSIDE_TOLERANCE, world.geometry),

@@ -1,9 +1,4 @@
-import {
-  EMPTY_EQUIPMENT,
-  PLAYER_SPEED,
-  VARIANT_SETS,
-  type Equipment,
-} from '@the-simsis/game-config';
+import { EMPTY_EQUIPMENT, WALK_SPEED, VARIANT_SETS, type Equipment } from '@the-simsis/game-config';
 import type { AvatarAppearance, CharacterEmoteTrigger, Vec2 } from '@the-simsis/game-types';
 import { useFrame } from '@react-three/fiber';
 import {
@@ -590,7 +585,7 @@ function CharacterModelContent({
     }
 
     // Locomotion transitions (only when no overlay owns the body)
-    const speed = moving ? (activeMotion.current.speed ?? PLAYER_SPEED) : 0;
+    const speed = moving ? (activeMotion.current.speed ?? WALK_SPEED) : 0;
     const now = Date.now() / 1000;
     // Whoever moves the character has done it already (`MOVE_FIRST`), but nothing has been drawn yet.
     const placed = poseGroupRef.current?.parent;

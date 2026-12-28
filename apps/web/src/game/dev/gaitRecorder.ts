@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { RUN_SPEED as GAME_RUN_SPEED, PLAYER_SPEED } from '@the-simsis/game-config';
+import { JOG_SPEED, WALK_SPEED } from '@the-simsis/game-config';
 import { rampSpeed } from '../scene/locomotion';
 
 /**
@@ -9,6 +9,9 @@ import { rampSpeed } from '../scene/locomotion';
  */
 
 export type GaitRoute = 'straight' | 'stops' | 'reverse' | 'corners' | 'speeds' | 'spin';
+/** Faster than the game goes, to see the clips of a run. */
+const SPRINT = 5.5;
+
 export const GAIT_ROUTES: readonly GaitRoute[] = [
   'straight',
   'stops',
@@ -38,7 +41,7 @@ function wish(route: GaitRoute, t: number, cruise: number): { yaw: number; speed
     case 'corners':
       return { yaw: (Math.floor(t / 1.2) * Math.PI) / 2, speed: cruise };
     case 'speeds':
-      return { yaw: 0, speed: [0, 1.3, PLAYER_SPEED, GAME_RUN_SPEED][Math.floor(t / 2) % 4]! };
+      return { yaw: 0, speed: [0, WALK_SPEED, JOG_SPEED, SPRINT][Math.floor(t / 2) % 4]! };
     case 'spin':
       return { yaw: [0, Math.PI / 2, -Math.PI / 2, Math.PI][Math.floor(t / 2) % 4]!, speed: 0 };
   }

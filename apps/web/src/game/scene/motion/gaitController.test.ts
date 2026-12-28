@@ -1,4 +1,6 @@
+import { JOG_SPEED, WALK_SPEED } from '@the-simsis/game-config';
 import { describe, expect, it } from 'vitest';
+import { rampSpeed } from '../locomotion';
 import { createGaitController, type GaitController } from './gaitController';
 import { clipOf, clipSeconds, footDown, LOCOMOTION_CLIPS, matchFeet, feetAt } from './motionTable';
 
@@ -57,6 +59,33 @@ describe('the gait controller', () => {
     walk(gait, 5.8, 1);
     expect(shareOf(gait, /^Run/)).toBeCloseTo(1);
     expect(total(gait)).toBeCloseTo(1);
+  });
+
+  /** The clips from standing to standing, with the speeds of the game. */
+  const clipsOf = (
+    cruise: number,
+    setsOff = (speed: number) => rampSpeed(speed, cruise, FRAME),
+  ) => {
+    const gait = createGaitController('a', HIPS);
+    const clips = new Set<string>();
+    let speed = 0;
+    for (let t = 0; t < 4; t += FRAME) {
+      speed = t < 2.5 ? setsOff(speed) : rampSpeed(speed, 0, FRAME);
+      walk(gait, speed, FRAME / 2);
+      for (const { clip } of gait.played) clips.add(clip);
+    }
+    return [...clips];
+  };
+
+  // The owner: a click walks, and only a double click jogs (TASK-090).
+  it('walks after a click from the first step to the last, and jogs after a double click', () => {
+    expect(clipsOf(WALK_SPEED).filter((clip) => !clip.startsWith('Walk'))).toEqual([]);
+    expect(clipsOf(JOG_SPEED).filter((clip) => clip.startsWith('Walk'))).toEqual([]);
+  });
+
+  it('walks too when somebody is at the pace of a walk from one frame to the next', () => {
+    const clips = clipsOf(WALK_SPEED, () => WALK_SPEED);
+    expect(clips.filter((clip) => !clip.startsWith('Walk'))).toEqual([]);
   });
 
   it.each([1.2, 2, 3.4, 5.8])('covers exactly the ground of its steps at %f m/s', (speed) => {

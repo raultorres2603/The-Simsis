@@ -2,9 +2,9 @@ import {
   ACTIONS,
   DELIVERY_DOOR_REACH,
   DELIVERY_DOOR_SPOT,
-  PLAYER_SPEED,
+  WALK_SPEED,
   ROOM_LIMITS,
-  RUN_SPEED,
+  JOG_SPEED,
   SHOP_EXIT_COOLDOWN_MS,
   WORK_CHECK_INTERVAL_MS,
   canSendEmote,
@@ -469,7 +469,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
       current,
       message.position,
       moveBudgetSeconds(attachment.lastMoveAt, now),
-      message.running === true ? RUN_SPEED : PLAYER_SPEED,
+      message.running === true ? JOG_SPEED : WALK_SPEED,
     );
     const { geometry } = this.worldOf(attachment);
     const position = moveBodyToReported(current, target, rotation, geometry);

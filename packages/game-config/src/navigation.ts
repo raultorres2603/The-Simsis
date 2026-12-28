@@ -41,6 +41,11 @@ export const MAX_REPLANS = 3;
 /** Sampling step along a segment, well under the body depth. */
 const SEGMENT_SAMPLE_STEP = 0.05;
 /**
+ * Room kept from a corner that is cut. Between two samples a body gets up to 1.4 mm closer to it, and one that
+ * walks, in steps shorter than a sample, would stop there (TASK-090).
+ */
+const CORNER_MARGIN = 0.004;
+/**
  * How far from the walker a first grid cell is searched. A body can stand in a
  * slot too narrow to hold a cell centre, so this reaches past such a slot.
  */
@@ -96,7 +101,9 @@ function isOpenSegment(grid: WalkabilityGrid, a: Vec2, b: Vec2): boolean {
   return everySample(
     a,
     b,
-    (p) => isCircleClear(p, CHARACTER_STANDING_HALF_WIDTH, grid.world) && !isBlocked(p, blockers),
+    (p) =>
+      isCircleClear(p, CHARACTER_STANDING_HALF_WIDTH + CORNER_MARGIN, grid.world) &&
+      !isBlocked(p, blockers),
   );
 }
 

@@ -55,7 +55,7 @@ export interface ActionOverlayPlayback {
 }
 
 /** Faster than this counts as running for whoever asks what a character is doing, in m/s. */
-export const RUN_ANIMATION_SPEED = 4.2;
+export const RUN_ANIMATION_SPEED = 2.5;
 export const CHARACTER_CROSSFADE_SECONDS = 0.2;
 
 export interface CharacterAnimationSources {

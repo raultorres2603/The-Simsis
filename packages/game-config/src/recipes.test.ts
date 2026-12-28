@@ -56,14 +56,14 @@ describe('the time of a recipe', () => {
 
   it('goes from one step to the next', () => {
     expect(cookMoment(pasta, 0)).toEqual({ index: 0, step: 'gather', startsAt: 0, seconds: 0 });
-    expect(cookMoment(pasta, 8)).toMatchObject({ index: 1, step: 'tools', seconds: 0 });
+    expect(cookMoment(pasta, 9.5)).toMatchObject({ index: 1, step: 'tools', seconds: 0 });
     expect(cookMoment(pasta, 30)).toMatchObject({ step: 'cook', startsAt: 27, seconds: 3 });
     expect(cookMoment(pasta, 999)).toMatchObject({ index: 4, step: 'finish', seconds: 5 });
   });
 
   it('keeps only the finished steps of who stops', () => {
-    expect(keptSeconds(pasta, 7.9)).toBe(0);
-    expect(keptSeconds(pasta, 26)).toBe(16);
+    expect(keptSeconds(pasta, 9.4)).toBe(0);
+    expect(keptSeconds(pasta, 26)).toBe(17);
     expect(keptSeconds(pasta, 45.9)).toBe(41);
     expect(keptSeconds(pasta, 46)).toBe(46);
     expect(keptSeconds(pasta, 500)).toBe(46);

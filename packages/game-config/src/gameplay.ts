@@ -1,5 +1,7 @@
-export const PLAYER_SPEED = 3.4;
-export const RUN_SPEED = 5.8;
+/** Metres a second of a character that walks: after a click, or with the keys (TASK-090). */
+export const WALK_SPEED = 1.6;
+/** After a double click, or with Shift and the keys. */
+export const JOG_SPEED = 3.4;
 
 export const ROOM_LIMITS = {
   maxPlayers: 10,
@@ -29,10 +31,10 @@ export const ROOM_LIMITS = {
   emoteCooldownMs: 2000,
   /**
    * Walking cap used when the `running` flag is absent or false. The server
-   * clamps to `RUN_SPEED` when the client reports `running: true`, so this
+   * clamps to `JOG_SPEED` when the client reports `running: true`, so this
    * value is the default step budget rather than an absolute ceiling.
    */
-  maxMoveStepPerSecond: PLAYER_SPEED,
+  maxMoveStepPerSecond: WALK_SPEED,
 } as const;
 
 /**
@@ -58,7 +60,7 @@ export function moveBudgetSeconds(lastAcceptedAt: number, now: number): number {
  * movement cannot exceed the same speed limit as straight movement.
  *
  * `maxSpeed` defaults to the walking cap (`ROOM_LIMITS.maxMoveStepPerSecond`,
- * 3.4 units/s). The server passes `RUN_SPEED` (5.8 units/s) when the client
+ * 1.6 units/s). The server passes `JOG_SPEED` (3.4 units/s) when the client
  * reports `running: true`.
  */
 export function clampMoveStep(
