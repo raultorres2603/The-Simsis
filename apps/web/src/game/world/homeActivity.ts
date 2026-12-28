@@ -162,7 +162,7 @@ function canAct(): boolean {
   return mapId === 'house' && !busy && !homeEditor && Boolean(useGameStore.getState().home);
 }
 
-/** Whether the home has every piece the work goes through, not only the first. Says what it lacks. */
+/** Whether the home has every piece the work needs, not only the first. Says what it lacks. */
 function hasPieces(request: ActivityRequest): boolean {
   const pieces = piecesOf(request);
   const places = new Set(planBeats(request).beats.map(({ place }) => place));
