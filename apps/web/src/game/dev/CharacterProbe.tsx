@@ -18,6 +18,7 @@ import { useGameStore } from '../../state/useGameStore';
 import type { PlayerMealState } from '../../state/useRoomStore';
 import type { CharacterActionFrame } from '../scene/CharacterActionOverlay';
 import type { Ground } from '../scene/motion/footPlanting';
+import { SHAPE_REACH } from '../scene/face/faceShapes';
 import { MOVE_FIRST } from '../scene/motion/characterMotion';
 import { CharacterModel } from '../scene/CharacterModel';
 import type { MotionState } from '../scene/Avatar';
@@ -540,7 +541,7 @@ function FacePose({ shapes }: { shapes: string }) {
       if (/^(Teeth|Tongue)$/.test(object.name)) object.visible = true;
       for (const [name, weight] of wanted) {
         const slot = object.morphTargetDictionary?.[name];
-        if (slot !== undefined) object.morphTargetInfluences[slot] = Number(weight);
+        if (slot !== undefined) object.morphTargetInfluences[slot] = Number(weight) * SHAPE_REACH;
       }
     });
   });

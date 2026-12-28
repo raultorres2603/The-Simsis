@@ -740,8 +740,8 @@ TASK-019 foliage/park models (superseded by TASK-024: 76 files / 16,750,970 byte
 - **Retargeting:** only quaternion tracks are kept. Root translation and scale are dropped,
   `_$AssimpFbx$_Rotation` helper targets fall back to the base bone, unresolved tracks are ignored,
   and duplicates keep the exact target.
-- **Mixer:** Idle/Walk/Run with a `0.2` s crossfade. Run requires `4.2` units/s for `0.25` s; current
-  movement is `3.4`, so normal play uses Walk. Missing clips degrade Run → Walk → Idle.
+- **Mixer:** idle variants and actions with a `0.2` s crossfade; walking through the gait controller
+  ([TASK-089](#task-089-gaits-feet-and-faces)).
 - **Wave emote:** Optional one-shot override from `/assets/models/animations/wave.glb`. `LoopOnce`,
   `clampWhenFinished = true`, 0.2 s crossfade in/out. Movement cancels immediately. A trigger is
   eligible for `500 ms` after the client observes it; a fresh revision blocked by an overlay, clip

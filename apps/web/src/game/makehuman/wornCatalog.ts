@@ -89,7 +89,7 @@ export function makeHumanFilePaths(): string[] {
     for (const tone of [0, 2, 4]) paths.push(texturePath(skinTextureName(sex, tone)));
   }
   for (const name of EYE_TEXTURES) paths.push(texturePath(name));
-  paths.push(MAKEHUMAN_CREDITS_PATH);
+  paths.push(texturePath('teeth'), MAKEHUMAN_CREDITS_PATH);
   return paths;
 }
 

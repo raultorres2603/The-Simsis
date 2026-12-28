@@ -14,14 +14,19 @@ catalog.json ──────────────────────�
 `catalog.json` is the only file edited by hand. It says which items ship, their slot, credit, size limits,
 shop, price and names.
 
-| File                | Role                                                                                                   |
-| ------------------- | ------------------------------------------------------------------------------------------------------ |
-| `catalog.json`      | `bodies`, `eyes`, `items`, and `wears`, which maps the 30 shop items from before TASK-062 to an asset. |
-| `rigs.json`         | Node hierarchy of the two skeletons the animation clips expect. Written once by `extract-rigs.mjs`.    |
-| `build_meshes.py`   | In Blender: fits each item to both bodies and dumps meshes and weights.                                |
-| `rig.mjs`           | Moves a MakeHuman body onto one of those skeletons.                                                    |
-| `pack.mjs`          | Simplifies, separates layers, marks the skin that a garment hides, and writes GLB and WebP files.      |
-| `build-catalog.mjs` | Writes `makehumanItems.ts`, `wornVisuals.json` and `ATTRIBUTION.md`; with `--seed`, also the SQL rows. |
+| File                 | Role                                                                                                   |
+| -------------------- | ------------------------------------------------------------------------------------------------------ |
+| `catalog.json`       | `bodies`, `eyes`, `items`, and `wears`, which maps the 30 shop items from before TASK-062 to an asset. |
+| `rigs.json`          | Node hierarchy of the two skeletons the animation clips expect. Written once by `extract-rigs.mjs`.    |
+| `build_meshes.py`    | In Blender: fits each item to both bodies and dumps meshes and weights.                                |
+| `rig.mjs`            | Moves a MakeHuman body onto one of those skeletons.                                                    |
+| `face.json`          | The face shapes and the CC0 ARKit targets each one is made of.                                         |
+| `build_face.py`      | In Blender: how every shape moves the skin, lashes, brows, teeth and tongue; where the eyes are.       |
+| `canonical-rig.mjs`  | The one skeleton of both bodies, and how to move poses of the two old ones to it.                      |
+| `upgrade-bodies.mjs` | Gives the packed bodies that skeleton, the face, twist and eye joints, teeth and a tongue.             |
+| `gltf-tools.mjs`     | Shared glTF reading and writing.                                                                       |
+| `pack.mjs`           | Simplifies, separates layers, marks the skin that a garment hides, and writes GLB and WebP files.      |
+| `build-catalog.mjs`  | Writes `makehumanItems.ts`, `wornVisuals.json` and `ATTRIBUTION.md`; with `--seed`, also the SQL rows. |
 
 ## Add or change an item
 
@@ -57,10 +62,23 @@ shop, price and names.
 
 An item id is stored in players' accounts. Do not rename or remove one that has shipped.
 
+## Pack the bodies again
+
+`pack.mjs` writes bodies on the old skeletons. `upgrade-bodies.mjs` finishes them; it needs the
+[ARKit face units](https://static.makehumancommunity.org/assets/assetpacks/faceunits01.html) (CC0) unpacked in
+`LIBRARY/faceunits01`, and refuses a body that is already finished.
+
+```sh
+blender --background --python-exit-code 1 --python scripts/makehuman/build_face.py -- \
+  scripts/makehuman/catalog.json LIBRARY RAW male      # and again with `female`
+node scripts/makehuman/upgrade-bodies.mjs RAW LIBRARY --from PACKED_BODIES
+node --test scripts/test-canonical-rig.mjs
+```
+
 ## Rules the files follow
 
-- A body carries the exact bones, names and rest rotations of the previous character, so every clip plays
-  as it is. Body ids stay `remy` (man) and `kate` (woman) because accounts store them.
+- Both bodies carry the canonical skeleton. The order of its joints never changes, because worn files refer
+  to them by number; new joints go at the end. Body ids stay `remy` (man) and `kate` (woman) because accounts store them.
 - A worn file has no skeleton. It is bound to the body at run time. Its coverage mask omits
   trailing zero bytes, which the runtime fills back in. The body and texture formats are unchanged.
 - The body's underwear is part of its skin texture.

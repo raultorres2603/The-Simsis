@@ -24,6 +24,12 @@ export const FACE_SHAPES = [
   'cheekPuff',
 ] as const;
 
+/**
+ * The body files hold each movement as a share of this many centimetres (the unit of the bind pose), so
+ * a shape at full strength has this influence.
+ */
+export const SHAPE_REACH = 4;
+
 export type FaceShape = (typeof FACE_SHAPES)[number];
 export type FaceWeights = Partial<Record<FaceShape, number>>;
 

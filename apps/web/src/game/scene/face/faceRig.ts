@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FACE_SHAPES } from './faceShapes';
+import { FACE_SHAPES, SHAPE_REACH } from './faceShapes';
 import type { Face } from './faceController';
 
 /** TASK-089: puts a face on the model: the shapes of its meshes and the turn of its eyes. */
@@ -64,7 +64,7 @@ export function createFaceRig(root: THREE.Object3D): FaceRig | null {
         for (const shape of FACE_SHAPES) {
           const slot = slots[shape];
           if (slot === undefined) continue;
-          const value = weights[shape] < UNSEEN ? 0 : weights[shape];
+          const value = weights[shape] < UNSEEN ? 0 : weights[shape] * SHAPE_REACH;
           if (Math.abs(value - values[slot]!) > UNSEEN || value === 0) values[slot] = value;
         }
         if (INSIDE_MOUTH.test(mesh.name)) mesh.visible = weights.jawOpen > LIPS_OPEN;

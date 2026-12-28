@@ -11,12 +11,13 @@ import { stat } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EXTMeshoptCompression } from '@gltf-transform/extensions';
-import { io, load, MeshoptSimplifier, sharp } from './gltf-tools.mjs';
+import { io, load, MeshoptEncoder, MeshoptSimplifier, sharp } from './gltf-tools.mjs';
+import { SHAPE_REACH } from '../../apps/web/src/game/scene/face/faceShapes.ts';
 import { canonicalRig, EYE_JOINTS, TWIST_JOINTS } from './canonical-rig.mjs';
 import { PREFIX, solveRig, THREE } from './rig.mjs';
 import { createTwistRig, splitTwist } from '../../apps/web/src/game/makehuman/twistWeights.ts';
 
-const { quantize, prune, dedup } = await load('@gltf-transform/functions');
+const { quantize, prune, dedup, reorder } = await load('@gltf-transform/functions');
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const argv = process.argv.slice(2);
 const option = (name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : null);
@@ -26,8 +27,10 @@ const fromDir = option('--from') ?? join(shipped, 'bodies');
 const outDir = option('--out') ?? join(shipped, 'bodies');
 const face = JSON.parse(readFileSync(new URL('face.json', import.meta.url), 'utf8'));
 const UNITS = 100;
-/** Shape movements are rounded to this, in centimetres: it cannot be seen and compresses well. */
-const SHAPE_STEP = 1 / 1024;
+/** Positions and shape movements are rounded to this, in centimetres: 40 µm cannot be seen, and the
+ *  bytes that become zero are most of what the file saves. */
+const STEP = 1 / 256;
+const round = (value) => Math.round(value / STEP) * STEP;
 const MOUTH_TRIANGLES = { Teeth: 900, Tongue: 200 };
 
 const accessorOf = (primitive, name) => primitive.getAttribute(name);
@@ -125,17 +128,20 @@ function addShapes(document, buffer, node, part, source, shapes) {
   const names = [];
   for (const { name } of face.shapes) {
     const rows = new Map((shapes[name][part] ?? []).map(([i, ...delta]) => [i, delta]));
-    const values = new Float32Array(source.length * 3);
+    // Shares of the longest movement: whole numbers are half the size of fractions once compressed.
+    const values = new Int16Array(source.length * 3);
+    const share = (d) => Math.round((round(d * UNITS) / SHAPE_REACH) * 32767);
     source.forEach((i, v) => {
       const delta = rows.get(i);
-      if (delta)
-        values.set(
-          delta.map((d) => Math.round((d * UNITS) / SHAPE_STEP) * SHAPE_STEP),
-          v * 3,
-        );
+      if (delta) values.set(delta.map(share), v * 3);
     });
     if (!values.some(Boolean)) continue;
-    const position = document.createAccessor().setType('VEC3').setArray(values).setBuffer(buffer);
+    const position = document
+      .createAccessor()
+      .setType('VEC3')
+      .setArray(values)
+      .setNormalized(true)
+      .setBuffer(buffer);
     primitive.addTarget(document.createPrimitiveTarget(name).setAttribute('POSITION', position));
     names.push(name);
   }
@@ -314,9 +320,15 @@ async function upgrade(sex) {
   }
   twistMeshes(document, joints, measured);
 
+  for (const mesh of document.getRoot().listMeshes()) {
+    const position = accessorOf(mesh.listPrimitives()[0], 'POSITION');
+    position.setArray(position.getArray().map(round));
+  }
   await document.transform(
     prune({ keepAttributes: true, keepLeaves: true, keepExtras: true }),
     dedup(),
+    // Neighbours next to each other: the same mesh in fewer bytes. Garments know the skin by `_VID`.
+    reorder({ encoder: MeshoptEncoder, target: 'size' }),
     quantize({ pattern: /^(NORMAL|TEXCOORD_0)$/, quantizeNormal: 10, quantizeTexcoord: 12 }),
   );
   document

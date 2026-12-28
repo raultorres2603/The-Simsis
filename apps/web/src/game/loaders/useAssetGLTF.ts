@@ -37,6 +37,25 @@ export interface GLTFInstance {
   readonly animations: THREE.AnimationClip[];
 }
 
+const sameSkeleton = (a: THREE.Skeleton, b: THREE.Skeleton): boolean =>
+  a.bones.length === b.bones.length &&
+  a.bones.every((bone, i) => bone === b.bones[i] && a.boneInverses[i]!.equals(b.boneInverses[i]!));
+
+/**
+ * SkeletonUtils gives every mesh of a clone a skeleton of its own, and each one works out and uploads
+ * all bone matrices on every frame. The meshes of one character stand on the same bones, so they
+ * share one (TASK-089).
+ */
+function shareSkeletons(root: THREE.Object3D): void {
+  const kept: THREE.Skeleton[] = [];
+  root.traverse((object) => {
+    if (!(object instanceof THREE.SkinnedMesh)) return;
+    const same = kept.find((skeleton) => sameSkeleton(skeleton, object.skeleton));
+    if (same) object.skeleton = same;
+    else kept.push(object.skeleton);
+  });
+}
+
 /**
  * Clones a cached GLB into a renderable instance. Skinned meshes are cloned
  * with SkeletonUtils so their bone hierarchy is remapped correctly.
@@ -46,7 +65,9 @@ export interface GLTFInstance {
  * source is no longer needed.
  */
 export function cloneAssetScene(scene: THREE.Object3D): THREE.Object3D {
-  return cloneSkeleton(scene);
+  const clone = cloneSkeleton(scene);
+  shareSkeletons(clone);
+  return clone;
 }
 
 /**
@@ -68,7 +89,7 @@ export function disposeClonedSkeletons(root: THREE.Object3D): void {
 
 /** Memoized `cloneAssetScene` whose skeletons are disposed on unmount or source change. */
 export function useClonedAssetScene(scene: THREE.Object3D): THREE.Object3D {
-  const clone = useMemo(() => cloneSkeleton(scene), [scene]);
+  const clone = useMemo(() => cloneAssetScene(scene), [scene]);
   useEffect(() => () => disposeClonedSkeletons(clone), [clone]);
   return clone;
 }
