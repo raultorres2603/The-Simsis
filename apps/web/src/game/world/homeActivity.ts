@@ -2,7 +2,6 @@ import {
   dishSpot,
   getEdible,
   getRecipe,
-  missingFor,
   pieceCentre,
   getFurniture,
   planRoute,
@@ -30,9 +29,11 @@ import {
   hasGoneOff,
   recipeName,
   setKitchen,
+  stationNames,
   usablePieces,
   usablePiecesFor,
   type KitchenDish,
+  type KitchenView,
 } from '../../home/homeKitchen';
 import { roomClient } from '../../net/roomClient';
 import { useGameStore } from '../../state/useGameStore';
@@ -40,7 +41,7 @@ import { useRoomStore } from '../../state/useRoomStore';
 import { useWorldStore } from '../../state/useWorldStore';
 import { requestStandUp } from '../interactions/actionExecutor';
 import { cancelPendingSit } from '../interactions/localActions';
-import { usedPieces } from '../scene/home/activity/activityPlan';
+import { planBeats, usedPieces } from '../scene/home/activity/activityPlan';
 import { localPlayerRuntime } from '../systems/localPlayer';
 import { getActiveHouse, getActiveNavGrid } from './activeWorld';
 import { stopAssembly } from './assembleFurniture';
@@ -97,7 +98,7 @@ export function remindRightClick(isOnSomething: () => boolean): void {
 // ---------------------------------------------------------------------------
 
 /** Distance from the front of a piece to who opens it: room for its doors. */
-export const STAND_AWAY: Readonly<Record<HomeUse, number>> = {
+const STAND_AWAY: Readonly<Record<HomeUse, number>> = {
   fridge: 0.62,
   cupboard: 0.56,
   worktop: 0.33,
@@ -161,14 +162,26 @@ function canAct(): boolean {
   return mapId === 'house' && !busy && !homeEditor && Boolean(useGameStore.getState().home);
 }
 
+/** Whether the home has every piece the work needs, not only the first. Says what it lacks. */
+function hasPieces(request: ActivityRequest): boolean {
+  const pieces = piecesOf(request);
+  const places = new Set(planBeats(request).beats.map(({ place }) => place));
+  const missing = [...places].filter(
+    (place): place is HomeUse => place !== 'plate' && !pieces[place],
+  );
+  if (missing.length === 0) return true;
+  toast('kitchen.missing', { things: stationNames(missing) });
+  return false;
+}
+
 /** Takes the character to where the work begins, from a seat too; `beginActivity` runs on arrival. */
-function goAndDo(request: ActivityRequest): boolean {
-  if (!canAct()) return false;
+function goAndDo(request: ActivityRequest): void {
+  if (!canAct() || !hasPieces(request)) return;
   const approach = firstStand(request);
   const from = localPlayerRuntime.position;
   if (!approach || !planRoute(getActiveNavGrid(), from, [approach])?.exact) {
     toast('action.unreachable');
-    return false;
+    return;
   }
   stopActivity();
   stopAssembly();
@@ -176,12 +189,11 @@ function goAndDo(request: ActivityRequest): boolean {
   placeRuntime.pending = { target: { kind: 'activity', request }, approach };
   if (localPlayerRuntime.seated || localPlayerRuntime.transition) {
     requestStandUp(approach);
-    return true;
+    return;
   }
   localPlayerRuntime.clickTarget = { ...approach };
   localPlayerRuntime.running = false;
   localPlayerRuntime.activePath = null;
-  return true;
 }
 
 /** Hands with a coffee in them cannot do anything else. */
@@ -214,10 +226,6 @@ export function requestWardrobe(itemId?: string): void {
 export function requestCooking(): void {
   const cooking = useWorldStore.getState().kitchen?.cooking;
   if (!cooking || cooking.by === 'me') return;
-  if (missingFor(getRecipe(cooking.recipeId)!, usablePieces()).length > 0) {
-    toast('kitchen.error.missing-furniture');
-    return;
-  }
   const { recipeId, servings } = cooking;
   if (handsAreFree()) goAndDo({ kind: 'cook', recipeId, servings });
 }
@@ -229,7 +237,6 @@ export function requestServing(dish: KitchenDish): void {
 
 export function requestStoring(dish: KitchenDish): void {
   if (hasGoneOff(dish)) toast('kitchen.error.gone-off');
-  else if (!usablePieces().fridge) toast('kitchen.error.missing-furniture');
   else if (handsAreFree()) goAndDo({ kind: 'store', dish });
 }
 
@@ -237,9 +244,12 @@ export function requestWashing(plate: HomePlate, how: PlateWash): void {
   if (handsAreFree()) goAndDo({ kind: 'wash', plate, how });
 }
 
-export function discardDish({ id, recipeId }: KitchenDish): void {
-  if (!roomClient.sendFood('discard', id)) toast('kitchen.offline');
-  else toast('kitchen.discarded', { name: recipeName(recipeId) });
+/** The dish that is being thrown away, until the room answers. */
+let discarding: KitchenDish | null = null;
+
+export function discardDish(dish: KitchenDish): void {
+  if (roomClient.sendFood('discard', dish.id)) discarding = dish;
+  else toast('kitchen.offline');
 }
 
 export function discardCooking(): void {
@@ -281,6 +291,8 @@ export function startCooking(recipeId: RecipeId, servings: number, fromSeconds: 
 
 /** The character has arrived. */
 export function beginActivity(request: ActivityRequest): void {
+  // Another window may have changed the furniture during the walk.
+  if (!hasPieces(request)) return;
   // The room keeps the last position it was told, and it may still be a step behind.
   roomClient.sendPosition(localPlayerRuntime.position, localPlayerRuntime.rotation, false);
   if (request.kind !== 'cook') {
@@ -368,6 +380,13 @@ function isSettled({ request }: HomeActivity): boolean {
   }
 }
 
+/** Says that a dish has been thrown away, once it is not there. */
+function tellDiscarded({ dishes }: KitchenView): void {
+  if (!discarding || dishes.some(({ id }) => id === discarding?.id)) return;
+  toast('kitchen.discarded', { name: recipeName(discarding.recipeId) });
+  discarding = null;
+}
+
 export function kitchenNews(message: HomeKitchenServerMessage): void {
   const before = useWorldStore.getState().kitchen;
   const isPaid = setKitchen(message);
@@ -386,6 +405,7 @@ export function kitchenNews(message: HomeKitchenServerMessage): void {
     }
     if (request.kind === 'wash') toast(NEWS[request.how]);
   }
+  tellDiscarded(kitchen!);
   const dish = dishOnWorktop(kitchen);
   if (before?.cooking && !cooking && dish && !dishOnWorktop(before)) {
     toast('kitchen.done', { name: recipeName(dish.recipeId) });
@@ -405,6 +425,7 @@ export function servingArrived({ orderId, recipeId }: HomeServingServerMessage):
 
 export function kitchenRefused(message: HomeKitchenRejectedServerMessage): void {
   if (cookOrderRejected(message)) return;
+  discarding = null;
   useWorldStore.getState().setActivity(null);
   toast(`kitchen.error.${message.code}`);
 }
@@ -436,7 +457,7 @@ useRoomStore.subscribe((state, before) => {
   if (kitchen?.cooking?.by) keep({ ...kitchen, cooking: { ...kitchen.cooking, by: null } });
 });
 
-// Furnishing or leaving ends whatever was going on.
+// Furnishing ends whatever was going on.
 useWorldStore.subscribe((state, before) => {
   if (state.homeEditor && !before.homeEditor && state.activity) {
     stopActivity();

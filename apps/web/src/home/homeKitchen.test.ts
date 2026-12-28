@@ -1,4 +1,10 @@
-import { STARTER_HOME, getMealSpot, getRecipe, translate } from '@the-simsis/game-config';
+import {
+  STARTER_HOME,
+  getMealSpot,
+  getRecipe,
+  translate,
+  type HomeUse,
+} from '@the-simsis/game-config';
 import type { HomeDish, HomeItem, HomeKitchen, HomePlate } from '@the-simsis/game-types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -26,6 +32,7 @@ const { requestObjectAction } = await import('../game/interactions/actionExecuto
 const { menuOptions } = await import('../ui/hud/menuOptions');
 const {
   activityDone,
+  discardDish,
   kitchenNews,
   kitchenRefused,
   requestCooking,
@@ -44,6 +51,9 @@ const world = () => useWorldStore.getState();
 const game = () => useGameStore.getState();
 const text = (key: Parameters<typeof translate>[1], params?: Record<string, string>) =>
   translate(game().locale, key, params);
+
+const missing = (use: HomeUse) =>
+  text('kitchen.missing', { things: text(`kitchen.station.${use}`) });
 
 const DISH: HomeDish = {
   id: 'dish',
@@ -250,6 +260,53 @@ describe('food', () => {
     requestStoring(world().kitchen!.dishes[0]!);
     expect(placeRuntime.pending).toBeNull();
     expect(game().toast).toBe(text('kitchen.handsFull'));
+  });
+
+  it('needs every piece on the way, and not only the first one', () => {
+    news({ dishes: [DISH], plates: [plate()] });
+    // Something stands on each of the two worktops, and the plates are still in the cabinet.
+    const bases = STARTER_HOME.items.filter(({ sku }) => sku === 'kitchen-base');
+    const onTop = bases.map(({ id, at }) => ({
+      id: `on-${id}`,
+      sku: 'microwave',
+      at,
+      paidCoins: 1,
+    }));
+    setItems([...STARTER_HOME.items, ...onTop]);
+    requestServing(world().kitchen!.dishes[0]!);
+    expect(placeRuntime.pending).toBeNull();
+    expect(game().toast).toBe(missing('worktop'));
+
+    setItems(STARTER_HOME.items.filter(({ sku }) => !/^kitchen-(base|wall-unit)$/.test(sku)));
+    requestWashing(plate(), 'sink');
+    expect(placeRuntime.pending).toBeNull();
+    expect(game().toast).toBe(missing('cupboard'));
+  });
+
+  it('is left alone when a piece has gone during the walk', () => {
+    news({ dishes: [DISH] });
+    requestStoring(world().kitchen!.dishes[0]!);
+    setItems(STARTER_HOME.items.filter(({ sku }) => !sku.startsWith('fridge')));
+    arrive();
+    expect(world().activity).toBeNull();
+    expect(game().toast).toBe(missing('fridge'));
+  });
+
+  it('is thrown away when the room says so, and not before', () => {
+    news({ dishes: [DISH] });
+    const discard = () => discardDish(world().kitchen!.dishes[0]!);
+    const thrown = text('kitchen.discarded', { name: text('recipe.roast-chicken') });
+    discard();
+    expect(game().toast).toBeNull();
+    kitchenRefused({ type: 'home-kitchen-rejected', code: 'rate-limited' });
+    expect(game().toast).toBe(text('kitchen.error.rate-limited'));
+    news({});
+    expect(game().toast).not.toBe(thrown);
+
+    news({ dishes: [DISH] });
+    discard();
+    news({});
+    expect(game().toast).toBe(thrown);
   });
 
   it('that has gone off can only be thrown away', () => {

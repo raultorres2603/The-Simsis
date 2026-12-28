@@ -16,7 +16,7 @@
 > backdrop click. Movement is disabled while a panel is open. The Avatar panel selects Man or Woman and
 > color swatches; the Settings panel selects a graphics tier and an adapter preference. A dedicated
 > HUD button toggles browser fullscreen; the 3D scene suppresses the browser context menu, while chat,
-> panels, and HUD controls keep their native menu. On a touch screen a tap walks and a held finger is the right click; there is no joystick.
+> panels, and HUD controls keep their native menu. On a touch screen a tap walks and a held finger is the right click.
 
 ## Controls at a glance
 
@@ -68,8 +68,8 @@ The active mode is persisted in `the-simsis-preferences` alongside the locale an
 Switching modes resets the click target and keyboard state so the new mode starts clean.
 
 **Left walks, right acts** (TASK-087). A left click never opens a menu, enters a shop or goes through a door, so
-walking past a sofa is only that. The right click works in both modes and does nothing where there is nothing to use. A left
-click on something that can be used reminds the player of it now and then. Choosing Sit sets a temporary
+walking past a sofa is only that. The right click works in both modes and does nothing where there is nothing to use. The first left
+click on something that can be used says so, once each time the game is loaded. Choosing Sit sets a temporary
 click target, so the walk-to-seat approach works in keyboard mode too; the next WASD press cancels it.
 
 ## Fullscreen and right-click behavior
@@ -179,7 +179,7 @@ does not trap focus when no panel is open.
 ## Mobile and small screens
 
 - A tap walks and a double tap runs, in click mode. Holding a finger still for half a second acts, like the right click
-  ([`sceneAction.ts`](../../apps/web/src/game/systems/sceneAction.ts)). There is no touch joystick.
+  ([`sceneAction.ts`](../../apps/web/src/game/systems/sceneAction.ts)).
 - Zoom buttons and other icon controls remain at least 44 × 44 CSS pixels. The zoom stack also holds
   the fullscreen button; it is reachable at 390 × 844 and exposes the same localized label.
 - Browser fullscreen behaves as the browser allows. In a context that reports fullscreen as

@@ -1,6 +1,12 @@
 import { DISH_OFFSET, getFurniture } from '@the-simsis/game-config';
 import type * as THREE from 'three';
-import { BASE_UNIT_SHELF, FRIDGE_SHELVES, OVEN_RACK } from '../homeFixtures';
+import {
+  BASE_UNIT_SHELF,
+  FRIDGE_SHELVES,
+  OVEN_RACK,
+  WALL_UNIT_FLOOR,
+  WORKTOP,
+} from '../homeFixtures';
 import type { ArticulatedPiece } from './articulated';
 import { BOARD_SIZE, PlatePile } from './props';
 import { CARRY, type Workbench } from './Workbench';
@@ -9,10 +15,6 @@ import { CARRY, type Workbench } from './Workbench';
  * Where things go on and in each piece (TASK-087), in the frame of the piece: +x is on the right of who looks at
  * its front, and +z is the front. Every act takes them from here, so what one leaves the next one finds.
  */
-
-const WORKTOP = 0.9;
-/** Top of the lower board of a wall unit. */
-const WALL_UNIT_FLOOR = 1.488;
 
 type Spot = (piece: ArticulatedPiece) => THREE.Vector3;
 
@@ -60,8 +62,7 @@ export function onPile(piece: ArticulatedPiece, count: number): THREE.Vector3 {
 }
 
 /** What is in both hands, before the chest. */
-export const carried = (bench: Workbench, up = 0): THREE.Vector3 =>
-  bench.onBody(0, CARRY.y + up, CARRY.z + 0.03);
+export const carried = (bench: Workbench): THREE.Vector3 =>
+  bench.onBody(0, CARRY.y, CARRY.z + 0.03);
 /** What is on the left hand while the right one opens a door. */
-export const onLeftHand = (bench: Workbench, up = 0): THREE.Vector3 =>
-  bench.onBody(0.15, CARRY.y + up, CARRY.z);
+export const onLeftHand = (bench: Workbench): THREE.Vector3 => bench.onBody(0.15, CARRY.y, CARRY.z);

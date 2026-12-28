@@ -1,5 +1,4 @@
 import {
-  CAFE_TABLE_TOP_Y,
   STARTER_HOME_ITEMS,
   STARTER_STRUCTURE,
   WORKTOP_KEEPS_SECONDS,
@@ -378,7 +377,6 @@ describe('food (TASK-087)', () => {
     expect(plate!.id).toBe(uuid(600));
     expect(plate!.x).toBeGreaterThan(-5 + table.x / 4);
     expect(plate!.x).toBeLessThan(-5 + table.x / 4 + 1);
-    expect(CAFE_TABLE_TOP_Y).toBeGreaterThan(0.7);
   });
 
   it('leaves the plate beside who eats standing', async () => {

@@ -244,8 +244,11 @@ It opens when the character is asked to use the fridge, or with **Open the fridg
 
 - **Recipes** has a picture of each dish, its price a serving, the hunger it fills, how long it keeps and what furniture it misses. Below, the servings
   and one button with the total. While the payment waits, the button is disabled; a refusal says why and changes nothing.
-- **In the fridge** lists each dish with its servings and how long it keeps, and serves or throws away from there.
-- With a dish half done, the panel offers to go on or to throw it away instead of the recipes.
+- **In the fridge** lists each dish with its servings and how long it keeps, and serves or throws away from there. The dish on the worktop is
+  in the list too, marked as such, but not in the number of the tab.
+- With a dish half done, a notice over the recipes offers to go on or to throw it away, and no other can be paid until then.
+- Until the room has sent the kitchen, both tabs say that there is no connection with the home. They do not say that the fridge is empty.
+- Whatever is asked for, the character only sets off when the home has every piece the work goes through. Otherwise a notice names what is missing.
 - **While cooking,** a bar over the scene has the dish, the step and **Stop**. The same bar offers to go on with a dish left half
   done, to serve or store the one on the worktop, and to wash the dirty plates, one thing at a time.
 - **Use the furniture** in the Home panel has the wardrobe and the fridge. Seats and the bed are only used from the scene.

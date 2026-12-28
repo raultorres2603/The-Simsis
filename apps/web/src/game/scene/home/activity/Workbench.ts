@@ -30,7 +30,7 @@ export class Workbench {
 
   constructor(readonly pieces: ReadonlyMap<HomeUse, ArticulatedPiece>) {}
 
-  /** The piece an act is done at. The plan has checked that it is there. */
+  /** The piece an act is done at. `homeActivity.ts` has checked that it is there. */
   piece(use: HomeUse): ArticulatedPiece {
     return this.pieces.get(use)!;
   }
@@ -105,6 +105,12 @@ export class Workbench {
   support(side: ArmSide, point: THREE.Vector3): void {
     this.touch(side, point, [0, 1, 0.1], 0.2);
   }
+}
+
+/** Moves a point up, that same one. */
+export function raised(point: THREE.Vector3, up: number): THREE.Vector3 {
+  point.y += up;
+  return point;
 }
 
 /** From one point to another, by a curve that goes over them. */

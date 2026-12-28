@@ -27,7 +27,13 @@ import {
   requestServing,
   requestStoring,
 } from '../../game/world/homeActivity';
-import { dishOnWorktop, hasGoneOff, payRecipe, type KitchenDish } from '../../home/homeKitchen';
+import {
+  dishOnWorktop,
+  hasGoneOff,
+  payRecipe,
+  stationNames,
+  type KitchenDish,
+} from '../../home/homeKitchen';
 import { getThumbnails, recipePictureKey, subscribeThumbnails } from '../../home/thumbnails';
 import { roomClient } from '../../net/roomClient';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
@@ -39,13 +45,6 @@ import { usePieces } from '../home/usePieces';
 
 type Tab = 'cook' | 'fridge';
 const TABS: readonly Tab[] = ['cook', 'fridge'];
-
-/** `la encimera, el horno y la nevera`, in the language of the player. */
-function useStationList(): (stations: readonly KitchenStation[]) => string {
-  const { t, locale } = useTranslation();
-  return (stations) =>
-    new Intl.ListFormat(locale).format(stations.map((id) => t(`kitchen.station.${id}`)));
-}
 
 function RecipePicture({ recipeId }: { recipeId: RecipeId }) {
   const pictures = useSyncExternalStore(subscribeThumbnails, getThumbnails, getThumbnails);
@@ -69,7 +68,6 @@ function RecipeCard({
   onChoose: () => void;
 }) {
   const { t, locale } = useTranslation();
-  const list = useStationList();
   const name = t(recipe.nameKey);
   const price = formatMoney(recipe.priceCoins, locale);
   return (
@@ -85,7 +83,7 @@ function RecipeCard({
         <span className="recipe-card__name">{name}</span>
         <span className="recipe-card__note">
           {missing.length > 0
-            ? t('kitchen.missing', { things: list(missing) })
+            ? t('kitchen.missing', { things: stationNames(missing) })
             : t('kitchen.perServing', { price })}
         </span>
       </button>
@@ -107,7 +105,6 @@ function RecipeOrder({
   onBack: () => void;
 }) {
   const { t, locale } = useTranslation();
-  const list = useStationList();
   const labelId = useId();
   const coins = useGameStore((state) => state.coins);
   const order = useWorldStore((state) => state.cookOrder);
@@ -122,7 +119,7 @@ function RecipeOrder({
       t('kitchen.keeps', { time: keepsText(t, recipe.keepsSeconds * 1000) }),
       <Refrigerator size={17} />,
     ],
-    [t('kitchen.needs', { things: list(recipeStations(recipe)) }), <ChefHat size={17} />],
+    [t('kitchen.needs', { things: stationNames(recipeStations(recipe)) }), <ChefHat size={17} />],
   ];
   return (
     <section className="recipe-order" aria-label={t(recipe.nameKey)}>
@@ -170,7 +167,7 @@ function RecipeOrder({
           : t('kitchen.cook', { price: formatMoney(total, locale) })}
       </button>
       {missing.length > 0 ? (
-        <p className="box-card__error">{t('kitchen.missing', { things: list(missing) })}</p>
+        <p className="box-card__error">{t('kitchen.missing', { things: stationNames(missing) })}</p>
       ) : short > 0 ? (
         <p className="box-card__note">
           {t('kitchen.short', { amount: formatMoney(short, locale) })}
@@ -185,46 +182,46 @@ function RecipeOrder({
   );
 }
 
-/** A dish that is paid and not done yet, or one that waits on the worktop. */
+/** What stops another recipe: no news of the kitchen, a dish not done yet or one on the worktop. */
 function InTheWay() {
   const { t } = useTranslation();
   const close = usePanelClose();
-  const cooking = useWorldStore((state) => state.kitchen?.cooking);
-  const dish = useWorldStore((state) => dishOnWorktop(state.kitchen));
-  if (cooking?.by === 'me') {
-    return (
-      <div className="kitchen-notice" role="note">
-        <p>{t('kitchen.working', { name: t(getRecipe(cooking.recipeId)!.nameKey) })}</p>
+  const kitchen = useWorldStore((state) => state.kitchen);
+  if (!kitchen) return <Notice text={t('kitchen.offline')} />;
+  const { cooking } = kitchen;
+  const dish = cooking ?? dishOnWorktop(kitchen);
+  if (!dish) return null;
+  const name = t(getRecipe(dish.recipeId)!.nameKey);
+  if (!cooking) return <Notice text={t('kitchen.waiting', { name })} />;
+  if (cooking.by === 'me') return <Notice text={t('kitchen.working', { name })} />;
+  return (
+    <Notice text={t('kitchen.unfinished', { name })}>
+      <div className="box-card__actions">
+        <button
+          type="button"
+          className="button button--primary"
+          onClick={() => {
+            close();
+            requestCooking();
+          }}
+        >
+          {t('kitchen.resume')}
+        </button>
+        <button type="button" className="button button--ghost" onClick={discardCooking}>
+          {t('kitchen.throwUnfinished')}
+        </button>
       </div>
-    );
-  }
-  if (cooking) {
-    return (
-      <div className="kitchen-notice" role="note">
-        <p>{t('kitchen.unfinished', { name: t(getRecipe(cooking.recipeId)!.nameKey) })}</p>
-        <div className="box-card__actions">
-          <button
-            type="button"
-            className="button button--primary"
-            onClick={() => {
-              close();
-              requestCooking();
-            }}
-          >
-            {t('kitchen.resume')}
-          </button>
-          <button type="button" className="button button--ghost" onClick={discardCooking}>
-            {t('kitchen.throwUnfinished')}
-          </button>
-        </div>
-      </div>
-    );
-  }
-  return dish ? (
+    </Notice>
+  );
+}
+
+function Notice({ text, children }: { text: string; children?: ReactNode }) {
+  return (
     <div className="kitchen-notice" role="note">
-      <p>{t('kitchen.waiting', { name: t(getRecipe(dish.recipeId)!.nameKey) })}</p>
+      <p>{text}</p>
+      {children}
     </div>
-  ) : null;
+  );
 }
 
 function Recipes() {
@@ -335,8 +332,9 @@ function DishRow({ dish, now }: { dish: KitchenDish; now: number }) {
 
 function FridgeContents() {
   const { t } = useTranslation();
-  const dishes = useWorldStore((state) => state.kitchen?.dishes) ?? [];
+  const dishes = useWorldStore((state) => state.kitchen?.dishes);
   const now = useNow();
+  if (!dishes) return <Notice text={t('kitchen.offline')} />;
   if (dishes.length === 0) return <p>{t('kitchen.empty')}</p>;
   return (
     <ul className="box-list">
@@ -352,7 +350,9 @@ export function KitchenPanel() {
   const { t } = useTranslation();
   const id = useId();
   const [tab, setTab] = useState<Tab>('cook');
-  const count = useWorldStore((state) => state.kitchen?.dishes.length ?? 0);
+  const count = useWorldStore(
+    ({ kitchen }) => kitchen?.dishes.filter(({ place }) => place === 'fridge').length ?? 0,
+  );
   const labels: Readonly<Record<Tab, string>> = {
     cook: t('kitchen.tab.cook'),
     fridge: count > 0 ? t('kitchen.tab.fridgeCount', { count }) : t('kitchen.tab.fridge'),

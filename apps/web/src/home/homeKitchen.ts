@@ -99,6 +99,13 @@ export function recipeName(recipeId: string): string {
   return recipe ? translate(locale, recipe.nameKey) : '';
 }
 
+/** `encimera libre, horno y nevera`, in the language of the player. */
+export function stationNames(uses: readonly HomeUse[]): string {
+  const { locale } = useGameStore.getState();
+  const names = uses.map((use) => translate(locale, `kitchen.station.${use}`));
+  return new Intl.ListFormat(locale).format(names);
+}
+
 /** Seconds of the recipe that are done now. */
 export function cookedSeconds(cooking: CookingView, now: number = Date.now()): number {
   return cooking.doneSeconds + (cooking.by ? Math.max(0, now - cooking.at) / 1000 : 0);

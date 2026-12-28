@@ -68,7 +68,7 @@ function dishOptions(dishId: string): MenuOption[] {
       id: 'store',
       icon: 'Refrigerator',
       label: 'kitchen.store',
-      blocked: spoiled ?? (usablePieces().fridge ? null : 'kitchen.error.missing-furniture'),
+      blocked: spoiled ?? (usablePieces().fridge ? null : 'home.use.noFridge'),
       run: () => requestStoring(dish),
     },
     {

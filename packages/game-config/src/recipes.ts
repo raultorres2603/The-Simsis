@@ -175,9 +175,9 @@ export const MAX_SERVINGS = 8;
 
 /** How long a dish keeps out of the fridge, in seconds connected. Must match `home_cook_save`. */
 export const WORKTOP_KEEPS_SECONDS = 30 * 60;
-/** Dishes in the fridge at most. Must match `home_food_store`. */
+/** Dishes in the fridge at most. Must match `home_dish_store`. */
 export const MAX_FRIDGE_DISHES = 8;
-/** Plates in a home, clean and dirty. Must match `home_food_serve`. */
+/** Plates in a home, clean and dirty. Must match `home_dish_serve`. */
 export const PLATE_COUNT = 8;
 
 /** What the whole dish costs, in euro cents. */

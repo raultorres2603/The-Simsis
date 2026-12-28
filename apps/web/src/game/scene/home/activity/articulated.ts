@@ -134,8 +134,8 @@ export class ArticulatedPiece {
   }
 
   /** Every door at once. */
-  openAll(amount: number): void {
-    for (const id of this.leaves.keys()) this.open(id, amount);
+  closeAll(): void {
+    for (const id of this.leaves.keys()) this.open(id, 0);
   }
 
   /** Where the handle of a door is now, in the world. */
@@ -146,14 +146,9 @@ export class ArticulatedPiece {
     return out.copy(leaf.handle).applyMatrix4(leaf.pivot.matrix).applyMatrix4(this.frame);
   }
 
-  /** The object that moves with a door, to put something on it. */
-  leafObject(id: string): THREE.Object3D | undefined {
-    return this.leaves.get(id)?.pivot;
-  }
-
   /** A point of the piece, in the world. */
-  point(x: number, y: number, z: number, out = new THREE.Vector3()): THREE.Vector3 {
-    return out.set(x, y, z).applyMatrix4(this.frame);
+  point(x: number, y: number, z: number): THREE.Vector3 {
+    return new THREE.Vector3(x, y, z).applyMatrix4(this.frame);
   }
 
   dispose(): void {

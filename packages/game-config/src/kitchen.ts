@@ -172,7 +172,7 @@ export interface RestingSpot extends Vec2 {
 export const DISH_OFFSET = { x: 0.17, z: 0.02 } as const;
 
 /** A point given in the frame of a piece, in the world. */
-export function pointOnPiece(item: HomeItem, x: number, z: number): Vec2 {
+function pointOnPiece(item: HomeItem, x: number, z: number): Vec2 {
   const centre = pieceCentre(getFurniture(item.sku)!, item.at!);
   const [cos, sin] = [Math.cos(centre.rotation), Math.sin(centre.rotation)];
   return { x: centre.x + x * cos + z * sin, z: centre.z - x * sin + z * cos };
