@@ -25,7 +25,7 @@ import { useGameStore } from '../../state/useGameStore';
 import { useRoomStore } from '../../state/useRoomStore';
 import { npcEquipment } from './npcOutfits';
 import { useWorldStore } from '../../state/useWorldStore';
-import { getSeatedRemoteCircles, remoteRuntime } from '../../net/runtime';
+import { getSeatedRemoteCircles, remoteRuntime, type RemoteRuntime } from '../../net/runtime';
 import { roomClient } from '../../net/roomClient';
 import {
   cancelSitDown,
@@ -906,6 +906,42 @@ function followBuilder(body: THREE.Group, motion: MotionState, playerId: string)
   return true;
 }
 
+/** What the overlay of a remote player says on every frame: where a seat or a bed has the body, if one has. */
+function followOverlay(
+  runtime: RemoteRuntime,
+  frame: CharacterActionFrame,
+  body: THREE.Group | null,
+): void {
+  if (frame.position) {
+    runtime.position = { x: frame.position.x, z: frame.position.z };
+    if (frame.rotation !== null) runtime.rotation = frame.rotation;
+  }
+  runtime.visualOffsetY = frame.visualOffsetY;
+
+  if (frame.completed) {
+    const { phase, endPosition, endRotation } = frame.completed;
+    runtime.position = { x: endPosition.x, z: endPosition.z };
+    runtime.rotation = endRotation;
+    runtime.transition = null;
+    runtime.actionTransition = null;
+    if (phase === 'enter') {
+      runtime.seated = true;
+      runtime.seatedPosition = { x: endPosition.x, z: endPosition.z };
+    } else {
+      runtime.seated = false;
+      runtime.seatedPosition = null;
+      runtime.actionId = null;
+    }
+  }
+
+  // Anybody who walks is on the way to their last known place, and putting them there at once would show it
+  // (TASK-090).
+  const isPlaced = frame.position || frame.completed || runtime.transition || runtime.seated;
+  if (!body || !isPlaced) return;
+  body.position.set(runtime.position.x, runtime.visualOffsetY, runtime.position.z);
+  body.rotation.y = runtime.rotation;
+}
+
 interface RemoteAvatarProps {
   player: PlayerState;
   thresholds: CharacterLodThresholds;
@@ -952,37 +988,7 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
   const handleActionFrame = useCallback(
     (frame: CharacterActionFrame) => {
       const runtime = remoteRuntime.get(player.id);
-      if (!runtime) return;
-
-      if (frame.position) {
-        runtime.position = { x: frame.position.x, z: frame.position.z };
-        if (frame.rotation !== null) runtime.rotation = frame.rotation;
-      }
-      runtime.visualOffsetY = frame.visualOffsetY;
-
-      if (frame.completed) {
-        const { phase, endPosition, endRotation } = frame.completed;
-        runtime.position = { x: endPosition.x, z: endPosition.z };
-        runtime.rotation = endRotation;
-        runtime.transition = null;
-        runtime.actionTransition = null;
-        if (phase === 'enter') {
-          runtime.seated = true;
-          runtime.seatedPosition = { x: endPosition.x, z: endPosition.z };
-        } else {
-          runtime.seated = false;
-          runtime.seatedPosition = null;
-          runtime.actionId = null;
-        }
-      }
-
-      // The overlay says something on every frame. Only when it moves the body is this its business: anybody who
-      // walks is on the way to their last known place, and putting them there at once would show it (TASK-090).
-      const isPlaced = frame.position || frame.completed || runtime.transition || runtime.seated;
-      if (group.current && isPlaced) {
-        group.current.position.set(runtime.position.x, runtime.visualOffsetY, runtime.position.z);
-        group.current.rotation.y = runtime.rotation;
-      }
+      if (runtime) followOverlay(runtime, frame, group.current);
     },
     [player.id],
   );
