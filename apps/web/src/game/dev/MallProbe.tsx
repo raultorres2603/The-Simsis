@@ -11,7 +11,7 @@ import {
 import type { HomeItem, HomePlate } from '@the-simsis/game-types';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef } from 'react';
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import { useGameStore } from '../../state/useGameStore';
 import type { HomeState } from '../../home/homeApi';
 import { useWorldStore } from '../../state/useWorldStore';
@@ -51,7 +51,8 @@ import { GraphicsEffects } from '../settings/GraphicsEffects';
  * `do=` has the character use the furniture (TASK-087): `cook:roast-chicken:4`, `serve:tomato-pasta:fridge`,
  * `serve:ham-baguette:worktop`, `store:garden-salad`, `wash:sink`, `wash:dishwasher` or `dress`; stopped `at` so many
  * seconds, or running. `dish=recipe:servings:left` leaves a dish on the worktop, and `plates=1` a dirty plate on the
- * table.
+ * table. `follow=<side>,<up>` keeps the camera on who does it, from that many degrees to the left of where they look
+ * and above; walls between the two are not drawn (TASK-090).
  */
 export default function MallProbe() {
   const map = new URLSearchParams(window.location.search).get('map');
@@ -242,6 +243,27 @@ function ProbeUser() {
   );
 }
 
+/** Metres from the camera of `follow=` to the character, and what it leaves out in front of it. */
+const FOLLOW_DISTANCE = 6;
+const FOLLOW_NEAR = 5.1;
+
+/** Looks at whoever uses the furniture: see `follow=` at the top of the file. */
+function FollowCamera({ view }: { view: string }) {
+  const [side = 0, up = 30] = view.split(',').map((degrees) => THREE.MathUtils.degToRad(+degrees));
+  useFrame(({ camera }) => {
+    const { performance } = activityPerformer;
+    if (!performance || !(camera instanceof THREE.OrthographicCamera)) return;
+    const { position, heading } = performance;
+    camera.position
+      .setFromSphericalCoords(FOLLOW_DISTANCE, Math.PI / 2 - up, heading + side)
+      .add(new THREE.Vector3(position.x, 1.05, position.z));
+    camera.lookAt(position.x, 1.05, position.z);
+    camera.near = FOLLOW_NEAR;
+    camera.updateProjectionMatrix();
+  });
+  return null;
+}
+
 function HomeProbe({ map }: { map: 'street' | 'house' }) {
   const params = new URLSearchParams(window.location.search);
   const config = getGraphicsConfig(useGameStore((state) => state.graphics));
@@ -255,6 +277,7 @@ function HomeProbe({ map }: { map: 'street' | 'house' }) {
   const pz = Number(params.get('pz') ?? -1.75);
   const builds = params.has('build');
   const uses = params.has('do');
+  const follow = params.get('follow');
   useEffect(() => {
     if (isWallView(walls)) useGameStore.getState().setWallView(walls);
     localPlayerRuntime.position = { x: px, z: pz };
@@ -288,6 +311,7 @@ function HomeProbe({ map }: { map: 'street' | 'house' }) {
             <ProbeUser />
           </Suspense>
         ) : null}
+        {follow ? <FollowCamera view={follow} /> : null}
         {map === 'house' && !builds && !uses ? (
           <mesh position={[px, 0.875, pz]}>
             <capsuleGeometry args={[0.22, 1.31]} />

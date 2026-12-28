@@ -50,7 +50,7 @@ import { getGraphicsConfig } from '../settings/GraphicsConfig';
  * - `face=<shape>:<weight>,...` holds face shapes (`faceShapes.ts`) for a picture of them, and
  *   `ground=slope|stairs` puts the character on a floor that is not flat
  * - `motion=talk|sleep` talks, or lies asleep on the floor
- * - `cam=front|side|back|close|face|headFront|headSide|headBack|iso|wide|track|follow|followBack`
+ * - `cam=front|side|back|table|tableLeft|close|face|headFront|headSide|headBack|iso|wide|track|follow|followBack`
  * - `pose=still` holds the character's reduced-motion idle pose; `count=<n>` builds a grid
  * - `freeze=<seconds>` stops the frame loop after that long (stable screenshots)
  * - `renderer=webgpu` opts into the experimental renderer and reports the actual backend
@@ -449,6 +449,9 @@ const CAMERAS: Record<
   side: { position: [3.6, 1.25, 0], target: [0, 0.95, 0], fov: 32 },
   quarter: { position: [-1.7, 1.7, 2.1], target: [0, 1.1, 0.25], fov: 30 },
   quarterLeft: { position: [1.7, 1.7, 2.1], target: [0, 1.1, 0.25], fov: 30 },
+  /** Across the table of `motion=dine`. */
+  table: { position: [-0.9, 1.5, 1.75], target: [0, 0.95, 0.25], fov: 26 },
+  tableLeft: { position: [1.1, 1.45, 1.6], target: [0, 0.95, 0.25], fov: 26 },
   back: { position: [0, 1.35, -3.6], target: [0, 0.95, 0], fov: 32 },
   close: { position: [0.35, 1.62, 1.15], target: [0, 1.5, 0], fov: 30 },
   face: { position: [0.2, 1.58, 0.68], target: [0, 1.53, 0], fov: 24 },

@@ -2,6 +2,7 @@ import { type HomeUse } from '@the-simsis/game-config';
 import * as THREE from 'three';
 import type { ArmSide } from '../../armRig';
 import type { WorkPose } from '../../workLayer';
+import { postureFor, withPosture, type Posture } from '../../motion/posture';
 import { Hands } from '../delivery/hands';
 import type { BodyMoment } from '../assembly/track';
 import type { ArticulatedPiece } from './articulated';
@@ -12,6 +13,10 @@ import type { ArticulatedPiece } from './articulated';
  */
 
 const UP = new THREE.Vector3(0, 1, 0);
+
+const UPRIGHT: Posture = { lean: 0, crouch: 0 };
+/** From the wrist to what the palm is on, in metres. */
+const PALM_AHEAD = 0.06;
 
 /** Where something is carried: in front of the chest, or on a hand. */
 export const CARRY = { y: 1.02, z: 0.35 } as const;
@@ -25,8 +30,13 @@ export class Workbench {
   private readonly at = new THREE.Vector3();
   private readonly into = new THREE.Vector3();
   heading = 0;
-  /** Only the act of the moment moves the hands. */
-  private areHandsLive = false;
+  private posture: Posture = UPRIGHT;
+  private readonly eyes = new THREE.Vector3();
+  private isLooking = false;
+  /** From 0 to 1 while the body gets to where the act of the moment is done. */
+  arriving = 0;
+  /** Only the act of the moment moves the body and the hands. */
+  private isLive = false;
 
   constructor(readonly pieces: ReadonlyMap<HomeUse, ArticulatedPiece>) {}
 
@@ -41,15 +51,50 @@ export class Workbench {
     this.body.compose(this.at.set(position.x, 0, position.z), this.turn, this.into.set(1, 1, 1));
     this.toBody.copy(this.body).invert();
     this.hands.reset();
-    this.areHandsLive = false;
+    this.isLive = false;
+    this.posture = UPRIGHT;
+    this.isLooking = false;
   }
 
   freeHands(): void {
-    this.areHandsLive = true;
+    this.isLive = true;
   }
 
-  pose(): WorkPose | null {
-    return this.hands.pose();
+  /** Never null: who is between two things to do does not fold the arms or look round. */
+  pose(): WorkPose {
+    const hands = this.hands.pose();
+    return {
+      left: hands?.left ?? null,
+      right: hands?.right ?? null,
+      lean: Math.max(this.posture.lean, hands?.lean ?? 0),
+      crouch: Math.max(this.posture.crouch, hands?.crouch ?? 0),
+      look: this.isLooking ? this.eyes : null,
+    };
+  }
+
+  /**
+   * Bends as far as it takes to have the hands at a point, `share` of it, or stays as low as it is. The hands bend
+   * the body by themselves; this keeps it down while they are free or come back with something.
+   */
+  stoop(point: THREE.Vector3, share: number): void {
+    if (!this.isLive || share <= 0) return;
+    const { y, z } = this.local(point);
+    const { lean, crouch } = postureFor([{ y, z: z - PALM_AHEAD }], y);
+    this.posture = {
+      lean: Math.max(this.posture.lean, lean * share),
+      crouch: Math.max(this.posture.crouch, crouch * share),
+    };
+  }
+
+  /** What they look at, when it is not what the hands do. */
+  look(point: THREE.Vector3): void {
+    this.eyes.copy(this.local(point));
+    this.isLooking = true;
+  }
+
+  /** A point before the chest, in the world, wherever the chest is after `stoop`. */
+  onChest(x: number, y: number, z: number): THREE.Vector3 {
+    return withPosture(new THREE.Vector3(x, y, z), this.posture).applyMatrix4(this.body);
   }
 
   /** A point of the body, in the world. */
@@ -80,7 +125,7 @@ export class Workbench {
     into: readonly [number, number, number] = [0, -1, 0.15],
     curl = 0.35,
   ): void {
-    if (!this.areHandsLive) return;
+    if (!this.isLive) return;
     this.hands.hold(side, this.local(point), this.into.set(...into).normalize(), curl);
   }
 
@@ -91,12 +136,12 @@ export class Workbench {
 
   /** The end of a tool, as a pen or a knife. */
   pinch(side: ArmSide, point: THREE.Vector3): void {
-    if (this.areHandsLive) this.hands.pinch(side, this.local(point));
+    if (this.isLive) this.hands.pinch(side, this.local(point));
   }
 
   /** Both hands on the sides of something `half` metres wide to each side. */
   carry(point: THREE.Vector3, half: number): void {
-    if (!this.areHandsLive) return;
+    if (!this.isLive) return;
     const { x, y, z } = this.local(point);
     this.hands.carry(x, y, z, half);
   }

@@ -95,7 +95,8 @@ describe('putting furniture together', () => {
         const where = `${piece.sku} at ${time.toFixed(1)}`;
         if (before) {
           const { x, z } = before.position;
-          expect(Math.hypot(now.position.x - x, now.position.z - z), where).toBeLessThan(0.35);
+          // In a tenth of a second, at the fastest of a way that is begun and ended slowly.
+          expect(Math.hypot(now.position.x - x, now.position.z - z), where).toBeLessThan(0.4);
         }
         before = now;
         expect(seen(stage).min.y, where).toBeGreaterThan(-0.03);

@@ -27,12 +27,20 @@ interface LegSolver {
   reach(leg: LegChain, ankle: THREE.Vector3, pole: THREE.Vector3, tilt?: THREE.Quaternion): void;
 }
 
-interface LegRig {
+export interface LegRig {
   /** Undoes the last frame. Call before the mixer. */
   restore(): void;
-  /** The body has been lowered by `drop` metres: puts the feet back on the floor. */
+  /** Remembers where the feet are and how their soles lie, before the hips are moved. */
+  hold(): void;
+  /**
+   * Puts the feet back where they were, `drop` metres higher: what the whole body was lowered. The knees go
+   * towards `forward` and, the more the body goes down, apart.
+   */
   plant(drop: number, forward: THREE.Vector3): void;
 }
+
+/** How far the knees go apart for each metre the hips go down. */
+const KNEES_APART = 1.1;
 
 const baseName = (name: string): string => name.replace(/^mixamorig:?/, '');
 
@@ -122,17 +130,34 @@ export function createLegSolver(root: THREE.Object3D): LegSolver | null {
 export function createLegRig(root: THREE.Object3D): LegRig | null {
   const solver = createLegSolver(root);
   if (!solver) return null;
-  const floor = new THREE.Vector3();
+  const held = solver.legs.map((leg) => ({
+    leg,
+    ankle: new THREE.Vector3(),
+    sole: new THREE.Quaternion(),
+  }));
+  const now = new THREE.Quaternion();
+  const pole = new THREE.Vector3();
+  const apart = new THREE.Vector3();
   return {
     restore: () => solver.restore(),
-    plant(drop, forward) {
-      if (drop < 1e-3) return;
-      solver.save();
-      for (const leg of solver.legs) {
+    hold() {
+      for (const { leg, ankle, sole } of held) {
         leg.foot.updateWorldMatrix(true, false);
-        floor.setFromMatrixPosition(leg.foot.matrixWorld);
-        floor.y += drop;
-        solver.reach(leg, floor, forward);
+        ankle.setFromMatrixPosition(leg.foot.matrixWorld);
+        leg.foot.getWorldQuaternion(sole);
+      }
+    },
+    plant(drop, forward) {
+      solver.save();
+      apart.set(forward.z, 0, -forward.x);
+      for (const { leg, ankle, sole } of held) {
+        ankle.y += drop;
+        const side = leg.side === 'Left' ? KNEES_APART : -KNEES_APART;
+        pole.copy(forward).addScaledVector(apart, side * drop);
+        leg.foot.updateWorldMatrix(true, false);
+        // The sole lies as it did, however the hips have turned since.
+        const tilt = leg.foot.getWorldQuaternion(now).invert().premultiply(sole);
+        solver.reach(leg, ankle, pole, tilt);
       }
     },
   };

@@ -14,16 +14,45 @@ export interface DoorTimes {
 export const openness = (t: number, { opens, closes }: DoorTimes): number =>
   ramp(t, ...opens) * (1 - ramp(t, ...closes));
 
-/** Whether a hand is on the door: from the arrival until it is open, and to close it. */
-const isOnDoor = (t: number, { opens, closes }: DoorTimes): 'open' | 'close' | null => {
-  if (t <= 0) return null;
-  if (t < opens[1]) return 'open';
-  return t > closes[0] - 0.05 && t < closes[1] ? 'close' : null;
+/** What the hand needs to get back to an open door, as a share of the act. */
+const BACK_TO_DOOR = 0.1;
+/** How long the body takes to get up from a handle, as a share of the act. */
+const UP_FROM_DOOR = 0.17;
+/** A door that falls open by itself is let go when its handle is this low, in metres. */
+const FALLS_FROM = 0.55;
+
+/** Whether a hand is on the door: from just before the arrival until it is open, and to close it. */
+const isOnDoor = (
+  bench: Workbench,
+  t: number,
+  { opens, closes }: DoorTimes,
+  height: number,
+): 'open' | 'close' | null => {
+  if (bench.arriving === 0) return null;
+  if (t < opens[1]) return t > opens[0] && height < FALLS_FROM ? null : 'open';
+  return t > closes[0] - BACK_TO_DOOR && t < closes[1] ? 'close' : null;
 };
+
+/** The body goes down to a handle with the hand, and up again. */
+function bendTo(
+  bench: Workbench,
+  handle: THREE.Vector3,
+  t: number,
+  { opens, closes }: DoorTimes,
+): void {
+  const opening = bench.arriving * (1 - ramp(t, opens[1], opens[1] + UP_FROM_DOOR));
+  const closing =
+    ramp(t, closes[0] - BACK_TO_DOOR, closes[0]) *
+    (1 - ramp(t, closes[1], closes[1] + UP_FROM_DOOR));
+  bench.stoop(handle, Math.max(opening, closing));
+}
 
 const point = new THREE.Vector3();
 
-/** One door, with the right hand. Returns whether that hand is busy with it. */
+/**
+ * One door, with the right hand. Returns whether that hand is busy with it. Before anything that asks where the
+ * chest is: the body bends to the handle.
+ */
 export function workDoor(
   bench: Workbench,
   piece: ArticulatedPiece,
@@ -32,8 +61,10 @@ export function workDoor(
   id = 'door',
 ): boolean {
   piece.open(id, openness(t, times));
-  const isBusy = isOnDoor(t, times) !== null;
-  if (isBusy) bench.grip('right', piece.handle(id, point));
+  const handle = piece.handle(id, point);
+  bendTo(bench, handle, t, times);
+  const isBusy = isOnDoor(bench, t, times, handle.y) !== null;
+  if (isBusy) bench.grip('right', handle);
   return isBusy;
 }
 
@@ -48,8 +79,10 @@ export function workCabinet(
   // The first door is on the left of who opens it.
   piece.open('door-0', amount);
   piece.open('door-1', amount);
-  const hand = isOnDoor(t, times);
-  if (hand) bench.grip('right', piece.handle('door-1', point));
+  const right = piece.handle('door-1', point);
+  bendTo(bench, right, t, times);
+  const hand = isOnDoor(bench, t, times, Infinity);
+  if (hand) bench.grip('right', right);
   if (hand === 'open') bench.grip('left', piece.handle('door-0', point));
   return hand;
 }
