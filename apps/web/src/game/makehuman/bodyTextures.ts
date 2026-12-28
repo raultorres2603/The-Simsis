@@ -16,6 +16,7 @@ export interface BodyTextures {
   readonly eyes: THREE.Texture | null;
   readonly lashes: THREE.Texture | null;
   readonly brows: THREE.Texture | null;
+  readonly teeth: THREE.Texture | null;
   readonly top: GarmentTextures;
   readonly bottom: GarmentTextures;
   readonly shoes: GarmentTextures;
@@ -42,7 +43,7 @@ function names(appearance: AvatarAppearance): BodyTextureNames {
 
 export function bodyTexturePaths(appearance: AvatarAppearance): string[] {
   const { skin, eyes, top, bottom, shoes } = names(appearance);
-  const paths = [skin, eyes, 'lashes', 'brows'].map(texturePath);
+  const paths = [skin, eyes, 'lashes', 'brows', 'teeth'].map(texturePath);
   for (const id of [top, bottom, shoes]) {
     const texture = getWornAsset(id)?.texture;
     if (texture?.map) paths.push(texturePath(id));
@@ -63,6 +64,7 @@ export function readBodyTextures(appearance: AvatarAppearance): BodyTextures {
     eyes: getTexture(eyes),
     lashes: getTexture('lashes'),
     brows: getTexture('brows'),
+    teeth: getTexture('teeth'),
     top: garment(top),
     bottom: garment(bottom),
     shoes: garment(shoes),

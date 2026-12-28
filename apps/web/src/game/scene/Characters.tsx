@@ -52,6 +52,7 @@ import { applySeatedObstacles } from '../systems/seatedObstacles';
 import { resetKeyboardState, useKeyboard } from '../systems/useKeyboard';
 import { NameTag, SpeechBubble, type MotionState } from './Avatar';
 import type { CharacterActionFrame } from './CharacterActionOverlay';
+import { MOVE_FIRST } from './motion/characterMotion';
 import { CharacterModel, type CharacterLod } from './CharacterModel';
 import { arrivalSpeed, rampSpeed, updateRemoteGait, type RemoteGait } from './locomotion';
 import { activityPerformer } from './home/activity/activityPerformer';
@@ -864,7 +865,7 @@ export function PlayerAvatar() {
       }
       wasMoving.current = moving;
     }
-  });
+  }, MOVE_FIRST);
 
   const getLocalPosition = useCallback(
     () => ({ x: localPlayerRuntime.position.x, z: localPlayerRuntime.position.z }),
@@ -1014,7 +1015,7 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
       delta,
       motion.current.moving,
     );
-  });
+  }, MOVE_FIRST);
 
   return (
     <group ref={group} position={[player.position.x, 0, player.position.z]}>

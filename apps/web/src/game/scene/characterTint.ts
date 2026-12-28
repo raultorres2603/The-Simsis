@@ -14,7 +14,7 @@ import { setNodePatch } from './nodePatches';
 import { applySkinSurface } from './subsurface';
 
 export type CharacterMeshPart =
-  'skin' | 'hair' | 'brows' | 'top' | 'bottom' | 'shoes' | 'eyes' | 'unknown';
+  'skin' | 'hair' | 'brows' | 'top' | 'bottom' | 'shoes' | 'eyes' | 'mouth' | 'unknown';
 
 export interface CharacterTintPalette {
   readonly skin: string;
@@ -27,7 +27,9 @@ export interface CharacterTintPalette {
 /** Original materials captured before the first tint, per cloned mesh. */
 export type OriginalMaterials = WeakMap<THREE.Mesh, THREE.Material | THREE.Material[]>;
 
-const SKIN_MESHES = new Set(['body', 'ch21body']);
+const SKIN_MESHES = new Set(['body', 'ch21body', 'face']);
+/** Seen only while the mouth is open (TASK-089). */
+const MOUTH_MESHES = new Set(['teeth', 'tongue']);
 const HAIR_MESHES = new Set(['hair', 'ch21hair']);
 const BROW_MESHES = new Set(['eyebrows']);
 const TOP_MESHES = new Set(['tops', 'top', 'shirt', 'ch21shirt']);
@@ -61,6 +63,7 @@ export function classifyCharacterMesh(name: string): CharacterMeshPart {
   if (BOTTOM_MESHES.has(normalized)) return 'bottom';
   if (SHOE_MESHES.has(normalized)) return 'shoes';
   if (EYE_MESHES.has(normalized)) return 'eyes';
+  if (MOUTH_MESHES.has(normalized)) return 'mouth';
   return 'unknown';
 }
 
@@ -171,6 +174,13 @@ function bodyMaterial(
     if (part === 'brows') material.color.copy(tintColor(palette.hair)).multiplyScalar(0.7);
     return material;
   }
+  if (part === 'mouth') {
+    const teeth = /teeth/i.test(name);
+    material.map = teeth ? textures.teeth : null;
+    material.color.set(teeth ? '#fff8ec' : '#a5554f');
+    material.roughness = 0.35;
+    return material;
+  }
   if (part === 'skin') {
     material.map = textures.skin;
     material.roughness = ROUGHNESS.skin;
@@ -192,7 +202,7 @@ function bodyMaterial(
 
 function tintMaterial(
   source: THREE.Material,
-  part: Exclude<CharacterMeshPart, 'eyes' | 'brows' | 'unknown'>,
+  part: Exclude<CharacterMeshPart, 'eyes' | 'brows' | 'mouth' | 'unknown'>,
   palette: CharacterTintPalette,
 ): THREE.MeshStandardMaterial | null {
   if (!(source instanceof THREE.MeshStandardMaterial)) {
@@ -222,7 +232,7 @@ function tintMaterial(
 
 function tintMeshMaterial(
   material: THREE.Material,
-  part: Exclude<CharacterMeshPart, 'eyes' | 'brows' | 'unknown'>,
+  part: Exclude<CharacterMeshPart, 'eyes' | 'brows' | 'mouth' | 'unknown'>,
   palette: CharacterTintPalette,
   owned: THREE.Material[],
 ): THREE.Material {
@@ -271,6 +281,11 @@ export function applyCharacterTint(
       return;
     }
 
+    if (part === 'mouth') {
+      object.material = source;
+      return;
+    }
+
     if (part === 'unknown') {
       object.material = source;
       if (import.meta.env.DEV) {
@@ -304,7 +319,7 @@ export function configureCharacterMeshes(root: THREE.Object3D): void {
     if (!(object instanceof THREE.Mesh) || object.userData.wardrobe) return;
 
     const part = classifyCharacterMesh(object.name);
-    const castsShadow = part !== 'eyes' && part !== 'brows';
+    const castsShadow = part !== 'eyes' && part !== 'brows' && part !== 'mouth';
     object.castShadow = castsShadow;
     object.receiveShadow = true;
 

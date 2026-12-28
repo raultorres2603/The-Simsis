@@ -7,6 +7,8 @@ import { createWornMaterial, type WornKind } from './wornMaterials';
 import type { AvatarAppearance } from '@the-simsis/game-types';
 import { hairInHood, hairUnderHat, waistUnderTop } from './innerLayer';
 import { jointOf, type BodyRig } from '../wardrobe/bodyRig';
+import { moveWithFace } from './beardShapes';
+import { twistGarment } from './twistGarment';
 import { cutAtHeight, legCut, readShape } from './wornShape';
 
 const PART_MESH: Readonly<Record<BodyPart, string>> = {
@@ -82,10 +84,14 @@ export class WornOutfit {
         return cutAtHeight(geometry, ankle + legs.shoesAbove, 'above');
       return geometry;
     };
+    const found = scene.getObjectByName('Face');
+    const face = found instanceof THREE.SkinnedMesh ? found : null;
     for (const look of looks) {
       const worn = getWorn(look.asset, sex);
       if (!worn || (hooded && look.slot === 'head')) continue;
       const kind = kindOf(look.slot);
+      twistGarment(worn.geometry, rig);
+      if (look.slot === 'beard' && face) moveWithFace(worn.geometry, face);
       let geometry = worn.geometry;
       if (hooded && look.slot === 'hairStyle') {
         geometry = hairInHood(geometry, rig);
@@ -118,7 +124,10 @@ export class WornOutfit {
       if (covered.has(part)) continue;
       hidden.push(decodeVertexBits(defaults?.[PART_MESH[part]]));
     }
-    this.replaceGeometry(rig.reference, coveredBody(rig.reference.geometry, unionBits(hidden)));
+    const covers = unionBits(hidden);
+    for (const mesh of [rig.reference, face]) {
+      if (mesh) this.replaceGeometry(mesh, coveredBody(mesh.geometry, covers));
+    }
     for (const part of ['bottom', 'shoes'] as const) {
       const mesh = rig.parts.get(part)?.mesh;
       if (mesh && !covered.has(part)) this.replaceGeometry(mesh, fitLegs(mesh.geometry, part));

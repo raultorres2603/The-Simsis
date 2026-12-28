@@ -1,11 +1,8 @@
-import {
-  PLAYER_SPEED,
-  type ResolvedActionAnchor,
-  type VariantClipRole,
-} from '@the-simsis/game-config';
+import type { ResolvedActionAnchor, VariantClipRole } from '@the-simsis/game-config';
 import type { ActionId } from '@the-simsis/game-types';
 import * as THREE from 'three';
 import type { CharacterActionTransition } from '../transitions';
+import { LOCOMOTION_CLIPS, type LocomotionClip } from './motion/motionTable';
 
 /**
  * Roles shipped by the character and animation sources. Idle/Walk/Run are
@@ -57,77 +54,22 @@ export interface ActionOverlayPlayback {
   clip: string | null;
 }
 
+/** Faster than this counts as running for whoever asks what a character is doing, in m/s. */
 export const RUN_ANIMATION_SPEED = 4.2;
-export const RUN_HOLD_SECONDS = 0.25;
 export const CHARACTER_CROSSFADE_SECONDS = 0.2;
-
-export interface CharacterMotionSample {
-  moving: boolean;
-  speed?: number;
-}
-
-export interface CharacterClipDecision {
-  readonly clip: CharacterClipRole;
-  readonly runHold: number;
-}
 
 export interface CharacterAnimationSources {
   readonly idle: readonly THREE.AnimationClip[];
-  readonly walk?: readonly THREE.AnimationClip[];
-  readonly run?: readonly THREE.AnimationClip[];
-  readonly wave?: readonly THREE.AnimationClip[];
+  readonly locomotion?: readonly THREE.AnimationClip[];
 }
 
 export interface PreparedCharacterClips {
   readonly Idle: THREE.AnimationClip;
-  readonly Walk?: THREE.AnimationClip;
-  readonly Run?: THREE.AnimationClip;
-  readonly Wave?: THREE.AnimationClip;
+  /** What the gait controller plays (TASK-089). A clip that is missing here is not played. */
+  readonly locomotion: ReadonlyMap<LocomotionClip, THREE.AnimationClip>;
 }
 
-const IDLE_DECISION: CharacterClipDecision = { clip: 'Idle', runHold: 0 };
 const HELPER_ROTATION_SUFFIX = '_$AssimpFbx$_Rotation';
-
-/**
- * Chooses the requested clip from the existing motion state. Speed defaults to
- * the current player speed when a caller only sets `moving`. Run requires the
- * threshold to be sustained for the hold window; dropping below it restarts the
- * hold so alternating speeds cannot accumulate the timer.
- */
-export function selectCharacterClip(
-  motion: CharacterMotionSample,
-  previous: CharacterClipDecision,
-  delta: number,
-): CharacterClipDecision {
-  if (!motion.moving) {
-    return IDLE_DECISION;
-  }
-
-  const speed = motion.speed ?? PLAYER_SPEED;
-  if (speed < RUN_ANIMATION_SPEED) {
-    return { clip: 'Walk', runHold: 0 };
-  }
-
-  const runHold = previous.runHold + Math.max(0, delta);
-  return {
-    clip: runHold >= RUN_HOLD_SECONDS ? 'Run' : 'Walk',
-    runHold,
-  };
-}
-
-/** Degrades Run → Walk → Idle when a source clip is unavailable. */
-export function resolveAvailableClip(
-  requested: CharacterClipRole,
-  available: ReadonlySet<CharacterClipRole>,
-): CharacterClipRole {
-  if (available.has(requested)) {
-    return requested;
-  }
-  if (requested === 'Run') {
-    return available.has('Walk') ? 'Walk' : 'Idle';
-  }
-  return 'Idle';
-}
 
 /**
  * Finds the clip for a manifest role. A sole `mixamo.com` clip is accepted so a
@@ -136,7 +78,7 @@ export function resolveAvailableClip(
  */
 export function findRoleClip(
   clips: readonly THREE.AnimationClip[],
-  role: CharacterClipRole,
+  role: CharacterClipRole | LocomotionClip,
 ): THREE.AnimationClip | undefined {
   const normalizedRole = role.toLowerCase();
   const exact = clips.find((clip) => clip.name.toLowerCase() === normalizedRole);
@@ -150,18 +92,28 @@ export function findRoleClip(
 }
 
 /**
- * Builds a rotation-only clip for one character skeleton.
+ * The sway of the hips of one body. The files hold it as a share of the height of the hips around their
+ * resting place, so that a clip fits both bodies (`scripts/motion/clip-files.mjs`).
+ */
+function hipsTrack(track: THREE.KeyframeTrack, rest: THREE.Vector3): THREE.KeyframeTrack {
+  const values = Array.from(track.values, (value, i) => rest.getComponent(i % 3) + value * rest.y);
+  return new THREE.VectorKeyframeTrack(track.name, Array.from(track.times), values);
+}
+
+/**
+ * Builds a clip for one character skeleton.
  *
- * Every position and scale track is dropped so root motion cannot move the
- * avatar. Rotation targets resolve by exact name first; an assimp helper target
+ * Position and scale tracks are dropped so root motion cannot move the
+ * avatar; only the sway of the hips stays, when `hipsRest` is given. Rotation targets resolve by exact name first; an assimp helper target
  * such as `Spine1_$AssimpFbx$_Rotation` falls back to the base bone. Unresolved
  * targets are ignored and duplicates keep the exact target, which makes the
  * result deterministic regardless of the source track order.
  */
 export function prepareCharacterClip(
   source: THREE.AnimationClip,
-  role: CharacterClipRole,
+  role: CharacterClipRole | LocomotionClip,
   boneNames: ReadonlySet<string>,
+  hipsRest?: THREE.Vector3,
 ): THREE.AnimationClip | null {
   const chosen = new Map<string, { track: THREE.KeyframeTrack; priority: number }>();
 
@@ -194,11 +146,12 @@ export function prepareCharacterClip(
     return null;
   }
 
-  return new THREE.AnimationClip(
-    role,
-    source.duration,
-    [...chosen.values()].map((entry) => entry.track),
-  );
+  const hips = source.tracks.find((track) => /Hips\.position$/.test(track.name));
+  const sway = hips && hipsRest ? [hipsTrack(hips, hipsRest)] : [];
+  return new THREE.AnimationClip(role, source.duration, [
+    ...[...chosen.values()].map((entry) => entry.track),
+    ...sway,
+  ]);
 }
 
 /**
@@ -206,6 +159,25 @@ export function prepareCharacterClip(
  * clips rotate the bone itself; both move the same joint, so playing both would turn it twice.
  */
 const jointOfTrack = (name: string): string => name.replace(HELPER_ROTATION_SUFFIX, '');
+
+/**
+ * Clips of the Mesh2Motion library stand with one foot half a metre in front of the other, ready for
+ * a fight. Their arms are good: these take only the upper body and stand like the idle clip.
+ */
+const UPPER_BODY_ONLY: ReadonlySet<CharacterClipRole> = new Set([
+  'IdleArmsFolded',
+  'IdleHandOnHip',
+  'TalkingGesture',
+  'WaveGreeting',
+]);
+const LOWER_BODY = /(Hips|UpLeg|Leg|Foot|ToeBase)\./;
+
+/** The part of a variant clip that is used; `completeWithPose` fills in the rest. */
+export function usedPart(clip: THREE.AnimationClip, role: CharacterClipRole): THREE.AnimationClip {
+  if (!UPPER_BODY_ONLY.has(role)) return clip;
+  const tracks = clip.tracks.filter((track) => !LOWER_BODY.test(track.name));
+  return new THREE.AnimationClip(clip.name, clip.duration, tracks);
+}
 
 /**
  * Holds every bone the clip does not move (the fingers, in the compact variant clips) at its
@@ -238,15 +210,14 @@ export function collectCharacterBoneNames(root: THREE.Object3D): Set<string> {
 }
 
 /**
- * Builds the Idle/Walk/Run set once from the separate idle and gait sources.
- * The character GLB is never used for playback: its embedded clip is a seated
- * pose. An idle source without a usable clip throws so the asset boundary can
- * render the procedural fallback instead of a static T-pose; gait clips without
- * usable tracks simply degrade.
+ * Builds the standing and walking clips once from their separate sources. An idle source without a
+ * usable clip throws so the asset boundary can render the procedural fallback instead of a static
+ * T-pose; walking clips without usable tracks are left out.
  */
 export function prepareCharacterClips(
   sources: CharacterAnimationSources,
   boneNames: ReadonlySet<string>,
+  hipsRest?: THREE.Vector3,
 ): PreparedCharacterClips {
   const idleSource = findRoleClip(sources.idle, 'Idle');
   if (!idleSource) {
@@ -258,26 +229,13 @@ export function prepareCharacterClips(
     throw new Error('Idle clip has no usable bone rotations');
   }
 
-  const walkSource = sources.walk ? findRoleClip(sources.walk, 'Walk') : undefined;
-  const runSource = sources.run ? findRoleClip(sources.run, 'Run') : undefined;
-  const waveSource = sources.wave ? findRoleClip(sources.wave, 'Wave') : undefined;
-  const walk = walkSource ? prepareCharacterClip(walkSource, 'Walk', boneNames) : null;
-  const run = runSource ? prepareCharacterClip(runSource, 'Run', boneNames) : null;
-  const wave = waveSource ? prepareCharacterClip(waveSource, 'Wave', boneNames) : null;
-
-  return {
-    Idle: idle,
-    ...(walk ? { Walk: walk } : {}),
-    ...(run ? { Run: run } : {}),
-    ...(wave ? { Wave: wave } : {}),
-  };
-}
-
-export function availableCharacterClips(clips: PreparedCharacterClips): Set<CharacterClipRole> {
-  const available = new Set<CharacterClipRole>(['Idle']);
-  if (clips.Walk) available.add('Walk');
-  if (clips.Run) available.add('Run');
-  return available;
+  const locomotion = new Map<LocomotionClip, THREE.AnimationClip>();
+  for (const name of LOCOMOTION_CLIPS) {
+    const source = sources.locomotion?.find((clip) => clip.name === name);
+    const clip = source && prepareCharacterClip(source, name, boneNames, hipsRest);
+    if (clip) locomotion.set(name, completeWithPose(clip, idle));
+  }
+  return { Idle: idle, locomotion };
 }
 
 /** True for clips that end the overlay rather than loop until cancelled. */
@@ -288,7 +246,9 @@ export function isOneShotActionClip(role: CharacterClipRole): boolean {
     role === 'Wave' ||
     role === 'LieDown' ||
     role === 'WakeUp' ||
-    role === 'IdleShake' ||
+    role === 'IdleLook' ||
+    role === 'IdleSigh' ||
+    role === 'Acknowledge' ||
     role === 'WaveGreeting'
   );
 }
@@ -300,11 +260,12 @@ export function getPreparedCharacterClips(
   cacheKey: string,
   sources: CharacterAnimationSources,
   boneNames: ReadonlySet<string>,
+  hipsRest?: THREE.Vector3,
 ): PreparedCharacterClips {
   const cached = preparedClipCache.get(cacheKey);
   if (cached) return cached;
 
-  const prepared = prepareCharacterClips(sources, boneNames);
+  const prepared = prepareCharacterClips(sources, boneNames, hipsRest);
   preparedClipCache.set(cacheKey, prepared);
   return prepared;
 }

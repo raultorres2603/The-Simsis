@@ -1,4 +1,7 @@
-/** Movement feel (TASK-057): speed ramps, gait cadence and body lean. Pure numbers, no state. */
+/**
+ * Movement feel (TASK-057): speed ramps and body lean. Pure numbers, no state. What the legs do about
+ * a speed is in `motion/gaitController.ts`.
+ */
 
 /** Units per second squared when speeding up. */
 const ACCELERATION = 12;
@@ -21,26 +24,6 @@ export function rampSpeed(current: number, target: number, delta: number): numbe
 export function arrivalSpeed(remaining: number, cruise: number): number {
   const braking = Math.sqrt(2 * ARRIVAL_DECELERATION * Math.max(0, remaining));
   return Math.min(cruise, Math.max(MIN_ARRIVAL_SPEED, braking));
-}
-
-/**
- * The gait clips were authored for slower movement than the game's, so matching the stride exactly
- * would double the cadence. The cadence follows the ground speed within these limits instead.
- */
-const GAIT = {
-  Walk: { reference: 2.6, min: 0.7, max: 1.45 },
-  Run: { reference: 4.8, min: 0.8, max: 1.35 },
-} as const;
-
-export function gaitTimeScale(clip: keyof typeof GAIT, speed: number): number {
-  const { reference, min, max } = GAIT[clip];
-  const scale = speed / reference;
-  return Number.isFinite(scale) ? Math.min(max, Math.max(min, scale)) : 1;
-}
-
-/** Time in the next gait clip at the same step phase, so the feet do not jump. */
-export function stepPhaseTime(time: number, duration: number, nextDuration: number): number {
-  return duration > 0 ? ((time / duration) % 1) * nextDuration : 0;
 }
 
 const clamp = (value: number, limit: number): number => Math.min(limit, Math.max(-limit, value));

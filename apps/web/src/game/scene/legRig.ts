@@ -2,9 +2,31 @@ import * as THREE from 'three';
 import { solveElbow } from './armRig';
 
 /**
- * Bends the knees while the feet stay where they are (TASK-082). It works on the pose of the frame, so
- * no bone axis is assumed: each bone is turned from where it points to where it has to point.
+ * Two-bone legs (TASK-082, shared since TASK-089). They work on the pose of the frame, so no bone axis
+ * is assumed: each bone is turned from where it points to where it has to point.
  */
+
+export interface LegChain {
+  readonly side: 'Left' | 'Right';
+  readonly thigh: THREE.Object3D;
+  readonly shin: THREE.Object3D;
+  readonly foot: THREE.Object3D;
+  readonly toe: THREE.Object3D | null;
+}
+
+export interface LegSolver {
+  readonly legs: readonly LegChain[];
+  /** Remembers the pose of the frame. Call before the first `reach` of a frame. */
+  save(): void;
+  /** Gives the pose of the frame back. Call before the mixer. */
+  restore(): void;
+  /**
+   * Puts the ankle at `ankle` (world), as far as the leg reaches, with the knee towards `pole`, and
+   * leaves the sole turned as it was, or by `tilt` when it is given.
+   */
+  reach(leg: LegChain, ankle: THREE.Vector3, pole: THREE.Vector3, tilt?: THREE.Quaternion): void;
+}
+
 interface LegRig {
   /** Undoes the last frame. Call before the mixer. */
   restore(): void;
@@ -12,43 +34,42 @@ interface LegRig {
   plant(drop: number, forward: THREE.Vector3): void;
 }
 
-interface Leg {
-  readonly thigh: THREE.Object3D;
-  readonly shin: THREE.Object3D;
-  readonly foot: THREE.Object3D;
-}
-
 const baseName = (name: string): string => name.replace(/^mixamorig:?/, '');
 
-/** Null when the character has no legs with the names of the rig. */
-export function createLegRig(root: THREE.Object3D): LegRig | null {
+function findLegs(root: THREE.Object3D): LegChain[] {
   const bones = new Map<string, THREE.Object3D>();
   root.traverse((object) => {
     const name = baseName(object.name);
     if (!bones.has(name)) bones.set(name, object);
   });
-  const legs = ['Left', 'Right'].flatMap((side): Leg[] => {
+  return (['Left', 'Right'] as const).flatMap((side): LegChain[] => {
     const [thigh, shin, foot] = [`${side}UpLeg`, `${side}Leg`, `${side}Foot`].map((name) =>
       bones.get(name),
     );
-    return thigh && shin && foot ? [{ thigh, shin, foot }] : [];
+    const toe = bones.get(`${side}ToeBase`) ?? null;
+    return thigh && shin && foot ? [{ side, thigh, shin, foot, toe }] : [];
   });
-  if (legs.length !== 2) return null;
+}
 
+/** Null when the character has no legs with the names of the rig. */
+export function createLegSolver(root: THREE.Object3D): LegSolver | null {
+  const legs = findLegs(root);
+  if (legs.length !== 2) return null;
   const saved = legs.flatMap((leg) =>
     [leg.thigh, leg.shin, leg.foot].map((bone) => ({ bone, turn: new THREE.Quaternion() })),
   );
   let touched = false;
-  const [hip, knee, ankle, bent, from, to] = Array.from(
-    { length: 6 },
-    () => new THREE.Vector3(),
-  ) as [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3];
-  const [turn, world, parent, sole] = Array.from({ length: 4 }, () => new THREE.Quaternion()) as [
-    THREE.Quaternion,
-    THREE.Quaternion,
-    THREE.Quaternion,
-    THREE.Quaternion,
-  ];
+  const hip = new THREE.Vector3();
+  const knee = new THREE.Vector3();
+  const at = new THREE.Vector3();
+  const goal = new THREE.Vector3();
+  const bent = new THREE.Vector3();
+  const from = new THREE.Vector3();
+  const to = new THREE.Vector3();
+  const turn = new THREE.Quaternion();
+  const world = new THREE.Quaternion();
+  const parent = new THREE.Quaternion();
+  const sole = new THREE.Quaternion();
 
   const setWorld = (bone: THREE.Object3D, target: THREE.Quaternion): void => {
     bone.parent!.getWorldQuaternion(parent);
@@ -61,7 +82,7 @@ export function createLegRig(root: THREE.Object3D): LegRig | null {
     origin: THREE.Vector3,
     was: THREE.Vector3,
     now: THREE.Vector3,
-  ) => {
+  ): void => {
     turn.setFromUnitVectors(
       from.subVectors(was, origin).normalize(),
       to.subVectors(now, origin).normalize(),
@@ -70,28 +91,48 @@ export function createLegRig(root: THREE.Object3D): LegRig | null {
   };
 
   return {
+    legs,
+    save() {
+      for (const entry of saved) entry.turn.copy(entry.bone.quaternion);
+      touched = true;
+    },
     restore() {
       if (!touched) return;
       for (const { bone, turn: before } of saved) bone.quaternion.copy(before);
       touched = false;
     },
+    reach({ thigh, shin, foot }, ankle, pole, tilt) {
+      foot.updateWorldMatrix(true, false);
+      hip.setFromMatrixPosition(thigh.matrixWorld);
+      knee.setFromMatrixPosition(shin.matrixWorld);
+      at.setFromMatrixPosition(foot.matrixWorld);
+      foot.getWorldQuaternion(sole);
+      if (tilt) sole.premultiply(tilt);
+      goal.copy(ankle);
+      solveElbow(hip, goal, hip.distanceTo(knee), knee.distanceTo(at), pole, bent);
+      aim(thigh, hip, knee, bent);
+      at.setFromMatrixPosition(foot.matrixWorld);
+      aim(shin, bent, at, goal);
+      setWorld(foot, sole);
+    },
+  };
+}
+
+/** Bends the knees while the feet stay where they are. */
+export function createLegRig(root: THREE.Object3D): LegRig | null {
+  const solver = createLegSolver(root);
+  if (!solver) return null;
+  const floor = new THREE.Vector3();
+  return {
+    restore: () => solver.restore(),
     plant(drop, forward) {
       if (drop < 1e-3) return;
-      for (const entry of saved) entry.turn.copy(entry.bone.quaternion);
-      touched = true;
-      for (const { thigh, shin, foot } of legs) {
-        foot.updateWorldMatrix(true, false);
-        hip.setFromMatrixPosition(thigh.matrixWorld);
-        knee.setFromMatrixPosition(shin.matrixWorld);
-        ankle.setFromMatrixPosition(foot.matrixWorld);
-        foot.getWorldQuaternion(sole);
-        const [upper, lower] = [hip.distanceTo(knee), knee.distanceTo(ankle)];
-        const floor = ankle.clone().setY(ankle.y + drop);
-        solveElbow(hip, floor, upper, lower, forward, bent);
-        aim(thigh, hip, knee, bent);
-        ankle.setFromMatrixPosition(foot.matrixWorld);
-        aim(shin, bent, ankle, floor);
-        setWorld(foot, sole);
+      solver.save();
+      for (const leg of solver.legs) {
+        leg.foot.updateWorldMatrix(true, false);
+        floor.setFromMatrixPosition(leg.foot.matrixWorld);
+        floor.y += drop;
+        solver.reach(leg, floor, forward);
       }
     },
   };

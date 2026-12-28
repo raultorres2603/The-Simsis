@@ -54,17 +54,13 @@ export function coveredBody(
 
 /**
  * A copy of an indexed geometry without the triangles `drop` selects. It shares every
- * vertex buffer with `source`: release it with `disposeSharedGeometry`.
+ * vertex buffer with `source`: release it with `disposeSharedGeometry`. When nothing is dropped it is
+ * `source` itself.
  */
 export function withoutTriangles(
   source: THREE.BufferGeometry,
   drop: (a: number, b: number, c: number) => boolean,
 ): THREE.BufferGeometry {
-  const out = new THREE.BufferGeometry();
-  out.name = source.name;
-  for (const [name, attribute] of Object.entries(source.attributes)) {
-    out.setAttribute(name, attribute);
-  }
   const index = source.getIndex()!;
   const kept: number[] = [];
   for (let i = 0; i < index.count; i += 3) {
@@ -73,6 +69,17 @@ export function withoutTriangles(
     const c = index.getX(i + 2);
     if (!drop(a, b, c)) kept.push(a, b, c);
   }
+  // Nothing to hide: sharing the source also shares what the GPU keeps for it.
+  if (kept.length === index.count) return source;
+  const out = new THREE.BufferGeometry();
+  out.name = source.name;
+  for (const [name, attribute] of Object.entries(source.attributes)) {
+    out.setAttribute(name, attribute);
+  }
+  for (const [name, targets] of Object.entries(source.morphAttributes)) {
+    out.morphAttributes[name as 'position'] = targets;
+  }
+  out.morphTargetsRelative = source.morphTargetsRelative;
   out.setIndex(kept);
   out.boundingBox = source.boundingBox;
   out.boundingSphere = source.boundingSphere;

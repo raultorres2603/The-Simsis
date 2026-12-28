@@ -1,0 +1,348 @@
+{
+  "motions": [
+    {
+      "id": "walk",
+      "seconds": 5,
+      "seed": 89,
+      "samples": 24,
+      "speed": [[0, 1.4]],
+      "clips": [
+        {
+          "name": "Walk",
+          "take": 16,
+          "loop": true,
+          "window": [1, 4.6],
+          "period": [0.9, 1.25]
+        },
+        {
+          "name": "WalkEasy",
+          "take": 21,
+          "loop": true,
+          "window": [1, 4.6],
+          "period": [0.9, 1.25]
+        }
+      ]
+    },
+    {
+      "id": "jog",
+      "seconds": 4.5,
+      "seed": 89,
+      "samples": 24,
+      "speed": [[0, 3.4]],
+      "clips": [
+        {
+          "name": "Jog",
+          "take": 21,
+          "loop": true,
+          "window": [0.8, 4.2],
+          "period": [0.6, 0.85]
+        },
+        {
+          "name": "JogEasy",
+          "take": 15,
+          "loop": true,
+          "window": [0.8, 4.2],
+          "period": [0.6, 0.85]
+        }
+      ]
+    },
+    {
+      "id": "run",
+      "seconds": 4,
+      "seed": 89,
+      "samples": 12,
+      "speed": [[0, 5.2]],
+      "clips": [
+        {
+          "name": "Run",
+          "take": 7,
+          "loop": true,
+          "window": [0.6, 3.6],
+          "period": [0.5, 0.8]
+        },
+        {
+          "name": "RunEasy",
+          "take": 0,
+          "loop": true,
+          "window": [0.6, 3.6],
+          "period": [0.5, 0.8]
+        }
+      ]
+    },
+    {
+      "id": "jogStart",
+      "seconds": 3,
+      "seed": 89,
+      "samples": 24,
+      "speed": [
+        [1, 0],
+        [1.5, 3.4]
+      ],
+      "clips": [
+        {
+          "name": "JogStartRight",
+          "take": 10,
+          "window": [1.0, 2.4],
+          "moves": "walk"
+        },
+        {
+          "name": "JogStartLeft",
+          "take": 13,
+          "window": [1.0, 2.4],
+          "moves": "walk"
+        }
+      ]
+    },
+    {
+      "id": "walkStart",
+      "seconds": 3.5,
+      "seed": 89,
+      "samples": 16,
+      "speed": [
+        [1, 0],
+        [1.5, 1.4]
+      ],
+      "clips": [
+        {
+          "name": "WalkStart",
+          "take": 6,
+          "window": [1.0, 2.8],
+          "moves": "walk"
+        }
+      ]
+    },
+    {
+      "id": "jogStop",
+      "seconds": 3.5,
+      "seed": 89,
+      "samples": 24,
+      "speed": [
+        [1.5, 3.4],
+        [2, 0]
+      ],
+      "clips": [
+        {
+          "name": "JogStopA",
+          "take": 9,
+          "window": [1.3, 2.7],
+          "moves": "walk"
+        },
+        {
+          "name": "JogStopB",
+          "take": 15,
+          "window": [1.3, 2.7],
+          "moves": "walk"
+        },
+        {
+          "name": "JogStopC",
+          "take": 22,
+          "window": [1.3, 2.7],
+          "moves": "walk"
+        },
+        {
+          "name": "JogStopD",
+          "take": 18,
+          "window": [1.3, 2.7],
+          "moves": "walk"
+        }
+      ]
+    },
+    {
+      "id": "walkStop",
+      "seconds": 3.5,
+      "seed": 89,
+      "samples": 16,
+      "speed": [
+        [1.5, 1.4],
+        [2, 0]
+      ],
+      "clips": [
+        {
+          "name": "WalkStopA",
+          "take": 13,
+          "window": [1.3, 2.7],
+          "moves": "walk"
+        },
+        {
+          "name": "WalkStopB",
+          "take": 3,
+          "window": [1.3, 2.7],
+          "moves": "walk"
+        }
+      ]
+    },
+    {
+      "id": "turnLeft90",
+      "seconds": 3.5,
+      "seed": 89,
+      "samples": 12,
+      "speed": [[0, 0]],
+      "heading": [
+        [1, 0],
+        [1.8, 90]
+      ],
+      "clips": [
+        {
+          "name": "TurnLeft90",
+          "take": 2,
+          "window": [1.05, 2.15],
+          "moves": "turn"
+        }
+      ]
+    },
+    {
+      "id": "turnRight90",
+      "seconds": 3.5,
+      "seed": 89,
+      "samples": 12,
+      "speed": [[0, 0]],
+      "heading": [
+        [1, 0],
+        [1.8, -90]
+      ],
+      "clips": [
+        {
+          "name": "TurnRight90",
+          "take": 8,
+          "window": [1.05, 2.15],
+          "moves": "turn"
+        }
+      ]
+    },
+    {
+      "id": "turnLeft180",
+      "seconds": 3.5,
+      "seed": 89,
+      "samples": 12,
+      "speed": [[0, 0]],
+      "heading": [
+        [1, 0],
+        [2.1, 180]
+      ],
+      "clips": [
+        {
+          "name": "TurnLeft180",
+          "take": 3,
+          "window": [1.05, 2.4],
+          "moves": "turn"
+        }
+      ]
+    },
+    {
+      "id": "turnRight180",
+      "seconds": 3.5,
+      "seed": 89,
+      "samples": 12,
+      "speed": [[0, 0]],
+      "heading": [
+        [1, 0],
+        [2.1, -180]
+      ],
+      "clips": [
+        {
+          "name": "TurnRight180",
+          "take": 2,
+          "window": [1.05, 2.4],
+          "moves": "turn"
+        }
+      ]
+    },
+    {
+      "id": "idle",
+      "seconds": 10,
+      "seed": 89,
+      "samples": 24,
+      "speed": [[0, 0]]
+    },
+    {
+      "id": "idleShift",
+      "seconds": 10,
+      "seed": 89,
+      "samples": 16,
+      "speed": [[0, 0]],
+      "sway": [
+        [0, 0, 0],
+        [1.5, 0, 0],
+        [2.6, 0.05, 0.01],
+        [5.2, 0.05, 0.01],
+        [6.4, -0.045, 0],
+        [8.6, -0.045, 0],
+        [9.8, 0, 0]
+      ]
+    }
+  ],
+  "mixamo": [
+    {
+      "file": "common-gestures/weight shift.fbx",
+      "clips": [
+        {
+          "name": "IdleShift",
+          "file": "idle-motions"
+        }
+      ]
+    },
+    {
+      "file": "common-gestures/looking.fbx",
+      "clips": [
+        {
+          "name": "IdleLook",
+          "file": "idle-motions"
+        }
+      ]
+    },
+    {
+      "file": "common-gestures/relieved sigh.fbx",
+      "clips": [
+        {
+          "name": "IdleSigh",
+          "file": "idle-motions"
+        }
+      ]
+    },
+    {
+      "file": "common-gestures/happy hand gesture.fbx",
+      "clips": [
+        {
+          "name": "TalkHappy",
+          "file": "talk-motions"
+        }
+      ]
+    },
+    {
+      "file": "common-gestures/shrugging.fbx",
+      "clips": [
+        {
+          "name": "TalkShrug",
+          "file": "talk-motions"
+        }
+      ]
+    },
+    {
+      "file": "common-gestures/laughing.fbx",
+      "clips": [
+        {
+          "name": "TalkLaugh",
+          "file": "talk-motions"
+        }
+      ]
+    },
+    {
+      "file": "common-gestures/talking-2.fbx",
+      "clips": [
+        {
+          "name": "TalkExplain",
+          "file": "talk-motions"
+        }
+      ]
+    },
+    {
+      "file": "common-gestures/acknowledging.fbx",
+      "clips": [
+        {
+          "name": "Acknowledge",
+          "file": "talk-motions"
+        }
+      ]
+    }
+  ]
+}

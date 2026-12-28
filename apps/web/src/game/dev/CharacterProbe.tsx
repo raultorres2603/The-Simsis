@@ -17,10 +17,13 @@ import * as THREE from 'three';
 import { useGameStore } from '../../state/useGameStore';
 import type { PlayerMealState } from '../../state/useRoomStore';
 import type { CharacterActionFrame } from '../scene/CharacterActionOverlay';
+import type { Ground } from '../scene/motion/footPlanting';
+import { MOVE_FIRST } from '../scene/motion/characterMotion';
 import { CharacterModel } from '../scene/CharacterModel';
 import type { MotionState } from '../scene/Avatar';
 import type { CharacterActionTrigger } from '../scene/characterAnimation';
 import type { BodyPart, WornLook } from '../makehuman/wornLooks';
+import { createGaitRecorder, createRoute, GAIT_ROUTES, type GaitRoute } from './gaitRecorder';
 import { Lighting } from '../scene/Lighting';
 import { Fixtures, SeatingInstances } from '../scene/mall/MallFurnishing';
 import { createMallMaterials } from '../scene/mall/mallMaterials';
@@ -41,13 +44,30 @@ import { getGraphicsConfig } from '../settings/GraphicsConfig';
  *   and `motion=dine` serves it on a real café table, sits down and eats it there (TASK-070)
  * - `motion=idle|walk|run|stopgo|turn|sit|gesture` scripted movement (`sit` sits down in place
  *   and stands up again; `gesture` cycles the wave, cheer and clap overlays)
+ * - `motion=route&route=straight|stops|reverse|corners|speeds|spin&speed=<m/s>` moves like the player
+ *   does and records the feet in `window.__simsisGait` (TASK-089); it is meant for `cam=followSide`
+ * - `face=<shape>:<weight>,...` holds face shapes (`faceShapes.ts`) for a picture of them, and
+ *   `ground=slope|stairs` puts the character on a floor that is not flat
+ * - `motion=talk|sleep` talks, or lies asleep on the floor
  * - `cam=front|side|back|close|face|headFront|headSide|headBack|iso|wide|track|follow|followBack`
  * - `pose=still` holds the character's reduced-motion idle pose; `count=<n>` builds a grid
  * - `freeze=<seconds>` stops the frame loop after that long (stable screenshots)
  * - `renderer=webgpu` opts into the experimental renderer and reports the actual backend
  */
 
-type ProbeMotion = 'idle' | 'walk' | 'run' | 'stopgo' | 'turn' | 'sit' | 'gesture' | 'eat' | 'dine';
+type ProbeMotion =
+  | 'idle'
+  | 'walk'
+  | 'run'
+  | 'stopgo'
+  | 'turn'
+  | 'sit'
+  | 'gesture'
+  | 'eat'
+  | 'dine'
+  | 'route'
+  | 'talk'
+  | 'sleep';
 
 const PROBE_MOTIONS: readonly ProbeMotion[] = [
   'idle',
@@ -59,6 +79,9 @@ const PROBE_MOTIONS: readonly ProbeMotion[] = [
   'gesture',
   'eat',
   'dine',
+  'route',
+  'talk',
+  'sleep',
 ];
 
 /** The seat used by `motion=dine`; the probe moves the camera and the floor to it. */
@@ -81,6 +104,10 @@ interface ProbeParams {
   freeze: number | null;
   still: boolean;
   item: string | null;
+  route: GaitRoute;
+  speed: number;
+  face: string | null;
+  ground: string;
 }
 
 function intParam(params: URLSearchParams, key: string, fallback: number): number {
@@ -139,6 +166,10 @@ function readParams(): ProbeParams {
     still: params.get('pose') === 'still',
     count: Math.max(1, Math.min(40, intParam(params, 'count', 1))),
     item: params.get('item'),
+    route: GAIT_ROUTES.find((route) => route === params.get('route')) ?? 'straight',
+    speed: Number(params.get('speed') ?? 3.4),
+    face: params.get('face'),
+    ground: params.get('ground') ?? 'flat',
     freeze: freeze !== null && Number.isFinite(freeze) ? freeze : null,
   };
 }
@@ -187,10 +218,14 @@ function probePose(
     case 'gesture':
     case 'eat':
     case 'dine':
+    case 'route':
+    case 'talk':
+    case 'sleep':
       return { x: 0, z: 0, yaw: 0, speed: 0 };
   }
 }
 
+const PROBE_ACTIONS: ReadonlySet<ProbeMotion> = new Set(['sit', 'gesture', 'talk', 'sleep']);
 const GESTURES = ['wave', 'cheer', 'clap'] as const;
 
 /**
@@ -205,7 +240,7 @@ function useProbeAction(
     seated: false,
   });
   useEffect(() => {
-    if (motion !== 'sit' && motion !== 'gesture') return;
+    if (!PROBE_ACTIONS.has(motion)) return;
     let revision = 0;
     let seated = false;
     const fire = () => {
@@ -218,10 +253,17 @@ function useProbeAction(
         });
         return 3500;
       }
-      seated = !seated;
+      if (motion === 'talk') {
+        setState({
+          trigger: { actionId: 'talk', phase: 'overlay', revision, receivedAt: Date.now() },
+          seated: false,
+        });
+        return 3000;
+      }
+      seated = motion === 'sleep' || !seated;
       setState({
         trigger: {
-          actionId: 'sit',
+          actionId: motion === 'sleep' ? 'sleep' : 'sit',
           phase: seated ? 'enter' : 'exit',
           revision,
           receivedAt: performance.now(),
@@ -235,7 +277,7 @@ function useProbeAction(
     }, 500);
     return () => window.clearTimeout(timer);
   }, [motion]);
-  return motion === 'sit' || motion === 'gesture' ? state : null;
+  return PROBE_ACTIONS.has(motion) ? state : null;
 }
 
 /** Repeats one meal in the hand, with a pause to show the carry pose. */
@@ -363,16 +405,19 @@ function ProbeCharacter({
   const group = useRef<THREE.Group>(null);
   const motion = useRef<MotionState>({ moving: false, speed: 0 }) as MutableRefObject<MotionState>;
   const clock = useRef(0);
+  const route = useMemo(() => createRoute(params.route, params.speed), [params]);
   useFrame((_, delta) => {
-    clock.current += Math.min(delta, 0.05);
-    const pose = probePose(params.motion, clock.current);
+    const step = Math.min(delta, 0.05);
+    clock.current += step;
+    const pose = params.motion === 'route' ? route(step) : probePose(params.motion, clock.current);
     motion.current.moving = pose.speed > 0.05;
     motion.current.speed = pose.speed;
     const node = group.current;
     if (!node) return;
-    node.position.set(offset[0] + pose.x, 0, offset[1] + pose.z);
+    const [x, z] = [offset[0] + pose.x, offset[1] + pose.z];
+    node.position.set(x, PROBE_GROUNDS[params.ground]?.height(x, z) ?? 0, z);
     node.rotation.y = pose.yaw + params.turn;
-  });
+  }, MOVE_FIRST);
   const action = useProbeAction(params.motion);
   const meal = useProbeMeal(params.item, 'hand', params.motion === 'eat');
   return (
@@ -389,6 +434,7 @@ function ProbeCharacter({
         seated={action?.seated ?? false}
         heldItemId={params.item}
         meal={meal}
+        ground={PROBE_GROUNDS[params.ground]}
       />
     </group>
   );
@@ -421,6 +467,8 @@ const CAMERAS: Record<
 const FOLLOW: Record<string, [number, number, number]> = {
   follow: [2.6, 0.5, 2.6],
   followBack: [-2.4, 0.7, -2.8],
+  followSide: [4.2, 0.15, 0],
+  followFront: [0.6, 0.2, 4.2],
 };
 
 function ProbeCamera({ cam, origin }: { cam: string; origin: { x: number; z: number } }) {
@@ -429,12 +477,12 @@ function ProbeCamera({ cam, origin }: { cam: string; origin: { x: number; z: num
     const offset = FOLLOW[cam];
     const character = scene.getObjectByName('probe-character');
     if (!offset || !character) return;
-    const { x, z } = character.position;
+    const { x, y, z } = character.position;
     const yaw = character.rotation.y;
     const side = offset[0] * Math.cos(yaw) + offset[2] * Math.sin(yaw);
     const front = offset[2] * Math.cos(yaw) - offset[0] * Math.sin(yaw);
-    camera.position.set(x + side, 0.9 + offset[1], z + front);
-    camera.lookAt(x, 0.9, z);
+    camera.position.set(x + side, y + 0.9 + offset[1], z + front);
+    camera.lookAt(x, y + 0.9, z);
   });
   useEffect(() => {
     const camera = getState().camera;
@@ -476,6 +524,65 @@ function observeProbeDraws(scene: THREE.Scene, gl: THREE.WebGLRenderer) {
       scene.onAfterRender = previousOnAfterRender;
     },
   };
+}
+
+/** Holds the face shapes of `face=` for a picture of them. */
+function FacePose({ shapes }: { shapes: string }) {
+  const scene = useThree((state) => state.scene);
+  const wanted = useMemo(
+    () => shapes.split(',').map((entry) => entry.split(':') as [string, string]),
+    [shapes],
+  );
+  useFrame(() => {
+    scene.traverse((object) => {
+      if (!(object instanceof THREE.Mesh) || !object.morphTargetInfluences) return;
+      object.morphTargetInfluences.fill(0);
+      if (/^(Teeth|Tongue)$/.test(object.name)) object.visible = true;
+      for (const [name, weight] of wanted) {
+        const slot = object.morphTargetDictionary?.[name];
+        if (slot !== undefined) object.morphTargetInfluences[slot] = Number(weight);
+      }
+    });
+  });
+  return null;
+}
+
+/** Floors that are not flat, to look at the feet on them. */
+const PROBE_GROUNDS: Readonly<Record<string, Ground>> = {
+  slope: { height: (_, z) => z * 0.22 },
+  stairs: { height: (_, z) => Math.max(0, Math.floor(z / 0.32)) * 0.15 },
+};
+
+function ProbeGround({ name }: { name: string }) {
+  const ground = PROBE_GROUNDS[name];
+  const steps = useMemo(() => {
+    if (!ground) return [];
+    if (name === 'stairs')
+      return Array.from({ length: 60 }, (_, i) => ({ z: (i + 0.5) * 0.32, y: i * 0.15, tilt: 0 }));
+    return [{ z: 0, y: 0, tilt: -Math.atan(0.22) }];
+  }, [ground, name]);
+  return steps.map(({ z, y, tilt }) => (
+    <mesh key={z} position={[0, y - 0.1, z]} rotation-x={tilt} receiveShadow>
+      <boxGeometry args={[2.4, 0.2, tilt === 0 ? 0.32 : 40]} />
+      <meshStandardMaterial color={Math.round(z / 0.32) % 2 ? '#a89a83' : '#c1b39a'} />
+    </mesh>
+  ));
+}
+
+/** Records the feet of the first character once every frame has been posed. */
+function GaitRecording({ speed }: { speed: number }) {
+  const scene = useThree((state) => state.scene);
+  const recorder = useMemo(() => createGaitRecorder(scene), [scene]);
+  useFrame((_, delta) => recorder.step(Math.min(delta, 0.05), speed));
+  useEffect(() => {
+    const probeWindow = window as unknown as { __simsisGait?: unknown };
+    probeWindow.__simsisGait = recorder.samples;
+    return () => {
+      delete probeWindow.__simsisGait;
+    };
+  }, [recorder]);
+  // A metre grid: sliding feet can be seen against it.
+  return <gridHelper args={[60, 120, '#7d7466', '#a69b88']} position={[0, 0.002, 0]} />;
 }
 
 /** Publishes renderer counters and a frame-time sample for the probe scripts. */
@@ -581,6 +688,9 @@ export default function CharacterProbe() {
             />
           ))
         )}
+        {params.face ? <FacePose shapes={params.face} /> : null}
+        <ProbeGround name={params.ground} />
+        {params.motion === 'route' ? <GaitRecording speed={params.speed} /> : null}
         <ProbeStats freeze={params.freeze} onFreeze={() => setFrozen(true)} />
       </Canvas>
     </div>

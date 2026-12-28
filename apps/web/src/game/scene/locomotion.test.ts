@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   arrivalSpeed,
-  gaitTimeScale,
   leanPitch,
   leanRoll,
   rampSpeed,
-  stepPhaseTime,
   updateRemoteGait,
   type RemoteGait,
 } from './locomotion';
@@ -14,11 +12,6 @@ describe('locomotion (TASK-057)', () => {
   it('accelerates toward the cruise speed without overshooting', () => {
     expect(rampSpeed(0, 3.4, 0.1)).toBeCloseTo(1.2);
     expect(rampSpeed(3.3, 3.4, 0.1)).toBe(3.4);
-  });
-
-  it('keeps the step phase when switching between walk and run', () => {
-    expect(stepPhaseTime(1.5, 1, 0.8)).toBeCloseTo(0.4);
-    expect(stepPhaseTime(1, 0, 0.8)).toBe(0);
   });
 
   it('brakes toward a target without stalling short of it', () => {
@@ -54,12 +47,6 @@ describe('locomotion (TASK-057)', () => {
           expect({ cruise, fps, frame, ...gait }).toMatchObject({ running: cruise > 4 });
       }
     }
-  });
-
-  it('keeps the clip playback rate inside natural bounds', () => {
-    expect(gaitTimeScale('Walk', 0.1)).toBe(0.7);
-    expect(gaitTimeScale('Walk', 20)).toBe(1.45);
-    expect(gaitTimeScale('Run', 4.8)).toBe(1);
   });
 
   it('leans forward when speeding up, back when braking, and into turns', () => {
