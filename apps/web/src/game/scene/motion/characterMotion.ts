@@ -194,7 +194,7 @@ export function createCharacterMotion(options: CharacterMotionOptions): Characte
       );
       feet.apply({
         planted: stance === 'seated' ? BOTH_FEET : gait.planted,
-        settle: stance === 'standing' && gait.mode === 'still',
+        settle: stance === 'standing' && gait.resting,
         seated: stance === 'seated',
         weight: hold,
         ground,

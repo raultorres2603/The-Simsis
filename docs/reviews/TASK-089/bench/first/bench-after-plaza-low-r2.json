@@ -1,0 +1,71 @@
+{
+  "exitCode": 0,
+  "date": "2026-12-28T11:05:55.862Z",
+  "url": "http://127.0.0.1:4191/?map=plaza&fpsCap=0",
+  "map": "plaza",
+  "noBlur": true,
+  "prefs": null,
+  "counters": null,
+  "probes": null,
+  "cost": {
+    "gpuP50Ms": 8.13,
+    "gpuP95Ms": 9.23,
+    "gpuFrames": 480,
+    "cpuP50Ms": 7.6,
+    "drawCalls": 1395,
+    "triangles": 215540,
+    "programs": 50,
+    "textures": 87,
+    "textureMB": 90,
+    "heapMB": 115
+  },
+  "warmupSeconds": 6,
+  "sampleSeconds": 8,
+  "screenshot": null,
+  "run": 1,
+  "chromeVersion": "Chrome/153.0.8010.12",
+  "flags": [
+    "--headless=new",
+    "--window-size=1440,900",
+    "--hide-scrollbars",
+    "--use-angle=gl",
+    "--enable-gpu",
+    "--ignore-gpu-blocklist",
+    "--disable-background-timer-throttling",
+    "--disable-renderer-backgrounding",
+    "--disable-backgrounding-occluded-windows",
+    "--disable-dev-shm-usage",
+    "--user-data-dir=/tmp/simsis-bench-1798455939624-8slkkdd1zvb",
+    "--remote-debugging-port=0"
+  ],
+  "env": [],
+  "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "vendor": "Google Inc. (Intel)",
+  "hardware": true,
+  "adapter": "auto",
+  "requestedPowerPreference": "high-performance",
+  "headed": false,
+  "tier": "low",
+  "css": [
+    1440,
+    900
+  ],
+  "deviceScaleFactor": 1,
+  "canvas": [
+    1497,
+    936
+  ],
+  "devicePixelRatio": 1,
+  "scenario": [
+    "walk",
+    "chat",
+    "zoom"
+  ],
+  "frames": 480,
+  "durationMs": 7994,
+  "avgFps": 60,
+  "p50Ms": 16.7,
+  "p95Ms": 18.6,
+  "maxMs": 24.2,
+  "consoleErrors": []
+}

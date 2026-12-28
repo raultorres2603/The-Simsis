@@ -1843,6 +1843,27 @@ Measurements are in the [evidence](../reviews/TASK-082/evidence.md).
 
 Measurements are in the [evidence](../reviews/TASK-084/evidence.md).
 
+## TASK-089 gaits, feet and faces
+
+[Specification](../specs/TASK-089-character-fidelity.md) · [Evidence](../reviews/TASK-089/evidence.md) ·
+[How it works](character-animation.md)
+
+- **One skeleton for all meshes of a character.** Every mesh of a clone used to have a copy, and each one worked out and
+  uploaded all bone matrices. `cloneAssetScene` shares one. Twelve people use 43 textures instead of 112.
+- **The face is a mesh of its own** with 3,401 vertices, so only they carry the 19 shapes: about 1 MB of video memory for each
+  body, shared by everybody who has it. Hats and hoods that cut the face make a copy; most do not touch it.
+- **Teeth and tongue are drawn only behind open lips.** A person costs one draw call more, and one more in the shadow pass.
+- **Posing costs about 0.03 ms** for each person and frame with the mixer, the feet and the twist joints.
+
+| Setting | Feet on the floor | Faces move up to |
+| ------- | ----------------- | ---------------- |
+| Low     | Local player      | 5 m              |
+| Medium  | Everybody         | 9 m              |
+| High    | Everybody         | 14 m             |
+| Ultra   | Everybody         | 20 m             |
+
+People further away than the character LOD distance are silhouettes and pose nothing.
+
 ## TASK-083 one sun, contact shadows, leaves and clear water
 
 [Specification with the audit](../specs/TASK-083-photoreal-rendering.md) · [Evidence](../reviews/TASK-083/evidence.md)

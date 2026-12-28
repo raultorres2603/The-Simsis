@@ -103,13 +103,12 @@ eating, talking and sleeping; beards; galleries of garments on both bodies; the 
 
 ## 14. Documentation impact
 
-| Page                                                                          | Change                                            |
-| ----------------------------------------------------------------------------- | ------------------------------------------------- |
-| [character-animation.md](../technical/character-animation.md)                 | Skeleton, order of the layers, gaits, feet, faces |
-| [mesh2motion-workflow.md](../technical/mesh2motion-workflow.md)               | New skeleton, retired clips                       |
-| [assets-licensing.md](../technical/assets-licensing.md)                       | Kimodo in the registry, present inventory         |
-| [rendering-performance.md](../technical/rendering-performance.md)             | Cost and tiers                                    |
-| [testing.md](../technical/testing.md), [characters.md](../game/characters.md) | New tests; what players see                       |
-| `scripts/motion/README.md`, `scripts/makehuman/README.md`                     | How to make the files again                       |
-| [ADR-0008](../adr/ADR-0008-generated-motion-and-one-skeleton.md)              | New decision                                      |
-| `THIRD_PARTY_NOTICES.md`                                                      | New and retired files                             |
+- **Documentation required:** yes
+- **Game Codex:** `docs/game/characters.md` — update
+- **Engineering Manual:** `docs/technical/character-animation.md`, `docs/technical/mesh2motion-workflow.md`,
+  `docs/technical/assets-licensing.md`, `docs/technical/rendering-performance.md`, `docs/technical/testing.md` — update
+- **ADRs:** `docs/adr/ADR-0008-generated-motion-and-one-skeleton.md` — create
+- **Templates/governance:** none — no rule changes
+- **Root/project docs:** `THIRD_PARTY_NOTICES.md`, `scripts/makehuman/README.md` — update; `scripts/motion/README.md` — create
+- **Historical records:** `docs/tasks/TASK-089.md`, `docs/reviews/TASK-089/evidence.md` — create
+- **Validation:** `npx pnpm docs:check`

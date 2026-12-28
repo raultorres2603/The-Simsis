@@ -36,7 +36,9 @@ const HEIGHT_HALF_LIFE = 0.03;
 /** A standing character steps back under itself when a foot is further away than this, in metres. */
 const OUT_OF_PLACE = 0.03;
 const STEP_SECONDS = 0.3;
-const STEP_HEIGHT = 0.045;
+const STEP_HEIGHT = 0.06;
+/** A step this long is lifted all the way, in metres. */
+const FULL_STEP = 0.07;
 /** On a chair, feet that hang higher than this over the floor are left hanging, in metres. */
 const DANGLING = 0.14;
 /** A foot that lands fast may sink this much into the floor for a moment, in metres. */
@@ -157,7 +159,7 @@ export class FootTrack {
     const left = 1 - THREE.MathUtils.smoothstep(this.step, 0, 1);
     this.held.x = this.stepFrom.x * left;
     this.held.z = this.stepFrom.y * left;
-    const size = Math.min(1, this.stepFrom.length() / 0.1);
+    const size = Math.min(1, this.stepFrom.length() / FULL_STEP);
     return Math.sin(this.step * Math.PI) * STEP_HEIGHT * size;
   }
 

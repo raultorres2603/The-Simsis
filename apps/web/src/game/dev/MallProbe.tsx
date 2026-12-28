@@ -23,6 +23,7 @@ import { playerHands } from '../scene/playerHands';
 import { deliveryClock } from '../scene/home/delivery/deliveryClock';
 import { performanceOf, performer } from '../scene/home/assembly/performer';
 import type { MotionState } from '../scene/Avatar';
+import { MOVE_FIRST } from '../scene/motion/characterMotion';
 import { CharacterModel } from '../scene/CharacterModel';
 import { HouseSet } from '../scene/home/HouseScene';
 import { StreetSet } from '../scene/home/StreetScene';
@@ -160,7 +161,7 @@ function ProbeBuilder() {
     group.current.position.set(position.x, 0, position.z);
     group.current.rotation.y = heading;
     motion.current = { moving: speed > 0, speed };
-  });
+  }, MOVE_FIRST);
   return (
     <group ref={group}>
       <CharacterModel appearance={PROBE_LOOK} motion={motion} work={performer.hands} />
@@ -233,7 +234,7 @@ function ProbeUser() {
     group.current.position.set(position.x, 0, position.z);
     group.current.rotation.y = heading;
     motion.current = { moving: speed > 0, speed };
-  });
+  }, MOVE_FIRST);
   return (
     <group ref={group}>
       <CharacterModel appearance={PROBE_LOOK} motion={motion} work={playerHands} debugKey="probe" />

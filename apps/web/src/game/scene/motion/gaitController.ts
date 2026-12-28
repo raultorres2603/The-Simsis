@@ -55,6 +55,8 @@ export interface GaitController {
   readonly played: readonly PlayedClip[];
   /** Whether each foot should hold its place on the floor. */
   readonly planted: readonly [left: boolean, right: boolean];
+  /** The character does not go anywhere now, though it may still be coming to rest. */
+  readonly resting: boolean;
   /** Radians the body still has to turn to face where the character faces. */
   readonly bodyLag: number;
   /** True on the frame in which the pose jumps to another motion. */
@@ -193,6 +195,10 @@ class Gait implements GaitController {
     const stuck = wanted > STILL_SPEED && Math.abs(covered) < wanted * delta * STUCK_SHARE;
     this.blocked = stuck ? this.blocked + delta : 0;
     return this.blocked > STUCK_SECONDS ? 0 : wanted;
+  }
+
+  get resting(): boolean {
+    return this.mode === 'still' || (this.mode === 'stop' && !this.walking);
   }
 
   private get walking(): boolean {
