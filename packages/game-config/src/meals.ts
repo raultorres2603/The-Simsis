@@ -1,7 +1,10 @@
-import { getDrink, getFood, type ConsumableKind } from './cafe';
+import { CONSUMABLE_RESTORE, getDrink, getFood, type ConsumableKind } from './cafe';
+import type { MessageKey } from './i18n';
+import { getRecipe } from './recipes';
 
 /**
- * How long each café item takes to finish and what the body does meanwhile (TASK-070).
+ * How long each café item, or serving of a home dish (TASK-087), takes to finish and what the body does
+ * meanwhile (TASK-070).
  *
  * Presentation only: the room consumes the receipt and restores the need when it accepts the
  * action. Every client derives the same bites from the item id, so no timing crosses the wire.
@@ -13,22 +16,48 @@ export type MealPlace = 'hand' | 'table';
 /** The motion used for one portion. */
 export type MealStyle = 'sip' | 'bite' | 'fork' | 'forkKnife';
 
+/** Something to eat, from a café or from the kitchen of a home. */
+export interface EdibleDefinition {
+  readonly nameKey: MessageKey;
+  readonly portions: number;
+  /** What it is eaten with at a table. */
+  readonly cutlery: 'none' | 'fork' | 'forkKnife';
+  /** In a bowl or on a plate of its own: away from a table it is eaten with the fork too. */
+  readonly isDished: boolean;
+}
+
+export function getEdible(itemId: string): EdibleDefinition | undefined {
+  const food = getFood(itemId);
+  if (food) return { ...food, isDished: food.shape === 'bowl' };
+  const recipe = getRecipe(itemId);
+  return recipe && { ...recipe, isDished: recipe.servedOn === 'plate' };
+}
+
 export function mealKind(itemId: string): ConsumableKind | null {
   if (getDrink(itemId)) return 'drink';
-  return getFood(itemId) ? 'food' : null;
+  return getEdible(itemId) ? 'food' : null;
+}
+
+/** The need an item gives back, and how much. */
+export function mealRestore(
+  kind: ConsumableKind,
+  itemId: string,
+): { readonly need: 'hunger' | 'thirst'; readonly amount: number } {
+  const recipe = getRecipe(itemId);
+  return recipe ? { need: 'hunger', amount: recipe.hunger } : CONSUMABLE_RESTORE[kind];
 }
 
 /** Bites or sips of an item; 0 for an unknown id. */
 export function mealPortions(itemId: string): number {
-  return getDrink(itemId)?.portions ?? getFood(itemId)?.portions ?? 0;
+  return getDrink(itemId)?.portions ?? getEdible(itemId)?.portions ?? 0;
 }
 
 export function mealStyle(itemId: string, place: MealPlace): MealStyle | null {
   if (getDrink(itemId)) return 'sip';
-  const food = getFood(itemId);
+  const food = getEdible(itemId);
   if (!food) return null;
-  if (food.shape === 'bowl') return 'fork';
-  return place === 'table' && food.cutlery !== 'none' ? food.cutlery : 'bite';
+  if (place === 'table' && food.cutlery !== 'none') return food.cutlery;
+  return food.isDished ? 'fork' : 'bite';
 }
 
 interface PortionTiming {

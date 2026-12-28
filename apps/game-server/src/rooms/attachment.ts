@@ -4,6 +4,7 @@ import type { ActionId } from '@the-simsis/game-types';
 import type { Vec2 } from '@the-simsis/game-types';
 import type { NeedsSessionState } from '../needs/needsSession';
 import type { Assembling } from './assembling';
+import type { Cooking } from './cooking';
 
 /** TASK-060: `equipment-changed` per socket: this burst, then one per second. */
 export const EQUIPMENT_REFRESH_BURST = 5;
@@ -32,6 +33,8 @@ export interface SocketAttachment {
   seat: SeatedState | null;
   /** TASK-084: the box they are putting together. */
   assembling: Assembling | null;
+  /** TASK-087: the dish they are cooking. */
+  cooking: Cooking | null;
   /** TASK-055: owner needs; null for guests and before join. */
   needs: NeedsSessionState | null;
   /** TASK-060: token bucket of `equipment-changed`. */
@@ -42,6 +45,8 @@ export interface SocketAttachment {
   profileTokensUpdatedAt: number;
   /** TASK-071: last time the database counted this account's work. */
   workCheckedAt: number;
+  /** TASK-087: last time the database counted the time this account has been connected. */
+  clockTickedAt: number;
 }
 
 // `playerId` stays the per-socket random identity, so two tabs of one account
@@ -64,11 +69,13 @@ export function createSocketAttachment(
     moveTokensUpdatedAt: 0,
     seat: null,
     assembling: null,
+    cooking: null,
     needs: null,
     equipmentTokens: EQUIPMENT_REFRESH_BURST,
     equipmentTokensUpdatedAt: 0,
     profileTokens: ROOM_LIMITS.profileBurst,
     profileTokensUpdatedAt: 0,
     workCheckedAt: 0,
+    clockTickedAt: 0,
   };
 }

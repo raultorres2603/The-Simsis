@@ -409,6 +409,27 @@ consumption.
   `nothing_to_assemble`, `price_changed`, `insufficient_funds`.
 - `home_layout` returns the boxes apart, in `assembly`, by id: a room from before this migration still reads every home.
 
+### The kitchen (TASK-087)
+
+`20270101000100_home_kitchen.sql`. The browser has no grant on any of it: the room of the home tells it what there is.
+
+- `recipes`: price of a serving, seconds of work, seconds it keeps in the fridge and whether it leaves a plate. `recipes.test.ts` reads
+  the migration and fails on drift, also of the limits below.
+- `player_clocks`: how long each account has been connected, in any room. The rooms call `online_tick(p_user, p_leaving)` when the player comes, about
+  once a minute and when they go. Of a room that ended without saying so it counts 3 minutes at most.
+- `home_cook_orders`: what was paid. `home_cooking`: the dish not done yet, one a home. `home_dishes`: one on the worktop and 8 in the
+  fridge at most; `goes_off_at_ms` is a time of `player_clocks`, so nothing runs for food to go off. `home_servings`: receipts,
+  used once, as the orders of the cafés. `home_plates`: the dirty ones, 8 at most.
+- `home_cook_start(p_user, p_key, p_recipe, p_servings, p_expected_coins)` debits the price of `recipes`. A repeated key charges nothing.
+  Errors: `no_home`, `unknown_recipe`, `invalid_servings`, `idempotency_key_reused`, `busy`, `price_changed`, `insufficient_funds`.
+- `home_cook_resume` and `home_cook_save` keep the time the room has counted; the second refuses more than has passed by its own clock
+  (`too_fast`) and makes the dish when it is all there. `home_cook_discard` gives nothing back.
+- `home_dish_serve`, `home_dish_store`, `home_dish_discard`, `home_plate_leave` and `home_plate_wash` do what they say. Errors: `gone`, `gone_off`,
+  `fridge_full` and `no_plates`. `home_plate_leave` needs a serving that has been eaten, and leaves one plate for it.
+- `consume_order` takes the servings too. `home_kitchen(p_user)` returns everything.
+
+Which furniture is there is checked by the room, with `packages/game-config/src/kitchen.ts`.
+
 ### Triggers
 
 `public.set_updated_at()` stamps `updated_at` on update. It uses a fixed empty `search_path` and no
@@ -426,21 +447,24 @@ the `after insert` trigger on `homes` that furnishes it.
 | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `SELECT`, own rows                | `wallets`, `owned_items`, `purchases`, `purchase_lines`, `character_equipment`, `character_needs`, `drink_orders`, `food_orders`, `character_jobs`, `payslips`, `job_promotions`, `homes`, `home_items`, `home_orders` |
 | `SELECT`, reference data          | `shop_items`, `cafe_drinks`, `cafe_foods`, `job_levels`                                                                                                                                                                |
-| None                              | `furniture_items`, `home_works`                                                                                                                                                                                        |
+| None                              | `furniture_items`, `home_works`, `recipes`, `player_clocks`, `home_cook_orders`, `home_cooking`, `home_dishes`, `home_servings`, `home_plates`                                                                         |
 | Writes own rows, no value in them | `profiles`, `characters`                                                                                                                                                                                               |
 
-| Function                                    | Executed by     | Effect                                                                            |
-| ------------------------------------------- | --------------- | --------------------------------------------------------------------------------- |
-| `purchase_items`                            | `authenticated` | Debits coins and grants items                                                     |
-| `order_drink`, `order_food`                 | `authenticated` | Debit coins and leave a receipt                                                   |
-| `set_equipment`                             | `authenticated` | Changes the outfit                                                                |
-| `take_job`                                  | `authenticated` | Starts a career; moves no value                                                   |
-| `promote_job`                               | `authenticated` | Debits gems, the only function that does; nothing credits them                    |
-| `work_settle`                               | `service_role`  | Credits the salary minus the rent                                                 |
-| `home_commit`                               | `service_role`  | Debits purchases, works and assembly; credits 95 % of the price paid when selling |
-| `home_delivery_start`                       | `service_role`  | Says when what was bought can be used; moves no value                             |
-| `home_assembly_call`                        | `service_role`  | Debits the assembly of a box that is at home                                      |
-| `home_assembly_start`, `home_assembly_save` | `service_role`  | Keep how far the player is with a box; move no value                              |
+| Function                                             | Executed by     | Effect                                                                            |
+| ---------------------------------------------------- | --------------- | --------------------------------------------------------------------------------- |
+| `purchase_items`                                     | `authenticated` | Debits coins and grants items                                                     |
+| `order_drink`, `order_food`                          | `authenticated` | Debit coins and leave a receipt                                                   |
+| `set_equipment`                                      | `authenticated` | Changes the outfit                                                                |
+| `take_job`                                           | `authenticated` | Starts a career; moves no value                                                   |
+| `promote_job`                                        | `authenticated` | Debits gems, the only function that does; nothing credits them                    |
+| `work_settle`                                        | `service_role`  | Credits the salary minus the rent                                                 |
+| `home_commit`                                        | `service_role`  | Debits purchases, works and assembly; credits 95 % of the price paid when selling |
+| `home_delivery_start`                                | `service_role`  | Says when what was bought can be used; moves no value                             |
+| `home_assembly_call`                                 | `service_role`  | Debits the assembly of a box that is at home                                      |
+| `home_assembly_start`, `home_assembly_save`          | `service_role`  | Keep how far the player is with a box; move no value                              |
+| `home_cook_start`                                    | `service_role`  | Debits the ingredients of a recipe                                                |
+| `home_cook_save`, `home_dish_serve`                  | `service_role`  | Turn what was paid into a dish, and a serving into a receipt                      |
+| `online_tick` and the other functions of the kitchen | `service_role`  | Keep the clock, the food and the plates; move no value                            |
 
 ## RLS, grants, and ownership
 

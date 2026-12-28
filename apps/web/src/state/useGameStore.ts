@@ -45,6 +45,7 @@ export type PanelId =
   | 'settings'
   | 'notifications'
   | 'boxes'
+  | 'kitchen'
   | 'account';
 
 /** A payslip waiting to be shown (TASK-071). */
@@ -70,8 +71,14 @@ export interface LocalPosition {
   z: number;
 }
 
+/** What an action menu is about: a seat or a bed, or some food or a dirty plate at home (TASK-087). */
+export interface MenuTarget {
+  readonly kind: 'object' | 'dish' | 'plate';
+  readonly id: string;
+}
+
 export interface ActionMenuState {
-  objectId: string;
+  target: MenuTarget;
   screenX: number;
   screenY: number;
   /** Timestamp used to absorb the second click of a double-click. */

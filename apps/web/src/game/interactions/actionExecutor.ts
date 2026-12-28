@@ -2,11 +2,13 @@ import {
   APPROACH_ARRIVAL_TOLERANCE,
   chooseFreeSeat,
   getAnchoredExecution,
+  getMealSpot,
   getSeatPose,
   getSeatStaging,
   CONTACT_STEP_MAX,
   canStepToContact,
   planRoute,
+  plateInTheWay,
   seatKey,
   translate,
   type ActionId,
@@ -159,6 +161,14 @@ export function requestObjectAction(objectId: string, actionId: ActionId): void 
   const seat = chooseReachableSeat(object, occupied);
   if (!seat) {
     toast('action.unreachable');
+    return;
+  }
+
+  // Nobody puts a dish down on a dirty plate (TASK-087).
+  const plates = useWorldStore.getState().kitchen?.plates ?? [];
+  const setting = actionId === 'dine' ? getMealSpot(object, seat.index) : null;
+  if (setting && plateInTheWay(plates, setting)) {
+    toast('kitchen.plateInTheWay');
     return;
   }
 

@@ -2839,3 +2839,302 @@ $$;
 rollback;
 
 \echo 'Terrace verification passed.'
+
+-- ---------------------------------------------------------------------------
+-- TASK-087: the kitchen
+-- ---------------------------------------------------------------------------
+
+\echo 'Verifying the kitchen...'
+
+do $$
+declare
+  name text;
+begin
+  foreach name in array array[
+    'public.recipes', 'public.player_clocks', 'public.home_cook_orders', 'public.home_cooking',
+    'public.home_dishes', 'public.home_servings', 'public.home_plates'
+  ] loop
+    if not (select relrowsecurity from pg_class where oid = name::regclass)
+      or has_table_privilege('authenticated', name, 'SELECT, INSERT, UPDATE, DELETE')
+      or has_table_privilege('anon', name, 'SELECT, INSERT, UPDATE, DELETE')
+    then
+      raise exception '% must be closed to the browser', name;
+    end if;
+  end loop;
+  foreach name in array array[
+    'public.online_tick(uuid, boolean)',
+    'public.home_kitchen(uuid)',
+    'public.home_cook_start(uuid, uuid, text, integer, bigint)',
+    'public.home_cook_resume(uuid)',
+    'public.home_cook_save(uuid, integer, boolean)',
+    'public.home_cook_discard(uuid)',
+    'public.home_dish_store(uuid, uuid)',
+    'public.home_dish_discard(uuid, uuid)',
+    'public.home_dish_serve(uuid, uuid)',
+    'public.home_plate_leave(uuid, uuid, real, real)',
+    'public.home_plate_wash(uuid, uuid)',
+    'public.consume_order(uuid, text, uuid)'
+  ] loop
+    if has_function_privilege('anon', name, 'EXECUTE')
+      or has_function_privilege('authenticated', name, 'EXECUTE')
+      or not has_function_privilege('service_role', name, 'EXECUTE')
+    then
+      raise exception 'Only the room may call %', name;
+    end if;
+    if not (select p.prosecdef and p.proconfig @> array['search_path=""']
+              from pg_proc p where p.oid = name::regprocedure)
+    then
+      raise exception '% needs a fixed search_path', name;
+    end if;
+  end loop;
+  if has_function_privilege('authenticated', 'public.online_ms(uuid)', 'EXECUTE')
+    or has_function_privilege('authenticated', 'public.lock_kitchen(uuid)', 'EXECUTE')
+  then
+    raise exception 'The helpers of the kitchen are of nobody';
+  end if;
+end
+$$;
+
+begin;
+
+insert into auth.users (id, email, email_confirmed_at) values
+  ('00000000-0000-4000-8000-000000008701', 'task087-1@example.test', now()),
+  ('00000000-0000-4000-8000-000000008702', 'task087-2@example.test', now());
+insert into public.profiles (id, display_name) values
+  ('00000000-0000-4000-8000-000000008701', 'Cocina 1'),
+  ('00000000-0000-4000-8000-000000008702', 'Cocina 2');
+
+-- What a call raises, or 'nothing'.
+create function pg_temp.error_of(p_call text)
+returns text
+language plpgsql
+as $$
+begin
+  execute p_call;
+  return 'nothing';
+exception when raise_exception then
+  return sqlerrm;
+end;
+$$;
+
+-- Paying, and the time of the work. now() stands still in a transaction: the tests move the clocks back.
+do $$
+declare
+  ana constant uuid := '00000000-0000-4000-8000-000000008701';
+  eva constant uuid := '00000000-0000-4000-8000-000000008702';
+  key constant uuid := gen_random_uuid();
+  result jsonb;
+  call text;
+  expected text;
+begin
+  update public.wallets set coins = 1500 where user_id = ana;
+  for call, expected in select * from (values
+    ('''caviar'', 2, 100', 'unknown_recipe'),
+    ('''roast-chicken'', 3, 840', 'invalid_servings'),
+    ('''roast-chicken'', null, 840', 'invalid_servings'),
+    ('''roast-chicken'', 4, 1119', 'price_changed'),
+    ('''roast-chicken'', 4, null', 'price_changed'),
+    ('''roast-chicken'', 6, 1680', 'insufficient_funds')
+  ) as c (args, code) loop
+    if pg_temp.error_of(format('select public.home_cook_start(%L, gen_random_uuid(), %s)', ana, call))
+      <> expected
+    then
+      raise exception 'home_cook_start(%) must raise %', call, expected;
+    end if;
+  end loop;
+  if (select coins from public.wallets where user_id = ana) <> 1500
+    or public.home_kitchen(ana) -> 'cooking' <> 'null'::jsonb
+  then
+    raise exception 'A refused recipe must charge and leave nothing';
+  end if;
+
+  result := public.home_cook_start(ana, key, 'roast-chicken', 4, 1120);
+  if (result ->> 'coinsAfter')::bigint <> 380
+    or result -> 'cooking' <> '{"recipeId": "roast-chicken", "servings": 4, "doneMs": 0, "playerId": null}'
+  then
+    raise exception 'home_cook_start must charge for the servings: %', result;
+  end if;
+  -- The same request again, and another one meanwhile.
+  if (public.home_cook_start(ana, key, 'roast-chicken', 4, 1120) ->> 'coinsAfter')::bigint <> 380
+    or pg_temp.error_of(format('select public.home_cook_start(%L, %L, ''roast-chicken'', 2, 560)', ana, key))
+      <> 'idempotency_key_reused'
+    or pg_temp.error_of(format('select public.home_cook_start(%L, gen_random_uuid(), ''garden-salad'', 1, 190)', ana))
+      <> 'busy'
+  then
+    raise exception 'A recipe is charged once, and there is one at a time';
+  end if;
+
+  if pg_temp.error_of(format('select public.home_cook_save(%L, 8000, true)', ana)) <> 'not_cooking'
+    or pg_temp.error_of(format('select public.home_cook_resume(%L)', eva)) <> 'gone'
+  then
+    raise exception 'Nobody has begun';
+  end if;
+  perform public.home_cook_resume(ana);
+  if pg_temp.error_of(format('select public.home_cook_save(%L, 8000, true)', ana)) <> 'too_fast'
+    or pg_temp.error_of(format('select public.home_cook_save(%L, 53000, false)', ana)) <> 'too_fast'
+    or pg_temp.error_of(format('select public.home_cook_save(%L, null, false)', ana)) <> 'too_fast'
+  then
+    raise exception 'There has been no time for that';
+  end if;
+  update public.home_cooking set started_at = now() - interval '9 seconds' where user_id = ana;
+  perform public.home_cook_save(ana, 8000, true);
+  if (select now() - started_at from public.home_cooking where user_id = ana) <> interval '1 second' then
+    raise exception 'The second after the step must not be lost';
+  end if;
+  if pg_temp.error_of(format('select public.home_cook_save(%L, 7000, true)', ana)) <> 'too_fast' then
+    raise exception 'The work that is done stays done';
+  end if;
+  -- Stopping keeps it, and the time away counts for nothing.
+  perform public.home_cook_save(ana, 8000, false);
+  if (select started_at from public.home_cooking where user_id = ana) is not null then
+    raise exception 'Nobody is at it after stopping';
+  end if;
+  perform public.home_cook_resume(ana);
+  update public.home_cooking set started_at = now() - interval '44 seconds' where user_id = ana;
+  if pg_temp.error_of(format('select public.home_cook_save(%L, 53000, false)', ana)) <> 'too_fast' then
+    raise exception 'The whole recipe takes 53 seconds';
+  end if;
+  update public.home_cooking set started_at = now() - interval '45 seconds' where user_id = ana;
+  result := public.home_cook_save(ana, 53000, false);
+  if result -> 'cooking' <> 'null'::jsonb
+    or result #> '{dishes,0,servings}' <> '4' or result #>> '{dishes,0,place}' <> 'worktop'
+    or result #> '{dishes,0,keepsMs}' <> '1800000'
+  then
+    raise exception 'The dish must be on the worktop: %', result;
+  end if;
+  if pg_temp.error_of(format('select public.home_cook_start(%L, gen_random_uuid(), ''garden-salad'', 1, 190)', ana))
+    <> 'busy'
+  then
+    raise exception 'The worktop is taken';
+  end if;
+  -- What is half done can be thrown away, and is not paid back.
+  update public.wallets set coins = 1000 where user_id = eva;
+  perform public.home_cook_start(eva, gen_random_uuid(), 'garden-salad', 1, 190);
+  perform public.home_cook_discard(eva);
+  if (select coins from public.wallets where user_id = eva) <> 810
+    or pg_temp.error_of(format('select public.home_cook_discard(%L)', eva)) <> 'gone'
+  then
+    raise exception 'Ingredients are not paid back';
+  end if;
+end
+$$;
+
+-- Servings, the fridge, going off, and the plates.
+do $$
+declare
+  ana constant uuid := '00000000-0000-4000-8000-000000008701';
+  eva constant uuid := '00000000-0000-4000-8000-000000008702';
+  dish uuid;
+  serving uuid;
+  result jsonb;
+  dish_call text;
+begin
+  select id into dish from public.home_dishes where user_id = ana;
+  foreach dish_call in array array['home_dish_store', 'home_dish_discard', 'home_dish_serve'] loop
+    if pg_temp.error_of(format('select public.%I(%L, %L)', dish_call, eva, dish)) <> 'gone' then
+      raise exception '%: a dish is of its own home', dish_call;
+    end if;
+  end loop;
+
+  result := public.home_dish_serve(ana, dish);
+  serving := (result ->> 'orderId')::uuid;
+  if result #> '{dishes,0,servings}' <> '3' or result #> '{dishes,0,cookedServings}' <> '4'
+    or result ->> 'recipeId' <> 'roast-chicken' then
+    raise exception 'A serving must be taken from the dish: %', result;
+  end if;
+  -- It is eaten once, by who took it, and only then leaves a plate.
+  if jsonb_array_length(public.home_plate_leave(ana, serving, 1.5, -0.5) -> 'plates') <> 0
+    or pg_temp.error_of(format('select public.consume_order(%L, ''food'', %L)', eva, serving)) <> 'order_not_found'
+    or public.consume_order(ana, 'food', serving) ->> 'item_id' <> 'roast-chicken'
+    or pg_temp.error_of(format('select public.consume_order(%L, ''food'', %L)', ana, serving)) <> 'already_consumed'
+  then
+    raise exception 'A serving is eaten once by its owner';
+  end if;
+  perform public.home_plate_leave(eva, serving, 1, 1);
+  perform public.home_plate_leave(ana, serving, 1.5, -0.5);
+  result := public.home_plate_leave(ana, serving, 2, 2);
+  if result -> 'plates' <> jsonb_build_array(jsonb_build_object(
+    'id', serving, 'recipeId', 'roast-chicken', 'x', 1.5, 'z', -0.5))
+  then
+    raise exception 'One plate for each serving, where it was eaten: %', result;
+  end if;
+  if pg_temp.error_of(format('select public.home_plate_wash(%L, %L)', eva, serving)) <> 'gone' then
+    raise exception 'A plate is of its own home';
+  end if;
+
+  -- With every plate dirty there is nothing to serve on, except what needs none.
+  insert into public.home_plates (id, user_id, recipe_id, x, z)
+  select gen_random_uuid(), ana, 'garden-salad', 0, 0 from generate_series(1, 7);
+  if pg_temp.error_of(format('select public.home_dish_serve(%L, %L)', ana, dish)) <> 'no_plates' then
+    raise exception 'There are eight plates';
+  end if;
+  perform public.home_plate_wash(ana, serving);
+  perform public.home_dish_serve(ana, dish);
+
+  -- The clock: only the time connected.
+  if public.online_ms(ana) <> 0 then raise exception 'Nobody has been connected yet'; end if;
+  perform public.online_tick(ana, false);
+  update public.player_clocks set seen_at = now() - interval '1 minute' where user_id = ana;
+  if public.online_ms(ana) <> 60000 then raise exception 'The time since the last sign counts'; end if;
+  perform public.online_tick(ana, true);
+  if (select (online_ms, seen_at) from public.player_clocks where user_id = ana) is distinct from (60000::bigint, null::timestamptz)
+    or public.online_ms(ana) <> 60000
+  then
+    raise exception 'Away, the clock stands still';
+  end if;
+  perform public.online_tick(ana, false);
+  update public.player_clocks set seen_at = now() - interval '9 hours' where user_id = ana;
+  if public.online_ms(ana) <> 60000 + 180000 then
+    raise exception 'A room that ended without a word counts for three minutes at most';
+  end if;
+  perform public.online_tick('00000000-0000-4000-8000-000000008799', false);
+
+  -- In the fridge it keeps for the hours of its recipe, from now.
+  result := public.home_dish_store(ana, dish);
+  if result #>> '{dishes,0,place}' <> 'fridge' or result #> '{dishes,0,keepsMs}' <> to_jsonb(14400000) then
+    raise exception 'The fridge keeps the chicken for four hours: %', result;
+  end if;
+  update public.player_clocks set online_ms = online_ms + 14400000 where user_id = ana;
+  if public.home_kitchen(ana) #> '{dishes,0,keepsMs}' <> '0'
+    or pg_temp.error_of(format('select public.home_dish_serve(%L, %L)', ana, dish)) <> 'gone_off'
+  then
+    raise exception 'What has gone off is not served';
+  end if;
+  insert into public.home_dishes
+    (user_id, recipe_id, servings, cooked_servings, place, goes_off_at_ms)
+  select ana, 'garden-salad', 1, 4, 'fridge', 99999999999 from generate_series(1, 7);
+  insert into public.home_dishes
+    (id, user_id, recipe_id, servings, cooked_servings, place, goes_off_at_ms)
+  values (serving, ana, 'ham-baguette', 1, 1, 'worktop', 0);
+  if pg_temp.error_of(format('select public.home_dish_store(%L, %L)', ana, serving)) <> 'gone_off' then
+    raise exception 'Nothing is stored once it has gone off';
+  end if;
+  update public.home_dishes set goes_off_at_ms = 99999999999 where id = serving;
+  if pg_temp.error_of(format('select public.home_dish_store(%L, %L)', ana, serving)) <> 'fridge_full' then
+    raise exception 'The fridge holds eight dishes';
+  end if;
+  perform public.home_dish_discard(ana, dish);
+  -- The last serving takes the dish with it. A baguette needs no plate.
+  insert into public.home_plates (id, user_id, recipe_id, x, z)
+  values (gen_random_uuid(), ana, 'garden-salad', 0, 0);
+  result := public.home_dish_serve(ana, serving);
+  if exists (select 1 from public.home_dishes where id = serving) then
+    raise exception 'An empty dish must go';
+  end if;
+  perform public.consume_order(ana, 'food', (result ->> 'orderId')::uuid);
+  delete from public.home_plates where user_id = ana;
+  if jsonb_array_length(public.home_plate_leave(ana, (result ->> 'orderId')::uuid, 0, 0) -> 'plates') <> 0 then
+    raise exception 'A baguette leaves no plate';
+  end if;
+  -- An old receipt is worth nothing.
+  insert into public.home_servings (id, user_id, recipe_id, created_at)
+  values (dish, ana, 'garden-salad', now() - interval '11 minutes');
+  if pg_temp.error_of(format('select public.consume_order(%L, ''food'', %L)', ana, dish)) <> 'order_expired' then
+    raise exception 'A serving lasts ten minutes in the hands';
+  end if;
+end
+$$;
+
+rollback;
+
+\echo 'Kitchen verification passed.'

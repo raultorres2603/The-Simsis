@@ -86,7 +86,8 @@ else, guests included. Visits are a later phase.
 
 ## Protocol v2
 
-`PROTOCOL_VERSION` is `14` (TASK-086: pieces on the terrace, with a negative `x`, which a v13 browser refuses). TASK-084
+`PROTOCOL_VERSION` is `15` (TASK-087: the seven messages of the kitchen, and recipes as `player-action.itemId`, which a v14 browser
+refuses). TASK-086 bumped it to `14` (pieces on the terrace, with a negative `x`). TASK-084
 bumped it to `13` (`home-assembly` both ways, `home-assembly-call`, and `assembly` in `home-save` and in the pieces). TASK-082
 bumped it to `12` (`home-delivery-open`, `home-delivery` and `delivery` in `home-saved`). TASK-078
 bumped it to `11` (`HomeStructure` has no `ceiling`, so a v10 browser would refuse every home). TASK-077
@@ -107,21 +108,25 @@ below that still say "v1" describe fields that are unchanged in v2.
 
 ### Client messages
 
-| Type                 | Fields                                              | Validation notes                                                                                                               |
-| -------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `join`               | `protocolVersion`, `name`, `appearance`, `entry?`   | Positive integer version; name 2–20; appearance valid; `entry` matches `^[a-z0-9-]+$`, at most 32 characters.                  |
-| `move`               | `position {x,z}`, `rotation`, `moving`, `running?`  | Finite coordinates in `[-1000, 1000]`; finite rotation; booleans; `running` optional.                                          |
-| `profile`            | `name`, `appearance`                                | Same name and appearance schemas as join.                                                                                      |
-| `chat`               | `text`                                              | Trimmed, 1–200 characters.                                                                                                     |
-| `ping`               | `timestamp`                                         | Finite number.                                                                                                                 |
-| `emote`              | `emote`                                             | Closed enum: `'wave'`. Strict object, no extra keys.                                                                           |
-| `action`             | `actionId`, `objectId?`, `seatIndex?`, `orderId?`   | Action id enum; object id 1–64 chars; seat index integer 0–15; `orderId` a UUID (TASK-055 Eat/Drink only).                     |
-| `shop-exit`          | `shopId`                                            | Closed enum `SHOP_IDS` (shared with the catalog); anything else is `invalid-message`.                                          |
-| `equipment-changed`  | none                                                | Strict object with no fields. Asks the server to re-read the sender's stored equipment.                                        |
-| `home-save`          | `requestId`, `revision`, `expectedTotal`, `changes` | UUID; integers; `changes` has `moves`, `sells` and `buys`, at most 75 each, with cells inside the home grid or on the terrace. |
-| `home-delivery-open` | none                                                | Strict object with no fields. Lets the workers in (TASK-082).                                                                  |
-| `home-assembly`      | `action`, `itemId`                                  | `start` or `stop`, and a UUID (TASK-084).                                                                                      |
-| `home-assembly-call` | `requestId`, `itemId`, `expectedCoins`              | UUIDs and a non-negative integer (TASK-084).                                                                                   |
+| Type                 | Fields                                               | Validation notes                                                                                                               |
+| -------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `join`               | `protocolVersion`, `name`, `appearance`, `entry?`    | Positive integer version; name 2–20; appearance valid; `entry` matches `^[a-z0-9-]+$`, at most 32 characters.                  |
+| `move`               | `position {x,z}`, `rotation`, `moving`, `running?`   | Finite coordinates in `[-1000, 1000]`; finite rotation; booleans; `running` optional.                                          |
+| `profile`            | `name`, `appearance`                                 | Same name and appearance schemas as join.                                                                                      |
+| `chat`               | `text`                                               | Trimmed, 1–200 characters.                                                                                                     |
+| `ping`               | `timestamp`                                          | Finite number.                                                                                                                 |
+| `emote`              | `emote`                                              | Closed enum: `'wave'`. Strict object, no extra keys.                                                                           |
+| `action`             | `actionId`, `objectId?`, `seatIndex?`, `orderId?`    | Action id enum; object id 1–64 chars; seat index integer 0–15; `orderId` a UUID (TASK-055 Eat/Drink only).                     |
+| `shop-exit`          | `shopId`                                             | Closed enum `SHOP_IDS` (shared with the catalog); anything else is `invalid-message`.                                          |
+| `equipment-changed`  | none                                                 | Strict object with no fields. Asks the server to re-read the sender's stored equipment.                                        |
+| `home-save`          | `requestId`, `revision`, `expectedTotal`, `changes`  | UUID; integers; `changes` has `moves`, `sells` and `buys`, at most 75 each, with cells inside the home grid or on the terrace. |
+| `home-delivery-open` | none                                                 | Strict object with no fields. Lets the workers in (TASK-082).                                                                  |
+| `home-assembly`      | `action`, `itemId`                                   | `start` or `stop`, and a UUID (TASK-084).                                                                                      |
+| `home-assembly-call` | `requestId`, `itemId`, `expectedCoins`               | UUIDs and a non-negative integer (TASK-084).                                                                                   |
+| `home-cook-start`    | `requestId`, `recipeId`, `servings`, `expectedCoins` | UUID; closed enum `RECIPE_IDS`; one of the servings on offer; an integer (TASK-087).                                           |
+| `home-cook`          | `action`                                             | `resume`, `stop` or `discard` (TASK-087).                                                                                      |
+| `home-food`          | `action`, `dishId`                                   | `serve`, `store` or `discard`, and a UUID (TASK-087).                                                                          |
+| `home-plate`         | `plateId`, `how`                                     | UUID; `sink` or `dishwasher` (TASK-087).                                                                                       |
 
 The schemas are strict objects: unknown keys fail validation. The full definitions are in
 [`packages/game-types/src/index.ts`](../../packages/game-types/src/index.ts), and the runtime schemas
@@ -209,23 +214,26 @@ sends `stand`) is not triggered.
 
 ### Server messages
 
-| Type                 | Fields                                                                           |
-| -------------------- | -------------------------------------------------------------------------------- |
-| `welcome`            | `selfId`, `roomId`, `players[]`                                                  |
-| `player-joined`      | `player` (`id`, `name`, `appearance`, `position`, `rotation`, `moving`)          |
-| `player-left`        | `playerId`                                                                       |
-| `player-moved`       | `playerId`, `position`, `rotation`, `moving`                                     |
-| `player-profile`     | `playerId`, `name`, `appearance`                                                 |
-| `player-equipment`   | `playerId`, `equipment` (eleven slots, catalog item ids or `null`)               |
-| `player-emote`       | `playerId`, `emote` (`'wave'`), `at` (server `Date.now()`)                       |
-| `player-action`      | `playerId`, `actionId`, `objectId?`, `seatIndex?`, `itemId?`, `at` (server time) |
-| `chat`               | `message` (`id`, `playerId`, `author`, `text`, `sentAt`)                         |
-| `needs`              | `needs` (`hunger`, `thirst`, `energy`) or `null`, `activity`, `at`               |
-| `home-layout`        | `revision` of the furniture the room walks by                                    |
-| `home-saved`         | `requestId`, `revision`, `coinsAfter`, `items[]`                                 |
-| `home-save-rejected` | `requestId`, `code`                                                              |
-| `pong`               | `timestamp`                                                                      |
-| `error`              | `code`, `message`                                                                |
+| Type                    | Fields                                                                           |
+| ----------------------- | -------------------------------------------------------------------------------- |
+| `welcome`               | `selfId`, `roomId`, `players[]`                                                  |
+| `player-joined`         | `player` (`id`, `name`, `appearance`, `position`, `rotation`, `moving`)          |
+| `player-left`           | `playerId`                                                                       |
+| `player-moved`          | `playerId`, `position`, `rotation`, `moving`                                     |
+| `player-profile`        | `playerId`, `name`, `appearance`                                                 |
+| `player-equipment`      | `playerId`, `equipment` (eleven slots, catalog item ids or `null`)               |
+| `player-emote`          | `playerId`, `emote` (`'wave'`), `at` (server `Date.now()`)                       |
+| `player-action`         | `playerId`, `actionId`, `objectId?`, `seatIndex?`, `itemId?`, `at` (server time) |
+| `chat`                  | `message` (`id`, `playerId`, `author`, `text`, `sentAt`)                         |
+| `needs`                 | `needs` (`hunger`, `thirst`, `energy`) or `null`, `activity`, `at`               |
+| `home-layout`           | `revision` of the furniture the room walks by                                    |
+| `home-saved`            | `requestId`, `revision`, `coinsAfter`, `items[]`                                 |
+| `home-save-rejected`    | `requestId`, `code`                                                              |
+| `home-kitchen`          | `kitchen` (`cooking`, `dishes[]`, `plates[]`), `paid?`                           |
+| `home-serving`          | `orderId`, `recipeId`                                                            |
+| `home-kitchen-rejected` | `requestId?`, `code`                                                             |
+| `pong`                  | `timestamp`                                                                      |
+| `error`                 | `code`, `message`                                                                |
 
 The client parses each server message with the shared schema before trusting it. Unknown types and
 malformed payloads are ignored.
@@ -453,6 +461,15 @@ window gets `home-assembly` when something changes, and on joining: `itemId`, `d
 
 `home-assembly-call` pays workers to finish a box. It is answered like a `home-save`, with `home-saved` or `home-save-rejected`, and shares
 its limit of one a second and its `requestId`.
+
+**The kitchen (TASK-087).** Every kitchen message is for the owner in their own home; the room takes the account from the verified socket, checks with
+`missingFor` and `homePieces` that the furniture is there, and shares one limit between them: 6 at once and 1 a second. `home-cook-start` pays; a retry repeats its
+`requestId`. `home-cook` starts and stops the work, which the room counts with its own clock, as an assembly, and saves as pings arrive;
+sitting, saving the home or leaving stops it. Walking away stops it because the browser says so: the room does not look at where the
+player is, for this or for food and plates. Every window gets `home-kitchen`, the whole of it, on joining and after each change, with
+`paid` (the request and the balance) only for who paid. `home-serving` is the receipt that `eat` or `dine` uses up, and only its owner
+gets it; when it is used up the room leaves the plate where the player is. `home-kitchen-rejected` carries one of `KITCHEN_ERRORS`. What the
+hands do is only seen in the window of who does it.
 
 If the furniture cannot be read, the flat is empty for the room: the owner can walk, but not sit down or save. Without a
 database key it has the starter furniture.

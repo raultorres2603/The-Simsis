@@ -13,7 +13,11 @@ import type {
   EmoteKind,
   HomeAssemblyCallClientMessage,
   HomeAssemblyClientMessage,
+  HomeCookClientMessage,
+  HomeCookStartClientMessage,
+  HomeFoodClientMessage,
   HomeSaveClientMessage,
+  PlateWash,
   ServerMessage,
   Vec2,
 } from '@the-simsis/game-types';
@@ -185,6 +189,26 @@ class RoomClient {
     return this.sendJoined({ type: 'home-assembly-call', ...request });
   }
 
+  /** TASK-087: pay for a recipe. The answer arrives as `home-kitchen`, with the balance, or not. */
+  sendCookStart(order: Omit<HomeCookStartClientMessage, 'type'>): boolean {
+    return this.sendJoined({ type: 'home-cook-start', ...order });
+  }
+
+  /** TASK-087: go on with the dish that is paid, stop or throw it away. */
+  sendCook(action: HomeCookClientMessage['action']): boolean {
+    return this.sendJoined({ type: 'home-cook', action });
+  }
+
+  /** TASK-087: a serving of a dish, the fridge or the bin. */
+  sendFood(action: HomeFoodClientMessage['action'], dishId: string): boolean {
+    return this.sendJoined({ type: 'home-food', action, dishId });
+  }
+
+  /** TASK-087: a plate has been washed. */
+  sendPlate(plateId: string, how: PlateWash): boolean {
+    return this.sendJoined({ type: 'home-plate', plateId, how });
+  }
+
   private async openSocket(): Promise<void> {
     if (!MULTIPLAYER_ENABLED || !this.identity) return;
 
@@ -301,6 +325,7 @@ class RoomClient {
       sendStand: () => this.send({ type: 'action', actionId: 'stand' }),
       sendHomeSave: (request) => this.sendHomeSave(request),
       sendAssemblyCall: (request) => this.sendAssemblyCall(request),
+      sendCookStart: (order) => this.sendCookStart(order),
     });
   }
 

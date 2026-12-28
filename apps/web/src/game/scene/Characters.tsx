@@ -46,6 +46,7 @@ import { localPlayerRuntime } from '../systems/localPlayer';
 import { findInteractable, getActiveNavGrid, getActiveWorld } from '../world/activeWorld';
 import { completePendingPlace } from '../world/placeActions';
 import { stopAssembly } from '../world/assembleFurniture';
+import { stopActivity } from '../world/homeActivity';
 import { cancelPendingPlace } from '../world/placeState';
 import { applySeatedObstacles } from '../systems/seatedObstacles';
 import { resetKeyboardState, useKeyboard } from '../systems/useKeyboard';
@@ -53,6 +54,7 @@ import { NameTag, SpeechBubble, type MotionState } from './Avatar';
 import type { CharacterActionFrame } from './CharacterActionOverlay';
 import { CharacterModel, type CharacterLod } from './CharacterModel';
 import { arrivalSpeed, rampSpeed, updateRemoteGait, type RemoteGait } from './locomotion';
+import { activityPerformer } from './home/activity/activityPerformer';
 import { ownPerformance, performanceOf, performer } from './home/assembly/performer';
 import { playerHands } from './playerHands';
 import { PlayerSpeechBubbles } from './SpeechBubbles';
@@ -587,8 +589,12 @@ export function PlayerAvatar() {
     const anyKey =
       keys.current.forward || keys.current.backward || keys.current.left || keys.current.right;
     // Wanting to go anywhere is a way to stop putting furniture together (TASK-084).
-    if (anyKey || localPlayerRuntime.clickTarget) stopAssembly();
+    if (anyKey || localPlayerRuntime.clickTarget) {
+      stopAssembly();
+      stopActivity();
+    }
     const building = ownPerformance();
+    const working = building ?? activityPerformer.performance;
     const seatedAtStart = localPlayerRuntime.seated !== null;
     const transitionAtStart = localPlayerRuntime.transition;
 
@@ -617,12 +623,12 @@ export function PlayerAvatar() {
       }
     }
 
-    if (building && !localPlayerRuntime.recovery) {
-      // Round the piece they build, wherever its steps say.
-      localPlayerRuntime.position = { ...building.position };
-      localPlayerRuntime.rotation = building.heading;
-      moving = building.speed > 0;
-      speed = building.speed;
+    if (working && !localPlayerRuntime.recovery) {
+      // Round the piece they build, or from one to the next in the kitchen, wherever the work says.
+      localPlayerRuntime.position = { ...working.position };
+      localPlayerRuntime.rotation = working.heading;
+      moving = working.speed > 0;
+      speed = working.speed;
     } else if (localPlayerRuntime.recovery) {
       // Scripted catalog recovery out of a cancelled settle. It follows the
       // exact current-point → approach segment at Walk speed and ignores the
@@ -806,7 +812,7 @@ export function PlayerAvatar() {
         localPlayerRuntime.visualOffsetY,
         localPlayerRuntime.position.z,
       );
-      if (moving && !building) {
+      if (moving && !working) {
         const world = getActiveWorld();
         localPlayerRuntime.rotation = easeBodyRotation(
           localPlayerRuntime.position,

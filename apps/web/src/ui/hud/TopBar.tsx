@@ -1,6 +1,7 @@
 import { PROFILE_XP, formatMoney } from '@the-simsis/game-config';
 import { Bell, Coins, Gem, Mail, Settings, UserRound } from 'lucide-react';
 import { useMemo } from 'react';
+import { requestWardrobe } from '../../game/world/homeActivity';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
 import { useRoomStore } from '../../state/useRoomStore';
 import { useWorldStore } from '../../state/useWorldStore';
@@ -44,7 +45,7 @@ export function TopBar() {
         type="button"
         className="profile-chip"
         aria-pressed={panel === 'avatar'}
-        onClick={() => openPanel('avatar')}
+        onClick={() => requestWardrobe()}
       >
         <AvatarPortrait appearance={appearance} className="profile-chip__portrait" />
         <span className="profile-chip__body">

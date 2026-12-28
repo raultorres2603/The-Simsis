@@ -8,6 +8,9 @@ import {
   JOB_LEVELS,
   MAX_ASSEMBLY_STEPS,
   MAX_HOME_ITEMS,
+  MAX_FRIDGE_DISHES,
+  MAX_SERVINGS,
+  PLATE_COUNT,
   ROOM_LIMITS,
   SHOP_IDS,
   STRUCTURE_LAYERS,
@@ -21,13 +24,17 @@ import {
   EMOTE_KINDS,
   HOME_ASSEMBLERS,
   HOME_SAVE_ERRORS,
+  KITCHEN_ERRORS,
   NEEDS_WIRE_ACTIVITIES,
+  PLATE_WASHES,
+  RECIPE_IDS,
 } from '@the-simsis/game-types';
 import type {
   ChatMessage,
   ClientMessage,
   HomeDelivery,
   HomeItem,
+  HomeKitchen,
   HomeStructure,
   PlayerState,
   ServerMessage,
@@ -281,6 +288,70 @@ export const homeDeliverySchema = z.strictObject({
     .max(MAX_HOME_ITEMS),
 });
 
+const recipeIdSchema = z.enum(RECIPE_IDS);
+const servingsSchema = z.number().int().min(1).max(MAX_SERVINGS);
+
+/** TASK-087: paying for a recipe, the work, the dishes and the plates. */
+export const homeCookStartMessageSchema = z.strictObject({
+  type: z.literal('home-cook-start'),
+  requestId: z.uuid(),
+  recipeId: recipeIdSchema,
+  servings: servingsSchema,
+  expectedCoins: coinsSchema,
+});
+
+export const homeCookMessageSchema = z.strictObject({
+  type: z.literal('home-cook'),
+  action: z.enum(['resume', 'stop', 'discard']),
+});
+
+export const homeFoodMessageSchema = z.strictObject({
+  type: z.literal('home-food'),
+  action: z.enum(['serve', 'store', 'discard']),
+  dishId: z.uuid(),
+});
+
+export const homePlateMessageSchema = z.strictObject({
+  type: z.literal('home-plate'),
+  plateId: z.uuid(),
+  how: z.enum(PLATE_WASHES),
+});
+
+/** TASK-087: the kitchen as the database and the room tell it. */
+export const homeKitchenSchema = z.strictObject({
+  cooking: z
+    .strictObject({
+      recipeId: recipeIdSchema,
+      servings: servingsSchema,
+      doneMs: millisecondsSchema.min(0),
+      playerId: z.string().min(1).max(64).nullable(),
+    })
+    .nullable(),
+  dishes: z
+    .array(
+      z.strictObject({
+        id: z.uuid(),
+        recipeId: recipeIdSchema,
+        servings: servingsSchema,
+        cookedServings: servingsSchema,
+        place: z.enum(['worktop', 'fridge']),
+        keepsMs: millisecondsSchema.min(0),
+      }),
+    )
+    // The one on the worktop is not in the fridge.
+    .max(MAX_FRIDGE_DISHES + 1),
+  plates: z
+    .array(
+      z.strictObject({
+        id: z.uuid(),
+        recipeId: recipeIdSchema,
+        x: z.number().finite().min(-1000).max(1000),
+        z: z.number().finite().min(-1000).max(1000),
+      }),
+    )
+    .max(PLATE_COUNT),
+});
+
 export const clientMessageSchema = z.discriminatedUnion('type', [
   joinMessageSchema,
   moveMessageSchema,
@@ -295,6 +366,10 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
   homeDeliveryOpenMessageSchema,
   homeAssemblyMessageSchema,
   homeAssemblyCallMessageSchema,
+  homeCookStartMessageSchema,
+  homeCookMessageSchema,
+  homeFoodMessageSchema,
+  homePlateMessageSchema,
 ]);
 
 export const playerStateSchema = z.strictObject({
@@ -386,7 +461,7 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
     actionId: actionIdSchema,
     objectId: z.string().min(1).max(64).optional(),
     seatIndex: z.number().int().min(0).max(15).optional(),
-    itemId: z.enum([...DRINK_IDS, ...FOOD_IDS]).optional(),
+    itemId: z.enum([...DRINK_IDS, ...FOOD_IDS, ...RECIPE_IDS]).optional(),
     at: z.number().int().positive(),
   }),
   z.strictObject({
@@ -418,6 +493,21 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
     done: assemblyStepSchema,
     playerId: z.string().min(1).max(64).nullable(),
     elapsedMs: millisecondsSchema,
+  }),
+  z.strictObject({
+    type: z.literal('home-kitchen'),
+    kitchen: homeKitchenSchema,
+    paid: z.strictObject({ requestId: z.uuid(), coinsAfter: coinsSchema }).optional(),
+  }),
+  z.strictObject({
+    type: z.literal('home-serving'),
+    orderId: z.uuid(),
+    recipeId: recipeIdSchema,
+  }),
+  z.strictObject({
+    type: z.literal('home-kitchen-rejected'),
+    requestId: z.uuid().optional(),
+    code: z.enum(KITCHEN_ERRORS),
   }),
   z.strictObject({
     type: z.literal('home-save-rejected'),
@@ -463,6 +553,12 @@ export function parseHomeStructure(input: unknown): HomeStructure | null {
 export function parseHomeDelivery(input: unknown): HomeDelivery | null | undefined {
   const result = homeDeliverySchema.nullable().safeParse(input);
   return result.success ? result.data : undefined;
+}
+
+/** Safely parses the kitchen of a home as the database returns it. */
+export function parseHomeKitchen(input: unknown): HomeKitchen | null {
+  const result = homeKitchenSchema.safeParse(input);
+  return result.success ? result.data : null;
 }
 
 export function isVec2(value: unknown): value is Vec2 {

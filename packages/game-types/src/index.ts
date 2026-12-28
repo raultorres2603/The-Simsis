@@ -116,7 +116,11 @@ export type ClientMessage =
   | HomeSaveClientMessage
   | HomeDeliveryOpenClientMessage
   | HomeAssemblyClientMessage
-  | HomeAssemblyCallClientMessage;
+  | HomeAssemblyCallClientMessage
+  | HomeCookStartClientMessage
+  | HomeCookClientMessage
+  | HomeFoodClientMessage
+  | HomePlateClientMessage;
 
 /**
  * Leave a shop (v2). The client names the shop only; the server checks the
@@ -241,6 +245,95 @@ export interface HomeAssemblyCallClientMessage {
   expectedCoins: number;
 }
 
+/** What can be cooked at home (TASK-087). `recipes.ts` in the game config says how. */
+export const RECIPE_IDS = [
+  'ham-baguette',
+  'garden-salad',
+  'potato-omelette',
+  'tomato-pasta',
+  'grilled-salmon',
+  'roast-chicken',
+  'vegetable-lasagna',
+  'margherita-pizza',
+] as const;
+export type RecipeId = (typeof RECIPE_IDS)[number];
+
+/** Something cooked at home, with what is left of it (TASK-087). */
+export interface HomeDish {
+  readonly id: string;
+  readonly recipeId: RecipeId;
+  readonly servings: number;
+  /** How many it was made with. */
+  readonly cookedServings: number;
+  /** On the worktop until it is stored. There is at most one. */
+  readonly place: 'worktop' | 'fridge';
+  /** Until it goes off, in milliseconds connected; 0 when it has. */
+  readonly keepsMs: number;
+}
+
+/** A dirty plate, where it was eaten from. How high depends on the furniture that is there. */
+export interface HomePlate {
+  readonly id: string;
+  readonly recipeId: RecipeId;
+  readonly x: number;
+  readonly z: number;
+}
+
+/** A dish that is paid and not done yet. */
+export interface HomeCooking {
+  readonly recipeId: RecipeId;
+  readonly servings: number;
+  /** Milliseconds of work done, up to now. */
+  readonly doneMs: number;
+  /** Who is at it, or null while nobody is. */
+  readonly playerId: string | null;
+}
+
+/** Everything about the kitchen of a home that is not furniture (TASK-087). */
+export interface HomeKitchen {
+  readonly cooking: HomeCooking | null;
+  readonly dishes: readonly HomeDish[];
+  readonly plates: readonly HomePlate[];
+}
+
+/**
+ * v15 (TASK-087): pay for the ingredients of a recipe. The database knows the price; `expectedCoins` is
+ * only a guard. A retry repeats the `requestId`. The work begins with `home-cook`.
+ */
+export interface HomeCookStartClientMessage {
+  type: 'home-cook-start';
+  requestId: string;
+  recipeId: RecipeId;
+  servings: number;
+  expectedCoins: number;
+}
+
+/**
+ * v15 (TASK-087): begin or go on with the dish that is paid, stop, or throw it away. The room keeps the
+ * clock.
+ */
+export interface HomeCookClientMessage {
+  type: 'home-cook';
+  action: 'resume' | 'stop' | 'discard';
+}
+
+/** v15 (TASK-087): take a serving of a dish, put it in the fridge or throw it away. */
+export interface HomeFoodClientMessage {
+  type: 'home-food';
+  action: 'serve' | 'store' | 'discard';
+  dishId: string;
+}
+
+export const PLATE_WASHES = ['sink', 'dishwasher'] as const;
+export type PlateWash = (typeof PLATE_WASHES)[number];
+
+/** v15 (TASK-087): a dirty plate has been washed up, or put in the dishwasher. */
+export interface HomePlateClientMessage {
+  type: 'home-plate';
+  plateId: string;
+  how: PlateWash;
+}
+
 /** The visit of the workers who bring what was bought, in milliseconds from now (TASK-082). */
 export interface HomeDelivery {
   readonly arrivesInMs: number;
@@ -305,6 +398,9 @@ export type ServerMessage =
   | HomeLayoutServerMessage
   | HomeDeliveryServerMessage
   | HomeAssemblyServerMessage
+  | HomeKitchenServerMessage
+  | HomeServingServerMessage
+  | HomeKitchenRejectedServerMessage
   | {
       type: 'error';
       code: string;
@@ -405,6 +501,45 @@ export interface HomeAssemblyServerMessage {
   elapsedMs: number;
 }
 
+/** v15 (TASK-087): the whole kitchen, on entering and after each change. To every window of the home. */
+export interface HomeKitchenServerMessage {
+  type: 'home-kitchen';
+  kitchen: HomeKitchen;
+  /** Only to who paid, with the balance after it. */
+  paid?: { readonly requestId: string; readonly coinsAfter: number } | undefined;
+}
+
+/** v15 (TASK-087): a serving for who asked: a receipt to eat it, as the ones of the cafés. */
+export interface HomeServingServerMessage {
+  type: 'home-serving';
+  orderId: string;
+  recipeId: RecipeId;
+}
+
+export const KITCHEN_ERRORS = [
+  'unavailable',
+  'rate-limited',
+  'price-changed',
+  'insufficient-funds',
+  /** The piece of furniture is not there, or cannot be used. */
+  'missing-furniture',
+  /** Another dish is being cooked, or waits on the worktop. */
+  'busy',
+  'fridge-full',
+  'gone-off',
+  'no-plates',
+  /** The dish or the plate is not there any more. */
+  'gone',
+] as const;
+export type KitchenError = (typeof KITCHEN_ERRORS)[number];
+
+export interface HomeKitchenRejectedServerMessage {
+  type: 'home-kitchen-rejected';
+  /** Of the payment that was refused, if it was one. */
+  requestId?: string | undefined;
+  code: KitchenError;
+}
+
 export type ConnectionStatus = 'offline' | 'connecting' | 'online' | 'reconnecting' | 'error';
 
 export interface RoomSnapshot {
@@ -446,8 +581,12 @@ export interface RoomSnapshot {
  * `assembly` in `home-save` and in the pieces, which a v12 browser refuses.
  *
  * v14 (TASK-086): furniture on the terrace, at negative `x`, which a v13 browser refuses.
+ *
+ * v15 (TASK-087): cooking and washing up at home. Adds `home-cook-start`, `home-cook`, `home-food`,
+ * `home-plate`, `home-kitchen`, `home-serving` and `home-kitchen-rejected`, and recipes as `itemId` of a
+ * meal, which a v14 browser refuses.
  */
-export const PROTOCOL_VERSION = 14;
+export const PROTOCOL_VERSION = 15;
 
 export const EMOTE_KINDS = ['wave'] as const;
 export type EmoteKind = (typeof EMOTE_KINDS)[number];

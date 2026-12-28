@@ -312,7 +312,7 @@ Also check:
 - distance LOD and the nearest-first cap at each tier, including hidden tags/bubbles;
 - the local/demo transcript when the room server is stopped;
 - online join and chat with two browser tabs when the stack is running;
-- clicking a bench opens the action menu in both control modes, Escape and the backdrop close it,
+- right-clicking a bench, or holding a finger on it, opens the action menu in both control modes and a left click only walks; Escape and the backdrop close it,
   and Sit walks to the bench before the sit-down starts;
 - sit/stand with two tabs: a seat is exclusive, a stand frees it, and each client sees the other's
   seated pose and speech bubble;
@@ -322,7 +322,7 @@ Also check:
 - `prefers-reduced-motion` removes HUD motion and mobile backdrop blur;
 - online/away status is textual, not color-only;
 - contrast and focus rings at the target sizes;
-- right-clicking the 3D scene opens no native menu, while right-clicking chat text, the composer, a
+- right-clicking the 3D scene never opens the native menu, while right-clicking chat text, the composer, a
   panel, and a HUD button keeps the native menu and copy/paste;
 - the fullscreen button enters and exits real browser fullscreen; `Enter` and `Space` activate it,
   browser `Esc` exits it, the icon and localized `aria-label` follow `fullscreenchange`, the HUD stays

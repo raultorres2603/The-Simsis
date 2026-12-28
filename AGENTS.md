@@ -34,6 +34,8 @@ There is no guest entry or anonymous play. It is a development foundation, not a
   numeric values, locale codes, and café signage are the only copy exceptions.
 - **Every terrace is playable.** A terrace or balcony of a home has a door to a living room or a bedroom of its starter layout, ground to
   walk on and, from 1.25 m deep, cells for furniture. No model has one that is only scenery (TASK-086, `homeTerrace.ts`).
+- **Left walks, right acts.** In the scene the left click only moves the character; everything that can be used answers to the right click
+  or a held finger (TASK-087, `sceneTarget.ts`). The wardrobe, the fridge, food and plates have a button in the HUD too.
 - **English artifacts.** Code identifiers, comments, tests, docs, reports, commit messages, and
   agent-to-agent messages are English. In-game copy is localized through the shared dictionary.
 - **No architecture changes.** If a task needs a stack, cost, security, or visual-direction change,

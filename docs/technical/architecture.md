@@ -122,8 +122,9 @@ its label to that descriptor. The session gate does not depend on which map is c
 
 ### Interaction and seating
 
-1. The canvas click is converted to a ground point. The shared interactable catalog is checked first;
-   a hit opens the action menu and stops movement instead of setting a walk target.
+1. A left click on the canvas is only a walk. A right click, or a held finger (`sceneAction.ts`), asks `sceneTarget.ts` what is under
+   the pointer: food and plates, the furniture of the home, doors and counters, and then the shared interactable catalog. A seat
+   opens the action menu and stops movement.
 2. Choosing an anchored action selects the nearest free seat through its catalog profile, sets a
    temporary click target to the catalog's **contact point** (object front face + measured shin
    depth, about `0.34` from the seat centre), and lets the existing A\* follower run. The clip starts
@@ -244,6 +245,8 @@ The client renderer is split into a scene shell, a settings layer, and a charact
 | `scene/characterAnimation.ts`      | Pure clip selection, action clip mapping, rotation-only retargeting, clip role lookup, preset cache, and pending/start/expiry Wave arbitration.            |
 | `scene/characterTint.ts`           | Deterministic mesh classification, material cloning, palette tinting, and shadow/culling setup.                                                            |
 | `game/interactions/*`              | Click-to-action executor, local seat/overlay state, chat reactions, server-error recovery, and the shared catalog consumer.                                |
+| `world/homeActivity.ts`            | What the character is asked to do with the furniture (TASK-087): walk there, do it, tell the room, stop.                                                   |
+| `scene/home/activity/*`            | Furniture that opens, food, and where the body and hands are at each moment of it.                                                                         |
 | `ui/hud/ActionMenu.tsx`            | Radial DOM menu, icons, tooltips, focus, and dismissal.                                                                                                    |
 | `loaders/assetManifest.ts`         | Asset paths, attribution, clip roles, and the closed `characterModel` → fixed-path map.                                                                    |
 
@@ -286,7 +289,7 @@ plane is not over-blocked by the AABB. It is pure: no React, Three, or DOM impor
 clip roles, rate/guard metadata, source phase profiles, and networking flag. `ACTION_IDS` lives in
 `@the-simsis/game-types` so the Zod schema and the Worker share the closed union.
 
-The browser flow is click → catalog hit test → DOM radial menu → `actionExecutor` → precise approach
+The browser flow is right click → `sceneTarget` hit test → DOM radial menu → `actionExecutor` → precise approach
 walk → local seat lock and `action` message. The Durable Object flow is schema → action-profile,
 object, and seat checks → catalog rate limit (`stand` exempt) → attachment-derived occupancy →
 distance check → attachment `seat` plus anchored action id → `player-action` broadcast. Local action

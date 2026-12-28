@@ -11,7 +11,7 @@
 
 > **In this build:** The HUD is a Spanish-first shell over the 3D plaza: a profile and currency bar,
 > four navigation buttons, a chat dock, three dock cards, zoom controls, a toast, and eight modal
-> panels. The right stack also has a dedicated browser-fullscreen button. Clicking a bench adds a
+> panels. The right stack also has a dedicated browser-fullscreen button. Right-clicking a bench adds a
 > radial action menu. Chat messages also appear as glass speech bubbles above the author in the 3D
 > scene. The Avatar panel is a split character creator with a 3D studio preview and five colour groups; the
 > Settings panel has the four graphics tiers. Several other elements are clearly labeled fixtures.
@@ -86,7 +86,7 @@ follow. Fullscreen uses `Maximize2` when windowed and `Minimize2` when fullscree
 - The button is a native 44 × 44 CSS-pixel control with the existing 3 px focus-visible ring. It is
   keyboard operable with `Enter` and `Space`; the browser owns `Esc`.
 
-Right-clicking the scene suppresses the browser menu; chat, panels, and HUD controls keep native copy
+Right-clicking the scene uses what is there and never opens the browser menu; chat, panels, and HUD controls keep native copy
 and paste behavior. The scene guard lives in
 [`sceneContextMenu.ts`](../../apps/web/src/game/systems/sceneContextMenu.ts).
 
@@ -113,7 +113,8 @@ The top of the right stack shows the three needs of a signed-in player:
 
 ## Action menu
 
-Clicking a bench opens a radial popover at the click position:
+Right-clicking a seat, a bed, a cooked dish or a dirty plate opens a radial popover at the click position. `menuOptions.ts` says what
+is in it:
 
 - The overlay is full-screen so a backdrop click closes it; the radial cluster is clamped at least
   112 px from the viewport edges so it stays visible on small screens.
@@ -132,6 +133,8 @@ Clicking a bench opens a radial popover at the click position:
   localized blocked toast instead of sending. A Wave that arrived while an incompatible overlay or
   LOD briefly blocked it may render once the body is released inside the `500 ms` freshness window;
   a stale one expires. No HUD region, style, or accessibility contract changes for this behavior.
+- The dish offers **Have a serving**, **Store in the fridge** and **Throw away**; the plate, **Wash up** and **Put in the dishwasher**
+  (TASK-087). What cannot be done stays visible and disabled, with its reason.
 - A full object (for example a bed with a sleeper) keeps its actions visible but `aria-disabled`,
   with a reason in the label and a toast on click.
 - `Escape` closes the menu. The menu is not a modal dialog; the world keeps rendering behind it.
@@ -231,13 +234,25 @@ is ready, wherever you are, and **Notifications** has a line about them. In the 
 - **On the ticket** of the editor, **Assembly service** has a checkbox with its price for each piece that comes in parts. Pieces that
   repeat are numbered. The total changes as you tick.
 - **At home** a second bar says how many boxes there are, with **See boxes**. The list says the steps and the time left of each one, with
-  **Assemble** or **Keep assembling**, and **Send for a worker** with its price. A click on a box in the scene opens the same list.
+  **Assemble** or **Keep assembling**, and **Send for a worker** with its price. A right click on a box in the scene opens the same list.
 - **While you build** the bar has the name of the piece, the step and **Stop**. A notice says when the piece can be used.
 - In the editor, **At home** marks the boxes with **To be assembled**.
 
+## Kitchen panel (TASK-087)
+
+It opens when the character is asked to use the fridge, or with **Open the fridge** in the Home panel, and only at home.
+
+- **Recipes** has a picture of each dish, its price a serving, the hunger it fills, how long it keeps and what furniture it misses. Below, the servings
+  and one button with the total. While the payment waits, the button is disabled; a refusal says why and changes nothing.
+- **In the fridge** lists each dish with its servings and how long it keeps, and serves or throws away from there.
+- With a dish half done, the panel offers to go on or to throw it away instead of the recipes.
+- **While cooking,** a bar over the scene has the dish, the step and **Stop**. The same bar offers to go on with a dish left half
+  done, to serve or store the one on the worktop, and to wash the dirty plates, one thing at a time.
+- **Use the furniture** in the Home panel has the wardrobe and the fridge. Seats and the bed are only used from the scene.
+
 ## Café dialog (TASK-041)
 
-Clicking a café counter walks the avatar to the counter, then opens a modal dialog over the live
+Right-clicking a café counter walks the avatar to the counter, then opens a modal dialog over the live
 scene: the café name, the clerk, the balance in euros, and the eight drinks with their prices and an order
 button each. A button is disabled while an order is in flight or when the balance is below the price.
 A refusal (signed out, price changed, not enough money, network error) shows a localized message
@@ -248,6 +263,8 @@ TASK-055 adds Drinks and Food tabs (arrow keys move between them). While you alr
 the order buttons are disabled and the dialog says what you are holding.
 
 ## Avatar panel
+
+It opens only at a [wardrobe](systems.md#the-wardrobe-task-087). The avatar card and the profile chip take the character to it.
 
 The Avatar panel is a native dialog with a studio preview on the left and a single scrollable column
 of appearance and owned-item controls on the right.

@@ -1795,6 +1795,20 @@ The wall between the flat and its terrace is between the terrace and the camera,
 
 It adds some twenty draw calls while it is up, and none of its own but the door while it is down. Measurements are in the [evidence](../reviews/TASK-086/evidence.md).
 
+## TASK-087 using the furniture
+
+- `ActivityStage` puts the doors, the food, the tools, the body and the hands where they are at a moment of the work, for cooking, serving, storing,
+  washing up and the wardrobe. Its plan is made once (`plan`), and nothing is stored between frames, so a dish that is resumed or a reload shows the
+  same moment. `ActivityStage.test.ts` runs through all of it.
+- A piece in use is taken out of the merged furniture of the home and drawn in parts that move (`articulated furniture`); afterwards it goes
+  back. Its builders are the ones of the home, which mark the parts that open, so the finished pieces have the same geometry as before.
+- No light is added, because a new one compiles every material again: the oven, the hob and the fridge glow with emissive materials.
+- Low has simpler props and no steam.
+- Only the dish on the worktop and the dirty plates stay in the scene when nobody uses anything.
+- To look at one moment without an account: `?mallProbe=1&map=house&do=cook:roast-chicken:4&at=30`. The top of `MallProbe.tsx` has every option.
+
+Measurements are in the [evidence](../reviews/TASK-087/evidence.md).
+
 ## TASK-082 workers, boxes and the front door
 
 - `deliveryPlan` (shared with the room) says who does what and when; `jobTimeline.ts` turns the seconds since the door was opened

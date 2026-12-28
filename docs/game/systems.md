@@ -11,7 +11,7 @@
 
 > **In this build:** You can walk, zoom, see the room roster, chat with the players in the same room, and
 > reconnect after a dropped socket. You can choose a man or a woman, tint five color groups, and select
-> Low, Medium, High, or Ultra graphics. Clicking a bench opens an action menu; you can sit on any of
+> Low, Medium, High, or Ultra graphics. Right-clicking a bench opens an action menu; you can sit on any of
 > its three seats, stand up, and talk while sitting. All solid props block movement, and chat messages
 > appear as speech bubbles over their authors. Missions, shop purchases, home editing, map travel,
 > currency, and mission rewards are fixtures.
@@ -133,7 +133,7 @@ The interaction system has four layers:
 | Layer            | Implementation                                                                                                                                                                                                                  |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Object catalog   | [`interactables.ts`](../../packages/game-config/src/interactables.ts) declares object ids, positions, rotations, actions, seats, click radius, and contact points. It is pure and shared by the browser and the Durable Object. |
-| Click detection  | `ClickToMoveInput` converts the click to a ground point, hit-tests the catalog first, and opens the menu instead of moving.                                                                                                     |
+| Click detection  | `SceneInput` sends the left click to the walk and the right one, or a held finger, to `sceneTarget.ts`, which says what is under the pointer (TASK-087).                                                                        |
 | Action menu      | [`ActionMenu.tsx`](../../apps/web/src/ui/hud/ActionMenu.tsx) renders a radial glass popover with lucide icons, hover/focus tooltips, backdrop/Escape dismissal, and focus on the first action.                                  |
 | Action execution | [`actionExecutor.ts`](../../apps/web/src/game/interactions/actionExecutor.ts) picks a free seat, walks to the approach, locks the character, sends `action`, and recovers from server rejections.                               |
 
@@ -221,7 +221,7 @@ through each other.
 - **Per-map rules.** Movement bounds, colliders, the nav grid (`createNavGrid(world, { bodyAware })` per world; the mall's is body-aware, see
   `rendering-performance.md`) and
   NPCs come from the active world definition; each map owns its seats and interactables (the plaza benches and the mall seating); the server only accepts a seat on the map that owns it.
-- **Place targets.** Portals and shop counters are "world targets" (`getWorldTargetAt`). A click stores a
+- **Place targets.** Portals and shop counters are "world targets" (`getWorldTargetAt`). A right click stores a
   pending place; the avatar walks the nearest reachable approach point and `completePendingPlace`
   fires the travel or opens the dialog when it arrives. Any other click, key press or mode switch
   cancels the pending place.
@@ -238,7 +238,7 @@ through each other.
   cortado 1.80 €, latte 2.60 €, cappuccino 2.80 €, iced coffee 2.90 €, matcha 4.50 €, hot chocolate 3.20 € and
   orange juice 3.80 €. The database seed is the price authority; the client list is display copy (a test fails on
   drift).
-- Click a café counter, walk there, pick a drink and pay. The server debits the wallet with the
+- Right-click a café counter, walk there, pick a drink and pay. The server debits the wallet with the
   `order_drink` RPC (idempotency key per attempt, price guard); a refusal changes nothing and shows a
   localized message.
 - A bought drink is held in the avatar's hand for up to ten minutes (a cup, a glass or a paper cup by
@@ -253,11 +253,11 @@ through each other.
 > **In this build:** signed-in players have three private needs, Hunger, Thirst and Energy. Each
 > runs from 100 (full) to 0 and starts at 100. There is no penalty for an empty bar yet.
 
-| Need   | Drains fully in    | Restored by                                                        |
-| ------ | ------------------ | ------------------------------------------------------------------ |
-| Hunger | 90 active minutes  | Eating café food: +35.                                             |
-| Thirst | 60 active minutes  | Drinking a café drink: +40.                                        |
-| Energy | 120 active minutes | Sitting: about +6 a minute. Sleeping in a bed: about +24 a minute. |
+| Need   | Drains fully in    | Restored by                                                            |
+| ------ | ------------------ | ---------------------------------------------------------------------- |
+| Hunger | 90 active minutes  | Eating café food: +35. What you [cook](#cooking-task-087): +35 to +65. |
+| Thirst | 60 active minutes  | Drinking a café drink: +40.                                            |
+| Energy | 120 active minutes | Sitting: about +6 a minute. Sleeping in a bed: about +24 a minute.     |
 
 - **Active time only.** Bars drain only while you are connected. Logging off, reloading or a
   dropped connection pauses them; you come back to the same values. Travelling between the plaza
@@ -432,10 +432,47 @@ Sofas, chairs, tables, beds, wardrobes and cabinets come dismantled, in a flat b
   | Bed                                                                        | 14    | 42 s     | 1 min 45 s |
   | Wardrobe                                                                   | 20    | 1 min    | 2 min 30 s |
 
-- **You do it** from the list of boxes, or by clicking on one. Your character walks there and builds. Go anywhere, or press **Stop**, and
+- **You do it** from the list of boxes, or by right-clicking one. Your character walks there and builds. Go anywhere, or press **Stop**, and
   the steps you have finished stay done: go on later from the next one. While the game is closed your work is paused.
 - **Send for a worker** at any time for a box, new or half built. You pay the service then, and they do the steps that are left.
 - A piece in its box cannot be used, but it can be moved, stored and sold. What you put on it waits on the floor beside it.
+
+### The wardrobe (TASK-087)
+
+The character is changed only at a wardrobe of your own home. Right-click it, or press the avatar card of the HUD while you are at
+home: the character walks there, opens both doors and the editor appears. The doors close after it. Anywhere else the
+card says to go home. Clothes are still tried on and bought in the shops.
+
+### Cooking (TASK-087)
+
+Right-click the fridge. It shows the recipes and what is inside.
+
+| Recipe            | A serving | Hunger | In the fridge | Needs, besides the fridge, a kitchen cabinet and a free worktop |
+| ----------------- | --------- | ------ | ------------- | --------------------------------------------------------------- |
+| Ham baguette      | 1.60 €    | +35    | 2 h           |                                                                 |
+| Garden salad      | 1.90 €    | +35    | 2 h           |                                                                 |
+| Potato omelette   | 1.30 €    | +45    | 4 h           | Hob                                                             |
+| Pasta with tomato | 1.20 €    | +50    | 4 h           | Hob                                                             |
+| Grilled salmon    | 4.50 €    | +55    | 3 h           | Hob                                                             |
+| Roast chicken     | 2.80 €    | +65    | 4 h           | Oven                                                            |
+| Vegetable lasagna | 2.40 €    | +60    | 5 h           | Hob and oven                                                    |
+| Margherita pizza  | 2.10 €    | +55    | 4 h           | Oven                                                            |
+
+- **Pay once.** You choose 1, 2, 4, 6 or 8 servings and pay for all of them. A recipe says what furniture it misses. Furniture counts
+  when it is in its place, delivered and out of its box.
+- **Step by step.** The character takes the food out of the fridge and the tools out of the cabinet, cuts it slice by slice, and
+  uses the hob or the oven, which light up. It takes from 32 to 67 seconds.
+- **Stop whenever you like.** Walk away or press **Stop**: the finished steps stay, also after a reload, and you go on from the fridge or the
+  HUD without paying again. There is one dish at a time.
+- **The dish** stays on the worktop. Right-click it to have a serving, store it in the fridge, which holds 8 dishes, or throw it away.
+- **It goes off** after 30 minutes on the worktop, or the hours of the table in the fridge. Only the time you are connected counts, on any
+  map. Then it can only be thrown away.
+- **Plates.** There are 8 clean ones. After eating, the dirty one stays where you ate; the baguette leaves none. Nobody sits to eat in front of
+  one. Right-click it to **wash up** at the kitchen sink, after which the character puts it back in its cabinet, or to put it **in the
+  dishwasher**, if there is one.
+
+Exact numbers live in [`recipes.ts`](../../packages/game-config/src/recipes.ts), and which piece does what in
+[`kitchen.ts`](../../packages/game-config/src/kitchen.ts).
 
 Authenticated clients can select only their own wallet, ownership, receipt and equipment rows and the
 shared catalog; there is no INSERT, UPDATE or DELETE grant or policy on any of them. Money is spent

@@ -9,11 +9,13 @@ import {
   streetOfBuilding,
   unitPosition,
 } from '@the-simsis/game-config';
-import { DoorOpen, MapPin, Sofa } from 'lucide-react';
+import { DoorOpen, MapPin, Refrigerator, Shirt, Sofa } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { requestWardrobe } from '../../game/world/homeActivity';
 import { travelTo } from '../../game/world/travel';
 import { refreshHome, type HomeState } from '../../home/homeApi';
 import { openHomeEditor } from '../../home/homeEditor';
+import { usablePieces } from '../../home/homeKitchen';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
 import { useWorldStore } from '../../state/useWorldStore';
 import { WALL_VIEW_LABEL_KEYS } from '../data';
@@ -94,6 +96,46 @@ function EditHome({ atHome }: { atHome: boolean }) {
   );
 }
 
+/** What a right click on the wardrobe and on the fridge does (TASK-087), for who does not use a mouse. */
+function UseHome({ atHome }: { atHome: boolean }) {
+  const { t } = useTranslation();
+  const closePanel = useGameStore((state) => state.closePanel);
+  const openPanel = useGameStore((state) => state.openPanel);
+  const showToast = useGameStore((state) => state.showToast);
+  return (
+    <div className="home-edit">
+      <h4 className="home-building__title">{t('home.use')}</h4>
+      <div className="home-card__actions">
+        <button
+          type="button"
+          className="button button--ghost"
+          disabled={!atHome}
+          onClick={() => {
+            closePanel();
+            requestWardrobe();
+          }}
+        >
+          <Shirt size={18} aria-hidden="true" />
+          {t('wardrobe.dress')}
+        </button>
+        <button
+          type="button"
+          className="button button--ghost"
+          disabled={!atHome}
+          onClick={() => {
+            if (usablePieces().fridge) openPanel('kitchen');
+            else showToast(t('home.use.noFridge'));
+          }}
+        >
+          <Refrigerator size={18} aria-hidden="true" />
+          {t('home.use.kitchen')}
+        </button>
+      </div>
+      {atHome ? null : <p className="home-card__note">{t('home.use.enterFirst')}</p>}
+    </div>
+  );
+}
+
 export function HomePanel() {
   const { t, locale } = useTranslation();
   const home = useGameStore((state) => state.home);
@@ -157,6 +199,7 @@ export function HomePanel() {
             {t('home.goStreet')}
           </button>
         </div>
+        <UseHome atHome={mapId === 'house'} />
         <WallViewPicker />
         <EditHome atHome={mapId === 'house'} />
       </section>

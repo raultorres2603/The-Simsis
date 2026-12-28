@@ -1,20 +1,6 @@
-import {
-  findNearestInteractable,
-  getWorldTargetAt,
-  isOutside,
-  type InteractableObject,
-} from '@the-simsis/game-config';
 import { useStore, useThree } from '@react-three/fiber';
 import { Canvas } from '@react-three/fiber';
-import {
-  Suspense,
-  lazy,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react';
+import { Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import * as THREE from 'three';
 import { useGameStore } from '../state/useGameStore';
 import { useWorldStore } from '../state/useWorldStore';
@@ -39,12 +25,9 @@ import {
 } from './settings/rendererBackend';
 import { liveRendererProps } from './liveRendererFactory';
 import { localPlayerRuntime } from './systems/localPlayer';
-import { screenRay, screenToWorld } from './systems/clickToMove';
-import { getActiveInteractables, getActiveWorld } from './world/activeWorld';
-import { openBoxes } from '../home/homeAssembly';
-import { stopAtFacade } from './scene/home/facade';
-import { facadeView } from './scene/home/facadeView';
-import { pieceUnderRay } from './scene/home/homeGeometry';
+import { attachSceneAction, type ScenePoint } from './systems/sceneAction';
+import { floorUnder, targetUnder, type SceneTarget } from './systems/sceneTarget';
+import { remindRightClick, requestWardrobe } from './world/homeActivity';
 import { requestWorldTarget } from './world/placeActions';
 import { cancelPendingPlace } from './world/placeState';
 
@@ -128,199 +111,127 @@ function ResizeRedraw() {
 
 const DOUBLE_CLICK_WINDOW_MS = 300;
 
-/** Where a click goes: a place to walk to, and the seat or bed that is there. */
-interface Pointed {
-  readonly world: { readonly x: number; readonly z: number };
-  readonly object: InteractableObject | null;
-}
-
-/** Each map has its own seating and fixtures. Null when the pointer is out of the world. */
-function pointedAt(
-  { clientX, clientY }: MouseEvent,
-  camera: THREE.OrthographicCamera,
-  canvas: HTMLElement,
-): Pointed | null {
-  const floor = screenToWorld(clientX, clientY, camera, canvas);
-  if (!floor) return null;
-  const objects = getActiveInteractables();
-  if (useWorldStore.getState().mapId !== 'house') {
-    return { world: floor, object: findNearestInteractable(objects, floor.x, floor.z) };
-  }
-  // At home, a click on the wall of the terrace is not one on what is behind it.
-  const ray = facadeView.isDown ? null : screenRay(clientX, clientY, camera, canvas);
-  const foot = ray && stopAtFacade(ray);
-  const outside = !foot && isOutside(floor);
-  const sameSide = objects.filter((object) => isOutside(object.position) === outside);
-  return {
-    world: foot ?? floor,
-    object: findNearestInteractable(sameSide, floor.x, floor.z),
-  };
-}
-
-/** The box of a piece to put together under the pointer (TASK-084). They may be tall: it is not the floor. */
-function isOnBox(
-  event: MouseEvent,
-  camera: THREE.OrthographicCamera,
-  canvas: HTMLElement,
-): boolean {
-  const { mapId, delivery } = useWorldStore.getState();
-  const items = useGameStore.getState().home?.items;
-  if (mapId !== 'house' || !items) return false;
-  const boxes = openBoxes(items, delivery?.missing);
-  const ray = boxes.length > 0 ? screenRay(event.clientX, event.clientY, camera, canvas) : null;
-  if (!ray) return false;
-  // The wall of the terrace hides the ones outside, whose cells are negative.
-  const isWall = !facadeView.isDown && stopAtFacade(ray) !== null;
-  const seen = isWall ? boxes.filter(({ at }) => at !== null && at.x >= 0) : boxes;
-  return pieceUnderRay(ray, seen) !== null;
-}
-
 /** A fade, a travel, a shop dialog or the home editor owns the screen: the character waits. */
 function worldInputBlocked(): boolean {
   const world = useWorldStore.getState();
   return world.busy || world.shopId !== null || world.homeEditor !== null;
 }
 
+/** Whether a click on the scene is for the character. */
+function takesInput(): boolean {
+  const { panel, actionMenu } = useGameStore.getState();
+  return panel === null && actionMenu === null && !worldInputBlocked();
+}
+
+/** Does what a right click asks for (TASK-087). */
+function applyTarget(
+  target: SceneTarget,
+  { clientX: screenX, clientY: screenY }: ScenePoint,
+): void {
+  const { openPanel, openActionMenu } = useGameStore.getState();
+  switch (target.kind) {
+    case 'boxes':
+      return openPanel('boxes');
+    case 'fridge':
+      return openPanel('kitchen');
+    case 'wardrobe':
+      return requestWardrobe(target.itemId);
+    case 'dish':
+      return openActionMenu({ target: { kind: 'dish', id: target.dish.id }, screenX, screenY });
+    case 'plate':
+      return openActionMenu({ target: { kind: 'plate', id: target.plate.id }, screenX, screenY });
+  }
+  // A seated character stands up first: seats and doors are asked for again.
+  if (localPlayerRuntime.seated || localPlayerRuntime.transition) {
+    if (localPlayerRuntime.transition !== 'standing-up') requestStandUp();
+    return;
+  }
+  if (target.kind === 'place') return requestWorldTarget(target.target);
+  cancelPendingPlace();
+  cancelPendingSit();
+  localPlayerRuntime.clickTarget = null;
+  localPlayerRuntime.activePath = null;
+  localPlayerRuntime.running = false;
+  openActionMenu({ target: { kind: 'object', id: target.object.id }, screenX, screenY });
+}
+
+/** Walks to a point, from a seat too. */
+function walkTo(point: { readonly x: number; readonly z: number }, running: boolean): void {
+  // A positional transition owns the body: the walk waits for it, or cancels the way down.
+  if (localPlayerRuntime.transition || localPlayerRuntime.seated) {
+    requestStandUp(point, running);
+    return;
+  }
+  cancelPendingSit();
+  cancelPendingPlace();
+  if (useGameStore.getState().controlMode !== 'click') return;
+  localPlayerRuntime.running = running;
+  localPlayerRuntime.clickTarget = { ...point };
+}
+
 /**
- * Click-to-move handler. Subscribes to the store, reads the live camera from
- * the R3F subtree, and writes the target/running flag directly to the mutable
- * `localPlayerRuntime` (no React re-renders per frame).
+ * The mouse and the fingers on the scene: the left button walks and the right one acts (TASK-087). It reads
+ * the live camera from the R3F subtree and writes the target directly to the mutable `localPlayerRuntime`,
+ * so nothing renders again.
  */
-function ClickToMoveInput() {
+function SceneInput() {
   const camera = useThree((state) => state.camera);
   const gl = useThree((state) => state.gl);
   const lastClickAt = useRef<number>(0);
 
-  const resolveWorldTarget = useCallback(
-    (event: MouseEvent): Pointed | null => {
-      if (!(camera instanceof THREE.OrthographicCamera)) return null;
-      // `pointedAt` measures the canvas itself, so the click is mapped with
-      // CSS pixels and stays under the cursor on high-DPR displays.
-      return pointedAt(event, camera, gl.domElement);
-    },
-    [camera, gl],
-  );
-
-  const handleClick = useCallback(
-    (event: MouseEvent) => {
-      const state = useGameStore.getState();
-      if (state.panel !== null || state.actionMenu !== null || worldInputBlocked()) return;
-
-      const pointed = resolveWorldTarget(event);
-      if (!pointed) return;
-      const { world, object } = pointed;
-
-      // A positional transition owns the body. A ground click is queued (stand)
-      // or cancels the sit and resumes walking; object clicks are ignored until
-      // the character has finished standing.
-      if (localPlayerRuntime.transition) {
-        if (localPlayerRuntime.transition === 'standing-up') {
-          if (!object) requestStandUp(world);
-        } else {
-          requestStandUp(object ? undefined : world);
-        }
-        return;
-      }
-
-      // Seated characters cannot walk; any ground click stands first.
-      if (localPlayerRuntime.seated) {
-        requestStandUp(object ? undefined : world);
-        return;
-      }
-
-      const placeTarget = getWorldTargetAt(getActiveWorld(), world.x, world.z);
-      if (placeTarget) {
-        requestWorldTarget(placeTarget);
-        return;
-      }
-
-      if (isOnBox(event, camera as THREE.OrthographicCamera, gl.domElement)) {
-        state.openPanel('boxes');
-        return;
-      }
-
-      if (object) {
-        cancelPendingPlace();
-        cancelPendingSit();
-        localPlayerRuntime.clickTarget = null;
-        localPlayerRuntime.activePath = null;
-        localPlayerRuntime.running = false;
-        state.openActionMenu({
-          objectId: object.id,
-          screenX: event.clientX,
-          screenY: event.clientY,
-        });
-        return;
-      }
-
-      cancelPendingSit();
-      cancelPendingPlace();
-      if (state.controlMode !== 'click') return;
-
-      const now = event.timeStamp;
-      const previousClick = lastClickAt.current;
-      lastClickAt.current = now;
-
-      if (localPlayerRuntime.running) {
-        // A single click while already running cancels the run.
-        localPlayerRuntime.running = false;
-      } else if (previousClick > 0 && now - previousClick <= DOUBLE_CLICK_WINDOW_MS) {
-        // Double-click detected: run to the new target.
-        localPlayerRuntime.running = true;
-        lastClickAt.current = 0;
-      } else {
-        localPlayerRuntime.running = false;
-      }
-
-      localPlayerRuntime.clickTarget = world;
-    },
-    [resolveWorldTarget, camera, gl],
-  );
-
-  const handleDoubleClick = useCallback(
-    (event: MouseEvent) => {
-      const state = useGameStore.getState();
-      if (state.panel !== null || state.actionMenu !== null || worldInputBlocked()) return;
-
-      const pointed = resolveWorldTarget(event);
-      if (!pointed) return;
-      const { world, object } = pointed;
-
-      if (localPlayerRuntime.transition) {
-        if (localPlayerRuntime.transition === 'standing-up' && !object) {
-          requestStandUp(world, true);
-        }
-        if (localPlayerRuntime.transition === 'sitting-down') {
-          requestStandUp(object ? undefined : world, true);
-        }
-        return;
-      }
-      if (localPlayerRuntime.seated) {
-        requestStandUp(object ? undefined : world, true);
-        return;
-      }
-      if (object) return;
-      if (getWorldTargetAt(getActiveWorld(), world.x, world.z)) return;
-      if (state.controlMode !== 'click') return;
-
-      // Browsers fire two `click` events followed by `dblclick`. Reset the
-      // timer so the next single click does not get misclassified.
-      lastClickAt.current = 0;
-      localPlayerRuntime.running = true;
-      localPlayerRuntime.clickTarget = world;
-    },
-    [resolveWorldTarget],
-  );
-
   useEffect(() => {
+    if (!(camera instanceof THREE.OrthographicCamera)) return undefined;
     const canvas = gl.domElement;
-    canvas.addEventListener('click', handleClick);
-    canvas.addEventListener('dblclick', handleDoubleClick);
-    return () => {
-      canvas.removeEventListener('click', handleClick);
-      canvas.removeEventListener('dblclick', handleDoubleClick);
+
+    const onAction = (point: ScenePoint): void => {
+      if (!takesInput()) return;
+      const target = targetUnder(point, camera, canvas);
+      if (target) applyTarget(target, point);
     };
-  }, [gl, handleClick, handleDoubleClick]);
+
+    const onClick = (event: MouseEvent): void => {
+      if (!takesInput()) return;
+      const point = floorUnder(event, camera, canvas);
+      if (!point) return;
+      const previousClick = lastClickAt.current;
+      const isDouble =
+        previousClick > 0 && event.timeStamp - previousClick <= DOUBLE_CLICK_WINDOW_MS;
+      // A single click while already running goes back to walking.
+      const running = isDouble && !localPlayerRuntime.running;
+      lastClickAt.current = running ? 0 : event.timeStamp;
+      walkTo(point, running);
+      remindRightClick(() => targetUnder(event, camera, canvas) !== null);
+    };
+
+    const onDoubleClick = (event: MouseEvent): void => {
+      if (!takesInput()) return;
+      const point = floorUnder(event, camera, canvas);
+      if (!point) return;
+      // Browsers fire two `click` events followed by `dblclick`. Reset the timer so the next single
+      // click does not get misclassified.
+      lastClickAt.current = 0;
+      walkTo(point, true);
+    };
+
+    if (import.meta.env.DEV) {
+      // For browser checks: the page coordinates of a point of the world.
+      const project = (x: number, y: number, z: number) => {
+        const { left, top, width, height } = canvas.getBoundingClientRect();
+        const point = new THREE.Vector3(x, y, z).project(camera);
+        return { x: left + ((point.x + 1) / 2) * width, y: top + ((1 - point.y) / 2) * height };
+      };
+      Object.assign(window, { __simsisProject: project });
+    }
+
+    const detach = attachSceneAction(canvas, onAction);
+    canvas.addEventListener('click', onClick);
+    canvas.addEventListener('dblclick', onDoubleClick);
+    return () => {
+      detach();
+      canvas.removeEventListener('click', onClick);
+      canvas.removeEventListener('dblclick', onDoubleClick);
+    };
+  }, [camera, gl]);
 
   return null;
 }
@@ -374,7 +285,7 @@ export function GameCanvas() {
         <GraphicsEffects key={`effects-${contextRestoreRevision}`} />
         <RendererInfoProbe revision={contextRestoreRevision} />
         <AdaptiveQualityMonitor />
-        <ClickToMoveInput />
+        <SceneInput />
         {debugPath && DebugPathOverlayComponent ? (
           <Suspense fallback={null}>
             <DebugPathOverlayComponent />

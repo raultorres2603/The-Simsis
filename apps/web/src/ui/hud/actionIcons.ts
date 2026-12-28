@@ -3,13 +3,17 @@ import {
   Armchair,
   Bed,
   Coffee,
+  Droplets,
   Footprints,
   Hand,
   HandsFolded,
   MessageCircle,
   PartyPopper,
+  Refrigerator,
   Sandwich,
+  Trash2,
   Utensils,
+  WashingMachine,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -26,3 +30,6 @@ export const ACTION_ICON_COMPONENTS: Record<ActionIcon, LucideIcon> = {
   Sandwich,
   Utensils,
 };
+
+/** What is done only at home (TASK-087): no other player sees it over a head. */
+export const HOME_ICON_COMPONENTS = { Refrigerator, Trash: Trash2, Droplets, WashingMachine };
