@@ -5,6 +5,7 @@ import { useWorldStore } from '../../state/useWorldStore';
 import { localPlayerRuntime } from '../systems/localPlayer';
 import { cancelPendingSit } from '../interactions/localActions';
 import { beginAssembly } from './assembleFurniture';
+import { beginBathroom } from './bathroom';
 import { beginActivity } from './homeActivity';
 import { placeRuntime } from './placeState';
 import { openToWorkers } from './receiveDelivery';
@@ -63,6 +64,11 @@ export function completePendingPlace(): void {
 
   if (pending.target.kind === 'activity') {
     beginActivity(pending.target.request);
+    return;
+  }
+
+  if (pending.target.kind === 'bathroom') {
+    beginBathroom(pending.target.itemId);
     return;
   }
 

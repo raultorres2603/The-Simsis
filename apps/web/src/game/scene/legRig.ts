@@ -36,7 +36,21 @@ export interface LegRig {
    * Puts the feet back where they were, `drop` metres higher: what the whole body was lowered. The knees go
    * towards `forward` and, the more the body goes down, apart.
    */
-  plant(drop: number, forward: THREE.Vector3): void;
+  plant(drop: number, forward: THREE.Vector3, how?: PlantHow): void;
+}
+
+/** For who does not simply crouch (TASK-091). */
+export interface PlantHow {
+  /** Share of how far apart the knees go: less for who sits. */
+  readonly knees?: number;
+  /** Metres each foot goes from where it was, in the world: over the edge of a bathtub. */
+  readonly moved?: { readonly Left: THREE.Vector3; readonly Right: THREE.Vector3 } | null;
+  /** Where on the ground each foot belongs, in the world, and how much of the way it is there. */
+  readonly placed?: {
+    readonly Left: THREE.Vector3;
+    readonly Right: THREE.Vector3;
+    readonly share: number;
+  } | null;
 }
 
 /** How far the knees go apart for each metre the hips go down. */
@@ -147,13 +161,20 @@ export function createLegRig(root: THREE.Object3D): LegRig | null {
         leg.foot.getWorldQuaternion(sole);
       }
     },
-    plant(drop, forward) {
+    plant(drop, forward, { knees = 1, moved = null, placed = null } = {}) {
       solver.save();
       apart.set(forward.z, 0, -forward.x);
       for (const { leg, ankle, sole } of held) {
         ankle.y += drop;
-        const side = leg.side === 'Left' ? KNEES_APART : -KNEES_APART;
+        if (placed) {
+          ankle.x += (placed[leg.side].x - ankle.x) * placed.share;
+          ankle.z += (placed[leg.side].z - ankle.z) * placed.share;
+        }
+        if (moved) ankle.add(moved[leg.side]);
+        const side = (leg.side === 'Left' ? KNEES_APART : -KNEES_APART) * knees;
         pole.copy(forward).addScaledVector(apart, side * drop);
+        // With the legs along the ground, ahead says nothing: the knees of who sits go up.
+        pole.y += 1 - knees;
         leg.foot.updateWorldMatrix(true, false);
         // The sole lies as it did, however the hips have turned since.
         const tilt = leg.foot.getWorldQuaternion(now).invert().premultiply(sole);

@@ -73,7 +73,7 @@ export interface LocalPosition {
 
 /** What an action menu is about: a seat or a bed, or some food or a dirty plate at home (TASK-087). */
 export interface MenuTarget {
-  readonly kind: 'object' | 'dish' | 'plate';
+  readonly kind: 'object' | 'dish' | 'plate' | 'bathroom';
   readonly id: string;
 }
 

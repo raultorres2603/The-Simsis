@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type * as THREE from 'three';
 import { useGameStore } from '../../state/useGameStore';
 import type { AttachmentFrames } from '../cosmetics/applyCosmetics';
+import type { BodyPart } from '../makehuman/wornLooks';
 import type { CharacterLook } from '../makehuman/useCharacterLook';
 import { getAdaptiveLevel } from '../settings/useEffectiveGraphicsConfig';
 import {
@@ -19,6 +20,8 @@ export interface CharacterWardrobeInput {
   readonly frames: AttachmentFrames;
   readonly fitScale: number;
   readonly castShadow: boolean;
+  /** Parts with nothing on (TASK-091). The files of what is off stay loaded, to put it on again at once. */
+  readonly bare: ReadonlySet<BodyPart>;
 }
 
 /**
@@ -27,7 +30,7 @@ export interface CharacterWardrobeInput {
  * passing the returned structure key as the warm-compile version.
  */
 export function useCharacterWardrobe(input: CharacterWardrobeInput) {
-  const { scene, look, frames, fitScale, castShadow } = input;
+  const { scene, look, frames, fitScale, castShadow, bare } = input;
   const setting = useGameStore((state) => state.graphics);
   const quality = getWardrobeQuality(setting);
   const wardrobeRef = useRef<CharacterWardrobe | null>(null);
@@ -47,13 +50,14 @@ export function useCharacterWardrobe(input: CharacterWardrobeInput) {
       fitScale,
       quality,
       castShadow,
+      bare,
     });
     wardrobeRef.current = wardrobe;
     return () => {
       wardrobe.dispose();
       if (wardrobeRef.current === wardrobe) wardrobeRef.current = null;
     };
-  }, [castShadow, fitScale, frames, look, quality, scene]);
+  }, [bare, castShadow, fitScale, frames, look, quality, scene]);
 
   return { wardrobeRef, structure };
 }

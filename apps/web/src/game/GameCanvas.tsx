@@ -27,6 +27,7 @@ import { liveRendererProps } from './liveRendererFactory';
 import { localPlayerRuntime } from './systems/localPlayer';
 import { attachSceneAction, type ScenePoint } from './systems/sceneAction';
 import { floorUnder, targetUnder, type SceneTarget } from './systems/sceneTarget';
+import { isBodyHeld } from './world/bathroom';
 import { remindRightClick, requestWardrobe } from './world/homeActivity';
 import { requestWorldTarget } from './world/placeActions';
 import { cancelPendingPlace } from './world/placeState';
@@ -111,10 +112,10 @@ function ResizeRedraw() {
 
 const DOUBLE_CLICK_WINDOW_MS = 300;
 
-/** A fade, a travel, a shop dialog or the home editor owns the screen: the character waits. */
+/** A fade, a travel, a shop dialog, the home editor or the bathroom owns the character: clicks wait. */
 function worldInputBlocked(): boolean {
   const world = useWorldStore.getState();
-  return world.busy || world.shopId !== null || world.homeEditor !== null;
+  return world.busy || world.shopId !== null || world.homeEditor !== null || isBodyHeld();
 }
 
 /** Whether a click on the scene is for the character. */
@@ -138,6 +139,8 @@ function applyTarget(
       return requestWardrobe(target.itemId);
     case 'dish':
       return openActionMenu({ target: { kind: 'dish', id: target.dish.id }, screenX, screenY });
+    case 'bathroom':
+      return openActionMenu({ target: { kind: 'bathroom', id: target.itemId }, screenX, screenY });
     case 'plate':
       return openActionMenu({ target: { kind: 'plate', id: target.plate.id }, screenX, screenY });
   }

@@ -29,6 +29,17 @@ export interface WornOutfitInput {
   readonly appearance: AvatarAppearance;
   readonly looks: readonly WornLook[];
   readonly castShadow: boolean;
+  /** Parts of the body with nothing on, not even the default garment (TASK-091). */
+  readonly bare?: ReadonlySet<BodyPart>;
+}
+
+/** Slots that have no part of their own and come off with the top. */
+const WITH_TOP: ReadonlySet<WornLook['slot']> = new Set(['neck', 'head', 'face', 'bag']);
+
+/** Whether an item is off. A one-piece comes off with the top, and stays on without its trousers. */
+function isOff({ slot, covers }: WornLook, bare: ReadonlySet<BodyPart>): boolean {
+  if (WITH_TOP.has(slot) || covers.includes('top')) return bare.has('top');
+  return covers.some((part) => bare.has(part));
 }
 
 /**
@@ -49,7 +60,9 @@ export class WornOutfit {
   private readonly cut: { mesh: THREE.Mesh; source: THREE.BufferGeometry }[] = [];
 
   constructor(input: WornOutfitInput) {
-    const { scene, rig, looks } = input;
+    const { scene, rig } = input;
+    const bare = input.bare ?? new Set<BodyPart>();
+    const looks = input.looks.filter((look) => !isOff(look, bare));
     const sex = bodySex(input.appearance.characterModel);
     const parent = rig.reference.parent ?? scene;
     const covered = new Set<BodyPart>();
@@ -71,7 +84,8 @@ export class WornOutfit {
     );
     const top = isWorn('top');
     const hooded = Boolean(top && getWorn(top.asset, sex)!.shape.hood);
-    const topShape = top ? getWorn(top.asset, sex)!.geometry : rig.parts.get('top')?.mesh.geometry;
+    const defaultTop = bare.has('top') ? undefined : rig.parts.get('top')?.mesh.geometry;
+    const topShape = top ? getWorn(top.asset, sex)!.geometry : defaultTop;
     const fitLegs = (geometry: THREE.BufferGeometry, part: BodyPart) => {
       if (part === 'bottom') {
         const waist = topShape ? waistUnderTop(geometry, topShape, rig) : geometry;
@@ -118,6 +132,11 @@ export class WornOutfit {
       for (const part of look.covers) covered.add(part);
     }
 
+    // Nothing takes the place of what is off: neither do the default garments.
+    for (const part of bare) covered.add(part);
+    for (const look of input.looks) {
+      if (isOff(look, bare)) for (const part of look.covers) covered.add(part);
+    }
     // What is left of the default outfit covers its own skin.
     const defaults = scene.userData.hidden as Record<string, string> | undefined;
     for (const part of ['top', 'bottom', 'shoes'] as const) {

@@ -4,6 +4,7 @@ import { refreshHome } from '../home/homeApi';
 import { refreshJob } from '../jobs/jobsApi';
 import { useWorldStore } from '../state/useWorldStore';
 import { AssemblyStatus } from './home/AssemblyStatus';
+import { BathroomStatus } from './home/BathroomStatus';
 import { DeliveryStatus } from './home/DeliveryStatus';
 import { HomeEditorHud } from './home/HomeEditorHud';
 import { KitchenStatus } from './home/KitchenStatus';
@@ -44,6 +45,7 @@ export function Hud() {
         <DeliveryStatus />
         <AssemblyStatus />
         <KitchenStatus />
+        <BathroomStatus />
       </div>
       <ChatDock />
       <BottomDock />

@@ -1,9 +1,10 @@
-import { parkedTops } from '@the-simsis/game-config';
+import { isWashing, parkedTops } from '@the-simsis/game-config';
 import type { HomeItem } from '@the-simsis/game-types';
 import { useEffect, useMemo } from 'react';
 import type * as THREE from 'three';
 import { useWorldStore } from '../../../state/useWorldStore';
 import type { DetailLevel } from '../../settings/GraphicsConfig';
+import type { BathroomViews } from '../../world/bathroom';
 import { NO_SHADOW } from '../mall/MallFurnishing';
 import type { MallSlot } from '../mall/geometryKit';
 import type { MallMaterials } from '../mall/mallMaterials';
@@ -79,6 +80,12 @@ export function HomeMeshes({
 
 const NOTHING: readonly string[] = [];
 
+const toiletsInUse = (all: BathroomViews): string =>
+  Object.values(all)
+    .filter(({ startedAt, act }) => startedAt !== null && !isWashing(act))
+    .map(({ itemId }) => itemId)
+    .join(' ');
+
 /** Every piece that stands in the home: the draft while it is edited, without what is in the air. */
 export function HomeFurniture({
   items,
@@ -91,6 +98,8 @@ export function HomeFurniture({
   const missing = useWorldStore((state) => state.delivery?.missing);
   // What somebody is using is drawn apart, because it opens (TASK-087).
   const inUse = useWorldStore((state) => state.activity?.usedIds);
+  // Only the toilets: nothing of a shower or a bathtub moves. As one text, to draw again when it changes.
+  const toilets = useWorldStore((state) => toiletsInUse(state.bathrooms));
   const structure = useGameStore((state) => state.home?.structure);
   const geometries = useMemo(() => {
     if (isEditing) {
@@ -99,11 +108,15 @@ export function HomeFurniture({
     }
     const isWaiting = (item: HomeItem) => isUnbuilt(item, missing);
     const ready = items.filter(
-      (item) => !missing?.has(item.id) && !isWaiting(item) && !inUse?.has(item.id),
+      (item) =>
+        !missing?.has(item.id) &&
+        !isWaiting(item) &&
+        !inUse?.has(item.id) &&
+        !toilets.split(' ').includes(item.id),
     );
     const parked = structure ? parkedTops({ items, structure }, isWaiting) : undefined;
     return library.merge(ready, items, parked);
-  }, [library, items, inAir, missing, inUse, isEditing, structure]);
+  }, [library, items, inAir, missing, inUse, toilets, isEditing, structure]);
   useEffect(() => () => disposeHomeGeometries(geometries), [geometries]);
   return <HomeMeshes geometries={geometries} palette={palette} />;
 }

@@ -3,25 +3,29 @@ import {
   MALL_WORLD,
   STARTER_HOME_ITEMS,
   STARTER_STRUCTURE,
+  bathroomStand,
   deliveryPlan,
   getMealSpot,
   isWallView,
   type RecipeId,
 } from '@the-simsis/game-config';
-import type { HomeItem, HomePlate } from '@the-simsis/game-types';
+import type { BathroomAct, HomeItem, HomePlate } from '@the-simsis/game-types';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useGameStore } from '../../state/useGameStore';
 import type { HomeState } from '../../home/homeApi';
 import { useWorldStore } from '../../state/useWorldStore';
-import { localPlayerRuntime } from '../systems/localPlayer';
+import { placeLocalPlayer } from '../world/placeLocalPlayer';
 import { getActiveHouse } from '../world/activeWorld';
 import { beginActivity, startCooking, type ActivityRequest } from '../world/homeActivity';
 import { activityPerformer } from '../scene/home/activity/activityPerformer';
-import { playerHands } from '../scene/playerHands';
+import type { WorkPose } from '../scene/workLayer';
+import { bathroomNews, bathroomPieces } from '../world/bathroom';
+import { bathers } from '../scene/home/bathroom/bathers';
 import { deliveryClock } from '../scene/home/delivery/deliveryClock';
-import { performanceOf, performer } from '../scene/home/assembly/performer';
+import type { Performance } from '../scene/home/assembly/AssemblyStage';
+import { performanceOf } from '../scene/home/assembly/performer';
 import type { MotionState } from '../scene/Avatar';
 import { MOVE_FIRST } from '../scene/motion/characterMotion';
 import { CharacterModel } from '../scene/CharacterModel';
@@ -52,7 +56,9 @@ import { GraphicsEffects } from '../settings/GraphicsEffects';
  * `serve:ham-baguette:worktop`, `store:garden-salad`, `wash:sink`, `wash:dishwasher` or `dress`; stopped `at` so many
  * seconds, or running. `dish=recipe:servings:left` leaves a dish on the worktop, and `plates=1` a dirty plate on the
  * table. `follow=<side>,<up>` keeps the camera on who does it, from that many degrees to the left of where they look
- * and above; walls between the two are not drawn (TASK-090).
+ * and above; walls between the two are not drawn (TASK-090). `visit=` has the character use the bathroom (TASK-091):
+ * `pee-standing`, `pee-seated`, `poo`, `shower` or `bath`, `who=remy` for the man; `without=shower,washbasin` leaves
+ * those pieces out, to make room for `add=bathtub@0,0,0`.
  */
 export default function MallProbe() {
   const map = new URLSearchParams(window.location.search).get('map');
@@ -106,8 +112,9 @@ function sampleHome(params: URLSearchParams): HomeState {
     ...item,
     assembly: { by: 'player' as const, done: Number(extra) },
   }));
+  const without = params.get('without')?.split(',') ?? [];
   const items = [
-    ...(params.has('empty') ? [] : SAMPLE_HOME.items),
+    ...(params.has('empty') ? [] : SAMPLE_HOME.items.filter(({ sku }) => !without.includes(sku))),
     ...parse('add').map(({ item }) => item),
     ...boxes,
     ...ordered,
@@ -151,24 +158,9 @@ const PROBE_LOOK = {
   shoeColor: 1,
 } as const;
 
-/** The character who builds, with whatever `PlayerAssembly` says. */
-function ProbeBuilder() {
-  const group = useRef<THREE.Group>(null);
-  const motion = useRef<MotionState>({ moving: false, speed: 0 });
-  useFrame(() => {
-    const performance = performanceOf(PROBE_PLAYER);
-    if (!group.current || !performance) return;
-    const { position, heading, speed } = performance;
-    group.current.position.set(position.x, 0, position.z);
-    group.current.rotation.y = heading;
-    motion.current = { moving: speed > 0, speed };
-  }, MOVE_FIRST);
-  return (
-    <group ref={group}>
-      <CharacterModel appearance={PROBE_LOOK} motion={motion} work={performer.hands} />
-    </group>
-  );
-}
+/** What the character of the page does, whichever scene says so. */
+const probePerformance = (): Performance | null =>
+  performanceOf(PROBE_PLAYER) ?? bathers.get(PROBE_PLAYER) ?? activityPerformer.performance;
 
 /** A dish that was made for `servings` and has `left`. */
 const probeDish = (
@@ -224,21 +216,45 @@ function setUpKitchen(params: URLSearchParams): void {
   else beginActivity(request);
 }
 
-/** The character who uses the furniture, with whatever the scene says. */
-function ProbeUser() {
+/** Begins the visit that `visit=` asks for, beside the piece. */
+function setUpBathroom(params: URLSearchParams): void {
+  const act = params.get('visit') as BathroomAct | null;
+  const use = act === 'shower' ? 'shower' : act === 'bath' ? 'bathtub' : 'toilet';
+  const [item] = act ? bathroomPieces(use) : [];
+  const from = item && bathroomStand(item, getActiveHouse());
+  if (!act || !item || !from) return;
+  const visit = { itemId: item.id, act, from, heading: 0, elapsedMs: 0 };
+  bathroomNews({ type: 'bathroom', playerId: PROBE_PLAYER, visit });
+}
+
+/** The character who builds or uses the furniture, with whatever the scene says. */
+function ProbeUser({ isMan }: { isMan: boolean }) {
   const group = useRef<THREE.Group>(null);
   const motion = useRef<MotionState>({ moving: false, speed: 0 });
+  const hands = useRef<WorkPose | null>(null);
+  const modesty = useWorldStore((state) => state.modesty[PROBE_PLAYER]);
+  const look = useMemo(
+    () => (isMan ? { ...PROBE_LOOK, characterModel: 'remy' as const, hairStyle: 1 } : PROBE_LOOK),
+    [isMan],
+  );
   useFrame(() => {
-    const { performance } = activityPerformer;
+    const performance = probePerformance();
+    hands.current = performance?.work ?? null;
     if (!group.current || !performance) return;
-    const { position, heading, speed } = performance;
-    group.current.position.set(position.x, 0, position.z);
+    const { position, heading, speed, lift = 0 } = performance;
+    group.current.position.set(position.x, lift, position.z);
     group.current.rotation.y = heading;
     motion.current = { moving: speed > 0, speed };
   }, MOVE_FIRST);
   return (
     <group ref={group}>
-      <CharacterModel appearance={PROBE_LOOK} motion={motion} work={playerHands} debugKey="probe" />
+      <CharacterModel
+        appearance={look}
+        motion={motion}
+        work={hands}
+        modesty={modesty}
+        debugKey="probe"
+      />
     </group>
   );
 }
@@ -251,7 +267,7 @@ const FOLLOW_NEAR = 5.1;
 function FollowCamera({ view }: { view: string }) {
   const [side = 0, up = 30] = view.split(',').map((degrees) => THREE.MathUtils.degToRad(+degrees));
   useFrame(({ camera }) => {
-    const { performance } = activityPerformer;
+    const performance = probePerformance();
     if (!performance || !(camera instanceof THREE.OrthographicCamera)) return;
     const { position, heading } = performance;
     camera.position
@@ -276,17 +292,19 @@ function HomeProbe({ map }: { map: 'street' | 'house' }) {
   const px = Number(params.get('px') ?? 3.5);
   const pz = Number(params.get('pz') ?? -1.75);
   const builds = params.has('build');
-  const uses = params.has('do');
+  const uses = params.has('do') || params.has('visit');
   const follow = params.get('follow');
   useEffect(() => {
     if (isWallView(walls)) useGameStore.getState().setWallView(walls);
-    localPlayerRuntime.position = { x: px, z: pz };
+    placeLocalPlayer({ x: px, z: pz }, 0);
   }, [walls, px, pz]);
   useEffect(() => {
     useWorldStore.getState().setMap(map, null);
     const home = sampleHome(new URLSearchParams(window.location.search));
     useGameStore.getState().setHome({ ...home, building, unit });
-    if (map === 'house') setUpKitchen(new URLSearchParams(window.location.search));
+    if (map !== 'house') return;
+    setUpKitchen(new URLSearchParams(window.location.search));
+    setUpBathroom(new URLSearchParams(window.location.search));
   }, [map, building, unit]);
   return (
     <div style={{ position: 'fixed', inset: 0 }}>
@@ -301,14 +319,9 @@ function HomeProbe({ map }: { map: 'street' | 'house' }) {
         <color attach="background" args={['#cfe6f3']} />
         <fog attach="fog" args={['#cfe6f3', 55, config.fogFar]} />
         {map === 'house' ? <HouseSet /> : <StreetSet />}
-        {builds ? (
+        {uses || builds ? (
           <Suspense fallback={null}>
-            <ProbeBuilder />
-          </Suspense>
-        ) : null}
-        {uses ? (
-          <Suspense fallback={null}>
-            <ProbeUser />
+            <ProbeUser isMan={params.get('who') === 'remy'} />
           </Suspense>
         ) : null}
         {follow ? <FollowCamera view={follow} /> : null}

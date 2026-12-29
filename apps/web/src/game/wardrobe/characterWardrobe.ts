@@ -110,6 +110,8 @@ export interface WardrobeOptions {
   readonly castShadow: boolean;
   /** The fitted MakeHuman items; resolved from the equipment when omitted. */
   readonly fitted?: readonly FittedLook[];
+  /** Parts with nothing on (TASK-091). */
+  readonly bare?: ReadonlySet<GarmentSlot>;
 }
 
 export interface WardrobeStepStats {
@@ -183,7 +185,14 @@ export class CharacterWardrobe {
     const looks = makeHuman ? [] : resolveWornGarments(appearance, equipment);
     if (makeHuman) {
       const castShadow = options.castShadow;
-      const outfit = new WornOutfit({ scene, rig, appearance, looks: fitted, castShadow });
+      const outfit = new WornOutfit({
+        scene,
+        rig,
+        appearance,
+        looks: fitted,
+        castShadow,
+        bare: options.bare,
+      });
       (this as { outfit: WornOutfit | null }).outfit = outfit;
       triangles += outfit.triangles;
       for (const part of outfit.covered) {

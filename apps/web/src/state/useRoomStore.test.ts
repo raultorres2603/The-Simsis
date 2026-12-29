@@ -202,20 +202,31 @@ describe('useRoomStore action map', () => {
   });
 });
 
+/** The needs of TASK-091, for the cases that are about the others. */
+const CLEAN = { bladder: 100, hygiene: 100 };
+
 describe('useRoomStore needs (TASK-055)', () => {
   it('stores the owner snapshot and ignores an older one', () => {
     useRoomStore.getState().clearNeeds();
-    useRoomStore.getState().setNeeds({ hunger: 80, thirst: 70, energy: 60 }, 'none', 2000, 5000);
+    useRoomStore
+      .getState()
+      .setNeeds({ hunger: 80, thirst: 70, energy: 60, ...CLEAN }, 'none', 2000, 5000);
     expect(useRoomStore.getState().needsAvailability).toBe('ready');
-    useRoomStore.getState().setNeeds({ hunger: 10, thirst: 10, energy: 10 }, 'none', 1000, 6000);
+    useRoomStore
+      .getState()
+      .setNeeds({ hunger: 10, thirst: 10, energy: 10, ...CLEAN }, 'none', 1000, 6000);
     expect(useRoomStore.getState().needs?.values.hunger).toBe(80);
-    useRoomStore.getState().setNeeds({ hunger: 79, thirst: 69, energy: 61 }, 'sitting', 3000, 7000);
+    useRoomStore
+      .getState()
+      .setNeeds({ hunger: 79, thirst: 69, energy: 61, ...CLEAN }, 'sitting', 3000, 7000);
     expect(useRoomStore.getState().needs).toMatchObject({ activity: 'sitting', receivedAt: 7000 });
   });
 
   it('marks needs unavailable on a null snapshot and keeps them across a roster reset', () => {
     useRoomStore.getState().clearNeeds();
-    useRoomStore.getState().setNeeds({ hunger: 80, thirst: 70, energy: 60 }, 'none', 2000, 5000);
+    useRoomStore
+      .getState()
+      .setNeeds({ hunger: 80, thirst: 70, energy: 60, ...CLEAN }, 'none', 2000, 5000);
     useRoomStore.getState().clearRoster();
     expect(useRoomStore.getState().needs?.values.thirst).toBe(70);
     useRoomStore.getState().setNeeds(null, 'none', 3000, 6000);
@@ -235,7 +246,7 @@ describe('useRoomStore needs (TASK-055)', () => {
       const store = useRoomStore.getState();
       store.clearNeeds();
       store.setStatus('online');
-      store.setNeeds({ hunger: 80, thirst: 60, energy: 50 }, 'none', 2000, 10_000);
+      store.setNeeds({ hunger: 80, thirst: 60, energy: 50, ...CLEAN }, 'none', 2000, 10_000);
       vi.setSystemTime(70_000);
       useRoomStore.getState().setStatus('reconnecting');
       const frozen = useRoomStore.getState().needs!;
@@ -248,7 +259,7 @@ describe('useRoomStore needs (TASK-055)', () => {
       expect(useRoomStore.getState().needs).toBe(frozen);
       useRoomStore
         .getState()
-        .setNeeds({ hunger: 79, thirst: 58, energy: 49 }, 'none', 3000, 600_000);
+        .setNeeds({ hunger: 79, thirst: 58, energy: 49, ...CLEAN }, 'none', 3000, 600_000);
       expect(useRoomStore.getState().needs?.frozen).toBeUndefined();
     });
   });

@@ -9,8 +9,9 @@ import {
   streetOfBuilding,
   unitPosition,
 } from '@the-simsis/game-config';
-import { DoorOpen, MapPin, Refrigerator, Shirt, Sofa } from 'lucide-react';
+import { DoorOpen, MapPin, Refrigerator, Shirt, ShowerHead, Sofa, Toilet } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { requestToilet, requestWash } from '../../game/world/bathroom';
 import { requestWardrobe } from '../../game/world/homeActivity';
 import { travelTo } from '../../game/world/travel';
 import { refreshHome, type HomeState } from '../../home/homeApi';
@@ -96,7 +97,7 @@ function EditHome({ atHome }: { atHome: boolean }) {
   );
 }
 
-/** What a right click on the wardrobe and on the fridge does (TASK-087), for who does not use a mouse. */
+/** What a right click on the furniture does (TASK-087, TASK-091), for who does not use a mouse. */
 function UseHome({ atHome }: { atHome: boolean }) {
   const { t } = useTranslation();
   const closePanel = useGameStore((state) => state.closePanel);
@@ -129,6 +130,30 @@ function UseHome({ atHome }: { atHome: boolean }) {
         >
           <Refrigerator size={18} aria-hidden="true" />
           {t('home.use.kitchen')}
+        </button>
+        <button
+          type="button"
+          className="button button--ghost"
+          disabled={!atHome}
+          onClick={() => {
+            closePanel();
+            requestToilet();
+          }}
+        >
+          <Toilet size={18} aria-hidden="true" />
+          {t('bathroom.toilet')}
+        </button>
+        <button
+          type="button"
+          className="button button--ghost"
+          disabled={!atHome}
+          onClick={() => {
+            closePanel();
+            requestWash();
+          }}
+        >
+          <ShowerHead size={18} aria-hidden="true" />
+          {t('bathroom.wash')}
         </button>
       </div>
       {atHome ? null : <p className="home-card__note">{t('home.use.enterFirst')}</p>}

@@ -44,6 +44,7 @@ import { getGraphicsConfig, type GraphicsConfig } from '../settings/GraphicsConf
 import { useEffectiveGraphicsConfig } from '../settings/useEffectiveGraphicsConfig';
 import { localPlayerRuntime } from '../systems/localPlayer';
 import { findInteractable, getActiveNavGrid, getActiveWorld } from '../world/activeWorld';
+import { cancelBathroom, followLead, isBodyHeld, isStepIntoClosed } from '../world/bathroom';
 import { completePendingPlace } from '../world/placeActions';
 import { stopAssembly } from '../world/assembleFurniture';
 import { stopActivity } from '../world/homeActivity';
@@ -56,7 +57,10 @@ import { MOVE_FIRST } from './motion/characterMotion';
 import { CharacterModel, type CharacterLod } from './CharacterModel';
 import { arrivalSpeed, rampSpeed, updateRemoteSpeed } from './locomotion';
 import { activityPerformer } from './home/activity/activityPerformer';
-import { ownPerformance, performanceOf, performer } from './home/assembly/performer';
+import { bathers } from './home/bathroom/bathers';
+import type { Performance } from './home/assembly/AssemblyStage';
+import { ownPerformance, performanceOf } from './home/assembly/performer';
+import type { WorkPose } from './workLayer';
 import { playerHands } from './playerHands';
 import { PlayerSpeechBubbles } from './SpeechBubbles';
 
@@ -442,6 +446,12 @@ export function Npcs() {
   );
 }
 
+/** What the player of this window does in the bathroom, if they are in it (TASK-091). */
+const ownBathing = () => {
+  const { selfId } = useRoomStore.getState();
+  return selfId ? (bathers.get(selfId) ?? null) : null;
+};
+
 export function PlayerAvatar() {
   const group = useRef<THREE.Group>(null);
   const name = useGameStore((state) => state.playerName);
@@ -456,6 +466,7 @@ export function PlayerAvatar() {
   const lastMinimapPosition = useRef<{ x: number; z: number } | null>(null);
   const wasMoving = useRef(false);
   const selfId = useRoomStore((state) => state.selfId);
+  const modesty = useWorldStore((state) => (selfId ? state.modesty[selfId] : undefined));
   const latestEmotes = useRoomStore((state) => state.latestEmotes);
   const emote = selfId ? (latestEmotes[selfId] ?? null) : null;
   const latestMeal = useRoomStore((state) => (selfId ? state.latestMeals[selfId] : undefined));
@@ -507,7 +518,7 @@ export function PlayerAvatar() {
     if (group.current) {
       group.current.position.set(
         localPlayerRuntime.position.x,
-        localPlayerRuntime.visualOffsetY,
+        localPlayerRuntime.visualOffsetY + (ownBathing()?.lift ?? 0),
         localPlayerRuntime.position.z,
       );
       group.current.rotation.y = localPlayerRuntime.rotation;
@@ -577,17 +588,31 @@ export function PlayerAvatar() {
         localPlayerRuntime.rotation,
         getActiveWorld().geometry,
       );
-      localPlayerRuntime.position = applySeatedObstacles(current, next, seatedCircles);
+      const free = applySeatedObstacles(current, next, seatedCircles);
+      if (!isStepIntoClosed(current, free)) {
+        localPlayerRuntime.position = free;
+        return;
+      }
+      // The door is closed: the walk ends before it.
+      cancelPendingSit();
+      cancelPendingPlace();
+      localPlayerRuntime.clickTarget = null;
+      pathFollowerRef.current = null;
     };
 
-    const anyKey =
-      keys.current.forward || keys.current.backward || keys.current.left || keys.current.right;
+    // On the way out of a bathroom that closes, or washing: the character goes by itself (TASK-091).
+    const isLed = followLead();
+    const isHeld = isLed || isBodyHeld();
+    if (isHeld && !isLed) localPlayerRuntime.clickTarget = null;
+    const { forward: up, backward, left, right } = keys.current;
+    const anyKey = !isHeld && (up || backward || left || right);
     // Wanting to go anywhere is a way to stop putting furniture together (TASK-084).
     if (anyKey || localPlayerRuntime.clickTarget) {
       stopAssembly();
       stopActivity();
+      cancelBathroom();
     }
-    const building = ownPerformance();
+    const building = ownPerformance() ?? ownBathing();
     const working = building ?? activityPerformer.performance;
     const seatedAtStart = localPlayerRuntime.seated !== null;
     const transitionAtStart = localPlayerRuntime.transition;
@@ -743,8 +768,10 @@ export function PlayerAvatar() {
       }
     } else {
       // Keyboard mode (or click mode without a target): WASD drives the avatar.
-      const forward = (keys.current.forward ? 1 : 0) - (keys.current.backward ? 1 : 0);
-      const strafe = (keys.current.right ? 1 : 0) - (keys.current.left ? 1 : 0);
+      const pull = (positive: boolean, negative: boolean): number =>
+        isHeld ? 0 : Number(positive) - Number(negative);
+      const forward = pull(up, backward);
+      const strafe = pull(right, left);
       directionX = -forward + strafe;
       directionZ = -forward - strafe;
       const length = Math.hypot(directionX, directionZ);
@@ -804,7 +831,7 @@ export function PlayerAvatar() {
     if (group.current) {
       group.current.position.set(
         localPlayerRuntime.position.x,
-        localPlayerRuntime.visualOffsetY,
+        localPlayerRuntime.visualOffsetY + (working?.lift ?? 0),
         localPlayerRuntime.position.z,
       );
       if (moving && !working) {
@@ -884,6 +911,7 @@ export function PlayerAvatar() {
         heldItemId={carried ?? meal?.itemId ?? null}
         meal={meal}
         work={playerHands}
+        modesty={modesty}
         debugKey="local"
         variantSeed={selfId ?? 'local'}
         getPosition={getLocalPosition}
@@ -894,12 +922,18 @@ export function PlayerAvatar() {
   );
 }
 
-/** Puts the avatar of another window where the piece it builds says (TASK-084). False when it builds none. */
-function followBuilder(body: THREE.Group, motion: MotionState, playerId: string): boolean {
-  const building = performanceOf(playerId);
-  if (!building) return false;
-  const { position, heading, speed } = building;
-  body.position.set(position.x, 0, position.z);
+/**
+ * Puts the avatar of another window where the piece it builds (TASK-084) or the bathroom (TASK-091) says. False when
+ * it does neither.
+ */
+function followPerformance(
+  body: THREE.Group,
+  motion: MotionState,
+  performance: Performance | null,
+): boolean {
+  if (!performance) return false;
+  const { position, heading, speed, lift = 0 } = performance;
+  body.position.set(position.x, lift, position.z);
   body.rotation.y = heading;
   motion.moving = speed > 0;
   motion.speed = speed;
@@ -964,6 +998,8 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
   const latestAction = useRoomStore((state) => state.latestActions[player.id]);
   const seated = latestAction?.seated != null;
   const atHome = useWorldStore((state) => state.mapId === 'house');
+  const modesty = useWorldStore((state) => state.modesty[player.id]);
+  const hands = useRef<WorkPose | null>(null);
   const meal = useRoomStore((state) => state.latestMeals[player.id]) ?? null;
   const seatedActionId = latestAction?.seated?.actionId ?? null;
   const action = buildRemoteActionTrigger({
@@ -998,7 +1034,9 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
     if (!runtime || !group.current) return;
 
     const safeDelta = Math.min(delta, 0.05);
-    if (followBuilder(group.current, motion.current, player.id)) return;
+    const performance = performanceOf(player.id) ?? bathers.get(player.id) ?? null;
+    hands.current = performance?.work ?? null;
+    if (followPerformance(group.current, motion.current, performance)) return;
     const fromX = group.current.position.x;
     const fromZ = group.current.position.z;
     target.current.set(runtime.position.x, 0, runtime.position.z);
@@ -1042,7 +1080,8 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
         seated={seated}
         seatedActionId={seatedActionId}
         onActionFrame={handleActionFrame}
-        work={atHome ? performer.hands : undefined}
+        work={atHome ? hands : undefined}
+        modesty={modesty}
         debugKey={`remote:${player.id}`}
         variantSeed={player.id}
         getPosition={getRemotePosition}

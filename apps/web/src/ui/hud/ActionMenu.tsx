@@ -31,6 +31,7 @@ export function ActionMenu() {
   // The same with what is in the hands, and with the food and the plates at home.
   useWorldStore((state) => state.heldItem);
   useWorldStore((state) => state.kitchen);
+  useWorldStore((state) => state.bathrooms);
   const [hovered, setHovered] = useState<string | null>(null);
   const firstActionRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();

@@ -7,6 +7,7 @@ import { useReducedMotion } from '../../../boot/useReducedMotion';
 import { useWorldStore } from '../../../state/useWorldStore';
 import type { DetailLevel } from '../../settings/GraphicsConfig';
 import { localPlayerRuntime } from '../../systems/localPlayer';
+import { closedDoors } from '../../world/bathroom';
 import { disposeSlots } from '../mall/geometryKit';
 import type { MallMaterials } from '../mall/mallMaterials';
 import { CLEAR_ALPHA, type FinishMaterials } from './finishMaterials';
@@ -33,7 +34,16 @@ interface Props {
 }
 
 /** A door leaf that opens for the player, and fades when it would hide them. */
-function Door({ leaf, materials }: { leaf: DoorLeaf; materials: MallMaterials }) {
+function Door({
+  leaf,
+  materials,
+  isHeld,
+}: {
+  leaf: DoorLeaf;
+  materials: MallMaterials;
+  /** Closed whoever is near: somebody washes behind it (TASK-091). */
+  isHeld: boolean;
+}) {
   const pivot = useRef<THREE.Group>(null);
   const turn = useRef(0);
   const reducedMotion = useReducedMotion();
@@ -59,7 +69,7 @@ function Door({ leaf, materials }: { leaf: DoorLeaf; materials: MallMaterials })
     if (!group) return;
     // Nobody goes through the doors of a flat that is being edited, nor behind them.
     const player = useWorldStore.getState().homeEditor ? NOWHERE : localPlayerRuntime.position;
-    const angle = doorIsOpen(leaf.door, player) ? leaf.openAngle : 0;
+    const angle = !isHeld && doorIsOpen(leaf.door, player) ? leaf.openAngle : 0;
     turn.current = reducedMotion
       ? angle
       : THREE.MathUtils.damp(turn.current, angle, DOOR_SPEED, delta);
@@ -148,6 +158,9 @@ export function HouseWalls({ materials, finishes, structure, saved, shown, detai
     [leaves],
   );
 
+  const bathrooms = useWorldStore((state) => state.bathrooms);
+  const held = useMemo(() => closedDoors(bathrooms), [bathrooms]);
+
   return (
     <>
       <group visible={shown === 'full'}>
@@ -155,7 +168,12 @@ export function HouseWalls({ materials, finishes, structure, saved, shown, detai
       </group>
       <group visible={shown === 'half' || shown === 'full'}>
         {leaves.map((leaf) => (
-          <Door key={leaf.door.id} leaf={leaf} materials={materials} />
+          <Door
+            key={leaf.door.id}
+            leaf={leaf}
+            materials={materials}
+            isHeld={held.has(leaf.door.id)}
+          />
         ))}
       </group>
     </>

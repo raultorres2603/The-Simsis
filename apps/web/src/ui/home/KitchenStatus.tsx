@@ -1,6 +1,6 @@
 import { getRecipe } from '@the-simsis/game-config';
 import { ChefHat, Droplets } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import {
   requestCooking,
   requestServing,
@@ -19,6 +19,7 @@ import { useWorldStore } from '../../state/useWorldStore';
 import { ProgressBar } from '../components/ProgressBar';
 import { chooseOption, plateOptions } from '../hud/menuOptions';
 import { servingsText } from './kitchenText';
+import { Pill } from './Pill';
 import { usePieces } from './usePieces';
 
 const LOOK_MS = 400;
@@ -33,28 +34,6 @@ function useStep(cooking: CookingView) {
   }, [cooking]);
   const { steps } = getRecipe(cooking.recipeId)!;
   return { step: steps[index]!, number: index + 1, count: steps.length };
-}
-
-function Pill({
-  label,
-  icon,
-  text,
-  children,
-}: {
-  label: string;
-  icon: ReactNode;
-  text: ReactNode;
-  children?: ReactNode;
-}) {
-  return (
-    <section className="home-status__pill" aria-label={label}>
-      <span className="home-status__icon" aria-hidden="true">
-        {icon}
-      </span>
-      <div className="home-status__text">{text}</div>
-      {children}
-    </section>
-  );
 }
 
 /** How far the dish is, with a way to stop or to go on. */

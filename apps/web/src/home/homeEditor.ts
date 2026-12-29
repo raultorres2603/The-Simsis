@@ -111,7 +111,7 @@ export function openHomeEditor(): boolean {
   // The room stops them too, before anything is saved.
   stopAssembly();
   const { home, closePanel, closeActionMenu } = useGameStore.getState();
-  const { mapId, busy, homeEditor, delivery } = useWorldStore.getState();
+  const { mapId, busy, homeEditor, delivery, bathrooms } = useWorldStore.getState();
   if (mapId !== 'house' || busy || homeEditor) return false;
   if (!home || useRoomStore.getState().status !== 'online') {
     editorToast('editor.offline');
@@ -119,6 +119,10 @@ export function openHomeEditor(): boolean {
   }
   if (localPlayerRuntime.seated || localPlayerRuntime.transition) {
     editorToast('editor.standUp');
+    return false;
+  }
+  if (Object.keys(bathrooms).length > 0) {
+    editorToast('editor.waitForBathroom');
     return false;
   }
   if (delivery?.stage === 'working') {

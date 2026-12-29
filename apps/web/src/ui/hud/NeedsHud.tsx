@@ -1,5 +1,14 @@
 import { NEEDS_SYNC, type NeedId } from '@the-simsis/game-config';
-import { ChevronDown, ChevronUp, Droplet, Utensils, Zap, type LucideIcon } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronUp,
+  Droplet,
+  ShowerHead,
+  Toilet,
+  Utensils,
+  Zap,
+  type LucideIcon,
+} from 'lucide-react';
 import { memo, useEffect, useId, useMemo, useState } from 'react';
 import { useTranslation } from '../../state/useGameStore';
 import { useRoomStore } from '../../state/useRoomStore';
@@ -9,6 +18,8 @@ const NEED_ICONS: Record<NeedId, LucideIcon> = {
   hunger: Utensils,
   thirst: Droplet,
   energy: Zap,
+  bladder: Toilet,
+  hygiene: ShowerHead,
 };
 
 const NeedBar = memo(function NeedBar({ row, expanded }: { row: NeedRow; expanded: boolean }) {

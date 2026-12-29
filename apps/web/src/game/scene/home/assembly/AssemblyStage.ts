@@ -65,6 +65,8 @@ export interface Performance {
   /** Metres a second. */
   readonly speed: number;
   readonly work: WorkPose | null;
+  /** Height of what they stand on, in metres: the floor when it is not said (TASK-091). */
+  readonly lift?: number;
 }
 
 /** Somebody who puts a piece together, from one step to the last one or until they stop. */
