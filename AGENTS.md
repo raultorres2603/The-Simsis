@@ -53,6 +53,15 @@ implementation decisions without asking for routine clarification or approval. A
 when an essential decision cannot be inferred safely or explicit authorization is required by the
 user or a security, cost, architecture, destructive-operation, or other approval boundary.
 
+**Standing authorization for subagents.** The project owner authorizes delegation, without asking each time, in two cases:
+
+- **Truly parallel work:** two or more bounded tasks that do not depend on each other and do not write the same files. Never run
+  two writers in one worktree.
+- **Independent review:** a fresh-context, read-only review of a risky or large diff.
+
+Anything else needs a request from the user; complexity alone is not a reason. A subagent gets no permission that the current agent
+lacks, and the current agent checks its result and stays responsible for it.
+
 Write a testable specification under `docs/specs/` for behavior changes, with section 14 documenting
 impact; carry it through implementation and verification. Review the actual diff and evidence. A
 fresh-context reviewer may provide independent review when useful; never describe self-review as
@@ -248,8 +257,8 @@ Respect sites' automation restrictions, including the ShareTextures manual-only 
 
 ## Tool assets
 
-`.agents/skills/**` contains third-party skill assets. It is not application code and is excluded
-from ESLint and Prettier. Do not edit tool assets to make a quality gate pass; fix the application
+`.agents/skills/**` contains the skills: third-party assets and the four of this project. It is not application code and is
+excluded from ESLint and Prettier. Do not edit tool assets to make a quality gate pass; fix the application
 code or the ignore configuration instead.
 
 ## Skills
@@ -273,12 +282,12 @@ can match several lines. Questions and reports with no change need none.
 In Pi a hook compares the changed files with the skills read and names the missing ones before the end
 ([rules](.agents/pi/skillRouting.ts)). Change the list and the hook together.
 
-The skills of this project live in `.agents/repo-skills/`:
-[`maintainable-code`](.agents/repo-skills/maintainable-code/SKILL.md),
-[`browser-fps-benchmarks`](.agents/repo-skills/browser-fps-benchmarks/SKILL.md),
-[`local-supabase-dev-stack`](.agents/repo-skills/local-supabase-dev-stack/SKILL.md) and
-[`pi-agent-profile-routing`](.agents/repo-skills/pi-agent-profile-routing/SKILL.md). List a new one here in the same change.
-The existing generic skills in `.agents/skills/` are shared, versioned assets: keep their names and
+Every skill lives in `.agents/skills/`. Those written for this project are
+[`maintainable-code`](.agents/skills/maintainable-code/SKILL.md),
+[`browser-fps-benchmarks`](.agents/skills/browser-fps-benchmarks/SKILL.md),
+[`local-supabase-dev-stack`](.agents/skills/local-supabase-dev-stack/SKILL.md) and
+[`pi-agent-profile-routing`](.agents/skills/pi-agent-profile-routing/SKILL.md). List a new one here in the same change.
+The other, existing generic skills in `.agents/skills/` are shared, versioned assets: keep their names and
 paths stable unless a migration is explicitly planned. New generic skills belong in the agent's global setup unless the user
 approves sharing them in this repository. These instructions and the art direction override generic skills.
 

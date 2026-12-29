@@ -5,7 +5,7 @@ investigations. They were moved here from a private agent folder. They are not p
 and `pnpm check` does not run them. Lint and formatting pass on this folder.
 
 The reusable FPS benchmark is `scripts/benchmark-fps.mjs` at the top of `scripts/`. Use the
-[`browser-fps-benchmarks`](../../.agents/repo-skills/browser-fps-benchmarks/SKILL.md) skill for
+[`browser-fps-benchmarks`](../../.agents/skills/browser-fps-benchmarks/SKILL.md) skill for
 before/after runs.
 
 ## Before you run anything

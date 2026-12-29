@@ -42,9 +42,11 @@ work. Historical task records and reviews describe their own time and are not re
 6. Follow the branch and pull-request policy in `AGENTS.md`. The user performs the final review and
    merge. Report blockers rather than claiming completion without the required evidence.
 
-Delegation is optional. When helpful and authorized, use an available subagent and provide a focused
-brief, scope and evidence; never assume a particular agent name exists. If delegation is unavailable,
-continue directly where possible and report any limitation on independence.
+Delegation is optional. `AGENTS.md` gives a standing authorization for truly parallel work and for
+independent reviews; any other delegation needs a request from the user. When it is helpful and
+authorized, use an available subagent and provide a focused brief, scope and evidence; never assume a
+particular agent name exists. If delegation is unavailable, continue directly where possible and
+report any limitation on independence.
 
 ## Instruction files
 
@@ -59,7 +61,7 @@ continue directly where possible and report any limitation on independence.
 
 Provider and model choices remain user-local. Do not commit credentials, local session state or
 machine-specific MCP paths. Before authorized Pi delegation, follow the
-[profile routing skill](../../.agents/repo-skills/pi-agent-profile-routing/SKILL.md): discover the
+[profile routing skill](../../.agents/skills/pi-agent-profile-routing/SKILL.md): discover the
 available roles instead of guessing names. Native roles can inherit the active Claude (`anthropic`)
 or ChatGPT/Codex (`openai-codex`) model; user and project overrides may alter the effective model.
 The external CLI adapters are separate executables, not provider selections, and require their own
@@ -85,9 +87,8 @@ pi --version
 ```
 
 Open a terminal in the repository root and run `pi`. Review the project trust prompt. Pi loads
-`AGENTS.md`, discovers portable skills under `.agents/skills/` and loads repository-only skills from
-`.agents/repo-skills/`. Once the project is trusted, Pi resolves the pinned `pi-subagents` package
-in `.pi/settings.json`. After reviewing the declaration, use `pi list --approve` to verify the
+`AGENTS.md` and discovers every skill under `.agents/skills/`. Once the project is trusted, Pi
+resolves the pinned `pi-subagents` package in `.pi/settings.json`. After reviewing the declaration, use `pi list --approve` to verify the
 installation. Use `/login` inside Pi to choose and authenticate an available provider.
 
 - `/simsis-status` shows Git branch and working tree status; the startup hook shows a summary.
@@ -151,15 +152,15 @@ a configuration file, and pin versions instead of using `@latest`. This is user 
 
 ## Skill selection and distribution
 
-The existing generic skills under `.agents/skills/` are versioned shared assets, not an instruction
-to copy every new generic skill into this repository. New repository-specific skills belong under
-`.agents/repo-skills/`; new generic skills belong in the agent's global setup unless the user approves
-sharing them here. Preserve existing skill names and paths unless a migration is planned.
+Every skill of the repository lives in `.agents/skills/`: the generic ones, which are versioned shared
+assets, and those written for this project, which `AGENTS.md` names. New repository-specific skills go
+there too; new generic skills belong in the agent's global setup unless the user approves sharing them
+here. Preserve existing skill names and paths unless a migration is planned.
 
 [`AGENTS.md`](../../AGENTS.md#skills) lists the skills for each kind of work. `design-taste-frontend`, `openai-docs` and
 `find-skills` have `disable-model-invocation`: Pi does not offer them to the model, and `/skill:<name>` loads them.
 
-[`maintainable-code`](../../.agents/repo-skills/maintainable-code/SKILL.md) says how code is split, named and cleaned up here. ESLint
+[`maintainable-code`](../../.agents/skills/maintainable-code/SKILL.md) says how code is split, named and cleaned up here. ESLint
 limits complexity (20), lines in a function (120) and nesting (4). `eslint-suppressions.json` counts what was already over them
 in TASK-079 and may only shrink.
 
