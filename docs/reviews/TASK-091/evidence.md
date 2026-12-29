@@ -24,6 +24,9 @@ Also there:
 - A bathtub bought for 599 € (2,000 € → 1,401 €) in place of the shower and the washbasin. The delivery was skipped by hand in the database. Then the whole
   bath, on Ultra, seen from a window on Low with whole walls and with only the skirting.
 
+The images of the containers were built again at the end: all healthy, the container smoke test passed, and a new account took a shower from
+the Home panel of the served build, cut it short and dressed.
+
 `scripts/verify-local-supabase.sh`: 81 checks passed. `supabase/local/verify.sql` passed in the migration container.
 
 ## What was looked at
