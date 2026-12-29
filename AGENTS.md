@@ -96,7 +96,8 @@ green result — and never declare a PR done with a failing check.
 - **Only a stable GitHub Release that the owner publishes deploys** ([Deployment](docs/technical/deployment.md), ADR-0009). No other trigger, no
   hosted environment besides production, no `wrangler deploy` or `supabase db push` by hand. An agent never publishes a release, runs the
   rollback or uses `release:bootstrap --apply` unless the user asks for it in that request.
-- The secrets of production are only in the GitHub environment `production`, and only the last job of `release.yml` and `rollback.yml` uses it. A new
+- The secrets of production are only in the GitHub environment `production`, and only the last job of `release.yml` and `rollback.yml` uses it. The
+  environment `backups` is for `daily-backup.yml` alone and never gets a key that deploys. A new
   secret or variable goes in `scripts/release/requirements.mjs`, the workflow and the table of the deployment page.
 - Migrations add first and remove later: the version that is running must work with the new schema. A destructive one needs its reason in
   `supabase/destructive-migrations.json`. A new table or function must pass `supabase/checks/security_posture.sql`; a function that the browser may call goes in its list.

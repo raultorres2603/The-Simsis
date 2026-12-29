@@ -48,11 +48,12 @@ R2 is not used: it asks for a card, and every file of the client fits in Pages.
 
 ## Workflows
 
-| Workflow       | Starts with                                 | What it does                                                                              | Secrets           |
-| -------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------- | ----------------- |
-| `ci.yml`       | Pull request to `main`, push to `main`      | Every quality and security gate, and a rehearsal of production with a disposable database | None              |
-| `release.yml`  | A published release                         | Validates, builds, migrates, deploys, checks and, if it fails, restores                   | Only the last job |
-| `rollback.yml` | The owner, on the tag of an earlier release | Puts back versions that Cloudflare already has                                            | Only the last job |
+| Workflow           | Starts with                                 | What it does                                                                              | Secrets                   |
+| ------------------ | ------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------- |
+| `ci.yml`           | Pull request to `main`, push to `main`      | Every quality and security gate, and a rehearsal of production with a disposable database | None                      |
+| `release.yml`      | A published release                         | Validates, builds, migrates, deploys, checks and, if it fails, restores                   | Only the last job         |
+| `rollback.yml`     | The owner, on the tag of an earlier release | Puts back versions that Cloudflare already has                                            | Only the last job         |
+| `daily-backup.yml` | Every day at 03:17 UTC, or by hand          | Copies the database, encrypted, and changes nothing                                       | An environment of its own |
 
 `release.yml`, in order. Each step stops the next ones when it fails:
 
@@ -107,6 +108,9 @@ The owner does this once. Items 1 to 5 need decisions, an identity or a public n
    pnpm release:bootstrap accounts --apply
    # BACKUP_KEY_FILE: where to write the private key
    pnpm release:bootstrap backups --apply
+   # SUPABASE_POOLER_HOST: in the dashboard, Connect, Session pooler
+   pnpm release:bootstrap daily --apply
+   gh secret set SUPABASE_DB_PASSWORD --env backups
    pnpm release:bootstrap status                # must say: Everything is set
    ```
 
@@ -154,6 +158,9 @@ None of them is in the repository. The browser only gets the first five.
 | `BACKUP_DEPLOY_KEY`                   | `production` secret   | SSH key that writes in the repository of the backups and nowhere else          |
 | `SMOKE_EMAIL_A`, `SMOKE_EMAIL_B`      | `production` secret   | Test accounts, confirmed by the bootstrap                                      |
 | `SMOKE_PASSWORD`                      | `production` secret   | Their password                                                                 |
+
+The environment `backups` repeats `SUPABASE_PROJECT_REF`, `BACKUP_REPOSITORY`, `BACKUP_CERTIFICATE` and `SUPABASE_DB_PASSWORD`, adds
+`SUPABASE_POOLER_HOST` and has a `BACKUP_DEPLOY_KEY` of its own. **When the password of the database changes, change it in both.**
 
 The SMTP key of Brevo is only in Supabase. `VITE_MULTIPLAYER` is always `on` in production. `ALLOW_GUESTS` does not exist there. Repository
 variables are used for the public values so that the job that builds has no access to the environment.
@@ -208,14 +215,23 @@ Cloudflare keeps the last 100 versions; older ones can disappear after 30 days, 
 
 ## Recovery of the database
 
-Supabase Free makes no backups. The pipeline makes one before each migration, and only then: **data that players create between two migrations has
-no other copy.** Each backup is a branch `backup-<date>-<version>` of the private repository, encrypted; the last ten stay. The private key is only
-with the owner.
+Supabase Free makes no backups. There are two kinds, both encrypted branches of the private repository, and the private key is only with
+the owner:
+
+- `daily-<date>`, every day. The last 14 stay. **What players did since the last one is lost** if the database is lost.
+- `backup-<date>-<version>`, before each migration. The last ten stay, whatever the daily ones do.
+
+A copy without accounts, profiles, wallets or the history of migrations is refused, and a failure opens one issue. The daily one uses the GitHub
+environment `backups`: only `main` can use it, and it holds the password of the database and a key that writes in the repository of the backups, but
+nothing that deploys. That password can also write in the database, so it deserves the same care as those of production.
+
+To make one now: `gh workflow run daily-backup.yml`. GitHub can start a scheduled run late, and **turns the schedule off after 60 days without
+activity in the repository**. Turn it on again in Actions.
 
 To restore, in a **new** project (the script refuses one that has tables):
 
 ```sh
-git clone --branch backup-<date>-<version> git@github.com:<owner>/The-Simsis-backups.git backup
+git clone --branch <name of the backup> git@github.com:<owner>/The-Simsis-backups.git backup
 BACKUP_KEY_FILE=<private key> DATABASE_URL=<session pooler URL of the new project> \
   bash scripts/release/restore-backup.sh backup/backup.tar.gz.cms
 ```
@@ -248,19 +264,20 @@ environment: the Workers do not accept its origin, so nobody can play there.
 
 The issue and the summary say in which step it stopped.
 
-| Message                                           | What to do                                                                                             |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `Production is not configured` / `Not configured` | `pnpm release:bootstrap status` lists what is missing                                                  |
-| `cannot be deployed`                              | It gives the reasons. Almost always, publish a new version from `main`                                 |
-| `the Supabase project is INACTIVE`                | Restore it in the dashboard and run the failed jobs again                                              |
-| `Supabase Auth differs from the repository`       | Somebody changed the dashboard, or the templates changed in Git. Run the bootstrap step `supabase`     |
-| `Drift`                                           | Somebody changed the hosted database by hand. Find out what, and bring it to Git as a migration        |
-| `Security posture`                                | A table or function is open. The applications were not deployed. Close it with a new migration at once |
-| `The deployment is not recorded`                  | Production is healthy but GitHub does not know. Run the failed jobs again                              |
-| `Not everything went back`                        | Production has parts of two versions. Run the rollback workflow on the last healthy tag                |
-| `Production was not restored`                     | Read the reason. Try the rollback workflow; if it refuses, publish a fix                               |
-| `is refused` for a key                            | The key was revoked or belongs to another project                                                      |
-| A check of `Check production` fails once          | Look at whether it was restored, then run the failed jobs again                                        |
+| Message                                           | What to do                                                                                                                          |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `Production is not configured` / `Not configured` | `pnpm release:bootstrap status` lists what is missing                                                                               |
+| `cannot be deployed`                              | It gives the reasons. Almost always, publish a new version from `main`                                                              |
+| `the Supabase project is INACTIVE`                | Restore it in the dashboard and run the failed jobs again                                                                           |
+| `Supabase Auth differs from the repository`       | Somebody changed the dashboard, or the templates changed in Git. Run the bootstrap step `supabase`                                  |
+| Issue `Daily backup failed`                       | Read the run. If the password was changed: `gh secret set SUPABASE_DB_PASSWORD --env backups`. If the project is paused, restore it |
+| `Drift`                                           | Somebody changed the hosted database by hand. Find out what, and bring it to Git as a migration                                     |
+| `Security posture`                                | A table or function is open. The applications were not deployed. Close it with a new migration at once                              |
+| `The deployment is not recorded`                  | Production is healthy but GitHub does not know. Run the failed jobs again                                                           |
+| `Not everything went back`                        | Production has parts of two versions. Run the rollback workflow on the last healthy tag                                             |
+| `Production was not restored`                     | Read the reason. Try the rollback workflow; if it refuses, publish a fix                                                            |
+| `is refused` for a key                            | The key was revoked or belongs to another project                                                                                   |
+| A check of `Check production` fails once          | Look at whether it was restored, then run the failed jobs again                                                                     |
 
 ## Verification
 
