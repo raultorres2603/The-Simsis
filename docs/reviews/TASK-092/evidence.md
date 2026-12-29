@@ -1,7 +1,7 @@
 # TASK-092 — Evidence
 
-Run on 2026-12-29 on this computer (Fedora, Node 24.24.0, Podman, Supabase CLI 3.8.0, Wrangler 4.171.0). **Nothing was deployed.** No hosted project, Worker,
-Pages project or release was created.
+Run on 2026-12-29 on this computer (Fedora, Node 24.24.0, Podman, Supabase CLI 3.8.0, Wrangler 4.171.0). **Nothing was deployed** in these
+checks. The first release came later: last section.
 
 ## What was run
 
@@ -58,3 +58,16 @@ The fixes were tested by the author and were not reviewed again.
 - Brevo, its DNS records and the arrival of mail.
 - A complete run of `release.yml` and `rollback.yml`. GitHub accepts the files; their jobs have never run.
 - How many players fit in the free plans, and how long players are disconnected during a release.
+
+## First release: `v0.1.0`, 2026-12-29
+
+[Run 52586893853](https://github.com/raultorres2603/The-Simsis/actions/runs/52586893853), commit `092c62b`.
+
+- **First attempt: failed.** The 30 migrations, both Workers and the web were deployed. Accounts, persistence, permissions, movement and chat passed. Three
+  checks failed: one answer 500 instead of 403 from the game server, a 522 in `/favicon.svg` and a connection that failed. There was no earlier release
+  to restore, so it said so and opened issue 90.
+- **Cause.** The addresses were new and the network of Cloudflare was not ready. Cloudflare counted no error in the game server, and minutes later 145
+  repeated checks had none. The pipeline only waited for the versions.
+- **Second attempt, same commit: passed**, with its 15 checks, and it was recorded as healthy.
+- **In a browser**, 1366 × 768 and 390 × 844: the entry screen looks right, 250 files with 200 and no error in the console. Nobody signed in by hand.
+- **Fix.** The checks also ask again after a 5xx. An answer that lets somebody in is never asked again.

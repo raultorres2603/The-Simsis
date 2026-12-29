@@ -38,8 +38,21 @@ async function assertVersion(url, { version, commit }) {
   return version;
 }
 
+/**
+ * A new address answers 5xx from the network of Cloudflare for a while, as the first release showed.
+ * Only that is asked again: any other answer is what the server decided, and letting somebody in
+ * once is already a failure.
+ */
+export async function decidedStatus(askStatus, wait = sleep) {
+  for (let attempt = 1; ; attempt += 1) {
+    const status = await askStatus();
+    if (status < 500 || attempt === ATTEMPTS) return status;
+    await wait(RETRY_DELAY_MS);
+  }
+}
+
 async function assertRefused(gameServerUrl, headers, expected) {
-  const status = await upgradeStatus(gameServerUrl, headers);
+  const status = await decidedStatus(() => upgradeStatus(gameServerUrl, headers));
   if (status !== expected) throw new Error(`the answer is ${status} and not ${expected}`);
 }
 
@@ -73,8 +86,8 @@ function webChecks({ config, files, ...release }) {
   const { webOrigin } = config;
   return [
     ['web version', () => eventually(() => assertVersion(`${webOrigin}/version.json`, release))],
-    ['web files', () => checkWebFiles(webOrigin, files)],
-    ['web cache', () => checkCacheRules(webOrigin)],
+    ['web files', () => eventually(() => checkWebFiles(webOrigin, files))],
+    ['web cache', () => eventually(() => checkCacheRules(webOrigin))],
   ];
 }
 

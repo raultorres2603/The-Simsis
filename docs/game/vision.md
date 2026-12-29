@@ -75,7 +75,7 @@ traffic yet. It is a foundation for learning what the neighborhood should become
 | A copy of another game's identity         | No protected characters, logos, buildings, UI, models, fonts, or assets may be copied or traced.                                                                   |
 | One enormous shared world                 | The design uses independent instances with logical room IDs, not one global map.                                                                                   |
 | A competitive or pay-to-win loop          | Progression and economy are future, server-validated ideas. The current build has no scoring, purchasing, or reward economy; mission rewards are display fixtures. |
-| A finished live service                   | This is a local prototype. There is no deployment, uptime promise, account system, or production security.                                                         |
+| A finished live service                   | This is a prototype. It is online on free plans, without a promise that it stays available or that the data is kept.                                               |
 
 > **DECISION:** The zero-cost, no-card boundary and the stylized visual direction are approved
 > constraints. They are recorded in the [handbook](../LIFE_SIMULATOR_AI_ARCHITECTURE.md) and the

@@ -22,7 +22,7 @@ See [the evidence file](../reviews/TASK-092/evidence.md).
 
 ## Review and limitations
 
-Nothing is deployed: the accounts of the providers need the owner. What was not tried is in the evidence file.
+`v0.1.0` is deployed. What was not tried is in the evidence file and in the deployment page.
 
 ## Documentation impact
 
