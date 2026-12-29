@@ -70,4 +70,4 @@ The fixes were tested by the author and were not reviewed again.
   repeated checks had none. The pipeline only waited for the versions.
 - **Second attempt, same commit: passed**, with its 15 checks, and it was recorded as healthy.
 - **In a browser**, 1366 × 768 and 390 × 844: the entry screen looks right, 250 files with 200 and no error in the console. Nobody signed in by hand.
-- **Fix.** The checks also ask again after a 5xx. An answer that lets somebody in is never asked again.
+- **Fix.** The checks also ask again after a 5xx, for one minute each. An answer that lets somebody in is never asked again.

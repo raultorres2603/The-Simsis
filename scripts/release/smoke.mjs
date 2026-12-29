@@ -13,19 +13,27 @@ import {
 } from './smokeAccounts.mjs';
 import { checkCacheRules, checkWebFiles } from './smokeWeb.mjs';
 
-/** A version takes a while to reach every place of Cloudflare. */
-const ATTEMPTS = 20;
+/**
+ * A version takes a while to reach every place of Cloudflare, and a new address answers 5xx until its
+ * network is ready. The limit is of time and not of attempts: when everything is down each attempt
+ * is slow, and the job still needs time to restore the last release.
+ */
+const PATIENCE_MS = 60_000;
 const RETRY_DELAY_MS = 3_000;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function eventually(task) {
-  for (let attempt = 1; ; attempt += 1) {
+/** What the server decided. Asking again would hide it: letting somebody in once is a failure. */
+class FinalAnswer extends Error {}
+
+export async function eventually(task, { now = Date.now, wait = sleep } = {}) {
+  const deadline = now() + PATIENCE_MS;
+  for (;;) {
     try {
       return await task();
     } catch (error) {
-      if (attempt === ATTEMPTS) throw error;
-      await sleep(RETRY_DELAY_MS);
+      if (error instanceof FinalAnswer || now() >= deadline) throw error;
+      await wait(RETRY_DELAY_MS);
     }
   }
 }
@@ -38,23 +46,14 @@ async function assertVersion(url, { version, commit }) {
   return version;
 }
 
-/**
- * A new address answers 5xx from the network of Cloudflare for a while, as the first release showed.
- * Only that is asked again: any other answer is what the server decided, and letting somebody in
- * once is already a failure.
- */
-export async function decidedStatus(askStatus, wait = sleep) {
-  for (let attempt = 1; ; attempt += 1) {
-    const status = await askStatus();
-    if (status < 500 || attempt === ATTEMPTS) return status;
-    await wait(RETRY_DELAY_MS);
-  }
+export function assertStatus(status, expected) {
+  if (status === expected) return;
+  const message = `the answer is ${status} and not ${expected}`;
+  throw status >= 500 ? new Error(message) : new FinalAnswer(message);
 }
 
-async function assertRefused(gameServerUrl, headers, expected) {
-  const status = await decidedStatus(() => upgradeStatus(gameServerUrl, headers));
-  if (status !== expected) throw new Error(`the answer is ${status} and not ${expected}`);
-}
+const assertRefused = (gameServerUrl, headers, expected) =>
+  eventually(async () => assertStatus(await upgradeStatus(gameServerUrl, headers), expected));
 
 function backendChecks({ config, ...release }) {
   const { apiUrl, gameServerUrl, webOrigin } = config;
