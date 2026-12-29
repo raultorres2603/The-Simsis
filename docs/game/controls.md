@@ -2,7 +2,7 @@
 
 > **Status:** living
 > **Owner:** game-design
-> **Last reviewed:** 2026-12-28
+> **Last reviewed:** 2026-12-29
 > **Source of truth:** `apps/web/src/game/systems/useKeyboard.ts`
 > **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-010-smooth-object-animations.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`
 > **Related code:** `apps/web/src/game/systems/CameraRig.tsx`, `apps/web/src/game/systems/sceneContextMenu.ts`, `apps/web/src/game/interactions/actionExecutor.ts`, `apps/web/src/ui/hud/ActionMenu.tsx`, `apps/web/src/ui/hud/ZoomControls.tsx`, `apps/web/src/ui/hud/useFullscreen.ts`, `apps/web/src/ui/components/PanelShell.tsx`, `apps/web/src/ui/panels/AvatarPanel.tsx`, `apps/web/src/ui/panels/SettingsPanel.tsx`
@@ -31,7 +31,7 @@
 | Reset camera            | On-screen reset button or the settings panel                     | Restores the default zoom and snaps the camera to the player.                                                                   |
 | Open/close fullscreen   | Fullscreen button in the right action stack, `Enter`, or `Space` | Toggles whole-document browser fullscreen; the icon and label follow the real browser state.                                    |
 | Exit fullscreen         | Browser `Esc` or the same fullscreen button                      | The browser exits fullscreen; the HUD updates from `fullscreenchange` without another click.                                    |
-| Use something           | Right-click it, or hold a finger on it for half a second         | Seats, beds, counters, doors, boxes, the wardrobe, the fridge, food and plates (TASK-087). Never the browser menu.              |
+| Use something           | Right-click it, or hold a finger on it for half a second         | Seats, beds, counters, doors, boxes, the wardrobe, the fridge, food, plates and the bathroom. Never the browser menu.           |
 | Right-click chat/panel  | Right-click text, a composer, a dialog, or a HUD control         | The native browser menu stays available, including copy and paste.                                                              |
 | Send chat               | Type in the chat composer, then `Enter` or the send button       | Submits the trimmed message.                                                                                                    |
 | Toggle chat             | Top-bar messages button                                          | Shows or hides the chat dock.                                                                                                   |
@@ -43,7 +43,7 @@
 | Change graphics adapter | Settings panel: Auto, Dedicated GPU, or Integrated GPU           | Requests a GPU preference; the 3D view restarts, the room stays.                                                                |
 | Change control mode     | Settings panel: Click or Keyboard                                | Switches between click-to-move and WASD; persists on the device.                                                                |
 | Wave emote              | Wave button in the right action stack                            | Sends a networked wave; 2 s cooldown; a fresh trigger may start after a brief overlay release.                                  |
-| Open the action menu    | Right-click a seat, a bed, a cooked dish or a dirty plate        | Opens the radial menu in both control modes; movement stops.                                                                    |
+| Open the action menu    | Right-click a seat, a bed, food, a plate or the bathroom         | Opens the radial menu in both control modes; movement stops.                                                                    |
 | Choose an object action | Click the radial Sit button, or focus it and press Enter         | Walks to the shin contact, then plays sit-down in place with a ≤0.35-unit settle.                                               |
 | Close the action menu   | Click the backdrop, press Escape, or use the centre X            | Closes the menu without performing an action.                                                                                   |
 | Stand up                | Any click or movement key while seated                           | Plays stand-up, takes the short contact step, and unlocks queued movement.                                                      |

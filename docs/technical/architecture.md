@@ -2,7 +2,7 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-12
+> **Last reviewed:** 2026-12-29
 > **Source of truth:** `docs/LIFE_SIMULATOR_AI_ARCHITECTURE.md`, `compose.yaml`
 > **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-010-smooth-object-animations.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`
 > **Related code:** `apps/web/src/App.tsx`, `apps/web/src/boot/bootView.ts`, `apps/web/src/auth/LoginScreen.tsx`, `apps/web/src/game/maps/registry.ts`, `apps/web/src/game/loaders/mapPreload.ts`, `apps/web/src/game/GameCanvas.tsx`, `apps/web/src/game/interactions/actionExecutor.ts`, `apps/web/src/game/scene/actionStateMachine.ts`, `apps/web/src/game/transitions.ts`, `apps/game-server/src/rooms/PlazaRoom.ts`, `apps/web/src/game/loaders/assetManifest.ts`, `apps/web/src/game/scene/propMaterials.ts`, `scripts/prepare-prop-fidelity-assets.py`
@@ -247,6 +247,9 @@ The client renderer is split into a scene shell, a settings layer, and a charact
 | `game/interactions/*`              | Click-to-action executor, local seat/overlay state, chat reactions, server-error recovery, and the shared catalog consumer.                                |
 | `world/homeActivity.ts`            | What the character is asked to do with the furniture (TASK-087): walk there, do it, tell the room, stop.                                                   |
 | `scene/home/activity/*`            | Furniture that opens, food, and where the body and hands are at each moment of it.                                                                         |
+| `world/bathroom.ts`                | Toilets, showers and bathtubs (TASK-091): what is asked for, the visits the room tells of, the way out and the closed door.                                |
+| `scene/home/bathroom/*`            | The body, the clothes and the water of a visit. `visitTimeline.ts` is pure and says where the body is and what is on.                                      |
+| `scene/modesty/*`                  | What a character has off, and the mosaic over it.                                                                                                          |
 | `ui/hud/ActionMenu.tsx`            | Radial DOM menu, icons, tooltips, focus, and dismissal.                                                                                                    |
 | `loaders/assetManifest.ts`         | Asset paths, attribution, clip roles, and the closed `characterModel` → fixed-path map.                                                                    |
 

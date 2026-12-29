@@ -2,7 +2,7 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-15
+> **Last reviewed:** 2026-12-29
 > **Source of truth:** `supabase/migrations/`
 > **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-028-supabase-auth-persistence.md`, `docs/specs/TASK-040-shopping-center.md`, `docs/specs/TASK-041-life-sim-realism.md`, `docs/specs/TASK-055-needs-system.md`
 > **Related code:** `packages/game-config/src/shop.ts`, `apps/web/src/shop/shopApi.ts`, `apps/web/src/auth/authSession.ts`, `apps/web/src/net/authProtocol.ts`, `apps/web/src/net/roomClient.ts`, `apps/web/src/account/accountPersistence.ts`, `supabase/config.jsonc`, `supabase/local/apply.sh`, `supabase/local/verify.sql`, `scripts/verify-local-supabase.sh`, `scripts/supabase-env.mjs`, `apps/game-server/src/needs/needsStore.ts`
@@ -263,7 +263,7 @@ checks of `verify-local-supabase.sh` do not cover the café yet.
 `20261216000100_character_needs_and_cafe_food.sql` adds the needs row, café food and one-time
 consumption.
 
-- `public.character_needs (user_id, hunger, thirst, energy, observed_at, updated_at)`: one row per
+- `public.character_needs (user_id, hunger, thirst, energy, bladder, hygiene, observed_at, updated_at)`: one row per
   account, values checked to `[0, 100]`. RLS on; `authenticated` has `SELECT` on its own row
   (`character_needs_select_own`); no write grant or policy, so the browser cannot change a need.
 - `public.cafe_foods` (sandwich 590, croissant 180, salad 950 cents) and `public.food_orders` mirror
@@ -274,14 +274,16 @@ consumption.
   `order_drink`, with `unknown_food` and `inactive_food` instead of the drink codes.
 - Three `SECURITY DEFINER` functions with `search_path = ''` are executable by `service_role` only
   (revoked from `public`, `anon` and `authenticated`): `needs_load(p_user)`,
-  `needs_save(p_user, p_hunger, p_thirst, p_energy, p_observed_at)` (clamps and ignores an older
-  observation), and `consume_order(p_user, p_kind, p_order_id)` (owner, kind, unconsumed and the
+  `needs_save(p_user, p_hunger, p_thirst, p_energy, p_observed_at, p_bladder, p_hygiene)` (clamps and ignores an older
+  observation; the last two are optional and stay as they were when they are left out), and `consume_order(p_user, p_kind, p_order_id)` (owner, kind, unconsumed and the
   600 s hold window in one update; errors `order_not_found`, `already_consumed`, `order_expired`,
   `unknown_kind`).
 - The game server calls them through PostgREST with `SUPABASE_SERVICE_ROLE_KEY`
   ([`needsStore.ts`](../../apps/game-server/src/needs/needsStore.ts)), using the user id from the
   verified socket, never from a message. Without the key, needs stay unavailable and nothing is
   written.
+- `20270102000100_bathroom_needs.sql` (TASK-091) adds `bladder` and `hygiene`, full for the rows there are, and the price of the bathtub to
+  `furniture_items`. A game server from before it saves three needs on the new schema, so the migration goes first.
 - `supabase/local/verify.sql` has a TASK-055 block: grants and RLS, `order_food` refusals,
   `needs_save` ordering and clamping, and `consume_order` ownership, replay and expiry.
   `scripts/verify-local-supabase.sh` adds the HTTP side: `order_food` purchase, replay and refusals,
