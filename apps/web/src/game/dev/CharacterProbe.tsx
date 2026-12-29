@@ -1,4 +1,4 @@
-import { Canvas, useFrame, useThree, type CanvasProps } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import {
   EMPTY_EQUIPMENT,
   MALL_WORLD,
@@ -24,6 +24,7 @@ import { CharacterModel } from '../scene/CharacterModel';
 import type { MotionState } from '../scene/Avatar';
 import type { CharacterActionTrigger } from '../scene/characterAnimation';
 import type { BodyPart, WornLook } from '../makehuman/wornLooks';
+import { createProbeWebGPURenderer } from './probeRenderer';
 import { createGaitRecorder, createRoute, GAIT_ROUTES, type GaitRoute } from './gaitRecorder';
 import { Lighting } from '../scene/Lighting';
 import { Fixtures, SeatingInstances } from '../scene/mall/MallFurnishing';
@@ -616,20 +617,6 @@ function ProbeStats({ freeze, onFreeze }: { freeze: number | null; onFreeze: () 
   }, [gl, scene]);
   return null;
 }
-
-const createProbeWebGPURenderer: CanvasProps['gl'] = async ({ canvas }) => {
-  if (!(canvas instanceof HTMLCanvasElement)) {
-    throw new Error('The WebGPU character probe needs an HTML canvas.');
-  }
-  const { WebGPURenderer } = await import('three/webgpu');
-  const renderer = new WebGPURenderer({ canvas, antialias: true });
-  await renderer.init();
-  canvas.dataset.renderer =
-    'isWebGPUBackend' in renderer.backend && renderer.backend.isWebGPUBackend === true
-      ? 'webgpu'
-      : 'webgpu-webgl2-fallback';
-  return renderer;
-};
 
 const ORIGIN = { x: 0, z: 0 };
 const GALLERY_SPACING: Record<string, number> = { full: 0.95, head: 0.42, feet: 0.62 };
