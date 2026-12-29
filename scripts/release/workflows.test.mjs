@@ -4,7 +4,12 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { REQUIRED_CHECKS, withRequiredChecks } from './bootstrap.mjs';
 import { REPO_ROOT } from './paths.mjs';
-import { ENVIRONMENT_SECRETS, REPOSITORY_VARIABLES } from './requirements.mjs';
+import {
+  DAILY_SECRETS,
+  DAILY_VARIABLES,
+  ENVIRONMENT_SECRETS,
+  REPOSITORY_VARIABLES,
+} from './requirements.mjs';
 
 /** The policy of releases, read from the workflows: only a published release changes production. */
 
@@ -12,7 +17,12 @@ const folder = join(REPO_ROOT, '.github', 'workflows');
 const workflows = Object.fromEntries(
   readdirSync(folder).map((file) => [file, readFileSync(join(folder, file), 'utf8')]),
 );
-const { 'ci.yml': ci, 'release.yml': release, 'rollback.yml': rollback } = workflows;
+const {
+  'ci.yml': ci,
+  'release.yml': release,
+  'rollback.yml': rollback,
+  'daily-backup.yml': daily,
+} = workflows;
 const triggers = (text) => /\non:\n([\s\S]*?)\n(?=\S)/.exec(text)[1].replace(/\s+/g, ' ').trim();
 
 test('only a published release starts a deployment', () => {
@@ -28,7 +38,7 @@ test('only a published release starts a deployment', () => {
 test('no other workflow can see production', () => {
   for (const [file, text] of Object.entries(workflows)) {
     assert.doesNotMatch(text, /pull_request_target|workflow_run|secrets: inherit/, file);
-    if (file === 'release.yml' || file === 'rollback.yml') continue;
+    if (['release.yml', 'rollback.yml', 'daily-backup.yml'].includes(file)) continue;
     assert.doesNotMatch(text, /secrets\.|environment:|: write|wrangler deploy|pages deploy/, file);
   }
   // Only the last jobs have the environment, never the one that builds.
@@ -38,7 +48,7 @@ test('no other workflow can see production', () => {
 });
 
 test('one change of production at a time, and none is cancelled', () => {
-  for (const text of [release, rollback]) {
+  for (const text of [release, rollback, daily]) {
     assert.match(text, /\nconcurrency:\n {2}group: production\n {2}cancel-in-progress: false\n/);
     assert.match(text, /\npermissions: \{\}\n/);
   }
@@ -58,6 +68,18 @@ test('every action is pinned to a commit and no text of a person enters a comman
 test('the release passes every value that the preflight asks for', () => {
   ENVIRONMENT_SECRETS.forEach((name) => assert.ok(release.includes(`secrets.${name} }}`), name));
   REPOSITORY_VARIABLES.forEach((name) => assert.ok(release.includes(`vars.${name} }}`), name));
+});
+
+test('the daily copy only reads, with its own environment and nothing that deploys', () => {
+  assert.match(triggers(daily), /^schedule: .*cron: '[\d ]+\* \* \*' workflow_dispatch:$/);
+  assert.match(daily, /\n {4}environment:\n {6}name: backups\n/);
+  assert.doesNotMatch(
+    daily,
+    /name: production\n|CLOUDFLARE|ACCESS_TOKEN|SERVICE_ROLE|contents: write/,
+  );
+  const used = [...daily.matchAll(/secrets\.(\w+)/g)].map(([, name]) => name);
+  assert.deepEqual(used.sort(), [...DAILY_SECRETS].sort());
+  DAILY_VARIABLES.forEach((name) => assert.ok(daily.includes(`vars.${name} }}`), name));
 });
 
 test('the checks that a pull request needs are the jobs of CI', () => {

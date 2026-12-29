@@ -124,7 +124,11 @@ function backupOptions(env) {
 async function backUp({ env, tools, state }) {
   const { appliedBefore, version } = state.read();
   if (appliedBefore.length === 0) return;
-  const backup = await tools.database.backUpDatabase({ ...backupOptions(env), version });
+  const backup = await tools.database.backUpDatabase({
+    ...backupOptions(env),
+    kind: 'backup',
+    label: version,
+  });
   state.update({ backup });
 }
 

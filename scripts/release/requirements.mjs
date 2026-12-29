@@ -20,6 +20,15 @@ export const ENVIRONMENT_SECRETS = [
   'SMOKE_PASSWORD',
 ];
 
+/** The environment `backups`, which only the daily copy uses. */
+export const DAILY_VARIABLES = [
+  'SUPABASE_PROJECT_REF',
+  'SUPABASE_POOLER_HOST',
+  'BACKUP_REPOSITORY',
+  'BACKUP_CERTIFICATE',
+];
+export const DAILY_SECRETS = ['SUPABASE_DB_PASSWORD', 'BACKUP_DEPLOY_KEY'];
+
 /** Running a job again keeps the original actor, so both are checked, in every job with secrets. */
 export function requireOwner(env) {
   const names = ['GITHUB_ACTOR', 'GITHUB_TRIGGERING_ACTOR', 'GITHUB_REPOSITORY_OWNER'];

@@ -6,8 +6,8 @@
  *   node scripts/release/bootstrap.mjs status
  *   node scripts/release/bootstrap.mjs <step> [--apply]
  *
- * Steps, in order: environment, checks, tags, cloudflare, supabase, accounts, backups. Each one says
- * which variables it needs. Secrets come from the environment and go straight to `gh secret set`.
+ * Steps, in order: environment, checks, tags, cloudflare, supabase, accounts, backups, daily. Each one
+ * says which variables it needs. Secrets come from the environment and go straight to `gh secret set`.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -18,6 +18,8 @@ import { parseArgs } from 'node:util';
 import { createCloudflare } from './cloudflare.mjs';
 import { REPO_ROOT, WORKERS } from './paths.mjs';
 import {
+  DAILY_SECRETS,
+  DAILY_VARIABLES,
   ENVIRONMENT_SECRETS,
   ENVIRONMENT_VARIABLES,
   REPOSITORY_VARIABLES,
@@ -37,6 +39,9 @@ export const REQUIRED_CHECKS = [
 const GITHUB_ACTIONS_APP = 15368;
 const ADMIN_ROLE = { actor_id: 5, actor_type: 'RepositoryRole', bypass_mode: 'always' };
 const TAG_PATTERN = 'v*';
+const RELEASE_POLICY = { name: TAG_PATTERN, type: 'tag' };
+/** A schedule always runs on the default branch. */
+const DAILY_POLICY = { name: 'main', type: 'branch' };
 const TAG_RULESET = 'Release tags';
 const PAGES_PROJECT = 'the-simsis';
 const TEST_EMAILS = {
@@ -68,9 +73,10 @@ const sendJson = (method, path, body) =>
 
 const setVariable = (name, value, scope = []) =>
   change(`variable ${name}`, () => gh(['variable', 'set', name, ...scope], value));
-const setEnvironmentVariable = (name, value) => setVariable(name, value, ['--env', 'production']);
-const setSecret = (name, value) =>
-  change(`secret ${name}`, () => gh(['secret', 'set', name, '--env', 'production'], value));
+const setEnvironmentVariable = (name, value, environmentName = 'production') =>
+  setVariable(name, value, ['--env', environmentName]);
+const setSecret = (name, value, environmentName = 'production') =>
+  change(`secret ${name}`, () => gh(['secret', 'set', name, '--env', environmentName], value));
 
 const namesOf = (kind, scope = []) => {
   try {
@@ -81,25 +87,23 @@ const namesOf = (kind, scope = []) => {
   }
 };
 
-async function environment() {
+/** An environment whose secrets only one kind of branch or tag can use. */
+async function prepareEnvironment(environmentName, policy) {
   const base = `repos/${repository()}/environments`;
-  await change('environment production, only for release tags', () =>
-    sendJson('PUT', `${base}/production`, {
+  const path = `${base}/${environmentName}`;
+  await change(`environment ${environmentName}, only for the ${policy.type} ${policy.name}`, () =>
+    sendJson('PUT', path, {
       deployment_branch_policy: { protected_branches: false, custom_branch_policies: true },
     }),
   );
-  const exists = ghJson(base).environments.some(({ name }) => name === 'production');
-  const policies = exists
-    ? ghJson(`${base}/production/deployment-branch-policies`).branch_policies
-    : [];
-  if (policies.some(({ name, type }) => name === TAG_PATTERN && type === 'tag')) return;
-  await change(`only tags ${TAG_PATTERN} may use it`, () =>
-    sendJson('POST', `${base}/production/deployment-branch-policies`, {
-      name: TAG_PATTERN,
-      type: 'tag',
-    }),
+  const exists = ghJson(base).environments.some(({ name }) => name === environmentName);
+  if (exists && hasOnlyPolicy(path, policy)) return;
+  await change(`its rule: ${policy.type} ${policy.name}`, () =>
+    sendJson('POST', `${path}/deployment-branch-policies`, policy),
   );
 }
+
+const environment = () => prepareEnvironment('production', RELEASE_POLICY);
 
 /** The existing rules stay as they are; only the list of checks is ours. */
 export function withRequiredChecks(ruleset) {
@@ -249,6 +253,23 @@ function repositoryExists(name) {
   }
 }
 
+/** A key for one environment that writes in the repository of the backups and nowhere else. */
+async function addDeployKey(target, environmentName) {
+  const scratch = mkdtempSync(join(tmpdir(), 'simsis-key-'));
+  const file = join(scratch, 'key');
+  const title = `the-simsis ${environmentName}`;
+  try {
+    await change(`deploy key ${title}, which writes only in ${target}`, () => {
+      run('ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-C', title, '-f', file]);
+      gh(['repo', 'deploy-key', 'add', `${file}.pub`, '-R', target, '-w', '-t', title]);
+    });
+    const key = isApplying ? readFileSync(file, 'utf8') : '';
+    await setSecret('BACKUP_DEPLOY_KEY', key, environmentName);
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
 async function backups() {
   const { BACKUP_KEY_FILE } = requireEnv(process.env, ['BACKUP_KEY_FILE']);
   const keyFile = resolve(BACKUP_KEY_FILE);
@@ -256,41 +277,34 @@ async function backups() {
     throw new Error('BACKUP_KEY_FILE must be outside the repository');
   }
   const target = `${repository()}-backups`;
-  const scratch = mkdtempSync(join(tmpdir(), 'simsis-key-'));
-  const deployKey = join(scratch, 'key');
-  try {
-    if (!repositoryExists(target)) {
-      // The README makes a default branch. Without it the first backup would be the default one, and
-      // GitHub would refuse to delete it when it is old.
-      const description = ['--description', 'Encrypted database backups'];
-      await change(`private repository ${target}`, () =>
-        gh(['repo', 'create', target, '--private', '--add-readme', ...description]),
-      );
-    }
-    await change('deploy key that writes only there', () => {
-      run('ssh-keygen', [
-        '-q',
-        '-t',
-        'ed25519',
-        '-N',
-        '',
-        '-C',
-        'the-simsis-release',
-        '-f',
-        deployKey,
-      ]);
-      const title = 'the-simsis release';
-      gh(['repo', 'deploy-key', 'add', `${deployKey}.pub`, '-R', target, '-w', '-t', title]);
-    });
-    await setSecret('BACKUP_DEPLOY_KEY', isApplying ? readFileSync(deployKey, 'utf8') : '');
-    await setEnvironmentVariable('BACKUP_REPOSITORY', target);
-    const certificate = await change(`certificate; its private key in ${keyFile}`, () =>
-      createCertificate(keyFile),
+  if (!repositoryExists(target)) {
+    // The README makes a default branch. Without it the first backup would be the default one, and
+    // GitHub would refuse to delete it when it is old.
+    const description = ['--description', 'Encrypted database backups'];
+    await change(`private repository ${target}`, () =>
+      gh(['repo', 'create', target, '--private', '--add-readme', ...description]),
     );
-    await setEnvironmentVariable('BACKUP_CERTIFICATE', certificate);
-  } finally {
-    rmSync(scratch, { recursive: true, force: true });
   }
+  await addDeployKey(target, 'production');
+  await setEnvironmentVariable('BACKUP_REPOSITORY', target);
+  const certificate = await change(`certificate; its private key in ${keyFile}`, () =>
+    createCertificate(keyFile),
+  );
+  await setEnvironmentVariable('BACKUP_CERTIFICATE', certificate);
+}
+
+/** Copies every day, with what they need and nothing that can deploy. */
+async function daily() {
+  const { SUPABASE_POOLER_HOST } = requireEnv(process.env, ['SUPABASE_POOLER_HOST']);
+  await prepareEnvironment('backups', DAILY_POLICY);
+  await setEnvironmentVariable('SUPABASE_POOLER_HOST', SUPABASE_POOLER_HOST, 'backups');
+  const shared = DAILY_VARIABLES.filter((name) => name !== 'SUPABASE_POOLER_HOST');
+  for (const name of shared) {
+    const value = gh(['variable', 'get', name, '--env', 'production']);
+    await setEnvironmentVariable(name, value, 'backups');
+  }
+  await addDeployKey(`${repository()}-backups`, 'backups');
+  console.log('Now give it the password: gh secret set SUPABASE_DB_PASSWORD --env backups');
 }
 
 /** Without them the secrets are less protected than the documentation says. */
@@ -302,11 +316,16 @@ function missingProtections() {
       .filter(({ type }) => type === 'required_status_checks')
       .flatMap(({ parameters }) => parameters.required_status_checks.map(({ context }) => context)),
   );
-  const isPrepared =
-    ghJson(`${base}/environments`).environments.some(({ name }) => name === 'production') &&
-    hasOnlyTagPolicy(`${base}/environments/production`);
+  const { environments } = ghJson(`${base}/environments`);
+  const isPrepared = (environmentName, policy) =>
+    environments.some(({ name }) => name === environmentName) &&
+    hasOnlyPolicy(`${base}/environments/${environmentName}`, policy);
   const checks = [
-    [isPrepared, 'environment production, only for release tags (step environment)'],
+    [
+      isPrepared('production', RELEASE_POLICY),
+      'environment production, only for release tags (step environment)',
+    ],
+    [isPrepared('backups', DAILY_POLICY), 'environment backups, only for main (step daily)'],
     [REQUIRED_CHECKS.every((name) => required.includes(name)), 'required checks (step checks)'],
     [
       rulesets.some(({ name, enforcement }) => name === TAG_RULESET && enforcement === 'active'),
@@ -316,18 +335,21 @@ function missingProtections() {
   return checks.filter(([isThere]) => !isThere).map(([, what]) => what);
 }
 
-function hasOnlyTagPolicy(path) {
+function hasOnlyPolicy(path, { name, type }) {
   if (!ghJson(path).deployment_branch_policy?.custom_branch_policies) return false;
   const policies = ghJson(`${path}/deployment-branch-policies`).branch_policies;
-  return policies.length > 0 && policies.every(({ type }) => type === 'tag');
+  return policies.length === 1 && policies[0].name === name && policies[0].type === type;
 }
 
 function status() {
   const scope = ['--env', 'production'];
+  const dailyScope = ['--env', 'backups'];
   const groups = [
     ['repository variable', REPOSITORY_VARIABLES, namesOf('variable')],
     ['production variable', ENVIRONMENT_VARIABLES, namesOf('variable', scope)],
     ['production secret', ENVIRONMENT_SECRETS, namesOf('secret', scope)],
+    ['backups variable', DAILY_VARIABLES, namesOf('variable', dailyScope)],
+    ['backups secret', DAILY_SECRETS, namesOf('secret', dailyScope)],
   ];
   const missing = groups.flatMap(([kind, wanted, present]) =>
     wanted.filter((name) => !present.includes(name)).map((name) => `${kind} ${name}`),
@@ -337,7 +359,7 @@ function status() {
   console.log(missing.length === 0 ? 'Everything is set' : `${missing.length} things are missing`);
 }
 
-const STEPS = { status, environment, checks, tags, cloudflare, supabase, accounts, backups };
+const STEPS = { status, environment, checks, tags, cloudflare, supabase, accounts, backups, daily };
 
 async function main() {
   const { values, positionals } = parseArgs({

@@ -1,0 +1,79 @@
+name: Daily backup
+
+# An encrypted copy of the database, every day, in the private repository of the backups. It reads the
+# database and changes nothing in production. Its environment has no key that could deploy.
+on:
+  schedule:
+    # Away from the full hour, when GitHub delays or drops scheduled runs.
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+# Shared with the releases, so a copy is never made in the middle of a migration.
+concurrency:
+  group: production
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  backup:
+    name: Copy the database
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: backups
+      deployment: false
+    permissions:
+      contents: read
+    steps:
+      - name: Check out main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up the project
+        uses: ./.github/actions/setup
+        with:
+          cache: 'false'
+
+      - name: Install the Supabase CLI
+        uses: ./.github/actions/supabase-cli
+
+      - name: Copy, encrypt and save
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          SUPABASE_POOLER_HOST: ${{ vars.SUPABASE_POOLER_HOST }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          BACKUP_REPOSITORY: ${{ vars.BACKUP_REPOSITORY }}
+          BACKUP_CERTIFICATE: ${{ vars.BACKUP_CERTIFICATE }}
+          BACKUP_DEPLOY_KEY: ${{ secrets.BACKUP_DEPLOY_KEY }}
+        run: node scripts/release/daily-backup.mjs
+
+  notify:
+    name: Tell the owner
+    needs: backup
+    if: ${{ failure() || cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      # One issue until the owner closes it, and not one every day.
+      - name: Open an issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: Daily backup failed
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          open="$(gh issue list --state open --limit 200 --json title --jq '.[].title')"
+          if grep --quiet --line-regexp --fixed-strings "$TITLE" <<< "$open"; then exit 0; fi
+          {
+            printf 'There is no new copy of the database.\n\n%s\n\n' "$RUN_URL"
+            printf 'Close this issue when a copy works again: while it is open, the next failures '
+            printf 'are not announced. Help: docs/technical/deployment.md (Troubleshooting).\n'
+          } > "$RUNNER_TEMP/issue.md"
+          gh issue create --title "$TITLE" --assignee "$GITHUB_REPOSITORY_OWNER" \
+            --body-file "$RUNNER_TEMP/issue.md"

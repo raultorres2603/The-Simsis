@@ -32,7 +32,7 @@ public, so its artifacts and logs are public too.
 
 - The first release is the first real test of the credentials, the uploads and the mail.
 - A destructive migration closes the way back until the next release.
-- Between two migrations there is no copy of the data.
+- Since TASK-093 a copy is made every day from `main`, with a separate environment that cannot deploy. At most one day of data is without a copy.
 - The Supabase CLI, Gitleaks and every action are pinned by hand and must be updated by hand.
 
 ## Alternatives considered
