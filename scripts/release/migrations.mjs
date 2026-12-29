@@ -10,14 +10,22 @@ const APPROVALS_FILE = join(REPO_ROOT, 'supabase', 'destructive-migrations.json'
 /** Changes that lose data or that the previous version of the game would not understand. */
 const DESTRUCTIVE = [
   ['drops a table', /\bdrop\s+table\b/i],
-  ['drops a column', /\bdrop\s+column\b/i],
+  // `column` is optional in SQL, so what matters is that none of the other words follows.
+  [
+    'drops a column',
+    /\balter\s+table\b[^;]*\bdrop\s+(?!constraint\b|default\b|not\b|identity\b|expression\b)/i,
+  ],
   ['drops a schema', /\bdrop\s+schema\b/i],
   ['drops a type', /\bdrop\s+type\b/i],
   ['drops a function', /\bdrop\s+function\b/i],
   ['drops a view', /\bdrop\s+(?:materialized\s+)?view\b/i],
-  ['renames something', /\brename\s+(?:to|column|constraint)\b/i],
-  ['changes the type of a column', /\balter\s+column\s+\w+\s+(?:set\s+data\s+)?type\b/i],
-  ['truncates a table', /(?:^|;)\s*truncate\b/i],
+  ['renames something', /\balter\s[^;]*\brename\s/i],
+  [
+    'changes the type of a column',
+    /\balter\s+(?:column\s+)?(?:\w+|"[^"]+")\s+(?:set\s+data\s+)?type\b/i,
+  ],
+  ['makes a value mandatory', /\bset\s+not\s+null\b/i],
+  ['truncates a table', /(?:^|;|\bbegin\b|\bthen\b|\bloop\b|\belse\b)\s*truncate\b/i],
   ['deletes rows', /\bdelete\s+from\b/i],
 ];
 
@@ -26,7 +34,9 @@ function statementsThatRunNow(sql) {
   return sql
     .replace(/\/\*[\s\S]*?\*\//g, ' ')
     .replace(/--[^\n]*/g, ' ')
-    .replace(/(\bdo\s+)?\$(\w*)\$[\s\S]*?\$\2\$/gi, (block, isDo) => (isDo ? block : ' '))
+    .replace(/(\bdo\s+(?:language\s+\w+\s+)?)?\$(\w*)\$[\s\S]*?\$\2\$/gi, (block, isDo) =>
+      isDo ? block : ' ',
+    )
     .replace(/'(?:[^']|'')*'/g, "''");
 }
 
@@ -35,7 +45,16 @@ export function destructiveChanges(sql) {
   return DESTRUCTIVE.filter(([, pattern]) => pattern.test(statements)).map(([what]) => what);
 }
 
+const readApprovals = () => JSON.parse(readFileSync(APPROVALS_FILE, 'utf8'));
+
+/** What somebody lists as destructive is so, even when the patterns see nothing in it. */
+export const withApprovals = (migration, approvals) =>
+  approvals[migration.version] && migration.destructive.length === 0
+    ? { ...migration, destructive: ['listed as destructive'] }
+    : migration;
+
 export function readMigrations(directory = MIGRATIONS_DIR) {
+  const approvals = readApprovals();
   return readdirSync(directory)
     .filter((file) => file.endsWith('.sql'))
     .sort()
@@ -44,7 +63,8 @@ export function readMigrations(directory = MIGRATIONS_DIR) {
       if (!version) throw new Error(`${file}: the name must be <14 digits>_<name>.sql`);
       const sql = readFileSync(join(directory, file), 'utf8');
       const sha256 = createHash('sha256').update(sql).digest('hex');
-      return { version, name, sha256, destructive: destructiveChanges(sql) };
+      const migration = { version, name, sha256, destructive: destructiveChanges(sql) };
+      return withApprovals(migration, approvals);
     });
 }
 
@@ -84,7 +104,7 @@ export function planMigrations(local, appliedVersions) {
 
 function main() {
   const migrations = readMigrations();
-  const problems = approvalProblems(migrations, JSON.parse(readFileSync(APPROVALS_FILE, 'utf8')));
+  const problems = approvalProblems(migrations, readApprovals());
   if (problems.length > 0) {
     console.error('Approve them in supabase/destructive-migrations.json, with a reason:');
     problems.forEach((problem) => console.error(`- ${problem}`));

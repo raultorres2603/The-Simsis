@@ -20,6 +20,16 @@ export const ENVIRONMENT_SECRETS = [
   'SMOKE_PASSWORD',
 ];
 
+/** Running a job again keeps the original actor, so both are checked, in every job with secrets. */
+export function requireOwner(env) {
+  const names = ['GITHUB_ACTOR', 'GITHUB_TRIGGERING_ACTOR', 'GITHUB_REPOSITORY_OWNER'];
+  const values = requireEnv(env, names);
+  const owner = values.GITHUB_REPOSITORY_OWNER;
+  if (values.GITHUB_ACTOR !== owner || values.GITHUB_TRIGGERING_ACTOR !== owner) {
+    throw new Error('Only the owner of the repository changes production');
+  }
+}
+
 export function requireEnv(env, names) {
   const missing = names.filter((name) => !env[name]?.trim());
   if (missing.length > 0) throw new Error(`Not configured: ${missing.join(', ')}`);

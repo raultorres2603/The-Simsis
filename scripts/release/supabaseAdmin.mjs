@@ -9,10 +9,18 @@ export const keyHeaders = (key) => ({
 
 export const randomPassword = () => randomBytes(24).toString('base64url');
 
-/** An account for the checks, already confirmed: nobody reads its email. */
-export const createTestAccount = ({ supabaseUrl, serviceKey, email, password }) =>
-  requestJson(`${supabaseUrl}/auth/v1/admin/users`, {
-    method: 'POST',
-    headers: keyHeaders(serviceKey),
-    body: { email, password, email_confirm: true },
-  });
+/**
+ * An account for the checks, already confirmed: nobody reads its email. If it exists, from a setup
+ * that stopped halfway, it gets the new password.
+ */
+export async function ensureTestAccount({ supabaseUrl, serviceKey, email, password }) {
+  const url = `${supabaseUrl}/auth/v1/admin/users`;
+  const headers = keyHeaders(serviceKey);
+  const body = { email, password, email_confirm: true };
+  const { status } = await requestJson(url, { method: 'POST', headers, body, allow: [422] });
+  if (status !== 422) return;
+  const { json } = await requestJson(`${url}?per_page=1000`, { headers });
+  const existing = json.users.find((user) => user.email === email);
+  if (!existing) throw new Error(`Supabase refuses the account ${email}`);
+  await requestJson(`${url}/${existing.id}`, { method: 'PUT', headers, body: { password } });
+}

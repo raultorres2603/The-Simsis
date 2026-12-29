@@ -5,7 +5,7 @@ import { REPO_ROOT } from './paths.mjs';
 import { readJsonc } from './productionConfig.mjs';
 
 const API = 'https://api.supabase.com/v1';
-export const BREVO_SMTP = { host: 'smtp-relay.brevo.com', port: '587' };
+const BREVO_SMTP = { host: 'smtp-relay.brevo.com', port: '587' };
 /** Seconds between two mails to the same person. The local stack uses one, for its tests. */
 const SECONDS_BETWEEN_EMAILS = 60;
 

@@ -98,3 +98,26 @@ jobs:
         env:
           JOB_STATUS: ${{ job.status }}
         run: node scripts/release/production.mjs summarize
+
+  notify:
+    name: Tell the owner
+    needs: [validate, rollback]
+    if: ${{ failure() || cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open an issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            printf 'The rollback failed. Production may have parts of two versions.\n\n%s\n\n' "$RUN_URL"
+            printf 'What to do next: docs/technical/deployment.md (Troubleshooting).\n'
+          } > "$RUNNER_TEMP/issue.md"
+          gh issue create --title "Production rollback failed: $RELEASE_TAG" \
+            --assignee "$GITHUB_REPOSITORY_OWNER" --body-file "$RUNNER_TEMP/issue.md"

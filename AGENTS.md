@@ -99,7 +99,7 @@ green result — and never declare a PR done with a failing check.
 - The secrets of production are only in the GitHub environment `production`, and only the last job of `release.yml` and `rollback.yml` uses it. A new
   secret or variable goes in `scripts/release/requirements.mjs`, the workflow and the table of the deployment page.
 - Migrations add first and remove later: the version that is running must work with the new schema. A destructive one needs its reason in
-  `supabase/destructive-migrations.json`. A new table or function must pass `supabase/checks/security_posture.sql`; a function for `service_role` alone goes in its list.
+  `supabase/destructive-migrations.json`. A new table or function must pass `supabase/checks/security_posture.sql`; a function that the browser may call goes in its list.
 - A new `VITE_*` or Worker variable must reach `scripts/release/productionConfig.mjs`, or production will not have it.
 - After a change of these parts run `pnpm test:release`.
 

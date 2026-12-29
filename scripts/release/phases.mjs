@@ -4,8 +4,13 @@ import { readMigrations } from './migrations.mjs';
 import { BUNDLE, WORKERS } from './paths.mjs';
 import { inspectProduction } from './preflight.mjs';
 import { durableObjectTag } from './productionConfig.mjs';
-import { findRollbackTarget, orderProblem, planRestore } from './releasePolicy.mjs';
-import { ENVIRONMENT_SECRETS, ENVIRONMENT_VARIABLES, requireEnv } from './requirements.mjs';
+import { findRollbackTarget, lastHealthy, orderProblem, planRestore } from './releasePolicy.mjs';
+import {
+  ENVIRONMENT_SECRETS,
+  ENVIRONMENT_VARIABLES,
+  requireEnv,
+  requireOwner,
+} from './requirements.mjs';
 import { createSummary } from './summary.mjs';
 import { bundleProblems, currentCommit, readManifest } from './verifyBundle.mjs';
 
@@ -13,6 +18,11 @@ import { bundleProblems, currentCommit, readManifest } from './verifyBundle.mjs'
  * The phases of a release and of a rollback. Each one receives a context with the environment, the
  * state of this deployment and the tools that reach the providers, so the tests can replace them.
  */
+
+const PAGES_ATTEMPTS = 40;
+const PAGES_DELAY_MS = 3_000;
+const RECORD_ATTEMPTS = 4;
+const RECORD_DELAY_MS = 5_000;
 
 const workerName = (worker) => `the-simsis-${worker}`;
 
@@ -36,8 +46,18 @@ async function verifyBundle({ env }) {
   rejectIf(problems, 'Bundle rejected');
 }
 
+/**
+ * Parts that a run that died, or that could not restore, left with another version. If this run
+ * fails, they must go back too, even when it did not touch them.
+ */
+function leftByEarlierRuns(live, healthy) {
+  if (!healthy) return [];
+  return [...WORKERS, 'web'].filter((part) => live[part] !== healthy.deployed[part]);
+}
+
 async function preflight(context) {
   const { env, tools, state } = context;
+  requireOwner(env);
   const values = requireEnv(env, [...ENVIRONMENT_VARIABLES, ...ENVIRONMENT_SECRETS]);
   const { version, commit, config } = readManifest(env.BUNDLE_DIR);
   const github = tools.github();
@@ -53,8 +73,11 @@ async function preflight(context) {
     serviceKey: values.SUPABASE_SERVICE_ROLE_KEY,
   });
   // Another release may have ended while this one waited, so the order is checked again here.
-  const order = orderProblem({ version, commit }, await github.records());
+  const records = await github.records();
+  const order = orderProblem({ version, commit }, records);
   rejectIf(order ? [...problems, order] : problems, 'Not ready');
+  // The first release has nothing to copy, so its backup is tried here.
+  await tools.database.checkBackupAccess(backupOptions(env));
 
   const localMigrations = readMigrations();
   const inspected = await inspectProduction({ cloudflare, supabase, localMigrations });
@@ -78,6 +101,7 @@ async function preflight(context) {
     startedAt: new Date().toISOString(),
     config,
     live,
+    attempted: leftByEarlierRuns(live, lastHealthy(records)),
     appliedBefore: applied,
     pendingMigrations: pending.map((migration) => migration.version),
   });
@@ -85,18 +109,22 @@ async function preflight(context) {
   console.log(`Ready. Migrations to apply: ${pending.length}`);
 }
 
+function backupOptions(env) {
+  const names = ['BACKUP_CERTIFICATE', 'BACKUP_REPOSITORY', 'BACKUP_DEPLOY_KEY', 'GITHUB_TOKEN'];
+  const values = requireEnv(env, names);
+  return {
+    certificate: values.BACKUP_CERTIFICATE,
+    repository: values.BACKUP_REPOSITORY,
+    deployKey: values.BACKUP_DEPLOY_KEY,
+    githubToken: values.GITHUB_TOKEN,
+  };
+}
+
 /** Nothing to lose on an empty project, and nothing to copy when the schema does not change. */
 async function backUp({ env, tools, state }) {
   const { appliedBefore, version } = state.read();
   if (appliedBefore.length === 0) return;
-  const names = ['BACKUP_CERTIFICATE', 'BACKUP_REPOSITORY', 'BACKUP_DEPLOY_KEY'];
-  const values = requireEnv(env, names);
-  const backup = await tools.database.backUpDatabase({
-    certificate: values.BACKUP_CERTIFICATE,
-    repository: values.BACKUP_REPOSITORY,
-    deployKey: values.BACKUP_DEPLOY_KEY,
-    version,
-  });
+  const backup = await tools.database.backUpDatabase({ ...backupOptions(env), version });
   state.update({ backup });
 }
 
@@ -132,28 +160,26 @@ function uploadWorker({ env, tools }, worker) {
   const config = join(env.BUNDLE_DIR, BUNDLE.workers, worker, 'wrangler.json');
   const message = `${version} ${commit}`;
   const args = ['deploy', '--config', config, '--tag', version, '--message', message];
-  if (worker !== 'game-server') {
-    tools.wrangler(args);
-    return;
-  }
+  if (worker !== 'game-server') return tools.wrangler(args);
   const names = ['SUPABASE_SERVICE_ROLE_KEY', 'RUNNER_TEMP'];
   const { SUPABASE_SERVICE_ROLE_KEY, RUNNER_TEMP } = requireEnv(env, names);
   // The key goes up with the version, so a version that is restored has its own key.
   const secretsFile = join(RUNNER_TEMP, 'worker-secrets.json');
   try {
     writeFileSync(secretsFile, JSON.stringify({ SUPABASE_SERVICE_ROLE_KEY }), { mode: 0o600 });
-    tools.wrangler([...args, '--secrets-file', secretsFile]);
+    return tools.wrangler([...args, '--secrets-file', secretsFile]);
   } finally {
     rmSync(secretsFile, { force: true });
   }
 }
 
 async function deployWorkers(context) {
-  const cloudflare = context.tools.cloudflare();
   for (const worker of WORKERS) {
     markAttempted(context, worker);
-    uploadWorker(context, worker);
-    saveDeployed(context, worker, await cloudflare.workerVersion(workerName(worker)));
+    const entry = uploadWorker(context, worker).find(({ type }) => type === 'deploy');
+    if (!entry?.version_id)
+      throw new Error(`Wrangler did not say which version of ${worker} it made`);
+    saveDeployed(context, worker, entry.version_id);
   }
 }
 
@@ -162,13 +188,26 @@ async function deployWeb(context) {
   const { commit, version } = readManifest(env.BUNDLE_DIR);
   const { CLOUDFLARE_PAGES_PROJECT } = requireEnv(env, ['CLOUDFLARE_PAGES_PROJECT']);
   markAttempted(context, 'web');
-  tools.wrangler([
+  const entries = tools.wrangler([
     ...['pages', 'deploy', join(env.BUNDLE_DIR, BUNDLE.web)],
     ...['--project-name', CLOUDFLARE_PAGES_PROJECT],
     // The production branch of the project: any other name would create a preview.
     ...['--branch', 'main', '--commit-hash', commit, '--commit-message', version],
   ]);
-  saveDeployed(context, 'web', await tools.cloudflare().pagesDeployment());
+  // Wrangler can end before Pages does, so the deployment in use may still be the previous one.
+  const entry = entries.find(({ type }) => type === 'pages-deploy-detailed');
+  if (entry?.environment !== 'production') throw new Error('Pages did not deploy to production');
+  await waitForPages(tools, entry.deployment_id);
+  saveDeployed(context, 'web', entry.deployment_id);
+}
+
+async function waitForPages(tools, deploymentId) {
+  const cloudflare = tools.cloudflare();
+  for (let attempt = 1; attempt <= PAGES_ATTEMPTS; attempt += 1) {
+    if ((await cloudflare.pagesDeployment()) === deploymentId) return;
+    await tools.sleep(PAGES_DELAY_MS);
+  }
+  throw new Error('The new web deployment did not become the one in use');
 }
 
 /** `label` is where the results go in the state; the same checks run at several moments. */
@@ -198,10 +237,31 @@ async function smokeAll(context) {
   rejectIf(previews.length > 0 ? ['there is a preview'] : [], 'Production must be the only one');
 }
 
-async function putBack({ tools }, part, { deployed }, message) {
+const messageOf = (error) => (error instanceof Error ? error.message : String(error));
+
+/** Tries every part, also after one fails: fewer parts of the wrong version is always better. */
+async function putBack({ tools }, parts, { deployed }, message) {
   const cloudflare = tools.cloudflare();
-  if (part === 'web') await cloudflare.restorePages(deployed.web);
-  else await cloudflare.restoreWorker(workerName(part), deployed[part], message);
+  const problems = [];
+  for (const part of parts) {
+    try {
+      if (part === 'web') await cloudflare.restorePages(deployed.web);
+      else await cloudflare.restoreWorker(workerName(part), deployed[part], message);
+    } catch (error) {
+      problems.push(`${part}: ${messageOf(error)}`);
+    }
+  }
+  rejectIf(problems, 'Not everything went back');
+}
+
+/** Cloudflare deletes old versions. Better to know before the first part moves. */
+async function assertAvailable(cloudflare, { deployed }) {
+  const found = await Promise.all([
+    ...WORKERS.map((name) => cloudflare.hasWorkerVersion(workerName(name), deployed[name])),
+    cloudflare.hasPagesDeployment(deployed.web),
+  ]);
+  const missing = [...WORKERS, 'web'].filter((_part, index) => !found[index]);
+  rejectIf(missing, 'Cloudflare no longer has these parts of the release');
 }
 
 /** After a failure. The database never goes back: the older code works with its new schema. */
@@ -219,9 +279,7 @@ async function restore(context) {
   }
   const { previous } = plan;
   state.update({ restore: { status: 'failed', version: previous.version } });
-  for (const part of plan.parts) {
-    await putBack(context, part, previous, `Restore ${previous.version}: ${version} failed`);
-  }
+  await putBack(context, plan.parts, previous, `Restore ${previous.version}: ${version} failed`);
   await runChecks(context, { scope: 'web', label: 'restored', release: previous });
   state.update({ restore: { status: 'restored', version: previous.version } });
 }
@@ -229,12 +287,14 @@ async function restore(context) {
 /** To a release that was healthy. The tag of the workflow chooses which one. */
 async function rollback(context) {
   const { env, tools, state } = context;
+  requireOwner(env);
   const { RELEASE_VERSION, RELEASE_COMMIT } = requireEnv(env, [
     'RELEASE_VERSION',
     'RELEASE_COMMIT',
   ]);
   const release = { version: RELEASE_VERSION, commit: RELEASE_COMMIT };
   const target = findRollbackTarget(release, await tools.github().records());
+  await assertAvailable(tools.cloudflare(), target);
   state.update({
     ...release,
     kind: 'rollback',
@@ -245,14 +305,28 @@ async function rollback(context) {
     runId: env.GITHUB_RUN_ID,
     startedAt: new Date().toISOString(),
   });
-  for (const part of [...WORKERS, 'web']) {
-    markAttempted(context, part);
-    await putBack(context, part, target, `Rollback to ${release.version}`);
-  }
+  await putBack(context, [...WORKERS, 'web'], target, `Rollback to ${release.version}`);
 }
 
 /** Only a deployment that passed its checks becomes a place to go back to. */
 async function record(context) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await writeRecord(context);
+    } catch (error) {
+      if (attempt === RECORD_ATTEMPTS) {
+        const advice =
+          'Run the failed jobs again, or the next failure would restore an older release';
+        throw new Error(`The deployment is not recorded: ${messageOf(error)}. ${advice}`, {
+          cause: error,
+        });
+      }
+      await context.tools.sleep(RECORD_DELAY_MS);
+    }
+  }
+}
+
+async function writeRecord(context) {
   const { env, tools, state } = context;
   const current = state.read();
   if (!current.version) return;

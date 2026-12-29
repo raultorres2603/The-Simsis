@@ -29,7 +29,7 @@ export function releaseProblems({ release, tagCommit, eventCommit, owner, isInMa
 }
 
 /**
- * Records are read newest first (`deploymentRecords.mjs`). An `attempt` is written before anything
+ * Records are read newest first (`github.mjs`). An `attempt` is written before anything
  * changes; a `release` or a `rollback` only after production passed its checks.
  */
 const isHealthy = ({ kind }) => kind !== 'attempt';

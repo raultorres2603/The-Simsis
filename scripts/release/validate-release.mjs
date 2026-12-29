@@ -17,7 +17,7 @@ import {
   parseVersion,
   releaseProblems,
 } from './releasePolicy.mjs';
-import { requireEnv } from './requirements.mjs';
+import { requireEnv, requireOwner } from './requirements.mjs';
 
 async function historyProblem(github, commit, records) {
   const previous = lastHealthy(records);
@@ -28,10 +28,10 @@ async function historyProblem(github, commit, records) {
 async function main() {
   const operation = process.argv[2];
   if (!['release', 'rollback'].includes(operation)) throw new Error('Use release or rollback');
+  requireOwner(process.env);
   const env = requireEnv(process.env, [
     'RELEASE_TAG',
     'GITHUB_SHA',
-    'GITHUB_ACTOR',
     'GITHUB_TOKEN',
     'GITHUB_REPOSITORY',
     'GITHUB_REPOSITORY_OWNER',
@@ -49,7 +49,6 @@ async function main() {
   ]);
 
   const problems = releaseProblems({ release, tagCommit, eventCommit: commit, owner, isInMain });
-  if (env.GITHUB_ACTOR !== owner) problems.push('it was not started by the owner');
   if (operation === 'rollback') {
     findRollbackTarget({ version: tag, commit }, records);
   } else {

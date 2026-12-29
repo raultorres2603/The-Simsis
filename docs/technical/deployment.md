@@ -59,7 +59,8 @@ R2 is not used: it asks for a card, and every file of the client fits in Pages.
 2. **Verify.** If the CI of `main` passed for that commit, it counts. If not, every job of `ci.yml` runs again on it.
 3. **Build.** Web client and Workers from that commit, with public values only. `manifest.json` lists the SHA-256 of each file.
 4. **Verify the bundle.** Same commit, same checksums, made for production.
-5. **Preflight.** Accounts, keys, plan, addresses, account settings, migration history and order. It reads only.
+5. **Preflight.** Accounts, keys, plan, addresses, account settings, migration history, order and the access to the backups. It changes nothing in
+   production; at the end it writes in GitHub that an attempt begins.
 6. **Database.** An encrypted backup when there is something to migrate, the migrations, and the
    [permission check](../../supabase/checks/security_posture.sql).
 7. **API, then game server**, and their checks.
@@ -110,7 +111,7 @@ The owner does this once. Items 1 to 5 need decisions, an identity or a public n
 7. Publish the first release. Then **register by hand** with a real address in the production page: confirm the mail, sign in, recover the
    password. Do it again whenever the account settings or the mail templates change. The pipeline checks the settings, but it cannot read a mailbox.
 
-Every step can run again. `supabase` and `cloudflare` are also how a rotated key gets into GitHub.
+Every step can run again, also one that stopped halfway. `supabase` and `cloudflare` are also how a rotated key gets into GitHub.
 
 Scopes of the Supabase token: `project_admin_read`, `projects_read`, `organization_admin_read`, `api_gateway_keys_read`, `auth_config_read`,
 `database_read`, `database_write`, `database_migrations_read` and `database_pooling_config_read`. Setting up the accounts also needs
@@ -178,8 +179,8 @@ What runs: `https://<web>/version.json`, `/health` of both Workers, and the depl
 
 ## Rollback
 
-**Automatic.** When a deployment fails, the parts that changed go back to the last healthy release: web, game server, API. If that is not safe, nothing
-moves and the summary says why.
+**Automatic.** When a deployment fails, the parts that changed go back to the last healthy release: web, game server, API. Parts that an earlier run left
+changed go back too. If that is not safe, nothing moves and the summary says why.
 
 **By hand.** Actions → **Production rollback** → _Run workflow_ → in _Use workflow from_ choose the **tag** to go back to. Or:
 
@@ -242,6 +243,8 @@ The issue and the summary say in which step it stopped.
 | `Supabase Auth differs from the repository`       | Somebody changed the dashboard, or the templates changed in Git. Run the bootstrap step `supabase`     |
 | `Drift`                                           | Somebody changed the hosted database by hand. Find out what, and bring it to Git as a migration        |
 | `Security posture`                                | A table or function is open. The applications were not deployed. Close it with a new migration at once |
+| `The deployment is not recorded`                  | Production is healthy but GitHub does not know. Run the failed jobs again                              |
+| `Not everything went back`                        | Production has parts of two versions. Run the rollback workflow on the last healthy tag                |
 | `Production was not restored`                     | Read the reason. Try the rollback workflow; if it refuses, publish a fix                               |
 | `is refused` for a key                            | The key was revoked or belongs to another project                                                      |
 | A check of `Check production` fails once          | Look at whether it was restored, then run the failed jobs again                                        |

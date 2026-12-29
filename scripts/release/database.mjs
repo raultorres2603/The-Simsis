@@ -69,24 +69,31 @@ export function encryptBackup(directory, certificateFile, output) {
   }
 }
 
-async function gitHubHostKeys() {
-  const { json } = await requestJson('https://api.github.com/meta');
+const gitHubOptions = (token, extra) => ({
+  headers: { authorization: `Bearer ${token}` },
+  ...extra,
+});
+
+async function gitHubHostKeys(token) {
+  const { json } = await requestJson('https://api.github.com/meta', gitHubOptions(token));
   return json.ssh_keys.map((key) => `github.com ${key}\n`).join('');
 }
 
 /** A repository that anybody can see must never receive the data of the players. */
-async function assertPrivate(repository) {
+async function assertPrivate(repository, token) {
+  // The token only sees this repository and the public ones, so a private one does not exist for it.
   const url = `https://api.github.com/repos/${repository}`;
-  const { status } = await requestJson(url, { allow: [404] });
+  const { status } = await requestJson(url, gitHubOptions(token, { allow: [404] }));
   if (status !== 404) throw new Error('The repository of the backups is public');
 }
 
-async function uploadBackup({ file, name, repository, deployKey, scratch }) {
-  await assertPrivate(repository);
+/** Git in an empty checkout of the repository of the backups, with a key that only opens that one. */
+async function openBackupRepository({ repository, deployKey, githubToken, scratch }) {
+  await assertPrivate(repository, githubToken);
   const keyFile = join(scratch, 'deploy-key');
   const hostsFile = join(scratch, 'known-hosts');
   writeFileSync(keyFile, `${deployKey.trim()}\n`, { mode: 0o600 });
-  writeFileSync(hostsFile, await gitHubHostKeys());
+  writeFileSync(hostsFile, await gitHubHostKeys(githubToken));
   const options = `-o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=${hostsFile}`;
   const env = {
     ...process.env,
@@ -96,37 +103,70 @@ async function uploadBackup({ file, name, repository, deployKey, scratch }) {
   const checkout = join(scratch, 'repository');
   mkdirSync(checkout);
   const git = (...args) => run('git', args, { cwd: checkout, env });
-  git('init', '--quiet', '--initial-branch', name);
+  git('init', '--quiet');
   git('remote', 'add', 'origin', `git@github.com:${repository}.git`);
+  return { checkout, git };
+}
+
+function commitFile({ checkout, git }, file, message) {
   run('cp', [file, join(checkout, 'backup.tar.gz.cms')]);
   git('add', '.');
   const author = ['-c', 'user.name=the-simsis-release', '-c', 'user.email=release@invalid'];
-  git(...author, 'commit', '--quiet', '-m', name);
-  git('push', '--quiet', 'origin', `HEAD:refs/heads/${name}`);
-
-  const listed = git('ls-remote', '--heads', 'origin', 'refs/heads/backup-*');
-  const names = [...listed.matchAll(/refs\/heads\/(backup-\S+)/g)].map(([, branch]) => branch);
-  const expired = names.sort().slice(0, -KEPT_BACKUPS);
-  if (expired.length > 0) git('push', '--quiet', 'origin', '--delete', ...expired);
+  git(...author, 'commit', '--quiet', '-m', message);
 }
 
-/** Encrypted copy in a private repository. The free plan of Supabase makes no backup. */
-export async function backUpDatabase({ certificate, repository, deployKey, version }) {
+/** The new backup is already safe, so old ones that stay are a warning and not a failure. */
+function removeOldBackups(git) {
+  try {
+    const listed = git('ls-remote', '--heads', 'origin', 'refs/heads/backup-*');
+    const names = [...listed.matchAll(/refs\/heads\/(backup-\S+)/g)].map(([, branch]) => branch);
+    const expired = names.sort().slice(0, -KEPT_BACKUPS);
+    if (expired.length > 0) git('push', '--quiet', 'origin', '--delete', ...expired);
+  } catch {
+    console.log('::warning::Old backups could not be deleted');
+  }
+}
+
+async function withScratchFolder(task) {
   const scratch = mkdtempSync(join(tmpdir(), 'simsis-backup-'));
   try {
     chmodSync(scratch, 0o700);
-    const dump = join(scratch, 'dump');
-    mkdirSync(dump);
-    dumpDatabase(dump);
-    const certificateFile = join(scratch, 'certificate.pem');
-    writeFileSync(certificateFile, certificate);
-    const file = join(scratch, 'backup.cms');
-    encryptBackup(dump, certificateFile, file);
-    // The date goes first, so that the names sort from the oldest to the newest.
-    const name = `backup-${new Date().toISOString().replace(/\D/g, '').slice(0, 14)}-${version}`;
-    await uploadBackup({ file, name, repository, deployKey, scratch });
-    return name;
+    return await task(scratch);
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
 }
+
+function encryptFolder(folder, certificate, scratch) {
+  const certificateFile = join(scratch, 'certificate.pem');
+  writeFileSync(certificateFile, certificate);
+  const file = join(scratch, 'backup.cms');
+  encryptBackup(folder, certificateFile, file);
+  return file;
+}
+
+/** Encrypts and offers something without data, and sends nothing. */
+export const checkBackupAccess = ({ certificate, ...access }) =>
+  withScratchFolder(async (scratch) => {
+    const folder = join(scratch, 'dump');
+    mkdirSync(folder);
+    const repository = await openBackupRepository({ ...access, scratch });
+    commitFile(repository, encryptFolder(folder, certificate, scratch), 'check');
+    repository.git('push', '--quiet', '--dry-run', 'origin', 'HEAD:refs/heads/backup-check');
+  });
+
+/** Encrypted copy in a private repository. The free plan of Supabase makes no backup. */
+export const backUpDatabase = ({ certificate, version, ...access }) =>
+  withScratchFolder(async (scratch) => {
+    const dump = join(scratch, 'dump');
+    mkdirSync(dump);
+    dumpDatabase(dump);
+    const file = encryptFolder(dump, certificate, scratch);
+    const repository = await openBackupRepository({ ...access, scratch });
+    // The date goes first, so that the names sort from the oldest to the newest.
+    const name = `backup-${new Date().toISOString().replace(/\D/g, '').slice(0, 14)}-${version}`;
+    commitFile(repository, file, name);
+    repository.git('push', '--quiet', 'origin', `HEAD:refs/heads/${name}`);
+    removeOldBackups(repository.git);
+    return name;
+  });

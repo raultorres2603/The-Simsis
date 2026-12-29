@@ -16,7 +16,7 @@ import { parseArgs } from 'node:util';
 import { checkSecurityPosture } from './database.mjs';
 import { BUNDLE, REPO_ROOT, WRANGLER } from './paths.mjs';
 import { runSmoke } from './smoke.mjs';
-import { createTestAccount, randomPassword } from './supabaseAdmin.mjs';
+import { ensureTestAccount, randomPassword } from './supabaseAdmin.mjs';
 
 const PORTS = { web: 4183, api: 4187, 'game-server': 4188 };
 const localUrl = (part, protocol = 'http') => `${protocol}://127.0.0.1:${PORTS[part]}`;
@@ -74,7 +74,7 @@ function localSupabase() {
 async function createAccount({ url, serviceKey }) {
   const email = `smoke.${randomBytes(6).toString('hex')}@example.test`;
   const password = randomPassword();
-  await createTestAccount({ supabaseUrl: url, serviceKey, email, password });
+  await ensureTestAccount({ supabaseUrl: url, serviceKey, email, password });
   return { email, password };
 }
 

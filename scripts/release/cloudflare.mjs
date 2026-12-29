@@ -25,6 +25,12 @@ export function createCloudflare({ token, accountId, pagesProject, api = API }) 
       }),
     previewDeployments: () => call(`${project}/deployments?env=preview&per_page=1`),
 
+    /** Whether Cloudflare still has a version, before anything moves to it. */
+    hasWorkerVersion: async (name, id) =>
+      (await call(`${account}/workers/scripts/${name}/versions/${id}`, { allow: [404] })) !== null,
+    hasPagesDeployment: async (id) =>
+      (await call(`${project}/deployments/${id}`, { allow: [404] })) !== null,
+
     /** Version that receives the traffic. Null when the Worker does not exist yet. */
     async workerVersion(name) {
       const url = `${account}/workers/scripts/${name}/deployments`;
@@ -32,7 +38,9 @@ export function createCloudflare({ token, accountId, pagesProject, api = API }) 
       return result?.deployments?.[0]?.versions?.[0]?.version_id ?? null;
     },
     restoreWorker: (name, versionId, message) =>
-      call(`${account}/workers/scripts/${name}/deployments`, {
+      // Each release uploads the secret again, and Cloudflare refuses to go back across a change of
+      // a secret (error 10220) unless it is forced. Every version has its own copy of the key.
+      call(`${account}/workers/scripts/${name}/deployments?force=true`, {
         method: 'POST',
         body: {
           strategy: 'percentage',

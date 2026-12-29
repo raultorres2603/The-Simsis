@@ -23,7 +23,7 @@ import {
   REPOSITORY_VARIABLES,
   requireEnv,
 } from './requirements.mjs';
-import { createTestAccount, randomPassword } from './supabaseAdmin.mjs';
+import { ensureTestAccount, randomPassword } from './supabaseAdmin.mjs';
 import { createSupabaseManagement, expectedAuthConfig } from './supabaseManagement.mjs';
 
 /** Jobs of `ci.yml`. A test compares this list with the workflow. */
@@ -223,7 +223,7 @@ async function accounts() {
   const password = randomPassword();
   for (const [name, email] of Object.entries(TEST_EMAILS)) {
     await change(`account ${email}`, () =>
-      createTestAccount({ supabaseUrl, serviceKey, email, password }),
+      ensureTestAccount({ supabaseUrl, serviceKey, email, password }),
     );
     await setSecret(name, email);
   }
@@ -232,9 +232,21 @@ async function accounts() {
 
 /** The private key opens the backups, so it stays with the owner and out of the repository. */
 function createCertificate(keyFile) {
-  const subject = '/CN=the-simsis-backups';
-  const options = ['-x509', '-newkey', 'rsa:4096', '-sha256', '-nodes', '-days', '3650'];
-  return run('openssl', ['req', ...options, '-subj', subject, '-keyout', keyFile]);
+  // A key that is there may open older backups: it gets a certificate and is not replaced.
+  const key = existsSync(keyFile)
+    ? ['-key', keyFile]
+    : ['-newkey', 'rsa:4096', '-nodes', '-keyout', keyFile];
+  const options = ['-x509', '-sha256', '-days', '3650', '-subj', '/CN=the-simsis-backups'];
+  return run('openssl', ['req', ...options, ...key]);
+}
+
+function repositoryExists(name) {
+  try {
+    execFileSync('gh', ['repo', 'view', name], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 async function backups() {
@@ -243,14 +255,18 @@ async function backups() {
   if (`${keyFile}${sep}`.startsWith(`${REPO_ROOT}${sep}`)) {
     throw new Error('BACKUP_KEY_FILE must be outside the repository');
   }
-  if (existsSync(keyFile)) throw new Error(`${keyFile} exists; it may open older backups`);
   const target = `${repository()}-backups`;
   const scratch = mkdtempSync(join(tmpdir(), 'simsis-key-'));
   const deployKey = join(scratch, 'key');
   try {
-    await change(`private repository ${target}`, () =>
-      gh(['repo', 'create', target, '--private', '--description', 'Encrypted database backups']),
-    );
+    if (!repositoryExists(target)) {
+      // The README makes a default branch. Without it the first backup would be the default one, and
+      // GitHub would refuse to delete it when it is old.
+      const description = ['--description', 'Encrypted database backups'];
+      await change(`private repository ${target}`, () =>
+        gh(['repo', 'create', target, '--private', '--add-readme', ...description]),
+      );
+    }
     await change('deploy key that writes only there', () => {
       run('ssh-keygen', [
         '-q',
@@ -277,6 +293,35 @@ async function backups() {
   }
 }
 
+/** Without them the secrets are less protected than the documentation says. */
+function missingProtections() {
+  const base = `repos/${repository()}`;
+  const rulesets = ghJson(`${base}/rulesets`).map(({ id }) => ghJson(`${base}/rulesets/${id}`));
+  const required = rulesets.flatMap(({ rules }) =>
+    rules
+      .filter(({ type }) => type === 'required_status_checks')
+      .flatMap(({ parameters }) => parameters.required_status_checks.map(({ context }) => context)),
+  );
+  const isPrepared =
+    ghJson(`${base}/environments`).environments.some(({ name }) => name === 'production') &&
+    hasOnlyTagPolicy(`${base}/environments/production`);
+  const checks = [
+    [isPrepared, 'environment production, only for release tags (step environment)'],
+    [REQUIRED_CHECKS.every((name) => required.includes(name)), 'required checks (step checks)'],
+    [
+      rulesets.some(({ name, enforcement }) => name === TAG_RULESET && enforcement === 'active'),
+      'protection of the release tags (step tags)',
+    ],
+  ];
+  return checks.filter(([isThere]) => !isThere).map(([, what]) => what);
+}
+
+function hasOnlyTagPolicy(path) {
+  if (!ghJson(path).deployment_branch_policy?.custom_branch_policies) return false;
+  const policies = ghJson(`${path}/deployment-branch-policies`).branch_policies;
+  return policies.length > 0 && policies.every(({ type }) => type === 'tag');
+}
+
 function status() {
   const scope = ['--env', 'production'];
   const groups = [
@@ -287,8 +332,9 @@ function status() {
   const missing = groups.flatMap(([kind, wanted, present]) =>
     wanted.filter((name) => !present.includes(name)).map((name) => `${kind} ${name}`),
   );
+  missing.push(...missingProtections());
   missing.forEach((item) => console.log(`MISSING ${item}`));
-  console.log(missing.length === 0 ? 'Everything is set' : `${missing.length} values are missing`);
+  console.log(missing.length === 0 ? 'Everything is set' : `${missing.length} things are missing`);
 }
 
 const STEPS = { status, environment, checks, tags, cloudflare, supabase, accounts, backups };

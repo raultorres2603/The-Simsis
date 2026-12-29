@@ -9,6 +9,9 @@
  * is kept as evidence of the deployment.
  */
 import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import process from 'node:process';
 import { createCloudflare } from './cloudflare.mjs';
 import * as database from './database.mjs';
@@ -28,6 +31,7 @@ const tools = {
   accountProblems,
   database,
   runSmoke,
+  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   github() {
     const values = requireEnv(env, ['GITHUB_TOKEN', 'GITHUB_REPOSITORY']);
     return createGitHub({ token: values.GITHUB_TOKEN, repository: values.GITHUB_REPOSITORY });
@@ -48,12 +52,24 @@ const tools = {
       projectRef: values.SUPABASE_PROJECT_REF,
     });
   },
-  wrangler: (args) =>
-    void execFileSync(WRANGLER, args, {
-      cwd: REPO_ROOT,
-      stdio: 'inherit',
-      env: { ...env, WRANGLER_SEND_METRICS: 'false' },
-    }),
+  /** Runs Wrangler and returns what it says that it did, one entry for each result. */
+  wrangler(args) {
+    const folder = mkdtempSync(join(tmpdir(), 'simsis-wrangler-'));
+    const output = join(folder, 'output.jsonl');
+    try {
+      execFileSync(WRANGLER, args, {
+        cwd: REPO_ROOT,
+        stdio: 'inherit',
+        env: { ...env, WRANGLER_SEND_METRICS: 'false', WRANGLER_OUTPUT_FILE_PATH: output },
+      });
+      return readFileSync(output, 'utf8')
+        .split('\n')
+        .filter(Boolean)
+        .map((line) => JSON.parse(line));
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  },
 };
 
 async function main() {

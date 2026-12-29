@@ -170,6 +170,7 @@ jobs:
 
       - name: Back up and migrate the database
         env:
+          GITHUB_TOKEN: ${{ github.token }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           BACKUP_REPOSITORY: ${{ vars.BACKUP_REPOSITORY }}
@@ -247,9 +248,9 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           {
-            printf 'The release did not reach production, or it was restored.\n\n%s\n\n' "$RUN_URL"
-            printf 'The summary of the run says what changed and whether the last healthy release '
-            printf 'is back. What to do next: docs/technical/deployment.md (Troubleshooting).\n'
+            printf 'The release failed or could not be recorded.\n\n%s\n\n' "$RUN_URL"
+            printf 'The summary of the run says what changed and which version is in '
+            printf 'production now. What to do next: docs/technical/deployment.md (Troubleshooting).\n'
           } > "$RUNNER_TEMP/issue.md"
           gh issue create --title "Production release failed: $RELEASE_TAG" \
             --assignee "$GITHUB_REPOSITORY_OWNER" --body-file "$RUNNER_TEMP/issue.md"

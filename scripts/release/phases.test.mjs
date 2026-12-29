@@ -33,14 +33,17 @@ const healthyRecord = (version) => ({
 });
 
 /** What the providers have, and in which order they were asked to change. */
-function createWorld({ records = [], applied = LOCAL, failing = {} } = {}) {
+function createWorld({ records = [], applied = LOCAL, failing = {}, live } = {}) {
   const world = { records: [...records], applied: [...applied], log: [], statuses: [], uploads: 0 };
+  world.live = { ...(live ?? records[0]?.deployed) };
+  world.pagesDelay = 0;
   const act = (name) => {
     world.log.push(name);
     if (failing[name]) throw new Error(`${name} failed`);
   };
   world.tools = {
     accountProblems: async () => failing.accounts ?? [],
+    sleep: async () => {},
     github: () => ({
       records: async () => world.records,
       createRecord: async (entry) => {
@@ -51,8 +54,10 @@ function createWorld({ records = [], applied = LOCAL, failing = {} } = {}) {
       setStatus: async (_id, state) => void world.statuses.push(state),
     }),
     cloudflare: () => ({
-      workerVersion: async (name) => `${name} upload ${world.uploads}`,
-      pagesDeployment: async () => `web upload ${world.uploads}`,
+      workerVersion: async (name) => world.live[name.replace('the-simsis-', '')],
+      pagesDeployment: async () => (world.pagesDelay-- > 0 ? 'the previous one' : world.live.web),
+      hasWorkerVersion: async (_name, id) => id !== failing.missing,
+      hasPagesDeployment: async (id) => id !== failing.missing,
       previewDeployments: async () => failing.previews ?? [],
       restoreWorker: async (_name, id) => act(`restore ${id}`),
       restorePages: async (id) => act(`restore ${id}`),
@@ -60,6 +65,7 @@ function createWorld({ records = [], applied = LOCAL, failing = {} } = {}) {
     supabase: () => ({ appliedMigrations: async () => world.applied }),
     database: {
       linkProject: () => act('link'),
+      checkBackupAccess: async () => act('try backup'),
       backUpDatabase: async () => {
         act('backup');
         return 'backup-1';
@@ -78,6 +84,10 @@ function createWorld({ records = [], applied = LOCAL, failing = {} } = {}) {
       if (part === 'game-server') assert.ok(existsSync(secretsFile));
       assert.ok(!args.join(' ').includes(SECRET), 'a secret is never an argument');
       act(`upload ${part}`);
+      world.live[part] = `${part} upload ${world.uploads}`;
+      if (part !== 'web') return [{ type: 'deploy', version_id: world.live[part] }];
+      const environment = failing.isPreview ? 'preview' : 'production';
+      return [{ type: 'pages-deploy-detailed', environment, deployment_id: world.live.web }];
     },
     runSmoke: async ({ scope, version }) => {
       world.log.push(`smoke ${scope} ${version}`);
@@ -104,6 +114,10 @@ function createRelease(world, version) {
     BUNDLE_DIR: bundle,
     RUNNER_TEMP: folder,
     GITHUB_RUN_ID: '1',
+    GITHUB_TOKEN: SECRET,
+    GITHUB_ACTOR: 'owner',
+    GITHUB_TRIGGERING_ACTOR: 'owner',
+    GITHUB_REPOSITORY_OWNER: 'owner',
     RELEASE_VERSION: version,
     RELEASE_COMMIT: manifest.commit,
   };
@@ -141,6 +155,7 @@ test('the first release: database, Workers and web, in that order, without a bac
   const { errors, state } = await runRelease(world, 'v0.1.0');
   assert.deepEqual(errors, []);
   assert.deepEqual(world.log, [
+    'try backup',
     'link',
     'record attempt',
     'push',
@@ -185,13 +200,14 @@ test('nothing changes when an account is not ready, a value is missing or the re
     [{ failing: { accounts: ['the Supabase project is INACTIVE'] } }, {}, /INACTIVE/],
     [{}, { CLOUDFLARE_API_TOKEN: '' }, /Not configured: CLOUDFLARE_API_TOKEN/],
     [{ records: [healthyRecord('v0.3.0')] }, {}, /older than v0.3.0/],
-    [{ applied: [...LOCAL, '99990101000000'] }, {}, /Drift/],
+    [{ failing: { 'try backup': true } }, {}, /try backup/],
+    [{}, { GITHUB_TRIGGERING_ACTOR: 'somebody' }, /Only the owner/],
   ];
   for (const [options, env, expected] of cases) {
     const world = createWorld(options);
     const { errors } = await runRelease(world, 'v0.2.0', { env });
     assert.match(errors[0], expected);
-    assert.deepEqual(world.log, []);
+    assert.ok(world.log.every((entry) => entry === 'try backup'));
   }
 });
 
@@ -276,4 +292,61 @@ test('a rollback puts back a recorded release and leaves the database alone', as
     'record rollback',
   ]);
   assert.equal(world.records[0].kind, 'rollback');
+});
+
+test('a history that Git does not know stops the release before any change', async () => {
+  const world = createWorld({ applied: [...LOCAL, '99990101000000'] });
+  assert.match((await runRelease(world, 'v0.2.0')).errors[0], /Drift/);
+  assert.deepEqual(world.log, ['try backup']);
+});
+
+test('the parts that an earlier run left changed go back too', async () => {
+  const records = [healthyRecord('v0.1.0')];
+  const live = { ...records[0].deployed, api: 'api of a run that died' };
+  const world = createWorld({ records, live, failing: { posture: true } });
+  const { state } = await runRelease(world, 'v0.2.0');
+  assert.deepEqual(
+    world.log.filter((entry) => entry.startsWith('restore')),
+    ['restore api v0.1.0'],
+  );
+  assert.equal(state.restore.status, 'restored');
+});
+
+test('waits for the new web deployment and records that one', async () => {
+  const world = createWorld({ records: [healthyRecord('v0.1.0')] });
+  // The first question is the one of the preflight.
+  world.pagesDelay = 4;
+  const { errors } = await runRelease(world, 'v0.2.0');
+  assert.deepEqual(errors, []);
+  assert.equal(world.records[0].deployed.web, world.live.web);
+  const preview = createWorld({ failing: { isPreview: true } });
+  assert.match((await runRelease(preview, 'v0.1.0')).errors[0], /did not deploy to production/);
+});
+
+test('one part that cannot go back does not stop the others', async () => {
+  const world = createWorld({
+    records: [healthyRecord('v0.1.0')],
+    failing: { 'smoke all v0.2.0': true, 'restore web v0.1.0': true },
+  });
+  const { errors, state } = await runRelease(world, 'v0.2.0');
+  assert.match(errors[1], /web: restore web v0.1.0 failed/);
+  assert.ok(world.log.includes('restore game v0.1.0') && world.log.includes('restore api v0.1.0'));
+  assert.equal(state.restore.status, 'failed');
+});
+
+test('a rollback moves nothing when Cloudflare lost one of its parts', async () => {
+  const world = createWorld({
+    records: [healthyRecord('v0.2.0'), healthyRecord('v0.1.0')],
+    failing: { missing: 'web v0.1.0' },
+  });
+  const options = { phases: ['rollback', 'smoke-all'], env: { BUNDLE_DIR: '' } };
+  const { errors } = await runRelease(world, 'v0.1.0', options);
+  assert.match(errors[0], /no longer has/);
+  assert.deepEqual(world.log, []);
+});
+
+test('says when a healthy deployment could not be recorded', async () => {
+  const world = createWorld({ failing: { 'record release': true } });
+  const { errors } = await runRelease(world, 'v0.1.0');
+  assert.match(errors[0], /not recorded/);
 });
