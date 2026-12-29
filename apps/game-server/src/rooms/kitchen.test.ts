@@ -26,6 +26,8 @@ vi.mock('cloudflare:workers', () => ({
 
 const { PlazaRoom } = await import('./PlazaRoom');
 
+/** The needs of TASK-091, for the cases that are about the others. */
+const CLEAN = { bladder: 100, hygiene: 100 };
 const UID = '00000000-0000-4000-8000-000000000a01';
 const uuid = (index: number) => `00000000-0000-4000-9000-${String(index).padStart(12, '0')}`;
 const REQUEST = uuid(500);
@@ -143,7 +145,11 @@ function setup(items: readonly HomeItem[] = ITEMS) {
   const store = new FakeKitchenStore();
   const layout: HomeLayout = { revision: 1, items, structure: STARTER_STRUCTURE, delivery: null };
   const needs: Partial<NeedsStore> = {
-    load: async () => ({ ok: true, found: true, values: { hunger: 20, thirst: 50, energy: 50 } }),
+    load: async () => ({
+      ok: true,
+      found: true,
+      values: { hunger: 20, thirst: 50, energy: 50, ...CLEAN },
+    }),
     save: async () => true,
     consume: async () => ({ ok: true, kind: 'food', itemId: 'roast-chicken' }),
   };

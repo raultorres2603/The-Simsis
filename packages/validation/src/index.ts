@@ -22,6 +22,7 @@ import {
 } from '@the-simsis/game-config';
 import {
   ACTION_IDS,
+  BATHROOM_ACTS,
   EMOTE_KINDS,
   HOME_ASSEMBLERS,
   HOME_SAVE_ERRORS,
@@ -318,6 +319,19 @@ export const homePlateMessageSchema = z.strictObject({
   how: z.enum(PLATE_WASHES),
 });
 
+/** TASK-091: use the toilet, the shower or the bathtub. */
+export const bathroomMessageSchema = z.discriminatedUnion('action', [
+  z.strictObject({
+    type: z.literal('bathroom'),
+    action: z.literal('start'),
+    itemId: z.string().min(1).max(64),
+  }),
+  z.strictObject({
+    type: z.literal('bathroom'),
+    action: z.enum(['finish', 'cancel']),
+  }),
+]);
+
 /** TASK-087: the kitchen as the database and the room tell it. */
 export const homeKitchenSchema = z.strictObject({
   cooking: z
@@ -371,6 +385,7 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
   homeCookMessageSchema,
   homeFoodMessageSchema,
   homePlateMessageSchema,
+  bathroomMessageSchema,
 ]);
 
 export const playerStateSchema = z.strictObject({
@@ -397,6 +412,8 @@ export const needsSnapshotSchema = z.strictObject({
   hunger: needValueSchema,
   thirst: needValueSchema,
   energy: needValueSchema,
+  bladder: needValueSchema,
+  hygiene: needValueSchema,
 });
 
 export const needsServerMessageSchema = z.strictObject({
@@ -509,6 +526,19 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
     type: z.literal('home-kitchen-rejected'),
     requestId: z.uuid().optional(),
     code: z.enum(KITCHEN_ERRORS),
+  }),
+  z.strictObject({
+    type: z.literal('bathroom'),
+    playerId: z.string().min(1).max(64),
+    visit: z
+      .strictObject({
+        itemId: z.string().min(1).max(64),
+        act: z.enum(BATHROOM_ACTS),
+        from: positionSchema,
+        heading: z.number().finite(),
+        elapsedMs: millisecondsSchema.nullable(),
+      })
+      .nullable(),
   }),
   z.strictObject({
     type: z.literal('home-save-rejected'),

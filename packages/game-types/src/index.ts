@@ -120,7 +120,8 @@ export type ClientMessage =
   | HomeCookStartClientMessage
   | HomeCookClientMessage
   | HomeFoodClientMessage
-  | HomePlateClientMessage;
+  | HomePlateClientMessage
+  | BathroomClientMessage;
 
 /**
  * Leave a shop (v2). The client names the shop only; the server checks the
@@ -334,6 +335,29 @@ export interface HomePlateClientMessage {
   how: PlateWash;
 }
 
+/** What somebody does in a bathroom (TASK-091). The room picks it: the browser only says where. */
+export const BATHROOM_ACTS = ['pee-standing', 'pee-seated', 'poo', 'shower', 'bath'] as const;
+export type BathroomAct = (typeof BATHROOM_ACTS)[number];
+
+/** Somebody using a toilet, a shower or a bathtub. Every browser works the rest out from this. */
+export interface BathroomVisit {
+  readonly itemId: string;
+  readonly act: BathroomAct;
+  /** Where the character stood when it was asked for. */
+  readonly from: Vec2;
+  readonly heading: number;
+  /** Since it began, or null while the others are still leaving the room. */
+  readonly elapsedMs: number | null;
+}
+
+/**
+ * v16 (TASK-091): use the piece the character stands by. `finish` ends the washing before its time, or says
+ * that it has been seen to its end; the clothes are always put on again.
+ */
+export type BathroomClientMessage =
+  | { type: 'bathroom'; action: 'start'; itemId: string }
+  | { type: 'bathroom'; action: 'finish' | 'cancel' };
+
 /** The visit of the workers who bring what was bought, in milliseconds from now (TASK-082). */
 export interface HomeDelivery {
   readonly arrivesInMs: number;
@@ -401,17 +425,21 @@ export type ServerMessage =
   | HomeKitchenServerMessage
   | HomeServingServerMessage
   | HomeKitchenRejectedServerMessage
+  | BathroomServerMessage
   | {
       type: 'error';
       code: string;
       message: string;
     };
 
-/** Wire shape of the three needs, each in [0, 100]. */
+/** Wire shape of the needs, each in [0, 100]. */
 export interface NeedsSnapshotValues {
   hunger: number;
   thirst: number;
   energy: number;
+  /** v16 (TASK-091). */
+  bladder: number;
+  hygiene: number;
 }
 
 export const NEEDS_WIRE_ACTIVITIES = ['none', 'sitting', 'sleeping'] as const;
@@ -516,6 +544,13 @@ export interface HomeServingServerMessage {
   recipeId: RecipeId;
 }
 
+/** v16 (TASK-091): what a player does in a bathroom, or null when they have ended. To everybody in the room. */
+export interface BathroomServerMessage {
+  type: 'bathroom';
+  playerId: string;
+  visit: BathroomVisit | null;
+}
+
 export const KITCHEN_ERRORS = [
   'unavailable',
   'rate-limited',
@@ -585,8 +620,11 @@ export interface RoomSnapshot {
  * v15 (TASK-087): cooking and washing up at home. Adds `home-cook-start`, `home-cook`, `home-food`,
  * `home-plate`, `home-kitchen`, `home-serving` and `home-kitchen-rejected`, and recipes as `itemId` of a
  * meal, which a v14 browser refuses.
+ *
+ * v16 (TASK-091): toilets, showers and bathtubs. Adds `bathroom` both ways and the needs `bladder` and
+ * `hygiene`, which a v15 browser refuses.
  */
-export const PROTOCOL_VERSION = 15;
+export const PROTOCOL_VERSION = 16;
 
 export const EMOTE_KINDS = ['wave'] as const;
 export type EmoteKind = (typeof EMOTE_KINDS)[number];

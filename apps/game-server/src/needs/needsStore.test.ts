@@ -76,7 +76,8 @@ describe('needs store (TASK-055)', () => {
     expect(await ok.load(UID)).toEqual({
       ok: true,
       found: true,
-      values: { hunger: 42.5, thirst: 100, energy: 0 },
+      // A database without the migration of TASK-091 says nothing of the last two.
+      values: { hunger: 42.5, thirst: 100, energy: 0, bladder: 100, hygiene: 100 },
     });
     const failed = createNeedsStore({
       baseUrl: 'http://db',
@@ -115,14 +116,15 @@ describe('needs store (TASK-055)', () => {
       fetchImpl: fetchMock as unknown as typeof fetch,
     });
     const observed = Date.UTC(2026, 11, 16, 12, 0, 0);
-    expect(await store.save(UID, { hunger: Number.NaN, thirst: -5, energy: 50.25 }, observed)).toBe(
-      true,
-    );
+    const values = { hunger: Number.NaN, thirst: -5, energy: 50.25, bladder: 7, hygiene: 120 };
+    expect(await store.save(UID, values, observed)).toBe(true);
     expect(requestOf(fetchMock).body).toEqual({
       p_user: UID,
       p_hunger: 100,
       p_thirst: 0,
       p_energy: 50.25,
+      p_bladder: 7,
+      p_hygiene: 100,
       p_observed_at: '2026-12-16T12:00:00.000Z',
     });
   });

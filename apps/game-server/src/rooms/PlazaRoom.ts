@@ -27,6 +27,7 @@ import {
   type AnchoredActionExecution,
   type ConsumableKind,
   type InteractableObject,
+  type NeedId,
   type WorldDefinition,
 } from '@the-simsis/game-config';
 import type {
@@ -63,6 +64,7 @@ import {
 } from '../needs/needsSession';
 import { createWorkStoreFromEnv, type WorkStore } from '../work/workStore';
 import { advanceTo, advanceToClose, isFinished, type Assembling } from './assembling';
+import { isWaiting } from './bathing';
 import {
   EQUIPMENT_REFRESH_BURST,
   createSocketAttachment,
@@ -70,6 +72,7 @@ import {
   type SocketAttachment,
 } from './attachment';
 import { Connections } from './connections';
+import { HomeBathroom } from './HomeBathroom';
 import { HomeKitchen } from './HomeKitchen';
 import { HomeSession } from './homeSession';
 import { takeToken, type TokenLimit } from './tokenBucket';
@@ -82,6 +85,8 @@ const DELIVERY_OPEN_COOLDOWN_MS = 1000;
 const ASSEMBLY_START_COOLDOWN_MS = 1000;
 /** How often the database counts the time a player is connected (TASK-087): as the needs are saved. */
 const CLOCK_TICK_INTERVAL_MS = 60_000;
+/** At most one try at a toilet, shower or bathtub in this time. */
+const BATHROOM_COOLDOWN_MS = 500;
 /** Whoever is told to be this close to where they were has not walked. */
 const STANDING_METRES = 0.1;
 
@@ -94,6 +99,25 @@ const PROFILE_LIMIT: TokenLimit = {
   perSecond: ROOM_LIMITS.maxProfilesPerSecond,
 };
 const EQUIPMENT_LIMIT: TokenLimit = { capacity: EQUIPMENT_REFRESH_BURST, perSecond: 1 };
+
+/** What nobody does while they are in the bathroom (TASK-091). */
+const BUSY_BATHING: ReadonlySet<ClientMessage['type']> = new Set([
+  'action',
+  'emote',
+  'home-save',
+  'home-delivery-open',
+  'home-assembly',
+  'home-assembly-call',
+  'home-cook-start',
+  'home-cook',
+  'home-food',
+  'home-plate',
+]);
+
+interface NeedRestore {
+  readonly need: NeedId;
+  readonly amount: number;
+}
 
 type MessageOf<T extends ClientMessage['type']> = Extract<ClientMessage, { type: T }>;
 
@@ -147,6 +171,17 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     members: () => this.members(),
     send: (socket, message) => this.send(socket, message),
     isSavingHome: () => this.savingHome,
+  });
+  private readonly bathroom = new HomeBathroom({
+    home: this.home,
+    members: () => this.members(),
+    send: (socket, message) => this.send(socket, message),
+    broadcast: (message, except) => this.broadcast(message, except),
+    refuse: (socket, code) => this.sendError(socket, code, 'This cannot be used now'),
+    isSavingHome: () => this.savingHome,
+    takeTo: ({ socket, attachment }, spot) => this.takeTo(socket, attachment, spot),
+    restore: ({ socket, attachment }, restore, now) =>
+      this.restoreNeed(socket, attachment, restore, now),
   });
   private lastHomeSaveAt = 0;
   private savingHome = false;
@@ -267,7 +302,10 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     if (Date.now() - attachment.workCheckedAt >= WORK_CHECK_INTERVAL_MS) {
       void this.settleWork(ws, attachment);
     }
-    await this.onPlayerMessage(ws, attachment, parsed);
+    if (attachment.bathing && BUSY_BATHING.has(parsed.type)) {
+      this.sendError(ws, 'action-busy', 'Finish in the bathroom first');
+    } else await this.onPlayerMessage(ws, attachment, parsed);
+    this.bathroom.advance(Date.now());
   }
 
   /** A message of the protocol, or null after telling the sender why it is not one. */
@@ -327,6 +365,8 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
         return this.kitchen.food({ socket: ws, attachment }, this.ownerOf(attachment), message);
       case 'home-plate':
         return this.kitchen.wash({ socket: ws, attachment }, this.ownerOf(attachment), message);
+      case 'bathroom':
+        return this.onBathroom(ws, attachment, message);
       case 'ping':
         return this.onPing(ws, attachment, message);
     }
@@ -346,6 +386,74 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
   ): Promise<void> {
     if (action === 'resume') void this.stopAssembling(ws, attachment);
     await this.kitchen.work({ socket: ws, attachment }, this.ownerOf(attachment), action);
+  }
+
+  /** TASK-091: the toilet, the shower or the bathtub somebody stands by. Hands off everything else. */
+  private onBathroom(
+    ws: WebSocket,
+    attachment: JoinedAttachment,
+    message: MessageOf<'bathroom'>,
+  ): void {
+    const now = Date.now();
+    const member = { socket: ws, attachment };
+    if (message.action !== 'start') {
+      if (message.action === 'cancel') this.bathroom.cancel(member);
+      else this.bathroom.finish(member, now);
+      return;
+    }
+    if (now - attachment.lastActionAt < BATHROOM_COOLDOWN_MS) {
+      this.sendError(ws, 'bathroom-refused', 'Please wait before trying again');
+      return;
+    }
+    attachment.lastActionAt = now;
+    this.stopWork(ws, attachment);
+    this.bathroom.start(member, message.itemId, now);
+  }
+
+  /** Lets go of the box or the dish that somebody is at. */
+  private stopWork(ws: WebSocket, attachment: SocketAttachment): void {
+    void this.stopAssembling(ws, attachment);
+    const uid = this.ownerOf(attachment);
+    if (uid) void this.kitchen.stop({ socket: ws, attachment }, uid);
+  }
+
+  /** TASK-091: somebody who did not leave a room that has to be empty is taken out of it. */
+  private takeTo(ws: WebSocket, attachment: SocketAttachment, position: Vec2): void {
+    this.stopWork(ws, attachment);
+    const { rotation, id: playerId } = attachment.player!;
+    if (attachment.seat) {
+      const { objectId, seatIndex } = attachment.seat;
+      attachment.seat = null;
+      if (attachment.needs) attachment.needs = withActivity(attachment.needs, 'none', Date.now());
+      this.broadcast({
+        type: 'player-action',
+        playerId,
+        actionId: 'stand',
+        objectId,
+        seatIndex,
+        at: Date.now(),
+      });
+    }
+    attachment.player = { ...attachment.player!, position, moving: false };
+    attachment.lastMoveAt = Date.now();
+    ws.serializeAttachment(attachment);
+    // Includes their own socket: that is the authoritative teleport.
+    this.broadcast({ type: 'player-moved', playerId, position, rotation, moving: false });
+  }
+
+  /** Gives a need back in every window of an account, and saves it. */
+  private restoreNeed(
+    ws: WebSocket,
+    attachment: SocketAttachment,
+    restore: NeedRestore,
+    now: number,
+  ): void {
+    if (attachment.needs?.status !== 'ready' || !attachment.authUid) return;
+    attachment.needs = withRestore(attachment.needs, restore.need, restore.amount, now);
+    ws.serializeAttachment(attachment);
+    this.restoreOtherTabs(ws, attachment.authUid, restore, now);
+    this.sendNeedsSnapshot(ws, attachment, now);
+    void this.checkpointNeeds(ws, attachment, now);
   }
 
   /** TASK-087: the ingredients of a recipe, paid at once. */
@@ -419,6 +527,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
       this.send(ws, { type: 'home-layout', revision: this.home.revision });
     }
     this.tellAssembling(ws, now);
+    this.bathroom.enter(ws, now);
     // Guests and servers without needs storage get an explicit "unavailable".
     if (!loadNeeds) this.send(ws, needsMessage(attachment.needs, Date.now()));
     if (!uid) return;
@@ -441,13 +550,16 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
   }
 
   private onMove(ws: WebSocket, attachment: JoinedAttachment, message: MessageOf<'move'>): void {
-    // Seated players are locked to their seat until they send `stand`.
-    if (attachment.seat) return;
+    // Seated players are locked to their seat until they send `stand`, and so is who is in the bathroom.
+    if (attachment.seat || (attachment.bathing && !isWaiting(attachment.bathing))) return;
     // Walking away from a box is another way to stop. The last message of the walk there may come after
     // the work began, and says only that they stand.
     const { x, z } = attachment.player.position;
     const walked = Math.hypot(message.position.x - x, message.position.z - z);
-    if (message.moving || walked > STANDING_METRES) void this.stopAssembling(ws, attachment);
+    if (message.moving || walked > STANDING_METRES) {
+      void this.stopAssembling(ws, attachment);
+      this.bathroom.cancel({ socket: ws, attachment });
+    }
     const now = Date.now();
     const { allowed, bucket } = takeToken(
       { tokens: attachment.moveTokens, updatedAt: attachment.moveTokensUpdatedAt },
@@ -475,7 +587,8 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     const position = moveBodyToReported(current, target, rotation, geometry);
     attachment.lastMoveAt = now;
 
-    if (this.entersSeatedPlayer(id, current, position)) {
+    const isClosed = this.bathroom.blocks({ socket: ws, attachment }, position);
+    if (isClosed || this.entersSeatedPlayer(id, current, position)) {
       // Keep the previous position and do not broadcast the overlapping step. Advancing the time
       // budget prevents a later large catch-up step from tunnelling through the seated player.
       ws.serializeAttachment(attachment);
@@ -634,9 +747,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
       return;
     }
 
-    void this.stopAssembling(ws, attachment);
-    const uid = this.ownerOf(attachment);
-    if (uid) void this.kitchen.stop({ socket: ws, attachment }, uid);
+    this.stopWork(ws, attachment);
     const { position, rotation } = pose;
     attachment.seat = { actionId, objectId, seatIndex, position, rotation };
     attachment.player = { ...player, position, rotation, moving: false };
@@ -775,6 +886,8 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     const attachment = this.readAttachment(ws);
     if (!attachment?.player) return;
     this.broadcast({ type: 'player-left', playerId: attachment.player.id }, ws);
+    const now = Date.now();
+    this.bathroom.leave({ socket: ws, attachment }, now);
     const { needs, assembling, authUid: uid } = attachment;
     const owner = this.ownerOf(attachment);
     // Before the player goes: it takes them out of the kitchen.
@@ -785,7 +898,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     attachment.needs = null;
     ws.serializeAttachment(attachment);
     if (assembling) {
-      await this.keepSteps(attachment.roomId, advanceToClose(assembling, Date.now()));
+      await this.keepSteps(attachment.roomId, advanceToClose(assembling, now));
     }
     await cooked;
     const isGone = !this.members().some((other) => other.attachment.authUid === uid);
@@ -823,6 +936,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     if (!Number.isFinite(attachment.workCheckedAt)) attachment.workCheckedAt = 0;
     attachment.assembling ??= null;
     attachment.cooking ??= null;
+    attachment.bathing ??= null;
     if (!Number.isFinite(attachment.clockTickedAt)) attachment.clockTickedAt = 0;
     if (!attachment.seat) {
       attachment.seat = null;
@@ -913,7 +1027,9 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     const request = { requestId, revision, expectedTotal, changes };
     await this.payAtHome(ws, attachment, requestId, async (owner, store) => {
       // The seat could be sold or moved under them.
-      if (this.seatedObstacles().length > 0) return { ok: false, code: 'seated' };
+      if (this.seatedObstacles().length > 0 || this.bathroom.isBusy) {
+        return { ok: false, code: 'seated' };
+      }
       return this.home.save(owner, store, request);
     });
   }
@@ -1246,7 +1362,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
   private restoreOtherTabs(
     ws: WebSocket,
     uid: string,
-    { need, amount }: ReturnType<typeof mealRestore>,
+    { need, amount }: NeedRestore,
     at: number,
   ): void {
     for (const other of this.ctx.getWebSockets()) {
