@@ -26,7 +26,8 @@ GitHub, not in this page.
 | Mail                  | The free Brevo account of CubeClicker. Both projects share its 300 mails a day. No domain of our own |
 | Backups               | Private repository `The-Simsis-backups`                                                              |
 
-Not tried yet: the arrival of the mails, a rollback, restoring a release after a failure, and a backup with data.
+The first daily copy, of 2026-12-29, was restored in a local stack with the same counts as production. Not tried yet: a rollback, restoring a release after a
+failure, and a restoration in a hosted project.
 
 ## The rule
 
@@ -235,6 +236,9 @@ git clone --branch <name of the backup> git@github.com:<owner>/The-Simsis-backup
 BACKUP_KEY_FILE=<private key> DATABASE_URL=<session pooler URL of the new project> \
   bash scripts/release/restore-backup.sh backup/backup.tar.gz.cms
 ```
+
+To try a copy in a local stack, use another folder and turn on `storage` in its `config.jsonc`: the hosted project has that service, and without
+it the restoration stops at `storage.buckets` and changes nothing.
 
 It needs `psql` 17 and checks the permissions at the end: a new project opens every new table to everybody, and the script closes that first. Then run
 the bootstrap steps `supabase` and `accounts` for the new project (delete the secret `SMOKE_PASSWORD` first) and publish a release. Never reset or
