@@ -53,6 +53,15 @@ implementation decisions without asking for routine clarification or approval. A
 when an essential decision cannot be inferred safely or explicit authorization is required by the
 user or a security, cost, architecture, destructive-operation, or other approval boundary.
 
+**Standing authorization for subagents.** The project owner authorizes delegation, without asking each time, in two cases:
+
+- **Truly parallel work:** two or more bounded tasks that do not depend on each other and do not write the same files. Never run
+  two writers in one worktree.
+- **Independent review:** a fresh-context, read-only review of a risky or large diff.
+
+Anything else needs a request from the user; complexity alone is not a reason. A subagent gets no permission that the current agent
+lacks, and the current agent checks its result and stays responsible for it.
+
 Write a testable specification under `docs/specs/` for behavior changes, with section 14 documenting
 impact; carry it through implementation and verification. Review the actual diff and evidence. A
 fresh-context reviewer may provide independent review when useful; never describe self-review as

@@ -42,9 +42,11 @@ work. Historical task records and reviews describe their own time and are not re
 6. Follow the branch and pull-request policy in `AGENTS.md`. The user performs the final review and
    merge. Report blockers rather than claiming completion without the required evidence.
 
-Delegation is optional. When helpful and authorized, use an available subagent and provide a focused
-brief, scope and evidence; never assume a particular agent name exists. If delegation is unavailable,
-continue directly where possible and report any limitation on independence.
+Delegation is optional. `AGENTS.md` gives a standing authorization for truly parallel work and for
+independent reviews; any other delegation needs a request from the user. When it is helpful and
+authorized, use an available subagent and provide a focused brief, scope and evidence; never assume a
+particular agent name exists. If delegation is unavailable, continue directly where possible and
+report any limitation on independence.
 
 ## Instruction files
 
