@@ -1,0 +1,123 @@
+name: Production rollback
+
+# Goes back to a release that already passed its checks in production. Choose its tag in "Use
+# workflow from"; the environment refuses a branch. It uploads nothing new and does not touch the
+# database. When it is not safe, it says why: docs/technical/deployment.md (Rollback).
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  validate:
+    name: Validate the release to go back to
+    if: ${{ github.ref_type == 'tag' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      deployments: read
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      commit: ${{ steps.release.outputs.commit }}
+    steps:
+      - name: Check out the released commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up the project
+        uses: ./.github/actions/setup
+        with:
+          cache: 'false'
+
+      - name: Check that it was healthy and that going back is safe
+        id: release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: node scripts/release/validate-release.mjs rollback
+
+  rollback:
+    name: Go back
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      deployment: false
+    permissions:
+      contents: read
+      deployments: write
+    env:
+      DEPLOYMENT_DIR: ${{ github.workspace }}/.release-state
+      RELEASE_VERSION: ${{ needs.validate.outputs.version }}
+      RELEASE_COMMIT: ${{ needs.validate.outputs.commit }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+    steps:
+      - name: Check out the released commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up the project
+        uses: ./.github/actions/setup
+        with:
+          cache: 'false'
+
+      - name: Put the Workers and the web back
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/release/production.mjs rollback
+
+      - name: Check production
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          SMOKE_EMAIL_A: ${{ secrets.SMOKE_EMAIL_A }}
+          SMOKE_EMAIL_B: ${{ secrets.SMOKE_EMAIL_B }}
+          SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
+        run: node scripts/release/production.mjs smoke-all
+
+      - name: Record the rollback
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          JOB_STATUS: ${{ job.status }}
+        run: node scripts/release/production.mjs record
+
+      - name: Write the summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: node scripts/release/production.mjs summarize
+
+  notify:
+    name: Tell the owner
+    needs: [validate, rollback]
+    if: ${{ failure() || cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open an issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            printf 'The rollback failed. Production may have parts of two versions.\n\n%s\n\n' "$RUN_URL"
+            printf 'What to do next: docs/technical/deployment.md (Troubleshooting).\n'
+          } > "$RUNNER_TEMP/issue.md"
+          gh issue create --title "Production rollback failed: $RELEASE_TAG" \
+            --assignee "$GITHUB_REPOSITORY_OWNER" --body-file "$RUNNER_TEMP/issue.md"

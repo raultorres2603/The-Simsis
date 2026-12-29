@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * Looks for known vulnerabilities in the dependencies (OSV-Scanner, Google) and for insecure code
- * (Semgrep Community Edition). Free, without an account. CI and the Pi hook that guards the opening
- * of a pull request run this same file. Needs Podman or Docker and network access.
+ * Looks for known vulnerabilities in the dependencies (OSV-Scanner, Google), for secrets in any file
+ * (Gitleaks) and for insecure code (Semgrep Community Edition). Free, without an account. CI and the
+ * Pi hook that guards the opening of a pull request run this same file. Needs Podman or Docker and
+ * network access.
  *
  * Only package names and versions leave the computer, to the OSV database. The code does not.
  */
@@ -18,6 +19,9 @@ const OUTPUT_LIMIT_BYTES = 64 * 1024 * 1024;
 const OSV_IMAGE =
   // v2.8.1
   'ghcr.io/google/osv-scanner@sha256:d643fe87a1690564aad3675d994a2b602b03ac8284f54ee832b2222d0c0c2612';
+const GITLEAKS_IMAGE =
+  // v8.30.1
+  'ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f';
 const SEMGREP_IMAGE =
   // 1.190.0
   'docker.io/semgrep/semgrep@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402';
@@ -94,6 +98,14 @@ function scanDependencies(tool) {
   return status === 0;
 }
 
+/** Also reads documents and tests, which Semgrep leaves out. What was checked: `.gitleaksignore`. */
+function scanSecrets(tool) {
+  const options = ['--config=.gitleaks.toml', '--redact', '--no-banner', '--no-color', '--verbose'];
+  const { status, stdout, stderr } = runScanner(tool, GITLEAKS_IMAGE, ['dir', ...options, '.']);
+  console.log(`${stdout}${stderr}`.trim());
+  return status === 0;
+}
+
 function scanCode(tool) {
   const { status, stdout, stderr } = runScanner(tool, SEMGREP_IMAGE, [
     'semgrep',
@@ -122,9 +134,11 @@ function main() {
   const tool = findContainerTool();
   console.log('== Dependencies (OSV-Scanner)');
   const areDependenciesClean = scanDependencies(tool);
+  console.log('\n== Secrets (Gitleaks)');
+  const areFilesClean = scanSecrets(tool);
   console.log('\n== Code (Semgrep)');
   const isCodeClean = scanCode(tool);
-  const isClean = areDependenciesClean && isCodeClean;
+  const isClean = areDependenciesClean && areFilesClean && isCodeClean;
   console.log(`\nsecurity:scan ${isClean ? 'OK' : 'FAILED'}`);
   process.exitCode = isClean ? 0 : 1;
 }

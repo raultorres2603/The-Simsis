@@ -148,10 +148,38 @@ function isRiskyRemoval(args: string[]): boolean {
   });
 }
 
+/** `gh api` sends a POST by itself when it gets a field. */
+const SENDS_DATA = /^(?:(?:-X=?|--method=?)?POST|-[fF].*|--(?:field|raw-field|input)\b.*)$/;
+
+/** Only a published GitHub Release deploys, and only the owner publishes one (TASK-092). */
+function changesProduction(program: string, args: string[]): boolean {
+  const text = positionals(args).join(' ');
+  switch (program) {
+    case 'wrangler':
+      return /^(?:deploy|rollback|versions deploy|pages (?:deploy|deployment create)|secret (?:put|bulk))\b/.test(
+        text,
+      );
+    case 'gh': {
+      const changesRelease =
+        /\brelease (?:create|edit|delete)\b/.test(text) || /\b(?:workflow run|run rerun)\b/.test(text);
+      const callsApi = args.some((arg) => /\/(?:releases|dispatches)$/.test(arg));
+      return changesRelease || (callsApi && args.some((arg) => SENDS_DATA.test(arg)));
+    }
+    case 'node':
+      return (
+        /release\/production\.mjs\b/.test(text) ||
+        (/release\/bootstrap\.mjs\b/.test(text) && args.includes('--apply'))
+      );
+    default:
+      return false;
+  }
+}
+
 function isDeployment(program: string, args: string[]): boolean {
   if (args.includes('--dry-run')) return false;
-  if (program === 'wrangler') return args[0] === 'deploy';
+  if (changesProduction(program, args)) return true;
   if (program !== 'pnpm' && program !== 'npm') return false;
+  if (args.includes('release:bootstrap') && args.includes('--apply')) return true;
   return args.some((arg) => /^deploy(?::[\w-]+)?$/.test(arg));
 }
 

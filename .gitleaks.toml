@@ -1,0 +1,15 @@
+# Secret scan of the working tree (scripts/security-scan.mjs). GitHub push protection covers history.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Installed packages, build output and local state that Git ignores"
+paths = [
+  '''(^|/)node_modules/''',
+  '''(^|/)dist/''',
+  '''(^|/)\.(git|turbo|wrangler|pnpm-store|playwright-mcp|pi)/''',
+  '''^assets-src/''',
+  '''(^|/)\.env\.local$''',
+  '''(^|/)\.dev\.vars''',
+  '''^supabase/\.temp/''',
+]

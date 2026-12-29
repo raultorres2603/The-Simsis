@@ -43,6 +43,7 @@ The canonical template is [`docs/templates/adr.md`](../templates/adr.md). The
 | [ADR-0006](ADR-0006-asset-source-registry.md)             | Approved asset-source registry, zero-cost per-asset intake, and agent hook.   | accepted   | 2026-12-08 | product     |
 | [ADR-0007](ADR-0007-agent-model-lineup.md)                | OpenCode Go agent model lineup and monitored MiniMax M4 trial (retired).      | superseded | 2026-12-09 | engineering |
 | [ADR-0008](ADR-0008-generated-motion-and-one-skeleton.md) | Motion generated offline, and one skeleton for both bodies                    | accepted   | 2026-12-28 | product     |
+| [ADR-0009](ADR-0009-release-only-deployment.md)           | Production changes only with a published stable release.                      | accepted   | 2026-12-29 | engineering |
 
 ## Creating an ADR
 

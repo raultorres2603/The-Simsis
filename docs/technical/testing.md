@@ -262,6 +262,14 @@ It probes emote broadcast/cooldown, sit and stand broadcasts, late-join seat-cen
 authority, the seated movement lock, seat occupancy, two seats on one bench, seated-player and
 seated-leg collision, disconnect-free seats, and the action rate limit. It is a network smoke test, not a unit test.
 
+### Release pipeline and rehearsal of production (TASK-092)
+
+`pnpm test:release` tests the rules of a release, every phase and its failures with providers in memory, and the policy of the workflows. The CI job
+"Production bundle, database and accounts" also builds the production files, applies every migration to a disposable Supabase, runs
+`verify-local-supabase.sh` and then the same checks that run after a deployment. Commands: [Deployment](deployment.md#verification).
+
+`pnpm security:scan` also looks for secrets with Gitleaks, in documents and tests too. What was checked by hand is in `.gitleaksignore`.
+
 ### Manual visual and accessibility pass
 
 Use a browser at these viewports and record screenshots or notes under `docs/reviews/`:
@@ -486,7 +494,7 @@ composition, locale, and fallback; they are not FPS evidence.
   wallet writes, anon denial and negative-balance checks, and the TASK-040 shop schema, grants,
   purchase, replay, refusal and equipment matrix. `scripts/verify-local-supabase.sh` repeats the HTTP
   matrix against the real local Supabase stack, including a refused wallet PATCH and the shop
-  purchase flow. Hosted Supabase verification is a future deployment step.
+  purchase flow. The first release verifies the hosted project.
 - No automated performance benchmark in `pnpm test` or CI. The benchmark harness
   (`scripts/benchmark-fps.mjs`) is a local-only tool; it requires a Chromium binary and GPU access.
   Headless screenshots prove layout and composition, not GPU performance.
@@ -496,7 +504,7 @@ composition, locale, and fallback; they are not FPS evidence.
 - No automated accessibility audit. Contrast, focus, live regions, and reduced motion are manual.
 - No external-link check in CI. The docs validator never uses the network; external links are audited
   manually.
-- No deployment smoke test. There is no deployment pipeline.
+- No check of a hosted service: nothing is deployed yet. The checks of production run in each release and, against a local stack, in CI.
 
 ## What to add for a change
 

@@ -1,0 +1,27 @@
+name: Set up the project
+description: pnpm, Node.js and the dependencies of the lockfile, with the versions of the repository.
+
+inputs:
+  cache:
+    description: Whether to reuse the pnpm store of other runs. Jobs that build or deploy a release do not.
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    # The version is `packageManager` in package.json.
+    - name: Install pnpm
+      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+    - name: Install Node.js
+      # setup-node v6 limits automatic cache detection to npm, so the explicit
+      # `cache: pnpm` input is required and must stay after pnpm/action-setup.
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .node-version
+        cache: ${{ inputs.cache == 'true' && 'pnpm' || '' }}
+        package-manager-cache: false
+
+    - name: Install dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile

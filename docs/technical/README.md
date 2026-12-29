@@ -45,7 +45,7 @@ as a defect: fix the manual, or escalate if the handbook itself would need to ch
 | [Character animation](character-animation.md)         | How do variants, posture offsets, and locomotion work?                                    |
 | [Mesh2Motion workflow](mesh2motion-workflow.md)       | How are Mesh2Motion clips exported, converted, validated, and shipped?                    |
 | [Testing](testing.md)                                 | Which test layers and commands exist, and what is not automated?                          |
-| [Deployment](deployment.md)                           | Is the project deployed, and what would a zero-cost deployment require?                   |
+| [Deployment](deployment.md)                           | How does a release reach production, what is set up once, and how to go back?             |
 | [Agents workflow](agents-workflow.md)                 | How do the four roles, handoffs, evidence, and documentation impact work?                 |
 | [Documentation governance](documentation.md)          | What are the metadata, ownership, lifecycle, and documentation rules?                     |
 

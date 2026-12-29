@@ -24,7 +24,12 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname === '/health') {
-      return Response.json({ ok: true, service: 'the-simsis-game-server' });
+      return Response.json({
+        ok: true,
+        service: 'the-simsis-game-server',
+        version: env.RELEASE_VERSION ?? 'development',
+        commit: env.RELEASE_COMMIT ?? null,
+      });
     }
 
     const match = ROOM_PATH.exec(url.pathname);

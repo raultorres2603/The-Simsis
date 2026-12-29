@@ -535,8 +535,8 @@ prototype screen easier. Ownership must remain server-enforced.
   newer migration.
 - The production migration must not depend on `supabase/local/**`, the local roles, or the local
   migration ledger.
-- Applying a migration to a hosted Supabase project is a future deployment action and requires
-  explicit approval, a backup/recovery plan, and verification of RLS.
+- Only a published release applies migrations to the hosted project. They add first and remove later, and a destructive one needs an
+  approval in `supabase/destructive-migrations.json`: [Deployment](deployment.md#database-migrations).
 
 ## Real local Supabase stack (auth work)
 

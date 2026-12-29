@@ -43,3 +43,7 @@ bench-smoke-results/
 /.pi/*
 !/.pi/settings.json
 !/.pi/prompts/
+
+# Work folders of the release workflow
+.release-bundle/
+.release-state/

@@ -1,5 +1,8 @@
 interface Env {
   ALLOWED_ORIGINS?: string;
+  /** Which GitHub Release runs. Only a deployment sets them. */
+  RELEASE_VERSION?: string;
+  RELEASE_COMMIT?: string;
 }
 
 const PUBLIC_INSTANCES = ['plaza:001', 'plaza:002'] as const;
@@ -52,7 +55,8 @@ export default {
       return json(request, env, {
         ok: true,
         service: 'the-simsis-api',
-        version: '0.1.0',
+        version: env.RELEASE_VERSION ?? 'development',
+        commit: env.RELEASE_COMMIT ?? null,
       });
     }
 
