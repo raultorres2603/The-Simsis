@@ -92,6 +92,7 @@ describe('asking for the bathroom (TASK-091)', () => {
     news('me', visitOf('shower', null));
     expect(isBodyHeld()).toBe(false);
     cancelBathroom();
+    cancelBathroom();
     expect(sent).toEqual([{ type: 'bathroom', action: 'cancel' }]);
     news('me', visitOf('shower', 0));
     expect(isBodyHeld()).toBe(true);

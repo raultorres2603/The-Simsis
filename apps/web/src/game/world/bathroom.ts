@@ -132,8 +132,10 @@ export const finishBathroom = (): boolean =>
 
 /** Does not wait for the others any more. */
 export function cancelBathroom(): void {
-  const visit = ownVisit();
-  if (visit?.startedAt === null) roomClient.sendBathroom({ type: 'bathroom', action: 'cancel' });
+  const { selfId } = useRoomStore.getState();
+  if (!selfId || ownVisit()?.startedAt !== null) return;
+  // Gone here at once, so that it is asked for only one time. If the room had just begun, it says so.
+  if (roomClient.sendBathroom({ type: 'bathroom', action: 'cancel' })) setView(selfId, null);
 }
 
 // ---------------------------------------------------------------------------
