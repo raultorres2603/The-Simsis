@@ -153,8 +153,17 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      # The CLI gives its own service ten seconds to start, and a busy runner can need more. A broken
+      # migration fails every time.
       - name: Start a disposable Supabase with every migration
-        run: supabase start --eager --runtime docker
+        run: |
+          for attempt in 1 2 3; do
+            if supabase start --eager --runtime docker; then exit 0; fi
+            echo "::warning::Supabase did not start (attempt $attempt)"
+            supabase stop || true
+            sleep 5
+          done
+          exit 1
 
       - name: Check registration, email confirmation and row level security
         run: bash scripts/verify-local-supabase.sh
