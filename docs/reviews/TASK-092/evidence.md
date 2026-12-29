@@ -33,6 +33,11 @@ Reads of the real GitHub API were tried with the client of the pipeline: ancestr
 The first restoration left every table open to everybody: a new project grants its tables to `anon`, and a dump only says what was granted.
 `restore-backup.sh` closes that first and does not end well unless the permission check says `ok`.
 
+## What CI found
+
+The first run on the pull request failed: the Supabase CLI writes another shape of JSON when an AI agent runs it, so the permission check only worked on
+this computer. The mode is now fixed in both scripts, and they were run again without the variables of the agent.
+
 ## Independent review
 
 A reviewer with fresh context and read-only access read the files, not the diff, and ran nothing. No blocker; seven major and eleven minor findings. All were fixed

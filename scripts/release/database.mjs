@@ -35,7 +35,8 @@ export function pushMigrations() {
 
 /** Fails when a table has no RLS or somebody got a permission they should not have. */
 export function checkSecurityPosture(target = ['--remote']) {
-  const format = ['--output-format', 'json', '--file', POSTURE_CHECK];
+  // Without `--agent` the shape of the JSON depends on whether an AI agent runs the command.
+  const format = ['--agent', 'yes', '--output-format', 'json', '--file', POSTURE_CHECK];
   const output = run('supabase', ['db', 'query', ...target, '--read-only', ...format]);
   // The CLI writes the name of the target before the JSON.
   const { posture } = JSON.parse(output.slice(output.indexOf('{'))).rows[0];

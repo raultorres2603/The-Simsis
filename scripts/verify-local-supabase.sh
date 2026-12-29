@@ -37,7 +37,8 @@ fail() {
 # CLI output (it prefixes a "Target:" line). Used only for read-only schema assertions.
 sql_json() {
   local raw
-  raw=$(supabase db query --output-format json "$1" 2>/dev/null) ||
+  # Without `--agent` the CLI looks for an AI agent and gives each one another shape of JSON.
+  raw=$(supabase db query --agent yes --output-format json "$1" 2>/dev/null) ||
     fail "schema assertion query failed: $1"
   python3 -c '
 import json, sys
