@@ -113,10 +113,21 @@ The owner does this once. Items 1 to 5 need decisions, an identity or a public n
 
 Every step can run again, also one that stopped halfway. `supabase` and `cloudflare` are also how a rotated key gets into GitHub.
 
-Scopes of the Supabase token: `project_admin_read`, `projects_read`, `organization_admin_read`, `api_gateway_keys_read`, `auth_config_read`,
-`database_read`, `database_write`, `database_migrations_read` and `database_pooling_config_read`. Setting up the accounts also needs
-`auth_config_write` and `project_admin_write`: use another token for that step and revoke it afterwards. The list comes from the help of the CLI and
-the specification of the API; it has not been tried against a hosted project.
+The Supabase token needs these permissions, with the names of the dashboard. It must reach the project **and its organization**:
+
+| Permission            | Access         | For                                         |
+| --------------------- | -------------- | ------------------------------------------- |
+| Project settings      | Read and write | State of the project; changing the accounts |
+| Organization settings | Read only      | Checking that the plan is free              |
+| Auth config           | Read and write | Checking and changing the accounts          |
+| Database              | Read and write | Migrations and permission check             |
+| Migrations            | Read only      | History of migrations                       |
+| Connection pooling    | Read only      | Reaching the database with IPv4             |
+| API keys              | Read only      | `supabase link`                             |
+| API key secrets       | Read only      | `supabase link`                             |
+
+Only the bootstrap writes in **Project settings** and **Auth config**. A release reads them, so a token with **Read only** in both can replace the first
+one afterwards. The list comes from [the documentation of Supabase](https://supabase.com/docs/guides/platform/personal-access-tokens).
 
 ## Variables and secrets
 
