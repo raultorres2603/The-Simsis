@@ -1,5 +1,4 @@
 {
-  "skills": ["../.agents/repo-skills"],
   "extensions": ["../.agents/pi/workflow.ts"],
   "npmCommand": ["npm", "--ignore-scripts"],
   "packages": ["npm:pi-subagents@0.90.0"],

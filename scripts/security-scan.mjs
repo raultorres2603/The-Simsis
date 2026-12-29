@@ -24,7 +24,7 @@ const SEMGREP_IMAGE =
 
 const RULESETS = ['p/default', 'p/typescript', 'p/react', 'p/github-actions', 'p/secrets'];
 
-/** Documents, tests, shipped libraries and the skills of third parties do not run in the game. */
+/** Documents, tests, shipped libraries and the skills of the agents do not run in the game. */
 const NOT_SCANNED = [
   'docs',
   '*.md',

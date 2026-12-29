@@ -17,7 +17,7 @@ Work starts from the repo's own documentation, gaps are filled once inside the r
    - create `AGENTS.md` only if the repo has no agent instructions; follow the repo's own convention;
    - cover only what a teammate needs: how to run, test, verify and deploy, env variable names (never values), where things live.
 4. Tools: prefer existing scripts, CLIs and MCP servers. If a repeatable run, test, verify or deploy command is missing and the task needs it, add the smallest script in the repo, document it and run it once. One-off checks do not become tools.
-5. Repo-specific instructions and tools live in the repo (`.agents/repo-skills/`). A global skill is created only when the workflow is no longer project-specific and the user asks.
+5. Repo-specific instructions and tools live in the repo (`.agents/skills/`). A global skill is created only when the workflow is no longer project-specific and the user asks.
 6. Update docs in the same change as the behavior, command, config or deploy change. If nothing needs updating, report "docs checked, no update needed".
 7. Never invent a command. Verify each documented command by running it, a help or dry-run form, or a test; otherwise label it unverified.
 

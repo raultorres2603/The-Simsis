@@ -5,16 +5,11 @@ import assert from 'node:assert/strict';
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
 const skill = (name) => read(`.agents/skills/${name}/SKILL.md`);
 
-test('existing shared and repository skill entry points remain available', async () => {
-  const shared = await readdir(new URL('../.agents/skills/', import.meta.url), {
+test('every skill entry point remains available in one folder', async () => {
+  const entries = await readdir(new URL('../.agents/skills/', import.meta.url), {
     withFileTypes: true,
   });
-  const repo = await readdir(new URL('../.agents/repo-skills/', import.meta.url), {
-    withFileTypes: true,
-  });
-  const names = new Set(
-    [...shared, ...repo].filter((entry) => entry.isDirectory()).map((entry) => entry.name),
-  );
+  const names = new Set(entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name));
   for (const name of [
     'animate',
     'brainstorming',
@@ -45,14 +40,8 @@ test('existing shared and repository skill entry points remain available', async
   ]) {
     assert.ok(names.has(name), `missing skill ${name}`);
   }
-  for (const [entries, root] of [
-    [shared, '.agents/skills'],
-    [repo, '.agents/repo-skills'],
-  ]) {
-    for (const entry of entries.filter((item) => item.isDirectory())) {
-      const body = await read(`${root}/${entry.name}/SKILL.md`);
-      assert.match(body, new RegExp(`^name: ["']?${entry.name}["']?$`, 'm'));
-    }
+  for (const name of names) {
+    assert.match(await skill(name), new RegExp(`^name: ["']?${name}["']?$`, 'm'));
   }
 });
 
@@ -109,7 +98,7 @@ test('Three.js guides disclose their revision and shared asset policy is explici
 });
 
 test('writing and reviewing code point to the maintainability skill', async () => {
-  const skillPath = '.agents/repo-skills/maintainable-code';
+  const skillPath = '.agents/skills/maintainable-code';
   for (const text of [
     await read('AGENTS.md'),
     await skill('safe-code-change'),
