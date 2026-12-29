@@ -8,7 +8,7 @@
 - **Status:** implemented on branch `feature/task-093-daily-backup`.
 - **Inspected state:** `main` at `fca60be`, `v0.1.0` in production, 2026-12-29.
 - **Dependencies:** TASK-092.
-- **Readiness:** the owner gives the password of the database to the new environment.
+- **Readiness:** in use since 2026-12-29.
 
 ## 2. Context
 
@@ -58,7 +58,7 @@ One read of the whole database a day, which counts for the 5 GB of traffic a mon
 - [x] **AC-01.** The kinds are kept apart and the old ones expire (`database.test.mjs`).
 - [x] **AC-02.** The workflow cannot see `production` or a key that deploys (`workflows.test.mjs`).
 - [x] **AC-03.** A wrong password is not shown.
-- [ ] **AC-04.** A real copy is made and opens with the private key. It needs the password and the workflow in `main`.
+- [x] **AC-04.** A real copy is made, opens with the private key and can be restored.
 
 ## 12. Test scenarios
 

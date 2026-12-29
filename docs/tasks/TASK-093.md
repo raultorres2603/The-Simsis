@@ -20,7 +20,7 @@ See [the evidence file](../reviews/TASK-093/evidence.md).
 
 ## Review and limitations
 
-Self-reviewed; no independent review was made. No copy of production has been made yet.
+Self-reviewed; no independent review was made. The first copy was made and restored on 2026-12-29.
 
 ## Documentation impact
 
