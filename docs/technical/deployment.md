@@ -26,7 +26,7 @@ GitHub, not in this page.
 | Mail                  | The free Brevo account of CubeClicker. Both projects share its 300 mails a day. No domain of our own |
 | Backups               | Private repository `The-Simsis-backups`                                                              |
 
-The first daily copy, of 2026-12-29, was restored in a local stack with the same data. Not tried yet: a rollback, restoring a release after a
+The first daily copy, of 2026-12-29, was restored in a local stack with the same counts as production. Not tried yet: a rollback, restoring a release after a
 failure, and a restoration in a hosted project.
 
 ## The rule
