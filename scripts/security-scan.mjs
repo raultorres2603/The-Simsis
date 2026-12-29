@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
  * Looks for known vulnerabilities in the dependencies (OSV-Scanner, Google), for secrets in any file
- * (Gitleaks) and for insecure code (Semgrep Community Edition). Free, without an account. CI and the Pi hook that guards the opening
- * of a pull request run this same file. Needs Podman or Docker and network access.
+ * (Gitleaks) and for insecure code (Semgrep Community Edition). Free, without an account. CI and the
+ * Pi hook that guards the opening of a pull request run this same file. Needs Podman or Docker and
+ * network access.
  *
  * Only package names and versions leave the computer, to the OSV database. The code does not.
  */

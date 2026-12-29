@@ -5,23 +5,23 @@ Pages project or release was created.
 
 ## What was run
 
-| Check                                       | Result                                                                                                                          |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Lint, types, format of the tracked files    | Passed                                                                                                                          |
-| `pnpm test`                                 | 2,047 tests passed (web 1,438, game-config 398, game server 174, validation 37)                                                 |
-| `pnpm test:release`                         | 40 passed. Providers in memory                                                                                                  |
-| Tests of the hooks, scan and skills         | 29 passed                                                                                                                       |
-| `node scripts/verify-assets.mjs`            | All checks passed                                                                                                               |
-| `pnpm security:scan`                        | No vulnerable package, no secret, 0 findings of Semgrep                                                                         |
-| `actionlint` 1.7.12 and `zizmor` 1.33.1     | Read below                                                                                                                      |
-| `podman compose` cold start and smoke       | Passed; both `/health` answer `development`                                                                                     |
-| `verify-local-supabase.sh`                  | 81 checks passed: registration, confirmation by mail, RLS and permissions                                                       |
-| `rehearsal.mjs` with the production bundle  | 15 checks passed: versions, refused origins and tokens, files, cache, accounts, persistence, RLS, movement, chat and needs      |
-| Two bundles of the same commit              | The same manifest                                                                                                               |
-| Permission check with a table left open     | Names it and fails; `ok` without it                                                                                             |
-| Backup, encryption, decryption, restoration | Same accounts, profiles, furniture, coins and history of migrations in a new local stack, and its permissions pass              |
-| Production bundle in a browser, 1236 × 931  | The entry screen and the plaza behind it look right; 243 requests, all 200; no error in the console. No visual change was made  |
-| Environment `production` from a branch      | GitHub refused it: "not allowed to deploy to production". The rule works with `deployment: false`, and `queue: max` is accepted |
+| Check                                                             | Result                                                                                                                                                                                                      |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lint, types, format of the tracked files                          | Passed                                                                                                                                                                                                      |
+| `pnpm test`                                                       | 2,047 tests passed (web 1,438, game-config 398, game server 174, validation 37)                                                                                                                             |
+| `pnpm test:release`                                               | 40 passed. Providers in memory                                                                                                                                                                              |
+| Tests of the hooks, scan and skills                               | 29 passed                                                                                                                                                                                                   |
+| `node scripts/verify-assets.mjs`                                  | All checks passed                                                                                                                                                                                           |
+| `pnpm security:scan`                                              | No vulnerable package, no secret, 0 findings of Semgrep                                                                                                                                                     |
+| `actionlint` 1.7.12 and `zizmor` 1.33.1                           | Read below                                                                                                                                                                                                  |
+| `podman compose` cold start and smoke                             | Passed; both `/health` answer `development`                                                                                                                                                                 |
+| `verify-local-supabase.sh`                                        | 81 checks passed: registration, confirmation by mail, RLS and permissions                                                                                                                                   |
+| `rehearsal.mjs` with the production bundle                        | 15 checks passed: versions, refused origins and tokens, files, cache, accounts, persistence, RLS, movement, chat and needs                                                                                  |
+| Two bundles of the same commit                                    | The same manifest                                                                                                                                                                                           |
+| Permission check, seven mistakes in transactions that were undone | Names each one: a view, a column that can be written, a column that `anon` reads, a service function and a new function open to players, a table without RLS and a policy for `anon`. `ok` before and after |
+| Backup, encryption, decryption, restoration                       | Same accounts, profiles, furniture, coins and history of migrations in a new local stack, and its permissions pass                                                                                          |
+| Production bundle in a browser, 1236 × 931                        | The entry screen and the plaza behind it look right; 243 requests, all 200; no error in the console. No visual change was made                                                                              |
+| Environment `production` from a branch                            | GitHub refused it: "not allowed to deploy to production". The rule works with `deployment: false`, and `queue: max` is accepted                                                                             |
 
 `actionlint` only complains about `queue`, which its version does not know, and about an unused variable that was there before. `zizmor` asks for the
 new `$/` form of local actions and warns about writing in `GITHUB_PATH`; the path is fixed, so it stays.
