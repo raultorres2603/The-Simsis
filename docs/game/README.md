@@ -82,7 +82,7 @@ and the [zero-cost ADR](../adr/ADR-0001-zero-cost-stack.md).
 
 > **In this build:** An account is required. The login gate sits over the live plaza, and a valid
 > session enters the shared room; a signed-in account persists its character, while the room's
-> positions and chat stay transient. There is no purchased item and no deployment yet.
+> positions and chat stay transient. The build is online since version `v0.1.0`.
 
 ## Future season
 

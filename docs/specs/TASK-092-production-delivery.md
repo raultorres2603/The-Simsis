@@ -5,7 +5,7 @@
 - **Title:** TASK-092 — Production delivery from GitHub Releases
 - **Task ID:** TASK-092
 - **Spec path:** `docs/specs/TASK-092-production-delivery.md`
-- **Status:** implemented on branch `feature/task-092-production-delivery`. Nothing is deployed.
+- **Status:** implemented on branch `feature/task-092-production-delivery`. Released as `v0.1.0`.
 - **Inspected state:** `main` at `638d41d`, 2026-12-29. Cloudflare account and Supabase organization inspected with read-only calls: both empty.
 - **Dependencies:** TASK-028 and TASK-029 (accounts and local Supabase), TASK-081 (vulnerability scan).
 - **Readiness:** the code is ready. The first release waits for the owner: section 13.
@@ -96,7 +96,7 @@ connections to a room nobody visits and a few requests to Supabase.
 - [x] **AC-03.** The production files pass every check of production against a local stack (`rehearsal.mjs`).
 - [x] **AC-04.** Two builds of one commit are identical.
 - [x] **AC-05.** A backup can be decrypted and restored, with its permissions.
-- [ ] **AC-06.** A real release works. **Blocked** by section 13.
+- [x] **AC-06.** A real release works: `v0.1.0`, on its second attempt.
 
 ## 12. Test scenarios
 

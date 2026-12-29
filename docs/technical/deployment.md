@@ -13,18 +13,20 @@ How The Simsis reaches production, what the owner sets up once, how to release, 
 
 ## Current status
 
-**The pipeline is implemented and tested in this repository and on this computer. Nothing is deployed.** There is no hosted project, URL or
-credential yet. Checked on 2026-12-29 with read-only calls:
+**Deployed.** Version `v0.1.0`, commit `092c62b`, since 2026-12-29
+([run](https://github.com/raultorres2603/The-Simsis/actions/runs/52586893853)). The version that runs now is in `version.json` and in the deployments of
+GitHub, not in this page.
 
-| Area                          | State                                                                                     |
-| ----------------------------- | ----------------------------------------------------------------------------------------- |
-| Cloudflare account            | Exists and is empty: no Workers, no Pages project, no `workers.dev` subdomain, no domain. |
-| Supabase organization         | Exists, without projects.                                                                 |
-| Brevo                         | Not checked: there is no access to it from here.                                          |
-| GitHub environment and values | See `pnpm release:bootstrap status`.                                                      |
-| Local containers              | The only complete stack that runs today.                                                  |
+| Part                  | Where                                                                                                |
+| --------------------- | ---------------------------------------------------------------------------------------------------- |
+| Web client            | <https://the-simsis.pages.dev>                                                                       |
+| API                   | <https://the-simsis-api.raultorres2603.workers.dev/health>                                           |
+| Game server           | <https://the-simsis-game-server.raultorres2603.workers.dev/health>                                   |
+| Database and accounts | Supabase project `the-simsis`, in Paris (`eu-west-3`), free plan                                     |
+| Mail                  | The free Brevo account of CubeClicker. Both projects share its 300 mails a day. No domain of our own |
+| Backups               | Private repository `The-Simsis-backups`                                                              |
 
-Change this section when the first release passes its checks, with the link to its run.
+Not tried yet: the arrival of the mails, a rollback, restoring a release after a failure, and a backup with data.
 
 ## The rule
 
