@@ -83,13 +83,25 @@ request against `main` with the GitHub MCP `create_pull_request` tool, following
 `.github/PULL_REQUEST_TEMPLATE.md`. The title is specific enough to identify the feature alone; the
 description summarizes **Added / Changed / Removed**, the verification actually run with results, the
 documentation updated, known limitations, and the review outcome. The user performs the final review
-and merge; agents do not merge. Pushing to `main`, deploying, and anything cost-bearing still require
+and merge; agents do not merge. Pushing to `main`, publishing a release, and anything cost-bearing still require
 explicit user approval.
 
 **All CI checks on the pull request must pass before it is reported as ready.** After opening or
 pushing, monitor the checks; when one fails, reproduce it against the same workflow steps, fix the
 code, tests or docs, commit and push, and re-check. Never silence, skip or delete a check to get a
 green result — and never declare a PR done with a failing check.
+
+## Production and releases
+
+- **Only a stable GitHub Release that the owner publishes deploys** ([Deployment](docs/technical/deployment.md), ADR-0009). No other trigger, no
+  hosted environment besides production, no `wrangler deploy` or `supabase db push` by hand. An agent never publishes a release, runs the
+  rollback or uses `release:bootstrap --apply` unless the user asks for it in that request.
+- The secrets of production are only in the GitHub environment `production`, and only the last job of `release.yml` and `rollback.yml` uses it. A new
+  secret or variable goes in `scripts/release/requirements.mjs`, the workflow and the table of the deployment page.
+- Migrations add first and remove later: the version that is running must work with the new schema. A destructive one needs its reason in
+  `supabase/destructive-migrations.json`. A new table or function must pass `supabase/checks/security_posture.sql`; a function for `service_role` alone goes in its list.
+- A new `VITE_*` or Worker variable must reach `scripts/release/productionConfig.mjs`, or production will not have it.
+- After a change of these parts run `pnpm test:release`.
 
 ## Documentation
 
@@ -153,10 +165,11 @@ podman compose down
 | `supabase/migrations` | Production Supabase-native schema and RLS; never references the local shim  |
 | `supabase/local`      | LOCAL-ONLY plain-Postgres auth shim and bootstrap scripts; never deploy     |
 | `scripts`             | Container-network smoke and local automation                                |
+| `scripts/release`     | What a published release does in production, and its rehearsal              |
 | `docs`                | Portal, Game Codex, Engineering Manual, ADRs, templates, historical records |
 
 Do not edit `docs/LIFE_SIMULATOR_AI_ARCHITECTURE.md`, `docs/art-direction.md`, `docs/reference/**`, or
-the reference image without explicit approval. Do not create deployment workflows or provider
+the reference image without explicit approval. Do not add deployment triggers, hosted environments or provider
 configuration without approval.
 
 ## Coding rules

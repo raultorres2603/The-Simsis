@@ -1,0 +1,27 @@
+import { CONFIG_VARIABLES } from './productionConfig.mjs';
+
+/** Everything GitHub must hold before a release. What each one is for: docs/technical/deployment.md */
+export const REPOSITORY_VARIABLES = Object.values(CONFIG_VARIABLES);
+export const ENVIRONMENT_VARIABLES = [
+  'CLOUDFLARE_ACCOUNT_ID',
+  'CLOUDFLARE_PAGES_PROJECT',
+  'SUPABASE_PROJECT_REF',
+  'BACKUP_REPOSITORY',
+  'BACKUP_CERTIFICATE',
+];
+export const ENVIRONMENT_SECRETS = [
+  'CLOUDFLARE_API_TOKEN',
+  'SUPABASE_ACCESS_TOKEN',
+  'SUPABASE_DB_PASSWORD',
+  'SUPABASE_SERVICE_ROLE_KEY',
+  'BACKUP_DEPLOY_KEY',
+  'SMOKE_EMAIL_A',
+  'SMOKE_EMAIL_B',
+  'SMOKE_PASSWORD',
+];
+
+export function requireEnv(env, names) {
+  const missing = names.filter((name) => !env[name]?.trim());
+  if (missing.length > 0) throw new Error(`Not configured: ${missing.join(', ')}`);
+  return Object.fromEntries(names.map((name) => [name, env[name].trim()]));
+}

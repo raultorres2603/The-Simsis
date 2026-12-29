@@ -124,7 +124,7 @@ The approval hook asks the user, and refuses when there is nobody to ask, before
 
 - a push to `main`, a forced push (`--force-with-lease` is allowed), and Git commands that discard the working tree;
 - merging a pull request or writing to `main` through the GitHub MCP;
-- deployments, `supabase db push`, `supabase db reset` and `podman compose down -v`;
+- deployments, publishing a release, the rollback workflow, `release:bootstrap --apply`, `supabase db push`, `supabase db reset` and `podman compose down -v`;
 - removing a whole folder of the project, the home folder or the root;
 - reading or writing `.env`, `.dev.vars` or credentials, and writing `.env.local`. Reading `.env.local` is allowed: it holds only
   the values the browser receives.

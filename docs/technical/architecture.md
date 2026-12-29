@@ -27,7 +27,7 @@ does not restate every architectural decision; the handbook is canonical.
 | `supabase/local`       | Local-only plain-Postgres auth shim and bootstrap scripts. Never deployable.                                                   |
 | `scripts`              | Zero-dependency Node automation: container smoke, documentation validation, and asset verification.                            |
 | `docs`                 | Portal, Game Codex, Engineering Manual, ADRs, templates, and historical task/spec/review evidence.                             |
-| `.github/workflows`    | Quality and container-build validation. No deployment workflow.                                                                |
+| `.github/workflows`    | Quality gates, and the deployment of a published release ([Deployment](deployment.md)).                                        |
 | `compose.yaml`         | Podman Compose stack: database, one-shot migration, web, API, game-server, test jobs.                                          |
 
 The workspace is managed by pnpm and Turborepo. `turbo.json` passes `VITE_*` through to tasks and

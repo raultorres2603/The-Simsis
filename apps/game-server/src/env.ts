@@ -1,6 +1,9 @@
 export interface GameServerEnv {
   PLAZA_ROOM: DurableObjectNamespace;
   ALLOWED_ORIGINS?: string;
+  /** Which GitHub Release runs. Only a deployment sets them. */
+  RELEASE_VERSION?: string;
+  RELEASE_COMMIT?: string;
   /** Supabase API base URL; also the token issuer (`<url>/auth/v1`). */
   SUPABASE_URL?: string;
   /**

@@ -2,197 +2,268 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-11
-> **Source of truth:** `apps/api/wrangler.jsonc`, `apps/game-server/wrangler.jsonc`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-004-documentation-system.md`
-> **Related code:** `apps/api/wrangler.jsonc`, `apps/game-server/wrangler.jsonc`, `.github/workflows/ci.yml`
+> **Last reviewed:** 2026-12-29
+> **Source of truth:** `.github/workflows/release.yml`, `.github/workflows/rollback.yml`, `scripts/release/`
+> **Related spec:** `docs/specs/TASK-092-production-delivery.md`
+> **Related code:** `apps/api/wrangler.jsonc`, `apps/game-server/wrangler.jsonc`, `supabase/migrations/`, `.github/workflows/ci.yml`
 
 ## Purpose
 
-Record the current deployment status, the intended zero-cost topology, the configuration and secret
-boundaries, the migration runbook, and the pre-deployment checklist. The project is **not deployed**;
-this document is a guardrail, not evidence of a live service.
+How The Simsis reaches production, what the owner sets up once, how to release, and what to do when something fails.
 
 ## Current status
 
-| Area               | Status                                                                                                                                 |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Hosted environment | None. No production URL, account, domain, or provider project is configured.                                                           |
-| Web                | Runs locally through Vite or the Compose web service.                                                                                  |
-| API Worker         | Runs locally through Wrangler or Compose.                                                                                              |
-| Game-server Worker | Runs locally through Wrangler or Compose, with a local Durable Object.                                                                 |
-| Supabase           | No project linked. The migration has run on the local plain-Postgres shim and the real local Supabase stack; no hosted project exists. |
-| CI deployment      | None. CI runs quality gates and container build validation only.                                                                       |
-| Production secrets | None configured or committed.                                                                                                          |
-| Local containers   | The only verified end-to-end stack.                                                                                                    |
+**The pipeline is implemented and tested in this repository and on this computer. Nothing is deployed.** There is no hosted project, URL or
+credential yet. Checked on 2026-12-29 with read-only calls:
 
-The repository contains `deploy:api` and `deploy:game-server` scripts, and the Workers have
-`wrangler.jsonc` files. Their existence is not a deployment claim. Running a deploy command is a
-production action and requires explicit approval.
+| Area                          | State                                                                                     |
+| ----------------------------- | ----------------------------------------------------------------------------------------- |
+| Cloudflare account            | Exists and is empty: no Workers, no Pages project, no `workers.dev` subdomain, no domain. |
+| Supabase organization         | Exists, without projects.                                                                 |
+| Brevo                         | Not checked: there is no access to it from here.                                          |
+| GitHub environment and values | See `pnpm release:bootstrap status`.                                                      |
+| Local containers              | The only complete stack that runs today.                                                  |
 
-## Intended zero-cost topology
+Change this section when the first release passes its checks, with the link to its run.
 
-The handbook selects this shape. It is a plan, not a current environment:
+## The rule
+
+Production changes only when the owner **publishes a stable GitHub Release** (`v1.2.3`). A pull request, a push, a merge, a tag, a draft or a
+prerelease deploys nothing. There is no staging, preview or development environment: only production is hosted. Nobody runs
+`wrangler deploy` or `supabase db push` by hand, and the packages have no such script. Why: [ADR-0009](../adr/ADR-0009-release-only-deployment.md).
+
+## Topology
 
 ```text
-User browser
-  ├─ static web build ───────────────> Cloudflare Pages (or equivalent static host)
-  ├─ HTTPS API ──────────────────────> Cloudflare Worker (apps/api)
-  └─ WSS room ───────────────────────> Cloudflare Worker + Durable Object (apps/game-server)
-
-Supabase PostgreSQL + Auth <────────── future accounts/persistence phase
+Browser
+  ├─ web client and assets ──> Cloudflare Pages    the-simsis
+  ├─ HTTPS ──────────────────> Cloudflare Worker   the-simsis-api
+  ├─ WSS ────────────────────> Cloudflare Worker   the-simsis-game-server ──> PlazaRoom (Durable Object, SQLite)
+  └─ accounts and data ──────> Supabase Free       Auth + PostgreSQL with RLS ──> Brevo (mail)
 ```
 
-Key properties:
+R2 is not used: it asks for a card, and every file of the client fits in Pages.
 
-- The web build is static; it has no Node server.
-- The API and game-server are Workers, not a persistent Node process.
-- Each room is a Durable Object; room state is in memory/socket attachments, not a database row.
-- Assets are served from the same origin as the web build.
-- Supabase is the future system of record for profiles and characters; it is not connected today.
-- No Redis, Colyseus, Oracle VM, paid runner, or card-required service is part of the plan.
+## Workflows
 
-Free-tier quotas are quotas, not guarantees. Before any deployment, verify the current Cloudflare
-and Supabase terms, limits, and account requirements:
+| Workflow       | Starts with                                 | What it does                                                                              | Secrets           |
+| -------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------- | ----------------- |
+| `ci.yml`       | Pull request to `main`, push to `main`      | Every quality and security gate, and a rehearsal of production with a disposable database | None              |
+| `release.yml`  | A published release                         | Validates, builds, migrates, deploys, checks and, if it fails, restores                   | Only the last job |
+| `rollback.yml` | The owner, on the tag of an earlier release | Puts back versions that Cloudflare already has                                            | Only the last job |
 
-- [Cloudflare Workers documentation](https://developers.cloudflare.com/workers/)
-- [Cloudflare Durable Objects documentation](https://developers.cloudflare.com/durable-objects/)
-- [Cloudflare Pages documentation](https://developers.cloudflare.com/pages/)
-- [Supabase documentation](https://supabase.com/docs)
-- [Supabase pricing](https://supabase.com/pricing)
+`release.yml`, in order. Each step stops the next ones when it fails:
 
-Do not copy a quota number from an old task record into a new decision. Check the provider page and
-record the date of the check.
+1. **Validate.** The version is stable and higher than any deployed one, the owner published it, the tag did not move, its commit is in `main`
+   and contains the release that is in production.
+2. **Verify.** If the CI of `main` passed for that commit, it counts. If not, every job of `ci.yml` runs again on it.
+3. **Build.** Web client and Workers from that commit, with public values only. `manifest.json` lists the SHA-256 of each file.
+4. **Verify the bundle.** Same commit, same checksums, made for production.
+5. **Preflight.** Accounts, keys, plan, addresses, account settings, migration history and order. It reads only.
+6. **Database.** An encrypted backup when there is something to migrate, the migrations, and the
+   [permission check](../../supabase/checks/security_posture.sql).
+7. **API, then game server**, and their checks.
+8. **Web client**, and all the checks: files, cache, origins, accounts, persistence, RLS, movement and chat.
+9. **Restore** the last healthy release if something failed after step 6. The run stays failed and an issue tells the owner.
+10. **Record** what was deployed in the deployments of GitHub, the summary of the run and an artifact with the state.
 
-## Required configuration
+Only one release or rollback runs at a time. The others wait in order; none is cancelled. A run can be repeated: migrations that are applied are
+skipped and the same version deploys again.
 
-| Variable / setting              | Where                           | Requirement                                                                    |
-| ------------------------------- | ------------------------------- | ------------------------------------------------------------------------------ |
-| `VITE_GAME_SERVER_URL`          | Web build                       | Hosted `wss://` URL for the game-server. Production has no localhost fallback. |
-| `VITE_MULTIPLAYER`              | Web build                       | Leave `on` for multiplayer; `off` disables the room client.                    |
-| `ALLOWED_ORIGINS`               | API and game-server Worker vars | Comma-separated hosted browser origins; remove localhost from production.      |
-| `VITE_SUPABASE_URL`             | Web build                       | Supabase project URL. Locally written by `pnpm supabase:env`.                  |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | Web build                       | Publishable/anon key only, with RLS. Never a service-role key.                 |
-| `SUPABASE_URL`                  | Game-server Worker var          | Supabase project URL; issuer and JWKS URL are derived from it.                 |
-| `SUPABASE_SERVICE_ROLE_KEY`     | Server-side secret store only   | Never in the browser, a `VITE_*` variable, a commit, a log, or a prompt.       |
-| Custom domain / DNS             | Provider dashboard              | Future. No domain is configured in the repository.                             |
+A release is not free of interruption. Between steps 6 and 8 the parts have different versions for a while, and a new game server closes
+the connections that are open; the client connects again.
 
-The browser must receive only `VITE_*` values and the publishable/anon Supabase key. The
-service-role key is server-side only. Do not add a production URL or a real key to `.env.example`,
-docs, tests, or prompts.
+## First-time setup
 
-The local-to-production switch is environment values only: the two web `VITE_SUPABASE_*` values and
-the game-server `SUPABASE_URL`. No code path branches on environment. The game server verifies
-room-join access tokens against `${SUPABASE_URL}/auth/v1/.well-known/jwks.json` with WebCrypto and
-does not receive a JWT secret, service-role key, or database credential; when `SUPABASE_URL` is
-unset it logs once and keeps the deploy alive. The web client never opens an anonymous socket, so
-the login gate stays the only entry even in that degraded server state.
+The owner does this once. Items 1 to 5 need decisions, an identity or a public name, so they cannot be automated.
 
-### Origin allowlists
+1. **Cloudflare.** In [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) choose the `workers.dev` subdomain. It is
+   part of the public addresses and hard to change. Stay on the free plan and add no payment method: without one nothing can be charged.
+   Create an [API token](https://dash.cloudflare.com/profile/api-tokens) for this account alone with **Workers Scripts: Edit**, **Cloudflare
+   Pages: Edit** and **Account Settings: Read**.
+2. **Supabase.** Create a project in the free organization, close to the players, with a long random database password. Create a
+   [scoped access token](https://supabase.com/dashboard/account/tokens) for that project alone (list below). Copy the publishable key and
+   the secret key.
+3. **Brevo.** Create a free account, verify the sender and copy the SMTP login and key. For mail that arrives, authenticate a domain with the
+   DKIM and DMARC records that Brevo shows. **A domain of your own is needed for that**; with only a verified address many mails end in spam.
+4. **Private key of the backups.** Choose a file outside the repository and keep a copy in a password manager. Without it no backup can be opened.
+5. Merge the pull request of TASK-092.
+6. In a terminal with `gh` signed in as the owner, run each step without `--apply` first, to read what it will do. Give the secrets in the
+   environment, not as arguments; `read -rs NAME && export NAME` keeps them out of the history.
 
-Both Workers default to `http://localhost:5173` and `http://127.0.0.1:5173`. A hosted deployment must
-replace those with the real web origin in each `wrangler.jsonc` or environment configuration. The
-game-server returns `403` for a present but disallowed origin; the API omits the allow-origin header. A
-missing origin header is not blocked by the game-server, so do not treat the allowlist as
-authentication.
+   ```sh
+   pnpm release:bootstrap environment --apply   # environment `production`, only for tags v*
+   pnpm release:bootstrap checks --apply        # required checks of main
+   pnpm release:bootstrap tags --apply          # only the owner creates or moves v* tags
+   # CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+   pnpm release:bootstrap cloudflare --apply
+   # SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_REF, SUPABASE_DB_PASSWORD, SUPABASE_PUBLISHABLE_KEY,
+   # SUPABASE_SERVICE_ROLE_KEY, BREVO_SMTP_LOGIN, BREVO_SMTP_KEY, BREVO_SENDER
+   pnpm release:bootstrap supabase --apply
+   # SUPABASE_SERVICE_ROLE_KEY
+   pnpm release:bootstrap accounts --apply
+   # BACKUP_KEY_FILE: where to write the private key
+   pnpm release:bootstrap backups --apply
+   pnpm release:bootstrap status                # must say: Everything is set
+   ```
 
-## Database migration runbook
+7. Publish the first release. Then **register by hand** with a real address in the production page: confirm the mail, sign in, recover the
+   password. Do it again whenever the account settings or the mail templates change. The pipeline checks the settings, but it cannot read a mailbox.
 
-The production schema is Supabase-native. The local shim is never part of this runbook.
+Every step can run again. `supabase` and `cloudflare` are also how a rotated key gets into GitHub.
 
-1. Confirm the target project, region, and backup state.
-2. Review the migration diff and the RLS policies. Confirm the migration is ordered and has not been
-   applied already.
-3. Apply the versioned SQL in `supabase/migrations/` through the approved Supabase migration path.
-4. Verify the tables, grants, RLS enablement, and all seven policies in the target database.
-5. Verify that `anon` has no table access and that an authenticated test user can read/write only its
-   own rows.
-6. Record the migration version, operator, environment, timestamp, and result without recording
-   secrets.
-7. If a migration fails, stop, restore from the approved backup path or roll forward with a reviewed
-   migration. Do not hand-edit applied migration files or the local ledger.
+Scopes of the Supabase token: `project_admin_read`, `projects_read`, `organization_admin_read`, `api_gateway_keys_read`, `auth_config_read`,
+`database_read`, `database_write`, `database_migrations_read` and `database_pooling_config_read`. Setting up the accounts also needs
+`auth_config_write` and `project_admin_write`: use another token for that step and revoke it afterwards. The list comes from the help of the CLI and
+the specification of the API; it has not been tried against a hosted project.
 
-The local `migrate` service and `supabase/local/**` are not deployment tools. Never copy a shim file
-into `supabase/migrations/`.
+## Variables and secrets
 
-## Secret boundaries
+None of them is in the repository. The browser only gets the first five.
 
-- The service-role key is server-side only. It must never be sent to the browser, committed, or
-  printed in a log.
-- The publishable/anon key is the only Supabase key allowed in the browser, and only with RLS.
-- CI uses `contents: read` and no deployment secrets today.
-- Do not create a deployment workflow, provider configuration, or secret in this phase. That requires
-  explicit user approval.
-- Local credentials in `.env.example` and Compose are local-only and must never be reused for a
-  hosted database.
+| Name                                  | Where                 | What it is                                                                     |
+| ------------------------------------- | --------------------- | ------------------------------------------------------------------------------ |
+| `PRODUCTION_WEB_ORIGIN`               | Repository variable   | `https://` address of the client. Also the only origin that the Workers accept |
+| `PRODUCTION_API_URL`                  | Repository variable   | `https://` address of the API                                                  |
+| `PRODUCTION_GAME_SERVER_URL`          | Repository variable   | `wss://` address of the game server (`VITE_GAME_SERVER_URL`)                   |
+| `PRODUCTION_SUPABASE_URL`             | Repository variable   | Project URL (`VITE_SUPABASE_URL` and `SUPABASE_URL` of the game server)        |
+| `PRODUCTION_SUPABASE_PUBLISHABLE_KEY` | Repository variable   | `sb_publishable_…` (`VITE_SUPABASE_PUBLISHABLE_KEY`)                           |
+| `CLOUDFLARE_ACCOUNT_ID`               | `production` variable | Account that is deployed to                                                    |
+| `CLOUDFLARE_PAGES_PROJECT`            | `production` variable | Pages project                                                                  |
+| `SUPABASE_PROJECT_REF`                | `production` variable | Project that is migrated                                                       |
+| `BACKUP_REPOSITORY`                   | `production` variable | Private repository of the backups                                              |
+| `BACKUP_CERTIFICATE`                  | `production` variable | Public certificate that encrypts them                                          |
+| `CLOUDFLARE_API_TOKEN`                | `production` secret   | Token of item 1                                                                |
+| `SUPABASE_ACCESS_TOKEN`               | `production` secret   | Token of item 2                                                                |
+| `SUPABASE_DB_PASSWORD`                | `production` secret   | Password of the database, for the CLI                                          |
+| `SUPABASE_SERVICE_ROLE_KEY`           | `production` secret   | Secret key. Goes to the game server as an encrypted secret of its version      |
+| `BACKUP_DEPLOY_KEY`                   | `production` secret   | SSH key that writes in the repository of the backups and nowhere else          |
+| `SMOKE_EMAIL_A`, `SMOKE_EMAIL_B`      | `production` secret   | Test accounts, confirmed by the bootstrap                                      |
+| `SMOKE_PASSWORD`                      | `production` secret   | Their password                                                                 |
 
-## Pre-deployment checklist
+The SMTP key of Brevo is only in Supabase. `VITE_MULTIPLAYER` is always `on` in production. `ALLOW_GUESTS` does not exist there. Repository
+variables are used for the public values so that the job that builds has no access to the environment.
 
-- [ ] The full host or container gate is green, including `npx pnpm docs:check` and `npx pnpm check`.
-- [ ] The web build uses a hosted `wss://` game-server URL and the intended `VITE_MULTIPLAYER` value.
-- [ ] `ALLOWED_ORIGINS` contains the hosted origin and no localhost entry.
-- [ ] The game-server Worker and Durable Object binding are configured for the target account.
-- [ ] Supabase Auth, email confirmation, redirect allowlists, and SMTP are configured (future phase).
-- [ ] The production migration is applied and RLS is verified with an authenticated test user.
-- [ ] The service-role key is stored only in the approved server-side secret store.
-- [ ] The web bundle contains no service-role key, secret, or local-only credential.
-- [ ] The asset set is licensed, attributed, and served from the same origin.
-- [ ] A two-tab room join, movement, and chat smoke test passes against the hosted environment.
-- [ ] Capacity and message-rate assumptions are measured, not guessed.
-- [ ] A rollback or redeploy path is written and tested.
-- [ ] The current free-tier terms and account requirements have been checked and dated.
+**A leaked key:** revoke it at its provider first, then run the bootstrap step again and publish a release, because the key of the game server
+travels with its version. After that, a rollback to an older release brings back the revoked key: prefer a new release.
+
+## Release
+
+1. `main` has what you want and its CI is green.
+2. Choose the version: [semantic versioning](https://semver.org/), always higher than the last one.
+3. Publish it, with the page of GitHub or with your own session of `gh`:
+
+   ```sh
+   gh release create v0.1.0 --target "$(git rev-parse origin/main)" --generate-notes
+   ```
+
+4. Follow **Actions → Production release**. The summary has versions, migrations, checks and addresses.
+
+A prerelease that is edited later into a stable release does not deploy: GitHub sends no `published` for that. Publish a new version. A release created
+by a workflow with `GITHUB_TOKEN` would not start the pipeline either, so no workflow creates releases.
+
+What runs: `https://<web>/version.json`, `/health` of both Workers, and the deployments of the environment `production` in GitHub.
+
+## Database migrations
+
+- Only `supabase/migrations/`, in order, with the CLI pinned in `.github/actions/supabase-cli`. The shim of `supabase/local/` and the seeds never go.
+- **Add first, remove later.** The database changes before the applications and does not go back, so the version that is running must work with
+  the new schema. Removing or renaming waits for a later release, when nothing uses it.
+- A destructive migration fails CI until it has a line with its reason in
+  [`destructive-migrations.json`](../../supabase/destructive-migrations.json), which the owner approves in the pull request. It also makes it
+  impossible to go back automatically past that release. The check reads the text of the SQL: it helps a review and does not replace it.
+- A version in the database that is not in Git, or an older one that appears late, stops the release.
+- If a migration fails, its own transaction is undone and the ones before it stay. The applications have not changed yet. Fix it with a
+  new migration in a new release.
 
 ## Rollback
 
-- **Web:** redeploy the previous verified build artifact or commit.
-- **Workers:** deploy the previous Worker version and confirm the room binding still resolves.
-- **Database:** do not attempt an ad-hoc destructive rollback. Use the approved backup/recovery plan
-  or a reviewed forward migration. Preserve the data and the audit trail.
-- **Secrets:** rotate a leaked key immediately and remove it from the affected environment; assume a
-  committed key is compromised.
-- **DNS:** keep the previous target available until the new one passes the smoke test.
+**Automatic.** When a deployment fails, the parts that changed go back to the last healthy release: web, game server, API. If that is not safe, nothing
+moves and the summary says why.
 
-No rollback has been exercised because no deployment exists. That is a reason to write and test the
-procedure before the first real deployment, not evidence that it works.
+**By hand.** Actions → **Production rollback** → _Run workflow_ → in _Use workflow from_ choose the **tag** to go back to. Or:
 
-## CI and deployment boundaries
+```sh
+gh workflow run rollback.yml --ref v0.1.0
+```
 
-The current workflow has two jobs:
+It accepts only a release that passed its checks in production. It refuses when a later release has destructive migrations or changed the
+Durable Object classes, which Cloudflare cannot undo. Then the way out is a new release with the fix. The database is never touched.
 
-1. **Quality gates:** checkout, pnpm install with the lockfile, format check, documentation check,
-   lint, typecheck, test, and build.
-2. **Container build validation:** build the application and migration images.
+Cloudflare keeps the last 100 versions; older ones can disappear after 30 days, and then a rollback to them fails without changing the web.
 
-There is no deployment job, no `continue-on-error`, no paid runner, and no write permission. Do not
-add a deployment workflow without explicit approval. A green CI run proves the checks passed; it does
-not prove production correctness, capacity, or free-tier safety.
+## Recovery of the database
+
+Supabase Free makes no backups. The pipeline makes one before each migration, and only then: **data that players create between two migrations has
+no other copy.** Each backup is a branch `backup-<date>-<version>` of the private repository, encrypted; the last ten stay. The private key is only
+with the owner.
+
+To restore, in a **new** project (the script refuses one that has tables):
+
+```sh
+git clone --branch backup-<date>-<version> git@github.com:<owner>/The-Simsis-backups.git backup
+BACKUP_KEY_FILE=<private key> DATABASE_URL=<session pooler URL of the new project> \
+  bash scripts/release/restore-backup.sh backup/backup.tar.gz.cms
+```
+
+It needs `psql` 17 and checks the permissions at the end: a new project opens every new table to everybody, and the script closes that first. Then run
+the bootstrap steps `supabase` and `accounts` for the new project (delete the secret `SMOKE_PASSWORD` first) and publish a release. Never reset or
+delete the damaged project until the new one works.
+
+## Free plans
+
+Checked on 2026-12-29. Limits change: look at the links before relying on a number. When one is reached the service stops until it resets or it is
+paused; without a payment method there is no charge.
+
+| Service         | What matters here                                                                                                                    | Source                                                                                                             |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| Pages           | 20,000 files and 25 MiB for each one. The client has about 1,630 files, 107 MB in total and 3.4 MB the largest. CI checks both       | [Limits](https://developers.cloudflare.com/pages/platform/limits/)                                                 |
+| Workers         | 100,000 requests a day and 10 ms of CPU for each one                                                                                 | [Limits](https://developers.cloudflare.com/workers/platform/limits/)                                               |
+| Durable Objects | 100,000 requests and 13,000 GB-s a day. Only classes with SQLite. Rooms hibernate and have no timers, so an empty room costs nothing | [Pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/)                                     |
+| Supabase        | 500 MB of database, two projects, no backups. **A week without activity pauses the project** and the owner has to wake it up         | [Pricing](https://supabase.com/pricing), [pausing](https://supabase.com/docs/guides/platform/free-project-pausing) |
+| Brevo           | 300 mails a day, no card. Supabase sends up to 30 an hour (`supabase/config.jsonc`)                                                  | [Pricing](https://www.brevo.com/pricing/)                                                                          |
+| GitHub Actions  | Free on public repositories                                                                                                          | [Billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)                              |
+
+GitHub reaches the database through the pooler of Supabase, which has IPv4; the add-on of a fixed IPv4 address is not needed. The preflight stops
+if the Supabase organization leaves the free plan. How many players fit in a day has not been measured.
+
+Every deployment of Pages also keeps an address of its own (`<id>.the-simsis.pages.dev`). It is a copy of a production release and not an
+environment: the Workers do not accept its origin, so nobody can play there.
+
+## Troubleshooting
+
+The issue and the summary say in which step it stopped.
+
+| Message                                           | What to do                                                                                             |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `Production is not configured` / `Not configured` | `pnpm release:bootstrap status` lists what is missing                                                  |
+| `cannot be deployed`                              | It gives the reasons. Almost always, publish a new version from `main`                                 |
+| `the Supabase project is INACTIVE`                | Restore it in the dashboard and run the failed jobs again                                              |
+| `Supabase Auth differs from the repository`       | Somebody changed the dashboard, or the templates changed in Git. Run the bootstrap step `supabase`     |
+| `Drift`                                           | Somebody changed the hosted database by hand. Find out what, and bring it to Git as a migration        |
+| `Security posture`                                | A table or function is open. The applications were not deployed. Close it with a new migration at once |
+| `Production was not restored`                     | Read the reason. Try the rollback workflow; if it refuses, publish a fix                               |
+| `is refused` for a key                            | The key was revoked or belongs to another project                                                      |
+| A check of `Check production` fails once          | Look at whether it was restored, then run the failed jobs again                                        |
 
 ## Verification
 
-Local verification before any future deployment:
+What proves the pipeline without touching a hosted service:
 
 ```sh
-npx pnpm check
-node scripts/verify-assets.mjs
-podman compose --profile test run --rm check
-podman compose --profile test run --rm smoke
+pnpm test:release                                                  # rules, phases, failures and workflows, with providers in memory
+node scripts/release/migrations.mjs                                # destructive migrations are approved
+supabase start --eager --runtime podman
+node scripts/release/bundle.mjs --out /tmp/bundle --validation     # the files of a release, with addresses that lead nowhere
+node scripts/release/rehearsal.mjs --bundle /tmp/bundle            # the checks of production, against this computer
 ```
 
-Inspect the Worker configuration and CI workflow:
-
-- [`apps/api/wrangler.jsonc`](../../apps/api/wrangler.jsonc)
-- [`apps/game-server/wrangler.jsonc`](../../apps/game-server/wrangler.jsonc)
-- [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)
-
-There is no hosted smoke test to run today because there is no hosted environment.
+A rehearsal is not a deployment: it does not try the credentials, `supabase link`, the uploads of Wrangler or the mail. The first release does.
 
 ## Related sources
 
-- [Architecture handbook](../LIFE_SIMULATOR_AI_ARCHITECTURE.md) — deployment phases, server authority,
-  and zero-cost constraints.
-- [Architecture](architecture.md) — trust boundaries and runtime topology.
-- [Persistence](persistence.md) — schema, RLS, and migration boundary.
-- [Networking](networking.md) — origins, room IDs, and protocol limits.
-- [Assets and licensing](assets-licensing.md) — same-origin asset policy and attribution.
-- [Testing](testing.md) — gates and smoke evidence.
-- [TASK-001 task record](../tasks/TASK-001.md) — current local-stack status and accepted deviations.
+- [Architecture handbook](../LIFE_SIMULATOR_AI_ARCHITECTURE.md) and [architecture](architecture.md) — trust boundaries and topology.
+- [Persistence](persistence.md) — schema, RLS and who may move value.
+- [Networking](networking.md) — origins, rooms and protocol versions.
+- [Testing](testing.md) — every gate. [Development](development.md) — the local stack.
+- [Evidence of TASK-092](../reviews/TASK-092/evidence.md) — what was run and what was not.

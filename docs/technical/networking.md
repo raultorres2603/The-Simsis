@@ -19,7 +19,7 @@ limits, close codes, and the current client room so a change can be reviewed aga
 
 | Endpoint                 | Method    | Response                                                                |
 | ------------------------ | --------- | ----------------------------------------------------------------------- |
-| `/health`                | `GET`     | `{ ok, service, version }` liveness payload.                            |
+| `/health`                | `GET`     | `{ ok, service, version, commit }`: which release runs.                 |
 | `/api/instances`         | `GET`     | Static public instance list: `plaza:001`, `plaza:002`, max 10, WS path. |
 | `/api/matchmaking/plaza` | `GET`     | Random `plaza:001` or `plaza:002` suggestion with a prototype note.     |
 | Any other path           | `GET`     | `404` with a JSON error.                                                |
@@ -33,14 +33,14 @@ capacity and is not called by the current web client.
 
 ### Game-server Worker
 
-| Endpoint                      | Method     | Response                                             |
-| ----------------------------- | ---------- | ---------------------------------------------------- |
-| `/health`                     | `GET`      | `{ ok: true, service: 'the-simsis-game-server' }`.   |
-| `/rooms/:roomId`              | WS upgrade | Forwards to the matching `PlazaRoom` Durable Object. |
-| Invalid room path             | Any        | `404`.                                               |
-| Disallowed `Origin`           | Room path  | `403`; checked after the room path matches.          |
-| Valid room path, no upgrade   | Room path  | `426`.                                               |
-| No access token, or a bad one | Room path  | `401` before any WebSocket is accepted.              |
+| Endpoint                      | Method     | Response                                                |
+| ----------------------------- | ---------- | ------------------------------------------------------- |
+| `/health`                     | `GET`      | `{ ok, service, version, commit }`: which release runs. |
+| `/rooms/:roomId`              | WS upgrade | Forwards to the matching `PlazaRoom` Durable Object.    |
+| Invalid room path             | Any        | `404`.                                                  |
+| Disallowed `Origin`           | Room path  | `403`; checked after the room path matches.             |
+| Valid room path, no upgrade   | Room path  | `426`.                                                  |
+| No access token, or a bad one | Room path  | `401` before any WebSocket is accepted.                 |
 
 The origin check applies when an `Origin` header is present. Browsers always send one; a non-browser
 client without the header is not blocked by this check: the access token is what lets it in. Admission and authentication are orthogonal:

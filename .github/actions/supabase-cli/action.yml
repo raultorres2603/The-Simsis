@@ -1,0 +1,21 @@
+name: Install the Supabase CLI
+description: The pinned version, checked against its SHA-256. The database scripts need it in PATH.
+
+runs:
+  using: composite
+  steps:
+    - name: Download and check
+      shell: bash
+      env:
+        VERSION: 3.8.0
+        SHA256: 2400039a779e802bd6b347e153162b6bc22e9961d160e3fabe14d032a9dffc96
+      run: |
+        archive="$RUNNER_TEMP/supabase.tar.gz"
+        target="$RUNNER_TEMP/supabase-cli"
+        curl --fail --silent --show-error --location --retry 3 --output "$archive" \
+          "https://github.com/supabase/cli/releases/download/v${VERSION}/supabase_linux_amd64.tar.gz"
+        echo "${SHA256}  ${archive}" | sha256sum --check --strict
+        mkdir -p "$target"
+        tar -xzf "$archive" -C "$target" supabase
+        echo "$target" >> "$GITHUB_PATH"
+        "$target/supabase" --version
