@@ -1,4 +1,11 @@
-import { EMPTY_EQUIPMENT, WALK_SPEED, VARIANT_SETS, type Equipment } from '@the-simsis/game-config';
+import {
+  EMPTY_EQUIPMENT,
+  SKIN_TONES,
+  VARIANT_SETS,
+  WALK_SPEED,
+  paletteColor,
+  type Equipment,
+} from '@the-simsis/game-config';
 import type { AvatarAppearance, CharacterEmoteTrigger, Vec2 } from '@the-simsis/game-types';
 import { useFrame } from '@react-three/fiber';
 import {
@@ -73,6 +80,8 @@ import { createCharacterFace } from './face/characterFace';
 import { mouthfulOf } from './face/expressionOf';
 import { useReducedMotion } from '../../boot/useReducedMotion';
 import { createWorkLayer, type WorkPose } from './workLayer';
+import { Mosaic, mosaicPicture } from './modesty/Mosaic';
+import { bareOf, withoutBare, type Modesty } from './modesty/modesty';
 import { createPoseLayer, createVariantPicker, type VariantHit } from './variantLayer';
 
 export type CharacterLod = 'full' | 'low' | 'hidden';
@@ -107,6 +116,8 @@ export interface CharacterModelProps {
   meal?: PlayerMealState | null;
   /** What the hands work on (TASK-082), written again each frame by the owner. */
   work?: MutableRefObject<WorkPose | null>;
+  /** What is off and what is behind the mosaic (TASK-091). Nothing when it is left out. */
+  modesty?: Modesty;
   /** Dev gallery only: fitted items to show instead of the equipped ones. */
   fitted?: readonly WornLook[];
   /** Floor that is not flat, for the feet. No map of the game has one yet. */
@@ -239,8 +250,20 @@ interface CharacterModelContentProps {
   heldItemId?: string | null;
   meal?: PlayerMealState | null;
   work?: MutableRefObject<WorkPose | null>;
+  modesty?: Modesty;
   fitted?: readonly WornLook[];
   ground?: Ground;
+}
+
+const ownsFeet = (pose: WorkPose | null | undefined): boolean =>
+  Boolean(pose?.feet || pose?.sit || pose?.feetTogether);
+
+/** The mosaic of a character while it needs one (TASK-091). */
+function useMosaic(scene: THREE.Object3D, { skinTone }: AvatarAppearance, isNeeded: boolean) {
+  const mosaic = useMemo(() => (isNeeded ? new Mosaic(scene) : null), [isNeeded, scene]);
+  useEffect(() => () => mosaic?.dispose(), [mosaic]);
+  useLayoutEffect(() => mosaic?.setSkin(paletteColor(SKIN_TONES, skinTone)), [mosaic, skinTone]);
+  return mosaic;
 }
 
 function CharacterModelContent({
@@ -264,6 +287,7 @@ function CharacterModelContent({
   heldItemId = null,
   meal = null,
   work,
+  modesty,
   fitted,
   ground,
 }: CharacterModelContentProps) {
@@ -275,7 +299,11 @@ function CharacterModelContent({
   const scene = useClonedAssetScene(characterGltf.scene);
   // TASK-062: the body file has no textures and the clothes are separate files.
   const look = useCharacterLook(wantedAppearance, wantedEquipment, fitted);
-  const { appearance, equipment } = look;
+  const { appearance } = look;
+  const bare = bareOf(modesty);
+  const equipment = useMemo(() => withoutBare(look.equipment, bare), [look.equipment, bare]);
+  const mosaicArea = modesty?.mosaic ?? null;
+  const mosaic = useMosaic(scene, appearance, modesty !== undefined);
   const awaitingLook = useAwaitingFirstLook(look.complete);
   const originals = useMemo<OriginalMaterials>(() => captureOriginalMaterials(scene), [scene]);
   const fit = useMemo(() => computeModelFit(scene, CHARACTER_TARGET_HEIGHT), [scene]);
@@ -371,8 +399,11 @@ function CharacterModelContent({
   const mealLayer = useMemo(() => armRig && createMealLayer(scene, armRig), [scene, armRig]);
   const works = work !== undefined;
   const workLayer = useMemo(
-    () => (works && armRig ? createWorkLayer(scene, armRig) : null),
-    [works, scene, armRig],
+    () =>
+      works && armRig
+        ? createWorkLayer(scene, armRig, hipWorldY === null ? undefined : hipWorldY)
+        : null,
+    [works, scene, armRig, hipWorldY],
   );
   useEffect(() => mealLayer?.attach(), [mealLayer]);
   /** Carrying or eating: posture variants would fight the hands or turn the face away. */
@@ -498,6 +529,7 @@ function CharacterModelContent({
     frames: attachmentFrames,
     fitScale: fit.scale,
     castShadow: accessoriesCastShadow,
+    bare,
   });
 
   // Link the body, hair and cosmetic programs off the main thread before the
@@ -712,7 +744,8 @@ function CharacterModelContent({
     }
     bodyMotionLayer.plant({
       delta: safeDelta,
-      stance: bodyStance(overlayClip),
+      // Who puts the feet somewhere, or sits, does without the floor (TASK-091).
+      stance: ownsFeet(work?.current) ? 'none' : bodyStance(overlayClip),
       lowered,
       enabled: graphicsSetting !== 'low' || debugLocal,
     });
@@ -734,6 +767,8 @@ function CharacterModelContent({
     const anchor = poseGroup?.parent;
     if (anchor) workLayer?.apply(anchor);
     bodyMotionLayer.finish();
+    if (mosaicArea) mosaic?.update(mosaicArea, camera);
+    else mosaic?.hide();
     face?.update({
       delta: safeDelta,
       moment: {
@@ -856,6 +891,7 @@ function CharacterModelContent({
           </group>
         </group>
       </group>
+      {mosaic ? <primitive object={mosaic.mesh} /> : null}
       {[...IDLE_VARIANT_ROLES, ...(emoteCapable ? WAVE_VARIANT_ROLES : [])].map((role) => (
         <VariantClip
           key={role}
@@ -967,15 +1003,27 @@ function WaveOverlay({ paths, boneNames, mixer, waveActionRef }: WaveOverlayProp
   return null;
 }
 
+/** The colour of a garment, or squares of skin where there is none (TASK-091). */
+function SilhouetteCloth({ color, skin }: { color: string; skin: string | null }) {
+  return skin ? (
+    <meshStandardMaterial key="bare" color={skin} map={mosaicPicture()} roughness={0.9} />
+  ) : (
+    <meshStandardMaterial key="dressed" color={color} roughness={0.9} metalness={0} />
+  );
+}
+
 function CharacterSilhouette({
   appearance,
   equipment,
+  modesty,
   scale = 1,
 }: {
   appearance: AvatarAppearance;
   equipment: Equipment;
+  modesty: Modesty | undefined;
   scale?: number;
 }) {
+  const bare = bareOf(modesty);
   const colors = useMemo(() => {
     const base = resolveCharacterTint(appearance);
     const worn = resolveCosmeticColors(appearance, equipment);
@@ -992,11 +1040,11 @@ function CharacterSilhouette({
     <group scale={scale}>
       <mesh castShadow position={[0, 0.45, 0]}>
         <capsuleGeometry args={[0.22, 0.46, 3, 8]} />
-        <meshStandardMaterial color={colors.bottom} roughness={0.9} metalness={0} />
+        <SilhouetteCloth color={colors.bottom} skin={bare.has('bottom') ? colors.skin : null} />
       </mesh>
       <mesh castShadow position={[0, 1.08, 0]}>
         <capsuleGeometry args={[0.26, 0.5, 3, 8]} />
-        <meshStandardMaterial color={colors.top} roughness={0.9} metalness={0} />
+        <SilhouetteCloth color={colors.top} skin={bare.has('top') ? colors.skin : null} />
       </mesh>
       <mesh castShadow position={[0, 1.55, 0]}>
         <sphereGeometry args={[0.2, 10, 8]} />
@@ -1037,6 +1085,7 @@ export function CharacterModel({
   heldItemId = null,
   meal = null,
   work,
+  modesty,
   fitted,
   ground,
 }: CharacterModelProps) {
@@ -1072,13 +1121,19 @@ export function CharacterModel({
             heldItemId={heldItemId}
             meal={meal}
             work={work}
+            modesty={modesty}
             fitted={fitted}
             ground={ground}
           />
         </AssetBoundary>
       </group>
       {lod === 'low' ? (
-        <CharacterSilhouette appearance={appearance} equipment={equipment} scale={scale} />
+        <CharacterSilhouette
+          appearance={appearance}
+          equipment={equipment}
+          modesty={modesty}
+          scale={scale}
+        />
       ) : null}
     </>
   );

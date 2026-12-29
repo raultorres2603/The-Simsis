@@ -39,14 +39,13 @@ import { roomClient } from '../../net/roomClient';
 import { useGameStore } from '../../state/useGameStore';
 import { useRoomStore } from '../../state/useRoomStore';
 import { useWorldStore } from '../../state/useWorldStore';
-import { requestStandUp } from '../interactions/actionExecutor';
-import { cancelPendingSit } from '../interactions/localActions';
 import { planBeats, usedPieces } from '../scene/home/activity/activityPlan';
 import { localPlayerRuntime } from '../systems/localPlayer';
 import { getActiveHouse, getActiveNavGrid } from './activeWorld';
-import { stopAssembly } from './assembleFurniture';
+import { isBodyHeld } from './bathroom';
+import { goToPlace } from './goToPlace';
 import { holdItem } from './heldItem';
-import { cancelPendingPlace, placeRuntime } from './placeState';
+import { cancelPendingPlace } from './placeState';
 
 /**
  * What the character is asked to do with the furniture of the home (TASK-087): the walk there, the beginning
@@ -159,7 +158,8 @@ function firstStand(request: ActivityRequest): Vec2 | null {
 
 function canAct(): boolean {
   const { mapId, busy, homeEditor } = useWorldStore.getState();
-  return mapId === 'house' && !busy && !homeEditor && Boolean(useGameStore.getState().home);
+  if (mapId !== 'house' || busy || homeEditor || isBodyHeld()) return false;
+  return Boolean(useGameStore.getState().home);
 }
 
 /** Whether the home has every piece the work needs, not only the first. Says what it lacks. */
@@ -183,17 +183,7 @@ function goAndDo(request: ActivityRequest): void {
     toast('action.unreachable');
     return;
   }
-  stopActivity();
-  stopAssembly();
-  cancelPendingSit();
-  placeRuntime.pending = { target: { kind: 'activity', request }, approach };
-  if (localPlayerRuntime.seated || localPlayerRuntime.transition) {
-    requestStandUp(approach);
-    return;
-  }
-  localPlayerRuntime.clickTarget = { ...approach };
-  localPlayerRuntime.running = false;
-  localPlayerRuntime.activePath = null;
+  goToPlace({ kind: 'activity', request }, approach);
 }
 
 /** Hands with a coffee in them cannot do anything else. */

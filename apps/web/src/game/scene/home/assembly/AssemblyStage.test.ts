@@ -83,8 +83,10 @@ function seen(stage: AssemblyStage): THREE.Box3 {
 }
 
 describe('putting furniture together', () => {
-  it('never lets the body, or anything it moves, jump or go through the floor', () => {
-    for (const piece of IN_PARTS) {
+  // One case for each piece: together they take about as long as a test may on the machines of CI.
+  it.each(IN_PARTS.map((piece) => [piece.sku, piece] as const))(
+    'never lets the body, or anything it moves, jump or go through the floor: %s',
+    (_sku, piece) => {
       const { stage, stand } = stageOf(piece);
       stage.begin(0, { from: stand, secondsOf: playerSecondsOf, takesCardboard: false });
       const total = assemblySteps(piece);
@@ -117,8 +119,8 @@ describe('putting furniture together', () => {
       }
       expect(playerPerformance(stage, 0, total, total * PLAYER_STEP_SECONDS)).toBeNull();
       stage.dispose();
-    }
-  });
+    },
+  );
 
   it('ends where it began, with the piece exactly as the home draws it', () => {
     for (const piece of IN_PARTS) {

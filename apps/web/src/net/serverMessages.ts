@@ -17,6 +17,7 @@ import type {
 import { handleActionError } from '../game/interactions/actionErrors';
 import { receiveChatMessage } from '../game/interactions/chatReactions';
 import { findInteractable, getActiveInteractables } from '../game/world/activeWorld';
+import { bathroomNews, bathroomRefused, playerLeftBathroom } from '../game/world/bathroom';
 import { confirmConsumed, finishMeal, handleConsumeError } from '../game/world/heldItem';
 import { kitchenNews, kitchenRefused, servingArrived } from '../game/world/homeActivity';
 import { placeLocalPlayer } from '../game/world/placeLocalPlayer';
@@ -129,6 +130,7 @@ function onPlayerLeft({ playerId }: MessageOf<'player-left'>): void {
   const name = roomStore.players.find((player) => player.id === playerId)?.name;
   roomStore.removePlayer(playerId);
   removeRemoteRuntime(playerId);
+  playerLeftBathroom(playerId);
   if (name) useGameStore.getState().appendSystemChat(t('chat.notice.left', { name }));
 }
 
@@ -214,7 +216,7 @@ function onError({ code }: MessageOf<'error'>, connection: RoomConnection): void
       toast('action.rateLimited');
       return;
   }
-  if (handleConsumeError(code)) return;
+  if (bathroomRefused(code) || handleConsumeError(code)) return;
   if (SEAT_ERRORS.has(code)) handleActionError(code, () => connection.sendStand());
 }
 
@@ -250,6 +252,7 @@ const HANDLERS: Handlers = {
     if (assemblyCallAnswered(message.requestId)) toast('assembly.called');
   },
   'home-assembly': assemblyNews,
+  bathroom: bathroomNews,
   'home-kitchen': kitchenNews,
   'home-serving': servingArrived,
   'home-kitchen-rejected': kitchenRefused,

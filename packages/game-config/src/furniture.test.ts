@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import migration from '../../../supabase/migrations/20261225000100_home_editor.sql?raw';
 import terraceMigration from '../../../supabase/migrations/20261231000100_playable_terraces.sql?raw';
 import assemblyMigration from '../../../supabase/migrations/20261230000100_furniture_assembly.sql?raw';
+import bathroomMigration from '../../../supabase/migrations/20270102000100_bathroom_needs.sql?raw';
 import {
   ASSEMBLY_MIN_COINS,
   ASSEMBLY_PERCENT,
@@ -96,7 +97,8 @@ describe('assembly (TASK-084)', () => {
 describe('the migrations', () => {
   it('have the same products, prices and steps', () => {
     const insert = 'insert into public.furniture_items';
-    expect([...rows(insert, ';'), ...rows(insert, ';', assemblyMigration)].sort()).toEqual(
+    const all = [migration, assemblyMigration, bathroomMigration];
+    expect(all.flatMap((sql) => rows(insert, ';', sql)).sort()).toEqual(
       FURNITURE.map((piece) => `${piece.sku}', ${piece.priceCoins}`).sort(),
     );
     expect(rows('from (values', 'as s (sku', assemblyMigration)).toEqual(

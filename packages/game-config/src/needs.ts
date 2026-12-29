@@ -1,5 +1,5 @@
 /**
- * Life-simulation needs (TASK-055): Hunger, Thirst and Energy.
+ * Life-simulation needs: Hunger, Thirst and Energy (TASK-055), Bladder and Hygiene (TASK-091).
  *
  * Everything here is pure and deterministic so the room server, tests and a future NPC
  * simulation share one model. The server is the only authority for real values; the browser may
@@ -10,7 +10,7 @@
  * the room advances a player's needs only when one of their own messages arrives.
  */
 
-export const NEED_IDS = ['hunger', 'thirst', 'energy'] as const;
+export const NEED_IDS = ['hunger', 'thirst', 'energy', 'bladder', 'hygiene'] as const;
 export type NeedId = (typeof NEED_IDS)[number];
 
 /** 100 is fully satisfied, 0 is empty. */
@@ -28,15 +28,15 @@ export const NEED_MAX = 100;
 
 export const NEEDS_BALANCE = {
   /** Active-play minutes for a full bar to reach 0 with no recovery. */
-  decayMinutes: { hunger: 90, thirst: 60, energy: 120 },
+  decayMinutes: { hunger: 90, thirst: 60, energy: 120, bladder: 75, hygiene: 150 },
   /** Energy recovered per minute while seated (net, decay already offset). */
   sitEnergyPerMinute: 6,
   /** Energy recovered per minute while asleep in a bed (net). */
   sleepEnergyPerMinute: 24,
-  /** Hunger/thirst decay multiplier while asleep; 1 keeps the waking rate. */
+  /** Decay multiplier of everything but energy while asleep; 1 keeps the waking rate. */
   sleepDecayMultiplier: 1,
   /** Starting values for a player with no saved needs. */
-  initial: { hunger: 100, thirst: 100, energy: 100 },
+  initial: { hunger: 100, thirst: 100, energy: 100, bladder: 100, hygiene: 100 },
   /**
    * Longest gap one observation may cover. A hibernated room or a silent client cannot
    * produce a jump bigger than this; pings arrive every 5 s, so live play never hits it.
@@ -72,14 +72,18 @@ export function clampNeed(value: unknown, fallback: number = NEED_MAX): number {
   return Math.min(NEED_MAX, Math.max(NEED_MIN, value));
 }
 
+/** A value for each need. */
+function eachNeed(valueOf: (need: NeedId) => number): NeedsValues {
+  return Object.fromEntries(NEED_IDS.map((need) => [need, valueOf(need)])) as Record<
+    NeedId,
+    number
+  >;
+}
+
 /** Sanitizes a possibly corrupt record; missing or invalid entries use the initial value. */
 export function sanitizeNeeds(input: unknown): NeedsValues {
   const source = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>;
-  return {
-    hunger: clampNeed(source.hunger, NEEDS_BALANCE.initial.hunger),
-    thirst: clampNeed(source.thirst, NEEDS_BALANCE.initial.thirst),
-    energy: clampNeed(source.energy, NEEDS_BALANCE.initial.energy),
-  };
+  return eachNeed((need) => clampNeed(source[need], NEEDS_BALANCE.initial[need]));
 }
 
 export function initialNeeds(): NeedsValues {
@@ -112,11 +116,7 @@ export function needRatesPerMinute(activity: NeedsActivity): NeedsValues {
       : activity === 'sitting'
         ? balance.sitEnergyPerMinute
         : -decay('energy');
-  return {
-    hunger: -decay('hunger') * sleepMultiplier,
-    thirst: -decay('thirst') * sleepMultiplier,
-    energy,
-  };
+  return eachNeed((need) => (need === 'energy' ? energy : -decay(need) * sleepMultiplier));
 }
 
 /**
@@ -133,11 +133,7 @@ export function advanceNeeds(
   if (ms === 0) return safeValues;
   const minutes = ms / 60_000;
   const rates = needRatesPerMinute(isNeedsActivity(activity) ? activity : 'none');
-  return {
-    hunger: clampNeed(safeValues.hunger + rates.hunger * minutes),
-    thirst: clampNeed(safeValues.thirst + rates.thirst * minutes),
-    energy: clampNeed(safeValues.energy + rates.energy * minutes),
-  };
+  return eachNeed((need) => clampNeed(safeValues[need] + rates[need] * minutes));
 }
 
 /** Applies a finite, non-negative restore to one need. */
@@ -161,10 +157,5 @@ export function isNeedsActivity(value: unknown): value is NeedsActivity {
 
 /** Rounds for the wire and the database: two decimals keep sub-point drift deterministic. */
 export function roundNeeds(values: NeedsValues): NeedsValues {
-  const round = (value: number) => Math.round(value * 100) / 100;
-  return {
-    hunger: round(values.hunger),
-    thirst: round(values.thirst),
-    energy: round(values.energy),
-  };
+  return eachNeed((need) => Math.round(values[need] * 100) / 100);
 }

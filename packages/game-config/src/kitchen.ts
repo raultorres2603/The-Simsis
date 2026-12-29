@@ -31,7 +31,7 @@ export type HomePieces = Partial<Readonly<Record<HomeUse, HomeItem>>>;
 /** Whether a piece can be used: in its place, delivered and put together. */
 type IsUsable = (item: HomeItem) => boolean;
 
-const kindOf = ({ sku }: HomeItem): FixtureKind | null => {
+export const kindOf = ({ sku }: Pick<HomeItem, 'sku'>): FixtureKind | null => {
   const model = getFurniture(sku)?.model;
   return model && 'fixture' in model ? model.fixture : null;
 };
@@ -171,8 +171,8 @@ export interface RestingSpot extends Vec2 {
 /** From the middle of the worktop to the dish that is on it, looking at its front: across and ahead. */
 export const DISH_OFFSET = { x: 0.17, z: 0.02 } as const;
 
-/** A point given in the frame of a piece, in the world. */
-function pointOnPiece(item: HomeItem, x: number, z: number): Vec2 {
+/** A point given in the frame of a piece, in the world: +x on the right of who sees its front, +z ahead. */
+export function pointOnPiece(item: HomeItem, x: number, z: number): Vec2 {
   const centre = pieceCentre(getFurniture(item.sku)!, item.at!);
   const [cos, sin] = [Math.cos(centre.rotation), Math.sin(centre.rotation)];
   return { x: centre.x + x * cos + z * sin, z: centre.z - x * sin + z * cos };
@@ -198,7 +198,7 @@ function surfaceUnder(items: readonly HomeItem[], point: Vec2): number | null {
     const piece = getFurniture(sku);
     if (!at || piece?.layer !== 'floor' || piece.surface === undefined) continue;
     if (!contains(cellsToWorld(footprint(piece, at)), point)) continue;
-    return kindOf({ sku } as HomeItem) === 'diningTable' ? CAFE_TABLE_TOP_Y : piece.surface;
+    return kindOf({ sku }) === 'diningTable' ? CAFE_TABLE_TOP_Y : piece.surface;
   }
   return null;
 }

@@ -319,4 +319,29 @@ describe.each(['male', 'female'] as const)('the %s body', (sex) => {
     expect(triangles(source)).toBe(before);
     expect(scene.getObjectByName('worn-bottom')).toBeUndefined();
   });
+
+  it('has nothing on where it is bare, and all of the skin (TASK-091)', async () => {
+    const { scene, rig } = await loadBody(sex);
+    await loadWorn('bottom-746', sex);
+    const whole = triangles(rig.reference.geometry);
+    const wear = (...bare: ('top' | 'bottom' | 'shoes')[]) =>
+      new WornOutfit({
+        scene,
+        rig,
+        appearance: appearance(sex === 'male' ? 'remy' : 'kate'),
+        looks: [{ slot: 'bottom', asset: 'bottom-746', covers: ['bottom'] }],
+        castShadow: true,
+        bare: new Set(bare),
+      });
+    const naked = wear('top', 'bottom', 'shoes');
+    // Not even the default garments, which the wardrobe hides by what is covered.
+    expect([...naked.covered].sort()).toEqual(['bottom', 'shoes', 'top']);
+    expect(naked.meshes).toEqual([]);
+    expect(triangles(rig.reference.geometry)).toBe(whole);
+    naked.dispose();
+    const barefoot = wear('shoes');
+    expect(barefoot.meshes.map((mesh) => mesh.name)).toEqual(['worn-bottom']);
+    expect(triangles(rig.reference.geometry)).toBeLessThan(whole);
+    barefoot.dispose();
+  });
 });

@@ -2,7 +2,7 @@
 
 > **Status:** living
 > **Owner:** game-design
-> **Last reviewed:** 2026-12-18
+> **Last reviewed:** 2026-12-29
 > **Source of truth:** `packages/game-config/src/palette.ts`, `packages/game-config/src/characters.ts`, `packages/game-types/src/index.ts`
 > **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-010-smooth-object-animations.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-059-character-realism.md`, `docs/specs/TASK-062-makehuman-characters.md`
 > **Related code:** `apps/web/src/game/makehuman/`, `scripts/makehuman/`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/CharacterModel.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/scene/characterAnimation.ts`, `apps/web/src/game/scene/characterTint.ts`, `apps/web/src/game/scene/SpeechBubbles.tsx`, `apps/web/src/ui/panels/AvatarPanel.tsx`
@@ -61,6 +61,8 @@ copy. The HUD dock count uses the same `SELECTABLE_AVATAR_OPTION_COUNT` value th
   and no longer swings as the strips of TASK-059 did.
 - **Clothes:** one file per item and body, loaded only when somebody wears it. Skin that a garment hides is
   not drawn, a top stays over the waistband, and trousers go into boots or over shoes according to the cut.
+- **Undressing** (TASK-091): only to wash, and the trousers to sit on the toilet. The garments come off one after another and squares of
+  skin colour cover the body until it is dressed again. See [the bathroom](systems.md#the-bathroom-task-091).
 - **Changing clothes:** the previous outfit stays until the new files are ready. A file that fails
   falls back to the default garment of that slot.
 

@@ -2,7 +2,7 @@
 
 > **Status:** living
 > **Owner:** game-design
-> **Last reviewed:** 2026-12-15
+> **Last reviewed:** 2026-12-29
 > **Source of truth:** `packages/game-config/src/gameplay.ts`, `packages/game-config/src/palette.ts`, `packages/game-config/src/interactables.ts`, `apps/web/src/game/settings/GraphicsConfig.ts`, `packages/game-config/src/needs.ts`
 > **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-041-life-sim-realism.md`, `docs/specs/TASK-055-needs-system.md`
 > **Related code:** `apps/game-server/src/rooms/PlazaRoom.ts`, `apps/web/src/net/roomClient.ts`, `apps/web/src/game/interactions/actionExecutor.ts`, `apps/web/src/game/scene/Characters.tsx`
@@ -250,14 +250,16 @@ through each other.
 
 ## Needs (TASK-055)
 
-> **In this build:** signed-in players have three private needs, Hunger, Thirst and Energy. Each
+> **In this build:** signed-in players have five private needs: Hunger, Thirst, Energy, Bladder and Hygiene. Each
 > runs from 100 (full) to 0 and starts at 100. There is no penalty for an empty bar yet.
 
-| Need   | Drains fully in    | Restored by                                                            |
-| ------ | ------------------ | ---------------------------------------------------------------------- |
-| Hunger | 90 active minutes  | Eating café food: +35. What you [cook](#cooking-task-087): +35 to +65. |
-| Thirst | 60 active minutes  | Drinking a café drink: +40.                                            |
-| Energy | 120 active minutes | Sitting: about +6 a minute. Sleeping in a bed: about +24 a minute.     |
+| Need    | Drains fully in    | Restored by                                                            |
+| ------- | ------------------ | ---------------------------------------------------------------------- |
+| Hunger  | 90 active minutes  | Eating café food: +35. What you [cook](#cooking-task-087): +35 to +65. |
+| Thirst  | 60 active minutes  | Drinking a café drink: +40.                                            |
+| Energy  | 120 active minutes | Sitting: about +6 a minute. Sleeping in a bed: about +24 a minute.     |
+| Bladder | 75 active minutes  | [The toilet](#the-bathroom-task-091): all of it.                       |
+| Hygiene | 150 active minutes | [A shower or a bath](#the-bathroom-task-091): all of it.               |
 
 - **Active time only.** Bars drain only while you are connected. Logging off, reloading or a
   dropped connection pauses them; you come back to the same values. Travelling between the plaza
@@ -277,8 +279,8 @@ through each other.
   the sandwich, a fork for the salad, hands for the croissant. The order is used up only once you are
   seated. Standing up, travelling to another map or losing the connection ends the meal; the need was
   already restored in full. Other players see an empty plate until you start to eat.
-- **Privacy.** Only you see your bars. Other players see you sit, lie down, sleep, wake and bring the
-  food or cup to your mouth.
+- **Privacy.** Only you see your bars. Other players see you sit, lie down, sleep, wake, bring the
+  food or cup to your mouth and, behind the mosaic, use the bathroom.
 - **Server authority.** The room server owns the values. The browser only smooths the bars between
   updates and never sends a value or an amount. If the server cannot reach the database, the bars
   say "unavailable" and the rest of the game keeps working.
@@ -473,6 +475,26 @@ Right-click the fridge. It shows the recipes and what is inside.
 
 Exact numbers live in [`recipes.ts`](../../packages/game-config/src/recipes.ts), and which piece does what in
 [`kitchen.ts`](../../packages/game-config/src/kitchen.ts).
+
+### The bathroom (TASK-091)
+
+Right-click a toilet, a shower or a bathtub, or use the buttons of the Home panel.
+
+- **The toilet** is for one thing or the other, and you do not choose: one time in three your character poos. Men pee standing up; women, and
+  everybody who poos, sit down. The lid, the trousers and the flush are part of it.
+- **The shower and the bathtub.** Your character takes the shoes, the top and the trousers off and leaves them tidy: hanging from a coat stand
+  if there is one in the bathroom, or else on a table, on the lid of the toilet, on the laundry basket or, with nothing better, on the floor. After washing they
+  come out and dress again. A bathtub, 599 € in the editor, fills while they undress.
+- **The mosaic.** Squares of skin colour cover the body all the time it has no clothes on, for you and for everybody who sees you.
+- **The bathroom is yours meanwhile.** Whoever is inside walks out by themselves, and cannot help it; then the door closes, and nobody comes in until you
+  are dressed. If you do not want to wait for them, press **Cancel**. The toilet does not close the door.
+- **Without a door there is no closing it.** In a flat with the shower in the same room as the front door, everybody goes on walking about. A public bathroom with
+  many showers will work the same way; the game has none yet.
+- **You wait until the end.** Your character takes no orders meanwhile. **Finish** ends the washing early: Hygiene comes back by the share that is
+  done, and they still get dressed. A lost connection ends it at once.
+- **The editor** opens and saves only when nobody is in the bathroom.
+
+Exact numbers live in [`bathroom.ts`](../../packages/game-config/src/bathroom.ts).
 
 Authenticated clients can select only their own wallet, ownership, receipt and equipment rows and the
 shared catalog; there is no INSERT, UPDATE or DELETE grant or policy on any of them. Money is spent

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { ArmRig, ArmSide, HandTarget } from './armRig';
-import { createLegRig, type LegRig } from './legRig';
+import { createLegRig, type LegRig, type PlantHow } from './legRig';
 import { HandPath, reachLeft } from './motion/handPath';
 import { HIPS_SHARE, hipsAhead, type Posture } from './motion/posture';
 import { Spring } from './motion/spring';
@@ -23,6 +23,21 @@ export interface WorkPose {
   readonly crouch: number;
   /** What they look at. Without it, at what the hands do. */
   readonly look?: THREE.Vector3 | null;
+  /** On something low, from a toilet to the bottom of a bathtub (TASK-091). */
+  readonly sit?: SittingPose | null;
+  /** Metres each foot is away from where it would stand, in the frame of the character. */
+  readonly feet?: { readonly left: THREE.Vector3; readonly right: THREE.Vector3 } | null;
+  /** From 0, as the clip stands, to 1, with the feet side by side. */
+  readonly feetTogether?: number;
+}
+
+export interface SittingPose {
+  /** Height of the joints of the hips over the ground of the feet. */
+  readonly y: number;
+  /** Metres from the feet back to the hips. */
+  readonly back: number;
+  /** From 0, standing, to 1. */
+  readonly share: number;
 }
 
 interface WorkLayer {
@@ -35,6 +50,12 @@ interface WorkLayer {
 }
 
 const SIDES = ['left', 'right'] as const satisfies readonly ArmSide[];
+/** Height of the hips of who stands, when nobody measured them. */
+const HIP_HEIGHT = 0.95;
+/** Metres from the middle to each foot when they are side by side. */
+const FEET_APART = 0.1;
+/** The knees of who sits stay almost together. */
+const SITTING_KNEES = 0.22;
 /** Seconds an arm takes to leave the clip, and to go back to it. */
 const ARM_SECONDS = { least: 0.3, perMetre: 0.45, most: 0.7, leave: 0.55 } as const;
 /** Radians the back bends by itself, over what it was told, when an arm is too short. */
@@ -140,8 +161,11 @@ function findBone(root: THREE.Object3D, name: RegExp): THREE.Object3D | null {
 
 interface Hips {
   restore(): void;
-  /** Takes the hips to a side and ahead and turns them, over feet that stay. The body has been lowered by `crouch`. */
-  lean(aside: number, posture: Posture): void;
+  /**
+   * Takes the hips to a side, back and ahead and turns them, over feet that stay unless `how` moves them. The body
+   * has been lowered by `crouch`.
+   */
+  lean(aside: number, back: number, posture: Posture, how: PlantHow): void;
 }
 
 /** The hips over the legs. `across` and `forward` are the directions of the character in the world. */
@@ -167,7 +191,7 @@ function createHips(
       }
       isMoved = false;
     },
-    lean(aside, posture) {
+    lean(aside, back, posture, how) {
       if (!hips?.parent || !legs) return;
       legs.hold();
       savedPlace.copy(hips.position);
@@ -176,13 +200,13 @@ function createHips(
       place
         .setFromMatrixPosition(hips.matrixWorld)
         .addScaledVector(across, aside)
-        .addScaledVector(forward, hipsAhead(posture));
+        .addScaledVector(forward, hipsAhead(posture) - back);
       hips.position.copy(hips.parent.worldToLocal(place));
       tilt.setFromAxisAngle(across, posture.lean * HIPS_SHARE);
       hips.getWorldQuaternion(turn).premultiply(tilt);
       hips.quaternion.copy(hips.parent.getWorldQuaternion(tilt).invert().multiply(turn));
       hips.updateWorldMatrix(false, true);
-      legs.plant(posture.crouch, forward);
+      legs.plant(posture.crouch, forward, how);
     },
   };
 }
@@ -214,7 +238,12 @@ class Gaze {
   }
 }
 
-export function createWorkLayer(root: THREE.Object3D, arms: ArmRig): WorkLayer {
+export function createWorkLayer(
+  root: THREE.Object3D,
+  arms: ArmRig,
+  /** World height of the hips of who stands, in metres. */
+  hipHeight: number = HIP_HEIGHT,
+): WorkLayer {
   const legs = createLegRig(root);
   const forward = new THREE.Vector3();
   const across = new THREE.Vector3();
@@ -229,10 +258,34 @@ export function createWorkLayer(root: THREE.Object3D, arms: ArmRig): WorkLayer {
   const crouch = new Spring(RATE.crouch);
   const twist = new Spring(RATE.twist);
   const aside = new Spring(RATE.shift);
+  const back = new Spring(RATE.crouch);
+  let how: PlantHow = {};
+  const steps = { Left: new THREE.Vector3(), Right: new THREE.Vector3() };
+  const together = new Spring(RATE.shift);
+  const places = { Left: new THREE.Vector3(), Right: new THREE.Vector3() };
+
+  /** How low the hips go, for who crouches and for who sits. */
+  const loweringOf = ({ crouch: down, sit }: WorkPose): number =>
+    sit ? down * (1 - sit.share) + Math.max(0, hipHeight - sit.y) * sit.share : down;
   let clock = 0;
   const lookAt = new THREE.Vector3();
   const pole = new THREE.Vector3();
   const turn = new THREE.Quaternion();
+
+  /** What the legs have to know of a pose. */
+  const plantingOf = (pose: WorkPose | null, step: number): PlantHow => {
+    together.follow(pose?.feetTogether ?? 0, step);
+    const closed = Math.max(pose?.sit?.share ?? 0, together.value);
+    if (pose?.feet) {
+      steps.Left.copy(pose.feet.left);
+      steps.Right.copy(pose.feet.right);
+    }
+    return {
+      knees: 1 - (1 - SITTING_KNEES) * closed,
+      placed: together.value > 1e-3 ? { ...places, share: together.value } : null,
+      moved: pose?.feet ? steps : null,
+    };
+  };
 
   /** Where a hand belongs now, in the world. */
   const placeHand = (side: ArmSide, anchor: THREE.Object3D): void => {
@@ -286,25 +339,29 @@ export function createWorkLayer(root: THREE.Object3D, arms: ArmRig): WorkLayer {
       twist.follow(body.twist, step);
       aside.follow(body.aside, step);
       gaze.follow(pose, step);
-      return crouch.follow(legs ? (pose?.crouch ?? 0) : 0, step);
+      back.follow(pose?.sit ? pose.sit.back * pose.sit.share : 0, step);
+      how = plantingOf(pose, step);
+      return crouch.follow(legs && pose ? loweringOf(pose) : 0, step);
     },
     apply(anchor) {
       toCharacter.copy(anchor.matrixWorld).invert();
       const { attention } = gaze;
       const handsWeight = Math.max(state.left.weight, state.right.weight);
-      const isBusy = [lean, crouch, twist, aside, attention].some(
+      const isBusy = [lean, crouch, twist, aside, attention, back, together].some(
         ({ value }) => Math.abs(value) > 1e-3,
       );
-      if (!isBusy && handsWeight === 0) return;
+      if (!isBusy && handsWeight === 0 && !how.moved) return;
       root.updateWorldMatrix(true, true);
       anchor.getWorldQuaternion(turn);
       forward.set(0, 0, 1).applyQuaternion(turn);
       across.set(1, 0, 0).applyQuaternion(turn);
       const sway = Math.sin(clock * SWAY.rate) * SWAY.metres;
-      hips.lean(aside.value + sway * Math.max(attention.value, handsWeight), {
-        lean: lean.value,
-        crouch: crouch.value,
-      });
+      if (how.moved) for (const step of Object.values(steps)) step.applyQuaternion(turn);
+      places.Left.setFromMatrixPosition(anchor.matrixWorld).addScaledVector(across, FEET_APART);
+      places.Right.setFromMatrixPosition(anchor.matrixWorld).addScaledVector(across, -FEET_APART);
+      const posture = { lean: lean.value, crouch: crouch.value };
+      const swayed = aside.value + sway * Math.max(attention.value, handsWeight);
+      hips.lean(swayed, back.value, posture, how);
       arms.bend(forward, { lean: lean.value * (1 - HIPS_SHARE), twist: twist.value });
       for (const side of SIDES) placeHand(side, anchor);
       helpArms();

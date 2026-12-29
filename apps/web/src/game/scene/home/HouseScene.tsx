@@ -12,6 +12,7 @@ import { disposeSlots } from '../mall/geometryKit';
 import { HomeActivityScene } from './activity/HomeActivityScene';
 import { KitchenThings } from './activity/KitchenThings';
 import { RecipeThumbnails } from './activity/RecipeThumbnails';
+import { BathroomScene } from './bathroom/BathroomScene';
 import { DeliveryScene } from './delivery/DeliveryScene';
 import { DoorSign } from './DoorSign';
 import { FrontDoor } from './FrontDoor';
@@ -106,6 +107,7 @@ export function HouseSet() {
       {editing ? null : <DeliveryScene {...kit} items={items} />}
       {editing ? null : <KitchenThings {...kit} items={items} />}
       {editing ? null : <HomeActivityScene {...kit} detail={config.detail} />}
+      {editing ? null : <BathroomScene {...kit} detail={config.detail} />}
       <RecipeThumbnails {...kit} />
       <DoorSign
         text={translate(locale, 'street.portal.leaveHome')}

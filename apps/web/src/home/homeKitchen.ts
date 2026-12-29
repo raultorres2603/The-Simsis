@@ -69,7 +69,7 @@ export const COOK_ORDER_TIMEOUT_MS = 15_000;
 // ---------------------------------------------------------------------------
 
 /** Whether a piece of the home can be used now: in its place, delivered and put together. */
-function isUsable(item: HomeItem): boolean {
+export function isUsable(item: HomeItem): boolean {
   return !isBoxed(item) && !useWorldStore.getState().delivery?.missing.has(item.id);
 }
 

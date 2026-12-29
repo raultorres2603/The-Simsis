@@ -1,7 +1,7 @@
 import { type HomeUse } from '@the-simsis/game-config';
 import * as THREE from 'three';
 import type { ArmSide } from '../../armRig';
-import type { WorkPose } from '../../workLayer';
+import type { SittingPose, WorkPose } from '../../workLayer';
 import { postureFor, withPosture, type Posture } from '../../motion/posture';
 import { Hands } from '../delivery/hands';
 import type { BodyMoment } from '../assembly/track';
@@ -37,6 +37,10 @@ export class Workbench {
   arriving = 0;
   /** Only the act of the moment moves the body and the hands. */
   private isLive = false;
+  /** On what they sit, and a step over something (TASK-091). */
+  private seat: SittingPose | null = null;
+  private feet: WorkPose['feet'] = null;
+  private together = 0;
 
   constructor(readonly pieces: ReadonlyMap<HomeUse, ArticulatedPiece>) {}
 
@@ -45,15 +49,19 @@ export class Workbench {
     return this.pieces.get(use)!;
   }
 
-  begin({ position, heading }: BodyMoment): void {
+  /** `lift`: height of the ground of the feet. */
+  begin({ position, heading }: Pick<BodyMoment, 'position' | 'heading'>, lift = 0): void {
     this.heading = heading;
     this.turn.setFromAxisAngle(UP, heading);
-    this.body.compose(this.at.set(position.x, 0, position.z), this.turn, this.into.set(1, 1, 1));
+    this.body.compose(this.at.set(position.x, lift, position.z), this.turn, this.into.set(1, 1, 1));
     this.toBody.copy(this.body).invert();
     this.hands.reset();
     this.isLive = false;
     this.posture = UPRIGHT;
     this.isLooking = false;
+    this.seat = null;
+    this.feet = null;
+    this.together = 0;
   }
 
   freeHands(): void {
@@ -63,13 +71,41 @@ export class Workbench {
   /** Never null: who is between two things to do does not fold the arms or look round. */
   pose(): WorkPose {
     const hands = this.hands.pose();
+    // Who sits bends by itself: the hands do not take the body down with them.
+    const byHands = 1 - (this.seat?.share ?? 0);
+    const lean = (hands?.lean ?? 0) * byHands;
     return {
       left: hands?.left ?? null,
       right: hands?.right ?? null,
-      lean: Math.max(this.posture.lean, hands?.lean ?? 0),
-      crouch: Math.max(this.posture.crouch, hands?.crouch ?? 0),
+      lean: this.posture.lean < 0 ? this.posture.lean : Math.max(this.posture.lean, lean),
+      crouch: Math.max(this.posture.crouch, (hands?.crouch ?? 0) * byHands),
       look: this.isLooking ? this.eyes : null,
+      sit: this.seat,
+      feet: this.feet,
+      feetTogether: this.together,
     };
+  }
+
+  /** Sits on something, `share` of the way, leaning forward or, below zero, back. */
+  sit(seat: SittingPose, lean: number): void {
+    this.seat = seat;
+    this.posture = { ...this.posture, lean };
+  }
+
+  /** Bends by itself, at least this much, whatever the hands do. */
+  bend(lean: number, crouch = 0): void {
+    this.posture = { lean, crouch };
+  }
+
+  /** Brings the feet side by side, `share` of the way. */
+  joinFeet(share: number): void {
+    this.together = share;
+  }
+
+  /** Where each foot is, away from under the body, in metres of the world. */
+  step(left: THREE.Vector3, right: THREE.Vector3): void {
+    const back = this.turn.clone().invert();
+    this.feet = { left: left.applyQuaternion(back), right: right.applyQuaternion(back) };
   }
 
   /**

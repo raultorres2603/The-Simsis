@@ -1,5 +1,4 @@
 import type { Vec2 } from '@the-simsis/game-types';
-import type { WorkPose } from '../../workLayer';
 import type { Performance } from './AssemblyStage';
 
 /**
@@ -12,16 +11,13 @@ export const performer: {
   performance: Performance | null;
   /** Where they stood when they began, which is where the room has them. */
   from: Vec2 | null;
-  /** The hands, for the avatar of another window. */
-  readonly hands: { current: WorkPose | null };
-} = { playerId: null, isMine: false, performance: null, from: null, hands: { current: null } };
+} = { playerId: null, isMine: false, performance: null, from: null };
 
 export function clearPerformer(): void {
   performer.playerId = null;
   performer.isMine = false;
   performer.performance = null;
   performer.from = null;
-  performer.hands.current = null;
 }
 
 /** What a player does now, if they are the one who builds. */

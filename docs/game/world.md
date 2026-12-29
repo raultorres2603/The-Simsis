@@ -2,7 +2,7 @@
 
 > **Status:** living
 > **Owner:** game-design
-> **Last reviewed:** 2026-12-15
+> **Last reviewed:** 2026-12-29
 > **Source of truth:** `packages/game-config/src/world.ts`
 > **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`, `docs/specs/TASK-041-life-sim-realism.md`, `docs/specs/TASK-055-needs-system.md`
 > **Related code:** `apps/web/src/game/scene/PlazaScene.tsx`, `apps/web/src/game/scene/Ground.tsx`, `apps/web/src/game/scene/StreetFurniture.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/DistantScene.tsx`, `apps/web/src/game/scene/TrafficCars.tsx`, `apps/web/src/game/scene/Nature.tsx`, `apps/web/src/game/scene/Foliage.tsx`, `apps/web/src/game/scene/glbModels.ts`, `apps/web/src/game/scene/GLBFoliage.tsx`, `apps/web/src/game/scene/GLBProps.tsx`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/scene/Cafe.tsx`, `apps/web/src/game/scene/Residence.tsx`, `apps/web/src/game/scene/House.tsx`, `apps/web/src/game/scene/Fountain.tsx`, `apps/web/src/game/scene/Playground.tsx`, `apps/web/src/game/scene/propMaterials.ts`, `apps/web/src/game/scene/geometryUV.ts`, `apps/web/src/game/scene/NeighborhoodDecor.tsx`, `apps/web/src/game/scene/PlazaEdge.tsx`, `apps/web/src/game/scene/MarketFront.tsx`, `apps/web/src/game/scene/plazaDetailGeometry.ts`, `apps/web/src/game/scene/mall/MallAtmosphere.tsx`
@@ -268,15 +268,15 @@ A gate on the north side of the plaza, next to the one of the shopping centre, l
   buildings goes back to the plaza.
 - **The flat** measures 65 m²: a living room with a sofa, a television and a table for two; a kitchen; a bathroom with a
   shower; and a bedroom. You can sleep in the bed, sit on the sofa and eat at the table what you bring from a café. You
-  [cook in the kitchen](systems.md#cooking-task-087) and change at [the wardrobe](systems.md#the-wardrobe-task-087) (TASK-087); the bathroom is only
-  furniture for now.
+  [cook in the kitchen](systems.md#cooking-task-087) and change at [the wardrobe](systems.md#the-wardrobe-task-087) (TASK-087), and
+  [the bathroom](systems.md#the-bathroom-task-091) has a toilet and a shower that work (TASK-091).
 - Everyone starts with the same furniture, left by the landlord. You change it in
   [the home editor](systems.md#the-home-editor-task-076), its inner walls, paint and floors included (TASK-077). The
   map of the flat shows your own walls, and names each room after its furniture. What you buy is brought to your front door by
   [workers](systems.md#home-delivery-task-082), and the door opens for them (TASK-082). They put the furniture together, or you do
   (TASK-084).
 - **The inner walls** (TASK-074) are drawn as you prefer: only the skirting, half walls or full walls. The bathroom and the
-  bedroom have doors in the last two, which open as you come near. Full walls fade little by little where they would hide
+  bedroom have doors in the last two, which open as you come near, unless somebody is washing behind them. Full walls fade little by little where they would hide
   you and come back when you leave; the skirting and the door frames always stay. The two outer walls at the front are
   never raised. You choose in [the Home panel or with a button at home](hud.md#home-panel-task-073), and your account
   remembers it.

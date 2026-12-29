@@ -71,6 +71,8 @@ export const FIXTURE_KINDS = [
   'wallShelf',
   'abstractPicture',
   'botanicalPicture',
+  // TASK-091.
+  'bathtub',
 ] as const;
 export type FixtureKind = (typeof FIXTURE_KINDS)[number];
 

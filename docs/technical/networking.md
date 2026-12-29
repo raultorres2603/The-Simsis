@@ -2,7 +2,7 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-15
+> **Last reviewed:** 2026-12-29
 > **Source of truth:** `packages/game-types/src/index.ts`, `packages/validation/src/index.ts`
 > **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-041-life-sim-realism.md`, `docs/specs/TASK-055-needs-system.md`
 > **Related code:** `apps/game-server/src/rooms/PlazaRoom.ts`, `apps/web/src/net/roomClient.ts`, `packages/game-config/src/interactables.ts`, `apps/web/src/game/scene/Characters.tsx`, `apps/game-server/src/needs/needsSession.ts`
@@ -86,7 +86,8 @@ else, guests included. Visits are a later phase.
 
 ## Protocol v2
 
-`PROTOCOL_VERSION` is `15` (TASK-087: the seven messages of the kitchen, and recipes as `player-action.itemId`, which a v14 browser
+`PROTOCOL_VERSION` is `16` (TASK-091: `bathroom` both ways, and the needs `bladder` and `hygiene`, which a v15 browser refuses).
+TASK-087 bumped it to `15` (the seven messages of the kitchen, and recipes as `player-action.itemId`, which a v14 browser
 refuses). TASK-086 bumped it to `14` (pieces on the terrace, with a negative `x`). TASK-084
 bumped it to `13` (`home-assembly` both ways, `home-assembly-call`, and `assembly` in `home-save` and in the pieces). TASK-082
 bumped it to `12` (`home-delivery-open`, `home-delivery` and `delivery` in `home-saved`). TASK-078
@@ -127,6 +128,7 @@ below that still say "v1" describe fields that are unchanged in v2.
 | `home-cook`          | `action`                                             | `resume`, `stop` or `discard` (TASK-087).                                                                                      |
 | `home-food`          | `action`, `dishId`                                   | `serve`, `store` or `discard`, and a UUID (TASK-087).                                                                          |
 | `home-plate`         | `plateId`, `how`                                     | UUID; `sink` or `dishwasher` (TASK-087).                                                                                       |
+| `bathroom`           | `action`, `itemId?`                                  | `start` with the id of the piece, or `finish` or `cancel` alone (TASK-091).                                                    |
 
 The schemas are strict objects: unknown keys fail validation. The full definitions are in
 [`packages/game-types/src/index.ts`](../../packages/game-types/src/index.ts), and the runtime schemas
@@ -225,13 +227,14 @@ sends `stand`) is not triggered.
 | `player-emote`          | `playerId`, `emote` (`'wave'`), `at` (server `Date.now()`)                       |
 | `player-action`         | `playerId`, `actionId`, `objectId?`, `seatIndex?`, `itemId?`, `at` (server time) |
 | `chat`                  | `message` (`id`, `playerId`, `author`, `text`, `sentAt`)                         |
-| `needs`                 | `needs` (`hunger`, `thirst`, `energy`) or `null`, `activity`, `at`               |
+| `needs`                 | `needs` (one number for each need) or `null`, `activity`, `at`                   |
 | `home-layout`           | `revision` of the furniture the room walks by                                    |
 | `home-saved`            | `requestId`, `revision`, `coinsAfter`, `items[]`                                 |
 | `home-save-rejected`    | `requestId`, `code`                                                              |
 | `home-kitchen`          | `kitchen` (`cooking`, `dishes[]`, `plates[]`), `paid?`                           |
 | `home-serving`          | `orderId`, `recipeId`                                                            |
 | `home-kitchen-rejected` | `requestId?`, `code`                                                             |
+| `bathroom`              | `playerId`, `visit` (`itemId`, `act`, `from`, `heading`, `elapsedMs`) or `null`  |
 | `pong`                  | `timestamp`                                                                      |
 | `error`                 | `code`, `message`                                                                |
 
@@ -381,9 +384,9 @@ attachment (hibernation-safe) and advances them only from server timestamps when
 join, an anchored enter or release, a consume, a `ping`, or the close. There is no timer, alarm or
 global loop.
 
-- **Owner snapshot.** `{ "type": "needs", "needs": { "hunger": 72.4, "thirst": 55.1, "energy": 90 },
-"activity": "sitting", "at": 1765000000000 }` goes only to the owning socket: after the saved row
-  loads, on an anchored enter, on a release, after a consume, and at most once a minute on `ping`.
+- **Owner snapshot.** `{ "type": "needs", "needs": { "hunger": 72.4, "thirst": 55.1, "energy": 90,
+"bladder": 61.8, "hygiene": 80 }, "activity": "sitting", "at": 1765000000000 }` goes only to the owning socket: after the saved row
+  loads, on an anchored enter, on a release, after a consume or the bathroom, and at most once a minute on `ping`.
   `needs: null` means needs are unavailable (no server key, or the load failed). Remote sockets never
   receive this message. The client interpolates the bars from the local time the snapshot arrived
   (`at` only orders snapshots) with the shared model, freezes them while disconnected, and never
@@ -471,6 +474,18 @@ stops the work only because the browser says so. Every window gets `home-kitchen
 gets it; when it is used up the room leaves the plate where the player is. `home-kitchen-rejected` carries one of `KITCHEN_ERRORS`. What the
 hands do is only seen in the window of who does it.
 
+**The bathroom (TASK-091).** `bathroom` with `start` asks for a toilet, a shower or a bathtub. The room (`HomeBathroom.ts`) refuses with `bathroom-refused` a
+piece that is not there or is on order, from more than 1 m away, from a seat, while the home is being saved or half a second after the last try,
+and with `bathroom-in-use` one that somebody is at. It picks the act by chance and works the steps out with `planBathroom`, from where the player stands.
+Every window gets `bathroom` with the same start and works out the same steps, so no position is sent during a visit; `move` of who is at it is
+ignored. `visit: null` is the end. Who joins later is told of every visit that goes on.
+
+To wash in a room with doors and not the one of the entrance, the room must be empty. While somebody else is in it, `elapsedMs` is `null`: their browser walks
+them out without taking orders, and after 10 seconds the room takes out whoever is left with a `player-moved` that includes themselves. From the
+request to the end no step into that room is accepted, and `home-save` answers `seated`. `cancel` only works while waiting. `finish` during the
+main part goes to what comes after it and gives the need back by the share that was done; at any other moment it is ignored until the end. The room counts the time with its
+own clock (`bathing.ts`, kept with the socket) and looks at it with each message of anybody there. The end of the connection ends the visit.
+
 If the furniture cannot be read, the flat is empty for the room: the owner can walk, but not sit down or save. Without a
 database key it has the starter furniture.
 
@@ -507,13 +522,15 @@ unexpected close stops the ping timer before the reconnect attempt is scheduled.
 | `already-seated`      | Error   | A sit request arrived while the player already holds a seat.                                                                        |
 | `not-seated`          | Error   | A stand request arrived without a held seat.                                                                                        |
 | `too-far`             | Error   | The player is more than 2.5 units from the seat or contact.                                                                         |
-| `action-busy`         | Error   | The player is asleep; only the `stand` release (wake up) and chat are accepted.                                                     |
+| `action-busy`         | Error   | The player is asleep, and only the `stand` release (wake up) and chat are accepted; or in the bathroom (TASK-091).                  |
 | `order-not-found`     | Error   | Eat/Drink without an order id, or the order is not the caller's or not of that kind.                                                |
 | `order-consumed`      | Error   | The order was already eaten or drunk.                                                                                               |
 | `order-expired`       | Error   | The order is older than the ten-minute hold window.                                                                                 |
 | `needs-unavailable`   | Error   | The room has no needs store, the saved row did not load, or the consume call failed or timed out (rarely after the order was used). |
 | `delivery-refused`    | Error   | `home-delivery-open` from far away, by somebody else, too soon, or with nobody waiting (TASK-082).                                  |
 | `assembly-refused`    | Error   | `home-assembly` start from far away, seated, too soon, or for something that is not a box at home (TASK-084).                       |
+| `bathroom-refused`    | Error   | `bathroom` start for a piece that cannot be used, from far away, seated or too soon (TASK-091).                                     |
+| `bathroom-in-use`     | Error   | Somebody is at that piece, or in the room that would have to be closed (TASK-091).                                                  |
 | `shop-too-far`        | Error   | `shop-exit` arrived while the player was farther than the shop counter's interaction radius (3.2 units).                            |
 | `invalid-shop`        | Error   | `shop-exit` named a known shop id that is not in the room's world (for example any shop id in the plaza).                           |
 | `1011`                | Close   | Unexpected socket error; the room closes with “Socket error”.                                                                       |

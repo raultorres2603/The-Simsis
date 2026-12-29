@@ -2,7 +2,7 @@
 
 > **Status:** living
 > **Owner:** game-design
-> **Last reviewed:** 2026-12-15
+> **Last reviewed:** 2026-12-29
 > **Source of truth:** `apps/web/src/ui/Hud.tsx`, `apps/web/src/ui/panels/AvatarPanel.tsx`, `apps/web/src/ui/panels/SettingsPanel.tsx`
 > **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-041-life-sim-realism.md`, `docs/specs/TASK-055-needs-system.md`
 > **Related code:** `apps/web/src/ui/data.ts`, `apps/web/src/ui/hud/ActionMenu.tsx`, `apps/web/src/ui/hud/ZoomControls.tsx`, `apps/web/src/ui/hud/useFullscreen.ts`, `apps/web/src/game/systems/sceneContextMenu.ts`, `apps/web/src/ui/panels/PanelHost.tsx`, `apps/web/src/game/scene/SpeechBubbles.tsx`, `apps/web/src/game/settings/GraphicsConfig.ts`, `apps/web/src/ui/hud/NeedsHud.tsx`, `apps/web/src/ui/hud/CareButtons.tsx`
@@ -92,16 +92,16 @@ and paste behavior. The scene guard lives in
 
 ## Needs panel (TASK-055)
 
-The top of the right stack shows the three needs of a signed-in player:
+The top of the right stack shows the five needs of a signed-in player:
 
-- Each row has an icon (fork and knife, droplet, lightning bolt), the name (read to screen readers
+- Each row has an icon (fork and knife, droplet, lightning bolt, toilet, shower head), the name (read to screen readers
   only while compact), a bar and the number.
-  Colours follow the need (sage, water blue, violet) and turn gold when Low and coral when Critical
+  Colours follow the need (sage, water blue, violet, mustard, teal) and turn gold when Low and coral when Critical
   or Empty. The status word (Low, Critical, Empty) is always printed when the bar is not Normal, so
   status never depends on colour alone.
 - Bands: Normal above 50, Low 25–50, Critical below 25, Empty at 0.
 - The panel is compact by default. The toggle expands it to show every status and short hints (buy
-  food or a drink at a café, find a bed in the furniture store). The toggle reports `aria-expanded`.
+  food or a drink at a café, find a bed in the furniture store, use the bathroom at home). The toggle reports `aria-expanded`.
 - Each bar is a `role="meter"` with a spoken value. A polite live region announces a need that
   becomes Critical or Empty.
 - Between server updates the bars are smoothed locally and repainted every two seconds, never per
@@ -113,7 +113,7 @@ The top of the right stack shows the three needs of a signed-in player:
 
 ## Action menu
 
-Right-clicking a seat, a bed, a cooked dish or a dirty plate opens a radial popover at the click position. `menuOptions.ts` says what
+Right-clicking a seat, a bed, a cooked dish, a dirty plate, a toilet, a shower or a bathtub opens a radial popover at the click position. `menuOptions.ts` says what
 is in it:
 
 - The overlay is full-screen so a backdrop click closes it; the radial cluster is clamped at least
@@ -135,6 +135,7 @@ is in it:
   a stale one expires. No HUD region, style, or accessibility contract changes for this behavior.
 - The dish offers **Have a serving**, **Store in the fridge** and **Throw away**; the plate, **Wash up** and **Put in the dishwasher**
   (TASK-087). What cannot be done stays visible and disabled, with its reason.
+- A toilet, a shower and a bathtub have one action each (TASK-091), disabled while somebody uses it.
 - A full object (for example a bed with a sleeper) keeps its actions visible but `aria-disabled`,
   with a reason in the label and a toast on click.
 - `Escape` closes the menu. The menu is not a modal dialog; the world keeps rendering behind it.
@@ -251,7 +252,16 @@ It opens when the character is asked to use the fridge, or with **Open the fridg
 - Whatever is asked for, the character only sets off when the home has every piece the work goes through. Otherwise a notice names what is missing.
 - **While cooking,** a bar over the scene has the dish, the step and **Stop**. The same bar offers to go on with a dish left half
   done, to serve or store the one on the worktop, and to wash the dirty plates, one thing at a time.
-- **Use the furniture** in the Home panel has the wardrobe and the fridge. Seats and the bed are only used from the scene.
+- **Use the furniture** in the Home panel has the wardrobe, the fridge, the nearest toilet and the nearest shower or bathtub. Seats and the bed are only used from the scene.
+
+## Bathroom bar (TASK-091)
+
+At home, over the bottom dock:
+
+- **While you use it:** what the character does (peeing, pooping, undressing, washing, dressing). **Finish** appears only during the main part.
+- **While others are leaving:** that you are waiting for them, with **Cancel**.
+- **While somebody else washes** behind a closed door: that it is taken. A notice says the same when you walk into the door, and another one tells you
+  that you are leaving when it was you who was inside.
 
 ## Café dialog (TASK-041)
 

@@ -1,7 +1,9 @@
 import {
   ACTIONS,
+  bathroomUse,
   getAnchoredExecution,
   type ActionIcon,
+  type BathroomUse,
   type HomePieces,
   type MessageKey,
 } from '@the-simsis/game-config';
@@ -11,6 +13,7 @@ import {
   requestObjectAction,
 } from '../../game/interactions/actionExecutor';
 import { findInteractable } from '../../game/world/activeWorld';
+import { bathroomPieces, isInUse, requestBathroom } from '../../game/world/bathroom';
 import {
   discardDish,
   requestServing,
@@ -21,10 +24,13 @@ import { hasGoneOff, usablePieces } from '../../home/homeKitchen';
 import { useGameStore, type MenuTarget } from '../../state/useGameStore';
 import { useWorldStore } from '../../state/useWorldStore';
 
+type HomeIcon =
+  'Refrigerator' | 'Trash' | 'Droplets' | 'WashingMachine' | 'Toilet' | 'ShowerHead' | 'Bath';
+
 /** One choice of an action menu. */
 export interface MenuOption {
   readonly id: string;
-  readonly icon: ActionIcon | 'Refrigerator' | 'Trash' | 'Droplets' | 'WashingMachine';
+  readonly icon: ActionIcon | HomeIcon;
   readonly label: MessageKey;
   /** Why it cannot be chosen now. */
   readonly blocked: MessageKey | null;
@@ -106,10 +112,32 @@ export function plateOptions(
   ];
 }
 
+const BATHROOM_LABELS = {
+  toilet: { icon: 'Toilet', label: 'bathroom.toilet' },
+  shower: { icon: 'ShowerHead', label: 'bathroom.shower' },
+  bathtub: { icon: 'Bath', label: 'bathroom.bath' },
+} as const satisfies Record<BathroomUse, Pick<MenuOption, 'icon' | 'label'>>;
+
+/** A toilet, a shower or a bathtub (TASK-091). */
+function bathroomOptions(itemId: string): MenuOption[] {
+  const item = bathroomPieces().find((entry) => entry.id === itemId);
+  const use = item && bathroomUse(item);
+  if (!use) return [];
+  return [
+    {
+      id: use,
+      ...BATHROOM_LABELS[use],
+      blocked: isInUse(itemId) ? 'bathroom.inUse' : null,
+      run: () => requestBathroom(itemId),
+    },
+  ];
+}
+
 const OPTIONS: Readonly<Record<MenuTarget['kind'], (id: string) => MenuOption[]>> = {
   object: seatOptions,
   dish: dishOptions,
   plate: (id) => plateOptions(id),
+  bathroom: bathroomOptions,
 };
 
 export function menuOptions({ kind, id }: MenuTarget): MenuOption[] {

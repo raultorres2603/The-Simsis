@@ -2,7 +2,7 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-26
+> **Last reviewed:** 2026-12-29
 > **Source of truth:** `apps/web/src/game/GameCanvas.tsx`, `apps/web/src/game/settings/GraphicsConfig.ts`, `apps/web/src/game/loaders/mapPreload.ts`, `apps/web/src/game/maps/registry.ts`
 > **Related spec:** `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-005-performance-optimization.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-014-render-stability.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-016-visual-fidelity.md`, `docs/specs/TASK-017-prop-fidelity.md`, `docs/specs/TASK-019-glb-foliage-props.md`, `docs/specs/TASK-041-life-sim-realism.md`, `docs/specs/TASK-042-mall-atrium-redesign.md`, `docs/specs/TASK-043-photoreal-textures-plaza-rebuild.md`, `docs/specs/TASK-044-mall-density-photoreal-floors.md`
 > **Related code:** `apps/web/src/game/scene/Lighting.tsx`, `apps/web/src/game/scene/Characters.tsx`, `apps/web/src/game/scene/CharacterActionOverlay.tsx`, `apps/web/src/game/settings/GraphicsEffects.tsx`, `apps/web/src/game/settings/WebGLContextGuard.tsx`, `apps/web/src/game/settings/contextLoss.ts`, `apps/web/src/game/settings/rendererInfo.ts`, `apps/web/src/game/dev/RenderStabilityProbe.tsx`, `apps/web/src/game/dev/AssetProbe.tsx`, `apps/web/src/game/dev/renderStats.ts`, `apps/web/src/game/dev/FpsCounter.tsx`, `apps/web/src/game/scene/Foliage.tsx`, `apps/web/src/game/scene/foliage.ts`, `apps/web/src/game/scene/glbModels.ts`, `apps/web/src/game/scene/InstancedGLB.tsx`, `apps/web/src/game/scene/GLBFoliage.tsx`, `apps/web/src/game/scene/GLBProps.tsx`, `apps/web/src/game/loaders/StagedGLB.tsx`, `apps/web/src/game/loaders/useAssetGLTF.ts`, `apps/web/src/game/loaders/ParkedPBRMaterial.tsx`, `apps/web/src/game/loaders/pbrTextureLifetime.ts`, `apps/web/src/game/scene/propMaterials.ts`, `apps/web/src/game/scene/geometryUV.ts`, `apps/web/src/game/scene/NeighborhoodDecor.tsx`, `apps/web/src/game/scene/plazaDetailGeometry.ts`, `apps/web/src/game/scene/mall/MallAtmosphere.tsx`, `scripts/benchmark-fps.mjs`, `scripts/measure-entry.mjs`, `scripts/render-stability-check.mjs`, `scripts/verify-assets.mjs`
@@ -1808,6 +1808,25 @@ It adds some twenty draw calls while it is up, and none of its own but the door 
 - To look at one moment without an account: `?mallProbe=1&map=house&do=cook:roast-chicken:4&at=30`. The top of `MallProbe.tsx` has every option.
 
 Measurements are in the [evidence](../reviews/TASK-087/evidence.md).
+
+## TASK-091 the bathroom and the mosaic
+
+- `planBathroom`, shared with the room, says what is done, where and when; `visitTimeline.ts` turns seconds into where the body is and what is on; and
+  `BathroomStage` puts the lid, the clothes, the water and the hands where they are. Nothing is stored between frames. There is one stage for
+  each visit, of this window or of another one.
+- **The mosaic** (`modesty/`) draws nothing twice and reads nothing back. The trunk and the thighs are capsules between the joints of the
+  skeleton, and each frame `mosaicCells.ts` finds which squares of a fixed grid that faces the camera they touch and how near. `Mosaic` writes one
+  quad for each into a geometry that is kept, 640 at most: one draw call with a standard material. So it is the same on every tier and
+  renderer, and a wall or the edge of the bathtub hides it as it hides the body. Under it, the skin of the characters has painted underwear.
+- What is off is a set of parts (`MODESTY`). `WornOutfit` leaves out those garments, the default ones too, and gives the skin back. Their files
+  stay loaded, so dressing takes no request. It is built again four times in each direction.
+- `workLayer.ts` can also sit the body on something, from a toilet to the bottom of a bathtub, put the feet together and move each foot on its own. The feet
+  are then its own and `footPlanting` lets go of them.
+- The simple figure of the lowest graphics has the squares as a texture of 12 × 12 pixels.
+- Only a toilet in use is taken out of the merged furniture, because of its lid.
+- To look at one moment without an account: `?mallProbe=1&map=house&visit=shower&at=20&cx=-4&cz=-2&zoom=260`. The top of `MallProbe.tsx` has every option.
+
+Measurements are in the [evidence](../reviews/TASK-091/evidence.md).
 
 ## TASK-082 workers, boxes and the front door
 

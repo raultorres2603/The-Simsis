@@ -63,6 +63,8 @@ export function createNeedsStore(options: ServiceRpcOptions): NeedsStore {
             hunger: Number(row.hunger),
             thirst: Number(row.thirst),
             energy: Number(row.energy),
+            bladder: Number(row.bladder),
+            hygiene: Number(row.hygiene),
           }),
         };
       } catch {
@@ -79,6 +81,8 @@ export function createNeedsStore(options: ServiceRpcOptions): NeedsStore {
           p_hunger: safe.hunger,
           p_thirst: safe.thirst,
           p_energy: safe.energy,
+          p_bladder: safe.bladder,
+          p_hygiene: safe.hygiene,
           p_observed_at: new Date(observedAt).toISOString(),
         });
         if (status !== 200) {

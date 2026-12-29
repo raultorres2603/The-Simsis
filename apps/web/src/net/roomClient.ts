@@ -8,6 +8,7 @@ import {
 } from '@the-simsis/game-config';
 import type {
   ActionClientMessage,
+  BathroomClientMessage,
   AvatarAppearance,
   ClientMessage,
   EmoteKind,
@@ -202,6 +203,11 @@ class RoomClient {
   /** TASK-087: a serving of a dish, the fridge or the bin. */
   sendFood(action: HomeFoodClientMessage['action'], dishId: string): boolean {
     return this.sendJoined({ type: 'home-food', action, dishId });
+  }
+
+  /** TASK-091: use the toilet, the shower or the bathtub. The answer arrives as `bathroom` or an error. */
+  sendBathroom(message: BathroomClientMessage): boolean {
+    return this.sendJoined(message);
   }
 
   /** TASK-087: a plate has been washed. */

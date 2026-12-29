@@ -654,7 +654,7 @@ expect_rpc_error "$ALICE_TOKEN" order_food \
 # The browser can never call the service-role functions, for its own id or anyone's.
 for call in \
   "needs_load|{\"p_user\":\"$ALICE_ID\"}" \
-  "needs_save|{\"p_user\":\"$ALICE_ID\",\"p_hunger\":100,\"p_thirst\":100,\"p_energy\":100,\"p_observed_at\":\"2099-01-01T00:00:00Z\"}" \
+  "needs_save|{\"p_user\":\"$ALICE_ID\",\"p_hunger\":100,\"p_thirst\":100,\"p_energy\":100,\"p_observed_at\":\"2099-01-01T00:00:00Z\",\"p_bladder\":100,\"p_hygiene\":100}" \
   "consume_order|{\"p_user\":\"$ALICE_ID\",\"p_kind\":\"food\",\"p_order_id\":\"$FOOD_ORDER_ID\"}"; do
   fn=${call%%|*}
   rpc "$ALICE_TOKEN" "$fn" "${call#*|}"

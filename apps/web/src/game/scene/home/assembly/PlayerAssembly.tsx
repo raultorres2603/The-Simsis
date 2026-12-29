@@ -61,7 +61,6 @@ export function PlayerAssembly({
     const elapsed = deliveryClock.frozenAt ?? (Date.now() - startedAt) / 1000;
     const performance = playerPerformance(stage, done, steps, elapsed);
     performer.performance = performance;
-    performer.hands.current = performance?.work ?? null;
     if (isMine) playerHands.current = performance?.work ?? null;
   });
 

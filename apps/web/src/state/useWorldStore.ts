@@ -5,6 +5,8 @@ import type { Assembling, AssemblyCall } from '../home/homeAssembly';
 import type { DeliveryView } from '../home/homeDelivery';
 import type { HomeEditor } from '../home/homeEditor';
 import type { CookOrder, KitchenView } from '../home/homeKitchen';
+import type { Modesty } from '../game/scene/modesty/modesty';
+import type { BathroomViews } from '../game/world/bathroom';
 import type { HomeActivity } from '../game/world/homeActivity';
 
 /**
@@ -62,6 +64,10 @@ interface WorldState {
   cookOrder: CookOrder | null;
   /** What the character does with the furniture; `game/world/homeActivity.ts` owns it. */
   activity: HomeActivity | null;
+  /** Who uses a toilet, a shower or a bathtub, by the id of the player; `game/world/bathroom.ts` owns it. */
+  bathrooms: BathroomViews;
+  /** What those have off; the scene of the bathroom writes it when it changes. */
+  modesty: Readonly<Record<string, Modesty>>;
   /** A fade, travel, or leave is running; new world interactions are ignored. */
   busy: boolean;
 
@@ -82,6 +88,9 @@ interface WorldState {
   setKitchen: (kitchen: KitchenView | null) => void;
   setCookOrder: (order: CookOrder | null) => void;
   setActivity: (activity: HomeActivity | null) => void;
+  setBathrooms: (bathrooms: BathroomViews) => void;
+  /** Of one player, or of nobody any more. */
+  setModesty: (playerId: string | null, modesty?: Modesty | null) => void;
   setBusy: (busy: boolean) => void;
 }
 
@@ -106,6 +115,8 @@ export const useWorldStore = create<WorldState>()((set) => ({
   kitchen: null,
   cookOrder: null,
   activity: null,
+  bathrooms: {},
+  modesty: {},
   busy: false,
 
   setMap: (mapId, entryId) =>
@@ -121,6 +132,8 @@ export const useWorldStore = create<WorldState>()((set) => ({
       kitchen: null,
       cookOrder: null,
       activity: null,
+      bathrooms: {},
+      modesty: {},
     })),
   setCover: (cover) => set({ cover }),
   setRevealPending: (revealPending) => set({ revealPending }),
@@ -138,5 +151,12 @@ export const useWorldStore = create<WorldState>()((set) => ({
   setKitchen: (kitchen) => set({ kitchen }),
   setCookOrder: (cookOrder) => set({ cookOrder }),
   setActivity: (activity) => set({ activity }),
+  setBathrooms: (bathrooms) => set({ bathrooms }),
+  setModesty: (playerId, modesty = null) =>
+    set((state) => {
+      if (playerId === null) return { modesty: {} };
+      const { [playerId]: _before, ...others } = state.modesty;
+      return { modesty: modesty ? { ...others, [playerId]: modesty } : others };
+    }),
   setBusy: (busy) => set({ busy }),
 }));

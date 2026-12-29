@@ -68,4 +68,31 @@ describe.each(BODIES)('working with the hands (%s)', (file) => {
       expect(point.distanceTo(before[index]!), bones[index]).toBeLessThan(0.01);
     });
   });
+
+  it('sits with the feet on the ground, side by side, and the hips where the seat is', () => {
+    const { place, run } = setup(file);
+    const ground = place('LeftFoot').y;
+    const rest = { left: null, right: null, lean: 0, crouch: 0 };
+    run({ ...rest, sit: { y: 0.53, back: 0.42, share: 1 }, feetTogether: 1 }, 90);
+    expect(place('Hips').y).toBeGreaterThan(0.45);
+    expect(place('Hips').y).toBeLessThan(0.62);
+    expect(place('Hips').z).toBeLessThan(-0.36);
+    expect(place('LeftFoot').y).toBeCloseTo(ground, 1);
+    expect(place('LeftFoot').x).toBeCloseTo(0.1, 1);
+    expect(place('RightFoot').x).toBeCloseTo(-0.1, 1);
+    // The knees are over the feet and not to the sides.
+    expect(Math.abs(place('LeftLeg').x)).toBeLessThan(0.24);
+    run(null, 150);
+    expect(place('Hips').y).toBeGreaterThan(0.85);
+  });
+
+  it('takes a foot over something while the other one stays', () => {
+    const { place, run } = setup(file);
+    const before = { left: place('LeftFoot'), right: place('RightFoot') };
+    const feet = { left: new THREE.Vector3(), right: new THREE.Vector3(0, 0.3, 0.2) };
+    run({ left: null, right: null, lean: 0, crouch: 0, feet });
+    expect(place('RightFoot').y - before.right.y).toBeCloseTo(0.3, 1);
+    expect(place('RightFoot').z - before.right.z).toBeCloseTo(0.2, 1);
+    expect(place('LeftFoot').distanceTo(before.left)).toBeLessThan(0.02);
+  });
 });

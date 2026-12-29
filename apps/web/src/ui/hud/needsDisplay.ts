@@ -39,6 +39,8 @@ const LABEL_KEYS: Record<NeedId, MessageKey> = {
   hunger: 'needs.hunger',
   thirst: 'needs.thirst',
   energy: 'needs.energy',
+  bladder: 'needs.bladder',
+  hygiene: 'needs.hygiene',
 };
 
 const STATUS_KEYS: Record<NeedStatus, MessageKey> = {
@@ -64,5 +66,7 @@ export function needHints(rows: readonly NeedRow[]): readonly MessageKey[] {
   const low = (id: NeedId) => rows.some((row) => row.id === id && row.status !== 'normal');
   if (low('hunger') || low('thirst')) hints.push('needs.hint.food');
   if (low('energy')) hints.push('needs.hint.sleep');
+  if (low('bladder')) hints.push('needs.hint.toilet');
+  if (low('hygiene')) hints.push('needs.hint.wash');
   return hints;
 }

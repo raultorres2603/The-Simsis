@@ -13,7 +13,7 @@ import {
   type HomeDesign,
   type House,
 } from '@the-simsis/game-config';
-import type { HomeDelivery, HomeItem, Vec2 } from '@the-simsis/game-types';
+import type { HomeDelivery, HomeItem, HomeStructure, Vec2 } from '@the-simsis/game-types';
 import type {
   AssemblyCall,
   HomeCommit,
@@ -51,6 +51,10 @@ export class HomeSession {
 
   get items(): readonly HomeItem[] {
     return this.design.items;
+  }
+
+  get structure(): HomeStructure {
+    return this.design.structure;
   }
 
   private item(itemId: string): HomeItem | undefined {

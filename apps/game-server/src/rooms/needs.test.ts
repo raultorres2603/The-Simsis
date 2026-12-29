@@ -65,6 +65,8 @@ class FakeStore implements NeedsStore {
   };
 }
 
+/** The needs of TASK-091, for the cases that are about the others. */
+const CLEAN = { bladder: 100, hygiene: 100 };
 const UID = '00000000-0000-4000-8000-000000000a01';
 const ORDER = '00000000-0000-4000-8000-0000000000f1';
 const appearance = { skinTone: 0, hairStyle: 0, hairColor: 0, outfitColor: 0 } as never;
@@ -152,13 +154,17 @@ describe('PlazaRoom needs (TASK-055)', () => {
 
   it('loads saved needs for the account and sends them only to the owner', async () => {
     const store = new FakeStore();
-    store.loadResult = { ok: true, found: true, values: { hunger: 40, thirst: 55.5, energy: 12 } };
+    store.loadResult = {
+      ok: true,
+      found: true,
+      values: { hunger: 40, thirst: 55.5, energy: 12, ...CLEAN },
+    };
     const { sender, other, join } = setup({ store });
     await join();
     expect(store.loads).toEqual([UID]);
     expect(lastNeeds(sender)).toEqual({
       type: 'needs',
-      needs: { hunger: 40, thirst: 55.5, energy: 12 },
+      needs: { hunger: 40, thirst: 55.5, energy: 12, ...CLEAN },
       activity: 'none',
       at: T0,
     });
@@ -187,10 +193,14 @@ describe('PlazaRoom needs (TASK-055)', () => {
 
   it('applies no offline decay: values resume exactly from the saved row', async () => {
     const store = new FakeStore();
-    store.loadResult = { ok: true, found: true, values: { hunger: 70, thirst: 70, energy: 70 } };
+    store.loadResult = {
+      ok: true,
+      found: true,
+      values: { hunger: 70, thirst: 70, energy: 70, ...CLEAN },
+    };
     const { sender, join } = setup({ store });
     await join();
-    expect(lastNeeds(sender).needs).toEqual({ hunger: 70, thirst: 70, energy: 70 });
+    expect(lastNeeds(sender).needs).toEqual({ hunger: 70, thirst: 70, energy: 70, ...CLEAN });
   });
 
   it('decays during active play and checkpoints on the ping cadence', async () => {
@@ -214,7 +224,11 @@ describe('PlazaRoom needs (TASK-055)', () => {
 
   it('sleeps only in a bed, recovers energy while asleep, and saves on wake', async () => {
     const store = new FakeStore();
-    store.loadResult = { ok: true, found: true, values: { hunger: 80, thirst: 80, energy: 10 } };
+    store.loadResult = {
+      ok: true,
+      found: true,
+      values: { hunger: 80, thirst: 80, energy: 10, ...CLEAN },
+    };
     const { sender, other, join, send } = setup({ store });
     await join();
     standAtBed(sender);
@@ -241,7 +255,11 @@ describe('PlazaRoom needs (TASK-055)', () => {
 
   it('sits with slower recovery and stops recovering when standing', async () => {
     const store = new FakeStore();
-    store.loadResult = { ok: true, found: true, values: { hunger: 80, thirst: 80, energy: 10 } };
+    store.loadResult = {
+      ok: true,
+      found: true,
+      values: { hunger: 80, thirst: 80, energy: 10, ...CLEAN },
+    };
     const { sender, join, send } = setup({ store });
     await join();
     const chair = getInteractablesForMap('mall1').find((object) => object.actions.includes('sit'))!;
@@ -291,7 +309,11 @@ describe('PlazaRoom needs (TASK-055)', () => {
 
   it('drinks a held, owned order once: restores thirst and broadcasts no secrets', async () => {
     const store = new FakeStore();
-    store.loadResult = { ok: true, found: true, values: { hunger: 50, thirst: 20, energy: 50 } };
+    store.loadResult = {
+      ok: true,
+      found: true,
+      values: { hunger: 50, thirst: 20, energy: 50, ...CLEAN },
+    };
     const { sender, other, join, send } = setup({ store });
     await join();
     await send({ type: 'action', actionId: 'drink', orderId: ORDER });
@@ -313,7 +335,11 @@ describe('PlazaRoom needs (TASK-055)', () => {
 
   it('eats food through the food kind and restores hunger, clamped to 100', async () => {
     const store = new FakeStore();
-    store.loadResult = { ok: true, found: true, values: { hunger: 90, thirst: 50, energy: 50 } };
+    store.loadResult = {
+      ok: true,
+      found: true,
+      values: { hunger: 90, thirst: 50, energy: 50, ...CLEAN },
+    };
     store.consumeResult = { ok: true, kind: 'food', itemId: 'sandwich' };
     const { sender, join, send } = setup({ store });
     await join();
@@ -370,7 +396,11 @@ describe('PlazaRoom needs (TASK-055)', () => {
     ['unavailable', 'needs-unavailable'],
   ] as const)('maps a %s refusal to %s and changes nothing', async (dbCode, wireCode) => {
     const store = new FakeStore();
-    store.loadResult = { ok: true, found: true, values: { hunger: 50, thirst: 20, energy: 50 } };
+    store.loadResult = {
+      ok: true,
+      found: true,
+      values: { hunger: 50, thirst: 20, energy: 50, ...CLEAN },
+    };
     store.consumeResult = { ok: false, code: dbCode };
     const { sender, other, join, send } = setup({ store });
     await join();
@@ -423,14 +453,18 @@ describe('PlazaRoom needs (TASK-055)', () => {
     expect(sender.sent.at(-1)).toMatchObject({ type: 'error', code: 'invalid-message' });
     await send({ type: 'action', actionId: 'drink', orderId: 'not-a-uuid' });
     expect(sender.sent.at(-1)).toMatchObject({ type: 'error', code: 'invalid-message' });
-    await send({ type: 'needs', needs: { hunger: 100, thirst: 100, energy: 100 } });
+    await send({ type: 'needs', needs: { hunger: 100, thirst: 100, energy: 100, ...CLEAN } });
     expect(sender.sent.at(-1)).toMatchObject({ type: 'error', code: 'invalid-message' });
     expect(store.consumes).toEqual([]);
   });
 
   it('saves the final values once on disconnect and stops recovery', async () => {
     const store = new FakeStore();
-    store.loadResult = { ok: true, found: true, values: { hunger: 80, thirst: 80, energy: 10 } };
+    store.loadResult = {
+      ok: true,
+      found: true,
+      values: { hunger: 80, thirst: 80, energy: 10, ...CLEAN },
+    };
     const { sender, join, send, room } = setup({ store });
     await join();
     standAtBed(sender);
@@ -466,7 +500,11 @@ describe('PlazaRoom needs (TASK-055)', () => {
 
   it('throttles release checkpoints so a sit/stand loop is not a write per release', async () => {
     const store = new FakeStore();
-    store.loadResult = { ok: true, found: true, values: { hunger: 80, thirst: 80, energy: 10 } };
+    store.loadResult = {
+      ok: true,
+      found: true,
+      values: { hunger: 80, thirst: 80, energy: 10, ...CLEAN },
+    };
     const { sender, join, send } = setup({ store });
     await join();
     const chair = getInteractablesForMap('mall1').find((object) => object.actions.includes('sit'))!;
@@ -490,7 +528,11 @@ describe('PlazaRoom needs (TASK-055)', () => {
 
   it('applies a consume restore to another tab of the same account in the room', async () => {
     const store = new FakeStore();
-    store.loadResult = { ok: true, found: true, values: { hunger: 50, thirst: 20, energy: 50 } };
+    store.loadResult = {
+      ok: true,
+      found: true,
+      values: { hunger: 50, thirst: 20, energy: 50, ...CLEAN },
+    };
     const { sender, other, join, send } = setup({ store });
     await join();
     // A second tab of the same account, already loaded, plus an unrelated player.
@@ -504,7 +546,11 @@ describe('PlazaRoom needs (TASK-055)', () => {
 
   it('never leaks a restore to a different account in the room', async () => {
     const store = new FakeStore();
-    store.loadResult = { ok: true, found: true, values: { hunger: 50, thirst: 20, energy: 50 } };
+    store.loadResult = {
+      ok: true,
+      found: true,
+      values: { hunger: 50, thirst: 20, energy: 50, ...CLEAN },
+    };
     const { sender, other, join, send } = setup({ store });
     await join();
     other.attachment.authUid = '00000000-0000-4000-8000-000000000b02';
@@ -524,7 +570,7 @@ describe('PlazaRoom needs (TASK-055)', () => {
     const joining = join();
     await vi.waitFor(() => expect(sender.attachment.needs?.status).toBe('loading'));
     await room.webSocketClose(sender as unknown as WebSocket, 1000, '', true);
-    release({ ok: true, found: true, values: { hunger: 1, thirst: 1, energy: 1 } });
+    release({ ok: true, found: true, values: { hunger: 1, thirst: 1, energy: 1, ...CLEAN } });
     await joining;
     expect(needsOf(sender)).toEqual([]);
     expect(store.saves).toEqual([]);

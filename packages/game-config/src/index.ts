@@ -1,4 +1,5 @@
 export * from './actions';
+export * from './bathroom';
 export * from './cafe';
 export * from './characters';
 export * from './characterVariants';

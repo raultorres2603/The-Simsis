@@ -1237,7 +1237,7 @@ begin
 
   foreach fn in array array[
     'public.needs_load(uuid)',
-    'public.needs_save(uuid,numeric,numeric,numeric,timestamptz)',
+    'public.needs_save(uuid,numeric,numeric,numeric,timestamptz,numeric,numeric)',
     'public.consume_order(uuid,text,uuid)'
   ] loop
     if not has_function_privilege('service_role', fn, 'EXECUTE')
@@ -1251,7 +1251,7 @@ begin
   foreach fn in array array[
     'public.order_food(text,text,integer,uuid)',
     'public.needs_load(uuid)',
-    'public.needs_save(uuid,numeric,numeric,numeric,timestamptz)',
+    'public.needs_save(uuid,numeric,numeric,numeric,timestamptz,numeric,numeric)',
     'public.consume_order(uuid,text,uuid)'
   ] loop
     if exists (
@@ -1412,6 +1412,22 @@ begin
   if not (saved ->> 'saved')::boolean then
     raise exception 'A newer needs save must apply: %', saved;
   end if;
+
+  -- TASK-091: a server that knows three needs leaves the other two as they were.
+  loaded := public.needs_load('00000000-0000-4000-8000-000000000055');
+  if (loaded ->> 'bladder')::numeric <> 100 or (loaded ->> 'hygiene')::numeric <> 100 then
+    raise exception 'New needs must begin satisfied: %', loaded;
+  end if;
+  perform public.needs_save(
+    '00000000-0000-4000-8000-000000000055', 70, 60, 50, '2026-12-16T10:02:00Z', 30.25, 400);
+  perform public.needs_save('00000000-0000-4000-8000-000000000055', 70, 60, 50, '2026-12-16T10:03:00Z');
+  loaded := public.needs_load('00000000-0000-4000-8000-000000000055');
+  if (loaded ->> 'bladder')::numeric <> 30.25 or (loaded ->> 'hygiene')::numeric <> 100 then
+    raise exception 'needs_save must clamp and keep bladder and hygiene: %', loaded;
+  end if;
+  perform pg_temp.expect_error(
+    $q$select public.needs_save('00000000-0000-4000-8000-000000000055', 1, 1, 1, now(), 'NaN')$q$,
+    'invalid_needs');
 
   saved := public.needs_save('00000000-0000-4000-8000-0000000000ff', 70, 60, 50, now());
   if (saved ->> 'saved')::boolean then

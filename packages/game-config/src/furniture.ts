@@ -449,6 +449,16 @@ export const FURNITURE: readonly FurnitureDefinition[] = [
       height: 2.1,
     },
     {
+      sku: 'bathtub',
+      euros: 599,
+      model: { fixture: 'bathtub', halfX: 0.85, halfZ: 0.37 },
+      layer: 'floor',
+      width: 7,
+      depth: 3,
+      use: 2,
+      height: 0.77,
+    },
+    {
       sku: 'toilet',
       euros: 189,
       model: { fixture: 'toilet', halfX: 0.22, halfZ: 0.35 },

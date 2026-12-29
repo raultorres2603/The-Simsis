@@ -13,6 +13,8 @@ import {
 } from './needs';
 
 const MINUTE = 60_000;
+/** The needs of TASK-091, for the cases that are about the others. */
+const CLEAN = { bladder: 60, hygiene: 60 };
 
 describe('needs balance', () => {
   it('empties each bar in its configured active minutes', () => {
@@ -23,12 +25,14 @@ describe('needs balance', () => {
     expect(hunger).toBeCloseTo(0, 9);
     expect(thirst).toBeCloseTo(0, 9);
     expect(energy).toBeCloseTo(0, 9);
+    expect(advanceNeeds(full, 'none', 75 * MINUTE).bladder).toBeCloseTo(0, 9);
+    expect(advanceNeeds(full, 'none', 150 * MINUTE).hygiene).toBeCloseTo(0, 9);
     // Half-way points are linear.
     expect(advanceNeeds(full, 'none', 45 * MINUTE).hunger).toBeCloseTo(50, 9);
   });
 
   it('recovers energy while sitting and faster while sleeping', () => {
-    const tired = { hunger: 80, thirst: 80, energy: 10 };
+    const tired = { hunger: 80, thirst: 80, energy: 10, ...CLEAN };
     expect(advanceNeeds(tired, 'sitting', MINUTE).energy).toBeCloseTo(16, 9);
     expect(advanceNeeds(tired, 'sleeping', MINUTE).energy).toBeCloseTo(34, 9);
     // Hunger and thirst keep decaying at the configured sleep multiplier.
@@ -40,7 +44,7 @@ describe('needs balance', () => {
   });
 
   it('is deterministic and additive across intervals', () => {
-    const start = { hunger: 73.2, thirst: 41.9, energy: 58 };
+    const start = { hunger: 73.2, thirst: 41.9, energy: 58, ...CLEAN };
     const once = advanceNeeds(start, 'sitting', 7 * MINUTE);
     const twice = advanceNeeds(advanceNeeds(start, 'sitting', 3 * MINUTE), 'sitting', 4 * MINUTE);
     expect(twice.hunger).toBeCloseTo(once.hunger, 9);
@@ -50,12 +54,15 @@ describe('needs balance', () => {
   });
 
   it('clamps at 0 and 100', () => {
-    expect(advanceNeeds({ hunger: 1, thirst: 1, energy: 99 }, 'sleeping', 10 * MINUTE)).toEqual({
+    const start = { hunger: 1, thirst: 1, energy: 99, bladder: 1, hygiene: 1 };
+    expect(advanceNeeds(start, 'sleeping', 10 * MINUTE)).toEqual({
       hunger: 0,
       thirst: 0,
       energy: 100,
+      bladder: 0,
+      hygiene: 0,
     });
-    expect(restoreNeed({ hunger: 90, thirst: 10, energy: 10 }, 'hunger', 35).hunger).toBe(100);
+    expect(restoreNeed({ ...start, hunger: 90 }, 'hunger', 35).hunger).toBe(100);
   });
 });
 
@@ -69,6 +76,9 @@ describe('needs input guards', () => {
       hunger: 100,
       thirst: 100,
       energy: 100,
+      // A state from before TASK-091 has neither.
+      bladder: 100,
+      hygiene: 100,
     });
     expect(sanitizeNeeds(null)).toEqual(initialNeeds());
   });
@@ -79,7 +89,7 @@ describe('needs input guards', () => {
     expect(safeElapsedMs(0, Number.POSITIVE_INFINITY)).toBe(0);
     expect(safeElapsedMs(0, 10 * 60 * MINUTE)).toBe(NEEDS_BALANCE.maxElapsedPerStepMs);
     expect(safeElapsedMs(1_000, 4_000)).toBe(3_000);
-    const start = { hunger: 50, thirst: 50, energy: 50 };
+    const start = { hunger: 50, thirst: 50, energy: 50, ...CLEAN };
     expect(advanceNeeds(start, 'none', -MINUTE)).toEqual(start);
     expect(advanceNeeds(start, 'none', Number.NaN)).toEqual(start);
     // An unknown activity is treated as plain decay.
@@ -89,17 +99,20 @@ describe('needs input guards', () => {
   });
 
   it('ignores negative or invalid restores', () => {
-    const start = { hunger: 50, thirst: 50, energy: 50 };
+    const start = { hunger: 50, thirst: 50, energy: 50, ...CLEAN };
     expect(restoreNeed(start, 'thirst', -40)).toEqual(start);
     expect(restoreNeed(start, 'thirst', Number.NaN)).toEqual(start);
     expect(restoreNeed(start, 'thirst', 40).thirst).toBe(90);
   });
 
   it('rounds wire values to two decimals', () => {
-    expect(roundNeeds({ hunger: 33.33333, thirst: 0.006, energy: 99.999 })).toEqual({
+    const exact = { hunger: 33.33333, thirst: 0.006, energy: 99.999, bladder: 1.234, hygiene: 9 };
+    expect(roundNeeds(exact)).toEqual({
       hunger: 33.33,
       thirst: 0.01,
       energy: 100,
+      bladder: 1.23,
+      hygiene: 9,
     });
   });
 });

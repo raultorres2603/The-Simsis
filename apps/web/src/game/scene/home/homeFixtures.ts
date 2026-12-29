@@ -1,5 +1,6 @@
 import { CAFE_TABLE_TOP_Y, type FixtureKind } from '@the-simsis/game-config';
 import type { LeafMotion, MallSlot, PartBuilder } from '../mall/geometryKit';
+import { BATHROOM_FIXTURE_BUILDERS, type BathroomFixtureKind } from './bathroomFixtures';
 import { BOARD, back, divider, drawer, shelf, sides, type Carcass } from './cabinet';
 import { EVERYDAY_FIXTURE_BUILDERS, type EverydayFixtureKind } from './everydayFixtures';
 
@@ -10,8 +11,6 @@ import { EVERYDAY_FIXTURE_BUILDERS, type EverydayFixtureKind } from './everydayF
 export type HomeFixtureKind = Extract<
   FixtureKind,
   | 'fridge'
-  | 'shower'
-  | 'toilet'
   | 'washbasin'
   | 'wardrobe'
   | 'bookshelf'
@@ -31,6 +30,7 @@ export type HomeFixtureKind = Extract<
   | 'television'
   | 'floorLamp'
   | 'tableLamp'
+  | BathroomFixtureKind
   | EverydayFixtureKind
 >;
 
@@ -696,38 +696,6 @@ function buildFridge(builder: PartBuilder, shape: Footprint): void {
   });
 }
 
-function buildShower(builder: PartBuilder, { halfX, halfZ }: Footprint): void {
-  builder.box('ceramic', halfX * 2, 0.08, halfZ * 2, { y: 0.04 }, 0.02);
-  builder.cylinder('chrome', 0.05, 0.05, 0.006, { y: 0.084 });
-  // Glass on the two open sides, low enough to see the shower behind it.
-  builder.box('glass', 0.012, 1.8, halfZ * 2 - 0.04, { x: halfX - 0.02, y: 0.98 });
-  builder.box('glass', halfX * 0.9, 1.8, 0.012, { x: -halfX * 0.5, y: 0.98, z: halfZ - 0.02 });
-  builder.box('chrome', 0.025, 0.025, halfZ * 2, { x: halfX - 0.02, y: 1.89 });
-  builder.box('chrome', halfX * 2, 0.025, 0.025, { y: 1.89, z: halfZ - 0.02 });
-  builder.cylinder('chrome', 0.012, 0.012, 1.1, { y: 1.5, z: -halfZ + 0.05 }, 8);
-  builder.box('chrome', 0.02, 0.02, 0.26, { y: 2.04, z: -halfZ + 0.17 });
-  builder.cylinder('chrome', 0.1, 0.1, 0.02, { y: 2.02, z: -halfZ + 0.3 });
-  builder.box('chrome', 0.2, 0.05, 0.05, { y: 1.1, z: -halfZ + 0.06 }, 0.01);
-}
-
-function buildToilet(builder: PartBuilder, { halfX, halfZ }: Footprint): void {
-  const width = halfX * 2;
-  builder.box('ceramic', width - 0.06, 0.4, 0.17, { y: 0.6, z: -halfZ + 0.095 }, 0.03);
-  builder.box('ceramic', width - 0.16, 0.38, 0.34, { y: 0.19, z: -0.06 }, 0.06);
-  builder.cylinder('ceramic', width / 2 - 0.03, width / 2 - 0.1, 0.16, { y: 0.32, z: 0.1 });
-  builder.cylinder('ceramic', width / 2 - 0.02, width / 2 - 0.02, 0.03, { y: 0.415, z: 0.1 });
-  builder.cylinder('chrome', 0.025, 0.025, 0.012, { y: 0.806, z: -halfZ + 0.095 });
-  if (builder.level === 'low') return;
-  builder.cylinder(
-    'ceramic',
-    0.05,
-    0.05,
-    0.1,
-    { x: halfX + 0.08, y: 0.66, z: -halfZ + 0.07, rz: Math.PI / 2 },
-    14,
-  );
-}
-
 function buildWashbasin(builder: PartBuilder, { halfX, halfZ }: Footprint): void {
   const width = halfX * 2;
   builder.box('wood', width - 0.04, 0.46, halfZ * 2 - 0.06, { y: 0.56, z: -0.03 }, 0.01);
@@ -1079,8 +1047,7 @@ export const HOME_FIXTURE_BUILDERS: Record<
   (builder: PartBuilder, shape: Footprint) => void
 > = {
   fridge: buildFridge,
-  shower: buildShower,
-  toilet: buildToilet,
+  ...BATHROOM_FIXTURE_BUILDERS,
   washbasin: buildWashbasin,
   wardrobe: buildWardrobe,
   bookshelf: buildBookshelf,

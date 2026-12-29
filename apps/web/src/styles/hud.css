@@ -1104,6 +1104,14 @@
   background: var(--water);
 }
 
+.need-row--bladder .need-row__fill {
+  background: #d8b13c;
+}
+
+.need-row--hygiene .need-row__fill {
+  background: #45b3a7;
+}
+
 .need-row--energy .need-row__fill {
   background: var(--violet);
 }

@@ -17,6 +17,7 @@ import { stopAtFacade } from '../scene/home/facade';
 import { facadeView } from '../scene/home/facadeView';
 import { pieceUnderRay } from '../scene/home/homeGeometry';
 import { getActiveHouse, getActiveInteractables, getActiveWorld } from '../world/activeWorld';
+import { bathroomPieces } from '../world/bathroom';
 import { worktopSpot } from '../world/homeActivity';
 import { screenRay, screenToWorld } from './clickToMove';
 import type { ScenePoint } from './sceneAction';
@@ -29,6 +30,8 @@ export type SceneTarget =
   | { readonly kind: 'boxes' }
   | { readonly kind: 'fridge' }
   | { readonly kind: 'wardrobe'; readonly itemId: string }
+  /** A toilet, a shower or a bathtub (TASK-091). */
+  | { readonly kind: 'bathroom'; readonly itemId: string }
   | { readonly kind: 'dish'; readonly dish: KitchenDish }
   | { readonly kind: 'plate'; readonly plate: HomePlate };
 
@@ -105,6 +108,9 @@ function targetOf(item: HomeItem): SceneTarget | null {
   if (openBoxes([item], delivery?.missing).length > 0) return { kind: 'boxes' };
   const object = getActiveInteractables().find((entry) => entry.id === item.id);
   if (object) return { kind: 'seat', object };
+  if (bathroomPieces().some((entry) => entry.id === item.id)) {
+    return { kind: 'bathroom', itemId: item.id };
+  }
   const isGoodFor = (use: 'fridge' | 'wardrobe') =>
     usablePiecesFor(use).some((entry) => entry.id === item.id);
   if (isGoodFor('fridge')) return { kind: 'fridge' };
