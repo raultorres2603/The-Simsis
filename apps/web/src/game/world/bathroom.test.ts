@@ -131,6 +131,16 @@ describe('a bathroom that closes (TASK-091)', () => {
     expect(isBodyHeld()).toBe(false);
   });
 
+  it('goes on taking them out however many times they ask for something else', () => {
+    localPlayerRuntime.position = { ...INSIDE };
+    news('other', visitOf('shower', null));
+    for (let again = 0; again < 20; again += 1) {
+      localPlayerRuntime.clickTarget = { x: -4, z: -1.5 };
+      expect(followLead()).toBe(true);
+    }
+    expect(isBodyHeld()).toBe(true);
+  });
+
   it('lets the player stay when it is called off', () => {
     localPlayerRuntime.position = { ...INSIDE };
     news('other', visitOf('shower', null));

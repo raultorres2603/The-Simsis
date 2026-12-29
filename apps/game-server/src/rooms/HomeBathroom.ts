@@ -117,13 +117,19 @@ export class HomeBathroom {
     return stand && Math.hypot(stand.x - x, stand.z - z) <= REACH ? item : null;
   }
 
-  /** Whether somebody is at the piece, or in the way of closing the room of it. */
-  private isTaken(itemId: string, closedRoom: number | null): boolean {
+  /**
+   * Whether somebody is at the piece, or one of the two needs the room of both alone: who asks to wash, or who has
+   * asked before and waits for it to be empty.
+   */
+  private isTaken(item: HomeItem, isToWash: boolean): boolean {
     const { items, house, structure } = this.room.home;
+    const room = privateRoomOf(item, house!, structure);
     return this.bathers().some(({ bathing }) => {
-      if (bathing.itemId === itemId) return true;
+      if (bathing.itemId === item.id) return true;
+      if (room === null) return false;
       const other = items.find((entry) => entry.id === bathing.itemId);
-      return closedRoom !== null && other && privateRoomOf(other, house!, structure) === closedRoom;
+      const isSameRoom = other && privateRoomOf(other, house!, structure) === room;
+      return isSameRoom && (isToWash || bathing.closedRoom !== null);
     });
   }
 
@@ -140,7 +146,7 @@ export class HomeBathroom {
     const { items, structure } = home;
     const house = home.house!;
     const closedRoom = isWashing(act) ? privateRoomOf(item, house, structure) : null;
-    if (this.isTaken(itemId, closedRoom)) return this.room.refuse(socket, 'bathroom-in-use');
+    if (this.isTaken(item, isWashing(act))) return this.room.refuse(socket, 'bathroom-in-use');
 
     const isUsable = (entry: HomeItem) => !home.isMissing(entry.id, now);
     const place = { item, items, house, structure, isUsable };

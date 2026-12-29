@@ -68,11 +68,23 @@ During a shower there is no baseline, so it is compared with the same flat a mom
 
 The p95 was 16.8 ms at most. The single long frames come when something is shown for the first time; which part they go in was not looked into. Raw files: [`bench/`](bench/).
 
+## Found in the review of the diff
+
+By the author, so it is not independent. Both have a test that failed before the fix.
+
+- Somebody inside could begin with the toilet while the shower waited for the room to be empty, and stay in it with who undressed.
+- More than three orders given on the way out set the character free inside, until the room took them out.
+
+The two windows, the containers and the benchmark were run before these fixes and not again. None of the fixes touches what is drawn.
+
 ## Known limits
 
 - A home admits only its own account, so the others in a bathroom are, today, other windows of it. There is no public bathroom: the rule for one is covered by a
   test with a flat without the door.
 - The man at the toilet was seen on the test page, and what the room picks in its tests; live, only the woman.
+- That nothing is bare without the mosaic is proven for the plan, 30 times a second, and seen in the pictures. No test looks at every drawn frame.
+- On Low, the simple figure of another man who pees standing has no squares: nothing of it is bare.
+- Not checked: reduced motion, the English texts on screen, and somebody taken out by force or while seated in the real game, which only the tests of the room cover.
 - Not checked: WebGPU, which the browser of the tests cannot start; other GPUs; a real phone; a one-piece dress in a picture.
 - On Low other players are simple figures that do not sit or lie, here as with a sofa. They do have the squares.
 - Behind the mosaic the skin has painted underwear, which is part of its texture.

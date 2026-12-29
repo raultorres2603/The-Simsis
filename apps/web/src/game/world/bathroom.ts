@@ -51,7 +51,7 @@ export type BathroomViews = Readonly<Record<string, BathroomView>>;
 let lastId = 0;
 /** Metres from the place outside at which who was led there is free again. */
 const LED_THERE = 0.06;
-/** Tries to walk out before it is left to the room, which takes who stays inside out. */
+/** Walks that ended somewhere else before it is left to the room, which takes who stays inside out. */
 const LEAD_TRIES = 3;
 /** How often the player hears that the bathroom is taken, at most. */
 const TAKEN_NOTICE_MS = 4000;
@@ -252,7 +252,8 @@ export function followLead(): boolean {
   }
   if (localPlayerRuntime.recovery) return true;
   if (clickTarget?.x !== to.x || clickTarget.z !== to.z) {
-    lead.tries += 1;
+    // Something else that was asked for on the way does not count.
+    if (!clickTarget) lead.tries += 1;
     localPlayerRuntime.clickTarget = { ...to };
     localPlayerRuntime.running = false;
     localPlayerRuntime.activePath = null;

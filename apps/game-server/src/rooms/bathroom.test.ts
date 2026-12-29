@@ -339,4 +339,21 @@ describe('the shower (TASK-091)', () => {
     });
     expect(other.last('home-save-rejected')!.code).toBe('seated');
   });
+
+  it('lets nobody begin with the toilet of a room that is being emptied', async () => {
+    const { tab, other, join, start, ping } = setup();
+    await join(tab);
+    await join(other);
+    other.put(INSIDE);
+    await start(tab, 'house-shower');
+    expect(tab.visit!.elapsedMs).toBeNull();
+    // Both asked at the same time: this one arrives while the first waits.
+    await start(other, 'house-toilet');
+    expect(other.last('error')?.code).toBe('bathroom-in-use');
+    expect(other.attachment.bathing).toBeNull();
+    vi.advanceTimersByTime(10_500);
+    await ping(tab);
+    expect(tab.visit!.elapsedMs).toBe(0);
+    expect(homeRoomAt(STARTER_STRUCTURE, other.position)).not.toBe(BATHROOM);
+  });
 });
