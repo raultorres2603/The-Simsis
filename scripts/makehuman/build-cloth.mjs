@@ -19,7 +19,7 @@ const ASSETS = resolve(HERE, '../../apps/web/public/assets/makehuman');
 /** The garments the game asks a cloth file for. */
 const LIST = resolve(HERE, '../../apps/web/src/game/cloth/clothGarments.json');
 const SEXES = ['female', 'male'];
-const VERSION = 1;
+const VERSION = 2;
 /** Vertices of the MakeHuman base mesh, by the number the body files keep in `_VID`. */
 const BODY_VERTICES = 13380;
 /**
@@ -239,13 +239,21 @@ function buildGarment(spec, body, garment) {
   return { fabric: spec.fabric, vertexCount, parts, partOf, coordinates, bare };
 }
 
-/** Little endian. Header, then each part, then `u` and `v` and the part of every vertex, and the skin to show. */
+/**
+ * Little endian. Header, then each part, then the part of every vertex in half a byte, `u` and `v`
+ * of those that have one, and the skin to show.
+ */
 function encode({ fabric, vertexCount, parts, partOf, coordinates, bare }) {
+  const loose = coordinates.filter((_, i) => partOf[i >> 1] > 0);
+  const halves = Buffer.alloc(Math.ceil(vertexCount / 2));
+  partOf.forEach((part, i) => {
+    halves[i >> 1] |= part << ((i & 1) * 4);
+  });
   const size =
     8 +
     parts.reduce((sum, { columns, rows }) => sum + 4 + columns * rows * 8, 0) +
-    vertexCount * 4 +
-    vertexCount +
+    halves.length +
+    loose.length * 2 +
     bare.length;
   const bytes = Buffer.alloc(size);
   let at = bytes.write('CLO', 0, 'latin1');
@@ -265,9 +273,9 @@ function encode({ fabric, vertexCount, parts, partOf, coordinates, bare }) {
       for (const value of [...place, Math.min(gaps[i], 300)])
         at = bytes.writeInt16LE(Math.round(value * 100), at);
     });
-  for (const value of coordinates) at = bytes.writeUInt16LE(value, at);
-  Buffer.from(partOf).copy(bytes, at);
-  Buffer.from(bare).copy(bytes, at + vertexCount);
+  at += halves.copy(bytes, at);
+  for (const value of loose) at = bytes.writeUInt16LE(value, at);
+  Buffer.from(bare).copy(bytes, at);
   return bytes;
 }
 

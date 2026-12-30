@@ -1495,18 +1495,17 @@ Characters now render separate garment meshes, hair cards and a few simulated pa
 ([spec](../specs/TASK-059-character-realism.md), code in
 [`wardrobe/`](../../apps/web/src/game/wardrobe/)). Budgets per tier live in `wardrobeQuality.ts`:
 
-| Field                          | Low             | Medium             | High                          | Ultra              |
-| ------------------------------ | --------------- | ------------------ | ----------------------------- | ------------------ |
-| Fabric maps                    | Albedo          | + normal           | + roughness, sheen, clearcoat | Same as High       |
-| Garment segments, rings/m      | 14, 14          | 18, 20             | 24, 28                        | 32, 36             |
-| Hair card density, segments    | 0.4, 3          | 0.65, 4            | 1, 5                          | 1.35, 6            |
-| Spring rate                    | 20 Hz           | 30 Hz              | 60 Hz                         | 60 Hz              |
-| Verlet skirt                   | Off (kinematic) | 3 iterations, 20×5 | 4 iterations, 28×7            | 6 iterations, 36×9 |
-| Simulated characters, distance | 1, 8 m          | 4, 12 m            | 8, 16 m                       | 14, 22 m           |
+| Field                          | Low    | Medium   | High                          | Ultra        |
+| ------------------------------ | ------ | -------- | ----------------------------- | ------------ |
+| Fabric maps                    | Albedo | + normal | + roughness, sheen, clearcoat | Same as High |
+| Garment segments, rings/m      | 14, 14 | 18, 20   | 24, 28                        | 32, 36       |
+| Hair card density, segments    | 0.4, 3 | 0.65, 4  | 1, 5                          | 1.35, 6      |
+| Spring rate                    | 20 Hz  | 30 Hz    | 60 Hz                         | 60 Hz        |
+| Simulated characters, distance | 1, 8 m | 4, 12 m  | 8, 16 m                       | 14, 22 m     |
 
 - **Preset is the ceiling.** `effectiveMotionBudget` lowers only the simulation with each adaptive
-  rung (half the character cap, 15 % less distance, one cloth iteration less, springs at most 30 Hz
-  from rung 3); it never raises a value and never rebuilds geometry. A preset change rebuilds the
+  rung (half the character cap, also for cloth, 15 % less distance, springs at most 30 Hz from
+  rung 3); it never raises a value and never rebuilds geometry. A preset change rebuilds the
   garments, which are cached per model, item and tier.
 - **Scheduler.** `motionScheduler.ts` ranks characters once per frame per camera: the local player
   first, then the nearest ones inside the frustum and the tier distance, up to the cap. The others
@@ -1518,6 +1517,27 @@ Characters now render separate garment meshes, hair cards and a few simulated pa
   bag, cap and hood is 47. On the integrated GPU the plaza benchmark stays within the bounds on every
   tier (High −5.0 % FPS, others within noise); the worst-case simulation is 0.28 ms CPU per
   character per frame on Ultra. Numbers: [evidence](../reviews/TASK-059/evidence.md).
+
+## TASK-096 cloth
+
+[Specification](../specs/TASK-096-cloth-simulation.md) · [Evidence](../reviews/TASK-096/evidence.md) ·
+[How it moves](character-animation.md#cloth-task-096)
+
+| Field                     | Low       | Medium     | High                     | Ultra                    |
+| ------------------------- | --------- | ---------- | ------------------------ | ------------------------ |
+| Characters with cloth     | None      | The player | The player and 3 nearest | The player and 7 nearest |
+| Particles of a skirt      | —         | 16 × 8     | 20 × 10                  | 24 × 12                  |
+| The same, of other people | —         | —          | 16 × 8                   | 16 × 8                   |
+| Substeps                  | —         | 60 Hz      | 60 Hz                    | 60 Hz                    |
+| Curtains of the flat      | One shape | One shape  | Cloth                    | Cloth                    |
+
+- **Budget.** All cloth together aims at 1 ms of CPU for each frame (`CLOTH_BUDGET_MS` in `motionScheduler.ts`), as a mean of the last frames.
+  Curtains and carried clothes (`sheetClock.ts`) leave less of it for the characters. Over it the farthest characters go back
+  to the bones first, never the player, and they return when the total would stay under 90 %.
+- **Memory.** Every array of the solver is a `Float32Array` made with the garment. The weights of a garment are shared by all who wear it, and the last one frees them.
+- **Why this method.** The older Verlet solver changed its stiffness with the steps, and each quality has its own. Compute shaders need WebGPU, which is not the default,
+  and do not pay off with some hundreds of particles. A physics engine in WebAssembly is a large dependency for a small part of it.
+- **Low** does not load the cloth files.
 
 ## TASK-061 character surfaces and mall reflection cadence
 

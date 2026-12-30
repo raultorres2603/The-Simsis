@@ -41,7 +41,7 @@ export interface ClothFile {
   readonly bare: Uint8Array;
 }
 
-const VERSION = 1;
+const VERSION = 2;
 const HEADER = 8;
 const MAGIC = [0x43, 0x4c, 0x4f, VERSION];
 /** Bind units in one step of a stored place. */
@@ -70,10 +70,19 @@ export function decodeClothFile(buffer: ArrayBuffer): ClothFile {
     }
     return { kind, isOpen: view.getUint8(head + 1) === 1, columns, rows, places, gaps };
   });
-  if (!fabric || buffer.byteLength <= at + vertexCount * 5) throw new Error('broken cloth file');
+  if (!fabric) throw new Error('unknown fabric in a cloth file');
+  // Two vertices in each byte; only those with a part have coordinates.
+  const partOf = new Uint8Array(vertexCount);
+  for (let i = 0; i < vertexCount; i += 1)
+    partOf[i] = (view.getUint8(at + (i >> 1)) >> ((i & 1) * 4)) & 15;
+  at += Math.ceil(vertexCount / 2);
   const coordinates = new Uint16Array(vertexCount * 2);
-  for (let i = 0; i < coordinates.length; i += 1) coordinates[i] = view.getUint16(at + i * 2, true);
-  const partOf = new Uint8Array(buffer, at + vertexCount * 4, vertexCount);
-  const bare = new Uint8Array(buffer, at + vertexCount * 5);
+  for (let i = 0; i < coordinates.length; i += 1) {
+    if (partOf[i >> 1] === 0) continue;
+    coordinates[i] = view.getUint16(at, true);
+    at += 2;
+  }
+  if (buffer.byteLength <= at) throw new Error('broken cloth file');
+  const bare = new Uint8Array(buffer, at);
   return { fabric, vertexCount, parts, partOf, coordinates, bare };
 }

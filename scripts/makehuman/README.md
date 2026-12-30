@@ -11,7 +11,7 @@ catalog.json ──────────────────────�
                                                                                   visuals, credits, SQL
 ```
 
-`catalog.json` is the only file edited by hand. It says which items ship, their slot, credit, size limits,
+`catalog.json` and `cloth.json` are the files edited by hand. The first says which items ship, their slot, credit, size limits,
 shop, price and names.
 
 | File                 | Role                                                                                                   |
@@ -27,6 +27,9 @@ shop, price and names.
 | `gltf-tools.mjs`     | Shared glTF reading and writing.                                                                       |
 | `pack.mjs`           | Simplifies, separates layers, marks the skin that a garment hides, and writes GLB and WebP files.      |
 | `build-catalog.mjs`  | Writes `makehumanItems.ts`, `wornVisuals.json` and `ATTRIBUTION.md`; with `--seed`, also the SQL rows. |
+| `cloth.json`         | Which garments move as cloth, their fabric and their loose parts. Edited by hand.                      |
+| `build-cloth.mjs`    | Writes the simple mesh of each of them, `worn/<item>.<sex>.cloth`, and `clothGarments.json`.           |
+| `clothGrid.mjs`      | How a loose part becomes a grid.                                                                       |
 
 ## Add or change an item
 
@@ -60,7 +63,22 @@ shop, price and names.
    node scripts/verify-assets.mjs
    ```
 
+7. If a part of it hangs loose, add it to `cloth.json` as [below](#cloth). Run that step too when a garment that is there is packed again.
+
 An item id is stored in players' accounts. Do not rename or remove one that has shipped.
+
+## Cloth
+
+A garment in `cloth.json` moves as cloth (TASK-096). `parts` are `skirt`, `coat`, `hem`, `ends` (of a scarf), `legLeft`, `legRight`, `sleeveLeft` and `sleeveRight`;
+`fabric` is one of `apps/web/src/game/cloth/fabrics.ts`. It needs no Blender.
+
+```sh
+node scripts/makehuman/build-cloth.mjs --only bottom-1727 --verbose   # prints the gap to the body, row by row
+node scripts/makehuman/build-cloth.mjs --check                        # are the files those of the list and the meshes?
+```
+
+Look at it on both bodies, walking and sitting: `/?characterProbe=1&bench=1&worn=bottom-1727&grid=1`. A mesh with loose layers may not work;
+leave it out, and it follows the bones.
 
 ## Pack the bodies again
 

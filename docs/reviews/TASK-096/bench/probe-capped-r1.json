@@ -1,0 +1,309 @@
+{
+  "renderer": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+  "results": [
+    {
+      "name": "walk-low",
+      "tier": "low",
+      "query": "model=kate&worn=full-3171&motion=walk&cam=track&capped=1",
+      "ready": true,
+      "info": {
+        "backend": "webgl2",
+        "calls": 14,
+        "triangles": 54130,
+        "geometries": 8,
+        "textures": 15,
+        "programs": 15
+      },
+      "frames": {
+        "samples": 457,
+        "meanMs": 35.483671772428885,
+        "fps": 28.181976386587156,
+        "p50": 33.30000000000055,
+        "p95": 33.400000000002095
+      },
+      "clip": null,
+      "characterLod": "full",
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 1,
+        "simulationDistance": 8,
+        "springHz": 20,
+        "clothCharacters": 0,
+        "clothMs": 0,
+        "springJoints": 0,
+        "clothParticles": 0,
+        "springSteps": 0,
+        "clothSteps": 0
+      },
+      "extra": null,
+      "errors": []
+    },
+    {
+      "name": "group-low",
+      "tier": "low",
+      "query": "model=kate&worn=full-3171&motion=walk&cam=wide&count=9&capped=1",
+      "ready": true,
+      "info": {
+        "backend": "webgl2",
+        "calls": 118,
+        "triangles": 487154,
+        "geometries": 16,
+        "textures": 23,
+        "programs": 15
+      },
+      "frames": {
+        "samples": 467,
+        "meanMs": 34.40256959314775,
+        "fps": 29.067596165816006,
+        "p50": 33.30000000000055,
+        "p95": 33.400000000002095
+      },
+      "clip": null,
+      "characterLod": "full",
+      "motion": {
+        "registered": 9,
+        "simulated": 1,
+        "maxSimulatedCharacters": 1,
+        "simulationDistance": 8,
+        "springHz": 20,
+        "clothCharacters": 0,
+        "clothMs": 0,
+        "springJoints": 0,
+        "clothParticles": 0,
+        "springSteps": 0,
+        "clothSteps": 0
+      },
+      "extra": null,
+      "errors": []
+    },
+    {
+      "name": "walk-medium",
+      "tier": "medium",
+      "query": "model=kate&worn=full-3171&motion=walk&cam=track&capped=1",
+      "ready": true,
+      "info": {
+        "backend": "webgl2",
+        "calls": 14,
+        "triangles": 54270,
+        "geometries": 9,
+        "textures": 20,
+        "programs": 27
+      },
+      "frames": {
+        "samples": 442,
+        "meanMs": 36.68786425339367,
+        "fps": 27.25696958245529,
+        "p50": 33.30000000000055,
+        "p95": 33.400000000002095
+      },
+      "clip": null,
+      "characterLod": "full",
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 4,
+        "simulationDistance": 12,
+        "springHz": 30,
+        "clothCharacters": 1,
+        "clothMs": 0.5933541823110409,
+        "springJoints": 0,
+        "clothParticles": 184,
+        "springSteps": 0,
+        "clothSteps": 157688
+      },
+      "extra": null,
+      "errors": []
+    },
+    {
+      "name": "group-medium",
+      "tier": "medium",
+      "query": "model=kate&worn=full-3171&motion=walk&cam=wide&count=9&capped=1",
+      "ready": true,
+      "info": {
+        "backend": "webgl2",
+        "calls": 118,
+        "triangles": 487294,
+        "geometries": 18,
+        "textures": 36,
+        "programs": 27
+      },
+      "frames": {
+        "samples": 467,
+        "meanMs": 34.72398286937901,
+        "fps": 28.79853972286802,
+        "p50": 33.30000000000055,
+        "p95": 33.400000000002095
+      },
+      "clip": null,
+      "characterLod": "full",
+      "motion": {
+        "registered": 9,
+        "simulated": 3,
+        "maxSimulatedCharacters": 4,
+        "simulationDistance": 12,
+        "springHz": 30,
+        "clothCharacters": 1,
+        "clothMs": 0.6028994606811455,
+        "springJoints": 0,
+        "clothParticles": 184,
+        "springSteps": 0,
+        "clothSteps": 167992
+      },
+      "extra": null,
+      "errors": []
+    },
+    {
+      "name": "walk-high",
+      "tier": "high",
+      "query": "model=kate&worn=full-3171&motion=walk&cam=track&capped=1",
+      "ready": true,
+      "info": {
+        "backend": "webgl2",
+        "calls": 14,
+        "triangles": 54270,
+        "geometries": 9,
+        "textures": 20,
+        "programs": 27
+      },
+      "frames": {
+        "samples": 475,
+        "meanMs": 33.92821052631578,
+        "fps": 29.47399772895092,
+        "p50": 33.30000000000055,
+        "p95": 33.400000000002095
+      },
+      "clip": null,
+      "characterLod": "full",
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "clothCharacters": 1,
+        "clothMs": 0.7844869560414633,
+        "springJoints": 0,
+        "clothParticles": 256,
+        "springSteps": 0,
+        "clothSteps": 237824
+      },
+      "extra": null,
+      "errors": []
+    },
+    {
+      "name": "group-high",
+      "tier": "high",
+      "query": "model=kate&worn=full-3171&motion=walk&cam=wide&count=9&capped=1",
+      "ready": true,
+      "info": {
+        "backend": "webgl2",
+        "calls": 118,
+        "triangles": 488414,
+        "geometries": 23,
+        "textures": 41,
+        "programs": 27
+      },
+      "frames": {
+        "samples": 457,
+        "meanMs": 35.04595185995623,
+        "fps": 28.53396603396604,
+        "p50": 33.30000000000055,
+        "p95": 33.400000000002095
+      },
+      "clip": null,
+      "characterLod": "full",
+      "motion": {
+        "registered": 9,
+        "simulated": 6,
+        "maxSimulatedCharacters": 8,
+        "simulationDistance": 16,
+        "springHz": 60,
+        "clothCharacters": 1,
+        "clothMs": 0.7781149771550431,
+        "springJoints": 0,
+        "clothParticles": 1728,
+        "springSteps": 0,
+        "clothSteps": 279064
+      },
+      "extra": null,
+      "errors": []
+    },
+    {
+      "name": "walk-ultra",
+      "tier": "ultra",
+      "query": "model=kate&worn=full-3171&motion=walk&cam=track&capped=1",
+      "ready": true,
+      "info": {
+        "backend": "webgl2",
+        "calls": 14,
+        "triangles": 54270,
+        "geometries": 9,
+        "textures": 20,
+        "programs": 27
+      },
+      "frames": {
+        "samples": 470,
+        "meanMs": 34.18305531914894,
+        "fps": 29.254260353954137,
+        "p50": 33.30000000000055,
+        "p95": 33.400000000002095
+      },
+      "clip": null,
+      "characterLod": "full",
+      "motion": {
+        "registered": 1,
+        "simulated": 1,
+        "maxSimulatedCharacters": 14,
+        "simulationDistance": 22,
+        "springHz": 60,
+        "clothCharacters": 1,
+        "clothMs": 0.8279499924699365,
+        "springJoints": 0,
+        "clothParticles": 344,
+        "springSteps": 0,
+        "clothSteps": 318888
+      },
+      "extra": null,
+      "errors": []
+    },
+    {
+      "name": "group-ultra",
+      "tier": "ultra",
+      "query": "model=kate&worn=full-3171&motion=walk&cam=wide&count=9&capped=1",
+      "ready": true,
+      "info": {
+        "backend": "webgl2",
+        "calls": 118,
+        "triangles": 488414,
+        "geometries": 24,
+        "textures": 42,
+        "programs": 27
+      },
+      "frames": {
+        "samples": 465,
+        "meanMs": 34.8731182795699,
+        "fps": 28.67538233843117,
+        "p50": 33.30000000000055,
+        "p95": 33.400000000002095
+      },
+      "clip": null,
+      "characterLod": "full",
+      "motion": {
+        "registered": 9,
+        "simulated": 8,
+        "maxSimulatedCharacters": 14,
+        "simulationDistance": 22,
+        "springHz": 60,
+        "clothCharacters": 1,
+        "clothMs": 1.0346685014928623,
+        "springJoints": 0,
+        "clothParticles": 1816,
+        "springSteps": 0,
+        "clothSteps": 376456
+      },
+      "extra": null,
+      "errors": []
+    }
+  ]
+}
