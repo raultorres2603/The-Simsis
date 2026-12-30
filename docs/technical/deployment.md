@@ -186,6 +186,14 @@ by a workflow with `GITHUB_TOKEN` would not start the pipeline either, so no wor
 
 What runs: `https://<web>/version.json`, `/health` of both Workers, and the deployments of the environment `production` in GitHub.
 
+### Pi release flow
+
+1. In a trusted Pi session in the canonical checkout, run `/simsis-release` or ask in chat whether to release. The `simsis_release` tool reads the remote `main`, its push CI, the stable version, and a bounded comparison. The model recommends release or hold and explains its SemVer choice. Review the underlying changes when the comparison is incomplete.
+2. If you choose to publish, ask for the exact tag and full SHA. Use a clean, up-to-date `main` and the owner's GitHub CLI session. Pi asks you to type the exact `tag SHA` in the approval dialog. Declining or not having an interactive session writes nothing. The tool rechecks the release conditions after approval, creates the new tag at the approved SHA without moving any tag, and publishes it to start `release.yml`.
+3. Read the resulting report even if the workflow fails. It identifies the run, its status, job and step durations, and warning annotation counts (not all warnings in logs). The public checks give the observed version, whether both version and SHA match, and three response times and their median per endpoint. These are measurements from your network, not an FPS benchmark or a replacement for the workflow smoke. A run that has not finished or evidence that cannot be read is marked as such.
+
+If watching is interrupted or inconclusive, ask Pi to **audit** the exact tag and SHA. This reads the existing run and public endpoints only. If tag creation or publication returns an uncertain result, inspect GitHub before doing anything else; the tag or release may already exist. The tool does not retry publication, delete a tag, run rollback, or push fixes. The workflow retains its own [automatic restore](#rollback); manual recovery is a separate owner decision.
+
 ## Database migrations
 
 - Only `supabase/migrations/`, in order, with the CLI pinned in `.github/actions/supabase-cli`. The shim of `supabase/local/` and the seeds never go.
