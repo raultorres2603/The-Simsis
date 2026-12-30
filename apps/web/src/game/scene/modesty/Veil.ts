@@ -7,11 +7,15 @@ import { veilOf } from './veilGeometry';
 import { veilPicture } from './veilPicture';
 
 /**
- * Something soft and translucent, of the colour of the skin, over what nobody sees of a body (TASK-094). It is one
- * more thing of the scene, with the bones of the body: every renderer and quality draws it, and once.
+ * Something soft and translucent, of the colour of the skin, over what nobody sees of a body
+ * (TASK-094). It is one more thing of the scene, with the bones of the body: every renderer and
+ * quality draws it, and once.
  */
 
-/** Lighter than the skin, as through frosted glass: it is seen that something is covered, and nothing of what. */
+/**
+ * Lighter than the skin, as through frosted glass: it is seen that something is covered, and
+ * nothing of what.
+ */
 const MILK = new THREE.Color('#fff1e6');
 const MILKY = 0.3;
 /** Before the glass, the water and the mist, that are drawn over it when they are nearer. */
@@ -25,8 +29,8 @@ export class Veil {
     map: veilPicture(),
     vertexColors: true,
     transparent: true,
-    // Each layer is before the last one. It also hides the hollows of the body from the ambient occlusion, which
-    // would draw their shadow over the veil.
+    // Each layer is before the last one. It also hides the hollows of the body from the ambient
+    // occlusion, which would draw their shadow over the veil.
     depthWrite: true,
     // Where a joint bends, the skin comes closer to it than it was.
     polygonOffset: true,
@@ -65,7 +69,10 @@ export class Veil {
   }
 
   dispose(): void {
-    for (const mesh of this.meshes.values()) mesh.removeFromParent();
+    for (const mesh of this.meshes.values()) {
+      mesh.removeFromParent();
+      mesh.dispose();
+    }
     this.material.dispose();
   }
 }

@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 
-/** The pictures of the veil (TASK-094): patches of light that run into each other, as something out of focus. */
+/**
+ * The pictures of the veil (TASK-094): patches of light that run into each other, as something out
+ * of focus.
+ */
 
 export const VEIL_PATCHES = 16;
 
@@ -43,7 +46,10 @@ export type CapsuleBand = readonly [from: number, to: number];
 
 const CAPSULE_ROWS = 24;
 
-/** The same for the simple figure of who is far or of the lowest graphics: only the bands have patches. */
+/**
+ * The same for the simple figure of who is far or of the lowest graphics: only the bands have
+ * patches.
+ */
 export const capsulePicture = (bands: readonly CapsuleBand[]): THREE.DataTexture =>
   kept(JSON.stringify(bands), () =>
     softTexture(VEIL_PATCHES, CAPSULE_ROWS, (column, row) => {

@@ -273,7 +273,10 @@ interface VeilInput {
   readonly modesty: Modesty | undefined;
 }
 
-/** The veil of a character while there is something to undress for (TASK-094). It changes with the clothes. */
+/**
+ * The veil of a character while there is something to undress for (TASK-094). It changes with the
+ * clothes.
+ */
 function useVeil({ source, scene, look, modesty }: VeilInput): void {
   const { characterModel, skinTone } = look.appearance;
   const isNeeded = modesty !== undefined;
@@ -1035,7 +1038,10 @@ const LEGS_PELVIS: CapsuleBand = [0.62, 1];
 const TRUNK_PELVIS: CapsuleBand = [0, 0.36];
 const TRUNK_CHEST: CapsuleBand = [0.52, 0.72];
 
-/** The colour of a garment, or skin where there is none, with the veil over `bands` of it (TASK-094). */
+/**
+ * The colour of a garment, or skin where there is none, with the veil over `bands` of it
+ * (TASK-094).
+ */
 function SilhouetteCloth({
   color,
   skin,

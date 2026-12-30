@@ -4,18 +4,22 @@ import type { IntimateZone } from './modesty';
 import { VEIL_PATCHES } from './veilPicture';
 
 /**
- * The veil over a zone of the body (TASK-094): the skin of that zone again, a little outside, without its creases,
- * and fading to nothing at the edge. It has the bones of the body, so it goes with it in every pose.
+ * The veil over a zone of the body (TASK-094): the skin of that zone again, a little outside,
+ * without its creases, and fading to nothing at the edge. It has the bones of the body, so it goes
+ * with it in every pose.
  */
 
 /** All in the units of the body files, which are centimetres of a body of 1.6 to 1.74 m. */
 const FADE = 8;
-/** Beyond the underwear that `packSkin` of `scripts/makehuman/pack.mjs` paints, so its edge is never in sight. */
+/**
+ * Beyond the underwear that `packSkin` of `scripts/makehuman/pack.mjs` paints, so its edge is never
+ * in sight.
+ */
 const MARGIN = 1;
 /**
- * The veil is these layers, from the skin outwards, how far each one is and how much of it there is. What is behind
- * loses its outline, as out of focus, and no second drawing of the scene is needed. More of them are softer, but four
- * dropped frames on Ultra with an integrated GPU.
+ * The veil is these layers, from the skin outwards, how far each one is and how much of it there
+ * is. What is behind loses its outline, as out of focus, and no second drawing of the scene is
+ * needed. More of them are softer, but four dropped frames on Ultra with an integrated GPU.
  */
 export const VEIL_LAYERS = [
   { lift: 1, opacity: 0.93 },
@@ -36,7 +40,10 @@ const PICTURE_SIDE = 3 * VEIL_PATCHES;
 const SMOOTHING_ROUNDS = 30;
 const FILLING_ROUNDS = 60;
 const BENDING_ROUNDS = 10;
-/** The rest of what light it takes is of a plain cylinder: folds and curves are not told by their shadows. */
+/**
+ * The rest of what light it takes is of a plain cylinder: folds and curves are not told by their
+ * shadows.
+ */
 const OWN_SHADING = 0.25;
 
 const { smoothstep } = THREE.MathUtils;
@@ -72,7 +79,10 @@ function veilDensity(rig: BodyRig, zone: IntimateZone): VeilDensity {
   }
 }
 
-/** The share of a point of the skin that moves with the arms: they hang beside the pelvis and are in sight. */
+/**
+ * The share of a point of the skin that moves with the arms: they hang beside the pelvis and are in
+ * sight.
+ */
 function armShare(rig: BodyRig, geometry: THREE.BufferGeometry, vertex: number): number {
   const bones = geometry.getAttribute('skinIndex');
   const weights = geometry.getAttribute('skinWeight');
@@ -169,7 +179,10 @@ function outwards({ at, triangles }: Points, around: Around): THREE.Vector3[] {
   return at.map((_, index) => new THREE.Vector3().fromBufferAttribute(normals, index));
 }
 
-/** The skin with its hollows filled: each point only moves outwards, so what is behind never comes through. */
+/**
+ * The skin with its hollows filled: each point only moves outwards, so what is behind never comes
+ * through.
+ */
 function filled({ at, density }: Points, around: Around, away: readonly THREE.Vector3[]) {
   const now = at.map((point) => point.clone());
   const goal = new THREE.Vector3();

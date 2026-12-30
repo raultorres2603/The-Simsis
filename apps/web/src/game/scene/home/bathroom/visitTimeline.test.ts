@@ -79,7 +79,8 @@ describe('what is on (TASK-091)', () => {
   // Written apart from `veiledZones` on purpose: this is the rule, and that is how it is kept.
   const bareZones = ({ bare, isFlyOpen }: Modesty, { sex, looks, isLoaded }: Wearer) => {
     const isDress = looks[0]?.covers.length === 2;
-    // A one-piece goes with the top, and stays over the hips without the trousers if it is there at all.
+    // A one-piece goes with the top, and stays over the hips without the trousers if it is there at
+    // all.
     const isPelvisBare = isDress
       ? bare.has('top') || (bare.has('bottom') && !isLoaded)
       : bare.has('bottom');

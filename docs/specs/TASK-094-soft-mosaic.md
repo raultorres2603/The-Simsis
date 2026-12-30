@@ -88,17 +88,14 @@ real body files. The pictures, the windows and the benchmark are in the [evidenc
 
 ## 13. Open questions and assumptions
 
-### For the owner to confirm
+### Confirmed by the owner on 2026-12-30
 
-- **How much shows through:** the inner layer covers 93 % and the two together about 97 % at the middle of a zone, down to nothing at the edge. Less
-  would show the edge of the painted underwear.
-- **How milky:** 30 % of the way from the skin to a warm white.
-- **How soft the edge is:** it fades over 8 cm.
-- **The band on the back of the woman.** The request leaves the back in sight, but without the veil there the painted underwear would show. The other way is to
-  paint it without a back, which changes the body files.
+- **How much shows through:** the inner layer covers 93 % and the two together about 97 % at the middle of a zone. It fades to nothing over 8 cm.
+- **The band on the back of the woman** stays. Without the veil there the painted underwear would show.
 
 ### Assumptions
 
+- The veil goes 30 % of the way from the skin to a warm white. The owner was not asked about this number apart.
 - The two character models are the man and the woman, as in TASK-091.
 - "Blurred" is a look and not a blur of the picture: two layers one over the other, because a real blur would need the scene drawn twice.
 

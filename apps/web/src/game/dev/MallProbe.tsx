@@ -46,25 +46,28 @@ import { getGraphicsConfig } from '../settings/GraphicsConfig';
 import { GraphicsEffects } from '../settings/GraphicsEffects';
 
 /**
- * Dev-only static view of a mall floor for visual review and screenshots. Open the dev server
- * with `?mallProbe=1&map=mall` (or `mall1`). No account, avatars or network: it renders the same
- * shell, signs, seating, fixtures and fit-outs as the game from the shared world catalog.
- * `map=street` and `map=house` show the TASK-073 maps with a sample home. In the flat, `building` and
- * `unit` pick the address, `walls` the wall view, and `px`/`pz` the place the walls make way for,
- * marked with a figure. `deliver=sku@x,z,turns;…` has the workers bring some pieces (TASK-082), stopped
- * `at` so many seconds after the door was opened, or running without it. After the turns, `:w` has them
- * put the piece together, `:p` leave its box and `:c3` finish one with three steps done (TASK-084).
- * `box=sku@x,z,turns:3;…` leaves boxes at home with those steps done, and `build=1` has a character build
- * the first one, `at` so many seconds after beginning. `add=sku@x,z,turns;…` only puts pieces there.
- * `do=` has the character use the furniture (TASK-087): `cook:roast-chicken:4`, `serve:tomato-pasta:fridge`,
- * `serve:ham-baguette:worktop`, `store:garden-salad`, `wash:sink`, `wash:dishwasher` or `dress`; stopped `at` so many
- * seconds, or running. `dish=recipe:servings:left` leaves a dish on the worktop, and `plates=1` a dirty plate on the
- * table. `follow=<side>,<up>` keeps the camera on who does it, from that many degrees to the left of where they look
- * and above; walls between the two are not drawn (TASK-090). A third number is how many metres of what is before the
- * character stay in the picture, 0.9 without it: less looks into a corner (TASK-094). `visit=` has the character use the bathroom (TASK-091):
- * `pee-standing`, `pee-seated`, `poo`, `shower` or `bath`, `who=remy` for the man; `without=shower,washbasin` leaves
- * those pieces out, to make room for `add=bathtub@0,0,0`. `renderer=webgpu` draws the home with the other renderer.
- * `wear=item,item` dresses the character with things of the shop, `skin=` is the tone and `lod=low` shows the simple figure.
+ * Dev-only static view of a mall floor for visual review and screenshots. Open the dev server with
+ * `?mallProbe=1&map=mall` (or `mall1`). No account, avatars or network: it renders the same shell,
+ * signs, seating, fixtures and fit-outs as the game from the shared world catalog. `map=street` and
+ * `map=house` show the TASK-073 maps with a sample home. In the flat, `building` and `unit` pick
+ * the address, `walls` the wall view, and `px`/`pz` the place the walls make way for, marked with a
+ * figure. `deliver=sku@x,z,turns;…` has the workers bring some pieces (TASK-082), stopped `at` so
+ * many seconds after the door was opened, or running without it. After the turns, `:w` has them put
+ * the piece together, `:p` leave its box and `:c3` finish one with three steps done (TASK-084).
+ * `box=sku@x,z,turns:3;…` leaves boxes at home with those steps done, and `build=1` has a character
+ * build the first one, `at` so many seconds after beginning. `add=sku@x,z,turns;…` only puts pieces
+ * there. `do=` has the character use the furniture (TASK-087): `cook:roast-chicken:4`,
+ * `serve:tomato-pasta:fridge`, `serve:ham-baguette:worktop`, `store:garden-salad`, `wash:sink`,
+ * `wash:dishwasher` or `dress`; stopped `at` so many seconds, or running.
+ * `dish=recipe:servings:left` leaves a dish on the worktop, and `plates=1` a dirty plate on the
+ * table. `follow=<side>,<up>` keeps the camera on who does it, from that many degrees to the left
+ * of where they look and above; walls between the two are not drawn (TASK-090). A third number is
+ * how many metres of what is before the character stay in the picture, 0.9 without it: less looks
+ * into a corner (TASK-094). `visit=` has the character use the bathroom (TASK-091): `pee-standing`,
+ * `pee-seated`, `poo`, `shower` or `bath`, `who=remy` for the man; `without=shower,washbasin`
+ * leaves those pieces out, to make room for `add=bathtub@0,0,0`. `renderer=webgpu` draws the home
+ * with the other renderer. `wear=item,item` dresses the character with things of the shop, `skin=`
+ * is the tone and `lod=low` shows the simple figure.
  */
 export default function MallProbe() {
   const map = new URLSearchParams(window.location.search).get('map');
@@ -276,7 +279,10 @@ function ProbeUser() {
   );
 }
 
-/** Metres from the camera of `follow=` to the character, and how many of them before it are in the picture. */
+/**
+ * Metres from the camera of `follow=` to the character, and how many of them before it are in the
+ * picture.
+ */
 const FOLLOW_DISTANCE = 6;
 const FOLLOW_CLEAR = 0.9;
 

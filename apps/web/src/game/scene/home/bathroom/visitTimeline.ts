@@ -69,7 +69,9 @@ export function visitMoment(plan: BathroomPlan, heading: number, seconds: number
   };
 }
 
-/** What changes of the clothes, and at which share of which step. The veil follows them (TASK-094). */
+/**
+ * What changes of the clothes, and at which share of which step. The veil follows them (TASK-094).
+ */
 const CHANGES: readonly (readonly [BathroomStepId, number, Modesty])[] = [
   ['open-fly', 0.3, MODESTY.flyOpen],
   ['close-fly', 0.75, MODESTY.dressed],

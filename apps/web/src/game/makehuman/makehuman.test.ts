@@ -346,7 +346,8 @@ describe.each(['male', 'female'] as const)('the %s body', (sex) => {
     barefoot.dispose();
   });
 
-  // What is drawn has the last word: the wardrobe hides the default garment of each part that is `covered`.
+  // What is drawn has the last word: the wardrobe hides the default garment of each part that is
+  // `covered`.
   it.each([true, false])(
     'agrees with the veil on what is bare, dress loaded: %s',
     async (isLoaded) => {
