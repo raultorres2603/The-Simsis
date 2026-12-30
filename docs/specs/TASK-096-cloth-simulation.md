@@ -29,7 +29,7 @@ the body and within the frame budget.
 - **Curtains** of the flat sway when the player passes, on High and Ultra.
 - **It starts at rest** when a garment is put on, a map is changed or a character is moved to another place.
 - **It sleeps** when the wearer is still: no step is solved, only the check that wakes it when a limb moves.
-- **Sitting,** a skirt lies on the thighs and the seat. **Lying,** it rests on what is below. **Crouching,** it goes back to the bones.
+- **Sitting,** a skirt lies on the thighs and the seat. **Lying,** it rests on what is below. **Crouching,** and **on the way to lying and back,** it goes back to the bones.
 - **A lifted hem never shows a hole** in the body, and the veil of TASK-094 still follows from what is off.
 - It is local and visual. Nothing goes over the network.
 
@@ -124,6 +124,7 @@ the benchmark are in the [evidence](../reviews/TASK-096/evidence.md).
 - **Medium has fewer particles than the 150 proposed**, 128, because the clock of the CPU goes down at 30 frames per second.
 - **Dancing** was asked for, and the game has no dance. Gestures were looked at instead.
 - **Crouching** takes the cloth back to the bones, as before: with both knees folded there is no room for it between the thighs and the calves.
+- **Lying down and getting up** do the same: the legs push against more of a skirt than there is, and it opened over a knee.
 
 ### Garments left out
 

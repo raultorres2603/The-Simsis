@@ -40,7 +40,7 @@ of the sample, and in brackets the characters that have it:
 
 ## Pictures
 
-Every sheet was looked at, and all of them were made again after the fixes of the review.
+Every sheet was looked at, and all but the first of the curtains were made again after the fixes of the review.
 
 | What                                                                     | Sheet                                                                         |
 | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
@@ -49,15 +49,19 @@ Every sheet was looked at, and all of them were made again after the fixes of th
 | Before and after, sitting down                                           | [sit](screenshots/sit.jpg)                                                    |
 | The 80 garments, standing                                                | [Kate](screenshots/kate-standing.jpg) · [Remy](screenshots/remy-standing.jpg) |
 | The 80 garments, seated                                                  | [Kate](screenshots/kate-seated.jpg) · [Remy](screenshots/remy-seated.jpg)     |
-| Lying                                                                    | [lying](screenshots/lying.jpg)                                                |
+| Lying down, asleep and up again, six garments on both bodies             | [lying](screenshots/lying.jpg)                                                |
 | Crouching to build a table                                               | [crouching](screenshots/crouching.jpg)                                        |
 | `?renderer=webgpu`                                                       | [webgpu](screenshots/webgpu.jpg)                                              |
 | Curtains: before, then High, Low, Medium, four steps past them and Ultra | [curtains](screenshots/curtains.jpg)                                          |
+| Curtains again, with the final code: Low, Medium, High and six steps     | [curtains](screenshots/curtains-after-review.jpg)                             |
 | The flat at 1440 × 900 and 390 × 844, High and Low                       | [viewports](screenshots/viewports.jpg)                                        |
 
 The five garments of the first three sheets are a long robe, a dress, a kimono, a long cardigan and a scarf. The short skirts are in the sheets of the 80 garments.
 
 - **Found and fixed on the way:** skin through long skirts, a bare knee when crouching, curtains that hung in the sill.
+- **Found in the last look, after the pull request was open:** a knee through `full-222` on the way to lying, on High. A few cells took all of the pull, up to 2.6 times
+  their width. The clothes now follow the bones on that way. The earlier sheet left out a capture of Kate that had come out standing. The clip `WakeUp` is not
+  played by the probe page, so only a unit test covers it. The benchmark was not repeated: none of its scenes lies down, and the change takes work away.
 - **Seen and accepted:** a hand on the lap can go through a full skirt; a fold can pinch behind the knee of who sits in `full-222`.
 - **The veil of TASK-094** was compared with `main` in the shower visit, undressed: the same.
 

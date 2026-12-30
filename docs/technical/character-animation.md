@@ -212,7 +212,7 @@ A simple grid of particles is simulated on the CPU, and the visible mesh follows
 - **Drawing.** Each particle is a matrix of a skeleton (`clothSkeleton.ts`) and each loose vertex takes four of them (`clothBinding.ts`). Shadows and
   WebGPU need nothing of their own.
 - **Rest.** After 0.6 s still it sleeps: only the check that wakes it is left, when a limb moves 8 mm. A new garment, a new map or a teleport starts at rest.
-- **Crouching** gives the garment back to the bones without a jump (`crouch.ts`).
+- **Crouching** gives the garment back to the bones without a jump (`crouch.ts`), and so do lying down and getting up (`isLyingDownOrUp` in `motion/stance.ts`).
 - **Skin.** The files name the skin under loose cloth. It is drawn, so a lifted hem shows a leg and not a hole, and goes in up to 1.5 cm.
 - **Sheets.** `clothSheet.ts` is a rectangle with points that are held and released. Clothes carried in the bathroom and the curtains of the flat use it.
 
@@ -222,7 +222,7 @@ The grids are files made by [`build-cloth.mjs`](../../scripts/makehuman/README.m
 ## Limitations
 
 - Cloth does not collide with itself or with the cloth of another garment, so deep folds may cross.
-- The cloth of a crouching character, of anybody on Low and of far characters follows the bones.
+- The cloth of a character that crouches, lies down or gets up, of anybody on Low and of far characters follows the bones.
 - Only the player moves the curtains.
 - Other players see an empty plate being served; the food or cup replaces it when the diner starts to eat,
   because the room learns the item from the consumed receipt. Someone who joins during a meal sees the

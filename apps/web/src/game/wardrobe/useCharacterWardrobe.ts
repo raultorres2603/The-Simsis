@@ -19,6 +19,8 @@ export interface BodyRest {
   support: BodySupport;
   /** Height of the ground in the world. */
   ground: number;
+  /** Lying down or getting up: the clothes follow the bones. */
+  isTurning: boolean;
 }
 
 export interface CharacterWardrobeInput {
@@ -132,7 +134,10 @@ export function useWardrobeMotion(
     frame.delta = delta;
     frame.support = resting.current.support;
     frame.ground = resting.current.ground;
-    client.stats.clothSteps += wardrobe.updateCloth(frame, client.clothAllowed);
+    client.stats.clothSteps += wardrobe.updateCloth(
+      frame,
+      client.clothAllowed && !resting.current.isTurning,
+    );
     scheduler.spendCloth(performance.now() - started);
   });
 }

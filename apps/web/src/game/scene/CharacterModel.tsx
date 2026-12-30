@@ -84,7 +84,7 @@ import {
 import { leanPitch, leanRoll } from './locomotion';
 import { createCharacterMotion } from './motion/characterMotion';
 import type { GaitMode } from './motion/gaitController';
-import { bodyStance } from './motion/stance';
+import { bodyStance, isLyingDownOrUp } from './motion/stance';
 import type { Ground } from './motion/footPlanting';
 import { createCharacterFace } from './face/characterFace';
 import { mouthfulOf } from './face/expressionOf';
@@ -460,7 +460,7 @@ function CharacterModelContent({
   const waveArbitration = useRef<WaveArbitrationState>(IDLE_WAVE_ARBITRATION);
   const waveStartAgeMs = useRef<number | null>(null);
   const seatedMeasureClock = useRef(0);
-  const bodyRest = useRef<BodyRest>({ support: 'feet', ground: 0 });
+  const bodyRest = useRef<BodyRest>({ support: 'feet', ground: 0, isTurning: false });
   const actionPlayback = useRef<ActionOverlayPlayback>({ active: false, clip: null });
   const overlayDebug = useRef<ActionOverlayDebug | null>(null);
   const emoteCapable = emote !== undefined;
@@ -810,6 +810,7 @@ function CharacterModelContent({
     bodyRest.current.support =
       stance === 'seated' ? 'seat' : poseState.current.lying > 0 ? 'back' : 'feet';
     bodyRest.current.ground = ground?.height(x, z) ?? 0;
+    bodyRest.current.isTurning = isLyingDownOrUp(overlayClip);
     face?.update({
       delta: safeDelta,
       moment: {
