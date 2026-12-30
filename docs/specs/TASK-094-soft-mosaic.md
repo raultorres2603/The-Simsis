@@ -21,13 +21,13 @@ Only what is intimate is covered, by something soft that lets the tone and the o
 
 ## 4. Functional requirements
 
-- **What is covered.** The pelvis, before and behind, of both characters, and the chest of the woman. The arms, the legs, the belly, the back
-  above the hips and the chest of the man are in sight.
+- **What is covered.** The pelvis, before and behind, of both characters, and the chest of the woman. The arms, the legs, the belly, the rest of
+  the back and the chest of the man are in sight. The one of the woman goes round her back in a band, because the painted underwear does.
 - **The man who stands at the toilet** keeps his trousers on, so only his groin is covered.
 - **How it looks.** Of the colour of the skin, a little milky, with very soft patches. It fades into the body: no hard edge and no steps.
 - **It goes with the body** in every pose, with no flicker: standing, turning, stepping over an edge, crouching, sitting and lying.
 - **It follows from the clothes.** What is veiled is worked out from what is off, so nothing can be taken off without it. A dress or a
-  suit bares the pelvis when the top comes off.
+  suit bares the pelvis when the top comes off, and one that has not loaded covers nothing.
 - **Everybody sees the same**, the player and the others. The simple figure of the lowest graphics has the same zones.
 
 ## 5. Non-functional requirements
@@ -44,15 +44,16 @@ The animations of the shower, the toilet and the bed (TASK-095), the water and t
 
 ## 7. Affected modules and files
 
-| Path                                                 | What                                                                            |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `apps/web/src/game/scene/modesty/modesty.ts`         | What is off, and which zones that bares                                         |
-| `apps/web/src/game/scene/modesty/veilGeometry.ts`    | The veil of a zone, made from the skin                                          |
-| `apps/web/src/game/scene/modesty/Veil.ts`            | Its material, and showing it on a character                                     |
-| `apps/web/src/game/scene/modesty/veilPicture.ts`     | The soft patches, and those of the simple figure                                |
-| `apps/web/src/game/scene/home/bathroom/visitTimeline.ts` | Only clothes; the states that existed for the mosaic alone are gone         |
-| `apps/web/src/game/scene/CharacterModel.tsx`         | Uses the veil                                                                   |
-| `apps/web/src/game/dev/`                             | The test page: closer cameras, clothes, tone, simple figure and the other renderer |
+| Path                                                     | What                                                                               |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `apps/web/src/game/scene/modesty/modesty.ts`             | What is off, and which zones that bares                                            |
+| `apps/web/src/game/makehuman/wornLooks.ts`               | `bareParts`: what has nothing over it, for the clothes and for the veil            |
+| `apps/web/src/game/scene/modesty/veilGeometry.ts`        | The veil of a zone, made from the skin                                             |
+| `apps/web/src/game/scene/modesty/Veil.ts`                | Its material, and showing it on a character                                        |
+| `apps/web/src/game/scene/modesty/veilPicture.ts`         | The soft patches, and those of the simple figure                                   |
+| `apps/web/src/game/scene/home/bathroom/visitTimeline.ts` | Only clothes; the states that existed for the mosaic alone are gone                |
+| `apps/web/src/game/scene/CharacterModel.tsx`             | Uses the veil                                                                      |
+| `apps/web/src/game/dev/`                                 | The test page: closer cameras, clothes, tone, simple figure and the other renderer |
 
 `Mosaic.ts` and `mosaicCells.ts` are removed.
 
@@ -81,7 +82,8 @@ None. No new asset, dependency or request.
 
 ## 12. Test scenarios
 
-`visitTimeline.test.ts` states the rule apart from the code that applies it and checks it 30 times a second. `veilGeometry.test.ts` builds the veil on the
+`visitTimeline.test.ts` states the rule apart from the code that applies it and checks it 30 times a second. `makehuman.test.ts` checks that
+what the wardrobe really draws agrees with it, with a dress that has loaded and with one that has not. `veilGeometry.test.ts` builds the veil on the
 real body files. The pictures, the windows and the benchmark are in the [evidence](../reviews/TASK-094/evidence.md).
 
 ## 13. Open questions and assumptions
@@ -92,7 +94,8 @@ real body files. The pictures, the windows and the benchmark are in the [evidenc
   would show the edge of the painted underwear.
 - **How milky:** 30 % of the way from the skin to a warm white.
 - **How soft the edge is:** it fades over 8 cm.
-- **The chest of the man** is in sight, as asked.
+- **The band on the back of the woman.** The request leaves the back in sight, but without the veil there the painted underwear would show. The other way is to
+  paint it without a back, which changes the body files.
 
 ### Assumptions
 

@@ -1827,8 +1827,8 @@ Measurements are in the [evidence](../reviews/TASK-091/evidence.md).
 
 ## TASK-094 the veil
 
-- `veiledZones` works out which zones are covered (pelvis, groin, chest) from what is off, the character and whether a one-piece is worn. Nothing says it
-  apart, so no garment can come off without it.
+- `bareParts` (`makehuman/wornLooks.ts`) says which parts of the body have nothing over them, from what is off and what has loaded. `WornOutfit` hides
+  the default garments by it and `veiledZones` turns it into the pelvis, the groin and the chest, so the clothes and the veil cannot disagree.
 - `buildVeil` copies the skin of a zone, fills its hollows, moves it outwards and gives it the bones of the body: it is posed by the GPU as the
   skin is, and nothing is worked out each frame. The opacity of each point fades to nothing at the edge.
 - It is four layers in one geometry and one draw call, from the skin outwards and in that order. What is behind loses its outline little by little, which
@@ -1837,7 +1837,7 @@ Measurements are in the [evidence](../reviews/TASK-091/evidence.md).
 - **Order.** The veil is transparent, writes depth and has `renderOrder` -1: it is drawn after the opaque scene, which hides it, and before the glass, the water, the
   steam and the foam. Writing depth also keeps the ambient occlusion from drawing the hollows of the body over it.
 - Its normals are mostly those of a cylinder, so the light does not tell the shape of what is below.
-- It exists only during a visit. The body file is read whole, because the drawn body has no skin under the clothes.
+- A veil is made once for each body and zone, in 10 to 60 ms on a desktop, the first time it is needed, and kept with the file of the body. The body file is read whole, because the drawn body has no skin under the clothes.
 - The underwear painted on the skin (`packSkin` in `scripts/makehuman/pack.mjs`) stays under it. If its bands change, change those of `veilDensity`; a test
   compares the two.
 - To look at it: `?mallProbe=1&map=house&visit=shower&who=kate&at=26&follow=0,12,.45`, with `renderer=webgpu`, `skin=`, `wear=` or `lod=low`.
