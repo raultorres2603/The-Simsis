@@ -14,13 +14,12 @@ const FADE = 8;
 const MARGIN = 1;
 /**
  * The veil is these layers, from the skin outwards, how far each one is and how much of it there is. What is behind
- * loses its outline little by little, as out of focus, and no second drawing of the scene is needed.
+ * loses its outline, as out of focus, and no second drawing of the scene is needed. More of them are softer, but four
+ * dropped frames on Ultra with an integrated GPU.
  */
 export const VEIL_LAYERS = [
   { lift: 1, opacity: 0.93 },
-  { lift: 1.6, opacity: 0.36 },
-  { lift: 2.2, opacity: 0.26 },
-  { lift: 2.8, opacity: 0.17 },
+  { lift: 2.2, opacity: 0.6 },
 ] as const;
 /** The one of the groin is outside the trousers, and what the hands do there is inside it. */
 const GROIN = {

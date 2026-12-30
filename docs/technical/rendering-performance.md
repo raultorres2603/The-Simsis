@@ -1831,9 +1831,9 @@ Measurements are in the [evidence](../reviews/TASK-091/evidence.md).
   the default garments by it and `veiledZones` turns it into the pelvis, the groin and the chest, so the clothes and the veil cannot disagree.
 - `buildVeil` copies the skin of a zone, fills its hollows, moves it outwards and gives it the bones of the body: it is posed by the GPU as the
   skin is, and nothing is worked out each frame. The opacity of each point fades to nothing at the edge.
-- It is four layers in one geometry and one draw call, from the skin outwards and in that order. What is behind loses its outline little by little, which
-  looks like a blur with no second drawing of the scene. The first layer has the exact weights of the skin, so it never lets it through; the others
-  have them smoothed, so a joint bends in a curve.
+- It is two layers in one geometry and one draw call, the one on the skin first. What is behind loses its outline, which looks like a blur with no
+  second drawing of the scene. The inner layer has the exact weights of the skin, so it never lets it through; the outer one has them smoothed, so a
+  joint bends in a curve. Each layer costs about 0.07 ms of GPU on an integrated one: with four, Ultra dropped frames during a shower.
 - **Order.** The veil is transparent, writes depth and has `renderOrder` -1: it is drawn after the opaque scene, which hides it, and before the glass, the water, the
   steam and the foam. Writing depth also keeps the ambient occlusion from drawing the hollows of the body over it.
 - Its normals are mostly those of a cylinder, so the light does not tell the shape of what is below.
