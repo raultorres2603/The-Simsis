@@ -38,7 +38,7 @@ const RADIUS = 1.2;
 /** Milliseconds a frame may spend on all the cloth. */
 const CLOTH_BUDGET_MS = 1;
 /** Share of the budget one more character must fit in, so that it does not come and go. */
-const CLOTH_ROOM = 0.8;
+const CLOTH_ROOM = 0.9;
 /** Weight of a frame in the mean cost, and the frames between two changes of the cap. */
 const CLOTH_MEAN = 0.1;
 const CLOTH_PATIENCE = 30;
@@ -77,6 +77,8 @@ class MotionScheduler {
   /** Fewer characters than the preset while the cloth is over its budget. */
   private clothCap = Infinity;
   private sinceChange = 0;
+  /** What the first character left out would add, as a share of what the others cost: others have simpler cloth. */
+  private nextShare = 1;
 
   /** Adds what the cloth of one character took in this frame. */
   spendCloth(ms: number): void {
@@ -98,19 +100,26 @@ class MotionScheduler {
       const left = Math.max(0, CLOTH_BUDGET_MS - this.sheetMs);
       const each = this.clothMs / Math.max(1, this.clothCharacters);
       const isOver = this.clothMs > left && this.clothCharacters > 1;
-      const hasRoom = this.clothCap < preset && this.clothMs + each < left * CLOTH_ROOM;
+      const hasRoom =
+        this.clothCap < preset && this.clothMs * (1 + this.nextShare) < left * CLOTH_ROOM;
       if (isOver || hasRoom) {
         this.clothCap = isOver ? Math.max(1, Math.floor(left / each)) : this.clothCap + 1;
         this.sinceChange = 0;
       }
     }
     const cap = clothDebug.isUnlimited ? Infinity : Math.min(preset, this.clothCap);
+    let particles = 0;
     this.clothCharacters = 0;
     for (const { client } of this.ranked) {
-      if (this.clothCharacters >= cap) return;
-      if (client.stats.clothParticles === 0) continue;
+      const { clothParticles } = client.stats;
+      if (clothParticles === 0) continue;
+      if (this.clothCharacters >= cap) {
+        this.nextShare = particles > 0 ? clothParticles / particles : 1;
+        return;
+      }
       client.clothAllowed = true;
       this.clothCharacters += 1;
+      particles += clothParticles;
     }
   }
 

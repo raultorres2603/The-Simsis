@@ -17,12 +17,13 @@ function crowd(count: number, setting: GraphicsSetting) {
     return client;
   });
   let stamp = 0;
-  /** Frames in which each character with cloth takes these milliseconds. */
-  const run = (frames: number, msEach: number, msSheets = 0) => {
+  /** Frames in which each character with cloth takes these milliseconds, and the sheets theirs. */
+  const run = (frames: number, msOfOthers: number, msSheets = 0, msOfOwn = msOfOthers) => {
     for (let i = 0; i < frames; i += 1) {
       scheduler.refresh(camera, (stamp += 1), setting, 0);
       spendOnSheets(msSheets);
-      for (const { clothAllowed } of clients) if (clothAllowed) scheduler.spendCloth(msEach);
+      for (const { clothAllowed, local } of clients)
+        if (clothAllowed) scheduler.spendCloth(local ? msOfOwn : msOfOthers);
     }
     return clients.filter(({ clothAllowed }) => clothAllowed);
   };
@@ -52,6 +53,13 @@ describe('budget of the cloth', () => {
     expect(moving.length).toBeLessThan(usual);
     expect(moving.length * 0.2).toBeLessThanOrEqual(0.5);
     expect(moving).toContain(clients.at(-1));
+  });
+
+  it('knows that the cloth of the others is simpler and takes less', () => {
+    const { clients, run } = crowd(12, 'high');
+    clients.at(-1)!.stats.clothParticles = 200;
+    run(400, 5);
+    expect(run(400, 0.32, 0, 0.5)).toHaveLength(2);
   });
 
   it('brings them back when there is time again', () => {
