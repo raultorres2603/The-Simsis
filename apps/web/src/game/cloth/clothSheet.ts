@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import { createColliders, type ClothColliders } from './clothColliders';
 import { createClothModel } from './clothModel';
 import type { Fabric } from './fabrics';
+import { spendOnSheets } from './sheetClock';
 import { XpbdCloth, type ClothPose } from './xpbdSolver';
 
-export interface SheetOptions {
+interface SheetOptions {
   /** Metres. */
   readonly width: number;
   readonly length: number;
@@ -95,10 +96,12 @@ export class ClothSheet {
   }
 
   update(delta: number): void {
+    const started = performance.now();
     this.solver.advance(delta, this.pose);
     this.solver.draw(this.pose, this.places.array as Float32Array);
     this.places.needsUpdate = true;
     this.writeNormals();
+    spendOnSheets(performance.now() - started);
   }
 
   dispose(): void {

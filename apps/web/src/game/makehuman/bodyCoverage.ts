@@ -48,17 +48,16 @@ export function sinkSkin(geometry: THREE.BufferGeometry, under: Uint8Array): voi
   const index = geometry.getIndex();
   const normal = geometry.getAttribute('normal');
   if (!ids || !index || !normal) return;
-  const isUnder = Array.from({ length: ids.count }, (_, i) => {
-    const id = ids.getX(i);
-    return ((under[id >> 3] ?? 0) & (1 << (id & 7))) !== 0;
-  });
-  if (!isUnder.includes(true)) return;
-  let depth = Float32Array.from(isUnder, (value) => (value ? SINK : 0));
+  if (!under.some((bits) => bits !== 0)) return;
+  // By the id: the skin has the same point on both edges of its picture, and they move as one.
+  let depth = Float32Array.from({ length: BODY_VERTEX_COUNT }, (_, id) =>
+    (under[id >> 3] ?? 0) & (1 << (id & 7)) ? SINK : 0,
+  );
   for (let round = 0; round < SINK_ROUNDS; round += 1) {
     // As deep as the shallowest neighbour lets it: the edge stays where it was.
     const next = depth.slice();
     for (let i = 0; i < index.count; i += 3) {
-      const corners = [index.getX(i), index.getX(i + 1), index.getX(i + 2)] as const;
+      const corners = [0, 1, 2].map((k) => ids.getX(index.getX(i + k)));
       const least = Math.min(...corners.map((corner) => depth[corner]!));
       for (const corner of corners)
         next[corner] = Math.min(next[corner]!, least + SINK / (SINK_ROUNDS + 1));
@@ -67,13 +66,18 @@ export function sinkSkin(geometry: THREE.BufferGeometry, under: Uint8Array): voi
   }
   const from = geometry.getAttribute('position');
   const position = new THREE.BufferAttribute(new Float32Array(from.count * 3), 3);
-  for (let i = 0; i < from.count; i += 1)
+  const first = new Map<number, number>();
+  for (let i = 0; i < from.count; i += 1) {
+    const id = ids.getX(i);
+    const n = first.get(id) ?? i;
+    first.set(id, n);
     position.setXYZ(
       i,
-      from.getX(i) - normal.getX(i) * depth[i]!,
-      from.getY(i) - normal.getY(i) * depth[i]!,
-      from.getZ(i) - normal.getZ(i) * depth[i]!,
+      from.getX(i) - normal.getX(n) * depth[id]!,
+      from.getY(i) - normal.getY(n) * depth[id]!,
+      from.getZ(i) - normal.getZ(n) * depth[id]!,
     );
+  }
   geometry.setAttribute('position', position);
   geometry.userData.own = ['position'];
 }

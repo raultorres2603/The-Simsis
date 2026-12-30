@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { clothDebug } from '../cloth/clothDebug';
+import { takeSheetMs } from '../cloth/sheetClock';
 import type { GraphicsSetting } from '../settings/GraphicsConfig';
 import { effectiveMotionBudget, type MotionBudget } from './wardrobeQuality';
 
@@ -69,8 +70,9 @@ class MotionScheduler {
   simulated = 0;
   /** Characters whose clothes move as cloth in this frame. */
   clothCharacters = 0;
-  /** What the cloth of a frame takes, as a mean of the last ones. */
+  /** What the clothes of a frame take, as a mean of the last ones, and what the sheets do. */
   clothMs = 0;
+  sheetMs = 0;
   private spentMs = 0;
   /** Fewer characters than the preset while the cloth is over its budget. */
   private clothCap = Infinity;
@@ -83,21 +85,22 @@ class MotionScheduler {
 
   /**
    * The nearest characters with clothes that hang loose, as many as the preset and the time let.
-   * The far ones are the first to go, and they come back one by one.
+   * The far ones are the first to go, and they come back one by one. The own character always keeps
+   * its cloth, and curtains and carried clothes leave less time for the others.
    */
   private allowCloth(): void {
     this.clothMs += (Math.min(this.spentMs, CLOTH_PEAK_MS) - this.clothMs) * CLOTH_MEAN;
     this.spentMs = 0;
+    this.sheetMs += (Math.min(takeSheetMs(), CLOTH_PEAK_MS) - this.sheetMs) * CLOTH_MEAN;
     this.sinceChange += 1;
     const preset = this.budget.maxClothCharacters;
     if (this.sinceChange > CLOTH_PATIENCE) {
+      const left = Math.max(0, CLOTH_BUDGET_MS - this.sheetMs);
       const each = this.clothMs / Math.max(1, this.clothCharacters);
-      const isOver = this.clothMs > CLOTH_BUDGET_MS && this.clothCharacters > 1;
-      const hasRoom = this.clothCap < preset && this.clothMs + each < CLOTH_BUDGET_MS * CLOTH_ROOM;
+      const isOver = this.clothMs > left && this.clothCharacters > 1;
+      const hasRoom = this.clothCap < preset && this.clothMs + each < left * CLOTH_ROOM;
       if (isOver || hasRoom) {
-        this.clothCap = isOver
-          ? Math.max(1, Math.floor(CLOTH_BUDGET_MS / each))
-          : this.clothCap + 1;
+        this.clothCap = isOver ? Math.max(1, Math.floor(left / each)) : this.clothCap + 1;
         this.sinceChange = 0;
       }
     }
@@ -246,7 +249,7 @@ function secondaryMotionStats(): SecondaryMotionStats {
     );
     stats.springHz = Math.max(stats.springHz, scheduler.budget.springHz);
     stats.clothCharacters += scheduler.clothCharacters;
-    stats.clothMs += scheduler.clothMs;
+    stats.clothMs += scheduler.clothMs + scheduler.sheetMs;
     for (const client of scheduler.clients) {
       stats.springJoints += client.stats.springJoints;
       stats.clothParticles += client.stats.clothParticles;

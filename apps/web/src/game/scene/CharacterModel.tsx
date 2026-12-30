@@ -336,7 +336,7 @@ function CharacterModelContent({
 
   const scene = useClonedAssetScene(characterGltf.scene);
   // TASK-062: the body file has no textures and the clothes are separate files.
-  const look = useCharacterLook(wantedAppearance, wantedEquipment, fitted);
+  const look = useCharacterLook(wantedAppearance, wantedEquipment, debugLocal, fitted);
   const { appearance } = look;
   const bare = bareOf(modesty);
   const equipment = useMemo(() => withoutBare(look.equipment, bare), [look.equipment, bare]);

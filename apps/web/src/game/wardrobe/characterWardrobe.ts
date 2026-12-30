@@ -17,6 +17,7 @@ import { DEFAULT_GARMENTS, getGarmentSpec, type GarmentSpec } from './garmentCat
 import { createHair, resolveHairStyle, type HairInstance, type HairStyleId } from './hairCards';
 import { SpringBoneSystem, type SphereCollider } from './springBones';
 import type { MotionBudget, WardrobeQuality } from './wardrobeQuality';
+import { clothDetailOf } from './wardrobeQuality';
 import { isMakeHumanBody } from '../makehuman/bodyCoverage';
 import type { ClothFrame } from '../cloth/clothPart';
 import { crouchOf } from '../cloth/crouch';
@@ -197,7 +198,7 @@ export class CharacterWardrobe {
         looks: fitted,
         castShadow,
         bare: options.bare,
-        cloth: options.isLocal ? quality.cloth : quality.clothOfOthers,
+        cloth: clothDetailOf(quality, options.isLocal === true),
       });
       (this as { outfit: WornOutfit | null }).outfit = outfit;
       triangles += outfit.triangles;
@@ -431,7 +432,7 @@ export class CharacterWardrobe {
    * Moves the loose clothes, after the pose of the frame is final (TASK-096). Returns the steps
    * taken by all the particles.
    */
-  updateCloth(frame: Omit<ClothFrame, 'blend'>, isAllowed: boolean): number {
+  updateCloth(frame: ClothFrame, isAllowed: boolean): number {
     const cloths = this.outfit?.cloths;
     if (!cloths?.length || !this.rig) return 0;
     const step = frame.delta / CLOTH_FADE_SECONDS;
@@ -445,7 +446,7 @@ export class CharacterWardrobe {
     const { skeleton } = this.rig;
     skeleton.update();
     let steps = 0;
-    for (const cloth of cloths) steps += cloth.update(skeleton.boneMatrices!, { ...frame, blend });
+    for (const cloth of cloths) steps += cloth.update(skeleton.boneMatrices!, frame, blend);
     return steps;
   }
 

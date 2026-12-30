@@ -158,11 +158,16 @@ export function getWorn(id: string, sex: BodySex): WornGeometry | null {
   return value && 'geometry' in value ? value : null;
 }
 
-/** How a garment moves as cloth; null when it does not, or its file is not here. */
+/**
+ * How a garment moves as cloth; null when it does not, or its file is not here or was made for
+ * another mesh, as after a deployment: then it stays on its bones.
+ */
 export function getCloth(id: string, sex: BodySex): ClothFile | null {
   const path = clothPath(id, sex);
   const value = path ? entries.get(path)?.value : null;
-  return value && 'partOf' in value ? value : null;
+  if (!value || !('partOf' in value)) return null;
+  const vertices = getWorn(id, sex)?.geometry.getAttribute('position').count;
+  return value.vertexCount === vertices ? value : null;
 }
 
 /** The files a set of worn assets needs on one body. Unknown and unfitted ids need none. */

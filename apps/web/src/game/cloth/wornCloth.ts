@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { disposeSharedGeometry } from '../makehuman/bodyCoverage';
 import type { BodyRig } from '../wardrobe/bodyRig';
 import { bindCloth, type ClothBinding, type GridSizes } from './clothBinding';
 import type { ClothFile } from './clothFile';
@@ -12,23 +13,30 @@ export interface ClothDetail {
   readonly stepSeconds: number;
 }
 
+interface SharedBinding {
+  readonly binding: ClothBinding;
+  /** Garments that are drawn with it. */
+  users: number;
+}
+
 /** Bindings depend on the garment, the body and the grid: every character shares them. */
-const bindings = new WeakMap<THREE.BufferGeometry, Map<GridSizes, ClothBinding>>();
+const bindings = new WeakMap<THREE.BufferGeometry, Map<GridSizes, SharedBinding>>();
 
 function sharedBinding(
   source: THREE.BufferGeometry,
   file: ClothFile,
   sizes: GridSizes,
   boneCount: number,
-): ClothBinding {
+): SharedBinding {
   let known = bindings.get(source);
   if (!known) bindings.set(source, (known = new Map()));
-  let binding = known.get(sizes);
-  if (!binding) known.set(sizes, (binding = bindCloth(source, file, sizes, boneCount)));
-  return binding;
+  let shared = known.get(sizes);
+  if (!shared)
+    known.set(sizes, (shared = { binding: bindCloth(source, file, sizes, boneCount), users: 0 }));
+  return shared;
 }
 
-export interface WornClothInput {
+interface WornClothInput {
   /** The garment on its bones. It is shown while the cloth is not simulated. */
   readonly mesh: THREE.SkinnedMesh;
   /** The geometry of the file, whose vertices `mesh` shares. */
@@ -42,13 +50,16 @@ export interface WornClothInput {
 export class WornCloth {
   private readonly mesh: THREE.SkinnedMesh;
   private readonly skeleton: ClothSkeleton;
+  private readonly shared: SharedBinding;
   private readonly binding: ClothBinding;
   private parts: ClothPart[] = [];
   private scale = 0;
 
   constructor(private readonly input: WornClothInput) {
     const { mesh, source, file, rig, detail } = input;
-    this.binding = sharedBinding(source, file, detail.sizes, rig.skeleton.bones.length);
+    this.shared = sharedBinding(source, file, detail.sizes, rig.skeleton.bones.length);
+    this.shared.users += 1;
+    this.binding = this.shared.binding;
     const geometry = new THREE.BufferGeometry();
     for (const [name, attribute] of Object.entries(mesh.geometry.attributes))
       geometry.setAttribute(name, attribute);
@@ -77,13 +88,16 @@ export class WornCloth {
     return this.binding.count;
   }
 
-  /** `bones` has the matrices of the body in the world. Returns the steps of all its parts. */
-  update(bones: Float32Array, frame: ClothFrame): number {
+  /**
+   * `bones` has the matrices of the body in the world. With `blend` 0 it follows them and with 1 it
+   * is all cloth: coming into and out of the simulation. Returns the steps of all its parts.
+   */
+  update(bones: Float32Array, frame: ClothFrame, blend: number): number {
     this.show(true);
     this.ensureParts(bones);
     let steps = 0;
     for (const part of this.parts)
-      steps += part.update(bones, frame, this.skeleton) * part.particles;
+      steps += part.update(bones, frame, blend, this.skeleton) * part.particles;
     return steps;
   }
 
@@ -98,7 +112,16 @@ export class WornCloth {
     this.show(false);
     this.mesh.removeFromParent();
     this.skeleton.dispose();
-    this.mesh.geometry.dispose();
+    this.disposeGeometry();
+  }
+
+  /** The buffers belong to the garment, and to whoever else wears it. */
+  private disposeGeometry(): void {
+    const { geometry } = this.mesh;
+    this.shared.users -= 1;
+    geometry.userData.own = this.shared.users === 0 ? ['skinIndex', 'skinWeight'] : [];
+    geometry.setIndex(null);
+    disposeSharedGeometry(geometry);
   }
 
   private show(isCloth: boolean): void {

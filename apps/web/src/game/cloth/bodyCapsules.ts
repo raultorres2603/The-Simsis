@@ -38,14 +38,15 @@ export type CapsuleName = keyof typeof TORSO | keyof typeof LIMBS;
 const INSIDE = 0.9;
 const SLICE = 3.5;
 
-const measured = new Map<string, ReadonlyMap<CapsuleName, BodyCapsule>>();
+/** By the joints, which every clone of a body shares. */
+const measured = new WeakMap<BodyRig['joints'], ReadonlyMap<CapsuleName, BodyCapsule>>();
 
 /** The capsules of a body, for as long as its geometry is loaded. */
 export function bodyCapsules(rig: BodyRig): ReadonlyMap<CapsuleName, BodyCapsule> {
-  let capsules = measured.get(rig.key);
+  let capsules = measured.get(rig.joints);
   if (!capsules) {
     capsules = measureCapsules(rig);
-    measured.set(rig.key, capsules);
+    measured.set(rig.joints, capsules);
   }
   return capsules;
 }

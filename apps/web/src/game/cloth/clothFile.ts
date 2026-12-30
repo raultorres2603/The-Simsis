@@ -1,6 +1,6 @@
 /** TASK-096: reads what `scripts/makehuman/build-cloth.mjs` writes about a garment and a body. */
 
-export const FABRIC_IDS = ['cotton', 'denim', 'silk', 'wool', 'knit'] as const;
+const FABRIC_IDS = ['cotton', 'denim', 'silk', 'wool', 'knit'] as const;
 export type FabricId = (typeof FABRIC_IDS)[number];
 
 /** `coat` and `ends` (of a scarf) hang over other clothes. */

@@ -3,7 +3,7 @@ import type { AvatarAppearance } from '@the-simsis/game-types';
 import { useEffect, useMemo, useState } from 'react';
 import { useGameStore } from '../../state/useGameStore';
 import { bodyTexturePaths } from './bodyTextures';
-import { getWardrobeQuality } from '../wardrobe/wardrobeQuality';
+import { clothDetailOf, getWardrobeQuality } from '../wardrobe/wardrobeQuality';
 import { bodySex } from './wornCatalog';
 import { clothFiles, useResources, wornFiles } from './wornLoader';
 import { resolveWornLooks, type WornLook } from './wornLooks';
@@ -39,6 +39,7 @@ function lookFiles(look: Files): string[] {
 export function useCharacterLook(
   appearance: AvatarAppearance,
   equipment: Equipment,
+  isLocal: boolean,
   /** Dev gallery only: fitted items to show instead of the equipped ones. */
   override?: readonly WornLook[],
 ): CharacterLook {
@@ -46,7 +47,9 @@ export function useCharacterLook(
     () => override ?? resolveWornLooks(appearance, equipment),
     [appearance, equipment, override],
   );
-  const hasCloth = useGameStore((state) => getWardrobeQuality(state.graphics).cloth !== null);
+  const hasCloth = useGameStore(
+    (state) => clothDetailOf(getWardrobeQuality(state.graphics), isLocal) !== null,
+  );
   const wanted = useMemo(
     () => lookFiles({ appearance, fitted, hasCloth }),
     [appearance, fitted, hasCloth],

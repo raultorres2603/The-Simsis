@@ -47,7 +47,7 @@ export interface ClothPose {
   readonly colliders: ClothColliders;
 }
 
-export interface ClothSettings {
+interface ClothSettings {
   readonly stepSeconds: number;
   /** Share of the speed lost each second, relative to the wearer. */
   readonly drag: number;

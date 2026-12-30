@@ -86,6 +86,7 @@ export function useWardrobeMotion(
   const clientRef = useRef<{ client: MotionClient; unregister: () => void } | null>(null);
   const schedulerRef = useRef<ReturnType<typeof motionSchedulerFor> | null>(null);
   const scratch = useRef<WardrobeStepStats>({ springSteps: 0 });
+  const clothFrame = useRef({ delta: 0, support: 'feet' as BodyRest['support'], ground: 0 });
 
   useEffect(
     () => () => {
@@ -127,11 +128,11 @@ export function useWardrobeMotion(
     client.stats.springSteps += stats.springSteps;
     if (wardrobe.clothParticles === 0) return;
     const started = performance.now();
-    const { support, ground } = resting.current;
-    client.stats.clothSteps += wardrobe.updateCloth(
-      { delta, support, ground },
-      client.clothAllowed,
-    );
+    const frame = clothFrame.current;
+    frame.delta = delta;
+    frame.support = resting.current.support;
+    frame.ground = resting.current.ground;
+    client.stats.clothSteps += wardrobe.updateCloth(frame, client.clothAllowed);
     scheduler.spendCloth(performance.now() - started);
   });
 }

@@ -2,14 +2,14 @@ import type { Fabric } from './fabrics';
 import type { ClothModel } from './xpbdSolver';
 
 /** Particles in rows from where the cloth hangs to its loose edge. */
-export interface GridShape {
+interface GridShape {
   readonly columns: number;
   readonly rows: number;
   /** The last column is next to the first: a skirt, not a sheet. */
   readonly isRing: boolean;
 }
 
-export interface GridCloth extends GridShape {
+interface GridCloth extends GridShape {
   /** Rest places in metres, row by row. */
   readonly places: Float32Array;
   /** Metres each particle may leave its animated place, and go behind it. 0 sews it. */

@@ -3,7 +3,7 @@
 /** Numbers of one capsule in `ClothColliders.capsules`: both ends, each with its radius. */
 export const CAPSULE_SIZE = 8;
 /** Numbers of one box: centre, half sizes and the sine and cosine of its turn about the vertical. */
-export const BOX_SIZE = 8;
+const BOX_SIZE = 8;
 
 export interface ClothColliders {
   /** Of the body: `ax ay az ra bx by bz rb`. */

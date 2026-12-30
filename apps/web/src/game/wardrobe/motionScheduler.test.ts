@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { spendOnSheets } from '../cloth/sheetClock';
 import type { GraphicsSetting } from '../settings/GraphicsConfig';
 import { motionSchedulerFor, registerMotionClient } from './motionScheduler';
 import { getWardrobeQuality } from './wardrobeQuality';
@@ -17,9 +18,10 @@ function crowd(count: number, setting: GraphicsSetting) {
   });
   let stamp = 0;
   /** Frames in which each character with cloth takes these milliseconds. */
-  const run = (frames: number, msEach: number) => {
+  const run = (frames: number, msEach: number, msSheets = 0) => {
     for (let i = 0; i < frames; i += 1) {
       scheduler.refresh(camera, (stamp += 1), setting, 0);
+      spendOnSheets(msSheets);
       for (const { clothAllowed } of clients) if (clothAllowed) scheduler.spendCloth(msEach);
     }
     return clients.filter(({ clothAllowed }) => clothAllowed);
@@ -41,6 +43,15 @@ describe('budget of the cloth', () => {
     expect(moving.length * 0.4).toBeLessThanOrEqual(1);
     expect(moving).toEqual([...clients.slice(0, moving.length - 1), clients.at(-1)]);
     expect(run(400, 5)).toEqual([clients.at(-1)]);
+  });
+
+  it('leaves the others less time while curtains move', () => {
+    const { clients, run } = crowd(12, 'ultra');
+    const usual = run(400, 0.2).length;
+    const moving = run(400, 0.2, 0.5);
+    expect(moving.length).toBeLessThan(usual);
+    expect(moving.length * 0.2).toBeLessThanOrEqual(0.5);
+    expect(moving).toContain(clients.at(-1));
   });
 
   it('brings them back when there is time again', () => {

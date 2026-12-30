@@ -127,6 +127,11 @@ export function getWardrobeQuality(setting: GraphicsSetting): WardrobeQuality {
   return QUALITY[setting];
 }
 
+/** How finely the clothes of the own character or of another one move; null on their bones. */
+export function clothDetailOf(quality: WardrobeQuality, isLocal: boolean): ClothDetail | null {
+  return isLocal ? quality.cloth : quality.clothOfOthers;
+}
+
 export interface MotionBudget {
   readonly springHz: number;
   readonly maxClothCharacters: number;

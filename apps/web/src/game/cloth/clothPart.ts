@@ -73,8 +73,6 @@ export interface ClothFrame {
   readonly support: BodySupport;
   /** Height of the ground in the world. */
   readonly ground: number;
-  /** 0 follows the bones, 1 is all cloth: coming into and out of the simulation. */
-  readonly blend: number;
 }
 
 /** The particles of one loose part of a garment, for one character. */
@@ -94,6 +92,9 @@ export class ClothPart {
   private readonly frozen: Float32Array;
   private readonly frames: Float32Array;
   private readonly hips: number;
+  /** Where the numbers of these capsules start. The thighs are missing in a sleeve. */
+  private readonly forearms: readonly number[];
+  private readonly thighs: readonly number[];
   private stillFor = 0;
   private isAsleep = false;
   private blendBefore = 0;
@@ -135,6 +136,10 @@ export class ClothPart {
     this.frames = new Float32Array(count * 9);
     this.drawnBefore = new Float32Array(count * 3);
     this.hips = rig.boneIndex.get('Hips')! * 16;
+    const startOf = (limb: string) =>
+      this.capsules.flatMap(({ name }, i) => (name.startsWith(limb) ? i * CAPSULE_SIZE : []));
+    this.forearms = part.kind.startsWith('sleeve') ? [] : startOf('forearm');
+    this.thighs = startOf('thigh');
     writeFrames(part, places, this.restFrames);
     this.outward = facesOut(part, this.restFrames) ? 1 : -1;
   }
@@ -155,10 +160,10 @@ export class ClothPart {
   }
 
   /** `bones` has the matrices of the body. Returns the steps taken: 0 while it sleeps. */
-  update(bones: Float32Array, frame: ClothFrame, skeleton: ClothSkeleton): number {
+  update(bones: Float32Array, frame: ClothFrame, blend: number, skeleton: ClothSkeleton): number {
     const { colliders, capsules } = this;
     poseCapsules(capsules, bones, this.scale, colliders.capsules);
-    if (this.isAsleep && this.isBlendedAs(frame) && !this.hasMoved()) {
+    if (this.isAsleep && this.isBlendedAs(blend) && !this.hasMoved()) {
       this.follow(bones, skeleton);
       return 0;
     }
@@ -171,12 +176,12 @@ export class ClothPart {
     const steps = this.solver.advance(frame.delta, this.pose);
     this.solver.draw(this.pose, this.drawn);
     this.writeMatrices(skeleton);
-    if (frame.blend < 1) this.blendToBones(bones, skeleton, 1 - frame.blend);
-    if (this.isStill(frame)) this.sleep(bones, skeleton);
+    if (blend < 1) this.blendToBones(bones, skeleton, 1 - blend);
+    if (this.isStill(frame.delta, blend)) this.sleep(bones, skeleton);
     return steps;
   }
 
-  private isBlendedAs({ blend }: ClothFrame): boolean {
+  private isBlendedAs(blend: number): boolean {
     return Math.abs(blend - this.blendBefore) < SAME_BLEND;
   }
 
@@ -222,21 +227,20 @@ export class ClothPart {
 
   /** The floor, the seat under the thighs, or what the back lies on. */
   private setSupport({ support, ground }: ClothFrame): void {
-    const { colliders, capsules } = this;
+    const { colliders } = this;
     const { capsules: at, boxes } = colliders;
     colliders.floor = ground;
     colliders.boxCount = 0;
     if (support === 'feet') return;
-    if (!this.part.kind.startsWith('sleeve')) this.dropArms();
+    this.dropArms();
     if (support === 'back') {
       let lowest = Infinity;
       for (let i = 0; i < at.length; i += 4) lowest = Math.min(lowest, at[i + 1]! - at[i + 3]!);
       colliders.floor = lowest;
       return;
     }
-    const left = capsules.findIndex(({ name }) => name === 'thighLeft') * CAPSULE_SIZE;
-    const right = capsules.findIndex(({ name }) => name === 'thighRight') * CAPSULE_SIZE;
-    if (left < 0 || right < 0) return;
+    const [left, right] = this.thighs;
+    if (left === undefined || right === undefined) return;
     const hipX = (at[left]! + at[right]!) / 2;
     const hipZ = (at[left + 2]! + at[right + 2]!) / 2;
     const kneeX = (at[left + 4]! + at[right + 4]!) / 2;
@@ -269,11 +273,10 @@ export class ClothPart {
    * under zero touches nothing.
    */
   private dropArms(): void {
-    this.capsules.forEach(({ name }, i) => {
-      if (!name.startsWith('forearm')) return;
-      this.colliders.capsules[i * CAPSULE_SIZE + 3] = -1;
-      this.colliders.capsules[i * CAPSULE_SIZE + 7] = -1;
-    });
+    for (const at of this.forearms) {
+      this.colliders.capsules[at + 3] = -1;
+      this.colliders.capsules[at + 7] = -1;
+    }
   }
 
   /** From rest to where each particle is, turned as the cloth around it. */
@@ -321,14 +324,15 @@ export class ClothPart {
     }
   }
 
-  private isStill(frame: ClothFrame): boolean {
-    const { delta, blend } = frame;
+  private isStill(delta: number, blend: number): boolean {
     const { drawn, drawnBefore } = this;
     let most = 0;
     for (let i = 0; i < drawn.length; i += 1)
       most = Math.max(most, Math.abs(drawn[i]! - drawnBefore[i]!));
     drawnBefore.set(drawn);
-    const isAtRest = most <= STILL_SPEED * delta && this.isBlendedAs(frame);
+    // A number that is not one would stay in the cloth for good.
+    if (Number.isNaN(most)) this.solver.reset();
+    const isAtRest = most <= STILL_SPEED * delta && this.isBlendedAs(blend);
     this.stillFor = isAtRest ? this.stillFor + delta : 0;
     this.blendBefore = blend;
     return this.stillFor > STILL_SECONDS;

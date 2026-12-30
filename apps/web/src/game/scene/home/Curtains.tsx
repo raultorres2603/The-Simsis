@@ -2,7 +2,6 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import { useReducedMotion } from '../../../boot/useReducedMotion';
 import { localPlayerRuntime } from '../../systems/localPlayer';
-import { motionSchedulerFor } from '../../wardrobe/motionScheduler';
 import type { MallMaterials } from '../mall/mallMaterials';
 import { createCurtains } from './curtainCloth';
 
@@ -11,13 +10,9 @@ export function Curtains({ materials }: { materials: MallMaterials }) {
   const curtains = useMemo(() => createCurtains(), []);
   const reducedMotion = useReducedMotion();
   useEffect(() => () => curtains.forEach((curtain) => curtain.dispose()), [curtains]);
-  useFrame(({ camera }, delta) => {
+  useFrame((_, delta) => {
     if (reducedMotion) return;
-    const start = performance.now();
-    let isMoving = false;
-    for (const curtain of curtains)
-      isMoving = curtain.update(delta, localPlayerRuntime.position) || isMoving;
-    if (isMoving) motionSchedulerFor(camera).spendCloth(performance.now() - start);
+    for (const curtain of curtains) curtain.update(delta, localPlayerRuntime.position);
   });
   return curtains.map(({ geometry }) => (
     <mesh
